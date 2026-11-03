@@ -16,7 +16,7 @@ pr_sequencing: true
 **Sprints:** 18  (2 committed · 16 provisional)
 **Total Tasks:** 38  (committed sprints only; provisional sprints carry a size band)
 **Provisional band:** ~557–879 pts across sprints 03–18
-**Current Sprint:** Sprint 01 (in flight; task files expanded).
+**Current Sprint:** Sprint 02 (next to start); Sprint 01 is ✅ Completed — see the landing record at the foot of this file.
 **PRD version:** 2.0.1 · **Timeline:** the PRD sets no calendar, so each sprint's phase is its sequence position.
 
 **Planning specialists (all 7 DELIVERED):** `mastra-planner` · `cloudflare-workers-planner` · `mcp-planner` · `nextjs-planner` · `trpc-planner` · `shadcn-ai-elements-planner` · `frontend-designer`. Their proposals, the fusion replies and the delivery ledger are staged verbatim in `.tmp/kb-sprint-plan/archive-fulcrum-split/`. The 2026-11-02 replan for PRD v2.0.0 consulted the same seven (all DELIVERED); its proposals, fusion answer and delivery ledger are in `.tmp/kb-sprint-plan/archive-fulcrum-split/delta-2026-11-02/`.
@@ -71,7 +71,7 @@ Points raised in the replan for PRD v2.0.0 and not settled by a gate. Each is qu
 
 | # | Milestone | Sprint | Gate | Tasks | Dependencies | Status | Branch | PR |
 |---|-----------|--------|------|-------|--------------|--------|--------|----|
-| 1 | — | [Sprint 01: A named key opens the cloud door and dies alone](#sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone) | With three clients issued by `holo clients issue` on the preview archive, a document saved through the cloud door as `gate-a` is found by the Fulcrum-scoped key, which … | 29 | — | 🟠 In flight | `—` | — |
+| 1 | — | [Sprint 01: A named key opens the cloud door and dies alone](#sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone) | With three clients issued by `holo clients issue` on the preview archive, a document saved through the cloud door as `gate-a` is found by the Fulcrum-scoped key, which … | 29 | — | ✅ Completed | `main` | direct to `main` (no PR gate); last merge `e4d0496bd` |
 | 2 | — | [Sprint 02: Every tool name an agent knew still answers at the cloud door](#sprint-02-every-tool-name-an-agent-knew-still-answers-at-the-cloud-door) | With one document saved through the cloud door, a terminal agent that calls each of the 49 pre-split tool names there gets a working result in the pre-split shape, a … | 9 | Sprint 01 | 🔵 Planned | `—` | — |
 | 3 | — | [Sprint 03: Fulcrum runs on its own](#sprint-03-fulcrum-runs-on-its-own) | With `HOLO_HIVE_HOST=inference1`, the laptop's model server and router stopped and the archive door address dead, one Fulcrum run on the host's survivor-only … | — | — | 🔵 Planned | `—` | — |
 | 4 | — | [Sprint 04: Watch the move and know it worked](#sprint-04-watch-the-move-and-know-it-worked) | On the rehearsal archive loaded from a restored production snapshot, the migration runner reports `move: done` only once every content type's source count equals its … | — | Sprint 01, Sprint 02 | 🔵 Planned | `—` | — |
@@ -101,12 +101,12 @@ The `Milestone` cell links to the GitHub Milestone whose title is `sprint-{NN}`.
 
 **Sequence:** 1
 **Timeline:** Phase 1
-**Status:** 🟠 In flight
+**Status:** ✅ Completed
 **Fidelity:** committed
 **Proposed by:** `mcp-planner` · `cloudflare-workers-planner` · `mastra-planner` · `trpc-planner` · `nextjs-planner`
 **Milestone:** —
-**Branch:** `—`
-**PR:** —
+**Branch:** `main`
+**PR:** — (direct to `main`, no PR gate; last merge `e4d0496bd`)
 
 #### Human Testing Gate
 
@@ -159,35 +159,35 @@ The `Milestone` cell links to the GitHub Milestone whose title is `sprint-{NN}`.
 
 | ID | Title | Agent | Points | Wave | Status |
 |----|-------|-------|--------|------|--------|
-| BFF-001 | Pin the cockpit's origin contract from the running device stack, before the archive Worker's tools are written | trpc-implementer | 5 | A | ⬜ Pending |
-| DOOR-002 | Scaffold the holocron-archive Worker package and create its production D1 database and R2 bucket | cloudflare-workers-implementer | 3 | A | ⬜ Pending |
-| DOOR-009 | Put `holo` on the operator's PATH | mastra-implementer | 2 | A | ⬜ Pending |
-| BFF-101 | Pin the cockpit's search-row contract from the device's `hybrid_search` on the search-corpus world | trpc-implementer | 2 | B | ⬜ Pending |
-| DOOR-001 | Capture the pre-split door contract from the running device gateway | mcp-implementer | 3 | B | ⬜ Pending |
-| DOOR-016 | Provision the real-MCP-client door contract suite on wrangler dev | mcp-implementer | 3 | B | ⬜ Pending |
-| DOOR-021 | Provision the preview stack apart from production | cloudflare-workers-implementer | 3 | B | ⬜ Pending |
-| DOOR-022 | Record the archive package and its Workers deploy path in the project rules | cloudflare-workers-implementer | 2 | B | ⬜ Pending |
-| DOOR-003 | Create the D1 schema for clients, documents, passages, sources, figures, deliveries and embedding intent | cloudflare-workers-implementer | 5 | C | ⬜ Pending |
-| DOOR-004 | Serve stateless Streamable HTTP MCP at /mcp on the Worker | mcp-implementer | 3 | C | ⬜ Pending |
-| DOOR-024 | Measure a Mastra-on-Workers bundle and startup against the 10 MB and 1 second limits | cloudflare-workers-implementer | 3 | C | ⬜ Pending |
-| CLI-102 | Provision the CLI test lane: the lane config, the real `holo` subprocess helper and the D1 read helper | mastra-implementer | 1 | D | ⬜ Pending |
-| DOOR-013 | Measure the deployed size limits the door must state | cloudflare-workers-implementer | 5 | D | ⬜ Pending |
-| DOOR-023 | Provision the archive Worker's in-runtime harness and the per-PR workflow with the door contract job | cloudflare-workers-implementer | 3 | D | ⬜ Pending |
-| DOOR-007 | Add `holo clients issue`, with the `list` read-back that shows the masked hint | mastra-implementer | 5 | E | ⬜ Pending |
-| CLI-101 | Complete `holo clients list`: what each client may do and when it was last used | mastra-implementer | 2 | F | ⬜ Pending |
-| DOOR-005 | Resolve the named client from its bearer key on every call | mcp-implementer | 5 | F | ⬜ Pending |
-| DOOR-008 | Add `holo clients revoke`: one client alone, refused at the door by name within the bound | mastra-implementer | 3 | G | ⬜ Pending |
-| DOOR-010 | Serve `store_document` and `get_document` from D1 with the creation writer set once | mcp-implementer | 5 | G | ⬜ Pending |
-| DOOR-006 | Admit a tool call only when the key's scopes name it | mcp-implementer | 3 | H | ⬜ Pending |
-| DOOR-017 | Run the client-access journey on the CLI lane and add the lane to the per-PR workflow | mastra-implementer | 2 | H | ⬜ Pending |
-| DOOR-020 | Import the existing keys as named clients with `holo clients import-legacy` | mcp-implementer | 3 | H | ⬜ Pending |
-| CFW-007 | Lock the production door's write tools until the switch | cloudflare-workers-implementer | 2 | I | ⬜ Pending |
-| DOOR-011 | Serve `search_fts` over the FTS5 passage index | mcp-implementer | 3 | I | ⬜ Pending |
-| DOOR-019 | Serve `list_documents` from D1 in the pre-split shape | mcp-implementer | 3 | J | ⬜ Pending |
-| DOOR-012 | Serve `share_document` and `unshare_document` from D1 with the frozen URL shape | mcp-implementer | 3 | K | ⬜ Pending |
-| DOOR-014 | Accept one whole research delivery through `research_deliver` | mcp-implementer | 5 | L | ⬜ Pending |
-| DOOR-015 | Answer a repeated delivery id with the stored confirmation or `DELIVERY_ID_CONFLICT` | mcp-implementer | 3 | M | ⬜ Pending |
-| DOOR-018 | Deploy the door to preview and production and verify it live | cloudflare-workers-implementer | 3 | N | ⬜ Pending |
+| BFF-001 | Pin the cockpit's origin contract from the running device stack, before the archive Worker's tools are written | trpc-implementer | 5 | A | ✅ Completed |
+| DOOR-002 | Scaffold the holocron-archive Worker package and create its production D1 database and R2 bucket | cloudflare-workers-implementer | 3 | A | ✅ Completed |
+| DOOR-009 | Put `holo` on the operator's PATH | mastra-implementer | 2 | A | ✅ Completed |
+| BFF-101 | Pin the cockpit's search-row contract from the device's `hybrid_search` on the search-corpus world | trpc-implementer | 2 | B | ✅ Completed |
+| DOOR-001 | Capture the pre-split door contract from the running device gateway | mcp-implementer | 3 | B | ✅ Completed |
+| DOOR-016 | Provision the real-MCP-client door contract suite on wrangler dev | mcp-implementer | 3 | B | ✅ Completed |
+| DOOR-021 | Provision the preview stack apart from production | cloudflare-workers-implementer | 3 | B | ✅ Completed |
+| DOOR-022 | Record the archive package and its Workers deploy path in the project rules | cloudflare-workers-implementer | 2 | B | ✅ Completed |
+| DOOR-003 | Create the D1 schema for clients, documents, passages, sources, figures, deliveries and embedding intent | cloudflare-workers-implementer | 5 | C | ✅ Completed |
+| DOOR-004 | Serve stateless Streamable HTTP MCP at /mcp on the Worker | mcp-implementer | 3 | C | ✅ Completed |
+| DOOR-024 | Measure a Mastra-on-Workers bundle and startup against the 10 MB and 1 second limits | cloudflare-workers-implementer | 3 | C | ✅ Completed |
+| CLI-102 | Provision the CLI test lane: the lane config, the real `holo` subprocess helper and the D1 read helper | mastra-implementer | 1 | D | ✅ Completed |
+| DOOR-013 | Measure the deployed size limits the door must state | cloudflare-workers-implementer | 5 | D | ✅ Completed |
+| DOOR-023 | Provision the archive Worker's in-runtime harness and the per-PR workflow with the door contract job | cloudflare-workers-implementer | 3 | D | ✅ Completed |
+| DOOR-007 | Add `holo clients issue`, with the `list` read-back that shows the masked hint | mastra-implementer | 5 | E | ✅ Completed |
+| CLI-101 | Complete `holo clients list`: what each client may do and when it was last used | mastra-implementer | 2 | F | ✅ Completed |
+| DOOR-005 | Resolve the named client from its bearer key on every call | mcp-implementer | 5 | F | ✅ Completed |
+| DOOR-008 | Add `holo clients revoke`: one client alone, refused at the door by name within the bound | mastra-implementer | 3 | G | ✅ Completed |
+| DOOR-010 | Serve `store_document` and `get_document` from D1 with the creation writer set once | mcp-implementer | 5 | G | ✅ Completed |
+| DOOR-006 | Admit a tool call only when the key's scopes name it | mcp-implementer | 3 | H | ✅ Completed |
+| DOOR-017 | Run the client-access journey on the CLI lane and add the lane to the per-PR workflow | mastra-implementer | 2 | H | ✅ Completed |
+| DOOR-020 | Import the existing keys as named clients with `holo clients import-legacy` | mcp-implementer | 3 | H | ✅ Completed |
+| CFW-007 | Lock the production door's write tools until the switch | cloudflare-workers-implementer | 2 | I | ✅ Completed |
+| DOOR-011 | Serve `search_fts` over the FTS5 passage index | mcp-implementer | 3 | I | ✅ Completed |
+| DOOR-019 | Serve `list_documents` from D1 in the pre-split shape | mcp-implementer | 3 | J | ✅ Completed |
+| DOOR-012 | Serve `share_document` and `unshare_document` from D1 with the frozen URL shape | mcp-implementer | 3 | K | ✅ Completed |
+| DOOR-014 | Accept one whole research delivery through `research_deliver` | mcp-implementer | 5 | L | ✅ Completed |
+| DOOR-015 | Answer a repeated delivery id with the stored confirmation or `DELIVERY_ID_CONFLICT` | mcp-implementer | 3 | M | ✅ Completed |
+| DOOR-018 | Deploy the door to preview and production and verify it live | cloudflare-workers-implementer | 3 | N | ✅ Completed |
 
 **Waves:** A(3) → B(5) → C(3) → D(3) → E(1) → F(2) → G(2) → H(3) → I(2) → J(1) → K(1) → L(1) → M(1) → N(1) — 14 waves over 29 tasks · 93 pts
 
@@ -1449,3 +1449,26 @@ Generated by /kb-sprint-tasks-plan on 2026-11-02
 - CAP-DELIV-01: a delivery that waited on one host lands once from the next under the same deliveryId, with its payload digest unchanged.
 
 ---
+
+## Landing record
+
+**Sprint 01 — ✅ Completed 2026-11-03.** All 29 tasks landed and completed. The human testing gate ran
+all 36 steps against the deployed doors and every step produced its promised result; the owner
+ratified that evidence. The cleanup sub-gate passed (20 units: 1 merged, 19 blocked with recorded
+reasons; 29 landings covered). The red-hat review's single blocking finding was fixed before the
+gate.
+
+Live at close: preview `holocron-archive-preview` version `f60ab3fc-754b-42af-a367-cdf0bc7e3100`
+serves the seven tools and writes; production `holocron-archive` version
+`39f674f2-b523-4ade-8be3-00f7043ac442` serves them read-only and refuses every write with
+`ARCHIVE_READ_ONLY` while holding 0 documents; both D1 databases carry migrations `0001` and `0002`.
+
+Closeout detail, the four defects the gate found, the two gate-step input corrections, and the
+accepted limitations are recorded in
+[`tasks/sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone/SPRINT.md`](tasks/sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone/SPRINT.md#closeout--2026-11-03).
+
+> **Why the PR cell carries no URL.** This initiative's lifecycle rule asks a ✅ Completed row to
+> carry a merged PR URL. Sprint 01 landed on `main` directly, with no PR gate, so the row names the
+> last sprint-01 merge instead. Do not read the missing URL as missing review: every task passed an
+> independent reviewer handoff before the orchestrator merged it, and the record of those reviews
+> sits in `.kb-run-sprint/sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone/`.
