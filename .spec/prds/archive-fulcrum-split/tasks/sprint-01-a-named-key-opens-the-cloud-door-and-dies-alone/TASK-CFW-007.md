@@ -24,7 +24,7 @@ AGENT: planner=cloudflare-workers-planner | implementer=cloudflare-workers-imple
 - NEVER: reorder the checks so a caller without the scope gets `ARCHIVE_READ_ONLY`
 - NEVER: edit packages/archive/src/door/tools/**
 - NEVER: import a mock D1: the test uses workerd's own
-- STRICTLY: the three write_allowed paths only
+- STRICTLY: the five write_allowed paths only
 - STRICTLY: wrangler.jsonc is edited after DOOR-021 (depends_on); the test seeds client rows by SQL fixture with the same sha256 hash the CLI stores, because the CLI cannot run inside workerd
 
 ## SPECIFICATION
@@ -114,6 +114,8 @@ AGENT: planner=cloudflare-workers-planner | implementer=cloudflare-workers-imple
 - packages/archive/src/door/admission.ts (MODIFY)
 - packages/archive/tests/sprint-01/cfw007-write-lock.e2e.test.ts (NEW)
 - packages/archive/wrangler.jsonc (MODIFY)
+- packages/archive/src/door/endpoint.ts (MODIFY)
+- packages/archive/vitest.workers.config.ts (MODIFY)
 
 **WRITE-PROHIBITED**
 
@@ -334,7 +336,9 @@ Per AC: write the failing test FIRST and capture RED under `.tmp/CFW-007/cycle-1
   "write_allowed": [
    "packages/archive/src/door/admission.ts",
    "packages/archive/tests/sprint-01/cfw007-write-lock.e2e.test.ts",
-   "packages/archive/wrangler.jsonc"
+   "packages/archive/wrangler.jsonc",
+   "packages/archive/src/door/endpoint.ts",
+   "packages/archive/vitest.workers.config.ts"
   ],
   "write_prohibited": []
  }
