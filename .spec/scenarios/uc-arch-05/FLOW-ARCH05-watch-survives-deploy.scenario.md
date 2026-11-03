@@ -8,6 +8,6 @@ tier: holdout
 scope: task
 ---
 
-# The watch outlives a broken deploy
+# Archive deploys never touch the watch
 
-During the broken archive deploy, the watch itself keeps probing and its alert history shows continuous coverage — it runs as its own unit no archive deploy can take down.
+Note the health watch's deployed version. Run one archive deploy that fails and one that succeeds. After each, the watch's deployed version is the same one noted at the start. Then make the public pages fail outside the deploy pipeline, without firing the watch by hand. An alert arrives inside the five-minute receipt bound after two consecutive failed probes, which shows the watch kept probing across both deploys.

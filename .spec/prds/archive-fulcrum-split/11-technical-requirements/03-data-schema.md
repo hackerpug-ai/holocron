@@ -1,7 +1,7 @@
 ---
 stability: CONSTITUTION
-last_validated: 2026-11-02
-prd_version: 2.0.1
+last_validated: 2026-11-03
+prd_version: 2.1.0
 ---
 
 # Data Schema
@@ -20,7 +20,7 @@ D1 has no vector type — vectors live in Vectorize, never in D1.
 | `citations` | ported | Claims-to-source links on finished documents. |
 | `file_objects` | ported | 1,155 rows / 480 MB as metadata + `r2_key`. Byte location on device must be inventoried first (migration precondition). |
 | `conversations` + `chat_messages` | ported | 137 + 1,171 rows, read-only cockpit history. New chats go through Mastra Memory (D1Store threads/messages). |
-| `client_keys` | new | `clientId, name, scopes, key_hash, created_at, last_used_at, revoked_at`. Bearer auth resolves the client per request. Seeded from the four existing keys as named clients. Operator rows are written only by the account-authorized CLI. |
+| `client_keys` | new | `clientId, name, scopes, key_hash, created_at, last_used_at, revoked_at`. `name` is unique among clients; issuing a key under a name another client already has is refused with a plain reason naming that client. Bearer auth resolves the client per request. Seeded from the four existing keys as named clients. Operator rows are written only by the account-authorized CLI. |
 | `hive_reports` | new | One row per accepted check-in: activity, capacity, waiting count, failed count, active claims, and the archive receipt time. Cockpit reads this row. It is not rewritten by a local completion the archive has not received. |
 | `fulcrum_deliveries` | new | `deliveryId` unique. Requested rows also store `requestId`, `claimGeneration`, and payload digest. Autonomous rows store `localRunId`. Status delivered/failed plus a named reason. Same id and same digest return the stored confirmation. Same id and a different digest is `DELIVERY_ID_CONFLICT` and does not overwrite committed figure bytes. |
 | `delivery_staging_attempts` + `delivery_staging_objects` | new, Sprint 01 owner allocation 2026-10-24 | Private durable ownership for autonomous figure staging only: Worker-minted attempt/document UUID, immutable exact R2 keys and expected digests, manifest completion, upload lease, cleanup deadline, native commit/collection fence, retained retry/absence observations and tombstones. Forward migration 0002; original delivery/content schemas remain unchanged. Collection cannot delete committed or valid in-flight figures; physical cleanup completion is observed within the original Planning defaults bound. This is not requested-delivery/claim state or a general deletion API. |

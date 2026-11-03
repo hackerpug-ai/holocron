@@ -10,4 +10,4 @@ scope: task
 
 # The old system is switched off on purpose
 
-After the finish line passes, the old device system is stopped on purpose and its leftovers removed; a post-sweep shows nothing still running from it.
+After the finish line, the old device system's services and scheduled jobs are stopped on purpose and the shutdown is recorded. A sweep shows nothing from it still running, while the device's database files remain on disk at the path and size the finish record states.

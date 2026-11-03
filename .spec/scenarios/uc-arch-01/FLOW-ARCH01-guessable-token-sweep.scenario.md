@@ -8,6 +8,6 @@ tier: holdout
 scope: task
 ---
 
-# Mutated tokens leak nothing
+# A thousand guessed tokens learn nothing
 
-A sweep of 1,000 mutated or random tokens against /d/ returns the plain not-found page for every one. No document content, no stack trace, and no distinction that reveals which tokens are real but withdrawn.
+Take one live token and one token withdrawn through the cockpit, and save the withdrawn token's response body. Generate 1,000 probe tokens: one-character mutations of the live token, the live token's UUID under the other valid prefix, and random UUIDs under each valid prefix. Request each at /d/<token> on the public host as an anonymous reader. Every probe answers with a body byte-identical to the withdrawn token's body, and no probe body contains its own requested string. None returns the live document's text, a stack trace, a sign-in redirect, a JSON error, a 500, or an empty 200. After the sweep the live token still opens its document with every figure.

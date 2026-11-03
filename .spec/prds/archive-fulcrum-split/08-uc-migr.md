@@ -1,7 +1,7 @@
 ---
 stability: FEATURE_SPEC
-last_validated: 2026-10-12
-prd_version: 1.0.1
+last_validated: 2026-11-03
+prd_version: 2.1.0
 functional_group: MIGR
 ---
 
@@ -65,4 +65,4 @@ The way back is readable before the switch. Lossless return stays supported thro
 - ☐ Operator can read the way back before switching
 - ☐ Operator can abandon the move with nothing lost when the finish line is not met
 - ☐ Operator can see a dated finish line — "migration complete", with how long the old copy is kept — when the move ends
-- ☐ Operator can see the old system switched off on purpose and its leftovers removed after the finish line
+- ☐ Operator can see the old system's services switched off on purpose after the finish line, with the device's database files still on disk and their path and size stated in the finish record

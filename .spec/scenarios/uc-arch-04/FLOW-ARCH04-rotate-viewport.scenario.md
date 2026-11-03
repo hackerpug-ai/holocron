@@ -8,6 +8,6 @@ tier: holdout
 scope: task
 ---
 
-# Rotation keeps the layout
+# Rotation causes no sideways scroll and no overlap
 
-Rotate the phone to landscape mid-document. Text reflows and figures resize; nothing overflows off-screen or overlaps.
+Open a migrated document with figures at 390 by 844 pixels, scroll to its third heading, then switch the viewport to 844 by 390. At both sizes the page has no horizontal scroll (its scroll width is no greater than its client width), every figure is no wider than the viewport, and no figure overlaps a paragraph or another figure. Rotate back and the same checks hold.

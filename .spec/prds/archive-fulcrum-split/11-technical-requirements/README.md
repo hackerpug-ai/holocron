@@ -41,3 +41,4 @@ this PRD adds no route and retires no route.
 | 1.0.1 | 2026-10-12 | Contract corrections CHG-001–CHG-018. Timings live in 00-planning-defaults.md. Runtime acceptance still pending. |
 | 2.0.0 | 2026-11-02 | Inference host named in 00-planning-defaults.md; posture stance 11; components, schema, diagram, dependencies, risks 24–31, CAP-HOST-01, and the harness updated. Runtime acceptance still pending. |
 | 2.0.1 | 2026-11-02 | Inference-host details settled in the sprint replan (00-planning-defaults.md, 03-data-schema.md, 09-capability-chains.md); risks 24–26, 29, 30 corrected, risks 32 and 33 added. Runtime acceptance still pending. |
+| 2.1.0 | 2026-11-03 | Owner decisions: the cutover write pause lasts at most 10 minutes (00-planning-defaults.md); a client name is unique (03-data-schema.md). Runtime acceptance still pending. |

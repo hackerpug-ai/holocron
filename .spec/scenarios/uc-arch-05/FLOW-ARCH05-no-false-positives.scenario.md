@@ -8,6 +8,6 @@ tier: holdout
 scope: task
 ---
 
-# A green week is quiet
+# One failed probe is not an alert, and the watch proves it was listening
 
-Seven days of a healthy archive produce zero down or wrong-content alerts in the watch log. Alert noise never trained the operator to ignore it.
+Right after a successful scheduled probe, break the public share page for exactly one probe interval and restore it before the next probe. Later, do the same once for the agent door. Over the following ten minutes, no down, wrong-content, or door alert reaches the operator. Control, proving the watch was probing the whole time: break the page for two consecutive probes, and exactly one alert arrives inside the five-minute receipt bound. A run in which that control alert never arrives fails, because silence from a dead watch is not a pass.

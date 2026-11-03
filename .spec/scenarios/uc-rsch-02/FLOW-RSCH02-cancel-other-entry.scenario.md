@@ -8,6 +8,6 @@ tier: holdout
 scope: task
 ---
 
-# A request left at the terminal is cancellable from the cockpit
+# A cancel left in Chats waits for the hive to say it stopped
 
-Leave a request via the terminal tool, then cancel it from the cockpit's Chats surface. Both views agree it is cancelled; the run stops.
+From the cockpit's Chats, leave a research request while the hive is running, and wait until the request is claimed. Cancel it from Chats. Chats shows cancel_requested, not cancelled, until the hive's next check-in picks up the cancel and the hive acknowledges stopping. Then Chats shows cancelled. No document is delivered for that request, and the Library count is unchanged.

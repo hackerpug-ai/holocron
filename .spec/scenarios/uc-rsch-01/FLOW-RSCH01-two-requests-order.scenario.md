@@ -8,6 +8,6 @@ tier: holdout
 scope: task
 ---
 
-# Two queued requests both run, in order
+# Two waiting requests become two documents
 
-Queue two requests while offline. On check-in Fulcrum collects both, runs them in request order, and delivers two distinct finished documents — neither is lost.
+With the hive stopped, leave two research requests on clearly different topics, one from the terminal and one from the cockpit's Chats. Start the hive. Both requests are collected and both finish on the owner's machines. The Library gains exactly two new documents with writer Fulcrum, and each request's result names its own document id. The two ids differ, and neither request is left queued or failed. The case does not check which request ran first.

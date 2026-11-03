@@ -8,6 +8,6 @@ tier: holdout
 scope: task
 ---
 
-# Slow answering is not silence
+# A page that hangs counts as down
 
-Pages answering correctly but slower than the stated threshold for consecutive probes raise a named degradation alert — the 6-day quiet outage class is covered.
+Right after a successful scheduled probe, make the public share page accept connections but never send a response, while the agent door stays healthy. Do not fire the cron by hand. After two consecutive failed probes, the watch sends a pages alert inside the five-minute receipt bound, and that alert does not blame the agent door. Restore the page. The next probes succeed, and no further alert follows.

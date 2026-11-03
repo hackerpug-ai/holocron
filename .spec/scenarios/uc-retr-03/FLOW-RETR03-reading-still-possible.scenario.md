@@ -8,6 +8,6 @@ tier: holdout
 scope: task
 ---
 
-# The freeze removed sync, not reading
+# A document from before cutover reads identically with no sync service
 
-With sync retired, the same documents remain readable in the phone browser — proving the freeze took the sync path only, and phone reading survived it.
+Pick three documents created before cutover, one of them with figures, and record each one's title and a hash of its text from the pre-cutover archive. With the mobile sync service shut down, open each in a phone-width browser. The titles and text hashes equal the recorded ones, and every figure loads. No request in the session goes to the sync service.

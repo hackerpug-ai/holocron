@@ -8,6 +8,6 @@ tier: holdout
 scope: task
 ---
 
-# Operator signs into the cockpit from the phone
+# Phone sign-in, then a dead session sends the operator back to sign-in
 
-The operator signs into the cockpit on the phone browser with home machines off. The Library loads and the same document opens as on desktop.
+In a phone-width browser with the home machines off, sign in to the cockpit. The Library lists the seeded documents, and a chosen document's title and first paragraph are identical to what a desktop session shows for it. Then invalidate the browser session and tap a document. The page offers sign-in again and shows no device-asleep or origin message. After signing in again, the same document opens.

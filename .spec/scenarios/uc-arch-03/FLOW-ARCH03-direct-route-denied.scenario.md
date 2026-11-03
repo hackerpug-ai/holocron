@@ -8,6 +8,6 @@ tier: holdout
 scope: task
 ---
 
-# Direct private routes are denied
+# Private routes refuse anonymous callers but serve a signed-in one
 
-Call a private asset path and a Mastra path on the public host with no browser session and no allowed credential. Both are refused. Neither request reads archive content. A signed-out private asset request makes zero archive hops.
+Pick one private figure asset path and one Mastra path on the public host. Request each with no cookie and no key. Both are refused. Neither response contains document text or any figure bytes, and the archive's request records show no document or file read for either request. Control: request the same figure asset path with a valid signed-in browser session. It returns the exact stored figure bytes, which shows the anonymous refusal is a deliberate denial and not an outage.

@@ -8,6 +8,6 @@ tier: holdout
 scope: task
 ---
 
-# The frozen app cannot change anything
+# The deprecated mobile key cannot write, and the app changes nothing
 
-The frozen app attempts a write through the retired path. Nothing changes in the archive; the attempt gets a named refusal, not a hang and not a fake success.
+Snapshot the archive: document count, file count, share tokens, and a checksum of one chosen document. After cutover, send the retired mobile key to the archive door with store_document for a new uniquely titled note, with update_document on the chosen document, and with hybrid_search. Each is refused with KEY_UNKNOWN, naming the mobile key and its deprecation date; none times out or succeeds. Then, on a phone with the old app still installed, try to save a note in the app. Whatever the app shows, it is not expected to show a retirement message. The snapshot afterward is identical, and the note's title is not findable. Control, after that comparison: a save and an edit from the browser cockpit still succeed.

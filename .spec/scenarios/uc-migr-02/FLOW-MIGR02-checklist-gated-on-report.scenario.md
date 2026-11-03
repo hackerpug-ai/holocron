@@ -8,6 +8,6 @@ tier: holdout
 scope: task
 ---
 
-# The switch refuses to run without the dated link-check report
+# The switch does not start without an all-green link check
 
-The cutover checklist requires the dated, all-green link-check artifact. Attempting the switch without it (or with a red entry) is refused by the gate.
+On the staged cutover stack, attempt the switch with no link-check report at all. Then attempt it with a report that has one failing entry among the 67 links. In both cases the switch does not start: no write pause begins, and serving authority does not change. Control: with an all-green report covering all 67 links, live and withdrawn, the switch proceeds on that staged stack.

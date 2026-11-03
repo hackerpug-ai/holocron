@@ -8,6 +8,6 @@ tier: holdout
 scope: task
 ---
 
-# Fulcrum delivery does not disturb a concurrent agent save
+# An overlapping Fulcrum delivery and agent save land as two intact documents
 
-While Fulcrum delivers, a terminal agent saves a different document through the same door. Both land; neither is blocked, mixed, or corrupted.
+Start a Fulcrum delivery of a document with three figures, and while its figures are still uploading, save a different document from a terminal agent's key. Both calls succeed. The Library count rises by exactly two. The Fulcrum document's writer is Fulcrum, and the agent document's writer is the agent's client name. Each document's text and figure bytes equal what its sender sent, and no figure of one appears in the other.

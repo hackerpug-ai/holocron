@@ -8,6 +8,6 @@ tier: holdout
 scope: task
 ---
 
-# Re-sending the same delivery returns the same document
+# A late replay after an edit still returns the original confirmation and no second copy
 
-Re-send the same delivery id and the same payload digest, including after a lost confirmation. The door returns the original confirmation and document id. The Library count does not increase. The request stays in its one terminal state.
+Deliver a document, then edit its body through the cockpit. Later, re-send the original delivery with the same delivery id and the same payload digest. The door returns the original confirmation with the original document id. The Library count has not increased, the request still has its one terminal state, the creation writer is still Fulcrum, and the figure bytes are unchanged.

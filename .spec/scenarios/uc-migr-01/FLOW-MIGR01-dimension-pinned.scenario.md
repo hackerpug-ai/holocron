@@ -8,6 +8,6 @@ tier: holdout
 scope: task
 ---
 
-# Index dimension pinned before the index exists
+# The pin predates the index, and every live vector matches it
 
-The provider pin is recorded before the vector index is created. Every vector in the live index matches that dimension and embedding space. A fallback does not mix dimensions into the pinned index. It builds a new index and promotes it whole.
+Read the provider pin record and the vector index's creation record: the pin was recorded before the index was created. Sample two hundred vectors from the live index by random passage id. Every one has the pinned length and the pinned embedding space. The index's total vector count equals the passage count. Attempt to write one vector of a different length into the live index: it is refused, and the total vector count is unchanged.

@@ -1,7 +1,7 @@
 ---
 stability: FEATURE_SPEC
-last_validated: 2026-10-12
-prd_version: 1.0.1
+last_validated: 2026-11-03
+prd_version: 2.1.0
 functional_group: CLIENT
 ---
 
@@ -25,6 +25,7 @@ The operator CLI, authorized by a Cloudflare account, lists clients, issues scop
 - ☐ Operator can revoke one client's access without touching any other client
 - ☐ Operator can replay a revoked key and see it refused with a refusal naming the key and a reason a human can act on, within the stated time bound
 - ☐ Operator can issue Fulcrum a key scoped to push, search, and read that can never share, withdraw, or delete
+- ☐ Operator can see a key issue refused, with a plain reason naming the existing client, when he gives a name another client already has
 
 ---
 

@@ -1,12 +1,12 @@
 ---
 stability: TEST_SPEC
-last_validated: 2026-11-02
-prd_version: 2.0.1
+last_validated: 2026-11-03
+prd_version: 2.1.0
 ---
 
 # E2E / Human Testing Criteria — Holocron Archive / Fulcrum Split
 
-Version 2.0.1 · 2026-11-02 · criteria across 20 use cases · AC coverage 86/86. Timings and state names are defined once in [Planning defaults](./11-technical-requirements/00-planning-defaults.md). Runtime acceptance is pending. These rows are documentation corrections.
+Version 2.1.0 · 2026-11-03 · 90 criteria across 20 use cases · AC coverage 87/87. Timings and state names are defined once in [Planning defaults](./11-technical-requirements/00-planning-defaults.md). Runtime acceptance is pending. These rows are documentation corrections.
 
 ## ARCH: Cloud Archive Availability
 
@@ -68,6 +68,7 @@ Version 2.0.1 · 2026-11-02 · criteria across 20 use cases · AC coverage 86/86
 | T-CLIENT-003 | Operator revokes one client's access without touching any other client. | UC-CLIENT-01 AC-3 | [api-contract] | Two clients A and B with working keys; revoke A; immediately call the door with both keys. | PASS: A refused, B succeeds within the same minute; FAIL: B affected or A still working. |
 | T-CLIENT-004 | Operator replays a revoked key and sees it refused with a refusal naming the key and an actionable reason within the stated time bound. | UC-CLIENT-01 AC-4 | [integration-test] | Revoke a key; replay it at the door within 60 seconds. | PASS: refusal names the key and says it was revoked (actionable) within the bound; FAIL: generic 401, hang, or still valid past 60s. |
 | T-CLIENT-005 | Operator issues Fulcrum a key scoped to push, search, and read that can never share, withdraw, or delete. | UC-CLIENT-01 AC-5 | [api-contract] | Fulcrum key in hand; attempt push, search, read, then share, withdraw, delete on a test document. | PASS: first three succeed; last three refused naming the missing scope; target document byte-identical after; FAIL: any excluded verb succeeding. |
+| T-CLIENT-010 | Operator sees a key issue refused, with a plain reason naming the existing client, when he gives a name another client already has. | UC-CLIENT-01 AC-6 | [api-contract] | Operator CLI under Cloudflare account authorization; one active client named `tablet-reader`; run `holo clients issue tablet-reader --scopes archive:read`. | PASS: the command is refused with a plain reason naming the existing client, no secret is printed, and `holo clients list` shows exactly one `tablet-reader` with its original scopes and a working key; FAIL: a second client with that name, a printed secret, or changed scopes on the existing client. |
 
 ### UC-CLIENT-02: See which client wrote each document
 
@@ -90,6 +91,7 @@ Version 2.0.1 · 2026-11-02 · criteria across 20 use cases · AC coverage 86/86
 | T-HIVE-018 | Fulcrum completes a research run with the laptop and the holocron device out of its path. | UC-HIVE-01 AC-4 | [integration-test] | Hive, its Postgres, and its router on the host. Run once with the laptop serving, so a wrong route could reach it, then once with the laptop's model server and router stopped. The holocron device's router stays up for the old system. | PASS: both runs finish, and the recorded `x-litellm-model-api-base` on every model call names a machine in the router's pool, with `127.0.0.1` on the host's own router read as the host; FAIL: a call served by the laptop or the device, a call answered by any other process listening on the host, or a role the pool does not serve being replaced by another role. |
 | T-HIVE-019 | Operator moves Fulcrum to another fleet machine by changing configuration alone, with waiting deliveries and the research trail intact. | UC-HIVE-01 AC-5 | [human-gate] | One delivery waiting on `inference1`, with the outage staged by a loopback proxy on each host so the door address setting never changes. Follow the move in Planning defaults to `inference2`, using the `holo hive` commands throughout. Compare the repository before and after. | PASS: the hive-host setting is the only configuration change, no code changes, the same delivery id is still waiting on the new host, a new run finishes there, and the old host runs no hive; FAIL: a code change, a lost or duplicated delivery, or two hives running at once. |
 | T-HIVE-020 | Operator adds a machine to the fleet by changing configuration alone. | UC-HIVE-01 AC-6 | [integration-test] | Start with a router pool that names only `inference1`. Add `inference2` to the pool in the fleet document, then restart the router. | PASS: the router's `/model/info` lists the added machine for the roles it serves, a real role call is served by it, and no holocron file changed; FAIL: a code change, a holocron configuration edit, or a pool entry that answers no model. |
+| T-HIVE-021 | Operator stops Fulcrum with `holo hive stop`, and it stays stopped through a reboot of its host until `holo hive start`. | UC-HIVE-01 AC-3 | [integration-test] | Hive running on its host. On the operator machine run `holo hive stop`, reboot the host, leave a research request at the door, and wait past the disconnect threshold; then run `holo hive start`. Source: Planning defaults § Inference host, Supervision — "`holo hive stop` stops the launch job, and the hive stays stopped through a crash or reboot until `holo hive start`." | PASS: after the reboot the router answers its role check but no hive process runs, the request stays queued, and the cockpit's last-heard-from time does not advance; after `holo hive start` the hive checks in and collects the request with no other manual step; FAIL: a hive runs after the reboot without `holo hive start`, or `holo hive start` alone does not bring it back. |
 
 ### UC-HIVE-02: Deliver finished research whole
 
@@ -119,6 +121,8 @@ Version 2.0.1 · 2026-11-02 · criteria across 20 use cases · AC coverage 86/86
 | T-HIVE-015 | Operator reads how long the hive has been disconnected and how much finished work is waiting. | UC-HIVE-04 AC-3 | [e2e-automated] | Check in with waiting count 0. Make the disposable archive unreachable. Finish 2 local runs. Open the cockpit. Then restore contact. | PASS: while disconnected the cockpit shows the last report (waiting 0) and the receipt time, not 2; after the next accepted check-in the cockpit shows 2; FAIL: the cockpit invents 2 before a new receipt. |
 | T-HIVE-016 | Operator asks the command line on his machines for the live state of the hive. | UC-HIVE-04 AC-4 | [human-gate] | While the cockpit shows the last report, run `holo hive status --json` and `holo hive deliveries --json`. | PASS: both commands print the current local activity and waiting count, including runs the archive has not received; FAIL: the CLI copies the cockpit or the commands are absent. |
 | T-HIVE-017 | Operator keeps reading and sharing the archive regardless of the hive's state. | UC-HIVE-04 AC-5 | [e2e-automated] | Hive shown disconnected; in one cockpit session read, search, chat, save, and share. | PASS: all five succeed; FAIL: any capability disabled by hive state. |
+| T-HIVE-022 | Operator asks the command line for the hive's state while its host is unreachable and reads the host named, with no counts. | UC-HIVE-04 AC-4 | [integration-test] | `HOLO_HIVE_HOST` set to the host's alias; two finished runs waiting on the host; the host cut off the network; run `holo hive status --json` and `holo hive deliveries --json` on the operator machine, then restore the host. Source: Planning defaults § Inference host — "An unreachable host: `holo hive` names the host, exits non-zero, and prints no counts, so a silent host never reads as `"waiting": 0`." | PASS: each command names the host, exits non-zero, and prints no waiting or failed count; after restoring the host, `holo hive deliveries --json` prints waiting 2; FAIL: any count printed (including 0), exit status 0, or the host not named. |
+| T-HIVE-023 | Operator runs the hive commands with no host configured and reads `host_not_set`. | UC-HIVE-04 AC-4 | [integration-test] | `HOLO_HIVE_HOST` unset on the operator machine; run `holo hive status --json`, `holo hive deliveries --json`, `holo hive start`, and `holo hive stop`. Source: Planning defaults § Inference host, Host setting — "It has no default. `local` means this machine, for the host itself and for test lanes. Unset, the commands answer `host_not_set`." | PASS: every command answers `host_not_set`, prints no counts, and starts or stops no hive on any machine; FAIL: a count printed, a default host used, or a hive started or stopped. |
 
 ## RSCH: Research Request Routing
 
@@ -178,7 +182,7 @@ Version 2.0.1 · 2026-11-02 · criteria across 20 use cases · AC coverage 86/86
 | T-MIGR-014 | Operator reads the way back before switching. | UC-MIGR-04 AC-1 | [human-gate] | Pre-switch; operator reads the rollback document, then a restored-snapshot rehearsal executes it. | PASS: the document states the journal, the pause at every door, reconciliation of journal and file bytes, verification of withdrawals, revocations, and terminal states, and the authority change only after reconciliation. The rehearsal preserves a post-cutover save, update, file, withdrawal, revocation, and completed local research. FAIL: a flip with no reconciliation, a revived withdrawal, or a lost post-cutover write. |
 | T-MIGR-015 | Operator abandons the move with nothing lost when the finish line is not met. | UC-MIGR-04 AC-2 | [integration-test] | Rehearsed abandonment partway through the move on the rehearsal copy. | PASS: old system still the truth, every document still there, partial new copy discarded or marked; FAIL: any loss or ambiguity about truth. |
 | T-MIGR-016 | Operator sees a dated finish line — 'migration complete', with how long the old copy is kept — when the move ends. | UC-MIGR-04 AC-3 | [human-gate] | Completed move; read the finish-line output. | PASS: 'migration complete' shown with an explicit keep-until date; FAIL: missing date or no completion statement. |
-| T-MIGR-017 | Operator sees the old system switched off on purpose and its leftovers removed after the finish line. | UC-MIGR-04 AC-4 | [integration-test] | After the finish line date passes; sweep the old device system. | PASS: old services stopped and leftovers removed, with the shutdown recorded as deliberate; FAIL: anything still running or lingering silently. |
+| T-MIGR-017 | Operator sees the old system's services switched off on purpose after the finish line, with the device's database files still on disk and their path and size stated in the finish record. | UC-MIGR-04 AC-4 | [integration-test] | After the finish line; sweep the old device system and read the finish record. | PASS: no old service or scheduled job is still running, the shutdown is recorded as deliberate, the device's database files are still on disk, and the finish record states their path and size; FAIL: anything still running or lingering silently, data files deleted by the tooling, or a finish record without the path and size. |
 
 ## RETR: Retirement and Decommission
 
@@ -194,7 +198,7 @@ Version 2.0.1 · 2026-11-02 · criteria across 20 use cases · AC coverage 86/86
 
 | # | Criterion | AC Ref | Type | Setup | Pass/Fail |
 |---|-----------|--------|------|-------|-----------|
-| T-RETR-004 | Terminal agent still calls every surviving archive tool by the same name at the archive's door. | UC-RETR-02 AC-1 | [api-contract] | Post-split, call each surviving tool; diff name and result shape against a pre-split capture. | PASS: names identical and result shapes identical for every surviving tool; FAIL: any rename or reshape. |
+| T-RETR-004 | Terminal agent still calls every surviving archive tool by the same name at the archive's door. | UC-RETR-02 AC-1 | [api-contract] | Post-split, call each surviving tool with the inputs of a pre-split capture; diff names, input schemas, and result fields against that capture. | PASS: every name is identical, and every pre-split result field is present with the same type and meaning; additive fields (for example `writer` or request status) are allowed per 04-api-design; `search_vector` called with only the old inputs returns `EMBEDDING_SPACE_MISMATCH`, the documented exception; FAIL: any rename, any removed or retyped pre-split field, or a `search_vector` hit with no `embeddingSpaceId`. |
 | T-RETR-005 | Terminal agent gets a stated answer naming where a tool went when a tool moves. | UC-RETR-02 AC-2 | [api-contract] | Call a tool classified as moved. | PASS: stated where-it-went answer naming the destination; FAIL: bare error or silence. |
 | T-RETR-006 | Terminal agent gets a stated answer that a tool is retired and will not return, never a bare unknown-tool error. | UC-RETR-02 AC-3 | [api-contract] | Call the retired tools (subscribe and shop among them). | PASS: each returns a stated retired-and-will-not-return answer; FAIL: any bare unknown-tool error. |
 
@@ -210,12 +214,12 @@ Version 2.0.1 · 2026-11-02 · criteria across 20 use cases · AC coverage 86/86
 
 | Type | Count |
 |------|-------|
-| [api-contract] | 22 |
-| [integration-test] | 25 |
+| [api-contract] | 23 |
+| [integration-test] | 28 |
 | [e2e-automated] | 18 |
 | [human-gate] | 19 |
 | [build-gate] | 2 |
-| **Total** | **86** |
+| **Total** | **90** |
 
 ## Maintenance
 

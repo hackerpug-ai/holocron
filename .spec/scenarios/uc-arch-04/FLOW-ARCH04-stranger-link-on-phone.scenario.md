@@ -8,6 +8,6 @@ tier: holdout
 scope: task
 ---
 
-# Share link renders for a stranger on a phone
+# On a phone, a live link opens and a withdrawn one stays withdrawn, with no app prompt
 
-With the app installed but killed, a stranger opens a share link on a phone browser in private mode. The document and its figures render without sign-in.
+In a private phone-width browser with the app installed but force-quit, open one live share link and one link withdrawn in the cockpit at least two minutes earlier. The live link shows its document title and every figure, with no sign-in. The withdrawn link shows the calm withdrawn page, with none of the document's text and none of its figures. Neither page offers to open or install the app.

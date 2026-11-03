@@ -8,6 +8,6 @@ tier: holdout
 scope: task
 ---
 
-# The saving pause has a ceiling
+# The write pause ends within ten minutes
 
-The pause lasts no longer than the stated bound (10 minutes), measured refusal-first to refusal-last; refusal messages stop the moment the flip completes.
+During the staged cutover, from the moment the write pause starts, an agent tries store_document every 20 seconds and the cockpit tries a share every 20 seconds. Every attempt before the flip is refused with ARCHIVE_READ_ONLY, saying the archive is moving. The time from the first refusal to the first accepted save after the flip is 10 minutes or less. The first share attempted after the flip is accepted too, and no moving refusal appears after the flip.

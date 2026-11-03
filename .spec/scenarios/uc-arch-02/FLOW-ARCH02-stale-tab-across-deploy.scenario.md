@@ -8,6 +8,6 @@ tier: holdout
 scope: task
 ---
 
-# Tab left open across a deploy never shows device states
+# An old cockpit tab after a deploy finds a known document or shows the one failure state
 
-Leave a cockpit tab open across an archive deploy, then interact with it. It either keeps working or shows the one plain archive-failure state — never a tunnel error, device-sleep page, or raw stack.
+Seed a document containing a unique sentence. Open the cockpit in a tab and load the Library. Deploy a new archive version while the tab stays open and untouched. Then, in that same tab, search for the unique sentence. The screen ends in one of two states: either the seeded document is listed, or the single plain archive-failure state is shown with a Retry button, and pressing Retry then lists the document. The page never shows a device name, sleep or asleep wording, a tunnel error, or a stack trace. A blank panel, or a spinner that never resolves, fails.

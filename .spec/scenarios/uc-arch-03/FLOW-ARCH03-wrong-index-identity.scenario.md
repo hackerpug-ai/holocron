@@ -8,6 +8,6 @@ tier: holdout
 scope: task
 ---
 
-# A wrong passage id fails even when the count matches
+# Right vector count, wrong passage ids: rejected
 
-Build an index whose vector count equals the passage count, but whose passage ids are not the expected ids. Completeness and retrieval fail. A matching count is not a pass.
+Build a test index over a ten-document corpus with exactly the right number of vectors, but give three passages ids that the corpus does not expect. The totals match exactly. The completeness check fails this index, and a known-answer meaning search for a document whose ids were swapped does not return it from this index. Control: the correctly built index over the same corpus passes completeness and returns that document.

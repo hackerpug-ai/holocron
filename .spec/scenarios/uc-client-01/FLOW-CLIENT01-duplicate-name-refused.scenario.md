@@ -8,6 +8,6 @@ tier: holdout
 scope: task
 ---
 
-# Duplicate client name refused plainly
+# A second client cannot take a name already in use
 
-Attempt to issue a key with an existing client's exact name. The command refuses with a plain reason; the list still shows exactly one client by that name.
+Issue a key for a new terminal agent under a fresh name, and confirm its key opens the door. Try to issue a second key with exactly that name and a different set of scopes. The second issue is refused with a plain reason naming the existing client, and no secret is printed. holo clients list shows exactly one client by that name, with its original scopes, and its key still opens the door. Control: issuing under a different fresh name succeeds and shows its secret once.

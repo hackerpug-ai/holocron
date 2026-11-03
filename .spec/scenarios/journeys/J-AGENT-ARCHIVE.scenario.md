@@ -11,4 +11,4 @@ covers_ucs: [UC-ARCH-03, UC-RETR-02]
 
 # Search and save from the terminal
 
-The terminal agent changes address and key once; every surviving tool works by the same name; a save becomes meaning-findable via remote embeddings; retired tools answer TOOL_RETIRED.
+The terminal agent changes its door address and key once. Every surviving tool answers by the same name with every pre-split field intact; new additive fields such as writer may appear. search_vector called with only the old inputs is refused with EMBEDDING_SPACE_MISMATCH, the one documented exception, and with the live space id it finds the known passage. A save becomes findable by meaning through remote embeddings within the readiness bound. The legacy shared key, once revoked at the switch, answers KEY_REVOKED with the re-issue action. Retired tools answer TOOL_RETIRED, and the moved research tools point at hybrid_search.

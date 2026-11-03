@@ -1,10 +1,10 @@
 ---
 stability: CONSTITUTION
-last_validated: 2026-11-02
-prd_version: 2.0.1
+last_validated: 2026-11-03
+prd_version: 2.1.0
 ---
 
-# Planning defaults (v2.0.1)
+# Planning defaults (v2.1.0)
 
 This file is the only definition of the timings, identities, and state names below.
 Other sections name these rules; they do not restate a second number or a second
@@ -100,6 +100,10 @@ The health watch probes every **minute** and alerts after **two consecutive
 failures**. That includes wrong-content responses and MCP-only failures. The
 operator receipt bound stays **five minutes**. The five-minute figure is the
 receipt bound, not the probe cadence.
+
+## Cutover write pause
+
+The cutover write pause lasts at most **10 minutes**, from the first `ARCHIVE_READ_ONLY` refusal at any door to the moment the new archive is named the truth for sharing and accepts writes.
 
 ## Delivery and cancellation
 

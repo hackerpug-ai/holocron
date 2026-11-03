@@ -8,6 +8,6 @@ tier: holdout
 scope: task
 ---
 
-# A fast machine clock renders sane times
+# The cockpit keeps the archive's time, whatever the host's clock says
 
-Set the machine clock 10 minutes fast and let it check in. Last-heard-from renders a clamped, non-future time with no negative duration. The cockpit never shows a future timestamp or a minus-sign duration.
+Set the hive host's clock ten minutes fast, let the hive check in once, and note the receipt time of that check-in from the archive's own request record. The cockpit's last-heard-from time equals that receipt time to within a few seconds: not the host's fast time, and never in the future. The elapsed duration never reads negative. Then set the host's clock ten minutes slow and repeat. The shown time is still the archive's receipt time, not ten minutes in the past.

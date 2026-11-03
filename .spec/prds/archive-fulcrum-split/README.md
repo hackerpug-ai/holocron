@@ -1,6 +1,6 @@
 ---
 title: Holocron Archive / Fulcrum Split
-version: 2.0.1
+version: 2.1.0
 scope_posture: full
 pr_sequencing: true
 base_branches: []
@@ -26,12 +26,12 @@ Full convention: [`~/Projects/brain/docs/PR-SEQUENCING.md`](~/Projects/brain/doc
 
 | Field | Value |
 |-------|-------|
-| Version | 2.0.1 |
+| Version | 2.1.0 |
 | Scope Posture | Full feature (default) |
 | PR Sequencing | Enabled |
 | Base Branches | None (lands on trunk) |
 | Created | 2026-10-12 |
-| Last Updated | 2026-11-02 |
+| Last Updated | 2026-11-03 |
 
 ## Document Index
 
@@ -51,7 +51,7 @@ Full convention: [`~/Projects/brain/docs/PR-SEQUENCING.md`](~/Projects/brain/doc
 | [11-technical-requirements/](./11-technical-requirements/README.md) | Technical specifications — folder; see its README Section Index (incl. routing & views and the e2e harness constitution) | CONSTITUTION |
 | [12-e2e-testing-criteria.md](./12-e2e-testing-criteria.md) | Per-UC test criteria with type tags, AC refs, setup, pass/fail — sprint gates draw [human-gate] criteria from here | TEST_SPEC |
 | [remediation-ledger.md](./remediation-ledger.md) | CHG-001–CHG-018: contracts, future checks, documentation-only label | - |
-| [coverage-matrix.md](./coverage-matrix.md) | UC × journey × tier coverage (20 UCs · 13 journeys · 164 scenarios · 0 gaps; flow gate ok) | TEST_SPEC |
+| [coverage-matrix.md](./coverage-matrix.md) | UC × journey × tier coverage (20 UCs · 13 journeys · 172 scenarios · 0 gaps; flow gate ok) | TEST_SPEC |
 
 ## Quick Stats
 
@@ -73,8 +73,11 @@ Component count is the non-header rows in the two tables in `02-system-component
 | 1.0.1 | 2026-10-12 | Correct CHG-001–CHG-018. Runtime acceptance still pending. | Published red-hat review |
 | 2.0.0 | 2026-11-02 | Fulcrum, its Postgres, and its model router move to `inference1`; the laptop and the holocron device leave its path; adding a fleet machine or moving the host becomes configuration. The archive stays one-way. Scope boundary moved, so MAJOR. | Owner decision |
 | 2.0.1 | 2026-11-02 | Inference-host details the sprint replan settled: `local` and `host_not_set`, stop holds through a reboot, three roles only, bytes in Postgres, secrets move with the host, risks 24–26, 29, 30 corrected, risks 32 and 33 added. | Delta replan findings |
+| 2.1.0 | 2026-11-03 | Holdouts made safe for the default-on holdout packs: 45 scenario bodies rewritten so each traces to an approved promise and fails on a fake, 8 holdouts and 6 journeys added or rewritten. New UC-CLIENT-01 AC-6 (a client name is unique), a 10-minute cutover write pause, UC-MIGR-04 AC-4 matched to Planning defaults, T-RETR-004 allows additive fields, and T-HIVE-021–023 cover three v2.0.1 promises. A new AC, so MINOR. | Owner decisions + holdout review |
 
 ## Next Steps
 
 - `/kb-sprint-plan` - Build implementation plan. **Every sprint's human testing gate draws [human-gate] criteria from [`12-e2e-testing-criteria.md`](./12-e2e-testing-criteria.md).** Do not start that plan until blob discovery, scheduler identification, deployed size limits, and the real-service gates in the ledger are treated as open prerequisites.
-- Runtime acceptance of v2.0.1 is pending. The published v1.0.0 review is unchanged and does not cover the v2.0.0 or v2.0.1 changes.
+> ⚠️ FEATURE_SPEC changed in v2.1.0. Re-run /kb-sprint-plan --delta-replan
+
+- Runtime acceptance of v2.1.0 is pending. The published v1.0.0 review is unchanged and does not cover the v2.0.0, v2.0.1, or v2.1.0 changes.

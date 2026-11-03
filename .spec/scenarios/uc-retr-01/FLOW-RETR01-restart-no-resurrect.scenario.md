@@ -8,6 +8,6 @@ tier: holdout
 scope: task
 ---
 
-# A restart does not resurrect a retired workload
+# After a restart only the surviving jobs return, and they still run
 
-Restart both products. No retired workload re-registers itself; the post-restart job list matches the retired-state list exactly.
+Record the registered job list in both products before a restart; it holds surviving jobs only. Restart both products. The job list afterward equals the recorded list item for item, none of the nine retired workloads appears, and every surviving job shows a next run. At least one surviving scheduled job runs after the restart and records that run.

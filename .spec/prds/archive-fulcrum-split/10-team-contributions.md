@@ -148,3 +148,38 @@ details they settled:
   the door.
 - **cloudflare-workers-planner:** the device's database files stay on disk at the finish line, and a
   restored backup comes first.
+
+## v2.1.0 holdout review (2026-11-03)
+
+Every sprint now gets holdouts by default. A fresh author turns this PRD's `tier: holdout` scenarios
+into each sprint's frozen evaluator pack, and a failed holdout sends a task back as a product defect.
+So each holdout must trace to an approved promise, and must fail on an empty or stubbed product.
+
+**Consultation record.** All delivered and staged verbatim in
+`.tmp/kb-prd-plan/archive-fulcrum-split/update-2026-11-03/proposals/`:
+
+- **product-manager** (traceability): 20 holdouts with problems, 8 use cases missing an angle, 6
+  journeys too thin or stale, and two PRD-internal conflicts.
+- **test-quality-reviewer** (oracle strength): 34 holdouts whose outcome an empty, stubbed, or
+  generic failure would also satisfy.
+- **product-manager** (fusion of both): one edit set. Traceability won every conflict, and each
+  dropped clause is recorded with its reason.
+
+**Owner decisions (2026-11-03).**
+
+- Issuing a key under a name another client already has is refused. Added as UC-CLIENT-01 AC-6
+  and T-CLIENT-010; `client_keys.name` is unique.
+- The cutover write pause lasts at most 10 minutes (Planning defaults § Cutover write pause).
+- At the finish line the device's database files stay on disk. UC-MIGR-04 AC-4 and T-MIGR-017 now
+  match Planning defaults v2.0.1.
+
+**Settled by an approved source, not reopened.**
+
+- A token that was never minted gets the same withdrawn page, byte for byte, as a revoked one. The
+  web-client PRD settles it (UC-READ-06: "with no other outcome on that path"; T-READ-025), so
+  `FLOW-MIGR02-unknown-token-plain`, `FLOW-ARCH01-guessable-token-sweep`, and
+  `FLOW-MIGR02-exact-token-match` no longer expect a not-found page.
+- T-RETR-004 allows additive response fields, as 04-api-design.md already does.
+- Three v2.0.1 Planning-defaults promises gained criteria: a stop holds through a reboot
+  (T-HIVE-021), an unreachable host prints no counts (T-HIVE-022), and an unset host answers
+  `host_not_set` (T-HIVE-023).

@@ -8,6 +8,6 @@ tier: holdout
 scope: task
 ---
 
-# Token matching is exact
+# A near-miss token never opens a neighbour
 
-A token with changed letter case or one mutated character returns not-found. No fuzzy matching leaks a neighbor document.
+Take a live mcp-prefixed token whose document has figures. Request three near misses: its last hex digit changed, its first hex digit changed, and the token with one dash removed. None opens the live document or any other document. Each answers with a body byte-identical to the body served for a token withdrawn through the cockpit, with no document text and no figure reachable. The original token still opens its document with every figure.

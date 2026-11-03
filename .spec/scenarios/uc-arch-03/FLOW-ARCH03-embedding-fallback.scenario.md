@@ -8,6 +8,6 @@ tier: holdout
 scope: task
 ---
 
-# Primary embedding provider down, then a promoted index
+# Saves during a provider outage never write vectors into the live index
 
-With the primary embedding provider returning errors, the save stays pending under the recovery contract. The scripted fallback rebuilds the complete corpus into a new index and promotes that index only after parity passes. Search then uses one provider revision. No save writes fallback vectors into the index created for the primary provider.
+Make the primary embedding provider return errors, then save three new documents. Each save answers with a pending embedding status, and all three are listed in the Library. The live index's vector count and its set of passage ids are unchanged from before the saves, and no vector in it comes from the fallback provider. Only then run the scripted fallback. The new index holds the whole corpus plus the three new documents, and it is promoted only after parity passes. Afterward, a meaning search for one of the three new documents finds it.

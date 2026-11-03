@@ -8,6 +8,6 @@ tier: holdout
 scope: task
 ---
 
-# Forwarded link works for a stranger on cell data
+# A forwarded link opens whole for a stranger, figure bytes and all
 
-A person who received the link second-hand, with no cookies and no sign-in, opens it on a phone over cell data with the home machines off. The full document loads including every figure image — no placeholders, no sign-in wall.
+Take a migrated share link whose document has at least four figures. Open it in a phone-width viewport, in a brand-new private browser profile with no cookies or storage, over cell data, with every home machine off. The number of figure images on the page equals the number of figures stored for that document. Every image decodes with a non-zero natural width, and the bytes of the first and the last figure are identical to the stored originals. No sign-in prompt appears at any point.
