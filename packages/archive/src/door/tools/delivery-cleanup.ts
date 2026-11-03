@@ -281,6 +281,13 @@ export type ContentCommitArgs = {
   readonly figures: readonly CommitFigure[];
   readonly deliveredAt: string;
   readonly payloadDigestHex: string;
+  /**
+   * `file_objects` ids already archived for these exact bytes, keyed by
+   * `sha256`. `file_objects.content_hash` is UNIQUE, so a figure an earlier
+   * delivery already archived reuses that object row instead of inserting a
+   * second one; only the `document_assets` join row is new.
+   */
+  readonly archivedFileObjectIds?: ReadonlyMap<string, string>;
 };
 
 const INSERT_COMMIT_SOURCE_SQL =
@@ -372,24 +379,43 @@ export function contentCommitStatements(
             ),
         ]
       : []),
-    ...args.figures.flatMap((figure) => {
-      const fileObjectId = crypto.randomUUID();
-      return [
-        db
-          .prepare(INSERT_FILE_OBJECT_SQL)
-          .bind(
-            fileObjectId,
-            figure.sha256,
-            figure.contentType,
-            figure.byteSize,
-            figure.r2Key,
-            figure.r2Key,
-            figure.filename,
-            createdAt
-          ),
-        db.prepare(INSERT_DOCUMENT_ASSET_SQL).bind(args.documentId, fileObjectId, createdAt),
-      ];
-    }),
+    ...(() => {
+      // One `file_objects` row per distinct content hash, and one join row per
+      // distinct hash: the content address is unique, and a payload may carry
+      // the same bytes twice. A hash already archived by an earlier delivery
+      // keeps that row and adds only this document's join.
+      const idsByHash = new Map<string, string>();
+      for (const figure of args.figures) {
+        if (idsByHash.has(figure.sha256)) continue;
+        idsByHash.set(
+          figure.sha256,
+          args.archivedFileObjectIds?.get(figure.sha256) ?? crypto.randomUUID()
+        );
+      }
+      return [...idsByHash.entries()].flatMap(([sha256, fileObjectId]) => {
+        const figure = args.figures.find((candidate) => candidate.sha256 === sha256);
+        if (figure === undefined) return [];
+        const assetRow = db
+          .prepare(INSERT_DOCUMENT_ASSET_SQL)
+          .bind(args.documentId, fileObjectId, createdAt);
+        if (args.archivedFileObjectIds?.has(sha256) === true) return [assetRow];
+        return [
+          db
+            .prepare(INSERT_FILE_OBJECT_SQL)
+            .bind(
+              fileObjectId,
+              figure.sha256,
+              figure.contentType,
+              figure.byteSize,
+              figure.r2Key,
+              figure.r2Key,
+              figure.filename,
+              createdAt
+            ),
+          assetRow,
+        ];
+      });
+    })(),
     db
       .prepare(INSERT_DELIVERY_ROW_SQL)
       .bind(

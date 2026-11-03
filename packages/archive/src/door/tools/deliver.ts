@@ -409,6 +409,32 @@ export async function researchDeliver(input: unknown, ctx: DoorToolContext): Pro
   // 7. The ONE content batch: every row, or none. Its first statement marks
   //    the attempt committed inside the same transaction; migration 0002's
   //    trigger makes that marking load-bearing.
+  //
+  //    `file_objects.content_hash` is UNIQUE, so a figure whose exact bytes an
+  //    earlier delivery already archived must reuse that object row: a second
+  //    INSERT would abort the whole batch with SQLITE_CONSTRAINT_UNIQUE and a
+  //    repeated image could never be delivered.
+  const archivedFileObjectIds = new Map<string, string>();
+  /**
+   * The one R2 key each content address keeps: an archived row's own key when
+   * the bytes are already archived, otherwise the first figure staged for that
+   * hash. Every other staged copy is a duplicate of bytes the commit keeps.
+   */
+  const retainedKeyByHash = new Map<string, string>();
+  for (const figure of figures) {
+    if (archivedFileObjectIds.has(figure.sha256)) continue;
+    const archived = await cleanupDb
+      .prepare('SELECT id, r2_key FROM file_objects WHERE content_hash = ?1')
+      .bind(figure.sha256)
+      .first<{ id: string; r2_key: string }>();
+    if (archived !== null) {
+      archivedFileObjectIds.set(figure.sha256, archived.id);
+      retainedKeyByHash.set(figure.sha256, archived.r2_key);
+    } else {
+      retainedKeyByHash.set(figure.sha256, figure.key);
+    }
+  }
+
   const statements: CleanupStatement[] = contentCommitStatements(cleanupDb, {
     attemptId,
     documentId,
@@ -428,6 +454,7 @@ export async function researchDeliver(input: unknown, ctx: DoorToolContext): Pro
     })),
     deliveredAt,
     payloadDigestHex: digest,
+    archivedFileObjectIds,
   });
 
   try {
@@ -440,6 +467,21 @@ export async function researchDeliver(input: unknown, ctx: DoorToolContext): Pro
       `the delivery batch did not commit, so nothing was stored, and its staged bytes are being collected: ${reason.slice(0, 300)}`,
       'Retry the delivery. If it fails again, the D1 binding or the payload is the cause.'
     );
+  }
+
+  // Bytes stored under a key the commit does not keep are duplicates: a figure
+  // an earlier delivery already archived, or the same bytes sent twice in one
+  // payload. Their staged copies are removed so R2 holds exactly the objects the
+  // committed rows name. The attempt is committed by now, so the sweep will not
+  // claim it: a failed delete leaves one unreferenced object with no collector,
+  // which cannot invalidate the delivered documents.
+  for (const figure of figures) {
+    if (retainedKeyByHash.get(figure.sha256) === figure.key) continue;
+    try {
+      await files.delete(figure.key);
+    } catch {
+      // best effort: the delivery is committed and the object is unreferenced
+    }
   }
 
   return {
