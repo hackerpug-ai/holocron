@@ -23,10 +23,11 @@
  * second assertion below is the pin.
  */
 
+import { createHash } from 'node:crypto';
 import type { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import type { CallToolRequest } from '@modelcontextprotocol/sdk/types.js';
 import { describe, expect, it } from 'vitest';
-import { connectClient, createLocalArchive, startDoor } from '../harness/door-harness';
+import { connectClient, createLocalArchive, r2Object, startDoor } from '../harness/door-harness';
 import { d1Rows, holo } from '../harness/holo-cli';
 
 /** Two CLI issues, one door boot and two deliveries on one archive. */
@@ -158,22 +159,46 @@ describe('DOOR-014 — the same figure bytes may back two delivered documents', 
         expect(secondDocumentId, 'the two deliveries are two documents').not.toBe(firstDocumentId);
 
         // 3. Content addressing held: one object row for the shared bytes.
-        const objectRows = d1Rows(archive.persistTo, 'SELECT id, content_hash FROM file_objects');
+        const objectRows = d1Rows(
+          archive.persistTo,
+          'SELECT id, content_hash, r2_key FROM file_objects'
+        );
         expect(objectRows, 'exactly one archived object row').toHaveLength(1);
+        const objectId = String(objectRows[0]?.id ?? '');
+        const contentHash = String(objectRows[0]?.content_hash ?? '');
+        const retainedKey = String(objectRows[0]?.r2_key ?? '');
+        expect(objectId, 'the archived object id is a UUID').toMatch(UUID);
+        expect(retainedKey, 'the retained key is the first delivery staged copy').toBe(
+          `deliveries/${firstDocumentId}/0-dot.png`
+        );
 
         // 4. Both documents join that one row.
         const joins = d1Rows(
           archive.persistTo,
-          `SELECT document_id FROM document_assets WHERE file_object_id = '${String(
-            objectRows[0]?.id ?? ''
-          )}'`
+          `SELECT document_id FROM document_assets WHERE file_object_id = '${objectId}'`
         );
         expect(joins, 'one join row per delivered document').toHaveLength(2);
         expect(joins.map((row) => String(row.document_id)).sort()).toEqual(
           [firstDocumentId, secondDocumentId].sort()
         );
 
-        // 5. Both documents read back with the shared figure's join intact.
+        // 5. The retained object still holds the shared bytes, and the second
+        //    delivery left no duplicate copy behind. Removing the post-commit
+        //    cleanup, or deleting the retained object instead of the duplicate,
+        //    fails one of these.
+        const retained = await r2Object(archive.persistTo, retainedKey);
+        expect(retained.found, `the retained object ${retainedKey} exists`).toBe(true);
+        expect(
+          createHash('sha256').update(retained.bytes).digest('hex'),
+          'the retained bytes are the shared figure'
+        ).toBe(contentHash);
+        const duplicate = await r2Object(
+          archive.persistTo,
+          `deliveries/${secondDocumentId}/0-dot.png`
+        );
+        expect(duplicate.found, 'the second delivery staged copy was removed').toBe(false);
+
+        // 6. Both documents are readable by the delivering writer.
         for (const documentId of [firstDocumentId, secondDocumentId]) {
           const read = await callToolWithRetry(client, {
             name: 'get_document',
