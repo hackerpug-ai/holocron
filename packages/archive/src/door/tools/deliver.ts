@@ -409,6 +409,21 @@ export async function researchDeliver(input: unknown, ctx: DoorToolContext): Pro
   // 7. The ONE content batch: every row, or none. Its first statement marks
   //    the attempt committed inside the same transaction; migration 0002's
   //    trigger makes that marking load-bearing.
+  //
+  //    `file_objects.content_hash` is UNIQUE, so a figure whose exact bytes an
+  //    earlier delivery already archived must reuse that object row: a second
+  //    INSERT would abort the whole batch with SQLITE_CONSTRAINT_UNIQUE and a
+  //    repeated image could never be delivered.
+  const archivedFileObjectIds = new Map<string, string>();
+  for (const figure of figures) {
+    if (archivedFileObjectIds.has(figure.sha256)) continue;
+    const archived = await cleanupDb
+      .prepare('SELECT id FROM file_objects WHERE content_hash = ?1')
+      .bind(figure.sha256)
+      .first<{ id: string }>();
+    if (archived !== null) archivedFileObjectIds.set(figure.sha256, archived.id);
+  }
+
   const statements: CleanupStatement[] = contentCommitStatements(cleanupDb, {
     attemptId,
     documentId,
@@ -428,6 +443,7 @@ export async function researchDeliver(input: unknown, ctx: DoorToolContext): Pro
     })),
     deliveredAt,
     payloadDigestHex: digest,
+    archivedFileObjectIds,
   });
 
   try {
@@ -440,6 +456,19 @@ export async function researchDeliver(input: unknown, ctx: DoorToolContext): Pro
       `the delivery batch did not commit, so nothing was stored, and its staged bytes are being collected: ${reason.slice(0, 300)}`,
       'Retry the delivery. If it fails again, the D1 binding or the payload is the cause.'
     );
+  }
+
+  // The reused figures were staged again under this document's key even though
+  // their bytes are already archived under the shared object row, so the
+  // duplicate copy is removed. A failure here leaves one unreferenced object
+  // the sweep can collect; it cannot invalidate the committed delivery.
+  for (const figure of figures) {
+    if (!archivedFileObjectIds.has(figure.sha256)) continue;
+    try {
+      await files.delete(figure.key);
+    } catch {
+      // best effort: the attempt is committed and the object is unreferenced
+    }
   }
 
   return {
