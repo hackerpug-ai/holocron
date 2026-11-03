@@ -30,9 +30,15 @@ import {
 } from './tools/documents';
 import { listDocuments, listDocumentsInputSchema } from './tools/list';
 import { searchFts, searchFtsInputSchema } from './tools/search';
+import {
+  shareDocument,
+  shareDocumentInputSchema,
+  unshareDocument,
+  unshareDocumentInputSchema,
+} from './tools/share';
 
 /** The scopes the door's catalog names. Admission (DOOR-006) reads them. */
-export type DoorScope = 'archive:read' | 'archive:write';
+export type DoorScope = 'archive:read' | 'archive:write' | 'share:manage';
 
 /** Annotations as the door states them: `readOnlyHint` is required on every row. */
 export type DoorToolAnnotations = ToolAnnotations & { readonly readOnlyHint: boolean };
@@ -89,5 +95,23 @@ export const catalog: readonly CatalogRow[] = [
     annotations: { readOnlyHint: true, idempotentHint: true },
     inputSchema: listDocumentsInputSchema,
     handler: listDocuments,
+  },
+  {
+    name: 'share_document',
+    scope: 'share:manage',
+    description:
+      'Share a document at https://docs.holocrnlib.com/d/<token>. Returns shareUrl. Revoke with unshare_document.',
+    annotations: { readOnlyHint: false, idempotentHint: false, destructiveHint: false },
+    inputSchema: shareDocumentInputSchema,
+    handler: shareDocument,
+  },
+  {
+    name: 'unshare_document',
+    scope: 'share:manage',
+    description:
+      'Revoke a public document share link. The public reader 404s after the ~60s edge cache.',
+    annotations: { readOnlyHint: false, idempotentHint: true, destructiveHint: true },
+    inputSchema: unshareDocumentInputSchema,
+    handler: unshareDocument,
   },
 ];
