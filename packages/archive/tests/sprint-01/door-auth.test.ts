@@ -120,6 +120,7 @@ describe('DOOR-005 — the door resolves a named client from its bearer key', ()
       expect(names.slice().sort()).toEqual([
         'get_document',
         'list_documents',
+        'research_deliver',
         'search_fts',
         'share_document',
         'store_document',
