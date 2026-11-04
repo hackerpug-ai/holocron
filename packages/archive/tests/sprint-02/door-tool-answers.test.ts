@@ -33,8 +33,15 @@
  * split keeps and the two it moves. The 13 kept names are named here because a
  * later task registers the research ones; deriving them from the live list would
  * make this proof pass on a door that had quietly dropped one.
+ *
+ * Each flow also writes its declared evidence artifact
+ * (`.tmp/<sprint-id>/e2e-evidence/<flow-id>.json`) from what this run actually
+ * observed — the answers and the `tools/list` entries it read, never a canned
+ * payload — because `run_flow.py` proves a flow ran by watching that file appear
+ * or change. The writer runs last, after the assertions, so an artifact on disk
+ * means a passing run produced it. No key, no hash and no bearer is ever written.
  */
-import { readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -46,6 +53,18 @@ const CASE_TIMEOUT_MS = 300_000;
 
 /** This test file's own directory: the anchor the capture path resolves from. */
 const HERE = path.dirname(fileURLToPath(import.meta.url));
+
+/** The repository root this door lane runs in: the worktree the flow was played in. */
+const REPO_ROOT = path.resolve(HERE, '..', '..', '..', '..');
+
+/** The sprint whose locked flow list declares these artifacts. */
+const SPRINT_ID = 'sprint-02-every-tool-name-an-agent-knew-still-answers-at-the-cloud-door';
+
+/** The directory the flow contract declares each artifact and RED proof in. */
+const EVIDENCE_DIR = path.join(REPO_ROOT, '.tmp', SPRINT_ID, 'e2e-evidence');
+
+/** The session id a caller still holding a pre-split research session would pass. */
+const PRE_SPLIT_SESSION_ID = '00000000-0000-4000-8000-000000000001';
 
 /** The pre-split capture DOOR-001 recorded: the 49 names the device answered. */
 const PRE_SPLIT_NAMES: readonly string[] = (
@@ -197,6 +216,53 @@ function listedNames(tools: readonly { readonly name: string }[]): string[] {
   return tools.map((tool) => tool.name).sort();
 }
 
+/** One name's answer as this run read it, ready for the artifact. */
+type ObservedAnswer = {
+  readonly name: string;
+  readonly arguments: Record<string, unknown> | null;
+  readonly isError: boolean;
+  readonly code: unknown;
+  readonly message: unknown;
+  readonly action: unknown;
+};
+
+/** Builds the artifact's record of one call from the answer the door returned. */
+function observed(
+  name: string,
+  args: Record<string, unknown> | null,
+  result: unknown
+): ObservedAnswer {
+  const decoded = refusalOf(result);
+  return {
+    name,
+    arguments: args,
+    isError: answerOf(result).isError === true,
+    code: decoded.code,
+    message: decoded.message,
+    action: decoded.action,
+  };
+}
+
+/**
+ * Writes one flow's declared evidence artifact from what this run observed.
+ *
+ * The file is the flow contract's `artifact` path, and `run_flow.py` proves the
+ * flow ran by fingerprinting it before and after the playback, so it is written
+ * by the test itself and only after the assertions have passed. Nothing here is
+ * canned: every field is an answer or a `tools/list` entry this run read, plus
+ * the `documents` rows a real `SELECT` returned. No key, hash or bearer appears
+ * in it.
+ */
+function writeArtifact(flow: string, artifact: Record<string, unknown>): void {
+  const file = path.join(EVIDENCE_DIR, `${flow}.json`);
+  mkdirSync(EVIDENCE_DIR, { recursive: true });
+  writeFileSync(
+    file,
+    `${JSON.stringify({ ...artifact, flow, captured_at: new Date().toISOString() }, null, 2)}\n`
+  );
+  process.stdout.write(`[TOOL-001] artifact written — ${path.relative(REPO_ROOT, file)}\n`);
+}
+
 describe('TOOL-001 — a dead pre-split name answers by name', () => {
   it(
     'FLOW-RETR02-moved-tool-answers-where answers both moved names with where they went',
@@ -237,7 +303,7 @@ describe('TOOL-001 — a dead pre-split name answers by name', () => {
           // ── TC-2 — a pre-split session id is not looked up here.
           const withId = await reader.callTool({
             name: 'get_research_session',
-            arguments: { sessionId: '00000000-0000-4000-8000-000000000001' },
+            arguments: { sessionId: PRE_SPLIT_SESSION_ID },
           });
           const idRefusal = refusalOf(withId);
           process.stdout.write(`[TOOL-001] get_research_session -> ${textOf(withId)}\n`);
@@ -303,6 +369,30 @@ describe('TOOL-001 — a dead pre-split name answers by name', () => {
           for (const entry of movedEntries) {
             expect(entry.annotations?.readOnlyHint, `${entry.name} is listed as a read`).toBe(true);
           }
+
+          // ── the flow's declared artifact, written from what this run observed.
+          writeArtifact('FLOW-RETR02-moved-tool-answers-where', {
+            task: 'TOOL-001',
+            uc_ref: 'UC-RETR-02',
+            gate_steps: [37, 38],
+            surface:
+              'the real archive Worker on wrangler dev (workerd) with local D1, driven over Streamable HTTP by the official MCP SDK client; the ans-reader key was issued by the real holo clients CLI',
+            client: 'ans-reader (archive:read)',
+            answers: [
+              observed('search_research', { query: 'heliograph' }, searched),
+              observed('get_research_session', { sessionId: PRE_SPLIT_SESSION_ID }, withId),
+              observed('get_research_session', null, withoutArguments),
+            ],
+            tools_list: {
+              moved_count: movedEntries.length,
+              moved_entries: movedEntries.map((entry) => ({
+                name: entry.name,
+                description: entry.description,
+                readOnlyHint: entry.annotations?.readOnlyHint,
+              })),
+            },
+            blocks: ['FLOW-RETR02-moved-tool-answers-where'],
+          });
         } finally {
           await reader.close();
         }
@@ -332,10 +422,12 @@ describe('TOOL-001 — a dead pre-split name answers by name', () => {
         const reader = await connectClient(door.url, readerKey);
         try {
           // ── the fixture: this archive holds no document to begin with.
-          expect(documentsCount(archive.persistTo), 'the door starts with 0 documents').toBe(0);
+          const documentsBefore = documentsCount(archive.persistTo);
+          expect(documentsBefore, 'the door starts with 0 documents').toBe(0);
 
           // ── TC-5 — 34 of 34 retired names answer for themselves.
           const retired: string[] = [];
+          const retiredAnswers: ObservedAnswer[] = [];
           for (const name of RETIRED_NAMES) {
             const answer = await reader.callTool({ name });
             const decoded = refusalOf(answer);
@@ -354,6 +446,7 @@ describe('TOOL-001 — a dead pre-split name answers by name', () => {
             ).not.toContain('not found');
             expect(String(decoded.message), `${name} answers a non-empty message`).not.toBe('');
             retired.push(name);
+            retiredAnswers.push(observed(name, null, answer));
           }
           process.stdout.write(
             `[TOOL-001] retired ${retired.length} of ${RETIRED_NAMES.length} answered TOOL_RETIRED\n`
@@ -361,6 +454,7 @@ describe('TOOL-001 — a dead pre-split name answers by name', () => {
           expect(retired, 'every retired name answered').toHaveLength(34);
 
           // ── TC-6 — the 6 aliases answer too, unlisted as they are.
+          const aliasAnswers: ObservedAnswer[] = [];
           for (const alias of RETIRED_ALIASES) {
             const answer = await reader.callTool({ name: alias });
             const decoded = refusalOf(answer);
@@ -370,6 +464,7 @@ describe('TOOL-001 — a dead pre-split name answers by name', () => {
             expect(String(decoded.message), `${alias} says it will not return`).toContain(
               'will not return'
             );
+            aliasAnswers.push(observed(alias, null, answer));
           }
 
           // ── TC-7 — the list names the retired names and none of the aliases.
@@ -430,8 +525,9 @@ describe('TOOL-001 — a dead pre-split name answers by name', () => {
               `${name} answers the refusal envelope and nothing else`
             ).toEqual(['action', 'code', 'message']);
           }
+          const documentsAfterStore = documentsCount(archive.persistTo);
           expect(
-            documentsCount(archive.persistTo),
+            documentsAfterStore,
             'a retired name called with real arguments stores no document'
           ).toBe(0);
 
@@ -472,6 +568,50 @@ describe('TOOL-001 — a dead pre-split name answers by name', () => {
           expect(badKey.text, 'a bad key never reaches a retired answer').not.toContain(
             'TOOL_RETIRED'
           );
+
+          // ── the flow's declared artifact, written from what this run observed.
+          writeArtifact('FLOW-RETR02-retired-tool-plain', {
+            task: 'TOOL-001',
+            uc_ref: 'UC-RETR-02',
+            gate_steps: [39, 40, 41, 42],
+            surface:
+              'the real archive Worker on wrangler dev (workerd) with local D1, driven over Streamable HTTP by the official MCP SDK client; the ans-reader key (archive:read) was issued by the real holo clients CLI',
+            client: 'ans-reader (archive:read)',
+            retired: {
+              expected: RETIRED_NAMES.length,
+              answered: retiredAnswers.length,
+              answers: retiredAnswers,
+            },
+            aliases: {
+              expected: RETIRED_ALIASES.length,
+              answered: aliasAnswers.length,
+              answers: aliasAnswers,
+            },
+            tools_list: {
+              retired_entries: retiredEntries.length,
+              alias_names_listed: RETIRED_ALIASES.filter((alias) => names.includes(alias)),
+              delete_document_listed: names.includes('delete_document'),
+              retired_names_missing: RETIRED_NAMES.filter((name) => !names.includes(name)),
+            },
+            retired_called_with_arguments: [
+              observed(
+                'add_subscription',
+                { sourceType: 'youtube', identifier: 'heliograph' },
+                subscribeAnswer
+              ),
+              observed('shop_products', { query: 'heliograph mirror' }, shopAnswer),
+            ],
+            documents: {
+              sql: 'SELECT count(*) AS n FROM documents',
+              before: documentsBefore,
+              after: documentsAfterStore,
+            },
+            negative_controls: {
+              no_such_tool: { isError: answerOf(unknown).isError === true, text: unknownText },
+              bad_key: { status: badKey.status, code: badKeyBody.code },
+            },
+            blocks: ['FLOW-RETR02-retired-tool-plain'],
+          });
         } finally {
           await reader.close();
         }
