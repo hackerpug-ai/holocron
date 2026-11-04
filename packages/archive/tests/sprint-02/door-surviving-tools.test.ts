@@ -468,11 +468,52 @@ async function noteWorkerOutput(
 }
 
 /**
+ * The first complete JSON array in a CLI answer, or `null`.
+ *
+ * `wrangler vectorize get-vectors` prints its JSON on stdout, and wrangler also
+ * writes configuration warnings on stderr, so the two streams can never be
+ * concatenated before parsing: the trailing warning makes `JSON.parse` reject an
+ * array that is otherwise whole. This walks the text from the first `[` to the
+ * `]` that closes it, counting brackets outside string literals, and parses only
+ * that slice.
+ */
+function firstJsonArray(text: string, from: number): readonly unknown[] | null {
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  for (let index = from; index < text.length; index += 1) {
+    const character = text[index];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (character === '\\') escaped = true;
+      else if (character === '"') inString = false;
+      continue;
+    }
+    if (character === '"') inString = true;
+    else if (character === '[') depth += 1;
+    else if (character === ']') {
+      depth -= 1;
+      if (depth === 0) {
+        try {
+          const parsed: unknown = JSON.parse(text.slice(from, index + 1));
+          return Array.isArray(parsed) ? parsed : null;
+        } catch {
+          return null;
+        }
+      }
+    }
+  }
+  return null;
+}
+
+/**
  * Reads vectors by id with the real `wrangler vectorize get-vectors`.
  *
  * Returns the parsed array when the index holds them, and `null` when it does
  * not — the CLI's own words are returned beside it so a caller can assert on
- * `does not contain vectors` instead of guessing.
+ * `does not contain vectors` instead of guessing. The parse reads stdout alone;
+ * `output` is both streams, which is what the "does not contain vectors"
+ * assertion reads.
  */
 function getVectors(ids: readonly string[]): {
   readonly vectors: readonly { readonly id?: string; readonly values?: readonly number[] }[] | null;
@@ -490,19 +531,19 @@ function getVectors(ids: readonly string[]): {
     }
   );
   const output = `${answer.stdout ?? ''}${answer.stderr ?? ''}`;
-  const start = output.indexOf('[\n');
+  const stdout = answer.stdout ?? '';
+  const start = stdout.indexOf('[\n');
   if (start === -1) return { vectors: null, output };
-  try {
-    return {
-      vectors: JSON.parse(output.slice(start)) as readonly {
-        readonly id?: string;
-        readonly values?: readonly number[];
-      }[],
-      output,
-    };
-  } catch {
-    return { vectors: null, output };
-  }
+  const parsed = firstJsonArray(stdout, start);
+  return {
+    vectors: parsed as
+      | readonly {
+          readonly id?: string;
+          readonly values?: readonly number[];
+        }[]
+      | null,
+    output,
+  };
 }
 
 /**
@@ -569,6 +610,58 @@ function propertiesOf(schema: Record<string, unknown> | undefined): Record<strin
   return typeof properties === 'object' && properties !== null
     ? (properties as Record<string, unknown>)
     : {};
+}
+
+/** One JSON Schema node, as the nullable canonicaliser walks it. */
+type SchemaNode = Record<string, unknown>;
+
+/**
+ * One JSON Schema node with the two spellings of a nullable type made equal.
+ *
+ * The capture (`tools.json`) was written by the device's `zod-to-json-schema`,
+ * which spells "a string or null" as `anyOf: [{type: 'string'}, {type: 'null'}]`.
+ * The door writes the same type through the SDK's `toJsonSchemaCompat`, which
+ * spells zod v4's own form, `type: ['string', 'null']`. Both accept exactly the
+ * same set of values, so this comparison canonicalises THAT spelling and nothing
+ * else: `type` arrays are sorted, and an `anyOf` of plain `{type}` entries that
+ * names `null` becomes one `type` array. Every other key, type, `required` entry
+ * and `additionalProperties` value is compared exactly as it arrives, so a
+ * property that stops accepting null — or changes type at all — still fails.
+ */
+function canonicalSchema(node: unknown): unknown {
+  if (Array.isArray(node)) return node.map((entry) => canonicalSchema(entry));
+  if (node === null || typeof node !== 'object') return node;
+  const source = node as SchemaNode;
+
+  const anyOf = source.anyOf;
+  const nullableSpelling =
+    Array.isArray(anyOf) &&
+    anyOf.length > 1 &&
+    anyOf.every(
+      (entry) =>
+        entry !== null &&
+        typeof entry === 'object' &&
+        Object.keys(entry as SchemaNode).length === 1 &&
+        typeof (entry as SchemaNode).type === 'string'
+    ) &&
+    anyOf.some((entry) => (entry as SchemaNode).type === 'null');
+
+  const entries = Object.entries(source)
+    .filter(([key]) => !(nullableSpelling && key === 'anyOf'))
+    .map(([key, value]) => [key, canonicalSchema(value)] as const);
+  const canonical = Object.fromEntries(entries) as SchemaNode;
+  if (nullableSpelling) {
+    canonical.type = (anyOf as SchemaNode[])
+      .map((entry) => String(entry.type))
+      .sort((a, b) => a.localeCompare(b));
+    return canonical;
+  }
+  if (Array.isArray(canonical.type)) {
+    canonical.type = [...(canonical.type as unknown[])]
+      .map((entry) => String(entry))
+      .sort((a, b) => a.localeCompare(b));
+  }
+  return canonical;
 }
 
 describe('TOOL-002 — the surviving tools answer by their pre-split names', () => {
@@ -657,9 +750,9 @@ describe('TOOL-002 — the surviving tools answer by their pre-split names', () 
             ).toEqual([...Object.keys(wantInputProps), ...addedInput].sort());
             for (const property of Object.keys(wantInputProps)) {
               expect(
-                gotInputProps[property],
+                canonicalSchema(gotInputProps[property]),
                 `${name} inputSchema.${property} deep-equals the capture`
-              ).toEqual(wantInputProps[property]);
+              ).toEqual(canonicalSchema(wantInputProps[property]));
             }
             expect(gotInput.required, `${name} inputSchema.required is the capture's`).toEqual(
               wantInput.required
@@ -684,9 +777,9 @@ describe('TOOL-002 — the surviving tools answer by their pre-split names', () 
             ).toEqual([...Object.keys(wantOutputProps), ...addedOutput].sort());
             for (const property of Object.keys(wantOutputProps)) {
               expect(
-                gotOutputProps[property],
+                canonicalSchema(gotOutputProps[property]),
                 `${name} outputSchema.${property} deep-equals the capture`
-              ).toEqual(wantOutputProps[property]);
+              ).toEqual(canonicalSchema(wantOutputProps[property]));
             }
             expect(
               (gotOutput as Record<string, unknown>).required,
@@ -713,7 +806,11 @@ describe('TOOL-002 — the surviving tools answer by their pre-split names', () 
           expect(flowId.length, 'the flow save answered a documentId').toBeGreaterThan(0);
 
           calls.push(await callTool(agent, 'get_document', { documentId: survivingId }));
-          calls.push(await callTool(agent, 'list_documents', { limit: 5 }));
+          // One row per page, so `hasMore` is true and `nextCursor` is the
+          // string the pre-split sample carries: the sample was captured from a
+          // paginated answer, so a first page over the whole corpus would compare
+          // its `nextCursor` type against a `null` this run never promised.
+          calls.push(await callTool(agent, 'list_documents', { limit: 1 }));
           calls.push(await callTool(agent, 'search_fts', { query: 'zqsurvive' }));
           calls.push(await callTool(agent, 'hybrid_search', { query: 'zqsurvive', limit: 50 }));
           calls.push(
@@ -837,7 +934,13 @@ describe('TOOL-002 — the surviving tools answer by their pre-split names', () 
             'in_progress'
           );
 
-          // ── the 9 samples, compared by key set and value type.
+          // ── the samples, compared by key set and value type.
+          const listRecord = calls.find((record) => record.name === 'list_documents');
+          observe('TOOL-002', 'list_documents page shape', {
+            hasMore: listRecord?.structured?.hasMore,
+            nextCursorType: typeof listRecord?.structured?.nextCursor,
+            totalCount: listRecord?.structured?.totalCount,
+          });
           const sampleChecks: {
             readonly file: string;
             readonly name: string;
@@ -924,6 +1027,11 @@ describe('TOOL-002 — the surviving tools answer by their pre-split names', () 
               keys: record.structured === null ? null : Object.keys(record.structured).sort(),
             })),
             samples_compared: sampleChecks.map((check) => check.file),
+            list_documents_page: {
+              hasMore: listRecord?.structured?.hasMore,
+              nextCursorType: typeof listRecord?.structured?.nextCursor,
+              totalCount: listRecord?.structured?.totalCount,
+            },
             get_document_plane: {
               data_plane: hit?.structured?.data_plane,
               source: hit?.structured?.source,

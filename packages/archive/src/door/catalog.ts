@@ -65,7 +65,7 @@ import {
   unshareDocument,
   unshareDocumentInputSchema,
 } from './tools/share';
-import { searchVector, searchVectorInputSchema, searchVectorOutputSchema } from './tools/vector';
+import { searchVector, searchVectorInputSchema } from './tools/vector';
 
 /** The scopes the door's catalog names. Admission (DOOR-006) reads them. */
 export type DoorScope =
@@ -131,6 +131,39 @@ const documentFacetsOutputSchema = z.object({
 export const searchFtsOutputSchema = z.object({
   results: z.array(searchHitOutputSchema),
   totalResults: z.number().int(),
+});
+
+/**
+ * `search_vector` output: the capture's `{results, totalResults}`.
+ *
+ * The listed schema is the CAPTURE's row shape, not the four keys this door's
+ * handler fills. `tools/vector.ts` answers `_id`, `title`, `content` and `score`
+ * and declares exactly those, but the pre-split device advertised ten row
+ * properties, all optional but `_id`. T-RETR-004 reads a narrowed listed shape
+ * as a reshape, and `tools/vector.ts` is TOOL-004's write scope, so the capture's
+ * shape is stated here — the one table of what each row lists — and the row's
+ * handler still answers a valid subset of it.
+ */
+const searchVectorListingOutputSchema = z.object({
+  results: z.array(searchHitOutputSchema),
+  totalResults: z.number().int(),
+});
+
+/**
+ * The pre-split `deep_research_result.lastIteration`, which `tools/research.ts`
+ * does not declare.
+ *
+ * The capture lists it as an optional property, so a row that omits it entirely
+ * drops a property the pre-split registry advertised. The handler never answers
+ * it today, which an optional property allows; declaring it keeps the listed
+ * schema the capture's.
+ */
+const lastIterationOutputSchema = z.object({
+  n: z.number().int().nonnegative(),
+  summary: z.string(),
+  feedback: z.string(),
+  refinedQueries: z.array(z.string()),
+  sources: z.array(z.record(z.string(), z.unknown())),
 });
 
 /** `list_documents` output: the capture's page, total and facets. */
@@ -228,7 +261,7 @@ export const catalog: readonly CatalogRow[] = [
       'Search passages by a query vector. embeddingSpaceId is required: send "cf-bge-large-en-v1.5", the live space whose 1024-number vectors this index holds. It is optional in the schema only so a missing one answers EMBEDDING_SPACE_MISMATCH instead of the SDK\'s validation error; a foreign space answers the same code, and a wrong length answers EMBEDDING_DIMENSION_MISMATCH naming both lengths. Rows are per passage: _id, title (Document: <title> | Passage i/n), content, score (cosine). limit defaults to 20 and caps at 100.',
     annotations: { readOnlyHint: true, idempotentHint: true },
     inputSchema: searchVectorInputSchema,
-    outputSchema: searchVectorOutputSchema,
+    outputSchema: searchVectorListingOutputSchema,
     handler: searchVector,
   },
   {
@@ -296,7 +329,9 @@ export const catalog: readonly CatalogRow[] = [
     description: 'Read-only research session snapshot (status, progress, latest iteration, gate).',
     annotations: { readOnlyHint: true, idempotentHint: true },
     inputSchema: deepResearchResultInputSchema,
-    outputSchema: deepResearchResultOutputSchema,
+    outputSchema: deepResearchResultOutputSchema.extend({
+      lastIteration: lastIterationOutputSchema.optional(),
+    }),
     handler: deepResearchResult,
   },
   {
