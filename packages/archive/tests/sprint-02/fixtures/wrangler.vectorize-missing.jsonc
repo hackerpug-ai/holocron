@@ -1,0 +1,49 @@
+{
+  // EMB-002 — the `pending_job_vectorize_missing` world's config, and nothing
+  // else uses it.
+  //
+  // The embedding worker's retry path needs a provider that answers and a
+  // Vectorize that refuses. A live provider outage cannot be produced without a
+  // fake, so the refusal is made real instead: this config binds the SAME
+  // production Vectorize binding type to an index name that does not exist on
+  // the account (`holocron-archive-passages-missing`). Workers AI is untouched,
+  // so the entry still embeds for real and Vectorize answers with its own
+  // not-found error — which is exactly what the worker has to classify.
+  //
+  // `remote: true` for the same reason as the package config: Vectorize has no
+  // local simulator, so a local binding would serve nothing and never refuse.
+  // The D1 binding is restated only because `env.preview` inherits nothing; the
+  // case that reads this file puts its rows in the package config's database and
+  // takes only the VECTORIZE binding from here.
+  "$schema": "../../../../node_modules/wrangler/config-schema.json",
+  "name": "holocron-archive-vectorize-missing",
+  // A remote binding session is opened against a real preview script, so this
+  // config names the same entry point the package does. `main` and
+  // `migrations_dir` resolve from this file's own directory, not the caller's.
+  "main": "../../src/index.ts",
+  "compatibility_date": "2026-07-22",
+  "account_id": "d5110b1895ee190e145c0c8756f49879",
+  "env": {
+    "preview": {
+      "name": "holocron-archive-vectorize-missing",
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "holocron-archive-preview",
+          "database_id": "e79af9cc-4b2f-474d-900d-05d55d2a9bd4",
+          "migrations_dir": "../../migrations"
+        }
+      ],
+      "vectorize": [
+        {
+          "binding": "VECTORIZE",
+          "index_name": "holocron-archive-passages-missing",
+          "remote": true
+        }
+      ],
+      "ai": {
+        "binding": "AI"
+      }
+    }
+  }
+}
