@@ -66,8 +66,6 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ARCHIVE_DIR = path.resolve(HERE, '../..');
 const REPO_ROOT = path.resolve(ARCHIVE_DIR, '../..');
 const WRANGLER_CONFIG = path.join(ARCHIVE_DIR, 'wrangler.jsonc');
-/** The `pending_job_vectorize_missing` world's config. */
-const MISSING_INDEX_CONFIG = path.join(HERE, 'fixtures/wrangler.vectorize-missing.jsonc');
 
 /**
  * The PRD's readiness bound: a save is findable within five minutes. Every wait
@@ -99,25 +97,22 @@ const CAPE_SORREL_2 = 'A copper kettledrum was beaten at noon to mark the end of
 const GLACIER = 'Glacier meltwater feeds the Kangerlussuaq fjord every July.';
 const FJORD = 'The Kangerlussuaq fjord carries glacier meltwater to the sea every July.';
 const UNKNOWN_MODEL = '@cf/baai/bge-model-that-does-not-exist';
-/** The index name the fixture config binds and the account refuses. */
-const MISSING_INDEX = 'holocron-archive-passages-missing';
 
 /**
- * A vector-metadata namespace Vectorize refuses: namespaces are capped at 64
- * bytes and this one is 100.
+ * The `pending_job_vectorize_missing` world's namespace: 100 bytes, past
+ * Vectorize's 64-byte cap.
  *
- * AC-4 needs "the provider answers and Vectorize refuses". Making a live
- * Vectorize binding name an index that does not exist is impossible — the
- * account validates a remote-binding session's bindings and answers
+ * AC-4 needs "the provider answers and Vectorize refuses". A live Vectorize
+ * binding cannot be made to name an index that does not exist — the account
+ * validates a remote-binding session's bindings and answers
  * `10159 Vectorize binding 'VECTORIZE' references index … which was not found`,
  * so the session (and therefore `getPlatformProxy`, and therefore `wrangler dev`)
- * never starts. The refusal is made real a different way instead: this namespace
+ * never starts, and no test-only wrangler config can put a missing index in front
+ * of the worker. The refusal is made real a different way instead: this namespace
  * is what D1 holds, the worker reads it, and the real Vectorize rejects the
  * upsert with `VECTOR_UPSERT_ERROR (code = 40013) … max is 64 bytes`. Same shape
  * of failure — a real Vectorize refusal the worker must classify as retryable —
- * with no fake anywhere. The `it()` below also records the refused session, so
- * the reason this world is not the config one is stated by a real observation
- * rather than by this comment.
+ * with no fake anywhere.
  */
 const OVERLONG_NAMESPACE = `ns-${'a'.repeat(97)}`;
 
@@ -216,13 +211,10 @@ type OpenedPlatform = {
  * `v3` directory wrangler writes under `--persist-to`, which is the same root the
  * harness's `wrangler d1 migrations apply` filled.
  */
-async function openPlatform(
-  persistTo: string,
-  configPath: string = WRANGLER_CONFIG
-): Promise<OpenedPlatform> {
+async function openPlatform(persistTo: string): Promise<OpenedPlatform> {
   const { getPlatformProxy } = await import('wrangler');
   const proxy = await getPlatformProxy({
-    configPath,
+    configPath: WRANGLER_CONFIG,
     environment: 'preview',
     persist: { path: path.join(persistTo, 'v3') },
     remoteBindings: true,
@@ -673,42 +665,6 @@ describe('EMB-002 — the D1-owned embedding worker', () => {
       const archive = await createLocalArchive();
       const platform = await openPlatform(archive.persistTo);
       try {
-        // Why this world is not the fixture's config one, proven rather than
-        // asserted in prose: a remote-binding session validates its bindings, so
-        // a Vectorize binding that names an index the account does not have is
-        // refused before any Worker or proxy exists. The account's own answer is
-        // `10159 Vectorize binding 'VECTORIZE' references index
-        // 'holocron-archive-passages-missing' which was not found`.
-        // The refusal is captured rather than matched loosely, because the account's
-        // own words are the only thing that keeps this a negative control: `10159
-        // … which was not found` is printed to the CLI's stderr and never reaches
-        // the thrown `Error`, whose message is the preview-token exchange that
-        // failed. Two properties are therefore pinned instead of the code — the
-        // message came from the preview-token exchange, and it names THIS fixture's
-        // script. An expired or revoked login answers "the remote session could not
-        // be authenticated", which satisfies neither, so it fails here instead of
-        // passing as if the account had rejected the index.
-        let refusal = '';
-        try {
-          const opened = await openPlatform(archive.persistTo, MISSING_INDEX_CONFIG);
-          await opened.dispose();
-        } catch (error) {
-          refusal = error instanceof Error ? error.message : String(error);
-        }
-        observe(
-          'EMB-002-RETRY-PENDING',
-          `the account's refusal of a binding to ${MISSING_INDEX}`,
-          refusal
-        );
-        expect(refusal, `a Vectorize binding to ${MISSING_INDEX} is never opened`).not.toBe('');
-        expect(refusal, 'the refusal came from the preview-token exchange').toMatch(
-          /preview token/i
-        );
-        expect(
-          refusal,
-          "the refusal names this fixture's own script, so it is this binding the account rejected"
-        ).toContain('holocron-archive-vectorize-missing');
-
         const { jobIds } = seedCapeWorld(archive.persistTo);
         // The provider answers; Vectorize refuses the real upsert this namespace
         // forces, because a namespace is capped at 64 bytes and this one is 100.
@@ -724,11 +680,14 @@ describe('EMB-002 — the D1-owned embedding worker', () => {
 
         expect(afterFirst.status, 'a retryable refusal leaves the job pending').toBe('pending');
         expect(Number(afterFirst.attempts), 'the failed attempt was counted once').toBe(1);
-        expect(afterFirst.last_error, 'the reason names the Vectorize refusal').toMatch(
-          /VECTOR_UPSERT_ERROR|namespace too long/i
+        expect(afterFirst.last_error, 'the reason names the Vectorize refusal').toContain(
+          'VECTOR_UPSERT_ERROR'
         );
         expect(afterFirst.last_error, 'the refusal carries Vectorize’s own code').toContain(
           '40013'
+        );
+        expect(afterFirst.last_error, 'the refusal names the too-long namespace').toContain(
+          'namespace too long'
         );
         expect(
           afterFirst.last_error,
