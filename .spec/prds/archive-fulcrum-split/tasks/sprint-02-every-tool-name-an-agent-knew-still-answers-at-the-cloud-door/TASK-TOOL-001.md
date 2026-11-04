@@ -3,7 +3,9 @@
 > Sprint: [`sprint-02-every-tool-name-an-agent-knew-still-answers-at-the-cloud-door`](./SPRINT.md) · Sequence: 2 · Wave: A
 > AGENT: planner=mcp-planner | implementer=mcp-implementer | reviewer=mcp-reviewer
 > POINTS: 3 · TYPE: FEATURE · PRIORITY: P0
-> Status: Backlog
+> Status: ✅ Completed
+
+Commit: 39b9a202bba57d3aef91571027cbe9314b3d5047
 > PROPOSED-BY: mcp-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
 
 AGENT: planner=mcp-planner | implementer=mcp-implementer | reviewer=mcp-reviewer
@@ -668,3 +670,30 @@ Sprint 01 tests this task changes (this task's write boundary gains them when Sp
  ]
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "TOOL-001",
+  "commit_sha": "39b9a202bba57d3aef91571027cbe9314b3d5047",
+  "done": "Remediation of both blocking evidence findings; behavior is unchanged. Each flow in `packages/archive/tests/sprint-02/door-tool-answers.test.ts` now writes its declared artifact (`.tmp/sprint-02-every-tool-name-an-agent-knew-still-answers-at-the-cloud-door/e2e-evidence/<flow-id>.json`) after its assertions pass, built only from what the run observed: the moved flow records the three moved answers (`search_research` with a query, `get_research_session` with the pre-split session id and with no arguments) plus the two `[MOVED` list entries with their `readOnlyHint`; the retired flow records all 34 retired answers, all 6 alias answers, the list counts (`retired_entries`, `alias_names_listed`, `delete_document_listed`, `retired_names_missing`), the two with-real-arguments answers, the `SELECT count(*) AS n FROM documents` rows before and after, and both negative controls (`no_such_tool` text, bad-key 401 `KEY_UNKNOWN`). Nothing is canned and no key, hash or bearer is written. The RED proofs were produced by the locked runner, not by hand: a throwaway worktree at base fb4ff638ac976fc81f3990aa026bf90a3c2b2c59 carrying only the delivered test ran `run_flow.py --expect red`, which captured both `RUN-FLOW ... expect=red cmd_sha=... @@GATE-EXIT=1@@` logs at their declared `red_proof` paths; those two captures were copied to the same declared paths under the candidate. With both in place, the locked runner at the candidate reports `exit=0 artifact_fresh=True surface_ok=True coldboot_ok=True red_proof_ok=True → PASS` for both owned flows at head 1f5e2188, and both AC verify commands exit 0 with their artifacts written. `pnpm typecheck` and `pnpm lint` exit 0; the change is confined to the test file.",
+  "deviations": [
+    "The cycle-2 change is test-only: `dispositions.ts` and `endpoint.ts` are untouched, so the committed behavior is exactly the cycle-1 behavior the reviewer reproduced.",
+    "The artifact writer runs after the assertions rather than in `afterAll` as `tests/sprint-01/cli-list-clients.test.ts` does, so an artifact on disk is by construction the product of a passing run; a failing run leaves the previous file untouched rather than writing a partial capture."
+  ],
+  "concerns": [
+    "The fixed dev port 8791 is still the one fragility of this lane: two worktrees running these flows at once collide, and the harness refuses to kill a port it did not record. The RED capture for this cycle had to run in its own window for that reason.",
+    "Run `run_flow` green last before a gate reads the evidence: its receipt overwrites the same file the test writes, so the declared path holds the observed artifact only until the next playback."
+  ],
+  "findings": [
+    "`run_flow`'s evidence writer and the flow's declared `artifact` are the same path (`<root>/.tmp/<sprint-id>/e2e-evidence/<flow-id>.json`), so a green playback ends with the receipt on top of the test's own artifact. Freshness is unaffected because the fingerprint is taken before the receipt write, but anyone reading that file after a playback sees the receipt, not the capture.",
+    "`red_proof_status` also accepts a copy at `<sprint_dir>/e2e-evidence/<flow-id>.red`. I deliberately did not write into `.spec/prds/.../sprint-02-.../` because that path is neither gitignored nor in this task's `write_allowed`; the declared `.tmp` path is sufficient and is what the reviewer named."
+  ],
+  "scope_impact": [],
+  "feedback": [
+    "The task's EVIDENCE GATES sentence ('.tmp/sprint-02-.../e2e-evidence/') and its per-AC `Verify` fields never say the test itself must write the artifact — only `human-flows.json` and `run_flow` know that. One line in the task file's AGENT INSTRUCTIONS ('the test writes its flow's declared artifact from what it observed') would have prevented the cycle-1 shortfall.",
+    "Likewise, the AGENT INSTRUCTIONS say to capture each flow's RED with `run_flow.py --expect red`, while the `Verify` fields give the bare vitest command; following the second alone silently produces a red proof `run_flow` cannot read. Naming the runner as the only acceptable RED capture in the `Verify` column would close that gap."
+  ]
+}
+```
