@@ -64,13 +64,19 @@ export const SHARE_DOCUMENT_SQL = `UPDATE documents
   SET is_public = 1,
       share_token = CASE
         WHEN is_public = 1 AND share_token IS NOT NULL AND share_token <> '' THEN share_token
-        ELSE ?2 END
+        ELSE ?2 END,
+      updated_at = ?3
   WHERE id = ?1
   RETURNING share_token AS shareToken`;
 
-/** The one UPDATE an unshare runs: the link is withdrawn for good. */
+/**
+ * The one UPDATE an unshare runs: the link is withdrawn for good.
+ *
+ * `updated_at` moves and `revision` does not: a share state change is not a
+ * content change, so it must not retire the document's vectors.
+ */
 export const UNSHARE_DOCUMENT_SQL =
-  'UPDATE documents SET is_public = 0, share_token = NULL WHERE id = ?1 RETURNING id AS documentId';
+  'UPDATE documents SET is_public = 0, share_token = NULL, updated_at = ?2 WHERE id = ?1 RETURNING id AS documentId';
 
 /** A refusal's text, as the door states every expected failure. */
 function namedRefusal(code: string, message: string, action: string): unknown {
@@ -108,7 +114,7 @@ export async function shareDocument(input: unknown, ctx: DoorToolContext): Promi
 
   const row = await ctx.db
     .prepare(SHARE_DOCUMENT_SQL)
-    .bind(parsed.data.documentId, `mcp-${crypto.randomUUID()}`)
+    .bind(parsed.data.documentId, `mcp-${crypto.randomUUID()}`, new Date().toISOString())
     .first<{ shareToken: string }>();
   if (row === null || row === undefined) {
     return notFound('sharing it');
@@ -135,7 +141,7 @@ export async function unshareDocument(input: unknown, ctx: DoorToolContext): Pro
 
   const row = await ctx.db
     .prepare(UNSHARE_DOCUMENT_SQL)
-    .bind(parsed.data.documentId)
+    .bind(parsed.data.documentId, new Date().toISOString())
     .first<{ documentId: string }>();
   if (row === null || row === undefined) {
     return notFound('revoking its link');
