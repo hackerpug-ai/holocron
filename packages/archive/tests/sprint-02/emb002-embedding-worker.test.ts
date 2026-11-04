@@ -542,6 +542,10 @@ describe('EMB-002 — the D1-owned embedding worker', () => {
         expect(structured.embeddingStatus, 'the save answers pending immediately').toBe('pending');
         const documentId = String(structured.documentId);
         expect(documentId.length, 'the save answered a document id').toBeGreaterThan(0);
+        observe('EMB-002-SAVE-REACHES-COMPLETE', 'the store_document answer', {
+          documentId,
+          embeddingStatus: structured.embeddingStatus,
+        });
 
         // Only polling from here: nothing in this case calls runEmbeddingJobs, so
         // the request-time waitUntil start is the only thing that can finish it.
@@ -650,6 +654,7 @@ describe('EMB-002 — the D1-owned embedding worker', () => {
         );
         expect(ranked[0]?.id, 'the current revision text ranks first').toBe(passageId);
         expect(ranked[0]?.score, 'the meaning match is a strong one').toBeGreaterThan(0.7);
+        observe('EMB-002-STALE-REVISION', 'queryVectors for the revision-2 text', ranked);
       } finally {
         await platform.dispose();
         archive.dispose();
@@ -893,12 +898,19 @@ describe('EMB-002 — the D1-owned embedding worker', () => {
       try {
         const cape = seedCapeWorld(archive.persistTo);
         const { passageIds, jobIds } = cape;
-        await driveUntilSettled(platform.bindings, jobIds);
+        const settledJobs = await driveUntilSettled(platform.bindings, jobIds);
+        observe('EMB-002-TOMBSTONE', 'embedding_jobs after the embed', settledJobs);
+        expect(settledJobs[0]?.status, 'the document embedded before the delete').toBe('complete');
         const namespace = await getVectorNamespace(platform.bindings.DB);
-        await until(
+        const embedded = await until(
           () => readVectors(platform.bindings, passageIds, namespace),
           (found) => found.length === passageIds.length,
           'the embedded three-passage document'
+        );
+        observe(
+          'EMB-002-TOMBSTONE',
+          'vectorize read-back before the delete',
+          embedded.map((vector) => ({ id: vector.id, namespace: vector.namespace }))
         );
 
         // A real row delete: migration 0003's trigger records the tombstone.
@@ -942,6 +954,7 @@ describe('EMB-002 — the D1-owned embedding worker', () => {
             `${surviving.id} to rank first by its own text`
           );
           expect(ranked[0]?.id, `${surviving.id} still ranks first`).toBe(surviving.id);
+          observe('EMB-002-TOMBSTONE', `queryVectors for ${surviving.id}'s own text`, ranked);
         }
       } finally {
         await platform.dispose();
