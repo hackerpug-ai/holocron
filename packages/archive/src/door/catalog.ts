@@ -53,6 +53,7 @@ import {
   unshareDocument,
   unshareDocumentInputSchema,
 } from './tools/share';
+import { searchVector, searchVectorInputSchema, searchVectorOutputSchema } from './tools/vector';
 
 /** The scopes the door's catalog names. Admission (DOOR-006) reads them. */
 export type DoorScope =
@@ -126,6 +127,21 @@ export const catalog: readonly CatalogRow[] = [
     outputSchema: hybridSearchOutputSchema,
     aliases: ['search', 'search_knowledge_base'],
     handler: hybridSearch,
+  },
+  {
+    // TOOL-004 — the pre-split `search_vector`, with the one change the split
+    // makes necessary: `embeddingSpaceId` names the space the vector came from.
+    // The description states it is required, because the input schema leaves it
+    // optional on purpose (a missing id must answer the named refusal, never the
+    // SDK's validation error).
+    name: 'search_vector',
+    scope: 'archive:read',
+    description:
+      'Search passages by a query vector. embeddingSpaceId is required: send "cf-bge-large-en-v1.5", the live space whose 1024-number vectors this index holds. It is optional in the schema only so a missing one answers EMBEDDING_SPACE_MISMATCH instead of the SDK\'s validation error; a foreign space answers the same code, and a wrong length answers EMBEDDING_DIMENSION_MISMATCH naming both lengths. Rows are per passage: _id, title (Document: <title> | Passage i/n), content, score (cosine). limit defaults to 20 and caps at 100.',
+    annotations: { readOnlyHint: true, idempotentHint: true },
+    inputSchema: searchVectorInputSchema,
+    outputSchema: searchVectorOutputSchema,
+    handler: searchVector,
   },
   {
     name: 'list_documents',
