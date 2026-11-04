@@ -46,6 +46,11 @@ import {
   quickResearch,
   quickResearchInputSchema,
 } from './tools/research';
+import {
+  deepResearchControl,
+  deepResearchControlInputSchema,
+  deepResearchControlOutputSchema,
+} from './tools/research-control';
 import { searchFts, searchFtsInputSchema } from './tools/search';
 import {
   shareDocument,
@@ -204,5 +209,26 @@ export const catalog: readonly CatalogRow[] = [
     annotations: { readOnlyHint: true, idempotentHint: true },
     inputSchema: deepResearchResultInputSchema,
     handler: deepResearchResult,
+  },
+  {
+    // TOOL-006 — the pre-split `deep_research_control`, serving a QUEUED request:
+    // a cancel ends the row at once and a steer is stored for the hive's later
+    // check-in. The running-cancel and already-delivered branches wait for the
+    // sprints that can create those rows, so a row in any other state answers
+    // INVALID_STATE and is not written.
+    //
+    // `readOnlyHint` is false because the row writes. `idempotentHint` is true
+    // because `controlRequestKey` makes a repeat replay instead of writing a
+    // second control. `destructiveHint` is true because one of the two actions —
+    // a cancel — irreversibly ends the request, and a client that prompts on a
+    // destructive call should prompt on this row.
+    name: 'deep_research_control',
+    scope: 'research:request',
+    description:
+      'Cancel or steer an in-flight research session (server-authoritative cancel latch).',
+    annotations: { readOnlyHint: false, idempotentHint: true, destructiveHint: true },
+    inputSchema: deepResearchControlInputSchema,
+    outputSchema: deepResearchControlOutputSchema,
+    handler: deepResearchControl,
   },
 ];
