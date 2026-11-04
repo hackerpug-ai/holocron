@@ -84,6 +84,24 @@
           "bucket_name": "holocron-files-preview"
         }
       ],
+      // EMB-001 — the embedding stack, preview only. The index is the one live
+      // index every passage vector lands in: 1024 dimensions and cosine because
+      // Workers AI bge-large-en-v1.5 emits 1024, and Vectorize fixes both at
+      // creation. `remote: true` is required: Vectorize has no local simulator,
+      // so a local binding would silently serve nothing. The production index is
+      // Sprint 08's, so the top-level block stays as it is.
+      "vectorize": [
+        {
+          "binding": "VECTORIZE",
+          "index_name": "holocron-archive-passages-preview",
+          "remote": true
+        }
+      ],
+      // EMB-001 — Workers AI, the embedding producer. Bound here and not at the
+      // top level for the same reason: this task touches no production resource.
+      "ai": {
+        "binding": "AI"
+      },
       "vars": {
         // The preview door answers on its own workers.dev host, never on the
         // production address above.
