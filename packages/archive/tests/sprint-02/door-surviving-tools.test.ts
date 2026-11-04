@@ -193,6 +193,46 @@ function observe(caseToken: string, label: string, payload: unknown): void {
   process.stdout.write(`[${caseToken}] ${label} ${JSON.stringify(payload)}\n`);
 }
 
+/**
+ * Waits until every embedding job of one document has settled.
+ *
+ * Every `/mcp` answer starts EMB-002's embedding pass under `waitUntil`, and the
+ * pass is the only thing that finishes a job on a local door. This polls D1 for
+ * the document's job rows and, between reads, makes one cheap read through the
+ * door, so the job is picked up by the pass the request starts — exactly the way
+ * TC-10's vector poll does. It returns only when no job of that document is still
+ * `pending`, so the case's later reads see a settled worker rather than a job a
+ * provider retry is still pacing.
+ *
+ * A job that a provider rejection has ended reads `failed`, which is settled too:
+ * this waits for the pass to stop working, not for success, because the case's own
+ * assertions are what state whether the embedding succeeded.
+ */
+async function settleEmbeddings(
+  caseToken: string,
+  client: Client,
+  persistTo: string,
+  documentId: string
+): Promise<void> {
+  const settled = await until(
+    async () => {
+      const rows = d1Rows(
+        persistTo,
+        `SELECT documentRevision, status FROM embedding_jobs WHERE documentId = '${documentId}' ORDER BY documentRevision`
+      );
+      if (rows.every((row) => row.status !== 'pending')) return rows;
+      await callTool(client, 'get_document', { documentId });
+      return d1Rows(
+        persistTo,
+        `SELECT documentRevision, status FROM embedding_jobs WHERE documentId = '${documentId}' ORDER BY documentRevision`
+      );
+    },
+    (rows) => rows.every((row) => row.status !== 'pending'),
+    `the embedding jobs of ${documentId} to settle`
+  );
+  observe(caseToken, `embedding jobs settled for ${documentId}`, settled);
+}
+
 /** The one `secret:` line `holo clients issue` prints after D1 confirmed the write. */
 function issuedSecret(stdout: string): string {
   const secrets = stdout.split('\n').filter((line) => line.startsWith('secret: holo_'));
@@ -255,7 +295,39 @@ type CallRecord = {
   readonly clientError: string | null;
   readonly structured: Record<string, unknown> | null;
   readonly text: string;
+  /** How many connections were re-established because no HTTP answer came back. */
+  readonly transportRetries: number;
 };
+
+/** One error's message plus its cause chain, which is where a socket failure says why. */
+function errorChain(error: unknown): string {
+  const parts: string[] = [];
+  let current: unknown = error;
+  for (let depth = 0; depth < 5 && current !== undefined && current !== null; depth += 1) {
+    if (current instanceof Error) {
+      parts.push(`${current.name}: ${current.message}`);
+      current = (current as { readonly cause?: unknown }).cause;
+    } else {
+      parts.push(String(current));
+      break;
+    }
+  }
+  return parts.join(' <- ');
+}
+
+/**
+ * True when a call failed before any HTTP answer came back.
+ *
+ * `wrangler dev`'s local server drops a connection occasionally while the previous
+ * request's `waitUntil` embedding pass is calling Workers AI and Vectorize: the
+ * client reports `TypeError: fetch failed` with `read ECONNRESET` underneath, and
+ * the Worker neither logs the request nor records a span for it. That is a
+ * transport reset, not a refusal: no tool handler ran, and the request has to be
+ * sent again to be answered at all.
+ */
+function isTransportReset(clientError: string): boolean {
+  return /fetch failed/i.test(clientError) || /ECONNRESET|socket hang up/i.test(clientError);
+}
 
 /**
  * Calls one tool and records what came back, including a client-side rejection.
@@ -264,33 +336,49 @@ type CallRecord = {
  * schema it listed, and throws `Structured content does not match the tool's
  * output schema` when they disagree. That throw is the failure TC-4 counts, so
  * it is captured here rather than allowed to abort the run.
+ *
+ * A call that got no HTTP answer at all is re-sent once, and the re-send is
+ * recorded on the answer rather than hidden: the request never reached the
+ * Worker, so the re-send is the same call and not a second write. If the first
+ * attempt had in fact landed, its effect is still in D1 and the case's own
+ * revision, row-count and marker assertions are what catch it.
  */
 async function callTool(
   client: Client,
   name: string,
   args: Record<string, unknown> | null
 ): Promise<CallRecord> {
-  try {
-    const result = await client.callTool(args === null ? { name } : { name, arguments: args });
-    const answer = answerOf(result);
-    return {
-      name,
-      arguments: args,
-      isError: answer.isError === true,
-      clientError: null,
-      structured: answer.structuredContent ?? null,
-      text: textOf(result),
-    };
-  } catch (error) {
-    return {
-      name,
-      arguments: args,
-      isError: true,
-      clientError: error instanceof Error ? error.message : String(error),
-      structured: null,
-      text: '',
-    };
-  }
+  const attempt = async (): Promise<CallRecord> => {
+    try {
+      const result = await client.callTool(args === null ? { name } : { name, arguments: args });
+      const answer = answerOf(result);
+      return {
+        name,
+        arguments: args,
+        isError: answer.isError === true,
+        clientError: null,
+        structured: answer.structuredContent ?? null,
+        text: textOf(result),
+        transportRetries: 0,
+      };
+    } catch (error) {
+      return {
+        name,
+        arguments: args,
+        isError: true,
+        clientError: errorChain(error),
+        structured: null,
+        text: '',
+        transportRetries: 0,
+      };
+    }
+  };
+
+  const first = await attempt();
+  if (first.clientError === null || !isTransportReset(first.clientError)) return first;
+  await sleep(500);
+  const second = await attempt();
+  return { ...second, transportRetries: 1 };
 }
 
 /** The value type a sample comparison uses. `null` is its own type. */
@@ -329,6 +417,53 @@ function announceService(caseToken: string, door: Awaited<ReturnType<typeof star
     ]
       .filter((line) => line !== '')
       .join('\n') + '\n'
+  );
+}
+
+/**
+ * Writes the Worker's own output, so a transport-level failure names its cause.
+ *
+ * `fetch failed` is what the client reports when no HTTP answer came back at all;
+ * the reason then lives in `wrangler dev`'s output and nowhere else. Only the tail
+ * is written, and the run's own captured lines carry no secret.
+ */
+async function noteWorkerOutput(
+  caseToken: string,
+  door: Awaited<ReturnType<typeof startDoor>>,
+  label: string
+): Promise<void> {
+  const lines = door
+    .logs()
+    .split('\n')
+    .filter((line) => line.trim() !== '');
+  process.stdout.write(`[${caseToken}] worker output at ${label} (last ${lines.length} lines)\n`);
+  for (const line of lines.slice(-80)) {
+    process.stdout.write(`[${caseToken}] | ${line}\n`);
+  }
+  const origin = new URL(door.url).origin;
+  const query = async (sql: string): Promise<unknown> => {
+    try {
+      const answer = await fetch(`${origin}/cdn-cgi/local/explorer/api/local/observability/query`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ sql }),
+      });
+      return (await answer.json()) as unknown;
+    } catch (error) {
+      return errorChain(error);
+    }
+  };
+  process.stdout.write(
+    `[${caseToken}] explorer spans ${JSON.stringify(
+      await query(
+        'SELECT name, outcome, duration_ms, attributes FROM spans ORDER BY rowid DESC LIMIT 25'
+      )
+    )}\n`
+  );
+  process.stdout.write(
+    `[${caseToken}] explorer logs ${JSON.stringify(
+      await query('SELECT level, message, attributes FROM logs ORDER BY rowid DESC LIMIT 25')
+    )}\n`
   );
 }
 
@@ -408,6 +543,26 @@ function listed(listedTools: readonly ListedTool[], name: string): ListedTool {
   return found;
 }
 
+/**
+ * `tools/list`, re-sent once when the connection was reset before any answer.
+ *
+ * The list is a read with no side effect, and the reset `wrangler dev`'s local
+ * server sometimes gives a request is not an answer — the Worker logs and spans
+ * carry no trace of it. A second reset is thrown as the failure it is.
+ */
+async function listTools(client: Client): Promise<readonly ListedTool[]> {
+  for (let attempt = 1; attempt <= 2; attempt += 1) {
+    try {
+      const answer = await client.listTools();
+      return answer.tools as readonly ListedTool[];
+    } catch (error) {
+      if (attempt === 2 || !isTransportReset(errorChain(error))) throw error;
+      await sleep(500);
+    }
+  }
+  throw new Error('tools/list did not answer and was re-sent twice');
+}
+
 /** The property map of one JSON Schema object, or an empty map. */
 function propertiesOf(schema: Record<string, unknown> | undefined): Record<string, unknown> {
   const properties = schema?.properties;
@@ -460,6 +615,12 @@ describe('TOOL-002 — the surviving tools answer by their pre-split names', () 
           const longId = String(long.structured?.documentId ?? '');
           expect(longId.length, 'the long fixture save answered a documentId').toBeGreaterThan(0);
 
+          // Both fixture saves settle before the flow makes its 13 calls: each save
+          // starts an embedding pass under `waitUntil`, and a call issued into that
+          // pass would be racing a Worker that is still calling the provider.
+          await settleEmbeddings('TOOL-002', agent, archive.persistTo, survivingId);
+          await settleEmbeddings('TOOL-002', agent, archive.persistTo, longId);
+
           const longPassages = countRows(
             archive.persistTo,
             `SELECT count(*) AS n FROM passages WHERE document_id = '${longId}'`
@@ -471,8 +632,8 @@ describe('TOOL-002 — the surviving tools answer by their pre-split names', () 
           ).toBeGreaterThanOrEqual(3);
 
           // ── TC-1 / TC-2 / TC-3 — the list, read by srv-reader, against the capture.
-          const readerList = await reader.listTools();
-          const readerNames = listedNames(readerList.tools as readonly ListedTool[]);
+          const listedTools = await listTools(reader);
+          const readerNames = listedNames(listedTools);
           observe('TOOL-002', 'tools/list count', readerNames.length);
           for (const name of SURVIVING_NAMES) {
             expect(readerNames, `tools/list names ${name}`).toContain(name);
@@ -480,7 +641,6 @@ describe('TOOL-002 — the surviving tools answer by their pre-split names', () 
           expect(readerNames.length, 'tools/list holds 50 names').toBe(50);
           expect(readerNames, 'delete_document stays unlisted').not.toContain('delete_document');
 
-          const listedTools = readerList.tools as readonly ListedTool[];
           for (const name of SURVIVING_NAMES) {
             const entry = listed(listedTools, name);
             const want = captured(name);
@@ -539,11 +699,8 @@ describe('TOOL-002 — the surviving tools answer by their pre-split names', () 
           }
 
           // ── the 13 calls, on ONE client that listed the tools first (TC-4).
-          const agentList = await agent.listTools();
-          expect(
-            listedNames(agentList.tools as readonly ListedTool[]).length,
-            'the calling client listed the tools first'
-          ).toBe(50);
+          const agentNames = listedNames(await listTools(agent));
+          expect(agentNames.length, 'the calling client listed the tools first').toBe(50);
 
           const calls: CallRecord[] = [];
           calls.push(
@@ -601,6 +758,9 @@ describe('TOOL-002 — the surviving tools answer by their pre-split names', () 
               content: 'An edited heliograph note. Marker zqflowedited.',
             })
           );
+          // The update starts its own embedding pass; it settles before the next
+          // call so no request races a Worker that is still embedding revision 2.
+          await settleEmbeddings('TOOL-002', agent, archive.persistTo, flowId);
           calls.push(await callTool(agent, 'share_document', { documentId: flowId }));
           calls.push(await callTool(agent, 'unshare_document', { documentId: flowId }));
 
@@ -630,6 +790,7 @@ describe('TOOL-002 — the surviving tools answer by their pre-split names', () 
             observe('TOOL-002', `${record.name} answer`, {
               isError: record.isError,
               clientError: record.clientError,
+              transportRetries: record.transportRetries,
               keys: record.structured === null ? null : Object.keys(record.structured).sort(),
             });
           }
@@ -830,6 +991,12 @@ describe('TOOL-002 — the surviving tools answer by their pre-split names', () 
           const longId = String(long.structured?.documentId ?? '');
           expect(longId.length, 'the long fixture save answered a documentId').toBeGreaterThan(0);
 
+          // Both fixture saves settle first: each one starts an embedding pass under
+          // `waitUntil`, and the next door call must not race a Worker that is still
+          // calling Workers AI and Vectorize for the save that just answered.
+          await settleEmbeddings('TOOL-002', reader, archive.persistTo, documentId);
+          await settleEmbeddings('TOOL-002', agent, archive.persistTo, longId);
+
           const longPassagesBefore = countRows(
             archive.persistTo,
             `SELECT count(*) AS n FROM passages WHERE document_id = '${longId}'`
@@ -843,7 +1010,21 @@ describe('TOOL-002 — the surviving tools answer by their pre-split names', () 
           // ── case 1 — an editor changes the content.
           const before = await callTool(reader, 'get_document', { documentId });
           const updatedAtBefore = before.structured?.updatedAt;
-          observe('TOOL-002', 'updatedAt before the content change', updatedAtBefore);
+          // The row itself, not only the read: a save writes no `updated_at`, so
+          // the read answers null and a null comparison proves nothing. The
+          // stored column is what the update must move.
+          const storedBefore = d1Rows(
+            archive.persistTo,
+            `SELECT revision, updated_at FROM documents WHERE id = '${documentId}'`
+          );
+          observe('TOOL-002', 'updatedAt before the content change', {
+            read: updatedAtBefore,
+            stored: storedBefore[0]?.updated_at,
+          });
+          expect(
+            storedBefore[0]?.updated_at,
+            'a freshly saved document stores no updated_at'
+          ).toBeNull();
           // The clock is millisecond-resolution; a later `updated_at` needs a
           // later instant, not a faster machine.
           await sleep(10);
@@ -876,6 +1057,11 @@ describe('TOOL-002 — the surviving tools answer by their pre-split names', () 
             'a content change answers a string embeddingJobId'
           ).toBe('string');
 
+          // The content change starts its own embedding pass; let it finish before
+          // the reads below, so the search and the job rows are read from a quiet
+          // Worker rather than one still embedding revision 2.
+          await settleEmbeddings('TOOL-002', reader, archive.persistTo, documentId);
+
           // TC-6 — the writer is the creation writer, not the editor.
           const afterEdit = await callTool(reader, 'get_document', { documentId });
           observe('TOOL-002', 'get_document after the content change', {
@@ -891,11 +1077,21 @@ describe('TOOL-002 — the surviving tools answer by their pre-split names', () 
             'zqedited'
           );
           const updatedAtAfter = afterEdit.structured?.updatedAt;
+          const storedAfter = d1Rows(
+            archive.persistTo,
+            `SELECT updated_at FROM documents WHERE id = '${documentId}'`
+          );
+          observe('TOOL-002', 'updatedAt after the content change', {
+            read: updatedAtAfter,
+            stored: storedAfter[0]?.updated_at,
+          });
           expect(typeof updatedAtAfter, 'the update moved updatedAt').toBe('string');
           expect(
-            updatedAtBefore === null ||
-              Date.parse(String(updatedAtAfter)) > Date.parse(String(updatedAtBefore)),
-            `updatedAt is later (before ${String(updatedAtBefore)}, after ${String(updatedAtAfter)})`
+            storedBefore[0]?.updated_at === null ||
+              (typeof storedAfter[0]?.updated_at === 'string' &&
+                Date.parse(String(storedAfter[0]?.updated_at)) >
+                  Date.parse(String(storedBefore[0]?.updated_at))),
+            `the stored updated_at is later (before ${String(storedBefore[0]?.updated_at)}, after ${String(storedAfter[0]?.updated_at)})`
           ).toBe(true);
 
           // The FTS rows follow the passages: the old marker is gone.
@@ -1005,10 +1201,24 @@ describe('TOOL-002 — the surviving tools answer by their pre-split names', () 
             documentId: longId,
             content: 'The relay log was reduced to a single line. Marker zqshrunk.',
           });
-          observe('TOOL-002', 'update_document (shrink) answer', shrunk.structured);
-          expect(shrunk.isError, `the shrinking update failed: ${shrunk.text}`).toBe(false);
+          observe('TOOL-002', 'update_document (shrink) answer', {
+            structured: shrunk.structured,
+            isError: shrunk.isError,
+            clientError: shrunk.clientError,
+            text: shrunk.text,
+          });
+          if (shrunk.clientError !== null) await noteWorkerOutput('TOOL-002', door, 'the shrink');
+          expect(
+            shrunk.isError,
+            `the shrinking update failed: ${shrunk.text}${shrunk.clientError === null ? '' : ` (client: ${shrunk.clientError})`}`
+          ).toBe(false);
           // TC-9 — one passage row, and the answer says so.
           expect(shrunk.structured?.passageCount, 'the shrink answers passageCount 1').toBe(1);
+
+          // The shrink starts a pass that drains the removed passages' vectors and
+          // embeds the new one; let it settle before the next door call, so the
+          // search below reads a quiet Worker.
+          await settleEmbeddings('TOOL-002', agent, archive.persistTo, longId);
           const longPassagesAfter = countRows(
             archive.persistTo,
             `SELECT count(*) AS n FROM passages WHERE document_id = '${longId}'`

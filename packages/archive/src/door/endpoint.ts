@@ -31,6 +31,12 @@
  *
  * `env` carried the `DB` binding the key lookup reads; it now also carries the
  * `PUBLIC_DOCS_ORIGIN` a public row's `shareUrl` is built from.
+ *
+ * TOOL-003 adds the meaning search's two provider bindings to the tool context
+ * (`AI` and `VECTORIZE`, both optional) and passes each catalog row's
+ * `outputSchema` through the registration, so a row that declares an answer
+ * schema is both validated by the SDK and advertised by `tools/list`. A row's
+ * `aliases` are registered from that same row and left unlisted.
  */
 
 import { McpServer, type RegisteredTool } from '@modelcontextprotocol/sdk/server/mcp.js';
@@ -46,6 +52,7 @@ import { DEAD_NAME_INPUT_SCHEMA, type Disposition, dispositions } from './dispos
 import { toolFailure } from './errors';
 import { RESERVED_DENIAL } from './reserved-denials';
 import type { DoorDocumentDatabase, DoorToolContext } from './tools/documents';
+import type { DoorEmbeddingBindings } from './tools/hybrid';
 
 /** The name the cloud door announces in `initialize`. */
 export const SERVER_NAME = 'holocron-archive';
@@ -201,22 +208,30 @@ export function createDoorServer(ctx: DoorToolContext, doorMode?: string): McpSe
   // The ordinary registration loop. `admit` is called inside it, so a tool
   // added to the catalog later is covered with no new code. A refused call
   // returns before the handler is invoked, so a refused save stores nothing.
+  //
+  // TOOL-003 adds two things to this loop and nothing else: the row's
+  // `outputSchema` is passed through so the SDK validates the answer and
+  // `tools/list` advertises it, and each row's `aliases` are registered from the
+  // same row — same scope, same schemas, same handler — while staying out of
+  // `executableTools`, which is what keeps them unlisted.
   const executableTools: { readonly name: string; readonly tool: RegisteredTool }[] = [];
   for (const row of catalog) {
-    const tool = server.registerTool(
-      row.name,
-      {
-        description: row.description,
-        inputSchema: row.inputSchema,
-        annotations: row.annotations,
-      },
-      async (input) => {
-        const decision = admit(ctx.client, row, doorMode);
-        if (!decision.admitted) return toolFailure(decision.refusal);
-        return placeToolResult(await row.handler(input, ctx));
-      }
-    );
+    const registration = {
+      description: row.description,
+      inputSchema: row.inputSchema,
+      annotations: row.annotations,
+      ...(row.outputSchema === undefined ? {} : { outputSchema: row.outputSchema }),
+    };
+    const handler = async (input: unknown) => {
+      const decision = admit(ctx.client, row, doorMode);
+      if (!decision.admitted) return toolFailure(decision.refusal);
+      return placeToolResult(await row.handler(input, ctx));
+    };
+    const tool = server.registerTool(row.name, registration, handler);
     executableTools.push({ name: row.name, tool });
+    for (const alias of row.aliases ?? []) {
+      server.registerTool(alias, registration, handler);
+    }
   }
 
   // The dead pre-split names (TOOL-001). Registered before the list handler so
@@ -342,10 +357,16 @@ export async function handleDoor(request: Request, env: Env): Promise<Response> 
   const decision = await resolveClient(db, request);
   if (!decision.admitted) return refusalResponse(decision);
 
-  const ctx: DoorToolContext = {
+  const ctx: DoorToolContext & DoorEmbeddingBindings = {
     db,
     client: decision.client,
     publicDocsOrigin,
+    // TOOL-003 — the meaning leg's provider bindings. Both are optional: the
+    // production block of `wrangler.jsonc` binds neither during this sprint, and
+    // a door with no provider must refuse a meaning search by name rather than
+    // fail to boot.
+    ai: env.AI,
+    vectorize: env.VECTORIZE,
   };
 
   const server = createDoorServer(ctx, doorModeOf(env));

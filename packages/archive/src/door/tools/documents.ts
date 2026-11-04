@@ -473,10 +473,23 @@ export async function updateDocument(input: unknown, ctx: DoorToolContext): Prom
   }
   const { documentId, title, content } = parsed.data;
 
-  const row = await ctx.db
-    .prepare(SELECT_DOCUMENT_FOR_UPDATE_SQL)
-    .bind(documentId)
-    .first<DoorUpdateRow>();
+  let row: DoorUpdateRow | null;
+  try {
+    row = await ctx.db
+      .prepare(SELECT_DOCUMENT_FOR_UPDATE_SQL)
+      .bind(documentId)
+      .first<DoorUpdateRow>();
+  } catch (error) {
+    // The read runs before any statement is prepared or written, so a failure
+    // here really did change nothing and can say so. Throwing would leave the
+    // caller with workerd's `500` and no answer to act on.
+    const reason = error instanceof Error ? error.message : String(error);
+    return namedRefusal(
+      'UPDATE_FAILED',
+      `the update's read did not complete, so nothing changed: ${reason.slice(0, 300)}`,
+      'Retry the update. If it fails again, the D1 binding is the cause.'
+    );
+  }
   if (row === null || row === undefined) {
     // The device's exact miss: `NOT_FOUND: document does not exist`.
     return namedRefusal(

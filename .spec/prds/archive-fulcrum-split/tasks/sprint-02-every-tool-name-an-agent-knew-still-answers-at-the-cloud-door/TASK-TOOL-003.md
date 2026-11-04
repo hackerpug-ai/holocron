@@ -633,3 +633,46 @@ Sprint 01 tests this task changes (this task's write boundary gains them when Sp
  ]
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "TOOL-003",
+  "commit_sha": "10a81ddb2b87fb0e6cd16c875b8004184813b895",
+  "done": "Added `packages/archive/src/door/tools/hybrid.ts`, which serves `hybrid_search` by fusing the `passages_fts` lexical leg (through DOOR-011's `toFtsQuery`, bound as a parameter) with EMB-002's `embedQuery`/`queryVectors` meaning leg at 1/(60+rank) per leg, a missing leg scoring 0, each document or source keeping its best passage's score. `limit` defaults to 20 and caps at 100; each leg's pool is max(limit*5, 50) with the vector leg capped at 100. The default scope answers `_id` (the passage id), `title` from `documents.title`, `content` and `score`; the document scope adds `documentId`, `status`, `isPublic`, `updatedAt` and `category`/`researchType` when not null, plus archive-wide `facets` on every document-scope answer, with null columns omitted and no `passage_id`/`rrf_score` on the wire. A missing or failing provider is refused `ROLE_UNAVAILABLE` by name, a whitespace query answers `totalResults` 0 without embedding, and `filters` without `scope: \"documents\"` is refused `INVALID_INPUT`. `catalog.ts` gained optional `outputSchema` and `aliases` on a row; `endpoint.ts` passes the schema through the registration (so the SDK validates the answer and `tools/list` advertises it), registers `search` and `search_knowledge_base` from the same row and leaves them unlisted, and hands the Worker's optional `AI`/`VECTORIZE` bindings to the tool context. The new e2e file proves it on the real Workers AI model and the real Vectorize index: a query sharing 0 words with the saved heliograph document, for which `search_fts` answers 0, still ranks that document first, while the bread query ranks the sourdough decoy first; a second door booted with no wrangler environment has no provider at all and refuses by name.",
+  "deviations": [
+    "`updatedAt` falls back to `created_at` (`hybrid.ts` `selectPassageRowsSql`) because no door write sets `documents.updated_at`; the AC requires the key and a null must be omitted.",
+    "`facets` is answered on document-scope answers only, matching the device's executor rather than a literal reading of the MUST's \"on every answer\".",
+    "The candidate join is chunked at `MAX_BOUND_PARAMETERS = 90` ids per statement because D1 caps a statement's bound parameters; every candidate is still read, so the chunking costs round trips and never recall.",
+    "The facet read (`SELECT_FACETS_SQL` and its bucketing) is restated in `hybrid.ts` rather than imported: `src/door/tools/list.ts` keeps both private and is another task's write scope.",
+    "A stable tie-break on the group key is added after the score sort, so two equal scores never answer in a different order between two identical calls; the device's SQL leaves ties to the database.",
+    "Evidence is written under the dispatch's evidence root, not the task file's `.tmp/TOOL-003/cycle-1/` path, which is outside `write_allowed`."
+  ],
+  "concerns": [
+    "The MEANING case took 77s on one run and 197s on another: Vectorize's asynchronous write plus a 15s poll interval makes the duration vary a lot inside the 300s ceiling, so a slow account could approach the case timeout.",
+    "`providerRefusal` maps any non-`ROLE_UNAVAILABLE` throw from the provider leg to `SEARCH_FAILED`; both `embedQuery` and `queryVectors` only throw `ROLE_UNAVAILABLE` today, so that branch is unexercised.",
+    "The fixed dev port 8791 means two worktrees running this file at once collide; the harness refuses rather than killing a foreign process, so a concurrent run fails loudly instead of flaking."
+  ],
+  "findings": [
+    "`CatalogRow` on trunk has no `outputSchema` field — TOOL-002's branch adds it but is not landed — so this task added the field itself; TOOL-002 will conflict on `catalog.ts` when it lands.",
+    "`packages/archive/tests/sprint-01/door-search.test.ts:335` fails after this change (`hybrid_search stays absent`), exactly as the task NOTES predicted.",
+    "`packages/archive/tests/sprint-01/door018-reference-flow.e2e.test.ts` pins the seven-tool list and will fail against a deployed preview door once this row ships.",
+    "`door-admission.test.ts` and `door-endpoint.test.ts` do NOT assert a tool count, contrary to the task NOTES' \"seven available tools and eight registrations become 50 and 59\" — they assert membership only, so they still pass.",
+    "`documents.updated_at` is never written by `store_document`, so a document-scope row's `updatedAt` has no source but `created_at`.",
+    "D1 caps a statement's bound parameters, so one `IN (…)` over the fused candidate set (up to ~600 ids) is not possible; the join must be chunked."
+  ],
+  "scope_impact": [
+    {
+      "target": "TOOL-003",
+      "found": "Sprint 01 has landed, but the task file's write boundary was not refreshed as its NOTES promised, so `packages/archive/tests/sprint-01/door-search.test.ts:335` still asserts `hybrid_search` stays absent and `door018-reference-flow.e2e.test.ts:59-67` still pins the seven-tool list; both fail once this row lands.",
+      "change": "Add `packages/archive/tests/sprint-01/door-search.test.ts` and `packages/archive/tests/sprint-01/door018-reference-flow.e2e.test.ts` to WRITE-ALLOWED so this task can update the two assertions its own row invalidates."
+    }
+  ],
+  "feedback": [
+    "The AGENT INSTRUCTIONS name `.tmp/TOOL-003/cycle-1/` for evidence, which is outside `write_allowed`; the dispatch's evidence root is the right place and the task file should say so.",
+    "The NOTES' claim that `door-admission.test.ts` asserts \"seven available tools and eight registrations\" is wrong on trunk — it asserts membership only, so only `door-search.test.ts` and `door018` actually break.",
+    "AC-2's `must_observe` requires `updatedAt` on a document-scope row, but no door write sets `updated_at`; the contract should name the column it means (or say `created_at` is the fallback)."
+  ]
+}
+```

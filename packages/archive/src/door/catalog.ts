@@ -16,6 +16,12 @@
  * - `description` — the device registry's own sentence, so an agent sees the
  *   same words before and after the split.
  * - `inputSchema` — the device's Zod schema, kept equal to the pre-split shape.
+ * - `outputSchema` — the device's answer schema, when the row declares one. The
+ *   SDK validates `structuredContent` against it and `tools/list` advertises it,
+ *   so a row that declares one can never answer a shape it did not promise.
+ * - `aliases` — the extra names the same row answers under. They are registered
+ *   from this row (same scope, same schemas, same handler) and deliberately left
+ *   out of `tools/list`, exactly as the device left its retired aliases out.
  * - `handler` — the implementation, which lives in its own `tools/` module
  *   (`tools/documents.ts`, `tools/share.ts`).
  */
@@ -34,6 +40,7 @@ import {
   updateDocumentInputSchema,
   updateDocumentOutputSchema,
 } from './tools/documents';
+import { hybridSearch, hybridSearchInputSchema, hybridSearchOutputSchema } from './tools/hybrid';
 import { listDocuments, listDocumentsInputSchema } from './tools/list';
 import {
   deepResearch,
@@ -77,10 +84,12 @@ export type CatalogRow = {
    * split promises. Absent means the row lists none, exactly as the capture
    * records it (`get_document` is the one surviving tool in that state).
    *
-   * `endpoint.ts` passes this through to `registerTool` (TOOL-003); until then
-   * the row states the contract and the flow's schema comparison reads it.
+   * `endpoint.ts` passes this through to `registerTool`, so `tools/list`
+   * advertises it and the SDK validates `structuredContent` against it.
    */
   readonly outputSchema?: z.ZodType;
+  /** Extra names this row answers under, registered and left unlisted. */
+  readonly aliases?: readonly string[];
   readonly handler: DoorToolHandler;
 };
 
@@ -186,6 +195,20 @@ export const catalog: readonly CatalogRow[] = [
     inputSchema: searchFtsInputSchema,
     outputSchema: searchFtsOutputSchema,
     handler: searchFts,
+  },
+  {
+    // TOOL-003 — the pre-split `hybrid_search`, with the two names the device
+    // also answered it under. `search` and `search_knowledge_base` are the
+    // device's own aliases (`packages/platform/src/tools/registry.ts:61`), so
+    // they are registered from this row and left unlisted, as they were there.
+    name: 'hybrid_search',
+    scope: 'archive:read',
+    description: 'Intelligent hybrid search combining keyword and semantic search',
+    annotations: { readOnlyHint: true, idempotentHint: true },
+    inputSchema: hybridSearchInputSchema,
+    outputSchema: hybridSearchOutputSchema,
+    aliases: ['search', 'search_knowledge_base'],
+    handler: hybridSearch,
   },
   {
     name: 'list_documents',
