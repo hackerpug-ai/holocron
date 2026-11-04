@@ -707,3 +707,40 @@ Sprint 01 tests this task changes (this task's write boundary gains them when Sp
  ]
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "TOOL-002",
+  "commit_sha": "ab061c7fc5c4c74321e7908541b609ddac423749",
+  "done": "Made every one of the 13 surviving names answer at the cloud door in the pre-split shape, on a client that listed the tools first. `update_document` was already written on this branch; this cycle closed the three defects that stopped the two proofs from passing. `catalog.ts` now lists `search_vector`'s output as the CAPTURE's row shape (ten optional row properties, `_id` required) instead of `tools/vector.ts`'s narrower four-key answer, and adds the pre-split `deep_research_result.lastIteration` as an optional property; both are listed in the catalog because `tools/vector.ts` and `tools/research.ts` are other tasks' write scope. The test parses `wrangler vectorize get-vectors` from stdout alone, because wrangler writes a `wrangler.jsonc` config warning on stderr under `CLOUDFLARE_ENV=preview` and the merged stream made `JSON.parse` reject a whole array, and it paginates `list_documents` with `limit: 1` so `nextCursor` is the string the pre-split sample carries rather than the null of a first page over the whole corpus. A `canonicalSchema` helper makes the two JSON-Schema spellings of a nullable type equal (`anyOf:[string,null]` from `zod-to-json-schema` vs `type:['string','null']` from `toJsonSchemaCompat`) and canonicalises nothing else, so a property that stops accepting null still fails. The F-TOOL-002-2 determinism measures are kept unchanged: every write's `embedding_jobs` rows are settled before the next door call, and a call is re-sent once only when no HTTP answer came back at all, recorded as `transportRetries`; no assertion was weakened, skipped or deleted. Both verify commands exit 0: the flow lists 50 names, 13 of 13 answer with `isError` not true and 0 client errors, every listed schema equals `tools.json` plus only the named additions, and the update proof confirms writer `srv-agent`, `documents.revision` 2, one job row for revision 2, `complete`/0/`null` on a title-only change, one passage after the shrink with `does not contain vectors` for the four removed ids, and `NOT_FOUND`/`KEY_SCOPE_MISSING`/`PAYLOAD_TOO_LARGE` for the three refusals. It also removes the `.spec/.../e2e-evidence/FLOW-RETR02-surviving-tools-same-name.red` file a previous attempt committed outside the write boundary.",
+  "deviations": [
+    "The AC-1 and AC-2 REDs were captured against the task's start state by restoring `documents.ts`, `share.ts` and `catalog.ts` to trunk `main` (8f0c79778) in place and re-running, which is the only tree that reproduces the task file's own `RED input` (`Tool update_document not found`, 49 listed names); the dispatch named `da521e937`, which already carries this task's handler and cannot fail that way. The three originals were restored before any GREEN ran.",
+    "The TC-2/TC-3 RED was captured separately against the committed `da521e937` catalog with this cycle's test file unchanged, which is exactly the pre-fix state this cycle repairs: `search_vector outputSchema.results deep-equals the capture` fails on the row schema's `required` array.",
+    "`list_documents` is called with `limit: 1` instead of `limit: 5`, so the sample comparison meets the paginated shape it was captured from.",
+    "The test gained `firstJsonArray`, which slices the first balanced JSON array out of the CLI's stdout; without it the stderr config warning made `JSON.parse` reject a whole array and `getVectors` always answered `vectors: null`.",
+    "The test gained `canonicalSchema`, the nullable-spelling canonicaliser described in the summary; it is a comparison normalisation, not a relaxation of which properties, types or `required` entries are compared.",
+    "The flow's red proof is also copied to the flow contract's declared `red_proof` path under `.tmp/`, from the same cycle-3 RED log; nothing was written under `.spec/` beyond removing the stray file."
+  ],
+  "concerns": [
+    "AC-1 needs ~200s and three live dependencies (Workers AI, the preview Vectorize index, the wrangler CLI); across five attempts this cycle, one hit the documented F-TOOL-002-2 connection reset and one hit a transient `wrangler d1 execute` failure, so a single red flow run should be re-run before it is believed.",
+    "`catalog.ts` now states `search_vector`'s row shape a second time, in a file separate from the handler's own `searchVectorOutputSchema`; if TOOL-004 widens its declared schema the two can drift, and only this test's deep comparison would catch it.",
+    "`deep_research_result` now lists `lastIteration`, which `tools/research.ts` never emits; it is optional so the client accepts every answer, but a consumer that reads the listed schema as a promise may expect the key.",
+    "The `transportRetries` re-send covers a call that got no HTTP answer at all; if a reset ever happened after the Worker committed a write, the revision and job-row assertions are what catch it, not the retry."
+  ],
+  "findings": [
+    "`wrangler vectorize get-vectors` writes its JSON on stdout and, under `CLOUDFLARE_ENV=preview`, a `wrangler.jsonc` warning on stderr (`The following vars exist at the top level, but not on \"env.preview.vars\" … DOOR_MODE`), so any helper that concatenates the two streams cannot parse the answer.",
+    "`packages/archive/src/door/tools/vector.ts` declares a `searchVectorOutputSchema` whose row requires `title`, `content` and `score`, while the pre-split registry required only `_id`; the listed shape and the handler's own declaration now differ by design, and the capture is the contract.",
+    "A `wrangler d1 execute` read inside an AC-1 run failed once with `no such table: embedding_jobs` while `wrangler dev` held the same `--persist-to` directory; the identical command passed on the next run, so this is a transient local-D1 fault of the same family as F-TOOL-002-2 and not a schema defect.",
+    "`packages/archive/src/door/tools/list.ts` returns `nextCursor: null` whenever `hasMore` is false, so a pre-split sample captured from a paginated answer can only be compared by making a paginated call.",
+    "Trunk advanced past this branch's merge base with a state-only commit (8f0c79778), so a branch cut earlier carries a stale `state.json` in its diff; a landing helper that re-merges trunk resolves it, a plain fast-forward would not."
+  ],
+  "scope_impact": [],
+  "feedback": [
+    "AGENT INSTRUCTIONS send the RED to `.tmp/TOOL-002/cycle-1/red/` while the run rules require the evidence root with no `.tmp` commits; the two should name one path.",
+    "The task's `RED input` says \"on the Sprint 01 door\", but its dispatch rule names `da521e937`, which already contains this task's handler; the RED can only be reproduced on pre-task trunk.",
+    "The scenario pins `list_documents` as one of the 13 calls but not its arguments, which leaves the sample comparison's pagination implicit."
+  ]
+}
+```

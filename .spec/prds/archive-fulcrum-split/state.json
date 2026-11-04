@@ -185,8 +185,8 @@
           "merge_sha": "00e84ad3a52f66242990cd692377df7ba0a15334"
         },
         "TOOL-002": {
-          "status": "pending",
-          "merge_sha": null
+          "status": "landed",
+          "merge_sha": "083f084ec84c218eb088195bfa27056678015bd7"
         },
         "TOOL-003": {
           "status": "completed",
