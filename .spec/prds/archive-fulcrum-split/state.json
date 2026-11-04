@@ -1,0 +1,478 @@
+{
+  "schema": "kb-prd-state/v1",
+  "prd": "archive-fulcrum-split",
+  "home_branch": "main",
+  "pr_sequencing": true,
+  "concurrency": {
+    "max_running": 2,
+    "plan_ahead": 1
+  },
+  "sprints": [
+    {
+      "id": "sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone",
+      "number": 1,
+      "title": "A named key opens the cloud door and dies alone",
+      "dir": "tasks/sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone",
+      "depends_on": [],
+      "status": "completed",
+      "history": [
+        {
+          "status": "completed",
+          "at": "2026-11-04T14:05:49Z",
+          "by": "opencode-orchestrator",
+          "basis": "goal_state",
+          "via": "migrate",
+          "run_state": ".kb-run-sprint/sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone/state.json"
+        }
+      ],
+      "branch": "main",
+      "pr": "direct to `main` (no PR gate); last merge `e4d0496bd",
+      "tasks": {
+        "BFF-001": {
+          "status": "completed",
+          "merge_sha": "33753a66fc481869a8b39bd8f96fc7169f3679f8"
+        },
+        "BFF-101": {
+          "status": "completed",
+          "merge_sha": "90284e08ada118bfda6dbb3a4f98f5595505fd4f"
+        },
+        "CFW-007": {
+          "status": "completed",
+          "merge_sha": "6b5cf4059acbd084558d259e3f6c18db9496fe67"
+        },
+        "CLI-101": {
+          "status": "completed",
+          "merge_sha": "d21e7f1aa34fb97f0d4916bbf1e176033f93dc07"
+        },
+        "CLI-102": {
+          "status": "completed",
+          "merge_sha": "89b24f6f5e29000d299e7c164ab67c9ada26f073"
+        },
+        "DOOR-001": {
+          "status": "completed",
+          "merge_sha": "976e2dd39d7fab658d9a3d38c37c831b664da769"
+        },
+        "DOOR-002": {
+          "status": "completed",
+          "merge_sha": "9af36b1e858c6bd045d06f5492f00e16a978b52d"
+        },
+        "DOOR-003": {
+          "status": "completed",
+          "merge_sha": "92de15818d8de3a2f4f1136790e7f7a39b82e3bb"
+        },
+        "DOOR-004": {
+          "status": "completed",
+          "merge_sha": "e2d12586352eaf1c15d3ca4f6b3ab72dd6ac21a1"
+        },
+        "DOOR-005": {
+          "status": "completed",
+          "merge_sha": "5d9fabf7a94c8eef49aaae327c4dc52be6c33781"
+        },
+        "DOOR-006": {
+          "status": "completed",
+          "merge_sha": "7b6671ee7fd493d68d9836a9ea6cd3c6857430a2"
+        },
+        "DOOR-007": {
+          "status": "completed",
+          "merge_sha": "9d0b904f1f2d003d69cf262b49a701d494084e39"
+        },
+        "DOOR-008": {
+          "status": "completed",
+          "merge_sha": "6de82512edeca385290b0d17fe66877180620fdc"
+        },
+        "DOOR-009": {
+          "status": "completed",
+          "merge_sha": "9c31d7085d92c0e6a8289d70f13ce6141506c71b"
+        },
+        "DOOR-010": {
+          "status": "completed",
+          "merge_sha": "69e0870084d06ae4711f297450f2afccb205c220"
+        },
+        "DOOR-011": {
+          "status": "completed",
+          "merge_sha": "0c8af8550704cedefd573423aae74f6942c295dc"
+        },
+        "DOOR-012": {
+          "status": "completed",
+          "merge_sha": "d80a3ce9deb749c5979eddb4d003089acf296975"
+        },
+        "DOOR-013": {
+          "status": "completed",
+          "merge_sha": "707ff2ccd2b8c35c923f432eabdebe87b9671743"
+        },
+        "DOOR-014": {
+          "status": "completed",
+          "merge_sha": "fe5874b15dc6323137a3fb4cfbd6549f19878215"
+        },
+        "DOOR-015": {
+          "status": "completed",
+          "merge_sha": "f266a26b04412d02b936680c45acf6b3bee1426e"
+        },
+        "DOOR-016": {
+          "status": "completed",
+          "merge_sha": "6a1937354d6989d6c604c441a83a59b5936a8336"
+        },
+        "DOOR-017": {
+          "status": "completed",
+          "merge_sha": "737e9c60e7dfbda0eef8f6205496ac86c79df823"
+        },
+        "DOOR-018": {
+          "status": "completed",
+          "merge_sha": "928a9b8fb511e01a54e7bce3415c93ce56ab4e55"
+        },
+        "DOOR-019": {
+          "status": "completed",
+          "merge_sha": "82048085508e2e5da15259bae8c5999c5250fb6e"
+        },
+        "DOOR-020": {
+          "status": "completed",
+          "merge_sha": "3e9685c23980af4f593f65d09b1e0383df4bbee7"
+        },
+        "DOOR-021": {
+          "status": "completed",
+          "merge_sha": "a51ef703494c96584b5bd62dfdc2a063e63dc319"
+        },
+        "DOOR-022": {
+          "status": "completed",
+          "merge_sha": "86a9e8a4763bdd14baee16e48466c2b11ea59df9"
+        },
+        "DOOR-023": {
+          "status": "completed",
+          "merge_sha": "892dc1d4f948de9cdcc162c247f9f531640df6c3"
+        },
+        "DOOR-024": {
+          "status": "completed",
+          "merge_sha": "6d5037493e720069e665dbcdc37ba0cd9f146be8"
+        },
+        "FIX-CFW-007-1": {
+          "status": "pending",
+          "merge_sha": null
+        }
+      }
+    },
+    {
+      "id": "sprint-02-every-tool-name-an-agent-knew-still-answers-at-the-cloud-door",
+      "number": 2,
+      "title": "Every tool name an agent knew still answers at the cloud door",
+      "dir": "tasks/sprint-02-every-tool-name-an-agent-knew-still-answers-at-the-cloud-door",
+      "depends_on": [
+        "sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone"
+      ],
+      "status": "in_progress",
+      "history": [
+        {
+          "status": "in_progress",
+          "at": "2026-11-04T14:05:49Z",
+          "by": "opencode-orchestrator",
+          "basis": "run_state",
+          "via": "migrate",
+          "run_state": ".kb-run-sprint/sprint-02-every-tool-name-an-agent-knew-still-answers-at-the-cloud-door/state.json"
+        }
+      ],
+      "branch": null,
+      "pr": null,
+      "tasks": {
+        "EMB-001": {
+          "status": "landed",
+          "merge_sha": "1d02d0d24071c70636d926893bf36d84d7237eec"
+        },
+        "EMB-002": {
+          "status": "landed",
+          "merge_sha": "b54ed58c2af9838c75cef80b589f7316224e26da"
+        },
+        "TOOL-001": {
+          "status": "completed",
+          "merge_sha": "00e84ad3a52f66242990cd692377df7ba0a15334"
+        },
+        "TOOL-002": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "TOOL-003": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "TOOL-004": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "TOOL-005": {
+          "status": "completed",
+          "merge_sha": "70c03aaeb46b417d13e3743004157659685adfdc"
+        },
+        "TOOL-006": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "TOOL-007": {
+          "status": "pending",
+          "merge_sha": null
+        }
+      }
+    },
+    {
+      "id": "sprint-03-fulcrum-runs-on-its-own",
+      "number": 3,
+      "title": "Fulcrum runs on its own",
+      "dir": "tasks/sprint-03-fulcrum-runs-on-its-own",
+      "depends_on": [],
+      "status": "not_started",
+      "history": [],
+      "branch": null,
+      "pr": null,
+      "tasks": {}
+    },
+    {
+      "id": "sprint-04-watch-the-move-and-know-it-worked",
+      "number": 4,
+      "title": "Watch the move and know it worked",
+      "dir": "tasks/sprint-04-watch-the-move-and-know-it-worked",
+      "depends_on": [
+        "sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone",
+        "sprint-02-every-tool-name-an-agent-knew-still-answers-at-the-cloud-door"
+      ],
+      "status": "not_started",
+      "history": [],
+      "branch": null,
+      "pr": null,
+      "tasks": {}
+    },
+    {
+      "id": "sprint-05-every-circulating-link-opens-on-the-new-archive-before-readers-are-sent-there",
+      "number": 5,
+      "title": "Every circulating link opens on the new archive before readers are sent there",
+      "dir": "tasks/sprint-05-every-circulating-link-opens-on-the-new-archive-before-readers-are-sent-there",
+      "depends_on": [
+        "sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone",
+        "sprint-04-watch-the-move-and-know-it-worked"
+      ],
+      "status": "not_started",
+      "history": [],
+      "branch": null,
+      "pr": null,
+      "tasks": {}
+    },
+    {
+      "id": "sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble",
+      "number": 6,
+      "title": "Ship Updates Without Readers Noticing, And Hear About Trouble",
+      "dir": "tasks/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble",
+      "depends_on": [
+        "sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone",
+        "sprint-03-fulcrum-runs-on-its-own"
+      ],
+      "status": "not_started",
+      "history": [],
+      "branch": null,
+      "pr": null,
+      "tasks": {}
+    },
+    {
+      "id": "sprint-07-a-share-link-never-stops-opening-through-the-switch",
+      "number": 7,
+      "title": "A share link never stops opening through the switch",
+      "dir": "tasks/sprint-07-a-share-link-never-stops-opening-through-the-switch",
+      "depends_on": [
+        "sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone",
+        "sprint-04-watch-the-move-and-know-it-worked",
+        "sprint-05-every-circulating-link-opens-on-the-new-archive-before-readers-are-sent-there",
+        "sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble"
+      ],
+      "status": "not_started",
+      "history": [],
+      "branch": null,
+      "pr": null,
+      "tasks": {}
+    },
+    {
+      "id": "sprint-08-the-terminal-agent-repoints-once-and-works-with-home-machines-off",
+      "number": 8,
+      "title": "The terminal agent repoints once and works with home machines off",
+      "dir": "tasks/sprint-08-the-terminal-agent-repoints-once-and-works-with-home-machines-off",
+      "depends_on": [
+        "sprint-02-every-tool-name-an-agent-knew-still-answers-at-the-cloud-door",
+        "sprint-07-a-share-link-never-stops-opening-through-the-switch"
+      ],
+      "status": "not_started",
+      "history": [],
+      "branch": null,
+      "pr": null,
+      "tasks": {}
+    },
+    {
+      "id": "sprint-09-the-cockpit-works-with-every-home-machine-off-on-desktop-and-on-a-phone",
+      "number": 9,
+      "title": "The cockpit works with every home machine off, on desktop and on a phone",
+      "dir": "tasks/sprint-09-the-cockpit-works-with-every-home-machine-off-on-desktop-and-on-a-phone",
+      "depends_on": [
+        "sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone",
+        "sprint-07-a-share-link-never-stops-opening-through-the-switch"
+      ],
+      "status": "not_started",
+      "history": [],
+      "branch": null,
+      "pr": null,
+      "tasks": {}
+    },
+    {
+      "id": "sprint-10-the-library-names-the-client-that-wrote-each-document",
+      "number": 10,
+      "title": "The Library names the client that wrote each document",
+      "dir": "tasks/sprint-10-the-library-names-the-client-that-wrote-each-document",
+      "depends_on": [
+        "sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone",
+        "sprint-02-every-tool-name-an-agent-knew-still-answers-at-the-cloud-door",
+        "sprint-05-every-circulating-link-opens-on-the-new-archive-before-readers-are-sent-there",
+        "sprint-07-a-share-link-never-stops-opening-through-the-switch",
+        "sprint-09-the-cockpit-works-with-every-home-machine-off-on-desktop-and-on-a-phone"
+      ],
+      "status": "not_started",
+      "history": [],
+      "branch": null,
+      "pr": null,
+      "tasks": {}
+    },
+    {
+      "id": "sprint-11-fulcrum-delivers-finished-research-exactly-once",
+      "number": 11,
+      "title": "Fulcrum delivers finished research exactly once",
+      "dir": "tasks/sprint-11-fulcrum-delivers-finished-research-exactly-once",
+      "depends_on": [
+        "sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone",
+        "sprint-02-every-tool-name-an-agent-knew-still-answers-at-the-cloud-door",
+        "sprint-03-fulcrum-runs-on-its-own",
+        "sprint-10-the-library-names-the-client-that-wrote-each-document"
+      ],
+      "status": "not_started",
+      "history": [],
+      "branch": null,
+      "pr": null,
+      "tasks": {}
+    },
+    {
+      "id": "sprint-12-the-cockpit-says-when-the-hive-was-last-heard-from",
+      "number": 12,
+      "title": "The cockpit says when the hive was last heard from",
+      "dir": "tasks/sprint-12-the-cockpit-says-when-the-hive-was-last-heard-from",
+      "depends_on": [
+        "sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone",
+        "sprint-02-every-tool-name-an-agent-knew-still-answers-at-the-cloud-door",
+        "sprint-03-fulcrum-runs-on-its-own",
+        "sprint-07-a-share-link-never-stops-opening-through-the-switch",
+        "sprint-09-the-cockpit-works-with-every-home-machine-off-on-desktop-and-on-a-phone"
+      ],
+      "status": "not_started",
+      "history": [],
+      "branch": null,
+      "pr": null,
+      "tasks": {}
+    },
+    {
+      "id": "sprint-13-a-research-request-left-at-the-archive-is-collected-by-the-hive",
+      "number": 13,
+      "title": "A research request left at the archive is collected by the hive",
+      "dir": "tasks/sprint-13-a-research-request-left-at-the-archive-is-collected-by-the-hive",
+      "depends_on": [
+        "sprint-02-every-tool-name-an-agent-knew-still-answers-at-the-cloud-door",
+        "sprint-11-fulcrum-delivers-finished-research-exactly-once",
+        "sprint-12-the-cockpit-says-when-the-hive-was-last-heard-from"
+      ],
+      "status": "not_started",
+      "history": [],
+      "branch": null,
+      "pr": null,
+      "tasks": {}
+    },
+    {
+      "id": "sprint-14-mobile-sync-is-retired",
+      "number": 14,
+      "title": "Mobile Sync Is Retired",
+      "dir": "tasks/sprint-14-mobile-sync-is-retired",
+      "depends_on": [
+        "sprint-07-a-share-link-never-stops-opening-through-the-switch",
+        "sprint-08-the-terminal-agent-repoints-once-and-works-with-home-machines-off",
+        "sprint-11-fulcrum-delivers-finished-research-exactly-once"
+      ],
+      "status": "not_started",
+      "history": [],
+      "branch": null,
+      "pr": null,
+      "tasks": {}
+    },
+    {
+      "id": "sprint-15-dead-workloads-retired-not-ported",
+      "number": 15,
+      "title": "Dead workloads retired, not ported",
+      "dir": "tasks/sprint-15-dead-workloads-retired-not-ported",
+      "depends_on": [
+        "sprint-02-every-tool-name-an-agent-knew-still-answers-at-the-cloud-door",
+        "sprint-03-fulcrum-runs-on-its-own",
+        "sprint-07-a-share-link-never-stops-opening-through-the-switch",
+        "sprint-14-mobile-sync-is-retired"
+      ],
+      "status": "not_started",
+      "history": [],
+      "branch": null,
+      "pr": null,
+      "tasks": {}
+    },
+    {
+      "id": "sprint-16-check-a-run-s-progress-and-cancel-it",
+      "number": 16,
+      "title": "Check a run's progress and cancel it",
+      "dir": "tasks/sprint-16-check-a-run-s-progress-and-cancel-it",
+      "depends_on": [
+        "sprint-13-a-research-request-left-at-the-archive-is-collected-by-the-hive"
+      ],
+      "status": "not_started",
+      "history": [],
+      "branch": null,
+      "pr": null,
+      "tasks": {}
+    },
+    {
+      "id": "sprint-17-the-old-system-is-switched-off-on-purpose",
+      "number": 17,
+      "title": "The old system is switched off on purpose",
+      "dir": "tasks/sprint-17-the-old-system-is-switched-off-on-purpose",
+      "depends_on": [
+        "sprint-03-fulcrum-runs-on-its-own",
+        "sprint-07-a-share-link-never-stops-opening-through-the-switch",
+        "sprint-14-mobile-sync-is-retired",
+        "sprint-15-dead-workloads-retired-not-ported"
+      ],
+      "status": "not_started",
+      "history": [],
+      "branch": null,
+      "pr": null,
+      "tasks": {}
+    },
+    {
+      "id": "sprint-18-fulcrum-moves-to-another-machine-by-changing-one-setting",
+      "number": 18,
+      "title": "Fulcrum moves to another machine by changing one setting",
+      "dir": "tasks/sprint-18-fulcrum-moves-to-another-machine-by-changing-one-setting",
+      "depends_on": [
+        "sprint-03-fulcrum-runs-on-its-own",
+        "sprint-11-fulcrum-delivers-finished-research-exactly-once"
+      ],
+      "status": "not_started",
+      "history": [],
+      "branch": null,
+      "pr": null,
+      "tasks": {}
+    }
+  ],
+  "migration": {
+    "at": "2026-11-04T14:05:49Z",
+    "by": "opencode-orchestrator",
+    "answers": {
+      "done-tasks:sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone": {
+        "choice": "leave",
+        "tasks": [
+          "FIX-CFW-007-1"
+        ]
+      }
+    }
+  }
+}

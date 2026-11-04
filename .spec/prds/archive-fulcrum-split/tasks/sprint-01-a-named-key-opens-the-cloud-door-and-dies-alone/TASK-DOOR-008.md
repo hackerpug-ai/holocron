@@ -3,7 +3,6 @@
 > Sprint: [`sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone`](./SPRINT.md) · Sequence: 1 · Wave: G
 > AGENT: planner=mastra-planner | implementer=mastra-implementer | reviewer=mastra-reviewer
 > POINTS: 3 · TYPE: FEATURE · PRIORITY: P0
-> Status: ✅ Completed
 
 Commit: fa3d43491734e7834cbd973a4066f1d9d4e9292e
 > PROPOSED-BY: mastra-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes

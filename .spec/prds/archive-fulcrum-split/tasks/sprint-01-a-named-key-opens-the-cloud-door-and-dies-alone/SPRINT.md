@@ -1,7 +1,6 @@
 ---
 sequence: 1
 timeline: Phase 1
-status: Completed
 prd: ../..
 planned_from_roadmap_sha: 747d11a0df8e16017cff722f3c5b0b61655cecefea3bfdb8997e036257ad49d3
 planned_from_source_sha: 4f6ff66ec06cf917ad5b751b1fee4a4534a74923
@@ -11,7 +10,6 @@ planned_at: 2026-10-13T13:22:28Z
 
 # Sprint 1: A named key opens the cloud door and dies alone
 
-**Status:** ✅ Completed (2026-11-03 — gate observed 36/36 steps against the deployed doors, owner-ratified; 29/29 tasks landed)
 
 **Proposed by:** `mcp-planner` (12 tasks) · `cloudflare-workers-planner` (9 tasks) · `mastra-planner` (6 tasks) · `trpc-planner` (2 tasks) · `nextjs-planner` (consulted; no task)
 
@@ -67,37 +65,37 @@ planned_at: 2026-10-13T13:22:28Z
 
 ## Tasks
 
-| ID | Title | Agent | Type | Points | Wave | Status |
-|----|-------|-------|------|--------|------|--------|
-| BFF-001 | Pin the cockpit's origin contract from the running device stack, before the archive Worker's tools are written | trpc-implementer | FEATURE | 5 | A | ✅ Completed |
-| DOOR-002 | Scaffold the holocron-archive Worker package and create its production D1 database and R2 bucket | cloudflare-workers-implementer | INFRA | 3 | A | ✅ Completed |
-| DOOR-009 | Put `holo` on the operator's PATH | mastra-implementer | FEATURE | 2 | A | ✅ Completed |
-| BFF-101 | Pin the cockpit's search-row contract from the device's `hybrid_search` on the search-corpus world | trpc-implementer | FEATURE | 2 | B | ✅ Completed |
-| DOOR-001 | Capture the pre-split door contract from the running device gateway | mcp-implementer | INFRA | 3 | B | ✅ Completed |
-| DOOR-016 | Provision the real-MCP-client door contract suite on wrangler dev | mcp-implementer | INFRA | 3 | B | ✅ Completed |
-| DOOR-021 | Provision the preview stack apart from production | cloudflare-workers-implementer | INFRA | 3 | B | ✅ Completed |
-| DOOR-022 | Record the archive package and its Workers deploy path in the project rules | cloudflare-workers-implementer | FEATURE | 2 | B | ✅ Completed |
-| DOOR-003 | Create the D1 schema for clients, documents, passages, sources, figures, deliveries and embedding intent | cloudflare-workers-implementer | FEATURE | 5 | C | ✅ Completed |
-| DOOR-004 | Serve stateless Streamable HTTP MCP at /mcp on the Worker | mcp-implementer | FEATURE | 3 | C | ✅ Completed |
-| DOOR-024 | Measure a Mastra-on-Workers bundle and startup against the 10 MB and 1 second limits | cloudflare-workers-implementer | FEATURE | 3 | C | ✅ Completed |
-| CLI-102 | Provision the CLI test lane: the lane config, the real `holo` subprocess helper and the D1 read helper | mastra-implementer | INFRA | 1 | D | ✅ Completed |
-| DOOR-013 | Measure the deployed size limits the door must state | cloudflare-workers-implementer | FEATURE | 5 | D | ✅ Completed |
-| DOOR-023 | Provision the archive Worker's in-runtime harness and the per-PR workflow with the door contract job | cloudflare-workers-implementer | INFRA | 3 | D | ✅ Completed |
-| DOOR-007 | Add `holo clients issue`, with the `list` read-back that shows the masked hint | mastra-implementer | FEATURE | 5 | E | ✅ Completed |
-| CLI-101 | Complete `holo clients list`: what each client may do and when it was last used | mastra-implementer | FEATURE | 2 | F | ✅ Completed |
-| DOOR-005 | Resolve the named client from its bearer key on every call | mcp-implementer | FEATURE | 5 | F | ✅ Completed |
-| DOOR-008 | Add `holo clients revoke`: one client alone, refused at the door by name within the bound | mastra-implementer | FEATURE | 3 | G | ✅ Completed |
-| DOOR-010 | Serve `store_document` and `get_document` from D1 with the creation writer set once | mcp-implementer | FEATURE | 5 | G | ✅ Completed |
-| DOOR-006 | Admit a tool call only when the key's scopes name it | mcp-implementer | FEATURE | 3 | H | ✅ Completed |
-| DOOR-017 | Run the client-access journey on the CLI lane and add the lane to the per-PR workflow | mastra-implementer | INFRA | 2 | H | ✅ Completed |
-| DOOR-020 | Import the existing keys as named clients with `holo clients import-legacy` | mcp-implementer | FEATURE | 3 | H | ✅ Completed |
-| CFW-007 | Lock the production door's write tools until the switch | cloudflare-workers-implementer | FEATURE | 2 | I | ✅ Completed |
-| DOOR-011 | Serve `search_fts` over the FTS5 passage index | mcp-implementer | FEATURE | 3 | I | ✅ Completed |
-| DOOR-019 | Serve `list_documents` from D1 in the pre-split shape | mcp-implementer | FEATURE | 3 | J | ✅ Completed |
-| DOOR-012 | Serve `share_document` and `unshare_document` from D1 with the frozen URL shape | mcp-implementer | FEATURE | 3 | K | ✅ Completed |
-| DOOR-014 | Accept one whole research delivery through `research_deliver` | mcp-implementer | FEATURE | 5 | L | ✅ Completed |
-| DOOR-015 | Answer a repeated delivery id with the stored confirmation or `DELIVERY_ID_CONFLICT` | mcp-implementer | FEATURE | 3 | M | ✅ Completed |
-| DOOR-018 | Deploy the door to preview and production and verify it live | cloudflare-workers-implementer | FEATURE | 3 | N | ✅ Completed |
+| ID | Title | Agent | Type | Points | Wave |
+|----|-------|-------|------|--------|------|
+| BFF-001 | Pin the cockpit's origin contract from the running device stack, before the archive Worker's tools are written | trpc-implementer | FEATURE | 5 | A |
+| DOOR-002 | Scaffold the holocron-archive Worker package and create its production D1 database and R2 bucket | cloudflare-workers-implementer | INFRA | 3 | A |
+| DOOR-009 | Put `holo` on the operator's PATH | mastra-implementer | FEATURE | 2 | A |
+| BFF-101 | Pin the cockpit's search-row contract from the device's `hybrid_search` on the search-corpus world | trpc-implementer | FEATURE | 2 | B |
+| DOOR-001 | Capture the pre-split door contract from the running device gateway | mcp-implementer | INFRA | 3 | B |
+| DOOR-016 | Provision the real-MCP-client door contract suite on wrangler dev | mcp-implementer | INFRA | 3 | B |
+| DOOR-021 | Provision the preview stack apart from production | cloudflare-workers-implementer | INFRA | 3 | B |
+| DOOR-022 | Record the archive package and its Workers deploy path in the project rules | cloudflare-workers-implementer | FEATURE | 2 | B |
+| DOOR-003 | Create the D1 schema for clients, documents, passages, sources, figures, deliveries and embedding intent | cloudflare-workers-implementer | FEATURE | 5 | C |
+| DOOR-004 | Serve stateless Streamable HTTP MCP at /mcp on the Worker | mcp-implementer | FEATURE | 3 | C |
+| DOOR-024 | Measure a Mastra-on-Workers bundle and startup against the 10 MB and 1 second limits | cloudflare-workers-implementer | FEATURE | 3 | C |
+| CLI-102 | Provision the CLI test lane: the lane config, the real `holo` subprocess helper and the D1 read helper | mastra-implementer | INFRA | 1 | D |
+| DOOR-013 | Measure the deployed size limits the door must state | cloudflare-workers-implementer | FEATURE | 5 | D |
+| DOOR-023 | Provision the archive Worker's in-runtime harness and the per-PR workflow with the door contract job | cloudflare-workers-implementer | INFRA | 3 | D |
+| DOOR-007 | Add `holo clients issue`, with the `list` read-back that shows the masked hint | mastra-implementer | FEATURE | 5 | E |
+| CLI-101 | Complete `holo clients list`: what each client may do and when it was last used | mastra-implementer | FEATURE | 2 | F |
+| DOOR-005 | Resolve the named client from its bearer key on every call | mcp-implementer | FEATURE | 5 | F |
+| DOOR-008 | Add `holo clients revoke`: one client alone, refused at the door by name within the bound | mastra-implementer | FEATURE | 3 | G |
+| DOOR-010 | Serve `store_document` and `get_document` from D1 with the creation writer set once | mcp-implementer | FEATURE | 5 | G |
+| DOOR-006 | Admit a tool call only when the key's scopes name it | mcp-implementer | FEATURE | 3 | H |
+| DOOR-017 | Run the client-access journey on the CLI lane and add the lane to the per-PR workflow | mastra-implementer | INFRA | 2 | H |
+| DOOR-020 | Import the existing keys as named clients with `holo clients import-legacy` | mcp-implementer | FEATURE | 3 | H |
+| CFW-007 | Lock the production door's write tools until the switch | cloudflare-workers-implementer | FEATURE | 2 | I |
+| DOOR-011 | Serve `search_fts` over the FTS5 passage index | mcp-implementer | FEATURE | 3 | I |
+| DOOR-019 | Serve `list_documents` from D1 in the pre-split shape | mcp-implementer | FEATURE | 3 | J |
+| DOOR-012 | Serve `share_document` and `unshare_document` from D1 with the frozen URL shape | mcp-implementer | FEATURE | 3 | K |
+| DOOR-014 | Accept one whole research delivery through `research_deliver` | mcp-implementer | FEATURE | 5 | L |
+| DOOR-015 | Answer a repeated delivery id with the stored confirmation or `DELIVERY_ID_CONFLICT` | mcp-implementer | FEATURE | 3 | M |
+| DOOR-018 | Deploy the door to preview and production and verify it live | cloudflare-workers-implementer | FEATURE | 3 | N |
 
 **Waves:** A(3: BFF-001 ∥ DOOR-002 ∥ DOOR-009) → B(5: BFF-101 ∥ DOOR-001 ∥ DOOR-016 ∥ DOOR-021 ∥ DOOR-022) → C(3: DOOR-003 ∥ DOOR-004 ∥ DOOR-024) → D(3: CLI-102 ∥ DOOR-013 ∥ DOOR-023) → E(1: DOOR-007) → F(2: CLI-101 ∥ DOOR-005) → G(2: DOOR-008 ∥ DOOR-010) → H(3: DOOR-006 ∥ DOOR-017 ∥ DOOR-020) → I(2: CFW-007 ∥ DOOR-011) → J(1: DOOR-019) → K(1: DOOR-012) → L(1: DOOR-014) → M(1: DOOR-015) → N(1: DOOR-018) — 29 tasks · 93 points
 
@@ -132,7 +130,7 @@ Historical points stay unchanged: DOOR-006 was 3 and the sprint was 93. The sepa
 
 ## Blocks
 
-Sprint 02, Sprint 04, Sprint 05, Sprint 06, Sprint 07, Sprint 09, Sprint 10, Sprint 11, Sprint 12 · Dependent on: —
+Sprint 02, Sprint 04, Sprint 05, Sprint 06, Sprint 07, Sprint 09, Sprint 10, Sprint 11, Sprint 12
 
 ## Automated Functional Coverage
 

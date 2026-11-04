@@ -4,7 +4,6 @@
 > AGENT: planner=cloudflare-workers-planner | implementer=cloudflare-workers-implementer | reviewer=cloudflare-workers-reviewer
 > Proposed By: cloudflare-workers-planner
 > POINTS: 5 · TYPE: FEATURE · PRIORITY: P0
-> Status: ✅ Completed
 
 Commit: 00498f7c58ee2b3e2b77dd86b1326fe59a83427b
 

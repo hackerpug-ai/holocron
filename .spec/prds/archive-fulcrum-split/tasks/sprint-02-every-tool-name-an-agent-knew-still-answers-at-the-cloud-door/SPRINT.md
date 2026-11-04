@@ -1,7 +1,6 @@
 ---
 sequence: 2
 timeline: Phase 2
-status: planned
 prd: ../..
 planned_from_roadmap_sha: 09a01617174763b99cdfa21c9d98a3fe02f9841bdbbb40de1677cdaa362a8f4c
 planned_from_source_sha: 4092b9c0683c56d30380d4c84146560577c88277
@@ -13,7 +12,6 @@ integration_schedule:
 
 # Sprint 2: Every tool name an agent knew still answers at the cloud door
 
-**Status:** Planned
 
 **Proposed by:** `mcp-planner` (7 tasks) · `cloudflare-workers-planner` (2 tasks) · `mastra-planner` (consulted; no task)
 
@@ -78,17 +76,17 @@ integration_schedule:
 
 ## Tasks
 
-| ID | Title | Agent | Type | Points | Wave | Status |
-|----|-------|-------|------|--------|------|--------|
-| EMB-001 | Provision the preview Vectorize index with metadata indexes, the AI and VECTORIZE bindings, the minute cron, and migration 0003 for embedding and research tables | cloudflare-workers-implementer | INFRA | 5 | A | ⬜ Pending |
-| TOOL-001 | A tool that moved or retired answers by name at the door | mcp-implementer | FEATURE | 3 | A | ⬜ Pending |
-| EMB-002 | Embed every saved document through a D1-owned retry worker, started at save time and by cron, and expose the query helpers the door compiles against | cloudflare-workers-implementer | FEATURE | 8 | B | ⬜ Pending |
-| TOOL-002 | Every surviving tool answers by its pre-split name in the pre-split shape, `update_document` included | mcp-implementer | FEATURE | 5 | B | ⬜ Pending |
-| TOOL-005 | `deep_research` and `quick_research` leave a request at the archive and `deep_research_result` reads it back | mcp-implementer | FEATURE | 3 | B | ⬜ Pending |
-| TOOL-003 | `hybrid_search` finds a saved document by meaning, in the pre-split shape, with its two aliases | mcp-implementer | FEATURE | 5 | C | ⬜ Pending |
-| TOOL-004 | `search_vector` queries a matching embedding space and refuses any other by name | mcp-implementer | FEATURE | 3 | C | ⬜ Pending |
-| TOOL-006 | `deep_research_control` cancels or steers a queued request at once | mcp-implementer | FEATURE | 3 | C | ⬜ Pending |
-| TOOL-007 | Deploy the full catalog to the preview door and pass reference flow 2 live, retired-tool leg included | mcp-implementer | FEATURE | 3 | D | ⬜ Pending |
+| ID | Title | Agent | Type | Points | Wave |
+|----|-------|-------|------|--------|------|
+| EMB-001 | Provision the preview Vectorize index with metadata indexes, the AI and VECTORIZE bindings, the minute cron, and migration 0003 for embedding and research tables | cloudflare-workers-implementer | INFRA | 5 | A |
+| TOOL-001 | A tool that moved or retired answers by name at the door | mcp-implementer | FEATURE | 3 | A |
+| EMB-002 | Embed every saved document through a D1-owned retry worker, started at save time and by cron, and expose the query helpers the door compiles against | cloudflare-workers-implementer | FEATURE | 8 | B |
+| TOOL-002 | Every surviving tool answers by its pre-split name in the pre-split shape, `update_document` included | mcp-implementer | FEATURE | 5 | B |
+| TOOL-005 | `deep_research` and `quick_research` leave a request at the archive and `deep_research_result` reads it back | mcp-implementer | FEATURE | 3 | B |
+| TOOL-003 | `hybrid_search` finds a saved document by meaning, in the pre-split shape, with its two aliases | mcp-implementer | FEATURE | 5 | C |
+| TOOL-004 | `search_vector` queries a matching embedding space and refuses any other by name | mcp-implementer | FEATURE | 3 | C |
+| TOOL-006 | `deep_research_control` cancels or steers a queued request at once | mcp-implementer | FEATURE | 3 | C |
+| TOOL-007 | Deploy the full catalog to the preview door and pass reference flow 2 live, retired-tool leg included | mcp-implementer | FEATURE | 3 | D |
 
 **Waves:** A(2) → B(3) → C(3) → D(1) — 4 waves over 9 tasks (≈2.2 at once)
 
@@ -104,7 +102,7 @@ integration_schedule:
 
 ## Blocks
 
-Sprint 04, Sprint 08, Sprint 10, Sprint 11, Sprint 12, Sprint 13, Sprint 15 · Dependent on: Sprint 01
+Sprint 04, Sprint 08, Sprint 10, Sprint 11, Sprint 12, Sprint 13, Sprint 15
 
 ## Automated Functional Coverage
 

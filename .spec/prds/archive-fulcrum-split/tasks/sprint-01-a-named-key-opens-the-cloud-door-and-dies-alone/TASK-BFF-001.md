@@ -4,7 +4,6 @@
 > AGENT: planner=trpc-planner | implementer=trpc-implementer | reviewer=trpc-reviewer
 > Proposed By: trpc-planner
 > POINTS: 5 · TYPE: FEATURE · PRIORITY: P0
-> Status: ✅ Completed
 
 Commit: 2cd5ee23856ecf5e9a0da948587534281aec63d4
 
