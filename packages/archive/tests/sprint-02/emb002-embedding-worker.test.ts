@@ -54,7 +54,11 @@ import {
   getVectorNamespace,
   type VectorizeBinding,
 } from '../../src/embedding/space';
-import { nextAttemptDelaySeconds, runEmbeddingJobs } from '../../src/embedding/worker';
+import {
+  EMBEDDING_PROVIDER_UNBOUND,
+  nextAttemptDelaySeconds,
+  runEmbeddingJobs,
+} from '../../src/embedding/worker';
 import { connectClient, createLocalArchive, startDoor } from '../harness/door-harness';
 import { type D1Row, d1Rows, holo } from '../harness/holo-cli';
 
@@ -781,6 +785,45 @@ describe('EMB-002 — the D1-owned embedding worker', () => {
         expect(Number(afterSecond.attempts), 'a permanent failure is never retried').toBe(1);
         expect(afterSecond.status, 'the job stays failed').toBe('failed');
         observe('EMB-002-PERMANENT-FAILED', 'embedding_jobs after the second run', afterSecond);
+      } finally {
+        await platform.dispose();
+        archive.dispose();
+      }
+    },
+    CASE_TIMEOUT_MS
+  );
+
+  it(
+    'EMB-002-PROVIDER-UNBOUND a run with no AI or Vectorize binding leaves every pending job pending with a named reason and moves nothing else',
+    async () => {
+      const archive = await createLocalArchive();
+      const platform = await openPlatform(archive.persistTo);
+      try {
+        const { jobIds } = seedCapeWorld(archive.persistTo);
+        const before = (await readJobs(platform.bindings, jobIds))[0] as JobRow;
+        expect(before.status, 'the seeded job starts pending').toBe('pending');
+        expect(Number(before.attempts), 'the seeded job has no attempts yet').toBe(0);
+        expect(before.next_attempt_at, 'the seeded job is due at once').toBeNull();
+
+        // The production block of `wrangler.jsonc` binds neither provider during
+        // this sprint, so the top-level cron runs with a D1 binding and nothing
+        // else. `EmbeddingEnv` is structural, so this is the real D1 binding the
+        // platform proxy handed over and no provider at all — the exact shape the
+        // cron sees, not a stand-in for it.
+        await expect(
+          runEmbeddingJobs({ DB: platform.bindings.DB }),
+          'an absent provider throws nothing: the cron must not fail over a binding it never had'
+        ).resolves.toBeUndefined();
+
+        const after = (await readJobs(platform.bindings, jobIds))[0] as JobRow;
+        observe('EMB-002-PROVIDER-UNBOUND', 'embedding_jobs after the unbound run', after);
+        expect(after.status, 'the job is still pending').toBe('pending');
+        expect(Number(after.attempts), 'no attempt was counted').toBe(0);
+        expect(after.next_attempt_at, 'the schedule was not moved').toBeNull();
+        expect(after.completed_at, 'nothing was completed').toBeNull();
+        expect(after.last_error, 'the reason names the absent provider').toBe(
+          EMBEDDING_PROVIDER_UNBOUND
+        );
       } finally {
         await platform.dispose();
         archive.dispose();
