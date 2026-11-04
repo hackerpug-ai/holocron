@@ -20,7 +20,7 @@
  *   (`tools/documents.ts`, `tools/share.ts`).
  */
 import type { ToolAnnotations } from '@modelcontextprotocol/sdk/types.js';
-import type { z } from 'zod';
+import { z } from 'zod';
 import type { ReservedDenial } from './reserved-denials';
 import { researchDeliver, researchDeliverInputSchema } from './tools/deliver';
 import {
@@ -29,15 +29,22 @@ import {
   getDocumentInputSchema,
   storeDocument,
   storeDocumentInputSchema,
+  storeDocumentOutputSchema,
+  updateDocument,
+  updateDocumentInputSchema,
+  updateDocumentOutputSchema,
 } from './tools/documents';
 import { listDocuments, listDocumentsInputSchema } from './tools/list';
 import {
   deepResearch,
   deepResearchInputSchema,
+  deepResearchOutputSchema,
   deepResearchResult,
   deepResearchResultInputSchema,
+  deepResearchResultOutputSchema,
   quickResearch,
   quickResearchInputSchema,
+  quickResearchOutputSchema,
 } from './tools/research';
 import { searchFts, searchFtsInputSchema } from './tools/search';
 import {
@@ -65,8 +72,74 @@ export type CatalogRow = {
   readonly description: string;
   readonly annotations: DoorToolAnnotations;
   readonly inputSchema: z.ZodType;
+  /**
+   * The pre-split output schema this row lists, plus only the additive keys the
+   * split promises. Absent means the row lists none, exactly as the capture
+   * records it (`get_document` is the one surviving tool in that state).
+   *
+   * `endpoint.ts` passes this through to `registerTool` (TOOL-003); until then
+   * the row states the contract and the flow's schema comparison reads it.
+   */
+  readonly outputSchema?: z.ZodType;
   readonly handler: DoorToolHandler;
 };
+
+/**
+ * The output schemas of the rows whose own module declares none.
+ *
+ * `search.ts` and `list.ts` are other tasks' write scope, so the catalog — the
+ * one table of what each row lists — states their pre-split answer shapes here.
+ * Each is the capture's schema exactly (`tests/harness/pre-split/tools.json`),
+ * with no added property: the split adds nothing to these two answers.
+ */
+const searchHitOutputSchema = z.object({
+  _id: z.string(),
+  category: z.string().optional(),
+  content: z.string().optional(),
+  documentId: z.string().optional(),
+  isPublic: z.boolean().optional(),
+  researchType: z.string().optional(),
+  score: z.number().optional(),
+  status: z.string().optional(),
+  title: z.string().optional(),
+  updatedAt: z.string().optional(),
+});
+
+/** The three archive-wide vocabularies every list answer carries. */
+const documentFacetsOutputSchema = z.object({
+  category: z.array(z.string()),
+  researchType: z.array(z.string()),
+  status: z.array(z.string()),
+});
+
+/** `search_fts` output: the capture's `{results, totalResults}`. */
+export const searchFtsOutputSchema = z.object({
+  results: z.array(searchHitOutputSchema),
+  totalResults: z.number().int(),
+});
+
+/** `list_documents` output: the capture's page, total and facets. */
+export const listDocumentsOutputSchema = z.object({
+  documents: z.array(z.record(z.string(), z.unknown())),
+  hasMore: z.boolean().optional(),
+  nextCursor: z.string().nullable().optional(),
+  totalCount: z.number().int().nonnegative().optional(),
+  facets: documentFacetsOutputSchema.optional(),
+});
+
+/** `share_document` output: the capture's four keys, `isPublic` pinned true. */
+export const shareDocumentOutputSchema = z.object({
+  documentId: z.string(),
+  isPublic: z.literal(true),
+  shareToken: z.string().min(1),
+  shareUrl: z.string().url(),
+});
+
+/** `unshare_document` output: the capture's two keys, `isPublic` pinned false. */
+export const unshareDocumentOutputSchema = z.object({
+  documentId: z.string(),
+  isPublic: z.literal(false),
+});
 
 /**
  * The two kinds of policy a tool call is admitted against: an executable
@@ -84,7 +157,17 @@ export const catalog: readonly CatalogRow[] = [
     description: 'Store a document with optional metadata and embedding generation',
     annotations: { readOnlyHint: false, idempotentHint: false, destructiveHint: false },
     inputSchema: storeDocumentInputSchema,
+    outputSchema: storeDocumentOutputSchema,
     handler: storeDocument,
+  },
+  {
+    name: 'update_document',
+    scope: 'archive:write',
+    description: 'Update a document title and/or content, re-ingesting when the content changes',
+    annotations: { readOnlyHint: false, idempotentHint: false, destructiveHint: false },
+    inputSchema: updateDocumentInputSchema,
+    outputSchema: updateDocumentOutputSchema,
+    handler: updateDocument,
   },
   {
     name: 'get_document',
@@ -92,6 +175,7 @@ export const catalog: readonly CatalogRow[] = [
     description: 'Retrieve a document by ID',
     annotations: { readOnlyHint: true, idempotentHint: true },
     inputSchema: getDocumentInputSchema,
+    // No outputSchema, as the capture records: the hit is a nullable record.
     handler: getDocument,
   },
   {
@@ -100,6 +184,7 @@ export const catalog: readonly CatalogRow[] = [
     description: 'Full-text search (FTS5) across documents',
     annotations: { readOnlyHint: true, idempotentHint: true },
     inputSchema: searchFtsInputSchema,
+    outputSchema: searchFtsOutputSchema,
     handler: searchFts,
   },
   {
@@ -109,6 +194,7 @@ export const catalog: readonly CatalogRow[] = [
       'List documents with pagination. Optional strict filters {category, researchType, status, isPublic} narrow the rows server-side; every response carries totalCount (count(*) under the same filters) and facets (archive-wide category/researchType/status value lists).',
     annotations: { readOnlyHint: true, idempotentHint: true },
     inputSchema: listDocumentsInputSchema,
+    outputSchema: listDocumentsOutputSchema,
     handler: listDocuments,
   },
   {
@@ -118,6 +204,7 @@ export const catalog: readonly CatalogRow[] = [
       'Share a document at https://docs.holocrnlib.com/d/<token>. Returns shareUrl. Revoke with unshare_document.',
     annotations: { readOnlyHint: false, idempotentHint: false, destructiveHint: false },
     inputSchema: shareDocumentInputSchema,
+    outputSchema: shareDocumentOutputSchema,
     handler: shareDocument,
   },
   {
@@ -127,6 +214,7 @@ export const catalog: readonly CatalogRow[] = [
       'Revoke a public document share link. The public reader 404s after the ~60s edge cache.',
     annotations: { readOnlyHint: false, idempotentHint: true, destructiveHint: true },
     inputSchema: unshareDocumentInputSchema,
+    outputSchema: unshareDocumentOutputSchema,
     handler: unshareDocument,
   },
   {
@@ -145,6 +233,7 @@ export const catalog: readonly CatalogRow[] = [
       'Start asynchronous deep research (depth/breadth/auto). Returns sessionId immediately; poll deep_research_result.',
     annotations: { readOnlyHint: false, idempotentHint: true, destructiveHint: false },
     inputSchema: deepResearchInputSchema,
+    outputSchema: deepResearchOutputSchema,
     handler: deepResearch,
   },
   {
@@ -154,6 +243,7 @@ export const catalog: readonly CatalogRow[] = [
       'Start asynchronous quick research. Returns sessionId immediately; poll deep_research_result.',
     annotations: { readOnlyHint: false, idempotentHint: true, destructiveHint: false },
     inputSchema: quickResearchInputSchema,
+    outputSchema: quickResearchOutputSchema,
     handler: quickResearch,
   },
   {
@@ -162,6 +252,7 @@ export const catalog: readonly CatalogRow[] = [
     description: 'Read-only research session snapshot (status, progress, latest iteration, gate).',
     annotations: { readOnlyHint: true, idempotentHint: true },
     inputSchema: deepResearchResultInputSchema,
+    outputSchema: deepResearchResultOutputSchema,
     handler: deepResearchResult,
   },
 ];
