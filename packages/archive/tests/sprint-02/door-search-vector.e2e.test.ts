@@ -180,7 +180,16 @@ function refusalOf(result: unknown): { code?: unknown; message?: unknown; action
   expect(text, "the refusal is the handler's, not the SDK's validation gate").not.toContain(
     'Input validation error'
   );
-  return JSON.parse(text) as { code?: unknown; message?: unknown; action?: unknown };
+  // A door that does not serve the tool at all answers the SDK's own sentence
+  // instead of this envelope. Saying so here — rather than letting `JSON.parse`
+  // report a stray `M` — is what makes that absence legible in a failing run.
+  try {
+    return JSON.parse(text) as { code?: unknown; message?: unknown; action?: unknown };
+  } catch {
+    throw new Error(
+      `the answer is not the door's {code, message, action} refusal, so the door did not answer as a tool that exists: ${text}`
+    );
+  }
 }
 
 /** One search answer, read from `structuredContent` and checked for its shape. */
