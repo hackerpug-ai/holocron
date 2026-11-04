@@ -31,6 +31,14 @@ import {
   storeDocumentInputSchema,
 } from './tools/documents';
 import { listDocuments, listDocumentsInputSchema } from './tools/list';
+import {
+  deepResearch,
+  deepResearchInputSchema,
+  deepResearchResult,
+  deepResearchResultInputSchema,
+  quickResearch,
+  quickResearchInputSchema,
+} from './tools/research';
 import { searchFts, searchFtsInputSchema } from './tools/search';
 import {
   shareDocument,
@@ -40,7 +48,12 @@ import {
 } from './tools/share';
 
 /** The scopes the door's catalog names. Admission (DOOR-006) reads them. */
-export type DoorScope = 'archive:read' | 'archive:write' | 'share:manage' | 'research:operate';
+export type DoorScope =
+  | 'archive:read'
+  | 'archive:write'
+  | 'share:manage'
+  | 'research:request'
+  | 'research:operate';
 
 /** Annotations as the door states them: `readOnlyHint` is required on every row. */
 export type DoorToolAnnotations = ToolAnnotations & { readonly readOnlyHint: boolean };
@@ -124,5 +137,31 @@ export const catalog: readonly CatalogRow[] = [
     annotations: { readOnlyHint: false, idempotentHint: false, destructiveHint: false },
     inputSchema: researchDeliverInputSchema,
     handler: researchDeliver,
+  },
+  {
+    name: 'deep_research',
+    scope: 'research:request',
+    description:
+      'Start asynchronous deep research (depth/breadth/auto). Returns sessionId immediately; poll deep_research_result.',
+    annotations: { readOnlyHint: false, idempotentHint: true, destructiveHint: false },
+    inputSchema: deepResearchInputSchema,
+    handler: deepResearch,
+  },
+  {
+    name: 'quick_research',
+    scope: 'research:request',
+    description:
+      'Start asynchronous quick research. Returns sessionId immediately; poll deep_research_result.',
+    annotations: { readOnlyHint: false, idempotentHint: true, destructiveHint: false },
+    inputSchema: quickResearchInputSchema,
+    handler: quickResearch,
+  },
+  {
+    name: 'deep_research_result',
+    scope: 'research:request',
+    description: 'Read-only research session snapshot (status, progress, latest iteration, gate).',
+    annotations: { readOnlyHint: true, idempotentHint: true },
+    inputSchema: deepResearchResultInputSchema,
+    handler: deepResearchResult,
   },
 ];
