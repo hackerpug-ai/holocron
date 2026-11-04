@@ -17,8 +17,17 @@
  * `catalog.ts`, the one table of served tools. The admitted client — the only
  * source of a save's writer identity — is handed to each handler as its context,
  * so a tool never re-resolves the bearer and never trusts the caller's input for
- * identity. The SDK refuses two handlers for one method, so the fallback empty
- * handler is registered only when the catalog is empty.
+ * identity. The SDK refuses two handlers for one method, so the public
+ * `tools/list` handler is installed once, after every registration.
+ *
+ * TOOL-001 adds the other half of the surface: `dispositions.ts` names every
+ * pre-split tool the split moved or retired, and each row is registered here
+ * through the same public `registerTool`. A dead name's handler answers the
+ * row's own refusal and reads no input, no scope and no row, so a call to a name
+ * the archive no longer runs costs nothing and stores nothing. The 36 listed
+ * dead names stay in `tools/list` — a client that checks the list before calling
+ * never reaches the door — while the 6 retired aliases answer and stay unlisted,
+ * as they were on the device.
  *
  * `env` carried the `DB` binding the key lookup reads; it now also carries the
  * `PUBLIC_DOCS_ORIGIN` a public row's `shareUrl` is built from.
@@ -33,6 +42,7 @@ import type { Env } from '../index';
 import { admit } from './admission';
 import { type DoorDatabase, refusalResponse, resolveClient } from './auth';
 import { catalog } from './catalog';
+import { DEAD_NAME_INPUT_SCHEMA, type Disposition, dispositions } from './dispositions';
 import { toolFailure } from './errors';
 import { RESERVED_DENIAL } from './reserved-denials';
 import type { DoorDocumentDatabase, DoorToolContext } from './tools/documents';
@@ -100,17 +110,81 @@ export function placeToolResult(result: unknown): DoorToolResult {
 const EMPTY_OBJECT_JSON_SCHEMA = { type: 'object', properties: {} } as const;
 
 /**
+ * One executable catalog row's `tools/list` definition, built from the public
+ * `RegisteredTool` metadata the SDK returned.
+ *
+ * The SDK's own schema conversion is used, so the listed definition matches what
+ * normal registration produces; a row that declares no input is listed with the
+ * empty object schema the SDK uses.
+ */
+function executableDefinition(name: string, tool: RegisteredTool): Record<string, unknown> {
+  const definition: Record<string, unknown> = {
+    name,
+    title: tool.title,
+    description: tool.description,
+    inputSchema: (() => {
+      const obj = normalizeObjectSchema(tool.inputSchema);
+      return obj
+        ? toJsonSchemaCompat(obj, { strictUnions: true, pipeStrategy: 'input' })
+        : EMPTY_OBJECT_JSON_SCHEMA;
+    })(),
+    annotations: tool.annotations,
+    execution: tool.execution,
+    _meta: tool._meta,
+  };
+  if (tool.outputSchema) {
+    const obj = normalizeObjectSchema(tool.outputSchema);
+    if (obj) {
+      definition.outputSchema = toJsonSchemaCompat(obj, {
+        strictUnions: true,
+        pipeStrategy: 'output',
+      });
+    }
+  }
+  return definition;
+}
+
+/**
+ * One listed dead name's definition.
+ *
+ * It states no input at all rather than echoing an empty object schema: the
+ * handler reads no argument, so there is nothing for a client to fill in. The
+ * `[MOVED`/`[RETIRED` description prefix is how a reader of `tools/list` tells a
+ * dead name from a served one, and `readOnlyHint` marks it as the read it is.
+ */
+function deadDefinition(name: string, tool: RegisteredTool): Record<string, unknown> {
+  return {
+    name,
+    title: tool.title,
+    description: tool.description,
+    inputSchema: DEAD_NAME_INPUT_SCHEMA,
+    annotations: tool.annotations,
+    execution: tool.execution,
+    _meta: tool._meta,
+  };
+}
+
+/**
  * Builds one door server. A fresh instance per request is what keeps the door
  * stateless; a module-level server would carry a session between callers.
  *
- * Tools are registered by walking `catalog` and nothing else. Every executable
- * handler is wrapped by the one admission decision: a refused call returns the
- * named envelope before the handler runs. The one reserved name is registered
- * as a denial-only SDK callback so the SDK's own tools/call dispatcher reaches
- * it, and it is excluded from the advertised list. The public `tools/list`
- * handler is installed after all registrations and before connect, using the
- * unchanged executable catalog and the public `RegisteredTool` metadata the
- * SDK returned.
+ * Executable tools are registered by walking `catalog` and nothing else. Every
+ * executable handler is wrapped by the one admission decision: a refused call
+ * returns the named envelope before the handler runs. The one reserved name is
+ * registered as a denial-only SDK callback so the SDK's own tools/call dispatcher
+ * reaches it, and it is excluded from the advertised list.
+ *
+ * The dead pre-split names are registered the same way, from `dispositions.ts`
+ * and through the public `registerTool`. Each registers with no `inputSchema`,
+ * because the SDK validates a caller's arguments before the handler runs and a
+ * dead name owes its stated answer whether or not the caller passed any: a loose
+ * object schema would turn a call with no arguments into `Input validation
+ * error`. The handler answers the row's refusal and touches nothing else — no
+ * admission decision, because a dead name reads no row and needs no scope.
+ *
+ * The public `tools/list` handler is installed after all registrations and
+ * before connect: the catalog's definitions, then the listed dead names. The 6
+ * retired aliases are registered and deliberately not listed, as on the device.
  *
  * CFW-007 hands the decision the Worker's `DOOR_MODE` var, so the production
  * write lock is one branch of the same decision rather than a second gate.
@@ -123,11 +197,6 @@ export function createDoorServer(ctx: DoorToolContext, doorMode?: string): McpSe
     { name: SERVER_NAME, version: SERVER_VERSION },
     { capabilities: { tools: {} } }
   );
-
-  if (catalog.length === 0) {
-    server.server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: [] }));
-    return server;
-  }
 
   // The ordinary registration loop. `admit` is called inside it, so a tool
   // added to the catalog later is covered with no new code. A refused call
@@ -150,6 +219,19 @@ export function createDoorServer(ctx: DoorToolContext, doorMode?: string): McpSe
     executableTools.push({ name: row.name, tool });
   }
 
+  // The dead pre-split names (TOOL-001). Registered before the list handler so
+  // the SDK's tools/call dispatcher reaches each one's own answer by name, and
+  // kept beside the row so the list can state which names are advertised.
+  const deadTools: { readonly row: Disposition; readonly tool: RegisteredTool }[] = [];
+  for (const dead of dispositions) {
+    const tool = server.registerTool(
+      dead.name,
+      { description: dead.description, annotations: { readOnlyHint: true } },
+      async () => toolFailure(dead.answer)
+    );
+    deadTools.push({ row: dead, tool });
+  }
+
   // The sole denial-only SDK callback. The reserved name is callable through
   // tools/call so the SDK's own dispatcher reaches this branch, but it is never
   // advertised as an available tool. Missing-scope refusal comes first; a
@@ -168,38 +250,17 @@ export function createDoorServer(ctx: DoorToolContext, doorMode?: string): McpSe
   );
 
   // Install the public tools/list handler AFTER all registrations and BEFORE
-  // connect. The replacement derives definitions solely from the unchanged
-  // executable catalog and the public RegisteredTool metadata the SDK returned,
-  // excluding the one unavailable reservation for every role. The SDK's own
-  // schema conversion is used, so the listed definitions match what normal
-  // registration produces.
+  // connect. The replacement derives the executable definitions solely from the
+  // unchanged catalog and the public RegisteredTool metadata the SDK returned,
+  // excluding the one unavailable reservation for every role, then appends the
+  // dead names the table marks as listed.
   server.server.setRequestHandler(ListToolsRequestSchema, async () => ({
-    tools: executableTools.map(({ name, tool }) => {
-      const definition: Record<string, unknown> = {
-        name,
-        title: tool.title,
-        description: tool.description,
-        inputSchema: (() => {
-          const obj = normalizeObjectSchema(tool.inputSchema);
-          return obj
-            ? toJsonSchemaCompat(obj, { strictUnions: true, pipeStrategy: 'input' })
-            : EMPTY_OBJECT_JSON_SCHEMA;
-        })(),
-        annotations: tool.annotations,
-        execution: tool.execution,
-        _meta: tool._meta,
-      };
-      if (tool.outputSchema) {
-        const obj = normalizeObjectSchema(tool.outputSchema);
-        if (obj) {
-          definition.outputSchema = toJsonSchemaCompat(obj, {
-            strictUnions: true,
-            pipeStrategy: 'output',
-          });
-        }
-      }
-      return definition;
-    }),
+    tools: [
+      ...executableTools.map(({ name, tool }) => executableDefinition(name, tool)),
+      ...deadTools
+        .filter(({ row }) => row.listed)
+        .map(({ row, tool }) => deadDefinition(row.name, tool)),
+    ],
   }));
 
   return server;
