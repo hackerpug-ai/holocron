@@ -3,7 +3,9 @@
 > Sprint: [`sprint-02-every-tool-name-an-agent-knew-still-answers-at-the-cloud-door`](./SPRINT.md) · Sequence: 2 · Wave: B
 > AGENT: planner=mcp-planner | implementer=mcp-implementer | reviewer=mcp-reviewer
 > POINTS: 3 · TYPE: FEATURE · PRIORITY: P1
-> Status: Backlog
+> Status: ✅ Completed
+
+Commit: d81d211bf8f9ebfb4a24f4c7fc61bafe076633f2
 > PROPOSED-BY: mcp-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
 
 AGENT: planner=mcp-planner | implementer=mcp-implementer | reviewer=mcp-reviewer
@@ -585,3 +587,45 @@ Sprint 01 tests this task changes (this task's write boundary gains them when Sp
  ]
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "TOOL-005",
+  "commit_sha": "d81d211bf8f9ebfb4a24f4c7fc61bafe076633f2",
+  "done": "Added `packages/archive/src/door/tools/research.ts`, which serves `deep_research`, `quick_research` and `deep_research_result` over EMB-001's `research_requests` table: each kickoff resolves the mode exactly as the device does (explicit mode wins, a trimmed topic under 40 characters with no focus is `quick`, otherwise `depth`; `quick_research` always forces `quick`), computes the device's `maxRounds`/`estimatedMs`/`pollAfterMs` numbers and its `rk-<mode>-<sha256>` idempotency key, answers an open request with the same key as `existing: true`, and otherwise stores one row (topic, mode, maxRounds, focus, onBudgetExhausted, conversationId, requested_by_client_id) and answers `status: queued` with `hiveLastSeen: null`. `deep_research_result` sleeps `waitMs` (capped at 60000) then reads that row back in the pre-split shape with the six progress integers, `elapsedMs`, `nextPollAfterMs` and a `gate` that is always emitted. `researchResultState` is the one table of the six statuses, whose terminal list is delivered/cancelled/failed. `catalog.ts` gains `research:request` on `DoorScope` and the three rows, `readOnlyHint` false on the two kickoffs and true on the result read. No handler starts a workflow, a queue message or an outbound call. `TOOL-005-QUEUE-READ` drives the real Worker on `wrangler dev` over Streamable HTTP with keys issued by the real `holo clients` CLI and reads `research_requests` only through `d1Rows()`; `TOOL-005-RESULT-STATE` proves the pure table. Lint, root typecheck and `fallow:boundaries` all pass.",
+  "deviations": [
+    "The three output schemas (`researchKickoffOutputSchema`, `deepResearchOutputSchema`, `quickResearchOutputSchema`, `deepResearchResultOutputSchema`) are exported from `research.ts` but not registered, because `CatalogRow` has no `outputSchema` field and `endpoint.ts` is write-prohibited; declaring one in `catalog.ts` alone would advertise a schema nothing reads.",
+    "Evidence is written under the orchestrator's evidence root (`.../TOOL-005/evidence/implementer-cycle-1/`) instead of the task file's `.tmp/TOOL-005/cycle-1/`, which is outside `write_allowed`.",
+    "`researchResultState` returns `stopReason` and `partial` in addition to the pattern's `terminal`/`nextPollAfterMs`/`reasonCode`, to satisfy AC-2's scenario `must_observe`.",
+    "`deepResearchResultOutputSchema` keeps `gate` optional, as the pre-split schema has it, while the handler emits it on every answer — the constraint forbids omitting it, not marking it required."
+  ],
+  "concerns": [
+    "`DOOR-018-REFERENCE-FLOW` (`packages/archive/tests/sprint-01/door018-reference-flow.e2e.test.ts:448`) asserts `tools/list` names exactly the seven served tools, so it now fails with ten; the task's NOTES predict this and the write boundary does not include that file.",
+    "The archive lane's fixed dev port 8791 is shared by every door test, so two worktrees running a door proof at once collide; `startDoor()` refuses rather than killing a port its pidfile did not record.",
+    "`deep_research_result`'s `elapsedMs` is measured from `created_at` to now (or `updated_at` when terminal) because `research_requests` has no `started_at`/`completed_at`; a hive that reports progress will need one of them for a truthful elapsed time.",
+    "The lost-race path in `kickoff()` re-reads the open row after a failed insert; it is exercised only by a genuine concurrent duplicate, which this test does not create."
+  ],
+  "findings": [
+    "`research_requests` (migration 0003) has no `started_at` or `completed_at` column, so the device's `elapsedMs` — which reads both (`packages/platform/src/mcp/executor.ts:546-550`) — can only be approximated from `created_at`/`updated_at`.",
+    "`CatalogRow` has no `outputSchema`, so no door tool advertises an output schema today, while the device's registry (`packages/platform/src/tools/registry.ts:126-160`) registered one for every tool.",
+    "`research_requests.progress` is TEXT, not JSON, so the result read parses it defensively and falls back to the row's `max_rounds` when the column is null.",
+    "The worktree arrived with no `node_modules`; `pnpm install --frozen-lockfile` was required before any door lane could boot `wrangler dev`.",
+    "`CLOUDFLARE_ENV=preview` does select the preview bindings (the boot log shows the preview D1 and the remote Vectorize binding resolving), so the constraint's instruction is safe to follow."
+  ],
+  "scope_impact": [
+    {
+      "target": "TOOL-005",
+      "found": "The MUST to register the three tools 'with the device's input schemas and output schemas' cannot be met inside the write boundary: `CatalogRow` (`packages/archive/src/door/catalog.ts:49-56`) has no `outputSchema` field, and `packages/archive/src/door/endpoint.ts:206-218` — the only `registerTool` call site — is write-prohibited, so the output schemas are exported from `research.ts` but never advertised.",
+      "change": "Say the output schemas are exported from `research.ts` as the contract, and that advertising them needs a later task to add `outputSchema` to `CatalogRow` and pass it in `endpoint.ts`."
+    }
+  ],
+  "feedback": [
+    "The AGENT INSTRUCTIONS name `.tmp/TOOL-005/cycle-1/` for evidence, which is outside `write_allowed`; the orchestrator's evidence root is the correct place and the task file should say so.",
+    "The MUST to register output schemas cannot be met inside the write boundary, because `CatalogRow` has no `outputSchema` and `endpoint.ts` is write-prohibited.",
+    "The STRICTLY note says setting `CLOUDFLARE_ENV=preview` leaves the door with no `DOOR_MODE`, but `startDoor()` always passes `--var DOOR_MODE:live` (`packages/archive/tests/harness/door-harness.ts:416`); the env var is harmless, but the stated reason is not what makes the writes admitted.",
+    "The task's NOTES list `DOOR-014 door-deliver.test.ts` as possibly asserting the catalog's tool count; it does not, so only `DOOR-018` needs the refresh."
+  ]
+}
+```
