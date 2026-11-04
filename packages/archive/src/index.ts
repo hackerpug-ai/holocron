@@ -22,16 +22,29 @@ import {
   type CleanupFiles,
   runDeliveryCleanupSweep,
 } from './door/tools/delivery-cleanup';
+import type { AiBinding, EmbeddingDatabase, VectorizeBinding } from './embedding/space';
+import { runEmbeddingJobs } from './embedding/worker';
 
 export interface Env {
   readonly DOOR_URL: string;
   readonly PUBLIC_DOCS_ORIGIN: string;
-  readonly DB: CleanupDatabase;
+  readonly DB: CleanupDatabase & EmbeddingDatabase;
   readonly FILES: CleanupFiles;
+  /**
+   * EMB-002 — the embedding stack's provider bindings. `env.preview` binds both;
+   * the production block binds neither during this sprint, so both are optional
+   * and the embedding worker leaves every job pending with a named reason instead
+   * of throwing when they are absent.
+   */
+  readonly AI?: AiBinding;
+  readonly VECTORIZE?: VectorizeBinding;
 }
 
 /** The one path this Worker serves. */
 const MCP_PATH = '/mcp';
+
+/** The request context: the one async primitive the runtime offers. */
+type FetchContext = { readonly waitUntil: (promise: Promise<unknown>) => void };
 
 /** The scheduled event's controller, as the runtime hands it over (local type). */
 type ScheduledController = { readonly cron?: string };
@@ -40,7 +53,12 @@ type ScheduledController = { readonly cron?: string };
 type ScheduledContext = { readonly waitUntil: (promise: Promise<unknown>) => void };
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  /**
+   * `ctx` is optional in the signature so a contract test can call the handler
+   * with `(request, env)` — the workerd lane's proofs do — while the runtime,
+   * which always supplies it, gets the embedding start.
+   */
+  async fetch(request: Request, env: Env, ctx?: FetchContext): Promise<Response> {
     const { pathname } = new URL(request.url);
 
     if (pathname !== MCP_PATH) {
@@ -50,11 +68,18 @@ export default {
       });
     }
 
-    return handleDoor(request, env);
+    const response = await handleDoor(request, env);
+    // EMB-002 — the save-time acceleration. A save answers in milliseconds and the
+    // embedding takes seconds, so the run starts after the door has answered and
+    // is not awaited: `waitUntil` keeps it alive past the response, and D1-owned
+    // completion means an interrupted run costs a delay rather than a document.
+    ctx?.waitUntil(runEmbeddingJobs(env));
+    return response;
   },
 
   /**
-   * DOOR-014 — the autonomous staging-recovery sweep on the every-minute cron.
+   * DOOR-014 — the autonomous staging-recovery sweep on the every-minute cron,
+   * with EMB-002's embedding pass beside it.
    *
    * This is the only execution owner of failed/interrupted staging collection
    * besides the delivery handler's eager sweep: no HTTP route, no model-callable
@@ -63,6 +88,10 @@ export default {
    * D1 is what survives. Overlapping invocations are safe: claims are native-D1
    * fenced and the exact-key deletes are idempotent. The run is bounded to one
    * indexed page per pass and resumes on the next invocation.
+   *
+   * EMB-002's pass follows it, unchanged in place and order: the same minute is
+   * the durability net under the request-time start, and it is the only thing that
+   * finishes a job whose saving request died before `waitUntil` could.
    */
   async scheduled(
     _controller: ScheduledController,
@@ -70,5 +99,6 @@ export default {
     _ctx: ScheduledContext
   ): Promise<void> {
     await runDeliveryCleanupSweep(env.DB, env.FILES, new Date().toISOString());
+    await runEmbeddingJobs(env);
   },
 };
