@@ -247,7 +247,13 @@ describe('EMB-001 — the embedding stack foundation', () => {
       name?: string;
       config?: { dimensions?: number; metric?: string };
     };
-    expect(shape.name, 'the account reports the index by name').toBe(INDEX_NAME);
+    // The account's own answer is checked against the product's index name spelled
+    // out in full, never against the INDEX_NAME alias used for the CLI arguments:
+    // this proof has to observe the product-owned target by name, and a drift in
+    // the constant fails here instead of passing silently.
+    expect(shape.name, 'the account reports the preview index by name').toBe(
+      'holocron-archive-passages-preview'
+    );
     expect(shape.config?.dimensions, 'embedding identity is the dimension').toBe(INDEX_DIMENSIONS);
     expect(shape.config?.metric).toBe(INDEX_METRIC);
 
