@@ -412,3 +412,42 @@ Sprint 01 tests this task changes (this task's write boundary gains them when Sp
  ]
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "TOOL-006",
+  "commit_sha": "22514d99030bc137b236d765f5f259251d53fabf",
+  "done": "Served the pre-split `deep_research_control` at the cloud door. New `packages/archive/src/door/tools/research-control.ts` keeps the device's input and output schemas unchanged and writes only `research_requests`: a queued cancel sets `status='cancelled'`, appends its control and bumps `updated_at` in ONE `UPDATE`; a steer appends a control object (note, add/drop sub-questions, stop, extendBudget, appliesAtRound, createdAt) to `pending_controls` for the hive check-in of a later sprint; every accepted control, cancels included, is stored with its `controlRequestKey`, which is what the replay lookup reads, and a missing key is derived exactly as the device derives it (first 32 hex chars of SHA-256 over {sessionId, action, note, addSubQuestions, dropSubQuestions, stop, extendBudget} with null defaults, via Web Crypto because this Worker has no nodejs_compat). Read order follows the device per action: a cancel replays before it writes, a steer checks the request's state before it looks for a replay, so a repeated steer of a cancelled request answers `INVALID_STATE`; an unknown id answers `NOT_FOUND`. The running-cancel and already-delivered branches are deliberately not built — those statuses answer `INVALID_STATE` and are not written. One catalog row scoped `research:request`, `readOnlyHint: false`, with the device's output schema. The proof boots the real Worker on `wrangler dev` with real local D1, seeds two requests through `quick_research`, and reads every row back only through `d1Rows()` with a `SELECT`.",
+  "deviations": [
+    "`destructiveHint: true` and `idempotentHint: true` on the row: the task fixed only the scope, `readOnlyHint: false` and the output schema, so the other two hints were my call.",
+    "`appliesAtRound` reads the row's `progress.round` instead of being the constant 1; the answered value this sprint is identical (1).",
+    "The cancel latches an already-cancelled row by writing the row again (one UPDATE) rather than short-circuiting with no write, so a second-key cancel really appends its control, as the device appends to `plan.controlRequests`."
+  ],
+  "concerns": [
+    "The cancel is a read-then-write with no compare-and-swap on the status: two simultaneous cancels with DIFFERENT keys on one row would let the later write drop the earlier control from `pending_controls` (last writer wins). Neither answer nor status is wrong, and no fixture can reach it, but the fence belongs with the hive work that can race.",
+    "I did not add a `tools/list` schema-equality assertion against `tests/harness/pre-split/tools.json`; I compared the capture field-for-field by reading it (all 8 input properties and the 6 required output fields match). A hidden holdout that diffs the served schema is the first place any drift would surface.",
+    "`deep_research_control` now counts in `tools/list`, so the sprint-01 lane's declared totals (DOOR-018's 7/50 names, DOOR-006's 7 available / 8 registered against 50/59) move again by one. Those files are outside my write boundary and already red at trunk for `hybrid_search`/`search_vector`.",
+    "`packages/archive/tests/sprint-02/door-tool-answers.test.ts` (TOOL-001's, not mine) failed once when both of its cases ran in one process — `ECONNREFUSED 127.0.0.1:8791` after the second boot printed its banner — and passed when its failing case ran alone (`-t FLOW-RETR02-retired-tool-plain`, exit 0). That looks like a two-boot teardown flake in the shared door lane, not an assertion about my catalog row."
+  ],
+  "findings": [
+    "The worktree had no `node_modules`, so no verify command could run until `pnpm install --prefer-offline` was executed inside it (32s, from the store).",
+    "The two actions check state in DIFFERENT orders on the device (`executor.ts:669-779` vs `kickoff.ts:290-381`): a cancel replays before the state check, a steer checks state before the replay. Reversing either breaks a stated criterion — a repeated steer of a cancelled request would answer `replay: true` instead of `INVALID_STATE` (TC-8), which is exactly the call the fixture makes (same arguments, no key, so the same derived key).",
+    "`research_requests.pending_controls` (migration 0003) is plain TEXT with no JSON constraint, so the replay lookup is a read-and-parse of that column, not an index.",
+    "A prior `workerd` was left listening on 8791 after the failed two-boot run; the next `startDoor()` killed it via the pidfile and the run was clean, which matches the harness's documented behaviour but means the port must be re-checked between lanes."
+  ],
+  "scope_impact": [
+    {
+      "target": "TOOL-006",
+      "found": "The door had no `deep_research_control` row, so an agent that left a request at the archive received the bare `Tool deep_research_control not found` error and could neither cancel nor steer it.",
+      "change": "Added `packages/archive/src/door/tools/research-control.ts` (handler, both device schemas, the device's key derivation, the one-write cancel and the stored steer), one catalog row in `packages/archive/src/door/catalog.ts`, and the integration proof `packages/archive/tests/sprint-02/door-research-control.test.ts`."
+    }
+  ],
+  "feedback": [
+    "AGENT INSTRUCTIONS § 'AGENT INSTRUCTIONS (TDD Flow)' tells the implementer to save the RED/GREEN logs under `.tmp/TOOL-006/cycle-1/` — inside the worktree and outside WRITE-ALLOWED, so committing them would fail the scope gate. The dispatch's evidence root is the correct location; the task file should name it instead of `.tmp/`.",
+    "AC-1 and TC-1..TC-9 share one verify command and one test function, so 'one evidence file per requirement id' can only mean the same run filed ten times. The task (or the evidence contract) should say that explicitly, or give the TCs distinct `-t` filters.",
+    "The ORCHESTRATOR VERIFICATION PROTOCOL's lint gate uses `--write`, which mutates tracked files during verification; because it ran after my GREEN, I had to re-run the green so the receipt post-dates the last edit to the files it exercises. A `--no-errors-on-unmatched` check without `--write` would avoid that ordering trap."
+  ]
+}
+```

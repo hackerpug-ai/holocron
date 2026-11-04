@@ -473,3 +473,40 @@ Sprint 01 tests this task changes (this task's write boundary gains them when Sp
  ]
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "TOOL-004",
+  "commit_sha": "518078b80c8d1b30818957bab7aaac4436167c5a",
+  "done": "TOOL-004 is done and re-verified against the real services rather than trusted from the earlier attempt's commit (`cf7a95337`). The committed handler (`packages/archive/src/door/tools/vector.ts`) keeps `search_vector`'s pre-split name and `embedding`/`limit` shape, declares `embeddingSpaceId` optional in Zod while requiring it in the handler and saying so in the description, checks the space before the dimension, and refuses by name (`EMBEDDING_SPACE_MISMATCH` naming `cf-bge-large-en-v1.5` and the foreign id; `EMBEDDING_DIMENSION_MISMATCH` naming `1024` and the sent length) without ever touching Vectorize; a matching vector goes to `queryVectors`, joins D1 per passage, and builds each `title` at read time as `Document: <title> | Passage i/n`; an absent provider answers `ROLE_UNAVAILABLE`, never a bare 500. The catalog row is `archive:read` with `readOnlyHint: true`. I ran the task's own e2e proof (`TOOL-004-SPACE`) on the real preview stack — local D1 on a run-scoped `--persist-to`, client rows from the real `holo clients` CLI, real Workers AI bge-large-en-v1.5, real Vectorize — and it passes: the passage's stored vector, read back with `wrangler vectorize get-vectors`, returns that passage first at score 0.99999917 with `Document: Vector target | Passage 1/1`; the bare door (no `CLOUDFLARE_ENV`, no AI/Vectorize binding) answers both refusals identically and `ROLE_UNAVAILABLE` for a full call. My only code change is in the test file: `refusalOf()` now names the case where the door does not serve the tool at all, so the RED reads `MCP error -32602: Tool search_vector not found` instead of a bare `SyntaxError: Unexpected token 'M'`.",
+  "deviations": [
+    "RED was captured late, as the dispatch anticipated: `cf7a95337` already made every requirement green, so the RED comes from a scratch tree materialised with `git archive b13db5ddb | tar -x -C \"$D\"` plus this task's test file, and not from the working tree. No working code was broken to obtain it.",
+    "The RED base is `b13db5ddb` (branch parent) rather than the dispatch's `4bf11d1cd`: `4bf11d1cd` has no `hybrid_search`, so the fixture's readiness poll could never reach the `search_vector` call the task's red_input describes.",
+    "I moved the earlier attempt's evidence files to `*.prior-attempt.*` inside `implementer-cycle-1/` because that stale green described the pre-edit tree; no other cycle directory was touched."
+  ],
+  "concerns": [
+    "Unexplained: at 09:37:32 the test file was reverted to HEAD's content while the green run started, after my first edit to it. I re-applied the edit, watched it persist through a 3 s check and a full 119 s green run, and committed immediately. If some external cleaner reverts uncommitted work on this worktree, later edits without an immediate commit are at risk.",
+    "Every run writes real vectors into the shared preview Vectorize index under a freshly minted per-database namespace, so the index accumulates rows across runs; nothing prunes them, and only the namespace keeps them out of a given door's answers.",
+    "The `title` is built from `documents.title` and a live `COUNT(*)` of the document's passages — correct for a title-only update, but a document whose passages are re-chunked while a caller reads could see `n` change between two calls."
+  ],
+  "findings": [
+    "The planner's open question about `wrangler vectorize get-vectors` and namespaced ids is answered: it returns the vector for a namespaced id, with its `namespace` and `metadata.embeddingSpaceId` intact (green log line `[TOOL-004-SPACE] the stored vector {\"id\":\"705d06bc-…\",\"namespace\":\"ns-7e0b34e5-…\",\"dimensions\":1024,…}`). Gate steps 11, 21 and 23 can rely on it.",
+    "`tests/sprint-01/door-search.test.ts:336` asserts `search_vector stays absent`, which this row falsifies — expected by the task file, and outside my write boundary, so it still fails. It already failed at line 335 on TOOL-003's `hybrid_search` row.",
+    "The task file's AGENT INSTRUCTIONS tell the implementer to save logs under `.tmp/TOOL-004/cycle-1/…` inside the worktree, which contradicts the dispatch rule (and the scope gate) that evidence is never committed and lives outside the worktree. The dispatch rule won."
+  ],
+  "scope_impact": [
+    {
+      "target": "TOOL-004",
+      "found": "The earlier attempt left its full implementation committed but never reported, and its only RED capture died as `SyntaxError: Unexpected token 'M'` without naming the missing tool.",
+      "change": "Re-verified `vector.ts` and the `catalog.ts` row end to end against the real preview stack (no source change to either), and changed only `tests/sprint-02/door-search-vector.e2e.test.ts` so an absent tool is reported as `MCP error -32602: Tool search_vector not found`. Nothing outside the three WRITE-ALLOWED paths was touched."
+    }
+  ],
+  "feedback": [
+    "The dispatch's literal RED base `4bf11d1cd548b8f6515cfb5e4fefa8066e49b323` predates TOOL-003, so the fixture (`hybrid_search` readiness poll) cannot run there; the next cycle of this task should name the branch parent as the start state.",
+    "AGENT INSTRUCTIONS and EVIDENCE GATES in the task file still name `.tmp/TOOL-004/cycle-N/`; they should point at the harness's out-of-worktree evidence root to remove the contradiction.",
+    "The task file maps nine ids to one test function and one verify command, which forces either nine duplicate receipts or one receipt claimed nine times; a note saying which is expected would remove the ambiguity."
+  ]
+}
+```

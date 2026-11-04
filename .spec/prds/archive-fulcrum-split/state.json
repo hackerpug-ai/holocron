@@ -189,20 +189,20 @@
           "merge_sha": null
         },
         "TOOL-003": {
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "a279387f9ef70bebb84f21da369ae8959a92ca1e"
         },
         "TOOL-004": {
-          "status": "pending",
-          "merge_sha": null
+          "status": "completed",
+          "merge_sha": "f9468242f9e8f15fe320d787617886b9779099eb"
         },
         "TOOL-005": {
           "status": "completed",
           "merge_sha": "70c03aaeb46b417d13e3743004157659685adfdc"
         },
         "TOOL-006": {
-          "status": "pending",
-          "merge_sha": null
+          "status": "landed",
+          "merge_sha": "4d9ab04b8111e8294aa65627a4bd66ba5c40441c"
         },
         "TOOL-007": {
           "status": "pending",
