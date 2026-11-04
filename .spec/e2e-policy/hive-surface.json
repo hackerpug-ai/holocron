@@ -1,0 +1,26 @@
+{
+  "$comment": "Governed surface policy for the hive flows of UC-HIVE-01 (sprint-03 of the archive/Fulcrum split): offline run, outbound only, lifecycle independent, models from the pool only, and the e2e task-local proofs on the same test files. require_any proves the test drives the real operator CLI as a subprocess: the lane helper `holoHive(...)` from packages/platform/tests/integration/hive/harness/holo-hive.ts, or `bin/holo` named directly. require_product_target_any names text only the product prints or stores: the delivery reason `ARCHIVE_UNREACHABLE`, the `served_by` list, the refusals `host_not_set` and `host_unreachable`, the router refusals, and the `deliveryId` and `localRunId` the hive returns. banned_patterns list the fakes open on this surface: framework mocks, skipped tests, and delivery, artifact, run or telemetry rows written by SQL instead of by a real run.",
+  "require_any": ["holoHive[(]", "bin/holo"],
+  "require_product_target_any": [
+    "ARCHIVE_UNREACHABLE",
+    "served_by",
+    "host_not_set",
+    "host_unreachable",
+    "FULCRUM_MODEL_GROUP_MISSING",
+    "FULCRUM_ROUTER_NOT_",
+    "deliveryId",
+    "localRunId"
+  ],
+  "banned_success_oracles": ["body", "html", "main", "document", "*"],
+  "banned_patterns": [
+    "vi[.]mock[(]",
+    "[.]skip[(]",
+    "[.]skipIf[(]",
+    "[.]fixme[(]",
+    "[.]todo[(]",
+    "(?i)insert\\s+into\\s+hive_(delivery_outbox|artifacts|runs)",
+    "(?i)update\\s+hive_(delivery_outbox|artifacts|runs)",
+    "(?i)insert\\s+into\\s+inference_telemetry"
+  ],
+  "allowlist": []
+}

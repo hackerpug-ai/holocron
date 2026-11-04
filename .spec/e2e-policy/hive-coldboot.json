@@ -1,0 +1,9 @@
+{
+  "$comment": "Cold-boot policy for the hive flows of UC-HIVE-01. A real hive starts with a database that holds only what the product wrote, so a flow test may create a run only through `holo hive run`, a delivery only by that run finishing, and model-call rows only by real calls through the host's router. Each entry is a way a test could manufacture that state instead: rows written or changed by SQL, the ledger-reset escape hatch, or the cloud escape. That the hive itself never routes by FLEET_URL is HIVE-005's role-only build check, not this lint, because the harness seeds its fixtures through today's ingestion client. These entries extend coldboot_check.py's built-in guards; they do not replace them.",
+  "forbidden_seed_patterns": [
+    "(?i)insert\\s+into\\s+(hive_delivery_outbox|hive_artifacts|hive_runs|inference_telemetry|mission_runs)",
+    "(?i)update\\s+(hive_delivery_outbox|hive_artifacts|hive_runs|mission_runs)",
+    "FULCRUM_ALLOW_LEDGER_RESET",
+    "allowEscape\\s*:\\s*true"
+  ]
+}

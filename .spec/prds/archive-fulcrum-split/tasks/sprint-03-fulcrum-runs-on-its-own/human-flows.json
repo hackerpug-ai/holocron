@@ -1,0 +1,114 @@
+{
+  "deferred_journeys": [
+    {
+      "covers_ucs": [
+        "UC-HIVE-01",
+        "UC-RETR-01",
+        "UC-RETR-03"
+      ],
+      "id": "J-DECOMMISSION",
+      "outstanding_ucs": [
+        "UC-RETR-01",
+        "UC-RETR-03"
+      ]
+    }
+  ],
+  "derived_from": {
+    "prior_scope": [
+      "UC-CLIENT-01",
+      "UC-RETR-02"
+    ],
+    "scenarios": ".spec/scenarios",
+    "scope": [
+      "UC-HIVE-01"
+    ]
+  },
+  "flows": [
+    {
+      "artifact": ".tmp/sprint-03-fulcrum-runs-on-its-own/e2e-evidence/FLOW-HIVE01-lifecycle-independent.json",
+      "coldboot_policy": ".spec/e2e-policy/hive-coldboot.json",
+      "desc": "With one finished run waiting in a private hive on `inference1`, the operator stops the hive, ships a new release, and starts it. Every operator-side command runs in a sandbox that allows only SSH, and the host side in one that allows only loopback, so none of them can reach the archive. Stop disables and boots out the hive's launch job and leaves the router's job alone; start re-enables it. After start, status shows the new release as `version`, and the same delivery is still waiting.",
+      "gate_steps": [
+        23,
+        26,
+        27
+      ],
+      "id": "FLOW-HIVE01-lifecycle-independent",
+      "manual_physical": false,
+      "red_proof": ".tmp/sprint-03-fulcrum-runs-on-its-own/e2e-evidence/FLOW-HIVE01-lifecycle-independent.red.log",
+      "run_cmd": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/lifecycle.test.ts -t \"FLOW-HIVE01-lifecycle-independent\"",
+      "scope": "task",
+      "surface_policy": ".spec/e2e-policy/hive-surface.json",
+      "test": "packages/platform/tests/integration/hive/lifecycle.test.ts",
+      "type": "core",
+      "uc_ref": "UC-HIVE-01"
+    },
+    {
+      "artifact": ".tmp/sprint-03-fulcrum-runs-on-its-own/e2e-evidence/FLOW-HIVE01-models-from-pool-only.json",
+      "coldboot_policy": ".spec/e2e-policy/hive-coldboot.json",
+      "desc": "On `inference1`, a private hive whose survivor database holds three ingested sources runs one topic while the laptop's model server and router are serving, so a wrong route could reach them, and a second topic after they are stopped. Both runs finish. Every model call of both runs, including the retrieval query embedding, went by role (`divergent`, `convergent`, `embed`) to the router on the loopback port the fleet document gives `inference1`, with its key, and recorded the machine that `x-litellm-model-api-base` names: `127.0.0.1` reads as `inference1`, `inference2.tail011a51.ts.net` as `inference2`. Each run's `served_by` in `holo hive deliveries --json` lists only those two names.",
+      "gate_steps": [
+        3,
+        15,
+        16
+      ],
+      "id": "FLOW-HIVE01-models-from-pool-only",
+      "manual_physical": false,
+      "red_proof": ".tmp/sprint-03-fulcrum-runs-on-its-own/e2e-evidence/FLOW-HIVE01-models-from-pool-only.red.log",
+      "run_cmd": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/models-from-pool.test.ts -t \"FLOW-HIVE01-models-from-pool-only\"",
+      "scope": "task",
+      "surface_policy": ".spec/e2e-policy/hive-surface.json",
+      "test": "packages/platform/tests/integration/hive/models-from-pool.test.ts",
+      "type": "core",
+      "uc_ref": "UC-HIVE-01"
+    },
+    {
+      "artifact": ".tmp/sprint-03-fulcrum-runs-on-its-own/e2e-evidence/FLOW-HIVE01-offline-run.json",
+      "coldboot_policy": ".spec/e2e-policy/hive-coldboot.json",
+      "desc": "A private hive on `inference1` whose database has exactly the survivor schema (no `documents`, no retired ETL tables) and whose archive address is dead runs one concrete topic on the real fleet. The run's report bytes, its `hive_runs` row and one `hive_delivery_outbox` entry commit in one local transaction, with no host path in any delivery field. `holo hive deliveries --json` shows it `waiting` with reason `ARCHIVE_UNREACHABLE`. The hive process is killed and launchd restarts it; the artifact, the outbox entry and its `deliveryId` are unchanged and delivery is still waiting.",
+      "gate_steps": [
+        15,
+        16,
+        28
+      ],
+      "id": "FLOW-HIVE01-offline-run",
+      "manual_physical": false,
+      "red_proof": ".tmp/sprint-03-fulcrum-runs-on-its-own/e2e-evidence/FLOW-HIVE01-offline-run.red.log",
+      "run_cmd": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/offline-run.test.ts -t \"FLOW-HIVE01-offline-run\"",
+      "scope": "task",
+      "surface_policy": ".spec/e2e-policy/hive-surface.json",
+      "test": "packages/platform/tests/integration/hive/offline-run.test.ts",
+      "type": "core",
+      "uc_ref": "UC-HIVE-01"
+    },
+    {
+      "artifact": ".tmp/sprint-03-fulcrum-runs-on-its-own/e2e-evidence/FLOW-HIVE01-outbound-only.json",
+      "coldboot_policy": ".spec/e2e-policy/hive-coldboot.json",
+      "desc": "During a full run of a private hive on `inference1`, and on until that run's delivery reads `attempts` of 1 or more (the hive's first and only archive exchange in this sprint, made by the delivery loop), the hive process owns no listening TCP socket at any sample; every TCP socket it holds is one it opened to the loopback router, its Postgres or the archive address; and the host's listening ports are the same before, during and after, so nothing new could accept a connection from an archive address.",
+      "gate_steps": [
+        19
+      ],
+      "id": "FLOW-HIVE01-outbound-only",
+      "manual_physical": false,
+      "red_proof": ".tmp/sprint-03-fulcrum-runs-on-its-own/e2e-evidence/FLOW-HIVE01-outbound-only.red.log",
+      "run_cmd": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/offline-run.test.ts -t \"FLOW-HIVE01-outbound-only\"",
+      "scope": "task",
+      "surface_policy": ".spec/e2e-policy/hive-surface.json",
+      "test": "packages/platform/tests/integration/hive/offline-run.test.ts",
+      "type": "edge",
+      "uc_ref": "UC-HIVE-01"
+    }
+  ],
+  "deferred_flows": [
+    {
+      "id": "FLOW-HIVE01-move-host",
+      "deferred_to": "sprint-18-fulcrum-moves-to-another-machine-by-changing-one-setting",
+      "why": "UC-HIVE-01 AC-5 (move Fulcrum to another fleet machine by configuration alone) is proved in Sprint 18 (roadmap AC mapping, line 103)"
+    },
+    {
+      "id": "FLOW-HIVE01-add-fleet-machine",
+      "deferred_to": "sprint-18-fulcrum-moves-to-another-machine-by-changing-one-setting",
+      "why": "UC-HIVE-01 AC-6 (add a machine to the fleet by configuration alone) is proved in Sprint 18 (roadmap AC mapping, line 103)"
+    }
+  ]
+}
