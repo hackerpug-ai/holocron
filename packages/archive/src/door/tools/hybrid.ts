@@ -1,0 +1,607 @@
+/**
+ * TOOL-003 — `hybrid_search`, served from FTS5 and Vectorize.
+ *
+ * The pre-split device fused pgvector and Postgres FTS in one CTE
+ * (`packages/platform/src/search/rrf.ts:107-233` for the default scope and
+ * `:264-516` for the document scope) and shaped the rows in
+ * `packages/platform/src/mcp/executor.ts:1457-1541`. This module ports the same
+ * behavior onto the archive: the lexical leg is the `passages_fts` index
+ * DOOR-011 already serves, the meaning leg is EMB-002's `embedQuery` and
+ * `queryVectors` over the real Vectorize index, and the fusion is the device's
+ * reciprocal-rank sum.
+ *
+ * The rules this module keeps:
+ *
+ * - Fuse per passage with `1/(60+rank)` per leg, a missing leg scoring 0. Each
+ *   document (document scope) or source (default scope) keeps its BEST passage's
+ *   score, never a sum, so a document with many mediocre passages cannot outrank
+ *   one strong match.
+ * - `limit` defaults to 20 and caps at 100. Each leg's candidate pool is
+ *   `max(limit*5, 50)`; the vector leg is additionally capped at 100 because
+ *   Vectorize returns at most 100 ids for a query without metadata. That is the
+ *   recall ceiling this task accepts and states.
+ * - The default scope answers `_id` (the passage id — gate step 11 reads it for
+ *   `wrangler vectorize get-vectors`), `title` from `documents.title`, `content`
+ *   (the best passage) and `score`. The document scope answers `_id` and
+ *   `documentId` (the document id), `title`, `content`, `score`, `status`,
+ *   `isPublic`, `updatedAt`, and `category`/`researchType` when not null, plus
+ *   the archive-wide `facets` on every answer.
+ * - A null column is OMITTED from a row, never sent as `null`: the listed schema
+ *   says string, so a `null` makes the official client refuse the answer.
+ * - `passage_id` and `rrf_score` never reach a row. The device carried them
+ *   internally; the wire shape does not.
+ * - The default-scope `title` is read from `documents`, never from `sources`:
+ *   a delivered document carries its citations there, and a title-only update
+ *   would have to chase it.
+ * - The caller's text reaches FTS5 only as a bound parameter, through DOOR-011's
+ *   `toFtsQuery`. `filters` with no scope is refused `INVALID_INPUT`, never
+ *   silently stripped. `category`, `researchType` and `status` go to
+ *   `queryVectors` as a metadata pre-filter AND are re-checked in D1, so a stale
+ *   vector-side value costs a miss and never a wrong hit. `isPublic` runs only in
+ *   D1 after the join, because a share changes without re-embedding.
+ * - A provider that is absent or fails is refused by name (`ROLE_UNAVAILABLE`),
+ *   never answered as lexical-only success and never left to become a bare HTTP
+ *   `500`. A whitespace-only query answers `totalResults` 0 without embedding.
+ *
+ * The module imports nothing from the Workers runtime: `env` is structural, the
+ * same discipline `src/embedding/space.ts` and `src/door/tools/search.ts` keep.
+ */
+import { z } from 'zod';
+import { queryVectors, type VectorFilter, type VectorHit } from '../../embedding/query';
+import {
+  type AiBinding,
+  type EmbeddingDatabase,
+  type EmbeddingEnv,
+  embedQuery,
+  providerFailureText,
+  ROLE_UNAVAILABLE,
+  type VectorizeBinding,
+} from '../../embedding/space';
+import { refusal, toolFailure } from '../errors';
+import type { DoorToolContext, DoorToolHandler } from './documents';
+import { toFtsQuery } from './search';
+
+/** The `limit` a search without one runs, as the device answered. */
+export const DEFAULT_HYBRID_LIMIT = 20;
+
+/** The `limit` no search may exceed, as the device answered. */
+export const MAX_HYBRID_LIMIT = 100;
+
+/** The device's fusion constant. `1/(60+rank)` per leg. */
+export const RRF_K = 60;
+
+/** Each leg's pool is at least this many candidates. */
+export const MIN_CANDIDATE_POOL = 50;
+
+/** Each leg's pool is `limit` times this, when that is larger than the floor. */
+export const CANDIDATE_MULTIPLIER = 5;
+
+/** Vectorize returns at most this many ids for a query without metadata. */
+export const MAX_VECTOR_CANDIDATES = 100;
+
+/**
+ * How many ids one D1 `IN (…)` read binds.
+ *
+ * D1 caps a statement's bound parameters, so the candidate join is chunked
+ * rather than sent as one list. The number is the chunk size, not a product
+ * limit: every candidate is still read.
+ */
+export const MAX_BOUND_PARAMETERS = 90;
+
+/** The wire `searchMethod` this tool answers. */
+export const SEARCH_METHOD = 'hybrid';
+
+/**
+ * `hybrid_search` input: the device's query/limit/scope/filters shape, kept
+ * equal to the pre-split capture (`tests/harness/pre-split/tools.json`,
+ * `hybrid_search`). The 512-character cap is the device's. `filters` is strict:
+ * an unknown nested key is refused, never silently stripped.
+ */
+export const hybridSearchInputSchema = z.object({
+  query: z.string().min(1).max(512),
+  limit: z.number().int().positive().optional(),
+  scope: z.enum(['sources', 'documents']).optional(),
+  filters: z
+    .strictObject({
+      category: z.string().min(1).optional(),
+      researchType: z.string().min(1).optional(),
+      status: z.string().min(1).optional(),
+      isPublic: z.boolean().optional(),
+    })
+    .optional(),
+});
+
+export type HybridSearchInput = z.infer<typeof hybridSearchInputSchema>;
+
+/** The filters a document-scope search may carry. */
+type HybridFilters = NonNullable<HybridSearchInput['filters']>;
+
+/** One search row as the door answers it. Every optional key is omitted when null. */
+const hybridSearchRowSchema = z.object({
+  _id: z.string(),
+  title: z.string().optional(),
+  content: z.string().optional(),
+  score: z.number().optional(),
+  documentId: z.string().optional(),
+  category: z.string().optional(),
+  status: z.string().optional(),
+  isPublic: z.boolean().optional(),
+  updatedAt: z.string().optional(),
+  researchType: z.string().optional(),
+});
+
+/** The archive-wide facet vocabularies, as `list_documents` answers them. */
+const hybridSearchFacetsSchema = z.object({
+  category: z.array(z.string()),
+  researchType: z.array(z.string()),
+  status: z.array(z.string()),
+});
+
+/**
+ * `hybrid_search` output: the device's answer shape. `facets` is present on
+ * every document-scope answer, the empty ones included.
+ */
+export const hybridSearchOutputSchema = z.object({
+  results: z.array(hybridSearchRowSchema),
+  totalResults: z.number().int(),
+  searchMethod: z.string().optional(),
+  facets: hybridSearchFacetsSchema.optional(),
+});
+
+/**
+ * The provider bindings the door hands a search.
+ *
+ * `endpoint.ts` reads them off the Worker's `env` and puts them on the tool
+ * context; they are optional because the production block of `wrangler.jsonc`
+ * binds neither during this sprint, and a door with no provider must refuse by
+ * name rather than fail to boot.
+ */
+export type DoorEmbeddingBindings = {
+  readonly ai?: AiBinding;
+  readonly vectorize?: VectorizeBinding;
+};
+
+/** One prepared statement as this module binds and reads it: D1's `all()` result. */
+type HybridPreparedStatement = {
+  bind(...values: readonly unknown[]): HybridPreparedStatement;
+  all<T>(): Promise<{ readonly results?: readonly T[] }>;
+};
+
+/** The D1 slice the search reads through. */
+type HybridDatabase = {
+  prepare(sql: string): HybridPreparedStatement;
+};
+
+/** One candidate passage joined to its document, as the read returns it. */
+type PassageRow = {
+  readonly passageId: unknown;
+  readonly sourceId: unknown;
+  readonly documentId: unknown;
+  readonly content: unknown;
+  readonly title: unknown;
+  readonly status: unknown;
+  readonly isPublic: unknown;
+  readonly updatedAt: unknown;
+  readonly category: unknown;
+  readonly researchType: unknown;
+};
+
+/** One candidate passage with its fused score. */
+type RankedPassage = {
+  readonly passageId: string;
+  readonly sourceId: string | null;
+  readonly documentId: string;
+  readonly content: string | null;
+  readonly title: string | null;
+  readonly status: string | null;
+  readonly isPublic: boolean;
+  readonly updatedAt: string | null;
+  readonly category: string | null;
+  readonly researchType: string | null;
+  readonly score: number;
+};
+
+/** One UNION-ALL facet row: the vocabulary name and its distinct value. */
+type FacetRow = {
+  readonly facet: unknown;
+  readonly value: unknown;
+};
+
+/** The three archive-wide vocabularies, each sorted. */
+type DocumentFacets = {
+  readonly category: string[];
+  readonly researchType: string[];
+  readonly status: string[];
+};
+
+/**
+ * The lexical leg's filter fragment. Each guard is a tautology when its filter
+ * is absent, so the fragment is byte-identical in behavior to no filter at all.
+ * `isPublic` filters here in SQL as well as in D1: the lexical leg reads the
+ * documents table directly, so it can.
+ */
+const LEXICAL_FILTER_FRAGMENT = `(?2 IS NULL OR d.category = ?2)
+   AND (?3 IS NULL OR d.research_type = ?3)
+   AND (?4 IS NULL OR d.status = ?4)
+   AND (?5 IS NULL OR COALESCE(d.is_public, 0) = ?5)`;
+
+/**
+ * The lexical leg: rank the matching passages in a CTE, join to their documents
+ * so the filters can run, and return the passage ids in rank order. FTS5 `rank`
+ * is negative and lower is better, so `ORDER BY h.rank ASC` is best-first.
+ */
+const SELECT_LEXICAL_SQL = `WITH hits AS (SELECT rowid, rank FROM passages_fts WHERE passages_fts MATCH ?1)
+SELECT p.id AS passageId
+  FROM hits h
+  JOIN passages p ON p.rowid = h.rowid
+  JOIN documents d ON d.id = p.document_id
+ WHERE ${LEXICAL_FILTER_FRAGMENT}
+ ORDER BY h.rank ASC, p.id ASC
+ LIMIT ?6`;
+
+/**
+ * The candidate join: one row per fused passage id, with the document columns
+ * both scopes shape from. A vector id with no D1 row is dropped here, which is
+ * the contract: a vector whose passage is gone is not a hit.
+ */
+function selectPassageRowsSql(count: number): string {
+  const placeholders = Array.from({ length: count }, () => '?').join(', ');
+  return `SELECT p.id AS passageId,
+       p.source_id AS sourceId,
+       p.document_id AS documentId,
+       p.text AS content,
+       d.title AS title,
+       d.status AS status,
+       COALESCE(d.is_public, 0) AS isPublic,
+       COALESCE(d.updated_at, d.created_at) AS updatedAt,
+       d.category AS category,
+       d.research_type AS researchType
+  FROM passages p
+  JOIN documents d ON d.id = p.document_id
+ WHERE p.id IN (${placeholders})`;
+}
+
+/**
+ * The whole-archive vocabulary in one statement, independent of the filters.
+ *
+ * This is `src/door/tools/list.ts`'s read, restated: that module keeps the SQL
+ * and its bucketing private, and it is another task's write scope, so the three
+ * DISTINCT selects are repeated here rather than exported from it.
+ */
+const SELECT_FACETS_SQL = `SELECT DISTINCT 'category' AS facet, category AS value FROM documents WHERE category IS NOT NULL
+UNION ALL
+SELECT DISTINCT 'researchType' AS facet, research_type AS value FROM documents WHERE research_type IS NOT NULL
+UNION ALL
+SELECT DISTINCT 'status' AS facet, status AS value FROM documents WHERE status IS NOT NULL`;
+
+/** A TEXT column as the row carries it: a non-empty string, or null. */
+function textOrNull(value: unknown): string | null {
+  return typeof value === 'string' && value !== '' ? value : null;
+}
+
+/** True when a value is a non-empty string, so a row can carry it. */
+function isText(value: string | null): value is string {
+  return value !== null;
+}
+
+/** Buckets the UNION-ALL rows into the three sorted arrays the device served. */
+function asFacets(rows: readonly FacetRow[]): DocumentFacets {
+  const facets: { category: string[]; researchType: string[]; status: string[] } = {
+    category: [],
+    researchType: [],
+    status: [],
+  };
+  for (const row of rows) {
+    if (typeof row.facet !== 'string' || typeof row.value !== 'string') continue;
+    if (row.facet === 'category') facets.category.push(row.value);
+    else if (row.facet === 'researchType') facets.researchType.push(row.value);
+    else if (row.facet === 'status') facets.status.push(row.value);
+  }
+  facets.category.sort();
+  facets.researchType.sort();
+  facets.status.sort();
+  return facets;
+}
+
+/** The embedding bindings the door put on the context, as `EmbeddingEnv` reads them. */
+function embeddingEnvOf(ctx: DoorToolContext): EmbeddingEnv {
+  const bound = ctx as DoorToolContext & DoorEmbeddingBindings;
+  return {
+    DB: bound.db as unknown as EmbeddingDatabase,
+    AI: bound.ai,
+    VECTORIZE: bound.vectorize,
+  };
+}
+
+/** The D1 slice, read through the shared document binding. */
+function databaseOf(ctx: DoorToolContext): HybridDatabase {
+  return ctx.db as unknown as HybridDatabase;
+}
+
+/** The metadata pre-filter `queryVectors` accepts, or null when no filter is named. */
+function vectorFilterOf(filters: HybridFilters): VectorFilter | null {
+  const filter: { category?: string; research_type?: string; status?: string } = {};
+  if (filters.category !== undefined) filter.category = filters.category;
+  if (filters.researchType !== undefined) filter.research_type = filters.researchType;
+  if (filters.status !== undefined) filter.status = filters.status;
+  return Object.keys(filter).length === 0 ? null : filter;
+}
+
+/** True when the row survives every filter, re-checked against D1. */
+function matchesFilters(row: RankedPassage, filters: HybridFilters): boolean {
+  if (filters.category !== undefined && row.category !== filters.category) return false;
+  if (filters.researchType !== undefined && row.researchType !== filters.researchType) return false;
+  if (filters.status !== undefined && row.status !== filters.status) return false;
+  if (filters.isPublic !== undefined && row.isPublic !== filters.isPublic) return false;
+  return true;
+}
+
+/** The lexical leg's passage ids, best first. */
+async function readLexicalIds(
+  ctx: DoorToolContext,
+  match: string,
+  pool: number,
+  filters: HybridFilters
+): Promise<string[]> {
+  const answer = await databaseOf(ctx)
+    .prepare(SELECT_LEXICAL_SQL)
+    .bind(
+      match,
+      filters.category ?? null,
+      filters.researchType ?? null,
+      filters.status ?? null,
+      filters.isPublic === undefined ? null : filters.isPublic ? 1 : 0,
+      pool
+    )
+    .all<{ readonly passageId: unknown }>();
+  return (answer.results ?? [])
+    .map((row) => (typeof row.passageId === 'string' ? row.passageId : ''))
+    .filter((id) => id !== '');
+}
+
+/**
+ * The candidate passages, joined to their documents.
+ *
+ * The ids are chunked because D1 caps a statement's bound parameters; every
+ * candidate is still read, so the chunking costs round trips and never recall.
+ */
+async function readPassageRows(
+  ctx: DoorToolContext,
+  passageIds: readonly string[]
+): Promise<PassageRow[]> {
+  const db = databaseOf(ctx);
+  const rows: PassageRow[] = [];
+  for (let start = 0; start < passageIds.length; start += MAX_BOUND_PARAMETERS) {
+    const chunk = passageIds.slice(start, start + MAX_BOUND_PARAMETERS);
+    const answer = await db
+      .prepare(selectPassageRowsSql(chunk.length))
+      .bind(...chunk)
+      .all<PassageRow>();
+    rows.push(...(answer.results ?? []));
+  }
+  return rows;
+}
+
+/** The archive-wide facets, or null when the read failed. */
+async function readFacets(ctx: DoorToolContext): Promise<DocumentFacets | null> {
+  try {
+    const answer = await databaseOf(ctx).prepare(SELECT_FACETS_SQL).all<FacetRow>();
+    return asFacets(answer.results ?? []);
+  } catch {
+    return null;
+  }
+}
+
+/** One candidate row in the shape the fusion and the filters read. */
+function asRankedPassage(row: PassageRow, score: number): RankedPassage {
+  return {
+    passageId: typeof row.passageId === 'string' ? row.passageId : String(row.passageId ?? ''),
+    sourceId: textOrNull(row.sourceId),
+    documentId: typeof row.documentId === 'string' ? row.documentId : String(row.documentId ?? ''),
+    content: textOrNull(row.content),
+    title: textOrNull(row.title),
+    status: textOrNull(row.status),
+    isPublic: row.isPublic === 1 || row.isPublic === true,
+    updatedAt: textOrNull(row.updatedAt),
+    category: textOrNull(row.category),
+    researchType: textOrNull(row.researchType),
+    score,
+  };
+}
+
+/**
+ * One default-scope row: `_id` is the passage id, `title` is the document's,
+ * `content` is the best passage. A null column is omitted, never sent as null.
+ */
+function asSourceRow(row: RankedPassage): Record<string, unknown> {
+  return {
+    _id: row.passageId,
+    ...(isText(row.title) ? { title: row.title } : {}),
+    ...(isText(row.content) ? { content: row.content } : {}),
+    score: row.score,
+  };
+}
+
+/**
+ * One document-scope row: `_id` and `documentId` are the document id, and the
+ * document's own columns ride along. A null column is omitted.
+ */
+function asDocumentRow(row: RankedPassage): Record<string, unknown> {
+  return {
+    _id: row.documentId,
+    documentId: row.documentId,
+    ...(isText(row.title) ? { title: row.title } : {}),
+    ...(isText(row.content) ? { content: row.content } : {}),
+    score: row.score,
+    ...(isText(row.status) ? { status: row.status } : {}),
+    isPublic: row.isPublic,
+    ...(isText(row.updatedAt) ? { updatedAt: row.updatedAt } : {}),
+    ...(isText(row.category) ? { category: row.category } : {}),
+    ...(isText(row.researchType) ? { researchType: row.researchType } : {}),
+  };
+}
+
+/** The named refusal a provider failure answers, never a bare 500. */
+function providerRefusal(error: unknown): unknown {
+  const unavailable = error instanceof Error && 'code' in error && error.code === ROLE_UNAVAILABLE;
+  return toolFailure(
+    refusal(
+      unavailable ? ROLE_UNAVAILABLE : 'SEARCH_FAILED',
+      `the meaning search could not reach its provider: ${providerFailureText(error)}`,
+      'Retry the search. If it fails again, the embedding provider or the Vectorize index is the cause.'
+    )
+  );
+}
+
+/** The named refusal a door-side read failure answers, with no database text. */
+function readRefusal(what: string): unknown {
+  return toolFailure(
+    refusal(
+      'SEARCH_FAILED',
+      `the search could not be answered from ${what}`,
+      'Retry the search. If it fails again, the D1 binding is the cause.'
+    )
+  );
+}
+
+/**
+ * The answer for a query with nothing to search: no embedding, no provider call.
+ *
+ * A document-scope answer still carries the archive-wide facets, exactly as the
+ * device's empty-query early return does.
+ */
+async function emptyAnswer(scope: 'sources' | 'documents', ctx: DoorToolContext): Promise<unknown> {
+  if (scope !== 'documents') {
+    return { results: [], totalResults: 0, searchMethod: SEARCH_METHOD };
+  }
+  const facets = await readFacets(ctx);
+  if (facets === null) return readRefusal('the documents table');
+  return { results: [], totalResults: 0, searchMethod: SEARCH_METHOD, facets };
+}
+
+/**
+ * `hybrid_search`: the fused answer over the passage index and the vector index.
+ *
+ * The order of the work is the contract: validate, refuse filters without a
+ * scope, answer a whitespace query without embedding, embed and read the vector
+ * leg, read the lexical leg, fuse, join to D1, group, filter, rank, shape.
+ */
+export const hybridSearch: DoorToolHandler = async (
+  input: unknown,
+  ctx: DoorToolContext
+): Promise<unknown> => {
+  const parsed = hybridSearchInputSchema.safeParse(input);
+  if (!parsed.success) {
+    return toolFailure(
+      refusal(
+        'INVALID_ARGUMENT',
+        `hybrid_search needs a query of 1 to 512 characters, an optional positive limit, an optional scope and an optional strict filters object: ${parsed.error.message}`,
+        'Send {query} as a non-empty string; limit, scope and filters are optional.'
+      )
+    );
+  }
+
+  const scope = parsed.data.scope === 'documents' ? 'documents' : 'sources';
+  const limit = Math.min(parsed.data.limit ?? DEFAULT_HYBRID_LIMIT, MAX_HYBRID_LIMIT);
+  const filters: HybridFilters = parsed.data.filters ?? {};
+  const hasFilters = Object.values(filters).some((value) => value !== undefined);
+
+  // The device's loud combination: filters are legal only with the document
+  // scope, and a silent strip would answer a different question than the caller
+  // asked.
+  if (hasFilters && scope !== 'documents') {
+    return toolFailure(
+      refusal(
+        'INVALID_INPUT',
+        'filters require scope "documents"',
+        'Send scope "documents" with filters, or drop the filters.'
+      )
+    );
+  }
+
+  const query = parsed.data.query.trim();
+  if (query === '') return emptyAnswer(scope, ctx);
+
+  const pool = Math.max(limit * CANDIDATE_MULTIPLIER, MIN_CANDIDATE_POOL);
+  const vectorTopK = Math.min(pool, MAX_VECTOR_CANDIDATES);
+  const vectorFilter = vectorFilterOf(filters);
+
+  // The meaning leg. A provider that is absent or fails is refused by name: a
+  // search that cannot embed must not answer as if nothing matched.
+  let vectorHits: VectorHit[];
+  try {
+    const env = embeddingEnvOf(ctx);
+    const vector = await embedQuery(env, query);
+    vectorHits = await queryVectors(env, vector, {
+      topK: vectorTopK,
+      ...(vectorFilter === null ? {} : { filter: vectorFilter }),
+    });
+  } catch (error) {
+    return providerRefusal(error);
+  }
+
+  // The lexical leg. The caller's text is bound, never spliced into SQL.
+  const match = toFtsQuery(query);
+  let lexicalIds: string[];
+  try {
+    lexicalIds = match === '' ? [] : await readLexicalIds(ctx, match, pool, filters);
+  } catch {
+    return readRefusal('the passage index');
+  }
+
+  // The fusion: 1/(60+rank) per leg, a missing leg scoring 0.
+  const fused = new Map<string, number>();
+  vectorHits.forEach((hit, index) => {
+    fused.set(hit.id, (fused.get(hit.id) ?? 0) + 1 / (RRF_K + index + 1));
+  });
+  lexicalIds.forEach((id, index) => {
+    fused.set(id, (fused.get(id) ?? 0) + 1 / (RRF_K + index + 1));
+  });
+
+  const passageIds = [...fused.keys()];
+  if (passageIds.length === 0) return emptyAnswer(scope, ctx);
+
+  let rows: PassageRow[];
+  try {
+    rows = await readPassageRows(ctx, passageIds);
+  } catch {
+    return readRefusal('the documents table');
+  }
+
+  // One row per document (document scope) or per source (default scope), keeping
+  // the best passage's score rather than a sum.
+  const best = new Map<string, RankedPassage>();
+  for (const row of rows) {
+    const passageId =
+      typeof row.passageId === 'string' ? row.passageId : String(row.passageId ?? '');
+    const candidate = asRankedPassage(row, fused.get(passageId) ?? 0);
+    const key =
+      scope === 'documents'
+        ? candidate.documentId
+        : (candidate.sourceId ?? candidate.documentId ?? candidate.passageId);
+    const current = best.get(key);
+    if (current === undefined || candidate.score > current.score) best.set(key, candidate);
+  }
+
+  const ranked = [...best.entries()]
+    .filter(([, row]) => matchesFilters(row, filters))
+    .sort((left, right) => {
+      if (right[1].score !== left[1].score) return right[1].score - left[1].score;
+      // A stable tie-break, so two equal scores never answer in a different
+      // order between two identical calls.
+      return left[0] < right[0] ? -1 : left[0] > right[0] ? 1 : 0;
+    })
+    .slice(0, limit);
+
+  const results = ranked.map(([, row]) =>
+    scope === 'documents' ? asDocumentRow(row) : asSourceRow(row)
+  );
+
+  if (scope !== 'documents') {
+    return { results, totalResults: results.length, searchMethod: SEARCH_METHOD };
+  }
+
+  const facets = await readFacets(ctx);
+  if (facets === null) return readRefusal('the documents table');
+  return { results, totalResults: results.length, searchMethod: SEARCH_METHOD, facets };
+};
