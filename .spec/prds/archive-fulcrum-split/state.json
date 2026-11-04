@@ -193,8 +193,8 @@
           "merge_sha": "a279387f9ef70bebb84f21da369ae8959a92ca1e"
         },
         "TOOL-004": {
-          "status": "in_review",
-          "merge_sha": null
+          "status": "landed",
+          "merge_sha": "f9468242f9e8f15fe320d787617886b9779099eb"
         },
         "TOOL-005": {
           "status": "completed",
