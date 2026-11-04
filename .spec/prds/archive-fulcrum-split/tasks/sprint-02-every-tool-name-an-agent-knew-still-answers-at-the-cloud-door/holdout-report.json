@@ -1,0 +1,51 @@
+{
+  "evaluations": [
+    {
+      "task": "EMB-001",
+      "approved_sha": "046a2dc2670e008aa6fc705c8131310a7f79e562",
+      "selection_id": "sel-6d8be09dcf3d644c",
+      "result": "INCOMPLETE",
+      "check_result": "FAIL",
+      "check_digest": "ac49ca014877e36939f69c60dcc962559d713e5d9707f65fb0daa8bb1916a180",
+      "case_ids": [
+        "retr02-rename-altclient",
+        "retr02-rename-positive",
+        "retr02-sweep-positive"
+      ],
+      "failed_finding_ids": [
+        "hf-52d71e57ec1f",
+        "hf-02f9ec824c6c",
+        "hf-4de025c02101"
+      ],
+      "repaired_finding_ids": []
+    },
+    {
+      "task": "TOOL-001",
+      "approved_sha": "39b9a202bba57d3aef91571027cbe9314b3d5047",
+      "selection_id": "sel-6d8be09dcf3d644c",
+      "result": "INCOMPLETE",
+      "check_result": "FAIL",
+      "check_digest": "7320fe4693b5d6c12331ee884bea3fe2e4d17706707ed6d332879b4aedffe2f9",
+      "case_ids": [
+        "retr02-idempotent-altclient",
+        "retr02-idempotent-negative",
+        "retr02-idempotent-positive",
+        "retr02-idempotent-preserve",
+        "retr02-sweep-altclient",
+        "retr02-sweep-negative",
+        "retr02-sweep-positive",
+        "retr02-sweep-preserve"
+      ],
+      "failed_finding_ids": [
+        "hf-52d71e57ec1f",
+        "hf-ec1a0a19c483",
+        "hf-41197437bc74",
+        "hf-d0111c7f80d5",
+        "hf-becb2be6753a",
+        "hf-4cf201673bc7"
+      ],
+      "repaired_finding_ids": []
+    }
+  ],
+  "selections": []
+}
