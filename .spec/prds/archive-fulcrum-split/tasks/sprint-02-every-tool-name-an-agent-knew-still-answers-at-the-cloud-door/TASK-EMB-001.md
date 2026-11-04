@@ -4,7 +4,6 @@
 > AGENT: planner=cloudflare-workers-planner | implementer=cloudflare-workers-implementer | reviewer=cloudflare-workers-reviewer
 > Proposed By: cloudflare-workers-planner
 > POINTS: 5 · TYPE: INFRA · PRIORITY: P0
-> Status: Backlog
 
 > PROPOSED-BY: cloudflare-workers-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
 

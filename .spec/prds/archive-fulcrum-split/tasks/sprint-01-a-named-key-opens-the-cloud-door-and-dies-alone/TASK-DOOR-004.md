@@ -3,7 +3,6 @@
 > Sprint: [`sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone`](./SPRINT.md) · Sequence: 1 · Wave: C
 > AGENT: planner=mcp-planner | implementer=mcp-implementer | reviewer=mcp-reviewer
 > POINTS: 3 · TYPE: FEATURE · PRIORITY: P0
-> Status: ✅ Completed
 
 Commit: 76ea9bd1baa961c03e6b603b5e23c457b56afb2d
 > PROPOSED-BY: mcp-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes

@@ -4,7 +4,6 @@
 > AGENT: planner=cloudflare-workers-planner | implementer=cloudflare-workers-implementer | reviewer=cloudflare-workers-reviewer
 > Proposed By: cloudflare-workers-planner
 > POINTS: 3 · TYPE: INFRA · PRIORITY: P1
-> Status: ✅ Completed
 
 Commit: a9a0570f1a89d6c3282cbff2413bfaa66ee25427
 
