@@ -16,7 +16,16 @@
  *    dead ones), `store_document` with a run marker, `hybrid_search` finding that
  *    marker, a filtered document-scope search answering `totalResults` 0 with
  *    `facets`, the retired `add_subscription` answering `TOOL_RETIRED`, and a
- *    key that was never issued answering HTTP 401 `KEY_UNKNOWN`.
+ *    key that was never issued answering HTTP 401 `KEY_UNKNOWN`. The same case
+ *    also measures UC-RETR-02's surviving-shape promise on the deployed door: for
+ *    the 13 pre-split names the split keeps, the listed `inputSchema` and
+ *    `outputSchema` must be the committed capture's
+ *    (`tests/harness/pre-split/tools.json`), plus only the documented additions
+ *    (`search_vector`'s `embeddingSpaceId`; `writer` and `hiveLastSeen` on the
+ *    answers that carry them), and the answers this flow produces must carry
+ *    every pre-split result property with its pre-split type. `get_document` —
+ *    the one survivor that lists no output schema — is read once, so its answer
+ *    is compared with the committed pre-split sample.
  * 2. `TOOL-007-CRON-COMPLETES` — one document saved through the same door, its
  *    `embedding_jobs` row waiting for `complete`, that one row set back to
  *    `pending` through the real `wrangler d1 execute --remote --env preview`, and
@@ -86,6 +95,11 @@ function evidenceDirectory(): string {
 const EVIDENCE_DIR = evidenceDirectory();
 const EVIDENCE_FILE = path.join(EVIDENCE_DIR, 'evidence.json');
 
+/** The committed pre-split capture UC-RETR-02 is measured against. */
+const PRE_SPLIT_DIR = path.join(PACKAGE_DIR, 'tests/harness/pre-split');
+const CAPTURE_FILE = path.join(PRE_SPLIT_DIR, 'tools.json');
+const GET_DOCUMENT_SAMPLE = path.join(PRE_SPLIT_DIR, 'samples/get_document.hit.json');
+
 /** Each proof runs on the deployed door and may wait out a 300 second ceiling. */
 const CASE_TIMEOUT_MS = 600_000;
 
@@ -117,6 +131,41 @@ const REQUIRED_TOOL_NAMES = [
   'store_document',
   'update_document',
 ] as const;
+
+/**
+ * The 13 pre-split names the split keeps at this door (TOOL-002's list). The
+ * deployed `tools/list` and the deployed answers are compared against the
+ * committed capture for exactly these, because UC-RETR-02 promises each of them
+ * keeps its pre-split name, input and result shape.
+ */
+const SURVIVING_NAMES = [
+  'store_document',
+  'update_document',
+  'get_document',
+  'search_fts',
+  'list_documents',
+  'share_document',
+  'unshare_document',
+  'hybrid_search',
+  'search_vector',
+  'quick_research',
+  'deep_research',
+  'deep_research_control',
+  'deep_research_result',
+] as const;
+
+/** The one input property the split adds: `search_vector`'s space selector. */
+const ADDED_INPUT_PROPERTIES: Readonly<Record<string, readonly string[]>> = {
+  search_vector: ['embeddingSpaceId'],
+};
+
+/** The only output properties the split adds. Every other captured one must stay. */
+const ADDED_OUTPUT_PROPERTIES: Readonly<Record<string, readonly string[]>> = {
+  store_document: ['writer'],
+  deep_research: ['hiveLastSeen'],
+  quick_research: ['hiveLastSeen'],
+  deep_research_result: ['hiveLastSeen'],
+};
 
 /** A bearer that was never issued: the door must name it unknown. */
 const UNKNOWN_KEY = 'holo_not-a-real-key';
@@ -318,10 +367,24 @@ function listedVersionId(): { readonly id: string | null; readonly output: strin
   return { id: newestVersionId(output), output };
 }
 
+/**
+ * A CLI stream with every issued key masked.
+ *
+ * `holo clients issue` prints the one secret a client will ever see, and this
+ * file must never put it in a log, an assertion message or the evidence file — so
+ * any `holo_…` token is masked before an abnormal answer is quoted.
+ */
+function redactSecrets(text: string): string {
+  return text.replace(/holo_[A-Za-z0-9_-]+/g, 'holo_<redacted>');
+}
+
 /** The one `secret: holo_…` line `holo clients issue` prints after D1 confirmed the write. */
 function issuedSecret(stdout: string): string {
   const secrets = stdout.split('\n').filter((line) => line.startsWith('secret: holo_'));
-  expect(secrets, `expected exactly one secret line in:\n${stdout}`).toHaveLength(1);
+  expect(
+    secrets,
+    `expected exactly one secret line in: ${redactSecrets(stdout).trim()}`
+  ).toHaveLength(1);
   return (secrets[0] as string).slice('secret: '.length).trim();
 }
 
@@ -342,7 +405,9 @@ function issuePreviewClient(name: string): string {
   ]);
   expect(
     issued.status,
-    `holo clients issue ${name} --env ${PREVIEW_ENV} exited ${issued.status}\n${issued.stdout}${issued.stderr}`
+    `holo clients issue ${name} --env ${PREVIEW_ENV} exited ${issued.status}\n${redactSecrets(
+      `${issued.stdout}${issued.stderr}`
+    )}`
   ).toBe(0);
   return issuedSecret(issued.stdout);
 }
@@ -375,6 +440,203 @@ function textOf(result: unknown): string {
   return (answerOf(result).content ?? [])
     .map((item) => (item.type === 'text' ? (item.text ?? '') : ''))
     .join('');
+}
+
+/** One captured pre-split tool as `tests/harness/pre-split/tools.json` records it. */
+type CapturedTool = {
+  readonly name: string;
+  readonly inputSchema: Record<string, unknown>;
+  readonly outputSchema: Record<string, unknown> | null;
+};
+
+/** The committed capture, read once. It is the oracle UC-RETR-02 is measured against. */
+const CAPTURE: readonly CapturedTool[] = JSON.parse(
+  readFileSync(CAPTURE_FILE, 'utf8')
+) as readonly CapturedTool[];
+
+/** One captured tool by name. */
+function capturedTool(name: string): CapturedTool {
+  const found = CAPTURE.find((tool) => tool.name === name);
+  if (found === undefined) throw new Error(`the pre-split capture holds no ${name}`);
+  return found;
+}
+
+/** One JSON Schema node's `properties`, or an empty record. */
+function propertiesOf(schema: Record<string, unknown> | undefined): Record<string, unknown> {
+  const properties = schema?.properties;
+  return typeof properties === 'object' && properties !== null
+    ? (properties as Record<string, unknown>)
+    : {};
+}
+
+/**
+ * One JSON Schema node with the two spellings of a nullable type made equal.
+ *
+ * The capture was written by the device's `zod-to-json-schema`, which spells "a
+ * string or null" as `anyOf: [{type: 'string'}, {type: 'null'}]`; the door lists
+ * the same type through the SDK's zod v4 conversion, which spells it
+ * `type: ['string', 'null']`. Both accept exactly the same values, so only THAT
+ * spelling is canonicalised — every other key, type and `required` array is
+ * compared as it arrives, and a property that stops accepting null still fails.
+ */
+function canonicalSchema(node: unknown): unknown {
+  if (Array.isArray(node)) return node.map((entry) => canonicalSchema(entry));
+  if (node === null || typeof node !== 'object') return node;
+  const source = node as Record<string, unknown>;
+  const anyOf = source.anyOf;
+  const isNullableSpelling =
+    Array.isArray(anyOf) &&
+    anyOf.length > 1 &&
+    anyOf.every(
+      (entry) =>
+        entry !== null &&
+        typeof entry === 'object' &&
+        Object.keys(entry as Record<string, unknown>).length === 1 &&
+        typeof (entry as Record<string, unknown>).type === 'string'
+    );
+  const out: Record<string, unknown> = {};
+  for (const key of Object.keys(source).sort()) {
+    if (key === 'anyOf' && isNullableSpelling) continue;
+    out[key] = canonicalSchema(source[key]);
+  }
+  if (isNullableSpelling) {
+    out.type = (anyOf as { type: string }[]).map((entry) => entry.type).sort();
+  }
+  return out;
+}
+
+/** The JSON type name of one value, spelled the way a JSON Schema `type` is. */
+function typeNameOf(value: unknown): string {
+  if (value === null) return 'null';
+  if (Array.isArray(value)) return 'array';
+  if (typeof value === 'number') return Number.isInteger(value) ? 'integer' : 'number';
+  return typeof value;
+}
+
+/** The type names one schema node accepts, with `number` also accepting integers. */
+function declaredTypes(schema: Record<string, unknown>): string[] {
+  const direct = schema.type;
+  const names = Array.isArray(direct)
+    ? direct.map(String)
+    : typeof direct === 'string'
+      ? [direct]
+      : [];
+  const anyOf = schema.anyOf;
+  const branches = Array.isArray(anyOf)
+    ? anyOf.flatMap((entry) =>
+        entry !== null &&
+        typeof entry === 'object' &&
+        typeof (entry as Record<string, unknown>).type === 'string'
+          ? [String((entry as Record<string, unknown>).type)]
+          : []
+      )
+    : [];
+  return [...names, ...branches]
+    .map((entry) => entry.toLowerCase())
+    .flatMap((entry) => (entry === 'number' ? ['number', 'integer'] : [entry]));
+}
+
+/**
+ * Asserts one real answer carries every pre-split property with the capture's
+ * type, and adds nothing beyond the documented additions.
+ *
+ * This is the check the promise needs and the listed schema alone cannot give: a
+ * tool can advertise the capture's shape and still answer a reshaped row.
+ */
+function assertAnswerShape(
+  label: string,
+  value: Record<string, unknown>,
+  captured: Record<string, unknown>,
+  added: readonly string[]
+): void {
+  const want = propertiesOf(captured);
+  const required = (captured.required as readonly string[] | undefined) ?? [];
+  for (const key of required) {
+    expect(value[key], `${label} carries the required pre-split property ${key}`).toBeDefined();
+  }
+  for (const key of Object.keys(value)) {
+    if (added.includes(key)) continue;
+    expect(
+      want[key],
+      `${label} adds no property outside the pre-split schema (${key})`
+    ).toBeDefined();
+  }
+  for (const [key, schema] of Object.entries(want)) {
+    if (!(key in value) || value[key] === null) continue;
+    const declared = declaredTypes(schema as Record<string, unknown>);
+    expect(
+      declared,
+      `${label}.${key} is one of the capture's types ${JSON.stringify(declared)}, not ${typeNameOf(
+        value[key]
+      )}`
+    ).toContain(typeNameOf(value[key]));
+  }
+}
+
+/** Asserts every row of one listing answer carries the capture's row shape. */
+function assertRowShape(
+  label: string,
+  rows: readonly Record<string, unknown>[],
+  listedOutputSchema: Record<string, unknown> | null
+): void {
+  if (listedOutputSchema === null) return;
+  const itemSchema = (listedOutputSchema.properties as Record<string, unknown> | undefined)
+    ?.results as Record<string, unknown> | undefined;
+  const rowSchema = itemSchema?.items as Record<string, unknown> | undefined;
+  if (rowSchema === undefined) return;
+  rows.forEach((row, index) => assertAnswerShape(`${label}.results[${index}]`, row, rowSchema, []));
+}
+
+/** One listed `tools/list` entry, as this file reads it. */
+type ListedTool = {
+  readonly name: string;
+  readonly inputSchema?: Record<string, unknown>;
+  readonly outputSchema?: Record<string, unknown>;
+};
+
+/** One listed entry by name, or a named failure. */
+function listedTool(tools: readonly ListedTool[], name: string): ListedTool {
+  const found = tools.find((tool) => tool.name === name);
+  if (found === undefined) throw new Error(`tools/list does not name ${name}`);
+  return found;
+}
+
+/**
+ * Asserts that one listed schema is the capture's, plus only the documented
+ * additions.
+ *
+ * A lost property, a retyped property, a new required entry or an undocumented
+ * extra property all fail here, which is what makes a silent reshape of a
+ * surviving tool impossible to ship: the deployed list is what an agent reads
+ * before it calls.
+ */
+function assertListedShape(
+  name: string,
+  side: 'inputSchema' | 'outputSchema',
+  listed: Record<string, unknown> | undefined,
+  captured: Record<string, unknown> | null,
+  added: readonly string[]
+): void {
+  if (captured === null) {
+    expect(listed, `${name} lists no ${side}, exactly as the capture records`).toBeUndefined();
+    return;
+  }
+  expect(listed, `${name} lists a ${side}, as the capture records`).toBeDefined();
+  const want = propertiesOf(captured);
+  const got = propertiesOf(listed);
+  expect(
+    Object.keys(got).sort(),
+    `${name} ${side} properties are the capture's plus ${JSON.stringify(added)}`
+  ).toEqual([...Object.keys(want), ...added].sort());
+  for (const property of Object.keys(want)) {
+    expect(
+      canonicalSchema(got[property]),
+      `${name} ${side}.${property} deep-equals the capture`
+    ).toEqual(canonicalSchema(want[property]));
+  }
+  expect(listed?.required ?? [], `${name} ${side}.required is the capture's`).toEqual(
+    captured.required ?? []
+  );
 }
 
 /**
@@ -610,9 +872,15 @@ async function waitForCatalog(
   key: string,
   expected: number,
   ceilingMs: number
-): Promise<{ session: DoorSession | null; names: string[]; attempts: number }> {
+): Promise<{
+  session: DoorSession | null;
+  names: string[];
+  tools: readonly ListedTool[];
+  attempts: number;
+}> {
   const deadline = Date.now() + ceilingMs;
   let names: string[] = [];
+  let tools: readonly ListedTool[] = [];
   let attempts = 0;
   for (;;) {
     attempts += 1;
@@ -620,13 +888,15 @@ async function waitForCatalog(
     try {
       session = await connect(url, key);
       const listed = await session.client.listTools();
-      names = listed.tools.map((tool) => tool.name);
-      if (names.length === expected) return { session, names, attempts };
+      tools = listed.tools as readonly ListedTool[];
+      names = tools.map((tool) => tool.name);
+      if (names.length === expected) return { session, names, tools, attempts };
     } catch {
       names = [];
+      tools = [];
     }
     if (session !== null) await session.client.close().catch(() => undefined);
-    if (Date.now() >= deadline) return { session: null, names, attempts };
+    if (Date.now() >= deadline) return { session: null, names, tools, attempts };
     await delay(3_000);
   }
 }
@@ -665,10 +935,16 @@ describe('TOOL-007 — the full catalog on the deployed preview door', () => {
         deployedBefore.id,
         `wrangler deployments status --env preview names the deployed version:\n${deployedBefore.output}`
       ).not.toBeNull();
-      const rollbackTarget = deployedBefore.id as string;
+      const rollbackTarget = listedBefore.id as string;
       expect(UUID.test(rollbackTarget), `the recorded version is a UUID: ${rollbackTarget}`).toBe(
         true
       );
+      expect(
+        deployedBefore.id,
+        `the version versions list names newest is the one the environment runs (deployments status says ${String(
+          deployedBefore.id
+        )})`
+      ).toBe(rollbackTarget);
 
       writeEvidence({
         task: 'TOOL-007',
@@ -679,8 +955,11 @@ describe('TOOL-007 — the full catalog on the deployed preview door', () => {
           workerName: previewBlock?.name,
           doorUrl: door.toString(),
           clientName,
+          // The constraint's own command: the Current Version ID comes from
+          // `wrangler versions list --env preview`, and `deployments status`
+          // corroborates that this is the version the environment runs.
           currentVersionId: rollbackTarget,
-          versionsListNewestBeforeDeploy: listedBefore.id,
+          deploymentsStatusVersionId: deployedBefore.id,
         },
       });
 
@@ -734,6 +1013,34 @@ describe('TOOL-007 — the full catalog on the deployed preview door', () => {
         expect(names, 'delete_document stays unlisted').not.toContain('delete_document');
         observe(`TOOL-007-REFERENCE-FLOW tools/list count=${names.length}`);
 
+        // ── UC-RETR-02 surviving shape — every pre-split name this door still
+        // runs is listed with the capture's own input and output schema, plus
+        // only the documented additions. A silent rename or reshape of a
+        // surviving tool fails here, on the deployed list an agent reads first.
+        for (const name of SURVIVING_NAMES) {
+          const entry = listedTool(ready.tools, name);
+          const captured = capturedTool(name);
+          assertListedShape(
+            name,
+            'inputSchema',
+            entry.inputSchema,
+            captured.inputSchema,
+            ADDED_INPUT_PROPERTIES[name] ?? []
+          );
+          assertListedShape(
+            name,
+            'outputSchema',
+            entry.outputSchema,
+            captured.outputSchema,
+            ADDED_OUTPUT_PROPERTIES[name] ?? []
+          );
+        }
+        observe(
+          `TOOL-007-REFERENCE-FLOW surviving tools match the pre-split capture: ${JSON.stringify([
+            ...SURVIVING_NAMES,
+          ])}`
+        );
+
         // initialize — the door announces the archive Worker and negotiates a version.
         const serverVersion = session.client.getServerVersion();
         const negotiated = session.transport.protocolVersion ?? '';
@@ -756,6 +1063,12 @@ describe('TOOL-007 — the full catalog on the deployed preview door', () => {
         ).toBeUndefined();
         const savedId = String(structuredContentOf(saved).documentId ?? '');
         expect(savedId.length, 'store_document answers a documentId').toBeGreaterThan(0);
+        assertAnswerShape(
+          'store_document',
+          structuredContentOf(saved),
+          capturedTool('store_document').outputSchema ?? {},
+          ADDED_OUTPUT_PROPERTIES.store_document ?? []
+        );
 
         const found = await session.client.callTool({
           name: 'hybrid_search',
@@ -778,6 +1091,39 @@ describe('TOOL-007 — the full catalog on the deployed preview door', () => {
           carrying.length,
           `a hybrid_search row's content holds ${marker}: ${JSON.stringify(hitRows)}`
         ).toBeGreaterThan(0);
+        // The answer, not only the listed schema: every pre-split key with its
+        // pre-split type, no undocumented addition, on both scopes.
+        const hybridCapture = capturedTool('hybrid_search').outputSchema ?? {};
+        assertAnswerShape('hybrid_search', foundAnswer, hybridCapture, []);
+        assertRowShape('hybrid_search', hitRows, capturedTool('hybrid_search').outputSchema);
+
+        // ── UC-RETR-02 surviving shape — `get_document` is the one surviving tool
+        // that lists no output schema, so its pre-split answer is the committed
+        // sample. A read, so it adds no state: it proves the tool still answers
+        // under its old name with every field the device answered.
+        const document = await session.client.callTool({
+          name: 'get_document',
+          arguments: { documentId: savedId },
+        });
+        expect(
+          answerOf(document).isError,
+          `get_document answers the saved document: ${textOf(document)}`
+        ).toBeUndefined();
+        const documentAnswer = structuredContentOf(document);
+        const preSplitSample = JSON.parse(readFileSync(GET_DOCUMENT_SAMPLE, 'utf8')) as {
+          readonly content?: readonly { readonly text?: string }[];
+        };
+        const preSplitDocument = JSON.parse(
+          (preSplitSample.content ?? []).map((item) => item.text ?? 'null').join('') || 'null'
+        ) as Record<string, unknown>;
+        expect(
+          Object.keys(preSplitDocument).length,
+          'the committed get_document sample carries the pre-split answer'
+        ).toBeGreaterThan(0);
+        expect(
+          Object.keys(preSplitDocument).filter((key) => !(key in documentAnswer)),
+          'get_document answers every pre-split property the sample records'
+        ).toEqual([]);
 
         // ── TC-3 — a document-scope filter no document satisfies, with facets.
         const filtered = await session.client.callTool({
@@ -806,6 +1152,14 @@ describe('TOOL-007 — the full catalog on the deployed preview door', () => {
           Array.isArray((facets as Record<string, unknown>).category),
           'facets carry the category vocabulary'
         ).toBe(true);
+        assertAnswerShape('hybrid_search.documents', filteredAnswer, hybridCapture, []);
+        assertRowShape(
+          'hybrid_search.documents',
+          Array.isArray(filteredAnswer.results)
+            ? (filteredAnswer.results as Array<Record<string, unknown>>)
+            : [],
+          capturedTool('hybrid_search').outputSchema
+        );
 
         // ── TC-4 — the retired leg DOOR-018 left for this sprint.
         const retired = await session.client.callTool({
@@ -860,6 +1214,16 @@ describe('TOOL-007 — the full catalog on the deployed preview door', () => {
               []) as unknown,
             retiredCode: retiredEnvelope.code,
             badKey: { status: unknownKey.status, code: refusalCodeOf(unknownKey.parsed) },
+          },
+          survivingShape: {
+            comparedAgainst: 'packages/archive/tests/harness/pre-split/tools.json',
+            names: [...SURVIVING_NAMES],
+            additiveInputProperties: ADDED_INPUT_PROPERTIES,
+            additiveOutputProperties: ADDED_OUTPUT_PROPERTIES,
+            getDocumentPreSplitProperties: Object.keys(preSplitDocument).length,
+            getDocumentAdditiveProperties: Object.keys(documentAnswer).filter(
+              (key) => !(key in preSplitDocument)
+            ),
           },
         });
 
