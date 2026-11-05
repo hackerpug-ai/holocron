@@ -1,0 +1,977 @@
+{
+ "task_id": "LOAD-002",
+ "provenance": {
+  "planner": "cloudflare-workers-planner",
+  "proposed_by": "cloudflare-workers-planner",
+  "proposal_path": "/Users/justinrich/Projects/holocron/.tmp/kb-sprint-tasks-plan/sprint-04-watch-the-move-and-know-it-worked-round/fusion/cloudflare-workers-planner.part1.json",
+  "proposal_sha256": "d31d9c5ef39e16345c301cc93de3e1268366a85fd48ad3663d739c6d9ea079bd"
+ },
+ "planner_json": {
+  "task_id": "LOAD-002",
+  "repo": "holocron",
+  "title": "Load the exported archive content into the rehearsal D1 in resumable chunks, with search rebuilt after the load and no creation writer",
+  "task_type": "FEATURE",
+  "tdd_mode": "red_first",
+  "verification_policy": {
+   "requires_tests": true,
+   "requires_red_evidence": true,
+   "requires_seeded_evidence": true
+  },
+  "priority": "P0",
+  "estimate_points": 5,
+  "split_check": {
+   "triggered": false
+  },
+  "planner": "cloudflare-workers-planner",
+  "agent": "cloudflare-workers-implementer",
+  "reviewer": "cloudflare-workers-reviewer",
+  "proposed_by": "cloudflare-workers-planner",
+  "agent_rationale": "A checkpointed bound-parameter D1 loader with a row guard and an FTS5 rebuild is Cloudflare D1 work, and its stage registration follows the Workers CLI the same record family already owns.",
+  "sprint_id": "sprint-04",
+  "prd_refs": [
+   "UC-MIGR-01 AC-2",
+   "T-MIGR-002",
+   "CAP-MIGR-01",
+   "planning-defaults: Authority (imported rows carry no creation writer)",
+   "risk 13"
+  ],
+  "touches_capabilities": [
+   "CAP-MIGR-01"
+  ],
+  "provides": [
+   "`importExport(dir, target)`: loads documents, sources, passages, file_objects and document_assets NDJSON into a D1 in dependency order through bound-parameter batches of at most 2 MB, skips chunks already committed, refuses an over-limit or writer-carrying row before any send, runs the FTS5 rebuild and integrity-check after the last chunk, and returns per-table row counts and rows per second",
+   "Stage `d1-import` registered in `stage-list.ts` at order 20 (after `export`, before `r2-upload`). Its `run` calls `importExport` and returns the summary `<n> documents, <n> sources, <n> passages, <n> file objects, <n> attachments loaded; full-text index rebuilt (integrity ok)`. Its `verify` passes only when every table's destination row count equals the bundle manifest's `rows` and `integrity-check` on `passages_fts` is ok, so a rerun on a loaded archive makes the runner print `already complete — nothing changed`, and a rerun after one deleted row loads only that row."
+  ],
+  "consumes": [
+   "the transform's NDJSON files in the D1 column shapes of `migrations/0001_door_v1.sql` (documents, sources, passages, file_objects, document_assets), one JSON object per line",
+   "`MAX_ROW_BYTES` from `packages/archive/src/door/limits.ts` (DOOR-013)",
+   "MOVE-011's `bundle.ts` reader of `<snapshot>/bundle/` and its stage runner and `stage-list.ts` registration shape (`{name, order, run, verify}`)"
+  ],
+  "boundary_contracts": [
+   "rows are inserted with ON CONFLICT(id) DO NOTHING, never INSERT OR REPLACE, so the passages delete trigger and `vector_tombstones` stay untouched",
+   "`writer_client_id` and `last_editor_client_id` stay NULL on every imported document",
+   "no `client_keys`, `fulcrum_deliveries` or `research_requests` row is ever imported",
+   "the test writes its bundle through MOVE-011's `bundle.ts` writer and loads it through the reader; it never hand-writes bundle files, and it reads the stage back from `stage-list.ts` by name"
+  ],
+  "critical_constraints": {
+   "must": [
+    "Insert with `ON CONFLICT(id) DO NOTHING`, never `INSERT OR REPLACE`: a replace fires the passages delete trigger and writes `vector_tombstones`.",
+    "Measure the row guard in bytes with `MAX_ROW_BYTES` read from `packages/archive/src/door/limits.ts` (8,323,072), refuse an over-limit document before any chunk is sent, and name its id and both numbers.",
+    "Leave `writer_client_id` and `last_editor_client_id` NULL on every imported document, and refuse a bundle line that carries either, naming the line.",
+    "Rebuild `passages_fts` and run its `integrity-check` after the last chunk, and make `verify` compare each table's destination count with the bundle manifest's `rows`.",
+    "Register stage `d1-import` in `stage-list.ts` at order 20 and return the summary `<n> documents, <n> sources, <n> passages, <n> file objects, <n> attachments loaded; full-text index rebuilt (integrity ok)`."
+   ],
+   "never": [
+    "Import `client_keys`, `fulcrum_deliveries`, `research_requests` or any embedding column.",
+    "Mint or change a share token: `share_token` and `is_public` are copied from the bundle row byte for byte, never through `share_document`.",
+    "Truncate content to fit, or skip a refused row and continue."
+   ],
+   "strictly": [
+    "Stage entries are `{name, order, run, verify}` and the runner sorts them by `order`, so landing order never changes run order. Read rows only through MOVE-011's `bundle.ts` reader.",
+    "A re-run on a loaded archive writes nothing and the runner prints `already complete — nothing changed`; after one deleted row it loads only that row.",
+    "The platform zone may not import `packages/archive` code: read `wrangler.jsonc` as data and talk to D1 through the REST client."
+   ]
+  },
+  "specification": {
+   "objective": "Load the bundle's documents, sources, passages, file objects and attachments into the rehearsal D1 in resumable chunks, refuse any row the archive cannot hold, rebuild the full-text index afterwards, and leave every imported document with no creation writer.",
+   "success_state": "`load-d1-import.test.ts` passes its three cases on a private D1: a killed load resumes with the exact line counts and no duplicate id; a document one byte over the limit is refused with exit 1 and nothing written, and one at the limit loads; every imported document has `writer_client_id` NULL, the tombstone table stays empty and `passages_fts` answers a word search."
+  },
+  "fixtures": {
+   "private_stack": {
+    "description": "A private Cloudflare stack the test builds for itself through the LOAD-001 factory: D1 `holocron-archive-it-<run>` with migrations 0001, 0002 and 0003 applied by `wrangler d1 migrations apply --remote`, a Vectorize index `holocron-archive-it-<run>` (1024 dimensions, cosine, metadata indexes category, research_type, status), and an R2 bucket `holocron-files-it-<run>`. All three are deleted in afterAll.",
+    "seed_method": "cli",
+    "records": [
+     "0 rows in documents, sources, passages, file_objects, document_assets and embedding_jobs",
+     "vectorCount 0 on the index",
+     "0 objects in the bucket"
+    ]
+   },
+   "export_corpus_40": {
+    "description": "An export directory the test writes from 40 real markdown files under `.spec/prds/archive-fulcrum-split/`: one `documents.jsonl` line per file in the D1 column shapes of migration 0001 (status `ready`, writer_client_id null), one `sources.jsonl` line per document, and `passages.jsonl` lines produced by the real `chunkDocument` of `packages/archive/src/ingest/chunk.ts` (2048-character windows, 256 overlap). It stands in for the transform's output files and is not a recorded answer.",
+    "seed_method": "migration_fixture",
+    "records": [
+     "40 lines in documents.jsonl",
+     "40 lines in sources.jsonl",
+     "at least 40 lines in passages.jsonl, each text at most 2048 characters",
+     "0 lines with a non-null writer_client_id"
+    ]
+   }
+  },
+  "acceptance_criteria": [
+   {
+    "id": "AC-1",
+    "num": 1,
+    "name": "A killed load resumes without a duplicate and the stage is registered",
+    "primary": true,
+    "given": "a private stack and a 40-document bundle (`export_corpus_40`) written through `bundle.ts`",
+    "when": "the loader runs in a child process with a chunk budget that gives at least 6 passages chunks, is killed with SIGKILL after some passages are committed, and is started again on the same bundle",
+    "then": "the second run exits 0 printing a `skipped` line with a chunk count above 0, documents 40, sources 40 and passages equal the bundle's line count, no id repeats, and `stage-list.ts` lists `d1-import` directly after `export`",
+    "flow_ref": null,
+    "test_file": "packages/platform/tests/integration/migrate/load-d1-import.test.ts",
+    "test_function": "LOAD-IMPORT-RESUME",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-d1-import.test.ts -t \"LOAD-IMPORT-RESUME\"",
+    "positive_example": "the loader is killed with SIGKILL after about half the passages chunks; the rerun prints `skipped` for the committed chunks, finishes, and `SELECT count(*)` for documents, sources and passages equals the line counts of the three NDJSON files `stage-list.ts` lists `d1-import` directly after `export`, and its `verify` is false after one row is deleted and true after the rerun.",
+    "red_input": "a loader that re-sends every chunk on a second run fails with `UNIQUE constraint failed: documents.id`, or doubles the rows of a table that has no unique key",
+    "test_tier": "integration",
+    "verification_service": "the real Cloudflare D1 REST API against a private D1 from the LOAD-001 factory, loaded by the real loader from NDJSON files built from real PRD markdown with the real chunker",
+    "unit_test_justified": null,
+    "surface_policy": null,
+    "scenario": {
+     "tier": "visible",
+     "test_tier": "integration",
+     "verification_service": "the real Cloudflare D1 REST API against a private D1 from the LOAD-001 factory, loaded by the real loader from NDJSON files built from real PRD markdown with the real chunker",
+     "topology": "single-node",
+     "negative_control": {
+      "would_fail_if": [
+       "the loader keeps no committed-chunk record and the destination has no ON CONFLICT guard, so the rerun duplicates or fails",
+       "each chunk is several transactions, so a kill leaves half a chunk and the count is off by a few rows",
+       "the loader counts its own sends instead of reading the destination, so a lost chunk is never noticed",
+       "the loader reports success when the process was killed before the last chunk",
+       "the step under test is a no-op that reports success while the real store stays empty",
+       "the stage is not registered, so `holo migrate rehearse` exports and never loads the archive"
+      ]
+     },
+     "evidence": {
+      "forms": [
+       "stdout",
+       "db_query"
+      ],
+      "examples": [],
+      "required_capture": true
+     },
+     "build_proof": {
+      "range": "anything that proves a killed import resumes to exactly the source row counts with no duplicate and no gap",
+      "examples": [
+       "destination counts equal NDJSON line counts after the rerun",
+       "the rerun's skipped-chunk line"
+      ]
+     },
+     "cases": [
+      {
+       "start_ref": "export_corpus_40",
+       "action": {
+        "actor": "cli_user",
+        "steps": [
+         "create the private stack and start the loader on the export directory in a child process, passing a chunk byte budget small enough to give at least 6 chunks for passages",
+         "poll the destination until `SELECT count(*) FROM passages` is above 0 and below the passages line count, then SIGKILL the child",
+         "start the loader again on the same directory and wait for exit",
+         "read `SELECT count(*) FROM documents`, `sources`, `passages` and `SELECT count(*) FROM (SELECT id FROM passages GROUP BY id HAVING count(*) > 1)`"
+        ]
+       },
+       "end_state": {
+        "must_observe": [
+         "exit code `0` on the second run and a line starting `skipped` with a chunk count above 0",
+         "documents `40`, sources `40`, and passages equal to the line count of `passages.jsonl`",
+         "the duplicate-id query returns `0`",
+         "`stage-list.ts` lists `d1-import` directly after `export`, and its `verify` is false after one row is deleted and true after the rerun."
+        ],
+        "must_not_observe": [
+         "a destination count above its NDJSON line count",
+         "`UNIQUE constraint failed` in the second run's output",
+         "a destination passages count of `0`"
+        ]
+       }
+      }
+     ]
+    },
+    "scenario_summary": "A load killed half way finishes on rerun with exact counts, and the stage sits at order 20."
+   },
+   {
+    "id": "AC-2",
+    "num": 2,
+    "name": "A row the archive cannot hold is refused by name before anything is sent",
+    "primary": false,
+    "given": "the same private stack and a bundle whose one document body is 8,323,073 bytes of 2-byte characters",
+    "when": "the loader runs, then runs again on a fresh stack with the body at exactly 8,323,072 bytes",
+    "then": "the first run exits 1 naming the document id with `8323073` and `8323072` and leaves 0 documents; the second run exits 0 and reads back `8323072` bytes",
+    "flow_ref": null,
+    "test_file": "packages/platform/tests/integration/migrate/load-d1-import.test.ts",
+    "test_function": "LOAD-IMPORT-ROW-GUARD",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-d1-import.test.ts -t \"LOAD-IMPORT-ROW-GUARD\"",
+    "positive_example": "the same export with that document refused before any send: exit 1, output names the document id with `8323073` and `8323072`, and the destination holds 0 rows; with the content at exactly 8,323,072 bytes the document loads and reads back `8323072` bytes",
+    "red_input": "a document whose `content` is 8,323,073 bytes (one past `MAX_ROW_BYTES`) is sent to D1 and comes back `SQLITE_TOOBIG`, after earlier chunks already committed",
+    "test_tier": "integration",
+    "verification_service": "the real Cloudflare D1 REST API against a private D1 from the LOAD-001 factory, loaded by the real loader from NDJSON files built from real PRD markdown with the real chunker",
+    "unit_test_justified": null,
+    "surface_policy": null,
+    "scenario": {
+     "tier": "visible",
+     "test_tier": "integration",
+     "verification_service": "the real Cloudflare D1 REST API against a private D1 from the LOAD-001 factory, loaded by the real loader from NDJSON files built from real PRD markdown with the real chunker",
+     "topology": "single-node",
+     "negative_control": {
+      "would_fail_if": [
+       "the guard measures characters, so a multibyte document passes the guard and D1 refuses it",
+       "the guard runs per chunk after earlier chunks were sent, leaving a partial load",
+       "the limit is typed as a literal instead of read from `MAX_ROW_BYTES`, so a re-measurement never reaches the importer",
+       "the loader truncates the content to fit instead of refusing",
+       "the step under test is a no-op that reports success while the real store stays empty"
+      ]
+     },
+     "evidence": {
+      "forms": [
+       "stdout",
+       "db_query"
+      ],
+      "examples": [],
+      "required_capture": true
+     },
+     "build_proof": {
+      "range": "anything that proves an over-limit row is refused whole, by id, before anything is written, and a row at the limit loads byte-identical",
+      "examples": [
+       "the refusal line with both numbers",
+       "the byte-length read-back"
+      ]
+     },
+     "cases": [
+      {
+       "start_ref": "export_corpus_40",
+       "action": {
+        "actor": "cli_user",
+        "steps": [
+         "replace one document's `content` in `documents.jsonl` with 8,323,073 bytes made of 2-byte characters so the character count is under the limit and the byte count is over it",
+         "run the loader and read `SELECT count(*) FROM documents`",
+         "replace the content with exactly 8,323,072 bytes, run the loader on a fresh private stack, and read `SELECT length(CAST(content AS BLOB)) AS bytes FROM documents WHERE id = '<that id>'`"
+        ]
+       },
+       "end_state": {
+        "must_observe": [
+         "the first run exits `1`, names the document id, and prints `8323073` and `8323072`",
+         "the first run leaves `0` rows in documents",
+         "the second run exits `0` and `bytes` is `8323072`"
+        ],
+        "must_not_observe": [
+         "`SQLITE_TOOBIG` in any output",
+         "a documents count above `0` after the refused run"
+        ]
+       }
+      }
+     ]
+    },
+    "scenario_summary": "A document one byte over the limit is refused before any send and one at the limit loads."
+   },
+   {
+    "id": "AC-3",
+    "num": 3,
+    "name": "Imported documents keep no creation writer and search is rebuilt",
+    "primary": false,
+    "given": "the same private stack and the 40-document bundle",
+    "when": "the loader runs, the FTS5 `rebuild` and `integrity-check` run, and a second bundle with a `writer_client_id` on one line is loaded on a fresh stack",
+    "then": "the writer query and the tombstone query return 0, a word search on `passages_fts` returns at least 1 hit, both FTS commands complete, and the edited run exits 1 naming that line and `writer_client_id`",
+    "flow_ref": null,
+    "test_file": "packages/platform/tests/integration/migrate/load-d1-import.test.ts",
+    "test_function": "LOAD-IMPORT-WRITER-NULL-FTS",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-d1-import.test.ts -t \"LOAD-IMPORT-WRITER-NULL-FTS\"",
+    "positive_example": "after the load, `writer_client_id` and `last_editor_client_id` are NULL on all 40 documents, `INSERT INTO passages_fts(passages_fts) VALUES('rebuild')` and then `INSERT INTO passages_fts(passages_fts, rank) VALUES('integrity-check', 1)` both succeed, and `SELECT count(*) FROM passages_fts WHERE passages_fts MATCH 'archive'` is at least 1; an export line carrying a non-null `writer_client_id` is refused naming that line",
+    "red_input": "a loader that fills `writer_client_id` with its own client id, or never rebuilds `passages_fts`, so `SELECT count(*) FROM documents WHERE writer_client_id IS NOT NULL` is above 0 or a word search finds nothing",
+    "test_tier": "integration",
+    "verification_service": "the real Cloudflare D1 REST API against a private D1 from the LOAD-001 factory, loaded by the real loader from NDJSON files built from real PRD markdown with the real chunker",
+    "unit_test_justified": null,
+    "surface_policy": null,
+    "scenario": {
+     "tier": "visible",
+     "test_tier": "integration",
+     "verification_service": "the real Cloudflare D1 REST API against a private D1 from the LOAD-001 factory, loaded by the real loader from NDJSON files built from real PRD markdown with the real chunker",
+     "topology": "single-node",
+     "negative_control": {
+      "would_fail_if": [
+       "the loader stamps its own client id as writer, so imported documents read as written after the split",
+       "the FTS rebuild is skipped, so lexical search returns nothing after the load",
+       "the loader accepts an export line with a writer id and copies it through",
+       "the vector_tombstones table gains rows because the loader deletes and re-inserts passages"
+      ]
+     },
+     "evidence": {
+      "forms": [
+       "stdout",
+       "db_query"
+      ],
+      "examples": [],
+      "required_capture": true
+     },
+     "build_proof": {
+      "range": "anything that proves imported rows keep a null creation writer, the lexical index answers after the load, and nothing was deleted",
+      "examples": [
+       "db read-backs of the writer columns",
+       "the FTS MATCH count"
+      ]
+     },
+     "cases": [
+      {
+       "start_ref": "export_corpus_40",
+       "action": {
+        "actor": "cli_user",
+        "steps": [
+         "run the loader on the 40-document export",
+         "read `SELECT count(*) FROM documents WHERE writer_client_id IS NOT NULL OR last_editor_client_id IS NOT NULL`, `SELECT count(*) FROM vector_tombstones`, and `SELECT count(*) AS hits FROM passages_fts WHERE passages_fts MATCH 'archive'`",
+         "run the FTS5 `rebuild` and `integrity-check` commands through the client",
+         "edit one `documents.jsonl` line to carry `\"writer_client_id\":\"c-importer\"` and run the loader on a fresh private stack"
+        ]
+       },
+       "end_state": {
+        "must_observe": [
+         "the writer query returns `0` and the tombstone query returns `0`",
+         "`hits` is at least `1`",
+         "`rebuild` and `integrity-check` complete without an error",
+         "the edited run exits `1` and names that line number and `writer_client_id`"
+        ],
+        "must_not_observe": [
+         "a `writer_client_id` of `c-importer` in the destination",
+         "`hits` of `0`"
+        ]
+       }
+      }
+     ]
+    },
+    "scenario_summary": "No imported document names a writer, no tombstone appears, and the word index answers after the load."
+   }
+  ],
+  "test_criteria": [
+   {
+    "id": "TC-1",
+    "num": 1,
+    "statement": "The second run exits 0 when the first run was killed after some passages committed.",
+    "maps_to_ac": "AC-1",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-d1-import.test.ts -t \"LOAD-IMPORT-RESUME\"",
+    "type": "happy_path",
+    "positive_example": "exit `0`"
+   },
+   {
+    "id": "TC-2",
+    "num": 2,
+    "statement": "The second run prints a `skipped` line with a chunk count above 0 when the first run was killed after some passages committed.",
+    "maps_to_ac": "AC-1",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-d1-import.test.ts -t \"LOAD-IMPORT-RESUME\"",
+    "type": "happy_path",
+    "positive_example": "a `skipped` line with a count above `0`"
+   },
+   {
+    "id": "TC-3",
+    "num": 3,
+    "statement": "Documents count 40 when the second run has finished.",
+    "maps_to_ac": "AC-1",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-d1-import.test.ts -t \"LOAD-IMPORT-RESUME\"",
+    "type": "happy_path",
+    "positive_example": "documents `40`"
+   },
+   {
+    "id": "TC-4",
+    "num": 4,
+    "statement": "Passages equal the bundle's line count when the second run has finished.",
+    "maps_to_ac": "AC-1",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-d1-import.test.ts -t \"LOAD-IMPORT-RESUME\"",
+    "type": "happy_path",
+    "positive_example": "passages equal the line count"
+   },
+   {
+    "id": "TC-5",
+    "num": 5,
+    "statement": "No passage id repeats when the second run has finished.",
+    "maps_to_ac": "AC-1",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-d1-import.test.ts -t \"LOAD-IMPORT-RESUME\"",
+    "type": "edge_case",
+    "positive_example": "the duplicate-id query returns `0`"
+   },
+   {
+    "id": "TC-6",
+    "num": 6,
+    "statement": "`stage-list.ts` lists `d1-import` directly after `export` when the test reads the stage list.",
+    "maps_to_ac": "AC-1",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-d1-import.test.ts -t \"LOAD-IMPORT-RESUME\"",
+    "type": "happy_path",
+    "positive_example": "`export`, then `d1-import`"
+   },
+   {
+    "id": "TC-7",
+    "num": 7,
+    "statement": "The stage `verify` is false when one document row has been deleted.",
+    "maps_to_ac": "AC-1",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-d1-import.test.ts -t \"LOAD-IMPORT-RESUME\"",
+    "type": "edge_case",
+    "positive_example": "false"
+   },
+   {
+    "id": "TC-8",
+    "num": 8,
+    "statement": "The stage `verify` is true when the rerun has restored the deleted row.",
+    "maps_to_ac": "AC-1",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-d1-import.test.ts -t \"LOAD-IMPORT-RESUME\"",
+    "type": "edge_case",
+    "positive_example": "true"
+   },
+   {
+    "id": "TC-9",
+    "num": 9,
+    "statement": "The run exits 1 when one body is one byte over the limit.",
+    "maps_to_ac": "AC-2",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-d1-import.test.ts -t \"LOAD-IMPORT-ROW-GUARD\"",
+    "type": "error",
+    "positive_example": "exit `1`"
+   },
+   {
+    "id": "TC-10",
+    "num": 10,
+    "statement": "The output names the document id, `8323073` and `8323072` when one body is one byte over the limit.",
+    "maps_to_ac": "AC-2",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-d1-import.test.ts -t \"LOAD-IMPORT-ROW-GUARD\"",
+    "type": "error",
+    "positive_example": "id and both numbers"
+   },
+   {
+    "id": "TC-11",
+    "num": 11,
+    "statement": "The destination holds 0 documents when the over-limit bundle was refused.",
+    "maps_to_ac": "AC-2",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-d1-import.test.ts -t \"LOAD-IMPORT-ROW-GUARD\"",
+    "type": "edge_case",
+    "positive_example": "documents `0`"
+   },
+   {
+    "id": "TC-12",
+    "num": 12,
+    "statement": "The document reads back `8323072` bytes when its body is exactly at the limit.",
+    "maps_to_ac": "AC-2",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-d1-import.test.ts -t \"LOAD-IMPORT-ROW-GUARD\"",
+    "type": "happy_path",
+    "positive_example": "`bytes` is `8323072`"
+   },
+   {
+    "id": "TC-13",
+    "num": 13,
+    "statement": "The writer query returns 0 when the 40-document bundle is loaded.",
+    "maps_to_ac": "AC-3",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-d1-import.test.ts -t \"LOAD-IMPORT-WRITER-NULL-FTS\"",
+    "type": "happy_path",
+    "positive_example": "`writer_client_id` NULL on all 40"
+   },
+   {
+    "id": "TC-14",
+    "num": 14,
+    "statement": "`vector_tombstones` counts 0 when the load has finished.",
+    "maps_to_ac": "AC-3",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-d1-import.test.ts -t \"LOAD-IMPORT-WRITER-NULL-FTS\"",
+    "type": "edge_case",
+    "positive_example": "tombstones `0`"
+   },
+   {
+    "id": "TC-15",
+    "num": 15,
+    "statement": "`passages_fts` returns at least 1 hit for `archive` when the rebuild has run.",
+    "maps_to_ac": "AC-3",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-d1-import.test.ts -t \"LOAD-IMPORT-WRITER-NULL-FTS\"",
+    "type": "happy_path",
+    "positive_example": "`hits` of at least `1`"
+   },
+   {
+    "id": "TC-16",
+    "num": 16,
+    "statement": "The run exits 1 when a bundle line carries a writer id.",
+    "maps_to_ac": "AC-3",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-d1-import.test.ts -t \"LOAD-IMPORT-WRITER-NULL-FTS\"",
+    "type": "error",
+    "positive_example": "exit `1`"
+   },
+   {
+    "id": "TC-17",
+    "num": 17,
+    "statement": "The output names the line number and `writer_client_id` when a bundle line carries a writer id.",
+    "maps_to_ac": "AC-3",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-d1-import.test.ts -t \"LOAD-IMPORT-WRITER-NULL-FTS\"",
+    "type": "error",
+    "positive_example": "line number and column name"
+   }
+  ],
+  "requirements": [
+   {
+    "id": "AC-1",
+    "type": "acceptance_criterion",
+    "primary": true,
+    "description": "GIVEN a private stack and a 40-document bundle (`export_corpus_40`) written through `bundle.ts` WHEN the loader runs in a child process with a chunk budget that gives at least 6 passages chunks, is killed with SIGKILL after some passages are committed, and is started again on the same bundle THEN the second run exits 0 printing a `skipped` line with a chunk count above 0, documents 40, sources 40 and passages equal the bundle's line count, no id repeats, and `stage-list.ts` lists `d1-import` directly after `export`",
+    "flow_ref": null,
+    "test_file": "packages/platform/tests/integration/migrate/load-d1-import.test.ts",
+    "test_function": "LOAD-IMPORT-RESUME",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-d1-import.test.ts -t \"LOAD-IMPORT-RESUME\"",
+    "positive_example": "the loader is killed with SIGKILL after about half the passages chunks; the rerun prints `skipped` for the committed chunks, finishes, and `SELECT count(*)` for documents, sources and passages equals the line counts of the three NDJSON files `stage-list.ts` lists `d1-import` directly after `export`, and its `verify` is false after one row is deleted and true after the rerun.",
+    "red_input": "a loader that re-sends every chunk on a second run fails with `UNIQUE constraint failed: documents.id`, or doubles the rows of a table that has no unique key",
+    "test_tier": "integration",
+    "verification_service": "the real Cloudflare D1 REST API against a private D1 from the LOAD-001 factory, loaded by the real loader from NDJSON files built from real PRD markdown with the real chunker",
+    "unit_test_justified": null,
+    "surface_policy": null,
+    "scenario": {
+     "tier": "visible",
+     "test_tier": "integration",
+     "verification_service": "the real Cloudflare D1 REST API against a private D1 from the LOAD-001 factory, loaded by the real loader from NDJSON files built from real PRD markdown with the real chunker",
+     "topology": "single-node",
+     "negative_control": {
+      "would_fail_if": [
+       "the loader keeps no committed-chunk record and the destination has no ON CONFLICT guard, so the rerun duplicates or fails",
+       "each chunk is several transactions, so a kill leaves half a chunk and the count is off by a few rows",
+       "the loader counts its own sends instead of reading the destination, so a lost chunk is never noticed",
+       "the loader reports success when the process was killed before the last chunk",
+       "the step under test is a no-op that reports success while the real store stays empty",
+       "the stage is not registered, so `holo migrate rehearse` exports and never loads the archive"
+      ]
+     },
+     "evidence": {
+      "forms": [
+       "stdout",
+       "db_query"
+      ],
+      "examples": [],
+      "required_capture": true
+     },
+     "build_proof": {
+      "range": "anything that proves a killed import resumes to exactly the source row counts with no duplicate and no gap",
+      "examples": [
+       "destination counts equal NDJSON line counts after the rerun",
+       "the rerun's skipped-chunk line"
+      ]
+     },
+     "cases": [
+      {
+       "start_ref": "export_corpus_40",
+       "action": {
+        "actor": "cli_user",
+        "steps": [
+         "create the private stack and start the loader on the export directory in a child process, passing a chunk byte budget small enough to give at least 6 chunks for passages",
+         "poll the destination until `SELECT count(*) FROM passages` is above 0 and below the passages line count, then SIGKILL the child",
+         "start the loader again on the same directory and wait for exit",
+         "read `SELECT count(*) FROM documents`, `sources`, `passages` and `SELECT count(*) FROM (SELECT id FROM passages GROUP BY id HAVING count(*) > 1)`"
+        ]
+       },
+       "end_state": {
+        "must_observe": [
+         "exit code `0` on the second run and a line starting `skipped` with a chunk count above 0",
+         "documents `40`, sources `40`, and passages equal to the line count of `passages.jsonl`",
+         "the duplicate-id query returns `0`",
+         "`stage-list.ts` lists `d1-import` directly after `export`, and its `verify` is false after one row is deleted and true after the rerun."
+        ],
+        "must_not_observe": [
+         "a destination count above its NDJSON line count",
+         "`UNIQUE constraint failed` in the second run's output",
+         "a destination passages count of `0`"
+        ]
+       }
+      }
+     ]
+    },
+    "maps_to_ac": null
+   },
+   {
+    "id": "AC-2",
+    "type": "acceptance_criterion",
+    "primary": false,
+    "description": "GIVEN the same private stack and a bundle whose one document body is 8,323,073 bytes of 2-byte characters WHEN the loader runs, then runs again on a fresh stack with the body at exactly 8,323,072 bytes THEN the first run exits 1 naming the document id with `8323073` and `8323072` and leaves 0 documents; the second run exits 0 and reads back `8323072` bytes",
+    "flow_ref": null,
+    "test_file": "packages/platform/tests/integration/migrate/load-d1-import.test.ts",
+    "test_function": "LOAD-IMPORT-ROW-GUARD",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-d1-import.test.ts -t \"LOAD-IMPORT-ROW-GUARD\"",
+    "positive_example": "the same export with that document refused before any send: exit 1, output names the document id with `8323073` and `8323072`, and the destination holds 0 rows; with the content at exactly 8,323,072 bytes the document loads and reads back `8323072` bytes",
+    "red_input": "a document whose `content` is 8,323,073 bytes (one past `MAX_ROW_BYTES`) is sent to D1 and comes back `SQLITE_TOOBIG`, after earlier chunks already committed",
+    "test_tier": "integration",
+    "verification_service": "the real Cloudflare D1 REST API against a private D1 from the LOAD-001 factory, loaded by the real loader from NDJSON files built from real PRD markdown with the real chunker",
+    "unit_test_justified": null,
+    "surface_policy": null,
+    "scenario": {
+     "tier": "visible",
+     "test_tier": "integration",
+     "verification_service": "the real Cloudflare D1 REST API against a private D1 from the LOAD-001 factory, loaded by the real loader from NDJSON files built from real PRD markdown with the real chunker",
+     "topology": "single-node",
+     "negative_control": {
+      "would_fail_if": [
+       "the guard measures characters, so a multibyte document passes the guard and D1 refuses it",
+       "the guard runs per chunk after earlier chunks were sent, leaving a partial load",
+       "the limit is typed as a literal instead of read from `MAX_ROW_BYTES`, so a re-measurement never reaches the importer",
+       "the loader truncates the content to fit instead of refusing",
+       "the step under test is a no-op that reports success while the real store stays empty"
+      ]
+     },
+     "evidence": {
+      "forms": [
+       "stdout",
+       "db_query"
+      ],
+      "examples": [],
+      "required_capture": true
+     },
+     "build_proof": {
+      "range": "anything that proves an over-limit row is refused whole, by id, before anything is written, and a row at the limit loads byte-identical",
+      "examples": [
+       "the refusal line with both numbers",
+       "the byte-length read-back"
+      ]
+     },
+     "cases": [
+      {
+       "start_ref": "export_corpus_40",
+       "action": {
+        "actor": "cli_user",
+        "steps": [
+         "replace one document's `content` in `documents.jsonl` with 8,323,073 bytes made of 2-byte characters so the character count is under the limit and the byte count is over it",
+         "run the loader and read `SELECT count(*) FROM documents`",
+         "replace the content with exactly 8,323,072 bytes, run the loader on a fresh private stack, and read `SELECT length(CAST(content AS BLOB)) AS bytes FROM documents WHERE id = '<that id>'`"
+        ]
+       },
+       "end_state": {
+        "must_observe": [
+         "the first run exits `1`, names the document id, and prints `8323073` and `8323072`",
+         "the first run leaves `0` rows in documents",
+         "the second run exits `0` and `bytes` is `8323072`"
+        ],
+        "must_not_observe": [
+         "`SQLITE_TOOBIG` in any output",
+         "a documents count above `0` after the refused run"
+        ]
+       }
+      }
+     ]
+    },
+    "maps_to_ac": null
+   },
+   {
+    "id": "AC-3",
+    "type": "acceptance_criterion",
+    "primary": false,
+    "description": "GIVEN the same private stack and the 40-document bundle WHEN the loader runs, the FTS5 `rebuild` and `integrity-check` run, and a second bundle with a `writer_client_id` on one line is loaded on a fresh stack THEN the writer query and the tombstone query return 0, a word search on `passages_fts` returns at least 1 hit, both FTS commands complete, and the edited run exits 1 naming that line and `writer_client_id`",
+    "flow_ref": null,
+    "test_file": "packages/platform/tests/integration/migrate/load-d1-import.test.ts",
+    "test_function": "LOAD-IMPORT-WRITER-NULL-FTS",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-d1-import.test.ts -t \"LOAD-IMPORT-WRITER-NULL-FTS\"",
+    "positive_example": "after the load, `writer_client_id` and `last_editor_client_id` are NULL on all 40 documents, `INSERT INTO passages_fts(passages_fts) VALUES('rebuild')` and then `INSERT INTO passages_fts(passages_fts, rank) VALUES('integrity-check', 1)` both succeed, and `SELECT count(*) FROM passages_fts WHERE passages_fts MATCH 'archive'` is at least 1; an export line carrying a non-null `writer_client_id` is refused naming that line",
+    "red_input": "a loader that fills `writer_client_id` with its own client id, or never rebuilds `passages_fts`, so `SELECT count(*) FROM documents WHERE writer_client_id IS NOT NULL` is above 0 or a word search finds nothing",
+    "test_tier": "integration",
+    "verification_service": "the real Cloudflare D1 REST API against a private D1 from the LOAD-001 factory, loaded by the real loader from NDJSON files built from real PRD markdown with the real chunker",
+    "unit_test_justified": null,
+    "surface_policy": null,
+    "scenario": {
+     "tier": "visible",
+     "test_tier": "integration",
+     "verification_service": "the real Cloudflare D1 REST API against a private D1 from the LOAD-001 factory, loaded by the real loader from NDJSON files built from real PRD markdown with the real chunker",
+     "topology": "single-node",
+     "negative_control": {
+      "would_fail_if": [
+       "the loader stamps its own client id as writer, so imported documents read as written after the split",
+       "the FTS rebuild is skipped, so lexical search returns nothing after the load",
+       "the loader accepts an export line with a writer id and copies it through",
+       "the vector_tombstones table gains rows because the loader deletes and re-inserts passages"
+      ]
+     },
+     "evidence": {
+      "forms": [
+       "stdout",
+       "db_query"
+      ],
+      "examples": [],
+      "required_capture": true
+     },
+     "build_proof": {
+      "range": "anything that proves imported rows keep a null creation writer, the lexical index answers after the load, and nothing was deleted",
+      "examples": [
+       "db read-backs of the writer columns",
+       "the FTS MATCH count"
+      ]
+     },
+     "cases": [
+      {
+       "start_ref": "export_corpus_40",
+       "action": {
+        "actor": "cli_user",
+        "steps": [
+         "run the loader on the 40-document export",
+         "read `SELECT count(*) FROM documents WHERE writer_client_id IS NOT NULL OR last_editor_client_id IS NOT NULL`, `SELECT count(*) FROM vector_tombstones`, and `SELECT count(*) AS hits FROM passages_fts WHERE passages_fts MATCH 'archive'`",
+         "run the FTS5 `rebuild` and `integrity-check` commands through the client",
+         "edit one `documents.jsonl` line to carry `\"writer_client_id\":\"c-importer\"` and run the loader on a fresh private stack"
+        ]
+       },
+       "end_state": {
+        "must_observe": [
+         "the writer query returns `0` and the tombstone query returns `0`",
+         "`hits` is at least `1`",
+         "`rebuild` and `integrity-check` complete without an error",
+         "the edited run exits `1` and names that line number and `writer_client_id`"
+        ],
+        "must_not_observe": [
+         "a `writer_client_id` of `c-importer` in the destination",
+         "`hits` of `0`"
+        ]
+       }
+      }
+     ]
+    },
+    "maps_to_ac": null
+   },
+   {
+    "id": "TC-1",
+    "type": "test_criterion",
+    "description": "The second run exits 0 when the first run was killed after some passages committed.",
+    "maps_to_ac": "AC-1",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-d1-import.test.ts -t \"LOAD-IMPORT-RESUME\"",
+    "positive_example": "exit `0`"
+   },
+   {
+    "id": "TC-2",
+    "type": "test_criterion",
+    "description": "The second run prints a `skipped` line with a chunk count above 0 when the first run was killed after some passages committed.",
+    "maps_to_ac": "AC-1",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-d1-import.test.ts -t \"LOAD-IMPORT-RESUME\"",
+    "positive_example": "a `skipped` line with a count above `0`"
+   },
+   {
+    "id": "TC-3",
+    "type": "test_criterion",
+    "description": "Documents count 40 when the second run has finished.",
+    "maps_to_ac": "AC-1",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-d1-import.test.ts -t \"LOAD-IMPORT-RESUME\"",
+    "positive_example": "documents `40`"
+   },
+   {
+    "id": "TC-4",
+    "type": "test_criterion",
+    "description": "Passages equal the bundle's line count when the second run has finished.",
+    "maps_to_ac": "AC-1",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-d1-import.test.ts -t \"LOAD-IMPORT-RESUME\"",
+    "positive_example": "passages equal the line count"
+   },
+   {
+    "id": "TC-5",
+    "type": "test_criterion",
+    "description": "No passage id repeats when the second run has finished.",
+    "maps_to_ac": "AC-1",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-d1-import.test.ts -t \"LOAD-IMPORT-RESUME\"",
+    "positive_example": "the duplicate-id query returns `0`"
+   },
+   {
+    "id": "TC-6",
+    "type": "test_criterion",
+    "description": "`stage-list.ts` lists `d1-import` directly after `export` when the test reads the stage list.",
+    "maps_to_ac": "AC-1",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-d1-import.test.ts -t \"LOAD-IMPORT-RESUME\"",
+    "positive_example": "`export`, then `d1-import`"
+   },
+   {
+    "id": "TC-7",
+    "type": "test_criterion",
+    "description": "The stage `verify` is false when one document row has been deleted.",
+    "maps_to_ac": "AC-1",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-d1-import.test.ts -t \"LOAD-IMPORT-RESUME\"",
+    "positive_example": "false"
+   },
+   {
+    "id": "TC-8",
+    "type": "test_criterion",
+    "description": "The stage `verify` is true when the rerun has restored the deleted row.",
+    "maps_to_ac": "AC-1",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-d1-import.test.ts -t \"LOAD-IMPORT-RESUME\"",
+    "positive_example": "true"
+   },
+   {
+    "id": "TC-9",
+    "type": "test_criterion",
+    "description": "The run exits 1 when one body is one byte over the limit.",
+    "maps_to_ac": "AC-2",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-d1-import.test.ts -t \"LOAD-IMPORT-ROW-GUARD\"",
+    "positive_example": "exit `1`"
+   },
+   {
+    "id": "TC-10",
+    "type": "test_criterion",
+    "description": "The output names the document id, `8323073` and `8323072` when one body is one byte over the limit.",
+    "maps_to_ac": "AC-2",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-d1-import.test.ts -t \"LOAD-IMPORT-ROW-GUARD\"",
+    "positive_example": "id and both numbers"
+   },
+   {
+    "id": "TC-11",
+    "type": "test_criterion",
+    "description": "The destination holds 0 documents when the over-limit bundle was refused.",
+    "maps_to_ac": "AC-2",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-d1-import.test.ts -t \"LOAD-IMPORT-ROW-GUARD\"",
+    "positive_example": "documents `0`"
+   },
+   {
+    "id": "TC-12",
+    "type": "test_criterion",
+    "description": "The document reads back `8323072` bytes when its body is exactly at the limit.",
+    "maps_to_ac": "AC-2",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-d1-import.test.ts -t \"LOAD-IMPORT-ROW-GUARD\"",
+    "positive_example": "`bytes` is `8323072`"
+   },
+   {
+    "id": "TC-13",
+    "type": "test_criterion",
+    "description": "The writer query returns 0 when the 40-document bundle is loaded.",
+    "maps_to_ac": "AC-3",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-d1-import.test.ts -t \"LOAD-IMPORT-WRITER-NULL-FTS\"",
+    "positive_example": "`writer_client_id` NULL on all 40"
+   },
+   {
+    "id": "TC-14",
+    "type": "test_criterion",
+    "description": "`vector_tombstones` counts 0 when the load has finished.",
+    "maps_to_ac": "AC-3",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-d1-import.test.ts -t \"LOAD-IMPORT-WRITER-NULL-FTS\"",
+    "positive_example": "tombstones `0`"
+   },
+   {
+    "id": "TC-15",
+    "type": "test_criterion",
+    "description": "`passages_fts` returns at least 1 hit for `archive` when the rebuild has run.",
+    "maps_to_ac": "AC-3",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-d1-import.test.ts -t \"LOAD-IMPORT-WRITER-NULL-FTS\"",
+    "positive_example": "`hits` of at least `1`"
+   },
+   {
+    "id": "TC-16",
+    "type": "test_criterion",
+    "description": "The run exits 1 when a bundle line carries a writer id.",
+    "maps_to_ac": "AC-3",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-d1-import.test.ts -t \"LOAD-IMPORT-WRITER-NULL-FTS\"",
+    "positive_example": "exit `1`"
+   },
+   {
+    "id": "TC-17",
+    "type": "test_criterion",
+    "description": "The output names the line number and `writer_client_id` when a bundle line carries a writer id.",
+    "maps_to_ac": "AC-3",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-d1-import.test.ts -t \"LOAD-IMPORT-WRITER-NULL-FTS\"",
+    "positive_example": "line number and column name"
+   }
+  ],
+  "reading_list": [
+   {
+    "path": "packages/archive/migrations/0001_door_v1.sql",
+    "lines": "42-152",
+    "focus": "documents, sources, passages tables and the passages_fts external-content table with its three triggers"
+   },
+   {
+    "path": "packages/archive/src/door/limits.ts",
+    "lines": "1-65",
+    "focus": "DOOR-013's measured row cap: MAX_ROW_BYTES 8,323,072 through one bound parameter; literal statements cap at 100 KB"
+   },
+   {
+    "path": "packages/archive/migrations/0003_embedding_and_research.sql",
+    "lines": "46-72",
+    "focus": "vector_tombstones and its delete trigger, which an INSERT OR REPLACE would fire; the importer must use ON CONFLICT DO NOTHING"
+   },
+   {
+    "path": "packages/archive/src/door/tools/documents.ts",
+    "lines": "160-185",
+    "focus": "the exact INSERT statements the door writes, to keep column spelling identical"
+   }
+  ],
+  "guardrails": {
+   "write_allowed": [
+    "packages/platform/src/migrate/load/d1-import.ts (NEW)",
+    "packages/platform/src/migrate/stage-list.ts (MODIFY)",
+    "packages/platform/tests/integration/migrate/load-d1-import.test.ts (NEW)"
+   ],
+   "write_prohibited": [
+    "packages/platform/src/migrate/*.ts outside load/ and stage-list.ts - MOVE's modules; this task adds one registration line to stage-list.ts and nothing else there",
+    "packages/archive/** - the archive's schema and code are read, never changed",
+    "packages/platform/src/cli/** - this task registers no command; the runner calls its stage",
+    "packages/web/** - untouched"
+   ]
+  },
+  "exclusive_resources": [],
+  "supersedes": [],
+  "integration_obligations": [],
+  "verification_gates": [
+   {
+    "gate": "RED AC-1",
+    "command": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-d1-import.test.ts -t \"LOAD-IMPORT-RESUME\"",
+    "expected": "exit non-zero: a second run duplicates rows or fails with `UNIQUE constraint failed: documents.id`",
+    "positive_example": "the tree as it stands before this task's code, with the test written"
+   },
+   {
+    "gate": "RED AC-2",
+    "command": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-d1-import.test.ts -t \"LOAD-IMPORT-ROW-GUARD\"",
+    "expected": "exit non-zero: the 8,323,073-byte document is sent and D1 answers `SQLITE_TOOBIG` after earlier chunks committed",
+    "positive_example": "the tree as it stands before this task's code, with the test written"
+   },
+   {
+    "gate": "RED AC-3",
+    "command": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-d1-import.test.ts -t \"LOAD-IMPORT-WRITER-NULL-FTS\"",
+    "expected": "exit non-zero: the loader stamps a writer id, skips the FTS rebuild or copies a writer-carrying line",
+    "positive_example": "the tree as it stands before this task's code, with the test written"
+   },
+   {
+    "gate": "GREEN AC-1",
+    "command": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-d1-import.test.ts -t \"LOAD-IMPORT-RESUME\"",
+    "expected": "exit 0",
+    "positive_example": "the loader is killed with SIGKILL after about half the passages chunks; the rerun prints `skipped` for the committed chunks, finishes, and `SELECT count(*)` for documents, sources and passages equals the line counts of the three NDJSON files `stage-list.ts` lists `d1-import` directly after `export`, and its `verify` is false after one row is deleted and true after the rerun."
+   },
+   {
+    "gate": "GREEN AC-2",
+    "command": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-d1-import.test.ts -t \"LOAD-IMPORT-ROW-GUARD\"",
+    "expected": "exit 0",
+    "positive_example": "the same export with that document refused before any send: exit 1, output names the document id with `8323073` and `8323072`, and the destination holds 0 rows; with the content at exactly 8,323,072 bytes the document loads and reads back `8323072` bytes"
+   },
+   {
+    "gate": "GREEN AC-3",
+    "command": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-d1-import.test.ts -t \"LOAD-IMPORT-WRITER-NULL-FTS\"",
+    "expected": "exit 0",
+    "positive_example": "after the load, `writer_client_id` and `last_editor_client_id` are NULL on all 40 documents, `INSERT INTO passages_fts(passages_fts) VALUES('rebuild')` and then `INSERT INTO passages_fts(passages_fts, rank) VALUES('integrity-check', 1)` both succeed, and `SELECT count(*) FROM passages_fts WHERE passages_fts MATCH 'archive'` is at least 1; an export line carrying a non-null `writer_client_id` is refused naming that line"
+   },
+   {
+    "gate": "lint (root)",
+    "command": "pnpm biome check --write --no-errors-on-unmatched --diagnostic-level=error packages/platform/src/migrate/load/d1-import.ts packages/platform/src/migrate/stage-list.ts packages/platform/tests/integration/migrate/load-d1-import.test.ts",
+    "expected": "exit 0",
+    "positive_example": "the task's files with no error-level diagnostic"
+   },
+   {
+    "gate": "typecheck (root)",
+    "command": "pnpm typecheck",
+    "expected": "exit 0",
+    "positive_example": "a tree where the task's modules compile"
+   },
+   {
+    "gate": "boundaries (root)",
+    "command": "pnpm fallow:boundaries",
+    "expected": "exit 0",
+    "positive_example": "a tree where `packages/platform` imports nothing from `packages/archive` source"
+   },
+   {
+    "gate": "scope",
+    "command": "git diff --name-only",
+    "expected": "a subset of WRITE-ALLOWED",
+    "positive_example": "only the listed paths changed"
+   }
+  ],
+  "design": {
+   "references": [
+    "packages/archive/migrations/0001_door_v1.sql (documents, sources, passages, passages_fts triggers)",
+    "packages/archive/src/door/limits.ts (MAX_ROW_BYTES)",
+    ".spec/prds/archive-fulcrum-split/11-technical-requirements/00-planning-defaults.md (Authority: imported rows carry no creation writer)"
+   ],
+   "interaction_notes": [
+    "CHUNKS: tables load in dependency order documents, sources, passages, file_objects, document_assets. A chunk is one D1 batch, at most 2 MB of bound parameters; the committed-chunk record lives in the destination (ON CONFLICT plus a count read), so the loader never trusts its own send counter.",
+    "RESUME: a killed run reads the destination, skips committed chunks, prints a line starting `skipped` with the chunk count, and finishes. `verify` is the same destination read.",
+    "FTS: the open measurement for the first RED is whether D1 accepts `INSERT INTO passages_fts(passages_fts) VALUES('rebuild')` and `INSERT INTO passages_fts(passages_fts, rank) VALUES('integrity-check', 1)` over the REST endpoint.",
+    "SIZE: the largest document body is 90,630 bytes and the largest passage 3,806, far below the limit, so the guard never trips on real data; it exists so a future oversize row fails by name."
+   ]
+  },
+  "coding_standards": [
+   "AGENTS.md",
+   "biome.json",
+   "~/Projects/brain/.rosetta/docs/cloudflare-workers/README.md",
+   "~/Projects/brain/.rosetta/docs/cloudflare-workers/anti-patterns.md",
+   "~/Projects/brain/docs/TESTING-HIERARCHY.md",
+   "~/Projects/brain/docs/kanban/SCENARIO-CONTRACT-V1.md",
+   "~/Projects/brain/docs/kanban/TASK-TEMPLATE.md"
+  ],
+  "depends_on": [
+   "LOAD-001 (the D1 REST batch client in cf-api.ts and the private-stack factory its test builds a D1 with)",
+   "MOVE-011 (the bundle reader and the stage list `d1-import` is registered in)"
+  ],
+  "dependencies": {
+   "depends_on": [
+    "LOAD-001 (the D1 REST batch client in cf-api.ts and the private-stack factory its test builds a D1 with)",
+    "MOVE-011 (the bundle reader and the stage list `d1-import` is registered in)"
+   ],
+   "blocks": [
+    "LOAD-003",
+    "LOAD-005"
+   ]
+  }
+ }
+}

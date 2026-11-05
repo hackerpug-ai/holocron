@@ -278,11 +278,86 @@
         "sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone",
         "sprint-02-every-tool-name-an-agent-knew-still-answers-at-the-cloud-door"
       ],
-      "status": "not_started",
-      "history": [],
+      "status": "planned",
+      "history": [
+        {
+          "status": "planned",
+          "at": "2026-11-05T04:45:30Z",
+          "by": "agent"
+        }
+      ],
       "branch": null,
       "pr": null,
-      "tasks": {}
+      "tasks": {
+        "MOVE-010": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "MOVE-011": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "SHR-001": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "LOAD-001": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "MOVE-002": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "MOVE-003": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "MOVE-005": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "MOVE-007": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "LOAD-002": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "LOAD-004": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "MOVE-001": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "MOVE-004": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "MOVE-006": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "LOAD-003": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "LOAD-005": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "LOAD-006": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "MOVE-008": {
+          "status": "pending",
+          "merge_sha": null
+        }
+      }
     },
     {
       "id": "sprint-05-every-circulating-link-opens-on-the-new-archive-before-readers-are-sent-there",
