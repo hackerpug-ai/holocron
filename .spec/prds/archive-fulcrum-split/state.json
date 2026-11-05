@@ -185,7 +185,7 @@
           "merge_sha": "00e84ad3a52f66242990cd692377df7ba0a15334"
         },
         "TOOL-002": {
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "083f084ec84c218eb088195bfa27056678015bd7"
         },
         "TOOL-003": {
@@ -205,7 +205,7 @@
           "merge_sha": "4d9ab04b8111e8294aa65627a4bd66ba5c40441c"
         },
         "TOOL-007": {
-          "status": "pending",
+          "status": "in_review",
           "merge_sha": null
         }
       }
@@ -216,11 +216,78 @@
       "title": "Fulcrum runs on its own",
       "dir": "tasks/sprint-03-fulcrum-runs-on-its-own",
       "depends_on": [],
-      "status": "not_started",
-      "history": [],
+      "status": "planned",
+      "history": [
+        {
+          "status": "planned",
+          "at": "2026-11-04T23:04:24Z",
+          "by": "agent"
+        }
+      ],
       "branch": null,
       "pr": null,
-      "tasks": {}
+      "tasks": {
+        "HIVE-001": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "HIVE-002": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "HIVE-003": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "ROLE-003": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "ROLE-004": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "FLEET-001": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "HIVE-004": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "HIVE-009": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "HIVE-010": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "ROLE-001": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "HIVE-005": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "HIVE-006": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "HIVE-007": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "DLV-001": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "HIVE-008": {
+          "status": "pending",
+          "merge_sha": null
+        }
+      }
     },
     {
       "id": "sprint-04-watch-the-move-and-know-it-worked",
