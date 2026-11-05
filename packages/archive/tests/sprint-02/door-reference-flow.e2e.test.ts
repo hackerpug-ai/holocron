@@ -31,6 +31,15 @@
  *    `pending` through the real `wrangler d1 execute --remote --env preview`, and
  *    then no `/mcp` request at all while the every-minute cron is left to finish
  *    it again inside the PRD's 300 second bound.
+ * 3. `TOOL-007-LISTED-REQUIRED` — the door's own advertisement, read from the
+ *    same deploy: `search_vector`'s listed `inputSchema.required` states both
+ *    `embedding` and `embeddingSpaceId` while every other surviving name still
+ *    lists the capture's own `required`; neither the listed property description
+ *    nor the listed tool description claims the schema leaves the space optional;
+ *    and a raw `tools/call` carrying only `{embedding, limit}` still reads the
+ *    named `EMBEDDING_SPACE_MISMATCH`, never the SDK's `-32602`. That last half is
+ *    the guard against tightening the registered Zod schema instead of the
+ *    listing, which is why `src/door/tools/vector.ts` stays untouched.
  *
  * The rules this file keeps:
  *
@@ -159,6 +168,21 @@ const ADDED_INPUT_PROPERTIES: Readonly<Record<string, readonly string[]>> = {
   search_vector: ['embeddingSpaceId'],
 };
 
+/**
+ * The only input `required` entries the split adds, per tool.
+ *
+ * `search_vector` advertises its space selector as required (TOOL-007,
+ * `04-api-design.md:79`) while the registered Zod schema keeps it optional so a
+ * pre-split caller still reaches the handler and reads `EMBEDDING_SPACE_MISMATCH`
+ * (T-ARCH-012). One documented member for one tool: the listed list must equal
+ * the capture's `required` plus that member, deduplicated and sorted, so a
+ * dropped captured member, an undocumented second member and a repeated member
+ * all still fail.
+ */
+const ADDED_REQUIRED_INPUTS: Readonly<Record<string, readonly string[]>> = {
+  search_vector: ['embeddingSpaceId'],
+};
+
 /** The only output properties the split adds. Every other captured one must stay. */
 const ADDED_OUTPUT_PROPERTIES: Readonly<Record<string, readonly string[]>> = {
   store_document: ['writer'],
@@ -169,6 +193,24 @@ const ADDED_OUTPUT_PROPERTIES: Readonly<Record<string, readonly string[]>> = {
 
 /** A bearer that was never issued: the door must name it unknown. */
 const UNKNOWN_KEY = 'holo_not-a-real-key';
+
+/** The one input property the split adds to a surviving tool's schema. */
+const EMBEDDING_SPACE_INPUT = 'embeddingSpaceId';
+
+/** The live embedding space the door's index holds (EMB-001). */
+const LIVE_SPACE_ID = 'cf-bge-large-en-v1.5';
+
+/** How many numbers one vector of the live space carries. */
+const LIVE_SPACE_DIMENSIONS = 1024;
+
+/** The code a `search_vector` call without the space answers (T-ARCH-012). */
+const EMBEDDING_SPACE_MISMATCH = 'EMBEDDING_SPACE_MISMATCH';
+
+/** The SDK's input-validation failure, which a legacy call must never read. */
+const SDK_INPUT_VALIDATION_ERROR = 'Input validation error';
+
+/** The JSON-RPC code the SDK answers an argument it refuses before the handler. */
+const SDK_INVALID_PARAMS_CODE = '-32602';
 
 /** The code a retired pre-split name answers (TOOL-001's `dispositions.ts`). */
 const TOOL_RETIRED = 'TOOL_RETIRED';
@@ -470,6 +512,18 @@ function propertiesOf(schema: Record<string, unknown> | undefined): Record<strin
 }
 
 /**
+ * One JSON Schema node's `required`, sorted.
+ *
+ * A sorted comparison is what both surviving-shape sites in this repo use for
+ * this field, so a member's order can never turn into a failure and a member's
+ * presence still can.
+ */
+function requiredOf(schema: Record<string, unknown> | undefined): string[] {
+  const required = schema?.required;
+  return Array.isArray(required) ? required.map(String).sort() : [];
+}
+
+/**
  * One JSON Schema node with the two spellings of a nullable type made equal.
  *
  * The capture was written by the device's `zod-to-json-schema`, which spells "a
@@ -590,6 +644,7 @@ function assertRowShape(
 /** One listed `tools/list` entry, as this file reads it. */
 type ListedTool = {
   readonly name: string;
+  readonly description?: string;
   readonly inputSchema?: Record<string, unknown>;
   readonly outputSchema?: Record<string, unknown>;
 };
@@ -609,13 +664,21 @@ function listedTool(tools: readonly ListedTool[], name: string): ListedTool {
  * extra property all fail here, which is what makes a silent reshape of a
  * surviving tool impossible to ship: the deployed list is what an agent reads
  * before it calls.
+ *
+ * `addedRequired` is the `required` counterpart of `added`: the expected list is
+ * the capture's own `required` plus exactly that documented member, deduplicated
+ * and sorted, and the listed list must equal it. That shape is deliberate and is
+ * not a blanket — an undocumented second member fails, a member the capture
+ * requires that the listing dropped fails, and a repeated member fails. The
+ * output side passes none, because the split adds no required answer key.
  */
 function assertListedShape(
   name: string,
   side: 'inputSchema' | 'outputSchema',
   listed: Record<string, unknown> | undefined,
   captured: Record<string, unknown> | null,
-  added: readonly string[]
+  added: readonly string[],
+  addedRequired: readonly string[] = []
 ): void {
   if (captured === null) {
     expect(listed, `${name} lists no ${side}, exactly as the capture records`).toBeUndefined();
@@ -634,9 +697,10 @@ function assertListedShape(
       `${name} ${side}.${property} deep-equals the capture`
     ).toEqual(canonicalSchema(want[property]));
   }
-  expect(listed?.required ?? [], `${name} ${side}.required is the capture's`).toEqual(
-    captured.required ?? []
-  );
+  expect(
+    requiredOf(listed),
+    `${name} ${side}.required is the capture's plus the documented ${JSON.stringify(addedRequired)}`
+  ).toEqual([...new Set([...requiredOf(captured), ...addedRequired])].sort());
 }
 
 /**
@@ -669,6 +733,55 @@ function refusalCodeOf(parsed: unknown): unknown {
   if (parsed === null || typeof parsed !== 'object') return undefined;
   const body = parsed as { code?: unknown; error?: { data?: { code?: unknown } } };
   return body.code ?? body.error?.data?.code;
+}
+
+/**
+ * The JSON-RPC envelope of one door answer, framed however the door framed it.
+ *
+ * A request whose `Accept` names `text/event-stream` is answered as one
+ * `data:` line, so the envelope is read out of the door's own frame instead of
+ * being re-encoded here. A JSON body is read as it arrived.
+ */
+function jsonRpcPayloadOf(text: string): Record<string, unknown> {
+  const framed = text
+    .split('\n')
+    .filter((line) => line.startsWith('data:'))
+    .map((line) => line.slice('data:'.length).trim())
+    .join('');
+  const parsed = JSON.parse(framed === '' ? text : framed) as unknown;
+  if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new Error(`the door answered no JSON-RPC envelope: ${text.slice(0, 400)}`);
+  }
+  return parsed as Record<string, unknown>;
+}
+
+/** One raw `tools/call` result, as the door put it on the wire. */
+type RawToolResult = {
+  readonly isError?: unknown;
+  readonly content?: readonly { readonly type?: string; readonly text?: string }[];
+  readonly structuredContent?: unknown;
+};
+
+/** The `result` of one raw JSON-RPC answer, when it carried one. */
+function rawToolResultOf(payload: Record<string, unknown>): RawToolResult | undefined {
+  const result = payload.result;
+  return result !== null && typeof result === 'object' ? (result as RawToolResult) : undefined;
+}
+
+/** The concatenated text of one raw tool answer's text items. */
+function rawTextOf(result: RawToolResult | undefined): string {
+  return (result?.content ?? [])
+    .map((item) => (item.type === 'text' ? (item.text ?? '') : ''))
+    .join('');
+}
+
+/**
+ * The argument a pre-split `search_vector` caller sends: a vector of the live
+ * space's own length and no space id. The space is checked before the length, so
+ * the answer must be the named space refusal and never the dimension one.
+ */
+function legacyVector(): number[] {
+  return Array.from({ length: LIVE_SPACE_DIMENSIONS }, (_unused, index) => (index % 7) / 7);
 }
 
 const delay = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
@@ -1025,7 +1138,8 @@ describe('TOOL-007 — the full catalog on the deployed preview door', () => {
             'inputSchema',
             entry.inputSchema,
             captured.inputSchema,
-            ADDED_INPUT_PROPERTIES[name] ?? []
+            ADDED_INPUT_PROPERTIES[name] ?? [],
+            ADDED_REQUIRED_INPUTS[name] ?? []
           );
           assertListedShape(
             name,
@@ -1389,6 +1503,260 @@ describe('TOOL-007 — the full catalog on the deployed preview door', () => {
         observe(
           `TOOL-007-CRON-COMPLETES job=${firstJob.id} before=${String(firstJob.completed_at)} after=${String(secondJob.completed_at)} mcpAfterReset=${mcpRequests - requestsAtReset} evidence=${EVIDENCE_FILE}`
         );
+      } finally {
+        await session.client.close().catch(() => undefined);
+      }
+    },
+    CASE_TIMEOUT_MS
+  );
+
+  it(
+    "TOOL-007-LISTED-REQUIRED the deployed door advertises search_vector's required space and a legacy call still reads the named refusal",
+    async () => {
+      const config = readWranglerConfig();
+      const previewBlock = config.env?.[PREVIEW_ENV];
+      const doorUrl = previewBlock?.vars?.DOOR_URL;
+      expect(typeof doorUrl, 'env.preview.vars.DOOR_URL names the preview door').toBe('string');
+      const door = new URL(doorUrl as string);
+      expect(door.pathname, 'the preview door serves /mcp').toBe('/mcp');
+
+      const runTag = randomUUID().replaceAll('-', '').slice(0, 10);
+      const clientName = `tool007-listed-${runTag}`;
+
+      // ── TC-6 for this case too: every case deploys, so every case records the
+      // rollback target it moves, from the real CLI and BEFORE the deploy.
+      const listedBefore = listedVersionId();
+      const deployedBefore = deployedVersionId();
+      expect(
+        listedBefore.id,
+        `wrangler versions list --env preview names a newest version:\n${listedBefore.output}`
+      ).not.toBeNull();
+      expect(
+        deployedBefore.id,
+        `wrangler deployments status --env preview names the deployed version:\n${deployedBefore.output}`
+      ).not.toBeNull();
+      const rollbackTarget = listedBefore.id as string;
+      expect(UUID.test(rollbackTarget), `the recorded version is a UUID: ${rollbackTarget}`).toBe(
+        true
+      );
+      expect(
+        deployedBefore.id,
+        `the version versions list names newest is the one the environment runs (deployments status says ${String(
+          deployedBefore.id
+        )})`
+      ).toBe(rollbackTarget);
+
+      writeEvidence({
+        preview: {
+          ...previewEvidence(),
+          workerName: previewBlock?.name,
+          doorUrl: door.toString(),
+          clientName,
+          currentVersionId: rollbackTarget,
+          deploymentsStatusVersionId: deployedBefore.id,
+        },
+      });
+
+      // ── the deploy whose advertisement this case reads.
+      const deploy = deployPreview();
+      expect(
+        deploy.status,
+        `wrangler deploy --env preview exited ${deploy.status}\n${deploy.stdout}${deploy.stderr}`
+      ).toBe(0);
+      const deployedAfter = deployedVersionId();
+      expect(
+        deployedAfter.id,
+        `the deployed preview door names a version after the deploy:\n${deployedAfter.output}`
+      ).not.toBeNull();
+      const deployedVersion = deployedAfter.id as string;
+      expect(UUID.test(deployedVersion), `the deployed version is a UUID: ${deployedVersion}`).toBe(
+        true
+      );
+      observe(
+        `TOOL-007-LISTED-REQUIRED deploy exit=${deploy.status} rollback=${rollbackTarget} deployed=${deployedVersion}`
+      );
+
+      const key = issuePreviewClient(clientName);
+      const ready = await waitForCatalog(
+        door.toString(),
+        key,
+        SERVED_TOOL_COUNT,
+        PROPAGATION_CEILING_MS
+      );
+      expect(
+        ready.names.length,
+        `the deployed door lists ${SERVED_TOOL_COUNT} tools; it listed ${ready.names.length} on attempt ${ready.attempts}`
+      ).toBe(SERVED_TOOL_COUNT);
+      expect(ready.names, 'tools/list names search_vector').toContain('search_vector');
+      const session = ready.session;
+      if (session === null) {
+        throw new Error(
+          `unreachable: tools/list answered ${ready.names.length} names without a session`
+        );
+      }
+      try {
+        const entry = listedTool(ready.tools, 'search_vector');
+        const captured = capturedTool('search_vector');
+        const listedInput = entry.inputSchema ?? {};
+        const listedProperties = propertiesOf(listedInput);
+
+        // ── TC-8 — the listing states the documented required input, and says
+        // so truthfully: no listed text claims the schema leaves it optional.
+        // Every assertion here is SOFT so one run reports the whole listing: a
+        // run that names only the first defect hides the other two.
+        expect
+          .soft(
+            requiredOf(listedInput),
+            `the deployed door lists search_vector.inputSchema.required as exactly the two documented members, not the pre-split ${JSON.stringify(
+              requiredOf(captured.inputSchema)
+            )}`
+          )
+          .toEqual(['embedding', EMBEDDING_SPACE_INPUT]);
+
+        const spaceProperty = listedProperties[EMBEDDING_SPACE_INPUT];
+        expect.soft(spaceProperty, `the listing names ${EMBEDDING_SPACE_INPUT}`).toBeDefined();
+        const spaceSchema = (spaceProperty ?? {}) as Record<string, unknown>;
+        expect
+          .soft(
+            spaceSchema.type,
+            `the listed ${EMBEDDING_SPACE_INPUT} is still the registered type`
+          )
+          .toBe('string');
+        expect
+          .soft(
+            spaceSchema.minLength,
+            `the listed ${EMBEDDING_SPACE_INPUT} keeps the registered minLength`
+          )
+          .toBe(1);
+        expect
+          .soft(
+            typeof spaceSchema.description,
+            `the listed ${EMBEDDING_SPACE_INPUT} carries a description`
+          )
+          .toBe('string');
+        expect
+          .soft(
+            String(spaceSchema.description),
+            `the listed ${EMBEDDING_SPACE_INPUT} description never claims the schema leaves it optional: ${String(
+              spaceSchema.description
+            )}`
+          )
+          .not.toMatch(/optional/i);
+        expect
+          .soft(
+            String(entry.description ?? ''),
+            `the listed search_vector description never claims the schema leaves the space optional: ${String(
+              entry.description
+            )}`
+          )
+          .not.toMatch(/optional/i);
+        expect
+          .soft(
+            String(entry.description ?? '').toLowerCase(),
+            'the listed search_vector description does state the requirement'
+          )
+          .toContain('required');
+
+        // ── TC-10 — no other surviving name moved: the capture's own `required`
+        // for each, with NO allowance applied to a single one of them, so a
+        // second tightened tool (or a widened allowance) fails here.
+        const othersCompared: string[] = [];
+        for (const name of SURVIVING_NAMES) {
+          if (name === 'search_vector') continue;
+          expect(
+            requiredOf(listedTool(ready.tools, name).inputSchema),
+            `${name} lists the capture's inputSchema.required with no allowance`
+          ).toEqual(requiredOf(capturedTool(name).inputSchema));
+          othersCompared.push(name);
+        }
+        expect(
+          othersCompared.length,
+          'every surviving name but search_vector was compared against the capture'
+        ).toBe(SURVIVING_NAMES.length - 1);
+
+        // The listing gained a required member, not a reshaped input: the
+        // properties are still the capture's plus the one documented addition.
+        expect(
+          Object.keys(listedProperties).sort(),
+          `search_vector input properties are the capture's plus ${EMBEDDING_SPACE_INPUT}`
+        ).toEqual(
+          [...Object.keys(propertiesOf(captured.inputSchema)), EMBEDDING_SPACE_INPUT].sort()
+        );
+
+        // ── TC-9 — the pre-split call, read as the door's own raw answer. A
+        // tightened registered schema would answer `-32602` here instead of this
+        // named refusal, which is the half TOOL-004's proof also guards.
+        const legacy = await postJson(door.toString(), key, {
+          jsonrpc: '2.0',
+          id: 7,
+          method: 'tools/call',
+          params: {
+            name: 'search_vector',
+            arguments: { embedding: legacyVector(), limit: 5 },
+          },
+        });
+        expect(legacy.status, `the door answers the legacy call: ${legacy.text}`).toBe(200);
+        const legacyAnswer = jsonRpcPayloadOf(legacy.text);
+        expect(
+          legacyAnswer.error,
+          `the legacy call is answered as a tool result, not a JSON-RPC error: ${legacy.text}`
+        ).toBeUndefined();
+        const legacyResult = rawToolResultOf(legacyAnswer);
+        expect(legacyResult?.isError, `the legacy call answers isError true: ${legacy.text}`).toBe(
+          true
+        );
+        expect(legacyResult?.structuredContent, 'a refusal carries no hits').toBeUndefined();
+        const legacyText = rawTextOf(legacyResult);
+        const envelope = JSON.parse(legacyText) as {
+          readonly code?: unknown;
+          readonly message?: unknown;
+          readonly action?: unknown;
+        };
+        expect(
+          envelope.code,
+          `the legacy call answers ${EMBEDDING_SPACE_MISMATCH}: ${legacyText}`
+        ).toBe(EMBEDDING_SPACE_MISMATCH);
+        expect(
+          String(envelope.message),
+          `the refusal names the live space ${LIVE_SPACE_ID}: ${legacyText}`
+        ).toContain(LIVE_SPACE_ID);
+        expect(legacy.text, `the answer is not the SDK's -32602`).not.toContain(
+          SDK_INVALID_PARAMS_CODE
+        );
+        expect(legacy.text, 'the answer carries no SDK input validation error').not.toContain(
+          SDK_INPUT_VALIDATION_ERROR
+        );
+        observe(
+          `TOOL-007-LISTED-REQUIRED listed=${JSON.stringify(requiredOf(listedInput))} others=${othersCompared.length} legacy=${String(envelope.code)} space=${LIVE_SPACE_ID}`
+        );
+
+        // ── the run's own artifact: the listing as the door returned it, and
+        // the raw answer to the pre-split call. No key, no credential.
+        writeEvidence({
+          preview: {
+            ...previewEvidence(),
+            listedToolCount: ready.names.length,
+            deployedVersionId: deployedVersion,
+          },
+          listedRequired: {
+            doorUrl: door.toString(),
+            listedSearchVector: {
+              name: entry.name,
+              description: entry.description,
+              inputSchema: listedInput,
+            },
+            capturedSearchVectorRequired: requiredOf(captured.inputSchema),
+            otherSurvivingNamesCompared: othersCompared,
+            legacyCall: {
+              request: {
+                name: 'search_vector',
+                arguments: { embeddingLength: LIVE_SPACE_DIMENSIONS, limit: 5 },
+              },
+              status: legacy.status,
+              answer: legacyAnswer,
+            },
+          },
+        });
       } finally {
         await session.client.close().catch(() => undefined);
       }
