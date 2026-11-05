@@ -1,0 +1,30 @@
+{
+  "$comment": "Governed surface policy for the migration load flows of UC-MIGR-01 (sprint-04 of the archive/Fulcrum split): the vector re-creation flow. require_any proves the test drives the real runner binary or real wrangler against the Cloudflare account. require_product_target_any names text only the product or the account prints: the pinned embedding space id, the rehearsal and private index names, Vectorize's vectorCount and list-vectors read-backs, and the completeness report line. banned_patterns list the fakes open on this surface: framework mocks, skipped tests, content or job rows written by SQL, a recorded vector or embedding, a literal workers.dev address, and any import of the local fleet's embedding client.",
+  "require_any": [
+    "bin/holo",
+    "spawn\\(\\s*[\"'`](npx|wrangler|pnpm)",
+    "execFile(Sync)?\\(\\s*[\"'`](npx|wrangler|pnpm)"
+  ],
+  "require_product_target_any": [
+    "cf-bge-large-en-v1.5",
+    "holocron-archive-it-",
+    "holocron-archive-passages-rehearsal",
+    "vectorCount",
+    "list-vectors",
+    "local-fleet embedding calls",
+    "missing 0, extra 0"
+  ],
+  "banned_success_oracles": ["body", "html", "main", "document", "*"],
+  "banned_patterns": [
+    "vi[.]mock[(]",
+    "[.]skip[(]",
+    "[.]skipIf[(]",
+    "[.]fixme[(]",
+    "[.]todo[(]",
+    "(?i)insert\\s+into\\s+(documents|passages|sources|embedding_jobs|file_objects)",
+    "(?i)recorded(Vector|Embedding)",
+    "https?://[a-z0-9-]+[.][a-z0-9-]+[.]workers[.]dev",
+    "inference/(embed|resolve-model)"
+  ],
+  "allowlist": []
+}

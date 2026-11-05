@@ -1,0 +1,26 @@
+{
+  "$comment": "Governed surface policy for the monitor alert flows of UC-ARCH-05 (sprint-06 of the archive/Fulcrum split) and the monitor proofs beside them. require_any proves the test builds its stack through the harness helper openMonitorStack(...) from packages/monitor/tests/integration/harness/monitor-stack.ts, which deploys real Workers. require_product_target_any names text only the monitor produces: the four alert titles, the heartbeat title and the probe_results table. banned_patterns list the fakes open on this surface: framework mocks, skipped tests, probe or incident rows written by SQL, a manually fired scheduled handler, and an in-process dev server.",
+  "require_any": ["openMonitorStack[(]"],
+  "require_product_target_any": [
+    "holocron: PAGES",
+    "holocron: WRONG CONTENT",
+    "holocron: DOOR",
+    "holocron: RECOVERED",
+    "holocron-monitor alive",
+    "probe_results"
+  ],
+  "banned_success_oracles": ["body", "html", "main", "document", "*"],
+  "banned_patterns": [
+    "vi[.]mock[(]",
+    "[.]skip[(]",
+    "[.]skipIf[(]",
+    "[.]fixme[(]",
+    "[.]todo[(]",
+    "(?i)insert\\s+into\\s+(probe_results|incidents|heartbeats)",
+    "(?i)update\\s+(probe_results|incidents|heartbeats)\\s+set",
+    "--test-scheduled",
+    "cdn-cgi/handler/scheduled",
+    "unstable_dev"
+  ],
+  "allowlist": []
+}

@@ -1,0 +1,769 @@
+{
+ "task_id": "MON-004",
+ "provenance": {
+  "planner": "cloudflare-workers-planner",
+  "proposed_by": "cloudflare-workers-planner",
+  "proposal_path": "/Users/justinrich/Projects/holocron/.tmp/kb-sprint-tasks-plan/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble-round/fusion/cloudflare-workers-planner.part1.json",
+  "proposal_sha256": "611e2a0f3a4cc265b21e1303c26b3a22c149bd47a771fb8acb0d40e8685d7207"
+ },
+ "planner_json": {
+  "task_id": "MON-004",
+  "title": "The monitor sends its own daily sign of life, and a silent or unconfigured monitor says so",
+  "wave": "D",
+  "task_type": "FEATURE",
+  "tdd_mode": "red_first",
+  "verification_policy": {
+   "requires_tests": true,
+   "requires_red_evidence": true,
+   "requires_seeded_evidence": true
+  },
+  "priority": "P1",
+  "estimate_points": 3,
+  "split_check": {
+   "triggered": false
+  },
+  "planner": "cloudflare-workers-planner",
+  "agent": "cloudflare-workers-implementer",
+  "reviewer": "cloudflare-workers-reviewer",
+  "proposed_by": "cloudflare-workers-planner",
+  "agent_rationale": "Scheduled-handler dispatch and an operator script over D1 in the Workers domain.",
+  "sprint_id": "sprint-06",
+  "prd_refs": [
+   "09-capability-chains.md (CAP-DEPL-01 failure modes)",
+   "OBL-ARCH-05-6",
+   "02-system-components.md (holocron-monitor row: daily heartbeat)"
+  ],
+  "touches_capabilities": [
+   "CAP-DEPL-01"
+  ],
+  "provides": [
+   "heartbeat-contract (a message titled `holocron-monitor alive` with `probes 24h: <N>` and `failed: <N>`, sent daily at 15:00 UTC by the cron `0 15 * * *`)",
+   "status command (`pnpm -C packages/monitor run status` with `--since <duration>`; exit 0 alive, 1 SILENT or UNCONFIGURED)"
+  ],
+  "consumes": [
+   "incident-alert-contract (MON-003 src/alert.ts sendAlert)",
+   "monitor-worker-entry (MON-003 src/index.ts scheduled dispatcher)"
+  ],
+  "boundary_contracts": [
+   "the heartbeat is posted by the monitor's scheduled handler on its own cron, never by a person or a test",
+   "silence is computed from the last heartbeats row and its expected_every_s, so a stopped cron is visible without a second watcher",
+   "rows older than 14 days are deleted by the heartbeat run so the monitor's D1 does not grow without bound"
+  ],
+  "critical_constraints": {
+   "must": [
+    "When `controller.cron` equals `env.HEARTBEAT_CRON`, post a message titled `holocron-monitor alive` whose body holds `probes 24h: <N>` and `failed: <N>` counted from `probe_results`, write a `heartbeats` row with `expected_every_s` = `HEARTBEAT_EVERY_MINUTES` x 60, and delete rows older than 14 days.",
+    "`scripts/status.mjs` reads the monitor's D1 with `wrangler d1 execute holocron-monitor --remote` and prints the lines `pages ok|<class>`, `door ok|<class>`, `last probe <N>s ago`, and `heartbeat <UTC time> (<H> h ago)` or `heartbeat none yet (first at 15:00 UTC)`. `--since <duration>` adds `probes since <duration>: <N> (failed <N>)`.",
+    "Print `monitor alive` and exit 0 when the last probe is at most 120 seconds old and no heartbeat is overdue; print `monitor SILENT` with the last heartbeat time and exit 1 when the last heartbeat is older than twice its `expected_every_s`; print `monitor UNCONFIGURED (missing: <names>)` and exit 1 when the latest probe rows have class `unconfigured`.",
+    "Document the monitor's deploy, secrets and status command in `AGENTS.md`: a Package map row for `packages/monitor` and the secret names `ALERT_WEBHOOK_URL`, `CANARY_URL`, `DOOR_PROBE_KEY` (names only)."
+   ],
+   "never": [
+    "A heartbeat sent by a person or by a test: the monitor's own cron sends it.",
+    "Silence computed from the clock of the machine running `status` alone: it compares the last heartbeat row with its own `expected_every_s`.",
+    "A secret value in `AGENTS.md` or in the status output.",
+    "A new cron string: the heartbeat uses the `0 15 * * *` schedule MON-001 declared."
+   ],
+   "strictly": [
+    "Name the cases `MON-HEARTBEAT-FROM-MONITOR`, `MON-SILENCE-VISIBLE` and `MON-STATUS-UNCONFIGURED` at the start of their `it()` titles, in `heartbeat.test.ts`.",
+    "The run-scoped monitors use `HEARTBEAT_EVERY_MINUTES` `3` and a heartbeat cron of the same cadence, so the proofs finish in minutes; production keeps 1440."
+   ]
+  },
+  "specification": {
+   "objective": "Make the monitor send its own daily sign of life and make a silent or unconfigured monitor say so.",
+   "success_state": "`MON-HEARTBEAT-FROM-MONITOR` passes: with `HEARTBEAT_EVERY_MINUTES` 3 the sink receives `holocron-monitor alive` with `probes 24h: <N>`, N at least 3, sent by the monitor's cron. `MON-SILENCE-VISIBLE` passes: after the cron triggers are removed `status` exits 1 with `monitor SILENT`. `MON-STATUS-UNCONFIGURED` passes: a monitor with no secrets writes 2 `unconfigured` rows, sends nothing and `status` exits 1."
+  },
+  "background": {
+   "problem": "A dead monitor looks exactly like a healthy one: both are quiet. A monitor that was deployed without its secrets also looks fine.",
+   "why_it_matters": "CAP-DEPL-01's failure mode: a dead monitor shows as daily heartbeat silence, which is itself an alert. OBL-ARCH-05-6 asks for the sign of life to come from the watch, not from a person. Gate steps 6, 9, 27 and the first-contact step read `status`.",
+   "current": "MON-003 provides the scheduled entry `src/index.ts`, `src/alert.ts` and the probe tables. There is no heartbeat and no `status` command.",
+   "desired": "A heartbeat branch in the scheduled handler that posts `holocron-monitor alive` daily at 15:00 UTC with real counts, and `pnpm -C packages/monitor run status`, which prints `monitor alive`, `monitor SILENT` or `monitor UNCONFIGURED` and exits 0 or 1."
+  },
+  "fixtures": {
+   "monitor_stack_pages_ok": {
+    "description": "A run-scoped monitor stack built by `openMonitorStack()` (MON-002): the monitor Worker deployed from this tree with CANARY_URL set to the target Worker's `/d/canary` page, which answers HTTP 200 with the marker `holocron-canary-serving`, ALERT_WEBHOOK_URL set to the sink Worker, and DOOR_PROBE_URL unset so only the pages are probed. The test acts only after the monitor's own cron has written a `probe_results` row of class `ok`.",
+    "seed_method": "cli",
+    "records": [
+     "1 `probe_results` row of class `ok` written by the monitor's own cron",
+     "0 messages held by the sink",
+     "target mode `ok`"
+    ]
+   },
+   "monitor_stack_unconfigured": {
+    "description": "A run-scoped monitor Worker deployed by `openMonitorStack({ secrets: false })` with its D1 migrated and no secrets set, probing nothing it can reach.",
+    "seed_method": "cli",
+    "records": [
+     "0 secrets on the Worker",
+     "1 migrated D1 database"
+    ]
+   }
+  },
+  "acceptance_criteria": [
+   {
+    "id": "AC-1",
+    "num": 1,
+    "name": "The monitor's own cron posts the daily sign of life with real counts",
+    "primary": true,
+    "given": "A run-scoped monitor stack built by `openMonitorStack()` (MON-002): the monitor Worker deployed from this tree with CANARY_URL set to the target Worker's `/d/canary` page, which answers HTTP 200 with the marker `holocron-canary-serving`, ALERT_WEBHOOK_URL set to the sink Worker, and DOOR_PROBE_URL unset so only the pages are ...",
+    "when": "leave the stack healthy for 5 minutes without any test action; read the sink and the `heartbeats` table",
+    "then": "the sink holds at least 1 message titled `holocron-monitor alive`; its body contains `probes 24h: ` followed by a number of at least 3; the `heartbeats` table holds a row whose `expected_every_s` is 180",
+    "flow_ref": null,
+    "test_file": "packages/monitor/tests/integration/heartbeat.test.ts",
+    "test_function": "MON-HEARTBEAT-FROM-MONITOR",
+    "verify": "pnpm -C packages/monitor exec vitest run tests/integration/heartbeat.test.ts -t MON-HEARTBEAT-FROM-MONITOR",
+    "positive_example": "with HEARTBEAT_EVERY_MINUTES set to 3 on the run-scoped monitor, the sink receives a message titled `holocron-monitor alive` carrying `probes 24h: <N>` with N at least 1, sent by the monitor's own cron",
+    "red_input": "today no monitor exists, so no sign of life is ever sent",
+    "test_tier": "e2e",
+    "verification_service": "real Cloudflare Workers on the operator's account: a run-scoped holocron-monitor deployed with wrangler from this tree on its own per-minute cron and its own run-scoped D1 database, a run-scoped target Worker, and a run-scoped sink Worker whose recorded messages the test reads back over HTTP; nothing is fired by hand",
+    "unit_test_justified": null,
+    "surface_policy": ".spec/e2e-policy/monitor-alert-surface.json",
+    "scenario": {
+     "tier": "visible",
+     "test_tier": "e2e",
+     "verification_service": "real Cloudflare Workers on the operator's account: a run-scoped holocron-monitor deployed with wrangler from this tree on its own per-minute cron and its own run-scoped D1 database, a run-scoped target Worker, and a run-scoped sink Worker whose recorded messages the test reads back over HTTP; nothing is fired by hand",
+     "topology": "single-node",
+     "negative_control": {
+      "would_fail_if": [
+       "the heartbeat is sent by the test instead of the monitor, so the sink holds a message the monitor never sent",
+       "the heartbeat branch is a no-op, so the sink stays empty past 3 minutes",
+       "the heartbeat counts are hardcoded to 0"
+      ],
+      "red_input": "today no monitor exists, so no sign of life is ever sent"
+     },
+     "evidence": {
+      "forms": [
+       "event_log",
+       "db_query"
+      ],
+      "examples": [],
+      "required_capture": true
+     },
+     "build_proof": {
+      "range": "anything that proves the scheduled handler itself posts a daily sign of life with real counts from probe_results",
+      "examples": [
+       "a `heartbeats` row written by the scheduled handler",
+       "a body line `probes 24h: <N>`"
+      ]
+     },
+     "cases": [
+      {
+       "start_ref": "monitor_stack_pages_ok",
+       "action": {
+        "actor": "operator",
+        "steps": [
+         "leave the stack healthy for 5 minutes without any test action",
+         "read the sink and the `heartbeats` table"
+        ]
+       },
+       "end_state": {
+        "must_observe": [
+         "the sink holds at least 1 message titled `holocron-monitor alive`",
+         "its body contains `probes 24h: ` followed by a number of at least 3",
+         "the `heartbeats` table holds a row whose `expected_every_s` is 180"
+        ],
+        "must_not_observe": [
+         "a heartbeat posted by the test process",
+         "an empty sink after 5 minutes"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "id": "AC-2",
+    "num": 2,
+    "name": "A monitor whose cron stopped reads SILENT in the status command",
+    "primary": false,
+    "given": "A run-scoped monitor stack built by `openMonitorStack()` (MON-002): the monitor Worker deployed from this tree with CANARY_URL set to the target Worker's `/d/canary` page, which answers HTTP 200 with the marker `holocron-canary-serving`, ALERT_WEBHOOK_URL set to the sink Worker, and DOOR_PROBE_URL unset so only the pages are ...",
+    "when": "wait for 1 heartbeat message; run `node scripts/status.mjs` against the run-scoped monitor and note its exit code; remove the monitor's cron triggers with wrangler; wait 7 minutes and run status again",
+    "then": "the first status prints `monitor alive` and exits 0; the second status prints `monitor SILENT` with `last heartbeat` and exits 1",
+    "flow_ref": null,
+    "test_file": "packages/monitor/tests/integration/heartbeat.test.ts",
+    "test_function": "MON-SILENCE-VISIBLE",
+    "verify": "pnpm -C packages/monitor exec vitest run tests/integration/heartbeat.test.ts -t MON-SILENCE-VISIBLE",
+    "positive_example": "after the monitor's cron triggers are removed, `status` exits 1 with `monitor SILENT` once the last heartbeat is older than twice its expected interval, and exits 0 with `monitor alive` before that",
+    "red_input": "a dead monitor and a healthy monitor both look quiet unless the last heartbeat time is compared with its expected interval",
+    "test_tier": "e2e",
+    "verification_service": "real Cloudflare Workers on the operator's account: a run-scoped holocron-monitor deployed with wrangler from this tree on its own per-minute cron and its own run-scoped D1 database, a run-scoped target Worker, and a run-scoped sink Worker whose recorded messages the test reads back over HTTP; nothing is fired by hand",
+    "unit_test_justified": null,
+    "surface_policy": ".spec/e2e-policy/monitor-alert-surface.json",
+    "scenario": {
+     "tier": "visible",
+     "test_tier": "e2e",
+     "verification_service": "real Cloudflare Workers on the operator's account: a run-scoped holocron-monitor deployed with wrangler from this tree on its own per-minute cron and its own run-scoped D1 database, a run-scoped target Worker, and a run-scoped sink Worker whose recorded messages the test reads back over HTTP; nothing is fired by hand",
+     "topology": "single-node",
+     "negative_control": {
+      "would_fail_if": [
+       "status reads the clock of the test instead of the heartbeat row, so a dead monitor looks alive",
+       "silence is never computed, so status exits 0 forever",
+       "status ignores `expected_every_s` and is a no-op that prints a hardcoded line"
+      ],
+      "red_input": "a dead monitor and a healthy monitor both look quiet unless the last heartbeat time is compared with its expected interval"
+     },
+     "evidence": {
+      "forms": [
+       "stdout",
+       "db_query"
+      ],
+      "examples": [],
+      "required_capture": true
+     },
+     "build_proof": {
+      "range": "anything that proves a monitor whose cron stopped is reported SILENT by the status command",
+      "examples": [
+       "status reading `heartbeats.at` and `expected_every_s`"
+      ]
+     },
+     "cases": [
+      {
+       "start_ref": "monitor_stack_pages_ok",
+       "action": {
+        "actor": "operator",
+        "steps": [
+         "wait for 1 heartbeat message",
+         "run `node scripts/status.mjs` against the run-scoped monitor and note its exit code",
+         "remove the monitor's cron triggers with wrangler",
+         "wait 7 minutes and run status again"
+        ]
+       },
+       "end_state": {
+        "must_observe": [
+         "the first status prints `monitor alive` and exits 0",
+         "the second status prints `monitor SILENT` with `last heartbeat` and exits 1"
+        ],
+        "must_not_observe": [
+         "`monitor alive` in the second status",
+         "an exit code of 0 in the second status"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "id": "AC-3",
+    "num": 3,
+    "name": "A monitor with no secrets says which are missing and sends nothing",
+    "primary": false,
+    "given": "A run-scoped monitor Worker deployed by `openMonitorStack({ secrets: false })` with its D1 migrated and no secrets set, probing nothing it can reach.",
+    "when": "deploy the run-scoped monitor with no secrets; wait for 2 scheduled runs; run status",
+    "then": "`probe_results` holds 2 rows of class `unconfigured`; status prints `monitor UNCONFIGURED (missing: ALERT_WEBHOOK_URL, CANARY_URL, DOOR_PROBE_KEY)` and exits 1",
+    "flow_ref": null,
+    "test_file": "packages/monitor/tests/integration/heartbeat.test.ts",
+    "test_function": "MON-STATUS-UNCONFIGURED",
+    "verify": "pnpm -C packages/monitor exec vitest run tests/integration/heartbeat.test.ts -t MON-STATUS-UNCONFIGURED",
+    "positive_example": "a run-scoped monitor deployed without secrets writes `unconfigured` probe rows, sends nothing, and `status` prints `monitor UNCONFIGURED (missing: ALERT_WEBHOOK_URL, CANARY_URL, DOOR_PROBE_KEY)` with exit 1",
+    "red_input": "a monitor that cannot reach its channel must not look healthy",
+    "test_tier": "e2e",
+    "verification_service": "real Cloudflare Workers on the operator's account: a run-scoped holocron-monitor deployed with wrangler from this tree on its own per-minute cron and its own run-scoped D1 database, a run-scoped target Worker, and a run-scoped sink Worker whose recorded messages the test reads back over HTTP; nothing is fired by hand",
+    "unit_test_justified": null,
+    "surface_policy": ".spec/e2e-policy/monitor-alert-surface.json",
+    "scenario": {
+     "tier": "visible",
+     "test_tier": "e2e",
+     "verification_service": "real Cloudflare Workers on the operator's account: a run-scoped holocron-monitor deployed with wrangler from this tree on its own per-minute cron and its own run-scoped D1 database, a run-scoped target Worker, and a run-scoped sink Worker whose recorded messages the test reads back over HTTP; nothing is fired by hand",
+     "topology": "single-node",
+     "negative_control": {
+      "would_fail_if": [
+       "a missing secret is treated as a healthy probe, so status says alive",
+       "a missing secret throws before any row is written, so status finds no rows",
+       "the status text omits the secret names"
+      ],
+      "red_input": "a monitor that cannot reach its channel must not look healthy"
+     },
+     "evidence": {
+      "forms": [
+       "stdout",
+       "db_query"
+      ],
+      "examples": [],
+      "required_capture": true
+     },
+     "build_proof": {
+      "range": "anything that proves a monitor without its secrets records `unconfigured` and says which secrets are missing",
+      "examples": [
+       "`probe_results` rows of class `unconfigured`"
+      ]
+     },
+     "cases": [
+      {
+       "start_ref": "monitor_stack_unconfigured",
+       "action": {
+        "actor": "operator",
+        "steps": [
+         "deploy the run-scoped monitor with no secrets",
+         "wait for 2 scheduled runs",
+         "run status"
+        ]
+       },
+       "end_state": {
+        "must_observe": [
+         "`probe_results` holds 2 rows of class `unconfigured`",
+         "status prints `monitor UNCONFIGURED (missing: ALERT_WEBHOOK_URL, CANARY_URL, DOOR_PROBE_KEY)` and exits 1"
+        ],
+        "must_not_observe": [
+         "`monitor alive`",
+         "an exit code of 0"
+        ]
+       }
+      }
+     ]
+    }
+   }
+  ],
+  "test_criteria": [
+   {
+    "id": "TC-1",
+    "num": 1,
+    "statement": "the sink holds at least 1 message titled `holocron-monitor alive`.",
+    "maps_to_ac": "AC-1",
+    "verify": "pnpm -C packages/monitor exec vitest run tests/integration/heartbeat.test.ts -t MON-HEARTBEAT-FROM-MONITOR",
+    "type": "happy_path",
+    "positive_example": "with HEARTBEAT_EVERY_MINUTES set to 3 on the run-scoped monitor, the sink receives a message titled `holocron-monitor alive` carrying `probes 24h: <N>` with N at least 1, sent by the monitor's own cron"
+   },
+   {
+    "id": "TC-2",
+    "num": 2,
+    "statement": "its body contains `probes 24h: ` followed by a number of at least 3.",
+    "maps_to_ac": "AC-1",
+    "verify": "pnpm -C packages/monitor exec vitest run tests/integration/heartbeat.test.ts -t MON-HEARTBEAT-FROM-MONITOR",
+    "type": "edge_case",
+    "positive_example": "with HEARTBEAT_EVERY_MINUTES set to 3 on the run-scoped monitor, the sink receives a message titled `holocron-monitor alive` carrying `probes 24h: <N>` with N at least 1, sent by the monitor's own cron"
+   },
+   {
+    "id": "TC-3",
+    "num": 3,
+    "statement": "the `heartbeats` table holds a row whose `expected_every_s` is 180.",
+    "maps_to_ac": "AC-1",
+    "verify": "pnpm -C packages/monitor exec vitest run tests/integration/heartbeat.test.ts -t MON-HEARTBEAT-FROM-MONITOR",
+    "type": "edge_case",
+    "positive_example": "with HEARTBEAT_EVERY_MINUTES set to 3 on the run-scoped monitor, the sink receives a message titled `holocron-monitor alive` carrying `probes 24h: <N>` with N at least 1, sent by the monitor's own cron"
+   },
+   {
+    "id": "TC-4",
+    "num": 4,
+    "statement": "the first status prints `monitor alive` and exits 0.",
+    "maps_to_ac": "AC-2",
+    "verify": "pnpm -C packages/monitor exec vitest run tests/integration/heartbeat.test.ts -t MON-SILENCE-VISIBLE",
+    "type": "happy_path",
+    "positive_example": "after the monitor's cron triggers are removed, `status` exits 1 with `monitor SILENT` once the last heartbeat is older than twice its expected interval, and exits 0 with `monitor alive` before that"
+   },
+   {
+    "id": "TC-5",
+    "num": 5,
+    "statement": "the second status prints `monitor SILENT` with `last heartbeat` and exits 1.",
+    "maps_to_ac": "AC-2",
+    "verify": "pnpm -C packages/monitor exec vitest run tests/integration/heartbeat.test.ts -t MON-SILENCE-VISIBLE",
+    "type": "error",
+    "positive_example": "after the monitor's cron triggers are removed, `status` exits 1 with `monitor SILENT` once the last heartbeat is older than twice its expected interval, and exits 0 with `monitor alive` before that"
+   },
+   {
+    "id": "TC-6",
+    "num": 6,
+    "statement": "`probe_results` holds 2 rows of class `unconfigured`.",
+    "maps_to_ac": "AC-3",
+    "verify": "pnpm -C packages/monitor exec vitest run tests/integration/heartbeat.test.ts -t MON-STATUS-UNCONFIGURED",
+    "type": "happy_path",
+    "positive_example": "a run-scoped monitor deployed without secrets writes `unconfigured` probe rows, sends nothing, and `status` prints `monitor UNCONFIGURED (missing: ALERT_WEBHOOK_URL, CANARY_URL, DOOR_PROBE_KEY)` with exit 1"
+   },
+   {
+    "id": "TC-7",
+    "num": 7,
+    "statement": "status prints `monitor UNCONFIGURED (missing: ALERT_WEBHOOK_URL, CANARY_URL, DOOR_PROBE_KEY)` and exits 1.",
+    "maps_to_ac": "AC-3",
+    "verify": "pnpm -C packages/monitor exec vitest run tests/integration/heartbeat.test.ts -t MON-STATUS-UNCONFIGURED",
+    "type": "error",
+    "positive_example": "a run-scoped monitor deployed without secrets writes `unconfigured` probe rows, sends nothing, and `status` prints `monitor UNCONFIGURED (missing: ALERT_WEBHOOK_URL, CANARY_URL, DOOR_PROBE_KEY)` with exit 1"
+   }
+  ],
+  "requirements": [
+   {
+    "id": "AC-1",
+    "type": "acceptance_criterion",
+    "primary": true,
+    "description": "GIVEN A run-scoped monitor stack built by `openMonitorStack()` (MON-002): the monitor Worker deployed from this tree with CANARY_URL set to the target Worker's `/d/canary` page, which answers HTTP 200 with the marker `holocron-canary-serving`, ALERT_WEBHOOK_URL set to the sink Worker, and DOOR_PROBE_URL unset so only the pages are ... WHEN leave the stack healthy for 5 minutes without any test action; read the sink and the `heartbeats` table THEN the sink holds at least 1 message titled `holocron-monitor alive`; its body contains `probes 24h: ` followed by a number of at least 3; the `heartbeats` table holds a row whose `expected_every_s` is 180",
+    "flow_ref": null,
+    "test_file": "packages/monitor/tests/integration/heartbeat.test.ts",
+    "test_function": "MON-HEARTBEAT-FROM-MONITOR",
+    "verify": "pnpm -C packages/monitor exec vitest run tests/integration/heartbeat.test.ts -t MON-HEARTBEAT-FROM-MONITOR",
+    "positive_example": "with HEARTBEAT_EVERY_MINUTES set to 3 on the run-scoped monitor, the sink receives a message titled `holocron-monitor alive` carrying `probes 24h: <N>` with N at least 1, sent by the monitor's own cron",
+    "red_input": "today no monitor exists, so no sign of life is ever sent",
+    "test_tier": "e2e",
+    "verification_service": "real Cloudflare Workers on the operator's account: a run-scoped holocron-monitor deployed with wrangler from this tree on its own per-minute cron and its own run-scoped D1 database, a run-scoped target Worker, and a run-scoped sink Worker whose recorded messages the test reads back over HTTP; nothing is fired by hand",
+    "unit_test_justified": null,
+    "surface_policy": ".spec/e2e-policy/monitor-alert-surface.json",
+    "scenario": {
+     "tier": "visible",
+     "test_tier": "e2e",
+     "verification_service": "real Cloudflare Workers on the operator's account: a run-scoped holocron-monitor deployed with wrangler from this tree on its own per-minute cron and its own run-scoped D1 database, a run-scoped target Worker, and a run-scoped sink Worker whose recorded messages the test reads back over HTTP; nothing is fired by hand",
+     "topology": "single-node",
+     "negative_control": {
+      "would_fail_if": [
+       "the heartbeat is sent by the test instead of the monitor, so the sink holds a message the monitor never sent",
+       "the heartbeat branch is a no-op, so the sink stays empty past 3 minutes",
+       "the heartbeat counts are hardcoded to 0"
+      ],
+      "red_input": "today no monitor exists, so no sign of life is ever sent"
+     },
+     "evidence": {
+      "forms": [
+       "event_log",
+       "db_query"
+      ],
+      "examples": [],
+      "required_capture": true
+     },
+     "build_proof": {
+      "range": "anything that proves the scheduled handler itself posts a daily sign of life with real counts from probe_results",
+      "examples": [
+       "a `heartbeats` row written by the scheduled handler",
+       "a body line `probes 24h: <N>`"
+      ]
+     },
+     "cases": [
+      {
+       "start_ref": "monitor_stack_pages_ok",
+       "action": {
+        "actor": "operator",
+        "steps": [
+         "leave the stack healthy for 5 minutes without any test action",
+         "read the sink and the `heartbeats` table"
+        ]
+       },
+       "end_state": {
+        "must_observe": [
+         "the sink holds at least 1 message titled `holocron-monitor alive`",
+         "its body contains `probes 24h: ` followed by a number of at least 3",
+         "the `heartbeats` table holds a row whose `expected_every_s` is 180"
+        ],
+        "must_not_observe": [
+         "a heartbeat posted by the test process",
+         "an empty sink after 5 minutes"
+        ]
+       }
+      }
+     ]
+    },
+    "maps_to_ac": null
+   },
+   {
+    "id": "AC-2",
+    "type": "acceptance_criterion",
+    "primary": false,
+    "description": "GIVEN A run-scoped monitor stack built by `openMonitorStack()` (MON-002): the monitor Worker deployed from this tree with CANARY_URL set to the target Worker's `/d/canary` page, which answers HTTP 200 with the marker `holocron-canary-serving`, ALERT_WEBHOOK_URL set to the sink Worker, and DOOR_PROBE_URL unset so only the pages are ... WHEN wait for 1 heartbeat message; run `node scripts/status.mjs` against the run-scoped monitor and note its exit code; remove the monitor's cron triggers with wrangler; wait 7 minutes and run status again THEN the first status prints `monitor alive` and exits 0; the second status prints `monitor SILENT` with `last heartbeat` and exits 1",
+    "flow_ref": null,
+    "test_file": "packages/monitor/tests/integration/heartbeat.test.ts",
+    "test_function": "MON-SILENCE-VISIBLE",
+    "verify": "pnpm -C packages/monitor exec vitest run tests/integration/heartbeat.test.ts -t MON-SILENCE-VISIBLE",
+    "positive_example": "after the monitor's cron triggers are removed, `status` exits 1 with `monitor SILENT` once the last heartbeat is older than twice its expected interval, and exits 0 with `monitor alive` before that",
+    "red_input": "a dead monitor and a healthy monitor both look quiet unless the last heartbeat time is compared with its expected interval",
+    "test_tier": "e2e",
+    "verification_service": "real Cloudflare Workers on the operator's account: a run-scoped holocron-monitor deployed with wrangler from this tree on its own per-minute cron and its own run-scoped D1 database, a run-scoped target Worker, and a run-scoped sink Worker whose recorded messages the test reads back over HTTP; nothing is fired by hand",
+    "unit_test_justified": null,
+    "surface_policy": ".spec/e2e-policy/monitor-alert-surface.json",
+    "scenario": {
+     "tier": "visible",
+     "test_tier": "e2e",
+     "verification_service": "real Cloudflare Workers on the operator's account: a run-scoped holocron-monitor deployed with wrangler from this tree on its own per-minute cron and its own run-scoped D1 database, a run-scoped target Worker, and a run-scoped sink Worker whose recorded messages the test reads back over HTTP; nothing is fired by hand",
+     "topology": "single-node",
+     "negative_control": {
+      "would_fail_if": [
+       "status reads the clock of the test instead of the heartbeat row, so a dead monitor looks alive",
+       "silence is never computed, so status exits 0 forever",
+       "status ignores `expected_every_s` and is a no-op that prints a hardcoded line"
+      ],
+      "red_input": "a dead monitor and a healthy monitor both look quiet unless the last heartbeat time is compared with its expected interval"
+     },
+     "evidence": {
+      "forms": [
+       "stdout",
+       "db_query"
+      ],
+      "examples": [],
+      "required_capture": true
+     },
+     "build_proof": {
+      "range": "anything that proves a monitor whose cron stopped is reported SILENT by the status command",
+      "examples": [
+       "status reading `heartbeats.at` and `expected_every_s`"
+      ]
+     },
+     "cases": [
+      {
+       "start_ref": "monitor_stack_pages_ok",
+       "action": {
+        "actor": "operator",
+        "steps": [
+         "wait for 1 heartbeat message",
+         "run `node scripts/status.mjs` against the run-scoped monitor and note its exit code",
+         "remove the monitor's cron triggers with wrangler",
+         "wait 7 minutes and run status again"
+        ]
+       },
+       "end_state": {
+        "must_observe": [
+         "the first status prints `monitor alive` and exits 0",
+         "the second status prints `monitor SILENT` with `last heartbeat` and exits 1"
+        ],
+        "must_not_observe": [
+         "`monitor alive` in the second status",
+         "an exit code of 0 in the second status"
+        ]
+       }
+      }
+     ]
+    },
+    "maps_to_ac": null
+   },
+   {
+    "id": "AC-3",
+    "type": "acceptance_criterion",
+    "primary": false,
+    "description": "GIVEN A run-scoped monitor Worker deployed by `openMonitorStack({ secrets: false })` with its D1 migrated and no secrets set, probing nothing it can reach. WHEN deploy the run-scoped monitor with no secrets; wait for 2 scheduled runs; run status THEN `probe_results` holds 2 rows of class `unconfigured`; status prints `monitor UNCONFIGURED (missing: ALERT_WEBHOOK_URL, CANARY_URL, DOOR_PROBE_KEY)` and exits 1",
+    "flow_ref": null,
+    "test_file": "packages/monitor/tests/integration/heartbeat.test.ts",
+    "test_function": "MON-STATUS-UNCONFIGURED",
+    "verify": "pnpm -C packages/monitor exec vitest run tests/integration/heartbeat.test.ts -t MON-STATUS-UNCONFIGURED",
+    "positive_example": "a run-scoped monitor deployed without secrets writes `unconfigured` probe rows, sends nothing, and `status` prints `monitor UNCONFIGURED (missing: ALERT_WEBHOOK_URL, CANARY_URL, DOOR_PROBE_KEY)` with exit 1",
+    "red_input": "a monitor that cannot reach its channel must not look healthy",
+    "test_tier": "e2e",
+    "verification_service": "real Cloudflare Workers on the operator's account: a run-scoped holocron-monitor deployed with wrangler from this tree on its own per-minute cron and its own run-scoped D1 database, a run-scoped target Worker, and a run-scoped sink Worker whose recorded messages the test reads back over HTTP; nothing is fired by hand",
+    "unit_test_justified": null,
+    "surface_policy": ".spec/e2e-policy/monitor-alert-surface.json",
+    "scenario": {
+     "tier": "visible",
+     "test_tier": "e2e",
+     "verification_service": "real Cloudflare Workers on the operator's account: a run-scoped holocron-monitor deployed with wrangler from this tree on its own per-minute cron and its own run-scoped D1 database, a run-scoped target Worker, and a run-scoped sink Worker whose recorded messages the test reads back over HTTP; nothing is fired by hand",
+     "topology": "single-node",
+     "negative_control": {
+      "would_fail_if": [
+       "a missing secret is treated as a healthy probe, so status says alive",
+       "a missing secret throws before any row is written, so status finds no rows",
+       "the status text omits the secret names"
+      ],
+      "red_input": "a monitor that cannot reach its channel must not look healthy"
+     },
+     "evidence": {
+      "forms": [
+       "stdout",
+       "db_query"
+      ],
+      "examples": [],
+      "required_capture": true
+     },
+     "build_proof": {
+      "range": "anything that proves a monitor without its secrets records `unconfigured` and says which secrets are missing",
+      "examples": [
+       "`probe_results` rows of class `unconfigured`"
+      ]
+     },
+     "cases": [
+      {
+       "start_ref": "monitor_stack_unconfigured",
+       "action": {
+        "actor": "operator",
+        "steps": [
+         "deploy the run-scoped monitor with no secrets",
+         "wait for 2 scheduled runs",
+         "run status"
+        ]
+       },
+       "end_state": {
+        "must_observe": [
+         "`probe_results` holds 2 rows of class `unconfigured`",
+         "status prints `monitor UNCONFIGURED (missing: ALERT_WEBHOOK_URL, CANARY_URL, DOOR_PROBE_KEY)` and exits 1"
+        ],
+        "must_not_observe": [
+         "`monitor alive`",
+         "an exit code of 0"
+        ]
+       }
+      }
+     ]
+    },
+    "maps_to_ac": null
+   },
+   {
+    "id": "TC-1",
+    "type": "test_criterion",
+    "description": "the sink holds at least 1 message titled `holocron-monitor alive`.",
+    "maps_to_ac": "AC-1",
+    "verify": "pnpm -C packages/monitor exec vitest run tests/integration/heartbeat.test.ts -t MON-HEARTBEAT-FROM-MONITOR",
+    "positive_example": "with HEARTBEAT_EVERY_MINUTES set to 3 on the run-scoped monitor, the sink receives a message titled `holocron-monitor alive` carrying `probes 24h: <N>` with N at least 1, sent by the monitor's own cron"
+   },
+   {
+    "id": "TC-2",
+    "type": "test_criterion",
+    "description": "its body contains `probes 24h: ` followed by a number of at least 3.",
+    "maps_to_ac": "AC-1",
+    "verify": "pnpm -C packages/monitor exec vitest run tests/integration/heartbeat.test.ts -t MON-HEARTBEAT-FROM-MONITOR",
+    "positive_example": "with HEARTBEAT_EVERY_MINUTES set to 3 on the run-scoped monitor, the sink receives a message titled `holocron-monitor alive` carrying `probes 24h: <N>` with N at least 1, sent by the monitor's own cron"
+   },
+   {
+    "id": "TC-3",
+    "type": "test_criterion",
+    "description": "the `heartbeats` table holds a row whose `expected_every_s` is 180.",
+    "maps_to_ac": "AC-1",
+    "verify": "pnpm -C packages/monitor exec vitest run tests/integration/heartbeat.test.ts -t MON-HEARTBEAT-FROM-MONITOR",
+    "positive_example": "with HEARTBEAT_EVERY_MINUTES set to 3 on the run-scoped monitor, the sink receives a message titled `holocron-monitor alive` carrying `probes 24h: <N>` with N at least 1, sent by the monitor's own cron"
+   },
+   {
+    "id": "TC-4",
+    "type": "test_criterion",
+    "description": "the first status prints `monitor alive` and exits 0.",
+    "maps_to_ac": "AC-2",
+    "verify": "pnpm -C packages/monitor exec vitest run tests/integration/heartbeat.test.ts -t MON-SILENCE-VISIBLE",
+    "positive_example": "after the monitor's cron triggers are removed, `status` exits 1 with `monitor SILENT` once the last heartbeat is older than twice its expected interval, and exits 0 with `monitor alive` before that"
+   },
+   {
+    "id": "TC-5",
+    "type": "test_criterion",
+    "description": "the second status prints `monitor SILENT` with `last heartbeat` and exits 1.",
+    "maps_to_ac": "AC-2",
+    "verify": "pnpm -C packages/monitor exec vitest run tests/integration/heartbeat.test.ts -t MON-SILENCE-VISIBLE",
+    "positive_example": "after the monitor's cron triggers are removed, `status` exits 1 with `monitor SILENT` once the last heartbeat is older than twice its expected interval, and exits 0 with `monitor alive` before that"
+   },
+   {
+    "id": "TC-6",
+    "type": "test_criterion",
+    "description": "`probe_results` holds 2 rows of class `unconfigured`.",
+    "maps_to_ac": "AC-3",
+    "verify": "pnpm -C packages/monitor exec vitest run tests/integration/heartbeat.test.ts -t MON-STATUS-UNCONFIGURED",
+    "positive_example": "a run-scoped monitor deployed without secrets writes `unconfigured` probe rows, sends nothing, and `status` prints `monitor UNCONFIGURED (missing: ALERT_WEBHOOK_URL, CANARY_URL, DOOR_PROBE_KEY)` with exit 1"
+   },
+   {
+    "id": "TC-7",
+    "type": "test_criterion",
+    "description": "status prints `monitor UNCONFIGURED (missing: ALERT_WEBHOOK_URL, CANARY_URL, DOOR_PROBE_KEY)` and exits 1.",
+    "maps_to_ac": "AC-3",
+    "verify": "pnpm -C packages/monitor exec vitest run tests/integration/heartbeat.test.ts -t MON-STATUS-UNCONFIGURED",
+    "positive_example": "a run-scoped monitor deployed without secrets writes `unconfigured` probe rows, sends nothing, and `status` prints `monitor UNCONFIGURED (missing: ALERT_WEBHOOK_URL, CANARY_URL, DOOR_PROBE_KEY)` with exit 1"
+   }
+  ],
+  "requirements_note": "The complete rows live in the REQUIREMENT-CONTRACT block of the task file, and each scenario also in acceptance_criteria here.",
+  "reading_list": [
+   {
+    "path": ".spec/prds/archive-fulcrum-split/11-technical-requirements/09-capability-chains.md",
+    "lines": "93-106",
+    "focus": "CAP-DEPL-01 failure modes: dead monitor means daily heartbeat silence is itself an alert"
+   },
+   {
+    "path": ".spec/prds/archive-fulcrum-split/ROADMAP.md",
+    "lines": "829-831",
+    "focus": "OBL-ARCH-05-6: the sign of life comes from the watch, not from a person"
+   },
+   {
+    "path": "packages/archive/scripts/check-deploy-migrations.mjs",
+    "lines": "1-85",
+    "focus": "a wrangler-driven operator script with exit codes; the pattern status.mjs follows"
+   },
+   {
+    "path": "packages/archive/src/index.ts",
+    "lines": "86-104",
+    "focus": "the scheduled handler shape"
+   }
+  ],
+  "guardrails": {
+   "write_allowed": [
+    "packages/monitor/src/heartbeat.ts (NEW)",
+    "packages/monitor/src/index.ts (MODIFY)",
+    "packages/monitor/scripts/status.mjs (NEW)",
+    "AGENTS.md (MODIFY)",
+    "packages/monitor/tests/integration/heartbeat.test.ts (NEW)"
+   ],
+   "write_prohibited": [
+    "packages/monitor/src/probe.ts, incident.ts, alert.ts and targets.ts - MON-003's",
+    "packages/monitor/package.json, wrangler.jsonc, vitest configs and migrations - MON-001's",
+    "packages/monitor/tests/integration/harness/** - MON-002's"
+   ]
+  },
+  "exclusive_resources": [],
+  "supersedes": [],
+  "integration_obligations": [],
+  "verification_gates": [
+   {
+    "gate": "GREEN AC-1",
+    "command": "pnpm -C packages/monitor exec vitest run tests/integration/heartbeat.test.ts -t MON-HEARTBEAT-FROM-MONITOR",
+    "expected": "exit 0",
+    "positive_example": "with HEARTBEAT_EVERY_MINUTES set to 3 on the run-scoped monitor, the sink receives a message titled `holocron-monitor alive` carrying `probes 24h: <N>` with N at least 1, sent by the monitor's own cron"
+   },
+   {
+    "gate": "GREEN AC-2",
+    "command": "pnpm -C packages/monitor exec vitest run tests/integration/heartbeat.test.ts -t MON-SILENCE-VISIBLE",
+    "expected": "exit 0",
+    "positive_example": "after the monitor's cron triggers are removed, `status` exits 1 with `monitor SILENT` once the last heartbeat is older than twice its expected interval, and exits 0 with `monitor alive` before that"
+   },
+   {
+    "gate": "GREEN AC-3",
+    "command": "pnpm -C packages/monitor exec vitest run tests/integration/heartbeat.test.ts -t MON-STATUS-UNCONFIGURED",
+    "expected": "exit 0",
+    "positive_example": "a run-scoped monitor deployed without secrets writes `unconfigured` probe rows, sends nothing, and `status` prints `monitor UNCONFIGURED (missing: ALERT_WEBHOOK_URL, CANARY_URL, DOOR_PROBE_KEY)` with exit 1"
+   },
+   {
+    "gate": "lint (root)",
+    "command": "pnpm biome check --write --no-errors-on-unmatched --diagnostic-level=error packages/monitor/src/heartbeat.ts packages/monitor/src/index.ts packages/monitor/scripts/status.mjs packages/monitor/tests/integration/heartbeat.test.ts",
+    "expected": "exit 0",
+    "positive_example": "the task's files with no error-level diagnostic"
+   },
+   {
+    "gate": "typecheck (root)",
+    "command": "pnpm typecheck",
+    "expected": "exit 0",
+    "positive_example": "a tree where the task's modules compile"
+   },
+   {
+    "gate": "boundaries (root)",
+    "command": "pnpm fallow:boundaries",
+    "expected": "exit 0",
+    "positive_example": "a tree where packages/monitor and packages/archive import nothing from packages/platform or packages/web"
+   },
+   {
+    "gate": "scope",
+    "command": "git diff --name-only",
+    "expected": "a subset of WRITE-ALLOWED",
+    "positive_example": "only the listed paths changed"
+   }
+  ],
+  "design": {
+   "references": [
+    ".spec/prds/archive-fulcrum-split/11-technical-requirements/09-capability-chains.md (CAP-DEPL-01 failure modes: dead monitor means daily heartbeat silence is itself an alert)",
+    ".spec/prds/archive-fulcrum-split/ROADMAP.md (OBL-ARCH-05-6: the sign of life comes from the watch, not from a person)",
+    "packages/archive/scripts/check-deploy-migrations.mjs (a wrangler-driven operator script with exit codes; the pattern status.mjs follows)"
+   ],
+   "interaction_notes": [
+    "DISPATCH: MON-003's `index.ts` dispatches `* * * * *`; this task adds the branch for `env.HEARTBEAT_CRON`. Compare the cron string to the var, not to a literal, so the run-scoped monitors can run the heartbeat every 3 minutes.",
+    "FIRST CONTACT: the sprint's last step runs `status` the day after the drill, on the operator's own machine, and expects a heartbeat under 26 hours old. OBL-ARCH-05-6 (the daily message arriving on schedule) is deferred in the roadmap's own Promise Map because a single sitting cannot show it; the step shows it after a day."
+   ],
+   "pattern": "if (controller.cron === env.HEARTBEAT_CRON) return runHeartbeat(env); // counts from probe_results, then sendAlert('alive')\nreturn runMinute(env);",
+   "pattern_source": "packages/archive/src/index.ts lines 86-104; packages/archive/scripts/check-deploy-migrations.mjs",
+   "anti_pattern": "A heartbeat on a literal cron string; silence judged by the operator's clock only; an unconfigured monitor that reports alive."
+  },
+  "agent_instructions": "Read MON-003's `index.ts` and `alert.ts` as it left them. Write `heartbeat.test.ts` first and run each case: they fail because there is no heartbeat branch and no `status` command. Save the RED output under `.tmp/MON-004/cycle-1/red/`, then write the branch and the command and turn them GREEN, saving under `.tmp/MON-004/cycle-1/green/`.",
+  "evidence_gates": [
+   "RED and GREEN logs under `.tmp/MON-004/cycle-N/`",
+   "the GREEN logs hold the observations the scenarios name and hold no key, webhook address or token",
+   "no stub, no mock, no skipped test and no fake success anywhere in the diff"
+  ],
+  "review_criteria": [
+   "The heartbeat was sent by the monitor's cron, with counts that match `probe_results`",
+   "A monitor with its cron removed reads SILENT through the status command",
+   "An unconfigured monitor never reads alive",
+   "Scope held: `git diff --name-only` is a subset of WRITE-ALLOWED"
+  ],
+  "coding_standards": [
+   "AGENTS.md",
+   "biome.json",
+   "~/Projects/brain/docs/kanban/SCENARIO-CONTRACT-V1.md",
+   "~/Projects/brain/docs/TESTING-HIERARCHY.md"
+  ],
+  "depends_on": [
+   "MON-003 (src/alert.ts sendAlert and the src/index.ts scheduled dispatcher this adds the heartbeat branch to)"
+  ],
+  "dependencies": {
+   "depends_on": [
+    "MON-003 (src/alert.ts sendAlert and the src/index.ts scheduled dispatcher this adds the heartbeat branch to)"
+   ],
+   "blocks": []
+  },
+  "notes": "WAITS ON (open owner questions): 1 (the alert receiver) for the real heartbeat message in gate steps and the first-contact step; question 2 (the drill window) for gate steps that read `status` after the drill. The automated proofs wait on none.\n\nThe first-contact step has no locked flow: it is the operator's own look at this machine, stopping before any write."
+ }
+}
