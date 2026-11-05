@@ -6,7 +6,7 @@
  * The gate is also exported for CI (`checkMigrationOrdinals`).
  */
 import { readdir, readFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createSql, type Sql } from './client';
 import { resolveOwnerDatabaseUrl } from './connection';
@@ -14,6 +14,90 @@ import { DOMAIN_TABLE_NAMES } from './schema';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const MIGRATIONS_DIR = join(HERE, 'migrations');
+
+/**
+ * The hive's own migration set: the Fulcrum survivor schema plus the hive's run,
+ * artifact and delivery tables. It is applied through this same runner with
+ * `HOLO_MIGRATIONS_DIR=packages/platform/src/hive/migrations`, and judged by the
+ * survivor list below instead of the device's 55-table list.
+ */
+export const HIVE_MIGRATIONS_DIR = join(HERE, '../hive/migrations');
+
+/** Every table a hive database holds: the 42 survivor tables plus its own 5. */
+export const HIVE_SURVIVOR_TABLES = [
+  // evidence graph (6)
+  'sources',
+  'passages',
+  'claims',
+  'entities',
+  'relations',
+  'beliefs',
+  // citations (1) — lives beside the retired documents tables on the device
+  'citations',
+  // fulcrum ledger (11)
+  'candidates',
+  'belief_scores',
+  'weight_versions',
+  'weight_components',
+  'domain_tier_versions',
+  'domain_tiers',
+  'touches',
+  'probes',
+  'claim_evidence_bindings',
+  'mission_contract_generations',
+  'mission_reconsider_sets',
+  // fulcrum binding capture (6)
+  'fulcrum_binding_packs',
+  'fulcrum_binding_captures',
+  'fulcrum_binding_invocations',
+  'fulcrum_binding_attempts',
+  'fulcrum_kill_questions',
+  'fulcrum_cycle_bindings',
+  // mission engine (12)
+  'mission_templates',
+  'mission_template_versions',
+  'mission_runs',
+  'mission_scheduler_limits',
+  'mission_run_tags',
+  'mission_stage_runs',
+  'mission_checkpoints',
+  'mission_commits',
+  'mission_events',
+  'mission_steering',
+  'mission_verdicts',
+  'mission_verdict_rejections',
+  // budget ledger (1)
+  'budget_ledger',
+  // model-call telemetry (1)
+  'inference_telemetry',
+  // research trail (4)
+  'research_sessions',
+  'research_iterations',
+  'research_findings',
+  'research_web_calls',
+  // the hive's own bookkeeping (5)
+  'hive_runs',
+  'hive_artifacts',
+  'hive_delivery_outbox',
+  'hive_survivor_copy',
+  'hive_boots',
+] as const;
+
+/** Device tables a hive database must never hold (retired from the survivor schema). */
+export const HIVE_RETIRED_TABLES = [
+  'documents',
+  'document_assets',
+  'etl_stage',
+  'etl_runs',
+  'convex_id_map',
+  'subscription_sources',
+  'feed_items',
+  'whats_new_reports',
+  'shop_sessions',
+  'toolbelt_tools',
+  'audio_jobs',
+  'queue_outbox',
+] as const;
 
 /** Named gate error codes (string literal union — not free-form). */
 export type MigrationGateCode = 'ORDINAL_COLLISION' | 'ORDINAL_GAP' | 'ORDINAL_INVALID';
@@ -283,20 +367,28 @@ export async function applyMigrations(options?: {
         AND table_type = 'BASE TABLE'
     `;
     const present = new Set(presentRows.map((r) => r.table_name));
-    const missingTables = DOMAIN_TABLE_NAMES.filter((t) => !present.has(t));
-    const domainTablesPresent = DOMAIN_TABLE_NAMES.length - missingTables.length;
+    // The hive set judges itself: its survivor list and its own floor. Every other
+    // directory keeps the device rule (DOMAIN_TABLE_NAMES, floor 55) unchanged.
+    const hiveSet = resolve(migrationsDir) === resolve(HIVE_MIGRATIONS_DIR);
+    const expectedTables: readonly string[] = hiveSet ? HIVE_SURVIVOR_TABLES : DOMAIN_TABLE_NAMES;
+    const tableFloor = hiveSet ? HIVE_SURVIVOR_TABLES.length : 55;
+    const missingTables = expectedTables.filter((t) => !present.has(t));
+    const domainTablesPresent = expectedTables.length - missingTables.length;
+    for (const retired of hiveSet ? HIVE_RETIRED_TABLES : []) {
+      if (present.has(retired)) errors.push(`retired table present: ${retired}`);
+    }
 
     const ok =
       errors.length === 0 &&
-      tableCount >= 55 &&
+      tableCount >= tableFloor &&
       missingTables.length === 0 &&
       (migrationsApplied.length > 0 || alreadyApplied.length > 0);
 
     if (missingTables.length) {
-      errors.push(`missing domain tables: ${missingTables.join(', ')}`);
+      errors.push(`missing ${hiveSet ? 'hive' : 'domain'} tables: ${missingTables.join(', ')}`);
     }
-    if (tableCount < 55) {
-      errors.push(`table count ${tableCount} < 55`);
+    if (tableCount < tableFloor) {
+      errors.push(`table count ${tableCount} < ${tableFloor}`);
     }
 
     return {
