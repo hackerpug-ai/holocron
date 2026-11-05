@@ -1,0 +1,735 @@
+{
+ "task_id": "LOAD-006",
+ "provenance": {
+  "planner": "cloudflare-workers-planner",
+  "proposed_by": "cloudflare-workers-planner",
+  "proposal_path": "/Users/justinrich/Projects/holocron/.tmp/kb-sprint-tasks-plan/sprint-04-watch-the-move-and-know-it-worked-round/fusion/cloudflare-workers-planner.part2.json",
+  "proposal_sha256": "d22841ba12577c80b8feb6c3a31404f2ce0c1bc7ddd0fea12b926a3337ea6bc0"
+ },
+ "planner_json": {
+  "task_id": "LOAD-006",
+  "repo": "holocron",
+  "title": "When parity fails, rebuild the whole corpus into a new index with a second provider and leave the first index untouched",
+  "task_type": "FEATURE",
+  "tdd_mode": "red_first",
+  "verification_policy": {
+   "requires_tests": true,
+   "requires_red_evidence": true,
+   "requires_seeded_evidence": true
+  },
+  "priority": "P0",
+  "estimate_points": 5,
+  "split_check": {
+   "triggered": false
+  },
+  "planner": "cloudflare-workers-planner",
+  "agent": "cloudflare-workers-implementer",
+  "reviewer": "cloudflare-workers-reviewer",
+  "proposed_by": "cloudflare-workers-planner",
+  "agent_rationale": "Building a second-dimension Vectorize index with a second provider and proving it by exact id beside an untouched first index is Cloudflare Vectorize work on the same verifier.",
+  "sprint_id": "sprint-04",
+  "prd_refs": [
+   "UC-MIGR-01 AC-5",
+   "T-MIGR-005",
+   "CAP-EMBD-01",
+   "planning-defaults: Embedding identity (fallback rebuilds the complete corpus into a new index before promotion)",
+   "risk 21"
+  ],
+  "touches_capabilities": [
+   "CAP-EMBD-01"
+  ],
+  "provides": [
+   "`rebuildIntoNewIndex(target, {provider:'openai', newIndex})`: creates a new index of the second provider's dimension with the same three metadata indexes, embeds every passage from D1 with the second provider, upserts under the D1's namespace with `embeddingSpaceId` set to the second space, verifies exact ids, and never writes to the first index",
+   "`holo migrate reembed --env rehearsal --provider openai --force-primary-failure --into <index>` in `commands/migrate.ts`: calls `rebuildIntoNewIndex`, prints `rebuilt P of P passages into <index> (1536 dimensions)` and `missing 0, extra 0`, exits 0; without `OPENAI_API_KEY` it prints `holo migrate reembed: OPENAI_API_KEY is not set` and exits 2 before any request; with `--env production` or `preview` it exits 2 printing `holo migrate reembed: only the rehearsal archive can be rebuilt`. The flag `--force-primary-failure` makes the run act as if the first provider failed parity; nothing else changes."
+  ],
+  "consumes": [
+   "`verifyVectorCompleteness` from LOAD-005",
+   "`OPENAI_API_KEY` in the runner's environment (owner-supplied; see the owner question)",
+   "Sprint 02's pinned first space, left untouched"
+  ],
+  "boundary_contracts": [
+   "the first index is read-only to this task: its `processedUpToMutation` must not move",
+   "one provider revision and one dimension serve both passages and queries in the new index; this task does not promote it, because promotion is a binding change that belongs to the cutover sprints",
+   "the OpenAI key is read from the runner's environment and never printed"
+  ],
+  "critical_constraints": {
+   "must": [
+    "Create the new index at the second provider's dimension (1536) with the metadata indexes category, research_type and status before the first upsert.",
+    "Embed every passage from D1 with the second provider and verify the new index by exact passage id with LOAD-005's verifier before reporting success.",
+    "Print `rebuilt P of P passages into <index> (1536 dimensions)` and `missing 0, extra 0` and exit 0 only after that verification.",
+    "Refuse before any request: without `OPENAI_API_KEY` print `holo migrate reembed: OPENAI_API_KEY is not set` and exit 2; with `--env production` or `--env preview` print `holo migrate reembed: only the rehearsal archive can be rebuilt` and exit 2."
+   ],
+   "never": [
+    "Write to the first index: its `vectorCount`, `processedUpToMutation` and sorted-id hash must not move.",
+    "Truncate or pad a vector to fit a dimension, or reuse the first provider's vectors.",
+    "Print the OpenAI key, or store it anywhere.",
+    "Promote the new index: promotion is a binding change that belongs to the cutover sprints."
+   ],
+   "strictly": [
+    "`--force-primary-failure` makes the run act as if the first provider failed parity; nothing else changes. It exists so the rebuild path runs at all in the gate.",
+    "The new index keeps one provider revision and one dimension for both passages and queries.",
+    "The command requires `--env`; with no `--env` it prints MOVE-011's production sentence.",
+    "The test uses the real OpenAI API and a real second index; it fails closed when `OPENAI_API_KEY` is unset."
+   ]
+  },
+  "specification": {
+   "objective": "Rebuild the whole corpus into a new index with a second embedding provider when parity fails, verify it by exact passage id, and leave the first index untouched.",
+   "success_state": "`load-rebuild-new-index.test.ts` passes both cases: a forced primary failure rebuilds into a new 1536-dimension index that lists exactly the D1 passage ids while the first index keeps its `vectorCount`, `processedUpToMutation` and id hash; a foreign-dimension write is refused naming the dimension, and a missing key or a production target exits 2 before any request."
+  },
+  "fixtures": {
+   "private_stack": {
+    "description": "A private Cloudflare stack the test builds for itself through the LOAD-001 factory: D1 `holocron-archive-it-<run>` with migrations 0001, 0002 and 0003 applied by `wrangler d1 migrations apply --remote`, a Vectorize index `holocron-archive-it-<run>` (1024 dimensions, cosine, metadata indexes category, research_type, status), and an R2 bucket `holocron-files-it-<run>`. All three are deleted in afterAll.",
+    "seed_method": "cli",
+    "records": [
+     "0 rows in documents, sources, passages, file_objects, document_assets and embedding_jobs",
+     "vectorCount 0 on the index",
+     "0 objects in the bucket"
+    ]
+   },
+   "export_corpus_40": {
+    "description": "An export directory the test writes from 40 real markdown files under `.spec/prds/archive-fulcrum-split/`: one `documents.ndjson` line per file in the D1 column shapes of migration 0001 (status `ready`, writer_client_id null), one `sources.ndjson` line per document, and `passages.ndjson` lines produced by the real `chunkDocument` of `packages/archive/src/ingest/chunk.ts` (2048-character windows, 256 overlap). It stands in for the transform's output files and is not a recorded answer.",
+    "seed_method": "migration_fixture",
+    "records": [
+     "40 lines in documents.ndjson",
+     "40 lines in sources.ndjson",
+     "at least 40 lines in passages.ndjson, each text at most 2048 characters",
+     "0 lines with a non-null writer_client_id"
+    ]
+   },
+   "imported_corpus_world": {
+    "description": "`private_stack` after the LOAD-002 loader imported `export_corpus_40` through its own entry function, with no embedding job queued yet.",
+    "seed_method": "cli",
+    "records": [
+     "40 rows in documents",
+     "at least 40 rows in passages, each with an FTS5 row",
+     "0 rows in embedding_jobs",
+     "vectorCount 0 on the index"
+    ]
+   },
+   "embedded_corpus_world": {
+    "description": "`imported_corpus_world` after the LOAD-005 backfill: one `complete` embedding job per document and every passage vector present in the private index under the D1's namespace.",
+    "seed_method": "cli",
+    "records": [
+     "40 rows in embedding_jobs, all `complete`, embedding_space_id `cf-bge-large-en-v1.5`",
+     "vectorCount equal to the passages count on the first index",
+     "0 vectors on any second index"
+    ]
+   },
+   "rebuilt_world": {
+    "description": "`embedded_corpus_world` after `LOAD-REBUILD-NEW-INDEX` finished: the new 1536-dimension index holds every passage id of the private D1 and the first index is unchanged.",
+    "seed_method": "cli",
+    "records": [
+     "new index vectorCount equal to the passages count",
+     "first index vectorCount unchanged"
+    ]
+   }
+  },
+  "acceptance_criteria": [
+   {
+    "id": "AC-1",
+    "num": 1,
+    "name": "A forced failure rebuilds the corpus into a new index and leaves the first untouched",
+    "primary": true,
+    "given": "a private stack with the 40-document corpus fully embedded in the first index (`embedded_corpus_world`)",
+    "when": "the test records the first index's `vectorCount`, `processedUpToMutation` and sorted-id SHA-256, runs the rebuild with `--force-primary-failure` and `OPENAI_API_KEY` set, reads the new index, and reads the first index again",
+    "then": "the report reads `rebuilt P of P passages into holocron-archive-it-<run>… (1536 dimensions)`, the new index shows 1536 dimensions and lists exactly the D1 passage ids with `missing 0, extra 0`, and the first index's three recorded values are unchanged",
+    "flow_ref": null,
+    "test_file": "packages/platform/tests/integration/migrate/load-rebuild-new-index.test.ts",
+    "test_function": "LOAD-REBUILD-NEW-INDEX",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-rebuild-new-index.test.ts -t \"LOAD-REBUILD-NEW-INDEX\"",
+    "positive_example": "a forced primary failure triggers the rebuild into a new 1536-dimension index: `rebuilt P of P passages into <new index> (1536 dimensions)`, the new index lists exactly the D1 passage ids, and the first index still reports the same `vectorCount` and the same `processedUpToMutation` it reported before",
+    "red_input": "a rebuild that upserts the OpenAI vectors into the existing 1024-dimension index is refused by Vectorize with a dimension error, or worse, a rebuild that deletes and refills the first index leaves it changed",
+    "test_tier": "integration",
+    "verification_service": "the real OpenAI embeddings API (`text-embedding-3-small`), a second real Vectorize index created by the test, and the real first index and D1 of a private stack from the LOAD-001 factory",
+    "unit_test_justified": null,
+    "surface_policy": null,
+    "scenario": {
+     "tier": "visible",
+     "test_tier": "integration",
+     "verification_service": "the real OpenAI embeddings API (`text-embedding-3-small`), a second real Vectorize index created by the test, and the real first index and D1 of a private stack from the LOAD-001 factory",
+     "topology": "single-node",
+     "negative_control": {
+      "would_fail_if": [
+       "the rebuild writes into the first index, so its mutation id moves",
+       "the rebuild verifies by count only, so one missing id passes",
+       "the provider failure is not forced, so the rebuild path never runs and the test proves nothing about it",
+       "the new index has the first index's dimension and the OpenAI vectors are truncated or padded to fit",
+       "the rebuild reuses the old vectors instead of calling the second provider",
+       "the step under test is a no-op that reports success while the real store stays empty"
+      ]
+     },
+     "evidence": {
+      "forms": [
+       "stdout",
+       "api_response"
+      ],
+      "examples": [],
+      "required_capture": true
+     },
+     "build_proof": {
+      "range": "anything that proves a complete second-provider corpus lands in a new index of the second provider's own dimension while the first index is byte-for-byte unchanged",
+      "examples": [
+       "vectorize info of both indexes before and after",
+       "list-vectors ids of the new index"
+      ]
+     },
+     "cases": [
+      {
+       "start_ref": "embedded_corpus_world",
+       "action": {
+        "actor": "cli_user",
+        "steps": [
+         "record `wrangler vectorize info` (vectorCount, processedUpToMutation) and the SHA-256 of the sorted `list-vectors` ids of the first index",
+         "force the primary provider to fail by running the rebuild with `--force-primary-failure` and `OPENAI_API_KEY` set",
+         "wait for the report and run `wrangler vectorize info <new index> --json` and `list-vectors <new index>`",
+         "read the first index's info and id hash again"
+        ]
+       },
+       "end_state": {
+        "must_observe": [
+         "the report reads `rebuilt P of P passages into holocron-archive-it-` followed by the run id and `(1536 dimensions)`",
+         "`wrangler vectorize get <new index> --json` shows `\"dimensions\": 1536`",
+         "the new index's listed ids equal `SELECT id FROM passages` exactly, `missing 0, extra 0`",
+         "the first index's `vectorCount`, `processedUpToMutation` and sorted-id SHA-256 equal the recorded values"
+        ],
+        "must_not_observe": [
+         "a new index with 1024 dimensions",
+         "a changed `processedUpToMutation` on the first index",
+         "`missing 1` or `extra 1` in the report",
+         "the start state unchanged: an empty store with `0` rows written"
+        ]
+       }
+      }
+     ]
+    },
+    "scenario_summary": "The corpus is rebuilt by a second provider into a 1536-dimension index verified by id, and the first index does not move."
+   },
+   {
+    "id": "AC-2",
+    "num": 2,
+    "name": "Mixed dimensions and unsafe starts are refused",
+    "primary": false,
+    "given": "the rebuilt private stack (`rebuilt_world`)",
+    "when": "a real 1024-number vector is upserted into the new index, a real 1536-number vector into the first, and the command runs with no key and with a production target",
+    "then": "the first upsert fails mentioning 1536, the second mentions 1024, both `vectorCount` values stay, and the command exits 2 with `OPENAI_API_KEY is not set` and with `only the rehearsal archive can be rebuilt`, each before any request",
+    "flow_ref": null,
+    "test_file": "packages/platform/tests/integration/migrate/load-rebuild-new-index.test.ts",
+    "test_function": "LOAD-REBUILD-DIMENSION-REFUSED",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-rebuild-new-index.test.ts -t \"LOAD-REBUILD-DIMENSION-REFUSED\"",
+    "positive_example": "a direct upsert of one 1024-number vector into the new index fails with Vectorize's dimension error naming 1536, a 1536-number vector into the first index fails naming 1024, and neither index's `vectorCount` changes `bin/holo migrate reembed --env rehearsal --provider openai --into x` with `OPENAI_API_KEY` unset exits 2 printing `holo migrate reembed: OPENAI_API_KEY is not set` and `bin/holo migrate reembed --env production --provider openai --into x` exits 2 printing `only the rehearsal archive can be rebuilt`, each before any request.",
+    "red_input": "a 1024-number vector written into the 1536-dimension new index (or a 1536-number vector into the first index) is accepted, so two dimensions mix in one index",
+    "test_tier": "integration",
+    "verification_service": "the real OpenAI embeddings API (`text-embedding-3-small`), a second real Vectorize index created by the test, and the real first index and D1 of a private stack from the LOAD-001 factory",
+    "unit_test_justified": null,
+    "surface_policy": null,
+    "scenario": {
+     "tier": "visible",
+     "test_tier": "integration",
+     "verification_service": "the real OpenAI embeddings API (`text-embedding-3-small`), a second real Vectorize index created by the test, and the real first index and D1 of a private stack from the LOAD-001 factory",
+     "topology": "single-node",
+     "negative_control": {
+      "would_fail_if": [
+       "the test catches the error and passes without reading the index afterwards, so a silent partial write is missed",
+       "the new index was created with the first index's dimension, so the foreign write is accepted",
+       "the vector counts are not compared before and after, so an accepted write goes unseen",
+       "the step under test is a no-op that reports success while the real store stays empty",
+       "the command starts a request before checking the key or the environment, so a missing key or a production typo fails late"
+      ]
+     },
+     "evidence": {
+      "forms": [
+       "stdout",
+       "api_response"
+      ],
+      "examples": [],
+      "required_capture": true
+     },
+     "build_proof": {
+      "range": "anything that proves each index accepts only its own dimension and a refused write changes nothing",
+      "examples": [
+       "the two refusal messages and the unchanged counts"
+      ]
+     },
+     "cases": [
+      {
+       "start_ref": "rebuilt_world",
+       "action": {
+        "actor": "cli_user",
+        "steps": [
+         "after the rebuild, upsert one real 1024-number Workers AI vector into the new index with `wrangler vectorize upsert`",
+         "upsert one real 1536-number OpenAI vector into the first index",
+         "read `vectorCount` of both indexes after waiting for `processedUpToMutation` to settle"
+        ]
+       },
+       "end_state": {
+        "must_observe": [
+         "the first upsert fails and its message contains `1536`",
+         "the second upsert fails and its message contains `1024`",
+         "both `vectorCount` values equal their values before the two writes",
+         "`bin/holo migrate reembed --env rehearsal --provider openai --into x` with `OPENAI_API_KEY` unset exits 2 printing `holo migrate reembed: OPENAI_API_KEY is not set` and `bin/holo migrate reembed --env production --provider openai --into x` exits 2 printing `only the rehearsal archive can be rebuilt`, each before any request."
+        ],
+        "must_not_observe": [
+         "either upsert exiting `0`",
+         "a `vectorCount` increase on either index"
+        ]
+       }
+      }
+     ]
+    },
+    "scenario_summary": "Two dimensions never mix in one index, and a missing key or a wrong environment fails before any request."
+   }
+  ],
+  "test_criteria": [
+   {
+    "id": "TC-1",
+    "num": 1,
+    "statement": "The report reads `rebuilt P of P passages into` the new index name when the forced-failure rebuild finishes.",
+    "maps_to_ac": "AC-1",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-rebuild-new-index.test.ts -t \"LOAD-REBUILD-NEW-INDEX\"",
+    "type": "happy_path",
+    "positive_example": "the line with P at least 40"
+   },
+   {
+    "id": "TC-2",
+    "num": 2,
+    "statement": "The report ends `(1536 dimensions)` when the forced-failure rebuild finishes.",
+    "maps_to_ac": "AC-1",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-rebuild-new-index.test.ts -t \"LOAD-REBUILD-NEW-INDEX\"",
+    "type": "happy_path",
+    "positive_example": "`(1536 dimensions)`"
+   },
+   {
+    "id": "TC-3",
+    "num": 3,
+    "statement": "`wrangler vectorize get <new index> --json` shows 1536 dimensions when the rebuild has finished.",
+    "maps_to_ac": "AC-1",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-rebuild-new-index.test.ts -t \"LOAD-REBUILD-NEW-INDEX\"",
+    "type": "happy_path",
+    "positive_example": "`\"dimensions\": 1536`"
+   },
+   {
+    "id": "TC-4",
+    "num": 4,
+    "statement": "The new index lists exactly the D1 passage ids when the report reads `missing 0, extra 0`.",
+    "maps_to_ac": "AC-1",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-rebuild-new-index.test.ts -t \"LOAD-REBUILD-NEW-INDEX\"",
+    "type": "happy_path",
+    "positive_example": "ids equal `SELECT id FROM passages`"
+   },
+   {
+    "id": "TC-5",
+    "num": 5,
+    "statement": "The first index's `vectorCount` is unchanged when the rebuild has finished.",
+    "maps_to_ac": "AC-1",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-rebuild-new-index.test.ts -t \"LOAD-REBUILD-NEW-INDEX\"",
+    "type": "edge_case",
+    "positive_example": "equal to the recorded value"
+   },
+   {
+    "id": "TC-6",
+    "num": 6,
+    "statement": "The first index's `processedUpToMutation` is unchanged when the rebuild has finished.",
+    "maps_to_ac": "AC-1",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-rebuild-new-index.test.ts -t \"LOAD-REBUILD-NEW-INDEX\"",
+    "type": "edge_case",
+    "positive_example": "equal to the recorded value"
+   },
+   {
+    "id": "TC-7",
+    "num": 7,
+    "statement": "The first index's sorted-id SHA-256 is unchanged when the rebuild has finished.",
+    "maps_to_ac": "AC-1",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-rebuild-new-index.test.ts -t \"LOAD-REBUILD-NEW-INDEX\"",
+    "type": "edge_case",
+    "positive_example": "equal hashes"
+   },
+   {
+    "id": "TC-8",
+    "num": 8,
+    "statement": "The 1024-number upsert into the new index fails with a message containing `1536` when it is sent.",
+    "maps_to_ac": "AC-2",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-rebuild-new-index.test.ts -t \"LOAD-REBUILD-DIMENSION-REFUSED\"",
+    "type": "error",
+    "positive_example": "non-zero exit and `1536`"
+   },
+   {
+    "id": "TC-9",
+    "num": 9,
+    "statement": "The 1536-number upsert into the first index fails with a message containing `1024` when it is sent.",
+    "maps_to_ac": "AC-2",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-rebuild-new-index.test.ts -t \"LOAD-REBUILD-DIMENSION-REFUSED\"",
+    "type": "error",
+    "positive_example": "non-zero exit and `1024`"
+   },
+   {
+    "id": "TC-10",
+    "num": 10,
+    "statement": "The command exits 2 printing `holo migrate reembed: OPENAI_API_KEY is not set` when no key is in the environment.",
+    "maps_to_ac": "AC-2",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-rebuild-new-index.test.ts -t \"LOAD-REBUILD-DIMENSION-REFUSED\"",
+    "type": "error",
+    "positive_example": "exit `2` before any request"
+   },
+   {
+    "id": "TC-11",
+    "num": 11,
+    "statement": "The command exits 2 printing `only the rehearsal archive can be rebuilt` when `--env production` is given.",
+    "maps_to_ac": "AC-2",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-rebuild-new-index.test.ts -t \"LOAD-REBUILD-DIMENSION-REFUSED\"",
+    "type": "error",
+    "positive_example": "exit `2` before any request"
+   }
+  ],
+  "requirements": [
+   {
+    "id": "AC-1",
+    "type": "acceptance_criterion",
+    "primary": true,
+    "description": "GIVEN a private stack with the 40-document corpus fully embedded in the first index (`embedded_corpus_world`) WHEN the test records the first index's `vectorCount`, `processedUpToMutation` and sorted-id SHA-256, runs the rebuild with `--force-primary-failure` and `OPENAI_API_KEY` set, reads the new index, and reads the first index again THEN the report reads `rebuilt P of P passages into holocron-archive-it-<run>… (1536 dimensions)`, the new index shows 1536 dimensions and lists exactly the D1 passage ids with `missing 0, extra 0`, and the first index's three recorded values are unchanged",
+    "flow_ref": null,
+    "test_file": "packages/platform/tests/integration/migrate/load-rebuild-new-index.test.ts",
+    "test_function": "LOAD-REBUILD-NEW-INDEX",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-rebuild-new-index.test.ts -t \"LOAD-REBUILD-NEW-INDEX\"",
+    "positive_example": "a forced primary failure triggers the rebuild into a new 1536-dimension index: `rebuilt P of P passages into <new index> (1536 dimensions)`, the new index lists exactly the D1 passage ids, and the first index still reports the same `vectorCount` and the same `processedUpToMutation` it reported before",
+    "red_input": "a rebuild that upserts the OpenAI vectors into the existing 1024-dimension index is refused by Vectorize with a dimension error, or worse, a rebuild that deletes and refills the first index leaves it changed",
+    "test_tier": "integration",
+    "verification_service": "the real OpenAI embeddings API (`text-embedding-3-small`), a second real Vectorize index created by the test, and the real first index and D1 of a private stack from the LOAD-001 factory",
+    "unit_test_justified": null,
+    "surface_policy": null,
+    "scenario": {
+     "tier": "visible",
+     "test_tier": "integration",
+     "verification_service": "the real OpenAI embeddings API (`text-embedding-3-small`), a second real Vectorize index created by the test, and the real first index and D1 of a private stack from the LOAD-001 factory",
+     "topology": "single-node",
+     "negative_control": {
+      "would_fail_if": [
+       "the rebuild writes into the first index, so its mutation id moves",
+       "the rebuild verifies by count only, so one missing id passes",
+       "the provider failure is not forced, so the rebuild path never runs and the test proves nothing about it",
+       "the new index has the first index's dimension and the OpenAI vectors are truncated or padded to fit",
+       "the rebuild reuses the old vectors instead of calling the second provider",
+       "the step under test is a no-op that reports success while the real store stays empty"
+      ]
+     },
+     "evidence": {
+      "forms": [
+       "stdout",
+       "api_response"
+      ],
+      "examples": [],
+      "required_capture": true
+     },
+     "build_proof": {
+      "range": "anything that proves a complete second-provider corpus lands in a new index of the second provider's own dimension while the first index is byte-for-byte unchanged",
+      "examples": [
+       "vectorize info of both indexes before and after",
+       "list-vectors ids of the new index"
+      ]
+     },
+     "cases": [
+      {
+       "start_ref": "embedded_corpus_world",
+       "action": {
+        "actor": "cli_user",
+        "steps": [
+         "record `wrangler vectorize info` (vectorCount, processedUpToMutation) and the SHA-256 of the sorted `list-vectors` ids of the first index",
+         "force the primary provider to fail by running the rebuild with `--force-primary-failure` and `OPENAI_API_KEY` set",
+         "wait for the report and run `wrangler vectorize info <new index> --json` and `list-vectors <new index>`",
+         "read the first index's info and id hash again"
+        ]
+       },
+       "end_state": {
+        "must_observe": [
+         "the report reads `rebuilt P of P passages into holocron-archive-it-` followed by the run id and `(1536 dimensions)`",
+         "`wrangler vectorize get <new index> --json` shows `\"dimensions\": 1536`",
+         "the new index's listed ids equal `SELECT id FROM passages` exactly, `missing 0, extra 0`",
+         "the first index's `vectorCount`, `processedUpToMutation` and sorted-id SHA-256 equal the recorded values"
+        ],
+        "must_not_observe": [
+         "a new index with 1024 dimensions",
+         "a changed `processedUpToMutation` on the first index",
+         "`missing 1` or `extra 1` in the report",
+         "the start state unchanged: an empty store with `0` rows written"
+        ]
+       }
+      }
+     ]
+    },
+    "maps_to_ac": null
+   },
+   {
+    "id": "AC-2",
+    "type": "acceptance_criterion",
+    "primary": false,
+    "description": "GIVEN the rebuilt private stack (`rebuilt_world`) WHEN a real 1024-number vector is upserted into the new index, a real 1536-number vector into the first, and the command runs with no key and with a production target THEN the first upsert fails mentioning 1536, the second mentions 1024, both `vectorCount` values stay, and the command exits 2 with `OPENAI_API_KEY is not set` and with `only the rehearsal archive can be rebuilt`, each before any request",
+    "flow_ref": null,
+    "test_file": "packages/platform/tests/integration/migrate/load-rebuild-new-index.test.ts",
+    "test_function": "LOAD-REBUILD-DIMENSION-REFUSED",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-rebuild-new-index.test.ts -t \"LOAD-REBUILD-DIMENSION-REFUSED\"",
+    "positive_example": "a direct upsert of one 1024-number vector into the new index fails with Vectorize's dimension error naming 1536, a 1536-number vector into the first index fails naming 1024, and neither index's `vectorCount` changes `bin/holo migrate reembed --env rehearsal --provider openai --into x` with `OPENAI_API_KEY` unset exits 2 printing `holo migrate reembed: OPENAI_API_KEY is not set` and `bin/holo migrate reembed --env production --provider openai --into x` exits 2 printing `only the rehearsal archive can be rebuilt`, each before any request.",
+    "red_input": "a 1024-number vector written into the 1536-dimension new index (or a 1536-number vector into the first index) is accepted, so two dimensions mix in one index",
+    "test_tier": "integration",
+    "verification_service": "the real OpenAI embeddings API (`text-embedding-3-small`), a second real Vectorize index created by the test, and the real first index and D1 of a private stack from the LOAD-001 factory",
+    "unit_test_justified": null,
+    "surface_policy": null,
+    "scenario": {
+     "tier": "visible",
+     "test_tier": "integration",
+     "verification_service": "the real OpenAI embeddings API (`text-embedding-3-small`), a second real Vectorize index created by the test, and the real first index and D1 of a private stack from the LOAD-001 factory",
+     "topology": "single-node",
+     "negative_control": {
+      "would_fail_if": [
+       "the test catches the error and passes without reading the index afterwards, so a silent partial write is missed",
+       "the new index was created with the first index's dimension, so the foreign write is accepted",
+       "the vector counts are not compared before and after, so an accepted write goes unseen",
+       "the step under test is a no-op that reports success while the real store stays empty",
+       "the command starts a request before checking the key or the environment, so a missing key or a production typo fails late"
+      ]
+     },
+     "evidence": {
+      "forms": [
+       "stdout",
+       "api_response"
+      ],
+      "examples": [],
+      "required_capture": true
+     },
+     "build_proof": {
+      "range": "anything that proves each index accepts only its own dimension and a refused write changes nothing",
+      "examples": [
+       "the two refusal messages and the unchanged counts"
+      ]
+     },
+     "cases": [
+      {
+       "start_ref": "rebuilt_world",
+       "action": {
+        "actor": "cli_user",
+        "steps": [
+         "after the rebuild, upsert one real 1024-number Workers AI vector into the new index with `wrangler vectorize upsert`",
+         "upsert one real 1536-number OpenAI vector into the first index",
+         "read `vectorCount` of both indexes after waiting for `processedUpToMutation` to settle"
+        ]
+       },
+       "end_state": {
+        "must_observe": [
+         "the first upsert fails and its message contains `1536`",
+         "the second upsert fails and its message contains `1024`",
+         "both `vectorCount` values equal their values before the two writes",
+         "`bin/holo migrate reembed --env rehearsal --provider openai --into x` with `OPENAI_API_KEY` unset exits 2 printing `holo migrate reembed: OPENAI_API_KEY is not set` and `bin/holo migrate reembed --env production --provider openai --into x` exits 2 printing `only the rehearsal archive can be rebuilt`, each before any request."
+        ],
+        "must_not_observe": [
+         "either upsert exiting `0`",
+         "a `vectorCount` increase on either index"
+        ]
+       }
+      }
+     ]
+    },
+    "maps_to_ac": null
+   },
+   {
+    "id": "TC-1",
+    "type": "test_criterion",
+    "description": "The report reads `rebuilt P of P passages into` the new index name when the forced-failure rebuild finishes.",
+    "maps_to_ac": "AC-1",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-rebuild-new-index.test.ts -t \"LOAD-REBUILD-NEW-INDEX\"",
+    "positive_example": "the line with P at least 40"
+   },
+   {
+    "id": "TC-2",
+    "type": "test_criterion",
+    "description": "The report ends `(1536 dimensions)` when the forced-failure rebuild finishes.",
+    "maps_to_ac": "AC-1",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-rebuild-new-index.test.ts -t \"LOAD-REBUILD-NEW-INDEX\"",
+    "positive_example": "`(1536 dimensions)`"
+   },
+   {
+    "id": "TC-3",
+    "type": "test_criterion",
+    "description": "`wrangler vectorize get <new index> --json` shows 1536 dimensions when the rebuild has finished.",
+    "maps_to_ac": "AC-1",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-rebuild-new-index.test.ts -t \"LOAD-REBUILD-NEW-INDEX\"",
+    "positive_example": "`\"dimensions\": 1536`"
+   },
+   {
+    "id": "TC-4",
+    "type": "test_criterion",
+    "description": "The new index lists exactly the D1 passage ids when the report reads `missing 0, extra 0`.",
+    "maps_to_ac": "AC-1",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-rebuild-new-index.test.ts -t \"LOAD-REBUILD-NEW-INDEX\"",
+    "positive_example": "ids equal `SELECT id FROM passages`"
+   },
+   {
+    "id": "TC-5",
+    "type": "test_criterion",
+    "description": "The first index's `vectorCount` is unchanged when the rebuild has finished.",
+    "maps_to_ac": "AC-1",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-rebuild-new-index.test.ts -t \"LOAD-REBUILD-NEW-INDEX\"",
+    "positive_example": "equal to the recorded value"
+   },
+   {
+    "id": "TC-6",
+    "type": "test_criterion",
+    "description": "The first index's `processedUpToMutation` is unchanged when the rebuild has finished.",
+    "maps_to_ac": "AC-1",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-rebuild-new-index.test.ts -t \"LOAD-REBUILD-NEW-INDEX\"",
+    "positive_example": "equal to the recorded value"
+   },
+   {
+    "id": "TC-7",
+    "type": "test_criterion",
+    "description": "The first index's sorted-id SHA-256 is unchanged when the rebuild has finished.",
+    "maps_to_ac": "AC-1",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-rebuild-new-index.test.ts -t \"LOAD-REBUILD-NEW-INDEX\"",
+    "positive_example": "equal hashes"
+   },
+   {
+    "id": "TC-8",
+    "type": "test_criterion",
+    "description": "The 1024-number upsert into the new index fails with a message containing `1536` when it is sent.",
+    "maps_to_ac": "AC-2",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-rebuild-new-index.test.ts -t \"LOAD-REBUILD-DIMENSION-REFUSED\"",
+    "positive_example": "non-zero exit and `1536`"
+   },
+   {
+    "id": "TC-9",
+    "type": "test_criterion",
+    "description": "The 1536-number upsert into the first index fails with a message containing `1024` when it is sent.",
+    "maps_to_ac": "AC-2",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-rebuild-new-index.test.ts -t \"LOAD-REBUILD-DIMENSION-REFUSED\"",
+    "positive_example": "non-zero exit and `1024`"
+   },
+   {
+    "id": "TC-10",
+    "type": "test_criterion",
+    "description": "The command exits 2 printing `holo migrate reembed: OPENAI_API_KEY is not set` when no key is in the environment.",
+    "maps_to_ac": "AC-2",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-rebuild-new-index.test.ts -t \"LOAD-REBUILD-DIMENSION-REFUSED\"",
+    "positive_example": "exit `2` before any request"
+   },
+   {
+    "id": "TC-11",
+    "type": "test_criterion",
+    "description": "The command exits 2 printing `only the rehearsal archive can be rebuilt` when `--env production` is given.",
+    "maps_to_ac": "AC-2",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-rebuild-new-index.test.ts -t \"LOAD-REBUILD-DIMENSION-REFUSED\"",
+    "positive_example": "exit `2` before any request"
+   }
+  ],
+  "reading_list": [
+   {
+    "path": "packages/archive/src/embedding/space.ts",
+    "lines": "30-60",
+    "focus": "the first space: cf-bge-large-en-v1.5, 1024 dimensions; the second space needs its own id and dimension"
+   },
+   {
+    "path": "packages/archive/tests/sprint-02/emb001-embedding-stack.e2e.test.ts",
+    "lines": "224-300",
+    "focus": "how the first index and its metadata indexes are read back with wrangler"
+   },
+   {
+    "path": "packages/archive/src/embedding/worker.ts",
+    "lines": "275-295",
+    "focus": "vectorMetadata: the metadata the second provider's vectors must carry"
+   }
+  ],
+  "guardrails": {
+   "write_allowed": [
+    "packages/platform/src/migrate/load/rebuild-index.ts (NEW)",
+    "packages/platform/src/cli/commands/migrate.ts (MODIFY)",
+    "packages/platform/tests/integration/migrate/load-rebuild-new-index.test.ts (NEW)"
+   ],
+   "write_prohibited": [
+    "packages/archive/** - the first space and index are read, never edited",
+    "packages/platform/src/migrate/load/reembed.ts - LOAD-005's; call its verifier, do not edit it",
+    "packages/platform/src/inference/** - the local fleet's embedding client is never imported",
+    "packages/web/** - untouched"
+   ]
+  },
+  "exclusive_resources": [],
+  "supersedes": [],
+  "integration_obligations": [],
+  "verification_gates": [
+   {
+    "gate": "RED AC-1",
+    "command": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-rebuild-new-index.test.ts -t \"LOAD-REBUILD-NEW-INDEX\"",
+    "expected": "exit non-zero: the OpenAI vectors are refused by the 1024-dimension index, or the rebuild refills the first index and its mutation id moves",
+    "positive_example": "the tree as it stands before this task's code, with the test written"
+   },
+   {
+    "gate": "RED AC-2",
+    "command": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-rebuild-new-index.test.ts -t \"LOAD-REBUILD-DIMENSION-REFUSED\"",
+    "expected": "exit non-zero: a foreign-dimension vector is accepted, or the command starts a request before checking the key and the environment",
+    "positive_example": "the tree as it stands before this task's code, with the test written"
+   },
+   {
+    "gate": "GREEN AC-1",
+    "command": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-rebuild-new-index.test.ts -t \"LOAD-REBUILD-NEW-INDEX\"",
+    "expected": "exit 0",
+    "positive_example": "a forced primary failure triggers the rebuild into a new 1536-dimension index: `rebuilt P of P passages into <new index> (1536 dimensions)`, the new index lists exactly the D1 passage ids, and the first index still reports the same `vectorCount` and the same `processedUpToMutation` it reported before"
+   },
+   {
+    "gate": "GREEN AC-2",
+    "command": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-rebuild-new-index.test.ts -t \"LOAD-REBUILD-DIMENSION-REFUSED\"",
+    "expected": "exit 0",
+    "positive_example": "a direct upsert of one 1024-number vector into the new index fails with Vectorize's dimension error naming 1536, a 1536-number vector into the first index fails naming 1024, and neither index's `vectorCount` changes `bin/holo migrate reembed --env rehearsal --provider openai --into x` with `OPENAI_API_KEY` unset exits 2 printing `holo migrate reembed: OPENAI_API_KEY is not set` and `bin/holo migrate reembed --env production --provider openai --into x` exits 2 printing `only the rehearsal archive can be rebuilt`, each before any request."
+   },
+   {
+    "gate": "lint (root)",
+    "command": "pnpm biome check --write --no-errors-on-unmatched --diagnostic-level=error packages/platform/src/migrate/load/rebuild-index.ts packages/platform/src/cli/commands/migrate.ts packages/platform/tests/integration/migrate/load-rebuild-new-index.test.ts",
+    "expected": "exit 0",
+    "positive_example": "the task's files with no error-level diagnostic"
+   },
+   {
+    "gate": "typecheck (root)",
+    "command": "pnpm typecheck",
+    "expected": "exit 0",
+    "positive_example": "a tree where the task's modules compile"
+   },
+   {
+    "gate": "boundaries (root)",
+    "command": "pnpm fallow:boundaries",
+    "expected": "exit 0",
+    "positive_example": "a tree where `packages/platform` imports nothing from `packages/archive` source"
+   },
+   {
+    "gate": "scope",
+    "command": "git diff --name-only",
+    "expected": "a subset of WRITE-ALLOWED",
+    "positive_example": "only the listed paths changed"
+   }
+  ],
+  "design": {
+   "references": [
+    "packages/archive/src/embedding/space.ts (the first space)",
+    "packages/archive/src/embedding/worker.ts (vectorMetadata)",
+    ".spec/prds/archive-fulcrum-split/11-technical-requirements/00-planning-defaults.md (Embedding identity: a fallback rebuilds the complete corpus into a new index before promotion)"
+   ],
+   "interaction_notes": [
+    "DIMENSIONS: Vectorize fixes dimensions and metric at creation, so `text-embedding-3-small` (1536) can only live in a new index.",
+    "VERIFY: the new index is read through the same exact-id verifier as the first (`verifyVectorCompleteness`), against the same D1 passages.",
+    "COST: about 6 million tokens for the live corpus, a few dollars; the gate runs it once.",
+    "OWNER SECRET: the key is read from the runner's environment and is not stored on the archive."
+   ]
+  },
+  "coding_standards": [
+   "AGENTS.md",
+   "biome.json",
+   "~/Projects/brain/.rosetta/docs/cloudflare-workers/README.md",
+   "~/Projects/brain/.rosetta/docs/cloudflare-workers/anti-patterns.md",
+   "~/Projects/brain/docs/TESTING-HIERARCHY.md",
+   "~/Projects/brain/docs/kanban/SCENARIO-CONTRACT-V1.md",
+   "~/Projects/brain/docs/kanban/TASK-TEMPLATE.md"
+  ],
+  "depends_on": [
+   "LOAD-005 (the exact-passage-id verifier in reembed.ts that the rebuild runs against the new index)"
+  ],
+  "dependencies": {
+   "depends_on": [
+    "LOAD-005 (the exact-passage-id verifier in reembed.ts that the rebuild runs against the new index)"
+   ],
+   "blocks": []
+  }
+ }
+}

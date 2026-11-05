@@ -1,1 +1,1227 @@
-{"task_id": "DLV-001", "provenance": {"planner": "mcp-planner", "proposed_by": "mcp-planner", "proposal_path": "/Users/justinrich/Projects/holocron/.tmp/kb-sprint-tasks-plan/sprint-03-fulcrum-runs-on-its-own-round/fusion/mcp-planner.part1.json", "proposal_sha256": "d5876215c29cb8c219f0af21be64abec2f8fdb059676b39375c57003e351a321"}, "planner_json": {"task_id": "DLV-001", "repo": "holocron", "title": "Retry a waiting delivery at the archive door on the hive's own clock, and record every attempt no archive answers as ARCHIVE_UNREACHABLE", "task_type": "FEATURE", "tdd_mode": "red_first", "verification_policy": {"requires_tests": true, "requires_red_evidence": true, "requires_seeded_evidence": true}, "priority": "P0", "estimate_points": 3, "split_check": {"triggered": false}, "planner": "mcp-planner", "agent": "mcp-implementer", "reviewer": "mcp-reviewer", "proposed_by": "mcp-planner", "agent_rationale": "The work is an MCP client meeting the archive's door: the official SDK's Streamable HTTP transport, the door's 401 refusal contract from Sprint 01, and a redirect that must never be followed. That is the mcp suite's surface; the outbox and the hive process it runs in are HIVE-001's and HIVE-006's.", "sprint_id": "sprint-03", "wave": "D", "prd_refs": ["06-uc-hive.md UC-HIVE-01 AC-1 (needs the archive only for the final delivery)", "11-technical-requirements/09-capability-chains.md CAP-DELIV-01", "11-technical-requirements/02-system-components.md Fulcrum delivery client", "ROADMAP.md line 519"], "touches_capabilities": ["CAP-DELIV-01"], "provides": ["`runDeliveryTick(sql)` and `startDeliveryLoop({ sql })` from packages/platform/src/hive/deliver.ts, and the `hive.deliver` entry in packages/platform/src/hive/jobs.ts that starts and stops the loop with the hive", "outbox reasons for `holo hive deliveries --json`: `ARCHIVE_UNREACHABLE`, `ARCHIVE_DOOR_NOT_SET`, or the door's own refusal code (`KEY_UNKNOWN` in this sprint, because the hive holds no key), each with a class-only `reason_detail`", "the first attempt within 10 seconds of a commit, so FLOW-HIVE01-offline-run reads `ARCHIVE_UNREACHABLE` within its 60-second window"], "consumes": ["HIVE-001: the `hive_delivery_outbox` columns in boundary_contracts", "HIVE-006: `commitFinishedRun(sql, run)`, through which the fixture commits its waiting entry, and the `hive/jobs.ts` allowlist that `main.ts` starts at boot", "HIVE-002 and HIVE-004: `FULCRUM_ARCHIVE_URL` written into `<home>/hive.env` (`http://127.0.0.1:9/mcp` this sprint); the setting's value only, no code", "Sprint 01 door admission (packages/archive/src/door/auth.ts): 401 JSON `{code, message, action}`. This is a contract, not an edge"], "boundary_contracts": ["`hive_delivery_outbox` (HIVE-001 owns the table and its migration) carries every column DLV-001 reads or writes: `delivery_id` uuid not null unique, minted in the local commit and never updated; `local_run_id` unique; `status` text not null default `waiting`, one of `waiting`, `delivered`, `failed`; `reason` text null; `reason_detail` text null; `attempts` integer not null default 0; `last_attempt_at` timestamptz null; `next_attempt_at` timestamptz not null default now(). DLV-001 updates only `reason`, `reason_detail`, `attempts`, `last_attempt_at` and `next_attempt_at`. HIVE-001's list lacks `reason_detail` today and must add it.", "`commitFinishedRun(sql, run)` (HIVE-006) commits a finished run on a freshly migrated survivor database with nothing else written first. If it needs a `hive_runs` row to exist, HIVE-006 names the exported function that creates it, and DLV-001's fixture calls that function; neither is written by SQL.", "Door answer (Sprint 01). A request with no key is answered HTTP 401 with a JSON body whose string `code` names the refusal. DLV-001 records that code verbatim and keeps the entry waiting. Every other outcome, including every 3xx, is `ARCHIVE_UNREACHABLE`.", "Retry timing: the 2nd attempt comes 5 s after the 1st failure, the delay doubles per consecutive failure, and it is capped at 120 s. Planning defaults state no delivery timing (see the owner question)."], "critical_constraints": ["MUST open the door session with the official `@modelcontextprotocol/sdk` 1.30.0 `Client` and `StreamableHTTPClientTransport` (the workspace-root version the door itself serves). Its fetch wrapper sets `redirect: 'manual'` and `AbortSignal.timeout(10_000)`, as packages/web/server/device/mcp.ts lines 570-582 already do.", "MUST record `ARCHIVE_UNREACHABLE` for every attempt no archive door answers: connection refused, DNS or TLS failure, reset, timeout, any 3xx (never followed), any status other than the door's 401 refusal, a body that is not the door's JSON, or an MCP session admitted without a key (the Sprint 01 door admits no request without one). The mapping covers both Node's error shapes (the test lane) and Bun's (the hive on the host).", "MUST record a door refusal (HTTP 401 with a JSON body carrying a string `code`, packages/archive/src/door/auth.ts lines 17-19) under that exact `code`, with the entry kept `waiting`. NEVER read it as `ARCHIVE_UNREACHABLE`.", "NEVER send a key, a research payload or a `research_deliver` call in this sprint. The attempt ends at the door's admission; the `fulcrum` key, the delivery call and the confirmation record belong to Sprint 11.", "NEVER change `delivery_id` or the artifact, never create a second outbox entry, never give `FULCRUM_ARCHIVE_URL` a default, never open a listening socket, and never write an address, host, port, path, header, key, door `message` or door `action` text into `reason_detail`: it names only the class (`connection refused`, `no answer within 10 s`, `HTTP 302 redirect, not followed`, `HTTP 401 from the archive door`, `FULCRUM_ARCHIVE_URL is not set`).", "MUST pass the delivery codes through verbatim in UPPER_SNAKE (`ARCHIVE_UNREACHABLE`, `ARCHIVE_DOOR_NOT_SET`, the door's own `KEY_UNKNOWN`), and leave `reason` and `reason_detail` null until the first attempt, so a never-attempted entry reads as one (frontend-designer's CLI contract; HIVE-007 renders them as `reason` and `reasonDetail`).", "STRICTLY: the tests build their own throwaway Postgres 18 cluster on the test machine and remove it on every terminal path. NEVER the shared nonprod database, and NEVER the hive's database on inference1.", "STRICTLY: the waiting entry is made only through HIVE-006's `createHiveRun(sql, { topic })` and `commitFinishedRun(sql, { localRunId, report })`. NEVER an outbox row, reason or attempt count written by SQL in the test, and NEVER a mock fetch, a local stand-in server or a skipped case. With no network to Cloudflare the test fails; it does not skip."], "specification": {"objective": "Each `hive_delivery_outbox` entry with status `waiting` whose `next_attempt_at` has passed is attempted at `FULCRUM_ARCHIVE_URL` on the hive's own 5-second clock under its unchanged `delivery_id`. The outcome is stored in `reason` as `ARCHIVE_UNREACHABLE`, `ARCHIVE_DOOR_NOT_SET` or the door's own refusal code, with a class-only `reason_detail`; `attempts` grows by 1; and `next_attempt_at` is set 5 s after the first failure, doubling per consecutive failure, capped at 120 s.", "success_state": "With `FULCRUM_ARCHIVE_URL=http://127.0.0.1:9/mcp` in the hive's `hive.env` on inference1, `holo hive deliveries --json` shows the run's one delivery `waiting` with reason `ARCHIVE_UNREACHABLE` within 2 minutes of the commit, and its `attempts` keeps growing under the same `deliveryId`, before and after a restart and a reboot.", "exports": "From packages/platform/src/hive/deliver.ts: `runDeliveryTick(sql): Promise<number>` (attempts every due entry once, one at a time, and returns how many) and `startDeliveryLoop({ sql }): { stop(): Promise<void> }` (runs a tick every 5 s, never re-enters a running tick, and `stop` waits for it). DLV-001 adds the `hive.deliver` entry to HIVE-006's `packages/platform/src/hive/jobs.ts`, and that entry starts and stops the loop. HIVE-006's `main.ts` starts every allowlisted entry at boot and stops them on SIGTERM, so `main.ts` imports nothing from DLV-001. `FULCRUM_ARCHIVE_URL` is read from the process environment at each attempt."}, "fixtures": {"waiting_delivery_entry": {"description": "A throwaway Postgres 18 cluster on the test machine (initdb into a temp dir, pg_ctl on a free loopback port, Homebrew pgvector), migrated by `HOLO_MIGRATIONS_DIR=packages/platform/src/hive/migrations bin/holo db:migrate` to exactly the survivor schema. It holds one finished run committed through the hive's own `commitFinishedRun`: its `hive_artifacts` report row and one `hive_delivery_outbox` entry with status `waiting`, `attempts` 0, reason null, and the `delivery_id` that commit minted. Each case starts from a fresh commit.", "seed_method": "public_api", "records": ["1 `hive_delivery_outbox` entry: status `waiting`, `attempts` 0, reason null, `next_attempt_at` at commit time", "1 `hive_artifacts` row of kind `report` with a body of more than 2,000 characters and its `sha256`"]}}, "acceptance_criteria": [{"id": "AC-1", "num": 1, "name": "An attempt no archive answers reads ARCHIVE_UNREACHABLE, and the door's own refusal keeps its code", "primary": true, "given": "a waiting `hive_delivery_outbox` entry committed through `createHiveRun` and `commitFinishedRun` on a throwaway Postgres 18 cluster built only by the hive migrations", "when": "one delivery tick runs with `FULCRUM_ARCHIVE_URL` set to the closed loopback port `http://127.0.0.1:9/mcp`, then to the Access-protected `https://mcp.holocrnlib.com/mcp`, then to the preview door read from `packages/archive/wrangler.jsonc`, then unset, each on a fresh entry", "then": "each entry stays `waiting` with `attempts` 1 and its unchanged `delivery_id`, and reads reason `ARCHIVE_UNREACHABLE` (`connection refused`), `ARCHIVE_UNREACHABLE` (HTTP `302`, not followed), `KEY_UNKNOWN` (HTTP `401` from the archive door) and `ARCHIVE_DOOR_NOT_SET` (naming `FULCRUM_ARCHIVE_URL`); no `reason_detail` holds an address, a port or the door's own text", "flow_ref": null, "test_file": "packages/platform/tests/integration/hive/delivery-attempt.test.ts", "test_function": "DLV001-unreachable-classes", "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/delivery-attempt.test.ts -t \"DLV001-unreachable-classes\"", "positive_example": "The same command after DLV-001 lands: 4 cases pass, with reasons `ARCHIVE_UNREACHABLE` (closed loopback port, `connection refused`), `ARCHIVE_UNREACHABLE` (HTTP 302 from the Access login, not followed), `KEY_UNKNOWN` (the preview door's 401), `ARCHIVE_DOOR_NOT_SET` (`FULCRUM_ARCHIVE_URL` unset).", "red_input": "On base the file and packages/platform/src/hive/deliver.ts do not exist, so the run fails resolving `runDeliveryTick`. A classifier that maps every failed attempt to `ARCHIVE_UNREACHABLE` fails case 3, because the preview door's `KEY_UNKNOWN` must be kept.", "test_tier": "integration", "verification_service": "the delivery tick against a real throwaway Postgres outbox entry, with a closed loopback port, the real Cloudflare Access login in front of `mcp.holocrnlib.com`, and the real deployed preview archive door", "unit_test_justified": null, "surface_policy": null, "scenario": {"tier": "visible", "test_tier": "integration", "verification_service": "the delivery tick against a real throwaway Postgres outbox entry, with a closed loopback port, the real Cloudflare Access login in front of `mcp.holocrnlib.com`, and the real deployed preview archive door", "topology": "single-node", "negative_control": {"would_fail_if": ["the attempt is a no-op or a stub, so the entry keeps `attempts` 0 and reason null", "every failed attempt is mapped to `ARCHIVE_UNREACHABLE`, so the preview door's own `KEY_UNKNOWN` answer is lost", "the 302 is followed, so the detail names a `200` `text/html` page instead of the redirect", "a mock fetch or a local stand-in server replaces the real addresses"]}, "evidence": {"forms": ["db_query", "stdout"], "examples": ["db_query: `reason`, `reason_detail` and `attempts` of the entry after each case"], "required_capture": true}, "build_proof": {"range": "anything that proves an attempt no archive answers is recorded as `ARCHIVE_UNREACHABLE`, and an answer the archive door gives is recorded under the door's own code", "examples": ["an MCP client whose fetch never follows redirects and has a timeout", "a classifier over the transport's error and the door's 401 JSON body", "one UPDATE of the entry's reason, detail, attempts and next attempt time"]}, "cases": [{"start_ref": "waiting_delivery_entry", "action": {"actor": "background_job", "steps": ["set `FULCRUM_ARCHIVE_URL=http://127.0.0.1:9/mcp`", "run `runDeliveryTick(sql)` once", "read the entry"]}, "end_state": {"must_observe": ["status `waiting`", "reason `ARCHIVE_UNREACHABLE`", "`attempts` 1", "`reason_detail` reads `connection refused`", "the same `delivery_id` as at commit"], "must_not_observe": ["reason null with `attempts` 0, the start signature", "`127.0.0.1:9`, `mcp.holocrnlib.com`, `workers.dev` or the door's `action` text inside `reason_detail`"]}}, {"start_ref": "waiting_delivery_entry", "action": {"actor": "background_job", "steps": ["set `FULCRUM_ARCHIVE_URL=https://mcp.holocrnlib.com/mcp`", "run `runDeliveryTick(sql)` once", "read the entry"]}, "end_state": {"must_observe": ["status `waiting`", "reason `ARCHIVE_UNREACHABLE`", "`reason_detail` names HTTP `302` and `not followed`"], "must_not_observe": ["reason null with `attempts` 0, the start signature", "`reason_detail` naming `200` or `text/html`", "status `delivered`", "`127.0.0.1:9`, `mcp.holocrnlib.com`, `workers.dev` or the door's `action` text inside `reason_detail`"]}}, {"start_ref": "waiting_delivery_entry", "action": {"actor": "background_job", "steps": ["set `FULCRUM_ARCHIVE_URL` to `env.preview.vars.DOOR_URL` read from `packages/archive/wrangler.jsonc`", "run `runDeliveryTick(sql)` once", "read the entry"]}, "end_state": {"must_observe": ["status `waiting`", "reason `KEY_UNKNOWN`", "`reason_detail` names HTTP `401`", "`attempts` 1"], "must_not_observe": ["reason `ARCHIVE_UNREACHABLE`", "reason null with `attempts` 0, the start signature", "`127.0.0.1:9`, `mcp.holocrnlib.com`, `workers.dev` or the door's `action` text inside `reason_detail`"]}}, {"start_ref": "waiting_delivery_entry", "action": {"actor": "background_job", "steps": ["unset `FULCRUM_ARCHIVE_URL`", "run `runDeliveryTick(sql)` once", "read the entry"]}, "end_state": {"must_observe": ["status `waiting`", "reason `ARCHIVE_DOOR_NOT_SET`", "`reason_detail` names the setting `FULCRUM_ARCHIVE_URL`"], "must_not_observe": ["reason null with `attempts` 0, the start signature", "reason `ARCHIVE_UNREACHABLE`"]}}]}}, {"id": "AC-2", "num": 2, "name": "A waiting delivery is retried on the hive's own clock under one delivery id, and the schedule survives a new loop", "primary": false, "given": "the same kind of waiting entry, with `FULCRUM_ARCHIVE_URL=http://127.0.0.1:9/mcp`", "when": "`startDeliveryLoop({ sql })` runs until the entry reads `attempts` 3, is stopped, and a new loop on a new database connection runs until it reads `attempts` 4", "then": "`attempts` reads 1, 2, 3, 4, the 1st within 10 seconds of the commit; the 2nd starts at least 5 seconds after the 1st and the 3rd at least 10 seconds after the 2nd; the 4th starts no earlier than the `next_attempt_at` stored after the 3rd; every read shows the same `delivery_id`, and the run has exactly 1 outbox entry", "flow_ref": null, "test_file": "packages/platform/tests/integration/hive/delivery-attempt.test.ts", "test_function": "DLV001-backoff-same-id", "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/delivery-attempt.test.ts -t \"DLV001-backoff-same-id\"", "positive_example": "The same command after DLV-001 lands: `attempts` reads 1, 2, 3 with gaps of at least 5 s and 10 s, then 4 from a new loop instance no earlier than the stored `next_attempt_at`, under one unchanged `delivery_id` and exactly 1 outbox entry.", "red_input": "On base `startDeliveryLoop` does not exist. A loop that retries every tick puts the 2nd attempt under 5 s after the 1st. A loop that keeps retry state in memory restarts at `attempts` 1. Either one fails.", "test_tier": "integration", "verification_service": "the delivery loop on real timers against a real throwaway Postgres outbox entry and the closed loopback archive address", "unit_test_justified": null, "surface_policy": null, "scenario": {"tier": "visible", "test_tier": "integration", "verification_service": "the delivery loop on real timers against a real throwaway Postgres outbox entry and the closed loopback archive address", "topology": "single-node", "negative_control": {"would_fail_if": ["the loop retries on every tick with no backoff, so a second attempt lands less than 5 seconds after the first", "a retry mints a new delivery id or a second outbox entry", "retry state lives in memory, so a new loop instance starts again at `attempts` 1 or attempts at once", "the loop is a stub that never attempts, so the entry stays at `attempts` 0"]}, "evidence": {"forms": ["db_query", "stdout"], "examples": ["db_query: `delivery_id`, `attempts`, `last_attempt_at`, `next_attempt_at` read after each attempt"], "required_capture": true}, "build_proof": {"range": "anything that proves a waiting delivery is retried on the hive's own clock with growing gaps under one unchanged delivery id, and that the schedule survives a new loop instance", "examples": ["a next-attempt time stored on the entry", "a delay that doubles per consecutive failure and is capped", "a loop that selects only entries whose next attempt time has passed"]}, "cases": [{"start_ref": "waiting_delivery_entry", "action": {"actor": "background_job", "steps": ["set `FULCRUM_ARCHIVE_URL=http://127.0.0.1:9/mcp` and start `startDeliveryLoop({ sql })`", "read the entry each second until `attempts` reaches 3", "stop the loop, start a new loop instance on a new database connection, and read the entry until `attempts` reaches 4"]}, "end_state": {"must_observe": ["`attempts` 1, then 2, then 3, then 4 at successive reads, the 1st within `10` seconds of the commit", "the 2nd attempt's `last_attempt_at` is at least `5` seconds after the 1st, and the 3rd at least `10` seconds after the 2nd", "the 4th attempt's `last_attempt_at` is not earlier than the `next_attempt_at` stored after the 3rd", "the same `delivery_id` at every read, and exactly `1` outbox entry for the run"], "must_not_observe": ["`attempts` 0 after 10 seconds", "a changed `delivery_id`", "`2` outbox entries for the run", "the 4th attempt starting at `attempts` 1"]}}]}}], "test_criteria": [{"id": "TC-1", "num": 1, "statement": "An attempt at `http://127.0.0.1:9/mcp` records reason `ARCHIVE_UNREACHABLE`.", "maps_to_ac": "AC-1", "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/delivery-attempt.test.ts -t \"DLV001-unreachable-classes\"", "type": "error", "positive_example": "`FULCRUM_ARCHIVE_URL=http://127.0.0.1:9/mcp` and one tick on a fresh waiting entry"}, {"id": "TC-2", "num": 2, "statement": "An attempt at `https://mcp.holocrnlib.com/mcp` records reason `ARCHIVE_UNREACHABLE` when that address answers HTTP 302.", "maps_to_ac": "AC-1", "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/delivery-attempt.test.ts -t \"DLV001-unreachable-classes\"", "type": "edge_case", "positive_example": "`FULCRUM_ARCHIVE_URL=https://mcp.holocrnlib.com/mcp`, which answers 302 to the Cloudflare Access login today"}, {"id": "TC-3", "num": 3, "statement": "An attempt at the preview door records reason `KEY_UNKNOWN` when the hive sends no key.", "maps_to_ac": "AC-1", "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/delivery-attempt.test.ts -t \"DLV001-unreachable-classes\"", "type": "edge_case", "positive_example": "`FULCRUM_ARCHIVE_URL` set to `env.preview.vars.DOOR_URL` from `packages/archive/wrangler.jsonc`, with no key sent"}, {"id": "TC-4", "num": 4, "statement": "An attempt records reason `ARCHIVE_DOOR_NOT_SET` when `FULCRUM_ARCHIVE_URL` is unset.", "maps_to_ac": "AC-1", "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/delivery-attempt.test.ts -t \"DLV001-unreachable-classes\"", "type": "error", "positive_example": "`FULCRUM_ARCHIVE_URL` deleted from the process environment before one tick"}, {"id": "TC-5", "num": 5, "statement": "`reason_detail` holds no address, port or door `action` text when any attempt is recorded.", "maps_to_ac": "AC-1", "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/delivery-attempt.test.ts -t \"DLV001-unreachable-classes\"", "type": "edge_case", "positive_example": "the four entries the AC-1 cases leave, each `reason_detail` read back from the database"}, {"id": "TC-6", "num": 6, "statement": "The 2nd attempt starts at least 5 seconds after the 1st when the archive address is dead.", "maps_to_ac": "AC-2", "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/delivery-attempt.test.ts -t \"DLV001-backoff-same-id\"", "type": "happy_path", "positive_example": "the loop started on a fresh entry with `FULCRUM_ARCHIVE_URL=http://127.0.0.1:9/mcp`, the entry read each second"}, {"id": "TC-7", "num": 7, "statement": "The entry's `delivery_id` is identical at attempts 1 through 4 when the archive address is dead.", "maps_to_ac": "AC-2", "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/delivery-attempt.test.ts -t \"DLV001-backoff-same-id\"", "type": "happy_path", "positive_example": "the same loop run, `delivery_id` compared at every read against the value `commitFinishedRun` returned"}, {"id": "TC-8", "num": 8, "statement": "A new loop instance records `attempts` 4 when it takes over an entry left at `attempts` 3.", "maps_to_ac": "AC-2", "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/delivery-attempt.test.ts -t \"DLV001-backoff-same-id\"", "type": "edge_case", "positive_example": "the first loop stopped at `attempts` 3 and a new `startDeliveryLoop` started on a new database connection"}], "requirements": [{"id": "AC-1", "type": "acceptance_criterion", "maps_to_ac": null, "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/delivery-attempt.test.ts -t \"DLV001-unreachable-classes\"", "positive_example": "The same command after DLV-001 lands: 4 cases pass, with reasons `ARCHIVE_UNREACHABLE` (closed loopback port, `connection refused`), `ARCHIVE_UNREACHABLE` (HTTP 302 from the Access login, not followed), `KEY_UNKNOWN` (the preview door's 401), `ARCHIVE_DOOR_NOT_SET` (`FULCRUM_ARCHIVE_URL` unset)."}, {"id": "AC-2", "type": "acceptance_criterion", "maps_to_ac": null, "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/delivery-attempt.test.ts -t \"DLV001-backoff-same-id\"", "positive_example": "The same command after DLV-001 lands: `attempts` reads 1, 2, 3 with gaps of at least 5 s and 10 s, then 4 from a new loop instance no earlier than the stored `next_attempt_at`, under one unchanged `delivery_id` and exactly 1 outbox entry."}, {"id": "TC-1", "type": "test_criterion", "maps_to_ac": "AC-1", "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/delivery-attempt.test.ts -t \"DLV001-unreachable-classes\"", "positive_example": "`FULCRUM_ARCHIVE_URL=http://127.0.0.1:9/mcp` and one tick on a fresh waiting entry"}, {"id": "TC-2", "type": "test_criterion", "maps_to_ac": "AC-1", "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/delivery-attempt.test.ts -t \"DLV001-unreachable-classes\"", "positive_example": "`FULCRUM_ARCHIVE_URL=https://mcp.holocrnlib.com/mcp`, which answers 302 to the Cloudflare Access login today"}, {"id": "TC-3", "type": "test_criterion", "maps_to_ac": "AC-1", "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/delivery-attempt.test.ts -t \"DLV001-unreachable-classes\"", "positive_example": "`FULCRUM_ARCHIVE_URL` set to `env.preview.vars.DOOR_URL` from `packages/archive/wrangler.jsonc`, with no key sent"}, {"id": "TC-4", "type": "test_criterion", "maps_to_ac": "AC-1", "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/delivery-attempt.test.ts -t \"DLV001-unreachable-classes\"", "positive_example": "`FULCRUM_ARCHIVE_URL` deleted from the process environment before one tick"}, {"id": "TC-5", "type": "test_criterion", "maps_to_ac": "AC-1", "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/delivery-attempt.test.ts -t \"DLV001-unreachable-classes\"", "positive_example": "the four entries the AC-1 cases leave, each `reason_detail` read back from the database"}, {"id": "TC-6", "type": "test_criterion", "maps_to_ac": "AC-2", "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/delivery-attempt.test.ts -t \"DLV001-backoff-same-id\"", "positive_example": "the loop started on a fresh entry with `FULCRUM_ARCHIVE_URL=http://127.0.0.1:9/mcp`, the entry read each second"}, {"id": "TC-7", "type": "test_criterion", "maps_to_ac": "AC-2", "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/delivery-attempt.test.ts -t \"DLV001-backoff-same-id\"", "positive_example": "the same loop run, `delivery_id` compared at every read against the value `commitFinishedRun` returned"}, {"id": "TC-8", "type": "test_criterion", "maps_to_ac": "AC-2", "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/delivery-attempt.test.ts -t \"DLV001-backoff-same-id\"", "positive_example": "the first loop stopped at `attempts` 3 and a new `startDeliveryLoop` started on a new database connection"}], "requirements_note": "The complete rows live in the REQUIREMENT-CONTRACT block of the task file, and each scenario also in acceptance_criteria here.", "reading_list": [{"path": "packages/archive/src/door/auth.ts", "lines": "1-30, 53-82", "focus": "the door's admission refusal: HTTP 401, JSON `{code, message, action}`, `WWW-Authenticate: Bearer`; `KEY_UNKNOWN` for a missing or unknown key. This is the only answer a keyless hive can get from a live door"}, {"path": "packages/archive/src/door/tools/deliver.ts", "lines": "1-57, 104-149", "focus": "the autonomous `research_deliver` form and same-deliveryId idempotency that Sprint 11 sends with this entry's `delivery_id`. Read only; nothing here is called in this sprint"}, {"path": "packages/web/server/device/mcp.ts", "lines": "1-36, 555-611", "focus": "repo precedent: an SDK Streamable HTTP client with `redirect: \"manual\"`, `AbortSignal.timeout`, and classified transport failures"}, {"path": "node_modules/@modelcontextprotocol/sdk/dist/esm/client/streamableHttp.js", "lines": "290-410", "focus": "a non-OK POST throws `StreamableHTTPError(status)` with the body in its message; a wrong content type throws code -1. Observed under Bun on 2026-11-04: closed port gives `TypeError` code `ConnectionRefused`, Access gives 302, preview door gives 401, unroutable gives `TimeoutError`"}, {"path": "packages/archive/wrangler.jsonc", "lines": "45-110", "focus": "`env.preview.vars.DOOR_URL` (line 108) is the preview door address case 3 reads; never a literal workers.dev address"}, {"path": "packages/platform/tests/integration/sprint-11/document-asset-route.test.ts", "lines": "150-185", "focus": "repo precedent for a throwaway Postgres 18 cluster in a test (initdb, pg_ctl on its own port)"}, {"path": "vitest.workspace.ts", "lines": "115-135", "focus": "the integration project includes packages/platform/tests/integration/** under Node, with a 180 s default test timeout"}, {"path": ".spec/prds/archive-fulcrum-split/11-technical-requirements/09-capability-chains.md", "lines": "13-35", "focus": "CAP-DELIV-01 hops and failure modes; this sprint carries the hive side's first failure mode only"}, {"path": ".spec/prds/archive-fulcrum-split/ROADMAP.md", "lines": "519, 1199", "focus": "this sprint's CAP-DELIV-01 segment (a redirect reads as ARCHIVE_UNREACHABLE, never as a delivery) and Sprint 11's intent that a Sprint 03 run can only wait"}, {"path": ".spec/prds/archive-fulcrum-split/11-technical-requirements/00-planning-defaults.md", "lines": "18-28, 37-76", "focus": "the only timings the PRD defines (5 s active interval; 120 s embedding backoff cap) and the inference-host rules"}, {"path": ".spec/prds/archive-fulcrum-split/11-technical-requirements/03-data-schema.md", "lines": "36-50", "focus": "the delivery outbox: written in the same local commit, carries retry state and reasons"}], "guardrails": {"write_allowed": ["packages/platform/src/hive/deliver.ts (NEW)", "packages/platform/src/hive/jobs.ts (MODIFY)", "packages/platform/tests/integration/hive/delivery-attempt.test.ts (NEW)"], "write_prohibited": ["packages/platform/src/hive/main.ts and packages/platform/src/hive/commit-run.ts - HIVE-006's; used as they are", "packages/platform/src/hive/migrations/** - HIVE-001's; the outbox columns are used as they are", "packages/platform/src/cli/** - HIVE-007 prints the reasons; this task only writes them", "packages/platform/tests/integration/hive/harness/** - HIVE-004's private host world; this task does not use it", "packages/archive/** - the door is read as the contract, never changed", "packages/web/** - the client precedent is read, never changed", ".spec/e2e-policy/** - this task owns no flow and needs no policy"]}, "exclusive_resources": [], "supersedes": [], "integration_obligations": [], "verification_gates": [{"gate": "GREEN AC-1", "command": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/delivery-attempt.test.ts -t \"DLV001-unreachable-classes\"", "expected": "exit 0", "positive_example": "The same command after DLV-001 lands: 4 cases pass, with reasons `ARCHIVE_UNREACHABLE` (closed loopback port, `connection refused`), `ARCHIVE_UNREACHABLE` (HTTP 302 from the Access login, not followed), `KEY_UNKNOWN` (the preview door's 401), `ARCHIVE_DOOR_NOT_SET` (`FULCRUM_ARCHIVE_URL` unset)."}, {"gate": "GREEN AC-2", "command": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/delivery-attempt.test.ts -t \"DLV001-backoff-same-id\"", "expected": "exit 0", "positive_example": "The same command after DLV-001 lands: `attempts` reads 1, 2, 3 with gaps of at least 5 s and 10 s, then 4 from a new loop instance no earlier than the stored `next_attempt_at`, under one unchanged `delivery_id` and exactly 1 outbox entry."}, {"gate": "lint (root)", "command": "pnpm biome check --write --no-errors-on-unmatched --diagnostic-level=error packages/platform/src/hive/deliver.ts packages/platform/src/hive/jobs.ts packages/platform/tests/integration/hive/delivery-attempt.test.ts", "expected": "exit 0", "positive_example": "the task's three files with no error-level diagnostic"}, {"gate": "typecheck (root)", "command": "pnpm typecheck", "expected": "exit 0", "positive_example": "a tree where `deliver.ts`, the `hive.deliver` entry and the test compile against HIVE-001's and HIVE-006's landed code"}, {"gate": "boundaries (root)", "command": "pnpm fallow:boundaries", "expected": "exit 0", "positive_example": "a tree where `packages/platform/src/hive/deliver.ts` imports nothing from `packages/archive` or `packages/web`"}], "design": {"references": [".spec/prds/archive-fulcrum-split/11-technical-requirements/09-capability-chains.md (CAP-DELIV-01)", ".spec/prds/archive-fulcrum-split/11-technical-requirements/00-planning-defaults.md (Hive control timing; Inference host)", "packages/web/server/device/mcp.ts (callDeviceTool)", "packages/archive/src/door/auth.ts (the 401 refusal)"], "interaction_notes": ["OBSERVED 2026-11-04 under Bun with `@modelcontextprotocol/sdk` 1.30.0 and `redirect: 'manual'`: `http://127.0.0.1:9/mcp` throws `TypeError` with code `ConnectionRefused` in about 1 ms; `https://mcp.holocrnlib.com/mcp` throws `StreamableHTTPError` code 302 (`text/html`, a `Location` header to `hackerpug.cloudflareaccess.com`, never fetched); the preview door throws `StreamableHTTPError` code 401 with `application/json` `{\"code\":\"KEY_UNKNOWN\",…}`; `http://192.0.2.1/mcp` throws `TimeoutError` at the timeout. Under Node (the vitest lane) a refused connection is `TypeError: fetch failed` with `cause.code` `ECONNREFUSED`.", "READ THE DOOR'S ANSWER IN THE FETCH WRAPPER: the SDK folds the 401 body into its error message. Capture the status, content type and body of the response inside the wrapper, and decide from that, never by parsing the SDK's message text.", "BACKOFF: delay after the n-th consecutive failure is `min(120 s, 5 s × 2^(n-1))`: 5, 10, 20, 40, 80, 120, 120 … The entry stores `next_attempt_at`, so a restart of the hive keeps the schedule.", "TICK: every 5 s; a tick selects `status = 'waiting' AND next_attempt_at <= now()` ordered by `next_attempt_at` and attempts them one at a time. A commit's `next_attempt_at` defaults to now(), so the first attempt comes within one tick.", "ponytail: no row lock, because the PRD runs one hive at a time; add `FOR UPDATE SKIP LOCKED` if two loops ever share a database."], "pattern": "export async function runDeliveryTick(sql: Sql): Promise<number> {\n  const due = await sql`select delivery_id, attempts from hive_delivery_outbox\n    where status = 'waiting' and next_attempt_at <= now() order by next_attempt_at`;\n  for (const entry of due) {\n    const { reason, detail } = await attemptAdmission(process.env.FULCRUM_ARCHIVE_URL);\n    const delayMs = Math.min(120_000, 5_000 * 2 ** entry.attempts);\n    await sql`update hive_delivery_outbox set reason = ${reason}, reason_detail = ${detail},\n      attempts = attempts + 1, last_attempt_at = now(),\n      next_attempt_at = now() + ${delayMs} * interval '1 millisecond'\n      where delivery_id = ${entry.delivery_id} and status = 'waiting'`;\n  }\n  return due.length;\n}\n// attemptAdmission: no URL -> ARCHIVE_DOOR_NOT_SET; else Client.connect over StreamableHTTPClientTransport whose\n// fetch sets redirect:'manual' + AbortSignal.timeout(10_000) and keeps the response status/type/body;\n// a 401 JSON body with a string `code` -> that code; connect() succeeding or anything else -> ARCHIVE_UNREACHABLE;\n// always client.close() in finally.", "pattern_source": "packages/web/server/device/mcp.ts:561-611; packages/archive/src/door/auth.ts:17-19", "anti_pattern": "Following the 302; reading a 401 as unreachable; parsing the SDK's error message for the door's code; keeping attempts or the next time in memory; a default archive address; an address or the door's `action` text in `reason_detail`; a test that seeds the outbox by SQL or skips when Cloudflare is out of reach."}, "coding_standards": ["AGENTS.md", "biome.json", "~/Projects/brain/docs/mcp-rules/README.md", "~/Projects/brain/docs/mcp-rules/transport.md", "~/Projects/brain/docs/mcp-rules/testing.md", "~/Projects/brain/docs/kanban/SCENARIO-CONTRACT-V1.md", "~/Projects/brain/docs/TESTING-HIERARCHY.md"], "depends_on": ["HIVE-001 (the `hive_delivery_outbox` columns the loop reads and updates)", "HIVE-006 (the `hive/jobs.ts` allowlist that `hive.deliver` is added to, and `commitFinishedRun`, which the tests commit their waiting entry through)"], "dependencies": {"depends_on": ["HIVE-001 (the `hive_delivery_outbox` columns the loop reads and updates)", "HIVE-006 (the `hive/jobs.ts` allowlist that `hive.deliver` is added to, and `commitFinishedRun`, which the tests commit their waiting entry through)"], "blocks": []}}}
+{
+ "task_id": "DLV-001",
+ "provenance": {
+  "planner": "mcp-planner",
+  "proposed_by": "mcp-planner",
+  "proposal_path": "/Users/justinrich/Projects/holocron/.tmp/kb-sprint-tasks-plan/sprint-03-fulcrum-runs-on-its-own-r2/delivered/DLV-001.source.json",
+  "proposal_sha256": null
+ },
+ "planner_json": {
+  "task_id": "DLV-001",
+  "title": "Retry a waiting delivery at the archive door on the hive's own clock, and record every attempt no archive answers as ARCHIVE_UNREACHABLE",
+  "task_type": "FEATURE",
+  "tdd_mode": "red_first",
+  "verification_policy": {
+   "requires_tests": true,
+   "requires_red_evidence": true,
+   "requires_seeded_evidence": true
+  },
+  "priority": "P0",
+  "estimate_points": 5,
+  "split_check": {
+   "triggered": false
+  },
+  "planner": "mcp-planner",
+  "agent": "mcp-implementer",
+  "reviewer": "mcp-reviewer",
+  "proposed_by": "mcp-planner",
+  "agent_rationale": "The work is an MCP client meeting the archive's door: the official SDK's Streamable HTTP transport, the door's 401 refusal contract from Sprint 01, and a redirect that must never be followed, run on the owner's retry schedule. That is the mcp suite's surface; the outbox, the hive process and the private test world are HIVE-001's, HIVE-006's and HIVE-004's.",
+  "sprint_id": "sprint-03",
+  "prd_refs": [
+   "06-uc-hive.md UC-HIVE-01 AC-1 (needs the archive only for the final delivery)",
+   "11-technical-requirements/09-capability-chains.md CAP-DELIV-01",
+   "11-technical-requirements/02-system-components.md Fulcrum delivery client",
+   "ROADMAP.md Sprint 03 (lines 423-543): gate steps 8-11, 18, 26 and Capability Coverage CAP-DELIV-01",
+   "owner-answers 2026-11-04: delivery retry timing"
+  ],
+  "touches_capabilities": [
+   "CAP-DELIV-01"
+  ],
+  "provides": [
+   "`runDeliveryTick(sql, clock?)` and `startDeliveryLoop({ sql, clock? })` from packages/platform/src/hive/deliver.ts, and the `hive.deliver` entry in packages/platform/src/hive/jobs.ts that starts and stops the loop with the hive",
+   "outbox reasons for `holo hive deliveries --json`: `ARCHIVE_UNREACHABLE`, `ARCHIVE_DOOR_NOT_SET`, or the door's own refusal code (`KEY_UNKNOWN` this sprint, because the hive holds no key), each with a class-only `reason_detail`",
+   "the owner's retry schedule in `attempts`, `last_attempt_at` and `next_attempt_at`, which gate steps 10 and 11 read",
+   "the 1st attempt within 30 seconds of a commit, so FLOW-HIVE01-offline-run and gate steps 8 and 9 read `ARCHIVE_UNREACHABLE`, and FLOW-HIVE01-outbound-only's sampling sees the hive's first outbound exchange"
+  ],
+  "consumes": [
+   "HIVE-001: the `hive_delivery_outbox` columns in boundary_contracts",
+   "HIVE-006: `createHiveRun` and `commitFinishedRun`, through which every test entry is committed, and the `hive/jobs.ts` allowlist that `main.ts` starts at boot",
+   "HIVE-004: `openPrivateHive`, `hostExec` and `hostPsql`, through which the tests reach the host named by `HOLO_HIVE_HOST`",
+   "HIVE-002 and HIVE-004: `FULCRUM_ARCHIVE_URL` written into `<home>/hive.env` (`http://127.0.0.1:9/mcp` this sprint); the setting's value only, no code",
+   "Sprint 01 door admission (packages/archive/src/door/auth.ts): 401 JSON `{code, message, action}`"
+  ],
+  "boundary_contracts": [
+   "`hive_delivery_outbox` (HIVE-001 owns the table and its migration) carries every column DLV-001 reads or writes: `delivery_id` uuid not null unique, minted in the local commit and never updated; `local_run_id` unique; `status` text not null default `waiting`; `reason` text null; `reason_detail` text null; `attempts` integer not null default 0 with no upper-bound check; `last_attempt_at` timestamptz null; `next_attempt_at` timestamptz not null default now(); `created_at` timestamptz not null default now(). DLV-001 updates only `reason`, `reason_detail`, `attempts`, `last_attempt_at` and `next_attempt_at`, and never `status`.",
+   "`createHiveRun(sql, { topic })` and `commitFinishedRun(sql, { localRunId, report })` (HIVE-006) commit a finished run on a freshly migrated survivor database with nothing else written first, and `commitFinishedRun` returns the new `deliveryId`.",
+   "`packages/platform/src/hive/jobs.ts` (HIVE-006) is the hive's allowlist; `main.ts` starts every entry at boot with the hive's database connection and stops every entry on SIGTERM. The `hive.deliver` entry starts `startDeliveryLoop` and stops it through the returned `stop()`, in the entry shape HIVE-006 landed.",
+   "`openPrivateHive({ seed: false })` (HIVE-004) returns `{ runId, home, databaseName, hostExec, hostPsql, close }` for a world on the host named by `HOLO_HIVE_HOST`: the worktree shipped to `<home>/current` with dependencies installed, a private database built by the survivor migrations, and a `hive.env` naming that database and `FULCRUM_ARCHIVE_URL=http://127.0.0.1:9/mcp`. `hostExec` runs one shell script on the host and returns `{ status, stdout, stderr }`; `hostPsql` runs one read query against the private database; `close()` leaves nothing behind. DLV-001 needs no seeded sources.",
+   "Door answer (Sprint 01): a request with no key is answered HTTP 401 with a JSON body whose string `code` names the refusal. DLV-001 records that code verbatim and keeps the entry waiting. Every other outcome, including every 3xx, is `ARCHIVE_UNREACHABLE`.",
+   "Retry schedule (owner, 2026-11-04): the 1st attempt within 30 s of the commit; after the n-th failure the wait is 30 s, 60 s, 120 s, 300 s, 900 s for n = 1 to 5 and 1800 s for every n of 6 or more; no cap; never dropped, expired or failed; resumed by the next hive boot from the stored `next_attempt_at`."
+  ],
+  "critical_constraints": [
+   "MUST keep the owner's schedule (decided 2026-11-04) exactly: the 1st attempt within 30 s of the commit, which the 5-second tick gives; after the n-th failed attempt `next_attempt_at` = `last_attempt_at` + 30 s, 60 s, 120 s, 300 s, 900 s for n = 1 to 5, and + 1800 s for every n of 6 or more, indefinitely. Both times come from ONE reading of the loop's clock, so gate step 11 reads exactly `1|30`, `2|60`, `3|120`, `4|300`, `5|900` or `<n>|1800`.",
+   "NEVER cap, drop, expire or fail a delivery: the update never writes `status`, `attempts` has no upper bound, and no `failed`, `expired` or `dropped` state is ever written. The entry stays `waiting` under the `delivery_id` its commit minted, never a second entry, and a new hive process carries the stored schedule on. No schema in this task needs an attempt limit; if a later one does, the owner's number is 5000, and this task's own proof drives an entry past it to 5001.",
+   "MUST open the door session with the official `@modelcontextprotocol/sdk` 1.30.0 `Client` and `StreamableHTTPClientTransport`, whose fetch wrapper sets `redirect: 'manual'` and `AbortSignal.timeout(10_000)` and keeps the response's status, content type and body. Record `ARCHIVE_UNREACHABLE` for every attempt no archive door answers: refused, DNS or TLS failure, reset, timeout, every 3xx (never followed), any status other than the door's 401 refusal, a body that is not the door's JSON, or a session admitted without a key. Record the door's 401 JSON `code` verbatim (`KEY_UNKNOWN` this sprint), and `ARCHIVE_DOOR_NOT_SET` when `FULCRUM_ARCHIVE_URL` is unset.",
+   "NEVER send a key, a research payload or a `research_deliver` call in this sprint; never give `FULCRUM_ARCHIVE_URL` a default; never open a listening socket; never write a machine name, address, host, port, path, header, key or door `message` or `action` text into `reason_detail`, which names only the class (`connection refused`, `no answer within 10 s`, `HTTP 302 redirect, not followed`, `HTTP 401 from the archive door`, `FULCRUM_ARCHIVE_URL is not set`).",
+   "STRICTLY: the tests run on the hive's host named by `HOLO_HIVE_HOST`, inside HIVE-004's private hive world, and fail naming `HOLO_HIVE_HOST` (or `PLATFORM_IT`) when it is unset; they never skip and never fall back to a machine name. Each entry is made only through `createHiveRun` and `commitFinishedRun`; no outbox row, reason, attempt count or time is written by SQL in a test, and there is no mock fetch or local stand-in server. The clock seam replaces only the reading of the time: the loop, the outbox row and the HTTP attempt are the real ones, and the default clock is the system clock."
+  ],
+  "specification": {
+   "objective": "Each `hive_delivery_outbox` entry with status `waiting` whose `next_attempt_at` has passed is attempted at `FULCRUM_ARCHIVE_URL` on the hive's own 5-second tick under its unchanged `delivery_id`, and the attempt records its named reason, adds 1 to `attempts`, and stores `next_attempt_at` from the owner's schedule of 30 s, 1 m, 2 m, 5 m, 15 m and then every 30 m, with no cap and no terminal state.",
+   "success_state": "With `FULCRUM_ARCHIVE_URL=http://127.0.0.1:9/mcp` in the hive's `hive.env` on the host named by `HOLO_HIVE_HOST`, `holo hive deliveries --json` shows the run's one delivery `waiting` with reason `ARCHIVE_UNREACHABLE` within 30 seconds of the commit, its `attempts` grows under the same `deliveryId` before and after a stop, a release and a start, and gate step 11 reads one of `1|30`, `2|60`, `3|120`, `4|300`, `5|900` or `<n>|1800`.",
+   "exports": "From packages/platform/src/hive/deliver.ts: `runDeliveryTick(sql, clock = () => new Date()): Promise<number>` (attempts every due entry once, one at a time, reading the clock for each, and returns how many) and `startDeliveryLoop({ sql, clock = () => new Date() }): { stop(): Promise<void> }` (runs a tick every 5 s, never re-enters a running tick, and `stop` waits for it). DLV-001 adds one `hive.deliver` entry to HIVE-006's `packages/platform/src/hive/jobs.ts` that starts the loop with the hive's connection and the system clock and stops it on shutdown; `main.ts` imports nothing from DLV-001. `FULCRUM_ARCHIVE_URL` is read from the process environment at each attempt."
+  },
+  "fixtures": {
+   "private_hive_waiting_entry": {
+    "description": "A private hive world on the host named by `HOLO_HIVE_HOST`, opened by HIVE-004's `openPrivateHive({ seed: false })`: its own home, its own database `fulcrum_it_<run>` on the host's `fulcrum-hive-pg` built by the survivor migrations, and the implementer's worktree shipped to `<home>/current` with its dependencies installed. Each case commits its own finished run through HIVE-006's `createHiveRun` and `commitFinishedRun`, run by `delivery-driver.ts` under Bun on the host, and reads that entry back by the `delivery_id` the commit returned.",
+    "seed_method": "public_api",
+    "records": [
+     "1 `hive_delivery_outbox` entry per case: status `waiting`, `attempts` 0, `reason` null, `last_attempt_at` null, `next_attempt_at` at commit time",
+     "1 `hive_artifacts` row of kind `report` per case, with a body of more than 2,000 characters"
+    ]
+   }
+  },
+  "acceptance_criteria": [
+   {
+    "id": "AC-1",
+    "num": 1,
+    "name": "A waiting delivery is first attempted within 30 s of its commit on the hive's real clock, reads ARCHIVE_UNREACHABLE, and is retried 30 s later under the same id",
+    "primary": true,
+    "given": "a waiting `hive_delivery_outbox` entry committed through `createHiveRun` and `commitFinishedRun` in a private hive world on the host named by `HOLO_HIVE_HOST`, with `FULCRUM_ARCHIVE_URL=http://127.0.0.1:9/mcp`",
+    "when": "the `hive.deliver` entry of `packages/platform/src/hive/jobs.ts` starts the delivery loop on the host's real clock, exactly as the hive's `main.ts` starts its entries, and runs until the entry reads `attempts` 2",
+    "then": "the 1st attempt's `last_attempt_at` is no more than 30 seconds after the entry's `created_at`, and the entry then reads status `waiting`, reason `ARCHIVE_UNREACHABLE`, `reason_detail` `connection refused` and gate step 11's expression `1|30`; the 2nd attempt's `last_attempt_at` is no earlier than the stored `next_attempt_at`, and the entry then reads `2|60`; the `delivery_id` equals the one the commit returned at every read, and the run has exactly 1 outbox entry",
+    "flow_ref": null,
+    "test_file": "packages/platform/tests/integration/hive/delivery-attempt.test.ts",
+    "test_function": "DLV001-first-attempts-real-clock",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/delivery-attempt.test.ts -t \"DLV001-first-attempts-real-clock\"",
+    "positive_example": "The same command after DLV-001 lands: the entry's 1st attempt comes 0 to 6 s after its commit and reads `1|30` with `ARCHIVE_UNREACHABLE` and `connection refused`; the 2nd comes 30 to 36 s after the 1st and reads `2|60`; one unchanged `delivery_id`, one outbox entry.",
+    "red_input": "On base `packages/platform/src/hive/deliver.ts` does not exist and `jobs.ts` has no `hive.deliver` entry, so the driver fails resolving `startDeliveryLoop` and the entry stays at `attempts` 0. A loop on the earlier plan's schedule (5 s, doubling) reads `1|5` and fails. A loop that writes `last_attempt_at` from the database clock and `next_attempt_at` from the process clock reads `1|29` or `1|31` and fails.",
+    "test_tier": "integration",
+    "verification_service": "the real delivery loop under Bun on the hive's host named by `HOLO_HIVE_HOST`, inside HIVE-004's private hive world: a real Postgres 18 outbox entry in that world's own database on `fulcrum-hive-pg`, a real MCP client attempt at the closed loopback port `http://127.0.0.1:9/mcp`, and the host's real system clock",
+    "unit_test_justified": null,
+    "surface_policy": null,
+    "scenario_summary": "The hive's own delivery entry, on the real clock, attempts a fresh waiting delivery at a dead address within 30 s, records ARCHIVE_UNREACHABLE and `1|30`, and retries it 30 s later as `2|60` under the same id.",
+    "scenario": {
+     "tier": "visible",
+     "test_tier": "integration",
+     "verification_service": "the real delivery loop under Bun on the hive's host named by `HOLO_HIVE_HOST`, inside HIVE-004's private hive world: a real Postgres 18 outbox entry in that world's own database on `fulcrum-hive-pg`, a real MCP client attempt at the closed loopback port `http://127.0.0.1:9/mcp`, and the host's real system clock",
+     "topology": "single-node",
+     "negative_control": {
+      "would_fail_if": [
+       "the loop is a stub or never registered in `jobs.ts`, so the entry stays at `attempts` 0 and reason null after 30 seconds",
+       "the schedule is the earlier plan's 5 s doubling backoff, so the entry reads `1|5` instead of `1|30`",
+       "the attempt is faked without a real connection, so `reason_detail` is not `connection refused`",
+       "a retry mints a new delivery id or a second outbox entry"
+      ]
+     },
+     "evidence": {
+      "forms": [
+       "db_query",
+       "stdout"
+      ],
+      "examples": [
+       "db_query: gate step 11's expression on the case's own entry after each attempt (`1|30`, then `2|60`)",
+       "stdout: the driver's JSON line per attempt with `attempts`, `reason`, `reason_detail`, `delivery_id`, `created_at`, `last_attempt_at`, `next_attempt_at`"
+      ],
+      "required_capture": true
+     },
+     "build_proof": {
+      "range": "anything that proves the hive's own delivery entry attempts a committed waiting delivery within 30 seconds on the real clock, records it as ARCHIVE_UNREACHABLE, and schedules the next attempt 30 seconds later under the same delivery id",
+      "examples": [
+       "a `hive.deliver` allowlist entry that starts a 5-second loop",
+       "one UPDATE writing `last_attempt_at` and `next_attempt_at` from the same clock reading",
+       "an MCP client whose refused connection is classed `connection refused`"
+      ]
+     },
+     "cases": [
+      {
+       "start_ref": "private_hive_waiting_entry",
+       "action": {
+        "actor": "background_job",
+        "steps": [
+         "commit one finished run through `createHiveRun` and `commitFinishedRun`; keep the returned `delivery_id`",
+         "set `FULCRUM_ARCHIVE_URL=http://127.0.0.1:9/mcp` and start the `hive.deliver` entry of `jobs.ts` with the world's connection",
+         "read the entry each second until `attempts` reads 2, then stop the entry",
+         "read `attempts || '|' || (round(extract(epoch from (next_attempt_at - last_attempt_at)))::int)::text` for the entry's `delivery_id` through `hostPsql`"
+        ]
+       },
+       "end_state": {
+        "must_observe": [
+         "the 1st `last_attempt_at` no more than `30` seconds after `created_at`",
+         "status `waiting`, reason `ARCHIVE_UNREACHABLE` and `reason_detail` `connection refused` after the 1st attempt",
+         "gate step 11's expression reads `1|30` after the 1st attempt and `2|60` after the 2nd",
+         "the 2nd `last_attempt_at` no earlier than the `next_attempt_at` stored after the 1st",
+         "the commit's `delivery_id` at every read, and exactly `1` outbox entry for the run"
+        ],
+        "must_not_observe": [
+         "`attempts` 0 with reason null 30 seconds after the commit, the start signature",
+         "`1|5` or any first gap other than `30`",
+         "a status other than `waiting`",
+         "`127.0.0.1:9` inside `reason_detail`"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "id": "AC-2",
+    "num": 2,
+    "name": "The whole retry schedule holds on a driven clock, no attempt comes early, and a new hive process resumes it",
+    "primary": false,
+    "given": "a fresh waiting entry in the same private hive world, with `FULCRUM_ARCHIVE_URL=http://127.0.0.1:9/mcp`",
+    "when": "`startDeliveryLoop({ sql, clock })` runs on its real 5-second tick with a clock the driver sets first to 1 second before each stored `next_attempt_at` and then to that time, until the entry reads `attempts` 7; the loop is stopped; and a second Bun process on a new database connection starts a new loop whose clock reads the stored `next_attempt_at`",
+    "then": "gate step 11's expression reads `1|30`, `2|60`, `3|120`, `4|300`, `5|900`, `6|1800`, `7|1800` at successive attempts, and after the new process `8|1800`; `attempts` is unchanged after two ticks with the clock 1 second before the stored time; every attempt reads reason `ARCHIVE_UNREACHABLE` with `reason_detail` `connection refused`, `last_attempt_at` equal to the clock reading that made it, status `waiting`, and the commit's `delivery_id`",
+    "flow_ref": null,
+    "test_file": "packages/platform/tests/integration/hive/delivery-attempt.test.ts",
+    "test_function": "DLV001-schedule-driven-clock",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/delivery-attempt.test.ts -t \"DLV001-schedule-driven-clock\"",
+    "positive_example": "The same command after DLV-001 lands: the reads are `1|30`, `2|60`, `3|120`, `4|300`, `5|900`, `6|1800`, `7|1800`, then `8|1800` from the second process; at each 1-second-early clock the attempt count holds; one unchanged `delivery_id`, status `waiting` throughout.",
+    "red_input": "On base `startDeliveryLoop` does not exist. A schedule that stops growing at 15 minutes reads `6|900`; one that keeps doubling reads `7|3600`; a loop that ignores the stored time attempts with the clock 1 second early; a loop that keeps its schedule in memory starts the second process at `attempts` 1. Each one fails.",
+    "test_tier": "integration",
+    "verification_service": "the real delivery loop under Bun on the hive's host named by `HOLO_HIVE_HOST`, inside HIVE-004's private hive world: a real Postgres 18 outbox entry, a real MCP client attempt at `http://127.0.0.1:9/mcp` on every tick that finds it due, and a clock the driver sets to each stored `next_attempt_at`, then a second Bun process on a new connection",
+    "unit_test_justified": null,
+    "surface_policy": null,
+    "scenario_summary": "On a clock the driver moves to each stored next time, one dead-address entry walks the whole schedule from `1|30` to `7|1800`, never moves early, and a second process resumes it at `8|1800` under the same id.",
+    "scenario": {
+     "tier": "visible",
+     "test_tier": "integration",
+     "verification_service": "the real delivery loop under Bun on the hive's host named by `HOLO_HIVE_HOST`, inside HIVE-004's private hive world: a real Postgres 18 outbox entry, a real MCP client attempt at `http://127.0.0.1:9/mcp` on every tick that finds it due, and a clock the driver sets to each stored `next_attempt_at`, then a second Bun process on a new connection",
+     "topology": "single-node",
+     "negative_control": {
+      "would_fail_if": [
+       "the clock seam stubs the attempt: no real connection is made, so `reason_detail` is not `connection refused`",
+       "the loop is a stub that never attempts, so the entry stays at `attempts` 0",
+       "the schedule differs from the owner's at any step, so a read is not the expected `<n>|<seconds>` literal",
+       "the loop ignores `next_attempt_at`, so `attempts` grows while the clock stands 1 second before it",
+       "retry state lives in memory, so the second process starts again at `attempts` 1",
+       "a retry mints a new delivery id"
+      ]
+     },
+     "evidence": {
+      "forms": [
+       "db_query",
+       "stdout"
+      ],
+      "examples": [
+       "db_query: gate step 11's expression on the case's own entry after each attempt and after each early-clock hold",
+       "stdout: the driver's JSON line per tick with the clock reading, `attempts`, `last_attempt_at` and `next_attempt_at`"
+      ],
+      "required_capture": true
+     },
+     "build_proof": {
+      "range": "anything that proves a waiting delivery is attempted on the owner's schedule from its stored next attempt time, never earlier, under one unchanged delivery id, and that a new hive process carries the schedule on",
+      "examples": [
+       "a wait table of 30, 60, 120, 300 and 900 seconds with 1800 seconds after it",
+       "a due-entry select comparing `next_attempt_at` to the clock reading",
+       "a loop whose clock is a function defaulting to the system time"
+      ]
+     },
+     "cases": [
+      {
+       "start_ref": "private_hive_waiting_entry",
+       "action": {
+        "actor": "background_job",
+        "steps": [
+         "commit one finished run and keep its `delivery_id`; set `FULCRUM_ARCHIVE_URL=http://127.0.0.1:9/mcp`",
+         "start `startDeliveryLoop({ sql, clock })` with the clock at the current time and wait for `attempts` 1",
+         "for attempts 2 to 7: set the clock to 1 second before the stored `next_attempt_at` and wait two ticks, then set it to the stored `next_attempt_at` and wait for the next attempt",
+         "stop the loop; in a new Bun process on a new connection start a new loop with the clock at the stored `next_attempt_at` and wait for `attempts` 8",
+         "read `attempts || '|' || (round(extract(epoch from (next_attempt_at - last_attempt_at)))::int)::text` for the entry's `delivery_id` through `hostPsql` after every attempt"
+        ]
+       },
+       "end_state": {
+        "must_observe": [
+         "the reads `1|30`, `2|60`, `3|120`, `4|300`, `5|900`, `6|1800`, `7|1800`, then `8|1800` from the second process",
+         "`attempts` unchanged after two ticks with the clock 1 second before the stored `next_attempt_at`",
+         "reason `ARCHIVE_UNREACHABLE` and `reason_detail` `connection refused` after every attempt",
+         "the commit's `delivery_id` and status `waiting` at every read"
+        ],
+        "must_not_observe": [
+         "`attempts` 0 with reason null, the start signature",
+         "`attempts` 1 in the second process, the restarted-schedule signature",
+         "`6|900` or `7|3600`",
+         "an attempt while the clock stands before the stored `next_attempt_at`",
+         "a status other than `waiting`"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "id": "AC-3",
+    "num": 3,
+    "name": "A delivery is never capped, dropped or failed: past 5000 attempts it still waits under the same id",
+    "primary": false,
+    "given": "a fresh waiting entry in the same private hive world, with `FULCRUM_ARCHIVE_URL=http://127.0.0.1:9/mcp`",
+    "when": "`runDeliveryTick(sql, clock)` runs 5001 times, each time with the clock set to the entry's stored `next_attempt_at`, and each time makes a real attempt",
+    "then": "the entry reads `attempts` 5001, status `waiting`, reason `ARCHIVE_UNREACHABLE` and gate step 11's expression `5001|1800`; its `delivery_id` is the commit's; the run has exactly 1 outbox entry; and no entry in the world's outbox holds a status other than `waiting`",
+    "flow_ref": null,
+    "test_file": "packages/platform/tests/integration/hive/delivery-attempt.test.ts",
+    "test_function": "DLV001-no-cap-never-failed",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/delivery-attempt.test.ts -t \"DLV001-no-cap-never-failed\"",
+    "positive_example": "The same command after DLV-001 lands: after 5001 ticks the entry reads `5001|1800`, `waiting`, `ARCHIVE_UNREACHABLE`, with the commit's `delivery_id`, and `select count(*) from hive_delivery_outbox where status <> 'waiting'` prints `0`.",
+    "red_input": "On base `runDeliveryTick` does not exist. A tick that stops at 5000 attempts, or marks the entry `failed` or `expired` there, reads `5000|1800` or a status other than `waiting`, and fails.",
+    "test_tier": "integration",
+    "verification_service": "the real delivery tick under Bun on the hive's host named by `HOLO_HIVE_HOST`, inside HIVE-004's private hive world: 5001 real MCP client attempts at `http://127.0.0.1:9/mcp` against one real Postgres 18 outbox entry",
+    "unit_test_justified": null,
+    "surface_policy": null,
+    "scenario_summary": "One dead-address entry is attempted 5001 times for real and still reads waiting, ARCHIVE_UNREACHABLE and `5001|1800` under the same id, with no failed entry anywhere.",
+    "scenario": {
+     "tier": "visible",
+     "test_tier": "integration",
+     "verification_service": "the real delivery tick under Bun on the hive's host named by `HOLO_HIVE_HOST`, inside HIVE-004's private hive world: 5001 real MCP client attempts at `http://127.0.0.1:9/mcp` against one real Postgres 18 outbox entry",
+     "topology": "single-node",
+     "negative_control": {
+      "would_fail_if": [
+       "the tick is a stub or a no-op, so the entry stays at `attempts` 0",
+       "the tick caps attempts at 5000 or any lower number, so `attempts` stops short of 5001",
+       "the tick writes a `failed`, `expired` or `dropped` status once a limit is reached",
+       "the tick skips the connection after some count, so later attempts are not real",
+       "a retry mints a new delivery id or a second outbox entry"
+      ]
+     },
+     "evidence": {
+      "forms": [
+       "db_query",
+       "stdout"
+      ],
+      "examples": [
+       "db_query: the entry's `attempts`, `status`, `reason` and gate step 11's expression after the 5001st tick",
+       "db_query: `select count(*) from hive_delivery_outbox where status <> 'waiting'`"
+      ],
+      "required_capture": true
+     },
+     "build_proof": {
+      "range": "anything that proves a waiting delivery is retried without limit and is never dropped, expired or marked failed",
+      "examples": [
+       "an UPDATE that never writes `status`",
+       "an attempt count with no upper bound in the code"
+      ]
+     },
+     "cases": [
+      {
+       "start_ref": "private_hive_waiting_entry",
+       "action": {
+        "actor": "background_job",
+        "steps": [
+         "commit one finished run and keep its `delivery_id`; set `FULCRUM_ARCHIVE_URL=http://127.0.0.1:9/mcp`",
+         "5001 times: read the entry's `next_attempt_at`, then run `runDeliveryTick(sql, clock)` with the clock at that time",
+         "read `attempts || '|' || (round(extract(epoch from (next_attempt_at - last_attempt_at)))::int)::text`, `status` and `reason` for the entry's `delivery_id`, and count outbox entries whose status is not `waiting`"
+        ]
+       },
+       "end_state": {
+        "must_observe": [
+         "`attempts` 5001 and gate step 11's expression `5001|1800`",
+         "status `waiting` and reason `ARCHIVE_UNREACHABLE`",
+         "the commit's `delivery_id`, exactly `1` outbox entry for the run, and `0` entries whose status is not `waiting`"
+        ],
+        "must_not_observe": [
+         "`attempts` 5000 or fewer after 5001 ticks",
+         "status `failed`, `expired` or `dropped`",
+         "`attempts` 0, the start signature"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "id": "AC-4",
+    "num": 4,
+    "name": "A redirect reads ARCHIVE_UNREACHABLE and is never followed, the door's own refusal keeps its code, and a missing address is named",
+    "primary": false,
+    "given": "three fresh waiting entries in the same private hive world",
+    "when": "one delivery tick runs with `FULCRUM_ARCHIVE_URL` set to the Access-protected `https://mcp.holocrnlib.com/mcp`, then to the preview door read from the shipped `packages/archive/wrangler.jsonc`, then unset, each on its own entry",
+    "then": "each entry stays `waiting` with `attempts` 1, its commit's `delivery_id` and gate step 11's expression `1|30`, and reads reason `ARCHIVE_UNREACHABLE` with `reason_detail` `HTTP 302 redirect, not followed`, then `KEY_UNKNOWN` with `HTTP 401 from the archive door`, then `ARCHIVE_DOOR_NOT_SET` with `FULCRUM_ARCHIVE_URL is not set`; no `reason_detail` holds an address, a host, a port or the door's own text",
+    "flow_ref": null,
+    "test_file": "packages/platform/tests/integration/hive/delivery-attempt.test.ts",
+    "test_function": "DLV001-answer-classes",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/delivery-attempt.test.ts -t \"DLV001-answer-classes\"",
+    "positive_example": "The same command after DLV-001 lands: 3 cases pass with `ARCHIVE_UNREACHABLE` (`HTTP 302 redirect, not followed`), `KEY_UNKNOWN` (`HTTP 401 from the archive door`) and `ARCHIVE_DOOR_NOT_SET` (`FULCRUM_ARCHIVE_URL is not set`), each `1|30` and `waiting`.",
+    "red_input": "On base `runDeliveryTick` does not exist. A client that follows the 302 records a `200` `text/html` page or a delivery; a classifier that maps every failure to `ARCHIVE_UNREACHABLE` loses the preview door's `KEY_UNKNOWN`; a default archive address replaces `ARCHIVE_DOOR_NOT_SET`. Each one fails.",
+    "test_tier": "integration",
+    "verification_service": "the real delivery tick under Bun on the hive's host named by `HOLO_HIVE_HOST`, inside HIVE-004's private hive world, against the real Cloudflare Access login in front of `mcp.holocrnlib.com`, the real deployed preview archive door, and an unset `FULCRUM_ARCHIVE_URL`",
+    "unit_test_justified": null,
+    "surface_policy": null,
+    "scenario_summary": "Three fresh entries meet the real Access redirect, the real preview door and an unset address, and read ARCHIVE_UNREACHABLE (not followed), KEY_UNKNOWN and ARCHIVE_DOOR_NOT_SET, each still waiting at `1|30`.",
+    "scenario": {
+     "tier": "visible",
+     "test_tier": "integration",
+     "verification_service": "the real delivery tick under Bun on the hive's host named by `HOLO_HIVE_HOST`, inside HIVE-004's private hive world, against the real Cloudflare Access login in front of `mcp.holocrnlib.com`, the real deployed preview archive door, and an unset `FULCRUM_ARCHIVE_URL`",
+     "topology": "single-node",
+     "negative_control": {
+      "would_fail_if": [
+       "the 302 is followed, so the detail names a `200` `text/html` page or the entry reads delivered",
+       "every failed attempt is mapped to `ARCHIVE_UNREACHABLE`, so the preview door's own `KEY_UNKNOWN` is lost",
+       "`FULCRUM_ARCHIVE_URL` has a default, so the unset case attempts an address instead of reading `ARCHIVE_DOOR_NOT_SET`",
+       "a mock fetch or a local stand-in server replaces the real addresses"
+      ]
+     },
+     "evidence": {
+      "forms": [
+       "db_query",
+       "stdout"
+      ],
+      "examples": [
+       "db_query: `reason`, `reason_detail`, `status` and gate step 11's expression of each case's entry"
+      ],
+      "required_capture": true
+     },
+     "build_proof": {
+      "range": "anything that proves a redirect is recorded as ARCHIVE_UNREACHABLE without being followed, an answer the archive door gives is recorded under the door's own code, and a missing archive address is named",
+      "examples": [
+       "an MCP client whose fetch sets `redirect: 'manual'` and a 10-second timeout",
+       "a classifier over the response status, content type and the door's 401 JSON body",
+       "a class-only `reason_detail` table"
+      ]
+     },
+     "cases": [
+      {
+       "start_ref": "private_hive_waiting_entry",
+       "action": {
+        "actor": "background_job",
+        "steps": [
+         "commit one finished run; set `FULCRUM_ARCHIVE_URL=https://mcp.holocrnlib.com/mcp`",
+         "run `runDeliveryTick(sql)` once",
+         "read the entry"
+        ]
+       },
+       "end_state": {
+        "must_observe": [
+         "status `waiting`",
+         "reason `ARCHIVE_UNREACHABLE`",
+         "`reason_detail` `HTTP 302 redirect, not followed`",
+         "`1|30`"
+        ],
+        "must_not_observe": [
+         "`attempts` 0 with reason null, the start signature",
+         "`reason_detail` naming `200` or `text/html`",
+         "status `delivered`",
+         "`mcp.holocrnlib.com` or `cloudflareaccess.com` inside `reason_detail`"
+        ]
+       }
+      },
+      {
+       "start_ref": "private_hive_waiting_entry",
+       "action": {
+        "actor": "background_job",
+        "steps": [
+         "commit one finished run; set `FULCRUM_ARCHIVE_URL` to `env.preview.vars.DOOR_URL` read from `<home>/current/packages/archive/wrangler.jsonc`",
+         "run `runDeliveryTick(sql)` once",
+         "read the entry"
+        ]
+       },
+       "end_state": {
+        "must_observe": [
+         "status `waiting`",
+         "reason `KEY_UNKNOWN`",
+         "`reason_detail` `HTTP 401 from the archive door`",
+         "`1|30`"
+        ],
+        "must_not_observe": [
+         "reason `ARCHIVE_UNREACHABLE`",
+         "`attempts` 0 with reason null, the start signature",
+         "`workers.dev` or the door's `action` text inside `reason_detail`"
+        ]
+       }
+      },
+      {
+       "start_ref": "private_hive_waiting_entry",
+       "action": {
+        "actor": "background_job",
+        "steps": [
+         "commit one finished run; delete `FULCRUM_ARCHIVE_URL` from the driver's environment",
+         "run `runDeliveryTick(sql)` once",
+         "read the entry"
+        ]
+       },
+       "end_state": {
+        "must_observe": [
+         "status `waiting`",
+         "reason `ARCHIVE_DOOR_NOT_SET`",
+         "`reason_detail` `FULCRUM_ARCHIVE_URL is not set`",
+         "`1|30`"
+        ],
+        "must_not_observe": [
+         "reason `ARCHIVE_UNREACHABLE`",
+         "`attempts` 0 with reason null, the start signature"
+        ]
+       }
+      }
+     ]
+    }
+   }
+  ],
+  "test_criteria": [
+   {
+    "id": "TC-1",
+    "num": 1,
+    "statement": "The 1st attempt's `last_attempt_at` is no more than 30 seconds after the entry's `created_at` when the hive's `hive.deliver` entry runs on the real clock.",
+    "maps_to_ac": "AC-1",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/delivery-attempt.test.ts -t \"DLV001-first-attempts-real-clock\"",
+    "type": "happy_path",
+    "positive_example": "a fresh commit and the `hive.deliver` entry started with `FULCRUM_ARCHIVE_URL=http://127.0.0.1:9/mcp`; the 1st attempt lands within one 5-second tick"
+   },
+   {
+    "id": "TC-2",
+    "num": 2,
+    "statement": "The entry reads reason `ARCHIVE_UNREACHABLE` after an attempt at `http://127.0.0.1:9/mcp`.",
+    "maps_to_ac": "AC-1",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/delivery-attempt.test.ts -t \"DLV001-first-attempts-real-clock\"",
+    "type": "error",
+    "positive_example": "the same run; `reason` read back through `hostPsql` after the 1st attempt"
+   },
+   {
+    "id": "TC-3",
+    "num": 3,
+    "statement": "Gate step 11's expression reads `1|30` after the 1st attempt on the real clock.",
+    "maps_to_ac": "AC-1",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/delivery-attempt.test.ts -t \"DLV001-first-attempts-real-clock\"",
+    "type": "happy_path",
+    "positive_example": "`attempts || '|' || (round(extract(epoch from (next_attempt_at - last_attempt_at)))::int)::text` for the case's `delivery_id` prints `1|30`"
+   },
+   {
+    "id": "TC-4",
+    "num": 4,
+    "statement": "Gate step 11's expression reads `2|60` after the 2nd attempt on the real clock.",
+    "maps_to_ac": "AC-1",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/delivery-attempt.test.ts -t \"DLV001-first-attempts-real-clock\"",
+    "type": "happy_path",
+    "positive_example": "the same entry read again after the loop's 2nd attempt, 30 to 36 seconds after the 1st"
+   },
+   {
+    "id": "TC-5",
+    "num": 5,
+    "statement": "Gate step 11's expression reads `6|1800` after the 6th attempt when the loop's clock is driven to each stored `next_attempt_at`.",
+    "maps_to_ac": "AC-2",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/delivery-attempt.test.ts -t \"DLV001-schedule-driven-clock\"",
+    "type": "boundary",
+    "positive_example": "the driven-clock case after it reads `1|30`, `2|60`, `3|120`, `4|300` and `5|900`"
+   },
+   {
+    "id": "TC-6",
+    "num": 6,
+    "statement": "`attempts` is unchanged after two ticks when the loop's clock stands 1 second before the stored `next_attempt_at`.",
+    "maps_to_ac": "AC-2",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/delivery-attempt.test.ts -t \"DLV001-schedule-driven-clock\"",
+    "type": "edge_case",
+    "positive_example": "the driven-clock case at each early-clock hold"
+   },
+   {
+    "id": "TC-7",
+    "num": 7,
+    "statement": "A new Bun process records `attempts` 8 under the commit's `delivery_id` when it starts a loop on an entry left at `attempts` 7.",
+    "maps_to_ac": "AC-2",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/delivery-attempt.test.ts -t \"DLV001-schedule-driven-clock\"",
+    "type": "edge_case",
+    "positive_example": "the first loop stopped at `7|1800` and a second process on a new connection reading `8|1800`"
+   },
+   {
+    "id": "TC-8",
+    "num": 8,
+    "statement": "The entry reads status `waiting` after 5001 attempts at `http://127.0.0.1:9/mcp`.",
+    "maps_to_ac": "AC-3",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/delivery-attempt.test.ts -t \"DLV001-no-cap-never-failed\"",
+    "type": "boundary",
+    "positive_example": "the no-cap case after its 5001st tick"
+   },
+   {
+    "id": "TC-9",
+    "num": 9,
+    "statement": "Gate step 11's expression reads `5001|1800` after 5001 attempts.",
+    "maps_to_ac": "AC-3",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/delivery-attempt.test.ts -t \"DLV001-no-cap-never-failed\"",
+    "type": "boundary",
+    "positive_example": "the no-cap case's entry read through `hostPsql`"
+   },
+   {
+    "id": "TC-10",
+    "num": 10,
+    "statement": "An attempt at `https://mcp.holocrnlib.com/mcp` records reason `ARCHIVE_UNREACHABLE` when that address answers HTTP 302.",
+    "maps_to_ac": "AC-4",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/delivery-attempt.test.ts -t \"DLV001-answer-classes\"",
+    "type": "edge_case",
+    "positive_example": "`FULCRUM_ARCHIVE_URL=https://mcp.holocrnlib.com/mcp`, which answered 302 to the Cloudflare Access login from the hive's host on 2026-11-04"
+   },
+   {
+    "id": "TC-11",
+    "num": 11,
+    "statement": "An attempt at the preview door records reason `KEY_UNKNOWN` when the hive sends no key.",
+    "maps_to_ac": "AC-4",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/delivery-attempt.test.ts -t \"DLV001-answer-classes\"",
+    "type": "edge_case",
+    "positive_example": "`FULCRUM_ARCHIVE_URL` set to `env.preview.vars.DOOR_URL` from the shipped `packages/archive/wrangler.jsonc`, which answered 401 `application/json` from the hive's host on 2026-11-04"
+   },
+   {
+    "id": "TC-12",
+    "num": 12,
+    "statement": "An attempt records reason `ARCHIVE_DOOR_NOT_SET` when `FULCRUM_ARCHIVE_URL` is unset.",
+    "maps_to_ac": "AC-4",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/delivery-attempt.test.ts -t \"DLV001-answer-classes\"",
+    "type": "error",
+    "positive_example": "`FULCRUM_ARCHIVE_URL` deleted from the driver's environment before one tick"
+   },
+   {
+    "id": "TC-13",
+    "num": 13,
+    "statement": "`reason_detail` holds no address, host or port after any attempt.",
+    "maps_to_ac": "AC-4",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/delivery-attempt.test.ts -t \"DLV001-answer-classes\"",
+    "type": "edge_case",
+    "positive_example": "the entries every case leaves, each `reason_detail` read back through `hostPsql`"
+   }
+  ],
+  "requirements": [
+   {
+    "id": "AC-1",
+    "type": "acceptance_criterion",
+    "primary": true,
+    "description": "GIVEN a waiting `hive_delivery_outbox` entry committed through `createHiveRun` and `commitFinishedRun` in a private hive world on the host named by `HOLO_HIVE_HOST`, with `FULCRUM_ARCHIVE_URL=http://127.0.0.1:9/mcp` WHEN the `hive.deliver` entry of `packages/platform/src/hive/jobs.ts` starts the delivery loop on the host's real clock, exactly as the hive's `main.ts` starts its entries, and runs until the entry reads `attempts` 2 THEN the 1st attempt's `last_attempt_at` is no more than 30 seconds after the entry's `created_at`, and the entry then reads status `waiting`, reason `ARCHIVE_UNREACHABLE`, `reason_detail` `connection refused` and gate step 11's expression `1|30`; the 2nd attempt's `last_attempt_at` is no earlier than the stored `next_attempt_at`, and the entry then reads `2|60`; the `delivery_id` equals the one the commit returned at every read, and the run has exactly 1 outbox entry",
+    "flow_ref": null,
+    "test_file": "packages/platform/tests/integration/hive/delivery-attempt.test.ts",
+    "test_function": "DLV001-first-attempts-real-clock",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/delivery-attempt.test.ts -t \"DLV001-first-attempts-real-clock\"",
+    "positive_example": "The same command after DLV-001 lands: the entry's 1st attempt comes 0 to 6 s after its commit and reads `1|30` with `ARCHIVE_UNREACHABLE` and `connection refused`; the 2nd comes 30 to 36 s after the 1st and reads `2|60`; one unchanged `delivery_id`, one outbox entry.",
+    "red_input": "On base `packages/platform/src/hive/deliver.ts` does not exist and `jobs.ts` has no `hive.deliver` entry, so the driver fails resolving `startDeliveryLoop` and the entry stays at `attempts` 0. A loop on the earlier plan's schedule (5 s, doubling) reads `1|5` and fails. A loop that writes `last_attempt_at` from the database clock and `next_attempt_at` from the process clock reads `1|29` or `1|31` and fails.",
+    "test_tier": "integration",
+    "verification_service": "the real delivery loop under Bun on the hive's host named by `HOLO_HIVE_HOST`, inside HIVE-004's private hive world: a real Postgres 18 outbox entry in that world's own database on `fulcrum-hive-pg`, a real MCP client attempt at the closed loopback port `http://127.0.0.1:9/mcp`, and the host's real system clock",
+    "unit_test_justified": null,
+    "surface_policy": null,
+    "scenario": {
+     "tier": "visible",
+     "test_tier": "integration",
+     "verification_service": "the real delivery loop under Bun on the hive's host named by `HOLO_HIVE_HOST`, inside HIVE-004's private hive world: a real Postgres 18 outbox entry in that world's own database on `fulcrum-hive-pg`, a real MCP client attempt at the closed loopback port `http://127.0.0.1:9/mcp`, and the host's real system clock",
+     "topology": "single-node",
+     "negative_control": {
+      "would_fail_if": [
+       "the loop is a stub or never registered in `jobs.ts`, so the entry stays at `attempts` 0 and reason null after 30 seconds",
+       "the schedule is the earlier plan's 5 s doubling backoff, so the entry reads `1|5` instead of `1|30`",
+       "the attempt is faked without a real connection, so `reason_detail` is not `connection refused`",
+       "a retry mints a new delivery id or a second outbox entry"
+      ]
+     },
+     "evidence": {
+      "forms": [
+       "db_query",
+       "stdout"
+      ],
+      "examples": [
+       "db_query: gate step 11's expression on the case's own entry after each attempt (`1|30`, then `2|60`)",
+       "stdout: the driver's JSON line per attempt with `attempts`, `reason`, `reason_detail`, `delivery_id`, `created_at`, `last_attempt_at`, `next_attempt_at`"
+      ],
+      "required_capture": true
+     },
+     "build_proof": {
+      "range": "anything that proves the hive's own delivery entry attempts a committed waiting delivery within 30 seconds on the real clock, records it as ARCHIVE_UNREACHABLE, and schedules the next attempt 30 seconds later under the same delivery id",
+      "examples": [
+       "a `hive.deliver` allowlist entry that starts a 5-second loop",
+       "one UPDATE writing `last_attempt_at` and `next_attempt_at` from the same clock reading",
+       "an MCP client whose refused connection is classed `connection refused`"
+      ]
+     },
+     "cases": [
+      {
+       "start_ref": "private_hive_waiting_entry",
+       "action": {
+        "actor": "background_job",
+        "steps": [
+         "commit one finished run through `createHiveRun` and `commitFinishedRun`; keep the returned `delivery_id`",
+         "set `FULCRUM_ARCHIVE_URL=http://127.0.0.1:9/mcp` and start the `hive.deliver` entry of `jobs.ts` with the world's connection",
+         "read the entry each second until `attempts` reads 2, then stop the entry",
+         "read `attempts || '|' || (round(extract(epoch from (next_attempt_at - last_attempt_at)))::int)::text` for the entry's `delivery_id` through `hostPsql`"
+        ]
+       },
+       "end_state": {
+        "must_observe": [
+         "the 1st `last_attempt_at` no more than `30` seconds after `created_at`",
+         "status `waiting`, reason `ARCHIVE_UNREACHABLE` and `reason_detail` `connection refused` after the 1st attempt",
+         "gate step 11's expression reads `1|30` after the 1st attempt and `2|60` after the 2nd",
+         "the 2nd `last_attempt_at` no earlier than the `next_attempt_at` stored after the 1st",
+         "the commit's `delivery_id` at every read, and exactly `1` outbox entry for the run"
+        ],
+        "must_not_observe": [
+         "`attempts` 0 with reason null 30 seconds after the commit, the start signature",
+         "`1|5` or any first gap other than `30`",
+         "a status other than `waiting`",
+         "`127.0.0.1:9` inside `reason_detail`"
+        ]
+       }
+      }
+     ]
+    },
+    "maps_to_ac": null
+   },
+   {
+    "id": "AC-2",
+    "type": "acceptance_criterion",
+    "primary": false,
+    "description": "GIVEN a fresh waiting entry in the same private hive world, with `FULCRUM_ARCHIVE_URL=http://127.0.0.1:9/mcp` WHEN `startDeliveryLoop({ sql, clock })` runs on its real 5-second tick with a clock the driver sets first to 1 second before each stored `next_attempt_at` and then to that time, until the entry reads `attempts` 7; the loop is stopped; and a second Bun process on a new database connection starts a new loop whose clock reads the stored `next_attempt_at` THEN gate step 11's expression reads `1|30`, `2|60`, `3|120`, `4|300`, `5|900`, `6|1800`, `7|1800` at successive attempts, and after the new process `8|1800`; `attempts` is unchanged after two ticks with the clock 1 second before the stored time; every attempt reads reason `ARCHIVE_UNREACHABLE` with `reason_detail` `connection refused`, `last_attempt_at` equal to the clock reading that made it, status `waiting`, and the commit's `delivery_id`",
+    "flow_ref": null,
+    "test_file": "packages/platform/tests/integration/hive/delivery-attempt.test.ts",
+    "test_function": "DLV001-schedule-driven-clock",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/delivery-attempt.test.ts -t \"DLV001-schedule-driven-clock\"",
+    "positive_example": "The same command after DLV-001 lands: the reads are `1|30`, `2|60`, `3|120`, `4|300`, `5|900`, `6|1800`, `7|1800`, then `8|1800` from the second process; at each 1-second-early clock the attempt count holds; one unchanged `delivery_id`, status `waiting` throughout.",
+    "red_input": "On base `startDeliveryLoop` does not exist. A schedule that stops growing at 15 minutes reads `6|900`; one that keeps doubling reads `7|3600`; a loop that ignores the stored time attempts with the clock 1 second early; a loop that keeps its schedule in memory starts the second process at `attempts` 1. Each one fails.",
+    "test_tier": "integration",
+    "verification_service": "the real delivery loop under Bun on the hive's host named by `HOLO_HIVE_HOST`, inside HIVE-004's private hive world: a real Postgres 18 outbox entry, a real MCP client attempt at `http://127.0.0.1:9/mcp` on every tick that finds it due, and a clock the driver sets to each stored `next_attempt_at`, then a second Bun process on a new connection",
+    "unit_test_justified": null,
+    "surface_policy": null,
+    "scenario": {
+     "tier": "visible",
+     "test_tier": "integration",
+     "verification_service": "the real delivery loop under Bun on the hive's host named by `HOLO_HIVE_HOST`, inside HIVE-004's private hive world: a real Postgres 18 outbox entry, a real MCP client attempt at `http://127.0.0.1:9/mcp` on every tick that finds it due, and a clock the driver sets to each stored `next_attempt_at`, then a second Bun process on a new connection",
+     "topology": "single-node",
+     "negative_control": {
+      "would_fail_if": [
+       "the clock seam stubs the attempt: no real connection is made, so `reason_detail` is not `connection refused`",
+       "the loop is a stub that never attempts, so the entry stays at `attempts` 0",
+       "the schedule differs from the owner's at any step, so a read is not the expected `<n>|<seconds>` literal",
+       "the loop ignores `next_attempt_at`, so `attempts` grows while the clock stands 1 second before it",
+       "retry state lives in memory, so the second process starts again at `attempts` 1",
+       "a retry mints a new delivery id"
+      ]
+     },
+     "evidence": {
+      "forms": [
+       "db_query",
+       "stdout"
+      ],
+      "examples": [
+       "db_query: gate step 11's expression on the case's own entry after each attempt and after each early-clock hold",
+       "stdout: the driver's JSON line per tick with the clock reading, `attempts`, `last_attempt_at` and `next_attempt_at`"
+      ],
+      "required_capture": true
+     },
+     "build_proof": {
+      "range": "anything that proves a waiting delivery is attempted on the owner's schedule from its stored next attempt time, never earlier, under one unchanged delivery id, and that a new hive process carries the schedule on",
+      "examples": [
+       "a wait table of 30, 60, 120, 300 and 900 seconds with 1800 seconds after it",
+       "a due-entry select comparing `next_attempt_at` to the clock reading",
+       "a loop whose clock is a function defaulting to the system time"
+      ]
+     },
+     "cases": [
+      {
+       "start_ref": "private_hive_waiting_entry",
+       "action": {
+        "actor": "background_job",
+        "steps": [
+         "commit one finished run and keep its `delivery_id`; set `FULCRUM_ARCHIVE_URL=http://127.0.0.1:9/mcp`",
+         "start `startDeliveryLoop({ sql, clock })` with the clock at the current time and wait for `attempts` 1",
+         "for attempts 2 to 7: set the clock to 1 second before the stored `next_attempt_at` and wait two ticks, then set it to the stored `next_attempt_at` and wait for the next attempt",
+         "stop the loop; in a new Bun process on a new connection start a new loop with the clock at the stored `next_attempt_at` and wait for `attempts` 8",
+         "read `attempts || '|' || (round(extract(epoch from (next_attempt_at - last_attempt_at)))::int)::text` for the entry's `delivery_id` through `hostPsql` after every attempt"
+        ]
+       },
+       "end_state": {
+        "must_observe": [
+         "the reads `1|30`, `2|60`, `3|120`, `4|300`, `5|900`, `6|1800`, `7|1800`, then `8|1800` from the second process",
+         "`attempts` unchanged after two ticks with the clock 1 second before the stored `next_attempt_at`",
+         "reason `ARCHIVE_UNREACHABLE` and `reason_detail` `connection refused` after every attempt",
+         "the commit's `delivery_id` and status `waiting` at every read"
+        ],
+        "must_not_observe": [
+         "`attempts` 0 with reason null, the start signature",
+         "`attempts` 1 in the second process, the restarted-schedule signature",
+         "`6|900` or `7|3600`",
+         "an attempt while the clock stands before the stored `next_attempt_at`",
+         "a status other than `waiting`"
+        ]
+       }
+      }
+     ]
+    },
+    "maps_to_ac": null
+   },
+   {
+    "id": "AC-3",
+    "type": "acceptance_criterion",
+    "primary": false,
+    "description": "GIVEN a fresh waiting entry in the same private hive world, with `FULCRUM_ARCHIVE_URL=http://127.0.0.1:9/mcp` WHEN `runDeliveryTick(sql, clock)` runs 5001 times, each time with the clock set to the entry's stored `next_attempt_at`, and each time makes a real attempt THEN the entry reads `attempts` 5001, status `waiting`, reason `ARCHIVE_UNREACHABLE` and gate step 11's expression `5001|1800`; its `delivery_id` is the commit's; the run has exactly 1 outbox entry; and no entry in the world's outbox holds a status other than `waiting`",
+    "flow_ref": null,
+    "test_file": "packages/platform/tests/integration/hive/delivery-attempt.test.ts",
+    "test_function": "DLV001-no-cap-never-failed",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/delivery-attempt.test.ts -t \"DLV001-no-cap-never-failed\"",
+    "positive_example": "The same command after DLV-001 lands: after 5001 ticks the entry reads `5001|1800`, `waiting`, `ARCHIVE_UNREACHABLE`, with the commit's `delivery_id`, and `select count(*) from hive_delivery_outbox where status <> 'waiting'` prints `0`.",
+    "red_input": "On base `runDeliveryTick` does not exist. A tick that stops at 5000 attempts, or marks the entry `failed` or `expired` there, reads `5000|1800` or a status other than `waiting`, and fails.",
+    "test_tier": "integration",
+    "verification_service": "the real delivery tick under Bun on the hive's host named by `HOLO_HIVE_HOST`, inside HIVE-004's private hive world: 5001 real MCP client attempts at `http://127.0.0.1:9/mcp` against one real Postgres 18 outbox entry",
+    "unit_test_justified": null,
+    "surface_policy": null,
+    "scenario": {
+     "tier": "visible",
+     "test_tier": "integration",
+     "verification_service": "the real delivery tick under Bun on the hive's host named by `HOLO_HIVE_HOST`, inside HIVE-004's private hive world: 5001 real MCP client attempts at `http://127.0.0.1:9/mcp` against one real Postgres 18 outbox entry",
+     "topology": "single-node",
+     "negative_control": {
+      "would_fail_if": [
+       "the tick is a stub or a no-op, so the entry stays at `attempts` 0",
+       "the tick caps attempts at 5000 or any lower number, so `attempts` stops short of 5001",
+       "the tick writes a `failed`, `expired` or `dropped` status once a limit is reached",
+       "the tick skips the connection after some count, so later attempts are not real",
+       "a retry mints a new delivery id or a second outbox entry"
+      ]
+     },
+     "evidence": {
+      "forms": [
+       "db_query",
+       "stdout"
+      ],
+      "examples": [
+       "db_query: the entry's `attempts`, `status`, `reason` and gate step 11's expression after the 5001st tick",
+       "db_query: `select count(*) from hive_delivery_outbox where status <> 'waiting'`"
+      ],
+      "required_capture": true
+     },
+     "build_proof": {
+      "range": "anything that proves a waiting delivery is retried without limit and is never dropped, expired or marked failed",
+      "examples": [
+       "an UPDATE that never writes `status`",
+       "an attempt count with no upper bound in the code"
+      ]
+     },
+     "cases": [
+      {
+       "start_ref": "private_hive_waiting_entry",
+       "action": {
+        "actor": "background_job",
+        "steps": [
+         "commit one finished run and keep its `delivery_id`; set `FULCRUM_ARCHIVE_URL=http://127.0.0.1:9/mcp`",
+         "5001 times: read the entry's `next_attempt_at`, then run `runDeliveryTick(sql, clock)` with the clock at that time",
+         "read `attempts || '|' || (round(extract(epoch from (next_attempt_at - last_attempt_at)))::int)::text`, `status` and `reason` for the entry's `delivery_id`, and count outbox entries whose status is not `waiting`"
+        ]
+       },
+       "end_state": {
+        "must_observe": [
+         "`attempts` 5001 and gate step 11's expression `5001|1800`",
+         "status `waiting` and reason `ARCHIVE_UNREACHABLE`",
+         "the commit's `delivery_id`, exactly `1` outbox entry for the run, and `0` entries whose status is not `waiting`"
+        ],
+        "must_not_observe": [
+         "`attempts` 5000 or fewer after 5001 ticks",
+         "status `failed`, `expired` or `dropped`",
+         "`attempts` 0, the start signature"
+        ]
+       }
+      }
+     ]
+    },
+    "maps_to_ac": null
+   },
+   {
+    "id": "AC-4",
+    "type": "acceptance_criterion",
+    "primary": false,
+    "description": "GIVEN three fresh waiting entries in the same private hive world WHEN one delivery tick runs with `FULCRUM_ARCHIVE_URL` set to the Access-protected `https://mcp.holocrnlib.com/mcp`, then to the preview door read from the shipped `packages/archive/wrangler.jsonc`, then unset, each on its own entry THEN each entry stays `waiting` with `attempts` 1, its commit's `delivery_id` and gate step 11's expression `1|30`, and reads reason `ARCHIVE_UNREACHABLE` with `reason_detail` `HTTP 302 redirect, not followed`, then `KEY_UNKNOWN` with `HTTP 401 from the archive door`, then `ARCHIVE_DOOR_NOT_SET` with `FULCRUM_ARCHIVE_URL is not set`; no `reason_detail` holds an address, a host, a port or the door's own text",
+    "flow_ref": null,
+    "test_file": "packages/platform/tests/integration/hive/delivery-attempt.test.ts",
+    "test_function": "DLV001-answer-classes",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/delivery-attempt.test.ts -t \"DLV001-answer-classes\"",
+    "positive_example": "The same command after DLV-001 lands: 3 cases pass with `ARCHIVE_UNREACHABLE` (`HTTP 302 redirect, not followed`), `KEY_UNKNOWN` (`HTTP 401 from the archive door`) and `ARCHIVE_DOOR_NOT_SET` (`FULCRUM_ARCHIVE_URL is not set`), each `1|30` and `waiting`.",
+    "red_input": "On base `runDeliveryTick` does not exist. A client that follows the 302 records a `200` `text/html` page or a delivery; a classifier that maps every failure to `ARCHIVE_UNREACHABLE` loses the preview door's `KEY_UNKNOWN`; a default archive address replaces `ARCHIVE_DOOR_NOT_SET`. Each one fails.",
+    "test_tier": "integration",
+    "verification_service": "the real delivery tick under Bun on the hive's host named by `HOLO_HIVE_HOST`, inside HIVE-004's private hive world, against the real Cloudflare Access login in front of `mcp.holocrnlib.com`, the real deployed preview archive door, and an unset `FULCRUM_ARCHIVE_URL`",
+    "unit_test_justified": null,
+    "surface_policy": null,
+    "scenario": {
+     "tier": "visible",
+     "test_tier": "integration",
+     "verification_service": "the real delivery tick under Bun on the hive's host named by `HOLO_HIVE_HOST`, inside HIVE-004's private hive world, against the real Cloudflare Access login in front of `mcp.holocrnlib.com`, the real deployed preview archive door, and an unset `FULCRUM_ARCHIVE_URL`",
+     "topology": "single-node",
+     "negative_control": {
+      "would_fail_if": [
+       "the 302 is followed, so the detail names a `200` `text/html` page or the entry reads delivered",
+       "every failed attempt is mapped to `ARCHIVE_UNREACHABLE`, so the preview door's own `KEY_UNKNOWN` is lost",
+       "`FULCRUM_ARCHIVE_URL` has a default, so the unset case attempts an address instead of reading `ARCHIVE_DOOR_NOT_SET`",
+       "a mock fetch or a local stand-in server replaces the real addresses"
+      ]
+     },
+     "evidence": {
+      "forms": [
+       "db_query",
+       "stdout"
+      ],
+      "examples": [
+       "db_query: `reason`, `reason_detail`, `status` and gate step 11's expression of each case's entry"
+      ],
+      "required_capture": true
+     },
+     "build_proof": {
+      "range": "anything that proves a redirect is recorded as ARCHIVE_UNREACHABLE without being followed, an answer the archive door gives is recorded under the door's own code, and a missing archive address is named",
+      "examples": [
+       "an MCP client whose fetch sets `redirect: 'manual'` and a 10-second timeout",
+       "a classifier over the response status, content type and the door's 401 JSON body",
+       "a class-only `reason_detail` table"
+      ]
+     },
+     "cases": [
+      {
+       "start_ref": "private_hive_waiting_entry",
+       "action": {
+        "actor": "background_job",
+        "steps": [
+         "commit one finished run; set `FULCRUM_ARCHIVE_URL=https://mcp.holocrnlib.com/mcp`",
+         "run `runDeliveryTick(sql)` once",
+         "read the entry"
+        ]
+       },
+       "end_state": {
+        "must_observe": [
+         "status `waiting`",
+         "reason `ARCHIVE_UNREACHABLE`",
+         "`reason_detail` `HTTP 302 redirect, not followed`",
+         "`1|30`"
+        ],
+        "must_not_observe": [
+         "`attempts` 0 with reason null, the start signature",
+         "`reason_detail` naming `200` or `text/html`",
+         "status `delivered`",
+         "`mcp.holocrnlib.com` or `cloudflareaccess.com` inside `reason_detail`"
+        ]
+       }
+      },
+      {
+       "start_ref": "private_hive_waiting_entry",
+       "action": {
+        "actor": "background_job",
+        "steps": [
+         "commit one finished run; set `FULCRUM_ARCHIVE_URL` to `env.preview.vars.DOOR_URL` read from `<home>/current/packages/archive/wrangler.jsonc`",
+         "run `runDeliveryTick(sql)` once",
+         "read the entry"
+        ]
+       },
+       "end_state": {
+        "must_observe": [
+         "status `waiting`",
+         "reason `KEY_UNKNOWN`",
+         "`reason_detail` `HTTP 401 from the archive door`",
+         "`1|30`"
+        ],
+        "must_not_observe": [
+         "reason `ARCHIVE_UNREACHABLE`",
+         "`attempts` 0 with reason null, the start signature",
+         "`workers.dev` or the door's `action` text inside `reason_detail`"
+        ]
+       }
+      },
+      {
+       "start_ref": "private_hive_waiting_entry",
+       "action": {
+        "actor": "background_job",
+        "steps": [
+         "commit one finished run; delete `FULCRUM_ARCHIVE_URL` from the driver's environment",
+         "run `runDeliveryTick(sql)` once",
+         "read the entry"
+        ]
+       },
+       "end_state": {
+        "must_observe": [
+         "status `waiting`",
+         "reason `ARCHIVE_DOOR_NOT_SET`",
+         "`reason_detail` `FULCRUM_ARCHIVE_URL is not set`",
+         "`1|30`"
+        ],
+        "must_not_observe": [
+         "reason `ARCHIVE_UNREACHABLE`",
+         "`attempts` 0 with reason null, the start signature"
+        ]
+       }
+      }
+     ]
+    },
+    "maps_to_ac": null
+   },
+   {
+    "id": "TC-1",
+    "type": "test_criterion",
+    "description": "The 1st attempt's `last_attempt_at` is no more than 30 seconds after the entry's `created_at` when the hive's `hive.deliver` entry runs on the real clock.",
+    "maps_to_ac": "AC-1",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/delivery-attempt.test.ts -t \"DLV001-first-attempts-real-clock\"",
+    "positive_example": "a fresh commit and the `hive.deliver` entry started with `FULCRUM_ARCHIVE_URL=http://127.0.0.1:9/mcp`; the 1st attempt lands within one 5-second tick"
+   },
+   {
+    "id": "TC-2",
+    "type": "test_criterion",
+    "description": "The entry reads reason `ARCHIVE_UNREACHABLE` after an attempt at `http://127.0.0.1:9/mcp`.",
+    "maps_to_ac": "AC-1",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/delivery-attempt.test.ts -t \"DLV001-first-attempts-real-clock\"",
+    "positive_example": "the same run; `reason` read back through `hostPsql` after the 1st attempt"
+   },
+   {
+    "id": "TC-3",
+    "type": "test_criterion",
+    "description": "Gate step 11's expression reads `1|30` after the 1st attempt on the real clock.",
+    "maps_to_ac": "AC-1",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/delivery-attempt.test.ts -t \"DLV001-first-attempts-real-clock\"",
+    "positive_example": "`attempts || '|' || (round(extract(epoch from (next_attempt_at - last_attempt_at)))::int)::text` for the case's `delivery_id` prints `1|30`"
+   },
+   {
+    "id": "TC-4",
+    "type": "test_criterion",
+    "description": "Gate step 11's expression reads `2|60` after the 2nd attempt on the real clock.",
+    "maps_to_ac": "AC-1",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/delivery-attempt.test.ts -t \"DLV001-first-attempts-real-clock\"",
+    "positive_example": "the same entry read again after the loop's 2nd attempt, 30 to 36 seconds after the 1st"
+   },
+   {
+    "id": "TC-5",
+    "type": "test_criterion",
+    "description": "Gate step 11's expression reads `6|1800` after the 6th attempt when the loop's clock is driven to each stored `next_attempt_at`.",
+    "maps_to_ac": "AC-2",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/delivery-attempt.test.ts -t \"DLV001-schedule-driven-clock\"",
+    "positive_example": "the driven-clock case after it reads `1|30`, `2|60`, `3|120`, `4|300` and `5|900`"
+   },
+   {
+    "id": "TC-6",
+    "type": "test_criterion",
+    "description": "`attempts` is unchanged after two ticks when the loop's clock stands 1 second before the stored `next_attempt_at`.",
+    "maps_to_ac": "AC-2",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/delivery-attempt.test.ts -t \"DLV001-schedule-driven-clock\"",
+    "positive_example": "the driven-clock case at each early-clock hold"
+   },
+   {
+    "id": "TC-7",
+    "type": "test_criterion",
+    "description": "A new Bun process records `attempts` 8 under the commit's `delivery_id` when it starts a loop on an entry left at `attempts` 7.",
+    "maps_to_ac": "AC-2",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/delivery-attempt.test.ts -t \"DLV001-schedule-driven-clock\"",
+    "positive_example": "the first loop stopped at `7|1800` and a second process on a new connection reading `8|1800`"
+   },
+   {
+    "id": "TC-8",
+    "type": "test_criterion",
+    "description": "The entry reads status `waiting` after 5001 attempts at `http://127.0.0.1:9/mcp`.",
+    "maps_to_ac": "AC-3",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/delivery-attempt.test.ts -t \"DLV001-no-cap-never-failed\"",
+    "positive_example": "the no-cap case after its 5001st tick"
+   },
+   {
+    "id": "TC-9",
+    "type": "test_criterion",
+    "description": "Gate step 11's expression reads `5001|1800` after 5001 attempts.",
+    "maps_to_ac": "AC-3",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/delivery-attempt.test.ts -t \"DLV001-no-cap-never-failed\"",
+    "positive_example": "the no-cap case's entry read through `hostPsql`"
+   },
+   {
+    "id": "TC-10",
+    "type": "test_criterion",
+    "description": "An attempt at `https://mcp.holocrnlib.com/mcp` records reason `ARCHIVE_UNREACHABLE` when that address answers HTTP 302.",
+    "maps_to_ac": "AC-4",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/delivery-attempt.test.ts -t \"DLV001-answer-classes\"",
+    "positive_example": "`FULCRUM_ARCHIVE_URL=https://mcp.holocrnlib.com/mcp`, which answered 302 to the Cloudflare Access login from the hive's host on 2026-11-04"
+   },
+   {
+    "id": "TC-11",
+    "type": "test_criterion",
+    "description": "An attempt at the preview door records reason `KEY_UNKNOWN` when the hive sends no key.",
+    "maps_to_ac": "AC-4",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/delivery-attempt.test.ts -t \"DLV001-answer-classes\"",
+    "positive_example": "`FULCRUM_ARCHIVE_URL` set to `env.preview.vars.DOOR_URL` from the shipped `packages/archive/wrangler.jsonc`, which answered 401 `application/json` from the hive's host on 2026-11-04"
+   },
+   {
+    "id": "TC-12",
+    "type": "test_criterion",
+    "description": "An attempt records reason `ARCHIVE_DOOR_NOT_SET` when `FULCRUM_ARCHIVE_URL` is unset.",
+    "maps_to_ac": "AC-4",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/delivery-attempt.test.ts -t \"DLV001-answer-classes\"",
+    "positive_example": "`FULCRUM_ARCHIVE_URL` deleted from the driver's environment before one tick"
+   },
+   {
+    "id": "TC-13",
+    "type": "test_criterion",
+    "description": "`reason_detail` holds no address, host or port after any attempt.",
+    "maps_to_ac": "AC-4",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/delivery-attempt.test.ts -t \"DLV001-answer-classes\"",
+    "positive_example": "the entries every case leaves, each `reason_detail` read back through `hostPsql`"
+   }
+  ],
+  "reading_list": [
+   {
+    "path": ".spec/prds/archive-fulcrum-split/ROADMAP.md",
+    "lines": "423-543",
+    "focus": "Sprint 03: the gate, steps 8 to 11, 18 and 26 that read this task's outcome, and CAP-DELIV-01's hive-side segment (a redirect reads as ARCHIVE_UNREACHABLE, never as a delivery)"
+   },
+   {
+    "path": ".spec/prds/archive-fulcrum-split/11-technical-requirements/09-capability-chains.md",
+    "lines": "13-35",
+    "focus": "CAP-DELIV-01: archive unreachable means the outbox retries with backoff under the same deliveryId and the run never fails"
+   },
+   {
+    "path": ".spec/prds/archive-fulcrum-split/11-technical-requirements/00-planning-defaults.md",
+    "lines": "18-28",
+    "focus": "the 5-second active interval this task's tick uses; the planning defaults give no delivery timing, which the owner decided on 2026-11-04"
+   },
+   {
+    "path": ".spec/prds/archive-fulcrum-split/11-technical-requirements/03-data-schema.md",
+    "lines": "36-50",
+    "focus": "the delivery outbox: written in the same local commit as the finished run, and carrying retry state and reasons"
+   },
+   {
+    "path": "packages/archive/src/door/auth.ts",
+    "lines": "1-30, 53-82",
+    "focus": "the door's admission refusal: HTTP 401, JSON `{code, message, action}`, `WWW-Authenticate: Bearer`; `KEY_UNKNOWN` for a missing key, the only answer a keyless hive can get from a live door"
+   },
+   {
+    "path": "packages/archive/src/door/tools/deliver.ts",
+    "lines": "1-57, 104-149",
+    "focus": "the `research_deliver` form and same-deliveryId idempotency that Sprint 11 sends with this entry's `delivery_id`; read only, nothing here is called in this sprint"
+   },
+   {
+    "path": "packages/web/server/device/mcp.ts",
+    "lines": "555-611",
+    "focus": "repo precedent: an SDK Streamable HTTP client with `redirect: \"manual\"`, `AbortSignal.timeout`, and classified transport failures"
+   },
+   {
+    "path": "node_modules/@modelcontextprotocol/sdk/dist/esm/client/streamableHttp.js",
+    "lines": "290-410",
+    "focus": "a non-OK POST throws `StreamableHTTPError(status)` with the body folded into its message, which is why the fetch wrapper keeps the response itself"
+   },
+   {
+    "path": "packages/archive/wrangler.jsonc",
+    "lines": "100-110",
+    "focus": "`env.preview.vars.DOOR_URL` (line 108), the preview door address AC-4 reads as data; never a literal workers.dev address in the test"
+   },
+   {
+    "path": "vitest.workspace.ts",
+    "lines": "112-135",
+    "focus": "the integration project: `packages/platform/tests/integration/**/*.test.ts` under Node with a 180 s default timeout, which the long cases raise explicitly"
+   }
+  ],
+  "guardrails": {
+   "write_allowed": [
+    "packages/platform/src/hive/deliver.ts (NEW)",
+    "packages/platform/src/hive/jobs.ts (MODIFY)",
+    "packages/platform/tests/integration/hive/delivery-attempt.test.ts (NEW)",
+    "packages/platform/tests/integration/hive/delivery-driver.ts (NEW)"
+   ],
+   "write_prohibited": [
+    "packages/platform/src/hive/main.ts - HIVE-006's; it starts the `hive.deliver` entry as it starts every entry",
+    "packages/platform/src/hive/commit-run.ts - HIVE-006's; used as it is",
+    "packages/platform/src/hive/migrations/** - HIVE-001's; the outbox columns are used as they are",
+    "packages/platform/src/cli/** - HIVE-007 prints the reasons; this task only writes them",
+    "packages/platform/tests/integration/hive/harness/** - HIVE-004's private hive world; used as it is",
+    "scripts/** - HIVE-002's release script ships the worktree; used as it is",
+    "packages/archive/** - the door is read as the contract, never changed",
+    "packages/web/** - the client precedent is read, never changed",
+    ".spec/e2e-policy/** - this task owns no flow and needs no policy"
+   ]
+  },
+  "exclusive_resources": [],
+  "supersedes": [],
+  "integration_obligations": [],
+  "verification_gates": [
+   {
+    "gate": "GREEN AC-1",
+    "phase": "task",
+    "owner_task_id": "DLV-001",
+    "command": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/delivery-attempt.test.ts -t \"DLV001-first-attempts-real-clock\"",
+    "expected": "exit 0",
+    "positive_example": "The same command after DLV-001 lands: the entry's 1st attempt comes 0 to 6 s after its commit and reads `1|30` with `ARCHIVE_UNREACHABLE` and `connection refused`; the 2nd comes 30 to 36 s after the 1st and reads `2|60`; one unchanged `delivery_id`, one outbox entry."
+   },
+   {
+    "gate": "GREEN AC-2",
+    "phase": "task",
+    "owner_task_id": "DLV-001",
+    "command": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/delivery-attempt.test.ts -t \"DLV001-schedule-driven-clock\"",
+    "expected": "exit 0",
+    "positive_example": "The same command after DLV-001 lands: the reads are `1|30`, `2|60`, `3|120`, `4|300`, `5|900`, `6|1800`, `7|1800`, then `8|1800` from the second process; at each 1-second-early clock the attempt count holds; one unchanged `delivery_id`, status `waiting` throughout."
+   },
+   {
+    "gate": "GREEN AC-3",
+    "phase": "task",
+    "owner_task_id": "DLV-001",
+    "command": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/delivery-attempt.test.ts -t \"DLV001-no-cap-never-failed\"",
+    "expected": "exit 0",
+    "positive_example": "The same command after DLV-001 lands: after 5001 ticks the entry reads `5001|1800`, `waiting`, `ARCHIVE_UNREACHABLE`, with the commit's `delivery_id`, and `select count(*) from hive_delivery_outbox where status <> 'waiting'` prints `0`."
+   },
+   {
+    "gate": "GREEN AC-4",
+    "phase": "task",
+    "owner_task_id": "DLV-001",
+    "command": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/delivery-attempt.test.ts -t \"DLV001-answer-classes\"",
+    "expected": "exit 0",
+    "positive_example": "The same command after DLV-001 lands: 3 cases pass with `ARCHIVE_UNREACHABLE` (`HTTP 302 redirect, not followed`), `KEY_UNKNOWN` (`HTTP 401 from the archive door`) and `ARCHIVE_DOOR_NOT_SET` (`FULCRUM_ARCHIVE_URL is not set`), each `1|30` and `waiting`."
+   },
+   {
+    "gate": "lint (root)",
+    "phase": "task",
+    "owner_task_id": "DLV-001",
+    "command": "pnpm biome check --write --no-errors-on-unmatched --diagnostic-level=error packages/platform/src/hive/deliver.ts packages/platform/src/hive/jobs.ts packages/platform/tests/integration/hive/delivery-attempt.test.ts packages/platform/tests/integration/hive/delivery-driver.ts",
+    "expected": "exit 0",
+    "positive_example": "the task's four files with no error-level diagnostic"
+   },
+   {
+    "gate": "typecheck (root)",
+    "phase": "task",
+    "owner_task_id": "DLV-001",
+    "command": "pnpm typecheck",
+    "expected": "exit 0",
+    "positive_example": "a tree where `deliver.ts`, the `hive.deliver` entry, the driver and the test compile against HIVE-001's, HIVE-004's and HIVE-006's landed code"
+   },
+   {
+    "gate": "boundaries (root)",
+    "phase": "task",
+    "owner_task_id": "DLV-001",
+    "command": "pnpm fallow:boundaries",
+    "expected": "exit 0",
+    "positive_example": "a tree where `packages/platform/src/hive/deliver.ts` imports nothing from `packages/archive` or `packages/web`"
+   }
+  ],
+  "design": {
+   "references": [
+    ".spec/prds/archive-fulcrum-split/11-technical-requirements/09-capability-chains.md (CAP-DELIV-01)",
+    ".spec/prds/archive-fulcrum-split/11-technical-requirements/00-planning-defaults.md (Hive control timing)",
+    "packages/web/server/device/mcp.ts (callDeviceTool)",
+    "packages/archive/src/door/auth.ts (the 401 refusal)"
+   ],
+   "interaction_notes": [
+    "OBSERVED 2026-11-04 from the operator's Mac and from the hive's host over Herdr, a keyless POST to `https://mcp.holocrnlib.com/mcp` answers `302 text/html` (the Cloudflare Access login), the preview door answers `401 application/json`, and `http://127.0.0.1:9/mcp` refuses the connection. Earlier the same day under Bun with SDK 1.30.0 and `redirect: 'manual'`: a refused connection throws `TypeError` with code `ConnectionRefused`; the 302 and the 401 throw `StreamableHTTPError` with codes 302 and 401; an unroutable address throws `TimeoutError`.",
+    "READ THE DOOR'S ANSWER IN THE FETCH WRAPPER: the SDK folds the 401 body into its error message. Capture status, content type and body inside the wrapper and decide from them, never by parsing the SDK's message text.",
+    "SCHEDULE: `const WAITS_S = [30, 60, 120, 300, 900]`; the wait after the n-th attempt is `WAITS_S[n - 1] ?? 1800`. The entry stores `next_attempt_at`, so a stopped, released or killed hive picks the schedule up again at its next boot; an entry whose time passed while the hive was down is attempted on the first tick after boot.",
+    "TICK: every 5 s; a tick selects `status = 'waiting' AND next_attempt_at <= <clock reading>` ordered by `next_attempt_at` and attempts them one at a time. A commit's `next_attempt_at` defaults to now(), so the 1st attempt comes within one tick of the commit.",
+    "CLOCK SEAM: `clock` is a function returning a `Date`, defaulting to the system time. Production and AC-1 use the default; AC-2 and AC-3 pass a function that returns the time the driver set. It feeds the due-entry select and the `last_attempt_at`/`next_attempt_at` pair and nothing else, so it cannot skip the attempt or the row write.",
+    "TEST SHAPE: vitest runs on the operator's machine; `delivery-driver.ts` runs under Bun on the host from `<home>/current`, through HIVE-004's `hostExec` with `<home>/hive.env` loaded, takes the case name as its argument, and prints one JSON line per observed row. The test asserts on those lines and reads each case's own entry again through `hostPsql` with gate step 11's expression filtered to its `delivery_id`. One `hostExec` call stays under Herdr's 600 s cap; the driven-clock case takes about 3 minutes, the no-cap case about 1 minute.",
+    "CASE ORDER in the file: no-cap (AC-3), answer classes (AC-4), real clock (AC-1), driven clock (AC-2). All cases share one private world, so a tick can also attempt entries earlier cases left; every assertion reads only its own entry by `delivery_id`, and AC-3 runs first so its 5001 ticks find only its own entry due.",
+    "ponytail: no row lock, because the PRD runs one hive per database; add `FOR UPDATE SKIP LOCKED` if two loops ever share one."
+   ],
+   "pattern": "const WAITS_S = [30, 60, 120, 300, 900]; // owner's schedule, 2026-11-04; 1800 s after the 5th, no cap\nexport const waitAfter = (attempts: number) => WAITS_S[attempts - 1] ?? 1800;\n\nexport async function runDeliveryTick(sql: Sql, clock: () => Date = () => new Date()): Promise<number> {\n  const due = await sql`select delivery_id, attempts from hive_delivery_outbox\n    where status = 'waiting' and next_attempt_at <= ${clock()} order by next_attempt_at`;\n  for (const entry of due) {\n    const at = clock();\n    const { reason, detail } = await attemptAdmission(process.env.FULCRUM_ARCHIVE_URL);\n    const attempts = entry.attempts + 1;\n    await sql`update hive_delivery_outbox set reason = ${reason}, reason_detail = ${detail},\n      attempts = ${attempts}, last_attempt_at = ${at},\n      next_attempt_at = ${new Date(at.getTime() + waitAfter(attempts) * 1000)}\n      where delivery_id = ${entry.delivery_id} and status = 'waiting'`;\n  }\n  return due.length;\n}\n// attemptAdmission: no URL -> ARCHIVE_DOOR_NOT_SET; else Client.connect over StreamableHTTPClientTransport whose\n// fetch sets redirect:'manual' + AbortSignal.timeout(10_000) and keeps status/type/body; a 401 JSON body with a\n// string `code` -> that code; connect() succeeding or anything else -> ARCHIVE_UNREACHABLE; client.close() in finally.",
+   "pattern_source": "packages/web/server/device/mcp.ts:561-611; packages/archive/src/door/auth.ts:17-19",
+   "anti_pattern": "Following the 302; reading a 401 as unreachable; parsing the SDK's error message for the door's code; a doubling backoff or any schedule other than the owner's; an attempt cap, or a `failed`/`expired` status; `last_attempt_at` from the database clock with `next_attempt_at` from the process clock; retry state in memory; a default archive address; an address in `reason_detail`; a clock seam that also skips the attempt; a test that writes the outbox by SQL, mocks fetch, skips without `HOLO_HIVE_HOST`, or names a machine."
+  },
+  "coding_standards": [
+   "AGENTS.md",
+   "biome.json",
+   "~/Projects/brain/docs/mcp-rules/README.md",
+   "~/Projects/brain/docs/mcp-rules/transport.md",
+   "~/Projects/brain/docs/mcp-rules/testing.md",
+   "~/Projects/brain/docs/kanban/SCENARIO-CONTRACT-V1.md",
+   "~/Projects/brain/docs/TESTING-HIERARCHY.md"
+  ],
+  "depends_on": [
+   "HIVE-001 (the `hive_delivery_outbox` columns the loop reads and updates)",
+   "HIVE-006 (the `hive/jobs.ts` allowlist that `hive.deliver` is added to, and `createHiveRun` and `commitFinishedRun`, which the driver commits each test entry through)",
+   "HIVE-004 (`openPrivateHive`, `hostExec` and `hostPsql`, which the test imports to run the driver on the host and read its entries)"
+  ],
+  "dependencies": {
+   "depends_on": [
+    "HIVE-001 (the `hive_delivery_outbox` columns the loop reads and updates)",
+    "HIVE-006 (the `hive/jobs.ts` allowlist that `hive.deliver` is added to, and `createHiveRun` and `commitFinishedRun`, which the driver commits each test entry through)",
+    "HIVE-004 (`openPrivateHive`, `hostExec` and `hostPsql`, which the test imports to run the driver on the host and read its entries)"
+   ],
+   "blocks": []
+  },
+  "notes": [
+   "OWNER DECISION (2026-11-04, binding): the retry schedule is decided. The 1st attempt comes within 30 s of the commit; after each failure the wait is 30 s, 1 m, 2 m, 5 m, 15 m, then every 30 m indefinitely. There is no attempt cap. A delivery is never dropped, expired or marked failed: it stays `waiting` with `ARCHIVE_UNREACHABLE` and the same `deliveryId`, and retries resume on the next hive boot. Where a schema needs a number, the owner's number is 5000 attempts; no schema in this task needs one, and AC-3 drives an entry to 5001 attempts so 5000 can never be read as a cap. This replaces the earlier plan's 5-second doubling backoff capped at 120 s.",
+   "GATE STEPS that exercise this task: 8 and 9 (one waiting delivery with `ARCHIVE_UNREACHABLE`, no archive document id), 10 (two reads 180 s apart: same `deliveryId`, `ARCHIVE_UNREACHABLE`, a larger `attempts`), 11 (`1|30`, `2|60`, `3|120`, `4|300`, `5|900` or `<n>|1800`), 18 (the same waiting delivery after a stop, a release and a start) and 26 (first contact). This task's own tests prove the schedule without waiting 30 real minutes per step; HIVE-006's FLOW-HIVE01-offline-run and HIVE-008's FLOW-HIVE01-lifecycle-independent replay the real hive with this task's entry, and their integration obligations name DLV-001 in `available_after`.",
+   "TIMING NOTE for gate step 10: on the owner's schedule the attempts fall at 0, 30, 90, 210, 510 and 1410 seconds after the 1st, then every 1800 s. Step 10's `sleep 180` sees a larger count whenever it starts within about 210 s of the 1st attempt, which a stranger reaches by running steps 8 to 10 straight after step 7. Started later, the window can hold no attempt. The schedule is the owner's and the step is frozen; this task changes neither.",
+   "TEST LANE: the tests no longer build a throwaway cluster on the test machine. They run in HIVE-004's private hive world on the host named by `HOLO_HIVE_HOST`, so the delivery code runs under Bun on the host, as the hive does. With `HOLO_HIVE_HOST` unset a test fails naming the variable; it never skips and never falls back to a machine name. AC-4 needs outbound internet from the host to Cloudflare; without it, AC-4 fails and never skips. The tests never use the shared nonprod database.",
+   "SETTLED: the setting is `FULCRUM_ARCHIVE_URL`, which HIVE-002 and HIVE-004 write into `<home>/hive.env` (`http://127.0.0.1:9/mcp` this sprint), and its refusal is `ARCHIVE_DOOR_NOT_SET`. It has no default and names the archive's address, never a machine; `HOLO_HIVE_HOST` is the only setting that names a machine, and this task's code reads neither a machine name nor `HOLO_HIVE_HOST`. Loading `hive.env` into the hive's environment is HIVE-006's.",
+   "CLI CONTRACT (frontend-designer, binding): the delivery reasons are UPPER_SNAKE product refusals, passed through verbatim. `holo hive deliveries --json` (HIVE-007) prints each entry's `reason`, `reasonDetail`, `attempts`, `lastAttemptAt` and `nextAttemptAt`, oldest commit first. `reason` and `reasonDetail` are null until the first attempt. No output holds a router or model-server address or port.",
+   "MOVED OUT: the earlier plan's reboot and network-cut readings of this waiting delivery went with HIVE-008's old AC-2 and AC-3 to Sprint 15 and its old AC-6 to Sprint 12; this task never tested them, and nothing it keeps depends on FLEET-001, ROLE-001, ROLE-003 or ROLE-004 (Sprint 18).",
+   "LATER SUPERSEDES: Sprint 08 moves `mcp.holocrnlib.com` off Cloudflare Access, which changes AC-4's redirect case. Sprint 11 gives the hive its `fulcrum` key, which changes AC-4's door case and adds the delivery call and the confirmation record. Those sprints list `packages/platform/tests/integration/hive/delivery-attempt.test.ts` under `supersedes`.",
+   "SHAPE: this task owns no locked flow, so AC-1 is its one PRIMARY criterion and AC-2 to AC-4 are task-local criteria on the same file. `integration_obligations` is empty for the same reason. `exclusive_resources` is empty: every case runs inside its own private hive world and touches neither the host's router, nor the `fulcrum` database, nor the hive's real systemd user unit."
+  ]
+ }
+}

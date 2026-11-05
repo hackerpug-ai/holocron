@@ -1,0 +1,11 @@
+{
+  "$comment": "Cold-boot policy for the monitor flows of UC-ARCH-05. A real monitor starts with a database that holds only what its own cron wrote, so a flow test may create probe, incident and heartbeat rows only by letting the deployed monitor run. Each entry is a way a test could manufacture that state instead: rows written, changed or deleted by SQL, a manually fired scheduled handler, or a ready-made wrangler state directory. These entries extend coldboot_check.py's built-in guards; they do not replace them.",
+  "forbidden_seed_patterns": [
+    "(?i)insert\\s+into\\s+(probe_results|incidents|heartbeats)",
+    "(?i)update\\s+(probe_results|incidents|heartbeats)\\s+set",
+    "(?i)delete\\s+from\\s+(probe_results|incidents|heartbeats)",
+    "--test-scheduled",
+    "cdn-cgi/handler/scheduled",
+    "[.]wrangler/state"
+  ]
+}

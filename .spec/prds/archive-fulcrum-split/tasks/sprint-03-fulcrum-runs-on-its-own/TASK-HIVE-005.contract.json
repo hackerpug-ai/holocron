@@ -1,1 +1,1161 @@
-{"task_id": "HIVE-005", "provenance": {"planner": "mastra-planner", "proposed_by": "mastra-planner", "proposal_path": "/Users/justinrich/Projects/holocron/.tmp/kb-sprint-tasks-plan/sprint-03-fulcrum-runs-on-its-own-round/repair/mastra-planner.part1.json", "proposal_sha256": "d48dadd818776c0a46f6a0a5868b70e24b1667603f30e9ee0cd28d3a4b9a9775"}, "planner_json": {"task_id": "HIVE-005", "repo": "holocron", "title": "Every model call a hive run makes goes to its host's own router by role and names the pool machine that served it", "wave": "C", "task_type": "FEATURE", "tdd_mode": "red_first", "verification_policy": {"requires_tests": true, "requires_red_evidence": true, "requires_seeded_evidence": true}, "priority": "P0", "estimate_points": 8, "split_check": {"triggered": true, "kept_because": "Routing by role to the keyed loopback router and recording the serving machine are one call path in `runFleetModelCall`; split, one half sends calls the other cannot attribute, and the flow cannot pass on either half. The missing-role refusal and the role-only build check bound that same path."}, "planner": "mastra-planner", "agent": "mastra-implementer", "reviewer": "mastra-reviewer", "proposed_by": "mastra-planner", "agent_rationale": "Routing every model call of a Mastra hive run by role to the host's keyed router and attributing each call to its serving machine is the hive's model wiring; the mastra implementer owns `resolveModel` and `runFleetModelCall` for the hive.", "sprint_id": "sprint-03", "prd_refs": ["UC-HIVE-01 AC-4", "T-HIVE-018", "CAP-HOST-01", "risk 24", "risk 26", "risk 32", "J-HIVE-STATUS (serving machines named)"], "touches_capabilities": ["CAP-HOST-01"], "provides": ["a hive routing mode: in a process started with `HOLO_HIVE_HOME`, `resolveModel` reads the router port and `master_key_env` through `readHiveRouter()`, dials `127.0.0.1:<port>` with it, sends the role name as the model, allows only `divergent`, `convergent`, `embed`, and never escapes to a cloud provider", "a run-level refusal: a role the router does not serve stops the run with `FULCRUM_MODEL_GROUP_MISSING` naming that role; no other role fills in", "`inference_telemetry.served_by` written on every call made inside a hive run, under that run's local run id; an `x-litellm-model-api-base` that maps to no fleet node is recorded as the string `unknown` (never dropped, never the raw address), and a response with no such header fails the call", "`packages/platform/src/hive/check-role-only.ts`: the build check over the hive's import graph"], "consumes": ["`readHiveRouter()`, `checkHiveRoles()`, `servedByFromApiBase()` (HIVE-010)", "`inference_telemetry.served_by` column (HIVE-001)", "the router serving `divergent`, `convergent`, `embed` from `inference1` and `inference2` (models repo, python-planner role work)", "the router's boot-time launch job (models repo, local-first-daemon-planner work)", "parked weights on the operator Mac (`~/llm-weights-parking`), used only as the case-1 decoy and never as a fleet server"], "boundary_contracts": ["Holocron code the hive loads names roles only: no machine name, model name or router port (the check in HIVE-NO-MACHINE-NAMES)", "failure wording names the role, never a router address", "the device's own process keeps its current FLEET_URL path unchanged until Sprint 17", "an HTTP `507` from the router (an oMLX model server refusing for memory) fails the call as `FULCRUM_MODEL_MEMORY_REFUSED` naming the role, never a silent wait or retry; no test can force a `507` on demand, so this mapping has no machine proof in this sprint (promotion_notes)", "the case-1 decoy lives only for that case: a run-scoped API key, bound to the Mac's tailnet address, both process groups stopped and their ports checked closed before case 2; security-reviewer rules on the tailnet exposure"], "critical_constraints": {"must": ["Detect hive mode only by `HOLO_HIVE_HOME` being set; in hive mode `resolveModel` takes the endpoint and key from `readHiveRouter()`, sends the role name itself as the model id, allows only `divergent`, `convergent` and `embed`, and never escapes to a cloud provider.", "Refuse a role the router does not serve, or any fourth role, with `FULCRUM_MODEL_GROUP_MISSING` naming the role, using `checkHiveRoles()` (cached for 60 s within the process); never substitute another role.", "Write `served_by` on every telemetry row of a hive-mode call: `servedByFromApiBase(x-litellm-model-api-base)`, or the string `unknown` when the header maps to no node; a response without that header fails the call, and a failed call's row keeps `served_by` null.", "Attribute the retrieval query embedding to the mission run: the retrieve stage passes `rrfHybridSearch` an `embed` override that calls `embed(text, mode, { runId: context.run.id })`, so every row of a run, the query embedding included, carries `run_id` = the mission run's id."], "never": ["Name a machine, a model or a port in the hive-mode code path, or fall back to `FLEET_URL`, the manifest endpoint or `4545` in hive mode.", "Put the router address or the key in an error message, a telemetry error text or any output.", "Change device-mode behaviour: without `HOLO_HIVE_HOME` every path keeps its current endpoint, key, probe and classification until Sprint 17.", "Leave the case-1 decoy running: its two process groups stop and their ports are checked closed before case 2 starts, and on every terminal path."], "strictly": ["The role-only check walks the static and dynamic relative imports from `hive/main.ts`, `cli/commands/hive.ts` and every `cli/commands/hive-*.ts`, and fails on a machine name (`inference` plus a digit), a tailnet host (`.ts.net`), a router or model-server port (`:4545`, `:4546`, `:8003`) or a fleet model name (`qwen`, `devstral`, `muse-glimmer`, case-insensitive) in a string or regex literal. Its only exceptions are a list inside `check-role-only.ts` of exact (file, literal) pairs for device-only sites: `inference/telemetry.ts` (the accounting regexes in `assertModelRequestAccountingSnapshot`, used by device chat and the compat spike; the device FLEET_URL default in `configuredFleetEndpoint`; the device classifier `classifyModelInvocation`), `inference/embed.ts` (the device error-endpoint fallback), `inference/rerank.ts` (device failure endpoint), `mastra.ts` (the device Mastra instance's FLEET_URL default), `http/health.ts` (`DEFAULT_FLEET_ENDPOINT`), `compat/cells/agent.ts` (the compat spike's trusted router and mini regexes). A listed literal that no longer exists fails the check, so the list only shrinks.", "Name the cases `FLOW-HIVE01-models-from-pool-only`, `HIVE-ROLE-MISSING` and `HIVE-NO-MACHINE-NAMES` at the start of their `it()` titles, and fail closed when `PLATFORM_IT` is not `1`; never skip."]}, "specification": {"objective": "Route every model call a hive run makes by role to its host's own keyed router, refuse a missing role by name, and record the pool machine that served each call.", "success_state": "`FLOW-HIVE01-models-from-pool-only` passes: with the laptop decoy serving and again after it stops, a run finishes, its telemetry holds `embed`, `divergent` and `convergent` rows each served by `inference1` or `inference2`, and `holo hive deliveries --json` lists `served_by` within `[\"inference1\",\"inference2\"]` for both runs; `HIVE-ROLE-MISSING` shows a router without `convergent` refusing with `FULCRUM_MODEL_GROUP_MISSING` naming `convergent`; `HIVE-NO-MACHINE-NAMES` prints `role-only: 0 findings` on the worktree and exits 1 naming the file when a graph module gains `inference2`."}, "background": {"problem": "Today a model call resolves its endpoint from `FLEET_URL`, then the manifest endpoint, then a `127.0.0.1:4545` default (`resolve-model.ts` 335-363), sends `FLEET_KEY` or `sk-none`, probes health with no key, and maps the manifest role to a model name (`divergent` → `implementer`, `convergent` → `reviewer`). On `inference1` 4545 is a different program (risk 26), and the keyed router answers the probe `401`. `telemetry.ts` 652-666 classifies the serving machine with a hard-coded `inference1`/`inference2` pattern (risk 32), and the retrieval query embedding runs under a random run id, so it is not attributed to the run.", "why": "UC-HIVE-01 AC-4: the hive's models come only from the host's pool, and every call names the machine that served it. Gate steps 3, 15 and 16 bind FLOW-HIVE01-models-from-pool-only; gate step 16 reads `served_by_ok=True`; HIVE-007's deliveries and status print `served_by`.", "current": "HIVE-010 provides `readHiveRouter()`, `checkHiveRoles()` and `servedByFromApiBase()`; HIVE-001 adds `inference_telemetry.served_by`; HIVE-004 provides the private hive world and `holoHive()`. Nothing calls them on the model-call path yet.", "desired": "In a process started with `HOLO_HIVE_HOME`, every model call goes by role to `127.0.0.1:<router port>` from the fleet document with the router key, a role the router does not serve fails by name, and every call's telemetry row carries the serving machine's name."}, "implementation_steps": ["In `resolve-model.ts`, add the hive branch at the top of the default path: when `process.env.HOLO_HIVE_HOME` is set, take `router = readHiveRouter()`, refuse a role outside `divergent`, `convergent`, `embed` or one `checkHiveRoles(router)` reports false with `FULCRUM_MODEL_GROUP_MISSING` (message `FULCRUM_MODEL_GROUP_MISSING: the hive's router serves no '<role>' model group`), and return a `ResolvedModel` with `endpoint` `http://127.0.0.1:<port>`, `litellmModelId` = the role, `provider` `fleet`, `allowEscape` false, and the manifest's embedding dimension and prefix policy for `embed`. Chat and embedding clients in hive mode send `headers: { authorization: router.authorization() }`.", "In `telemetry.ts` `runFleetModelCall`: in hive mode, read `x-litellm-model-api-base` from the real response; a missing header throws `FULCRUM_ROUTER_NOT_FLEET`; write `served_by` = `servedByFromApiBase(header) ?? 'unknown'` into `recordInferenceTelemetry` (add the column to its insert), and set the hive-mode failure endpoint to the hive router instead of `configuredFleetEndpoint()`. Map an HTTP `507` from the router to `FULCRUM_MODEL_MEMORY_REFUSED` naming the role.", "In `embed.ts`, in hive mode, use the hive router endpoint for the error path instead of the `FLEET_URL`/4545 fallback. In `mission/runtime.ts` (retrieve stage, the `rrfHybridSearch(db, sql, { query, limit })` call near line 907), pass `embed: (text, mode) => embed(text, mode, { runId: context.run.id })`.", "Write `packages/platform/src/hive/check-role-only.ts`: walk the import graph from the roots, scan string, template and regex literals (comments excluded) with the forbidden patterns, apply the exact (file, literal) list, print `role-only: <n> findings` and one line per finding (`<file>:<line> <literal>`), exit 1 when n > 0 or an allowed literal is stale. Add `if (import.meta.main)`.", "Write `packages/platform/tests/integration/hive/models-from-pool.test.ts` with the three cases. The flow case builds the decoy as its start state (symlinks to the parked weights in a temp folder, `~/.omlx/bin/omlx serve --model-dir <decoy> --host $(tailscale ip -4) --port 8003 --api-key <run-scoped key> --no-hf-cache` and `~/.local/bin/litellm --config <yaml: divergent, convergent, embed against that server> --host $(tailscale ip -4) --port 4545`, each in its own process group), runs a topic through `holoHive(['start'])` and `holoHive(['run', …])` on a private world from `openPrivateHive()`, reads that run's rows through `mission_runs.idempotency_key` = the local run id, stops the decoy and checks the three ports print `000`, runs a second topic, and reads `holoHive(['deliveries','--json'])`. `HIVE-ROLE-MISSING` starts a shadow router with `~/models/fleet/bin/fleet router shadow start --instance hive-<run> --config <copy without convergent> --format json --port 4597` on `inference1`, calls `runFleetModelCall({ role: 'convergent', prompt: 'x' })` in hive mode from the shipped release with `HIVE_FLEET_CONFIG` pointing at that copy, reads the call's row, and stops the shadow router. `HIVE-NO-MACHINE-NAMES` runs the check on the worktree and on a scratch copy of one graph module with `const x = 'inference2'` added.", "Run the three cases and the lint, typecheck and boundaries gates, and keep their output."], "fixtures": {"pool_hive_world": {"description": "A private hive world on `inference1` built by the HIVE-004 harness: home `~/fulcrum-it/<run>` holding a release of the candidate tree, a private database `fulcrum_it_<run>` in the hive's Postgres cluster built only by the survivor migrations, the private launch job label `fulcrum-hive.<run>`, and a `hive.env` naming that database and the dead archive address `http://127.0.0.1:9/mcp`. Three sources and their passages were written into it through the reusable ingestion path (`writeDocumentCorpus`, run on the host from the shipped tree) with embeddings from the host router's embedding model group: a note on SQLite FTS5 bm25 ranking, one on pgvector HNSW recall, one on the Cloudflare D1 row-size limit.", "seed_method": "cli", "records": ["3 rows in `sources`", "at least 3 embedded rows in `passages`", "0 rows in `hive_runs`", "0 rows in `hive_delivery_outbox`", "no `documents`, `etl_stage` or `convex_id_map` table"]}}, "acceptance_criteria": [{"id": "AC-1", "num": 1, "name": "Every model call of a hive run goes by role to the host's router and names a pool machine, with the laptop serving and after it stops", "primary": true, "given": "a private hive world on `inference1` with three ingested sources (`pool_hive_world`), and the laptop decoy model server and router serving on the Mac's tailnet address", "when": "a topic runs through `holo hive run`, the decoy is stopped and its ports read `000`, a second topic runs, and `holo hive deliveries --json` is read", "then": "both runs finish; each run's telemetry holds `embed`, `divergent` and `convergent` rows, every `served_by` `inference1` or `inference2`; deliveries lists 2 runs with `served_by` inside `[\"inference1\",\"inference2\"]`; no `laptop`, `unknown` or `127.0.0.1:4545` anywhere", "flow_ref": "FLOW-HIVE01-models-from-pool-only", "test_file": "packages/platform/tests/integration/hive/models-from-pool.test.ts", "test_function": "FLOW-HIVE01-models-from-pool-only", "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/models-from-pool.test.ts -t \"FLOW-HIVE01-models-from-pool-only\"", "positive_example": "with the laptop serving, `holo hive run 'What limits does SQLite FTS5 place on bm25 ranking?'` finishes and that run's `served_by` is `[\"inference1\",\"inference2\"]` or one of the two", "red_input": "today `holo hive run` answers `unknown command: hive`, and the device client resolves `127.0.0.1:4545`, which on `inference1` is the rogueone proxy", "test_tier": "e2e", "verification_service": "real hive on `inference1` and the real keyed LiteLLM router whose pool is the two real nodes `inference1` and `inference2` serving `divergent`, `convergent`, `embed`; for case 1, a temporary real oMLX model server and LiteLLM router that the test starts on the operator Mac's tailnet address from parked weights, so a wrong route could reach the laptop; driven by the real `bin/holo` over real SSH", "unit_test_justified": null, "surface_policy": ".spec/e2e-policy/hive-surface.json", "scenario": {"tier": "visible", "test_tier": "e2e", "verification_service": "real hive on `inference1` and the real keyed LiteLLM router whose pool is the two real nodes `inference1` and `inference2` serving `divergent`, `convergent`, `embed`; for case 1, a temporary real oMLX model server and LiteLLM router that the test starts on the operator Mac's tailnet address from parked weights, so a wrong route could reach the laptop; driven by the real `bin/holo` over real SSH", "topology": "multi-node", "negative_control": {"would_fail_if": ["the client keeps the `127.0.0.1:4545` default, so on `inference1` the role check meets the rogueone proxy and the run fails", "the health probe and the calls send no key, so the keyed router answers `401` and no run finishes", "`served_by` is hard-coded to `inference1`, so a call that `inference2` served is misnamed and the per-call rows disagree with the header", "a missing `x-litellm-model-api-base` header is recorded as a pool machine instead of failing the call", "the retrieval embedding runs outside the run's scope, so its row carries a random run id and the run has no `embed` row", "the router call is a stub with a canned answer, so 0 `inference_telemetry` rows exist for the run", "the client still knows the Mac's old tailnet model server, so in case 1 a call goes to the decoy and names `laptop`, or fails at its key"]}, "evidence": {"forms": ["stdout", "db_query"], "examples": [], "required_capture": true}, "build_proof": {"range": "anything that proves every model call of a hive run reaches the host's own router by role with its key and records, per call, the machine named by the router's response header", "examples": ["a hive routing mode in `resolveModel` reading the port and key from the fleet document", "per-call `served_by` written with each `inference_telemetry` row"]}, "cases": [{"start_ref": "pool_hive_world", "action": {"actor": "cli_user", "steps": ["the test builds the laptop decoy as its start state: in a temp folder (never `~/models`), symlinks `Qwen3.8-27B-8bit` -> `~/llm-weights-parking/lmstudio-community/Qwen3.8-27B-MLX-8bit` and `Muse-Glimmer-30B-4bit` -> `~/llm-weights-parking/mlx-community/Qwen3.8-27B-4bit`, plus a copy of inference1's `Qwen3-Embedding-0.6B-4bit-DWQ`", "it starts `~/.omlx/bin/omlx serve --model-dir <decoy folder> --host $(tailscale ip -4) --port 8003 --api-key <run-scoped key> --no-hf-cache` and `~/.local/bin/litellm --config <yaml naming divergent, convergent and embed against that server> --host $(tailscale ip -4) --port 4545`; with the key, `curl -s -o /dev/null -w '%{http_code}' http://laptop.tail011a51.ts.net:8003/v1/models` prints `200`", "`holoHive(['run','What limits does SQLite FTS5 place on bm25 ranking?'])`", "`holoHive(['deliveries','--json'])` and the run's `inference_telemetry` rows read over SSH"]}, "end_state": {"must_observe": ["the run prints `\"status\":\"finished\"`", "the run's telemetry holds rows for roles `embed`, `divergent` and `convergent`, at least 3 rows, every one with `served_by` `inference1` or `inference2`", "that run's `served_by` in deliveries is non-empty and a subset of `[\"inference1\",\"inference2\"]`"], "must_not_observe": ["`laptop` in any `served_by`", "`holocron` in any `served_by`", "`unknown` in any `served_by`", "a row with a null `served_by` and status `success`", "`127.0.0.1:4545` in any output", "an empty `served_by` list"]}}, {"start_ref": "pool_hive_world", "action": {"actor": "cli_user", "steps": ["the test stops both decoy process groups; `curl -s -o /dev/null -m 3 -w '%{http_code}'` to `127.0.0.1:8003`, `127.0.0.1:4545` and `laptop.tail011a51.ts.net:8003` each prints `000`", "`holoHive(['run','How does pgvector HNSW trade recall for speed?'])`", "`holoHive(['deliveries','--json'])` and that run's telemetry rows"]}, "end_state": {"must_observe": ["the run prints `\"status\":\"finished\"`", "rows for `embed`, `divergent` and `convergent`, each with `served_by` `inference1` or `inference2`", "deliveries lists 2 runs, each with a non-empty `served_by` inside `[\"inference1\",\"inference2\"]`"], "must_not_observe": ["`FULCRUM_MODEL_GROUP_MISSING`", "`laptop` in any `served_by`", "0 telemetry rows for the run"]}}]}, "summary": "Two real runs on the real host, one with a wrong route available on the laptop, read back as per-call telemetry rows and the operator's `deliveries` output."}, {"id": "AC-2", "num": 2, "name": "A role the pool does not serve fails by name, with no other role filling in", "primary": false, "given": "a real shadow router on `inference1` started from a copy of the fleet document whose pool serves no `convergent` (`pool_hive_world`)", "when": "the hive-mode client asks for `convergent` with `HIVE_FLEET_CONFIG` pointing at that copy", "then": "the call throws `FULCRUM_MODEL_GROUP_MISSING` naming `convergent`, exactly 1 telemetry row records role `convergent` with status `error`, and no row names `divergent` or the router address", "flow_ref": null, "test_file": "packages/platform/tests/integration/hive/models-from-pool.test.ts", "test_function": "HIVE-ROLE-MISSING", "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/models-from-pool.test.ts -t \"HIVE-ROLE-MISSING\"", "positive_example": "against a shadow router with no `convergent`, the hive-mode client asked for `convergent` throws `FULCRUM_MODEL_GROUP_MISSING` naming `convergent`, and the call is never re-sent under another role", "red_input": "today the manifest maps `convergent` to model `reviewer`, so a router without `convergent` still answers through another model", "test_tier": "e2e", "verification_service": "real `inference1`: a real shadow LiteLLM router started by `~/models/fleet/bin/fleet router shadow start` from a fleet config whose pool serves no `convergent`, and the hive's real model client in hive mode, run on the host from a release shipped by `scripts/hive-release.sh`", "unit_test_justified": null, "surface_policy": ".spec/e2e-policy/hive-surface.json", "scenario": {"tier": "visible", "test_tier": "e2e", "verification_service": "real `inference1`: a real shadow LiteLLM router started by `~/models/fleet/bin/fleet router shadow start` from a fleet config whose pool serves no `convergent`, and the hive's real model client in hive mode, run on the host from a release shipped by `scripts/hive-release.sh`", "topology": "single-node", "negative_control": {"would_fail_if": ["the client substitutes `divergent` for the missing `convergent`, so the call succeeds", "the error names the router address instead of the role", "the role check is removed, so the missing group surfaces only as a router `400` with no named failure", "the client is a stub that returns a canned answer, so no telemetry row exists"]}, "evidence": {"forms": ["stdout", "db_query"], "examples": [], "required_capture": true}, "build_proof": {"range": "anything that proves a role the pool does not serve fails loudly by name in the hive's model client, with no other role filling in", "examples": []}, "cases": [{"start_ref": "pool_hive_world", "action": {"actor": "cli_user", "steps": ["on `inference1` run `~/models/fleet/bin/fleet router shadow start --instance hive-<run> --config <copy of ~/.fleet/config.json whose servers drop convergent> --format json --port 4597`", "on the host, from the shipped release, call `runFleetModelCall({ role: 'convergent', prompt: 'x' })` in hive mode with `HIVE_FLEET_CONFIG=<that copy, router port 4597>`", "read that call's `inference_telemetry` rows; stop the shadow router"]}, "end_state": {"must_observe": ["the call throws `FULCRUM_MODEL_GROUP_MISSING` and the message names `convergent`", "exactly `1` telemetry row for the call, with role `convergent`, status `error` and error code `FULCRUM_MODEL_GROUP_MISSING`"], "must_not_observe": ["`127.0.0.1:4597` in the error", "a telemetry row with status `success`", "a row with role `divergent`", "no error code"]}}]}, "summary": "The real hive-mode client meets a real router without the role and refuses by name."}, {"id": "AC-3", "num": 3, "name": "No machine name, model name or router port is written into code the hive loads", "primary": false, "given": "the worktree and the hive's real import graph (`pool_hive_world`)", "when": "`bun packages/platform/src/hive/check-role-only.ts` runs on the worktree, then on a scratch copy of a graph module with `const x = 'inference2'` added", "then": "the first run prints `role-only: 0 findings` and exits 0; the second exits 1 naming that file and `inference2`", "flow_ref": null, "test_file": "packages/platform/tests/integration/hive/models-from-pool.test.ts", "test_function": "HIVE-NO-MACHINE-NAMES", "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/models-from-pool.test.ts -t \"HIVE-NO-MACHINE-NAMES\"", "positive_example": "the build check exits 0 on the import graphs rooted at `packages/platform/src/hive/main.ts`, `packages/platform/src/cli/commands/hive.ts` and every `hive-*.ts` beside it, and exits 1 naming the file when a module in that graph gains `inference2`", "red_input": "today `inference/telemetry.ts` holds the literals `inference1`, `inference2` and `:4545`, so the check exits 1 on the hive module graph", "test_tier": "e2e", "verification_service": "the real repository source tree and the hive's real import graph scanned by the real build check", "unit_test_justified": null, "surface_policy": ".spec/e2e-policy/hive-surface.json", "scenario": {"tier": "visible", "test_tier": "e2e", "verification_service": "the real repository source tree and the hive's real import graph scanned by the real build check", "topology": "single-node", "negative_control": {"would_fail_if": ["the check scans a fixed file list instead of the import graph, so a new module that names `inference1` passes", "the check ignores string literals, so `'http://127.0.0.1:4545'` passes", "the check is a no-op that always exits 0, so the scratch copy passes"]}, "evidence": {"forms": ["stdout", "db_query"], "examples": [], "required_capture": true}, "build_proof": {"range": "anything that proves no machine name, model name or router port is written into code the hive loads", "examples": []}, "cases": [{"start_ref": "pool_hive_world", "action": {"actor": "cli_user", "steps": ["run `bun packages/platform/src/hive/check-role-only.ts` on the worktree; its roots are `hive/main.ts`, `cli/commands/hive.ts` and every `cli/commands/hive-*.ts`", "add `const x = 'inference2'` to a scratch copy of a module inside the hive's import graph and rerun on that copy"]}, "end_state": {"must_observe": ["first run prints `role-only: 0 findings` and exits `0`", "second run exits `1` naming that file and `inference2`"], "must_not_observe": ["exit `0` on the scratch copy", "`0 findings` on the scratch copy"]}}]}, "summary": "The real check walks the hive's real import graph and catches a planted machine name."}], "test_criteria": [{"id": "TC-1", "num": 1, "statement": "Every telemetry row of a finished hive run has `served_by` `inference1` or `inference2` while the laptop decoy is serving.", "maps_to_ac": "AC-1", "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/models-from-pool.test.ts -t \"FLOW-HIVE01-models-from-pool-only\"", "positive_example": "the first run's rows show `embed`, `divergent`, `convergent` with `served_by` `inference2`, `inference1`, `inference2`", "type": "happy_path"}, {"id": "TC-2", "num": 2, "statement": "`holo hive deliveries --json` lists `served_by` inside `[\"inference1\",\"inference2\"]` for each of the 2 runs.", "maps_to_ac": "AC-1", "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/models-from-pool.test.ts -t \"FLOW-HIVE01-models-from-pool-only\"", "positive_example": "both entries read `\"served_by\": [\"inference1\", \"inference2\"]`", "type": "edge_case"}, {"id": "TC-3", "num": 3, "statement": "A hive-mode call for `convergent` throws `FULCRUM_MODEL_GROUP_MISSING` naming `convergent` when the router serves no `convergent` group.", "maps_to_ac": "AC-2", "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/models-from-pool.test.ts -t \"HIVE-ROLE-MISSING\"", "positive_example": "`FULCRUM_MODEL_GROUP_MISSING: the hive's router serves no 'convergent' model group`", "type": "error_handling"}, {"id": "TC-4", "num": 4, "statement": "The role-only check prints `role-only: 0 findings` and exits 0 on the worktree.", "maps_to_ac": "AC-3", "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/models-from-pool.test.ts -t \"HIVE-NO-MACHINE-NAMES\"", "positive_example": "`bun packages/platform/src/hive/check-role-only.ts` prints `role-only: 0 findings`", "type": "happy_path"}, {"id": "TC-5", "num": 5, "statement": "The role-only check exits 1 naming the file when a module in the hive's graph gains the literal `inference2`.", "maps_to_ac": "AC-3", "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/models-from-pool.test.ts -t \"HIVE-NO-MACHINE-NAMES\"", "positive_example": "`packages/platform/src/hive/jobs.ts:3 'inference2'` and exit `1`", "type": "error_handling"}], "requirements": [{"id": "AC-1", "type": "acceptance_criterion", "primary": true, "description": "GIVEN a private hive world on `inference1` with three ingested sources (`pool_hive_world`), and the laptop decoy model server and router serving on the Mac's tailnet address WHEN a topic runs through `holo hive run`, the decoy is stopped and its ports read `000`, a second topic runs, and `holo hive deliveries --json` is read THEN both runs finish; each run's telemetry holds `embed`, `divergent` and `convergent` rows, every `served_by` `inference1` or `inference2`; deliveries lists 2 runs with `served_by` inside `[\"inference1\",\"inference2\"]`; no `laptop`, `unknown` or `127.0.0.1:4545` anywhere", "flow_ref": "FLOW-HIVE01-models-from-pool-only", "test_file": "packages/platform/tests/integration/hive/models-from-pool.test.ts", "test_function": "FLOW-HIVE01-models-from-pool-only", "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/models-from-pool.test.ts -t \"FLOW-HIVE01-models-from-pool-only\"", "positive_example": "with the laptop serving, `holo hive run 'What limits does SQLite FTS5 place on bm25 ranking?'` finishes and that run's `served_by` is `[\"inference1\",\"inference2\"]` or one of the two", "red_input": "today `holo hive run` answers `unknown command: hive`, and the device client resolves `127.0.0.1:4545`, which on `inference1` is the rogueone proxy", "test_tier": "e2e", "verification_service": "real hive on `inference1` and the real keyed LiteLLM router whose pool is the two real nodes `inference1` and `inference2` serving `divergent`, `convergent`, `embed`; for case 1, a temporary real oMLX model server and LiteLLM router that the test starts on the operator Mac's tailnet address from parked weights, so a wrong route could reach the laptop; driven by the real `bin/holo` over real SSH", "surface_policy": ".spec/e2e-policy/hive-surface.json", "scenario": {"tier": "visible", "test_tier": "e2e", "verification_service": "real hive on `inference1` and the real keyed LiteLLM router whose pool is the two real nodes `inference1` and `inference2` serving `divergent`, `convergent`, `embed`; for case 1, a temporary real oMLX model server and LiteLLM router that the test starts on the operator Mac's tailnet address from parked weights, so a wrong route could reach the laptop; driven by the real `bin/holo` over real SSH", "topology": "multi-node", "negative_control": {"would_fail_if": ["the client keeps the `127.0.0.1:4545` default, so on `inference1` the role check meets the rogueone proxy and the run fails", "the health probe and the calls send no key, so the keyed router answers `401` and no run finishes", "`served_by` is hard-coded to `inference1`, so a call that `inference2` served is misnamed and the per-call rows disagree with the header", "a missing `x-litellm-model-api-base` header is recorded as a pool machine instead of failing the call", "the retrieval embedding runs outside the run's scope, so its row carries a random run id and the run has no `embed` row", "the router call is a stub with a canned answer, so 0 `inference_telemetry` rows exist for the run", "the client still knows the Mac's old tailnet model server, so in case 1 a call goes to the decoy and names `laptop`, or fails at its key"]}, "evidence": {"forms": ["stdout", "db_query"], "examples": [], "required_capture": true}, "build_proof": {"range": "anything that proves every model call of a hive run reaches the host's own router by role with its key and records, per call, the machine named by the router's response header", "examples": ["a hive routing mode in `resolveModel` reading the port and key from the fleet document", "per-call `served_by` written with each `inference_telemetry` row"]}, "cases": [{"start_ref": "pool_hive_world", "action": {"actor": "cli_user", "steps": ["the test builds the laptop decoy as its start state: in a temp folder (never `~/models`), symlinks `Qwen3.8-27B-8bit` -> `~/llm-weights-parking/lmstudio-community/Qwen3.8-27B-MLX-8bit` and `Muse-Glimmer-30B-4bit` -> `~/llm-weights-parking/mlx-community/Qwen3.8-27B-4bit`, plus a copy of inference1's `Qwen3-Embedding-0.6B-4bit-DWQ`", "it starts `~/.omlx/bin/omlx serve --model-dir <decoy folder> --host $(tailscale ip -4) --port 8003 --api-key <run-scoped key> --no-hf-cache` and `~/.local/bin/litellm --config <yaml naming divergent, convergent and embed against that server> --host $(tailscale ip -4) --port 4545`; with the key, `curl -s -o /dev/null -w '%{http_code}' http://laptop.tail011a51.ts.net:8003/v1/models` prints `200`", "`holoHive(['run','What limits does SQLite FTS5 place on bm25 ranking?'])`", "`holoHive(['deliveries','--json'])` and the run's `inference_telemetry` rows read over SSH"]}, "end_state": {"must_observe": ["the run prints `\"status\":\"finished\"`", "the run's telemetry holds rows for roles `embed`, `divergent` and `convergent`, at least 3 rows, every one with `served_by` `inference1` or `inference2`", "that run's `served_by` in deliveries is non-empty and a subset of `[\"inference1\",\"inference2\"]`"], "must_not_observe": ["`laptop` in any `served_by`", "`holocron` in any `served_by`", "`unknown` in any `served_by`", "a row with a null `served_by` and status `success`", "`127.0.0.1:4545` in any output", "an empty `served_by` list"]}}, {"start_ref": "pool_hive_world", "action": {"actor": "cli_user", "steps": ["the test stops both decoy process groups; `curl -s -o /dev/null -m 3 -w '%{http_code}'` to `127.0.0.1:8003`, `127.0.0.1:4545` and `laptop.tail011a51.ts.net:8003` each prints `000`", "`holoHive(['run','How does pgvector HNSW trade recall for speed?'])`", "`holoHive(['deliveries','--json'])` and that run's telemetry rows"]}, "end_state": {"must_observe": ["the run prints `\"status\":\"finished\"`", "rows for `embed`, `divergent` and `convergent`, each with `served_by` `inference1` or `inference2`", "deliveries lists 2 runs, each with a non-empty `served_by` inside `[\"inference1\",\"inference2\"]`"], "must_not_observe": ["`FULCRUM_MODEL_GROUP_MISSING`", "`laptop` in any `served_by`", "0 telemetry rows for the run"]}}]}, "maps_to_ac": null}, {"id": "AC-2", "type": "acceptance_criterion", "primary": false, "description": "GIVEN a real shadow router on `inference1` started from a copy of the fleet document whose pool serves no `convergent` (`pool_hive_world`) WHEN the hive-mode client asks for `convergent` with `HIVE_FLEET_CONFIG` pointing at that copy THEN the call throws `FULCRUM_MODEL_GROUP_MISSING` naming `convergent`, exactly 1 telemetry row records role `convergent` with status `error`, and no row names `divergent` or the router address", "flow_ref": null, "test_file": "packages/platform/tests/integration/hive/models-from-pool.test.ts", "test_function": "HIVE-ROLE-MISSING", "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/models-from-pool.test.ts -t \"HIVE-ROLE-MISSING\"", "positive_example": "against a shadow router with no `convergent`, the hive-mode client asked for `convergent` throws `FULCRUM_MODEL_GROUP_MISSING` naming `convergent`, and the call is never re-sent under another role", "red_input": "today the manifest maps `convergent` to model `reviewer`, so a router without `convergent` still answers through another model", "test_tier": "e2e", "verification_service": "real `inference1`: a real shadow LiteLLM router started by `~/models/fleet/bin/fleet router shadow start` from a fleet config whose pool serves no `convergent`, and the hive's real model client in hive mode, run on the host from a release shipped by `scripts/hive-release.sh`", "surface_policy": ".spec/e2e-policy/hive-surface.json", "scenario": {"tier": "visible", "test_tier": "e2e", "verification_service": "real `inference1`: a real shadow LiteLLM router started by `~/models/fleet/bin/fleet router shadow start` from a fleet config whose pool serves no `convergent`, and the hive's real model client in hive mode, run on the host from a release shipped by `scripts/hive-release.sh`", "topology": "single-node", "negative_control": {"would_fail_if": ["the client substitutes `divergent` for the missing `convergent`, so the call succeeds", "the error names the router address instead of the role", "the role check is removed, so the missing group surfaces only as a router `400` with no named failure", "the client is a stub that returns a canned answer, so no telemetry row exists"]}, "evidence": {"forms": ["stdout", "db_query"], "examples": [], "required_capture": true}, "build_proof": {"range": "anything that proves a role the pool does not serve fails loudly by name in the hive's model client, with no other role filling in", "examples": []}, "cases": [{"start_ref": "pool_hive_world", "action": {"actor": "cli_user", "steps": ["on `inference1` run `~/models/fleet/bin/fleet router shadow start --instance hive-<run> --config <copy of ~/.fleet/config.json whose servers drop convergent> --format json --port 4597`", "on the host, from the shipped release, call `runFleetModelCall({ role: 'convergent', prompt: 'x' })` in hive mode with `HIVE_FLEET_CONFIG=<that copy, router port 4597>`", "read that call's `inference_telemetry` rows; stop the shadow router"]}, "end_state": {"must_observe": ["the call throws `FULCRUM_MODEL_GROUP_MISSING` and the message names `convergent`", "exactly `1` telemetry row for the call, with role `convergent`, status `error` and error code `FULCRUM_MODEL_GROUP_MISSING`"], "must_not_observe": ["`127.0.0.1:4597` in the error", "a telemetry row with status `success`", "a row with role `divergent`", "no error code"]}}]}, "maps_to_ac": null}, {"id": "AC-3", "type": "acceptance_criterion", "primary": false, "description": "GIVEN the worktree and the hive's real import graph (`pool_hive_world`) WHEN `bun packages/platform/src/hive/check-role-only.ts` runs on the worktree, then on a scratch copy of a graph module with `const x = 'inference2'` added THEN the first run prints `role-only: 0 findings` and exits 0; the second exits 1 naming that file and `inference2`", "flow_ref": null, "test_file": "packages/platform/tests/integration/hive/models-from-pool.test.ts", "test_function": "HIVE-NO-MACHINE-NAMES", "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/models-from-pool.test.ts -t \"HIVE-NO-MACHINE-NAMES\"", "positive_example": "the build check exits 0 on the import graphs rooted at `packages/platform/src/hive/main.ts`, `packages/platform/src/cli/commands/hive.ts` and every `hive-*.ts` beside it, and exits 1 naming the file when a module in that graph gains `inference2`", "red_input": "today `inference/telemetry.ts` holds the literals `inference1`, `inference2` and `:4545`, so the check exits 1 on the hive module graph", "test_tier": "e2e", "verification_service": "the real repository source tree and the hive's real import graph scanned by the real build check", "surface_policy": ".spec/e2e-policy/hive-surface.json", "scenario": {"tier": "visible", "test_tier": "e2e", "verification_service": "the real repository source tree and the hive's real import graph scanned by the real build check", "topology": "single-node", "negative_control": {"would_fail_if": ["the check scans a fixed file list instead of the import graph, so a new module that names `inference1` passes", "the check ignores string literals, so `'http://127.0.0.1:4545'` passes", "the check is a no-op that always exits 0, so the scratch copy passes"]}, "evidence": {"forms": ["stdout", "db_query"], "examples": [], "required_capture": true}, "build_proof": {"range": "anything that proves no machine name, model name or router port is written into code the hive loads", "examples": []}, "cases": [{"start_ref": "pool_hive_world", "action": {"actor": "cli_user", "steps": ["run `bun packages/platform/src/hive/check-role-only.ts` on the worktree; its roots are `hive/main.ts`, `cli/commands/hive.ts` and every `cli/commands/hive-*.ts`", "add `const x = 'inference2'` to a scratch copy of a module inside the hive's import graph and rerun on that copy"]}, "end_state": {"must_observe": ["first run prints `role-only: 0 findings` and exits `0`", "second run exits `1` naming that file and `inference2`"], "must_not_observe": ["exit `0` on the scratch copy", "`0 findings` on the scratch copy"]}}]}, "maps_to_ac": null}, {"id": "TC-1", "type": "test_criterion", "description": "Every telemetry row of a finished hive run has `served_by` `inference1` or `inference2` while the laptop decoy is serving.", "maps_to_ac": "AC-1", "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/models-from-pool.test.ts -t \"FLOW-HIVE01-models-from-pool-only\"", "positive_example": "the first run's rows show `embed`, `divergent`, `convergent` with `served_by` `inference2`, `inference1`, `inference2`"}, {"id": "TC-2", "type": "test_criterion", "description": "`holo hive deliveries --json` lists `served_by` inside `[\"inference1\",\"inference2\"]` for each of the 2 runs.", "maps_to_ac": "AC-1", "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/models-from-pool.test.ts -t \"FLOW-HIVE01-models-from-pool-only\"", "positive_example": "both entries read `\"served_by\": [\"inference1\", \"inference2\"]`"}, {"id": "TC-3", "type": "test_criterion", "description": "A hive-mode call for `convergent` throws `FULCRUM_MODEL_GROUP_MISSING` naming `convergent` when the router serves no `convergent` group.", "maps_to_ac": "AC-2", "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/models-from-pool.test.ts -t \"HIVE-ROLE-MISSING\"", "positive_example": "`FULCRUM_MODEL_GROUP_MISSING: the hive's router serves no 'convergent' model group`"}, {"id": "TC-4", "type": "test_criterion", "description": "The role-only check prints `role-only: 0 findings` and exits 0 on the worktree.", "maps_to_ac": "AC-3", "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/models-from-pool.test.ts -t \"HIVE-NO-MACHINE-NAMES\"", "positive_example": "`bun packages/platform/src/hive/check-role-only.ts` prints `role-only: 0 findings`"}, {"id": "TC-5", "type": "test_criterion", "description": "The role-only check exits 1 naming the file when a module in the hive's graph gains the literal `inference2`.", "maps_to_ac": "AC-3", "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/models-from-pool.test.ts -t \"HIVE-NO-MACHINE-NAMES\"", "positive_example": "`packages/platform/src/hive/jobs.ts:3 'inference2'` and exit `1`"}], "reading_list": [{"path": "packages/platform/src/inference/resolve-model.ts", "lines": "137-178", "focus": "the health probe sends no key, so the keyed router looks down (risk 26)"}, {"path": "packages/platform/src/inference/resolve-model.ts", "lines": "221-250", "focus": "chat models take `FLEET_KEY` or `sk-none`"}, {"path": "packages/platform/src/inference/resolve-model.ts", "lines": "335-363", "focus": "FLEET_URL, then the manifest endpoint, then the 4545 default: the hive path keeps none of these"}, {"path": "packages/platform/src/inference/telemetry.ts", "lines": "613-666", "focus": "header parse, the 4545 default and the hard-coded inference1/inference2 classifier (risk 32)"}, {"path": "packages/platform/src/inference/telemetry.ts", "lines": "909-1010", "focus": "runFleetModelCall, the one instrumented client every chat and embedding call goes through"}, {"path": "packages/platform/src/inference/embed.ts", "lines": "88-128", "focus": "the query embedding runs under a random run id and falls back to a 4545 string"}, {"path": "packages/platform/fleet/manifest.json", "lines": "1-120", "focus": "role to model mapping (divergent→implementer, convergent→reviewer) the hive must not use"}, {"path": "packages/platform/src/mission/runtime.ts", "lines": "579-613", "focus": "the plan stage's fleet probe uses probeRoleHealth"}, {"path": "packages/platform/src/mission/templates/evidence-research.ts", "lines": "43-121", "focus": "the run's roles: plan and assay divergent, challenge convergent, retrieve embed"}, {"path": ".spec/prds/archive-fulcrum-split/11-technical-requirements/00-planning-defaults.md", "lines": "37-87", "focus": "Router, Pool, Source of truth, Machine names"}, {"path": ".spec/prds/archive-fulcrum-split/11-technical-requirements/08-technical-risks.md", "lines": "20-23", "focus": "risks 24, 26, 32"}, {"path": ".spec/scenarios/UC-HIVE-01/FLOW-HIVE01-models-from-pool-only.scenario.md", "lines": "1-15", "focus": "the locked flow"}], "guardrails": {"write_allowed": ["packages/platform/src/inference/resolve-model.ts (MODIFY)", "packages/platform/src/inference/telemetry.ts (MODIFY)", "packages/platform/src/inference/embed.ts (MODIFY)", "packages/platform/src/hive/check-role-only.ts (NEW)", "packages/platform/tests/integration/hive/models-from-pool.test.ts (NEW)", "packages/platform/src/mission/runtime.ts (MODIFY)"], "write_prohibited": ["packages/platform/src/hive/fleet-router.ts - HIVE-010's module is consumed, not edited", "packages/platform/src/http/** - device code stays as it is", "packages/platform/src/compat/**", "packages/archive/**", "packages/web/**"]}, "exclusive_resources": ["laptop-fleet:operator-mac", "fleet-load:inference1", "fleet-load:inference2"], "supersedes": [], "integration_obligations": [{"id": "IO-FLOW-HIVE01-models-from-pool-only", "owner_task_id": "HIVE-005", "flow_ref": "FLOW-HIVE01-models-from-pool-only", "phase": "post-integration", "mandatory": true, "completion_rule": "Passes when `PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/models-from-pool.test.ts -t \"FLOW-HIVE01-models-from-pool-only\"` exits 0 on the trunk, with both runs finished and every `served_by` inside `[\"inference1\",\"inference2\"]`.", "available_after": ["holocron:DLV-001", "holocron:HIVE-005", "holocron:HIVE-006", "holocron:HIVE-007", "holocron:HIVE-008", "models:ROLE-001"], "required_by": [], "recheck_on": [], "recheck_paths": ["packages/platform/src/inference/resolve-model.ts", "packages/platform/src/inference/telemetry.ts", "packages/platform/src/inference/embed.ts", "packages/platform/src/hive/fleet-router.ts", "packages/platform/tests/integration/hive/models-from-pool.test.ts"], "build_identity": {"kind": "interpreted-source"}, "verification_gates": [], "requirements": [], "owner_bindings": [{"owner_task_id": "HIVE-005", "flow_ref": "FLOW-HIVE01-models-from-pool-only", "command": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/models-from-pool.test.ts -t \"FLOW-HIVE01-models-from-pool-only\""}]}], "verification_gates": [{"gate": "AC-1", "phase": "task", "owner_task_id": "HIVE-005", "command": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/models-from-pool.test.ts -t \"FLOW-HIVE01-models-from-pool-only\"", "expected": "exit 0: both runs finish, every row's `served_by` is `inference1` or `inference2`, and deliveries lists both runs with no `laptop`", "positive_example": "with the laptop serving, `holo hive run 'What limits does SQLite FTS5 place on bm25 ranking?'` finishes and that run's `served_by` is `[\"inference1\",\"inference2\"]` or one of the two"}, {"gate": "AC-2", "phase": "task", "owner_task_id": "HIVE-005", "command": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/models-from-pool.test.ts -t \"HIVE-ROLE-MISSING\"", "expected": "exit 0: `FULCRUM_MODEL_GROUP_MISSING` naming `convergent`, 1 error row for role `convergent`", "positive_example": "against a shadow router with no `convergent`, the hive-mode client asked for `convergent` throws `FULCRUM_MODEL_GROUP_MISSING` naming `convergent`, and the call is never re-sent under another role"}, {"gate": "AC-3", "phase": "task", "owner_task_id": "HIVE-005", "command": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/models-from-pool.test.ts -t \"HIVE-NO-MACHINE-NAMES\"", "expected": "exit 0: `role-only: 0 findings` on the worktree, exit 1 naming the scratch file", "positive_example": "the build check exits 0 on the import graphs rooted at `packages/platform/src/hive/main.ts`, `packages/platform/src/cli/commands/hive.ts` and every `hive-*.ts` beside it, and exits 1 naming the file when a module in that graph gains `inference2`"}, {"gate": "lint (root)", "phase": "task", "owner_task_id": "HIVE-005", "command": "pnpm biome check --write --no-errors-on-unmatched --diagnostic-level=error packages/platform/src/inference/resolve-model.ts packages/platform/src/inference/telemetry.ts packages/platform/src/inference/embed.ts packages/platform/src/mission/runtime.ts packages/platform/src/hive/check-role-only.ts packages/platform/tests/integration/hive/models-from-pool.test.ts", "expected": "exit 0", "positive_example": "a clean run on the files this task wrote exits 0"}, {"gate": "typecheck (root)", "phase": "task", "owner_task_id": "HIVE-005", "command": "pnpm typecheck", "expected": "exit 0", "positive_example": "a clean run on the files this task wrote exits 0"}, {"gate": "boundaries (root)", "phase": "task", "owner_task_id": "HIVE-005", "command": "pnpm fallow:boundaries", "expected": "exit 0", "positive_example": "a clean run on the files this task wrote exits 0"}], "design": {"references": [".spec/prds/archive-fulcrum-split/11-technical-requirements/00-planning-defaults.md (Router, Pool, Source of truth, Machine names)", ".spec/prds/archive-fulcrum-split/11-technical-requirements/08-technical-risks.md (risks 24, 26, 32)", "HIVE-010 task file (`readHiveRouter`, `checkHiveRoles`, `servedByFromApiBase`)", "~/Projects/brain/.rosetta/docs/mastra/README.md"], "interaction_notes": ["ORDER: the check (it fails RED on today's graph), the hive branch in `resolveModel`, `served_by` in `runFleetModelCall`, the retrieve-stage run id, then the three cases.", "RED: before the task, `holo hive run` answers `unknown command: hive`, and the check does not exist. Save both under `.tmp/HIVE-005/cycle-1/red/`.", "A run's rows are found through `mission_runs.idempotency_key` = the local run id (HIVE-006 starts each mission with that key); `inference_telemetry.run_id` is the mission run's id.", "Fusion repair: the decoy binds the Mac's tailnet address, not `0.0.0.0`, and oMLX carries a run-scoped key, so a misrouted call reaches the laptop and fails the case without leaving a keyless model server open. security-reviewer rules on the tailnet exposure.", "No test can force an HTTP `507` on demand; the `FULCRUM_MODEL_MEMORY_REFUSED` mapping has no machine proof in this sprint and is read in review."], "pattern": "// resolve-model.ts — the hive branch, before the device path\nif (process.env.HOLO_HIVE_HOME) {\n  const router = readHiveRouter();\n  const roles = await cachedHiveRoles(router); // checkHiveRoles(), 60 s cache\n  if (!HIVE_ROLES.includes(role) || !roles[role]) throw new RoleUnavailableError(role, 'hive-router', 'fail-closed', `FULCRUM_MODEL_GROUP_MISSING: the hive's router serves no '${role}' model group`);\n  const endpoint = `http://127.0.0.1:${router.port}`;\n  return { role, endpoint, baseURL: toOpenAiCompatibleBaseURL(endpoint), litellmModelId: role, provider: 'fleet', allowEscape: false, healthy: true, ...manifestShape(role) };\n}", "pattern_source": "packages/platform/src/inference/resolve-model.ts:335-420 (the device path the hive branch sits in front of)", "anti_pattern": "Keeping the 4545 default in hive mode; mapping `convergent` to `reviewer` by model name; hard-coding `inference1` as `served_by`; dropping a row when the header is missing; a decoy bound to 0.0.0.0 with no key; an allowlist entry that names a whole file instead of one literal."}, "agent_instructions": "Per AC: write the failing case FIRST and capture RED under `.tmp/HIVE-005/cycle-1/red/`, then implement until GREEN. The flow case needs `holo hive start` and `holo hive run` (HIVE-008, HIVE-006, HIVE-007) and ROLE-001's router groups at run time; until they land, report the flow AC deferred to its integration obligation and prove AC-2 and AC-3. The decoy and the shadow router are real processes on real machines: start them in their own process groups, stop them in `afterAll`, and check their ports closed.", "evidence_gates": ["RED and GREEN logs under `.tmp/HIVE-005/cycle-N/`", "each run's telemetry rows with `served_by` and the deliveries output", "the decoy's start and stop lines and the three `000` port reads", "no stub, no mock, no skipped test and no fake success anywhere in the diff"], "review_criteria": ["hive mode is selected only by `HOLO_HIVE_HOME`; device mode is byte-identical in behaviour", "the role name is sent as the model id, the key travels in a header, and no address or key reaches an error or output", "every hive-mode row carries `served_by`, the retrieval embedding included, and a missing header fails the call", "the check walks the import graph and its exception list holds only exact device-only literals", "the decoy and shadow router are stopped on every path", "git diff --name-only is a subset of WRITE-ALLOWED"], "coding_standards": ["AGENTS.md", "biome.json", "~/Projects/brain/docs/TESTING-HIERARCHY.md", "~/Projects/brain/docs/kanban/SCENARIO-CONTRACT-V1.md", "~/Projects/brain/docs/kanban/TASK-TEMPLATE.md", "~/Projects/brain/.rosetta/docs/mastra/README.md"], "depends_on": ["HIVE-001 (the `inference_telemetry.served_by` column every call writes)", "HIVE-004 (the private hive world module its test imports)", "HIVE-010 (the router port, key and serving-machine mapping its hive routing calls)"], "dependencies": {"depends_on": ["HIVE-001 (the `inference_telemetry.served_by` column every call writes)", "HIVE-004 (the private hive world module its test imports)", "HIVE-010 (the router port, key and serving-machine mapping its hive routing calls)"], "blocks": []}, "notes": ["FLAGGED WRITE PATH: `packages/platform/src/mission/runtime.ts (MODIFY)`, one line in the retrieve stage. The query embedding is made by `rrfHybridSearch` with no run id, so `embed()` gives it a random one; without passing the run id through rrf's existing `embed` override, the flow's negative control (the run has no `embed` row) cannot be met inside the record's files.", "SCOPE NOTE on HIVE-NO-MACHINE-NAMES: the hive's import graph runs through the mission runtime and reaches about 220 modules, including device-only code with machine names and the 4545 default (the exact sites are in CRITICAL CONSTRAINTS). Removing them would change the device chat's trust checks, which the record's boundary keeps until Sprint 17. The check therefore lists those exact literals as device-only exceptions and fails on any new one and on any stale entry. The hive-mode path itself is role-only.", "FUSION: the hive reads `~/.fleet/config.json`, the document FLEET-001's router job renders from; ROLE-001 keeps it at one digest with `fleet.inference1.json`.", "OPEN owner questions this task waits on: the window for interrupting the machines (the decoy's 30 minutes on the Mac, and load on both minis)."]}}
+{
+ "task_id": "HIVE-005",
+ "provenance": {
+  "planner": "mastra-planner",
+  "proposed_by": "mastra-planner",
+  "proposal_path": "/Users/justinrich/Projects/holocron/.tmp/kb-sprint-tasks-plan/sprint-03-fulcrum-runs-on-its-own-r2/delivered/HIVE-005.source.json",
+  "proposal_sha256": null
+ },
+ "planner_json": {
+  "task_id": "HIVE-005",
+  "title": "Every model call a hive run makes goes to its host's own router by role and names the pool machine that served it",
+  "task_type": "FEATURE",
+  "tdd_mode": "red_first",
+  "verification_policy": {
+   "requires_tests": true,
+   "requires_red_evidence": true,
+   "requires_seeded_evidence": true
+  },
+  "priority": "P0",
+  "estimate_points": 8,
+  "split_check": {
+   "triggered": true,
+   "kept_because": "Routing by role to the host's keyed loopback router and recording the serving machine are one call path in `resolveModel` and `runFleetModelCall`; split, one half sends calls the other cannot attribute, and the flow cannot pass on either half. The missing-role refusal and the role-only check bound that same path, and moving the device trust names out of `telemetry.ts` is what lets that check hold with no machine-name exception."
+  },
+  "planner": "mastra-planner",
+  "agent": "mastra-implementer",
+  "reviewer": "mastra-reviewer",
+  "proposed_by": "mastra-planner",
+  "agent_rationale": "Routing every model call of a Mastra hive run by role to the host's keyed router and attributing each call to its serving machine is the hive's model wiring; the mastra implementer owns `resolveModel` and `runFleetModelCall` for the hive.",
+  "sprint_id": "sprint-03",
+  "wave": "C",
+  "prd_refs": [
+   "UC-HIVE-01 AC-4",
+   "T-HIVE-018",
+   "CAP-HOST-01 (run half: the host's own keyed loopback router, a call into the pool, the serving machine recorded from response headers)",
+   "Planning defaults § Router, Pool, Source of truth, Machine names",
+   "Technical risks 24, 26 and 32",
+   "J-HIVE-STATUS (serving machines named)"
+  ],
+  "touches_capabilities": [
+   "CAP-HOST-01"
+  ],
+  "background": {
+   "problem": "Today a model call resolves its endpoint from `FLEET_URL`, then the manifest endpoint `127.0.0.1:4545`, then a default (`resolve-model.ts` 335-363), sends `FLEET_KEY` or `sk-none`, and maps the manifest role to a model name (`divergent` → `implementer`, `convergent` → `reviewer`). The plan stage's fleet probe calls `probeRoleHealth` against the manifest address with no key (`mission/runtime.ts` 578-596). On the hive's host the only router is HIVE-002's keyed router on the port its fleet document names, serving only `divergent`, `convergent` and `embed`, so the device path finds no router there and an unkeyed probe would read `401` (risk 26). `telemetry.ts` 659-670 classifies the serving machine with hard-coded machine names (risk 32), and the device trust checks in `telemetry.ts` 156-216 and `compat/cells/agent.ts` 78 and 151 also name machines; all of them sit in the hive's import graph (through `observability/mission-research.ts`). The retrieval query embedding runs under a random run id (`embed.ts` 99), so it is not attributed to the run.",
+   "why": "UC-HIVE-01 AC-4: the hive's models come only from the host router's pool, and every call names the machine that served it. Gate steps 7 and 8 run a topic and read `served_by_ok=True`; steps 14, 18 and 26 read the same `served_by` again. The owner's rule for this sprint: no machine name in code the hive or its commands load.",
+   "current": "HIVE-010 provides `readHiveRouter()` (`nodeId`, `port`, `tailnetSuffix`, `nodeNames`, `pool`, `authorization()`), `checkHiveRoles()` and `servedByFromApiBase()`, which maps a loopback address to the host's own `nodeId`, outside the pool. HIVE-001 adds `inference_telemetry.served_by`; HIVE-004 provides the private hive world (`openPrivateHive()`) and `holoHive()`. Nothing calls them on the model-call path yet.",
+   "desired": "In a process started with `HOLO_HIVE_HOME`, every model call and every role probe goes by role to `127.0.0.1:<router port>` from the host's fleet document with the router key; a role the router does not serve fails by name; every call's telemetry row carries the serving machine's name; and no module the hive loads names a machine."
+  },
+  "critical_constraints": [
+   "MUST: Detect hive mode only by `HOLO_HIVE_HOME` being set. In hive mode `resolveModel` takes the endpoint and key from `readHiveRouter()`, sends the role name itself as the model id, allows only `divergent`, `convergent` and `embed`, and never escapes to a cloud provider; `probeRoleHealth` answers from `checkHiveRoles()` for the role and never fetches the manifest address.",
+   "MUST: Refuse a role the router does not serve, or any fourth role, with `FULCRUM_MODEL_GROUP_MISSING: the hive's router serves no '<role>' model group`, using `checkHiveRoles()` cached for 60 s within the process; never substitute another role.",
+   "MUST: Write `served_by` on every telemetry row of a hive-mode call: `servedByFromApiBase(x-litellm-model-api-base)`, or the string `unknown` when it maps to no machine; classify the call `fleet` only when that name is in `readHiveRouter().pool`. A response without the header fails the call with `FULCRUM_ROUTER_NOT_FLEET`; a failed call's row keeps `served_by` null.",
+   "MUST: Attribute the retrieval query embedding to the mission run: the retrieve stage passes `rrfHybridSearch` an `embed` override that calls `embed(text, mode, { runId: context.run.id })`.",
+   "MUST: Move the host names and ports of the device trust checks (`assertModelRequestAccountingSnapshot`, `classifyModelInvocation`, and the two checks in `compat/cells/agent.ts`) into `packages/platform/fleet/device-trust.json`, read by `inference/device-trust.ts` (`isTrustedDeviceRouterEndpoint`, `isTrustedDeviceMiniEndpoint`), so each check accepts exactly the strings its regular expression accepted, case-insensitively, and no module the hive loads holds a machine name.",
+   "NEVER: Name a machine, a model or a port in the hive-mode code path, or fall back to `FLEET_URL`, the manifest endpoint or the device default in hive mode.",
+   "NEVER: Put the router address, its port or the key in an error message, a telemetry error text or any output.",
+   "NEVER: Change device-mode behaviour: without `HOLO_HIVE_HOME` every path keeps its current endpoint, key, probe, accepted endpoints and classification until Sprint 17.",
+   "NEVER: Restart, reconfigure or load-test the host's router, `fulcrum-hive-pg`, the hive's real unit `fulcrum-hive.service` or any pool machine, or write `~/fulcrum`; the test adds only its own decoy and second router under unit names holding its run id, and stops both on every terminal path.",
+   "STRICTLY: The role-only check walks static and dynamic relative imports from every `packages/platform/src/hive/*.ts` except itself, `cli/commands/hive.ts`, every `cli/commands/hive-*.ts` and `mission/runtime.ts`, and scans string, template and regex literals (comments excluded). It fails with no exception on a machine name (`inference` plus a digit, `kamino`, `holocrons-mbp`, `ts.net` or its escaped form `ts\\.net`); it fails on a router or model-server port (`:4545`, `:4546`, `:8003`) or a fleet model name (`qwen`, `devstral`, `muse-glimmer`, case-insensitive) unless that exact (file, literal) pair is on its exception list. The list holds only literals on paths hive mode does not take, each with a one-line reason; a listed literal that no longer exists fails as `stale exception: <file>`; the check fails when its own module is reached from a root.",
+   "STRICTLY: The test reads the host only from `HOLO_HIVE_HOST` and fails naming that variable when it is unset; it fails closed when `PLATFORM_IT` is not `1`, when the host does not answer, or when `127.0.0.1:4545` is already taken on the host; it never skips.",
+   "STRICTLY: Name the cases `FLOW-HIVE01-models-from-pool-only`, `HIVE-ROLE-MISSING` and `HIVE-NO-MACHINE-NAMES` at the start of their `it()` titles."
+  ],
+  "specification": {
+   "objective": "Route every model call and role probe a hive run makes by role to its host's own keyed router, refuse a missing role by name, record the pool machine that served each call, and keep every machine name out of code the hive loads.",
+   "success_state": "`FLOW-HIVE01-models-from-pool-only` passes: with a working decoy on `127.0.0.1:4545` on the same host, a run finishes, its telemetry holds `embed`, `divergent` and `convergent` rows whose `served_by` are all in the host fleet document's pool, `holo hive deliveries --json` lists that run's `served_by` inside the pool, and the decoy logged only the test's own request; `HIVE-ROLE-MISSING` shows a router without `convergent` refusing with `FULCRUM_MODEL_GROUP_MISSING` naming `convergent`; `HIVE-NO-MACHINE-NAMES` prints `role-only: 0 findings` on the worktree, catches the three planted copies, and proves the device trust checks unchanged."
+  },
+  "implementation_steps": [
+   "Write `packages/platform/src/hive/check-role-only.ts` first (it fails RED on today's graph): walk the import graph from the roots in CRITICAL CONSTRAINTS (`--src <dir>`, default `packages/platform/src`), scan literals with the patterns, apply the exception list, print `role-only: <n> findings` and one line per finding (`<file>:<line> <literal>`) or `stale exception: <file>`, and exit 1 when there is any. Add `if (import.meta.main)`.",
+   "Write `packages/platform/fleet/device-trust.json` holding the router hosts and port and the mini hosts and port the device regular expressions in `telemetry.ts` 169, 192, 214, 664 and `compat/cells/agent.ts` 78, 151 hold today, and `packages/platform/src/inference/device-trust.ts` reading it beside `fleet/manifest.json` (`platformPackageRoot()`): `isTrustedDeviceRouterEndpoint(s)` and `isTrustedDeviceMiniEndpoint(s)` accept `http` or `https`, a listed host, the listed port and the path `/v1`, compared case-insensitively, with nothing else in the string. Replace the six regular expressions with these calls.",
+   "In `resolve-model.ts`, add the hive branch at the top of the default path and of `probeRoleHealth`: when `process.env.HOLO_HIVE_HOME` is set, take `router = readHiveRouter()`, refuse a role outside the three or one the cached `checkHiveRoles(router)` reports false with `FULCRUM_MODEL_GROUP_MISSING`, and return a `ResolvedModel` with `endpoint` `http://127.0.0.1:<port>`, `litellmModelId` = the role, `provider` `fleet`, `allowEscape` false, and the manifest's embedding dimension and prefix policy for `embed`. Chat and embedding clients in hive mode send `headers: { authorization: router.authorization() }`.",
+   "In `telemetry.ts` `runFleetModelCall` and `recordChatAgentModelCall`: in hive mode read `x-litellm-model-api-base` from the real response, fail on a missing header, write `served_by` into `recordInferenceTelemetry` (add the column to its insert), classify by pool membership, and use the hive router as the failure endpoint instead of `configuredFleetEndpoint()`. Map an HTTP `507` from the router to `FULCRUM_MODEL_MEMORY_REFUSED` naming the role.",
+   "In `embed.ts`, in hive mode, use the hive router endpoint for the error path. In `mission/runtime.ts` (the retrieve stage's `rrfHybridSearch(db, sql, { query, limit })` near line 908), pass `embed: (text, mode) => embed(text, mode, { runId: context.run.id })`.",
+   "Write `packages/platform/tests/integration/hive/fixtures/router-decoy.ts`: a `Bun.serve` on `127.0.0.1:<--port>` that appends `<method> <path> <model>` per request to `--log`; answers `GET /health*` with `200` and `GET /model/info` with the three roles; relays `POST /v1/chat/completions` (model `divergent` unless the body names a role) and `POST /v1/embeddings` (model `embed`) to the host's router through `readHiveRouter()`, streaming the body back with the router's status, and sets `x-litellm-model-api-base: http://127.0.0.1:<port>/v1` on every answer. It is the negative control's wrong route, not a product path.",
+   "Write `packages/platform/tests/integration/hive/models-from-pool.test.ts` with the three cases as the scenarios say, using `openPrivateHive()`, `hostExec`, `hostPsql` and `holoHive()` from HIVE-004. The flow case checks `127.0.0.1:4545` is free and `systemctl --user show-environment` holds no `FLEET_URL`, starts and arms the decoy, runs the topic, reads rows, deliveries and the decoy log, then stops the decoy and checks its port reads `000`. `HIVE-ROLE-MISSING` starts the second router and stops it. `HIVE-NO-MACHINE-NAMES` runs the check on the worktree and three scratch copies and evaluates the 15-endpoint table: router accepted `http://127.0.0.1:4545/v1`, `http://localhost:4545/v1`, `http://host.docker.internal:4545/v1`, `http://holocron:4545/v1`, `http://holocron.tail011a51.ts.net:4545/v1`, `HTTPS://LOCALHOST:4545/V1`; router refused `http://127.0.0.1:4546/v1`, `http://127.0.0.1:4545/v1/`, `http://evil.example:4545/v1`; mini accepted `http://inference1.tail011a51.ts.net:8003/v1`, `https://inference2.tail011a51.ts.net:8003/v1`; mini refused `http://inference3.tail011a51.ts.net:8003/v1`, `http://inference1.tail011a51.ts.net:8004/v1`, `http://127.0.0.1:8003/v1`, `http://inference1.tail011a51.ts.net:8003/v1?x=1`. `afterAll` stops `fulcrum-decoy-<run>.service` and `fulcrum-shadow-<run>.service`, then calls `close()`.",
+   "Run the three cases and the lint, typecheck and boundaries gates, and keep their output."
+  ],
+  "fixtures": {
+   "pool_hive_world": {
+    "description": "A private hive world on the host named by `HOLO_HIVE_HOST` (`kamino` this sprint), built by the HIVE-004 harness `openPrivateHive()`: home `~/fulcrum-it/<run>` holding a release of the candidate tree, a private database `fulcrum_it_<run>` in the `fulcrum-hive-pg` container built only by the survivor migrations, the reserved unit name `fulcrum-hive.<run>.service`, and a `hive.env` naming that database and the dead archive address `http://127.0.0.1:9/mcp`. Three sources were written through the reusable ingestion path (`writeDocumentCorpus` and `embedRun`, run on the host from the shipped tree) with embeddings from the host router's `embed` role: a note on SQLite FTS5 bm25 ranking, one on pgvector HNSW recall, one on the Cloudflare D1 row-size limit. The host is as HIVE-002 left it: its fleet document `~/.fleet/config.json` names the router port and the pool (`router.node_set`), and its keyed router serves `divergent`, `convergent` and `embed` from that pool. Nothing listens on `127.0.0.1:4545` on the host, and `systemctl --user show-environment` there holds no `FLEET_URL`.",
+    "seed_method": "cli",
+    "records": [
+     "3 rows in `sources`",
+     "at least 3 embedded rows in `passages`",
+     "0 rows in `hive_runs`",
+     "0 rows in `hive_delivery_outbox`",
+     "no `documents`, `etl_stage` or `convex_id_map` table",
+     "0 listeners on `127.0.0.1:4545` on the host",
+     "a pool `router.node_set` of 2 machines in the host's fleet document"
+    ]
+   },
+   "bare_hive_world": {
+    "description": "A private hive world on the host named by `HOLO_HIVE_HOST` from `openPrivateHive({ seed: false })`: home `~/fulcrum-it/<run>` with a release of the candidate tree, a private database `fulcrum_it_<run>` built only by the survivor migrations, and its `hive.env`. On the host, HIVE-002 left LiteLLM 1.106.6 at `~/.local/bin/litellm`, the router's rendered config `~/.config/fleet/hive-router.json` (two deployments per role), the fleet document and the key file `~/.config/fleet/router.env`.",
+    "seed_method": "cli",
+    "records": [
+     "0 rows in `inference_telemetry`",
+     "6 deployments in `~/.config/fleet/hive-router.json`",
+     "2 of them with `model_name` `convergent`",
+     "0 user units named `fulcrum-shadow-<run>.service`"
+    ]
+   },
+   "repo_worktree": {
+    "description": "The candidate worktree on the machine that runs the test, as this task commits it: `packages/platform/src` with the hive-mode routing, the role-only check at `packages/platform/src/hive/check-role-only.ts`, the device trust values in `packages/platform/fleet/device-trust.json` read by `packages/platform/src/inference/device-trust.ts`, and the import graph rooted at every `packages/platform/src/hive/*.ts` except the check itself, `packages/platform/src/cli/commands/hive.ts`, every `packages/platform/src/cli/commands/hive-*.ts`, and `packages/platform/src/mission/runtime.ts`.",
+    "seed_method": "cli",
+    "records": [
+     "1 data file `packages/platform/fleet/device-trust.json`",
+     "0 machine-name literals in `inference/telemetry.ts` and `compat/cells/agent.ts`",
+     "1 exception list in `check-role-only.ts` holding only port literals"
+    ]
+   }
+  },
+  "acceptance_criteria": [
+   {
+    "id": "AC-1",
+    "num": 1,
+    "primary": true,
+    "name": "Every model call of a hive run goes by role to the host's router and names a pool machine, while a wrong route on the same host stands open and is never taken",
+    "given": "a private hive world on the host named by `HOLO_HIVE_HOST` with three ingested sources (`pool_hive_world`), and a decoy program on that host answering the router's protocol at `127.0.0.1:4545`, the device client's own manifest address, relaying to real models and labelling every answer as the host itself",
+    "when": "the hive starts, one topic runs through `holo hive run`, and the run's telemetry rows, `holo hive deliveries --json` and the decoy's request log are read",
+    "then": "the run finishes; its rows hold `embed`, `divergent` and `convergent`, every `served_by` inside the pool the host's fleet document names; deliveries lists that run with a non-empty `served_by` inside that pool; the decoy logged only the test's own arming request",
+    "flow_ref": "FLOW-HIVE01-models-from-pool-only",
+    "test_file": "packages/platform/tests/integration/hive/models-from-pool.test.ts",
+    "test_function": "FLOW-HIVE01-models-from-pool-only",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/models-from-pool.test.ts -t \"FLOW-HIVE01-models-from-pool-only\"",
+    "positive_example": "with the decoy serving on `127.0.0.1:4545`, `holo hive run 'What limits does SQLite FTS5 place on bm25 ranking?'` finishes, that run's `served_by` is `[\"inference1\",\"inference2\"]` or one of the two, and the decoy's log holds 1 line",
+    "red_input": "today `holo hive run` answers `unknown command: hive`, and the device client resolves the manifest address `127.0.0.1:4545`, where the decoy answers",
+    "test_tier": "e2e",
+    "verification_service": "the real hive on the host named by `HOLO_HIVE_HOST` (`kamino` this sprint) under its private systemd user unit, its private survivor database in `fulcrum-hive-pg`, and the host's real keyed LiteLLM router whose pool is the two real machines its fleet document names, serving `divergent`, `convergent` and `embed`; a real decoy program on the same host answering the router's protocol at `127.0.0.1:4545` and relaying to real models; driven from the operator's machine by the real `bin/holo` over Herdr",
+    "unit_test_justified": null,
+    "surface_policy": ".spec/e2e-policy/hive-surface.json",
+    "scenario": {
+     "tier": "visible",
+     "test_tier": "e2e",
+     "verification_service": "the real hive on the host named by `HOLO_HIVE_HOST` (`kamino` this sprint) under its private systemd user unit, its private survivor database in `fulcrum-hive-pg`, and the host's real keyed LiteLLM router whose pool is the two real machines its fleet document names, serving `divergent`, `convergent` and `embed`; a real decoy program on the same host answering the router's protocol at `127.0.0.1:4545` and relaying to real models; driven from the operator's machine by the real `bin/holo` over Herdr",
+     "topology": "multi-node",
+     "negative_control": {
+      "would_fail_if": [
+       "the hive-mode client keeps the device path's manifest address, so the plan stage's health probe or a model call reaches the decoy and its request log holds more than the test's own 1 request",
+       "the health probe and the calls omit the key, so the keyed router answers `401` and no run finishes",
+       "`served_by` is hardcoded to one pool machine, so the per-call rows disagree with the router's real headers",
+       "a missing `x-litellm-model-api-base` header is recorded as a pool machine instead of failing the call",
+       "the retrieval query embedding runs outside the run's scope, so its row carries a random run id and the run has no `embed` row",
+       "the router call is a stub with a canned answer, so 0 `inference_telemetry` rows exist for the run",
+       "deliveries reads `served_by` from a constant, so it is not the set of the run's own rows"
+      ]
+     },
+     "evidence": {
+      "forms": [
+       "stdout",
+       "db_query",
+       "event_log"
+      ],
+      "examples": [
+       "the run's rows: `embed|success|inference2`, `divergent|success|inference1`, `convergent|success|inference2`",
+       "`holo hive deliveries --json` for the run: `\"served_by\": [\"inference1\", \"inference2\"]`, `\"host\": \"kamino\"`",
+       "the decoy's request log: 1 line, the test's own arming request"
+      ],
+      "required_capture": true
+     },
+     "build_proof": {
+      "range": "anything that proves every model call of a hive run, the retrieval query embedding included, reaches the host's own router by role with its key and records, per call, the pool machine named by the router's response header, while a wrong route on the same host was open and was never taken",
+      "examples": [
+       "a hive branch in `resolveModel` and `probeRoleHealth` reading the port and key through `readHiveRouter()`",
+       "`served_by` written with each `inference_telemetry` row from `servedByFromApiBase(x-litellm-model-api-base)`",
+       "the retrieve stage passing its run id to `embed()`"
+      ]
+     },
+     "cases": [
+      {
+       "start_ref": "pool_hive_world",
+       "action": {
+        "actor": "cli_user",
+        "steps": [
+         "read the pool on the host: `bun -e` in `<home>/current` prints `readHiveRouter()`'s `nodeId` and `pool`; read the keyed `/model/info` in the host's own shell (key loaded from `router.env`, only names and `api_base` values printed) and map each `api_base` with `servedByFromApiBase`",
+         "start the decoy: `systemd-run --user --collect --unit fulcrum-decoy-<run> $(command -v bun) <home>/current/packages/platform/tests/integration/hive/fixtures/router-decoy.ts --port 4545 --log <home>/decoy.log`, then wait up to 10 s for `curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:4545/health` to print `200`",
+         "arm it: in the host's shell, `curl -s -D - -o /dev/null -H 'Content-Type: application/json' -d '{\"model\":\"embed\",\"input\":\"decoy check\"}' http://127.0.0.1:4545/v1/embeddings`, and map its `x-litellm-model-api-base` with `servedByFromApiBase` in a host-side `bun -e`; count the lines of `<home>/decoy.log`"
+        ]
+       },
+       "end_state": {
+        "must_observe": [
+         "the 6 `(role, api_base)` pairs of `/model/info` each map to a machine in `pool`, and each of `divergent`, `convergent`, `embed` has at least 1",
+         "the decoy answers `HTTP/1.1 200 OK` with `x-litellm-model-api-base: http://127.0.0.1:4545/v1`",
+         "that header maps to `nodeId`, which is not in `pool`",
+         "`<home>/decoy.log` holds exactly 1 line"
+        ],
+        "must_not_observe": [
+         "an `api_base` that maps to no machine (`null`)",
+         "0 lines in `<home>/decoy.log`",
+         "a decoy answer other than `200`"
+        ]
+       }
+      },
+      {
+       "start_ref": "pool_hive_world",
+       "action": {
+        "actor": "cli_user",
+        "steps": [
+         "`holoHive(['start'], { home })`",
+         "`holoHive(['run','What limits does SQLite FTS5 place on bm25 ranking?'], { home })`",
+         "`hostPsql(\"select t.role, t.status, t.served_by from inference_telemetry t join mission_runs m on m.id = t.run_id where m.idempotency_key = '<localRunId>'\")`",
+         "`holoHive(['deliveries','--json'], { home })` and the line count of `<home>/decoy.log`",
+         "stop the decoy with `systemctl --user stop fulcrum-decoy-<run>.service`; `curl -s -o /dev/null -m 3 -w '%{http_code}' http://127.0.0.1:4545/health` on the host"
+        ]
+       },
+       "end_state": {
+        "must_observe": [
+         "the run prints `\"status\":\"finished\"` with a 36-character `localRunId`",
+         "the run has at least 3 telemetry rows, with roles `embed`, `divergent` and `convergent` each at least once, and every `success` row's `served_by` is a member of `pool`",
+         "deliveries has `host` equal to the test's `HOLO_HIVE_HOST`, and that run's entry has a non-empty `served_by` whose every member is in `pool`",
+         "`<home>/decoy.log` still holds exactly 1 line",
+         "after the stop the port check prints `000`"
+        ],
+        "must_not_observe": [
+         "`unknown` in any `served_by`",
+         "`nodeId` in any `served_by`",
+         "a `success` row with a null `served_by`",
+         "0 telemetry rows for the run",
+         "an empty `served_by` list",
+         "`127.0.0.1:4545` in any `holo hive` output"
+        ]
+       }
+      }
+     ]
+    },
+    "summary": "One real run on the real host, with a working wrong route open on the same host, read back as per-call telemetry rows, the operator's `deliveries` output and the decoy's own request log."
+   },
+   {
+    "id": "AC-2",
+    "num": 2,
+    "primary": false,
+    "name": "A role the host's router does not serve fails by name, with no other role filling in",
+    "given": "a private hive world (`bare_hive_world`) and a real second LiteLLM router on the host, started from the host's router config without its `convergent` deployments",
+    "when": "the hive-mode client asks for `convergent` with `HIVE_FLEET_CONFIG` pointing at a copy of the fleet document that names that router's port",
+    "then": "the call throws `FULCRUM_MODEL_GROUP_MISSING` naming `convergent`, exactly 1 telemetry row records role `convergent` with status `error`, and no row names `divergent` or the router address",
+    "flow_ref": null,
+    "test_file": "packages/platform/tests/integration/hive/models-from-pool.test.ts",
+    "test_function": "HIVE-ROLE-MISSING",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/models-from-pool.test.ts -t \"HIVE-ROLE-MISSING\"",
+    "positive_example": "against a router with no `convergent`, the hive-mode client asked for `convergent` throws `FULCRUM_MODEL_GROUP_MISSING: the hive's router serves no 'convergent' model group`, and the call is never re-sent under another role",
+    "red_input": "today the manifest maps `convergent` to model `reviewer` at `127.0.0.1:4545`, so the hive-mode client does not exist and nothing refuses by role",
+    "test_tier": "integration",
+    "verification_service": "the host named by `HOLO_HIVE_HOST`: a real second LiteLLM router (the `~/.local/bin/litellm` HIVE-002 installed) started by the test on a free loopback port from the host's router config with its `convergent` deployments removed, and the hive's real model client in hive mode, run on the host from a release shipped by `scripts/hive-release.sh`",
+    "unit_test_justified": null,
+    "surface_policy": null,
+    "scenario": {
+     "tier": "visible",
+     "test_tier": "integration",
+     "verification_service": "the host named by `HOLO_HIVE_HOST`: a real second LiteLLM router (the `~/.local/bin/litellm` HIVE-002 installed) started by the test on a free loopback port from the host's router config with its `convergent` deployments removed, and the hive's real model client in hive mode, run on the host from a release shipped by `scripts/hive-release.sh`",
+     "topology": "single-node",
+     "negative_control": {
+      "would_fail_if": [
+       "the client substitutes `divergent` for the missing `convergent`, so the call succeeds",
+       "the error names the router address or port instead of the role",
+       "the role check is removed, so the missing group surfaces only as a router `400` with no named failure",
+       "the client is a stub that returns a canned answer, so no telemetry row exists"
+      ]
+     },
+     "evidence": {
+      "forms": [
+       "stdout",
+       "db_query"
+      ],
+      "examples": [
+       "`FULCRUM_MODEL_GROUP_MISSING: the hive's router serves no 'convergent' model group`",
+       "1 row `convergent|error|FULCRUM_MODEL_GROUP_MISSING` in the private database"
+      ],
+      "required_capture": true
+     },
+     "build_proof": {
+      "range": "anything that proves a role the host's router does not serve fails loudly by name in the hive's model client, with no other role filling in",
+      "examples": [
+       "a role check against `checkHiveRoles()` before any call, throwing `FULCRUM_MODEL_GROUP_MISSING` with the role name"
+      ]
+     },
+     "cases": [
+      {
+       "start_ref": "bare_hive_world",
+       "action": {
+        "actor": "cli_user",
+        "steps": [
+         "in one host call: pick a free loopback port with `python3`; write `<home>/router-no-convergent.json`, the host's `~/.config/fleet/hive-router.json` with every `convergent` deployment removed; write `<home>/fleet-no-convergent.json`, the host's fleet document with this node's `router.port` set to that port",
+         "start `systemd-run --user --collect --unit fulcrum-shadow-<run> --property=EnvironmentFile=$HOME/.config/fleet/router.env $HOME/.local/bin/litellm --config <home>/router-no-convergent.json --host 127.0.0.1 --port <port>` and wait up to 120 s for its keyed `/model/info` (key loaded in the host's shell, only names printed) to list `divergent` and `embed`",
+         "in `<home>/current`, with `HOLO_HIVE_HOME=<home>`, `HIVE_FLEET_CONFIG=<home>/fleet-no-convergent.json` and the private `DATABASE_URL`, run `bun -e` calling `runFleetModelCall({ role: 'convergent', prompt: 'x', runId: <a fresh UUID> })` and printing the thrown message",
+         "`hostPsql` the `inference_telemetry` rows written after the call started; stop `fulcrum-shadow-<run>.service` and check its port prints `000`"
+        ]
+       },
+       "end_state": {
+        "must_observe": [
+         "the call throws and the message is `FULCRUM_MODEL_GROUP_MISSING: the hive's router serves no 'convergent' model group`",
+         "exactly `1` telemetry row, with role `convergent`, status `error` and error code `FULCRUM_MODEL_GROUP_MISSING`"
+        ],
+        "must_not_observe": [
+         "`127.0.0.1` or the shadow port in the message",
+         "a telemetry row with status `success`",
+         "a row with role `divergent`",
+         "no error code on the row"
+        ]
+       }
+      }
+     ]
+    },
+    "summary": "The real hive-mode client meets a real LiteLLM router without the role and refuses by name."
+   },
+   {
+    "id": "AC-3",
+    "num": 3,
+    "primary": false,
+    "name": "No machine name is written into code the hive loads, ports appear only at listed device-only sites, and the device's trust checks are unchanged",
+    "given": "the candidate worktree and the hive's real import graph (`repo_worktree`)",
+    "when": "`bun packages/platform/src/hive/check-role-only.ts` runs on the worktree and on three scratch copies (one planted `inference2`, one planted `:4545`, one deleted excepted literal), and the device trust module is evaluated on a fixed table beside the regular expressions it replaced",
+    "then": "the worktree prints `role-only: 0 findings` and exits 0; each scratch copy exits 1 naming the file or the stale exception; the device trust answers equal the old answers for all 15 endpoints",
+    "flow_ref": null,
+    "test_file": "packages/platform/tests/integration/hive/models-from-pool.test.ts",
+    "test_function": "HIVE-NO-MACHINE-NAMES",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/models-from-pool.test.ts -t \"HIVE-NO-MACHINE-NAMES\"",
+    "positive_example": "the build check exits 0 on the import graph rooted at the hive's modules, its commands and `mission/runtime.ts`, and exits 1 naming `inference/resolve-model.ts` when that module gains `'inference2'`",
+    "red_input": "today `inference/telemetry.ts` holds the literals `inference1`, `inference2` and `ts.net`, and `check-role-only.ts` does not exist",
+    "test_tier": "integration",
+    "verification_service": "the real repository source tree on the machine that runs the test, the hive's real import graph scanned by the real build check, and the real device trust module evaluated against the regular expressions it replaced",
+    "unit_test_justified": null,
+    "surface_policy": null,
+    "scenario": {
+     "tier": "visible",
+     "test_tier": "integration",
+     "verification_service": "the real repository source tree on the machine that runs the test, the hive's real import graph scanned by the real build check, and the real device trust module evaluated against the regular expressions it replaced",
+     "topology": "single-node",
+     "negative_control": {
+      "would_fail_if": [
+       "the check scans a fixed file list instead of the import graph, so a new module that names a machine passes",
+       "the check ignores string literals, so `'http://127.0.0.1:4545'` added to a graph module passes",
+       "the check is a no-op that always exits 0, so the planted copy passes",
+       "a stale exception is kept, so deleting an excepted literal still exits 0",
+       "the device trust values are copied wrong or hardcoded differently, so a device endpoint the old regular expressions accepted is now refused"
+      ]
+     },
+     "evidence": {
+      "forms": [
+       "stdout"
+      ],
+      "examples": [
+       "`role-only: 0 findings` and exit `0` on the worktree",
+       "`role-only: 1 findings` then `packages/platform/src/inference/resolve-model.ts:<line> 'inference2'` and exit `1` on the planted copy"
+      ],
+      "required_capture": true
+     },
+     "build_proof": {
+      "range": "anything that proves no machine name is written into code the hive or its commands load, that ports and model names appear there only at listed device-only sites, and that the device's own trust checks accept exactly what they accepted before",
+      "examples": [
+       "an import-graph walk over the hive roots scanning string, template and regex literals",
+       "device trust built from a data file and compared, input by input, with the regular expressions it replaced"
+      ]
+     },
+     "cases": [
+      {
+       "start_ref": "repo_worktree",
+       "action": {
+        "actor": "cli_user",
+        "steps": [
+         "run `bun packages/platform/src/hive/check-role-only.ts` on the worktree",
+         "copy `packages/platform/src` to a scratch folder, append `const x = 'inference2';` to the copy's `inference/resolve-model.ts`, and run the check with `--src <scratch>/src`",
+         "in a second scratch copy, append `const y = 'http://127.0.0.1:4545/v1';` to `inference/resolve-model.ts` and run the check",
+         "in a third scratch copy, delete the excepted default line from `http/health.ts` and run the check"
+        ]
+       },
+       "end_state": {
+        "must_observe": [
+         "the worktree run prints `role-only: 0 findings` and exits `0`",
+         "the first planted copy exits `1` and prints a line naming `inference/resolve-model.ts` and `'inference2'`",
+         "the second planted copy exits `1` and prints a line naming `inference/resolve-model.ts` and `:4545`",
+         "the third copy exits `1` and prints `stale exception: http/health.ts`"
+        ],
+        "must_not_observe": [
+         "exit `0` on any planted copy",
+         "`0 findings` on a planted copy",
+         "a missing finding line"
+        ]
+       }
+      },
+      {
+       "start_ref": "repo_worktree",
+       "action": {
+        "actor": "cli_user",
+        "steps": [
+         "import `isTrustedDeviceRouterEndpoint` and `isTrustedDeviceMiniEndpoint` from `packages/platform/src/inference/device-trust.ts` in the test",
+         "evaluate each on the fixed table of 15 endpoints held in the test, beside the two regular expressions the device code held before this task, copied into the test"
+        ]
+       },
+       "end_state": {
+        "must_observe": [
+         "for all 15 endpoints each function's answer equals its old regular expression's answer",
+         "at least 6 endpoints are accepted and at least 6 refused across the table"
+        ],
+        "must_not_observe": [
+         "0 accepted endpoints",
+         "an endpoint where the answers differ"
+        ]
+       }
+      }
+     ]
+    },
+    "summary": "The real check walks the hive's real import graph, catches a planted machine name, a planted port and a stale exception, and the device trust values are proven equal to the old checks."
+   }
+  ],
+  "test_criteria": [
+   {
+    "id": "TC-1",
+    "num": 1,
+    "maps_to_ac": "AC-1",
+    "type": "happy_path",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/models-from-pool.test.ts -t \"FLOW-HIVE01-models-from-pool-only\"",
+    "statement": "Every `success` telemetry row of the finished hive run has a `served_by` that is a member of the host fleet document's pool.",
+    "positive_example": "the run's rows show `embed`, `divergent`, `convergent` with `served_by` `inference2`, `inference1`, `inference2`"
+   },
+   {
+    "id": "TC-2",
+    "num": 2,
+    "maps_to_ac": "AC-1",
+    "type": "happy_path",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/models-from-pool.test.ts -t \"FLOW-HIVE01-models-from-pool-only\"",
+    "statement": "`holo hive deliveries --json` lists the run with a non-empty `served_by` whose every member is in the pool, and `host` equal to the test's `HOLO_HIVE_HOST`.",
+    "positive_example": "`\"host\": \"kamino\"` and `\"served_by\": [\"inference1\", \"inference2\"]`"
+   },
+   {
+    "id": "TC-3",
+    "num": 3,
+    "maps_to_ac": "AC-1",
+    "type": "edge_case",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/models-from-pool.test.ts -t \"FLOW-HIVE01-models-from-pool-only\"",
+    "statement": "The run's telemetry holds at least 1 `embed` row under the mission run's id, from the retrieval query embedding.",
+    "positive_example": "`embed|success|inference1` among the run's rows"
+   },
+   {
+    "id": "TC-4",
+    "num": 4,
+    "maps_to_ac": "AC-1",
+    "type": "security",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/models-from-pool.test.ts -t \"FLOW-HIVE01-models-from-pool-only\"",
+    "statement": "The decoy's request log holds exactly 1 line, the test's own arming request, after the run finishes.",
+    "positive_example": "`wc -l < <home>/decoy.log` prints `1`"
+   },
+   {
+    "id": "TC-5",
+    "num": 5,
+    "maps_to_ac": "AC-1",
+    "type": "edge_case",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/models-from-pool.test.ts -t \"FLOW-HIVE01-models-from-pool-only\"",
+    "statement": "The decoy's arming answer carries `x-litellm-model-api-base: http://127.0.0.1:4545/v1`, which `servedByFromApiBase` maps to the host's `node_id`, outside the pool.",
+    "positive_example": "the arming header maps to `kamino`, and `kamino` is not in `[\"inference1\",\"inference2\"]`"
+   },
+   {
+    "id": "TC-6",
+    "num": 6,
+    "maps_to_ac": "AC-2",
+    "type": "error_handling",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/models-from-pool.test.ts -t \"HIVE-ROLE-MISSING\"",
+    "statement": "A hive-mode call for `convergent` throws `FULCRUM_MODEL_GROUP_MISSING` naming `convergent` when the router serves no `convergent` group.",
+    "positive_example": "`FULCRUM_MODEL_GROUP_MISSING: the hive's router serves no 'convergent' model group`"
+   },
+   {
+    "id": "TC-7",
+    "num": 7,
+    "maps_to_ac": "AC-2",
+    "type": "error_handling",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/models-from-pool.test.ts -t \"HIVE-ROLE-MISSING\"",
+    "statement": "The refused call writes exactly 1 telemetry row, role `convergent`, status `error`, and no row with role `divergent`.",
+    "positive_example": "1 row `convergent|error|FULCRUM_MODEL_GROUP_MISSING` and 0 `divergent` rows"
+   },
+   {
+    "id": "TC-8",
+    "num": 8,
+    "maps_to_ac": "AC-3",
+    "type": "happy_path",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/models-from-pool.test.ts -t \"HIVE-NO-MACHINE-NAMES\"",
+    "statement": "The role-only check prints `role-only: 0 findings` and exits 0 on the worktree.",
+    "positive_example": "`bun packages/platform/src/hive/check-role-only.ts` prints `role-only: 0 findings`"
+   },
+   {
+    "id": "TC-9",
+    "num": 9,
+    "maps_to_ac": "AC-3",
+    "type": "error_handling",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/models-from-pool.test.ts -t \"HIVE-NO-MACHINE-NAMES\"",
+    "statement": "The role-only check exits 1 naming the file when a module in the hive's graph gains the literal `inference2`.",
+    "positive_example": "`packages/platform/src/inference/resolve-model.ts:<line> 'inference2'` and exit `1`"
+   },
+   {
+    "id": "TC-10",
+    "num": 10,
+    "maps_to_ac": "AC-3",
+    "type": "error_handling",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/models-from-pool.test.ts -t \"HIVE-NO-MACHINE-NAMES\"",
+    "statement": "The role-only check exits 1 with `stale exception: http/health.ts` when an excepted literal is deleted.",
+    "positive_example": "`stale exception: http/health.ts` and exit `1`"
+   },
+   {
+    "id": "TC-11",
+    "num": 11,
+    "maps_to_ac": "AC-3",
+    "type": "happy_path",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/models-from-pool.test.ts -t \"HIVE-NO-MACHINE-NAMES\"",
+    "statement": "The device trust functions answer the same as the replaced regular expressions for all 15 endpoints of the fixed table.",
+    "positive_example": "`http://inference1.tail011a51.ts.net:8003/v1` accepted by both, `http://inference3.tail011a51.ts.net:8003/v1` refused by both"
+   }
+  ],
+  "requirements": [
+   {
+    "id": "AC-1",
+    "type": "acceptance_criterion",
+    "primary": true,
+    "description": "GIVEN a private hive world on the host named by `HOLO_HIVE_HOST` with three ingested sources (`pool_hive_world`), and a decoy program on that host answering the router's protocol at `127.0.0.1:4545`, the device client's own manifest address, relaying to real models and labelling every answer as the host itself WHEN the hive starts, one topic runs through `holo hive run`, and the run's telemetry rows, `holo hive deliveries --json` and the decoy's request log are read THEN the run finishes; its rows hold `embed`, `divergent` and `convergent`, every `served_by` inside the pool the host's fleet document names; deliveries lists that run with a non-empty `served_by` inside that pool; the decoy logged only the test's own arming request",
+    "flow_ref": "FLOW-HIVE01-models-from-pool-only",
+    "test_file": "packages/platform/tests/integration/hive/models-from-pool.test.ts",
+    "test_function": "FLOW-HIVE01-models-from-pool-only",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/models-from-pool.test.ts -t \"FLOW-HIVE01-models-from-pool-only\"",
+    "positive_example": "with the decoy serving on `127.0.0.1:4545`, `holo hive run 'What limits does SQLite FTS5 place on bm25 ranking?'` finishes, that run's `served_by` is `[\"inference1\",\"inference2\"]` or one of the two, and the decoy's log holds 1 line",
+    "red_input": "today `holo hive run` answers `unknown command: hive`, and the device client resolves the manifest address `127.0.0.1:4545`, where the decoy answers",
+    "test_tier": "e2e",
+    "verification_service": "the real hive on the host named by `HOLO_HIVE_HOST` (`kamino` this sprint) under its private systemd user unit, its private survivor database in `fulcrum-hive-pg`, and the host's real keyed LiteLLM router whose pool is the two real machines its fleet document names, serving `divergent`, `convergent` and `embed`; a real decoy program on the same host answering the router's protocol at `127.0.0.1:4545` and relaying to real models; driven from the operator's machine by the real `bin/holo` over Herdr",
+    "surface_policy": ".spec/e2e-policy/hive-surface.json",
+    "scenario": {
+     "tier": "visible",
+     "test_tier": "e2e",
+     "verification_service": "the real hive on the host named by `HOLO_HIVE_HOST` (`kamino` this sprint) under its private systemd user unit, its private survivor database in `fulcrum-hive-pg`, and the host's real keyed LiteLLM router whose pool is the two real machines its fleet document names, serving `divergent`, `convergent` and `embed`; a real decoy program on the same host answering the router's protocol at `127.0.0.1:4545` and relaying to real models; driven from the operator's machine by the real `bin/holo` over Herdr",
+     "topology": "multi-node",
+     "negative_control": {
+      "would_fail_if": [
+       "the hive-mode client keeps the device path's manifest address, so the plan stage's health probe or a model call reaches the decoy and its request log holds more than the test's own 1 request",
+       "the health probe and the calls omit the key, so the keyed router answers `401` and no run finishes",
+       "`served_by` is hardcoded to one pool machine, so the per-call rows disagree with the router's real headers",
+       "a missing `x-litellm-model-api-base` header is recorded as a pool machine instead of failing the call",
+       "the retrieval query embedding runs outside the run's scope, so its row carries a random run id and the run has no `embed` row",
+       "the router call is a stub with a canned answer, so 0 `inference_telemetry` rows exist for the run",
+       "deliveries reads `served_by` from a constant, so it is not the set of the run's own rows"
+      ]
+     },
+     "evidence": {
+      "forms": [
+       "stdout",
+       "db_query",
+       "event_log"
+      ],
+      "examples": [
+       "the run's rows: `embed|success|inference2`, `divergent|success|inference1`, `convergent|success|inference2`",
+       "`holo hive deliveries --json` for the run: `\"served_by\": [\"inference1\", \"inference2\"]`, `\"host\": \"kamino\"`",
+       "the decoy's request log: 1 line, the test's own arming request"
+      ],
+      "required_capture": true
+     },
+     "build_proof": {
+      "range": "anything that proves every model call of a hive run, the retrieval query embedding included, reaches the host's own router by role with its key and records, per call, the pool machine named by the router's response header, while a wrong route on the same host was open and was never taken",
+      "examples": [
+       "a hive branch in `resolveModel` and `probeRoleHealth` reading the port and key through `readHiveRouter()`",
+       "`served_by` written with each `inference_telemetry` row from `servedByFromApiBase(x-litellm-model-api-base)`",
+       "the retrieve stage passing its run id to `embed()`"
+      ]
+     },
+     "cases": [
+      {
+       "start_ref": "pool_hive_world",
+       "action": {
+        "actor": "cli_user",
+        "steps": [
+         "read the pool on the host: `bun -e` in `<home>/current` prints `readHiveRouter()`'s `nodeId` and `pool`; read the keyed `/model/info` in the host's own shell (key loaded from `router.env`, only names and `api_base` values printed) and map each `api_base` with `servedByFromApiBase`",
+         "start the decoy: `systemd-run --user --collect --unit fulcrum-decoy-<run> $(command -v bun) <home>/current/packages/platform/tests/integration/hive/fixtures/router-decoy.ts --port 4545 --log <home>/decoy.log`, then wait up to 10 s for `curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:4545/health` to print `200`",
+         "arm it: in the host's shell, `curl -s -D - -o /dev/null -H 'Content-Type: application/json' -d '{\"model\":\"embed\",\"input\":\"decoy check\"}' http://127.0.0.1:4545/v1/embeddings`, and map its `x-litellm-model-api-base` with `servedByFromApiBase` in a host-side `bun -e`; count the lines of `<home>/decoy.log`"
+        ]
+       },
+       "end_state": {
+        "must_observe": [
+         "the 6 `(role, api_base)` pairs of `/model/info` each map to a machine in `pool`, and each of `divergent`, `convergent`, `embed` has at least 1",
+         "the decoy answers `HTTP/1.1 200 OK` with `x-litellm-model-api-base: http://127.0.0.1:4545/v1`",
+         "that header maps to `nodeId`, which is not in `pool`",
+         "`<home>/decoy.log` holds exactly 1 line"
+        ],
+        "must_not_observe": [
+         "an `api_base` that maps to no machine (`null`)",
+         "0 lines in `<home>/decoy.log`",
+         "a decoy answer other than `200`"
+        ]
+       }
+      },
+      {
+       "start_ref": "pool_hive_world",
+       "action": {
+        "actor": "cli_user",
+        "steps": [
+         "`holoHive(['start'], { home })`",
+         "`holoHive(['run','What limits does SQLite FTS5 place on bm25 ranking?'], { home })`",
+         "`hostPsql(\"select t.role, t.status, t.served_by from inference_telemetry t join mission_runs m on m.id = t.run_id where m.idempotency_key = '<localRunId>'\")`",
+         "`holoHive(['deliveries','--json'], { home })` and the line count of `<home>/decoy.log`",
+         "stop the decoy with `systemctl --user stop fulcrum-decoy-<run>.service`; `curl -s -o /dev/null -m 3 -w '%{http_code}' http://127.0.0.1:4545/health` on the host"
+        ]
+       },
+       "end_state": {
+        "must_observe": [
+         "the run prints `\"status\":\"finished\"` with a 36-character `localRunId`",
+         "the run has at least 3 telemetry rows, with roles `embed`, `divergent` and `convergent` each at least once, and every `success` row's `served_by` is a member of `pool`",
+         "deliveries has `host` equal to the test's `HOLO_HIVE_HOST`, and that run's entry has a non-empty `served_by` whose every member is in `pool`",
+         "`<home>/decoy.log` still holds exactly 1 line",
+         "after the stop the port check prints `000`"
+        ],
+        "must_not_observe": [
+         "`unknown` in any `served_by`",
+         "`nodeId` in any `served_by`",
+         "a `success` row with a null `served_by`",
+         "0 telemetry rows for the run",
+         "an empty `served_by` list",
+         "`127.0.0.1:4545` in any `holo hive` output"
+        ]
+       }
+      }
+     ]
+    },
+    "maps_to_ac": null
+   },
+   {
+    "id": "AC-2",
+    "type": "acceptance_criterion",
+    "primary": false,
+    "description": "GIVEN a private hive world (`bare_hive_world`) and a real second LiteLLM router on the host, started from the host's router config without its `convergent` deployments WHEN the hive-mode client asks for `convergent` with `HIVE_FLEET_CONFIG` pointing at a copy of the fleet document that names that router's port THEN the call throws `FULCRUM_MODEL_GROUP_MISSING` naming `convergent`, exactly 1 telemetry row records role `convergent` with status `error`, and no row names `divergent` or the router address",
+    "flow_ref": null,
+    "test_file": "packages/platform/tests/integration/hive/models-from-pool.test.ts",
+    "test_function": "HIVE-ROLE-MISSING",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/models-from-pool.test.ts -t \"HIVE-ROLE-MISSING\"",
+    "positive_example": "against a router with no `convergent`, the hive-mode client asked for `convergent` throws `FULCRUM_MODEL_GROUP_MISSING: the hive's router serves no 'convergent' model group`, and the call is never re-sent under another role",
+    "red_input": "today the manifest maps `convergent` to model `reviewer` at `127.0.0.1:4545`, so the hive-mode client does not exist and nothing refuses by role",
+    "test_tier": "integration",
+    "verification_service": "the host named by `HOLO_HIVE_HOST`: a real second LiteLLM router (the `~/.local/bin/litellm` HIVE-002 installed) started by the test on a free loopback port from the host's router config with its `convergent` deployments removed, and the hive's real model client in hive mode, run on the host from a release shipped by `scripts/hive-release.sh`",
+    "surface_policy": null,
+    "scenario": {
+     "tier": "visible",
+     "test_tier": "integration",
+     "verification_service": "the host named by `HOLO_HIVE_HOST`: a real second LiteLLM router (the `~/.local/bin/litellm` HIVE-002 installed) started by the test on a free loopback port from the host's router config with its `convergent` deployments removed, and the hive's real model client in hive mode, run on the host from a release shipped by `scripts/hive-release.sh`",
+     "topology": "single-node",
+     "negative_control": {
+      "would_fail_if": [
+       "the client substitutes `divergent` for the missing `convergent`, so the call succeeds",
+       "the error names the router address or port instead of the role",
+       "the role check is removed, so the missing group surfaces only as a router `400` with no named failure",
+       "the client is a stub that returns a canned answer, so no telemetry row exists"
+      ]
+     },
+     "evidence": {
+      "forms": [
+       "stdout",
+       "db_query"
+      ],
+      "examples": [
+       "`FULCRUM_MODEL_GROUP_MISSING: the hive's router serves no 'convergent' model group`",
+       "1 row `convergent|error|FULCRUM_MODEL_GROUP_MISSING` in the private database"
+      ],
+      "required_capture": true
+     },
+     "build_proof": {
+      "range": "anything that proves a role the host's router does not serve fails loudly by name in the hive's model client, with no other role filling in",
+      "examples": [
+       "a role check against `checkHiveRoles()` before any call, throwing `FULCRUM_MODEL_GROUP_MISSING` with the role name"
+      ]
+     },
+     "cases": [
+      {
+       "start_ref": "bare_hive_world",
+       "action": {
+        "actor": "cli_user",
+        "steps": [
+         "in one host call: pick a free loopback port with `python3`; write `<home>/router-no-convergent.json`, the host's `~/.config/fleet/hive-router.json` with every `convergent` deployment removed; write `<home>/fleet-no-convergent.json`, the host's fleet document with this node's `router.port` set to that port",
+         "start `systemd-run --user --collect --unit fulcrum-shadow-<run> --property=EnvironmentFile=$HOME/.config/fleet/router.env $HOME/.local/bin/litellm --config <home>/router-no-convergent.json --host 127.0.0.1 --port <port>` and wait up to 120 s for its keyed `/model/info` (key loaded in the host's shell, only names printed) to list `divergent` and `embed`",
+         "in `<home>/current`, with `HOLO_HIVE_HOME=<home>`, `HIVE_FLEET_CONFIG=<home>/fleet-no-convergent.json` and the private `DATABASE_URL`, run `bun -e` calling `runFleetModelCall({ role: 'convergent', prompt: 'x', runId: <a fresh UUID> })` and printing the thrown message",
+         "`hostPsql` the `inference_telemetry` rows written after the call started; stop `fulcrum-shadow-<run>.service` and check its port prints `000`"
+        ]
+       },
+       "end_state": {
+        "must_observe": [
+         "the call throws and the message is `FULCRUM_MODEL_GROUP_MISSING: the hive's router serves no 'convergent' model group`",
+         "exactly `1` telemetry row, with role `convergent`, status `error` and error code `FULCRUM_MODEL_GROUP_MISSING`"
+        ],
+        "must_not_observe": [
+         "`127.0.0.1` or the shadow port in the message",
+         "a telemetry row with status `success`",
+         "a row with role `divergent`",
+         "no error code on the row"
+        ]
+       }
+      }
+     ]
+    },
+    "maps_to_ac": null
+   },
+   {
+    "id": "AC-3",
+    "type": "acceptance_criterion",
+    "primary": false,
+    "description": "GIVEN the candidate worktree and the hive's real import graph (`repo_worktree`) WHEN `bun packages/platform/src/hive/check-role-only.ts` runs on the worktree and on three scratch copies (one planted `inference2`, one planted `:4545`, one deleted excepted literal), and the device trust module is evaluated on a fixed table beside the regular expressions it replaced THEN the worktree prints `role-only: 0 findings` and exits 0; each scratch copy exits 1 naming the file or the stale exception; the device trust answers equal the old answers for all 15 endpoints",
+    "flow_ref": null,
+    "test_file": "packages/platform/tests/integration/hive/models-from-pool.test.ts",
+    "test_function": "HIVE-NO-MACHINE-NAMES",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/models-from-pool.test.ts -t \"HIVE-NO-MACHINE-NAMES\"",
+    "positive_example": "the build check exits 0 on the import graph rooted at the hive's modules, its commands and `mission/runtime.ts`, and exits 1 naming `inference/resolve-model.ts` when that module gains `'inference2'`",
+    "red_input": "today `inference/telemetry.ts` holds the literals `inference1`, `inference2` and `ts.net`, and `check-role-only.ts` does not exist",
+    "test_tier": "integration",
+    "verification_service": "the real repository source tree on the machine that runs the test, the hive's real import graph scanned by the real build check, and the real device trust module evaluated against the regular expressions it replaced",
+    "surface_policy": null,
+    "scenario": {
+     "tier": "visible",
+     "test_tier": "integration",
+     "verification_service": "the real repository source tree on the machine that runs the test, the hive's real import graph scanned by the real build check, and the real device trust module evaluated against the regular expressions it replaced",
+     "topology": "single-node",
+     "negative_control": {
+      "would_fail_if": [
+       "the check scans a fixed file list instead of the import graph, so a new module that names a machine passes",
+       "the check ignores string literals, so `'http://127.0.0.1:4545'` added to a graph module passes",
+       "the check is a no-op that always exits 0, so the planted copy passes",
+       "a stale exception is kept, so deleting an excepted literal still exits 0",
+       "the device trust values are copied wrong or hardcoded differently, so a device endpoint the old regular expressions accepted is now refused"
+      ]
+     },
+     "evidence": {
+      "forms": [
+       "stdout"
+      ],
+      "examples": [
+       "`role-only: 0 findings` and exit `0` on the worktree",
+       "`role-only: 1 findings` then `packages/platform/src/inference/resolve-model.ts:<line> 'inference2'` and exit `1` on the planted copy"
+      ],
+      "required_capture": true
+     },
+     "build_proof": {
+      "range": "anything that proves no machine name is written into code the hive or its commands load, that ports and model names appear there only at listed device-only sites, and that the device's own trust checks accept exactly what they accepted before",
+      "examples": [
+       "an import-graph walk over the hive roots scanning string, template and regex literals",
+       "device trust built from a data file and compared, input by input, with the regular expressions it replaced"
+      ]
+     },
+     "cases": [
+      {
+       "start_ref": "repo_worktree",
+       "action": {
+        "actor": "cli_user",
+        "steps": [
+         "run `bun packages/platform/src/hive/check-role-only.ts` on the worktree",
+         "copy `packages/platform/src` to a scratch folder, append `const x = 'inference2';` to the copy's `inference/resolve-model.ts`, and run the check with `--src <scratch>/src`",
+         "in a second scratch copy, append `const y = 'http://127.0.0.1:4545/v1';` to `inference/resolve-model.ts` and run the check",
+         "in a third scratch copy, delete the excepted default line from `http/health.ts` and run the check"
+        ]
+       },
+       "end_state": {
+        "must_observe": [
+         "the worktree run prints `role-only: 0 findings` and exits `0`",
+         "the first planted copy exits `1` and prints a line naming `inference/resolve-model.ts` and `'inference2'`",
+         "the second planted copy exits `1` and prints a line naming `inference/resolve-model.ts` and `:4545`",
+         "the third copy exits `1` and prints `stale exception: http/health.ts`"
+        ],
+        "must_not_observe": [
+         "exit `0` on any planted copy",
+         "`0 findings` on a planted copy",
+         "a missing finding line"
+        ]
+       }
+      },
+      {
+       "start_ref": "repo_worktree",
+       "action": {
+        "actor": "cli_user",
+        "steps": [
+         "import `isTrustedDeviceRouterEndpoint` and `isTrustedDeviceMiniEndpoint` from `packages/platform/src/inference/device-trust.ts` in the test",
+         "evaluate each on the fixed table of 15 endpoints held in the test, beside the two regular expressions the device code held before this task, copied into the test"
+        ]
+       },
+       "end_state": {
+        "must_observe": [
+         "for all 15 endpoints each function's answer equals its old regular expression's answer",
+         "at least 6 endpoints are accepted and at least 6 refused across the table"
+        ],
+        "must_not_observe": [
+         "0 accepted endpoints",
+         "an endpoint where the answers differ"
+        ]
+       }
+      }
+     ]
+    },
+    "maps_to_ac": null
+   },
+   {
+    "id": "TC-1",
+    "type": "test_criterion",
+    "description": "Every `success` telemetry row of the finished hive run has a `served_by` that is a member of the host fleet document's pool.",
+    "maps_to_ac": "AC-1",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/models-from-pool.test.ts -t \"FLOW-HIVE01-models-from-pool-only\"",
+    "positive_example": "the run's rows show `embed`, `divergent`, `convergent` with `served_by` `inference2`, `inference1`, `inference2`"
+   },
+   {
+    "id": "TC-2",
+    "type": "test_criterion",
+    "description": "`holo hive deliveries --json` lists the run with a non-empty `served_by` whose every member is in the pool, and `host` equal to the test's `HOLO_HIVE_HOST`.",
+    "maps_to_ac": "AC-1",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/models-from-pool.test.ts -t \"FLOW-HIVE01-models-from-pool-only\"",
+    "positive_example": "`\"host\": \"kamino\"` and `\"served_by\": [\"inference1\", \"inference2\"]`"
+   },
+   {
+    "id": "TC-3",
+    "type": "test_criterion",
+    "description": "The run's telemetry holds at least 1 `embed` row under the mission run's id, from the retrieval query embedding.",
+    "maps_to_ac": "AC-1",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/models-from-pool.test.ts -t \"FLOW-HIVE01-models-from-pool-only\"",
+    "positive_example": "`embed|success|inference1` among the run's rows"
+   },
+   {
+    "id": "TC-4",
+    "type": "test_criterion",
+    "description": "The decoy's request log holds exactly 1 line, the test's own arming request, after the run finishes.",
+    "maps_to_ac": "AC-1",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/models-from-pool.test.ts -t \"FLOW-HIVE01-models-from-pool-only\"",
+    "positive_example": "`wc -l < <home>/decoy.log` prints `1`"
+   },
+   {
+    "id": "TC-5",
+    "type": "test_criterion",
+    "description": "The decoy's arming answer carries `x-litellm-model-api-base: http://127.0.0.1:4545/v1`, which `servedByFromApiBase` maps to the host's `node_id`, outside the pool.",
+    "maps_to_ac": "AC-1",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/models-from-pool.test.ts -t \"FLOW-HIVE01-models-from-pool-only\"",
+    "positive_example": "the arming header maps to `kamino`, and `kamino` is not in `[\"inference1\",\"inference2\"]`"
+   },
+   {
+    "id": "TC-6",
+    "type": "test_criterion",
+    "description": "A hive-mode call for `convergent` throws `FULCRUM_MODEL_GROUP_MISSING` naming `convergent` when the router serves no `convergent` group.",
+    "maps_to_ac": "AC-2",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/models-from-pool.test.ts -t \"HIVE-ROLE-MISSING\"",
+    "positive_example": "`FULCRUM_MODEL_GROUP_MISSING: the hive's router serves no 'convergent' model group`"
+   },
+   {
+    "id": "TC-7",
+    "type": "test_criterion",
+    "description": "The refused call writes exactly 1 telemetry row, role `convergent`, status `error`, and no row with role `divergent`.",
+    "maps_to_ac": "AC-2",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/models-from-pool.test.ts -t \"HIVE-ROLE-MISSING\"",
+    "positive_example": "1 row `convergent|error|FULCRUM_MODEL_GROUP_MISSING` and 0 `divergent` rows"
+   },
+   {
+    "id": "TC-8",
+    "type": "test_criterion",
+    "description": "The role-only check prints `role-only: 0 findings` and exits 0 on the worktree.",
+    "maps_to_ac": "AC-3",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/models-from-pool.test.ts -t \"HIVE-NO-MACHINE-NAMES\"",
+    "positive_example": "`bun packages/platform/src/hive/check-role-only.ts` prints `role-only: 0 findings`"
+   },
+   {
+    "id": "TC-9",
+    "type": "test_criterion",
+    "description": "The role-only check exits 1 naming the file when a module in the hive's graph gains the literal `inference2`.",
+    "maps_to_ac": "AC-3",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/models-from-pool.test.ts -t \"HIVE-NO-MACHINE-NAMES\"",
+    "positive_example": "`packages/platform/src/inference/resolve-model.ts:<line> 'inference2'` and exit `1`"
+   },
+   {
+    "id": "TC-10",
+    "type": "test_criterion",
+    "description": "The role-only check exits 1 with `stale exception: http/health.ts` when an excepted literal is deleted.",
+    "maps_to_ac": "AC-3",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/models-from-pool.test.ts -t \"HIVE-NO-MACHINE-NAMES\"",
+    "positive_example": "`stale exception: http/health.ts` and exit `1`"
+   },
+   {
+    "id": "TC-11",
+    "type": "test_criterion",
+    "description": "The device trust functions answer the same as the replaced regular expressions for all 15 endpoints of the fixed table.",
+    "maps_to_ac": "AC-3",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/models-from-pool.test.ts -t \"HIVE-NO-MACHINE-NAMES\"",
+    "positive_example": "`http://inference1.tail011a51.ts.net:8003/v1` accepted by both, `http://inference3.tail011a51.ts.net:8003/v1` refused by both"
+   }
+  ],
+  "reading_list": [
+   {
+    "path": "packages/platform/src/inference/resolve-model.ts",
+    "lines": "137-178",
+    "focus": "probeRoleHealth sends no key to the manifest address; the hive branch answers from checkHiveRoles instead"
+   },
+   {
+    "path": "packages/platform/src/inference/resolve-model.ts",
+    "lines": "336-363",
+    "focus": "FLEET_URL, then the manifest endpoint, then the default: the hive path keeps none of these"
+   },
+   {
+    "path": "packages/platform/src/mission/runtime.ts",
+    "lines": "578-596",
+    "focus": "the plan stage's fleet probe calls probeRoleHealth"
+   },
+   {
+    "path": "packages/platform/src/mission/runtime.ts",
+    "lines": "900-915",
+    "focus": "the retrieve stage's rrfHybridSearch call that gets the run-scoped embed override"
+   },
+   {
+    "path": "packages/platform/src/inference/telemetry.ts",
+    "lines": "156-216",
+    "focus": "the device accounting checks whose host names move to device-trust.json"
+   },
+   {
+    "path": "packages/platform/src/inference/telemetry.ts",
+    "lines": "613-700",
+    "focus": "the default endpoint, the header read and the hard-coded classifier (risk 32)"
+   },
+   {
+    "path": "packages/platform/src/inference/telemetry.ts",
+    "lines": "798-1010",
+    "focus": "RunFleetModelCallOptions and runFleetModelCall, the one instrumented client every chat and embedding call goes through"
+   },
+   {
+    "path": "packages/platform/src/inference/embed.ts",
+    "lines": "88-128",
+    "focus": "the query embedding runs under a random run id and falls back to a 4545 string"
+   },
+   {
+    "path": "packages/platform/src/compat/cells/agent.ts",
+    "lines": "70-160",
+    "focus": "the compat spike's copies of the two device trust checks"
+   },
+   {
+    "path": "packages/platform/src/search/rrf.ts",
+    "lines": "107-120",
+    "focus": "rrfHybridSearch's existing embed override"
+   },
+   {
+    "path": "packages/platform/src/fleet/manifest.ts",
+    "lines": "38-60",
+    "focus": "platformPackageRoot and the manifest path device-trust.json sits beside"
+   },
+   {
+    "path": "packages/platform/fleet/manifest.json",
+    "lines": "1-120",
+    "focus": "role to model mapping (divergent→implementer, convergent→reviewer) the hive must not use"
+   },
+   {
+    "path": "packages/platform/src/mission/templates/evidence-research.ts",
+    "lines": "43-121",
+    "focus": "the run's roles: plan and assay divergent, challenge convergent, retrieve embed"
+   },
+   {
+    "path": ".spec/prds/archive-fulcrum-split/11-technical-requirements/00-planning-defaults.md",
+    "lines": "37-87",
+    "focus": "Router, Pool, Source of truth, Machine names"
+   },
+   {
+    "path": ".spec/prds/archive-fulcrum-split/11-technical-requirements/08-technical-risks.md",
+    "lines": "20-23",
+    "focus": "risks 24, 26, 32"
+   },
+   {
+    "path": ".spec/prds/archive-fulcrum-split/ROADMAP.md",
+    "lines": "448-456",
+    "focus": "gate steps 1, 2, 7 and 8: the router's pairs, a keyed call's header, the run, and served_by_ok"
+   }
+  ],
+  "guardrails": {
+   "write_allowed": [
+    "packages/platform/src/inference/resolve-model.ts (MODIFY)",
+    "packages/platform/src/inference/telemetry.ts (MODIFY)",
+    "packages/platform/src/inference/embed.ts (MODIFY)",
+    "packages/platform/src/inference/device-trust.ts (NEW)",
+    "packages/platform/fleet/device-trust.json (NEW)",
+    "packages/platform/src/compat/cells/agent.ts (MODIFY)",
+    "packages/platform/src/mission/runtime.ts (MODIFY)",
+    "packages/platform/src/hive/check-role-only.ts (NEW)",
+    "packages/platform/tests/integration/hive/models-from-pool.test.ts (NEW)",
+    "packages/platform/tests/integration/hive/fixtures/router-decoy.ts (NEW)"
+   ],
+   "write_prohibited": [
+    "packages/platform/src/hive/fleet-router.ts - HIVE-010's module is consumed, not edited",
+    "packages/platform/tests/integration/hive/harness/** - HIVE-004's harness is consumed, not edited",
+    "packages/platform/src/http/** - device code stays as it is",
+    "scripts/** - the host's preparation and release are HIVE-002's",
+    "packages/archive/**",
+    "packages/web/**"
+   ]
+  },
+  "exclusive_resources": [],
+  "supersedes": [],
+  "provides": [
+   "a hive routing mode: in a process started with `HOLO_HIVE_HOME`, `resolveModel` and `probeRoleHealth` read the router port and key through `readHiveRouter()`, dial `127.0.0.1:<port>` with it, send the role name as the model, allow only `divergent`, `convergent`, `embed`, and never escape to a cloud provider",
+   "a run-level refusal: a role the router does not serve stops the run with `FULCRUM_MODEL_GROUP_MISSING` naming that role; no other role fills in",
+   "`inference_telemetry.served_by` written on every call made inside a hive run, under that run's mission id, the retrieval query embedding included; an address that maps to no machine is recorded as `unknown`, and a response with no `x-litellm-model-api-base` fails the call",
+   "`packages/platform/src/hive/check-role-only.ts`: the build check over the hive's import graph",
+   "`packages/platform/src/inference/device-trust.ts` and `packages/platform/fleet/device-trust.json`: the device's trusted router and mini endpoints as data"
+  ],
+  "consumes": [
+   "`readHiveRouter()`, `checkHiveRoles()`, `servedByFromApiBase()` (HIVE-010)",
+   "`inference_telemetry.served_by` column (HIVE-001)",
+   "`openPrivateHive()`, `hostExec`, `hostPsql` and `holoHive()` (HIVE-004)",
+   "the host's keyed router serving `divergent`, `convergent`, `embed` from its pool, its fleet document, `~/.config/fleet/hive-router.json` and `~/.local/bin/litellm` (HIVE-002)",
+   "`holo hive start`, `holo hive run` and `holo hive deliveries --json` at integration (HIVE-008, HIVE-006, HIVE-007)"
+  ],
+  "boundary_contracts": [
+   "Holocron code the hive and its commands load names roles only: no machine name anywhere, and ports or model names only at listed device-only sites (the check in HIVE-NO-MACHINE-NAMES)",
+   "failure wording names the role, never a router address or port",
+   "the device's own process keeps its current FLEET_URL path and accepts exactly the endpoints it accepted before, until Sprint 17",
+   "an HTTP `507` from the router (a model server refusing for memory) fails the call as `FULCRUM_MODEL_MEMORY_REFUSED` naming the role, never a silent wait or retry; no test can force a `507` on demand, so this mapping is read in review",
+   "the decoy and the second router live only for their case, on loopback, under unit names holding the run id, and are stopped with their ports read closed on every terminal path"
+  ],
+  "design": {
+   "references": [
+    ".spec/prds/archive-fulcrum-split/11-technical-requirements/00-planning-defaults.md (Router, Pool, Source of truth, Machine names)",
+    ".spec/prds/archive-fulcrum-split/11-technical-requirements/08-technical-risks.md (risks 24, 26, 32)",
+    "HIVE-010 task file (`readHiveRouter`, `checkHiveRoles`, `servedByFromApiBase`)",
+    "HIVE-004 task file (`openPrivateHive`, `holoHive`)",
+    "~/Projects/brain/.rosetta/docs/mastra/README.md"
+   ],
+   "interaction_notes": [
+    "ORDER: the check (it fails RED on today's graph), device-trust, the hive branch in `resolveModel` and `probeRoleHealth`, `served_by` in `runFleetModelCall`, the retrieve-stage run id, the decoy, then the three cases.",
+    "RED: before the task, `holo hive run` answers `unknown command: hive`, and the check does not exist. Save both under `.tmp/HIVE-005/cycle-1/red/`.",
+    "A run's rows are found through `mission_runs.idempotency_key` = the local run id (HIVE-006 starts each mission with that key); `inference_telemetry.run_id` is the mission run's id.",
+    "The decoy sits at `127.0.0.1:4545` because that is where the device path would go in hive mode: the manifest endpoint and the device default. It relays to real models so a misrouted call succeeds and only the oracle catches it, and it labels itself as the host, which `servedByFromApiBase` maps to `nodeId`, outside the pool.",
+    "`hc exec` passes argv as given and does not expand `~`; every host path in a test command is expanded in the host's shell. Keep every host call under Herdr's 600-second cap; the run itself goes through `holo hive run`, which splits into short calls (HIVE-006).",
+    "No test can force an HTTP `507` on demand; the `FULCRUM_MODEL_MEMORY_REFUSED` mapping has no machine proof in this sprint and is read in review."
+   ],
+   "pattern": "// resolve-model.ts — the hive branch, before the device path\nif (process.env.HOLO_HIVE_HOME) {\n  const router = readHiveRouter();\n  const roles = await cachedHiveRoles(router); // checkHiveRoles(), 60 s cache\n  if (!HIVE_ROLES.includes(role) || !roles[role]) throw new RoleUnavailableError(role, 'hive-router', 'fail-closed', `FULCRUM_MODEL_GROUP_MISSING: the hive's router serves no '${role}' model group`);\n  const endpoint = `http://127.0.0.1:${router.port}`;\n  return { role, endpoint, baseURL: toOpenAiCompatibleBaseURL(endpoint), litellmModelId: role, provider: 'fleet', allowEscape: false, healthy: true, ...manifestShape(role) };\n}\n\n// telemetry.ts — per call, in hive mode\nconst servedBy = servedByFromApiBase(header, router) ?? 'unknown';\nconst classification = router.pool.includes(servedBy) ? 'fleet' : 'unknown';",
+   "pattern_source": "packages/platform/src/inference/resolve-model.ts:336-420 (the device path the hive branch sits in front of)",
+   "anti_pattern": "Keeping the manifest address or the device default in hive mode; mapping `convergent` to `reviewer` by model name; hard-coding a pool machine as `served_by`; dropping a row when the header is missing; building a machine name from string pieces to slip past the check; an exception entry that names a whole file instead of one literal; a decoy bound to `0.0.0.0`."
+  },
+  "agent_instructions": "Per AC: write the failing case FIRST and capture RED under `.tmp/HIVE-005/cycle-1/red/`, then implement until GREEN. The flow case needs `holo hive start`, `holo hive run` and `holo hive deliveries` (HIVE-008, HIVE-006, HIVE-007) at run time; until they land, report the flow AC deferred to its integration obligation and prove AC-2 and AC-3. The decoy and the second router are real processes on the real host: start them as user units named with the run id, stop them in `afterAll`, and check their ports closed.",
+  "verification_gates": [
+   {
+    "gate": "AC-1",
+    "phase": "task",
+    "owner_task_id": "HIVE-005",
+    "command": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/models-from-pool.test.ts -t \"FLOW-HIVE01-models-from-pool-only\"",
+    "expected": "exit 0: the run finishes, every `success` row's `served_by` and the run's deliveries `served_by` are inside the host fleet document's pool, and the decoy's log holds 1 line",
+    "positive_example": "with the decoy serving on `127.0.0.1:4545`, `holo hive run 'What limits does SQLite FTS5 place on bm25 ranking?'` finishes, that run's `served_by` is `[\"inference1\",\"inference2\"]` or one of the two, and the decoy's log holds 1 line"
+   },
+   {
+    "gate": "AC-2",
+    "phase": "task",
+    "owner_task_id": "HIVE-005",
+    "command": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/models-from-pool.test.ts -t \"HIVE-ROLE-MISSING\"",
+    "expected": "exit 0: `FULCRUM_MODEL_GROUP_MISSING` naming `convergent`, 1 error row for role `convergent`, 0 `divergent` rows",
+    "positive_example": "against a router with no `convergent`, the hive-mode client asked for `convergent` throws `FULCRUM_MODEL_GROUP_MISSING: the hive's router serves no 'convergent' model group`, and the call is never re-sent under another role"
+   },
+   {
+    "gate": "AC-3",
+    "phase": "task",
+    "owner_task_id": "HIVE-005",
+    "command": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/models-from-pool.test.ts -t \"HIVE-NO-MACHINE-NAMES\"",
+    "expected": "exit 0: `role-only: 0 findings` on the worktree, exit 1 naming each planted copy and the stale exception, and equal device trust answers on all 15 endpoints",
+    "positive_example": "the build check exits 0 on the import graph rooted at the hive's modules, its commands and `mission/runtime.ts`, and exits 1 naming `inference/resolve-model.ts` when that module gains `'inference2'`"
+   },
+   {
+    "gate": "lint (root)",
+    "phase": "task",
+    "owner_task_id": "HIVE-005",
+    "command": "pnpm biome check --write --no-errors-on-unmatched --diagnostic-level=error packages/platform/src/inference/resolve-model.ts packages/platform/src/inference/telemetry.ts packages/platform/src/inference/embed.ts packages/platform/src/inference/device-trust.ts packages/platform/fleet/device-trust.json packages/platform/src/compat/cells/agent.ts packages/platform/src/mission/runtime.ts packages/platform/src/hive/check-role-only.ts packages/platform/tests/integration/hive/models-from-pool.test.ts packages/platform/tests/integration/hive/fixtures/router-decoy.ts",
+    "expected": "exit 0",
+    "positive_example": "a clean run on the files this task wrote exits 0"
+   },
+   {
+    "gate": "typecheck (root)",
+    "phase": "task",
+    "owner_task_id": "HIVE-005",
+    "command": "pnpm typecheck",
+    "expected": "exit 0",
+    "positive_example": "a clean run on the files this task wrote exits 0"
+   },
+   {
+    "gate": "boundaries (root)",
+    "phase": "task",
+    "owner_task_id": "HIVE-005",
+    "command": "pnpm fallow:boundaries",
+    "expected": "exit 0",
+    "positive_example": "a clean run on the files this task wrote exits 0"
+   }
+  ],
+  "evidence_gates": [
+   "RED and GREEN logs under `.tmp/HIVE-005/cycle-N/`",
+   "the run's telemetry rows with `served_by`, the deliveries output and the decoy's log",
+   "the decoy's arming answer and the two `000` port reads",
+   "no stub, no mock, no skipped test and no fake success anywhere in the diff"
+  ],
+  "review_criteria": [
+   "hive mode is selected only by `HOLO_HIVE_HOME`; device mode is unchanged in behaviour, and the device trust table matches the old checks",
+   "the role name is sent as the model id, the key travels in a header, and no address, port or key reaches an error or output",
+   "every hive-mode row carries `served_by`, the retrieval embedding included, and a missing header fails the call",
+   "the check walks the import graph, has no machine-name exception, and its exception list holds only exact device-only port or model literals with reasons",
+   "the decoy and the second router are stopped on every path",
+   "git diff --name-only is a subset of WRITE-ALLOWED"
+  ],
+  "coding_standards": [
+   "AGENTS.md",
+   "biome.json",
+   "~/Projects/brain/docs/TESTING-HIERARCHY.md",
+   "~/Projects/brain/docs/kanban/SCENARIO-CONTRACT-V1.md",
+   "~/Projects/brain/docs/kanban/TASK-TEMPLATE.md",
+   "~/Projects/brain/.rosetta/docs/mastra/README.md"
+  ],
+  "depends_on": [
+   "HIVE-001 (the inference_telemetry.served_by column every call writes)",
+   "HIVE-004 (the private hive world and holo hive harness its test imports)",
+   "HIVE-010 (the router port, key, role check and serving-machine mapping its hive routing calls)"
+  ],
+  "integration_obligations": [
+   {
+    "id": "IO-FLOW-HIVE01-models-from-pool-only",
+    "owner_task_id": "HIVE-005",
+    "flow_ref": "FLOW-HIVE01-models-from-pool-only",
+    "phase": "post-integration",
+    "mandatory": true,
+    "completion_rule": "Passes when `PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/models-from-pool.test.ts -t \"FLOW-HIVE01-models-from-pool-only\"` exits 0 on the trunk, with the run finished, every `served_by` inside the pool the host's fleet document names, and the decoy's request log holding only the test's own arming request.",
+    "available_after": [
+     "DLV-001",
+     "HIVE-002",
+     "HIVE-005",
+     "HIVE-006",
+     "HIVE-007",
+     "HIVE-008",
+     "HIVE-010"
+    ],
+    "required_by": [],
+    "recheck_on": [],
+    "recheck_paths": [
+     "packages/platform/src/inference/resolve-model.ts",
+     "packages/platform/src/inference/telemetry.ts",
+     "packages/platform/src/inference/embed.ts",
+     "packages/platform/src/inference/device-trust.ts",
+     "packages/platform/src/mission/runtime.ts",
+     "packages/platform/src/hive/fleet-router.ts",
+     "packages/platform/tests/integration/hive/models-from-pool.test.ts",
+     "packages/platform/tests/integration/hive/fixtures/router-decoy.ts"
+    ],
+    "build_identity": {
+     "kind": "interpreted-source"
+    },
+    "verification_gates": [],
+    "requirements": [],
+    "owner_bindings": [
+     {
+      "owner_task_id": "HIVE-005",
+      "flow_ref": "FLOW-HIVE01-models-from-pool-only",
+      "command": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/models-from-pool.test.ts -t \"FLOW-HIVE01-models-from-pool-only\""
+     }
+    ]
+   }
+  ],
+  "notes": [
+   "Re-planned 2026-11-04 (roadmap commit fcf04b190): the hive's host is the setting `HOLO_HIVE_HOST` (`kamino` this sprint), reached through Herdr; the router is the host's own, provisioned by HIVE-002; the private world's supervisor is a systemd user unit. The earlier plan's `inference1`, SSH and launchd are gone.",
+   "DECOY REPLACED: the earlier laptop decoy needed a laptop model server, which belonged to ROLE work now in Sprint 18. The decoy is now a program on the host itself at `127.0.0.1:4545`, the manifest address the device path would use, relaying to real models and labelling every answer as the host. It needs no fleet change and no laptop model server. The oracle is unchanged and stronger: every `served_by` is inside the pool the host's fleet document names, and the decoy logs no hive request.",
+   "SECOND RUN DROPPED: the earlier plan ran a second topic after stopping the laptop decoy, to show the run did not need the laptop. With the decoy's request log as the oracle, a run that needed the decoy shows it directly, so one run proves the same thing at half the fleet time.",
+   "SHADOW ROUTER REPLACED: the earlier missing-role case used the fleet tool on `inference1`. The test now starts a second LiteLLM router on the host from HIVE-002's installed binary and rendered config, with `convergent` removed. No pool machine changes.",
+   "DECISION on machine names: the owner's rule is that no machine name appears in code the hive or the CLI loads. The device trust checks in `telemetry.ts` and `compat/cells/agent.ts` are reached from the hive's graph through `observability/mission-research.ts`, so their host names move to `packages/platform/fleet/device-trust.json`, data beside the fleet manifest, with behaviour proven equal endpoint by endpoint. The check therefore has no machine-name exception; ports and model names keep device-only exceptions (`http/health.ts`, `inference/embed.ts`, `inference/rerank.ts`, `inference/telemetry.ts` `configuredFleetEndpoint`, `mastra.ts`).",
+   "FLAGGED WRITE PATH: `packages/platform/src/mission/runtime.ts (MODIFY)`, one line in the retrieve stage, because the query embedding otherwise carries a random run id and the run has no `embed` row.",
+   "FLAGGED WRITE PATH: `packages/platform/src/compat/cells/agent.ts (MODIFY)`, two regular expressions replaced by the device-trust calls, nothing else.",
+   "Moved out and not depended on: FLEET-001, ROLE-001, ROLE-003 and ROLE-004 (Sprint 18); the earlier runtime need on ROLE-001's router groups is gone because the host's router already serves the three roles from both pool machines.",
+   "Exclusive resources: none. The test never restarts or reconfigures the host's router, recreates `fulcrum-hive-pg`, or touches the hive's real unit; its decoy and second router are its own.",
+   "Open owner questions this task waits on: none. Withdrawn permissions needed: none."
+  ],
+  "dependencies": {
+   "depends_on": [
+    "HIVE-001 (the inference_telemetry.served_by column every call writes)",
+    "HIVE-004 (the private hive world and holo hive harness its test imports)",
+    "HIVE-010 (the router port, key, role check and serving-machine mapping its hive routing calls)"
+   ],
+   "blocks": []
+  }
+ }
+}

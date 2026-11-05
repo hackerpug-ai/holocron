@@ -1,0 +1,785 @@
+{
+ "task_id": "DPRB-002",
+ "provenance": {
+  "planner": "mcp-planner",
+  "proposed_by": "mcp-planner",
+  "proposal_path": "/Users/justinrich/Projects/holocron/.tmp/kb-sprint-tasks-plan/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble-round/fusion/mcp-planner.part1.json",
+  "proposal_sha256": "17d0f33acc88084befbff3638d63a8c283218987bc89f53f67ff7fa4649dd841"
+ },
+ "planner_json": {
+  "task_id": "DPRB-002",
+  "title": "An archive candidate's door is judged on its own version URL by a real MCP client before it may take traffic",
+  "task_type": "FEATURE",
+  "tdd_mode": "red_first",
+  "verification_policy": {
+   "requires_tests": true,
+   "requires_red_evidence": true,
+   "requires_seeded_evidence": true
+  },
+  "priority": "P0",
+  "estimate_points": 5,
+  "split_check": {
+   "triggered": false
+  },
+  "planner": "mcp-planner",
+  "agent": "mcp-implementer",
+  "reviewer": "mcp-reviewer",
+  "proposed_by": "mcp-planner",
+  "agent_rationale": "The check is an MCP client contract against the door's own surface: refusal without a key, the handshake, the stateless transport, the advertised tool list and the admission refusal. That is the MCP suite's domain. The upload, staged traffic and rollback around it are SHIP-001's.",
+  "sprint_id": "sprint-06",
+  "wave": "A",
+  "prd_refs": [
+   "UC-ARCH-05 AC-2",
+   "T-ARCH-020 (a deliberately broken archive deploy is rejected)",
+   "09-capability-chains.md CAP-DEPL-01 (door contract suite + monitor probe against the version URL)",
+   "11-e2e-testing.md CI lanes: pre-promotion (door contract suite against the candidate version's preview URL with real bindings)"
+  ],
+  "touches_capabilities": [
+   "CAP-DEPL-01"
+  ],
+  "provides": [
+   "`pnpm -C packages/archive run check:candidate-door <version-url>/mcp` with env `DOOR_TARGET_KEY`: exit 0 = PASS, 1 = FAIL, 2 = usage. Output lines `default deny|handshake|stateless|catalog|admission: ok …|FAIL …`, then `candidate door: PASS|FAIL`. SHIP-001 runs it as a command (steps 18, 25); a person runs it alone on any door address (steps 20, 38).",
+   "the production `promotion` door client (`archive:read` only), whose secret the gate step writes into the ignored `.env` as `HOLO_KEY_PROMOTION`"
+  ],
+  "consumes": [
+   "Sprint 01's preview stack (DOOR-021) and the Version Preview URLs Cloudflare serves for its versions: `https://<first 8 hex of version id>-holocron-archive-preview.justin-d51.workers.dev`, live today",
+   "Sprint 01 `bin/holo clients issue|revoke --env preview` (DOOR-007, DOOR-008)",
+   "the door's catalog, dispositions and reserved denial in the checkout (Sprint 01 and Sprint 02 code), read as the expected surface"
+  ],
+  "boundary_contracts": [
+   "Candidate check (DPRB-002 to SHIP-001): argv is one door URL ending `/mcp`, and env `DOOR_TARGET_KEY` holds the key. For a production candidate that URL is `https://<first 8 hex of version id>-holocron-archive.justin-d51.workers.dev/mcp`, it runs on production D1, and the key is `HOLO_KEY_PROMOTION` from `.env`. SHIP-001 promotes only on exit 0. On exit 1 or 2 it prints the check's lines and runs no `wrangler versions deploy`. The `catalog` line compares the door with THIS checkout's tool list, so it is meaningful only on an address that serves exactly one version built from this checkout: a Version Preview URL, or the Worker's own address once the candidate holds 100%. On the Worker's own address during a 10% or 50% split, Cloudflare routes each of the check's requests to either version, and a good update that changes the tool list would read `catalog: FAIL`.",
+   "Monitor parity: the check's `handshake` and `catalog` lines cover everything DPRB-001's door verdict requires (server `holocron-archive`, at least 1 tool). A candidate that passes therefore cannot trip the monitor's door probe the moment it takes traffic. If DPRB-001 later adds a criterion, this check adds it too.",
+   "No writes: the check's only tool call is the reserved `delete_document`, which has no executable handler. The check never needs a write-capable key, so it never observes `ARCHIVE_READ_ONLY`. The production write lock (`DOOR_MODE`) on a candidate is a deploy-config fact for the lead's gate to read from `wrangler versions view <id> --json`."
+  ],
+  "critical_constraints": {
+   "must": [
+    "Take the key only from env `DOOR_TARGET_KEY`, never from argv, so it never appears in `ps` or shell history. Never print it or any header that holds it. With the URL or the key missing, print one line to stderr and exit 2 before any request: `DOOR_TARGET_KEY is not set` for the key, `usage: check:candidate-door <door url ending /mcp> (key in env DOOR_TARGET_KEY)` for the URL. Ignore a literal `--` argument.",
+    "Derive the expected tool set at run time from `catalog` in `packages/archive/src/door/catalog.ts` (14 rows at fcf04b190) plus the `dispositions` rows in `packages/archive/src/door/dispositions.ts` whose `listed` is `true` (36 at fcf04b190), imported by the script. Never write a literal list. The reserved `delete_document` and the 6 unlisted retired aliases are not expected in `tools/list`.",
+    "Run all five checks in this order and print one line for each: `default deny`, `handshake`, `stateless`, `catalog`, `admission`. Then print `candidate door: PASS` with exit 0 only when all five read `ok`, else `candidate door: FAIL` with exit 1. After a failed `handshake`, the three lines that follow read `<check>: FAIL not reached`.",
+    "Word a failed handshake as `handshake: FAIL <reason> <detail>`, using DPRB-001's reason words: `DOOR_HTTP HTTP <status>`, `DOOR_KEY_REFUSED <code>`, `DOOR_UNREACHABLE <message>` or `DOOR_NOT_MCP <what was seen>`. A door answering 500 prints exactly `handshake: FAIL DOOR_HTTP HTTP 500`, the line gate steps 18 and 38 quote.",
+    "Use the official `@modelcontextprotocol/sdk` 1.30.0 `Client` and `StreamableHTTPClientTransport` for `handshake`, `catalog` (`client.listTools()`, which also compiles every advertised outputSchema) and `admission`, and a plain `fetch` POST for `default deny` and `stateless`. Close the client in a `finally`."
+   ],
+   "never": [
+    "Call a tool that can write. The only `tools/call` is the reserved `delete_document` with `{\"documentId\":\"candidate-door-check\"}`. It is registered with no executable handler (endpoint.ts lines 250-265), so even a candidate with broken admission on the production Worker cannot change content.",
+    "Upload to, deploy, promote or roll back the production Worker `holocron-archive` from this task's proofs, and never run `wrangler versions deploy` on any Worker. Only gate steps 18, 25 and 38, inside the owner's drill window, touch production.",
+    "Import anything from `packages/monitor`. The reason words are restated in this script, and the BOUNDARY CONTRACTS name the parity with DPRB-001."
+   ],
+   "strictly": [
+    "Proofs upload never-deployed versions to `holocron-archive-preview` only, each with `--tag dprb-good-<run>` or `--tag dprb-broken-<run>` and a `--message` that says never deploy. Each case reads the preview Worker's `(100%)` version id from `wrangler deployments list --env preview --json` before and after and asserts it is unchanged.",
+    "The broken candidate is uploaded with `--var 'PUBLIC_DOCS_ORIGIN: '`, the same spelling as SHIP-001's flow and gate steps 18 and 38. wrangler 4.127.1 keeps the single space (`collectPlainTextVars` splits at the first `:` and does not trim), and the door trims it to empty and throws before the key check.",
+    "The `catalog` line compares the door with THIS checkout's tool list. It is meaningful only on an address that serves exactly one version built from this checkout: a Version Preview URL, or the Worker's own address once the candidate holds 100%. Gate step 20 therefore greps only the other four lines.",
+    "Each case issues its own preview client through `holo()` from `tests/harness/holo-cli.ts`, keeps the secret in memory only, and revokes the client before the case ends, on every exit path."
+   ]
+  },
+  "specification": {
+   "objective": "`pnpm -C packages/archive run check:candidate-door <version-url>/mcp` (script `bun scripts/candidate-door.ts`, key from env `DOOR_TARGET_KEY`) runs five checks against one uploaded archive version's own URL and prints one line per check, then `candidate door: PASS` with exit 0 or `candidate door: FAIL` with exit 1. The checks: `default deny` (a keyless initialize answers HTTP 401 with JSON code `KEY_UNKNOWN` and `WWW-Authenticate: Bearer`); `handshake` (the official SDK 1.30.0 Client initializes against serverInfo name `holocron-archive` with the tools capability; a failure reads `handshake: FAIL <reason> <detail>` in DPRB-001's reason words: `DOOR_HTTP HTTP <status>`, `DOOR_KEY_REFUSED <code>`, `DOOR_UNREACHABLE <message>` or `DOOR_NOT_MCP <what was seen>`, so a door answering 500 prints `handshake: FAIL DOOR_HTTP HTTP 500`); `stateless` (a raw initialize with the key answers 200 and no `mcp-session-id` header); `catalog` (`client.listTools()` returns exactly the set of catalog.ts row names plus the dispositions.ts names marked listed, read from the same checkout that built the candidate, and the line names any missing or extra name); `admission` (`tools/call` of the reserved `delete_document` with the read-only key answers `isError` true naming `KEY_SCOPE_MISSING` and `archive:write`).",
+   "success_state": "A healthy candidate uploaded from the checkout passes all five checks. A candidate uploaded with `--var 'PUBLIC_DOCS_ORIGIN: '` prints `default deny: FAIL expected HTTP 401 KEY_UNKNOWN, got HTTP 500` and `handshake: FAIL DOOR_HTTP HTTP 500`. The Sprint 01 preview version `f60ab3fc` fails only `catalog`. Both failures exit 1. A missing key exits 2 before any request. No upload changes the active preview version. SHIP-001's promotion gate runs this command on each candidate as a run-time command (no code edge) and runs `wrangler versions deploy` only on exit 0.",
+   "why_not_test_door": "The existing door contract suite (`pnpm -C packages/archive run test:door`) cannot be pointed at a deployed version as it stands. Every file issues its keys with `holo clients issue --local` into a run-scoped local D1 and reads local R2. `DOOR_TARGET_URL` in tests/harness/door-harness.ts lines 374-378 is only a switch, and its one self-test is the only file that sets it. This check is the deployed-safe subset of that contract, and it never writes.",
+   "output_contract": [
+    "`default deny: ok 401 KEY_UNKNOWN` | `default deny: FAIL expected HTTP 401 KEY_UNKNOWN, got HTTP <status>` (or `got <code>` when the status is 401 with another code)",
+    "`handshake: ok holocron-archive` | `handshake: FAIL <reason> <detail>`",
+    "`stateless: ok no mcp-session-id` | `stateless: FAIL <what was seen>` | `stateless: FAIL not reached`",
+    "`catalog: ok <N> tools` | `catalog: FAIL missing <m>: <first 5 names>; extra <k>: <first 5 names>` | `catalog: FAIL not reached`",
+    "`admission: ok KEY_SCOPE_MISSING archive:write` | `admission: FAIL <what was seen>` | `admission: FAIL not reached`",
+    "`candidate door: PASS` (exit 0) | `candidate door: FAIL` (exit 1); usage or missing key: one stderr line, exit 2"
+   ]
+  },
+  "fixtures": {
+   "good_candidate_preview": {
+    "description": "a healthy candidate uploaded from the task's checkout by the case itself with `pnpm -C packages/archive exec wrangler versions upload --env preview --tag dprb-good-<run> --message \"DPRB-002 healthy candidate, never deploy\"`, whose output line `Version Preview URL: https://<8 hex>-holocron-archive-preview.justin-d51.workers.dev` is read; a client `dcand-<run>` issued with `bin/holo clients issue dcand-<run> --scopes archive:read --env preview`; and the preview Worker's active version id read from `wrangler deployments list --env preview` before the upload",
+    "seed_method": "cli",
+    "records": [
+     "the upload prints `Worker Version ID:` and `Version Preview URL:` lines",
+     "the checkout's catalog.ts lists 14 served rows and dispositions.ts 36 listed retired names (50 at fcf04b190)"
+    ]
+   },
+   "broken_candidate_preview": {
+    "description": "a deliberately broken candidate uploaded by the case with `pnpm -C packages/archive exec wrangler versions upload --env preview --var 'PUBLIC_DOCS_ORIGIN: ' --tag dprb-broken-<run> --message \"DPRB-002 deliberately broken candidate, never deploy\"`. The upload itself succeeds. Every `/mcp` request to its Version Preview URL answers HTTP 500, because `doorPublicDocsOrigin` throws before the key check (endpoint.ts lines 314-322, the Sprint 01 DOOR-REQUIRED-VARS guard)",
+    "seed_method": "cli",
+    "records": [
+     "the upload exits 0 and prints a `Version Preview URL:` line",
+     "a keyless POST to that URL's `/mcp` answers HTTP `500`",
+     "the value is one space, which wrangler 4.127.1 keeps as is (`collectPlainTextVars` splits at the first `:` and does not trim), and the door trims it to empty and throws"
+    ]
+   },
+   "stale_candidate_preview": {
+    "description": "the Sprint 01 preview version `f60ab3fc-754b-42af-a367-cdf0bc7e3100` (named in .tmp/sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone/sprint-goal-state.json `deploys`), still served at `https://f60ab3fc-holocron-archive-preview.justin-d51.workers.dev/mcp` with the preview D1 bound. Its door predates TOOL-001, so its tools/list differs from the checkout's catalog",
+    "seed_method": "cli",
+    "records": [
+     "a keyless POST to `https://f60ab3fc-holocron-archive-preview.justin-d51.workers.dev/mcp` answers HTTP `401` `KEY_UNKNOWN` (observed 2026-11-04)",
+     "`wrangler versions view f60ab3fc-754b-42af-a367-cdf0bc7e3100 --env preview` exits 0"
+    ]
+   }
+  },
+  "acceptance_criteria": [
+   {
+    "id": "AC-1",
+    "num": 1,
+    "name": "A candidate uploaded from this checkout passes all five checks on its own version address and takes no traffic",
+    "primary": true,
+    "given": "a healthy candidate uploaded to `holocron-archive-preview` from the task's checkout with `--tag dprb-good-<run>`, a fresh preview client `dcand-<run>` (`archive:read`), and the preview Worker's `(100%)` version id read before the upload",
+    "when": "the case runs `DOOR_TARGET_KEY=<the dcand-<run> secret> pnpm -C packages/archive run check:candidate-door <Version Preview URL>/mcp`",
+    "then": "it prints `default deny: ok 401 KEY_UNKNOWN`, `handshake: ok holocron-archive`, `stateless: ok no mcp-session-id`, `catalog: ok 50 tools` (catalog.ts rows plus listed dispositions.ts rows at the checkout), `admission: ok KEY_SCOPE_MISSING archive:write` and `candidate door: PASS`, exits 0, and `wrangler deployments list --env preview` shows the same `(100%)` version id as before the upload",
+    "flow_ref": null,
+    "test_file": "packages/archive/tests/sprint-06/candidate-door.test.ts",
+    "test_function": "CANDIDATE-DOOR-PASS",
+    "verify": "pnpm -C packages/archive exec vitest run tests/sprint-06/candidate-door.test.ts -t CANDIDATE-DOOR-PASS",
+    "positive_example": "the good candidate's Version Preview URL with a fresh `dcand-<run>` key prints `default deny: ok 401 KEY_UNKNOWN`, `handshake: ok holocron-archive`, `stateless: ok no mcp-session-id`, `catalog: ok 50 tools`, `admission: ok KEY_SCOPE_MISSING archive:write`, `candidate door: PASS`, exit 0, and the preview Worker's active version is unchanged",
+    "red_input": "on base `check:candidate-door` is not a script in packages/archive/package.json, so `pnpm run` exits non-zero with `ERR_PNPM_NO_SCRIPT` and the case is red. A check that compares tools/list with a literal list also fails, because its count does not equal catalog.length plus the listed dispositions.",
+    "test_tier": "integration",
+    "verification_service": "real `wrangler versions upload --env preview` to the operator's Cloudflare account (real Worker versions of `holocron-archive-preview`, real D1 `holocron-archive-preview` bindings, served at their real Version Preview URLs), real `bin/holo clients issue|revoke --env preview`, and the real `bun scripts/candidate-door.ts` check driving the official MCP SDK client",
+    "unit_test_justified": null,
+    "surface_policy": null,
+    "scenario": {
+     "tier": "visible",
+     "test_tier": "integration",
+     "verification_service": "real `wrangler versions upload --env preview` to the operator's Cloudflare account (real Worker versions of `holocron-archive-preview`, real D1 `holocron-archive-preview` bindings, served at their real Version Preview URLs), real `bin/holo clients issue|revoke --env preview`, and the real `bun scripts/candidate-door.ts` check driving the official MCP SDK client",
+     "topology": "single-node",
+     "negative_control": {
+      "would_fail_if": [
+       "the check is a stub that prints PASS without contacting the candidate URL",
+       "the check compares tools/list with a hardcoded or empty list instead of the checkout's catalog",
+       "the candidate URL is disconnected, so no handshake completes",
+       "the upload deployed the candidate, so the preview Worker's active version changed"
+      ]
+     },
+     "evidence": {
+      "forms": [
+       "stdout",
+       "api_response"
+      ],
+      "examples": [
+       "check stdout: `default deny: ok 401 KEY_UNKNOWN` … `catalog: ok 50 tools` … `candidate door: PASS`",
+       "`wrangler deployments list --env preview` naming the same active version before and after"
+      ],
+      "required_capture": true
+     },
+     "build_proof": {
+      "range": "anything that proves a version uploaded from this checkout is judged on its own URL by a real MCP client: refusal without a key, a handshake with the door's name, no session, exactly the catalog's tool names, and a scope refusal, and that judging it never gives it traffic",
+      "examples": [
+       "a bun script importing catalog.ts and dispositions.ts and driving the SDK Client against argv[2]"
+      ]
+     },
+     "cases": [
+      {
+       "start_ref": "good_candidate_preview",
+       "action": {
+        "actor": "cli_user",
+        "steps": [
+         "upload the good candidate and read its Version Preview URL",
+         "run `DOOR_TARGET_KEY=<dcand-<run> secret> pnpm -C packages/archive run check:candidate-door <Version Preview URL>/mcp`",
+         "read `wrangler deployments list --env preview` again, then revoke `dcand-<run>`"
+        ]
+       },
+       "end_state": {
+        "must_observe": [
+         "exit code `0`",
+         "stdout line `candidate door: PASS`",
+         "stdout line `catalog: ok 50 tools`, where 50 equals catalog.length plus the listed dispositions at the checkout",
+         "stdout line `admission: ok KEY_SCOPE_MISSING archive:write`",
+         "`wrangler deployments list --env preview` shows the same `(100%)` version id before and after the upload"
+        ],
+        "must_not_observe": [
+         "`candidate door: FAIL`",
+         "`catalog: ok 0 tools`",
+         "a new active preview version at `(100%)`"
+        ]
+       }
+      }
+     ],
+     "primary": true
+    }
+   },
+   {
+    "id": "AC-2",
+    "num": 2,
+    "name": "A broken or drifted candidate is refused with the failing check named, and a missing key is refused before any request",
+    "primary": false,
+    "given": "a broken candidate uploaded with `--var 'PUBLIC_DOCS_ORIGIN: '` and `--tag dprb-broken-<run>`, the Sprint 01 preview version `f60ab3fc` at its own Version Preview URL, and the same `dcand-<run>` key",
+    "when": "the case runs the check on each address, and once more on the good address with `DOOR_TARGET_KEY` unset",
+    "then": "the broken candidate prints `default deny: FAIL expected HTTP 401 KEY_UNKNOWN, got HTTP 500`, `handshake: FAIL DOOR_HTTP HTTP 500` and `candidate door: FAIL` and exits 1, with the preview Worker's `(100%)` version id unchanged; `f60ab3fc` prints `default deny: ok 401 KEY_UNKNOWN`, `handshake: ok holocron-archive`, a `catalog: FAIL` line naming at least 1 missing tool and `candidate door: FAIL` and exits 1; with no key the check prints `DOOR_TARGET_KEY is not set` on stderr, sends no request and exits 2",
+    "flow_ref": null,
+    "test_file": "packages/archive/tests/sprint-06/candidate-door.test.ts",
+    "test_function": "CANDIDATE-DOOR-REFUSE",
+    "verify": "pnpm -C packages/archive exec vitest run tests/sprint-06/candidate-door.test.ts -t CANDIDATE-DOOR-REFUSE",
+    "positive_example": "the candidate uploaded with `--var 'PUBLIC_DOCS_ORIGIN: '` prints `default deny: FAIL expected HTTP 401 KEY_UNKNOWN, got HTTP 500`, `handshake: FAIL DOOR_HTTP HTTP 500` and `candidate door: FAIL`, and exits 1. `https://f60ab3fc-holocron-archive-preview.justin-d51.workers.dev/mcp` prints `default deny: ok`, `handshake: ok holocron-archive`, a `catalog: FAIL missing …` line and `candidate door: FAIL`, and exits 1. A run without `DOOR_TARGET_KEY` exits 2 with `DOOR_TARGET_KEY is not set`.",
+    "red_input": "a check that only asks whether the URL answers passes the broken candidate on its 500 status. A check without the catalog comparison passes `f60ab3fc`. A check that exits 0 with a warning lets either through. Each makes the case red.",
+    "test_tier": "integration",
+    "verification_service": "real `wrangler versions upload --env preview` to the operator's Cloudflare account (real Worker versions of `holocron-archive-preview`, real D1 `holocron-archive-preview` bindings, served at their real Version Preview URLs), real `bin/holo clients issue|revoke --env preview`, and the real `bun scripts/candidate-door.ts` check driving the official MCP SDK client",
+    "unit_test_justified": null,
+    "surface_policy": null,
+    "scenario": {
+     "tier": "visible",
+     "test_tier": "integration",
+     "verification_service": "real `wrangler versions upload --env preview` to the operator's Cloudflare account (real Worker versions of `holocron-archive-preview`, real D1 `holocron-archive-preview` bindings, served at their real Version Preview URLs), real `bin/holo clients issue|revoke --env preview`, and the real `bun scripts/candidate-door.ts` check driving the official MCP SDK client",
+     "topology": "single-node",
+     "negative_control": {
+      "would_fail_if": [
+       "the check is a stub that always prints PASS",
+       "the check stops at the first failure and exits 0",
+       "the catalog comparison is skipped, so the stale door passes",
+       "the candidate URL is disconnected, so the check cannot say which check failed"
+      ]
+     },
+     "evidence": {
+      "forms": [
+       "stdout"
+      ],
+      "examples": [
+       "check stdout `default deny: FAIL expected HTTP 401 KEY_UNKNOWN, got HTTP 500` … `candidate door: FAIL` and exit code 1"
+      ],
+      "required_capture": true
+     },
+     "build_proof": {
+      "range": "anything that proves a candidate whose door is broken, or serves a different tool set than the checkout declares, is refused with the failing check named and a non-zero exit, while the active version is unchanged",
+      "examples": [
+       "each check runs and prints its own line; the verdict is the AND of all five"
+      ]
+     },
+     "cases": [
+      {
+       "start_ref": "broken_candidate_preview",
+       "action": {
+        "actor": "cli_user",
+        "steps": [
+         "upload the broken candidate and read its Version Preview URL",
+         "run `DOOR_TARGET_KEY=<dcand-<run> secret> pnpm -C packages/archive run check:candidate-door <broken URL>/mcp`",
+         "read `wrangler deployments list --env preview` again"
+        ]
+       },
+       "end_state": {
+        "must_observe": [
+         "exit code `1`",
+         "stdout line `default deny: FAIL expected HTTP 401 KEY_UNKNOWN, got HTTP 500`",
+         "stdout line `handshake: FAIL DOOR_HTTP HTTP 500`",
+         "stdout line `candidate door: FAIL`",
+         "`wrangler deployments list --env preview` shows the same `(100%)` version id before and after the upload"
+        ],
+        "must_not_observe": [
+         "`candidate door: PASS`",
+         "exit code `0`"
+        ]
+       }
+      },
+      {
+       "start_ref": "stale_candidate_preview",
+       "action": {
+        "actor": "cli_user",
+        "steps": [
+         "run `DOOR_TARGET_KEY=<dcand-<run> secret> pnpm -C packages/archive run check:candidate-door https://f60ab3fc-holocron-archive-preview.justin-d51.workers.dev/mcp`"
+        ]
+       },
+       "end_state": {
+        "must_observe": [
+         "exit code `1`",
+         "stdout line `default deny: ok 401 KEY_UNKNOWN`",
+         "stdout line `handshake: ok holocron-archive`",
+         "a `catalog: FAIL` line naming at least 1 missing tool name from the checkout's catalog or dispositions",
+         "stdout line `candidate door: FAIL`"
+        ],
+        "must_not_observe": [
+         "`catalog: ok`",
+         "`candidate door: PASS`",
+         "an empty stdout"
+        ]
+       }
+      },
+      {
+       "start_ref": "good_candidate_preview",
+       "action": {
+        "actor": "cli_user",
+        "steps": [
+         "run `pnpm -C packages/archive run check:candidate-door <good Version Preview URL>/mcp` with `DOOR_TARGET_KEY` unset"
+        ]
+       },
+       "end_state": {
+        "must_observe": [
+         "exit code `2`",
+         "stderr line `DOOR_TARGET_KEY is not set`"
+        ],
+        "must_not_observe": [
+         "`candidate door: PASS`",
+         "a `default deny:` line (no request is sent)"
+        ]
+       }
+      }
+     ],
+     "primary": false
+    }
+   }
+  ],
+  "test_criteria": [
+   {
+    "id": "TC-1",
+    "num": 1,
+    "statement": "The check exits 0 when given the good candidate's Version Preview URL and an active preview key.",
+    "maps_to_ac": "AC-1",
+    "verify": "pnpm -C packages/archive exec vitest run tests/sprint-06/candidate-door.test.ts -t CANDIDATE-DOOR-PASS",
+    "type": "happy_path",
+    "positive_example": "the good candidate's Version Preview URL with a fresh `dcand-<run>` key exits 0"
+   },
+   {
+    "id": "TC-2",
+    "num": 2,
+    "statement": "The `catalog:` line's tool count equals catalog.length plus the listed dispositions when the candidate was uploaded from the checkout.",
+    "maps_to_ac": "AC-1",
+    "verify": "pnpm -C packages/archive exec vitest run tests/sprint-06/candidate-door.test.ts -t CANDIDATE-DOOR-PASS",
+    "type": "happy_path",
+    "positive_example": "`catalog: ok 50 tools` at fcf04b190, where catalog.ts holds 14 rows and dispositions.ts 36 rows with `listed: true`"
+   },
+   {
+    "id": "TC-3",
+    "num": 3,
+    "statement": "The preview Worker's active version id is identical before and after a candidate upload.",
+    "maps_to_ac": "AC-1",
+    "verify": "pnpm -C packages/archive exec vitest run tests/sprint-06/candidate-door.test.ts -t CANDIDATE-DOOR-PASS",
+    "type": "edge_case",
+    "positive_example": "the `(100%)` version id read from `wrangler deployments list --env preview --json` is the same string before and after the upload"
+   },
+   {
+    "id": "TC-4",
+    "num": 4,
+    "statement": "The check exits 1 with `default deny: FAIL` naming `HTTP 500` when the candidate was uploaded with a blank `PUBLIC_DOCS_ORIGIN`.",
+    "maps_to_ac": "AC-2",
+    "verify": "pnpm -C packages/archive exec vitest run tests/sprint-06/candidate-door.test.ts -t CANDIDATE-DOOR-REFUSE",
+    "type": "error",
+    "positive_example": "the candidate uploaded with `--var 'PUBLIC_DOCS_ORIGIN: '` prints `default deny: FAIL expected HTTP 401 KEY_UNKNOWN, got HTTP 500` and exits 1"
+   },
+   {
+    "id": "TC-5",
+    "num": 5,
+    "statement": "The check prints a `catalog: FAIL` line when the URL is version `f60ab3fc`'s Version Preview URL.",
+    "maps_to_ac": "AC-2",
+    "verify": "pnpm -C packages/archive exec vitest run tests/sprint-06/candidate-door.test.ts -t CANDIDATE-DOOR-REFUSE",
+    "type": "error",
+    "positive_example": "`https://f60ab3fc-holocron-archive-preview.justin-d51.workers.dev/mcp` prints `catalog: FAIL missing …` and exits 1"
+   },
+   {
+    "id": "TC-6",
+    "num": 6,
+    "statement": "The check exits 2 without sending a request when `DOOR_TARGET_KEY` is unset.",
+    "maps_to_ac": "AC-2",
+    "verify": "pnpm -C packages/archive exec vitest run tests/sprint-06/candidate-door.test.ts -t CANDIDATE-DOOR-REFUSE",
+    "type": "edge_case",
+    "positive_example": "a run with `DOOR_TARGET_KEY` unset prints `DOOR_TARGET_KEY is not set` on stderr and exits 2"
+   },
+   {
+    "id": "TC-7",
+    "num": 7,
+    "statement": "The handshake line reads `handshake: FAIL DOOR_HTTP HTTP 500` when the candidate's door answers HTTP 500.",
+    "maps_to_ac": "AC-2",
+    "verify": "pnpm -C packages/archive exec vitest run tests/sprint-06/candidate-door.test.ts -t CANDIDATE-DOOR-REFUSE",
+    "type": "error",
+    "positive_example": "the candidate uploaded with `--var 'PUBLIC_DOCS_ORIGIN: '` prints `handshake: FAIL DOOR_HTTP HTTP 500`"
+   }
+  ],
+  "requirements": [
+   {
+    "id": "AC-1",
+    "type": "acceptance_criterion",
+    "maps_to_ac": null,
+    "verify": "pnpm -C packages/archive exec vitest run tests/sprint-06/candidate-door.test.ts -t CANDIDATE-DOOR-PASS"
+   },
+   {
+    "id": "AC-2",
+    "type": "acceptance_criterion",
+    "maps_to_ac": null,
+    "verify": "pnpm -C packages/archive exec vitest run tests/sprint-06/candidate-door.test.ts -t CANDIDATE-DOOR-REFUSE"
+   },
+   {
+    "id": "TC-1",
+    "type": "test_criterion",
+    "maps_to_ac": "AC-1",
+    "verify": "pnpm -C packages/archive exec vitest run tests/sprint-06/candidate-door.test.ts -t CANDIDATE-DOOR-PASS"
+   },
+   {
+    "id": "TC-2",
+    "type": "test_criterion",
+    "maps_to_ac": "AC-1",
+    "verify": "pnpm -C packages/archive exec vitest run tests/sprint-06/candidate-door.test.ts -t CANDIDATE-DOOR-PASS"
+   },
+   {
+    "id": "TC-3",
+    "type": "test_criterion",
+    "maps_to_ac": "AC-1",
+    "verify": "pnpm -C packages/archive exec vitest run tests/sprint-06/candidate-door.test.ts -t CANDIDATE-DOOR-PASS"
+   },
+   {
+    "id": "TC-4",
+    "type": "test_criterion",
+    "maps_to_ac": "AC-2",
+    "verify": "pnpm -C packages/archive exec vitest run tests/sprint-06/candidate-door.test.ts -t CANDIDATE-DOOR-REFUSE"
+   },
+   {
+    "id": "TC-5",
+    "type": "test_criterion",
+    "maps_to_ac": "AC-2",
+    "verify": "pnpm -C packages/archive exec vitest run tests/sprint-06/candidate-door.test.ts -t CANDIDATE-DOOR-REFUSE"
+   },
+   {
+    "id": "TC-6",
+    "type": "test_criterion",
+    "maps_to_ac": "AC-2",
+    "verify": "pnpm -C packages/archive exec vitest run tests/sprint-06/candidate-door.test.ts -t CANDIDATE-DOOR-REFUSE"
+   },
+   {
+    "id": "TC-7",
+    "type": "test_criterion",
+    "maps_to_ac": "AC-2",
+    "verify": "pnpm -C packages/archive exec vitest run tests/sprint-06/candidate-door.test.ts -t CANDIDATE-DOOR-REFUSE"
+   }
+  ],
+  "requirements_note": "The complete rows live in the REQUIREMENT-CONTRACT block of the task file, and each scenario also in acceptance_criteria here.",
+  "reading_list": [
+   {
+    "path": "packages/archive/src/door/endpoint.ts",
+    "lines": "199-282",
+    "focus": "what tools/list advertises: catalog rows, then dispositions marked listed; aliases and the reserved name unlisted"
+   },
+   {
+    "path": "packages/archive/src/door/endpoint.ts",
+    "lines": "305-380",
+    "focus": "blank PUBLIC_DOCS_ORIGIN throws before the key check (the broken candidate); stateless transport"
+   },
+   {
+    "path": "packages/archive/src/door/catalog.ts",
+    "lines": "195-358",
+    "focus": "the 14 served rows the expected set is read from"
+   },
+   {
+    "path": "packages/archive/src/door/dispositions.ts",
+    "lines": "100-160",
+    "focus": "the `listed` flag that decides which retired names tools/list shows"
+   },
+   {
+    "path": "packages/archive/src/door/reserved-denials.ts",
+    "lines": "1-44",
+    "focus": "delete_document: the denial-only name and its archive:write scope"
+   },
+   {
+    "path": "packages/archive/src/door/admission.ts",
+    "lines": "52-77",
+    "focus": "scope refusal comes first, so a read key gets KEY_SCOPE_MISSING"
+   },
+   {
+    "path": "packages/archive/tests/harness/door-harness.ts",
+    "lines": "365-517",
+    "focus": "DOOR_TARGET_URL switch, connectClient and rawPost the check's calls mirror"
+   },
+   {
+    "path": "packages/archive/tests/sprint-01/door021-preview.e2e.test.ts",
+    "lines": "40-100",
+    "focus": "how a lane drives the real pinned wrangler as a subprocess and asserts its output"
+   },
+   {
+    "path": "packages/archive/scripts/check-deploy-migrations.mjs",
+    "lines": "1-60",
+    "focus": "the existing deploy-check script shape: one line per environment, a failing exit code"
+   },
+   {
+    "path": "packages/archive/package.json",
+    "lines": "1-20",
+    "focus": "scripts block the new `check:candidate-door` joins"
+   },
+   {
+    "path": "AGENTS.md",
+    "lines": "29-90",
+    "focus": "the value-free secret index the new key names join"
+   },
+   {
+    "path": "AGENTS.md",
+    "lines": "340-400",
+    "focus": "today's archive deploy procedure: `wrangler deploy` with no candidate check"
+   },
+   {
+    "path": ".spec/prds/archive-fulcrum-split/11-technical-requirements/11-e2e-testing.md",
+    "lines": "95-103",
+    "focus": "pre-promotion lane: door contract suite against the candidate version's preview URL with real bindings"
+   },
+   {
+    "path": ".spec/prds/archive-fulcrum-split/11-technical-requirements/09-capability-chains.md",
+    "lines": "93-106",
+    "focus": "CAP-DEPL-01 hops: versions upload, door contract and monitor probe on the version URL, promotion"
+   }
+  ],
+  "guardrails": {
+   "write_allowed": [
+    "packages/archive/scripts/candidate-door.ts (NEW)",
+    "packages/archive/package.json (MODIFY)",
+    "packages/archive/tests/sprint-06/candidate-door.test.ts (NEW)",
+    "AGENTS.md (MODIFY)"
+   ],
+   "write_prohibited": [
+    "packages/archive/src/** - the door is read as the expected surface, never changed by this task",
+    "packages/archive/wrangler.jsonc - SHIP-001's; it adds `preview_urls: true`",
+    "packages/archive/scripts/promote-archive.mjs - SHIP-001's; it runs this check as a command",
+    "packages/archive/tests/harness/** - shared helpers are used as they are",
+    "packages/archive/tests/sprint-01/** and packages/archive/tests/sprint-02/** - earlier sprints' tests, not superseded",
+    "packages/monitor/** - MON-001, DPRB-001 and MON-003's",
+    ".env - the operator's file; gate step 13 appends the key there and no task writes it"
+   ]
+  },
+  "exclusive_resources": [
+   "deploy:holocron-archive"
+  ],
+  "supersedes": [],
+  "integration_obligations": [],
+  "verification_gates": [
+   {
+    "gate": "GREEN AC-1",
+    "command": "pnpm -C packages/archive exec vitest run tests/sprint-06/candidate-door.test.ts -t CANDIDATE-DOOR-PASS",
+    "expected": "exit 0",
+    "positive_example": "the good candidate's Version Preview URL with a fresh `dcand-<run>` key prints `default deny: ok 401 KEY_UNKNOWN`, `handshake: ok holocron-archive`, `stateless: ok no mcp-session-id`, `catalog: ok 50 tools`, `admission: ok KEY_SCOPE_MISSING archive:write`, `candidate door: PASS`, exit 0, and the preview Worker's active version is unchanged"
+   },
+   {
+    "gate": "GREEN AC-2",
+    "command": "pnpm -C packages/archive exec vitest run tests/sprint-06/candidate-door.test.ts -t CANDIDATE-DOOR-REFUSE",
+    "expected": "exit 0",
+    "positive_example": "the candidate uploaded with `--var 'PUBLIC_DOCS_ORIGIN: '` prints `default deny: FAIL expected HTTP 401 KEY_UNKNOWN, got HTTP 500`, `handshake: FAIL DOOR_HTTP HTTP 500` and `candidate door: FAIL`, and exits 1. `https://f60ab3fc-holocron-archive-preview.justin-d51.workers.dev/mcp` prints `default deny: ok`, `handshake: ok holocron-archive`, a `catalog: FAIL missing …` line and `candidate door: FAIL`, and exits 1. A run without `DOOR_TARGET_KEY` exits 2 with `DOOR_TARGET_KEY is not set`."
+   },
+   {
+    "gate": "lint (root)",
+    "command": "pnpm biome check --write --no-errors-on-unmatched --diagnostic-level=error packages/archive/scripts/candidate-door.ts packages/archive/package.json packages/archive/tests/sprint-06/candidate-door.test.ts",
+    "expected": "exit 0",
+    "positive_example": "the task's files with no error-level diagnostic"
+   },
+   {
+    "gate": "typecheck (root)",
+    "command": "pnpm typecheck",
+    "expected": "exit 0",
+    "positive_example": "a tree where the task's modules and tests compile under the root `tsgo --noEmit`"
+   },
+   {
+    "gate": "boundaries (root)",
+    "command": "pnpm fallow:boundaries",
+    "expected": "exit 0",
+    "positive_example": "a tree where no listed zone imports a package it is not allowed to"
+   },
+   {
+    "gate": "scope",
+    "command": "git diff --name-only",
+    "expected": "a subset of WRITE-ALLOWED",
+    "positive_example": "only the listed paths changed"
+   }
+  ],
+  "design": {
+   "references": [
+    "~/Projects/brain/docs/mcp-rules/transport.md (Streamable HTTP, stateless mode)",
+    "~/Projects/brain/docs/mcp-rules/security.md (bearer handling, never log the key)",
+    "~/Projects/brain/docs/mcp-rules/testing.md (SDK client against the real transport)",
+    ".spec/prds/archive-fulcrum-split/11-technical-requirements/11-e2e-testing.md (CI lanes: pre-promotion)",
+    ".spec/prds/archive-fulcrum-split/11-technical-requirements/09-capability-chains.md (CAP-DEPL-01)"
+   ],
+   "interaction_notes": [
+    "SDK AND TRANSPORT: the official `@modelcontextprotocol/sdk` 1.30.0, the door's own pin, as a Streamable HTTP client. The door is stateless (`sessionIdGenerator: undefined`, endpoint.ts lines 374-377). FastMCP is not involved: this is a client of an existing server. Auth is the door's Sprint 01 model, a named bearer key resolved per request (DOOR-005), not OAuth.",
+    "UPLOAD OUTPUT: `wrangler versions upload` prints `Worker Version ID: <uuid>` and, while the Worker's subdomain has previews enabled, `Version Preview URL: https://<first 8 hex>-<worker>.justin-d51.workers.dev` (node_modules/wrangler/wrangler-dist/cli.js lines 151157-151169). The check's URL is that value plus `/mcp`. A missing `Version Preview URL:` line fails the case by name, because SHIP-001 sets `preview_urls: true` in wrangler.jsonc to keep it.",
+    "ACTIVE VERSION: read it with `pnpm exec wrangler deployments list --env preview --json` from `packages/archive`. Take the last entry's `versions` with `percentage` 100.",
+    "RAW ANSWERS: the door's transport requires `accept: application/json, text/event-stream` on every POST, and with `text/event-stream` it answers an SSE body (`event: message` / `data: {…}`). The raw `stateless` check reads the `data:` line. The `default deny` 401 is plain JSON `{code, message, action}` with `www-authenticate: Bearer` (auth.ts lines 183-200).",
+    "STALE FIXTURE: Cloudflare keeps the last 100 versions of a Worker. If `f60ab3fc-754b-42af-a367-cdf0bc7e3100` has aged out of `wrangler versions list --env preview`, the case fails with `fixture version f60ab3fc no longer retained`, and the task stops and reports it. Never substitute a version picked at run time.",
+    "RUNTIME: `bun scripts/candidate-door.ts` (bun 1.4.2 on the operator's Mac) imports the catalog's TypeScript with extensionless imports. A planning-time run of `bun -e` imported `catalog.ts` and `dispositions.ts` and counted 14 rows, 36 listed and 6 unlisted. Use only `node:` and web-standard APIs, no `Bun.*`, so the root `tsgo --noEmit` checks it.",
+    "PNPM ARGS: pnpm 10.32.1 strips a leading `--` before a script's arguments, measured with a scratch package. The check still ignores a literal `--`, because SHIP-001's `promote` may forward one."
+   ],
+   "pattern": "const url = process.argv.slice(2).find((a) => a !== '--');\nconst key = process.env.DOOR_TARGET_KEY;\nif (!url) fail2('usage: check:candidate-door <door url ending /mcp> (key in env DOOR_TARGET_KEY)');\nif (!key) fail2('DOOR_TARGET_KEY is not set');\nconst expected = new Set([...catalog.map((r) => r.name), ...dispositions.filter((d) => d.listed).map((d) => d.name)]);\nlines.push(await defaultDeny(url));            // raw POST, no Authorization\nconst client = await handshake(url, key);       // SDK Client.connect; FAIL <reason> <detail>\nlines.push(client ? await stateless(url, key) : 'stateless: FAIL not reached');\nlines.push(client ? await catalogLine(client, expected) : 'catalog: FAIL not reached');\nlines.push(client ? await admission(client) : 'admission: FAIL not reached'); // delete_document only\nconsole.log([...lines, `candidate door: ${lines.every((l) => / ok( |$)/.test(l)) ? 'PASS' : 'FAIL'}`].join('\\n'));",
+   "pattern_source": "packages/archive/tests/harness/door-harness.ts:478-517; packages/archive/scripts/check-deploy-migrations.mjs:1-60",
+   "anti_pattern": "A literal tool list; a key read from argv; a `store_document` call to test admission; stopping at the first failure; a check that only asks whether the URL answers 200; any `wrangler versions deploy` in a proof."
+  },
+  "coding_standards": [
+   "AGENTS.md",
+   "biome.json",
+   "~/Projects/brain/docs/mcp-rules/README.md",
+   "~/Projects/brain/docs/mcp-rules/transport.md",
+   "~/Projects/brain/docs/mcp-rules/security.md",
+   "~/Projects/brain/docs/mcp-rules/testing.md",
+   "~/Projects/brain/docs/kanban/SCENARIO-CONTRACT-V1.md",
+   "~/Projects/brain/docs/TESTING-HIERARCHY.md"
+  ],
+  "depends_on": [],
+  "dependencies": {
+   "depends_on": [],
+   "blocks": []
+  },
+  "flows": [],
+  "execution": {},
+  "task_local_proofs": [
+   {
+    "test_file": "packages/archive/tests/sprint-06/candidate-door.test.ts",
+    "test_function": "CANDIDATE-DOOR-PASS",
+    "verify": "pnpm -C packages/archive exec vitest run tests/sprint-06/candidate-door.test.ts -t CANDIDATE-DOOR-PASS",
+    "red_input": "on base `check:candidate-door` is not a script in packages/archive/package.json, so `pnpm run` exits non-zero with `ERR_PNPM_NO_SCRIPT` and the case is red. A check that compares tools/list with a literal list also fails, because its count does not equal catalog.length plus the listed dispositions.",
+    "positive_example": "the good candidate's Version Preview URL with a fresh `dcand-<run>` key prints `default deny: ok 401 KEY_UNKNOWN`, `handshake: ok holocron-archive`, `stateless: ok no mcp-session-id`, `catalog: ok 50 tools`, `admission: ok KEY_SCOPE_MISSING archive:write`, `candidate door: PASS`, exit 0, and the preview Worker's active version is unchanged",
+    "test_tier": "integration",
+    "verification_service": "real `wrangler versions upload --env preview` to the operator's Cloudflare account (real Worker versions of `holocron-archive-preview`, real D1 `holocron-archive-preview` bindings, served at their real Version Preview URLs), real `bin/holo clients issue|revoke --env preview`, and the real `bun scripts/candidate-door.ts` check driving the official MCP SDK client",
+    "surface_policy": null,
+    "scenario": {
+     "tier": "visible",
+     "test_tier": "integration",
+     "verification_service": "real `wrangler versions upload --env preview` to the operator's Cloudflare account (real Worker versions of `holocron-archive-preview`, real D1 `holocron-archive-preview` bindings, served at their real Version Preview URLs), real `bin/holo clients issue|revoke --env preview`, and the real `bun scripts/candidate-door.ts` check driving the official MCP SDK client",
+     "topology": "single-node",
+     "negative_control": {
+      "would_fail_if": [
+       "the check is a stub that prints PASS without contacting the candidate URL",
+       "the check compares tools/list with a hardcoded or empty list instead of the checkout's catalog",
+       "the candidate URL is disconnected, so no handshake completes",
+       "the upload deployed the candidate, so the preview Worker's active version changed"
+      ]
+     },
+     "evidence": {
+      "forms": [
+       "stdout",
+       "api_response"
+      ],
+      "examples": [
+       "check stdout: `default deny: ok 401 KEY_UNKNOWN` … `catalog: ok 50 tools` … `candidate door: PASS`",
+       "`wrangler deployments list --env preview` naming the same active version before and after"
+      ],
+      "required_capture": true
+     },
+     "build_proof": {
+      "range": "anything that proves a version uploaded from this checkout is judged on its own URL by a real MCP client: refusal without a key, a handshake with the door's name, no session, exactly the catalog's tool names, and a scope refusal, and that judging it never gives it traffic",
+      "examples": [
+       "a bun script importing catalog.ts and dispositions.ts and driving the SDK Client against argv[2]"
+      ]
+     },
+     "cases": [
+      {
+       "start_ref": "good_candidate_preview",
+       "action": {
+        "actor": "cli_user",
+        "steps": [
+         "upload the good candidate and read its Version Preview URL",
+         "run `DOOR_TARGET_KEY=<dcand-<run> secret> pnpm -C packages/archive run check:candidate-door <Version Preview URL>/mcp`",
+         "read `wrangler deployments list --env preview` again, then revoke `dcand-<run>`"
+        ]
+       },
+       "end_state": {
+        "must_observe": [
+         "exit code `0`",
+         "stdout line `candidate door: PASS`",
+         "stdout line `catalog: ok 50 tools`, where 50 equals catalog.length plus the listed dispositions at the checkout",
+         "stdout line `admission: ok KEY_SCOPE_MISSING archive:write`",
+         "`wrangler deployments list --env preview` shows the same `(100%)` version id before and after the upload"
+        ],
+        "must_not_observe": [
+         "`candidate door: FAIL`",
+         "`catalog: ok 0 tools`",
+         "a new active preview version at `(100%)`"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "test_file": "packages/archive/tests/sprint-06/candidate-door.test.ts",
+    "test_function": "CANDIDATE-DOOR-REFUSE",
+    "verify": "pnpm -C packages/archive exec vitest run tests/sprint-06/candidate-door.test.ts -t CANDIDATE-DOOR-REFUSE",
+    "red_input": "a check that only asks whether the URL answers passes the broken candidate on its 500 status. A check without the catalog comparison passes `f60ab3fc`. A check that exits 0 with a warning lets either through. Each makes the case red.",
+    "positive_example": "the candidate uploaded with `--var 'PUBLIC_DOCS_ORIGIN: '` prints `default deny: FAIL expected HTTP 401 KEY_UNKNOWN, got HTTP 500`, `handshake: FAIL DOOR_HTTP HTTP 500` and `candidate door: FAIL`, and exits 1. `https://f60ab3fc-holocron-archive-preview.justin-d51.workers.dev/mcp` prints `default deny: ok`, `handshake: ok holocron-archive`, a `catalog: FAIL missing …` line and `candidate door: FAIL`, and exits 1. A run without `DOOR_TARGET_KEY` exits 2 with `DOOR_TARGET_KEY is not set`.",
+    "test_tier": "integration",
+    "verification_service": "real `wrangler versions upload --env preview` to the operator's Cloudflare account (real Worker versions of `holocron-archive-preview`, real D1 `holocron-archive-preview` bindings, served at their real Version Preview URLs), real `bin/holo clients issue|revoke --env preview`, and the real `bun scripts/candidate-door.ts` check driving the official MCP SDK client",
+    "surface_policy": null,
+    "scenario": {
+     "tier": "visible",
+     "test_tier": "integration",
+     "verification_service": "real `wrangler versions upload --env preview` to the operator's Cloudflare account (real Worker versions of `holocron-archive-preview`, real D1 `holocron-archive-preview` bindings, served at their real Version Preview URLs), real `bin/holo clients issue|revoke --env preview`, and the real `bun scripts/candidate-door.ts` check driving the official MCP SDK client",
+     "topology": "single-node",
+     "negative_control": {
+      "would_fail_if": [
+       "the check is a stub that always prints PASS",
+       "the check stops at the first failure and exits 0",
+       "the catalog comparison is skipped, so the stale door passes",
+       "the candidate URL is disconnected, so the check cannot say which check failed"
+      ]
+     },
+     "evidence": {
+      "forms": [
+       "stdout"
+      ],
+      "examples": [
+       "check stdout `default deny: FAIL expected HTTP 401 KEY_UNKNOWN, got HTTP 500` … `candidate door: FAIL` and exit code 1"
+      ],
+      "required_capture": true
+     },
+     "build_proof": {
+      "range": "anything that proves a candidate whose door is broken, or serves a different tool set than the checkout declares, is refused with the failing check named and a non-zero exit, while the active version is unchanged",
+      "examples": [
+       "each check runs and prints its own line; the verdict is the AND of all five"
+      ]
+     },
+     "cases": [
+      {
+       "start_ref": "broken_candidate_preview",
+       "action": {
+        "actor": "cli_user",
+        "steps": [
+         "upload the broken candidate and read its Version Preview URL",
+         "run `DOOR_TARGET_KEY=<dcand-<run> secret> pnpm -C packages/archive run check:candidate-door <broken URL>/mcp`",
+         "read `wrangler deployments list --env preview` again"
+        ]
+       },
+       "end_state": {
+        "must_observe": [
+         "exit code `1`",
+         "stdout line `default deny: FAIL expected HTTP 401 KEY_UNKNOWN, got HTTP 500`",
+         "stdout line `handshake: FAIL DOOR_HTTP HTTP 500`",
+         "stdout line `candidate door: FAIL`",
+         "`wrangler deployments list --env preview` shows the same `(100%)` version id before and after the upload"
+        ],
+        "must_not_observe": [
+         "`candidate door: PASS`",
+         "exit code `0`"
+        ]
+       }
+      },
+      {
+       "start_ref": "stale_candidate_preview",
+       "action": {
+        "actor": "cli_user",
+        "steps": [
+         "run `DOOR_TARGET_KEY=<dcand-<run> secret> pnpm -C packages/archive run check:candidate-door https://f60ab3fc-holocron-archive-preview.justin-d51.workers.dev/mcp`"
+        ]
+       },
+       "end_state": {
+        "must_observe": [
+         "exit code `1`",
+         "stdout line `default deny: ok 401 KEY_UNKNOWN`",
+         "stdout line `handshake: ok holocron-archive`",
+         "a `catalog: FAIL` line naming at least 1 missing tool name from the checkout's catalog or dispositions",
+         "stdout line `candidate door: FAIL`"
+        ],
+        "must_not_observe": [
+         "`catalog: ok`",
+         "`candidate door: PASS`",
+         "an empty stdout"
+        ]
+       }
+      },
+      {
+       "start_ref": "good_candidate_preview",
+       "action": {
+        "actor": "cli_user",
+        "steps": [
+         "run `pnpm -C packages/archive run check:candidate-door <good Version Preview URL>/mcp` with `DOOR_TARGET_KEY` unset"
+        ]
+       },
+       "end_state": {
+        "must_observe": [
+         "exit code `2`",
+         "stderr line `DOOR_TARGET_KEY is not set`"
+        ],
+        "must_not_observe": [
+         "`candidate door: PASS`",
+         "a `default deny:` line (no request is sent)"
+        ]
+       }
+      }
+     ]
+    }
+   }
+  ],
+  "provenance": {
+   "kind": "new",
+   "source": "prd"
+  }
+ }
+}

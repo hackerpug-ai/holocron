@@ -1,0 +1,31 @@
+{
+  "$comment": "Governed surface policy for the migration-runner flows of UC-MIGR-01 (Sprint 04 of the archive/Fulcrum split): the inventory before anything moves, counts side by side, the not-done hold, and the known-answer searches. require_any proves the test runs the real operator CLI as a subprocess: `bin/holo` named directly or a lane helper `holo(...)`. require_product_target_any names text only the runner prints: its three inventory headings, its two verdict lines, the known-answer summary, the blob-check line, the writer check's two answers, the snapshot's ready line, the export's writer line and the catch-up timing line. banned_patterns list the fakes open on this surface: framework mocks, skipped tests, recorded vectors, content or client keys written into a source or archive table by SQL instead of by the runner, the old system's own seed CLI or `holo clients`, an R2 object put by hand, and a literal workers.dev door address (the test reads the door address from `packages/archive/wrangler.jsonc` or the CLI's printed `door:` line).",
+  "require_any": ["bin/holo", "holo[(]"],
+  "require_product_target_any": [
+    "What will move",
+    "What stays behind on purpose",
+    "What is still unknown",
+    "move: done",
+    "move: not done",
+    "found their document",
+    "bytes found for",
+    "is being written",
+    "no one is writing",
+    "snapshot ready",
+    "creation writer recorded on",
+    "catch-up copy of"
+  ],
+  "banned_success_oracles": ["body", "html", "main", "document", "*"],
+  "banned_patterns": [
+    "vi[.]mock[(]",
+    "[.]skip[(]",
+    "[.]skipIf[(]",
+    "[.]fixme[(]",
+    "[.]todo[(]",
+    "(?i)recorded(Vector|Embedding)",
+    "(?i)insert\\s+into\\s+(documents|sources|passages|citations|document_assets|file_objects|conversations|chat_messages|client_keys)\\b",
+    "(?i)r2\\s+object\\s+put",
+    "https?://[a-z0-9-]+[.][a-z0-9-]+[.]workers[.]dev"
+  ],
+  "allowlist": []
+}
