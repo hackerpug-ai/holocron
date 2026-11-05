@@ -308,11 +308,70 @@
         "sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone",
         "sprint-03-fulcrum-runs-on-its-own"
       ],
-      "status": "not_started",
-      "history": [],
+      "status": "planned",
+      "history": [
+        {
+          "status": "planned",
+          "at": "2026-11-05T04:30:39Z",
+          "by": "agent"
+        }
+      ],
       "branch": null,
       "pr": null,
-      "tasks": {}
+      "tasks": {
+        "DPRB-002": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "HUPD-001": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "MON-001": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "MON-005": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "RDR-001": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "RDR-002": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "SHIP-002": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "DPRB-001": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "MON-002": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "RDR-003": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "SHIP-001": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "MON-003": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "MON-004": {
+          "status": "pending",
+          "merge_sha": null
+        }
+      }
     },
     {
       "id": "sprint-07-a-share-link-never-stops-opening-through-the-switch",
