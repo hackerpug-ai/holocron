@@ -216,23 +216,28 @@
       "title": "Fulcrum runs on its own",
       "dir": "tasks/sprint-03-fulcrum-runs-on-its-own",
       "depends_on": [],
-      "status": "planned",
+      "status": "in_progress",
       "history": [
         {
           "status": "planned",
           "at": "2026-11-04T23:04:24Z",
           "by": "agent"
+        },
+        {
+          "status": "in_progress",
+          "at": "2026-11-05T06:55:53Z",
+          "by": "sprint_handoff register-implementer"
         }
       ],
       "branch": null,
       "pr": null,
       "tasks": {
         "HIVE-001": {
-          "status": "pending",
-          "merge_sha": null
+          "status": "landed",
+          "merge_sha": "d511fd5a93594daa71bbf9d2fd76788dadc42d7c"
         },
         "HIVE-002": {
-          "status": "pending",
+          "status": "in_review",
           "merge_sha": null
         },
         "HIVE-004": {
