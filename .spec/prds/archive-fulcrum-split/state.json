@@ -173,7 +173,7 @@
       "pr": null,
       "tasks": {
         "EMB-001": {
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "1d02d0d24071c70636d926893bf36d84d7237eec"
         },
         "EMB-002": {
