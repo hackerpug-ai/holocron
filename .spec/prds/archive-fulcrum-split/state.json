@@ -233,7 +233,7 @@
       "pr": null,
       "tasks": {
         "HIVE-001": {
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "d511fd5a93594daa71bbf9d2fd76788dadc42d7c"
         },
         "HIVE-002": {
