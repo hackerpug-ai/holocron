@@ -1,1 +1,1398 @@
-{"task_id": "HIVE-002", "provenance": {"planner": "mastra-planner", "proposed_by": "mastra-planner", "proposal_path": "/Users/justinrich/Projects/holocron/.tmp/kb-sprint-tasks-plan/sprint-03-fulcrum-runs-on-its-own-round/proposals/mastra-planner.part1.json", "proposal_sha256": "81388e6d9a0c884632f4972d861fc1d6fa05079b107df99af8abec414e2a6189"}, "planner_json": {"task_id": "HIVE-002", "repo": "holocron", "title": "Prepare inference1 as the hive's host and ship a release to it", "wave": "A", "task_type": "INFRA", "tdd_mode": "skipped", "verification_policy": {"requires_tests": false, "requires_red_evidence": false, "requires_seeded_evidence": true}, "priority": "P0", "estimate_points": 5, "split_check": {"triggered": false}, "planner": "mastra-planner", "agent": "mastra-implementer", "reviewer": "mastra-reviewer", "proposed_by": "mastra-planner", "agent_rationale": "The hive's host layout, its Postgres launch job and the release it runs from are the Mastra hive's runtime ground; the mastra implementer owns how the hive is shipped and where it lives.", "sprint_id": "sprint-03", "prd_refs": ["Planning defaults § Inference host (Host, Supervision, Move the host: prepare once)", "Planning defaults § Fulcrum survivor (a fresh database on the hive's host)", "CAP-HOST-01 (host preparation and release)", "UC-HIVE-01 AC-3 (update without touching the archive)"], "touches_capabilities": ["CAP-HOST-01"], "provides": ["`scripts/hive-host-prepare.sh`: idempotent preparation of `HOLO_HIVE_HOST`: the `~/fulcrum-pg` Postgres 18 cluster on `127.0.0.1:5433` under the `fulcrum-postgres` launch job, the empty database `fulcrum` with pgvector, and `~/fulcrum/hive.env` naming `DATABASE_URL` and `FULCRUM_ARCHIVE_URL=http://127.0.0.1:9/mcp`", "`scripts/hive-release.sh [--id <release-id>] [--worktree <path>]`: ships the candidate tree to `<HOLO_HIVE_HOME>/releases/<id>` on `HOLO_HIVE_HOST`, installs its dependencies there, repoints `<home>/current`, prints `released <id> to <host>`, and starts, stops or migrates nothing", "`packages/platform/deploy/launchd/fulcrum-postgres.plist`: the cluster's LaunchAgent template (RunAtLoad, KeepAlive, absolute paths)", "the production host `inference1` prepared once and holding a first release under `~/fulcrum/current`"], "consumes": ["the host `inference1` reached by its SSH alias, with Homebrew postgresql@18, pgvector and Bun installed (observed 2026-11-04)", "the launchd install pattern of `scripts/install-launchd.sh` and `holocron-postgres.plist`"], "boundary_contracts": ["the release script needs no archive deploy, setting or key, and starts, stops or migrates nothing", "the hive's Postgres listens on loopback only, port 5433, beside and apart from the leftover `holocron-postgres` on 5432", "`hive.env` holds addresses only, never a secret value", "the host clone `~/Projects/holocron` on `inference1` is not a release source and is not touched"], "critical_constraints": {"must": ["Drive both scripts from the operator's machine over `ssh -T -o BatchMode=yes -o ConnectTimeout=10 \"$HOLO_HIVE_HOST\"`; exit 2 with `host_not_set` when `HOLO_HIVE_HOST` is unset, and call every host binary by absolute path (`/opt/homebrew/opt/postgresql@18/bin/…`, `/opt/homebrew/bin/pnpm`, `$HOME/.bun/bin/bun`).", "Make `hive-host-prepare.sh` idempotent: each step checks before it acts (cluster directory, launch job loaded, database, extension, `hive.env` content), and a second run changes nothing and exits 0.", "Bind the cluster to `listen_addresses='127.0.0.1'`, `port=5433`, with `pg_hba.conf` trusting only the host user over the Unix socket and `127.0.0.1/32`.", "Make `hive-release.sh` print exactly `released <id> to <host>` on success, where `<id>` defaults to `git rev-parse --short HEAD` (with `--worktree`, the worktree's HEAD plus `-wt`) and `<host>` is the value of `HOLO_HIVE_HOST`; repoint `<home>/current` by renaming a new link over the old one with rename(2) semantics."], "never": ["Print, copy or write a secret: `hive.env` holds `DATABASE_URL=postgres://127.0.0.1:5433/fulcrum` and `FULCRUM_ARCHIVE_URL=http://127.0.0.1:9/mcp` and nothing else.", "Start, stop, load or migrate anything in `hive-release.sh`; it ships files and installs dependencies only.", "Touch `~/Projects/holocron`, the leftover `holocron-postgres` cluster on 5432, or any `holocron-*`, `rogueone.*`, `com.justnr.omlx` or `com.justinrich.fleet-router` launch job on the host.", "Use BSD `mv` to swap the `current` link: it follows a link that points at a directory and moves the new link inside the old release."], "strictly": ["The test ships only to a private home `~/fulcrum-it/<run>` and reads a private database `fulcrum_it_<run>`; it never writes `~/fulcrum` or the database `fulcrum`, and it removes the home and drops the database on every terminal path.", "Name the one case `HIVE-HOST-PREPARE` at the start of its `it()` title, and fail closed when `PLATFORM_IT` is not `1` or `inference1` does not answer; never skip."]}, "specification": {"objective": "Prepare `inference1` once as the hive's host and give the operator one command that ships a runnable release of the candidate tree there without starting anything.", "success_state": "`ssh inference1 '/opt/homebrew/bin/psql -h 127.0.0.1 -p 5433 -d fulcrum -Atc \"select 1\"'` prints `1`; `launchctl list` on the host holds one `fulcrum-postgres`; `HIVE-HOST-PREPARE` passes: `HOLO_HIVE_HOST=inference1 HOLO_HIVE_HOME=~/fulcrum-it/<run> bash scripts/hive-release.sh --id <run>-a` prints `released <run>-a to inference1`, `current` ends `releases/<run>-a` and then `releases/<run>-b`, `current/bin/holo --help` prints `holo — holocron operator CLI`, the database `fulcrum` has the `vector` extension, and no launch job containing `<run>` was loaded."}, "background": {"problem": "`inference1` has no hive: nothing listens on `127.0.0.1:5433`, there is no `~/fulcrum`, and nothing can put a Holocron tree there except the August clone at `~/Projects/holocron`. Its non-interactive SSH PATH has no `/opt/homebrew/bin`, so `bun`, `psql` and `pnpm` resolve only by absolute path.", "why": "Every hive flow runs on this host. Gate step 12 reads the database `fulcrum` on `127.0.0.1:5433`, gate step 26 ships an update with `scripts/hive-release.sh` while the hive is stopped, and HIVE-004, HIVE-008, HIVE-009 and HIVE-010 ship the candidate tree through the same script.", "current": "No file under `scripts/` names `HOLO_HIVE_HOST`; `scripts/install-launchd.sh` installs the device's own `holocron-*` jobs on the machine it runs on; `holocron-postgres.plist` is a Postgres 18 LaunchAgent template with `@PG_BIN@`, `@PGDATA@` and `@HOME@` placeholders.", "desired": "One idempotent prepare script and one release script, both driven from the operator's machine over SSH: after them `inference1` runs a loopback-only Postgres 18 for the hive under its own launch job, and `~/fulcrum/current` is a runnable release of the candidate tree."}, "why_required": "Every hive flow (FLOW-HIVE01-offline-run, -outbound-only, -lifecycle-independent, -models-from-pool-only) runs on `inference1`, which today has no hive Postgres cluster, no hive home and no way to receive a release. Gate step 12 reads the host database and gate step 26 ships an update.", "implementation_steps": ["Write `packages/platform/deploy/launchd/fulcrum-postgres.plist` from `holocron-postgres.plist`: label `fulcrum-postgres`, program `@PG_BIN@/postgres -D @PGDATA@`, RunAtLoad, KeepAlive, ThrottleInterval 5, logs under `@HOME@/Library/Logs/fulcrum/`, absolute PATH `@PG_BIN@:/usr/bin:/bin:/usr/sbin:/sbin`.", "Write `scripts/hive-host-prepare.sh` (bash, `set -euo pipefail`, reads `HOLO_HIVE_HOST`): over SSH, check `/opt/homebrew/opt/postgresql@18/bin/postgres --version` prints 18 and stop with a named error when it does not; `initdb -D ~/fulcrum-pg -E UTF8 --auth-local=trust --auth-host=reject` when the directory is absent; write `listen_addresses = '127.0.0.1'` and `port = 5433` into `postgresql.conf` and a `host all <user> 127.0.0.1/32 trust` line into `pg_hba.conf`; render the plist into `~/Library/LaunchAgents/fulcrum-postgres.plist` (`@PG_BIN@`, `@PGDATA@`, `@HOME@`) and `launchctl bootstrap gui/$(id -u)` it when it is not loaded; wait for `pg_isready -h 127.0.0.1 -p 5433`; `createdb fulcrum` and `CREATE EXTENSION IF NOT EXISTS vector` when absent; write `~/fulcrum/hive.env` with the two lines in CRITICAL CONSTRAINTS. Print one line per step: `created …` or `already present …`.", "Write `scripts/hive-release.sh [--id <id>] [--worktree <path>]` (reads `HOLO_HIVE_HOST`, `HOLO_HIVE_HOME` default `~/fulcrum`): without `--worktree`, stream `git archive --format=tar HEAD` into `ssh … 'mkdir -p <home>/releases/<id> && tar -x -C <home>/releases/<id>'`; with `--worktree`, stream `git -C <path> ls-files -z --cached --others --exclude-standard` through `tar --null -T - -c` the same way, so tracked and modified files ship; refuse an `<id>` that already exists under `releases/`; on the host run `/opt/homebrew/bin/pnpm install --frozen-lockfile --filter 'platform...'` in the release (the platform package is named `platform`); then `ln -s releases/<id> <home>/current.next` and rename it over `<home>/current` with rename(2) (for example `$HOME/.bun/bin/bun -e` calling `fs.renameSync`); print `released <id> to <host>`.", "Run `HOLO_HIVE_HOST=inference1 bash scripts/hive-host-prepare.sh` once, then a second time to see it change nothing, then `HOLO_HIVE_HOST=inference1 bash scripts/hive-release.sh` to ship the first release to `~/fulcrum`; keep all three outputs.", "Write `packages/platform/tests/integration/hive/host-prepare.test.ts` with one case `HIVE-HOST-PREPARE`: create `fulcrum_it_<run>` with `createdb` on the host, ship twice to `~/fulcrum-it/<run>` (`--id <run>-a`, then `--id <run>-b`), read `current` and `--help` and the `vector` extension over SSH, list `launchctl list` for `<run>`, then remove the home and drop the database in `afterAll`.", "Run the test and the lint, typecheck and boundaries gates, and keep their output."], "verification_checklist": ["`ssh inference1 '/opt/homebrew/bin/psql -h 127.0.0.1 -p 5433 -d fulcrum -Atc \"select 1\"'` prints `1`.", "`ssh inference1 'launchctl list | grep -c fulcrum-postgres'` prints `1`.", "`ssh inference1 'readlink ~/fulcrum/current'` names the release the script printed, and `~/fulcrum/current/bin/holo --help` exits 0 on the host.", "A second `hive-host-prepare.sh` run prints only `already present` lines and exits 0.", "`ssh inference1 'lsof -nP -iTCP:5433 -sTCP:LISTEN'` shows only `127.0.0.1:5433`."], "fixtures": {"bare_host_home": {"description": "`inference1` after `scripts/hive-host-prepare.sh` ran: the `fulcrum-postgres` launch job answers on 127.0.0.1:5433; the test created an empty private database `fulcrum_it_<run>` with `createdb` and has no `~/fulcrum-it/<run>` directory yet.", "seed_method": "cli", "records": ["0 entries under `~/fulcrum-it/<run>`", "0 tables in `fulcrum_it_<run>`"]}}, "acceptance_criteria": [{"id": "AC-1", "num": 1, "name": "A release of the candidate tree lands under the hive home, runnable, and nothing starts", "primary": true, "given": "`inference1` after `hive-host-prepare.sh` ran, with an empty private database `fulcrum_it_<run>` and no `~/fulcrum-it/<run>` (`bare_host_home`)", "when": "the operator machine runs `scripts/hive-release.sh` twice against the private home, with ids `<run>-a` and `<run>-b`", "then": "each run prints `released <id> to inference1`, `current` names the newest release, its `bin/holo --help` runs on the host, the database `fulcrum` has `vector`, and no launch job for `<run>` is loaded", "flow_ref": null, "test_file": "packages/platform/tests/integration/hive/host-prepare.test.ts", "test_function": "HIVE-HOST-PREPARE", "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/host-prepare.test.ts -t \"HIVE-HOST-PREPARE\"", "positive_example": "`HOLO_HIVE_HOST=inference1 HOLO_HIVE_HOME=~/fulcrum-it/r1 bash scripts/hive-release.sh --id r1-a` prints `released r1-a to inference1` and `readlink ~/fulcrum-it/r1/current` ends `releases/r1-a`", "red_input": "today `bash scripts/hive-release.sh` fails `No such file or directory`, and `ssh inference1 '/opt/homebrew/bin/psql -h 127.0.0.1 -p 5433 -d fulcrum -c \"select 1\"'` cannot connect", "test_tier": "integration", "verification_service": "real `inference1` over real SSH: its launchd, its Postgres 18 cluster on 127.0.0.1:5433, and a real release tree with real `pnpm install`", "unit_test_justified": null, "surface_policy": null, "scenario": {"tier": "visible", "test_tier": "integration", "verification_service": "real `inference1` over real SSH: its launchd, its Postgres 18 cluster on 127.0.0.1:5433, and a real release tree with real `pnpm install`", "topology": "single-node", "negative_control": {"would_fail_if": ["the release script only copies files and never repoints `current`, so `readlink` still names the previous release", "the prepare script binds Postgres to `*`, so `lsof` shows a non-loopback listener on 5433", "dependencies are not installed in the release, so `<home>/current/bin/holo --help` fails with a missing module", "the release script is a stub that prints `released` without copying, so `current` is absent"]}, "evidence": {"forms": ["stdout", "db_query"], "examples": [], "required_capture": true}, "build_proof": {"range": "anything that proves a release of the candidate tree lands on the host under the hive home, runnable, without starting anything", "examples": ["a bash script piping `git archive` over SSH and an atomic `ln -sfn`"]}, "cases": [{"start_ref": "bare_host_home", "action": {"actor": "cli_user", "steps": ["`HOLO_HIVE_HOST=inference1 HOLO_HIVE_HOME=~/fulcrum-it/<run> bash scripts/hive-release.sh --id <run>-a`", "`ssh inference1 'readlink ~/fulcrum-it/<run>/current; PATH=/opt/homebrew/bin:$PATH ~/fulcrum-it/<run>/current/bin/holo --help | head -1'`", "`ssh inference1 '/opt/homebrew/bin/psql -h 127.0.0.1 -p 5433 -d fulcrum -Atc \"select extname from pg_extension where extname = \\$\\$vector\\$\\$\"'`", "ship again with `--id <run>-b` and read `current` again"]}, "end_state": {"must_observe": ["the script prints `released <run>-a to inference1`", "`current` ends `releases/<run>-a`, then `releases/<run>-b`", "`--help` prints `holo — holocron operator CLI`", "the extension query prints `vector`"], "must_not_observe": ["`current` missing", "an empty extension list", "a loaded label containing `<run>` after the release (nothing was started)"]}}]}, "summary": "The real release script ships the worktree twice over SSH to a private home; `current`, a host-side `holo --help`, the `vector` extension and the host's loaded launch jobs are read back."}], "test_criteria": [{"id": "TC-1", "num": 1, "statement": "`scripts/hive-release.sh` prints `released <id> to inference1` when it ships to a private home.", "maps_to_ac": "AC-1", "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/host-prepare.test.ts -t \"HIVE-HOST-PREPARE\"", "positive_example": "`released r1-a to inference1`", "type": "happy_path"}, {"id": "TC-2", "num": 2, "statement": "`<home>/current` names the newest release after a second release ships.", "maps_to_ac": "AC-1", "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/host-prepare.test.ts -t \"HIVE-HOST-PREPARE\"", "positive_example": "`readlink ~/fulcrum-it/r1/current` ends `releases/r1-b`", "type": "happy_path"}, {"id": "TC-3", "num": 3, "statement": "`<home>/current/bin/holo --help` prints `holo — holocron operator CLI` on the host after a release.", "maps_to_ac": "AC-1", "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/host-prepare.test.ts -t \"HIVE-HOST-PREPARE\"", "positive_example": "the first line of `--help` read over SSH is `holo — holocron operator CLI`", "type": "happy_path"}, {"id": "TC-4", "num": 4, "statement": "No launch job whose label contains `<run>` is loaded on the host after the releases ship.", "maps_to_ac": "AC-1", "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/host-prepare.test.ts -t \"HIVE-HOST-PREPARE\"", "positive_example": "`launchctl list | grep -c <run>` prints `0`", "type": "edge_case"}], "requirements": [{"id": "AC-1", "type": "acceptance_criterion", "primary": true, "description": "GIVEN `inference1` after `hive-host-prepare.sh` ran, with an empty private database `fulcrum_it_<run>` and no `~/fulcrum-it/<run>` (`bare_host_home`) WHEN the operator machine runs `scripts/hive-release.sh` twice against the private home, with ids `<run>-a` and `<run>-b` THEN each run prints `released <id> to inference1`, `current` names the newest release, its `bin/holo --help` runs on the host, the database `fulcrum` has `vector`, and no launch job for `<run>` is loaded", "flow_ref": null, "test_file": "packages/platform/tests/integration/hive/host-prepare.test.ts", "test_function": "HIVE-HOST-PREPARE", "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/host-prepare.test.ts -t \"HIVE-HOST-PREPARE\"", "positive_example": "`HOLO_HIVE_HOST=inference1 HOLO_HIVE_HOME=~/fulcrum-it/r1 bash scripts/hive-release.sh --id r1-a` prints `released r1-a to inference1` and `readlink ~/fulcrum-it/r1/current` ends `releases/r1-a`", "red_input": "today `bash scripts/hive-release.sh` fails `No such file or directory`, and `ssh inference1 '/opt/homebrew/bin/psql -h 127.0.0.1 -p 5433 -d fulcrum -c \"select 1\"'` cannot connect", "test_tier": "integration", "verification_service": "real `inference1` over real SSH: its launchd, its Postgres 18 cluster on 127.0.0.1:5433, and a real release tree with real `pnpm install`", "surface_policy": null, "scenario": {"tier": "visible", "test_tier": "integration", "verification_service": "real `inference1` over real SSH: its launchd, its Postgres 18 cluster on 127.0.0.1:5433, and a real release tree with real `pnpm install`", "topology": "single-node", "negative_control": {"would_fail_if": ["the release script only copies files and never repoints `current`, so `readlink` still names the previous release", "the prepare script binds Postgres to `*`, so `lsof` shows a non-loopback listener on 5433", "dependencies are not installed in the release, so `<home>/current/bin/holo --help` fails with a missing module", "the release script is a stub that prints `released` without copying, so `current` is absent"]}, "evidence": {"forms": ["stdout", "db_query"], "examples": [], "required_capture": true}, "build_proof": {"range": "anything that proves a release of the candidate tree lands on the host under the hive home, runnable, without starting anything", "examples": ["a bash script piping `git archive` over SSH and an atomic `ln -sfn`"]}, "cases": [{"start_ref": "bare_host_home", "action": {"actor": "cli_user", "steps": ["`HOLO_HIVE_HOST=inference1 HOLO_HIVE_HOME=~/fulcrum-it/<run> bash scripts/hive-release.sh --id <run>-a`", "`ssh inference1 'readlink ~/fulcrum-it/<run>/current; PATH=/opt/homebrew/bin:$PATH ~/fulcrum-it/<run>/current/bin/holo --help | head -1'`", "`ssh inference1 '/opt/homebrew/bin/psql -h 127.0.0.1 -p 5433 -d fulcrum -Atc \"select extname from pg_extension where extname = \\$\\$vector\\$\\$\"'`", "ship again with `--id <run>-b` and read `current` again"]}, "end_state": {"must_observe": ["the script prints `released <run>-a to inference1`", "`current` ends `releases/<run>-a`, then `releases/<run>-b`", "`--help` prints `holo — holocron operator CLI`", "the extension query prints `vector`"], "must_not_observe": ["`current` missing", "an empty extension list", "a loaded label containing `<run>` after the release (nothing was started)"]}}]}, "maps_to_ac": null}, {"id": "TC-1", "type": "test_criterion", "description": "`scripts/hive-release.sh` prints `released <id> to inference1` when it ships to a private home.", "maps_to_ac": "AC-1", "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/host-prepare.test.ts -t \"HIVE-HOST-PREPARE\"", "positive_example": "`released r1-a to inference1`"}, {"id": "TC-2", "type": "test_criterion", "description": "`<home>/current` names the newest release after a second release ships.", "maps_to_ac": "AC-1", "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/host-prepare.test.ts -t \"HIVE-HOST-PREPARE\"", "positive_example": "`readlink ~/fulcrum-it/r1/current` ends `releases/r1-b`"}, {"id": "TC-3", "type": "test_criterion", "description": "`<home>/current/bin/holo --help` prints `holo — holocron operator CLI` on the host after a release.", "maps_to_ac": "AC-1", "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/host-prepare.test.ts -t \"HIVE-HOST-PREPARE\"", "positive_example": "the first line of `--help` read over SSH is `holo — holocron operator CLI`"}, {"id": "TC-4", "type": "test_criterion", "description": "No launch job whose label contains `<run>` is loaded on the host after the releases ship.", "maps_to_ac": "AC-1", "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/host-prepare.test.ts -t \"HIVE-HOST-PREPARE\"", "positive_example": "`launchctl list | grep -c <run>` prints `0`"}], "reading_list": [{"path": "packages/platform/deploy/launchd/holocron-postgres.plist", "lines": "1-43", "focus": "the Postgres 18 LaunchAgent template and its @PG_BIN@ / @PGDATA@ / @HOME@ placeholders, the shape fulcrum-postgres.plist copies"}, {"path": "scripts/install-launchd.sh", "lines": "60-160", "focus": "placeholder substitution with portable sed, bootout/bootstrap in the gui domain"}, {"path": "bin/holo", "lines": "1-53", "focus": "how a release tree's bin/holo finds its root and its node_modules"}, {"path": "packages/platform/src/cli/holo.ts", "lines": "388-395", "focus": "the --help first line the test reads"}, {"path": "packages/platform/package.json", "lines": "1-10", "focus": "the package is named `platform`, so the pnpm filter is `platform...`"}, {"path": ".spec/prds/archive-fulcrum-split/11-technical-requirements/00-planning-defaults.md", "lines": "37-83", "focus": "host, loopback rules, supervision, and what preparing a host once means"}], "guardrails": {"write_allowed": ["scripts/hive-host-prepare.sh (NEW)", "scripts/hive-release.sh (NEW)", "packages/platform/deploy/launchd/fulcrum-postgres.plist (NEW)", "packages/platform/tests/integration/hive/host-prepare.test.ts (NEW)"], "write_prohibited": ["packages/platform/src/** - this task adds no product code", "packages/archive/**", "packages/web/**", "scripts/install-launchd.sh - the device's own launch jobs stay as they are"]}, "exclusive_resources": [], "supersedes": [], "integration_obligations": [], "verification_gates": [{"gate": "AC-1", "phase": "task", "owner_task_id": "HIVE-002", "command": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/host-prepare.test.ts -t \"HIVE-HOST-PREPARE\"", "expected": "exit 0: both releases print `released <id> to inference1`, `current` ends `releases/<run>-b`, `--help` prints `holo — holocron operator CLI`, the extension query prints `vector`, and no `<run>` label is loaded", "positive_example": "`HOLO_HIVE_HOST=inference1 HOLO_HIVE_HOME=~/fulcrum-it/r1 bash scripts/hive-release.sh --id r1-a` prints `released r1-a to inference1` and `readlink ~/fulcrum-it/r1/current` ends `releases/r1-a`"}, {"gate": "host database answers (gate step 12 precondition)", "phase": "task", "owner_task_id": "HIVE-002", "command": "ssh inference1 '/opt/homebrew/bin/psql -h 127.0.0.1 -p 5433 -d fulcrum -Atc \"select 1\"'", "expected": "prints `1`", "positive_example": "the prepared cluster answers `1` on loopback port 5433"}, {"gate": "cluster launch job loaded", "phase": "task", "owner_task_id": "HIVE-002", "command": "ssh inference1 'launchctl list | grep -c fulcrum-postgres'", "expected": "prints `1`", "positive_example": "one `fulcrum-postgres` label is loaded in the host user domain"}, {"gate": "lint (root)", "phase": "task", "owner_task_id": "HIVE-002", "command": "pnpm biome check --write --no-errors-on-unmatched --diagnostic-level=error packages/platform/tests/integration/hive/host-prepare.test.ts", "expected": "exit 0", "positive_example": "a clean run on the files this task wrote exits 0"}, {"gate": "typecheck (root)", "phase": "task", "owner_task_id": "HIVE-002", "command": "pnpm typecheck", "expected": "exit 0", "positive_example": "a clean run on the files this task wrote exits 0"}, {"gate": "boundaries (root)", "phase": "task", "owner_task_id": "HIVE-002", "command": "pnpm fallow:boundaries", "expected": "exit 0", "positive_example": "a clean run on the files this task wrote exits 0"}], "design": {"lang": "bash", "references": [".spec/prds/archive-fulcrum-split/11-technical-requirements/00-planning-defaults.md (Inference host)", "packages/platform/deploy/launchd/holocron-postgres.plist", "scripts/install-launchd.sh"], "interaction_notes": ["ORDER: plist template, prepare script, release script, run prepare twice and ship the first release, then the test.", "RED input, for the record (TDD_MODE skipped): today `bash scripts/hive-release.sh` fails `No such file or directory`, and `ssh inference1 '/opt/homebrew/bin/psql -h 127.0.0.1 -p 5433 -d fulcrum -c \"select 1\"'` cannot connect.", "The non-interactive SSH PATH on `inference1` lacks `/opt/homebrew/bin` and `~/.bun/bin`; every host command names its binary by absolute path.", "`inference1` had 48 GB free on 2026-11-04. Each release with its dependencies takes a few GB; this task prunes nothing, and the test removes its own private home.", "Survivor migrations are applied later by HIVE-009's copy and by `holo hive start` (HIVE-008); this task only creates the empty database with `vector`."], "pattern": "# scripts/hive-release.sh — the ship and the swap, run from the operator's machine\n: \"${HOLO_HIVE_HOST:?host_not_set}\"\nHOME_DIR=\"${HOLO_HIVE_HOME:-~/fulcrum}\"\nssh -T -o BatchMode=yes -o ConnectTimeout=10 \"$HOLO_HIVE_HOST\" \"test ! -e $HOME_DIR/releases/$ID\" || { echo \"release $ID already exists\" >&2; exit 1; }\ngit archive --format=tar HEAD | ssh -T -o BatchMode=yes \"$HOLO_HIVE_HOST\" \"mkdir -p $HOME_DIR/releases/$ID && tar -x -C $HOME_DIR/releases/$ID\"\nssh -T -o BatchMode=yes \"$HOLO_HIVE_HOST\" \"cd $HOME_DIR/releases/$ID && /opt/homebrew/bin/pnpm install --frozen-lockfile --filter 'platform...' >/dev/null && ln -sfn releases/$ID $HOME_DIR/current.next && \\$HOME/.bun/bin/bun -e 'require(\\\"fs\\\").renameSync(process.argv.at(-2), process.argv.at(-1))' $HOME_DIR/current.next $HOME_DIR/current\"\necho \"released $ID to $HOLO_HIVE_HOST\"", "pattern_source": "scripts/install-launchd.sh:60-160 (launchd and substitution conventions); the swap is new", "anti_pattern": "Pulling on the host from `~/Projects/holocron`; `mv current.next current` (follows the old link); writing a key into `hive.env`; binding Postgres to `*`; starting the hive or migrating from the release script; a test that writes `~/fulcrum`."}, "agent_instructions": "TDD_MODE is skipped for this INFRA task, but write the test first and keep its first failing run (the script does not exist) under `.tmp/HIVE-002/`. Then write the plist, the two scripts, prepare the real host and ship the first release, and run the test until it passes. Preparing `inference1` changes a real machine: run it once, keep the output, and stop and report if the host's postgresql@18 or pgvector is missing rather than installing anything.", "evidence_gates": ["the two prepare runs (first and idempotent second) and the first release output under `.tmp/HIVE-002/`", "the test run output", "every verification gate run and its output captured", "no stub, no mock, no skipped test and no fake success anywhere in the diff"], "review_criteria": ["the cluster listens only on `127.0.0.1:5433` and runs under `fulcrum-postgres` with RunAtLoad and KeepAlive", "`hive.env` holds the two address lines and no secret", "the release script repoints `current` with a rename, never `mv`, and loads, starts and migrates nothing", "a second prepare run changes nothing", "the test writes only `~/fulcrum-it/<run>` and `fulcrum_it_<run>` and removes both", "git diff --name-only is a subset of WRITE-ALLOWED"], "coding_standards": ["AGENTS.md", "biome.json", "~/Projects/brain/docs/TESTING-HIERARCHY.md", "~/Projects/brain/docs/kanban/SCENARIO-CONTRACT-V1.md", "~/Projects/brain/docs/kanban/INFRA-TASK-TEMPLATE.md"], "depends_on": [], "dependencies": {"depends_on": [], "blocks": ["HIVE-004", "HIVE-010"]}, "notes": ["The record's step named the pnpm filter `@holocron/platform...`; the platform package is named `platform` (`packages/platform/package.json`), so the filter is `platform...`. A filter that matches nothing installs nothing and `holo --help` fails on a missing module.", "Migrations were taken out of the release script in fusion: they apply in HIVE-009's copy (an empty target) and in `holo hive start` (HIVE-008), never at ship time.", "`FULCRUM_ARCHIVE_URL` is the one archive address setting (fusion F2); this sprint writes the dead address `http://127.0.0.1:9/mcp`. DLV-001 owns the `ARCHIVE_DOOR_NOT_SET` refusal when it is missing.", "surface_policy is null: this is an integration-tier task-local proof of host preparation, not a hive surface test.", "Open owner questions this task waits on: none. It changes `inference1` by adding a cluster and a launch job beside the leftovers HIVE-003 retires.", "The `why_required` gate step numbers are updated to the frozen 40-step list (step 12 reads the database, step 26 ships an update)."]}}
+{
+  "task_id": "HIVE-002",
+  "provenance": {
+    "planner": "mastra-planner",
+    "proposed_by": "mastra-planner",
+    "proposal_path": "/Users/justinrich/Projects/holocron/.tmp/kb-sprint-tasks-plan/sprint-03-fulcrum-runs-on-its-own-r2/delivered/HIVE-002.source.json",
+    "proposal_sha256": null
+  },
+  "planner_json": {
+    "task_id": "HIVE-002",
+    "title": "Prepare the hive's host — Postgres 18 + pgvector, its own router, and a release — driven over Herdr",
+    "task_type": "INFRA",
+    "tdd_mode": "skipped",
+    "verification_policy": {
+      "requires_tests": false,
+      "requires_red_evidence": false,
+      "requires_seeded_evidence": true
+    },
+    "priority": "P0",
+    "estimate_points": 8,
+    "split_check": {
+      "triggered": true,
+      "kept_because": "The seam tried was router provisioning (fleet document, key, LiteLLM, its systemd user unit) in one task and Postgres plus the release script in another. It cannot be cut cleanly: the router config, the hive home and the database are written by one prepare run whose idempotency is the proof (a second run changes nothing, the container id and the router unit's main pid stay the same), and gate steps 1 to 3 read them as one prepared host. Split, each half could pass its own re-run while the other half recreates the container or restarts the router on every run, which only a single run over the whole host shows."
+    },
+    "planner": "mastra-planner",
+    "agent": "mastra-implementer",
+    "reviewer": "mastra-reviewer",
+    "proposed_by": "mastra-planner",
+    "agent_rationale": "The hive's host layout, its Postgres container, its own model router and the release it runs from are the Mastra hive's runtime ground; the mastra implementer owns where the hive lives, how it reaches its models and how it is shipped.",
+    "sprint_id": "sprint-03",
+    "wave": "A",
+    "prd_refs": [
+      "Planning defaults § Inference host (Router, Pool, Source of truth, Host setting, Supervision, Move the host: prepare once)",
+      "Planning defaults § Fulcrum survivor (a fresh database on the hive's host)",
+      "CAP-HOST-01 (run half: the host's own keyed loopback router, the port from the host's fleet document, supervision through systemd user units)",
+      "UC-HIVE-01 AC-3 (start, stop and update without touching the archive)",
+      "Owner answers 2026-11-04 § 2, § 3 and § 5 (the host is a Herdr device; no sudo; no change to the pool machines)"
+    ],
+    "touches_capabilities": [
+      "CAP-HOST-01"
+    ],
+    "background": {
+      "problem": "The hive's host has nothing of the hive. Read on `kamino` over Herdr on 2026-11-04: no `fulcrum-hive*` container, no `~/fulcrum`, no `~/.fleet/config.json`, no `~/.config/fleet/router.env`, no litellm, no unit under `~/.config/systemd/user`, and nothing listening on 4546 or 5433. Docker 29.9.2, bun 1.4.2, node 24, `uv` and a lingering systemd user manager are there; `launchd` and `sudo` are not available to this work.",
+      "why": "Every hive flow runs on this host. Gate step 1 reads the host router's three roles, step 2 makes a keyed call through it, step 3 reads the database in `fulcrum-hive-pg`, step 4 prints router readiness, and step 16 ships an update with `scripts/hive-release.sh` while the hive is stopped. HIVE-004 and HIVE-010 ship the candidate tree through the same release script.",
+      "current": "No file under `scripts/` reads `HOLO_HIVE_HOST`. The device's own `scripts/install-launchd.sh` and `holocron-postgres.plist` are macOS launch jobs and do not apply to a Linux host. The two pool machines already serve their chat and embedding weights on `:8003` with no key; nothing on the hive's host routes to them.",
+      "desired": "One idempotent prepare script and one release script, both run on the operator's machine and acting on the host named by `HOLO_HIVE_HOST` through Herdr. After them the host runs Postgres 18 + pgvector in `fulcrum-hive-pg` on `127.0.0.1:5433`, its own keyed LiteLLM router on the loopback port its fleet document names, serving exactly `divergent`, `convergent` and `embed` from the document's pool under a systemd user unit, and `~/fulcrum/current` is a runnable release of the candidate tree."
+    },
+    "critical_constraints": {
+      "must": [
+        "Drive the host only through one transport: `HOLO_HIVE_HOST=local` runs `sh -c` here; any other valid value runs `hc exec [-i] --on \"$HOLO_HIVE_HOST\" --timeout 600 -- sh -c '<script>' sh <args>`, each call under 600 s, with `hc` found through the PATH (never an absolute path) and the host argv always after `--`, so a wrapper on the PATH can put `strace` in front of the host half. Unset or empty → stderr `<script>: host_not_set: HOLO_HIVE_HOST is not set, so no machine was contacted.`, stdout `{\"error\": \"host_not_set\", \"setting\": \"HOLO_HIVE_HOST\"}`, exit 2, before any other command; not `local` and not matching `^[A-Za-z0-9][A-Za-z0-9._-]*$` → `host_invalid`, exit 2, the value never echoed; a first host call that fails → `host_unreachable: <host> did not answer through Herdr`, exit 1.",
+        "Render the router only from the host's fleet document: every role in `fleet.roles` times every server of every machine in `fleet.nodes[node_id].router.node_set` whose `serves` names that role, with `api_base` `http://<machine>.<tailnet_suffix>:<server port>/v1`; the router's port and key variable come from `fleet.nodes[node_id].router`.",
+        "Make `hive-host-prepare.sh` idempotent: each step checks before it acts and prints one line `created <thing>`, `updated <thing>` or `already present <thing>`; a second run on a prepared host prints only `already present` lines and `prepared <host>`, exits 0, and neither recreates `fulcrum-hive-pg` nor restarts the router unit.",
+        "Bind both listeners to loopback: `fulcrum-hive-pg` runs `pgvector/pgvector:0.8.7-pg18` with `--network host`, `PGPORT=5433`, `listen_addresses=127.0.0.1` and `--restart unless-stopped`; the router runs `--host 127.0.0.1` and requires its master key.",
+        "Make `hive-release.sh` print exactly `released <id> to <host>`, where `<id>` defaults to `git rev-parse --short HEAD` (with `--worktree <path>`, that worktree's short HEAD plus `-wt`) and `<host>` is the value of `HOLO_HIVE_HOST`; refuse an existing id with `release <id> already exists`, exit 1; repoint `<home>/current` by renaming `current.next` over it with rename(2).",
+        "Make the release's host half fetch nothing from the network: it installs with the prepared pnpm and store only, `pnpm install --frozen-lockfile --offline --filter 'platform...' --store-dir <store>`; a package missing from the store stops it with `release_store_incomplete: <package> is not in the host's pnpm store; re-run scripts/hive-host-prepare.sh`, exit 1, the partial release removed and `current` unchanged, and never a fall-back to the registry. Every network fetch (the pinned pnpm, the store, the router program, the images) happens in `hive-host-prepare.sh`."
+      ],
+      "never": [
+        "Print, log or copy the router key: it is generated in the host's own shell into `~/.config/fleet/router.env` (mode 600) and read only by the host's shell and the unit's `EnvironmentFile`; `hive.env` holds exactly `DATABASE_URL=postgres://fulcrum@127.0.0.1:5433/fulcrum` and `FULCRUM_ARCHIVE_URL=http://127.0.0.1:9/mcp`.",
+        "Put a machine name or a pool address in a script: the pool, the tailnet suffix, the ports of the pool's model servers and the role weights live only in the host's fleet document, which the operator passes once with `--fleet-doc`.",
+        "Use `sudo`, `launchd`, `launchctl` or a system-level unit, and never reboot, restart, reconfigure or load-test a pool machine; the router only calls their model servers.",
+        "Start, stop, migrate or restart anything from `hive-release.sh`, or fetch anything from the network in its host half; it ships files and installs dependencies from the host's store only."
+      ],
+      "strictly": [
+        "The test reads the host from `HOLO_HIVE_HOST` and fails naming that variable when it is unset; it fails closed when `PLATFORM_IT` is not `1` or the host does not answer, and never skips.",
+        "The test ships only to a private home `~/fulcrum-it/<run>`, never writes `~/fulcrum`, creates no database, and removes the private home on every terminal path; its only change to the prepared host is a prepare re-run that must change nothing.",
+        "Name the four cases `HIVE-HOST-PREPARE`, `HIVE-HOST-RELEASE`, `HIVE-HOST-NOT-SET` and `HIVE-HOST-RELEASE-OFFLINE` at the start of their `it()` titles."
+      ]
+    },
+    "specification": {
+      "objective": "Prepare the host named by `HOLO_HIVE_HOST` once, over Herdr and without `sudo`, with the hive's Postgres, its own keyed router serving three roles from the fleet document's pool, and its home, and give the operator one command that ships a runnable release there without starting anything.",
+      "success_state": "Gate step 1 prints exactly the six `(role, api_base)` pairs of `divergent`, `convergent` and `embed` on the two pool machines; gate step 2 prints `HTTP/1.1 200 OK` and a pool machine's `x-litellm-model-api-base`; `docker exec fulcrum-hive-pg psql -U fulcrum -d fulcrum -Atc \"select extname from pg_extension where extname = 'vector'\"` prints `vector`; a second prepare run prints only `already present` lines; gate step 16's `bash scripts/hive-release.sh --id <sha>-u1` prints `released <sha>-u1 to kamino`; and `HIVE-HOST-PREPARE`, `HIVE-HOST-RELEASE`, `HIVE-HOST-NOT-SET` and `HIVE-HOST-RELEASE-OFFLINE` pass."
+    },
+    "why_required": "Every hive flow runs on this host, and today it has no hive database, no router and no way to receive a release. Gate steps 1 and 2 read the host's own router, step 3 its database, step 4 its router readiness through `holo hive status`, step 7 runs research through that router, and step 16 ships an update with `scripts/hive-release.sh`.",
+    "implementation_steps": [
+      "Write `scripts/hive-router-config.ts` (bun, node builtins only). It reads a fleet document on stdin and, by flag, prints the LiteLLM config (default), `--router-port`, `--key-env` or `--roles` (role names, space-separated, sorted). It refuses with `fleet_document_invalid: <field path>` and exit 1 when `node_id` names no node with `router.port` (an integer), `router.master_key_env` (matching `^[A-Z][A-Z0-9_]*$`) and a non-empty `router.node_set` that does not contain `node_id`, when `tailnet_suffix` is missing, when a role lacks `weights` or a `kind` of `chat` or `embedding`, or when a role has no deployment (`fleet.roles.<role> is served by no machine in the pool`). Each deployment is `{\"model_name\": <role>, \"litellm_params\": {\"model\": \"openai/<last path segment of weights>\", \"api_base\": \"http://<machine>.<tailnet_suffix>:<server port>/v1\", \"api_key\": \"none\"}, \"model_info\": {\"mode\": <\"chat\" or \"embedding\">}}`; the config is `{\"model_list\": [...], \"general_settings\": {\"master_key\": \"os.environ/<key env>\"}}`, with deployments sorted by role then `api_base` and keys sorted, so one document always renders the same bytes. The pool's model servers take no key; `\"none\"` fills the field the OpenAI client requires.",
+      "Write `scripts/hive-host-prepare.sh [--fleet-doc <path>] [--worktree <path>]` (bash, `set -euo pipefail`) with the host check and the one transport of CRITICAL CONSTRAINTS. Steps, each checking before acting and printing one `created`/`updated`/`already present` line: (a) fleet document — with `--fleet-doc`, validate it with the renderer and write it to the host's `~/.fleet/config.json` when its sha256 differs; without it, use the host's copy, or stop with `fleet_document_missing: <host> has no ~/.fleet/config.json; pass --fleet-doc <path>`, exit 1; then read the host's copy back into a local temp file. (b) `fulcrum-hive-pg`: absent → `docker run -d --name fulcrum-hive-pg --restart unless-stopped --network host -e POSTGRES_USER=fulcrum -e POSTGRES_DB=fulcrum -e POSTGRES_HOST_AUTH_METHOD=trust -e PGPORT=5433 -v fulcrum-hive-pg-data:/var/lib/postgresql pgvector/pgvector:0.8.7-pg18 -c listen_addresses=127.0.0.1`; stopped → `docker start`; then wait up to 60 s for `docker exec fulcrum-hive-pg pg_isready -h 127.0.0.1`. (c) `CREATE EXTENSION IF NOT EXISTS vector` in database `fulcrum` when `pg_extension` lacks it. (d) `~/fulcrum/releases` and `~/fulcrum/hive.env` with exactly the two lines of CRITICAL CONSTRAINTS. (e) `~/.config/fleet` (mode 700) and `router.env` (mode 600): when it has no `<key env>=` line, append `<key env>=sk-<python3 secrets.token_urlsafe(32)>` generated in the host's own shell with nothing echoed. (f) `uv tool install --force 'litellm[proxy]==1.106.6'` when `~/.local/bin/litellm --version` does not report 1.106.6. (g) the rendered config at `~/.config/fleet/hive-router.json`, written when its bytes differ. (h) the unit `~/.config/systemd/user/fulcrum-hive-router.service` from DESIGN with the port filled in, written when its bytes differ, then `systemctl --user daemon-reload`; `enable` when not enabled; `restart` only when (g) or (h) wrote or the unit is not active. (i) wait up to 120 s, in the host's own shell with `router.env` loaded, for the keyed `GET http://127.0.0.1:<port>/model/info` to list every role in the document, then print `router ready: <roles>`; otherwise `router_not_ready: the router on <host> did not list <missing roles> within 120 s`, exit 1. (j) the pinned pnpm: `npm install --prefix ~/.local/share/fulcrum-pnpm pnpm@<version from the root package.json packageManager>` when `~/.local/share/fulcrum-pnpm/node_modules/.bin/pnpm --version` differs. (k) the pnpm store at `HIVE_PNPM_STORE` (default `~/.local/share/fulcrum-pnpm/store`), keyed by the sha256 of `pnpm-lock.yaml` in HEAD or in the `--worktree` tree: when `~/.local/share/fulcrum-pnpm/warm/<sha>.done` is absent, ship that tree to `~/.local/share/fulcrum-pnpm/warm/<sha>` as the release does, run `pnpm install --frozen-lockfile --filter 'platform...' --store-dir <store>` there (network allowed; this fills the store and pnpm's side-effects cache, so a later offline install reruns no download in a lifecycle script), remove the tree and write the marker; print `created pnpm store <first 12 of sha>` or `already present pnpm store <first 12 of sha>`. Finish with `prepared <host>`.",
+      "Write `scripts/hive-release.sh [--id <id>] [--worktree <path>]` (reads `HOLO_HIVE_HOST`, and `HOLO_HIVE_HOME`, default `~/fulcrum`, accepted only as `~/` or `/` followed by `[A-Za-z0-9._/-]`, else `home_invalid`, exit 2; `--id` accepted only matching `^[A-Za-z0-9][A-Za-z0-9._-]*$`). Without `--worktree`, stream `git archive --format=tar HEAD` into `host_sh -i`; with it, stream `git -C <path> ls-files -z --cached --others --exclude-standard | tar --null -T - -c` so tracked, modified and new files ship. On the host expand a leading `~/` to the host's `$HOME`, refuse an existing `releases/<id>`, extract, run `~/.local/share/fulcrum-pnpm/node_modules/.bin/pnpm install --frozen-lockfile --offline --filter 'platform...' --store-dir <HIVE_PNPM_STORE or its default>` in the release; when it fails, read the package it names from the install log, remove `releases/<id>`, leave `current` alone and stop with `release_store_incomplete` as CRITICAL CONSTRAINTS say; then `ln -sfn releases/<id> <home>/current.next` and rename it over `<home>/current` with `bun -e` calling `fs.renameSync`. Print `released <id> to <host>`.",
+      "Prepare the real host once. Write the operator's copy of the host's fleet document to `.tmp/HIVE-002/hive-host-fleet.json` with the content given in the `prepared_hive_host` fixture, run `HOLO_HIVE_HOST=kamino bash scripts/hive-host-prepare.sh --fleet-doc .tmp/HIVE-002/hive-host-fleet.json`, then `HOLO_HIVE_HOST=kamino bash scripts/hive-host-prepare.sh` to see it change nothing, then `HOLO_HIVE_HOST=kamino bash scripts/hive-release.sh` to ship the first release to `~/fulcrum`, then gate steps 1 and 2 verbatim; keep all outputs under `.tmp/HIVE-002/`.",
+      "Write `packages/platform/tests/integration/hive/host-prepare.test.ts` with the four cases of the ACs. It reads `HOLO_HIVE_HOST` (unset → fail naming it), spawns the real scripts with `node:child_process` argv arrays, reaches the host only through `hc exec --on $HOLO_HIVE_HOST` (or `sh -c` for `local`), keeps the key inside the host's shell in every command, and removes `~/fulcrum-it/<run>` in `afterAll`.",
+      "Run the test and the lint, typecheck and boundaries gates, and keep their output."
+    ],
+    "fixtures": {
+      "prepared_hive_host": {
+        "description": "The host named by `HOLO_HIVE_HOST` after the implementer's first `scripts/hive-host-prepare.sh --fleet-doc .tmp/HIVE-002/hive-host-fleet.json` run on 2026-11 (`kamino`: Ubuntu x86_64, user `dev`, lingering systemd user manager, Docker, `uv`, bun, node). The operator's copy of its fleet document is exactly: {\"schema_version\": 1, \"node_id\": \"kamino\", \"fleet\": {\"tailnet_suffix\": \"tail011a51.ts.net\", \"roles\": {\"divergent\": {\"weights\": \"lmstudio-community/Qwen3.6-35B-A3B-MLX-8bit\", \"kind\": \"chat\"}, \"convergent\": {\"weights\": \"lmstudio-community/Qwen3.6-35B-A3B-MLX-8bit\", \"kind\": \"chat\"}, \"embed\": {\"weights\": \"mlx-community/Qwen3-Embedding-0.6B-4bit-DWQ\", \"kind\": \"embedding\"}}, \"nodes\": {\"kamino\": {\"class\": \"apphost\", \"router\": {\"port\": 4546, \"runtime\": \"litellm\", \"node_set\": [\"inference1\", \"inference2\"], \"master_key_env\": \"FLEET_ROUTER_MASTER_KEY\"}}, \"inference1\": {\"class\": \"mini\", \"servers\": {\"main\": {\"port\": 8003, \"serves\": {\"divergent\": 1, \"convergent\": 1, \"embed\": 1}}}}, \"inference2\": {\"class\": \"mini\", \"servers\": {\"main\": {\"port\": 8003, \"serves\": {\"divergent\": 1, \"convergent\": 1, \"embed\": 1}}}}}}} The test makes no database and no `~/fulcrum-it/<run>` exists before it runs.",
+        "seed_method": "cli",
+        "records": [
+          "1 running container `fulcrum-hive-pg` from `pgvector/pgvector:0.8.7-pg18`",
+          "1 enabled and active user unit `fulcrum-hive-router.service`",
+          "6 router deployments: 3 roles on 2 pool machines",
+          "1 line `FLEET_ROUTER_MASTER_KEY=` in `~/.config/fleet/router.env`, mode 600",
+          "1 pinned pnpm at `~/.local/share/fulcrum-pnpm/node_modules/.bin/pnpm` and 1 store marker `~/.local/share/fulcrum-pnpm/warm/<lockfile sha>.done` for the candidate tree's lockfile",
+          "0 entries under `~/fulcrum-it/<run>`"
+        ]
+      },
+      "operator_shell_no_host": {
+        "description": "The operator's machine with `HOLO_HIVE_HOST` removed from the environment of the spawned script; for the first case its PATH is `/usr/bin:/bin`, which holds no `hc`, so any host contact fails `command not found`; for the second case the operator's own PATH, where the real `hc` knows the machines `hc machine ls` lists and not `hive-no-such-host-<run>`.",
+        "seed_method": "cli",
+        "records": [
+          "`HOLO_HIVE_HOST` absent from the spawned environment",
+          "0 `hc` binaries on `/usr/bin:/bin`",
+          "0 Herdr machines named `hive-no-such-host-<run>`"
+        ]
+      }
+    },
+    "acceptance_criteria": [
+      {
+        "flow_ref": null,
+        "test_file": "packages/platform/tests/integration/hive/host-prepare.test.ts",
+        "test_tier": "integration",
+        "unit_test_justified": null,
+        "surface_policy": null,
+        "id": "AC-1",
+        "num": 1,
+        "primary": true,
+        "name": "One idempotent prepare run leaves the host with a loopback Postgres 18 + pgvector and its own keyed router serving exactly the fleet document's three roles from the pool",
+        "given": "the host named by `HOLO_HIVE_HOST` after the first prepare run, with its fleet document, its router key and its router unit in place (`prepared_hive_host`)",
+        "when": "the test reads the keyed and unkeyed `/model/info`, makes one keyed `divergent` chat call and one keyed `embed` call, reads the database and the listeners, and runs `scripts/hive-host-prepare.sh --worktree <repo root>` twice",
+        "then": "the keyed role list equals the three roles on every pool machine the fleet document names, an unkeyed read answers `401`, both calls answer `200` from a pool machine, `fulcrum` has `vector` on Postgres 18, both listeners are loopback only, the second run prints only `already present` lines and leaves the container and the router process as they were, and no output holds the key",
+        "test_function": "HIVE-HOST-PREPARE",
+        "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/host-prepare.test.ts -t \"HIVE-HOST-PREPARE\"",
+        "positive_example": "on the prepared host, the keyed `/model/info` pairs are `[('convergent', 'http://inference1.tail011a51.ts.net:8003/v1'), ('convergent', 'http://inference2.tail011a51.ts.net:8003/v1'), ('divergent', …inference1…), ('divergent', …inference2…), ('embed', …inference1…), ('embed', …inference2…)]`, the unkeyed read answers `401`, and a second `HOLO_HIVE_HOST=kamino bash scripts/hive-host-prepare.sh` prints only `already present` lines then `prepared kamino`",
+        "red_input": "today `bash scripts/hive-host-prepare.sh` fails `No such file or directory`, and `hc exec --on kamino -- curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:4546/model/info` prints `000` because nothing listens there",
+        "verification_service": "the real host named by `HOLO_HIVE_HOST` (`kamino` this sprint) reached through real Herdr `hc exec`: its Docker container `fulcrum-hive-pg` (Postgres 18 + pgvector on 127.0.0.1:5433), its systemd user unit running the keyed LiteLLM router on the port its fleet document names, and the pool machines' model servers answering real chat and embedding calls through that router",
+        "scenario": {
+          "tier": "visible",
+          "test_tier": "integration",
+          "verification_service": "the real host named by `HOLO_HIVE_HOST` (`kamino` this sprint) reached through real Herdr `hc exec`: its Docker container `fulcrum-hive-pg` (Postgres 18 + pgvector on 127.0.0.1:5433), its systemd user unit running the keyed LiteLLM router on the port its fleet document names, and the pool machines' model servers answering real chat and embedding calls through that router",
+          "topology": "multi-node",
+          "negative_control": {
+            "would_fail_if": [
+              "the router config is written by hand or from a fixed list instead of rendered from the host's fleet document, so a (role, address) pair outside the document's pool appears or a pool machine is missing",
+              "the router runs without its master key, so an unkeyed `/model/info` answers `200`",
+              "a role is pointed at a program on the host itself (`127.0.0.1`, `localhost` or the host's own node name), so its address is not a pool machine",
+              "the embed deployment is rendered as a chat model, so the keyed embedding call does not answer `200`",
+              "Postgres listens on every address, so a listener on `0.0.0.0` or `*` appears on 5433",
+              "the second prepare run recreates the container or restarts the router, so the container id or the unit's main pid changes and a `created` or `updated` line prints",
+              "the prepare script echoes the key, so the host-side search for the key value in the captured output counts more than `0`",
+              "the prepare script is a stub that prints `already present` lines without checking, so the keyed `/model/info` read or the `vector` query fails on a host that lacks them"
+            ]
+          },
+          "evidence": {
+            "forms": [
+              "stdout",
+              "api_response",
+              "db_query"
+            ],
+            "examples": [
+              "the keyed `/model/info` pair list printed as `[('convergent', 'http://<pool machine>.<suffix>:<port>/v1'), …]`",
+              "the second prepare run's stdout, every line starting `already present`",
+              "`vector|180001` from the extension and version query"
+            ],
+            "required_capture": true
+          },
+          "build_proof": {
+            "range": "anything that proves one idempotent prepare run leaves the named host with a loopback Postgres 18 + pgvector, a hive home, and a keyed loopback router that serves exactly the fleet document's roles from the document's pool, without printing the key",
+            "examples": [
+              "a bash script that drives the host through `hc exec` and checks before every change",
+              "a renderer that turns the fleet document into the LiteLLM model list",
+              "a systemd user unit with `Restart=always` running the router"
+            ]
+          },
+          "cases": [
+            {
+              "start_ref": "prepared_hive_host",
+              "action": {
+                "actor": "cli_user",
+                "steps": [
+                  "read the host's fleet document `~/.fleet/config.json` through `hc exec --on $HOLO_HIVE_HOST` and compute the expected pairs: each role in `fleet.roles` times `http://<pool machine>.<tailnet_suffix>:<server port>/v1` for every machine in the host's `router.node_set`",
+                  "in the host's own shell, load `~/.config/fleet/router.env` and read the keyed `GET http://127.0.0.1:<router port>/model/info`, printing only `(model_name, api_base)` pairs",
+                  "send one unkeyed `GET /model/info`, one keyed `divergent` chat completion and one keyed `embed` embedding call, printing only status lines and the `x-litellm-model-api-base` header",
+                  "read the extension and the server version in `fulcrum-hive-pg` with `docker exec fulcrum-hive-pg psql -U fulcrum -d fulcrum`, and the listeners on 5433 and the router port with `ss -ltnH`",
+                  "record the container id and start time and the router unit's `MainPID`, run `HOLO_HIVE_HOST=$HOLO_HIVE_HOST bash scripts/hive-host-prepare.sh --worktree <repo root>` twice (the first may only fill the store for a new lockfile), and read them again",
+                  "send every captured output to the host and count, in the host's own shell, the lines holding the key value"
+                ]
+              },
+              "end_state": {
+                "must_observe": [
+                  "the keyed `/model/info` pair set equals the expected pairs from the host's fleet document: three roles, each served by every pool machine",
+                  "the unkeyed `/model/info` answers `401`",
+                  "the keyed `divergent` call answers `HTTP/1.1 200 OK` and its `x-litellm-model-api-base` host is a pool machine's `<name>.<tailnet_suffix>`",
+                  "the keyed `embed` call answers `200` and its `x-litellm-model-api-base` host is a pool machine's `<name>.<tailnet_suffix>`",
+                  "the extension query prints `vector` and the server version number is at least `180000`",
+                  "every listener on 5433 and on the router port is bound to `127.0.0.1`",
+                  "the second of the two prepare runs exits `0`, every line before `prepared <host>` starts `already present`, and across both runs the container id, its start time and the router unit's `MainPID` are unchanged",
+                  "`stat -c %a ~/.config/fleet/router.env` prints `600` and the host-side key count is `0`"
+                ],
+                "must_not_observe": [
+                  "a `created` or `updated` line in the second run",
+                  "an `api_base` whose host is `127.0.0.1`, `localhost` or the host's own node name",
+                  "a role outside the fleet document's roles, or a pool machine missing from any role",
+                  "an unkeyed `200`",
+                  "a listener on `0.0.0.0`, `*` or `[::]` for 5433 or the router port",
+                  "a key count above `0`",
+                  "an empty `/model/info` list (0 deployments)"
+                ]
+              }
+            }
+          ]
+        },
+        "summary": "The real prepared host is read back through Herdr: the keyed router list against the host's own fleet document, an unkeyed refusal, a real chat and a real embedding call served by a pool machine, the database and its listeners, then a second prepare run that must change nothing and print no key."
+      },
+      {
+        "flow_ref": null,
+        "test_file": "packages/platform/tests/integration/hive/host-prepare.test.ts",
+        "test_tier": "integration",
+        "unit_test_justified": null,
+        "surface_policy": null,
+        "id": "AC-2",
+        "num": 2,
+        "primary": false,
+        "name": "A release of the candidate tree lands under a hive home on the host, runnable, with `current` repointed, and nothing starts",
+        "given": "the prepared host (`prepared_hive_host`) with no `~/fulcrum-it/<run>`",
+        "when": "the operator's machine runs `scripts/hive-release.sh --worktree <repo root>` against the private home with ids `<run>-a` and `<run>-b`, then again with `<run>-a`",
+        "then": "the first two runs print `released <id> to <host>`, `current` names the newest release, its `bin/holo --help` runs on the host, the repeated id exits `1` and leaves `current` alone, and no unit is loaded or restarted",
+        "test_function": "HIVE-HOST-RELEASE",
+        "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/host-prepare.test.ts -t \"HIVE-HOST-RELEASE\"",
+        "positive_example": "`HOLO_HIVE_HOST=kamino HOLO_HIVE_HOME=~/fulcrum-it/r1 bash scripts/hive-release.sh --id r1-a --worktree .` prints `released r1-a to kamino`, and `readlink ~/fulcrum-it/r1/current` on the host ends `releases/r1-a`",
+        "red_input": "today `bash scripts/hive-release.sh` fails `No such file or directory`, and the host has no `~/fulcrum`",
+        "verification_service": "the real host named by `HOLO_HIVE_HOST` (`kamino` this sprint) reached through real Herdr `hc exec -i`: real release trees streamed by `git` and `tar`, a real `pnpm install` on the host, and the host's real systemd user manager read for loaded units",
+        "scenario": {
+          "tier": "visible",
+          "test_tier": "integration",
+          "verification_service": "the real host named by `HOLO_HIVE_HOST` (`kamino` this sprint) reached through real Herdr `hc exec -i`: real release trees streamed by `git` and `tar`, a real `pnpm install` on the host, and the host's real systemd user manager read for loaded units",
+          "topology": "multi-node",
+          "negative_control": {
+            "would_fail_if": [
+              "the release script only copies files and never repoints `current`, so `readlink` still names `releases/<run>-a` after the second release",
+              "dependencies are not installed in the release, so `<home>/current/bin/holo --help` fails with a missing module",
+              "the release script swaps `current` with a plain `mv` that follows the old link, so `current` still names the first release and a stray link sits inside it",
+              "the release script overwrites an existing release id, so the third ship exits `0`",
+              "the release script starts or restarts something, so a `fulcrum-hive*` unit for `<run>` is loaded or the router unit's `MainPID` changes",
+              "the release script is a stub that prints `released` without shipping, so `<home>/current` is absent"
+            ]
+          },
+          "evidence": {
+            "forms": [
+              "stdout",
+              "file_artifact"
+            ],
+            "examples": [
+              "`released r1-a to kamino` then `readlink ~/fulcrum-it/r1/current` → `releases/r1-a`",
+              "`holo — holocron operator CLI` as the first `--help` line read on the host"
+            ],
+            "required_capture": true
+          },
+          "build_proof": {
+            "range": "anything that proves a release of the candidate tree lands on the named host under a hive home, runnable, with `current` repointed in one rename, and nothing started, stopped or migrated",
+            "examples": [
+              "a bash script piping `git archive` or `git ls-files | tar` into `hc exec -i`",
+              "a host-side `pnpm install --frozen-lockfile --filter platform...` and a rename(2) of `current.next` over `current`"
+            ]
+          },
+          "cases": [
+            {
+              "start_ref": "prepared_hive_host",
+              "action": {
+                "actor": "cli_user",
+                "steps": [
+                  "run `HOLO_HIVE_HOST=$HOLO_HIVE_HOST bash scripts/hive-host-prepare.sh --worktree <repo root>`, which fills the host's store when the worktree's lockfile is new and otherwise prints only `already present` lines",
+                  "`HOLO_HIVE_HOST=$HOLO_HIVE_HOST HOLO_HIVE_HOME=~/fulcrum-it/<run> bash scripts/hive-release.sh --id <run>-a --worktree <repo root>`",
+                  "on the host read `readlink ~/fulcrum-it/<run>/current` and the first line of `~/fulcrum-it/<run>/current/bin/holo --help`",
+                  "ship again with `--id <run>-b --worktree <repo root>` and read `current` again",
+                  "ship a third time with `--id <run>-a` and read its exit code and `current`",
+                  "read `systemctl --user list-units --all --plain --no-legend 'fulcrum-hive*'` and the router unit's `MainPID` before and after the ships"
+                ]
+              },
+              "end_state": {
+                "must_observe": [
+                  "the first ship prints `released <run>-a to <the value of HOLO_HIVE_HOST>` and `current` ends `releases/<run>-a`",
+                  "the second ship prints `released <run>-b to <the value of HOLO_HIVE_HOST>` and `current` ends `releases/<run>-b`",
+                  "the first `--help` line read on the host is `holo — holocron operator CLI`",
+                  "the third ship exits `1` with `release <run>-a already exists` on stderr and `current` still ends `releases/<run>-b`",
+                  "no unit whose name holds `<run>` is listed, and the router unit's `MainPID` is unchanged"
+                ],
+                "must_not_observe": [
+                  "`current` missing",
+                  "a `released` line from the third ship",
+                  "a loaded unit whose name holds `<run>`",
+                  "a `--help` failure naming a missing module",
+                  "an empty release directory (0 files under `releases/<run>-a`)"
+                ]
+              }
+            }
+          ]
+        },
+        "summary": "The real release script ships the worktree three times through Herdr to a private home; `current`, a host-side `holo --help`, the refused repeat and the host's user units are read back."
+      },
+      {
+        "flow_ref": null,
+        "test_file": "packages/platform/tests/integration/hive/host-prepare.test.ts",
+        "test_tier": "integration",
+        "unit_test_justified": null,
+        "surface_policy": null,
+        "id": "AC-3",
+        "num": 3,
+        "primary": false,
+        "name": "With no host set, a malformed host or a host Herdr does not know, both scripts refuse by name and ship nothing",
+        "given": "the operator's machine with `HOLO_HIVE_HOST` unset and no `hc` on the PATH, then with a malformed value, then with a name Herdr does not know (`operator_shell_no_host`)",
+        "when": "the operator runs `scripts/hive-release.sh` and `scripts/hive-host-prepare.sh`",
+        "then": "unset exits `2` with `host_not_set` naming `HOLO_HIVE_HOST` before any host contact, malformed exits `2` with `host_invalid` and runs nothing, an unknown host exits `1` naming it, and no `released` or `prepared` line prints",
+        "test_function": "HIVE-HOST-NOT-SET",
+        "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/host-prepare.test.ts -t \"HIVE-HOST-NOT-SET\"",
+        "positive_example": "`env -u HOLO_HIVE_HOST PATH=/usr/bin:/bin bash scripts/hive-release.sh --id x` prints `{\"error\": \"host_not_set\", \"setting\": \"HOLO_HIVE_HOST\"}` and exits `2`; `HOLO_HIVE_HOST=hive-no-such-host-r1 bash scripts/hive-release.sh --id x` exits `1` with `host_unreachable: hive-no-such-host-r1`",
+        "red_input": "today `bash scripts/hive-release.sh` fails `No such file or directory` with exit `127`",
+        "verification_service": "the real `scripts/hive-release.sh` and `scripts/hive-host-prepare.sh` run on the operator's machine, and the real Herdr client `hc`, which answers `machine_unknown` for a name it does not know",
+        "scenario": {
+          "tier": "visible",
+          "test_tier": "integration",
+          "verification_service": "the real `scripts/hive-release.sh` and `scripts/hive-host-prepare.sh` run on the operator's machine, and the real Herdr client `hc`, which answers `machine_unknown` for a name it does not know",
+          "topology": "single-node",
+          "negative_control": {
+            "would_fail_if": [
+              "the scripts fall back to a default machine when the setting is unset, so they reach `hc` and fail with `command not found` instead of `host_not_set`",
+              "the scripts check the setting after their first host call, so the exit code is `127` and not `2`",
+              "the scripts pass an unvalidated setting to `hc`, so `-oProxyCommand=…` is read as an option instead of refused as `host_invalid`",
+              "the release script reports success for a host Herdr does not know, so a `released` line prints",
+              "the scripts are stubs that exit `0` with empty output, so no `host_not_set` line prints"
+            ]
+          },
+          "evidence": {
+            "forms": [
+              "stdout"
+            ],
+            "examples": [
+              "stderr `hive-release: host_not_set: HOLO_HIVE_HOST is not set, so no machine was contacted.`, stdout `{\"error\": \"host_not_set\", \"setting\": \"HOLO_HIVE_HOST\"}`, exit 2"
+            ],
+            "required_capture": true
+          },
+          "build_proof": {
+            "range": "anything that proves both scripts check the host setting before any host contact, refuse it by name when unset or malformed, and fail naming the host when Herdr cannot reach it",
+            "examples": [
+              "a guard at the top of each script that exits before the first `hc` call"
+            ]
+          },
+          "cases": [
+            {
+              "start_ref": "operator_shell_no_host",
+              "action": {
+                "actor": "cli_user",
+                "steps": [
+                  "run `env -u HOLO_HIVE_HOST PATH=/usr/bin:/bin bash scripts/hive-release.sh --id <run>-x` and `env -u HOLO_HIVE_HOST PATH=/usr/bin:/bin bash scripts/hive-host-prepare.sh`, so no `hc` is reachable",
+                  "run both scripts again with `HOLO_HIVE_HOST='-oProxyCommand=touch <tmp>/hive-injected'` and the same PATH"
+                ]
+              },
+              "end_state": {
+                "must_observe": [
+                  "each unset run exits `2`, prints `{\"error\": \"host_not_set\", \"setting\": \"HOLO_HIVE_HOST\"}` on stdout and a stderr line holding `host_not_set` and `HOLO_HIVE_HOST`",
+                  "each malformed run exits `2` with `{\"error\": \"host_invalid\", \"setting\": \"HOLO_HIVE_HOST\"}` on stdout and `<tmp>/hive-injected` does not exist"
+                ],
+                "must_not_observe": [
+                  "exit code `127`",
+                  "`command not found` on stderr",
+                  "a `released` or `prepared` line",
+                  "the malformed value echoed on stderr",
+                  "an empty stdout (0 lines)"
+                ]
+              }
+            },
+            {
+              "start_ref": "operator_shell_no_host",
+              "action": {
+                "actor": "cli_user",
+                "steps": [
+                  "run `HOLO_HIVE_HOST=hive-no-such-host-<run> bash scripts/hive-release.sh --id <run>-x` with the operator's own PATH, so the real `hc` answers"
+                ]
+              },
+              "end_state": {
+                "must_observe": [
+                  "exit code `1` and a stderr line `hive-release: host_unreachable: hive-no-such-host-<run> did not answer through Herdr`"
+                ],
+                "must_not_observe": [
+                  "a `released` line",
+                  "exit code `0`",
+                  "an empty stderr (0 lines)"
+                ]
+              }
+            }
+          ]
+        },
+        "summary": "The real scripts run with the host setting unset (and no Herdr client reachable), malformed, and naming a machine Herdr does not know; each refuses by name and ships nothing."
+      },
+      {
+        "flow_ref": null,
+        "test_file": "packages/platform/tests/integration/hive/host-prepare.test.ts",
+        "test_tier": "integration",
+        "unit_test_justified": null,
+        "surface_policy": null,
+        "id": "AC-4",
+        "num": 4,
+        "primary": false,
+        "name": "A release on a prepared host fetches nothing from the network, and an incomplete store stops it by name",
+        "given": "the prepared host with its pinned pnpm and filled store (`prepared_hive_host`), and `hc` wrapped on the PATH so every host argv runs under `strace -f -e trace=connect,sendto,sendmsg`",
+        "when": "the operator's machine ships a release of the worktree, runs a registry `curl` as the control through the same wrapper, then ships again with `HIVE_PNPM_STORE` pointing at an empty store",
+        "then": "the release succeeds with no connect outside loopback, the control's registry connect is caught, and the empty-store release exits `1` with `release_store_incomplete` naming a package, leaves `current` alone and still connects nowhere outside loopback",
+        "test_function": "HIVE-HOST-RELEASE-OFFLINE",
+        "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/host-prepare.test.ts -t \"HIVE-HOST-RELEASE-OFFLINE\"",
+        "positive_example": "`HOLO_HIVE_HOST=kamino HOLO_HIVE_HOME=~/fulcrum-it/r1 bash scripts/hive-release.sh --id r1-off --worktree .` prints `released r1-off to kamino` and its host strace files list connects only to `127.0.0.1` and `::1`, while the control lists a connect to the registry's address on port 443",
+        "red_input": "today `bash scripts/hive-release.sh` fails `No such file or directory`; the earlier plan's `npx --yes pnpm@…` install would put registry connects in the record",
+        "verification_service": "the real host named by `HOLO_HIVE_HOST` (`kamino` this sprint) reached through the real Herdr `hc`, found first on the PATH as a test wrapper that execs the real `hc` and puts `strace -f -e trace=connect,sendto,sendmsg -o <host file>` in front of the host argv after `--` (the same record HIVE-008's lifecycle flow reads); the host's real pinned pnpm and pnpm store; real release trees",
+        "scenario": {
+          "tier": "visible",
+          "test_tier": "integration",
+          "verification_service": "the real host named by `HOLO_HIVE_HOST` (`kamino` this sprint) reached through the real Herdr `hc`, found first on the PATH as a test wrapper that execs the real `hc` and puts `strace -f -e trace=connect,sendto,sendmsg -o <host file>` in front of the host argv after `--` (the same record HIVE-008's lifecycle flow reads); the host's real pinned pnpm and pnpm store; real release trees",
+          "topology": "multi-node",
+          "negative_control": {
+            "would_fail_if": [
+              "the release installs with a plain or `npx` pnpm that reaches the registry, so the strace record holds an `AF_INET` or `AF_INET6` connect to a non-loopback address",
+              "the release falls back to the network when the store lacks a package, so the empty-store run connects out or prints `released`",
+              "the release calls `hc` by an absolute path, so the wrapper never runs and the strace record is empty (0 lines) for the host half",
+              "the strace record or its reader is a stub that reports nothing, so the control's registry connect is not caught",
+              "a failed offline install still repoints `current`, so `current` names the incomplete release"
+            ]
+          },
+          "evidence": {
+            "forms": [
+              "stdout",
+              "file_artifact"
+            ],
+            "examples": [
+              "the host-side strace files for the release, every inet connect to `127.0.0.1` or `::1`",
+              "the control's record holding `connect(…, {sa_family=AF_INET, sin_port=htons(443), sin_addr=inet_addr(\"<registry address>\")}`",
+              "stderr `hive-release: release_store_incomplete: <package> is not in the host's pnpm store; re-run scripts/hive-host-prepare.sh`"
+            ],
+            "required_capture": true
+          },
+          "build_proof": {
+            "range": "anything that proves the release's host half, run on a prepared host, opens no connection outside loopback and stops by name instead of fetching when the store is incomplete",
+            "examples": [
+              "a host-side `pnpm install --frozen-lockfile --offline --store-dir <store>` with the pnpm `hive-host-prepare.sh` pinned",
+              "a prepare step that fills the store from the lockfile with one networked install"
+            ]
+          },
+          "cases": [
+            {
+              "start_ref": "prepared_hive_host",
+              "action": {
+                "actor": "cli_user",
+                "steps": [
+                  "run `HOLO_HIVE_HOST=$HOLO_HIVE_HOST bash scripts/hive-host-prepare.sh --worktree <repo root>` with the operator's own PATH, so the store holds the worktree's lockfile",
+                  "put a wrapper directory first on the PATH whose `hc` execs the real `hc` (the next one on the PATH) with `strace -f -e trace=connect,sendto,sendmsg -o /tmp/hive-it-<run>-<n>.strace` inserted right after `--`; with `HOLO_HIVE_HOST=local`, run the whole script under the same `strace` instead",
+                  "run `HOLO_HIVE_HOST=$HOLO_HIVE_HOST HOLO_HIVE_HOME=~/fulcrum-it/<run> bash scripts/hive-release.sh --id <run>-off --worktree <repo root>` with that PATH",
+                  "through the same wrapper, run the control `hc exec --on $HOLO_HIVE_HOST -- sh -c 'curl -s -m 10 -o /dev/null https://registry.npmjs.org/'`",
+                  "read every strace file on the host and list each `AF_INET` or `AF_INET6` connect, sendto or sendmsg whose address is not in `127.0.0.0/8`, `::1` or `::ffff:127.0.0.0/104`"
+                ]
+              },
+              "end_state": {
+                "must_observe": [
+                  "the release prints `released <run>-off to <the value of HOLO_HIVE_HOST>` and its strace files hold at least 1 traced process and 0 non-loopback inet addresses",
+                  "the control's strace file holds at least 1 non-loopback `AF_INET` or `AF_INET6` connect, so the reader catches an outbound connection"
+                ],
+                "must_not_observe": [
+                  "a non-loopback address in the release's record",
+                  "an empty release record (0 lines), which would mean the wrapper never ran",
+                  "a control record the reader passes as clean"
+                ]
+              }
+            },
+            {
+              "start_ref": "prepared_hive_host",
+              "action": {
+                "actor": "cli_user",
+                "steps": [
+                  "with the same wrapper, run `HOLO_HIVE_HOST=$HOLO_HIVE_HOST HOLO_HIVE_HOME=~/fulcrum-it/<run> HIVE_PNPM_STORE=~/fulcrum-it/<run>/empty-store bash scripts/hive-release.sh --id <run>-empty --worktree <repo root>`",
+                  "read its exit code, stderr, `~/fulcrum-it/<run>/current` and `~/fulcrum-it/<run>/releases/<run>-empty`, and its strace files"
+                ]
+              },
+              "end_state": {
+                "must_observe": [
+                  "exit code `1` and a stderr line starting `hive-release: release_store_incomplete:` that names a package and ends `re-run scripts/hive-host-prepare.sh`",
+                  "`current` still ends `releases/<run>-off` and `releases/<run>-empty` does not exist",
+                  "the run's strace files hold 0 non-loopback inet addresses"
+                ],
+                "must_not_observe": [
+                  "a `released` line",
+                  "a non-loopback address in the record",
+                  "an empty stderr (0 lines)"
+                ]
+              }
+            }
+          ]
+        },
+        "summary": "The real release runs with its host half under strace through a wrapped `hc`: an offline install on a prepared host connects nowhere outside loopback, a registry control is caught, and an empty store stops the release by name without fetching."
+      }
+    ],
+    "test_criteria": [
+      {
+        "id": "TC-1",
+        "num": 1,
+        "maps_to_ac": "AC-1",
+        "type": "happy_path",
+        "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/host-prepare.test.ts -t \"HIVE-HOST-PREPARE\"",
+        "statement": "The keyed `/model/info` (role, api_base) set equals the fleet document's roles times its pool machines' model-server addresses when read on the prepared host.",
+        "positive_example": "six pairs: `divergent`, `convergent` and `embed`, each on `http://inference1.tail011a51.ts.net:8003/v1` and `http://inference2.tail011a51.ts.net:8003/v1`"
+      },
+      {
+        "id": "TC-2",
+        "num": 2,
+        "maps_to_ac": "AC-1",
+        "type": "security",
+        "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/host-prepare.test.ts -t \"HIVE-HOST-PREPARE\"",
+        "statement": "An unkeyed `GET /model/info` on the host's router answers `401` when no key is sent.",
+        "positive_example": "`401` from `curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:4546/model/info` in the host's shell"
+      },
+      {
+        "id": "TC-3",
+        "num": 3,
+        "maps_to_ac": "AC-1",
+        "type": "happy_path",
+        "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/host-prepare.test.ts -t \"HIVE-HOST-PREPARE\"",
+        "statement": "A keyed `divergent` chat call's `x-litellm-model-api-base` host is a pool machine when sent through the host's router.",
+        "positive_example": "`HTTP/1.1 200 OK` and `x-litellm-model-api-base: http://inference2.tail011a51.ts.net:8003/v1`"
+      },
+      {
+        "id": "TC-4",
+        "num": 4,
+        "maps_to_ac": "AC-1",
+        "type": "happy_path",
+        "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/host-prepare.test.ts -t \"HIVE-HOST-PREPARE\"",
+        "statement": "A keyed `embed` embedding call answers `200` when sent through the host's router.",
+        "positive_example": "`HTTP/1.1 200 OK` and `x-litellm-model-api-base: http://inference1.tail011a51.ts.net:8003/v1` for `POST /v1/embeddings`"
+      },
+      {
+        "id": "TC-5",
+        "num": 5,
+        "maps_to_ac": "AC-1",
+        "type": "happy_path",
+        "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/host-prepare.test.ts -t \"HIVE-HOST-PREPARE\"",
+        "statement": "The database `fulcrum` in `fulcrum-hive-pg` lists the extension `vector` when queried after preparation.",
+        "positive_example": "`vector` from `docker exec fulcrum-hive-pg psql -U fulcrum -d fulcrum -Atc \"select extname from pg_extension where extname = 'vector'\"`"
+      },
+      {
+        "id": "TC-6",
+        "num": 6,
+        "maps_to_ac": "AC-1",
+        "type": "security",
+        "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/host-prepare.test.ts -t \"HIVE-HOST-PREPARE\"",
+        "statement": "Every listener on port 5433 is bound to `127.0.0.1` when the prepared host is read with `ss -ltnH`.",
+        "positive_example": "one line holding `127.0.0.1:5433` and none holding `0.0.0.0:5433` or `*:5433`"
+      },
+      {
+        "id": "TC-7",
+        "num": 7,
+        "maps_to_ac": "AC-1",
+        "type": "edge_case",
+        "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/host-prepare.test.ts -t \"HIVE-HOST-PREPARE\"",
+        "statement": "A second prepare run prints no `created` or `updated` line when the host is already prepared.",
+        "positive_example": "every line starts `already present` and the last line is `prepared kamino`"
+      },
+      {
+        "id": "TC-8",
+        "num": 8,
+        "maps_to_ac": "AC-1",
+        "type": "edge_case",
+        "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/host-prepare.test.ts -t \"HIVE-HOST-PREPARE\"",
+        "statement": "The router unit's `MainPID` is unchanged when the prepare script runs a second time.",
+        "positive_example": "`systemctl --user show -p MainPID fulcrum-hive-router` prints the same `MainPID=<n>` before and after"
+      },
+      {
+        "id": "TC-9",
+        "num": 9,
+        "maps_to_ac": "AC-1",
+        "type": "security",
+        "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/host-prepare.test.ts -t \"HIVE-HOST-PREPARE\"",
+        "statement": "The host-side count of captured output lines holding the router key is `0` when every prepare and test output is searched.",
+        "positive_example": "`0` from `grep -c -F \"$FLEET_ROUTER_MASTER_KEY\"` in the host's shell over the piped outputs"
+      },
+      {
+        "id": "TC-10",
+        "num": 10,
+        "maps_to_ac": "AC-2",
+        "type": "happy_path",
+        "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/host-prepare.test.ts -t \"HIVE-HOST-RELEASE\"",
+        "statement": "`<home>/current` ends `releases/<run>-b` when a second release ships.",
+        "positive_example": "`readlink ~/fulcrum-it/r1/current` on the host prints `releases/r1-b`"
+      },
+      {
+        "id": "TC-11",
+        "num": 11,
+        "maps_to_ac": "AC-2",
+        "type": "happy_path",
+        "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/host-prepare.test.ts -t \"HIVE-HOST-RELEASE\"",
+        "statement": "`<home>/current/bin/holo --help` prints `holo — holocron operator CLI` as its first line on the host when a release has shipped.",
+        "positive_example": "`holo — holocron operator CLI` read through `hc exec --on kamino`"
+      },
+      {
+        "id": "TC-12",
+        "num": 12,
+        "maps_to_ac": "AC-2",
+        "type": "error_handling",
+        "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/host-prepare.test.ts -t \"HIVE-HOST-RELEASE\"",
+        "statement": "Shipping a release id that already exists exits `1` when `releases/<run>-a` is present.",
+        "positive_example": "stderr `release r1-a already exists` and exit `1`"
+      },
+      {
+        "id": "TC-13",
+        "num": 13,
+        "maps_to_ac": "AC-3",
+        "type": "error_handling",
+        "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/host-prepare.test.ts -t \"HIVE-HOST-NOT-SET\"",
+        "statement": "The release script exits `2` with `host_not_set` when `HOLO_HIVE_HOST` is unset.",
+        "positive_example": "stdout `{\"error\": \"host_not_set\", \"setting\": \"HOLO_HIVE_HOST\"}` and exit `2` with no `hc` on the PATH"
+      },
+      {
+        "id": "TC-14",
+        "num": 14,
+        "maps_to_ac": "AC-3",
+        "type": "error_handling",
+        "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/host-prepare.test.ts -t \"HIVE-HOST-NOT-SET\"",
+        "statement": "The release script exits `1` naming the host when Herdr does not know it.",
+        "positive_example": "`hive-release: host_unreachable: hive-no-such-host-r1 did not answer through Herdr` and exit `1`"
+      },
+      {
+        "id": "TC-15",
+        "num": 15,
+        "maps_to_ac": "AC-4",
+        "type": "security",
+        "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/host-prepare.test.ts -t \"HIVE-HOST-RELEASE-OFFLINE\"",
+        "statement": "The release's host strace record holds no non-loopback inet address when it ships to a prepared host.",
+        "positive_example": "every `sa_family=AF_INET` address in the record is `127.0.0.1` and every `AF_INET6` address is `::1`"
+      },
+      {
+        "id": "TC-16",
+        "num": 16,
+        "maps_to_ac": "AC-4",
+        "type": "edge_case",
+        "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/host-prepare.test.ts -t \"HIVE-HOST-RELEASE-OFFLINE\"",
+        "statement": "The strace reader reports a non-loopback connect when the control `curl` reaches the registry through the same wrapper.",
+        "positive_example": "`connect(…, {sa_family=AF_INET, sin_port=htons(443), sin_addr=inet_addr(\"104.16.…\")}` flagged"
+      },
+      {
+        "id": "TC-17",
+        "num": 17,
+        "maps_to_ac": "AC-4",
+        "type": "error_handling",
+        "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/host-prepare.test.ts -t \"HIVE-HOST-RELEASE-OFFLINE\"",
+        "statement": "The release exits `1` with `release_store_incomplete` naming a package when `HIVE_PNPM_STORE` points at an empty store.",
+        "positive_example": "`hive-release: release_store_incomplete: zod-3.25.76 is not in the host's pnpm store; re-run scripts/hive-host-prepare.sh`"
+      },
+      {
+        "id": "TC-18",
+        "num": 18,
+        "maps_to_ac": "AC-4",
+        "type": "edge_case",
+        "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/host-prepare.test.ts -t \"HIVE-HOST-RELEASE-OFFLINE\"",
+        "statement": "`<home>/current` keeps naming the last good release when an empty-store release fails.",
+        "positive_example": "`readlink ~/fulcrum-it/r1/current` still prints `releases/r1-off`"
+      }
+    ],
+    "reading_list": [
+      {
+        "path": "bin/holo",
+        "lines": "1-53",
+        "focus": "how a release tree's bin/holo finds its root, needs `bun` on PATH and runs the platform CLI"
+      },
+      {
+        "path": "packages/platform/src/cli/holo.ts",
+        "lines": "390-396",
+        "focus": "the --help first line `holo — holocron operator CLI` the release test reads"
+      },
+      {
+        "path": "package.json",
+        "lines": "1-10",
+        "focus": "`packageManager` names the pnpm version the prepare script pins on the host for the release's offline install"
+      },
+      {
+        "path": "packages/platform/package.json",
+        "lines": "1-10",
+        "focus": "the package is named `platform`, so the pnpm filter is `platform...`"
+      },
+      {
+        "path": "packages/platform/src/inference/telemetry.ts",
+        "lines": "613-668",
+        "focus": "the `x-litellm-model-api-base` header the router must return and the default `:4545` the hive no longer uses"
+      },
+      {
+        "path": ".spec/prds/archive-fulcrum-split/11-technical-requirements/00-planning-defaults.md",
+        "lines": "37-83",
+        "focus": "router on loopback with its key, the pool, the three roles, the host setting, supervision, and what preparing a host once means"
+      },
+      {
+        "path": ".spec/prds/archive-fulcrum-split/11-technical-requirements/08-technical-risks.md",
+        "lines": "20-23",
+        "focus": "risks 24 to 26: the pool must serve the roles, and the router's port and key come from the fleet document"
+      },
+      {
+        "path": ".spec/prds/archive-fulcrum-split/ROADMAP.md",
+        "lines": "448-463",
+        "focus": "gate steps 1 to 3 and 16, whose commands and literals this task's host must satisfy"
+      }
+    ],
+    "guardrails": {
+      "write_allowed": [
+        "scripts/hive-host-prepare.sh (NEW)",
+        "scripts/hive-release.sh (NEW)",
+        "scripts/hive-router-config.ts (NEW)",
+        "packages/platform/tests/integration/hive/host-prepare.test.ts (NEW)"
+      ],
+      "write_prohibited": [
+        "packages/platform/src/** - this task adds no product code",
+        "packages/archive/**",
+        "packages/web/**",
+        "scripts/install-launchd.sh - the device's own launch jobs stay as they are",
+        "packages/platform/deploy/launchd/** - the hive's host has no launchd"
+      ]
+    },
+    "exclusive_resources": [
+      "hive-host:router",
+      "hive-host:pg-5433"
+    ],
+    "supersedes": [],
+    "provides": [
+      "`scripts/hive-host-prepare.sh [--fleet-doc <path>] [--worktree <path>]`: idempotent preparation of the host named by `HOLO_HIVE_HOST` over Herdr: the container `fulcrum-hive-pg` (Postgres 18 + pgvector, `--network host`, `127.0.0.1:5433`, user and database `fulcrum`, trust on loopback, `--restart unless-stopped`), the database `fulcrum` with `vector`, the hive home `~/fulcrum` with `hive.env`, the host's fleet document `~/.fleet/config.json`, the key file `~/.config/fleet/router.env`, LiteLLM 1.106.6 in user space, the rendered config `~/.config/fleet/hive-router.json`, the enabled systemd user unit `fulcrum-hive-router.service` serving the document's roles on `127.0.0.1:<router port>`, the pinned pnpm at `~/.local/share/fulcrum-pnpm/node_modules/.bin/pnpm`, and a pnpm store filled for the tree's lockfile",
+      "`scripts/hive-release.sh [--id <id>] [--worktree <path>]`: ships the candidate tree to `<HOLO_HIVE_HOME>/releases/<id>` on `HOLO_HIVE_HOST` (default home `~/fulcrum`) through `hc exec` found on the PATH with the host argv after `--`, installs its dependencies there offline from the host's pnpm store (`HIVE_PNPM_STORE`, default `~/.local/share/fulcrum-pnpm/store`) with no connection outside loopback, stops with `release_store_incomplete: <package>` when the store lacks one, repoints `<home>/current`, prints `released <id> to <host>`, and starts, stops or migrates nothing",
+      "`scripts/hive-router-config.ts`: the fleet document rendered into the LiteLLM model list, or refused by field path",
+      "`<home>/hive.env` exactly `DATABASE_URL=postgres://fulcrum@127.0.0.1:5433/fulcrum` and `FULCRUM_ARCHIVE_URL=http://127.0.0.1:9/mcp`",
+      "the host's fleet document schema the hive reads (HIVE-010): `node_id`, `fleet.tailnet_suffix`, `fleet.nodes.<node_id>.router.{port, master_key_env, node_set}`, `fleet.nodes.<machine>.servers.<name>.{port, serves}`, `fleet.roles.<role>.{weights, kind}`",
+      "the production host `kamino` prepared once and holding a first release under `~/fulcrum/current`"
+    ],
+    "consumes": [
+      "the host named by `HOLO_HIVE_HOST`, reached through Herdr `hc exec`, with Docker (user in group `docker`), `uv`, bun, node and a lingering systemd user manager (observed on `kamino` 2026-11-04)",
+      "the pool machines' unkeyed model servers on `:8003`, serving the chat and embedding weights the fleet document names (called only; never changed)",
+      "the images `pgvector/pgvector:0.8.7-pg18`, the PyPI package `litellm[proxy]==1.106.6` and the npm registry, during preparation only",
+      "`strace` 6.8 on the host (observed on `kamino` 2026-11-04, ptrace scope 1, which allows tracing a child) for the offline-release record"
+    ],
+    "boundary_contracts": [
+      "the hive's router listens on loopback only, requires its master key, and serves only roles the host's fleet document assigns to machines in its pool",
+      "no script names a machine, a pool address or a model: those live only in the host's fleet document",
+      "the release script needs no archive deploy, setting or key, and starts, stops or migrates nothing",
+      "the hive's Postgres listens on `127.0.0.1:5433` only and is reached by `docker exec fulcrum-hive-pg` or loopback",
+      "`hive.env` holds addresses only, never a secret value"
+    ],
+    "design": {
+      "references": [
+        ".spec/prds/archive-fulcrum-split/11-technical-requirements/00-planning-defaults.md (Inference host)",
+        ".spec/prds/archive-fulcrum-split/ROADMAP.md Sprint 03 gate steps 1, 2, 3 and 16",
+        "LiteLLM proxy config (`model_list`, `general_settings.master_key: os.environ/<VAR>`) and its `x-litellm-model-api-base` response header",
+        "Herdr `hc exec [-i] --on <machine> [--timeout N] -- <cmd>`: argv passed as given, exit code passed through, `machine_unknown` exit 4 for an unknown name, one call capped at 600 s"
+      ],
+      "interaction_notes": [
+        "ORDER: renderer, prepare script, release script, prepare the real host twice and ship the first release, then the test.",
+        "RED input, for the record (TDD_MODE skipped): today `bash scripts/hive-host-prepare.sh` and `bash scripts/hive-release.sh` fail `No such file or directory`, and nothing on the host listens on 4546 or 5433.",
+        "The router unit, filled in from the fleet document's router port: [Unit] ⏎ Description=Fulcrum hive model router (LiteLLM, loopback only) ⏎ After=network-online.target ⏎  ⏎ [Service] ⏎ EnvironmentFile=%h/.config/fleet/router.env ⏎ ExecStart=%h/.local/bin/litellm --config %h/.config/fleet/hive-router.json --host 127.0.0.1 --port @PORT@ ⏎ Restart=always ⏎ RestartSec=5 ⏎  ⏎ [Install] ⏎ WantedBy=default.target",
+        "`--network host` keeps Postgres off the Docker bridge, where other containers on the host could reach it; with `listen_addresses=127.0.0.1` only processes on the host connect, which is why loopback trust needs no password in `hive.env`. `PGPORT=5433` makes the server and `docker exec … psql` agree on the port, so gate step 3 needs no `-p`.",
+        "The Postgres 18 images keep their data under `/var/lib/postgresql/18/docker`; the named volume mounts `/var/lib/postgresql`.",
+        "`hc exec` does not expand `~` in arguments: every host path starting `~/` is expanded inside the host's shell, never by the operator's shell.",
+        "`pnpm` is not on the host's non-login PATH. Prepare pins its own copy under `~/.local/share/fulcrum-pnpm` at the root `packageManager` version and fills the store with one networked install of the tree; pnpm's side-effects cache keeps the results of dependency lifecycle scripts in the store, so the release's `--offline` install reruns no download. The release's host half therefore opens no connection outside loopback, which HIVE-008's lifecycle flow checks with `strace -f -e trace=connect,sendto,sendmsg` on every host argv it sends through a wrapped `hc`.",
+        "HIVE-004's private worlds ship worktrees through this release script; a worktree whose `pnpm-lock.yaml` adds a package must first run `scripts/hive-host-prepare.sh --worktree <path>`, which fills the store for that lockfile, or its release stops with `release_store_incomplete`.",
+        "Linger is on for the host user, so the enabled unit starts with the machine; this sprint does not prove a reboot (that proof is Sprint 15's).",
+        "Survivor migrations are applied by HIVE-009's copy and by `holo hive start` (HIVE-008); this task creates the empty database with `vector` only."
+      ],
+      "pattern": "# scripts/hive-release.sh — the host check, the one transport, the ship and the swap (operator's machine)\nset -euo pipefail\nif [[ -z \"${HOLO_HIVE_HOST:-}\" ]]; then\n  echo 'hive-release: host_not_set: HOLO_HIVE_HOST is not set, so no machine was contacted.' >&2\n  echo '{\"error\": \"host_not_set\", \"setting\": \"HOLO_HIVE_HOST\"}'; exit 2\nfi\nif [[ \"$HOLO_HIVE_HOST\" != local && ! \"$HOLO_HIVE_HOST\" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]]; then\n  echo 'hive-release: host_invalid: HOLO_HIVE_HOST is not a machine name' >&2\n  echo '{\"error\": \"host_invalid\", \"setting\": \"HOLO_HIVE_HOST\"}'; exit 2\nfi\nhost_sh() {  # host_sh [-i] '<sh script>' [args…] — `hc` from the PATH, host argv after `--`, never re-quoted\n  local in=(); if [[ \"${1:-}\" == -i ]]; then in=(-i); shift; fi\n  if [[ \"$HOLO_HIVE_HOST\" == local ]]; then sh -c \"$@\"\n  else hc exec \"${in[@]}\" --on \"$HOLO_HIVE_HOST\" --timeout 600 -- sh -c \"$@\"; fi\n}\nhost_sh 'true' 2>/dev/null || { echo \"hive-release: host_unreachable: $HOLO_HIVE_HOST did not answer through Herdr\" >&2; exit 1; }\nHOME_SH='case $1 in \"~/\"*) h=\"$HOME/${1#\\~/}\";; *) h=$1;; esac'\ngit archive --format=tar HEAD | host_sh -i \"$HOME_SH\"'; d=\"$h/releases/$2\"; test ! -e \"$d\" || exit 9; mkdir -p \"$d\" && tar -x -C \"$d\"' sh \"$HIVE_HOME\" \"$ID\" \\\n  || { rc=$?; [[ $rc == 9 ]] && echo \"release $ID already exists\" >&2; exit 1; }\n# host half of the install: the prepared pnpm and store only, never the registry (exit 8 = store incomplete)\nERR=$(mktemp); trap 'rm -f \"$ERR\"' EXIT\npkg_from() { sed -n -e 's#.*/-/\\([^ ]*\\)\\.tgz.*#\\1#p' -e 's#.*Failed to resolve \\([^ ]*\\) .*#\\1#p' \"$1\" | head -1; }  # the package an ERR_PNPM_NO_OFFLINE_* line names\nINSTALL='cd \"$h/releases/$2\" || exit 1\n  s=${3:-$HOME/.local/share/fulcrum-pnpm/store}; case $s in \"~/\"*) s=\"$HOME/${s#\\~/}\";; esac\n  log=\"$h/releases/$2.install.log\"\n  if ! \"$HOME/.local/share/fulcrum-pnpm/node_modules/.bin/pnpm\" install --frozen-lockfile --offline --filter \"platform...\" --store-dir \"$s\" >\"$log\" 2>&1; then\n    grep -m1 -o \"ERR_PNPM_NO_OFFLINE[A-Z_]*.*\" \"$log\" >&2; rm -rf \"$h/releases/$2\"; exit 8\n  fi\n  ln -sfn \"releases/$2\" \"$h/current.next\" && bun -e \"require(\\\"fs\\\").renameSync(process.argv.at(-2), process.argv.at(-1))\" \"$h/current.next\" \"$h/current\"'\nhost_sh \"$HOME_SH; $INSTALL\" sh \"$HIVE_HOME\" \"$ID\" \"${HIVE_PNPM_STORE:-}\" 2>\"$ERR\" || {\n  [[ $? == 8 ]] && echo \"hive-release: release_store_incomplete: $(pkg_from \"$ERR\") is not in the host's pnpm store; re-run scripts/hive-host-prepare.sh\" >&2; exit 1; }\necho \"released $ID to $HOLO_HIVE_HOST\"",
+      "pattern_source": "new; the host check and the `host_not_set` wording follow gate step 26 and HIVE-007's failure table",
+      "anti_pattern": "A machine name, pool address or port written into a script; a hand-written router config; a router without `--host 127.0.0.1` or without its master key; `echo`ing the key or passing it as an `hc exec` argument; Postgres published on the Docker bridge with trust auth; a prepare step that acts without checking; `sudo`, `launchctl` or a system unit; `mv current.next current`; starting or migrating from the release script; an `npx`, a plain `pnpm install` or any fetch in the release's host half; `hc` called by an absolute path; a test that writes `~/fulcrum`."
+    },
+    "agent_instructions": "TDD_MODE is skipped for this INFRA task, but write the test first and keep its first failing run (the scripts do not exist) under `.tmp/HIVE-002/`. Then write the renderer and the two scripts, prepare the real host and ship the first release (implementation step 4), and run the test until it passes. Preparing the host changes a real machine inside the `dev` account only: run it, keep the output, and stop and report if a step needs `sudo`, a pool-machine change or anything outside that account, rather than working around it.",
+    "verification_gates": [
+      {
+        "gate": "AC-1",
+        "phase": "task",
+        "owner_task_id": "HIVE-002",
+        "command": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/host-prepare.test.ts -t \"HIVE-HOST-PREPARE\"",
+        "expected": "exit 0: the keyed role list equals the document's roles on every pool machine, unkeyed `401`, both calls `200` from a pool machine, `vector` on Postgres 18, loopback listeners only, a second prepare run of `already present` lines with the container and router process unchanged, key count `0`",
+        "positive_example": "with `HOLO_HIVE_HOST=kamino`, the case prints six expected pairs equal to six read pairs and exits 0"
+      },
+      {
+        "gate": "AC-2",
+        "phase": "task",
+        "owner_task_id": "HIVE-002",
+        "command": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/host-prepare.test.ts -t \"HIVE-HOST-RELEASE\"",
+        "expected": "exit 0: two `released <id> to <host>` lines, `current` ends `releases/<run>-b`, `holo — holocron operator CLI`, the repeated id refused with exit 1, no unit loaded",
+        "positive_example": "`released r1-a to kamino`, `released r1-b to kamino`, then `release r1-a already exists`"
+      },
+      {
+        "gate": "AC-3",
+        "phase": "task",
+        "owner_task_id": "HIVE-002",
+        "command": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/host-prepare.test.ts -t \"HIVE-HOST-NOT-SET\"",
+        "expected": "exit 0: `host_not_set` exit 2 with no `hc` on PATH, `host_invalid` exit 2 with no planted file, `host_unreachable` exit 1 naming the unknown host",
+        "positive_example": "`{\"error\": \"host_not_set\", \"setting\": \"HOLO_HIVE_HOST\"}` and exit 2"
+      },
+      {
+        "gate": "AC-4",
+        "phase": "task",
+        "owner_task_id": "HIVE-002",
+        "command": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/host-prepare.test.ts -t \"HIVE-HOST-RELEASE-OFFLINE\"",
+        "expected": "exit 0: the release's host record has no non-loopback inet address, the registry control is flagged, and the empty-store release exits 1 with `release_store_incomplete` naming a package and `current` unchanged",
+        "positive_example": "`released r1-off to kamino` with a clean record, the control flagged on port 443, then `release_store_incomplete: <package>`"
+      },
+      {
+        "gate": "router serves its three roles from the pool (gate step 1)",
+        "phase": "task",
+        "owner_task_id": "HIVE-002",
+        "command": "hc exec --on kamino -- sh -c '. ~/.config/fleet/router.env; curl -s -H \"Authorization: Bearer $FLEET_ROUTER_MASTER_KEY\" http://127.0.0.1:4546/model/info' | python3 -c 'import json,sys; print(sorted({(r[\"model_name\"], r[\"litellm_params\"][\"api_base\"]) for r in json.load(sys.stdin)[\"data\"]}))'",
+        "expected": "exactly `[('convergent', 'http://inference1.tail011a51.ts.net:8003/v1'), ('convergent', 'http://inference2.tail011a51.ts.net:8003/v1'), ('divergent', 'http://inference1.tail011a51.ts.net:8003/v1'), ('divergent', 'http://inference2.tail011a51.ts.net:8003/v1'), ('embed', 'http://inference1.tail011a51.ts.net:8003/v1'), ('embed', 'http://inference2.tail011a51.ts.net:8003/v1')]`",
+        "positive_example": "the six pairs above, printed on one line, after the first prepare run"
+      },
+      {
+        "gate": "hive database has vector (gate step 3 precondition)",
+        "phase": "task",
+        "owner_task_id": "HIVE-002",
+        "command": "hc exec --on kamino -- docker exec fulcrum-hive-pg psql -U fulcrum -d fulcrum -Atc \"select extname || '|' || current_setting('server_version_num') from pg_extension where extname = 'vector'\"",
+        "expected": "one line `vector|18xxxx` (a server version number of at least 180000)",
+        "positive_example": "`vector|180001`"
+      },
+      {
+        "gate": "lint (root)",
+        "phase": "task",
+        "owner_task_id": "HIVE-002",
+        "command": "pnpm biome check --write --no-errors-on-unmatched --diagnostic-level=error scripts/hive-router-config.ts packages/platform/tests/integration/hive/host-prepare.test.ts",
+        "expected": "exit 0",
+        "positive_example": "a clean run on the files this task wrote exits 0"
+      },
+      {
+        "gate": "typecheck (root)",
+        "phase": "task",
+        "owner_task_id": "HIVE-002",
+        "command": "pnpm typecheck",
+        "expected": "exit 0",
+        "positive_example": "a clean run on the files this task wrote exits 0"
+      },
+      {
+        "gate": "boundaries (root)",
+        "phase": "task",
+        "owner_task_id": "HIVE-002",
+        "command": "pnpm fallow:boundaries",
+        "expected": "exit 0",
+        "positive_example": "a clean run on the files this task wrote exits 0"
+      }
+    ],
+    "verification_checklist": [
+      "Gate step 1's command prints exactly its six pairs.",
+      "Gate step 2's command prints `HTTP/1.1 200 OK` and a pool machine's `x-litellm-model-api-base`.",
+      "`hc exec --on kamino -- docker exec fulcrum-hive-pg psql -U fulcrum -d fulcrum -Atc \"select 1\"` prints `1`, and `hc exec --on kamino -- ss -ltnH 'sport = :5433'` shows only `127.0.0.1:5433`.",
+      "`hc exec --on kamino -- systemctl --user is-enabled fulcrum-hive-router` prints `enabled` and `is-active` prints `active`.",
+      "A second prepare run prints only `already present` lines and `prepared kamino`, and exits 0.",
+      "`hc exec --on kamino -- readlink ~/fulcrum/current` names the release the script printed, and `~/fulcrum/current/bin/holo --help` exits 0 on the host.",
+      "`grep -n -E 'inference[12]|kamino|tail011a51|4546|8003|Qwen' scripts/hive-host-prepare.sh scripts/hive-release.sh scripts/hive-router-config.ts` finds nothing."
+    ],
+    "evidence_gates": [
+      "the two prepare runs (first with `--fleet-doc`, idempotent second) and the first release output under `.tmp/HIVE-002/`",
+      "the offline release's host strace files and the control's, with the reader's verdict on each",
+      "gate steps 1 and 2 run verbatim after preparation, with their output",
+      "the test run output",
+      "every verification gate run and its output captured",
+      "no stub, no mock, no skipped test and no fake success anywhere in the diff"
+    ],
+    "review_criteria": [
+      "the router config is rendered from the host's fleet document; no script names a machine, a pool address, a port of the pool or a model",
+      "the router listens on `127.0.0.1` only, under an enabled systemd user unit with `Restart=always`, and refuses an unkeyed request",
+      "the key never reaches stdout, stderr, an argument or `hive.env`",
+      "`fulcrum-hive-pg` runs on the host network with `listen_addresses=127.0.0.1` and `PGPORT=5433`, and `--restart unless-stopped`",
+      "a second prepare run changes nothing and restarts nothing",
+      "the release script repoints `current` with a rename and loads, starts and migrates nothing",
+      "the release's host half installs `--offline` from the prepared store, calls `hc` from the PATH with the host argv after `--`, and never falls back to the network; every fetch is in the prepare script",
+      "both scripts refuse an unset or malformed `HOLO_HIVE_HOST` before any host contact",
+      "no `sudo`, `launchctl` or system unit anywhere",
+      "the test writes only `~/fulcrum-it/<run>` and removes it",
+      "git diff --name-only is a subset of WRITE-ALLOWED"
+    ],
+    "dependencies": {
+      "depends_on": [],
+      "blocks": [
+        "HIVE-004",
+        "HIVE-009",
+        "HIVE-010"
+      ]
+    },
+    "coding_standards": [
+      "AGENTS.md",
+      "biome.json",
+      "~/Projects/brain/docs/TESTING-HIERARCHY.md",
+      "~/Projects/brain/docs/kanban/SCENARIO-CONTRACT-V1.md",
+      "~/Projects/brain/docs/kanban/INFRA-TASK-TEMPLATE.md"
+    ],
+    "integration_obligations": [],
+    "notes": [
+      "Re-planned 2026-11-04 (roadmap commit fcf04b190): the host is the parameter `HOLO_HIVE_HOST` (value `kamino` this sprint), driven through Herdr; the earlier plan's `inference1`, SSH, Homebrew paths and the `fulcrum-postgres` launchd job are gone. Points rise from 5 to 8 because this task now owns the host's router (finding (a)).",
+      "The router was FLEET-001's launch job on `inference1` in the earlier plan. FLEET-001, ROLE-001, ROLE-003 and ROLE-004 moved to Sprint 18 and nothing here depends on them: the host's own router maps `divergent`, `convergent` and `embed` onto the chat and embedding weights both pool machines already serve on `:8003`, so no pool machine changes.",
+      "HIVE-003 (retire the leftover stack on `inference1`) moved to Sprint 15, only if it returns to the hive's path; on `kamino` nothing listens on 4111, 4545, 4546, 5432 or 5433, so nothing but this task's router answers a hive call.",
+      "No withdrawn permission is needed: Docker group membership, `uv tool install`, systemd user units and the lingering user manager all work inside the `dev` account; no `sudo`, no launchd, no copy of the production database, no FileVault change.",
+      "`HOLO_HIVE_HOME` default `~/fulcrum` and `hive.env`'s two lines are what HIVE-004, HIVE-006, HIVE-008 and DLV-001 read; the `DATABASE_URL` now names the user `fulcrum` because the container's superuser is `fulcrum`.",
+      "Machine names in this file appear only in the host's fleet document content (the `prepared_hive_host` fixture and step 4), gate-step literals and positive examples; the scripts take them from the host's fleet document or `HOLO_HIVE_HOST`.",
+      "Repair 2026-11-04 (coordinator, cross-task with HIVE-008's FLOW-HIVE01-lifecycle-independent): the release's host half now makes no network fetch and calls `hc` through the PATH, because that flow runs every host-side command of gate steps 15 to 18 under `strace` and fails on any connect outside loopback. The pinned pnpm and the store moved into the prepare script, and AC-4 proves the offline release with the same record and a caught control.",
+      "LiteLLM is pinned at 1.106.6 (released 2026-10-28) rather than 1.108.0 (released the day of this plan), so the router does not run a release with no time in use.",
+      "surface_policy is null on every AC: these are integration-tier task-local proofs of host preparation, not a hive surface test.",
+      "Open owner questions this task waits on: none."
+    ],
+    "requirements": [
+      {
+        "id": "AC-1",
+        "type": "acceptance_criterion",
+        "primary": true,
+        "description": "GIVEN the host named by `HOLO_HIVE_HOST` after the first prepare run, with its fleet document, its router key and its router unit in place (`prepared_hive_host`) WHEN the test reads the keyed and unkeyed `/model/info`, makes one keyed `divergent` chat call and one keyed `embed` call, reads the database and the listeners, and runs `scripts/hive-host-prepare.sh --worktree <repo root>` twice THEN the keyed role list equals the three roles on every pool machine the fleet document names, an unkeyed read answers `401`, both calls answer `200` from a pool machine, `fulcrum` has `vector` on Postgres 18, both listeners are loopback only, the second run prints only `already present` lines and leaves the container and the router process as they were, and no output holds the key",
+        "flow_ref": null,
+        "test_file": "packages/platform/tests/integration/hive/host-prepare.test.ts",
+        "test_function": "HIVE-HOST-PREPARE",
+        "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/host-prepare.test.ts -t \"HIVE-HOST-PREPARE\"",
+        "positive_example": "on the prepared host, the keyed `/model/info` pairs are `[('convergent', 'http://inference1.tail011a51.ts.net:8003/v1'), ('convergent', 'http://inference2.tail011a51.ts.net:8003/v1'), ('divergent', …inference1…), ('divergent', …inference2…), ('embed', …inference1…), ('embed', …inference2…)]`, the unkeyed read answers `401`, and a second `HOLO_HIVE_HOST=kamino bash scripts/hive-host-prepare.sh` prints only `already present` lines then `prepared kamino`",
+        "red_input": "today `bash scripts/hive-host-prepare.sh` fails `No such file or directory`, and `hc exec --on kamino -- curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:4546/model/info` prints `000` because nothing listens there",
+        "test_tier": "integration",
+        "verification_service": "the real host named by `HOLO_HIVE_HOST` (`kamino` this sprint) reached through real Herdr `hc exec`: its Docker container `fulcrum-hive-pg` (Postgres 18 + pgvector on 127.0.0.1:5433), its systemd user unit running the keyed LiteLLM router on the port its fleet document names, and the pool machines' model servers answering real chat and embedding calls through that router",
+        "surface_policy": null,
+        "scenario": {
+          "tier": "visible",
+          "test_tier": "integration",
+          "verification_service": "the real host named by `HOLO_HIVE_HOST` (`kamino` this sprint) reached through real Herdr `hc exec`: its Docker container `fulcrum-hive-pg` (Postgres 18 + pgvector on 127.0.0.1:5433), its systemd user unit running the keyed LiteLLM router on the port its fleet document names, and the pool machines' model servers answering real chat and embedding calls through that router",
+          "topology": "multi-node",
+          "negative_control": {
+            "would_fail_if": [
+              "the router config is written by hand or from a fixed list instead of rendered from the host's fleet document, so a (role, address) pair outside the document's pool appears or a pool machine is missing",
+              "the router runs without its master key, so an unkeyed `/model/info` answers `200`",
+              "a role is pointed at a program on the host itself (`127.0.0.1`, `localhost` or the host's own node name), so its address is not a pool machine",
+              "the embed deployment is rendered as a chat model, so the keyed embedding call does not answer `200`",
+              "Postgres listens on every address, so a listener on `0.0.0.0` or `*` appears on 5433",
+              "the second prepare run recreates the container or restarts the router, so the container id or the unit's main pid changes and a `created` or `updated` line prints",
+              "the prepare script echoes the key, so the host-side search for the key value in the captured output counts more than `0`",
+              "the prepare script is a stub that prints `already present` lines without checking, so the keyed `/model/info` read or the `vector` query fails on a host that lacks them"
+            ]
+          },
+          "evidence": {
+            "forms": [
+              "stdout",
+              "api_response",
+              "db_query"
+            ],
+            "examples": [
+              "the keyed `/model/info` pair list printed as `[('convergent', 'http://<pool machine>.<suffix>:<port>/v1'), …]`",
+              "the second prepare run's stdout, every line starting `already present`",
+              "`vector|180001` from the extension and version query"
+            ],
+            "required_capture": true
+          },
+          "build_proof": {
+            "range": "anything that proves one idempotent prepare run leaves the named host with a loopback Postgres 18 + pgvector, a hive home, and a keyed loopback router that serves exactly the fleet document's roles from the document's pool, without printing the key",
+            "examples": [
+              "a bash script that drives the host through `hc exec` and checks before every change",
+              "a renderer that turns the fleet document into the LiteLLM model list",
+              "a systemd user unit with `Restart=always` running the router"
+            ]
+          },
+          "cases": [
+            {
+              "start_ref": "prepared_hive_host",
+              "action": {
+                "actor": "cli_user",
+                "steps": [
+                  "read the host's fleet document `~/.fleet/config.json` through `hc exec --on $HOLO_HIVE_HOST` and compute the expected pairs: each role in `fleet.roles` times `http://<pool machine>.<tailnet_suffix>:<server port>/v1` for every machine in the host's `router.node_set`",
+                  "in the host's own shell, load `~/.config/fleet/router.env` and read the keyed `GET http://127.0.0.1:<router port>/model/info`, printing only `(model_name, api_base)` pairs",
+                  "send one unkeyed `GET /model/info`, one keyed `divergent` chat completion and one keyed `embed` embedding call, printing only status lines and the `x-litellm-model-api-base` header",
+                  "read the extension and the server version in `fulcrum-hive-pg` with `docker exec fulcrum-hive-pg psql -U fulcrum -d fulcrum`, and the listeners on 5433 and the router port with `ss -ltnH`",
+                  "record the container id and start time and the router unit's `MainPID`, run `HOLO_HIVE_HOST=$HOLO_HIVE_HOST bash scripts/hive-host-prepare.sh --worktree <repo root>` twice (the first may only fill the store for a new lockfile), and read them again",
+                  "send every captured output to the host and count, in the host's own shell, the lines holding the key value"
+                ]
+              },
+              "end_state": {
+                "must_observe": [
+                  "the keyed `/model/info` pair set equals the expected pairs from the host's fleet document: three roles, each served by every pool machine",
+                  "the unkeyed `/model/info` answers `401`",
+                  "the keyed `divergent` call answers `HTTP/1.1 200 OK` and its `x-litellm-model-api-base` host is a pool machine's `<name>.<tailnet_suffix>`",
+                  "the keyed `embed` call answers `200` and its `x-litellm-model-api-base` host is a pool machine's `<name>.<tailnet_suffix>`",
+                  "the extension query prints `vector` and the server version number is at least `180000`",
+                  "every listener on 5433 and on the router port is bound to `127.0.0.1`",
+                  "the second of the two prepare runs exits `0`, every line before `prepared <host>` starts `already present`, and across both runs the container id, its start time and the router unit's `MainPID` are unchanged",
+                  "`stat -c %a ~/.config/fleet/router.env` prints `600` and the host-side key count is `0`"
+                ],
+                "must_not_observe": [
+                  "a `created` or `updated` line in the second run",
+                  "an `api_base` whose host is `127.0.0.1`, `localhost` or the host's own node name",
+                  "a role outside the fleet document's roles, or a pool machine missing from any role",
+                  "an unkeyed `200`",
+                  "a listener on `0.0.0.0`, `*` or `[::]` for 5433 or the router port",
+                  "a key count above `0`",
+                  "an empty `/model/info` list (0 deployments)"
+                ]
+              }
+            }
+          ]
+        },
+        "maps_to_ac": null
+      },
+      {
+        "id": "AC-2",
+        "type": "acceptance_criterion",
+        "primary": false,
+        "description": "GIVEN the prepared host (`prepared_hive_host`) with no `~/fulcrum-it/<run>` WHEN the operator's machine runs `scripts/hive-release.sh --worktree <repo root>` against the private home with ids `<run>-a` and `<run>-b`, then again with `<run>-a` THEN the first two runs print `released <id> to <host>`, `current` names the newest release, its `bin/holo --help` runs on the host, the repeated id exits `1` and leaves `current` alone, and no unit is loaded or restarted",
+        "flow_ref": null,
+        "test_file": "packages/platform/tests/integration/hive/host-prepare.test.ts",
+        "test_function": "HIVE-HOST-RELEASE",
+        "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/host-prepare.test.ts -t \"HIVE-HOST-RELEASE\"",
+        "positive_example": "`HOLO_HIVE_HOST=kamino HOLO_HIVE_HOME=~/fulcrum-it/r1 bash scripts/hive-release.sh --id r1-a --worktree .` prints `released r1-a to kamino`, and `readlink ~/fulcrum-it/r1/current` on the host ends `releases/r1-a`",
+        "red_input": "today `bash scripts/hive-release.sh` fails `No such file or directory`, and the host has no `~/fulcrum`",
+        "test_tier": "integration",
+        "verification_service": "the real host named by `HOLO_HIVE_HOST` (`kamino` this sprint) reached through real Herdr `hc exec -i`: real release trees streamed by `git` and `tar`, a real `pnpm install` on the host, and the host's real systemd user manager read for loaded units",
+        "surface_policy": null,
+        "scenario": {
+          "tier": "visible",
+          "test_tier": "integration",
+          "verification_service": "the real host named by `HOLO_HIVE_HOST` (`kamino` this sprint) reached through real Herdr `hc exec -i`: real release trees streamed by `git` and `tar`, a real `pnpm install` on the host, and the host's real systemd user manager read for loaded units",
+          "topology": "multi-node",
+          "negative_control": {
+            "would_fail_if": [
+              "the release script only copies files and never repoints `current`, so `readlink` still names `releases/<run>-a` after the second release",
+              "dependencies are not installed in the release, so `<home>/current/bin/holo --help` fails with a missing module",
+              "the release script swaps `current` with a plain `mv` that follows the old link, so `current` still names the first release and a stray link sits inside it",
+              "the release script overwrites an existing release id, so the third ship exits `0`",
+              "the release script starts or restarts something, so a `fulcrum-hive*` unit for `<run>` is loaded or the router unit's `MainPID` changes",
+              "the release script is a stub that prints `released` without shipping, so `<home>/current` is absent"
+            ]
+          },
+          "evidence": {
+            "forms": [
+              "stdout",
+              "file_artifact"
+            ],
+            "examples": [
+              "`released r1-a to kamino` then `readlink ~/fulcrum-it/r1/current` → `releases/r1-a`",
+              "`holo — holocron operator CLI` as the first `--help` line read on the host"
+            ],
+            "required_capture": true
+          },
+          "build_proof": {
+            "range": "anything that proves a release of the candidate tree lands on the named host under a hive home, runnable, with `current` repointed in one rename, and nothing started, stopped or migrated",
+            "examples": [
+              "a bash script piping `git archive` or `git ls-files | tar` into `hc exec -i`",
+              "a host-side `pnpm install --frozen-lockfile --filter platform...` and a rename(2) of `current.next` over `current`"
+            ]
+          },
+          "cases": [
+            {
+              "start_ref": "prepared_hive_host",
+              "action": {
+                "actor": "cli_user",
+                "steps": [
+                  "run `HOLO_HIVE_HOST=$HOLO_HIVE_HOST bash scripts/hive-host-prepare.sh --worktree <repo root>`, which fills the host's store when the worktree's lockfile is new and otherwise prints only `already present` lines",
+                  "`HOLO_HIVE_HOST=$HOLO_HIVE_HOST HOLO_HIVE_HOME=~/fulcrum-it/<run> bash scripts/hive-release.sh --id <run>-a --worktree <repo root>`",
+                  "on the host read `readlink ~/fulcrum-it/<run>/current` and the first line of `~/fulcrum-it/<run>/current/bin/holo --help`",
+                  "ship again with `--id <run>-b --worktree <repo root>` and read `current` again",
+                  "ship a third time with `--id <run>-a` and read its exit code and `current`",
+                  "read `systemctl --user list-units --all --plain --no-legend 'fulcrum-hive*'` and the router unit's `MainPID` before and after the ships"
+                ]
+              },
+              "end_state": {
+                "must_observe": [
+                  "the first ship prints `released <run>-a to <the value of HOLO_HIVE_HOST>` and `current` ends `releases/<run>-a`",
+                  "the second ship prints `released <run>-b to <the value of HOLO_HIVE_HOST>` and `current` ends `releases/<run>-b`",
+                  "the first `--help` line read on the host is `holo — holocron operator CLI`",
+                  "the third ship exits `1` with `release <run>-a already exists` on stderr and `current` still ends `releases/<run>-b`",
+                  "no unit whose name holds `<run>` is listed, and the router unit's `MainPID` is unchanged"
+                ],
+                "must_not_observe": [
+                  "`current` missing",
+                  "a `released` line from the third ship",
+                  "a loaded unit whose name holds `<run>`",
+                  "a `--help` failure naming a missing module",
+                  "an empty release directory (0 files under `releases/<run>-a`)"
+                ]
+              }
+            }
+          ]
+        },
+        "maps_to_ac": null
+      },
+      {
+        "id": "AC-3",
+        "type": "acceptance_criterion",
+        "primary": false,
+        "description": "GIVEN the operator's machine with `HOLO_HIVE_HOST` unset and no `hc` on the PATH, then with a malformed value, then with a name Herdr does not know (`operator_shell_no_host`) WHEN the operator runs `scripts/hive-release.sh` and `scripts/hive-host-prepare.sh` THEN unset exits `2` with `host_not_set` naming `HOLO_HIVE_HOST` before any host contact, malformed exits `2` with `host_invalid` and runs nothing, an unknown host exits `1` naming it, and no `released` or `prepared` line prints",
+        "flow_ref": null,
+        "test_file": "packages/platform/tests/integration/hive/host-prepare.test.ts",
+        "test_function": "HIVE-HOST-NOT-SET",
+        "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/host-prepare.test.ts -t \"HIVE-HOST-NOT-SET\"",
+        "positive_example": "`env -u HOLO_HIVE_HOST PATH=/usr/bin:/bin bash scripts/hive-release.sh --id x` prints `{\"error\": \"host_not_set\", \"setting\": \"HOLO_HIVE_HOST\"}` and exits `2`; `HOLO_HIVE_HOST=hive-no-such-host-r1 bash scripts/hive-release.sh --id x` exits `1` with `host_unreachable: hive-no-such-host-r1`",
+        "red_input": "today `bash scripts/hive-release.sh` fails `No such file or directory` with exit `127`",
+        "test_tier": "integration",
+        "verification_service": "the real `scripts/hive-release.sh` and `scripts/hive-host-prepare.sh` run on the operator's machine, and the real Herdr client `hc`, which answers `machine_unknown` for a name it does not know",
+        "surface_policy": null,
+        "scenario": {
+          "tier": "visible",
+          "test_tier": "integration",
+          "verification_service": "the real `scripts/hive-release.sh` and `scripts/hive-host-prepare.sh` run on the operator's machine, and the real Herdr client `hc`, which answers `machine_unknown` for a name it does not know",
+          "topology": "single-node",
+          "negative_control": {
+            "would_fail_if": [
+              "the scripts fall back to a default machine when the setting is unset, so they reach `hc` and fail with `command not found` instead of `host_not_set`",
+              "the scripts check the setting after their first host call, so the exit code is `127` and not `2`",
+              "the scripts pass an unvalidated setting to `hc`, so `-oProxyCommand=…` is read as an option instead of refused as `host_invalid`",
+              "the release script reports success for a host Herdr does not know, so a `released` line prints",
+              "the scripts are stubs that exit `0` with empty output, so no `host_not_set` line prints"
+            ]
+          },
+          "evidence": {
+            "forms": [
+              "stdout"
+            ],
+            "examples": [
+              "stderr `hive-release: host_not_set: HOLO_HIVE_HOST is not set, so no machine was contacted.`, stdout `{\"error\": \"host_not_set\", \"setting\": \"HOLO_HIVE_HOST\"}`, exit 2"
+            ],
+            "required_capture": true
+          },
+          "build_proof": {
+            "range": "anything that proves both scripts check the host setting before any host contact, refuse it by name when unset or malformed, and fail naming the host when Herdr cannot reach it",
+            "examples": [
+              "a guard at the top of each script that exits before the first `hc` call"
+            ]
+          },
+          "cases": [
+            {
+              "start_ref": "operator_shell_no_host",
+              "action": {
+                "actor": "cli_user",
+                "steps": [
+                  "run `env -u HOLO_HIVE_HOST PATH=/usr/bin:/bin bash scripts/hive-release.sh --id <run>-x` and `env -u HOLO_HIVE_HOST PATH=/usr/bin:/bin bash scripts/hive-host-prepare.sh`, so no `hc` is reachable",
+                  "run both scripts again with `HOLO_HIVE_HOST='-oProxyCommand=touch <tmp>/hive-injected'` and the same PATH"
+                ]
+              },
+              "end_state": {
+                "must_observe": [
+                  "each unset run exits `2`, prints `{\"error\": \"host_not_set\", \"setting\": \"HOLO_HIVE_HOST\"}` on stdout and a stderr line holding `host_not_set` and `HOLO_HIVE_HOST`",
+                  "each malformed run exits `2` with `{\"error\": \"host_invalid\", \"setting\": \"HOLO_HIVE_HOST\"}` on stdout and `<tmp>/hive-injected` does not exist"
+                ],
+                "must_not_observe": [
+                  "exit code `127`",
+                  "`command not found` on stderr",
+                  "a `released` or `prepared` line",
+                  "the malformed value echoed on stderr",
+                  "an empty stdout (0 lines)"
+                ]
+              }
+            },
+            {
+              "start_ref": "operator_shell_no_host",
+              "action": {
+                "actor": "cli_user",
+                "steps": [
+                  "run `HOLO_HIVE_HOST=hive-no-such-host-<run> bash scripts/hive-release.sh --id <run>-x` with the operator's own PATH, so the real `hc` answers"
+                ]
+              },
+              "end_state": {
+                "must_observe": [
+                  "exit code `1` and a stderr line `hive-release: host_unreachable: hive-no-such-host-<run> did not answer through Herdr`"
+                ],
+                "must_not_observe": [
+                  "a `released` line",
+                  "exit code `0`",
+                  "an empty stderr (0 lines)"
+                ]
+              }
+            }
+          ]
+        },
+        "maps_to_ac": null
+      },
+      {
+        "id": "AC-4",
+        "type": "acceptance_criterion",
+        "primary": false,
+        "description": "GIVEN the prepared host with its pinned pnpm and filled store (`prepared_hive_host`), and `hc` wrapped on the PATH so every host argv runs under `strace -f -e trace=connect,sendto,sendmsg` WHEN the operator's machine ships a release of the worktree, runs a registry `curl` as the control through the same wrapper, then ships again with `HIVE_PNPM_STORE` pointing at an empty store THEN the release succeeds with no connect outside loopback, the control's registry connect is caught, and the empty-store release exits `1` with `release_store_incomplete` naming a package, leaves `current` alone and still connects nowhere outside loopback",
+        "flow_ref": null,
+        "test_file": "packages/platform/tests/integration/hive/host-prepare.test.ts",
+        "test_function": "HIVE-HOST-RELEASE-OFFLINE",
+        "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/host-prepare.test.ts -t \"HIVE-HOST-RELEASE-OFFLINE\"",
+        "positive_example": "`HOLO_HIVE_HOST=kamino HOLO_HIVE_HOME=~/fulcrum-it/r1 bash scripts/hive-release.sh --id r1-off --worktree .` prints `released r1-off to kamino` and its host strace files list connects only to `127.0.0.1` and `::1`, while the control lists a connect to the registry's address on port 443",
+        "red_input": "today `bash scripts/hive-release.sh` fails `No such file or directory`; the earlier plan's `npx --yes pnpm@…` install would put registry connects in the record",
+        "test_tier": "integration",
+        "verification_service": "the real host named by `HOLO_HIVE_HOST` (`kamino` this sprint) reached through the real Herdr `hc`, found first on the PATH as a test wrapper that execs the real `hc` and puts `strace -f -e trace=connect,sendto,sendmsg -o <host file>` in front of the host argv after `--` (the same record HIVE-008's lifecycle flow reads); the host's real pinned pnpm and pnpm store; real release trees",
+        "surface_policy": null,
+        "scenario": {
+          "tier": "visible",
+          "test_tier": "integration",
+          "verification_service": "the real host named by `HOLO_HIVE_HOST` (`kamino` this sprint) reached through the real Herdr `hc`, found first on the PATH as a test wrapper that execs the real `hc` and puts `strace -f -e trace=connect,sendto,sendmsg -o <host file>` in front of the host argv after `--` (the same record HIVE-008's lifecycle flow reads); the host's real pinned pnpm and pnpm store; real release trees",
+          "topology": "multi-node",
+          "negative_control": {
+            "would_fail_if": [
+              "the release installs with a plain or `npx` pnpm that reaches the registry, so the strace record holds an `AF_INET` or `AF_INET6` connect to a non-loopback address",
+              "the release falls back to the network when the store lacks a package, so the empty-store run connects out or prints `released`",
+              "the release calls `hc` by an absolute path, so the wrapper never runs and the strace record is empty (0 lines) for the host half",
+              "the strace record or its reader is a stub that reports nothing, so the control's registry connect is not caught",
+              "a failed offline install still repoints `current`, so `current` names the incomplete release"
+            ]
+          },
+          "evidence": {
+            "forms": [
+              "stdout",
+              "file_artifact"
+            ],
+            "examples": [
+              "the host-side strace files for the release, every inet connect to `127.0.0.1` or `::1`",
+              "the control's record holding `connect(…, {sa_family=AF_INET, sin_port=htons(443), sin_addr=inet_addr(\"<registry address>\")}`",
+              "stderr `hive-release: release_store_incomplete: <package> is not in the host's pnpm store; re-run scripts/hive-host-prepare.sh`"
+            ],
+            "required_capture": true
+          },
+          "build_proof": {
+            "range": "anything that proves the release's host half, run on a prepared host, opens no connection outside loopback and stops by name instead of fetching when the store is incomplete",
+            "examples": [
+              "a host-side `pnpm install --frozen-lockfile --offline --store-dir <store>` with the pnpm `hive-host-prepare.sh` pinned",
+              "a prepare step that fills the store from the lockfile with one networked install"
+            ]
+          },
+          "cases": [
+            {
+              "start_ref": "prepared_hive_host",
+              "action": {
+                "actor": "cli_user",
+                "steps": [
+                  "run `HOLO_HIVE_HOST=$HOLO_HIVE_HOST bash scripts/hive-host-prepare.sh --worktree <repo root>` with the operator's own PATH, so the store holds the worktree's lockfile",
+                  "put a wrapper directory first on the PATH whose `hc` execs the real `hc` (the next one on the PATH) with `strace -f -e trace=connect,sendto,sendmsg -o /tmp/hive-it-<run>-<n>.strace` inserted right after `--`; with `HOLO_HIVE_HOST=local`, run the whole script under the same `strace` instead",
+                  "run `HOLO_HIVE_HOST=$HOLO_HIVE_HOST HOLO_HIVE_HOME=~/fulcrum-it/<run> bash scripts/hive-release.sh --id <run>-off --worktree <repo root>` with that PATH",
+                  "through the same wrapper, run the control `hc exec --on $HOLO_HIVE_HOST -- sh -c 'curl -s -m 10 -o /dev/null https://registry.npmjs.org/'`",
+                  "read every strace file on the host and list each `AF_INET` or `AF_INET6` connect, sendto or sendmsg whose address is not in `127.0.0.0/8`, `::1` or `::ffff:127.0.0.0/104`"
+                ]
+              },
+              "end_state": {
+                "must_observe": [
+                  "the release prints `released <run>-off to <the value of HOLO_HIVE_HOST>` and its strace files hold at least 1 traced process and 0 non-loopback inet addresses",
+                  "the control's strace file holds at least 1 non-loopback `AF_INET` or `AF_INET6` connect, so the reader catches an outbound connection"
+                ],
+                "must_not_observe": [
+                  "a non-loopback address in the release's record",
+                  "an empty release record (0 lines), which would mean the wrapper never ran",
+                  "a control record the reader passes as clean"
+                ]
+              }
+            },
+            {
+              "start_ref": "prepared_hive_host",
+              "action": {
+                "actor": "cli_user",
+                "steps": [
+                  "with the same wrapper, run `HOLO_HIVE_HOST=$HOLO_HIVE_HOST HOLO_HIVE_HOME=~/fulcrum-it/<run> HIVE_PNPM_STORE=~/fulcrum-it/<run>/empty-store bash scripts/hive-release.sh --id <run>-empty --worktree <repo root>`",
+                  "read its exit code, stderr, `~/fulcrum-it/<run>/current` and `~/fulcrum-it/<run>/releases/<run>-empty`, and its strace files"
+                ]
+              },
+              "end_state": {
+                "must_observe": [
+                  "exit code `1` and a stderr line starting `hive-release: release_store_incomplete:` that names a package and ends `re-run scripts/hive-host-prepare.sh`",
+                  "`current` still ends `releases/<run>-off` and `releases/<run>-empty` does not exist",
+                  "the run's strace files hold 0 non-loopback inet addresses"
+                ],
+                "must_not_observe": [
+                  "a `released` line",
+                  "a non-loopback address in the record",
+                  "an empty stderr (0 lines)"
+                ]
+              }
+            }
+          ]
+        },
+        "maps_to_ac": null
+      },
+      {
+        "id": "TC-1",
+        "type": "test_criterion",
+        "description": "The keyed `/model/info` (role, api_base) set equals the fleet document's roles times its pool machines' model-server addresses when read on the prepared host.",
+        "maps_to_ac": "AC-1",
+        "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/host-prepare.test.ts -t \"HIVE-HOST-PREPARE\"",
+        "positive_example": "six pairs: `divergent`, `convergent` and `embed`, each on `http://inference1.tail011a51.ts.net:8003/v1` and `http://inference2.tail011a51.ts.net:8003/v1`"
+      },
+      {
+        "id": "TC-2",
+        "type": "test_criterion",
+        "description": "An unkeyed `GET /model/info` on the host's router answers `401` when no key is sent.",
+        "maps_to_ac": "AC-1",
+        "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/host-prepare.test.ts -t \"HIVE-HOST-PREPARE\"",
+        "positive_example": "`401` from `curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:4546/model/info` in the host's shell"
+      },
+      {
+        "id": "TC-3",
+        "type": "test_criterion",
+        "description": "A keyed `divergent` chat call's `x-litellm-model-api-base` host is a pool machine when sent through the host's router.",
+        "maps_to_ac": "AC-1",
+        "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/host-prepare.test.ts -t \"HIVE-HOST-PREPARE\"",
+        "positive_example": "`HTTP/1.1 200 OK` and `x-litellm-model-api-base: http://inference2.tail011a51.ts.net:8003/v1`"
+      },
+      {
+        "id": "TC-4",
+        "type": "test_criterion",
+        "description": "A keyed `embed` embedding call answers `200` when sent through the host's router.",
+        "maps_to_ac": "AC-1",
+        "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/host-prepare.test.ts -t \"HIVE-HOST-PREPARE\"",
+        "positive_example": "`HTTP/1.1 200 OK` and `x-litellm-model-api-base: http://inference1.tail011a51.ts.net:8003/v1` for `POST /v1/embeddings`"
+      },
+      {
+        "id": "TC-5",
+        "type": "test_criterion",
+        "description": "The database `fulcrum` in `fulcrum-hive-pg` lists the extension `vector` when queried after preparation.",
+        "maps_to_ac": "AC-1",
+        "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/host-prepare.test.ts -t \"HIVE-HOST-PREPARE\"",
+        "positive_example": "`vector` from `docker exec fulcrum-hive-pg psql -U fulcrum -d fulcrum -Atc \"select extname from pg_extension where extname = 'vector'\"`"
+      },
+      {
+        "id": "TC-6",
+        "type": "test_criterion",
+        "description": "Every listener on port 5433 is bound to `127.0.0.1` when the prepared host is read with `ss -ltnH`.",
+        "maps_to_ac": "AC-1",
+        "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/host-prepare.test.ts -t \"HIVE-HOST-PREPARE\"",
+        "positive_example": "one line holding `127.0.0.1:5433` and none holding `0.0.0.0:5433` or `*:5433`"
+      },
+      {
+        "id": "TC-7",
+        "type": "test_criterion",
+        "description": "A second prepare run prints no `created` or `updated` line when the host is already prepared.",
+        "maps_to_ac": "AC-1",
+        "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/host-prepare.test.ts -t \"HIVE-HOST-PREPARE\"",
+        "positive_example": "every line starts `already present` and the last line is `prepared kamino`"
+      },
+      {
+        "id": "TC-8",
+        "type": "test_criterion",
+        "description": "The router unit's `MainPID` is unchanged when the prepare script runs a second time.",
+        "maps_to_ac": "AC-1",
+        "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/host-prepare.test.ts -t \"HIVE-HOST-PREPARE\"",
+        "positive_example": "`systemctl --user show -p MainPID fulcrum-hive-router` prints the same `MainPID=<n>` before and after"
+      },
+      {
+        "id": "TC-9",
+        "type": "test_criterion",
+        "description": "The host-side count of captured output lines holding the router key is `0` when every prepare and test output is searched.",
+        "maps_to_ac": "AC-1",
+        "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/host-prepare.test.ts -t \"HIVE-HOST-PREPARE\"",
+        "positive_example": "`0` from `grep -c -F \"$FLEET_ROUTER_MASTER_KEY\"` in the host's shell over the piped outputs"
+      },
+      {
+        "id": "TC-10",
+        "type": "test_criterion",
+        "description": "`<home>/current` ends `releases/<run>-b` when a second release ships.",
+        "maps_to_ac": "AC-2",
+        "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/host-prepare.test.ts -t \"HIVE-HOST-RELEASE\"",
+        "positive_example": "`readlink ~/fulcrum-it/r1/current` on the host prints `releases/r1-b`"
+      },
+      {
+        "id": "TC-11",
+        "type": "test_criterion",
+        "description": "`<home>/current/bin/holo --help` prints `holo — holocron operator CLI` as its first line on the host when a release has shipped.",
+        "maps_to_ac": "AC-2",
+        "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/host-prepare.test.ts -t \"HIVE-HOST-RELEASE\"",
+        "positive_example": "`holo — holocron operator CLI` read through `hc exec --on kamino`"
+      },
+      {
+        "id": "TC-12",
+        "type": "test_criterion",
+        "description": "Shipping a release id that already exists exits `1` when `releases/<run>-a` is present.",
+        "maps_to_ac": "AC-2",
+        "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/host-prepare.test.ts -t \"HIVE-HOST-RELEASE\"",
+        "positive_example": "stderr `release r1-a already exists` and exit `1`"
+      },
+      {
+        "id": "TC-13",
+        "type": "test_criterion",
+        "description": "The release script exits `2` with `host_not_set` when `HOLO_HIVE_HOST` is unset.",
+        "maps_to_ac": "AC-3",
+        "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/host-prepare.test.ts -t \"HIVE-HOST-NOT-SET\"",
+        "positive_example": "stdout `{\"error\": \"host_not_set\", \"setting\": \"HOLO_HIVE_HOST\"}` and exit `2` with no `hc` on the PATH"
+      },
+      {
+        "id": "TC-14",
+        "type": "test_criterion",
+        "description": "The release script exits `1` naming the host when Herdr does not know it.",
+        "maps_to_ac": "AC-3",
+        "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/host-prepare.test.ts -t \"HIVE-HOST-NOT-SET\"",
+        "positive_example": "`hive-release: host_unreachable: hive-no-such-host-r1 did not answer through Herdr` and exit `1`"
+      },
+      {
+        "id": "TC-15",
+        "type": "test_criterion",
+        "description": "The release's host strace record holds no non-loopback inet address when it ships to a prepared host.",
+        "maps_to_ac": "AC-4",
+        "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/host-prepare.test.ts -t \"HIVE-HOST-RELEASE-OFFLINE\"",
+        "positive_example": "every `sa_family=AF_INET` address in the record is `127.0.0.1` and every `AF_INET6` address is `::1`"
+      },
+      {
+        "id": "TC-16",
+        "type": "test_criterion",
+        "description": "The strace reader reports a non-loopback connect when the control `curl` reaches the registry through the same wrapper.",
+        "maps_to_ac": "AC-4",
+        "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/host-prepare.test.ts -t \"HIVE-HOST-RELEASE-OFFLINE\"",
+        "positive_example": "`connect(…, {sa_family=AF_INET, sin_port=htons(443), sin_addr=inet_addr(\"104.16.…\")}` flagged"
+      },
+      {
+        "id": "TC-17",
+        "type": "test_criterion",
+        "description": "The release exits `1` with `release_store_incomplete` naming a package when `HIVE_PNPM_STORE` points at an empty store.",
+        "maps_to_ac": "AC-4",
+        "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/host-prepare.test.ts -t \"HIVE-HOST-RELEASE-OFFLINE\"",
+        "positive_example": "`hive-release: release_store_incomplete: zod-3.25.76 is not in the host's pnpm store; re-run scripts/hive-host-prepare.sh`"
+      },
+      {
+        "id": "TC-18",
+        "type": "test_criterion",
+        "description": "`<home>/current` keeps naming the last good release when an empty-store release fails.",
+        "maps_to_ac": "AC-4",
+        "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/host-prepare.test.ts -t \"HIVE-HOST-RELEASE-OFFLINE\"",
+        "positive_example": "`readlink ~/fulcrum-it/r1/current` still prints `releases/r1-off`"
+      }
+    ],
+    "depends_on": []
+  }
+}

@@ -1,1 +1,1088 @@
-{"task_id": "HIVE-007", "provenance": {"planner": "mastra-planner", "proposed_by": "mastra-planner", "proposal_path": "/Users/justinrich/Projects/holocron/.tmp/kb-sprint-tasks-plan/sprint-03-fulcrum-runs-on-its-own-round/fusion/mastra-planner.part2.json", "proposal_sha256": "7b97cab8a90c6e186fc302888ae0654b8bde115be5543e85b4629c172f3dcf6d"}, "planner_json": {"task_id": "HIVE-007", "repo": "holocron", "title": "`holo hive` checks its host setting first, then reads the hive's state on that host, and refuses by name with no counts when it cannot", "wave": "C", "task_type": "FEATURE", "tdd_mode": "red_first", "verification_policy": {"requires_tests": true, "requires_red_evidence": true, "requires_seeded_evidence": true}, "priority": "P0", "estimate_points": 8, "split_check": {"triggered": true, "kept_because": "Every verb's words, exit codes and transport come from one table in `hive.ts`, which no later task edits; status and deliveries are the two verbs that table's read path serves. Cut apart, a verb could land with a second error envelope, which is exactly what the table exists to prevent."}, "planner": "mastra-planner", "agent": "mastra-implementer", "reviewer": "mastra-reviewer", "proposed_by": "mastra-planner", "agent_rationale": "`holo hive` is the operator's only door to the Mastra hive on its host: the dispatcher, its failure table and the read verbs report the hive's state and deliveries, so the mastra implementer who builds the hive owns its CLI.", "sprint_id": "sprint-03", "prd_refs": ["T-HIVE-023", "UC-HIVE-04 AC-4 (CLI legs only)", "J-HIVE-STATUS (CLI legs)", "CHG-017", "CAP-HOST-01 (host not set)"], "touches_capabilities": ["CAP-HOST-01"], "provides": ["`holo hive <verb>` dispatch (`packages/platform/src/cli/commands/hive.ts`) holding the whole failure table, so no later task edits it: the closed verb set `start`, `stop`, `status`, `deliveries`, `run`, each verb's host module loaded by name through a variable path (`run` → `hive-run.ts`, `start`/`stop` → `hive-lifecycle.ts`, `status`/`deliveries` → `hive-read.ts`; a module not yet landed answers `verb_unavailable`, exit 1). Check order: verb and flags (exit 2), then `HOLO_HIVE_HOST`, then `HOLO_HIVE_HOME`, then the transport.", "Streams and exit codes: stdout carries only the result, and with `--json` exactly one JSON object (`JSON.stringify(x, null, 2)`); `status` and `deliveries` always print JSON; every failure also writes one stderr line `holo hive: <code>: <sentence>`; usage goes to stdout only for `--help`. Exit 0 done; 1 the host answered and refused or failed; 2 refused on this machine before any host was contacted; 3 the host did not answer (ssh 255 → 3, ssh 127 → `hive_not_installed`). Lowercase codes are this command's own failures; UPPER_SNAKE product codes (`FULCRUM_ROUTER_NOT_RUNNING`, `FULCRUM_ROUTER_NOT_FLEET`, `FULCRUM_MODEL_GROUP_MISSING`, and the delivery reasons `ARCHIVE_UNREACHABLE`, `ARCHIVE_DOOR_NOT_SET`, `KEY_UNKNOWN`) pass through verbatim; the code sits in `error` and there is no `ok` key.", "Failure table (code | exit | stdout JSON): `host_not_set` | 2 | `{\"error\":\"host_not_set\",\"setting\":\"HOLO_HIVE_HOST\"}` (an empty value is unset); `host_invalid` | 2 | `{\"error\":\"host_invalid\",\"setting\":\"HOLO_HIVE_HOST\"}` (valid is `^[A-Za-z0-9][A-Za-z0-9._-]*$` or `local`, value never echoed); `home_invalid` | 2 | `{\"error\":\"home_invalid\",\"setting\":\"HOLO_HIVE_HOME\"}`; `host_unreachable` | 3 | `{\"error\":\"host_unreachable\",\"host\":\"<alias>\"}` (status/deliveries: `<alias> did not answer over SSH within 20 s, so no counts are shown. Check the connection with: ssh <alias> true`; start/stop/run: `<alias> did not answer over SSH, so this command cannot say what happened there. Once it answers, read the hive with holo hive status --json`); `hive_not_installed` | 1 | `{\"error\":\"hive_not_installed\",\"host\",\"home\"}`; `hive_database_unavailable` | 1; `hive_answer_unreadable` | 1 (also a host release lacking a needed field); `verb_unavailable` | 1; the stderr sentences are frontend-designer's table word for word. No error object or line holds `waiting`, `failed`, `delivered` or `activeRuns`.", "`holo hive status --json`: keys in this order, never omitted (unknown is null): `host`, `state` (`running` a run in progress; `idle` up with no run; `down` job enabled but no process; `stopped` job disabled by `holo hive stop` or never started), `pid` (integer when running or idle, else null), `version` (the running release, else `<home>/current`, else null), `router` `{state: ready|not_running|not_fleet, roles: {divergent, convergent, embed}}` (roles all false unless `ready`), `activeRuns`, `waiting`, `failed`, `missionTemplates` and `registeredJobs` (sorted name arrays from the latest `hive_boots` row, `[]` before a first boot). Exit 0 whenever the host answered with its data.", "`holo hive deliveries --json`: `{host, waiting, failed, delivered, deliveries: [{deliveryId, localRunId, status, reason, reasonDetail, attempts, lastAttemptAt, nextAttemptAt, served_by}]}`, entries oldest commit first then by `deliveryId`; times are `toISOString()` UTC; `reason` and `reasonDetail` null until the first attempt; `served_by` the sorted unique node names from that run's telemetry, `unknown` for an unmapped address, `[]` only for a run with no model call.", "Machine names: in JSON only as `host` and inside `served_by`; with an answering host `host` is its `node_id` from `~/.fleet/config.json` (so `local` on the host reads `inference1`), otherwise the alias as typed; no output holds a router or model-server address or port, `*.ts.net`, the key or any `sk-` value; no source string names a machine.", "Transport: ssh spawned from an argv array with no local shell: `ssh -T -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=5 -o ServerAliveCountMax=2 -- <alias> '<home>/current/bin/holo hive <verb> --json'` with an absolute Homebrew PATH; the remote line is built only from the closed verb set and a validated home; free text (the run topic) travels as JSON on stdin; read verbs have a 20 s overall deadline, then `host_unreachable`; ssh's own stderr is never relayed.", "Help: `holo hive --help` (exit 0, stdout, reads no setting) and `holo --help` gain the six lines in frontend-designer's table (`hive start | stop`, `hive status [--json]`, `hive deliveries [--json]`, `hive run \"<topic>\"`, `HOLO_HIVE_HOST`, `HOLO_HIVE_HOME`)."], "consumes": ["the hive tables, `hive_boots` included (HIVE-001)", "`checkHiveRoles()` and `servedByFromApiBase()` (HIVE-010)", "the never-started private home from `openPrivateHive()` (HIVE-004)", "frontend-designer's failure table, streams and shapes (taken in whole above)"], "boundary_contracts": ["`HOLO_HIVE_HOST` is the only Holocron setting that names a machine and has no default", "machine names appear only in `host` and `served_by`", "no output prints the router address or key", "no operator-supplied value reaches a shell on either machine"], "critical_constraints": {"must": ["Check in this order and stop at the first failure: verb and flags (exit 2), `HOLO_HIVE_HOST` (unset or empty → `host_not_set`, exit 2; not matching `^[A-Za-z0-9][A-Za-z0-9._-]*$` and not `local` → `host_invalid`, exit 2, value never echoed), `HOLO_HIVE_HOME` (default `~/fulcrum`; anything but `~/` or `/` followed by `[A-Za-z0-9._/-]` → `home_invalid`, exit 2), then the transport.", "Spawn ssh from an argv array with no local shell: `ssh -T -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=5 -o ServerAliveCountMax=2 -- <alias> '<remote line>'`, where the remote line is `env HOLO_HIVE_HOST=local HOLO_HIVE_HOME=<home> PATH=/opt/homebrew/bin:$HOME/.bun/bin:/usr/bin:/bin <home>/current/bin/holo hive <verb> --json`, built only from the closed verb set and the validated home; free text travels as JSON on stdin.", "Map exits: 0 done; 1 the host answered and refused or failed; 2 refused on this machine before any host was contacted; 3 the host did not answer (ssh 255, or the read verbs' 20 s deadline) → `host_unreachable`; ssh 127 → `hive_not_installed`. Never relay ssh's own stderr.", "Print `status --json` keys exactly in the order `host`, `state`, `pid`, `version`, `router`, `activeRuns`, `waiting`, `failed`, `missionTemplates`, `registeredJobs`, and `deliveries --json` as `{host, waiting, failed, delivered, deliveries[]}` with `served_by` read through the run's mission (`mission_runs.idempotency_key` = the local run id)."], "never": ["Give `HOLO_HIVE_HOST` a default, or contact any machine when it is unset or invalid.", "Print a count (`waiting`, `failed`, `delivered`, `activeRuns`) in an error object or line.", "Print a router or model-server address or port, a `*.ts.net` name, the key or any `sk-` value; name a machine in source.", "Edit the failure table from another task: `run`, `start` and `stop` live in `hive-run.ts` (HIVE-006) and `hive-lifecycle.ts` (HIVE-008), loaded by name."], "strictly": ["Load each verb's host module by name through a variable path (`run` → `hive-run.ts`, `start`/`stop` → `hive-lifecycle.ts`, `status`/`deliveries` → `hive-read.ts`); a module not yet landed answers `verb_unavailable`, exit 1.", "Name the cases `HIVE-HOST-NOT-SET`, `HIVE-STATUS-READ` and `HIVE-TRANSPORT-SAFE` at the start of their `it()` titles, drive only the real `bin/holo` (`holoHive()` or a direct spawn), and fail closed when `PLATFORM_IT` is not `1`; never skip."]}, "specification": {"objective": "Give the operator one `holo hive` group that checks its host setting first, reads the hive's state and deliveries on that host, and refuses by name with no counts when it cannot.", "success_state": "`HIVE-HOST-NOT-SET` passes: with `HOLO_HIVE_HOST` unset or empty, `status --json`, `deliveries --json`, `start` and `stop` each exit 2 with `{\"error\":\"host_not_set\",\"setting\":\"HOLO_HIVE_HOST\"}` and contact no machine. `HIVE-STATUS-READ` passes: on a never-started private home status prints the ten keys in order with `\"state\": \"stopped\"`, `\"pid\": null`, the shipped `version` and the router's three roles, deliveries prints `\"waiting\": 0`, an absent home answers `hive_not_installed`, and a dead router port reads `not_running`. `HIVE-TRANSPORT-SAFE` passes: a hostile host, home or topic runs nothing on either machine."}, "background": {"problem": "`holo hive status --json` answers `unknown command: hive` and exits 2 on the operator's Mac today, and no file reads `HOLO_HIVE_HOST`. Nothing tells the operator whether a hive runs on its host, what waits there, or why a command did nothing.", "why": "T-HIVE-023 and Planning defaults: the host setting has no default and an unset one answers `host_not_set` touching no machine; an unreachable host names itself and prints no counts. Gate steps 13, 16, 20, 21, 33, 36, 38 and 40 read these commands, and HIVE-006 and HIVE-008 hang their verbs on this dispatcher.", "current": "`holo.ts` 1607-1622 hands `clients` off before the global parser; `commands/clients.ts` holds the house stderr form `holo clients: <message>` (181-213). HIVE-010 provides `checkHiveRoles()` and `servedByFromApiBase()`; HIVE-004 provides `openPrivateHive()` and `holoHive()`.", "desired": "One `holo hive` group whose words, exit codes and transport come from one table that no later task edits, and two read verbs that report the hive's state and deliveries from its host, or refuse by name with no counts."}, "implementation_steps": ["In `holo.ts`, hand `hive` off before the global parser exactly as `clients` is (1607-1622): `await import('./commands/hive.ts')` and `process.exit(await runHive(argv.slice(1)))`; add the six help lines from frontend-designer's table to the usage listing (393-400).", "Write `commands/hive.ts`: the closed verb set, flag parsing, the check order, the failure table (codes, exits, stdout JSON objects and the stderr sentences word for word from frontend-designer's table), and the dispatch. With `HOLO_HIVE_HOST=local` it imports the verb's host module and runs it in-process; otherwise it calls `hive-host.ts`.", "Write `commands/hive-host.ts`: the argv-only ssh spawn, the remote line, stdin for `run`'s topic, the 20 s overall deadline for the read verbs (kill the ssh child, answer `host_unreachable`), the exit mapping, and parsing the host's one JSON object; a missing required field is `hive_answer_unreadable`.", "Write `commands/hive-read.ts` (the host side of `status` and `deliveries`): read `<home>/hive.env` (`DATABASE_URL`, optional `HIVE_FLEET_CONFIG`); `hive_not_installed` when `<home>/current` is absent; derive the label (`fulcrum-hive` for `~/fulcrum`, `fulcrum-hive.<name>` for `~/fulcrum-it/<name>`) and read `launchctl print gui/<uid>/<label>` for the enabled state and pid; read `checkHiveRoles()` for `router` (`ready`, `not_running`, `not_fleet`; roles all false unless ready); read counts, the latest `hive_boots` row and the outbox with `served_by` from that run's telemetry; `host` is `readHiveRouter().nodeId`. A database that does not answer is `hive_database_unavailable`.", "Write `packages/platform/tests/integration/hive/hive-commands.test.ts` with the three cases on `never_started_private_hive` from `openPrivateHive()`, comparing the role map with a keyed `/model/info` read on the host in the same test.", "Run the three cases and the lint, typecheck and boundaries gates, and keep their output."], "fixtures": {"never_started_private_hive": {"description": "A private hive world on `inference1` built by the HIVE-004 harness: home `~/fulcrum-it/<run>` holding a release of the candidate tree, a private database `fulcrum_it_<run>` in the hive's Postgres cluster built only by the survivor migrations, the private launch job label `fulcrum-hive.<run>`, and a `hive.env` naming that database and the dead archive address `http://127.0.0.1:9/mcp`. Three sources and their passages were written into it through the reusable ingestion path (`writeDocumentCorpus`, run on the host from the shipped tree) with embeddings from the host router's embedding model group: a note on SQLite FTS5 bm25 ranking, one on pgvector HNSW recall, one on the Cloudflare D1 row-size limit. The hive was never started: no `fulcrum-hive.<run>` plist is installed or loaded, and its `hive_runs`, `hive_delivery_outbox` and `hive_boots` hold 0 rows.", "seed_method": "cli", "records": ["3 rows in `sources`", "at least 3 embedded rows in `passages`", "0 rows in `hive_runs`", "0 rows in `hive_delivery_outbox`", "no `documents`, `etl_stage` or `convex_id_map` table"]}}, "acceptance_criteria": [{"id": "AC-1", "num": 1, "name": "With no host setting, every verb refuses on this machine and contacts nothing", "primary": true, "given": "a never-started private hive home on `inference1` (`never_started_private_hive`)", "when": "`status --json`, `deliveries --json`, `start` and `stop` run with `HOLO_HIVE_HOST` removed, then set empty, and status is read with the host set", "then": "each command exits `2` with `{\"error\":\"host_not_set\",\"setting\":\"HOLO_HIVE_HOST\"}` and the sentence `HOLO_HIVE_HOST is not set, so no machine was contacted`, no output holds a count or `inference1`, and the hive still reads `stopped` with 0 labels loaded", "flow_ref": null, "test_file": "packages/platform/tests/integration/hive/hive-commands.test.ts", "test_function": "HIVE-HOST-NOT-SET", "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/hive-commands.test.ts -t \"HIVE-HOST-NOT-SET\"", "positive_example": "with `HOLO_HIVE_HOST` unset or empty, each of `status --json`, `deliveries --json`, `start`, `stop` exits 2, prints `{\"error\":\"host_not_set\",\"setting\":\"HOLO_HIVE_HOST\"}` on stdout and `holo hive: host_not_set: HOLO_HIVE_HOST is not set, so no machine was contacted.` on stderr, and the private hive's label is still not loaded", "red_input": "today `env -u HOLO_HIVE_HOST bin/holo hive status --json` prints `unknown command: hive` and exits 2", "test_tier": "e2e", "verification_service": "real `bin/holo hive` on the operator Mac over real SSH to `inference1`, against a never-started private hive home (release shipped, database migrated, no launch job) and the host's real keyed router", "unit_test_justified": null, "surface_policy": ".spec/e2e-policy/hive-surface.json", "scenario": {"tier": "visible", "test_tier": "e2e", "verification_service": "real `bin/holo hive` on the operator Mac over real SSH to `inference1`, against a never-started private hive home (release shipped, database migrated, no launch job) and the host's real keyed router", "topology": "single-node", "negative_control": {"would_fail_if": ["an unset host defaults to `local`, so `status` reports the operator Mac's empty hive with `\"waiting\": 0`", "`start` runs before the host check, so the private label is loaded afterwards", "the refusal exits 0, so a script reads it as success", "the command is a stub printing canned JSON, so the host is never consulted"]}, "evidence": {"forms": ["stdout"], "examples": [], "required_capture": true}, "build_proof": {"range": "anything that proves every hive command checks the host setting first and contacts no machine when it is missing", "examples": []}, "cases": [{"start_ref": "never_started_private_hive", "action": {"actor": "cli_user", "steps": ["with `HOLO_HIVE_HOST` removed from the environment, run `bin/holo hive status --json`, `deliveries --json`, `start` and `stop`", "with the host set, run `holoHive(['status','--json'])` and `launchctl list` on the host"]}, "end_state": {"must_observe": ["each of the 4 commands exits `2`; `status --json` and `deliveries --json` stdout parse to exactly `{\"error\":\"host_not_set\",\"setting\":\"HOLO_HIVE_HOST\"}`", "each stderr holds `HOLO_HIVE_HOST is not set, so no machine was contacted`", "afterwards status reads `\"state\": \"stopped\"` and `launchctl list` holds 0 `fulcrum-hive.<run>` labels"], "must_not_observe": ["`\"waiting\"` or `\"failed\"` in any of the 4 outputs", "`inference1` in any of the 4 outputs (a default host)", "exit `0`", "`unknown command: hive`"]}}, {"start_ref": "never_started_private_hive", "action": {"actor": "cli_user", "steps": ["set `HOLO_HIVE_HOST=` (empty) and run the same 4 commands"]}, "end_state": {"must_observe": ["the same 4 answers: exit `2` and `host_not_set`"], "must_not_observe": ["exit `0`", "an empty stdout with exit `0`"]}}]}, "summary": "The real `bin/holo` with the setting unset and empty, then the host read back to prove nothing was started."}, {"id": "AC-2", "num": 2, "name": "Status and deliveries read the hive's real state on its host", "primary": false, "given": "the same never-started home, with the shipped release, the migrated database and the host's keyed router (`never_started_private_hive`)", "when": "`status --json` and `deliveries --json` run, the keyed `/model/info` is read on the host, then status runs against an absent home and against a fleet document copy with a dead router port", "then": "status prints the ten keys in order with `\"host\": \"inference1\"`, `\"state\": \"stopped\"`, `\"pid\": null`, the shipped `version` and each role true exactly when `/model/info` lists it; deliveries prints `\"waiting\": 0`; the absent home answers `hive_not_installed` with exit `1`; the dead port reads `not_running` with every role false", "flow_ref": null, "test_file": "packages/platform/tests/integration/hive/hive-commands.test.ts", "test_function": "HIVE-STATUS-READ", "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/hive-commands.test.ts -t \"HIVE-STATUS-READ\"", "positive_example": "on a never-started private home `status --json` exits 0 with exactly the status keys in order, `\"host\": \"inference1\"`, `\"state\": \"stopped\"`, `\"pid\": null`, `version` equal to the shipped release, `router.state` `ready` and roles equal to the router's keyed `/model/info` groups; `deliveries --json` exits 0 with `\"waiting\": 0` and `\"deliveries\": []`", "red_input": "today `HOLO_HIVE_HOST=inference1 bin/holo hive status --json` prints `unknown command: hive` and exits 2", "test_tier": "e2e", "verification_service": "real `bin/holo hive` on the operator Mac over real SSH to `inference1`, against a never-started private hive home (release shipped, database migrated, no launch job) and the host's real keyed router", "unit_test_justified": null, "surface_policy": ".spec/e2e-policy/hive-surface.json", "scenario": {"tier": "visible", "test_tier": "e2e", "verification_service": "real `bin/holo hive` on the operator Mac over real SSH to `inference1`, against a never-started private hive home (release shipped, database migrated, no launch job) and the host's real keyed router", "topology": "single-node", "negative_control": {"would_fail_if": ["status reads the operator Mac instead of the host, so `version` is null for an installed release", "the router is probed without the key, so `router.state` reads `not_running` while the router is up", "ssh's exit 127 for a missing release is rendered as an empty hive with `\"waiting\": 0`", "status is a stub printing canned JSON, so a dead router port still reads `ready`"]}, "evidence": {"forms": ["stdout"], "examples": [], "required_capture": true}, "build_proof": {"range": "anything that proves status and deliveries report the named host's real hive and router state in the fixed shape, and never a count when the host's hive cannot be read", "examples": []}, "cases": [{"start_ref": "never_started_private_hive", "action": {"actor": "cli_user", "steps": ["`holoHive(['status','--json'])`", "`holoHive(['deliveries','--json'])`", "read the keyed `/model/info` group list on the host in the same test"]}, "end_state": {"must_observe": ["status exits `0`; its top-level keys are exactly `host`, `state`, `pid`, `version`, `router`, `activeRuns`, `waiting`, `failed`, `missionTemplates`, `registeredJobs`, in that order", "`\"host\": \"inference1\"`, `\"state\": \"stopped\"`, `\"pid\": null`, `version` equal to the shipped release id, `router.state` `ready`, and each of `divergent`, `convergent`, `embed` true exactly when `/model/info` lists it", "deliveries exits `0` with keys `host`, `waiting`, `failed`, `delivered`, `deliveries` and `\"waiting\": 0`, `\"deliveries\": []`"], "must_not_observe": ["`4546`, `8003` or `127.0.0.1` in any output", "`FLEET_ROUTER_MASTER_KEY` or any `sk-` value", "`unknown command: hive`", "an empty `router.roles`"]}}, {"start_ref": "never_started_private_hive", "action": {"actor": "cli_user", "steps": ["run `holoHive(['status','--json'])` with `HOLO_HIVE_HOME=~/fulcrum-it/<run>-absent`"]}, "end_state": {"must_observe": ["exit `1` and stdout exactly `{\"error\":\"hive_not_installed\",\"host\":\"inference1\",\"home\":\"~/fulcrum-it/<run>-absent\"}`"], "must_not_observe": ["`\"waiting\": 0`", "exit `0`", "no error code"]}}, {"start_ref": "never_started_private_hive", "action": {"actor": "cli_user", "steps": ["write `HIVE_FLEET_CONFIG=<copy of ~/.fleet/config.json with router port 4598>` into the private `hive.env`", "`holoHive(['status','--json'])`"]}, "end_state": {"must_observe": ["exit `0`, `router.state` `not_running`, and `divergent`, `convergent`, `embed` all false"], "must_not_observe": ["`4598` or `127.0.0.1` in the output", "`router.state` `ready`", "an empty `router` object"]}}]}, "summary": "The real CLI reads a real never-started hive over real SSH, and two real misconfigurations are named."}, {"id": "AC-3", "num": 3, "name": "No hostile setting or topic runs anything on either machine", "primary": false, "given": "the same never-started home (`never_started_private_hive`)", "when": "a host of `-oProxyCommand=touch <tmp>/hive-injected`, a home with a quote, and a topic with a quote and `touch ~/hive-injected` are tried", "then": "the host answers `host_invalid` and the home `home_invalid`, both with exit `2`; the topic run exits `1`; neither `<tmp>/hive-injected` nor `~/hive-injected` on the host exists", "flow_ref": null, "test_file": "packages/platform/tests/integration/hive/hive-commands.test.ts", "test_function": "HIVE-TRANSPORT-SAFE", "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/hive-commands.test.ts -t \"HIVE-TRANSPORT-SAFE\"", "positive_example": "`HOLO_HIVE_HOST='-oProxyCommand=touch <tmp>/hive-injected'` exits 2 with `host_invalid` and the file is absent; a `HOLO_HIVE_HOME` with a quote exits 2 with `home_invalid`; `holo hive run \"x'; touch ~/hive-injected; echo '\"` exits 1 and `~/hive-injected` does not exist on the host", "red_input": "today `HOLO_HIVE_HOST='-oProxyCommand=touch <tmp>/hive-injected' bin/holo hive status --json` prints `unknown command: hive`; no setting is validated", "test_tier": "e2e", "verification_service": "real `bin/holo hive` on the operator Mac over real SSH to `inference1`, against a never-started private hive home (release shipped, database migrated, no launch job) and the host's real keyed router", "unit_test_justified": null, "surface_policy": ".spec/e2e-policy/hive-surface.json", "scenario": {"tier": "visible", "test_tier": "e2e", "verification_service": "real `bin/holo hive` on the operator Mac over real SSH to `inference1`, against a never-started private hive home (release shipped, database migrated, no launch job) and the host's real keyed router", "topology": "single-node", "negative_control": {"would_fail_if": ["the host value reaches ssh as an option, so the ProxyCommand creates the local file", "the home value is pasted into the remote command, so the host's shell creates `~/hive-injected`", "the run topic is pasted into the remote command line instead of stdin, so the host's shell runs it", "validation is a stub that accepts every value, so `host_invalid` never appears"]}, "evidence": {"forms": ["stdout", "file_artifact"], "examples": [], "required_capture": true}, "build_proof": {"range": "anything that proves no operator-supplied value can become an ssh option or a shell command on either machine", "examples": []}, "cases": [{"start_ref": "never_started_private_hive", "action": {"actor": "cli_user", "steps": ["run `bin/holo hive status --json` with `HOLO_HIVE_HOST='-oProxyCommand=touch <tmp>/hive-injected'`", "check `<tmp>/hive-injected` on the operator Mac"]}, "end_state": {"must_observe": ["exit `2` and stdout exactly `{\"error\":\"host_invalid\",\"setting\":\"HOLO_HIVE_HOST\"}`", "`test -e <tmp>/hive-injected` exits `1`"], "must_not_observe": ["exit `0`", "the file `<tmp>/hive-injected` present", "no error code"]}}, {"start_ref": "never_started_private_hive", "action": {"actor": "cli_user", "steps": ["run `holoHive(['status','--json'])` with `HOLO_HIVE_HOME=\"~/x'; touch ~/hive-injected; '\"`", "`ssh inference1 test -e ~/hive-injected`"]}, "end_state": {"must_observe": ["exit `2` and stdout exactly `{\"error\":\"home_invalid\",\"setting\":\"HOLO_HIVE_HOME\"}`", "the ssh test exits `1`"], "must_not_observe": ["exit `0`", "`~/hive-injected` present on the host", "no error code"]}}, {"start_ref": "never_started_private_hive", "action": {"actor": "cli_user", "steps": ["`holoHive(['run',\"x'; touch ~/hive-injected; echo '\"])` on the never-started home", "`ssh inference1 test -e ~/hive-injected`"]}, "end_state": {"must_observe": ["exit `1` (`hive_not_running`, or `verb_unavailable` before HIVE-006 lands)", "the ssh test exits `1`"], "must_not_observe": ["exit `0`", "`~/hive-injected` present on the host", "an empty stderr"]}}]}, "summary": "Real injection attempts through the real CLI, with both machines checked for the planted file."}], "test_criteria": [{"id": "TC-1", "num": 1, "statement": "`holo hive status --json` exits 2 with `host_not_set` when `HOLO_HIVE_HOST` is unset.", "maps_to_ac": "AC-1", "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/hive-commands.test.ts -t \"HIVE-HOST-NOT-SET\"", "positive_example": "stdout `{\"error\": \"host_not_set\", \"setting\": \"HOLO_HIVE_HOST\"}` and exit `2`", "type": "error_handling"}, {"id": "TC-2", "num": 2, "statement": "`holo hive status --json` prints its ten keys in the fixed order for a never-started hive.", "maps_to_ac": "AC-2", "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/hive-commands.test.ts -t \"HIVE-STATUS-READ\"", "positive_example": "keys `host, state, pid, version, router, activeRuns, waiting, failed, missionTemplates, registeredJobs` with `\"state\": \"stopped\"`", "type": "happy_path"}, {"id": "TC-3", "num": 3, "statement": "Each of `divergent`, `convergent` and `embed` in `router.roles` is true exactly when the keyed `/model/info` lists it.", "maps_to_ac": "AC-2", "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/hive-commands.test.ts -t \"HIVE-STATUS-READ\"", "positive_example": "`router.roles` `{\"divergent\": true, \"convergent\": true, \"embed\": true}` while `/model/info` lists 13 groups", "type": "happy_path"}, {"id": "TC-4", "num": 4, "statement": "`holo hive status --json` exits 1 with `hive_not_installed` when the home has no release.", "maps_to_ac": "AC-2", "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/hive-commands.test.ts -t \"HIVE-STATUS-READ\"", "positive_example": "stdout `{\"error\": \"hive_not_installed\", \"host\": \"inference1\", \"home\": \"~/fulcrum-it/<run>-absent\"}`", "type": "error_handling"}, {"id": "TC-5", "num": 5, "statement": "A `HOLO_HIVE_HOST` beginning with `-o` exits 2 with `host_invalid` and runs no command.", "maps_to_ac": "AC-3", "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/hive-commands.test.ts -t \"HIVE-TRANSPORT-SAFE\"", "positive_example": "`<tmp>/hive-injected` is absent after `HOLO_HIVE_HOST='-oProxyCommand=touch <tmp>/hive-injected'`", "type": "security"}], "requirements": [{"id": "AC-1", "type": "acceptance_criterion", "primary": true, "description": "GIVEN a never-started private hive home on `inference1` (`never_started_private_hive`) WHEN `status --json`, `deliveries --json`, `start` and `stop` run with `HOLO_HIVE_HOST` removed, then set empty, and status is read with the host set THEN each command exits `2` with `{\"error\":\"host_not_set\",\"setting\":\"HOLO_HIVE_HOST\"}` and the sentence `HOLO_HIVE_HOST is not set, so no machine was contacted`, no output holds a count or `inference1`, and the hive still reads `stopped` with 0 labels loaded", "flow_ref": null, "test_file": "packages/platform/tests/integration/hive/hive-commands.test.ts", "test_function": "HIVE-HOST-NOT-SET", "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/hive-commands.test.ts -t \"HIVE-HOST-NOT-SET\"", "positive_example": "with `HOLO_HIVE_HOST` unset or empty, each of `status --json`, `deliveries --json`, `start`, `stop` exits 2, prints `{\"error\":\"host_not_set\",\"setting\":\"HOLO_HIVE_HOST\"}` on stdout and `holo hive: host_not_set: HOLO_HIVE_HOST is not set, so no machine was contacted.` on stderr, and the private hive's label is still not loaded", "red_input": "today `env -u HOLO_HIVE_HOST bin/holo hive status --json` prints `unknown command: hive` and exits 2", "test_tier": "e2e", "verification_service": "real `bin/holo hive` on the operator Mac over real SSH to `inference1`, against a never-started private hive home (release shipped, database migrated, no launch job) and the host's real keyed router", "surface_policy": ".spec/e2e-policy/hive-surface.json", "scenario": {"tier": "visible", "test_tier": "e2e", "verification_service": "real `bin/holo hive` on the operator Mac over real SSH to `inference1`, against a never-started private hive home (release shipped, database migrated, no launch job) and the host's real keyed router", "topology": "single-node", "negative_control": {"would_fail_if": ["an unset host defaults to `local`, so `status` reports the operator Mac's empty hive with `\"waiting\": 0`", "`start` runs before the host check, so the private label is loaded afterwards", "the refusal exits 0, so a script reads it as success", "the command is a stub printing canned JSON, so the host is never consulted"]}, "evidence": {"forms": ["stdout"], "examples": [], "required_capture": true}, "build_proof": {"range": "anything that proves every hive command checks the host setting first and contacts no machine when it is missing", "examples": []}, "cases": [{"start_ref": "never_started_private_hive", "action": {"actor": "cli_user", "steps": ["with `HOLO_HIVE_HOST` removed from the environment, run `bin/holo hive status --json`, `deliveries --json`, `start` and `stop`", "with the host set, run `holoHive(['status','--json'])` and `launchctl list` on the host"]}, "end_state": {"must_observe": ["each of the 4 commands exits `2`; `status --json` and `deliveries --json` stdout parse to exactly `{\"error\":\"host_not_set\",\"setting\":\"HOLO_HIVE_HOST\"}`", "each stderr holds `HOLO_HIVE_HOST is not set, so no machine was contacted`", "afterwards status reads `\"state\": \"stopped\"` and `launchctl list` holds 0 `fulcrum-hive.<run>` labels"], "must_not_observe": ["`\"waiting\"` or `\"failed\"` in any of the 4 outputs", "`inference1` in any of the 4 outputs (a default host)", "exit `0`", "`unknown command: hive`"]}}, {"start_ref": "never_started_private_hive", "action": {"actor": "cli_user", "steps": ["set `HOLO_HIVE_HOST=` (empty) and run the same 4 commands"]}, "end_state": {"must_observe": ["the same 4 answers: exit `2` and `host_not_set`"], "must_not_observe": ["exit `0`", "an empty stdout with exit `0`"]}}]}, "maps_to_ac": null}, {"id": "AC-2", "type": "acceptance_criterion", "primary": false, "description": "GIVEN the same never-started home, with the shipped release, the migrated database and the host's keyed router (`never_started_private_hive`) WHEN `status --json` and `deliveries --json` run, the keyed `/model/info` is read on the host, then status runs against an absent home and against a fleet document copy with a dead router port THEN status prints the ten keys in order with `\"host\": \"inference1\"`, `\"state\": \"stopped\"`, `\"pid\": null`, the shipped `version` and each role true exactly when `/model/info` lists it; deliveries prints `\"waiting\": 0`; the absent home answers `hive_not_installed` with exit `1`; the dead port reads `not_running` with every role false", "flow_ref": null, "test_file": "packages/platform/tests/integration/hive/hive-commands.test.ts", "test_function": "HIVE-STATUS-READ", "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/hive-commands.test.ts -t \"HIVE-STATUS-READ\"", "positive_example": "on a never-started private home `status --json` exits 0 with exactly the status keys in order, `\"host\": \"inference1\"`, `\"state\": \"stopped\"`, `\"pid\": null`, `version` equal to the shipped release, `router.state` `ready` and roles equal to the router's keyed `/model/info` groups; `deliveries --json` exits 0 with `\"waiting\": 0` and `\"deliveries\": []`", "red_input": "today `HOLO_HIVE_HOST=inference1 bin/holo hive status --json` prints `unknown command: hive` and exits 2", "test_tier": "e2e", "verification_service": "real `bin/holo hive` on the operator Mac over real SSH to `inference1`, against a never-started private hive home (release shipped, database migrated, no launch job) and the host's real keyed router", "surface_policy": ".spec/e2e-policy/hive-surface.json", "scenario": {"tier": "visible", "test_tier": "e2e", "verification_service": "real `bin/holo hive` on the operator Mac over real SSH to `inference1`, against a never-started private hive home (release shipped, database migrated, no launch job) and the host's real keyed router", "topology": "single-node", "negative_control": {"would_fail_if": ["status reads the operator Mac instead of the host, so `version` is null for an installed release", "the router is probed without the key, so `router.state` reads `not_running` while the router is up", "ssh's exit 127 for a missing release is rendered as an empty hive with `\"waiting\": 0`", "status is a stub printing canned JSON, so a dead router port still reads `ready`"]}, "evidence": {"forms": ["stdout"], "examples": [], "required_capture": true}, "build_proof": {"range": "anything that proves status and deliveries report the named host's real hive and router state in the fixed shape, and never a count when the host's hive cannot be read", "examples": []}, "cases": [{"start_ref": "never_started_private_hive", "action": {"actor": "cli_user", "steps": ["`holoHive(['status','--json'])`", "`holoHive(['deliveries','--json'])`", "read the keyed `/model/info` group list on the host in the same test"]}, "end_state": {"must_observe": ["status exits `0`; its top-level keys are exactly `host`, `state`, `pid`, `version`, `router`, `activeRuns`, `waiting`, `failed`, `missionTemplates`, `registeredJobs`, in that order", "`\"host\": \"inference1\"`, `\"state\": \"stopped\"`, `\"pid\": null`, `version` equal to the shipped release id, `router.state` `ready`, and each of `divergent`, `convergent`, `embed` true exactly when `/model/info` lists it", "deliveries exits `0` with keys `host`, `waiting`, `failed`, `delivered`, `deliveries` and `\"waiting\": 0`, `\"deliveries\": []`"], "must_not_observe": ["`4546`, `8003` or `127.0.0.1` in any output", "`FLEET_ROUTER_MASTER_KEY` or any `sk-` value", "`unknown command: hive`", "an empty `router.roles`"]}}, {"start_ref": "never_started_private_hive", "action": {"actor": "cli_user", "steps": ["run `holoHive(['status','--json'])` with `HOLO_HIVE_HOME=~/fulcrum-it/<run>-absent`"]}, "end_state": {"must_observe": ["exit `1` and stdout exactly `{\"error\":\"hive_not_installed\",\"host\":\"inference1\",\"home\":\"~/fulcrum-it/<run>-absent\"}`"], "must_not_observe": ["`\"waiting\": 0`", "exit `0`", "no error code"]}}, {"start_ref": "never_started_private_hive", "action": {"actor": "cli_user", "steps": ["write `HIVE_FLEET_CONFIG=<copy of ~/.fleet/config.json with router port 4598>` into the private `hive.env`", "`holoHive(['status','--json'])`"]}, "end_state": {"must_observe": ["exit `0`, `router.state` `not_running`, and `divergent`, `convergent`, `embed` all false"], "must_not_observe": ["`4598` or `127.0.0.1` in the output", "`router.state` `ready`", "an empty `router` object"]}}]}, "maps_to_ac": null}, {"id": "AC-3", "type": "acceptance_criterion", "primary": false, "description": "GIVEN the same never-started home (`never_started_private_hive`) WHEN a host of `-oProxyCommand=touch <tmp>/hive-injected`, a home with a quote, and a topic with a quote and `touch ~/hive-injected` are tried THEN the host answers `host_invalid` and the home `home_invalid`, both with exit `2`; the topic run exits `1`; neither `<tmp>/hive-injected` nor `~/hive-injected` on the host exists", "flow_ref": null, "test_file": "packages/platform/tests/integration/hive/hive-commands.test.ts", "test_function": "HIVE-TRANSPORT-SAFE", "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/hive-commands.test.ts -t \"HIVE-TRANSPORT-SAFE\"", "positive_example": "`HOLO_HIVE_HOST='-oProxyCommand=touch <tmp>/hive-injected'` exits 2 with `host_invalid` and the file is absent; a `HOLO_HIVE_HOME` with a quote exits 2 with `home_invalid`; `holo hive run \"x'; touch ~/hive-injected; echo '\"` exits 1 and `~/hive-injected` does not exist on the host", "red_input": "today `HOLO_HIVE_HOST='-oProxyCommand=touch <tmp>/hive-injected' bin/holo hive status --json` prints `unknown command: hive`; no setting is validated", "test_tier": "e2e", "verification_service": "real `bin/holo hive` on the operator Mac over real SSH to `inference1`, against a never-started private hive home (release shipped, database migrated, no launch job) and the host's real keyed router", "surface_policy": ".spec/e2e-policy/hive-surface.json", "scenario": {"tier": "visible", "test_tier": "e2e", "verification_service": "real `bin/holo hive` on the operator Mac over real SSH to `inference1`, against a never-started private hive home (release shipped, database migrated, no launch job) and the host's real keyed router", "topology": "single-node", "negative_control": {"would_fail_if": ["the host value reaches ssh as an option, so the ProxyCommand creates the local file", "the home value is pasted into the remote command, so the host's shell creates `~/hive-injected`", "the run topic is pasted into the remote command line instead of stdin, so the host's shell runs it", "validation is a stub that accepts every value, so `host_invalid` never appears"]}, "evidence": {"forms": ["stdout", "file_artifact"], "examples": [], "required_capture": true}, "build_proof": {"range": "anything that proves no operator-supplied value can become an ssh option or a shell command on either machine", "examples": []}, "cases": [{"start_ref": "never_started_private_hive", "action": {"actor": "cli_user", "steps": ["run `bin/holo hive status --json` with `HOLO_HIVE_HOST='-oProxyCommand=touch <tmp>/hive-injected'`", "check `<tmp>/hive-injected` on the operator Mac"]}, "end_state": {"must_observe": ["exit `2` and stdout exactly `{\"error\":\"host_invalid\",\"setting\":\"HOLO_HIVE_HOST\"}`", "`test -e <tmp>/hive-injected` exits `1`"], "must_not_observe": ["exit `0`", "the file `<tmp>/hive-injected` present", "no error code"]}}, {"start_ref": "never_started_private_hive", "action": {"actor": "cli_user", "steps": ["run `holoHive(['status','--json'])` with `HOLO_HIVE_HOME=\"~/x'; touch ~/hive-injected; '\"`", "`ssh inference1 test -e ~/hive-injected`"]}, "end_state": {"must_observe": ["exit `2` and stdout exactly `{\"error\":\"home_invalid\",\"setting\":\"HOLO_HIVE_HOME\"}`", "the ssh test exits `1`"], "must_not_observe": ["exit `0`", "`~/hive-injected` present on the host", "no error code"]}}, {"start_ref": "never_started_private_hive", "action": {"actor": "cli_user", "steps": ["`holoHive(['run',\"x'; touch ~/hive-injected; echo '\"])` on the never-started home", "`ssh inference1 test -e ~/hive-injected`"]}, "end_state": {"must_observe": ["exit `1` (`hive_not_running`, or `verb_unavailable` before HIVE-006 lands)", "the ssh test exits `1`"], "must_not_observe": ["exit `0`", "`~/hive-injected` present on the host", "an empty stderr"]}}]}, "maps_to_ac": null}, {"id": "TC-1", "type": "test_criterion", "description": "`holo hive status --json` exits 2 with `host_not_set` when `HOLO_HIVE_HOST` is unset.", "maps_to_ac": "AC-1", "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/hive-commands.test.ts -t \"HIVE-HOST-NOT-SET\"", "positive_example": "stdout `{\"error\": \"host_not_set\", \"setting\": \"HOLO_HIVE_HOST\"}` and exit `2`"}, {"id": "TC-2", "type": "test_criterion", "description": "`holo hive status --json` prints its ten keys in the fixed order for a never-started hive.", "maps_to_ac": "AC-2", "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/hive-commands.test.ts -t \"HIVE-STATUS-READ\"", "positive_example": "keys `host, state, pid, version, router, activeRuns, waiting, failed, missionTemplates, registeredJobs` with `\"state\": \"stopped\"`"}, {"id": "TC-3", "type": "test_criterion", "description": "Each of `divergent`, `convergent` and `embed` in `router.roles` is true exactly when the keyed `/model/info` lists it.", "maps_to_ac": "AC-2", "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/hive-commands.test.ts -t \"HIVE-STATUS-READ\"", "positive_example": "`router.roles` `{\"divergent\": true, \"convergent\": true, \"embed\": true}` while `/model/info` lists 13 groups"}, {"id": "TC-4", "type": "test_criterion", "description": "`holo hive status --json` exits 1 with `hive_not_installed` when the home has no release.", "maps_to_ac": "AC-2", "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/hive-commands.test.ts -t \"HIVE-STATUS-READ\"", "positive_example": "stdout `{\"error\": \"hive_not_installed\", \"host\": \"inference1\", \"home\": \"~/fulcrum-it/<run>-absent\"}`"}, {"id": "TC-5", "type": "test_criterion", "description": "A `HOLO_HIVE_HOST` beginning with `-o` exits 2 with `host_invalid` and runs no command.", "maps_to_ac": "AC-3", "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/hive-commands.test.ts -t \"HIVE-TRANSPORT-SAFE\"", "positive_example": "`<tmp>/hive-injected` is absent after `HOLO_HIVE_HOST='-oProxyCommand=touch <tmp>/hive-injected'`"}], "reading_list": [{"path": "packages/platform/src/cli/holo.ts", "lines": "1607-1622", "focus": "`clients` is handed off before the global parser; `hive` follows the same pattern"}, {"path": "packages/platform/src/cli/holo.ts", "lines": "393-400", "focus": "the usage listing gains the `hive` lines"}, {"path": "packages/platform/src/cli/commands/clients.ts", "lines": "181-213", "focus": "the house stderr form `holo clients: <message>` the hive group copies"}, {"path": "packages/platform/src/cli/commands/clients.ts", "lines": "301-316", "focus": "usage to stderr on a non-zero exit"}, {"path": "bin/holo", "lines": "1-57", "focus": "the wrapper the operator's PATH link runs; on the host the release's own `bin/holo` runs"}, {"path": "scripts/install-holo-cli.sh", "lines": "1-58", "focus": "how `holo` reaches PATH (already linked on this Mac)"}, {"path": "packages/archive/tests/harness/holo-cli.ts", "lines": "43-135", "focus": "subprocess pattern for driving the real CLI in a test"}, {"path": ".spec/prds/archive-fulcrum-split/11-technical-requirements/00-planning-defaults.md", "lines": "30-72", "focus": "local commands, Host setting, Machine names, An unreachable host"}, {"path": ".spec/prds/archive-fulcrum-split/12-e2e-testing-criteria.md", "lines": "124-125", "focus": "T-HIVE-022 and T-HIVE-023"}], "guardrails": {"write_allowed": ["packages/platform/src/cli/holo.ts (MODIFY)", "packages/platform/src/cli/commands/hive.ts (NEW)", "packages/platform/src/cli/commands/hive-host.ts (NEW)", "packages/platform/src/cli/commands/hive-read.ts (NEW)", "packages/platform/tests/integration/hive/hive-commands.test.ts (NEW)"], "write_prohibited": ["packages/platform/src/cli/commands/hive-run.ts - HIVE-006's verb", "packages/platform/src/cli/commands/hive-lifecycle.ts - HIVE-008's verb", "packages/platform/src/hive/** - the hive process and router module belong to other tasks", "packages/archive/**", "packages/web/**"]}, "exclusive_resources": [], "supersedes": [], "integration_obligations": [], "verification_gates": [{"gate": "AC-1", "phase": "task", "owner_task_id": "HIVE-007", "command": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/hive-commands.test.ts -t \"HIVE-HOST-NOT-SET\"", "expected": "exit 0: 4 commands × 2 settings each exit `2` with `host_not_set`, and the hive stays stopped", "positive_example": "with `HOLO_HIVE_HOST` unset or empty, each of `status --json`, `deliveries --json`, `start`, `stop` exits 2, prints `{\"error\":\"host_not_set\",\"setting\":\"HOLO_HIVE_HOST\"}` on stdout and `holo hive: host_not_set: HOLO_HIVE_HOST is not set, so no machine was contacted.` on stderr, and the private hive's label is still not loaded"}, {"gate": "AC-2", "phase": "task", "owner_task_id": "HIVE-007", "command": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/hive-commands.test.ts -t \"HIVE-STATUS-READ\"", "expected": "exit 0: ten keys in order, `stopped`, roles matching `/model/info`, `\"waiting\": 0`, `hive_not_installed`, `not_running`", "positive_example": "on a never-started private home `status --json` exits 0 with exactly the status keys in order, `\"host\": \"inference1\"`, `\"state\": \"stopped\"`, `\"pid\": null`, `version` equal to the shipped release, `router.state` `ready` and roles equal to the router's keyed `/model/info` groups; `deliveries --json` exits 0 with `\"waiting\": 0` and `\"deliveries\": []`"}, {"gate": "AC-3", "phase": "task", "owner_task_id": "HIVE-007", "command": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/hive-commands.test.ts -t \"HIVE-TRANSPORT-SAFE\"", "expected": "exit 0: `host_invalid`, `home_invalid`, exit `1` on the topic, and no planted file on either machine", "positive_example": "`HOLO_HIVE_HOST='-oProxyCommand=touch <tmp>/hive-injected'` exits 2 with `host_invalid` and the file is absent; a `HOLO_HIVE_HOME` with a quote exits 2 with `home_invalid`; `holo hive run \"x'; touch ~/hive-injected; echo '\"` exits 1 and `~/hive-injected` does not exist on the host"}, {"gate": "lint (root)", "phase": "task", "owner_task_id": "HIVE-007", "command": "pnpm biome check --write --no-errors-on-unmatched --diagnostic-level=error packages/platform/src/cli/holo.ts packages/platform/src/cli/commands/hive.ts packages/platform/src/cli/commands/hive-host.ts packages/platform/src/cli/commands/hive-read.ts packages/platform/tests/integration/hive/hive-commands.test.ts", "expected": "exit 0", "positive_example": "a clean run on the files this task wrote exits 0"}, {"gate": "typecheck (root)", "phase": "task", "owner_task_id": "HIVE-007", "command": "pnpm typecheck", "expected": "exit 0", "positive_example": "a clean run on the files this task wrote exits 0"}, {"gate": "boundaries (root)", "phase": "task", "owner_task_id": "HIVE-007", "command": "pnpm fallow:boundaries", "expected": "exit 0", "positive_example": "a clean run on the files this task wrote exits 0"}], "design": {"references": [".spec/prds/archive-fulcrum-split/11-technical-requirements/00-planning-defaults.md (Host setting, Machine names, An unreachable host)", ".spec/prds/archive-fulcrum-split/12-e2e-testing-criteria.md (T-HIVE-022, T-HIVE-023)", "frontend-designer's CLI table (taken whole into this task's provides)", "packages/platform/src/cli/commands/clients.ts (house stderr form)"], "interaction_notes": ["ORDER: the dispatcher and its table (HIVE-HOST-NOT-SET needs no host), the transport, `hive-read.ts`, then the other two cases.", "RED: before the task, `env -u HOLO_HIVE_HOST bin/holo hive status --json` prints `unknown command: hive` and exits 2. Save it under `.tmp/HIVE-007/cycle-1/red/`.", "`HOLO_HIVE_HOST=local` runs the host side in-process; the remote line sets it, so the host's own `bin/holo` never needs a host setting from its login shell.", "Fusion: the dispatcher loads verb modules by a variable path, so HIVE-006 and HIVE-008 add their files without editing `hive.ts`; HIVE-006 has no edge to this task.", "The topic-injection case answers `hive_not_running` once HIVE-006 lands and `verb_unavailable` before; both are exit `1`."], "pattern": "// commands/hive-host.ts — argv only, no local shell, the topic on stdin\nconst remote = `env HOLO_HIVE_HOST=local HOLO_HIVE_HOME=${home} PATH=/opt/homebrew/bin:$HOME/.bun/bin:/usr/bin:/bin ${home}/current/bin/holo hive ${verb} --json`;\nconst child = spawn('ssh', ['-T', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=10', '-o', 'ServerAliveInterval=5', '-o', 'ServerAliveCountMax=2', '--', alias, remote], { stdio: ['pipe', 'pipe', 'pipe'] });\nif (input !== undefined) child.stdin.end(JSON.stringify(input)); else child.stdin.end();\n// 255 → host_unreachable (exit 3), 127 → hive_not_installed (exit 1); ssh's stderr is read, never relayed", "pattern_source": "packages/platform/src/cli/holo.ts:1607-1622 (the `clients` hand-off) and packages/platform/src/cli/commands/clients.ts:181-213 (stderr form)", "anti_pattern": "A default host; `exec` or `spawn` with `shell: true`; the topic in the remote command line; relaying ssh's `Operation timed out`; an error object with `\"waiting\": 0`; a second error envelope in a verb module."}, "agent_instructions": "Per AC: write the failing case FIRST and capture RED under `.tmp/HIVE-007/cycle-1/red/`, then implement until GREEN. HIVE-HOST-NOT-SET needs no host; the other two use a real never-started world on `inference1` from `openPrivateHive()`. Take every sentence and code from frontend-designer's table as written in `provides`; do not reword them.", "evidence_gates": ["RED and GREEN logs under `.tmp/HIVE-007/cycle-N/`", "the status and deliveries JSON read from the never-started world, and the keyed `/model/info` group list beside it", "the planted-file checks on both machines", "no stub, no mock, no skipped test and no fake success anywhere in the diff"], "review_criteria": ["the check order holds and an unset, empty or invalid host contacts no machine", "ssh is spawned from an argv array and the topic travels on stdin", "status and deliveries keys and order match the table, and no error object holds a count", "no output holds an address, port, `*.ts.net`, the key or `sk-`", "verb modules load by a variable path and answer `verb_unavailable` before they land", "git diff --name-only is a subset of WRITE-ALLOWED"], "coding_standards": ["AGENTS.md", "biome.json", "~/Projects/brain/docs/TESTING-HIERARCHY.md", "~/Projects/brain/docs/kanban/SCENARIO-CONTRACT-V1.md", "~/Projects/brain/docs/kanban/TASK-TEMPLATE.md"], "depends_on": ["HIVE-001 (the hive tables status and deliveries read)", "HIVE-004 (the private hive world module its test imports)", "HIVE-010 (the role check status prints)"], "dependencies": {"depends_on": ["HIVE-001 (the hive tables status and deliveries read)", "HIVE-004 (the private hive world module its test imports)", "HIVE-010 (the role check status prints)"], "blocks": ["HIVE-008"]}, "notes": ["Added for the host side: the remote line sets `HOLO_HIVE_HOST=local` and `HOLO_HIVE_HOME`, so the host's `bin/holo` acts locally; without it the host would answer `host_not_set` to itself.", "`served_by` for a delivery is read through the run's mission (`mission_runs.idempotency_key` = the local run id, which HIVE-006 sets), because model-call rows carry the mission run's id.", "frontend-designer's failure table, streams and shapes are taken whole in `provides` (fusion F9).", "Open owner questions this task waits on: none."]}}
+{
+ "task_id": "HIVE-007",
+ "provenance": {
+  "planner": "mastra-planner",
+  "proposed_by": "mastra-planner",
+  "proposal_path": "/Users/justinrich/Projects/holocron/.tmp/kb-sprint-tasks-plan/sprint-03-fulcrum-runs-on-its-own-r2/delivered/HIVE-007.source.json",
+  "proposal_sha256": null
+ },
+ "planner_json": {
+  "task_id": "HIVE-007",
+  "title": "`holo hive` checks its host setting first, then reads the hive's state on that host through Herdr, and refuses by name with no counts when it cannot",
+  "task_type": "FEATURE",
+  "tdd_mode": "red_first",
+  "verification_policy": {
+   "requires_tests": true,
+   "requires_red_evidence": true,
+   "requires_seeded_evidence": true
+  },
+  "priority": "P0",
+  "estimate_points": 8,
+  "split_check": {
+   "triggered": true,
+   "kept_because": "The setting check, the Herdr transport, the failure table and the two read verbs are one path: every refusal is the table's, every read goes through the transport, and the read verbs are what prove the transport reaches the host. Split, the table would have no transport failure to name and the transport no verb to carry."
+  },
+  "planner": "mastra-planner",
+  "agent": "mastra-implementer",
+  "reviewer": "mastra-reviewer",
+  "proposed_by": "mastra-planner",
+  "agent_rationale": "`holo hive` is the operator's only door to the Mastra hive on its host: the dispatcher, its host transport, its failure table and the read verbs report the hive's process, release, router roles and deliveries, so the mastra implementer who builds the hive owns its CLI.",
+  "sprint_id": "sprint-03",
+  "prd_refs": [
+   "06-uc-hive.md UC-HIVE-01",
+   "12-e2e-testing-criteria.md T-HIVE-023 (built and proven here), T-HIVE-022 (built here; its cut-host proof is Sprint 12's)",
+   "11-technical-requirements/00-planning-defaults.md Host setting, Machine names, An unreachable host",
+   "ROADMAP.md Sprint 03 (lines 423-543): gate steps 4, 6, 13, 14, 15, 21, 23 and 26; Entrypoint; holdout map rows OBL-HIVE04-1/1 and OBL-HIVE04-2/1"
+  ],
+  "touches_capabilities": [
+   "CAP-HOST-01"
+  ],
+  "provides": [
+   "`holo hive <verb>` dispatch (`packages/platform/src/cli/commands/hive.ts`), handed off in `holo.ts` before the global parser: the closed verb set `start`, `stop`, `status`, `deliveries`, `run`; the check order; the failure table; the transport choice (`local` → the verb's `host` in-process; any other value → `hc exec` through `hive-host.ts`). In local mode a `run --enqueue` on a hive whose state is `stopped` answers `hive_not_running` (exit 1) before the verb module is loaded, and records nothing.",
+   "Failure table (code | exit | stdout | stderr sentence after `holo hive: <code>: `): `host_not_set` | 2 | `{\"error\": \"host_not_set\", \"setting\": \"HOLO_HIVE_HOST\"}` | `HOLO_HIVE_HOST is not set, so no machine was contacted. Set it to the name of the hive's host as hc machine ls lists it, or to local on the host itself.` · `host_invalid` | 2 | `{\"error\": \"host_invalid\", \"setting\": \"HOLO_HIVE_HOST\"}` | `HOLO_HIVE_HOST is not a machine name hc machine ls could list, so no machine was contacted.` · `home_invalid` | 2 | `{\"error\": \"home_invalid\", \"setting\": \"HOLO_HIVE_HOME\"}` | `HOLO_HIVE_HOME must be ~/ or / followed by letters, digits, dots, dashes, underscores or slashes, so no machine was contacted.` · `herdr_not_found` | 2 | `{\"error\": \"herdr_not_found\"}` | `the hc command was not found on this machine, so no machine was contacted. Put Herdr's hc on PATH.` · `host_unreachable` | 3 | `{\"error\": \"host_unreachable\", \"host\": \"<host>\", \"why\": \"<machine_unknown|unavailable|needs_update|no_answer>\"}` | `machine_unknown`: `Herdr knows no machine named <host>, so no counts are shown. List the machines it knows with: hc machine ls`; otherwise for `status`/`deliveries`: `<host> did not answer through Herdr within 20 s, so no counts are shown. Check it with: hc machine ls`; otherwise for `start`/`stop`/`run`: `<host> did not answer through Herdr, so this command cannot say what happened there. Once it answers, read the hive with holo hive status --json` · `hive_not_installed` | 1 | `{\"error\": \"hive_not_installed\", \"host\": \"<host>\", \"home\": \"<home>\"}` | `no hive release is installed at <home> on <host>. Ship one with scripts/hive-release.sh.` · `hive_database_unavailable` | 1 | `{\"error\": \"hive_database_unavailable\", \"host\": \"<host>\"}` | `the hive's database on <host> did not answer, so no counts are shown.` · `hive_answer_unreadable` | 1 | `{\"error\": \"hive_answer_unreadable\", \"host\": \"<host>\"}` | `<host> answered, but not with what this holo reads, so no counts are shown. Ship this release to it with scripts/hive-release.sh.` · `hive_not_running` | 1 | `{\"error\": \"hive_not_running\", \"host\": \"<host>\"}` | `the hive on <host> is stopped, so the run was not started. Start it with: holo hive start` · `verb_unavailable` | 1 | `{\"error\": \"verb_unavailable\", \"host\": \"<host>\", \"verb\": \"<verb>\"}` | `the hive release on <host> does not have holo hive <verb> yet. Ship a newer release with scripts/hive-release.sh.` · `usage` | 2 | `{\"error\": \"usage\"}` | the usage lines. UPPER_SNAKE product codes a verb returns (`FULCRUM_ROUTER_NOT_RUNNING`, `FULCRUM_ROUTER_NOT_FLEET`, `FULCRUM_MODEL_GROUP_MISSING`) pass through as `holo hive: <CODE>: <message>`.",
+   "Host transport (`packages/platform/src/cli/commands/hive-host.ts`): `hostCall({ host, home })` as in Exports and the Pattern. `status` and `deliveries` use `--timeout 20` and a 30 s wall clock; any other call takes the `timeoutS` its verb passes (HIVE-006 passes at most 300). `HOLO_HIVE_HOST_NAME` carries the typed host to the host side, so every `host` value and every host-side line names the machine as the operator typed it.",
+   "`holo hive status --json` (host side in `hive-read.ts`): keys in this order, never omitted (unknown is null): `host`; `state` — `stopped` when `systemctl --user is-enabled <unit>` does not print `enabled` (disabled or not installed), `down` when enabled with `MainPID` 0, `running` when a pid is up and `activeRuns` > 0, else `idle`; `pid` (integer for `running` and `idle`, else null); `version` (the latest `hive_boots` row's version while a pid is up, else the release id `<home>/current` names, else null); `router` `{state: ready|not_running|not_fleet, roles: {divergent, convergent, embed}}` from HIVE-010's `checkHiveRoles()`, roles all false unless `ready`; `activeRuns` (`hive_runs` queued or running); `waiting` (outbox entries `waiting`); `missionTemplates` and `registeredJobs` (sorted, from the latest `hive_boots` row, `[]` before a first boot). The unit is `fulcrum-hive.service` for `~/fulcrum` and `fulcrum-hive.<name>.service` for `~/fulcrum-it/<name>`. Exit 0 whenever the host answered with its data.",
+   "`holo hive deliveries --json`: `{host, waiting, deliveries: [{deliveryId, localRunId, status, reason, reasonDetail, attempts, lastAttemptAt, nextAttemptAt, served_by}]}`, oldest commit first then by `deliveryId`; times `toISOString()` UTC; `reason` and `reasonDetail` null until the first attempt; `served_by` the sorted unique `inference_telemetry.served_by` values of that run's mission (`mission_runs.idempotency_key` = the local run id), `[]` only for a run with no model call.",
+   "Help: `holo hive --help` (exit 0, stdout, reads no setting) and `holo --help` gain the lines `hive start | stop`, `hive status [--json]`, `hive deliveries [--json]`, `hive run \"<topic>\" | --enqueue \"<topic>\" | --wait <localRunId>`, `HOLO_HIVE_HOST`, `HOLO_HIVE_HOME`."
+  ],
+  "consumes": [
+   "HIVE-001: `hive_runs`, `hive_delivery_outbox` (status `waiting|delivered`), `hive_boots` and `inference_telemetry.served_by`",
+   "HIVE-010: `checkHiveRoles()` (keyed `/model/info` on the router port the host's fleet document names), run on the host in-process",
+   "HIVE-004: `openPrivateHive({ seed: false })` returning `{ runId, home, databaseName, hostExec, hostPsql, close }`",
+   "HIVE-002: the home layout (`<home>/current` naming a release, `<home>/hive.env` with `DATABASE_URL`); the setting's values only, no code",
+   "HIVE-006 and HIVE-008, at run time only: `hive-run.ts` and `hive-lifecycle.ts`, loaded by name"
+  ],
+  "boundary_contracts": [
+   "`HOLO_HIVE_HOST` is the only Holocron setting that names a machine, and it has no default.",
+   "Machine names appear in output only as `host` and inside `served_by`; no source string names a machine.",
+   "Every host program runs as `hc exec … --on <host> … -- <argv>` with `hc` from PATH; no other `hc` subcommand is used.",
+   "No operator-supplied value reaches a shell on either machine.",
+   "No error object or line holds a count or a `failed` key; a host that cannot be reached is named."
+  ],
+  "critical_constraints": [
+   "MUST check in this order and stop at the first failure: verb and flags (`usage`, exit 2); `HOLO_HIVE_HOST` (unset or empty → `host_not_set`, exit 2; not `local` and not matching `^[A-Za-z0-9][A-Za-z0-9._-]*$` → `host_invalid`, exit 2, value never echoed); `HOLO_HIVE_HOME` (default `~/fulcrum`; anything but `~/` or `/` followed by `[A-Za-z0-9._/-]` → `home_invalid`, exit 2); then the transport.",
+   "MUST reach the host only as `hc exec --json --on <host> --timeout <N> --env HOLO_HIVE_HOST=local --env HOLO_HIVE_HOST_NAME=<host> --env HOLO_HIVE_HOME=<home> [-i] -- <home>/current/bin/holo hive <argv…>`, with `hc` found on PATH (never an absolute path), spawned from an argv array with no local shell; free text travels as JSON on stdin (`-i`). No other `hc` subcommand is used.",
+   "MUST map: the program's code and bytes relayed as they are; Herdr `machine_unknown`, `unavailable` or `needs_update`, a `timed_out` answer, or no answer within the read verbs' 30 s wall clock → `host_unreachable`, exit 3, with `why`; Herdr `spawn_failed` or program code 127 → `hive_not_installed`, exit 1; `hc` not on PATH → `herdr_not_found`, exit 2. Herdr's own message and hint are never printed.",
+   "MUST print error objects on one line with `\", \"` and `\": \"` separators (gate step 26's bytes: `{\"error\": \"host_not_set\", \"setting\": \"HOLO_HIVE_HOST\"}`) and their one stderr line `holo hive: <code>: <sentence>`; results print `JSON.stringify(x, null, 2)`.",
+   "NEVER give `HOLO_HIVE_HOST` a default, or contact any machine when it is unset or invalid; NEVER name a machine in source.",
+   "NEVER print a count (`waiting`, `delivered`, `activeRuns`) or a `failed` key in an error object or line; NEVER print a router or model-server address or port, a `*.ts.net` name, the key or any `sk-` value.",
+   "STRICTLY: load each verb's module by name through a variable path (`run` → `hive-run.ts`, `start`/`stop` → `hive-lifecycle.ts`, `status`/`deliveries` → `hive-read.ts`); a module not present on the host answers `verb_unavailable`, exit 1. Name the cases `HIVE007-host-not-set`, `HIVE007-status-deliveries-read`, `HIVE007-unreachable-host-named` and `HIVE007-transport-safe` at the start of their `it()` titles, drive only the real `bin/holo`, read the host from `HOLO_HIVE_HOST` and fail naming it when unset, fail naming `PLATFORM_IT` when it is not `1`, and never skip."
+  ],
+  "specification": {
+   "objective": "Give the operator one `holo hive` group that checks its host setting first, runs each verb on that host through Herdr, reads the hive's state and deliveries there, and refuses by name with no counts when it cannot.",
+   "success_state": "`HIVE007-host-not-set` passes: with `HOLO_HIVE_HOST` unset or empty all five verbs exit 2 with gate step 26's exact stdout and stderr and contact no machine. `HIVE007-status-deliveries-read` passes: on a never-started world status reads `<host> stopped pid=None ready ['convergent', 'divergent', 'embed']` through gate step 4's reader and deliveries `\"waiting\": 0`. `HIVE007-unreachable-host-named` passes: a name Herdr does not know is named with exit 3 and no counts by every verb. `HIVE007-transport-safe` passes: hostile settings and a hostile topic run nothing on either machine.",
+   "exports": "From `packages/platform/src/cli/commands/hive.ts`: `runHive(argv): Promise<number>`. From `hive-host.ts`: `hostCall({ host, home })` returning `call(argv, { stdin?, timeoutS }): Promise<{ kind: 'answered'; exitCode; stdout; stderr } | { kind: 'failed'; exitCode }>` (on `failed` it has already printed the table's object and line). A verb module may export `host(argv, io): Promise<number>` (its host side, run in-process) and `operator(argv, call, io): Promise<number>` (its operator side); with no `operator`, the dispatcher makes one call and relays it."
+  },
+  "fixtures": {
+   "never_started_private_hive": {
+    "description": "A never-started private hive world on the host named by `HOLO_HIVE_HOST`, opened by HIVE-004's `openPrivateHive({ seed: false })`: its own home `~/fulcrum-it/<run>` with a release of the candidate tree at `<home>/current`, its own database `fulcrum_it_<run>` on the host's `fulcrum-hive-pg` built only by the survivor migrations, and a `hive.env` naming that database and `FULCRUM_ARCHIVE_URL=http://127.0.0.1:9/mcp`. The hive was never started: no unit whose name holds the run id is installed or running. The host's router on `127.0.0.1:4546` serves `divergent`, `convergent` and `embed` (HIVE-002).",
+    "seed_method": "public_api",
+    "records": [
+     "0 rows in `hive_runs`, `hive_artifacts`, `hive_delivery_outbox` and `hive_boots`",
+     "no user unit whose name holds the run id",
+     "no `documents`, `etl_stage` or `convex_id_map` table"
+    ]
+   }
+  },
+  "acceptance_criteria": [
+   {
+    "id": "AC-1",
+    "num": 1,
+    "primary": true,
+    "flow_ref": null,
+    "test_file": "packages/platform/tests/integration/hive/hive-commands.test.ts",
+    "test_function": "HIVE007-host-not-set",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/hive-commands.test.ts -t \"HIVE007-host-not-set\"",
+    "name": "With no host setting, every verb refuses on this machine by name, prints no counts and contacts nothing",
+    "given": "a never-started private hive world on the host named by `HOLO_HIVE_HOST` (`never_started_private_hive`)",
+    "when": "`status --json`, `deliveries --json`, `start`, `stop` and `run 'What limits does SQLite FTS5 place on bm25 ranking?'` run with `HOLO_HIVE_HOST` removed from the environment, then set to the empty string, and the world is read back with the setting restored",
+    "then": "each of the ten commands exits 2, prints exactly `{\"error\": \"host_not_set\", \"setting\": \"HOLO_HIVE_HOST\"}` on stdout and exactly gate step 26's line `holo hive: host_not_set: HOLO_HIVE_HOST is not set, so no machine was contacted. Set it to the name of the hive's host as hc machine ls lists it, or to local on the host itself.` on stderr, and neither stream holds `\"waiting\"`, `\"failed\"`, `\"delivered\"` or `\"activeRuns\"`; gate step 13's loop prints its four lines `<cmd> rc=2 host_not_set=yes names_setting=yes counts=no`; afterwards the world still reads `\"state\": \"stopped\"`, no unit whose name holds the run id exists, and `hive_runs` holds 0 rows",
+    "test_tier": "e2e",
+    "verification_service": "the real `bin/holo hive` on the operator's machine, real Herdr (`hc exec --on <host> … -- <argv>`, `hc` found on PATH) to the host named by `HOLO_HIVE_HOST`, a never-started private hive world (HIVE-004) on that host with its own database on `fulcrum-hive-pg`, and the host's real keyed router on `127.0.0.1:4546`",
+    "surface_policy": ".spec/e2e-policy/hive-surface.json",
+    "positive_example": "`env -u HOLO_HIVE_HOST bin/holo hive status --json; echo \"exit=$?\"` prints `{\"error\": \"host_not_set\", \"setting\": \"HOLO_HIVE_HOST\"}`, the stderr line `holo hive: host_not_set: HOLO_HIVE_HOST is not set, so no machine was contacted. Set it to the name of the hive's host as hc machine ls lists it, or to local on the host itself.`, and `exit=2`",
+    "red_input": "on base `env -u HOLO_HIVE_HOST bin/holo hive status --json` prints `unknown command: hive` plus the usage listing and exits 2, with no `host_not_set` and no `HOLO_HIVE_HOST` in either stream",
+    "scenario": {
+     "tier": "visible",
+     "test_tier": "e2e",
+     "verification_service": "the real `bin/holo hive` on the operator's machine, real Herdr (`hc exec --on <host> … -- <argv>`, `hc` found on PATH) to the host named by `HOLO_HIVE_HOST`, a never-started private hive world (HIVE-004) on that host with its own database on `fulcrum-hive-pg`, and the host's real keyed router on `127.0.0.1:4546`",
+     "topology": "single-node",
+     "negative_control": {
+      "would_fail_if": [
+       "the dispatcher gives `HOLO_HIVE_HOST` a default or falls back to this machine, so a command exits 0 or prints counts",
+       "an empty value is read as a host name, so Herdr is asked for machine `` and the answer is `host_unreachable`",
+       "the verb module is loaded and run before the setting is checked, so `run` enqueues a row on a default host",
+       "the refusal is a stub that prints only usage, so stdout is empty and `host_not_set` is absent"
+      ]
+     },
+     "evidence": {
+      "forms": [
+       "stdout",
+       "stderr",
+       "db_query"
+      ],
+      "examples": [
+       "stdout: `{\"error\": \"host_not_set\", \"setting\": \"HOLO_HIVE_HOST\"}` for each of the ten commands",
+       "stderr: gate step 26's line for each, and gate step 13's four-line loop output",
+       "db_query: `select count(*) from hive_runs` reading 0 in the world afterwards"
+      ],
+      "required_capture": true
+     },
+     "build_proof": {
+      "range": "anything that proves every `holo hive` verb refuses with `host_not_set`, names the setting, prints no counts and contacts no machine when `HOLO_HIVE_HOST` is unset or empty",
+      "examples": [
+       "a dispatcher that checks the setting before loading any verb module or spawning `hc`"
+      ]
+     },
+     "cases": [
+      {
+       "start_ref": "never_started_private_hive",
+       "action": {
+        "actor": "cli_user",
+        "steps": [
+         "`env -u HOLO_HIVE_HOST HOLO_HIVE_HOME=<world home> bin/holo hive <verb>` for `status --json`, `deliveries --json`, `start`, `stop` and `run '<topic>'`",
+         "the same five with `HOLO_HIVE_HOST=` (empty)",
+         "gate step 13's loop, verbatim, with `holo` resolved to `bin/holo`",
+         "with `HOLO_HIVE_HOST` restored: `bin/holo hive status --json`, `systemctl --user list-units --all '*<run>*'` through `hostExec`, and `select count(*) from hive_runs` through `hostPsql`"
+        ]
+       },
+       "end_state": {
+        "must_observe": [
+         "exit `2` for each of the 10 commands",
+         "stdout exactly `{\"error\": \"host_not_set\", \"setting\": \"HOLO_HIVE_HOST\"}` for each",
+         "stderr exactly gate step 26's `host_not_set` line for each",
+         "gate step 13's four lines, each ending `rc=2 host_not_set=yes names_setting=yes counts=no`",
+         "afterwards `\"state\": \"stopped\"`, 0 units holding the run id, and `hive_runs` count `0`"
+        ],
+        "must_not_observe": [
+         "`\"waiting\"`, `\"failed\"`, `\"delivered\"` or `\"activeRuns\"` in any output",
+         "exit `0`",
+         "an empty stdout",
+         "`unknown command: hive`",
+         "a `hive_runs` row"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "id": "AC-2",
+    "num": 2,
+    "primary": false,
+    "flow_ref": null,
+    "test_file": "packages/platform/tests/integration/hive/hive-commands.test.ts",
+    "test_function": "HIVE007-status-deliveries-read",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/hive-commands.test.ts -t \"HIVE007-status-deliveries-read\"",
+    "name": "Status and deliveries read the hive's real state on its host through Herdr",
+    "given": "the same never-started world, with its release, its migrated database and the host's keyed router (`never_started_private_hive`)",
+    "when": "`status --json` and `deliveries --json` run with `HOLO_HIVE_HOST` from the environment and `HOLO_HIVE_HOME=<world home>`, the keyed `/model/info` is read on the host in the host's own shell, and both commands run again with `HOLO_HIVE_HOME` naming a home with no release",
+    "then": "status exits 0 with exactly the keys `host, state, pid, version, router, activeRuns, waiting, missionTemplates, registeredJobs` in that order, and gate step 4's reader prints `<host> stopped pid=None ready ['convergent', 'divergent', 'embed']` with `<host>` = `HOLO_HIVE_HOST`'s value; `version` equals the release id `<home>/current` names; each role is true exactly when the keyed `/model/info` lists it; deliveries exits 0 with exactly `{host, waiting, deliveries}` and `\"waiting\": 0`, `\"deliveries\": []`; the home with no release answers `hive_not_installed` with exit 1 and no count",
+    "test_tier": "e2e",
+    "verification_service": "the real `bin/holo hive` on the operator's machine, real Herdr (`hc exec --on <host> … -- <argv>`, `hc` found on PATH) to the host named by `HOLO_HIVE_HOST`, a never-started private hive world (HIVE-004) on that host with its own database on `fulcrum-hive-pg`, and the host's real keyed router on `127.0.0.1:4546`",
+    "surface_policy": ".spec/e2e-policy/hive-surface.json",
+    "positive_example": "`HOLO_HIVE_HOST=<host> HOLO_HIVE_HOME=<world home> bin/holo hive status --json` exits 0 and gate step 4's reader prints `<host> stopped pid=None ready ['convergent', 'divergent', 'embed']`; `deliveries --json` prints `\"waiting\": 0` and `\"deliveries\": []`",
+    "red_input": "on base `HOLO_HIVE_HOST=<host> bin/holo hive status --json` prints `unknown command: hive` and exits 2; no file reads the hive's state on any host",
+    "scenario": {
+     "tier": "visible",
+     "test_tier": "e2e",
+     "verification_service": "the real `bin/holo hive` on the operator's machine, real Herdr (`hc exec --on <host> … -- <argv>`, `hc` found on PATH) to the host named by `HOLO_HIVE_HOST`, a never-started private hive world (HIVE-004) on that host with its own database on `fulcrum-hive-pg`, and the host's real keyed router on `127.0.0.1:4546`",
+     "topology": "single-node",
+     "negative_control": {
+      "would_fail_if": [
+       "status returns a static object, so `version` does not equal the world's release id",
+       "roles are hardcoded true, so they differ from the keyed `/model/info` after the test compares them",
+       "the read runs on the operator's machine instead of the host, so it answers `hive_not_installed` for a home that has a release",
+       "an absent release is read as an empty hive, so `\"waiting\": 0` is printed instead of `hive_not_installed`"
+      ]
+     },
+     "evidence": {
+      "forms": [
+       "stdout",
+       "event_log"
+      ],
+      "examples": [
+       "stdout: status and deliveries JSON for the world, and gate step 4's reader line",
+       "event_log: the keyed `/model/info` group list read on the host beside the status roles"
+      ],
+      "required_capture": true
+     },
+     "build_proof": {
+      "range": "anything that proves `holo hive status` and `deliveries` read the hive's unit, release, router and database on the host named by `HOLO_HIVE_HOST` through Herdr, in the fixed shapes, and name a missing release instead of counting",
+      "examples": [
+       "a host-side `hive-read.ts` run in-process by the host's own `bin/holo` with `HOLO_HIVE_HOST=local`"
+      ]
+     },
+     "cases": [
+      {
+       "start_ref": "never_started_private_hive",
+       "action": {
+        "actor": "cli_user",
+        "steps": [
+         "`bin/holo hive status --json` and `bin/holo hive deliveries --json` with `HOLO_HIVE_HOME=<world home>`",
+         "through `hostExec`: `. ~/.config/fleet/router.env; curl -s -H \"Authorization: Bearer $FLEET_ROUTER_MASTER_KEY\" http://127.0.0.1:4546/model/info`, keeping only the `model_name` set",
+         "through `hostExec`: `basename \"$(readlink <home>/current)\"`",
+         "both commands again with `HOLO_HIVE_HOME=~/fulcrum-it/<run>-absent`"
+        ]
+       },
+       "end_state": {
+        "must_observe": [
+         "status keys exactly `host, state, pid, version, router, activeRuns, waiting, missionTemplates, registeredJobs` in order",
+         "gate step 4's reader prints `<host> stopped pid=None ready ['convergent', 'divergent', 'embed']`",
+         "`version` `==` the release id read through `hostExec`",
+         "each of `divergent`, `convergent`, `embed` true exactly when the keyed `/model/info` lists it",
+         "deliveries prints `\"waiting\": 0` and `\"deliveries\": []`",
+         "the absent home answers `{\"error\": \"hive_not_installed\", \"host\": \"<host>\", \"home\": \"~/fulcrum-it/<run>-absent\"}` with exit `1`"
+        ],
+        "must_not_observe": [
+         "a key `failed` in status or deliveries",
+         "`\"waiting\"` in the `hive_not_installed` output",
+         "a router address, a port, `.ts.net`, `sk-` or the key in any output",
+         "an empty stdout"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "id": "AC-3",
+    "num": 3,
+    "primary": false,
+    "flow_ref": null,
+    "test_file": "packages/platform/tests/integration/hive/hive-commands.test.ts",
+    "test_function": "HIVE007-unreachable-host-named",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/hive-commands.test.ts -t \"HIVE007-unreachable-host-named\"",
+    "name": "A host Herdr cannot reach is named, every verb fails, and no count is shown",
+    "given": "a machine name Herdr does not know, `hive-it-absent-<run>`, checked absent from `hc machine ls --json` first, and the never-started world (`never_started_private_hive`)",
+    "when": "`status --json`, `deliveries --json`, `start`, `stop` and `run '<topic>'` run with `HOLO_HIVE_HOST=hive-it-absent-<run>`; then `status --json` runs with `PATH` holding no `hc`; then status and deliveries run against the real host from the environment",
+    "then": "each of the five exits 3, prints exactly `{\"error\": \"host_unreachable\", \"host\": \"hive-it-absent-<run>\", \"why\": \"machine_unknown\"}` on stdout and `holo hive: host_unreachable: Herdr knows no machine named <name>, so no counts are shown. List the machines it knows with: hc machine ls` (with the name) on stderr, and no output holds `\"waiting\"`, `\"failed\"`, `\"delivered\"` or `\"activeRuns\"`; with no `hc` on PATH status exits 2 with `{\"error\": \"herdr_not_found\"}`; against the real host status and deliveries exit 0 and deliveries reads `\"waiting\": 0`",
+    "test_tier": "e2e",
+    "verification_service": "the real `bin/holo hive` on the operator's machine and the operator's real Herdr core, asked for a machine name it does not know; then the same commands against the host named by `HOLO_HIVE_HOST` and a never-started private hive world there",
+    "surface_policy": ".spec/e2e-policy/hive-surface.json",
+    "positive_example": "`HOLO_HIVE_HOST=hive-it-absent-<run> bin/holo hive deliveries --json; echo \"exit=$?\"` prints `{\"error\": \"host_unreachable\", \"host\": \"hive-it-absent-<run>\", \"why\": \"machine_unknown\"}`, the stderr line naming `hive-it-absent-<run>`, and `exit=3`",
+    "red_input": "on base `HOLO_HIVE_HOST=hive-it-absent-<run> bin/holo hive deliveries --json` prints `unknown command: hive` and exits 2, naming no host",
+    "scenario": {
+     "tier": "visible",
+     "test_tier": "e2e",
+     "verification_service": "the real `bin/holo hive` on the operator's machine and the operator's real Herdr core, asked for a machine name it does not know; then the same commands against the host named by `HOLO_HIVE_HOST` and a never-started private hive world there",
+     "topology": "single-node",
+     "negative_control": {
+      "would_fail_if": [
+       "Herdr's `machine_unknown` answer (exit 4) is relayed as the program's own exit, so the command exits 4 and prints nothing in the table's form",
+       "a failed host call is read as an empty hive, so `\"waiting\": 0` is printed with exit 0",
+       "the host name is omitted from the failure, so stdout has no `host` key",
+       "a missing `hc` crashes with a stack trace instead of `herdr_not_found`"
+      ]
+     },
+     "evidence": {
+      "forms": [
+       "stdout",
+       "stderr"
+      ],
+      "examples": [
+       "stdout: the five `host_unreachable` objects and the `herdr_not_found` object",
+       "stderr: the five lines naming the host"
+      ],
+      "required_capture": true
+     },
+     "build_proof": {
+      "range": "anything that proves every `holo hive` verb names a host Herdr cannot reach, exits non-zero and prints no count, and that the same commands report real counts once a reachable host is named",
+      "examples": [
+       "a transport that reads `hc exec --json`'s error kind and maps `machine_unknown` and `unavailable` to `host_unreachable`"
+      ]
+     },
+     "cases": [
+      {
+       "start_ref": "never_started_private_hive",
+       "action": {
+        "actor": "cli_user",
+        "steps": [
+         "`hc machine ls --json` and confirm no machine is named `hive-it-absent-<run>`",
+         "`HOLO_HIVE_HOST=hive-it-absent-<run> bin/holo hive <verb>` for `status --json`, `deliveries --json`, `start`, `stop` and `run '<topic>'`",
+         "`PATH=/usr/bin:/bin HOLO_HIVE_HOST=hive-it-absent-<run> bin/holo hive status --json` with `BUN_BIN` set to bun's absolute path",
+         "`bin/holo hive status --json` and `deliveries --json` with `HOLO_HIVE_HOST` from the environment and `HOLO_HIVE_HOME=<world home>`"
+        ]
+       },
+       "end_state": {
+        "must_observe": [
+         "exit `3` for each of the 5 commands",
+         "stdout exactly `{\"error\": \"host_unreachable\", \"host\": \"hive-it-absent-<run>\", \"why\": \"machine_unknown\"}` for each",
+         "a stderr line naming `hive-it-absent-<run>` and `hc machine ls` for each",
+         "`{\"error\": \"herdr_not_found\"}` with exit `2` when `hc` is not on PATH",
+         "against the real host: exit `0` and `\"waiting\": 0`"
+        ],
+        "must_not_observe": [
+         "`\"waiting\"`, `\"failed\"`, `\"delivered\"` or `\"activeRuns\"` in any failure output",
+         "exit `0` for the unknown name",
+         "exit `4`",
+         "Herdr's own `unknown machine` message on stderr"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "id": "AC-4",
+    "num": 4,
+    "primary": false,
+    "flow_ref": null,
+    "test_file": "packages/platform/tests/integration/hive/hive-commands.test.ts",
+    "test_function": "HIVE007-transport-safe",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/hive-commands.test.ts -t \"HIVE007-transport-safe\"",
+    "name": "No hostile setting or topic runs anything on either machine, and a stopped hive refuses a run",
+    "given": "the never-started world (`never_started_private_hive`)",
+    "when": "a host of `-oProxyCommand=touch <tmp>/hive-injected` runs `status --json`, a `HOLO_HIVE_HOME` holding a quote runs `status --json`, and `holo hive run \"x'; touch ~/hive-injected; echo '\"` runs against the world",
+    "then": "the host answers `{\"error\": \"host_invalid\", \"setting\": \"HOLO_HIVE_HOST\"}` and the home `{\"error\": \"home_invalid\", \"setting\": \"HOLO_HIVE_HOME\"}`, both exit 2 and neither echoes the value; the run answers `hive_not_running` with exit 1 because the hive is stopped; `<tmp>/hive-injected` does not exist on the operator's machine, `~/hive-injected` does not exist on the host, and `hive_runs` holds 0 rows",
+    "test_tier": "e2e",
+    "verification_service": "the real `bin/holo hive` on the operator's machine, real Herdr (`hc exec --on <host> … -- <argv>`, `hc` found on PATH) to the host named by `HOLO_HIVE_HOST`, a never-started private hive world (HIVE-004) on that host with its own database on `fulcrum-hive-pg`, and the host's real keyed router on `127.0.0.1:4546`",
+    "surface_policy": ".spec/e2e-policy/hive-surface.json",
+    "positive_example": "`HOLO_HIVE_HOST='-oProxyCommand=touch <tmp>/hive-injected' bin/holo hive status --json` exits 2 with `host_invalid` and the file is absent; `bin/holo hive run \"x'; touch ~/hive-injected; echo '\"` exits 1 with `hive_not_running` and `test -e ~/hive-injected` fails on the host",
+    "red_input": "on base `HOLO_HIVE_HOST='-oProxyCommand=touch <tmp>/hive-injected' bin/holo hive status --json` prints `unknown command: hive`; no setting is validated and no run is refused",
+    "scenario": {
+     "tier": "visible",
+     "test_tier": "e2e",
+     "verification_service": "the real `bin/holo hive` on the operator's machine, real Herdr (`hc exec --on <host> … -- <argv>`, `hc` found on PATH) to the host named by `HOLO_HIVE_HOST`, a never-started private hive world (HIVE-004) on that host with its own database on `fulcrum-hive-pg`, and the host's real keyed router on `127.0.0.1:4546`",
+     "topology": "single-node",
+     "negative_control": {
+      "would_fail_if": [
+       "the host value reaches `hc` unvalidated, so `hc` is asked for a machine `-oProxyCommand=…` and answers instead of `host_invalid`",
+       "the topic is passed in the host command line or through a shell, so `~/hive-injected` is created on the host",
+       "the stopped-hive check is a no-op, so `hive_runs` holds 1 row after the run",
+       "the refusal echoes the hostile value, so the stdout holds `ProxyCommand`"
+      ]
+     },
+     "evidence": {
+      "forms": [
+       "stdout",
+       "event_log",
+       "db_query"
+      ],
+      "examples": [
+       "stdout: the `host_invalid`, `home_invalid` and `hive_not_running` objects",
+       "event_log: `test -e` on both machines after the attempts",
+       "db_query: `select count(*) from hive_runs` reading 0"
+      ],
+      "required_capture": true
+     },
+     "build_proof": {
+      "range": "anything that proves no operator-supplied value reaches a shell on either machine, the settings are validated before any host call, and a stopped hive records no run",
+      "examples": [
+       "`hc exec … -i -- <argv>` with the topic as JSON on stdin and a validated home in the argv"
+      ]
+     },
+     "cases": [
+      {
+       "start_ref": "never_started_private_hive",
+       "action": {
+        "actor": "cli_user",
+        "steps": [
+         "`HOLO_HIVE_HOST='-oProxyCommand=touch <tmp>/hive-injected' bin/holo hive status --json`",
+         "`HOLO_HIVE_HOME=\"~/fulcrum-it/<run>'x\" bin/holo hive status --json` with `HOLO_HIVE_HOST` from the environment",
+         "`HOLO_HIVE_HOME=<world home> bin/holo hive run \"x'; touch ~/hive-injected; echo '\"`",
+         "`test -e <tmp>/hive-injected` here, `test -e ~/hive-injected` through `hostExec`, and `select count(*) from hive_runs` through `hostPsql`"
+        ]
+       },
+       "end_state": {
+        "must_observe": [
+         "`{\"error\": \"host_invalid\", \"setting\": \"HOLO_HIVE_HOST\"}` with exit `2`",
+         "`{\"error\": \"home_invalid\", \"setting\": \"HOLO_HIVE_HOME\"}` with exit `2`",
+         "the run answers `\"error\": \"hive_not_running\"` with exit `1`",
+         "both `test -e` checks exit `1` and `hive_runs` count `0`"
+        ],
+        "must_not_observe": [
+         "a `hive-injected` file on either machine",
+         "`ProxyCommand` or the quoted home in any output",
+         "a `hive_runs` row",
+         "exit `0`"
+        ]
+       }
+      }
+     ]
+    }
+   }
+  ],
+  "test_criteria": [
+   {
+    "id": "TC-1",
+    "num": 1,
+    "statement": "`holo hive status --json` exits 2 with `host_not_set` and gate step 26's stderr line when `HOLO_HIVE_HOST` is unset.",
+    "maps_to_ac": "AC-1",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/hive-commands.test.ts -t \"HIVE007-host-not-set\"",
+    "type": "error_handling",
+    "positive_example": "stdout `{\"error\": \"host_not_set\", \"setting\": \"HOLO_HIVE_HOST\"}` and exit 2"
+   },
+   {
+    "id": "TC-2",
+    "num": 2,
+    "statement": "An empty `HOLO_HIVE_HOST` is read as unset for all five verbs.",
+    "maps_to_ac": "AC-1",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/hive-commands.test.ts -t \"HIVE007-host-not-set\"",
+    "type": "edge_case",
+    "positive_example": "`HOLO_HIVE_HOST= bin/holo hive start` exits 2 with `host_not_set`"
+   },
+   {
+    "id": "TC-3",
+    "num": 3,
+    "statement": "Gate step 13's loop prints its four lines with `counts=no`.",
+    "maps_to_ac": "AC-1",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/hive-commands.test.ts -t \"HIVE007-host-not-set\"",
+    "type": "error_handling",
+    "positive_example": "`start rc=2 host_not_set=yes names_setting=yes counts=no`"
+   },
+   {
+    "id": "TC-4",
+    "num": 4,
+    "statement": "`holo hive status --json` prints its nine keys in the fixed order for a never-started hive.",
+    "maps_to_ac": "AC-2",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/hive-commands.test.ts -t \"HIVE007-status-deliveries-read\"",
+    "type": "happy_path",
+    "positive_example": "gate step 4's reader prints `<host> stopped pid=None ready ['convergent', 'divergent', 'embed']`"
+   },
+   {
+    "id": "TC-5",
+    "num": 5,
+    "statement": "Each role in `router.roles` is true exactly when the keyed `/model/info` lists it.",
+    "maps_to_ac": "AC-2",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/hive-commands.test.ts -t \"HIVE007-status-deliveries-read\"",
+    "type": "happy_path",
+    "positive_example": "`{\"divergent\": true, \"convergent\": true, \"embed\": true}` while `/model/info` lists those three groups"
+   },
+   {
+    "id": "TC-6",
+    "num": 6,
+    "statement": "`holo hive status --json` exits 1 with `hive_not_installed` when the home has no release.",
+    "maps_to_ac": "AC-2",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/hive-commands.test.ts -t \"HIVE007-status-deliveries-read\"",
+    "type": "error_handling",
+    "positive_example": "`{\"error\": \"hive_not_installed\", \"host\": \"<host>\", \"home\": \"~/fulcrum-it/<run>-absent\"}`"
+   },
+   {
+    "id": "TC-7",
+    "num": 7,
+    "statement": "Every verb exits 3 with `host_unreachable` naming a host Herdr does not know.",
+    "maps_to_ac": "AC-3",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/hive-commands.test.ts -t \"HIVE007-unreachable-host-named\"",
+    "type": "error_handling",
+    "positive_example": "`{\"error\": \"host_unreachable\", \"host\": \"hive-it-absent-<run>\", \"why\": \"machine_unknown\"}`"
+   },
+   {
+    "id": "TC-8",
+    "num": 8,
+    "statement": "No failure output holds a `waiting`, `failed`, `delivered` or `activeRuns` key.",
+    "maps_to_ac": "AC-3",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/hive-commands.test.ts -t \"HIVE007-unreachable-host-named\"",
+    "type": "security",
+    "positive_example": "the five failure outputs hold none of the four keys"
+   },
+   {
+    "id": "TC-9",
+    "num": 9,
+    "statement": "`holo hive status --json` exits 2 with `herdr_not_found` when `hc` is not on PATH.",
+    "maps_to_ac": "AC-3",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/hive-commands.test.ts -t \"HIVE007-unreachable-host-named\"",
+    "type": "error_handling",
+    "positive_example": "`PATH=/usr/bin:/bin` gives `{\"error\": \"herdr_not_found\"}`"
+   },
+   {
+    "id": "TC-10",
+    "num": 10,
+    "statement": "A `HOLO_HIVE_HOST` beginning with `-o` exits 2 with `host_invalid` and runs nothing.",
+    "maps_to_ac": "AC-4",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/hive-commands.test.ts -t \"HIVE007-transport-safe\"",
+    "type": "security",
+    "positive_example": "`<tmp>/hive-injected` is absent after the attempt"
+   },
+   {
+    "id": "TC-11",
+    "num": 11,
+    "statement": "A run topic holding a quote and `touch` creates no file on the host and records no run on a stopped hive.",
+    "maps_to_ac": "AC-4",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/hive-commands.test.ts -t \"HIVE007-transport-safe\"",
+    "type": "security",
+    "positive_example": "exit 1 `hive_not_running`; `test -e ~/hive-injected` fails on the host"
+   }
+  ],
+  "requirements": [
+   {
+    "id": "AC-1",
+    "type": "acceptance_criterion",
+    "primary": true,
+    "description": "GIVEN a never-started private hive world on the host named by `HOLO_HIVE_HOST` (`never_started_private_hive`) WHEN `status --json`, `deliveries --json`, `start`, `stop` and `run 'What limits does SQLite FTS5 place on bm25 ranking?'` run with `HOLO_HIVE_HOST` removed from the environment, then set to the empty string, and the world is read back with the setting restored THEN each of the ten commands exits 2, prints exactly `{\"error\": \"host_not_set\", \"setting\": \"HOLO_HIVE_HOST\"}` on stdout and exactly gate step 26's line `holo hive: host_not_set: HOLO_HIVE_HOST is not set, so no machine was contacted. Set it to the name of the hive's host as hc machine ls lists it, or to local on the host itself.` on stderr, and neither stream holds `\"waiting\"`, `\"failed\"`, `\"delivered\"` or `\"activeRuns\"`; gate step 13's loop prints its four lines `<cmd> rc=2 host_not_set=yes names_setting=yes counts=no`; afterwards the world still reads `\"state\": \"stopped\"`, no unit whose name holds the run id exists, and `hive_runs` holds 0 rows",
+    "flow_ref": null,
+    "test_file": "packages/platform/tests/integration/hive/hive-commands.test.ts",
+    "test_function": "HIVE007-host-not-set",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/hive-commands.test.ts -t \"HIVE007-host-not-set\"",
+    "positive_example": "`env -u HOLO_HIVE_HOST bin/holo hive status --json; echo \"exit=$?\"` prints `{\"error\": \"host_not_set\", \"setting\": \"HOLO_HIVE_HOST\"}`, the stderr line `holo hive: host_not_set: HOLO_HIVE_HOST is not set, so no machine was contacted. Set it to the name of the hive's host as hc machine ls lists it, or to local on the host itself.`, and `exit=2`",
+    "red_input": "on base `env -u HOLO_HIVE_HOST bin/holo hive status --json` prints `unknown command: hive` plus the usage listing and exits 2, with no `host_not_set` and no `HOLO_HIVE_HOST` in either stream",
+    "test_tier": "e2e",
+    "verification_service": "the real `bin/holo hive` on the operator's machine, real Herdr (`hc exec --on <host> … -- <argv>`, `hc` found on PATH) to the host named by `HOLO_HIVE_HOST`, a never-started private hive world (HIVE-004) on that host with its own database on `fulcrum-hive-pg`, and the host's real keyed router on `127.0.0.1:4546`",
+    "unit_test_justified": null,
+    "surface_policy": ".spec/e2e-policy/hive-surface.json",
+    "scenario": {
+     "tier": "visible",
+     "test_tier": "e2e",
+     "verification_service": "the real `bin/holo hive` on the operator's machine, real Herdr (`hc exec --on <host> … -- <argv>`, `hc` found on PATH) to the host named by `HOLO_HIVE_HOST`, a never-started private hive world (HIVE-004) on that host with its own database on `fulcrum-hive-pg`, and the host's real keyed router on `127.0.0.1:4546`",
+     "topology": "single-node",
+     "negative_control": {
+      "would_fail_if": [
+       "the dispatcher gives `HOLO_HIVE_HOST` a default or falls back to this machine, so a command exits 0 or prints counts",
+       "an empty value is read as a host name, so Herdr is asked for machine `` and the answer is `host_unreachable`",
+       "the verb module is loaded and run before the setting is checked, so `run` enqueues a row on a default host",
+       "the refusal is a stub that prints only usage, so stdout is empty and `host_not_set` is absent"
+      ]
+     },
+     "evidence": {
+      "forms": [
+       "stdout",
+       "stderr",
+       "db_query"
+      ],
+      "examples": [
+       "stdout: `{\"error\": \"host_not_set\", \"setting\": \"HOLO_HIVE_HOST\"}` for each of the ten commands",
+       "stderr: gate step 26's line for each, and gate step 13's four-line loop output",
+       "db_query: `select count(*) from hive_runs` reading 0 in the world afterwards"
+      ],
+      "required_capture": true
+     },
+     "build_proof": {
+      "range": "anything that proves every `holo hive` verb refuses with `host_not_set`, names the setting, prints no counts and contacts no machine when `HOLO_HIVE_HOST` is unset or empty",
+      "examples": [
+       "a dispatcher that checks the setting before loading any verb module or spawning `hc`"
+      ]
+     },
+     "cases": [
+      {
+       "start_ref": "never_started_private_hive",
+       "action": {
+        "actor": "cli_user",
+        "steps": [
+         "`env -u HOLO_HIVE_HOST HOLO_HIVE_HOME=<world home> bin/holo hive <verb>` for `status --json`, `deliveries --json`, `start`, `stop` and `run '<topic>'`",
+         "the same five with `HOLO_HIVE_HOST=` (empty)",
+         "gate step 13's loop, verbatim, with `holo` resolved to `bin/holo`",
+         "with `HOLO_HIVE_HOST` restored: `bin/holo hive status --json`, `systemctl --user list-units --all '*<run>*'` through `hostExec`, and `select count(*) from hive_runs` through `hostPsql`"
+        ]
+       },
+       "end_state": {
+        "must_observe": [
+         "exit `2` for each of the 10 commands",
+         "stdout exactly `{\"error\": \"host_not_set\", \"setting\": \"HOLO_HIVE_HOST\"}` for each",
+         "stderr exactly gate step 26's `host_not_set` line for each",
+         "gate step 13's four lines, each ending `rc=2 host_not_set=yes names_setting=yes counts=no`",
+         "afterwards `\"state\": \"stopped\"`, 0 units holding the run id, and `hive_runs` count `0`"
+        ],
+        "must_not_observe": [
+         "`\"waiting\"`, `\"failed\"`, `\"delivered\"` or `\"activeRuns\"` in any output",
+         "exit `0`",
+         "an empty stdout",
+         "`unknown command: hive`",
+         "a `hive_runs` row"
+        ]
+       }
+      }
+     ]
+    },
+    "maps_to_ac": null
+   },
+   {
+    "id": "AC-2",
+    "type": "acceptance_criterion",
+    "primary": false,
+    "description": "GIVEN the same never-started world, with its release, its migrated database and the host's keyed router (`never_started_private_hive`) WHEN `status --json` and `deliveries --json` run with `HOLO_HIVE_HOST` from the environment and `HOLO_HIVE_HOME=<world home>`, the keyed `/model/info` is read on the host in the host's own shell, and both commands run again with `HOLO_HIVE_HOME` naming a home with no release THEN status exits 0 with exactly the keys `host, state, pid, version, router, activeRuns, waiting, missionTemplates, registeredJobs` in that order, and gate step 4's reader prints `<host> stopped pid=None ready ['convergent', 'divergent', 'embed']` with `<host>` = `HOLO_HIVE_HOST`'s value; `version` equals the release id `<home>/current` names; each role is true exactly when the keyed `/model/info` lists it; deliveries exits 0 with exactly `{host, waiting, deliveries}` and `\"waiting\": 0`, `\"deliveries\": []`; the home with no release answers `hive_not_installed` with exit 1 and no count",
+    "flow_ref": null,
+    "test_file": "packages/platform/tests/integration/hive/hive-commands.test.ts",
+    "test_function": "HIVE007-status-deliveries-read",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/hive-commands.test.ts -t \"HIVE007-status-deliveries-read\"",
+    "positive_example": "`HOLO_HIVE_HOST=<host> HOLO_HIVE_HOME=<world home> bin/holo hive status --json` exits 0 and gate step 4's reader prints `<host> stopped pid=None ready ['convergent', 'divergent', 'embed']`; `deliveries --json` prints `\"waiting\": 0` and `\"deliveries\": []`",
+    "red_input": "on base `HOLO_HIVE_HOST=<host> bin/holo hive status --json` prints `unknown command: hive` and exits 2; no file reads the hive's state on any host",
+    "test_tier": "e2e",
+    "verification_service": "the real `bin/holo hive` on the operator's machine, real Herdr (`hc exec --on <host> … -- <argv>`, `hc` found on PATH) to the host named by `HOLO_HIVE_HOST`, a never-started private hive world (HIVE-004) on that host with its own database on `fulcrum-hive-pg`, and the host's real keyed router on `127.0.0.1:4546`",
+    "unit_test_justified": null,
+    "surface_policy": ".spec/e2e-policy/hive-surface.json",
+    "scenario": {
+     "tier": "visible",
+     "test_tier": "e2e",
+     "verification_service": "the real `bin/holo hive` on the operator's machine, real Herdr (`hc exec --on <host> … -- <argv>`, `hc` found on PATH) to the host named by `HOLO_HIVE_HOST`, a never-started private hive world (HIVE-004) on that host with its own database on `fulcrum-hive-pg`, and the host's real keyed router on `127.0.0.1:4546`",
+     "topology": "single-node",
+     "negative_control": {
+      "would_fail_if": [
+       "status returns a static object, so `version` does not equal the world's release id",
+       "roles are hardcoded true, so they differ from the keyed `/model/info` after the test compares them",
+       "the read runs on the operator's machine instead of the host, so it answers `hive_not_installed` for a home that has a release",
+       "an absent release is read as an empty hive, so `\"waiting\": 0` is printed instead of `hive_not_installed`"
+      ]
+     },
+     "evidence": {
+      "forms": [
+       "stdout",
+       "event_log"
+      ],
+      "examples": [
+       "stdout: status and deliveries JSON for the world, and gate step 4's reader line",
+       "event_log: the keyed `/model/info` group list read on the host beside the status roles"
+      ],
+      "required_capture": true
+     },
+     "build_proof": {
+      "range": "anything that proves `holo hive status` and `deliveries` read the hive's unit, release, router and database on the host named by `HOLO_HIVE_HOST` through Herdr, in the fixed shapes, and name a missing release instead of counting",
+      "examples": [
+       "a host-side `hive-read.ts` run in-process by the host's own `bin/holo` with `HOLO_HIVE_HOST=local`"
+      ]
+     },
+     "cases": [
+      {
+       "start_ref": "never_started_private_hive",
+       "action": {
+        "actor": "cli_user",
+        "steps": [
+         "`bin/holo hive status --json` and `bin/holo hive deliveries --json` with `HOLO_HIVE_HOME=<world home>`",
+         "through `hostExec`: `. ~/.config/fleet/router.env; curl -s -H \"Authorization: Bearer $FLEET_ROUTER_MASTER_KEY\" http://127.0.0.1:4546/model/info`, keeping only the `model_name` set",
+         "through `hostExec`: `basename \"$(readlink <home>/current)\"`",
+         "both commands again with `HOLO_HIVE_HOME=~/fulcrum-it/<run>-absent`"
+        ]
+       },
+       "end_state": {
+        "must_observe": [
+         "status keys exactly `host, state, pid, version, router, activeRuns, waiting, missionTemplates, registeredJobs` in order",
+         "gate step 4's reader prints `<host> stopped pid=None ready ['convergent', 'divergent', 'embed']`",
+         "`version` `==` the release id read through `hostExec`",
+         "each of `divergent`, `convergent`, `embed` true exactly when the keyed `/model/info` lists it",
+         "deliveries prints `\"waiting\": 0` and `\"deliveries\": []`",
+         "the absent home answers `{\"error\": \"hive_not_installed\", \"host\": \"<host>\", \"home\": \"~/fulcrum-it/<run>-absent\"}` with exit `1`"
+        ],
+        "must_not_observe": [
+         "a key `failed` in status or deliveries",
+         "`\"waiting\"` in the `hive_not_installed` output",
+         "a router address, a port, `.ts.net`, `sk-` or the key in any output",
+         "an empty stdout"
+        ]
+       }
+      }
+     ]
+    },
+    "maps_to_ac": null
+   },
+   {
+    "id": "AC-3",
+    "type": "acceptance_criterion",
+    "primary": false,
+    "description": "GIVEN a machine name Herdr does not know, `hive-it-absent-<run>`, checked absent from `hc machine ls --json` first, and the never-started world (`never_started_private_hive`) WHEN `status --json`, `deliveries --json`, `start`, `stop` and `run '<topic>'` run with `HOLO_HIVE_HOST=hive-it-absent-<run>`; then `status --json` runs with `PATH` holding no `hc`; then status and deliveries run against the real host from the environment THEN each of the five exits 3, prints exactly `{\"error\": \"host_unreachable\", \"host\": \"hive-it-absent-<run>\", \"why\": \"machine_unknown\"}` on stdout and `holo hive: host_unreachable: Herdr knows no machine named <name>, so no counts are shown. List the machines it knows with: hc machine ls` (with the name) on stderr, and no output holds `\"waiting\"`, `\"failed\"`, `\"delivered\"` or `\"activeRuns\"`; with no `hc` on PATH status exits 2 with `{\"error\": \"herdr_not_found\"}`; against the real host status and deliveries exit 0 and deliveries reads `\"waiting\": 0`",
+    "flow_ref": null,
+    "test_file": "packages/platform/tests/integration/hive/hive-commands.test.ts",
+    "test_function": "HIVE007-unreachable-host-named",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/hive-commands.test.ts -t \"HIVE007-unreachable-host-named\"",
+    "positive_example": "`HOLO_HIVE_HOST=hive-it-absent-<run> bin/holo hive deliveries --json; echo \"exit=$?\"` prints `{\"error\": \"host_unreachable\", \"host\": \"hive-it-absent-<run>\", \"why\": \"machine_unknown\"}`, the stderr line naming `hive-it-absent-<run>`, and `exit=3`",
+    "red_input": "on base `HOLO_HIVE_HOST=hive-it-absent-<run> bin/holo hive deliveries --json` prints `unknown command: hive` and exits 2, naming no host",
+    "test_tier": "e2e",
+    "verification_service": "the real `bin/holo hive` on the operator's machine and the operator's real Herdr core, asked for a machine name it does not know; then the same commands against the host named by `HOLO_HIVE_HOST` and a never-started private hive world there",
+    "unit_test_justified": null,
+    "surface_policy": ".spec/e2e-policy/hive-surface.json",
+    "scenario": {
+     "tier": "visible",
+     "test_tier": "e2e",
+     "verification_service": "the real `bin/holo hive` on the operator's machine and the operator's real Herdr core, asked for a machine name it does not know; then the same commands against the host named by `HOLO_HIVE_HOST` and a never-started private hive world there",
+     "topology": "single-node",
+     "negative_control": {
+      "would_fail_if": [
+       "Herdr's `machine_unknown` answer (exit 4) is relayed as the program's own exit, so the command exits 4 and prints nothing in the table's form",
+       "a failed host call is read as an empty hive, so `\"waiting\": 0` is printed with exit 0",
+       "the host name is omitted from the failure, so stdout has no `host` key",
+       "a missing `hc` crashes with a stack trace instead of `herdr_not_found`"
+      ]
+     },
+     "evidence": {
+      "forms": [
+       "stdout",
+       "stderr"
+      ],
+      "examples": [
+       "stdout: the five `host_unreachable` objects and the `herdr_not_found` object",
+       "stderr: the five lines naming the host"
+      ],
+      "required_capture": true
+     },
+     "build_proof": {
+      "range": "anything that proves every `holo hive` verb names a host Herdr cannot reach, exits non-zero and prints no count, and that the same commands report real counts once a reachable host is named",
+      "examples": [
+       "a transport that reads `hc exec --json`'s error kind and maps `machine_unknown` and `unavailable` to `host_unreachable`"
+      ]
+     },
+     "cases": [
+      {
+       "start_ref": "never_started_private_hive",
+       "action": {
+        "actor": "cli_user",
+        "steps": [
+         "`hc machine ls --json` and confirm no machine is named `hive-it-absent-<run>`",
+         "`HOLO_HIVE_HOST=hive-it-absent-<run> bin/holo hive <verb>` for `status --json`, `deliveries --json`, `start`, `stop` and `run '<topic>'`",
+         "`PATH=/usr/bin:/bin HOLO_HIVE_HOST=hive-it-absent-<run> bin/holo hive status --json` with `BUN_BIN` set to bun's absolute path",
+         "`bin/holo hive status --json` and `deliveries --json` with `HOLO_HIVE_HOST` from the environment and `HOLO_HIVE_HOME=<world home>`"
+        ]
+       },
+       "end_state": {
+        "must_observe": [
+         "exit `3` for each of the 5 commands",
+         "stdout exactly `{\"error\": \"host_unreachable\", \"host\": \"hive-it-absent-<run>\", \"why\": \"machine_unknown\"}` for each",
+         "a stderr line naming `hive-it-absent-<run>` and `hc machine ls` for each",
+         "`{\"error\": \"herdr_not_found\"}` with exit `2` when `hc` is not on PATH",
+         "against the real host: exit `0` and `\"waiting\": 0`"
+        ],
+        "must_not_observe": [
+         "`\"waiting\"`, `\"failed\"`, `\"delivered\"` or `\"activeRuns\"` in any failure output",
+         "exit `0` for the unknown name",
+         "exit `4`",
+         "Herdr's own `unknown machine` message on stderr"
+        ]
+       }
+      }
+     ]
+    },
+    "maps_to_ac": null
+   },
+   {
+    "id": "AC-4",
+    "type": "acceptance_criterion",
+    "primary": false,
+    "description": "GIVEN the never-started world (`never_started_private_hive`) WHEN a host of `-oProxyCommand=touch <tmp>/hive-injected` runs `status --json`, a `HOLO_HIVE_HOME` holding a quote runs `status --json`, and `holo hive run \"x'; touch ~/hive-injected; echo '\"` runs against the world THEN the host answers `{\"error\": \"host_invalid\", \"setting\": \"HOLO_HIVE_HOST\"}` and the home `{\"error\": \"home_invalid\", \"setting\": \"HOLO_HIVE_HOME\"}`, both exit 2 and neither echoes the value; the run answers `hive_not_running` with exit 1 because the hive is stopped; `<tmp>/hive-injected` does not exist on the operator's machine, `~/hive-injected` does not exist on the host, and `hive_runs` holds 0 rows",
+    "flow_ref": null,
+    "test_file": "packages/platform/tests/integration/hive/hive-commands.test.ts",
+    "test_function": "HIVE007-transport-safe",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/hive-commands.test.ts -t \"HIVE007-transport-safe\"",
+    "positive_example": "`HOLO_HIVE_HOST='-oProxyCommand=touch <tmp>/hive-injected' bin/holo hive status --json` exits 2 with `host_invalid` and the file is absent; `bin/holo hive run \"x'; touch ~/hive-injected; echo '\"` exits 1 with `hive_not_running` and `test -e ~/hive-injected` fails on the host",
+    "red_input": "on base `HOLO_HIVE_HOST='-oProxyCommand=touch <tmp>/hive-injected' bin/holo hive status --json` prints `unknown command: hive`; no setting is validated and no run is refused",
+    "test_tier": "e2e",
+    "verification_service": "the real `bin/holo hive` on the operator's machine, real Herdr (`hc exec --on <host> … -- <argv>`, `hc` found on PATH) to the host named by `HOLO_HIVE_HOST`, a never-started private hive world (HIVE-004) on that host with its own database on `fulcrum-hive-pg`, and the host's real keyed router on `127.0.0.1:4546`",
+    "unit_test_justified": null,
+    "surface_policy": ".spec/e2e-policy/hive-surface.json",
+    "scenario": {
+     "tier": "visible",
+     "test_tier": "e2e",
+     "verification_service": "the real `bin/holo hive` on the operator's machine, real Herdr (`hc exec --on <host> … -- <argv>`, `hc` found on PATH) to the host named by `HOLO_HIVE_HOST`, a never-started private hive world (HIVE-004) on that host with its own database on `fulcrum-hive-pg`, and the host's real keyed router on `127.0.0.1:4546`",
+     "topology": "single-node",
+     "negative_control": {
+      "would_fail_if": [
+       "the host value reaches `hc` unvalidated, so `hc` is asked for a machine `-oProxyCommand=…` and answers instead of `host_invalid`",
+       "the topic is passed in the host command line or through a shell, so `~/hive-injected` is created on the host",
+       "the stopped-hive check is a no-op, so `hive_runs` holds 1 row after the run",
+       "the refusal echoes the hostile value, so the stdout holds `ProxyCommand`"
+      ]
+     },
+     "evidence": {
+      "forms": [
+       "stdout",
+       "event_log",
+       "db_query"
+      ],
+      "examples": [
+       "stdout: the `host_invalid`, `home_invalid` and `hive_not_running` objects",
+       "event_log: `test -e` on both machines after the attempts",
+       "db_query: `select count(*) from hive_runs` reading 0"
+      ],
+      "required_capture": true
+     },
+     "build_proof": {
+      "range": "anything that proves no operator-supplied value reaches a shell on either machine, the settings are validated before any host call, and a stopped hive records no run",
+      "examples": [
+       "`hc exec … -i -- <argv>` with the topic as JSON on stdin and a validated home in the argv"
+      ]
+     },
+     "cases": [
+      {
+       "start_ref": "never_started_private_hive",
+       "action": {
+        "actor": "cli_user",
+        "steps": [
+         "`HOLO_HIVE_HOST='-oProxyCommand=touch <tmp>/hive-injected' bin/holo hive status --json`",
+         "`HOLO_HIVE_HOME=\"~/fulcrum-it/<run>'x\" bin/holo hive status --json` with `HOLO_HIVE_HOST` from the environment",
+         "`HOLO_HIVE_HOME=<world home> bin/holo hive run \"x'; touch ~/hive-injected; echo '\"`",
+         "`test -e <tmp>/hive-injected` here, `test -e ~/hive-injected` through `hostExec`, and `select count(*) from hive_runs` through `hostPsql`"
+        ]
+       },
+       "end_state": {
+        "must_observe": [
+         "`{\"error\": \"host_invalid\", \"setting\": \"HOLO_HIVE_HOST\"}` with exit `2`",
+         "`{\"error\": \"home_invalid\", \"setting\": \"HOLO_HIVE_HOME\"}` with exit `2`",
+         "the run answers `\"error\": \"hive_not_running\"` with exit `1`",
+         "both `test -e` checks exit `1` and `hive_runs` count `0`"
+        ],
+        "must_not_observe": [
+         "a `hive-injected` file on either machine",
+         "`ProxyCommand` or the quoted home in any output",
+         "a `hive_runs` row",
+         "exit `0`"
+        ]
+       }
+      }
+     ]
+    },
+    "maps_to_ac": null
+   },
+   {
+    "id": "TC-1",
+    "type": "test_criterion",
+    "description": "`holo hive status --json` exits 2 with `host_not_set` and gate step 26's stderr line when `HOLO_HIVE_HOST` is unset.",
+    "maps_to_ac": "AC-1",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/hive-commands.test.ts -t \"HIVE007-host-not-set\"",
+    "positive_example": "stdout `{\"error\": \"host_not_set\", \"setting\": \"HOLO_HIVE_HOST\"}` and exit 2"
+   },
+   {
+    "id": "TC-2",
+    "type": "test_criterion",
+    "description": "An empty `HOLO_HIVE_HOST` is read as unset for all five verbs.",
+    "maps_to_ac": "AC-1",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/hive-commands.test.ts -t \"HIVE007-host-not-set\"",
+    "positive_example": "`HOLO_HIVE_HOST= bin/holo hive start` exits 2 with `host_not_set`"
+   },
+   {
+    "id": "TC-3",
+    "type": "test_criterion",
+    "description": "Gate step 13's loop prints its four lines with `counts=no`.",
+    "maps_to_ac": "AC-1",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/hive-commands.test.ts -t \"HIVE007-host-not-set\"",
+    "positive_example": "`start rc=2 host_not_set=yes names_setting=yes counts=no`"
+   },
+   {
+    "id": "TC-4",
+    "type": "test_criterion",
+    "description": "`holo hive status --json` prints its nine keys in the fixed order for a never-started hive.",
+    "maps_to_ac": "AC-2",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/hive-commands.test.ts -t \"HIVE007-status-deliveries-read\"",
+    "positive_example": "gate step 4's reader prints `<host> stopped pid=None ready ['convergent', 'divergent', 'embed']`"
+   },
+   {
+    "id": "TC-5",
+    "type": "test_criterion",
+    "description": "Each role in `router.roles` is true exactly when the keyed `/model/info` lists it.",
+    "maps_to_ac": "AC-2",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/hive-commands.test.ts -t \"HIVE007-status-deliveries-read\"",
+    "positive_example": "`{\"divergent\": true, \"convergent\": true, \"embed\": true}` while `/model/info` lists those three groups"
+   },
+   {
+    "id": "TC-6",
+    "type": "test_criterion",
+    "description": "`holo hive status --json` exits 1 with `hive_not_installed` when the home has no release.",
+    "maps_to_ac": "AC-2",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/hive-commands.test.ts -t \"HIVE007-status-deliveries-read\"",
+    "positive_example": "`{\"error\": \"hive_not_installed\", \"host\": \"<host>\", \"home\": \"~/fulcrum-it/<run>-absent\"}`"
+   },
+   {
+    "id": "TC-7",
+    "type": "test_criterion",
+    "description": "Every verb exits 3 with `host_unreachable` naming a host Herdr does not know.",
+    "maps_to_ac": "AC-3",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/hive-commands.test.ts -t \"HIVE007-unreachable-host-named\"",
+    "positive_example": "`{\"error\": \"host_unreachable\", \"host\": \"hive-it-absent-<run>\", \"why\": \"machine_unknown\"}`"
+   },
+   {
+    "id": "TC-8",
+    "type": "test_criterion",
+    "description": "No failure output holds a `waiting`, `failed`, `delivered` or `activeRuns` key.",
+    "maps_to_ac": "AC-3",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/hive-commands.test.ts -t \"HIVE007-unreachable-host-named\"",
+    "positive_example": "the five failure outputs hold none of the four keys"
+   },
+   {
+    "id": "TC-9",
+    "type": "test_criterion",
+    "description": "`holo hive status --json` exits 2 with `herdr_not_found` when `hc` is not on PATH.",
+    "maps_to_ac": "AC-3",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/hive-commands.test.ts -t \"HIVE007-unreachable-host-named\"",
+    "positive_example": "`PATH=/usr/bin:/bin` gives `{\"error\": \"herdr_not_found\"}`"
+   },
+   {
+    "id": "TC-10",
+    "type": "test_criterion",
+    "description": "A `HOLO_HIVE_HOST` beginning with `-o` exits 2 with `host_invalid` and runs nothing.",
+    "maps_to_ac": "AC-4",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/hive-commands.test.ts -t \"HIVE007-transport-safe\"",
+    "positive_example": "`<tmp>/hive-injected` is absent after the attempt"
+   },
+   {
+    "id": "TC-11",
+    "type": "test_criterion",
+    "description": "A run topic holding a quote and `touch` creates no file on the host and records no run on a stopped hive.",
+    "maps_to_ac": "AC-4",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/hive-commands.test.ts -t \"HIVE007-transport-safe\"",
+    "positive_example": "exit 1 `hive_not_running`; `test -e ~/hive-injected` fails on the host"
+   }
+  ],
+  "reading_list": [
+   {
+    "path": ".spec/prds/archive-fulcrum-split/ROADMAP.md",
+    "lines": "423-543",
+    "focus": "Sprint 03 Entrypoint, gate steps 4, 13 and 26 (exact literals), and the holdout map rows OBL-HIVE04-1/1 and OBL-HIVE04-2/1"
+   },
+   {
+    "path": "packages/platform/src/cli/holo.ts",
+    "lines": "1607-1622",
+    "focus": "`clients` is handed off before the global parser; `hive` follows the same pattern"
+   },
+   {
+    "path": "packages/platform/src/cli/holo.ts",
+    "lines": "393-400",
+    "focus": "the usage listing gains the `hive` lines"
+   },
+   {
+    "path": "packages/platform/src/cli/commands/clients.ts",
+    "lines": "181-213",
+    "focus": "the house stderr form `holo clients: <message>` the hive group copies"
+   },
+   {
+    "path": "bin/holo",
+    "lines": "1-53",
+    "focus": "the wrapper the host side runs as `<home>/current/bin/holo`; it exits 127 when bun or the CLI is missing"
+   },
+   {
+    "path": "packages/archive/tests/harness/holo-cli.ts",
+    "lines": "43-135",
+    "focus": "subprocess pattern for driving the real CLI in a test"
+   },
+   {
+    "path": ".spec/prds/archive-fulcrum-split/11-technical-requirements/00-planning-defaults.md",
+    "lines": "30-72",
+    "focus": "Host setting, Machine names, An unreachable host"
+   },
+   {
+    "path": ".spec/prds/archive-fulcrum-split/12-e2e-testing-criteria.md",
+    "lines": "120-130",
+    "focus": "T-HIVE-022 and T-HIVE-023"
+   },
+   {
+    "path": ".spec/e2e-policy/hive-surface.json",
+    "lines": "1-26",
+    "focus": "what the tests must drive (`bin/holo`) and the fakes they must not contain"
+   }
+  ],
+  "guardrails": {
+   "write_allowed": [
+    "packages/platform/src/cli/holo.ts (MODIFY)",
+    "packages/platform/src/cli/commands/hive.ts (NEW)",
+    "packages/platform/src/cli/commands/hive-host.ts (NEW)",
+    "packages/platform/src/cli/commands/hive-read.ts (NEW)",
+    "packages/platform/tests/integration/hive/hive-commands.test.ts (NEW)"
+   ],
+   "write_prohibited": [
+    "packages/platform/src/cli/commands/hive-run.ts - HIVE-006's verb",
+    "packages/platform/src/cli/commands/hive-lifecycle.ts - HIVE-008's verb",
+    "packages/platform/src/hive/** - the hive process, its jobs and its router module belong to other tasks",
+    "packages/platform/tests/integration/hive/harness/** - HIVE-004's private hive world, used as it is",
+    "scripts/** - HIVE-002's release script, used as it is",
+    "packages/archive/**",
+    "packages/web/**"
+   ]
+  },
+  "exclusive_resources": [],
+  "supersedes": [],
+  "integration_obligations": [],
+  "verification_gates": [
+   {
+    "gate": "AC-1",
+    "phase": "task",
+    "owner_task_id": "HIVE-007",
+    "command": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/hive-commands.test.ts -t \"HIVE007-host-not-set\"",
+    "expected": "exit 0",
+    "positive_example": "`env -u HOLO_HIVE_HOST bin/holo hive status --json; echo \"exit=$?\"` prints `{\"error\": \"host_not_set\", \"setting\": \"HOLO_HIVE_HOST\"}`, the stderr line `holo hive: host_not_set: HOLO_HIVE_HOST is not set, so no machine was contacted. Set it to the name of the hive's host as hc machine ls lists it, or to local on the host itself.`, and `exit=2`"
+   },
+   {
+    "gate": "AC-2",
+    "phase": "task",
+    "owner_task_id": "HIVE-007",
+    "command": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/hive-commands.test.ts -t \"HIVE007-status-deliveries-read\"",
+    "expected": "exit 0",
+    "positive_example": "`HOLO_HIVE_HOST=<host> HOLO_HIVE_HOME=<world home> bin/holo hive status --json` exits 0 and gate step 4's reader prints `<host> stopped pid=None ready ['convergent', 'divergent', 'embed']`; `deliveries --json` prints `\"waiting\": 0` and `\"deliveries\": []`"
+   },
+   {
+    "gate": "AC-3",
+    "phase": "task",
+    "owner_task_id": "HIVE-007",
+    "command": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/hive-commands.test.ts -t \"HIVE007-unreachable-host-named\"",
+    "expected": "exit 0",
+    "positive_example": "`HOLO_HIVE_HOST=hive-it-absent-<run> bin/holo hive deliveries --json; echo \"exit=$?\"` prints `{\"error\": \"host_unreachable\", \"host\": \"hive-it-absent-<run>\", \"why\": \"machine_unknown\"}`, the stderr line naming `hive-it-absent-<run>`, and `exit=3`"
+   },
+   {
+    "gate": "AC-4",
+    "phase": "task",
+    "owner_task_id": "HIVE-007",
+    "command": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/hive-commands.test.ts -t \"HIVE007-transport-safe\"",
+    "expected": "exit 0",
+    "positive_example": "`HOLO_HIVE_HOST='-oProxyCommand=touch <tmp>/hive-injected' bin/holo hive status --json` exits 2 with `host_invalid` and the file is absent; `bin/holo hive run \"x'; touch ~/hive-injected; echo '\"` exits 1 with `hive_not_running` and `test -e ~/hive-injected` fails on the host"
+   },
+   {
+    "gate": "lint (root)",
+    "phase": "task",
+    "owner_task_id": "HIVE-007",
+    "command": "pnpm biome check --write --no-errors-on-unmatched --diagnostic-level=error packages/platform/src/cli/holo.ts packages/platform/src/cli/commands/hive.ts packages/platform/src/cli/commands/hive-host.ts packages/platform/src/cli/commands/hive-read.ts packages/platform/tests/integration/hive/hive-commands.test.ts",
+    "expected": "exit 0",
+    "positive_example": "the task's five files with no error-level diagnostic"
+   },
+   {
+    "gate": "typecheck (root)",
+    "phase": "task",
+    "owner_task_id": "HIVE-007",
+    "command": "pnpm typecheck",
+    "expected": "exit 0",
+    "positive_example": "a tree where `hive.ts`, `hive-host.ts`, `hive-read.ts` and the test compile against HIVE-001's, HIVE-004's and HIVE-010's landed code"
+   },
+   {
+    "gate": "boundaries (root)",
+    "phase": "task",
+    "owner_task_id": "HIVE-007",
+    "command": "pnpm fallow:boundaries",
+    "expected": "exit 0",
+    "positive_example": "a tree where `packages/platform/src/cli/commands/hive*.ts` imports nothing from `packages/archive` or `packages/web`"
+   }
+  ],
+  "design": {
+   "references": [
+    ".spec/prds/archive-fulcrum-split/11-technical-requirements/00-planning-defaults.md (Host setting, Machine names, An unreachable host)",
+    ".spec/prds/archive-fulcrum-split/12-e2e-testing-criteria.md (T-HIVE-022, T-HIVE-023)",
+    "~/Projects/brain/.rosetta/docs/herdr-core/hc-commands.md (`hc exec` flags, `--json` answer, error kinds)",
+    "packages/platform/src/cli/commands/clients.ts (house stderr form)"
+   ],
+   "interaction_notes": [
+    "ORDER: the dispatcher and its table (`HIVE007-host-not-set` needs no host call), then `hive-host.ts`, then `hive-read.ts`, then the other three cases.",
+    "RED: before the task, `env -u HOLO_HIVE_HOST bin/holo hive status --json` prints `unknown command: hive` and exits 2. Save it under `.tmp/HIVE-007/cycle-1/red/`.",
+    "OBSERVED 2026-11-04: `hc exec --json --on no-such-hive-host -- true` prints `{\"error\":{\"kind\":\"machine_unknown\",…}}` and exits 4; `hc exec --json -- sh -c 'exit 3'` prints `{\"code\":3,…}` and exits 0; `hc exec` with `--on kamino` runs with `/usr/local/bin` on PATH, where bun lives, and `systemctl --user` answers there.",
+    "The remote line sets `HOLO_HIVE_HOST=local`, so the host's own `bin/holo` acts in-process; without it the host would answer `host_not_set` to itself.",
+    "With `--on`, `hc exec`'s working directory is that machine's home, so a home `~/x` runs `x/current/bin/holo` with no shell to expand `~`.",
+    "HIVE-008's flow puts an `hc` wrapper first on PATH that adds `strace` after the `--` of every `hc exec` and refuses any other form; this transport's one form passes it."
+   ],
+   "pattern": "// hive-host.ts — the one way any verb reaches its host: `hc` from PATH, `exec … -- <argv>`, no shell\nconst rel = home.startsWith('~/') ? home.slice(2) : home;          // hc's cwd with --on is that machine's home\nconst args = ['exec', '--json', '--on', host, '--timeout', String(timeoutS),\n  '--env', 'HOLO_HIVE_HOST=local', '--env', `HOLO_HIVE_HOST_NAME=${host}`, '--env', `HOLO_HIVE_HOME=${home}`,\n  ...(stdin === undefined ? [] : ['-i']), '--', `${rel}/current/bin/holo`, 'hive', ...argv];\nconst child = spawn('hc', args, { stdio: ['pipe', 'pipe', 'pipe'] });   // ENOENT → herdr_not_found (exit 2)\n// stdout is one JSON object: {code, stdout, stderr (base64), timed_out} → relay the program's bytes and its code\n//   code 127 → hive_not_installed; timed_out → host_unreachable (why no_answer)\n// or {error: {kind}}: machine_unknown | unavailable | needs_update → host_unreachable (why = kind); spawn_failed → hive_not_installed\n// Herdr's own message and hint are never printed.",
+   "pattern_source": "packages/platform/src/cli/holo.ts:1607-1622 (the `clients` hand-off) and packages/platform/src/cli/commands/clients.ts:181-213 (stderr form)",
+   "anti_pattern": "A default host; `ssh` or `spawn` with `shell: true`; an absolute path to `hc`; `hc exec` without `--`; the topic in the host command line; relaying Herdr's own message; reading Herdr's exit 4 or 5 as the program's; an error object with `\"waiting\": 0`; a second error envelope in a verb module."
+  },
+  "coding_standards": [
+   "AGENTS.md",
+   "biome.json",
+   "~/Projects/brain/docs/TESTING-HIERARCHY.md",
+   "~/Projects/brain/docs/kanban/SCENARIO-CONTRACT-V1.md",
+   "~/Projects/brain/docs/kanban/TASK-TEMPLATE.md",
+   "~/Projects/brain/.rosetta/docs/herdr-core/README.md"
+  ],
+  "depends_on": [
+   "HIVE-001 (the `hive_runs`, `hive_delivery_outbox`, `hive_boots` and `inference_telemetry` columns status and deliveries read)",
+   "HIVE-004 (`openPrivateHive`, `hostExec` and `hostPsql`, which the test imports to reach the host)",
+   "HIVE-010 (`checkHiveRoles`, which status runs on the host for its router roles)"
+  ],
+  "dependencies": {
+   "depends_on": [
+    "HIVE-001 (the `hive_runs`, `hive_delivery_outbox`, `hive_boots` and `inference_telemetry` columns status and deliveries read)",
+    "HIVE-004 (`openPrivateHive`, `hostExec` and `hostPsql`, which the test imports to reach the host)",
+    "HIVE-010 (`checkHiveRoles`, which status runs on the host for its router roles)"
+   ],
+   "blocks": [
+    "HIVE-008"
+   ]
+  },
+  "notes": [
+   "OWNER DECISIONS (2026-11-04, binding): one repository; the hive's host is the setting `HOLO_HIVE_HOST` (this sprint `kamino`), reached through Herdr with `hc exec --on <host>`; `local` acts in-process; unset, every verb answers `host_not_set` and contacts nothing. No code names a machine. No delivery is ever marked failed, so neither status nor deliveries prints a `failed` key; the earlier plan's `failed` and `delivered` counts are gone.",
+   "SPRINT 12 OWNS THE REAL CUT-HOST PROOF (OBL-HIVE04-1/1): this task builds and reviews the unreachable-host naming and the failure table, and proves them against a machine name Herdr does not know. Running these commands while the host is really cut off from the operator's machine, which yields Herdr's `unavailable` and the `no_answer` wall clock, is Sprint 12's J-HIVE-STATUS leg. No fleet machine is cut off, restarted or reconfigured here.",
+   "TRANSPORT: every host call is `hc exec --json --on <host> --timeout <N> --env … [-i] -- <argv>`, which the flow's `strace` wrapper (HIVE-008) accepts. `hc file read|write|edit` is not wrapped: every verb's host side runs in-process on the host through one `hc exec`, so no verb reads or writes a host file from the operator's machine. A later verb that needs one adds the wrapper to `hive-host.ts`.",
+   "UNIT NAME: `fulcrum-hive.service` for `~/fulcrum`, `fulcrum-hive.<name>.service` for `~/fulcrum-it/<name>`, the same rule HIVE-008 installs the unit by and HIVE-004's `close()` removes by.",
+   "The stopped-hive refusal for `run --enqueue` lives here because this file already reads the unit's state for `status`; HIVE-006's host side does not read systemd.",
+   "`served_by` for a delivery is read through the run's mission (`mission_runs.idempotency_key` = the local run id, which HIVE-006 sets), because model-call rows carry the mission run's id.",
+   "MOVED OUT: the earlier plan's reboot and network-cut readings went with HIVE-008's old AC-2 and AC-3 to Sprint 15 and its old AC-6 to Sprint 12; nothing here depends on FLEET-001, ROLE-001, ROLE-003 or ROLE-004 (Sprint 18)."
+  ]
+ }
+}

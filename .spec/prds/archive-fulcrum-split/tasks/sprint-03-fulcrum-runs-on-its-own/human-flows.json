@@ -27,11 +27,12 @@
     {
       "artifact": ".tmp/sprint-03-fulcrum-runs-on-its-own/e2e-evidence/FLOW-HIVE01-lifecycle-independent.json",
       "coldboot_policy": ".spec/e2e-policy/hive-coldboot.json",
-      "desc": "With one finished run waiting in a private hive on `inference1`, the operator stops the hive, ships a new release, and starts it. Every operator-side command runs in a sandbox that allows only SSH, and the host side in one that allows only loopback, so none of them can reach the archive. Stop disables and boots out the hive's launch job and leaves the router's job alone; start re-enables it. After start, status shows the new release as `version`, and the same delivery is still waiting.",
+      "desc": "With one finished run waiting in a private hive on the hive's host (`HOLO_HIVE_HOST`), the operator stops the hive, ships a new release, and starts it. Every operator-side command runs inside a macOS sandbox that allows only Unix sockets, name lookups and outbound TCP to port 22, the Herdr channel to the host. On the host, every command the stop, release and start steps run executes under `strace -f -e trace=connect,sendto,sendmsg`, and no traced call may reach an inet or inet6 address other than loopback; Unix sockets such as the systemd user bus are allowed. A control command that connects to the host's own non-loopback address, run through the same tracing, must be recorded and fail that check. The private world's only archive setting is the dead address `http://127.0.0.1:9/mcp`, unchanged by every step, so none of the commands can reach the archive. Stop disables and stops the hive's own systemd user unit and leaves the host's router alone, so status reads `stopped` with the router `ready`; the release starts nothing; start re-enables the unit. After start, status shows the new release as `version`, and the same delivery is still waiting under the same `deliveryId`.",
       "gate_steps": [
-        23,
-        26,
-        27
+        15,
+        16,
+        17,
+        18
       ],
       "id": "FLOW-HIVE01-lifecycle-independent",
       "manual_physical": false,
@@ -46,11 +47,13 @@
     {
       "artifact": ".tmp/sprint-03-fulcrum-runs-on-its-own/e2e-evidence/FLOW-HIVE01-models-from-pool-only.json",
       "coldboot_policy": ".spec/e2e-policy/hive-coldboot.json",
-      "desc": "On `inference1`, a private hive whose survivor database holds three ingested sources runs one topic while the laptop's model server and router are serving, so a wrong route could reach them, and a second topic after they are stopped. Both runs finish. Every model call of both runs, including the retrieval query embedding, went by role (`divergent`, `convergent`, `embed`) to the router on the loopback port the fleet document gives `inference1`, with its key, and recorded the machine that `x-litellm-model-api-base` names: `127.0.0.1` reads as `inference1`, `inference2.tail011a51.ts.net` as `inference2`. Each run's `served_by` in `holo hive deliveries --json` lists only those two names.",
+      "desc": "On the hive's host (`HOLO_HIVE_HOST`), a private hive runs under its own systemd user unit. Its survivor database holds three ingested sources. The hive starts and runs one topic. A decoy program on the same host answers the router's protocol at `127.0.0.1:4545`, the address the device client's manifest uses. It relays to real models and labels every answer as the host itself, so a call that left the role route would still succeed. The run finishes. Every model call in the run, the retrieval query embedding included, went by role (`divergent`, `convergent`, `embed`) to the router on the loopback port the host's fleet document names, with the router key. Each call recorded as `served_by` the machine that `x-litellm-model-api-base` names, mapped through that document. Every `served_by` is in the pool the document names, and the run's `served_by` in `holo hive deliveries --json` lists only pool machines. The decoy logged no request except the test's own arming request.",
       "gate_steps": [
-        3,
-        15,
-        16
+        1,
+        2,
+        5,
+        7,
+        8
       ],
       "id": "FLOW-HIVE01-models-from-pool-only",
       "manual_physical": false,
@@ -65,11 +68,14 @@
     {
       "artifact": ".tmp/sprint-03-fulcrum-runs-on-its-own/e2e-evidence/FLOW-HIVE01-offline-run.json",
       "coldboot_policy": ".spec/e2e-policy/hive-coldboot.json",
-      "desc": "A private hive on `inference1` whose database has exactly the survivor schema (no `documents`, no retired ETL tables) and whose archive address is dead runs one concrete topic on the real fleet. The run's report bytes, its `hive_runs` row and one `hive_delivery_outbox` entry commit in one local transaction, with no host path in any delivery field. `holo hive deliveries --json` shows it `waiting` with reason `ARCHIVE_UNREACHABLE`. The hive process is killed and launchd restarts it; the artifact, the outbox entry and its `deliveryId` are unchanged and delivery is still waiting.",
+      "desc": "A private hive world on the hive's host (`HOLO_HIVE_HOST`) has a database with exactly the survivor schema (no `documents`, no retired ETL tables) and a dead archive address (`http://127.0.0.1:9/mcp`). In it, `holo hive run` runs one concrete topic. The command enqueues the run in one short Herdr call, prints its started line on stderr at once, and then waits with short calls, none longer than 600 s. The run's report bytes, its `hive_runs` row and one `hive_delivery_outbox` entry commit in one local transaction, and no delivery field holds a host path. `holo hive deliveries --json` shows the delivery `waiting` with reason `ARCHIVE_UNREACHABLE`. The hive process is then killed with `kill -9`, and the hive's systemd user unit (`Restart=`) brings a new process back with no `holo hive start`. The artifact, the outbox entry and its `deliveryId` are unchanged, and the delivery is still waiting.",
       "gate_steps": [
-        15,
-        16,
-        28
+        7,
+        8,
+        9,
+        18,
+        20,
+        21
       ],
       "id": "FLOW-HIVE01-offline-run",
       "manual_physical": false,
@@ -84,8 +90,11 @@
     {
       "artifact": ".tmp/sprint-03-fulcrum-runs-on-its-own/e2e-evidence/FLOW-HIVE01-outbound-only.json",
       "coldboot_policy": ".spec/e2e-policy/hive-coldboot.json",
-      "desc": "During a full run of a private hive on `inference1`, and on until that run's delivery reads `attempts` of 1 or more (the hive's first and only archive exchange in this sprint, made by the delivery loop), the hive process owns no listening TCP socket at any sample; every TCP socket it holds is one it opened to the loopback router, its Postgres or the archive address; and the host's listening ports are the same before, during and after, so nothing new could accept a connection from an archive address.",
+      "desc": "A private hive on the hive's host (`HOLO_HIVE_HOST`) runs one topic. `holo hive run --enqueue` starts the run and answers before it finishes, and `holo hive run --wait` follows it to the end. Sampling covers the whole run and continues until the run's delivery reads `attempts` of 1 or more, which is the hive's first and only archive exchange in this sprint, made by the delivery loop. At every sample the hive process owns no listening TCP socket. Every TCP socket it holds is one it opened to the host's loopback router, its Postgres or the archive address. The host's listening ports, read with `ss`, are the same before, during and after, so nothing new could accept a connection from an archive address.",
       "gate_steps": [
+        7,
+        10,
+        12,
         19
       ],
       "id": "FLOW-HIVE01-outbound-only",
