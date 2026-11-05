@@ -1,0 +1,769 @@
+{
+ "task_id": "MOVE-007",
+ "provenance": {
+  "planner": "mastra-planner",
+  "proposed_by": "mastra-planner",
+  "proposal_path": "/Users/justinrich/Projects/holocron/.tmp/kb-sprint-tasks-plan/sprint-04-watch-the-move-and-know-it-worked-round/fusion/mastra-planner.part1.json",
+  "proposal_sha256": "6af6d9da06878a8c5ca301125568891ca06327a73955ad9fce5dd6f3f069b850"
+ },
+ "planner_json": {
+  "task_id": "MOVE-007",
+  "repo": "holocron",
+  "title": "`holo migrate searches` runs the operator's known-answer meaning searches through the new archive's door and on the old system in one run, and says which found their document",
+  "task_type": "FEATURE",
+  "tdd_mode": "red_first",
+  "verification_policy": {
+   "requires_tests": true,
+   "requires_red_evidence": true,
+   "requires_seeded_evidence": true
+  },
+  "priority": "P0",
+  "estimate_points": 8,
+  "split_check": {
+   "triggered": true,
+   "kept_because": "the same-top rule needs the old system's and the new archive's answers from one run over one instant; cutting the door leg out re-creates the old-answers file and its test-only stand-in that PAR-001 needed"
+  },
+  "planner": "mastra-planner",
+  "agent": "mastra-implementer",
+  "reviewer": "mastra-reviewer",
+  "proposed_by": "mastra-planner",
+  "agent_rationale": "The known-answer comparison is the migration runner's own check (mastra lens); it composes the old system's search code over the snapshot with an MCP SDK client of the rehearsal door, which mcp-planner's withdrawn PAR-001 folded in at fusion.",
+  "sprint_id": "sprint-04",
+  "wave": "B",
+  "prd_refs": [
+   "UC-MIGR-01 AC-4",
+   "T-MIGR-004",
+   "OBL-MIGR01-4",
+   "risk 5",
+   "risk 21",
+   "11-e2e-testing.md meaning-search parity (≥80% same top document, zero empty-that-wasn't, one zero-lexical query)",
+   "00-planning-defaults.md Proof that does not close acceptance (semantic retrieval with zero lexical matches)",
+   "J-MIGRATION-WATCH parity leg",
+   "11-e2e-testing.md:119-120 one query whose lexical branch has zero hits"
+  ],
+  "touches_capabilities": [
+   "CAP-MIGR-01",
+   "CAP-EMBD-01"
+  ],
+  "provides": [
+   "`holo migrate searches --snapshot <dir> --env <name> --searches <file> [--json]`, exit 0 passed / 1 not passed / 2 bad input or no `--env` / 4 could not check (door refused the key, or the old side's `embed` role is down)",
+   "`runKnownAnswerSearches({snapshot, env, searches})` → per-search {found_at, new_top, old_top, same_top, lexical_matches, meaning_alone} and the rule verdict",
+   "`doorUrl()`, `readArchiveConfig()` and `padRow()` exported from `packages/platform/src/cli/commands/clients.ts`"
+  ],
+  "consumes": [
+   "MOVE-010 `openSource(<snapshot dir>)` and the migrate group",
+   "the rehearsal door's `hybrid_search` (Sprint 02 TOOL-003) and `search_fts` (Sprint 01 DOOR-011, `totalResults`) answering over the rehearsal archive",
+   "Sprint 01 `holo clients issue` / `revoke` with `--env` for the read key on the rehearsal archive",
+   "LOAD-001's `env.rehearsal` block in `packages/archive/wrangler.jsonc` (data the door address is read from, not code)",
+   "the cloudflare-workers lens's imported and re-embedded corpus on the rehearsal archive (output to search, not code)",
+   "the fleet's `embed` role at FLEET_URL for the old system's query vectors"
+  ],
+  "boundary_contracts": [
+   "the new-archive side goes only through the door; the old side only through the old system's own search code",
+   "found = known document id in the first 10 results; same top = same document id at rank 1",
+   "meaning alone = found, no shared word, and 0 passages from the door's `search_fts`",
+   "the key is read from `HOLO_ARCHIVE_KEY` and never printed; a refused key is exit 4, never a miss"
+  ],
+  "critical_constraints": {
+   "must": [
+    "Search the new archive only through its deployed door with the official MCP SDK client (`Client` + `StreamableHTTPClientTransport` from `@modelcontextprotocol/sdk` 1.30.0), `Authorization: Bearer <HOLO_ARCHIVE_KEY>` in `requestInit.headers`, calling `hybrid_search` with `{query, scope: \"documents\", limit: 10}` and reading `structuredContent.results[].documentId`.",
+    "Take the door address from `doorUrl()` and `readArchiveConfig()`, exported from `packages/platform/src/cli/commands/clients.ts` for the `--env` given, and export `padRow()` from the same file for MOVE-006's table.",
+    "Make one door call before any old-system search; a refusal (the door's HTTP 401 body `{code, message, action}` read through the transport's `fetch` option, or a tool result with `isError: true`: `KEY_UNKNOWN`, `KEY_REVOKED`, `ROLE_UNAVAILABLE`, `SEARCH_FAILED`, `INVALID_ARGUMENT`) stops the run with exit 4, one line naming the code and `no search was run`, and the next-step line `Issue a new read key with: holo clients issue <new name> --scopes archive:read --env <env>`.",
+    "Take the old system's answer from `rrfHybridDocumentSearch` over the snapshot's restored cluster with the fleet's `embed` role; when that role does not answer, exit 4 naming the role.",
+    "For each search also call the door's `search_fts` with the same text and keep `lexical_matches = structuredContent.totalResults`; a search is `found by meaning alone` only when it is found, none of its words (lowercased, split on non-letters) appears in its document's title or text, and `lexical_matches` is 0."
+   ],
+   "never": [
+    "Query D1 or Vectorize directly for the new archive's side, or call any door tool other than `hybrid_search` and `search_fts`.",
+    "Count a refused key as misses, relay the door's own action text, or match the SDK's error message text.",
+    "Read the key from argv, print it, or write it to a file; it comes only from `HOLO_ARCHIVE_KEY`.",
+    "Call `resolveTarget()` without a flag: `--env` is required, and its absence exits 2 naming `--env`."
+   ],
+   "strictly": [
+    "Pass only when every search is found within the door's first 10, at least 80% (20 of 25) share the old system's top document by id, no search the old system answered comes back empty, at least one is found by meaning alone, and at least one has `lexical_matches` of 1 or more; each failing rule is a named clause on the `not passed` line.",
+    "Read the known-answer file as a plain array `[{\"query\": \"…\", \"document\": \"<id or exact title>\"}]` and name searches q01, q02 … by file order; refuse before any search, with exit 2 naming the search, a query outside 1 to 512 characters or a title that matches no document or two documents on the old system.",
+    "Human lines name documents by title; `--json` names them by id with snake_case keys: `door`, `old_system`, `searches[{id, query, document_id, document_title, found_at, new_top, old_top, same_top, lexical_matches, meaning_alone}]`, `found`, `same_top`, `meaning_alone`, `passed`, `reasons`."
+   ]
+  },
+  "specification": {
+   "objective": "`holo migrate searches` runs each search in the operator's known-answer file on the new archive (through its real door, as an MCP client) and on the old system (its own search code over the snapshot), and reports per search whether the known document was found, whether the top documents agree, and whether it was found by meaning alone.",
+   "success_state": "On the snapshot rehearsal with the operator's 25 searches: `known-answer searches: passed — 25 of 25 found their document on the new archive, <k> of 25 have the old system's top document, <m> found by meaning alone (…)` with k ≥ 20 and m ≥ 1; exit 0. `runKnownAnswerSearches()` gives MOVE-006 the same result for the move verdict."
+  },
+  "fixtures": {
+   "empty_rehearsal_with_snapshot": {
+    "description": "The fixture snapshot `<run>/snap` (made by the real runner) beside an empty rehearsal archive: the rehearsal stack right after `bin/holo migrate reset --env rehearsal` (LOAD-001), before `holo migrate rehearse` has run; a read key issued on it by `bin/holo clients issue migrate-<run> --scopes archive:read --env rehearsal` (reset keeps client keys).",
+    "seed_method": "cli",
+    "records": [
+     "rehearsal D1 documents count 0",
+     "rehearsal bucket 0 objects",
+     "rehearsal Vectorize index 0 vectors for this archive"
+    ]
+   },
+   "rehearsed_fixture": {
+    "description": "The fixture snapshot copied onto the rehearsal archive by the real runner: starting from an empty rehearsal archive (`bin/holo migrate reset --env rehearsal`, LOAD-001), `bin/holo migrate rehearse --dataset fixture --snapshot <run>/snap --env rehearsal` ran every registered stage in order (export, d1-import with the full-text index, r2-upload, embed-queue) to its last line `rehearsal copied — vectors are made in the background; …`, and the test then polled `bin/holo migrate vectors --env rehearsal` until it printed `missing 0, extra 0` (the rehearsal Worker's minute cron makes the vectors through Workers AI into `cf-bge-large-en-v1.5`, about 8 minutes for 200 documents); a read key exists on the rehearsal archive, issued by `bin/holo clients issue migrate-<run> --scopes archive:read --env rehearsal` and revoked in afterAll.",
+    "seed_method": "cli",
+    "records": [
+     "the rehearsal D1 holds 200 documents and the rehearsal bucket holds 3 objects named by `file_objects.r2_key`",
+     "the rehearsal Vectorize index holds one vector per migrated passage id"
+    ]
+   },
+   "known_answers_fixture": {
+    "description": "`<run>/known-answers.json` written by the test, shaped `[{\"query\": \"…\", \"document\": \"<id or exact title>\"}]` and named q01…q05 by file order: q01 `cost per token across providers` → document 20 (none of its words appear in document 20); q02 `Batch size above 32 stops improving throughput on the smaller node` → document 18; q03–q05 the exact titles of three other public documents in the world, each naming its own document.",
+    "seed_method": "cli",
+    "records": [
+     "5 searches",
+     "exactly 1 search (q01) whose words appear nowhere in its document"
+    ]
+   },
+   "revoked_key": {
+    "description": "A read key on the rehearsal archive issued by `bin/holo clients issue migrate-revoked-<run> --scopes archive:read --env rehearsal` and revoked by `bin/holo clients revoke migrate-revoked-<run> --env rehearsal`; its secret is held only in the test's memory.",
+    "seed_method": "cli",
+    "records": [
+     "1 client row with `revoked_at` set on the rehearsal D1"
+    ]
+   }
+  },
+  "acceptance_criteria": [
+   {
+    "id": "AC-1",
+    "num": 1,
+    "name": "Each known-answer search is judged through the new archive's door and on the old system in one run",
+    "primary": true,
+    "given": "the fixture snapshot `<run>/snap`, a five-search file `<run>/known-answers.json` (q01 `cost per token across providers` → document 20, whose title and text hold none of those words; q02 `Batch size above 32 stops improving throughput on the smaller node` → document 18; q03–q05 the exact titles of three other public documents), a read key in `HOLO_ARCHIVE_KEY` issued by `bin/holo clients issue migrate-<run> --scopes archive:read --env rehearsal`, and the rehearsal archive first empty, then rehearsed by the real runner with its vectors made",
+    "when": "the operator runs `bin/holo migrate searches --snapshot <run>/snap --env rehearsal --searches <run>/known-answers.json` on the empty archive and on the rehearsed one (also with `--json`), then with q02 pointed at a real fixture document outside the door's first 10, then with a revoked key, then with q01 removed",
+    "then": "the empty archive reads `door:` with the rehearsal `DOOR_URL` and `known-answer searches: not passed — 0 of 5 found their document on the new archive` (exit 1); the rehearsed archive reads `known-answer searches: passed — 5 of 5 found their document on the new archive, <k> of 5 have the old system's top document, 1 found by meaning alone (q01)` with k of 4 or more (exit 0), and its JSON gives q01 `meaning_alone: true` and `lexical_matches: 0`; the moved q02 reads `not found in the first 10` and `not passed — 4 of 5` (exit 1); the revoked key prints one line naming `KEY_REVOKED` and `no search was run` and no count (exit 4); the file without q01 reads `none was found by meaning alone; at least 1 must` (exit 1)",
+    "flow_ref": "FLOW-MIGR01-parity-searches",
+    "test_file": "packages/platform/tests/integration/migrate/known-answers.test.ts",
+    "test_function": "FLOW-MIGR01-parity-searches",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/known-answers.test.ts -t \"FLOW-MIGR01-parity-searches\"",
+    "positive_example": "after rehearsing the fixture: `known-answer searches: passed — 5 of 5 found their document on the new archive, 5 of 5 have the old system's top document, 1 found by meaning alone (q01)`, exit 0",
+    "red_input": "today `bin/holo migrate searches ...` prints `unknown command: migrate` and exits 2, and no rehearsal archive or door exists (`packages/archive/wrangler.jsonc` declares only `env.preview`), so no known-answer search for an old-system document can be run on a new archive",
+    "test_tier": "e2e",
+    "verification_service": "the real `bin/holo` CLI; the new archive is the rehearsal stack's deployed door answering `hybrid_search` and `search_fts` over its real D1, real Vectorize index and real Workers AI `@cf/baai/bge-large-en-v1.5`, reached by the official MCP SDK client with a real read key issued and revoked by `bin/holo clients`; the old system is the old search code (`rrfHybridDocumentSearch`) over the snapshot's restored Postgres with the fleet's real Qwen3 1024-dimension `embed` role",
+    "unit_test_justified": null,
+    "surface_policy": ".spec/e2e-policy/migration-runner-surface.json",
+    "scenario": {
+     "tier": "visible",
+     "test_tier": "e2e",
+     "verification_service": "the real `bin/holo` CLI; the new archive is the rehearsal stack's deployed door answering `hybrid_search` and `search_fts` over its real D1, real Vectorize index and real Workers AI `@cf/baai/bge-large-en-v1.5`, reached by the official MCP SDK client with a real read key issued and revoked by `bin/holo clients`; the old system is the old search code (`rrfHybridDocumentSearch`) over the snapshot's restored Postgres with the fleet's real Qwen3 1024-dimension `embed` role",
+     "topology": "single-node",
+     "negative_control": {
+      "would_fail_if": [
+       "the searches run against the old system for both sides, so the empty rehearsal archive still reports `5 of 5 found`",
+       "found is judged by result count instead of the known document's id, so a wrong known document on a loaded archive still reads found",
+       "meaning-alone is trusted from the query instead of measured, so a search whose words do appear in its document counts",
+       "the no-shared-words count ignores the door's `search_fts` answer, so a stemmed match (`providers` against `provider`) counts as meaning alone",
+       "a refused key is counted as five misses, so a revoked key prints `0 of 5 found` instead of naming `KEY_REVOKED`",
+       "the report is canned, so it does not name the rehearsal door address it searched"
+      ]
+     },
+     "evidence": {
+      "forms": [
+       "stdout",
+       "api_response"
+      ],
+      "examples": [
+       "`known-answer searches: passed — 5 of 5 found their document on the new archive`"
+      ],
+      "required_capture": true
+     },
+     "build_proof": {
+      "range": "anything that proves each known-answer search is run on the new archive through its real door and on the old system's own search over the same data, and that found, same top and no shared words are judged per search from the real answers",
+      "examples": [
+       "an MCP SDK client calling the rehearsal door's hybrid_search and search_fts plus rrfHybridDocumentSearch over the snapshot"
+      ]
+     },
+     "cases": [
+      {
+       "start_ref": "empty_rehearsal_with_snapshot",
+       "action": {
+        "actor": "cli_user",
+        "steps": [
+         "`bin/holo migrate searches --snapshot <run>/snap --env rehearsal --searches <run>/known-answers.json` with the five-search file"
+        ]
+       },
+       "end_state": {
+        "must_observe": [
+         "exit code 1",
+         "`known-answer searches: not passed — 0 of 5 found their document on the new archive`",
+         "each of q01–q05 named with `not found in the first 10`",
+         "the header line `door:` followed by the rehearsal environment's `DOOR_URL` read from `packages/archive/wrangler.jsonc`"
+        ],
+        "must_not_observe": [
+         "`5 of 5 found`",
+         "exit code 0"
+        ]
+       }
+      },
+      {
+       "start_ref": "rehearsed_fixture",
+       "action": {
+        "actor": "cli_user",
+        "steps": [
+         "`bin/holo migrate searches --snapshot <run>/snap --env rehearsal --searches <run>/known-answers.json`",
+         "the same command with `--json`"
+        ]
+       },
+       "end_state": {
+        "must_observe": [
+         "exit code 0",
+         "`known-answer searches: passed — 5 of 5 found their document on the new archive`",
+         "q01 `found at <n> of 10` with n of 10 or better and `found by meaning alone`",
+         "q02 found document 18",
+         "at least 4 of 5 lines with `same top document as the old system`",
+         "`1 found by meaning alone (q01)`",
+         "in the JSON, q01 has `meaning_alone: true` and `lexical_matches: 0`, and at least one other search has `lexical_matches` of 1 or more"
+        ],
+        "must_not_observe": [
+         "`0 of 5 found`",
+         "`not found`",
+         "an empty result for a search the old system answered"
+        ]
+       }
+      },
+      {
+       "start_ref": "rehearsed_fixture",
+       "action": {
+        "actor": "cli_user",
+        "steps": [
+         "ask the rehearsal door (MCP SDK client, `hybrid_search`, `scope: documents`, `limit: 10`) for q02's query and pick a fixture document id absent from those 10 rows",
+         "rewrite q02's `document` to that id and run the same `bin/holo migrate searches` command"
+        ]
+       },
+       "end_state": {
+        "must_observe": [
+         "q02 `not found in the first 10`",
+         "`known-answer searches: not passed — 4 of 5 found their document on the new archive (q02 did not)`",
+         "exit code 1"
+        ],
+        "must_not_observe": [
+         "`5 of 5 found`",
+         "exit code 0"
+        ]
+       }
+      },
+      {
+       "start_ref": "rehearsed_fixture",
+       "action": {
+        "actor": "cli_user",
+        "steps": [
+         "`bin/holo clients issue migrate-revoked-<run> --scopes archive:read --env rehearsal`, then `bin/holo clients revoke migrate-revoked-<run> --env rehearsal`",
+         "run the same `bin/holo migrate searches` command with `HOLO_ARCHIVE_KEY` set to that revoked key's secret"
+        ]
+       },
+       "end_state": {
+        "must_observe": [
+         "exit code 4",
+         "one line naming `KEY_REVOKED` and `no search was run`"
+        ],
+        "must_not_observe": [
+         "`of 5 found`",
+         "`not found`",
+         "a `q01` line",
+         "exit code 0",
+         "exit code 1"
+        ]
+       }
+      },
+      {
+       "start_ref": "rehearsed_fixture",
+       "action": {
+        "actor": "cli_user",
+        "steps": [
+         "remove q01 (the meaning-alone search) from the file and run the same command with the remaining four"
+        ]
+       },
+       "end_state": {
+        "must_observe": [
+         "`known-answer searches: not passed — 4 of 4 found their document on the new archive`",
+         "`none was found by meaning alone; at least 1 must`",
+         "exit code 1"
+        ],
+        "must_not_observe": [
+         "`found by meaning alone (`",
+         "exit code 0"
+        ]
+       }
+      }
+     ],
+     "primary": true
+    }
+   }
+  ],
+  "test_criteria": [
+   {
+    "id": "TC-1",
+    "num": 1,
+    "statement": "`bin/holo migrate searches` reports `0 of 5 found` when the rehearsal archive is empty.",
+    "maps_to_ac": "AC-1",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/known-answers.test.ts -t \"FLOW-MIGR01-parity-searches\"",
+    "type": "edge_case",
+    "positive_example": "`known-answer searches: not passed — 0 of 5 found their document on the new archive` and exit 1 on the emptied rehearsal archive"
+   },
+   {
+    "id": "TC-2",
+    "num": 2,
+    "statement": "`bin/holo migrate searches` reports `passed — 5 of 5 found` when the fixture has been rehearsed.",
+    "maps_to_ac": "AC-1",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/known-answers.test.ts -t \"FLOW-MIGR01-parity-searches\"",
+    "type": "happy_path",
+    "positive_example": "`known-answer searches: passed — 5 of 5 found their document on the new archive, 5 of 5 have the old system's top document, 1 found by meaning alone (q01)`"
+   },
+   {
+    "id": "TC-3",
+    "num": 3,
+    "statement": "q01 `cost per token across providers` is reported `found by meaning alone` when document 20 is in its first 10 results and the door's `search_fts` finds 0 passages.",
+    "maps_to_ac": "AC-1",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/known-answers.test.ts -t \"FLOW-MIGR01-parity-searches\"",
+    "type": "happy_path",
+    "positive_example": "`q01  found at 3 of 10  same top document as the old system  found by meaning alone` and JSON `\"lexical_matches\": 0`"
+   },
+   {
+    "id": "TC-4",
+    "num": 4,
+    "statement": "A search whose named document is a real fixture document absent from the door's first 10 is reported `not found` on the loaded archive.",
+    "maps_to_ac": "AC-1",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/known-answers.test.ts -t \"FLOW-MIGR01-parity-searches\"",
+    "type": "edge_case",
+    "positive_example": "`q02  not found in the first 10` and `known-answer searches: not passed — 4 of 5 found their document on the new archive (q02 did not)`"
+   },
+   {
+    "id": "TC-5",
+    "num": 5,
+    "statement": "`bin/holo migrate searches` exits 4 naming `KEY_REVOKED` and prints no count when `HOLO_ARCHIVE_KEY` holds a revoked key.",
+    "maps_to_ac": "AC-1",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/known-answers.test.ts -t \"FLOW-MIGR01-parity-searches\"",
+    "type": "error",
+    "positive_example": "one stderr line naming `KEY_REVOKED` and `no search was run`, no `q01` line, exit 4"
+   },
+   {
+    "id": "TC-6",
+    "num": 6,
+    "statement": "`bin/holo migrate searches` reports `not passed` naming `none was found by meaning alone` when no search in the file is found by meaning alone.",
+    "maps_to_ac": "AC-1",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/known-answers.test.ts -t \"FLOW-MIGR01-parity-searches\"",
+    "type": "edge_case",
+    "positive_example": "with q01 removed: `known-answer searches: not passed — 4 of 4 found their document on the new archive; none was found by meaning alone; at least 1 must`"
+   }
+  ],
+  "requirements": [
+   {
+    "id": "AC-1",
+    "type": "acceptance_criterion",
+    "primary": true,
+    "description": "GIVEN the fixture snapshot `<run>/snap`, a five-search file `<run>/known-answers.json` (q01 `cost per token across providers` → document 20, whose title and text hold none of those words; q02 `Batch size above 32 stops improving throughput on the smaller node` → document 18; q03–q05 the exact titles of three other public documents), a read key in `HOLO_ARCHIVE_KEY` issued by `bin/holo clients issue migrate-<run> --scopes archive:read --env rehearsal`, and the rehearsal archive first empty, then rehearsed by the real runner with its vectors made WHEN the operator runs `bin/holo migrate searches --snapshot <run>/snap --env rehearsal --searches <run>/known-answers.json` on the empty archive and on the rehearsed one (also with `--json`), then with q02 pointed at a real fixture document outside the door's first 10, then with a revoked key, then with q01 removed THEN the empty archive reads `door:` with the rehearsal `DOOR_URL` and `known-answer searches: not passed — 0 of 5 found their document on the new archive` (exit 1); the rehearsed archive reads `known-answer searches: passed — 5 of 5 found their document on the new archive, <k> of 5 have the old system's top document, 1 found by meaning alone (q01)` with k of 4 or more (exit 0), and its JSON gives q01 `meaning_alone: true` and `lexical_matches: 0`; the moved q02 reads `not found in the first 10` and `not passed — 4 of 5` (exit 1); the revoked key prints one line naming `KEY_REVOKED` and `no search was run` and no count (exit 4); the file without q01 reads `none was found by meaning alone; at least 1 must` (exit 1)",
+    "flow_ref": "FLOW-MIGR01-parity-searches",
+    "test_file": "packages/platform/tests/integration/migrate/known-answers.test.ts",
+    "test_function": "FLOW-MIGR01-parity-searches",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/known-answers.test.ts -t \"FLOW-MIGR01-parity-searches\"",
+    "positive_example": "after rehearsing the fixture: `known-answer searches: passed — 5 of 5 found their document on the new archive, 5 of 5 have the old system's top document, 1 found by meaning alone (q01)`, exit 0",
+    "red_input": "today `bin/holo migrate searches ...` prints `unknown command: migrate` and exits 2, and no rehearsal archive or door exists (`packages/archive/wrangler.jsonc` declares only `env.preview`), so no known-answer search for an old-system document can be run on a new archive",
+    "test_tier": "e2e",
+    "verification_service": "the real `bin/holo` CLI; the new archive is the rehearsal stack's deployed door answering `hybrid_search` and `search_fts` over its real D1, real Vectorize index and real Workers AI `@cf/baai/bge-large-en-v1.5`, reached by the official MCP SDK client with a real read key issued and revoked by `bin/holo clients`; the old system is the old search code (`rrfHybridDocumentSearch`) over the snapshot's restored Postgres with the fleet's real Qwen3 1024-dimension `embed` role",
+    "unit_test_justified": null,
+    "surface_policy": ".spec/e2e-policy/migration-runner-surface.json",
+    "scenario": {
+     "tier": "visible",
+     "test_tier": "e2e",
+     "verification_service": "the real `bin/holo` CLI; the new archive is the rehearsal stack's deployed door answering `hybrid_search` and `search_fts` over its real D1, real Vectorize index and real Workers AI `@cf/baai/bge-large-en-v1.5`, reached by the official MCP SDK client with a real read key issued and revoked by `bin/holo clients`; the old system is the old search code (`rrfHybridDocumentSearch`) over the snapshot's restored Postgres with the fleet's real Qwen3 1024-dimension `embed` role",
+     "topology": "single-node",
+     "negative_control": {
+      "would_fail_if": [
+       "the searches run against the old system for both sides, so the empty rehearsal archive still reports `5 of 5 found`",
+       "found is judged by result count instead of the known document's id, so a wrong known document on a loaded archive still reads found",
+       "meaning-alone is trusted from the query instead of measured, so a search whose words do appear in its document counts",
+       "the no-shared-words count ignores the door's `search_fts` answer, so a stemmed match (`providers` against `provider`) counts as meaning alone",
+       "a refused key is counted as five misses, so a revoked key prints `0 of 5 found` instead of naming `KEY_REVOKED`",
+       "the report is canned, so it does not name the rehearsal door address it searched"
+      ]
+     },
+     "evidence": {
+      "forms": [
+       "stdout",
+       "api_response"
+      ],
+      "examples": [
+       "`known-answer searches: passed — 5 of 5 found their document on the new archive`"
+      ],
+      "required_capture": true
+     },
+     "build_proof": {
+      "range": "anything that proves each known-answer search is run on the new archive through its real door and on the old system's own search over the same data, and that found, same top and no shared words are judged per search from the real answers",
+      "examples": [
+       "an MCP SDK client calling the rehearsal door's hybrid_search and search_fts plus rrfHybridDocumentSearch over the snapshot"
+      ]
+     },
+     "cases": [
+      {
+       "start_ref": "empty_rehearsal_with_snapshot",
+       "action": {
+        "actor": "cli_user",
+        "steps": [
+         "`bin/holo migrate searches --snapshot <run>/snap --env rehearsal --searches <run>/known-answers.json` with the five-search file"
+        ]
+       },
+       "end_state": {
+        "must_observe": [
+         "exit code 1",
+         "`known-answer searches: not passed — 0 of 5 found their document on the new archive`",
+         "each of q01–q05 named with `not found in the first 10`",
+         "the header line `door:` followed by the rehearsal environment's `DOOR_URL` read from `packages/archive/wrangler.jsonc`"
+        ],
+        "must_not_observe": [
+         "`5 of 5 found`",
+         "exit code 0"
+        ]
+       }
+      },
+      {
+       "start_ref": "rehearsed_fixture",
+       "action": {
+        "actor": "cli_user",
+        "steps": [
+         "`bin/holo migrate searches --snapshot <run>/snap --env rehearsal --searches <run>/known-answers.json`",
+         "the same command with `--json`"
+        ]
+       },
+       "end_state": {
+        "must_observe": [
+         "exit code 0",
+         "`known-answer searches: passed — 5 of 5 found their document on the new archive`",
+         "q01 `found at <n> of 10` with n of 10 or better and `found by meaning alone`",
+         "q02 found document 18",
+         "at least 4 of 5 lines with `same top document as the old system`",
+         "`1 found by meaning alone (q01)`",
+         "in the JSON, q01 has `meaning_alone: true` and `lexical_matches: 0`, and at least one other search has `lexical_matches` of 1 or more"
+        ],
+        "must_not_observe": [
+         "`0 of 5 found`",
+         "`not found`",
+         "an empty result for a search the old system answered"
+        ]
+       }
+      },
+      {
+       "start_ref": "rehearsed_fixture",
+       "action": {
+        "actor": "cli_user",
+        "steps": [
+         "ask the rehearsal door (MCP SDK client, `hybrid_search`, `scope: documents`, `limit: 10`) for q02's query and pick a fixture document id absent from those 10 rows",
+         "rewrite q02's `document` to that id and run the same `bin/holo migrate searches` command"
+        ]
+       },
+       "end_state": {
+        "must_observe": [
+         "q02 `not found in the first 10`",
+         "`known-answer searches: not passed — 4 of 5 found their document on the new archive (q02 did not)`",
+         "exit code 1"
+        ],
+        "must_not_observe": [
+         "`5 of 5 found`",
+         "exit code 0"
+        ]
+       }
+      },
+      {
+       "start_ref": "rehearsed_fixture",
+       "action": {
+        "actor": "cli_user",
+        "steps": [
+         "`bin/holo clients issue migrate-revoked-<run> --scopes archive:read --env rehearsal`, then `bin/holo clients revoke migrate-revoked-<run> --env rehearsal`",
+         "run the same `bin/holo migrate searches` command with `HOLO_ARCHIVE_KEY` set to that revoked key's secret"
+        ]
+       },
+       "end_state": {
+        "must_observe": [
+         "exit code 4",
+         "one line naming `KEY_REVOKED` and `no search was run`"
+        ],
+        "must_not_observe": [
+         "`of 5 found`",
+         "`not found`",
+         "a `q01` line",
+         "exit code 0",
+         "exit code 1"
+        ]
+       }
+      },
+      {
+       "start_ref": "rehearsed_fixture",
+       "action": {
+        "actor": "cli_user",
+        "steps": [
+         "remove q01 (the meaning-alone search) from the file and run the same command with the remaining four"
+        ]
+       },
+       "end_state": {
+        "must_observe": [
+         "`known-answer searches: not passed — 4 of 4 found their document on the new archive`",
+         "`none was found by meaning alone; at least 1 must`",
+         "exit code 1"
+        ],
+        "must_not_observe": [
+         "`found by meaning alone (`",
+         "exit code 0"
+        ]
+       }
+      }
+     ],
+     "primary": true
+    },
+    "maps_to_ac": null
+   },
+   {
+    "id": "TC-1",
+    "type": "test_criterion",
+    "description": "`bin/holo migrate searches` reports `0 of 5 found` when the rehearsal archive is empty.",
+    "maps_to_ac": "AC-1",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/known-answers.test.ts -t \"FLOW-MIGR01-parity-searches\"",
+    "positive_example": "`known-answer searches: not passed — 0 of 5 found their document on the new archive` and exit 1 on the emptied rehearsal archive"
+   },
+   {
+    "id": "TC-2",
+    "type": "test_criterion",
+    "description": "`bin/holo migrate searches` reports `passed — 5 of 5 found` when the fixture has been rehearsed.",
+    "maps_to_ac": "AC-1",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/known-answers.test.ts -t \"FLOW-MIGR01-parity-searches\"",
+    "positive_example": "`known-answer searches: passed — 5 of 5 found their document on the new archive, 5 of 5 have the old system's top document, 1 found by meaning alone (q01)`"
+   },
+   {
+    "id": "TC-3",
+    "type": "test_criterion",
+    "description": "q01 `cost per token across providers` is reported `found by meaning alone` when document 20 is in its first 10 results and the door's `search_fts` finds 0 passages.",
+    "maps_to_ac": "AC-1",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/known-answers.test.ts -t \"FLOW-MIGR01-parity-searches\"",
+    "positive_example": "`q01  found at 3 of 10  same top document as the old system  found by meaning alone` and JSON `\"lexical_matches\": 0`"
+   },
+   {
+    "id": "TC-4",
+    "type": "test_criterion",
+    "description": "A search whose named document is a real fixture document absent from the door's first 10 is reported `not found` on the loaded archive.",
+    "maps_to_ac": "AC-1",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/known-answers.test.ts -t \"FLOW-MIGR01-parity-searches\"",
+    "positive_example": "`q02  not found in the first 10` and `known-answer searches: not passed — 4 of 5 found their document on the new archive (q02 did not)`"
+   },
+   {
+    "id": "TC-5",
+    "type": "test_criterion",
+    "description": "`bin/holo migrate searches` exits 4 naming `KEY_REVOKED` and prints no count when `HOLO_ARCHIVE_KEY` holds a revoked key.",
+    "maps_to_ac": "AC-1",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/known-answers.test.ts -t \"FLOW-MIGR01-parity-searches\"",
+    "positive_example": "one stderr line naming `KEY_REVOKED` and `no search was run`, no `q01` line, exit 4"
+   },
+   {
+    "id": "TC-6",
+    "type": "test_criterion",
+    "description": "`bin/holo migrate searches` reports `not passed` naming `none was found by meaning alone` when no search in the file is found by meaning alone.",
+    "maps_to_ac": "AC-1",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/known-answers.test.ts -t \"FLOW-MIGR01-parity-searches\"",
+    "positive_example": "with q01 removed: `known-answer searches: not passed — 4 of 4 found their document on the new archive; none was found by meaning alone; at least 1 must`"
+   }
+  ],
+  "reading_list": [
+   {
+    "path": "packages/platform/src/search/rrf.ts",
+    "lines": "264-300",
+    "focus": "rrfHybridDocumentSearch: the old system's document search and its query-mode embedding"
+   },
+   {
+    "path": "packages/platform/src/mcp/executor.ts",
+    "lines": "1475-1530",
+    "focus": "the old MCP hybrid_search calls rrfHybridDocumentSearch"
+   },
+   {
+    "path": "packages/archive/src/door/tools/hybrid.ts",
+    "lines": "100-112",
+    "focus": "the 512-character query cap and the scope enum"
+   },
+   {
+    "path": "packages/archive/src/door/tools/hybrid.ts",
+    "lines": "426-432",
+    "focus": "document-scope rows carry `documentId`"
+   },
+   {
+    "path": "packages/archive/src/door/tools/search.ts",
+    "lines": "84-97",
+    "focus": "toFtsQuery: search_fts and hybrid's word half share it, so `totalResults` 0 means the word half found nothing"
+   },
+   {
+    "path": "packages/archive/src/door/auth.ts",
+    "lines": "120-200",
+    "focus": "the 401 body `{code, message, action}` for KEY_UNKNOWN and KEY_REVOKED"
+   },
+   {
+    "path": "packages/archive/src/door/endpoint.ts",
+    "lines": "100-115",
+    "focus": "tool results placed in `structuredContent`"
+   },
+   {
+    "path": "packages/platform/src/cli/commands/clients.ts",
+    "lines": "284-300",
+    "focus": "resolveTarget falls through to production when no --env is given"
+   },
+   {
+    "path": "packages/platform/src/cli/commands/clients.ts",
+    "lines": "735-768",
+    "focus": "readArchiveConfig and doorUrl, to export"
+   },
+   {
+    "path": "node_modules/@modelcontextprotocol/sdk/dist/esm/client/streamableHttp.d.ts",
+    "lines": "70-85",
+    "focus": "`requestInit` and `fetch` transport options"
+   },
+   {
+    "path": "packages/archive/src/embedding/space.ts",
+    "lines": "30-60",
+    "focus": "EMBEDDING_SPACE_ID cf-bge-large-en-v1.5, model and dimensions"
+   },
+   {
+    "path": "packages/platform/src/db/fixtures/search-corpus.ts",
+    "lines": "1-60",
+    "focus": "document 20 shares no word of `cost per token across providers`; document 18's sentence"
+   },
+   {
+    "path": ".spec/prds/archive-fulcrum-split/11-technical-requirements/11-e2e-testing.md",
+    "lines": "114-124",
+    "focus": "migration rehearsal gates: meaning-search parity thresholds and the zero-lexical query"
+   }
+  ],
+  "guardrails": {
+   "write_allowed": [
+    "packages/platform/src/migrate/known-answers.ts (NEW)",
+    "packages/platform/src/cli/commands/migrate.ts (MODIFY)",
+    "packages/platform/src/cli/commands/clients.ts (MODIFY)",
+    "packages/platform/tests/integration/migrate/known-answers.test.ts (NEW)"
+   ],
+   "write_prohibited": [
+    "packages/archive/** - the door's `hybrid_search`, `search_fts` and key check are used as they are",
+    "packages/platform/src/search/rrf.ts and packages/platform/src/mcp/executor.ts - the old system's search code is called, never changed",
+    "packages/platform/src/migrate/source.ts and packages/platform/src/migrate/local-cluster.ts - MOVE-010's reader",
+    "packages/platform/src/migrate/counts.ts and packages/platform/src/migrate/parity.ts - MOVE-006's verdict consumes this task's result",
+    "packages/platform/src/cli/holo.ts - MOVE-010's hand-off"
+   ]
+  },
+  "exclusive_resources": [
+   "cf:holocron-archive-rehearsal"
+  ],
+  "supersedes": [],
+  "integration_obligations": [
+   {
+    "id": "IO-FLOW-MIGR01-parity-searches",
+    "owner_task_id": "MOVE-007",
+    "flow_ref": "FLOW-MIGR01-parity-searches",
+    "phase": "post-integration",
+    "mandatory": true,
+    "completion_rule": "The obligation passes when `PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/known-answers.test.ts -t \"FLOW-MIGR01-parity-searches\"` exits 0 on the trunk, with the rehearsed fixture reading `known-answer searches: passed — 5 of 5 found their document on the new archive` and q01 found by meaning alone, and the revoked key exiting 4 with no count.",
+    "available_after": [
+     "LOAD-001",
+     "LOAD-002",
+     "LOAD-004",
+     "LOAD-005",
+     "MOVE-005",
+     "MOVE-006",
+     "MOVE-007",
+     "MOVE-010",
+     "MOVE-011",
+     "SHR-001"
+    ],
+    "required_by": [],
+    "recheck_on": [],
+    "recheck_paths": [
+     "packages/platform/src/migrate/known-answers.ts",
+     "packages/platform/src/cli/commands/migrate.ts",
+     "packages/platform/src/cli/commands/clients.ts",
+     "packages/platform/tests/integration/migrate/known-answers.test.ts",
+     "packages/platform/src/search/rrf.ts",
+     "packages/archive/src/door/tools/hybrid.ts",
+     "packages/archive/src/door/tools/search.ts"
+    ],
+    "build_identity": {
+     "kind": "interpreted-source"
+    },
+    "verification_gates": [],
+    "requirements": [],
+    "owner_bindings": [
+     {
+      "owner_task_id": "MOVE-007",
+      "flow_ref": "FLOW-MIGR01-parity-searches",
+      "command": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/known-answers.test.ts -t \"FLOW-MIGR01-parity-searches\""
+     }
+    ]
+   }
+  ],
+  "verification_gates": [
+   {
+    "gate": "RED FLOW-MIGR01-parity-searches",
+    "command": "python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked --flow FLOW-MIGR01-parity-searches --expect red",
+    "expected": "exit non-zero: `bin/holo migrate searches` prints `unknown command: migrate`",
+    "positive_example": "the tree as it stands before this task's code, with the test written"
+   },
+   {
+    "gate": "GREEN AC-1",
+    "command": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/known-answers.test.ts -t \"FLOW-MIGR01-parity-searches\"",
+    "expected": "exit 0",
+    "positive_example": "after rehearsing the fixture: `known-answer searches: passed — 5 of 5 found their document on the new archive, 5 of 5 have the old system's top document, 1 found by meaning alone (q01)`, exit 0"
+   },
+   {
+    "gate": "lint (root)",
+    "command": "pnpm biome check --write --no-errors-on-unmatched --diagnostic-level=error packages/platform/src/migrate/known-answers.ts packages/platform/src/cli/commands/migrate.ts packages/platform/src/cli/commands/clients.ts packages/platform/tests/integration/migrate/known-answers.test.ts",
+    "expected": "exit 0",
+    "positive_example": "the task's files with no error-level diagnostic"
+   },
+   {
+    "gate": "typecheck (root)",
+    "command": "pnpm typecheck",
+    "expected": "exit 0",
+    "positive_example": "a tree where the task's modules compile"
+   },
+   {
+    "gate": "boundaries (root)",
+    "command": "pnpm fallow:boundaries",
+    "expected": "exit 0",
+    "positive_example": "a tree where `packages/platform` imports no code from `packages/archive`"
+   },
+   {
+    "gate": "scope",
+    "command": "git diff --name-only",
+    "expected": "a subset of WRITE-ALLOWED",
+    "positive_example": "only the listed paths changed"
+   }
+  ],
+  "design": {
+   "references": [
+    ".spec/prds/archive-fulcrum-split/11-technical-requirements/11-e2e-testing.md (migration rehearsal gates, meaning-search parity)",
+    ".spec/prds/archive-fulcrum-split/12-e2e-testing-criteria.md (T-MIGR-004)",
+    "mcp-planner's fusion items 1 to 12 (round `fusion/mcp-planner.part1.json`, cross_lens_notes), folded in by the lead",
+    "frontend-designer wording, sections A3, A6, A7 and H (round `proposals/frontend-designer.part1.json`)"
+   ],
+   "interaction_notes": [
+    "THE REPORT (gate step 21): header lines `door: https://holocron-archive-rehearsal.justin-d51.workers.dev/mcp` (from `doorUrl()`, never a literal in code or test) and `old system: snapshot <absolute dir>`; one line per search, for example `q01  found at 1 of 10   same top document as the old system   \"cost per token across providers\"`, `q02  found at 4 of 10   top document differs — new archive: \"<title>\", old system: \"<title>\"   \"<query>\"`, `q03  not found in the first 10 — looking for \"<title>\" (<id>)   \"<query>\"`; a meaning-only search adds `found by meaning alone` after its place.",
+    "THE SUMMARY (one line): `known-answer searches: passed — 25 of 25 found their document on the new archive, 23 of 25 have the old system's top document, 1 found by meaning alone (q17)`; or `known-answer searches: not passed — 24 of 25 found their document on the new archive (q03 did not); every search must find its document`, with one clause per failing rule naming its bar (`only 19 of 25 have the old system's top document; at least 20 must`, `none was found by meaning alone; at least 1 must`).",
+    "REFUSALS on stderr: `holo migrate: HOLO_ARCHIVE_KEY is not set — no search was run. Issue a read key with: holo clients issue <new name> --scopes archive:read --env rehearsal, then export HOLO_ARCHIVE_KEY=<the secret it prints>.` (exit 2); `holo migrate: the rehearsal door refused the key in HOLO_ARCHIVE_KEY (KEY_REVOKED) — no search was run. Issue a new read key with: holo clients issue <new name> --scopes archive:read --env rehearsal.` (exit 4); `holo migrate: the fleet's embed role does not answer, so the old system's side cannot be searched — no search was compared. Start the home fleet's embed role, then run this again.` (exit 4); `holo migrate: q03 names document <x>, which the old system does not have — no search was run. Fix that line of the known-answer file.` (exit 2).",
+    "EXIT CODES for every `holo migrate` command (lead's fusion ruling): 0 passed, 1 checked and not passed, 2 a malformed request or no `--env`, 4 could not check.",
+    "THE TEST'S DOOR CLIENT for the judged-by-id case is the same SDK client, called from the test to pick a fixture document absent from q02's first 10; the test reads the door address from `packages/archive/wrangler.jsonc`, never a literal `workers.dev` address (the surface policy bans one)."
+   ],
+   "pattern": "// packages/platform/src/migrate/known-answers.ts\nimport { Client } from '@modelcontextprotocol/sdk/client/index.js';\nimport { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';\nconst transport = new StreamableHTTPClientTransport(new URL(doorUrl(target, readArchiveConfig())), {\n  requestInit: { headers: { Authorization: `Bearer ${key}` } },\n  fetch: keepRefusalBody, // reads a 401 {code, message, action} before the SDK turns it into an Error\n});\nconst r = await client.callTool({ name: 'hybrid_search', arguments: { query, scope: 'documents', limit: 10 } });\nconst ids = r.structuredContent.results.map((row) => row.documentId);\nconst lexical = (await client.callTool({ name: 'search_fts', arguments: { query } })).structuredContent.totalResults;",
+   "pattern_source": "node_modules/@modelcontextprotocol/sdk/dist/esm/client/streamableHttp.d.ts:70-85 (`requestInit`, `fetch`) and packages/platform/src/search/rrf.ts:264-300 (the old side)",
+   "anti_pattern": "An old-answers file or any test-only stand-in for the old system; trusting an operator flag for 'no shared words'; judging found by result count; counting a refused key as 25 misses; a literal door address; calling `resolveTarget()` with no `--env`."
+  },
+  "coding_standards": [
+   "AGENTS.md",
+   "biome.json",
+   "lefthook.yml",
+   "~/Projects/brain/docs/kanban/SCENARIO-CONTRACT-V1.md",
+   "~/Projects/brain/docs/kanban/TASK-TEMPLATE-COMMON.md",
+   "~/Projects/brain/docs/TESTING-HIERARCHY.md",
+   "~/Projects/brain/docs/mcp-rules/testing.md"
+  ],
+  "depends_on": [
+   "MOVE-010 (the reader of the snapshot's restored cluster and the migrate group)"
+  ],
+  "dependencies": {
+   "depends_on": [
+    "MOVE-010 (the reader of the snapshot's restored cluster and the migrate group)"
+   ],
+   "blocks": [
+    "MOVE-006"
+   ]
+  }
+ }
+}

@@ -1,0 +1,8 @@
+{
+  "$comment": "Cold-boot policy for the migration load flows of UC-MIGR-01. A real rehearsal starts with an archive that holds only what the loader wrote, so a flow test may put content in only through the loader's own entry functions and may create vectors only through the embedding worker. Each entry is a way a test could manufacture that state instead: content or job rows written by SQL, a vector written straight to the index, or a ready-made wrangler state directory. These entries extend coldboot_check.py's built-in guards; they do not replace them.",
+  "forbidden_seed_patterns": [
+    "(?i)insert\\s+into\\s+(documents|passages|sources|file_objects|embedding_jobs)",
+    "(?i)vectorize\\s+(insert|upsert)\\s+holocron-archive-passages",
+    "[.]wrangler/state"
+  ]
+}

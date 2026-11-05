@@ -1,0 +1,25 @@
+{
+  "$comment": "Governed surface policy for the J-OPERATE journey (sprint-06). It joins the three surfaces the drill crosses: the monitor stack helper openMonitorStack(...), the real promote command and the real holo hive commands. require_product_target_any names text only the product prints: the alert titles, PROMOTION REFUSED and the hive start and stop lines. banned_patterns list the fakes: framework mocks, skipped tests, probe rows written by SQL, a manually fired scheduled handler and a dry run standing in for an upload.",
+  "require_any": ["openMonitorStack[(]"],
+  "require_product_target_any": [
+    "holocron: WRONG CONTENT",
+    "holocron: DOOR",
+    "holocron: RECOVERED",
+    "PROMOTION REFUSED",
+    "stopped hive on",
+    "started hive on"
+  ],
+  "banned_success_oracles": ["body", "html", "main", "document", "*"],
+  "banned_patterns": [
+    "vi[.]mock[(]",
+    "[.]skip[(]",
+    "[.]skipIf[(]",
+    "[.]fixme[(]",
+    "[.]todo[(]",
+    "(?i)insert\\s+into\\s+(probe_results|incidents|heartbeats)",
+    "--test-scheduled",
+    "cdn-cgi/handler/scheduled",
+    "--dry-run"
+  ],
+  "allowlist": []
+}

@@ -1,0 +1,11 @@
+{
+  "$comment": "Cold-boot policy for the migration-runner flows of UC-MIGR-01. A real operator starts with the old system as it is and an empty rehearsal archive, so a flow test may fill the archive only through `holo migrate rehearse`, may build its old-system source only through the old system's own tools (`bin/holo db:migrate`, `bin/holo seed:e2e`), may make a snapshot only through `holo migrate snapshot`, and may get a key only through `holo clients issue` and `revoke`. Each entry is a way a test could manufacture that state instead: content rows written into an archive or source table by SQL, a client key row written or changed by SQL, an R2 object or a vector put by hand, a hand-written snapshot manifest, or a ready-made wrangler state directory. The perturbations the flows themselves name (deleting one R2 object, turning one carried link private, removing one blob file) are actions under test, not seeds. These entries extend coldboot_check.py's built-in guards; they do not replace them.",
+  "forbidden_seed_patterns": [
+    "(?i)insert\\s+into\\s+(documents|sources|passages|citations|document_assets|file_objects|conversations|chat_messages)\\b",
+    "(?i)(insert\\s+into|update|delete\\s+from)\\s+client_keys\\b",
+    "(?i)r2\\s+object\\s+put",
+    "(?i)vectorize\\s+(insert|upsert)",
+    "(?i)writeFileSync\\([^)]*manifest[.]json",
+    "[.]wrangler/state"
+  ]
+}

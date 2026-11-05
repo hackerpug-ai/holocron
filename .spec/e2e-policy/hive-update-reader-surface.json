@@ -1,0 +1,27 @@
+{
+  "$comment": "Governed surface policy for FLOW-ARCH05-fulcrum-update-link-live (sprint-06 of the archive/Fulcrum split): Fulcrum is stopped, updated and started on its host while the production public reader is polled. require_any proves the test drives the real operator CLI as a subprocess: the lane helper `holoHive(...)` from packages/platform/tests/integration/hive/harness/holo-hive.ts, or `bin/holo` named directly. require_product_target_any names text only the products produce: the reader's rendered heading class `reading-title`, the withdrawn page's heading `This document is no longer shared`, and the hive's own lifecycle lines `stopped hive on` and `started hive on`. banned_patterns list the fakes open on this surface: framework mocks and fetch interceptors, skipped tests, a reader on a local port instead of the public hostname, and any deploy, version upload or rollback of a Worker from the test, which must only read deployments.",
+  "require_any": ["holoHive[(]", "bin/holo"],
+  "require_product_target_any": [
+    "reading-title",
+    "This document is no longer shared",
+    "stopped hive on",
+    "started hive on"
+  ],
+  "banned_success_oracles": ["body", "html", "main", "document", "*"],
+  "banned_patterns": [
+    "vi[.]mock[(]",
+    "vi[.]stubGlobal[(]",
+    "(?i)\\bmsw\\b",
+    "\\bnock[(]",
+    "[.]skip[(]",
+    "[.]skipIf[(]",
+    "[.]fixme[(]",
+    "[.]todo[(]",
+    "(localhost|127[.]0[.]0[.]1):\\d+/d/",
+    "wrangler\\s+deploy(?!ments)",
+    "['\"]deploy['\"]",
+    "versions\\s+upload",
+    "['\"]rollback['\"]"
+  ],
+  "allowlist": []
+}

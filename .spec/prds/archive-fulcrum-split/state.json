@@ -173,7 +173,7 @@
       "pr": null,
       "tasks": {
         "EMB-001": {
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "1d02d0d24071c70636d926893bf36d84d7237eec"
         },
         "EMB-002": {
@@ -216,23 +216,28 @@
       "title": "Fulcrum runs on its own",
       "dir": "tasks/sprint-03-fulcrum-runs-on-its-own",
       "depends_on": [],
-      "status": "planned",
+      "status": "in_progress",
       "history": [
         {
           "status": "planned",
           "at": "2026-11-04T23:04:24Z",
           "by": "agent"
+        },
+        {
+          "status": "in_progress",
+          "at": "2026-11-05T06:55:53Z",
+          "by": "sprint_handoff register-implementer"
         }
       ],
       "branch": null,
       "pr": null,
       "tasks": {
         "HIVE-001": {
-          "status": "pending",
-          "merge_sha": null
+          "status": "completed",
+          "merge_sha": "d511fd5a93594daa71bbf9d2fd76788dadc42d7c"
         },
         "HIVE-002": {
-          "status": "pending",
+          "status": "in_review",
           "merge_sha": null
         },
         "HIVE-004": {
@@ -278,11 +283,86 @@
         "sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone",
         "sprint-02-every-tool-name-an-agent-knew-still-answers-at-the-cloud-door"
       ],
-      "status": "not_started",
-      "history": [],
+      "status": "planned",
+      "history": [
+        {
+          "status": "planned",
+          "at": "2026-11-05T04:45:30Z",
+          "by": "agent"
+        }
+      ],
       "branch": null,
       "pr": null,
-      "tasks": {}
+      "tasks": {
+        "MOVE-010": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "MOVE-011": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "SHR-001": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "LOAD-001": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "MOVE-002": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "MOVE-003": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "MOVE-005": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "MOVE-007": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "LOAD-002": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "LOAD-004": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "MOVE-001": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "MOVE-004": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "MOVE-006": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "LOAD-003": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "LOAD-005": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "LOAD-006": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "MOVE-008": {
+          "status": "pending",
+          "merge_sha": null
+        }
+      }
     },
     {
       "id": "sprint-05-every-circulating-link-opens-on-the-new-archive-before-readers-are-sent-there",
@@ -308,11 +388,70 @@
         "sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone",
         "sprint-03-fulcrum-runs-on-its-own"
       ],
-      "status": "not_started",
-      "history": [],
+      "status": "planned",
+      "history": [
+        {
+          "status": "planned",
+          "at": "2026-11-05T04:30:39Z",
+          "by": "agent"
+        }
+      ],
       "branch": null,
       "pr": null,
-      "tasks": {}
+      "tasks": {
+        "DPRB-002": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "HUPD-001": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "MON-001": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "MON-005": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "RDR-001": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "RDR-002": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "SHIP-002": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "DPRB-001": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "MON-002": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "RDR-003": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "SHIP-001": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "MON-003": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "MON-004": {
+          "status": "pending",
+          "merge_sha": null
+        }
+      }
     },
     {
       "id": "sprint-07-a-share-link-never-stops-opening-through-the-switch",

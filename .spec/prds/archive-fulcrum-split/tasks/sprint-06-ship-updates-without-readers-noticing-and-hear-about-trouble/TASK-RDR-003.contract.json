@@ -1,0 +1,821 @@
+{
+ "task_id": "RDR-003",
+ "provenance": {
+  "planner": "nextjs-planner",
+  "proposed_by": "nextjs-planner",
+  "proposal_path": "/Users/justinrich/Projects/holocron/.tmp/kb-sprint-tasks-plan/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble-round/fusion/nextjs-planner.part1.json",
+  "proposal_sha256": "574b170c4762dc6ce9cbd76ab16ed0cff5d2e7ab580272e86e15c26f5228d2c7"
+ },
+ "planner_json": {
+  "task_id": "RDR-003",
+  "title": "A holocron-web update reaches readers only after its candidate serves the canary page",
+  "wave": "B",
+  "task_type": "FEATURE",
+  "tdd_mode": "red_first",
+  "verification_policy": {
+   "requires_tests": true,
+   "requires_red_evidence": true,
+   "requires_seeded_evidence": true
+  },
+  "priority": "P1",
+  "estimate_points": 5,
+  "split_check": {
+   "triggered": false
+  },
+  "planner": "nextjs-planner",
+  "agent": "nextjs-implementer",
+  "reviewer": "nextjs-reviewer",
+  "proposed_by": "nextjs-planner",
+  "agent_rationale": "The change is in holocron-web's own public cache boundary (proxy.ts), its Worker config and its deploy script, which the reader's specialists own.",
+  "sprint_id": "sprint-06",
+  "prd_refs": [
+   "UC-ARCH-05 AC-2",
+   "T-ARCH-020",
+   "01-architecture-posture.md stance 9",
+   "CAP-DEPL-01",
+   "02-system-components.md holocron-web row (product: archive)"
+  ],
+  "touches_capabilities": [
+   "CAP-DEPL-01"
+  ],
+  "provides": [
+   "`node packages/web/scripts/promote-web-version.mjs [extra wrangler versions upload arguments]`: holocron-web's gated deploy; `pnpm -C packages/web run deploy` runs it",
+   "holocron-web's inner render pinned to the version that serves the request, and a public cache key per version"
+  ],
+  "consumes": [
+   "RDR-001's canary page and `packages/web/scripts/lib/canary.mjs`",
+   "Cloudflare version overrides (`Cloudflare-Workers-Version-Overrides`) on docs.holocrnlib.com, and a deployment entry at 0%"
+  ],
+  "boundary_contracts": [
+   "A holocron-web candidate has 0% of reader traffic until `GET https://docs.holocrnlib.com/d/$CANARY_TOKEN` with `Cloudflare-Workers-Version-Overrides: holocron-web=\"<candidate id>\"` answers 200 with `holocron-canary-serving`; a refused candidate is removed from the deployment",
+   "proxy.ts: the env.SELF render carries `Cloudflare-Workers-Version-Overrides: holocron-web=\"<CF_VERSION_METADATA.id>\"` taken from the binding, never from the client; the caches.default key is `${canonical}/__public-cache/<version id>${pathname}`",
+   "This record is the sprint's proof that readers are protected from a bad deploy (fusion F2): a circulating share link polled every few seconds shows 0 failed opens across a refused and a promoted website version"
+  ],
+  "critical_constraints": {
+   "must": [
+    "pin the `env.SELF` render in proxy.ts to the serving version with `Cloudflare-Workers-Version-Overrides: holocron-web=\"<id>\"` built from a `version_metadata` binding, never from a request header and put that version id in the `caches.default` key, so a candidate can neither read nor fill the pages production has cached.",
+    "judge a candidate by the canary marker, not by status alone, using `readCanary` from `packages/web/scripts/lib/canary.mjs`.",
+    "leave the deployment as it was after a refusal (`<previous>@100` only), and print `rollback: pnpm -C packages/web exec wrangler rollback <previous id>` after a promotion.",
+    "keep today's cache key and send no override header in proxy.ts when the `CF_VERSION_METADATA` binding is absent (a bindings-less dev stack), so the existing local public-cache suites behave as they do today.",
+    "stamp `x-holocron-version: <CF_VERSION_METADATA.id>` on every `/d/` response proxy.ts returns (HIT, MISS and error), and judge a candidate only on a response whose `x-holocron-version` equals the candidate id, retrying for up to 120 seconds after the 0% entry is created. A candidate that never answers as itself is refused with `refused <id>: candidate never answered as itself`. WHY: a 0% entry takes seconds to reach every data centre, and a probe answered by the previous version would promote a broken build.",
+    "print exactly the lines the gate steps read: `refused <candidate id>: canary answered <status>, expected 200 with holocron-canary-serving; readers stay on <previous id>` (or `canary answered 200 without holocron-canary-serving`) with exit 1, and `promoted <candidate id>: canary answered 200 with holocron-canary-serving` then `rollback: pnpm -C packages/web exec wrangler rollback <previous id>` with exit 0.",
+    "change `packages/web/package.json` `deploy` to `node scripts/promote-web-version.mjs`, which runs `vinext build`, then `wrangler versions upload` with any extra arguments passed through.",
+    "fail closed before any upload when `CANARY_TOKEN` is unset, naming RDR-001's `## Handoff` as where its value lives."
+   ],
+   "never": [
+    "give a candidate reader traffic before its probe passes: upload with `wrangler versions upload`, add it with `wrangler versions deploy <previous>@100 <candidate>@0`, and probe only with the `Cloudflare-Workers-Version-Overrides` header. If Cloudflare refuses a 0% entry, STOP and report the task blocked; NEVER fall back to 1% or more.",
+    "enable `workers_dev` or `preview_urls` on holocron-web: EDGE-007 turned workers.dev off on purpose (wrangler.jsonc lines 18-32), and a version URL would publish the reader on a second host.",
+    "change `deploy:preview`: the web-client PRD's landed Sprint 06 tests (`packages/web/e2e/sprint-06/edge-006-provisioning.test.mjs`, `fix-edge-006-1-self-fetch.test.mjs`) spawn it.",
+    "print a key, a Cloudflare token or a secret value, including in wrangler output copied to logs.",
+    "name or open any scenario file other than the five visible UC-ARCH-05 flow and journey files."
+   ],
+   "strictly": [
+    "the test drives the real scripts as subprocesses and reads the real deployment with `wrangler deployments status` and `wrangler versions list`; it never stubs wrangler or the reader.",
+    "a refused candidate is taken out of the deployment with `wrangler versions deploy <previous>@100 -y` before the script exits."
+   ]
+  },
+  "specification": {
+   "objective": "`pnpm -C packages/web run deploy` builds holocron-web, uploads the build as a version that takes no reader traffic, checks the canary page on docs.holocrnlib.com as that version renders it, and moves readers to it only when the page answers 200 with `holocron-canary-serving`; otherwise readers stay on the previous version.",
+   "success_state": "A build uploaded with `--var ORIGIN_BASE_URL:https://origin-docs.invalid` is refused with `refused <id>: canary answered 502 …` and the deployment still lists only the previous version at 100%; an unchanged build is promoted with `promoted <id>: canary answered 200 with holocron-canary-serving`; a poll of the circulating link `mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328` records 0 failed opens across both."
+  },
+  "background": {
+   "problem": "A holocron-web deploy reaches every reader at once with no check, and a naive check would pass a broken build: the document render re-enters the Worker through `env.SELF` without a version pin and the public cache key is shared with production, so the 100% version answers for the candidate.",
+   "why_it_matters": "holocron-web is part of the archive product (02-system-components.md line 16), and at this point in the roadmap it is the only deploy that can break the circulating links. Fusion F2 makes this task the sprint's proof that readers are protected from a bad deploy. Gate steps 22, 23, 24, 32 and 41 run it.",
+   "current": "packages/web/package.json line 13: `vinext build && wrangler deploy`. `wrangler deployments status` showed one version, `(100%) ada602b1-34c3-4a6f-b111-5e783f90762a`, on 2026-11-04. wrangler.jsonc has `workers_dev: false` and no `preview_urls` or `version_metadata`; proxy.ts keys the cache at line 205 and renders through `env.SELF` at line 354 with fresh headers.",
+   "desired": "`pnpm -C packages/web run deploy` uploads a version that takes no readers, judges it on the live hostname by its own render of the canary page, and moves readers to it only when the page answers 200 with the marker."
+  },
+  "fixtures": {
+   "production_canary": {
+    "description": "One document titled `Holocron health canary` in the production archive. Before the Sprint 07 switch that archive is the device platform, reached at `https://holocron.tail011a51.ts.net:44111/mcp` with the bearer `HOLO_KEY_MCP`. It was stored and shared once by `node packages/web/scripts/canary-page.mjs create` through the real `store_document` and `share_document` tools. Its body holds the line `holocron-canary-serving`, and `https://docs.holocrnlib.com/d/<CANARY_TOKEN>` answers 200 with that line. `CANARY_DOCUMENT_ID` and `CANARY_TOKEN` hold the two values `create` printed.",
+    "seed_method": "cli",
+    "records": [
+     "1 shared document titled `Holocron health canary` with `is_public` true and a share token of the form `mcp-<uuid>`",
+     "`GET https://docs.holocrnlib.com/d/<CANARY_TOKEN>` answers 200 and its body contains `holocron-canary-serving`"
+    ]
+   },
+   "live_web_deployment": {
+    "description": "The production `holocron-web` Worker on `docs.holocrnlib.com`, deployed by `wrangler deploy`. On 2026-11-04 `pnpm -C packages/web exec wrangler deployments status` listed exactly one version, `(100%) ada602b1-34c3-4a6f-b111-5e783f90762a`, created 2026-09-26. Each case records the version at 100% when it starts; that is `<previous id>`.",
+    "seed_method": "cli",
+    "records": [
+     "`wrangler deployments status` lists exactly 1 version at 100%",
+     "`packages/web/wrangler.jsonc` has `workers_dev: false`, no `preview_urls`, and the custom domain `docs.holocrnlib.com`"
+    ]
+   },
+   "live_presplit_link": {
+    "description": "The operator's circulating pre-split share link `https://docs.holocrnlib.com/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328`, observed on 2026-11-04 at HEAD 8d5ae5f56 answering HTTP 200 with `<h1 class=\"reading-title\">The Factory as One Harness Runtime — Wrapping the DeepSeek Harness into a Governed Software Factory`. Its body does not contain `holocron-canary-serving`. It is read only; nothing writes to it.",
+    "seed_method": "recorded_external",
+    "records": [
+     "`GET https://docs.holocrnlib.com/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328` answers 200 with the heading text `The Factory as One Harness Runtime`",
+     "the same body has 0 occurrences of `holocron-canary-serving`"
+    ]
+   }
+  },
+  "acceptance_criteria": [
+   {
+    "id": "AC-1",
+    "num": 1,
+    "name": "A broken website candidate is judged on its own render and refused, and readers never see it",
+    "primary": true,
+    "given": "production `holocron-web` serving `docs.holocrnlib.com` with one version at 100%, the canary page healthy, and the circulating link polled every 5 seconds",
+    "when": "the operator runs `node packages/web/scripts/promote-web-version.mjs --var ORIGIN_BASE_URL:https://origin-docs.invalid`",
+    "then": "the candidate is uploaded, added at 0%, probed with its version override and refused: stdout ends `refused <candidate id>: canary answered 502, expected 200 with holocron-canary-serving; readers stay on <previous id>`, exit 1; `wrangler deployments status` lists only `(100%) <previous id>`; the refused id is in `wrangler versions list`; the poll has 0 lines not ending ` 200`",
+    "flow_ref": null,
+    "test_file": "packages/archive/tests/sprint-06/rdr-003-web-promotion.e2e.test.ts",
+    "test_function": "RDR-003-AC1",
+    "verify": "pnpm -C packages/archive exec vitest run tests/sprint-06/rdr-003-web-promotion.e2e.test.ts -t RDR-003-AC1",
+    "positive_example": "The same command after RDR-003 lands: the broken candidate is uploaded, judged and refused; stdout ends `refused <candidate id>: canary answered 502, expected 200 with holocron-canary-serving; readers stay on <previous id>`; exit 1; `wrangler deployments status` lists only `(100%) <previous id>` and not the refused id; the poll of the circulating link `mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328` has 0 lines not ending ` 200`.",
+    "red_input": "On base `promote-web-version.mjs` does not exist and `pnpm -C packages/web run deploy` runs `vinext build && wrangler deploy`, which puts a broken build in front of every reader at once. The seam the fix closes: with base proxy.ts, a candidate uploaded with `--var ORIGIN_BASE_URL:https://origin-docs.invalid`, added at 0% and requested on docs.holocrnlib.com with `Cloudflare-Workers-Version-Overrides: holocron-web=\"<candidate id>\"`, answers 200 with `holocron-canary-serving`, because the cache key (proxy.ts line 205) is shared with production and the render subrequest on `env.SELF` (line 354) lands on the 100% version. Capture that response as the RED log before changing proxy.ts.",
+    "test_tier": "integration",
+    "verification_service": "the real production `holocron-web` Worker on Cloudflare: `wrangler versions upload`, `wrangler versions deploy`, `wrangler deployments status`, and the live canary page on `docs.holocrnlib.com` requested with `Cloudflare-Workers-Version-Overrides`",
+    "unit_test_justified": null,
+    "surface_policy": null,
+    "scenario": {
+     "tier": "visible",
+     "test_tier": "integration",
+     "verification_service": "the real production `holocron-web` Worker on Cloudflare: `wrangler versions upload`, `wrangler versions deploy`, `wrangler deployments status`, and the live canary page on `docs.holocrnlib.com` requested with `Cloudflare-Workers-Version-Overrides`",
+     "topology": "single-node",
+     "negative_control": {
+      "would_fail_if": [
+       "RED on base: a candidate uploaded with `--var ORIGIN_BASE_URL:https://origin-docs.invalid`, added to the deployment at 0% and requested on docs.holocrnlib.com with `Cloudflare-Workers-Version-Overrides: holocron-web=\"<candidate id>\"`, answers 200 with `holocron-canary-serving`. Base proxy.ts keys the cache on the shared production path (line 205) and sends the render subrequest through `env.SELF` (line 355), which lands on the 100% version, so the check would promote a version that answers 502 to every reader",
+       "the probe checks only HTTP 200 and not the marker",
+       "the probe targets a local `wrangler dev` or a stub instead of the uploaded version",
+       "the candidate takes any share of reader traffic above 0% before its probe passes"
+      ]
+     },
+     "evidence": {
+      "forms": [
+       "stdout",
+       "api_response",
+       "file_artifact"
+      ],
+      "examples": [
+       "stdout `refused 1f2e…: canary answered 502, expected 200 with holocron-canary-serving; readers stay on ada602b1…`",
+       "`wrangler deployments status` with one line `(100%) ada602b1-34c3-4a6f-b111-5e783f90762a`",
+       "the poll log of the circulating link with 0 lines not ending ` 200`"
+      ],
+      "required_capture": true
+     },
+     "build_proof": {
+      "range": "anything that proves a circulating share link keeps opening with its own content while a holocron-web candidate is judged on the live hostname by its own render before it takes reader traffic, and that a candidate failing the canary check never serves a reader",
+      "examples": [
+       "`wrangler versions upload`, then `wrangler versions deploy <previous>@100 <candidate>@0`, then a probe with the version override header",
+       "the inner render pinned to the serving version through a `version_metadata` binding, and a cache key that includes the version id"
+      ]
+     },
+     "cases": [
+      {
+       "start_ref": "live_web_deployment",
+       "action": {
+        "actor": "cli_user",
+        "steps": [
+         "POLL_EXPECT='The Factory as One Harness Runtime' POLL_INTERVAL_SECONDS=5 bash packages/web/scripts/poll-circulating-token.sh mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328 docs.holocrnlib.com > poll.log (background)",
+         "node packages/web/scripts/promote-web-version.mjs --var ORIGIN_BASE_URL:https://origin-docs.invalid",
+         "pnpm -C packages/web exec wrangler deployments status"
+        ]
+       },
+       "end_state": {
+        "must_observe": [
+         "exit code 1",
+         "stdout line `refused <candidate id>: canary answered 502, expected 200 with holocron-canary-serving; readers stay on <previous id>`",
+         "`wrangler deployments status` lists exactly 1 version: `(100%) <previous id>`",
+         "`grep -cv ' 200$' poll.log` prints `0`"
+        ],
+        "must_not_observe": [
+         "a stdout line starting `promoted`",
+         "`<candidate id>` in the deployment's version list",
+         "a poll line ending ` 502`",
+         "an empty poll log (0 lines)"
+        ]
+       }
+      },
+      {
+       "start_ref": "production_canary",
+       "action": {
+        "actor": "cli_user",
+        "steps": [
+         "node packages/web/scripts/promote-web-version.mjs --var ORIGIN_BASE_URL:https://origin-docs.invalid",
+         "pnpm -C packages/web exec wrangler versions list"
+        ]
+       },
+       "end_state": {
+        "must_observe": [
+         "the refused `<candidate id>` appears in `wrangler versions list` (it was uploaded and judged, not lost before the check)",
+         "`node packages/web/scripts/canary-page.mjs status` still prints `canary https://docs.holocrnlib.com/d/<CANARY_TOKEN>: 200, marker holocron-canary-serving present`"
+        ],
+        "must_not_observe": [
+         "an upload error before the probe (the break must reach the check and be refused there)",
+         "`marker holocron-canary-serving absent`",
+         "an empty `wrangler versions list`"
+        ]
+       }
+      }
+     ],
+     "primary": true
+    }
+   },
+   {
+    "id": "AC-2",
+    "num": 2,
+    "name": "A good website candidate passes the same check and becomes the only version serving",
+    "primary": false,
+    "given": "the same production deployment, the canary healthy and the circulating link polled",
+    "when": "the operator runs `node packages/web/scripts/promote-web-version.mjs` with no extra arguments, then requests the canary three times, 3 seconds apart",
+    "then": "stdout ends `promoted <candidate id>: canary answered 200 with holocron-canary-serving`, then `rollback: pnpm -C packages/web exec wrangler rollback <previous id>`, exit 0; `wrangler deployments status` lists only `(100%) <candidate id>`; the third request answers `HTTP/2 200` with `x-holocron-cache: HIT`; the poll has 0 lines not ending ` 200`",
+    "flow_ref": null,
+    "test_file": "packages/archive/tests/sprint-06/rdr-003-web-promotion.e2e.test.ts",
+    "test_function": "RDR-003-AC2",
+    "verify": "pnpm -C packages/archive exec vitest run tests/sprint-06/rdr-003-web-promotion.e2e.test.ts -t RDR-003-AC2",
+    "positive_example": "The same command after RDR-003 lands: stdout ends `promoted <candidate id>: canary answered 200 with holocron-canary-serving` then `rollback: pnpm -C packages/web exec wrangler rollback <previous id>`; exit 0; `wrangler deployments status` lists only `(100%) <candidate id>`; the third canary request answers `HTTP/2 200` with `x-holocron-cache: HIT`; the poll of the circulating link has 0 lines not ending ` 200`.",
+    "red_input": "On base the script does not exist, so `node packages/web/scripts/promote-web-version.mjs` exits 1 with `Cannot find module`. A runner that refuses every candidate fails this case, and so does a cache key that stopped caching (the third request reads `x-holocron-cache: MISS`).",
+    "test_tier": "integration",
+    "verification_service": "the real production `holocron-web` Worker on Cloudflare and the live canary page on `docs.holocrnlib.com`",
+    "unit_test_justified": null,
+    "surface_policy": null,
+    "scenario": {
+     "tier": "visible",
+     "test_tier": "integration",
+     "verification_service": "the real production `holocron-web` Worker on Cloudflare and the live canary page on `docs.holocrnlib.com`",
+     "topology": "single-node",
+     "negative_control": {
+      "would_fail_if": [
+       "the promotion step is a stub that refuses every candidate, so a good build never reaches readers",
+       "the probe is disconnected from the live hostname and returns a static 200",
+       "the version id is not read from the upload output, so the wrong version is promoted",
+       "the cache key no longer caches, so the third request reads `x-holocron-cache: MISS`",
+       "RED on base: `node packages/web/scripts/promote-web-version.mjs` exits 1 with `Cannot find module`, and `package.json` `deploy` still runs `vinext build && wrangler deploy` with no probe"
+      ]
+     },
+     "evidence": {
+      "forms": [
+       "stdout",
+       "api_response"
+      ],
+      "examples": [
+       "stdout `promoted 3c4d…: canary answered 200 with holocron-canary-serving`",
+       "response header `x-holocron-cache: HIT` on the third request"
+      ],
+      "required_capture": true
+     },
+     "build_proof": {
+      "range": "anything that proves a candidate that passes the canary check is the only version serving readers afterwards, with no failed reader request during the switch and the public cache still working",
+      "examples": [
+       "`wrangler versions deploy <candidate>@100` after the probe",
+       "one rollback command printed with the previous version id"
+      ]
+     },
+     "cases": [
+      {
+       "start_ref": "live_web_deployment",
+       "action": {
+        "actor": "cli_user",
+        "steps": [
+         "POLL_EXPECT='The Factory as One Harness Runtime' POLL_INTERVAL_SECONDS=5 bash packages/web/scripts/poll-circulating-token.sh mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328 docs.holocrnlib.com > poll.log (background)",
+         "node packages/web/scripts/promote-web-version.mjs",
+         "pnpm -C packages/web exec wrangler deployments status",
+         "curl -s -D - -o /dev/null https://docs.holocrnlib.com/d/$CANARY_TOKEN three times, 3 seconds apart"
+        ]
+       },
+       "end_state": {
+        "must_observe": [
+         "exit code 0",
+         "stdout line `promoted <candidate id>: canary answered 200 with holocron-canary-serving`",
+         "stdout line `rollback: pnpm -C packages/web exec wrangler rollback <previous id>`",
+         "`wrangler deployments status` lists exactly 1 version: `(100%) <candidate id>`",
+         "the third request answers `HTTP/2 200` with `x-holocron-cache: HIT`",
+         "`grep -cv ' 200$' poll.log` prints `0`"
+        ],
+        "must_not_observe": [
+         "a stdout line starting `refused`",
+         "`(100%) <previous id>` after the run",
+         "a poll line ending ` 502`",
+         "an empty poll log (0 lines)"
+        ]
+       }
+      }
+     ],
+     "primary": false
+    }
+   }
+  ],
+  "test_criteria": [
+   {
+    "id": "TC-1",
+    "num": 1,
+    "statement": "`promote-web-version.mjs` exits 1 and prints `refused` when the candidate's canary page answers 502.",
+    "maps_to_ac": "AC-1",
+    "verify": "pnpm -C packages/archive exec vitest run tests/sprint-06/rdr-003-web-promotion.e2e.test.ts -t RDR-003-AC1",
+    "type": "error",
+    "positive_example": "`--var ORIGIN_BASE_URL:https://origin-docs.invalid`: `refused <id>: canary answered 502 …`, exit 1"
+   },
+   {
+    "id": "TC-2",
+    "num": 2,
+    "statement": "`wrangler deployments status` lists only the previous version at 100% after a refused candidate.",
+    "maps_to_ac": "AC-1",
+    "verify": "pnpm -C packages/archive exec vitest run tests/sprint-06/rdr-003-web-promotion.e2e.test.ts -t RDR-003-AC1",
+    "type": "error",
+    "positive_example": "after the refusal: `Version(s):` holds only `(100%) <previous id>`"
+   },
+   {
+    "id": "TC-3",
+    "num": 3,
+    "statement": "The poll log of the circulating link `mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328` has 0 lines not ending ` 200` across a refused candidate.",
+    "maps_to_ac": "AC-1",
+    "verify": "pnpm -C packages/archive exec vitest run tests/sprint-06/rdr-003-web-promotion.e2e.test.ts -t RDR-003-AC1",
+    "type": "edge_case",
+    "positive_example": "the poll across the refusal: `grep -cv ' 200$'` prints `0`"
+   },
+   {
+    "id": "TC-4",
+    "num": 4,
+    "statement": "`wrangler deployments status` lists only the candidate at 100% after `promote-web-version.mjs` exits 0.",
+    "maps_to_ac": "AC-2",
+    "verify": "pnpm -C packages/archive exec vitest run tests/sprint-06/rdr-003-web-promotion.e2e.test.ts -t RDR-003-AC2",
+    "type": "happy_path",
+    "positive_example": "an unchanged build: `Version(s):` holds only `(100%) <candidate id>`"
+   },
+   {
+    "id": "TC-5",
+    "num": 5,
+    "statement": "The third canary request after promotion carries `x-holocron-cache: HIT`.",
+    "maps_to_ac": "AC-2",
+    "verify": "pnpm -C packages/archive exec vitest run tests/sprint-06/rdr-003-web-promotion.e2e.test.ts -t RDR-003-AC2",
+    "type": "happy_path",
+    "positive_example": "the third canary request after promotion: `x-holocron-cache: HIT`"
+   },
+   {
+    "id": "TC-6",
+    "num": 6,
+    "statement": "The poll log of the circulating link has 0 lines not ending ` 200` across a promotion.",
+    "maps_to_ac": "AC-2",
+    "verify": "pnpm -C packages/archive exec vitest run tests/sprint-06/rdr-003-web-promotion.e2e.test.ts -t RDR-003-AC2",
+    "type": "edge_case",
+    "positive_example": "the poll across the promotion: `grep -cv ' 200$'` prints `0`"
+   }
+  ],
+  "requirements": [
+   {
+    "id": "AC-1",
+    "type": "acceptance_criterion",
+    "primary": true,
+    "description": "GIVEN production `holocron-web` serving `docs.holocrnlib.com` with one version at 100%, the canary page healthy, and the circulating link polled every 5 seconds WHEN the operator runs `node packages/web/scripts/promote-web-version.mjs --var ORIGIN_BASE_URL:https://origin-docs.invalid` THEN the candidate is uploaded, added at 0%, probed with its version override and refused: stdout ends `refused <candidate id>: canary answered 502, expected 200 with holocron-canary-serving; readers stay on <previous id>`, exit 1; `wrangler deployments status` lists only `(100%) <previous id>`; the refused id is in `wrangler versions list`; the poll has 0 lines not ending ` 200`",
+    "flow_ref": null,
+    "test_file": "packages/archive/tests/sprint-06/rdr-003-web-promotion.e2e.test.ts",
+    "test_function": "RDR-003-AC1",
+    "verify": "pnpm -C packages/archive exec vitest run tests/sprint-06/rdr-003-web-promotion.e2e.test.ts -t RDR-003-AC1",
+    "positive_example": "The same command after RDR-003 lands: the broken candidate is uploaded, judged and refused; stdout ends `refused <candidate id>: canary answered 502, expected 200 with holocron-canary-serving; readers stay on <previous id>`; exit 1; `wrangler deployments status` lists only `(100%) <previous id>` and not the refused id; the poll of the circulating link `mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328` has 0 lines not ending ` 200`.",
+    "red_input": "On base `promote-web-version.mjs` does not exist and `pnpm -C packages/web run deploy` runs `vinext build && wrangler deploy`, which puts a broken build in front of every reader at once. The seam the fix closes: with base proxy.ts, a candidate uploaded with `--var ORIGIN_BASE_URL:https://origin-docs.invalid`, added at 0% and requested on docs.holocrnlib.com with `Cloudflare-Workers-Version-Overrides: holocron-web=\"<candidate id>\"`, answers 200 with `holocron-canary-serving`, because the cache key (proxy.ts line 205) is shared with production and the render subrequest on `env.SELF` (line 354) lands on the 100% version. Capture that response as the RED log before changing proxy.ts.",
+    "test_tier": "integration",
+    "verification_service": "the real production `holocron-web` Worker on Cloudflare: `wrangler versions upload`, `wrangler versions deploy`, `wrangler deployments status`, and the live canary page on `docs.holocrnlib.com` requested with `Cloudflare-Workers-Version-Overrides`",
+    "unit_test_justified": null,
+    "surface_policy": null,
+    "scenario": {
+     "tier": "visible",
+     "test_tier": "integration",
+     "verification_service": "the real production `holocron-web` Worker on Cloudflare: `wrangler versions upload`, `wrangler versions deploy`, `wrangler deployments status`, and the live canary page on `docs.holocrnlib.com` requested with `Cloudflare-Workers-Version-Overrides`",
+     "topology": "single-node",
+     "negative_control": {
+      "would_fail_if": [
+       "RED on base: a candidate uploaded with `--var ORIGIN_BASE_URL:https://origin-docs.invalid`, added to the deployment at 0% and requested on docs.holocrnlib.com with `Cloudflare-Workers-Version-Overrides: holocron-web=\"<candidate id>\"`, answers 200 with `holocron-canary-serving`. Base proxy.ts keys the cache on the shared production path (line 205) and sends the render subrequest through `env.SELF` (line 355), which lands on the 100% version, so the check would promote a version that answers 502 to every reader",
+       "the probe checks only HTTP 200 and not the marker",
+       "the probe targets a local `wrangler dev` or a stub instead of the uploaded version",
+       "the candidate takes any share of reader traffic above 0% before its probe passes"
+      ]
+     },
+     "evidence": {
+      "forms": [
+       "stdout",
+       "api_response",
+       "file_artifact"
+      ],
+      "examples": [
+       "stdout `refused 1f2e…: canary answered 502, expected 200 with holocron-canary-serving; readers stay on ada602b1…`",
+       "`wrangler deployments status` with one line `(100%) ada602b1-34c3-4a6f-b111-5e783f90762a`",
+       "the poll log of the circulating link with 0 lines not ending ` 200`"
+      ],
+      "required_capture": true
+     },
+     "build_proof": {
+      "range": "anything that proves a circulating share link keeps opening with its own content while a holocron-web candidate is judged on the live hostname by its own render before it takes reader traffic, and that a candidate failing the canary check never serves a reader",
+      "examples": [
+       "`wrangler versions upload`, then `wrangler versions deploy <previous>@100 <candidate>@0`, then a probe with the version override header",
+       "the inner render pinned to the serving version through a `version_metadata` binding, and a cache key that includes the version id"
+      ]
+     },
+     "cases": [
+      {
+       "start_ref": "live_web_deployment",
+       "action": {
+        "actor": "cli_user",
+        "steps": [
+         "POLL_EXPECT='The Factory as One Harness Runtime' POLL_INTERVAL_SECONDS=5 bash packages/web/scripts/poll-circulating-token.sh mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328 docs.holocrnlib.com > poll.log (background)",
+         "node packages/web/scripts/promote-web-version.mjs --var ORIGIN_BASE_URL:https://origin-docs.invalid",
+         "pnpm -C packages/web exec wrangler deployments status"
+        ]
+       },
+       "end_state": {
+        "must_observe": [
+         "exit code 1",
+         "stdout line `refused <candidate id>: canary answered 502, expected 200 with holocron-canary-serving; readers stay on <previous id>`",
+         "`wrangler deployments status` lists exactly 1 version: `(100%) <previous id>`",
+         "`grep -cv ' 200$' poll.log` prints `0`"
+        ],
+        "must_not_observe": [
+         "a stdout line starting `promoted`",
+         "`<candidate id>` in the deployment's version list",
+         "a poll line ending ` 502`",
+         "an empty poll log (0 lines)"
+        ]
+       }
+      },
+      {
+       "start_ref": "production_canary",
+       "action": {
+        "actor": "cli_user",
+        "steps": [
+         "node packages/web/scripts/promote-web-version.mjs --var ORIGIN_BASE_URL:https://origin-docs.invalid",
+         "pnpm -C packages/web exec wrangler versions list"
+        ]
+       },
+       "end_state": {
+        "must_observe": [
+         "the refused `<candidate id>` appears in `wrangler versions list` (it was uploaded and judged, not lost before the check)",
+         "`node packages/web/scripts/canary-page.mjs status` still prints `canary https://docs.holocrnlib.com/d/<CANARY_TOKEN>: 200, marker holocron-canary-serving present`"
+        ],
+        "must_not_observe": [
+         "an upload error before the probe (the break must reach the check and be refused there)",
+         "`marker holocron-canary-serving absent`",
+         "an empty `wrangler versions list`"
+        ]
+       }
+      }
+     ],
+     "primary": true
+    },
+    "maps_to_ac": null
+   },
+   {
+    "id": "AC-2",
+    "type": "acceptance_criterion",
+    "primary": false,
+    "description": "GIVEN the same production deployment, the canary healthy and the circulating link polled WHEN the operator runs `node packages/web/scripts/promote-web-version.mjs` with no extra arguments, then requests the canary three times, 3 seconds apart THEN stdout ends `promoted <candidate id>: canary answered 200 with holocron-canary-serving`, then `rollback: pnpm -C packages/web exec wrangler rollback <previous id>`, exit 0; `wrangler deployments status` lists only `(100%) <candidate id>`; the third request answers `HTTP/2 200` with `x-holocron-cache: HIT`; the poll has 0 lines not ending ` 200`",
+    "flow_ref": null,
+    "test_file": "packages/archive/tests/sprint-06/rdr-003-web-promotion.e2e.test.ts",
+    "test_function": "RDR-003-AC2",
+    "verify": "pnpm -C packages/archive exec vitest run tests/sprint-06/rdr-003-web-promotion.e2e.test.ts -t RDR-003-AC2",
+    "positive_example": "The same command after RDR-003 lands: stdout ends `promoted <candidate id>: canary answered 200 with holocron-canary-serving` then `rollback: pnpm -C packages/web exec wrangler rollback <previous id>`; exit 0; `wrangler deployments status` lists only `(100%) <candidate id>`; the third canary request answers `HTTP/2 200` with `x-holocron-cache: HIT`; the poll of the circulating link has 0 lines not ending ` 200`.",
+    "red_input": "On base the script does not exist, so `node packages/web/scripts/promote-web-version.mjs` exits 1 with `Cannot find module`. A runner that refuses every candidate fails this case, and so does a cache key that stopped caching (the third request reads `x-holocron-cache: MISS`).",
+    "test_tier": "integration",
+    "verification_service": "the real production `holocron-web` Worker on Cloudflare and the live canary page on `docs.holocrnlib.com`",
+    "unit_test_justified": null,
+    "surface_policy": null,
+    "scenario": {
+     "tier": "visible",
+     "test_tier": "integration",
+     "verification_service": "the real production `holocron-web` Worker on Cloudflare and the live canary page on `docs.holocrnlib.com`",
+     "topology": "single-node",
+     "negative_control": {
+      "would_fail_if": [
+       "the promotion step is a stub that refuses every candidate, so a good build never reaches readers",
+       "the probe is disconnected from the live hostname and returns a static 200",
+       "the version id is not read from the upload output, so the wrong version is promoted",
+       "the cache key no longer caches, so the third request reads `x-holocron-cache: MISS`",
+       "RED on base: `node packages/web/scripts/promote-web-version.mjs` exits 1 with `Cannot find module`, and `package.json` `deploy` still runs `vinext build && wrangler deploy` with no probe"
+      ]
+     },
+     "evidence": {
+      "forms": [
+       "stdout",
+       "api_response"
+      ],
+      "examples": [
+       "stdout `promoted 3c4d…: canary answered 200 with holocron-canary-serving`",
+       "response header `x-holocron-cache: HIT` on the third request"
+      ],
+      "required_capture": true
+     },
+     "build_proof": {
+      "range": "anything that proves a candidate that passes the canary check is the only version serving readers afterwards, with no failed reader request during the switch and the public cache still working",
+      "examples": [
+       "`wrangler versions deploy <candidate>@100` after the probe",
+       "one rollback command printed with the previous version id"
+      ]
+     },
+     "cases": [
+      {
+       "start_ref": "live_web_deployment",
+       "action": {
+        "actor": "cli_user",
+        "steps": [
+         "POLL_EXPECT='The Factory as One Harness Runtime' POLL_INTERVAL_SECONDS=5 bash packages/web/scripts/poll-circulating-token.sh mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328 docs.holocrnlib.com > poll.log (background)",
+         "node packages/web/scripts/promote-web-version.mjs",
+         "pnpm -C packages/web exec wrangler deployments status",
+         "curl -s -D - -o /dev/null https://docs.holocrnlib.com/d/$CANARY_TOKEN three times, 3 seconds apart"
+        ]
+       },
+       "end_state": {
+        "must_observe": [
+         "exit code 0",
+         "stdout line `promoted <candidate id>: canary answered 200 with holocron-canary-serving`",
+         "stdout line `rollback: pnpm -C packages/web exec wrangler rollback <previous id>`",
+         "`wrangler deployments status` lists exactly 1 version: `(100%) <candidate id>`",
+         "the third request answers `HTTP/2 200` with `x-holocron-cache: HIT`",
+         "`grep -cv ' 200$' poll.log` prints `0`"
+        ],
+        "must_not_observe": [
+         "a stdout line starting `refused`",
+         "`(100%) <previous id>` after the run",
+         "a poll line ending ` 502`",
+         "an empty poll log (0 lines)"
+        ]
+       }
+      }
+     ],
+     "primary": false
+    },
+    "maps_to_ac": null
+   },
+   {
+    "id": "TC-1",
+    "type": "test_criterion",
+    "description": "`promote-web-version.mjs` exits 1 and prints `refused` when the candidate's canary page answers 502.",
+    "maps_to_ac": "AC-1",
+    "verify": "pnpm -C packages/archive exec vitest run tests/sprint-06/rdr-003-web-promotion.e2e.test.ts -t RDR-003-AC1",
+    "positive_example": "`--var ORIGIN_BASE_URL:https://origin-docs.invalid`: `refused <id>: canary answered 502 …`, exit 1"
+   },
+   {
+    "id": "TC-2",
+    "type": "test_criterion",
+    "description": "`wrangler deployments status` lists only the previous version at 100% after a refused candidate.",
+    "maps_to_ac": "AC-1",
+    "verify": "pnpm -C packages/archive exec vitest run tests/sprint-06/rdr-003-web-promotion.e2e.test.ts -t RDR-003-AC1",
+    "positive_example": "after the refusal: `Version(s):` holds only `(100%) <previous id>`"
+   },
+   {
+    "id": "TC-3",
+    "type": "test_criterion",
+    "description": "The poll log of the circulating link `mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328` has 0 lines not ending ` 200` across a refused candidate.",
+    "maps_to_ac": "AC-1",
+    "verify": "pnpm -C packages/archive exec vitest run tests/sprint-06/rdr-003-web-promotion.e2e.test.ts -t RDR-003-AC1",
+    "positive_example": "the poll across the refusal: `grep -cv ' 200$'` prints `0`"
+   },
+   {
+    "id": "TC-4",
+    "type": "test_criterion",
+    "description": "`wrangler deployments status` lists only the candidate at 100% after `promote-web-version.mjs` exits 0.",
+    "maps_to_ac": "AC-2",
+    "verify": "pnpm -C packages/archive exec vitest run tests/sprint-06/rdr-003-web-promotion.e2e.test.ts -t RDR-003-AC2",
+    "positive_example": "an unchanged build: `Version(s):` holds only `(100%) <candidate id>`"
+   },
+   {
+    "id": "TC-5",
+    "type": "test_criterion",
+    "description": "The third canary request after promotion carries `x-holocron-cache: HIT`.",
+    "maps_to_ac": "AC-2",
+    "verify": "pnpm -C packages/archive exec vitest run tests/sprint-06/rdr-003-web-promotion.e2e.test.ts -t RDR-003-AC2",
+    "positive_example": "the third canary request after promotion: `x-holocron-cache: HIT`"
+   },
+   {
+    "id": "TC-6",
+    "type": "test_criterion",
+    "description": "The poll log of the circulating link has 0 lines not ending ` 200` across a promotion.",
+    "maps_to_ac": "AC-2",
+    "verify": "pnpm -C packages/archive exec vitest run tests/sprint-06/rdr-003-web-promotion.e2e.test.ts -t RDR-003-AC2",
+    "positive_example": "the poll across the promotion: `grep -cv ' 200$'` prints `0`"
+   }
+  ],
+  "requirements_note": "The complete rows live in the REQUIREMENT-CONTRACT block of the task file, and each scenario also in acceptance_criteria here.",
+  "reading_list": [
+   {
+    "path": ".spec/prds/archive-fulcrum-split/04-uc-arch.md",
+    "lines": "74-83",
+    "focus": "UC-ARCH-05 and its four acceptance criteria"
+   },
+   {
+    "path": ".spec/prds/archive-fulcrum-split/12-e2e-testing-criteria.md",
+    "lines": "55-58",
+    "focus": "T-ARCH-019..022 pass/fail wording"
+   },
+   {
+    "path": ".spec/prds/archive-fulcrum-split/11-technical-requirements/00-planning-defaults.md",
+    "lines": "97-102",
+    "focus": "probe every minute, alert after two failures, five-minute receipt bound"
+   },
+   {
+    "path": ".spec/prds/archive-fulcrum-split/11-technical-requirements/02-system-components.md",
+    "lines": "12-17",
+    "focus": "holocron-web is part of the archive product"
+   },
+   {
+    "path": ".spec/prds/archive-fulcrum-split/11-technical-requirements/01-architecture-posture.md",
+    "lines": "84-91",
+    "focus": "stance 9: versioned deploys, one-command rollback, promotion gate"
+   },
+   {
+    "path": ".spec/prds/archive-fulcrum-split/11-technical-requirements/09-capability-chains.md",
+    "lines": "93-106",
+    "focus": "CAP-DEPL-01 hops: upload, probe the version, promote, roll back"
+   },
+   {
+    "path": "packages/web/proxy.ts",
+    "lines": "89-130",
+    "focus": "the SELF binding and the canonical origin the fill and the cache key pin to"
+   },
+   {
+    "path": "packages/web/proxy.ts",
+    "lines": "150-208",
+    "focus": "cache headers and cacheKeyRequest, which gains the version id"
+   },
+   {
+    "path": "packages/web/proxy.ts",
+    "lines": "318-360",
+    "focus": "the fill render built with fresh headers and sent through env.SELF, which gains the version pin"
+   },
+   {
+    "path": "packages/web/worker/index.ts",
+    "lines": "15-75",
+    "focus": "inner-render fidelity: an origin failure becomes 502 + no-store"
+   },
+   {
+    "path": "packages/web/app/(public)/d/[token]/error.tsx",
+    "lines": "1-30",
+    "focus": "the outage shell the worker downgrades to 502"
+   },
+   {
+    "path": "packages/web/wrangler.jsonc",
+    "lines": "1-76",
+    "focus": "workers_dev false, the custom domain, SELF, vars; the version_metadata binding is added here"
+   },
+   {
+    "path": "packages/web/package.json",
+    "lines": "5-15",
+    "focus": "the deploy scripts the gated deploy replaces"
+   },
+   {
+    "path": "packages/web/README.md",
+    "lines": "38-44",
+    "focus": "vinext build rewrites .next/types; run next typegen before committing"
+   },
+   {
+    "path": "packages/web/scripts/poll-circulating-token.sh",
+    "lines": "1-34",
+    "focus": "the poller this test runs across each upload"
+   },
+   {
+    "path": "packages/web/scripts/verify-public-cache.mjs",
+    "lines": "1-60",
+    "focus": "the existing public-cache verifier that must still pass after the cache key gains the version id"
+   }
+  ],
+  "guardrails": {
+   "write_allowed": [
+    "packages/web/scripts/promote-web-version.mjs (NEW)",
+    "packages/web/proxy.ts (MODIFY)",
+    "packages/web/wrangler.jsonc (MODIFY)",
+    "packages/web/package.json (MODIFY)",
+    "packages/archive/tests/sprint-06/rdr-003-web-promotion.e2e.test.ts (NEW)"
+   ],
+   "write_prohibited": [
+    "packages/web/scripts/lib/** and packages/web/scripts/canary-page.mjs - RDR-001's; this task imports `readCanary` and `CANARY_MARKER`",
+    "packages/web/scripts/poll-circulating-token.sh - RDR-002's; this task's test runs it",
+    "packages/web/worker/** and packages/web/app/** - the render and its 502 downgrade stay as they are",
+    "packages/web/e2e/** - the web-client PRD's landed lanes, read only",
+    "packages/archive/src/**, packages/archive/wrangler.jsonc and packages/monitor/** - other records' Workers"
+   ]
+  },
+  "exclusive_resources": [
+   "deploy:holocron-web",
+   "canary:docs.holocrnlib.com"
+  ],
+  "supersedes": [],
+  "integration_obligations": [],
+  "verification_gates": [
+   {
+    "gate": "GREEN AC-1",
+    "phase": "task",
+    "owner_task_id": "RDR-003",
+    "command": "pnpm -C packages/archive exec vitest run tests/sprint-06/rdr-003-web-promotion.e2e.test.ts -t RDR-003-AC1",
+    "expected": "exit 0",
+    "positive_example": "The same command after RDR-003 lands: the broken candidate is uploaded, judged and refused; stdout ends `refused <candidate id>: canary answered 502, expected 200 with holocron-canary-serving; readers stay on <previous id>`; exit 1; `wrangler deployments status` lists only `(100%) <previous id>` and not the refused id; the poll of the circulating link `mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328` has 0 lines not ending ` 200`."
+   },
+   {
+    "gate": "GREEN AC-2",
+    "phase": "task",
+    "owner_task_id": "RDR-003",
+    "command": "pnpm -C packages/archive exec vitest run tests/sprint-06/rdr-003-web-promotion.e2e.test.ts -t RDR-003-AC2",
+    "expected": "exit 0",
+    "positive_example": "The same command after RDR-003 lands: stdout ends `promoted <candidate id>: canary answered 200 with holocron-canary-serving` then `rollback: pnpm -C packages/web exec wrangler rollback <previous id>`; exit 0; `wrangler deployments status` lists only `(100%) <candidate id>`; the third canary request answers `HTTP/2 200` with `x-holocron-cache: HIT`; the poll of the circulating link has 0 lines not ending ` 200`."
+   },
+   {
+    "gate": "lint (root)",
+    "phase": "task",
+    "owner_task_id": "RDR-003",
+    "command": "pnpm biome check --write --no-errors-on-unmatched --diagnostic-level=error packages/web/scripts/promote-web-version.mjs packages/web/proxy.ts packages/web/wrangler.jsonc packages/web/package.json packages/archive/tests/sprint-06/rdr-003-web-promotion.e2e.test.ts",
+    "expected": "exit 0",
+    "positive_example": "the task's files with no error-level diagnostic (the root config skips packages/web, so this lints the test file)"
+   },
+   {
+    "gate": "lint (web)",
+    "phase": "task",
+    "owner_task_id": "RDR-003",
+    "command": "pnpm -C packages/web exec biome check --no-errors-on-unmatched --diagnostic-level=error scripts/promote-web-version.mjs proxy.ts wrangler.jsonc package.json",
+    "expected": "exit 0",
+    "positive_example": "the task's packages/web files with no error-level diagnostic under packages/web/biome.json"
+   },
+   {
+    "gate": "typecheck (root)",
+    "phase": "task",
+    "owner_task_id": "RDR-003",
+    "command": "pnpm typecheck",
+    "expected": "exit 0",
+    "positive_example": "a tree where the task's test file compiles"
+   },
+   {
+    "gate": "typecheck (web)",
+    "phase": "task",
+    "owner_task_id": "RDR-003",
+    "command": "pnpm -C packages/web run typecheck",
+    "expected": "exit 0",
+    "positive_example": "a tree where packages/web/proxy.ts compiles with the version binding read through the local env shape (run `pnpm --filter @holocron/web exec next typegen` first if a `vinext build` rewrote `.next/types`)"
+   },
+   {
+    "gate": "boundaries (root)",
+    "phase": "task",
+    "owner_task_id": "RDR-003",
+    "command": "pnpm fallow:boundaries",
+    "expected": "exit 0",
+    "positive_example": "a tree where the task's files add no boundary violation"
+   },
+   {
+    "gate": "scope",
+    "phase": "task",
+    "owner_task_id": "RDR-003",
+    "command": "git diff --name-only",
+    "expected": "a subset of WRITE-ALLOWED",
+    "positive_example": "only the listed paths changed"
+   }
+  ],
+  "design": {
+   "references": [
+    ".spec/prds/archive-fulcrum-split/11-technical-requirements/01-architecture-posture.md (stance 9)",
+    ".spec/prds/archive-fulcrum-split/11-technical-requirements/09-capability-chains.md (CAP-DEPL-01)",
+    "https://developers.cloudflare.com/workers/versions-and-deployments/version-overrides/",
+    "https://developers.cloudflare.com/workers/versions-and-deployments/version-urls/"
+   ],
+   "interaction_notes": [
+    "VERSION URLS: Cloudflare serves Version URLs only on workers.dev, and they are off by default when `workers_dev` is false. EDGE-007 turned workers.dev off on purpose, so the candidate is probed on `docs.holocrnlib.com` with `Cloudflare-Workers-Version-Overrides`, which reaches a version in the deployment even at 0%.",
+    "SELF: Cloudflare's version-overrides page says a service-binding subrequest carries the override only when the header is on it. proxy.ts builds the fill request with fresh headers (lines 333-347), so it must add `Cloudflare-Workers-Version-Overrides: holocron-web=\"<own id>\"` itself, from the `version_metadata` binding.",
+    "CACHE: with the version id in the key (`${canonical}/__public-cache/<version id>${pathname}`), a promoted version starts with a cold cache in each data centre and fills it on the first request; a refused candidate never reads or writes production's entries.",
+    "BREAK: `--var ORIGIN_BASE_URL:https://origin-docs.invalid` gives the candidate an origin it cannot reach, so its own render throws, the error shell is downgraded to `502` + `no-store` (packages/web/worker/index.ts lines 55-66), and nothing is cached.",
+    "LOCAL: when the binding is absent proxy.ts keeps today's key and sends no override, so the bindings-less dev stacks and packages/web/scripts/verify-public-cache.mjs behave as they do today.",
+    "0%: confirm at implementation that `wrangler versions deploy <previous>@100 <candidate>@0 -y` is accepted. If it is not, stop and report the task blocked; a share above 0% would send readers to an unjudged build."
+   ],
+   "pattern": "// packages/web/proxy.ts (sketch)\nconst version = (env as WorkerBindings).CF_VERSION_METADATA?.id ?? null;\n// cache key\nreturn new Request(version ? `${origin}/__public-cache/${version}${url.pathname}` : `${origin}/__public-cache${url.pathname}`, { method: \"GET\" });\n// fill render\nif (version) innerHeaders.set(\"cloudflare-workers-version-overrides\", `holocron-web=\"${version}\"`);\n// every /d/ response this file returns\nif (version) headers.set(\"x-holocron-version\", version);\n\n// packages/web/scripts/promote-web-version.mjs (sketch)\nconst candidate = parseVersionId(run(\"pnpm\", [\"exec\", \"wrangler\", \"versions\", \"upload\", ...extraArgs]));\nrun(\"pnpm\", [\"exec\", \"wrangler\", \"versions\", \"deploy\", `${previous}@100`, `${candidate}@0`, \"-y\"]);\nconst seen = await waitFor(() => readCanary(ORIGIN, token, { \"Cloudflare-Workers-Version-Overrides\": `holocron-web=\"${candidate}\"` }), (r) => r.version === candidate, 120_000);",
+   "pattern_source": "packages/web/proxy.ts:102-111,202-208,333-356; packages/web/wrangler.jsonc:42",
+   "anti_pattern": "Enabling `workers_dev` or `preview_urls`; probing with status only; a probe that accepts a response from any version; giving the candidate 1% or more before it is judged; taking the override value from the client's request."
+  },
+  "agent_instructions": "Write packages/archive/tests/sprint-06/rdr-003-web-promotion.e2e.test.ts first, with cases titled `RDR-003-AC1` and `RDR-003-AC2`, and run both verify commands: they fail because `promote-web-version.mjs` does not exist. Before changing proxy.ts, capture the seam as RED evidence: upload a candidate with `--var ORIGIN_BASE_URL:https://origin-docs.invalid`, add it at 0%, request the canary with its version override, record the 200 with the marker, then take the candidate out with `wrangler versions deploy <previous>@100 -y`. Save both under `.tmp/RDR-003/cycle-1/red/`. Then change proxy.ts, wrangler.jsonc and package.json, write the script, and turn both cases GREEN, saving under `.tmp/RDR-003/cycle-1/green/`.",
+  "evidence_gates": [
+   "RED and GREEN logs under `.tmp/RDR-003/cycle-N/`",
+   "the RED seam capture: the base candidate's override request answering 200 with the marker",
+   "`wrangler deployments status` before and after each case",
+   "the poll logs of the circulating link for both cases",
+   "no stub, no mock, no skipped test and no fake success anywhere in the diff"
+  ],
+  "review_criteria": [
+   "a refused candidate never held more than 0% and is absent from the deployment afterwards",
+   "the probe judged only a response carrying the candidate's own `x-holocron-version`",
+   "the override value comes from the binding, never from the request",
+   "the promoted version still caches: the third request reads `x-holocron-cache: HIT`",
+   "`workers_dev` and `preview_urls` are unchanged; `deploy:preview` is unchanged",
+   "Scope held: `git diff --name-only` is a subset of WRITE-ALLOWED"
+  ],
+  "coding_standards": [
+   "AGENTS.md",
+   "packages/web/AGENTS.md",
+   "packages/web/biome.json",
+   "~/Projects/brain/docs/nextjs-rules/README.md",
+   "~/Projects/brain/docs/nextjs-testing-rules/README.md",
+   "~/Projects/brain/docs/kanban/SCENARIO-CONTRACT-V1.md",
+   "~/Projects/brain/docs/TESTING-HIERARCHY.md"
+  ],
+  "depends_on": [
+   "RDR-001 (CANARY_MARKER and readCanary from packages/web/scripts/lib/canary.mjs)"
+  ],
+  "dependencies": {
+   "depends_on": [
+    "RDR-001 (CANARY_MARKER and readCanary from packages/web/scripts/lib/canary.mjs)"
+   ],
+   "blocks": []
+  },
+  "notes": [
+   "OPEN OWNER QUESTIONS this task waits on: whether website deploys are gated at all (if the owner says no, this task and gate steps 22-24 are withdrawn, and SHIP-001 keeps FLOW-ARCH05-broken-deploy-previous-serves); the production drill window (steps 22-24 upload and promote on the live site); and whether this task's own checks may touch production while it is built and reviewed (each AC-2 run promotes one rebuilt production version). None is answered yet.",
+   "FUSION F2: SHIP-001 owns FLOW-ARCH05-broken-deploy-previous-serves (the archive door protecting its agents). This task is the reader-protection proof, because at this sprint's position production readers depend on holocron-web, not on holocron-archive. Its proofs poll the circulating link `mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328` with gate step 15's expectation.",
+   "EXPANSION: the `x-holocron-version` response header and the probe's wait for the candidate to answer as itself were added when this task was expanded, inside proxy.ts, which the record already writes. They close the gap between creating a 0% entry and every data centre serving it.",
+   "GRADUAL: the candidate is held at 0% and judged with an override, then moved to 100%; no 10% step, because nothing reads reader-traffic signals during it. Rollback is Cloudflare's own `wrangler rollback <id>`, which the script prints; this task does not re-test a stock command (SHIP-001 proves `wrangler rollback` for the archive).",
+   "UNGATED PATH LEFT: `deploy:preview` still runs `vinext build && wrangler deploy` against the same production Worker, because the web-client PRD's landed tests spawn it. The documented deploy is `pnpm -C packages/web run deploy`.",
+   "TYPES: run `pnpm --filter @holocron/web exec next typegen` after any `vinext build` before `pnpm -C packages/web run typecheck` (packages/web/README.md lines 38-44).",
+   "SECURITY: the standing reviewer security-reviewer covers this task (public cache key, inner render, a version override header that must come from the binding). The task's reviewer stays nextjs-reviewer."
+  ]
+ }
+}

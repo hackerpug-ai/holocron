@@ -1,0 +1,23 @@
+{
+  "$comment": "Governed surface policy for the archive promotion flow of UC-ARCH-05 and the promotion proofs beside it (sprint-06). require_any proves the test runs the real promotion command: scripts/promote-archive.mjs or `run promote`. require_product_target_any names text only the promotion command and wrangler give: PROMOTION REFUSED, ROLLED BACK, the Version(s): line of deployments status, and the candidate-door lines. banned_patterns list the fakes open on this surface: framework mocks, skipped tests, a dry run standing in for an upload, and an in-process workerd pool standing in for a deployed Worker.",
+  "require_any": ["promote-archive[.]mjs", "run[\"',\\s]+promote"],
+  "require_product_target_any": [
+    "PROMOTION REFUSED",
+    "ROLLED BACK",
+    "PROMOTED ",
+    "Version\\(s\\):",
+    "candidate door: FAIL"
+  ],
+  "banned_success_oracles": ["body", "html", "main", "document", "*"],
+  "banned_patterns": [
+    "vi[.]mock[(]",
+    "[.]skip[(]",
+    "[.]skipIf[(]",
+    "[.]fixme[(]",
+    "[.]todo[(]",
+    "--dry-run",
+    "@cloudflare/vitest-pool-workers",
+    "cloudflare:test"
+  ],
+  "allowlist": []
+}
