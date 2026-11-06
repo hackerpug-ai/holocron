@@ -72,6 +72,27 @@ SCENARIO_SUMMARY: The poll runs against the throwaway target while the test sets
 
 The complete scenarios live in the REQUIREMENT-CONTRACT block at the end of this file.
 
+### AC-2 — J-OPERATE: a refused promotion, a hive stop/release/start, a wrong-content page and a door-only break hold the poll at zero failures and raise exactly one correctly named message per break [JOURNEY]
+
+**GIVEN** A run-scoped monitor stack from `openMonitorStack({ door: true })` (MON-002) with the monitor probing the target's `/d/canary` page and a run-scoped door Worker (the archive door deployed from this tree under `hm-e2e-<run>-door` with the preview bindings), a private hive on kamino from the Sprint 03 harness, and the sink as the alert channel; the poll has been running every 10 seconds since before the first leg and records `<UTC time> <status>` per sample  
+**WHEN** the drill runs its four legs in order: (1) the promote command (SHIP-001) against the run-scoped door Worker with `--var 'PUBLIC_DOCS_ORIGIN: '` and the operator reads `PROMOTION REFUSED`; (2) `holo hive stop`, `scripts/hive-release.sh`, `holo hive start` on the private hive; (3) the target is set to mode `wrong`, waits for the message and is set back; (4) a version of the run-scoped door Worker with a blank public address is deployed, waits for the message and is rolled back  
+**THEN** the poll file holds at least 60 lines and 0 with a status other than 200; the sink holds exactly one `holocron: WRONG CONTENT` and one `holocron: DOOR`, each received within 300 seconds of its break, exactly two `holocron: RECOVERED`, and none titled `holocron: PAGES`
+
+| Field | Value |
+|---|---|
+| Primary | `false` |
+| Flow ref | `J-OPERATE` |
+| Test file | `packages/archive/tests/sprint-06/j-operate.e2e.test.ts` |
+| Test function | `J-OPERATE` |
+| Tier | `e2e` |
+| Verification service | real Cloudflare Workers on the operator's account (a run-scoped monitor, target page, sink and door Worker), the real promote command, a real MCP client, and the real `holo hive stop|start` against a private hive on kamino built by the Sprint 03 harness |
+| Surface policy | `.spec/e2e-policy/operate-journey-surface.json` |
+| Verify | `pnpm -C packages/archive exec vitest run tests/sprint-06/j-operate.e2e.test.ts -t J-OPERATE` |
+| Positive example | the four legs run in order; the poll records 0 non-200 lines and the sink holds one WRONG CONTENT, one DOOR and two RECOVERED messages, none PAGES |
+| RED input | today there is no monitor, no promote command and no `holo hive`, so the journey fails at its first leg |
+
+SCENARIO_SUMMARY: The poll runs through a refused promotion, a hive stop/release/start, a wrong-content page and a door-only break; the sink must hold exactly one correctly named message per break.
+
 ## TEST CRITERIA
 
 | ID | Statement | Maps to | Type | Verify |
@@ -79,6 +100,12 @@ The complete scenarios live in the REQUIREMENT-CONTRACT block at the end of this
 | TC-1 | at least 2 poll lines carry status `503`. | AC-1 | happy_path | `pnpm -C packages/archive exec vitest run tests/sprint-06/j-operate.e2e.test.ts -t OPERATE-POLLER-NEGATIVE-CONTROL` |
 | TC-2 | the lines before and after the break carry status `200`. | AC-1 | edge_case | `pnpm -C packages/archive exec vitest run tests/sprint-06/j-operate.e2e.test.ts -t OPERATE-POLLER-NEGATIVE-CONTROL` |
 | TC-3 | consecutive lines are 10 seconds apart, give or take 2 seconds. | AC-1 | edge_case | `pnpm -C packages/archive exec vitest run tests/sprint-06/j-operate.e2e.test.ts -t OPERATE-POLLER-NEGATIVE-CONTROL` |
+| TC-4 | the poll file holds at least 60 lines and 0 with a status other than 200. | AC-2 | happy_path | `pnpm -C packages/archive exec vitest run tests/sprint-06/j-operate.e2e.test.ts -t J-OPERATE` |
+| TC-5 | a refused promotion prints `PROMOTION REFUSED` and raises no message. | AC-2 | error | `pnpm -C packages/archive exec vitest run tests/sprint-06/j-operate.e2e.test.ts -t J-OPERATE` |
+| TC-6 | a hive stop/release/start raises no message. | AC-2 | edge_case | `pnpm -C packages/archive exec vitest run tests/sprint-06/j-operate.e2e.test.ts -t J-OPERATE` |
+| TC-7 | the wrong-content leg raises exactly one `holocron: WRONG CONTENT` within 300 seconds. | AC-2 | error | `pnpm -C packages/archive exec vitest run tests/sprint-06/j-operate.e2e.test.ts -t J-OPERATE` |
+| TC-8 | the door-only break raises exactly one `holocron: DOOR` within 300 seconds. | AC-2 | error | `pnpm -C packages/archive exec vitest run tests/sprint-06/j-operate.e2e.test.ts -t J-OPERATE` |
+| TC-9 | exactly two `holocron: RECOVERED` and none titled `holocron: PAGES`. | AC-2 | edge_case | `pnpm -C packages/archive exec vitest run tests/sprint-06/j-operate.e2e.test.ts -t J-OPERATE` |
 
 ## READING LIST (canonical pattern first)
 
