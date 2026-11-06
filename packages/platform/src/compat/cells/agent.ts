@@ -15,6 +15,10 @@ import type { ToolsInput } from '@mastra/core/agent';
 import { Agent } from '@mastra/core/agent';
 import type { Mastra } from '@mastra/core/mastra';
 import type { InputProcessor } from '@mastra/core/processors';
+import {
+  isTrustedDeviceMiniEndpoint,
+  isTrustedDeviceRouterEndpoint,
+} from '../../inference/device-trust.ts';
 import type { ResolvedModel, ResolveModelOptions } from '../../inference/resolve-model.ts';
 import {
   assertModelRequestAccountingSnapshot,
@@ -75,9 +79,8 @@ export type FleetAgentBundle = {
 };
 
 export function isAllowedFleetRouterEndpoint(endpoint: string): boolean {
-  return /^https?:\/\/(?:host\.docker\.internal|holocron(?:\.tail011a51\.ts\.net)?|localhost|127\.0\.0\.1):4545\/v1$/i.test(
-    endpoint
-  );
+  // The device's accepted router endpoints are data: fleet/device-trust.json.
+  return isTrustedDeviceRouterEndpoint(endpoint);
 }
 
 /**
@@ -148,7 +151,7 @@ export async function runAgentCell(_mastra: Mastra): Promise<AgentCellResult> {
     const modelRequests = 1;
     const underlyingTransportCalls = 1;
     const fleetRequests = responseHeaderApiBases.filter((value) =>
-      /^https?:\/\/inference[12]\.tail011a51\.ts\.net:8003\/v1$/i.test(value)
+      isTrustedDeviceMiniEndpoint(value)
     ).length;
     const cloudRequests = responseHeaderApiBases.filter((value) =>
       /api\.(?:openai|anthropic|deepseek)\.com/i.test(value)
