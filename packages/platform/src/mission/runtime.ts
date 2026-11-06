@@ -7,6 +7,7 @@ import { createDb, createSql, type Sql } from '../db/client.ts';
 import { resolveHolocronNonprodDatabaseUrl } from '../db/connection.ts';
 import { type FleetRoleManifest, FleetRoleManifestSchema } from '../fleet/manifest.schema.ts';
 import { getRoleEntry } from '../fleet/manifest.ts';
+import { embed } from '../inference/embed.ts';
 import { probeRoleHealth } from '../inference/resolve-model.ts';
 import { runFleetModelCall, runWithMissionLangfuseExporter } from '../inference/telemetry.ts';
 import {
@@ -905,7 +906,14 @@ const STAGE_EXECUTORS: Record<string, StageExecutor> = {
       const db = createDb(sql);
       let searchResult: Awaited<ReturnType<typeof rrfHybridSearch>>;
       try {
-        searchResult = await rrfHybridSearch(db, sql, { query, limit });
+        // The retrieval query embedding is part of THIS run: it carries the
+        // mission run's id, so its telemetry row is attributable to the run
+        // instead of a throwaway id (HIVE-005).
+        searchResult = await rrfHybridSearch(db, sql, {
+          query,
+          limit,
+          embed: (text, mode) => embed(text, mode, { runId: context.run.id }),
+        });
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         throw new MissionRuntimeError(

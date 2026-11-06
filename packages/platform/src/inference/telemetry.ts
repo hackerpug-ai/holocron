@@ -24,14 +24,20 @@ import { generateObject, generateText } from 'ai';
 import type { z } from 'zod';
 import { createSql, type Sql } from '../db/client';
 import { resolveDatabaseUrl } from '../db/connection';
+import { type HiveRouter, servedByFromApiBase } from '../hive/fleet-router';
 import {
   bufferMissionModelCall,
   createLangfuseExporterFromEnv,
   type HolocronOtelBridge,
 } from '../observability/langfuse-exporter';
 import { runBudgetedEscape } from './budget-ledger';
+import { isTrustedDeviceMiniEndpoint, isTrustedDeviceRouterEndpoint } from './device-trust';
 import {
   createFleetChatModel,
+  HIVE_ROUTER_LABEL,
+  hiveAuthorization,
+  hiveRouter,
+  isHiveMode,
   type ResolvedModel,
   RoleUnavailableError,
   resolveModel,
@@ -165,11 +171,7 @@ export function assertModelRequestAccountingSnapshot(
   if (snapshot.instrumentationBoundary !== 'provider-model') {
     throw accountingFailure(snapshot, 'invalid-instrumentation-boundary');
   }
-  if (
-    !/^https?:\/\/(?:host\.docker\.internal|holocron(?:\.tail011a51\.ts\.net)?|localhost|127\.0\.0\.1):4545\/v1$/i.test(
-      snapshot.resolvedEndpoint
-    )
-  ) {
+  if (!isTrustedDeviceRouterEndpoint(snapshot.resolvedEndpoint)) {
     throw accountingFailure(snapshot, 'untrusted-fleet-router-endpoint');
   }
   if (snapshot.modelRequests < 1) throw accountingFailure(snapshot, 'no-model-request');
@@ -187,11 +189,7 @@ export function assertModelRequestAccountingSnapshot(
   if (snapshot.responseHeaderApiBases.length !== snapshot.modelRequests) {
     throw accountingFailure(snapshot, 'per-call-response-header-count-mismatch');
   }
-  if (
-    snapshot.responseHeaderApiBases.some(
-      (value) => !/^https?:\/\/inference[12]\.tail011a51\.ts\.net:8003\/v1$/i.test(value)
-    )
-  ) {
+  if (snapshot.responseHeaderApiBases.some((value) => !isTrustedDeviceMiniEndpoint(value))) {
     throw accountingFailure(snapshot, 'untrusted-per-call-mini-response-header');
   }
   if (
@@ -211,9 +209,7 @@ export function assertModelRequestAccountingSnapshot(
   }
   if (
     !snapshot.responseHeaderApiBase ||
-    !/^https?:\/\/inference[12]\.tail011a51\.ts\.net:8003\/v1$/i.test(
-      snapshot.responseHeaderApiBase
-    )
+    !isTrustedDeviceMiniEndpoint(snapshot.responseHeaderApiBase)
   ) {
     throw accountingFailure(snapshot, 'missing-or-untrusted-mini-response-header');
   }
@@ -289,6 +285,13 @@ export type InferenceTelemetryRecord = {
   errorCode: string | null;
   errorMessage: string | null;
   budgetLedgerId: string | null;
+  /**
+   * HIVE-005: the fleet machine that served a hive-mode call, from the router's
+   * own `x-litellm-model-api-base` header, or `unknown` when it maps to none.
+   * Null on a call that produced no serving machine, and in device mode the
+   * column is not written at all.
+   */
+  servedBy: string | null;
   createdAt: Date;
 };
 
@@ -308,6 +311,13 @@ export type RecordInferenceTelemetryInput = {
   errorCode?: string | null;
   errorMessage?: string | null;
   budgetLedgerId?: string | null;
+  /**
+   * Present ONLY for a hive-mode call: the serving machine, `unknown` when the
+   * header mapped to none, or null when the call produced no serving machine.
+   * An absent key keeps the device insert — and the device database, which has
+   * no `served_by` column — exactly as it was.
+   */
+  servedBy?: string | null;
   databaseUrl?: string;
 };
 
@@ -349,6 +359,10 @@ function nonNegInt(n: unknown): number {
 /**
  * Insert one inference_telemetry row. Fail-closed on DB errors.
  * NEVER invents success when no call was made — callers must pass real outcomes.
+ *
+ * A caller that passes `servedBy` (every hive-mode call) writes the column; a
+ * caller that does not (device mode) writes exactly the row it wrote before, so
+ * the device database — which has no `served_by` column — is untouched.
  */
 export async function recordInferenceTelemetry(
   input: RecordInferenceTelemetryInput
@@ -361,29 +375,62 @@ export async function recordInferenceTelemetry(
   }
   const wallMs = nonNegInt(input.wallMs);
   const errorMessage = redactErrorMessage(input.errorMessage);
+  const writesServedBy = Object.hasOwn(input, 'servedBy');
 
   return withTelemetrySql(async (sql) => {
-    const rows = await sql<
-      {
-        id: string;
-        run_id: string | null;
-        step_id: string | null;
-        trace_id: string | null;
-        role: string;
-        provider: string;
-        endpoint: string;
-        model_id: string | null;
-        input_tokens: number;
-        output_tokens: number;
-        total_tokens: number;
-        wall_ms: number;
-        status: string;
-        error_code: string | null;
-        error_message: string | null;
-        budget_ledger_id: string | null;
-        created_at: Date;
-      }[]
-    >`
+    if (writesServedBy) {
+      const rows = await sql<TelemetryRow[]>`
+        INSERT INTO inference_telemetry (
+          run_id, step_id, trace_id, role, provider, endpoint, model_id,
+          input_tokens, output_tokens, total_tokens, wall_ms,
+          status, error_code, error_message, budget_ledger_id, served_by
+        )
+        VALUES (
+          ${input.runId ?? null},
+          ${input.stepId ?? null},
+          ${input.traceId ?? null},
+          ${input.role},
+          ${input.provider},
+          ${input.endpoint},
+          ${input.modelId ?? null},
+          ${inputTokens},
+          ${outputTokens},
+          ${totalTokens},
+          ${wallMs},
+          ${input.status},
+          ${input.errorCode ?? null},
+          ${errorMessage},
+          ${input.budgetLedgerId ?? null},
+          ${input.servedBy ?? null}
+        )
+        RETURNING
+          id::text,
+          run_id,
+          step_id,
+          trace_id,
+          role,
+          provider,
+          endpoint,
+          model_id,
+          input_tokens,
+          output_tokens,
+          total_tokens,
+          wall_ms,
+          status,
+          error_code,
+          error_message,
+          budget_ledger_id::text,
+          created_at,
+          served_by
+      `;
+      const r = rows[0];
+      if (!r) {
+        throw new Error('inference_telemetry INSERT returned no row');
+      }
+      return mapRow(r);
+    }
+
+    const rows = await sql<TelemetryRow[]>`
       INSERT INTO inference_telemetry (
         run_id, step_id, trace_id, role, provider, endpoint, model_id,
         input_tokens, output_tokens, total_tokens, wall_ms,
@@ -433,7 +480,8 @@ export async function recordInferenceTelemetry(
   }, input.databaseUrl);
 }
 
-function mapRow(r: {
+/** One `inference_telemetry` row as Postgres returns it; `served_by` is hive-only. */
+type TelemetryRow = {
   id: string;
   run_id: string | null;
   step_id: string | null;
@@ -451,7 +499,10 @@ function mapRow(r: {
   error_message: string | null;
   budget_ledger_id: string | null;
   created_at: Date;
-}): InferenceTelemetryRecord {
+  served_by?: string | null;
+};
+
+function mapRow(r: TelemetryRow): InferenceTelemetryRecord {
   return {
     id: r.id,
     runId: r.run_id,
@@ -469,6 +520,7 @@ function mapRow(r: {
     errorCode: r.error_code,
     errorMessage: r.error_message,
     budgetLedgerId: r.budget_ledger_id,
+    servedBy: r.served_by ?? null,
     createdAt: r.created_at instanceof Date ? r.created_at : new Date(r.created_at),
   };
 }
@@ -481,7 +533,7 @@ export async function listInferenceTelemetry(opts: {
   const limit = Math.max(1, Math.min(opts.limit ?? 100, 1000));
   return withTelemetrySql(async (sql) => {
     const rows = opts.runId
-      ? await sql<Parameters<typeof mapRow>[0][]>`
+      ? await sql<TelemetryRow[]>`
           SELECT
             id::text,
             run_id,
@@ -505,7 +557,7 @@ export async function listInferenceTelemetry(opts: {
           ORDER BY created_at ASC
           LIMIT ${limit}
         `
-      : await sql<Parameters<typeof mapRow>[0][]>`
+      : await sql<TelemetryRow[]>`
           SELECT
             id::text,
             run_id,
@@ -656,17 +708,77 @@ function responseHeaderModelId(headers: unknown): string | undefined {
   return value.trim();
 }
 
+/**
+ * Which trust family a response's `x-litellm-model-api-base` belongs to.
+ *
+ * The two families are data (`fleet/device-trust.json`), so no module the hive
+ * loads holds a machine name. Hive mode does not use this at all: there the
+ * serving machine is judged against the host fleet document's pool, below.
+ */
 function classifyModelInvocation(
   responseEndpoint: string | undefined
 ): 'fleet' | 'cloud' | 'unknown' {
   if (!responseEndpoint) return 'unknown';
-  if (
-    /^https?:\/\/(?:inference1|inference2)\.tail011a51\.ts\.net:8003\/v1$/i.test(responseEndpoint)
-  ) {
-    return 'fleet';
-  }
+  if (isTrustedDeviceMiniEndpoint(responseEndpoint)) return 'fleet';
   if (/api\.(?:openai|anthropic|deepseek)\.com/i.test(responseEndpoint)) return 'cloud';
   return 'unknown';
+}
+
+/**
+ * A hive-mode call's serving machine, from the router's own header.
+ *
+ * `servedBy` is the machine the header maps to, or `unknown` when it maps to
+ * none; `inPool` is true only for a member of the host fleet document's
+ * `router.node_set`, which is what makes a call a `fleet` call. A missing header
+ * is not this function's business: the caller fails the call, because a hive call
+ * the router did not attribute has no machine to name.
+ */
+function hiveServingMachine(
+  headerEndpoint: string | undefined,
+  router: HiveRouter
+): { servedBy: string; inPool: boolean } {
+  const servedBy = servedByFromApiBase(headerEndpoint ?? null, router) ?? 'unknown';
+  return { servedBy, inPool: router.pool.includes(servedBy) };
+}
+
+/** The hive-mode refusal for a response the host's pool did not serve. */
+function hiveNotFleetMessage(): string {
+  return "FULCRUM_ROUTER_NOT_FLEET: the response's serving machine is not in this host's pool";
+}
+
+/**
+ * One hive-mode call's attribution, from the headers the router answered with.
+ * `servedBy` is null when the router named no machine at all, which is a refusal.
+ */
+function hiveAttribution(
+  apiBases: readonly string[],
+  router: HiveRouter
+): { servedBy: string | null; inPool: boolean } {
+  const header = apiBases[0];
+  if (header === undefined) return { servedBy: null, inPool: false };
+  return hiveServingMachine(header, router);
+}
+
+/** A hive call the router did not attribute: it has no serving machine to name. */
+class HiveAttributionError extends Error {
+  readonly code = 'FULCRUM_ROUTER_NOT_FLEET' as const;
+  constructor() {
+    super('FULCRUM_ROUTER_NOT_FLEET: the router did not name the machine that served this call');
+    this.name = 'HiveAttributionError';
+  }
+}
+
+/** The named state an error's message carries (`FULCRUM_…:`), when it carries one. */
+function namedStateOf(err: unknown): string | null {
+  const message = err instanceof Error ? err.message : typeof err === 'string' ? err : '';
+  return /\b(FULCRUM_[A-Z_]+):/.exec(message)?.[1] ?? null;
+}
+
+/** The HTTP status an AI SDK error carries, when it carries one. */
+function httpStatusOf(err: unknown): number | null {
+  if (typeof err !== 'object' || err === null) return null;
+  const status = (err as { statusCode?: unknown }).statusCode;
+  return typeof status === 'number' ? status : null;
 }
 
 function usageCounts(usage: LanguageModelV4Usage | undefined): {
@@ -690,7 +802,16 @@ async function recordChatAgentModelCall(options: {
 }): Promise<void> {
   const headerEndpoint = responseHeaderApiBase(options.responseHeaders);
   const scope = modelRequestAccountingAls.getStore();
-  const classification = classifyModelInvocation(headerEndpoint);
+  // Hive mode names the serving machine from the host fleet document's pool; the
+  // device keeps its own trust table. Neither path spells a machine here.
+  const router = isHiveMode() ? hiveRouter() : null;
+  const serving = router === null ? null : hiveServingMachine(headerEndpoint, router);
+  const classification =
+    serving === null
+      ? classifyModelInvocation(headerEndpoint)
+      : serving.inPool
+        ? ('fleet' as const)
+        : ('unknown' as const);
   if (scope) {
     if (scope.terminalized) {
       throw new Error(
@@ -725,9 +846,15 @@ async function recordChatAgentModelCall(options: {
     errorMessage:
       classification === 'fleet'
         ? null
-        : headerEndpoint
-          ? `model response endpoint was not an allowed mini: ${headerEndpoint}`
-          : 'LiteLLM response omitted x-litellm-model-api-base',
+        : serving !== null
+          ? hiveNotFleetMessage()
+          : headerEndpoint
+            ? `model response endpoint was not an allowed mini: ${headerEndpoint}`
+            : 'LiteLLM response omitted x-litellm-model-api-base',
+    // The chat path records the serving machine it saw; it does not throw, because
+    // this runs on the call's error path too. The hive's own run calls go through
+    // runFleetModelCall, which refuses an unattributed response.
+    ...(serving === null ? {} : { servedBy: serving.servedBy }),
   });
 }
 
@@ -943,10 +1070,18 @@ export async function runFleetModelCall(opts: RunFleetModelCallOptions): Promise
   } catch (err) {
     const wallMs = Math.max(1, Date.now() - startedMs);
     const isRoleUnavail = err instanceof RoleUnavailableError;
+    const hiveMode = isHiveMode();
+    // A hive-mode failure records the hive's router as a NAME (`hive-router`), never
+    // the device default and never an address or port: the row is read by an
+    // operator and shipped in a delivery listing.
     const endpoint =
       isRoleUnavail && err.endpoint
-        ? toOpenAiCompatibleBaseURL(err.endpoint)
-        : configuredFleetEndpoint();
+        ? err.endpoint === HIVE_ROUTER_LABEL
+          ? HIVE_ROUTER_LABEL
+          : toOpenAiCompatibleBaseURL(err.endpoint)
+        : hiveMode
+          ? HIVE_ROUTER_LABEL
+          : configuredFleetEndpoint();
     const telemetry = await recordInferenceTelemetry({
       runId: opts.runId,
       stepId,
@@ -960,8 +1095,12 @@ export async function runFleetModelCall(opts: RunFleetModelCallOptions): Promise
       totalTokens: 0,
       wallMs,
       status: 'error',
-      errorCode: isRoleUnavail ? err.code : 'RESOLVE_FAILED',
+      // A refusal that names its state (`FULCRUM_MODEL_GROUP_MISSING`, …) records
+      // that name, so the row says what stopped the call and not just that it stopped.
+      errorCode: namedStateOf(err) ?? (isRoleUnavail ? err.code : 'RESOLVE_FAILED'),
       errorMessage: err instanceof Error ? err.message : String(err),
+      // A call that never reached a model has no serving machine to name.
+      ...(hiveMode ? { servedBy: null } : {}),
       databaseUrl: opts.databaseUrl,
     });
     throw Object.assign(err instanceof Error ? err : new Error(String(err)), { telemetry });
@@ -976,6 +1115,10 @@ export async function runFleetModelCall(opts: RunFleetModelCallOptions): Promise
 
   const endpoint = displayEndpoint(resolved);
   const modelId = resolved.litellmModelId;
+  // Hive mode: the router's key travels in a header, and every response is
+  // attributed to the pool machine the router's own header names.
+  const router = isHiveMode() ? hiveRouter() : null;
+  const hiveHeaders = router === null ? undefined : hiveAuthorization();
 
   try {
     let text = '';
@@ -1005,6 +1148,7 @@ export async function runFleetModelCall(opts: RunFleetModelCallOptions): Promise
         name: opts.modelOptions?.name ?? 'holocron-fleet',
         baseURL: resolved.baseURL,
         apiKey: opts.modelOptions?.apiKey ?? process.env.FLEET_KEY ?? 'sk-none',
+        ...(hiveHeaders === undefined ? {} : { headers: hiveHeaders }),
       });
       const embModel = provider.embeddingModel(resolved.litellmModelId);
       // Prefer model.doEmbed — ai.embed() rejects openai-compatible v4 models on some
@@ -1038,7 +1182,10 @@ export async function runFleetModelCall(opts: RunFleetModelCallOptions): Promise
       inputTokens = totalTokens;
       text = `embedding dim=${embedding.length}`;
     } else if (callKind === 'object') {
-      let fleetModel = createFleetChatModel(resolved, opts.modelOptions);
+      let fleetModel = createFleetChatModel(resolved, {
+        ...opts.modelOptions,
+        ...(hiveHeaders === undefined ? {} : { headers: hiveHeaders }),
+      });
       if (opts.stripResponseFormat) {
         const { wrapLanguageModel } = await import('ai');
         fleetModel = wrapLanguageModel({
@@ -1079,7 +1226,10 @@ export async function runFleetModelCall(opts: RunFleetModelCallOptions): Promise
       outputTokens = nonNegInt(result.usage?.outputTokens);
       totalTokens = nonNegInt(result.usage?.totalTokens) || inputTokens + outputTokens;
     } else {
-      const fleetModel = createFleetChatModel(resolved, opts.modelOptions);
+      const fleetModel = createFleetChatModel(resolved, {
+        ...opts.modelOptions,
+        ...(hiveHeaders === undefined ? {} : { headers: hiveHeaders }),
+      });
       const result = await generateText({
         model: fleetModel,
         prompt: opts.prompt,
@@ -1101,6 +1251,16 @@ export async function runFleetModelCall(opts: RunFleetModelCallOptions): Promise
     }
 
     const wallMs = Math.max(1, Date.now() - startedMs);
+    // ── HIVE-005: name the machine that served this call, or refuse it ────────
+    // The router attributes each answer with `x-litellm-model-api-base`. A hive
+    // call with no attribution has no machine to name, so it fails; a call the
+    // pool did not serve is recorded as an untrusted row, never as a fleet one.
+    const hive = router === null ? null : hiveAttribution(responseHeaderApiBases, router);
+    if (hive !== null && hive.servedBy === null) throw new HiveAttributionError();
+    const hiveUntrusted = hive !== null && !hive.inPool;
+    const status = hiveUntrusted ? 'error' : 'success';
+    const errorCode = hiveUntrusted ? 'MODEL_ENDPOINT_UNTRUSTED' : null;
+    const errorMessage = hiveUntrusted ? hiveNotFleetMessage() : null;
     const telemetry = await recordInferenceTelemetry({
       runId: opts.runId,
       stepId,
@@ -1113,7 +1273,10 @@ export async function runFleetModelCall(opts: RunFleetModelCallOptions): Promise
       outputTokens,
       totalTokens,
       wallMs,
-      status: 'success',
+      status,
+      errorCode,
+      errorMessage,
+      ...(hive === null ? {} : { servedBy: hive.servedBy }),
       databaseUrl: opts.databaseUrl,
     });
 
@@ -1145,6 +1308,9 @@ export async function runFleetModelCall(opts: RunFleetModelCallOptions): Promise
     };
   } catch (err) {
     const wallMs = Math.max(1, Date.now() - startedMs);
+    // A 507 from the router is a model server refusing for memory: it fails the
+    // call by name rather than waiting or retrying, and the row says so.
+    const memoryRefused = router !== null && httpStatusOf(err) === 507;
     const telemetry = await recordInferenceTelemetry({
       runId: opts.runId,
       stepId,
@@ -1158,8 +1324,18 @@ export async function runFleetModelCall(opts: RunFleetModelCallOptions): Promise
       totalTokens: 0,
       wallMs,
       status: 'error',
-      errorCode: 'MODEL_CALL_FAILED',
-      errorMessage: err instanceof Error ? err.message : String(err),
+      errorCode: memoryRefused
+        ? 'FULCRUM_MODEL_MEMORY_REFUSED'
+        : err instanceof HiveAttributionError
+          ? err.code
+          : 'MODEL_CALL_FAILED',
+      errorMessage: memoryRefused
+        ? `FULCRUM_MODEL_MEMORY_REFUSED: a model server refused the '${resolved.role}' call for memory`
+        : err instanceof Error
+          ? err.message
+          : String(err),
+      // A call that produced no serving machine keeps `served_by` null.
+      ...(router === null ? {} : { servedBy: null }),
       databaseUrl: opts.databaseUrl,
     });
     await maybeExportLangfuse(opts, {
