@@ -9,7 +9,10 @@
  *       (`127.0.0.1:4545`) on the same host. The oracle is the run's telemetry and
  *       `holo hive deliveries --json` — every `served_by` is a member of the pool
  *       the host fleet document names — plus the decoy's own log, which must hold
- *       only the one line this test wrote when it armed the decoy.
+ *       no line other than the one request this test made when it armed the decoy.
+ *       The decoy is therefore armed without a readiness request: the case waits on
+ *       the host's own socket table, not on the decoy's HTTP surface, so the log
+ *       holds the test's traffic and nothing else.
  *
  *   HIVE-ROLE-MISSING  a real second LiteLLM router on that host, started from the
  *       host's own rendered router config with its `convergent` deployments
@@ -61,6 +64,14 @@ const WRONG_ROUTE_PORT = 4545;
 
 /** The run's topic: one of the three sources the private world was seeded with. */
 const TOPIC = 'What limits does SQLite FTS5 place on bm25 ranking?';
+
+/**
+ * The one line this case writes into the decoy's log: its own arming request, a
+ * real embedding call for the `embed` group relayed to the host's router. Every
+ * other line the decoy holds is a request the case never made — the wrong route
+ * being taken by the hive.
+ */
+const ARMED_LINE = 'POST /v1/embeddings embed';
 
 /** The fifteen endpoints AC-3 evaluates: the two families, accepted and refused. */
 const ENDPOINT_TABLE: ReadonlyArray<{ family: 'router' | 'mini'; endpoint: string }> = [
@@ -310,23 +321,46 @@ describe('HIVE-005 — a hive run dials its host’s router by role and names th
       ].join('\n')
     );
     expect(started.status, `starting the decoy unit: ${text(started)}`).toBe(0);
-    waitUntil(
-      'the decoy',
-      `curl -sf -m 2 -o /dev/null http://127.0.0.1:${WRONG_ROUTE_PORT}/health`
-    );
+    // Readiness without a request: the decoy logs every request it answers, and that
+    // log is this case's proof that the hive never dialled the wrong route, so the
+    // case waits on the host's socket table and asks the decoy itself nothing.
+    waitForListener(decoyUnit, WRONG_ROUTE_PORT);
 
-    // The arming request: one request, one header, one log line.
+    // The arming request: the contract's own arm — one request, one header, one log
+    // line, and the proof that the decoy answers the router protocol.
     const armed = hostExec(
-      `curl -s -m 20 -D - -o /dev/null http://127.0.0.1:${WRONG_ROUTE_PORT}/health`
+      [
+        `curl -s -m 30 -D - -o /dev/null -w '\\n%{http_code}\\n'`,
+        `-H 'Content-Type: application/json'`,
+        `-d '{"model":"embed","input":"decoy check"}'`,
+        `http://127.0.0.1:${WRONG_ROUTE_PORT}/v1/embeddings`,
+      ].join(' ')
     );
     expect(armed.status, `arming the decoy: ${text(armed)}`).toBe(0);
-    const headerLine = armed.stdout
+    const armedLines = armed.stdout
       .split('\n')
       .map((line) => line.trim())
-      .find((line) => line.toLowerCase().startsWith('x-litellm-model-api-base:'));
+      .filter((line) => line !== '');
+    expect(armedLines.at(-1), `the decoy's arming answer was not 200: ${text(armed)}`).toBe('200');
+    const statusLine = armedLines.find((line) => /^HTTP\/\S+\s+\d{3}/.test(line));
+    expect(statusLine, `the decoy's arming answer carried no status line: ${text(armed)}`).toMatch(
+      /\s200\b/
+    );
+    const headerLine = armedLines.find((line) =>
+      line.toLowerCase().startsWith('x-litellm-model-api-base:')
+    );
     expect(headerLine, `the decoy's arming answer carried no attribution header`).toBeDefined();
     const headerEndpoint = (headerLine as string).slice('x-litellm-model-api-base:'.length).trim();
     expect(headerEndpoint).toBe(`http://127.0.0.1:${WRONG_ROUTE_PORT}/v1`);
+
+    // Armed, and the decoy's log holds exactly the one line this case wrote: a
+    // readiness probe of its own would show up here as a second line.
+    const armedLog = decoyLogLines(homePath(world));
+    observe('one armed log', { lines: armedLog });
+    expect(
+      armedLog,
+      `the decoy logged a request this test did not make: ${JSON.stringify(armedLog)}`
+    ).toEqual([ARMED_LINE]);
 
     // TC-5: that header maps to this host, which the pool does not hold.
     const mapped = hostExec(
@@ -377,8 +411,12 @@ describe('HIVE-005 — a hive run dials its host’s router by role and names th
     }>;
     expect(missionRuns.length, 'the run left no mission run behind').toBe(1);
     const missionRunId = missionRuns[0]?.id as string;
-    observe('one run id', { missionRunId, idempotencyKey: missionRuns[0]?.key });
+    // HIVE-006 starts each mission with the local run id as its idempotency key, and
+    // HIVE-007's deliveries read `localRunId` back out of it.
+    const localRunId = missionRuns[0]?.key as string;
+    observe('one run id', { missionRunId, localRunId });
     expect(missionRunId, 'the world reported no mission run').toBeDefined();
+    expect(localRunId, 'the mission run carries no local run id').not.toBe('-');
 
     // TC-1, TC-3: every row of the run, by role, with a pool machine, the
     // retrieval embedding included.
@@ -409,13 +447,32 @@ describe('HIVE-005 — a hive run dials its host’s router by role and names th
     );
 
     // TC-2: the operator's own `deliveries` output names the run and its machines.
+    // The locked document is `{host, waiting, deliveries: [...]}` — TASK-HIVE-007's
+    // provide bullet and its AC-2 fix that shape, and SPRINT.md's gate step 8 reads
+    // `d["host"]` and `d["deliveries"]` from the object, so it is read as one here.
     const deliveries = holoHive(['deliveries', '--json'], { home: world.home });
     expect(deliveries.status, `holo hive deliveries --json: ${text(deliveries)}`).toBe(0);
-    const listed = JSON.parse(deliveries.stdout.trim()) as Array<Record<string, unknown>>;
-    observe('one deliveries', { count: listed.length, listed });
+    const report = JSON.parse(deliveries.stdout.trim()) as {
+      host?: unknown;
+      waiting?: unknown;
+      deliveries?: unknown;
+    };
+    observe('one deliveries', { report });
+    expect(String(report.host), 'deliveries names a host that is not this one').toBe(HOST);
+    expect(
+      typeof report.waiting,
+      `deliveries carries no waiting count: ${JSON.stringify(report)}`
+    ).toBe('number');
+    expect(
+      Array.isArray(report.deliveries),
+      `deliveries carries no deliveries array: ${JSON.stringify(report)}`
+    ).toBe(true);
+    const listed = report.deliveries as Array<Record<string, unknown>>;
     expect(listed.length, 'deliveries lists no run').toBe(1);
     const entry = listed[0] as Record<string, unknown>;
-    expect(String(entry.host), 'deliveries names a host that is not this one').toBe(HOST);
+    expect(String(entry.localRunId), 'deliveries lists a run that is not this mission run').toBe(
+      localRunId
+    );
     const listedBy = entry.served_by;
     expect(Array.isArray(listedBy), 'deliveries carries no served_by list').toBe(true);
     const servedBy = (listedBy as unknown[]).map((value) => String(value));
@@ -423,15 +480,30 @@ describe('HIVE-005 — a hive run dials its host’s router by role and names th
     for (const machine of servedBy) {
       expect(pool, `deliveries names ${machine}, outside the pool`).toContain(machine);
     }
+    // The scenario's own failure mode: deliveries must not read `served_by` from a
+    // constant, so it names exactly the machines this run's own rows name.
+    const rowMachines = [...new Set(rows.map((row) => String(row.served_by)))].sort();
+    expect(servedBy.slice().sort(), 'deliveries names machines the run’s own rows do not').toEqual(
+      rowMachines
+    );
 
-    // TC-4: the decoy saw the arming request and nothing else.
+    // TC-4: the decoy answered this test's own arming request, and no other request.
     const logLines = decoyLogLines(homePath(world));
-    observe('one decoy log', { lines: logLines });
+    const ownLines = logLines.filter((line) => line === ARMED_LINE);
+    const foreignLines = logLines.filter((line) => line !== ARMED_LINE);
+    observe('one decoy log', {
+      lines: logLines,
+      own: ownLines.length,
+      foreign: foreignLines,
+    });
     expect(
-      logLines.length,
-      `the decoy logged the hive's requests: ${JSON.stringify(logLines)}`
+      ownLines.length,
+      `the decoy did not log this test's arming request once: ${JSON.stringify(logLines)}`
     ).toBe(1);
-    expect(logLines[0]).toBe(`GET /health -`);
+    expect(
+      foreignLines,
+      `the decoy answered a request this test never made, so the hive dialled the wrong route: ${JSON.stringify(foreignLines)}`
+    ).toEqual([]);
 
     // The decoy stops, and its port reads closed.
     expect(stopUnit(decoyUnit).status, 'stopping the decoy').toBe(0);
@@ -683,22 +755,39 @@ try {
 }
 console.log(JSON.stringify({ threw }));`;
 
-/** Polls until a probe on the host succeeds, and fails the case rather than waiting forever. */
-function waitUntil(what: string, probe: string): void {
+/**
+ * Waits until one of the test's own units is listening on a loopback port.
+ *
+ * It reads the host's own socket table, never the decoy's HTTP surface: the decoy
+ * logs every request it answers, so a readiness request would put a line of this
+ * test's traffic in the very file the case uses to prove the hive never dialled
+ * it. The arming request straight after this is what proves the decoy answers the
+ * router protocol, so nothing is assumed by skipping the probe.
+ */
+function waitForListener(unit: string, port: number): void {
   const call = hostExec(
     [
       'i=0',
-      'while [ "$i" -lt 200 ]; do',
-      `  if ${probe}; then echo ready; exit 0; fi`,
+      'while [ "$i" -lt 240 ]; do',
+      `  n=$( (ss -ltn 2>/dev/null || netstat -ltn) | awk 'NR > 1 && $4 ~ /:${port}$/ {n++} END {print n + 0}')`,
+      '  case "$n" in',
+      '    0 | "") ;;',
+      '    *) echo ready; exit 0 ;;',
+      '  esac',
+      `  if ! systemctl --user is-active --quiet '${unit}'; then`,
+      `    echo 'the unit ${unit} stopped before it listened' >&2`,
+      `    systemctl --user status '${unit}' --no-pager --lines=20 >&2 || true`,
+      '    exit 1',
+      '  fi',
       '  i=$((i + 1))',
       '  sleep 0.5',
       'done',
-      `echo "${what} did not answer" >&2`,
+      `echo 'nothing listened on 127.0.0.1:${port} on the host' >&2`,
       'exit 1',
     ].join('\n'),
     { timeoutS: 180 }
   );
-  expect(call.status, `${what} did not come up: ${text(call)}`).toBe(0);
+  expect(call.status, `the decoy never listened on 127.0.0.1:${port}: ${text(call)}`).toBe(0);
 }
 
 /** The second router's `/model/info` group names, read on the host with its key. */
