@@ -396,6 +396,15 @@ Usage:
   Commands:
   clients issue <name> --scopes <list>  DOOR-007: issue a named client key, secret shown once
   clients list          DOOR-007: the door line, then the NAME and KEY (masked hint) columns
+  hive start | stop     HIVE-007: start or stop Fulcrum's hive on its host
+  hive status [--json]  HIVE-007: the hive's unit, release, router roles and counts on its host
+  hive deliveries [--json]
+                        HIVE-007: finished runs waiting to reach the archive
+  hive run "<topic>" | --enqueue "<topic>" | --wait <localRunId>
+                        HIVE-006: one research run on the hive
+  HOLO_HIVE_HOST        the hive host's Herdr machine name, or local on the host itself;
+                        no default, so an unset one answers host_not_set
+  HOLO_HIVE_HOME        the hive's home on that host (default ~/fulcrum)
   catalog:verify        Coverage build-gate (60/60 tables + fields + storage refs)
   catalog:coverage      Per-field + per-storage-ref mapping with owner/approval
   catalog:merges        Business 12→3 + research 5→3 collapse proof
@@ -1614,6 +1623,15 @@ async function main(): Promise<void> {
   if (argv[0] === 'clients') {
     const { runClientsGroup } = await import('./commands/clients.ts');
     process.exit(runClientsGroup(argv.slice(1)));
+  }
+
+  // HIVE-007 — `hive …` owns its own verbs, flags, host setting and exit codes
+  // (`host_not_set`, `host_unreachable`, `hive_not_installed`, …), so it is handed
+  // off BEFORE the global parser runs, exactly as `clients` is: none of its
+  // grammar belongs in the shared parser.
+  if (argv[0] === 'hive') {
+    const { runHive } = await import('./commands/hive.ts');
+    process.exit(await runHive(argv.slice(1)));
   }
 
   const args = parseArgs(argv);
