@@ -44,7 +44,7 @@
  * `crypto.randomUUID`, `crypto.subtle` and `setTimeout`.
  */
 import { z } from 'zod';
-import { refusal, toolFailure } from '../errors';
+import { namedRefusal } from '../errors';
 import type { DoorToolContext } from './documents';
 
 /** The three modes a request can hold. `auto` is an input word, never a stored one. */
@@ -207,13 +207,8 @@ export const SELECT_REQUEST_SQL = `SELECT id, topic, mode, max_rounds, status, p
        document_id, failure_reason, created_at, updated_at
   FROM research_requests WHERE id = ?`;
 
-/** A refusal's text, as the door states every expected failure. */
-function namedRefusal(code: string, message: string, action: string): unknown {
-  return toolFailure(refusal(code, message, action));
-}
-
 /** SHA-256 hex of a string, through the Worker's own Web Crypto. */
-async function sha256Hex(value: string): Promise<string> {
+export async function sha256Hex(value: string): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
   return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 }

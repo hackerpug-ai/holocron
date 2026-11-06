@@ -500,4 +500,47 @@ describe('TOOL-005 — a research request waits at the archive for the hive', ()
       reasonCode: 'failed',
     });
   });
+
+  it('TOOL-005-MODE-BOUNDARY resolves the mode at 40 characters and defaults the round counts', async () => {
+    // Imported here for the same reason as the case above: a static import of a
+    // module that did not exist yet would fail this file at collection time.
+    const { defaultMaxRounds, resolveMode } = await import('../../src/door/tools/research');
+
+    /** A topic of exactly `length` characters with no whitespace at its edges. */
+    const topicOfLength = (length: number): string => 'a'.repeat(length);
+    const underBoundary = topicOfLength(39);
+    const atBoundary = topicOfLength(40);
+    expect(underBoundary.length, 'the short topic is 39 characters').toBe(39);
+    expect(atBoundary.length, 'the boundary topic is 40 characters').toBe(40);
+
+    // ── TC-12 — the 40-character boundary, both sides of it.
+    expect(resolveMode({ topic: underBoundary }), '39 characters with no focus is quick').toBe(
+      'quick'
+    );
+    expect(resolveMode({ topic: atBoundary }), '40 characters with no focus is depth').toBe(
+      'depth'
+    );
+
+    // ── TC-13 — a focus widens even a short topic to depth.
+    expect(
+      resolveMode({ topic: 'Short topic', focus: ['mirrors'] }),
+      'a short topic with a focus is depth'
+    ).toBe('depth');
+
+    // ── TC-14 — `auto` is an input word only: it resolves by the same rule.
+    expect(
+      resolveMode({ topic: 'Short topic', mode: 'auto' }),
+      'auto on a short topic is quick'
+    ).toBe('quick');
+    expect(resolveMode({ topic: underBoundary, mode: 'auto' }), 'auto is never a stored mode').toBe(
+      'quick'
+    );
+
+    // ── TC-15 — the device's round defaults, its override and its cap.
+    expect(defaultMaxRounds('quick'), 'quick runs 1 round').toBe(1);
+    expect(defaultMaxRounds('breadth'), 'breadth runs 5 rounds').toBe(5);
+    expect(defaultMaxRounds('depth'), 'depth runs 3 rounds').toBe(3);
+    expect(defaultMaxRounds('depth', 25), 'an override is capped at 20 rounds').toBe(20);
+    expect(defaultMaxRounds('depth', 0), 'a zero override keeps the depth default').toBe(3);
+  });
 });

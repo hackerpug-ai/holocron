@@ -49,3 +49,8 @@ export function toolFailure(refused: DoorRefusal): DoorToolFailure {
     content: [{ type: 'text', text: JSON.stringify(refused) }],
   };
 }
+
+/** A refusal's text, as the door states every expected failure. */
+export function namedRefusal(code: string, message: string, action: string): unknown {
+  return toolFailure(refusal(code, message, action));
+}

@@ -40,7 +40,7 @@
 import { z } from 'zod';
 import { chunkDocument, type PassageChunk } from '../../ingest/chunk';
 import type { DoorClient } from '../auth';
-import { refusal, toolFailure } from '../errors';
+import { namedRefusal } from '../errors';
 import { MAX_ROW_BYTES } from '../limits';
 
 /**
@@ -233,11 +233,6 @@ export const SELECT_DOCUMENT_SQL = `SELECT d.id AS documentId, d.title, d.conten
   FROM documents d
   LEFT JOIN client_keys c ON c.clientId = d.writer_client_id
  WHERE d.id = ?`;
-
-/** A refusal's text, as the door states every expected failure. */
-function namedRefusal(code: string, message: string, action: string): unknown {
-  return toolFailure(refusal(code, message, action));
-}
 
 /** The content's byte length, which is what D1's row cap is measured in. */
 function byteLength(value: string): number {
