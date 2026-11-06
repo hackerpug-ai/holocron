@@ -15,6 +15,12 @@ import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
 import { getFleetManifest, getRoleEntry, UnknownFleetRoleError } from '../fleet/manifest';
 import type { DegradationAction, FleetRole, FleetRoleManifest } from '../fleet/manifest.schema';
 import {
+  checkHiveRoles,
+  type HiveRoles,
+  type HiveRouter,
+  readHiveRouter,
+} from '../hive/fleet-router';
+import {
   assertBudget,
   type BudgetCheckResult,
   BudgetExceededError,
@@ -130,9 +136,145 @@ export function isCloudEndpoint(endpoint: string): boolean {
   return CLOUD_ENDPOINT_RE.test(endpoint);
 }
 
+// ── HIVE-005: the hive's own routing mode ───────────────────────────────────
+//
+// A process started with `HOLO_HIVE_HOME` is the hive, not a device. Every model
+// call it makes goes by ROLE to the router its host's fleet document names, with
+// the key that document's key file holds, and the role name itself is the model
+// id. Nothing here names a machine, a model or a device port: the port, the pool
+// and the key come from `readHiveRouter()`, and hive mode never falls back to
+// FLEET_URL, a manifest endpoint or a device default.
+//
+// Device mode is untouched: without `HOLO_HIVE_HOME` every path below behaves
+// exactly as it did.
+
+/** The only roles a hive run may ask for, in the order a run uses them. */
+export const HIVE_MODEL_ROLES = ['divergent', 'convergent', 'embed'] as const;
+
+/** What a hive-mode failure records in the endpoint column: a name, never an address. */
+export const HIVE_ROUTER_LABEL = 'hive-router';
+
+/** How long one process trusts a role read and a router read. */
+const HIVE_READ_TTL_MS = 60_000;
+
+/**
+ * True in a hive process. `HOLO_HIVE_HOME` is the only selector: an unset or
+ * blank value is device mode, and no other variable can move a process between
+ * the two.
+ */
+export function isHiveMode(env: NodeJS.ProcessEnv = process.env): boolean {
+  return (env.HOLO_HIVE_HOME ?? '').trim().length > 0;
+}
+
+type HiveRoleName = (typeof HIVE_MODEL_ROLES)[number];
+
+function isHiveRole(role: string): role is HiveRoleName {
+  return (HIVE_MODEL_ROLES as readonly string[]).includes(role);
+}
+
+let routerMemo: { readonly router: HiveRouter; readonly at: number } | null = null;
+
+/** This host's router, re-read at most once a minute within this process. */
+export function hiveRouter(now = Date.now()): HiveRouter {
+  if (routerMemo !== null && now - routerMemo.at < HIVE_READ_TTL_MS) return routerMemo.router;
+  const router = readHiveRouter();
+  routerMemo = { router, at: now };
+  return router;
+}
+
+let rolesMemo: { readonly port: number; readonly roles: HiveRoles; readonly at: number } | null =
+  null;
+
+/** The roles the router serves, re-read at most once a minute per port. */
+export async function hiveRoles(router: HiveRouter, now = Date.now()): Promise<HiveRoles> {
+  if (
+    rolesMemo !== null &&
+    rolesMemo.port === router.port &&
+    now - rolesMemo.at < HIVE_READ_TTL_MS
+  ) {
+    return rolesMemo.roles;
+  }
+  const roles = await checkHiveRoles(router);
+  rolesMemo = { port: router.port, roles, at: now };
+  return roles;
+}
+
+/** The one sentence a missing role is refused with. It names the role and nothing else. */
+export function hiveRoleRefusal(role: string): string {
+  return `FULCRUM_MODEL_GROUP_MISSING: the hive's router serves no '${role}' model group`;
+}
+
+/** The hive router's base URL, on loopback: the only endpoint hive mode dials. */
+export function hiveEndpoint(router: HiveRouter = hiveRouter()): string {
+  return `http://127.0.0.1:${router.port}`;
+}
+
+/**
+ * The authorization header a hive-mode client sends: the form `readHiveRouter()`
+ * built from the host's key file. The key itself never leaves that closure.
+ */
+export function hiveAuthorization(): Record<string, string> {
+  return { authorization: hiveRouter().authorization() };
+}
+
+/**
+ * The hive-mode `ResolvedModel` for one role: loopback endpoint, the role as the
+ * model id, `fleet` provider, no escape, and the manifest's embedding policy so the
+ * prefix asymmetry and the dimension stay the manifest's business.
+ *
+ * A role outside the three, or one the router does not serve, is refused by name
+ * through the same `RoleUnavailableError` a device-mode probe failure uses, with
+ * `hive-router` as the endpoint so no address enters the message.
+ */
+async function resolveHiveModel(
+  role: string,
+  options: ResolveModelOptions
+): Promise<ResolvedModel> {
+  const router = hiveRouter();
+  const roles = await hiveRoles(router);
+  if (!isHiveRole(role) || !roles[role]) {
+    throw new RoleUnavailableError(role, HIVE_ROUTER_LABEL, 'fail-closed', hiveRoleRefusal(role));
+  }
+
+  const manifest = options.manifest ?? getFleetManifest(options.manifestPath);
+  let entry: FleetRole;
+  try {
+    entry = getRoleEntry(manifest, role);
+  } catch (err) {
+    if (err instanceof UnknownFleetRoleError) throw err;
+    throw err;
+  }
+
+  const endpoint = hiveEndpoint(router);
+  const resolved: ResolvedModel = {
+    role: entry.role,
+    endpoint,
+    litellmModelId: role,
+    modelRevision: entry.modelRevision,
+    contextLimit: entry.contextLimit,
+    concurrency: entry.concurrency,
+    timeoutMs: entry.timeoutMs,
+    structuredOutput: entry.structuredOutput,
+    degradationAction: entry.degradationAction,
+    healthy: true,
+    baseURL: toOpenAiCompatibleBaseURL(endpoint),
+    provider: 'fleet',
+    allowEscape: false,
+  };
+  if (entry.embed) {
+    resolved.embeddingDimension = entry.embed.embeddingDimension;
+    resolved.prefixPolicy = entry.embed.prefixPolicy;
+  }
+  return resolved;
+}
+
 /**
  * Live health probe against the role's configured probe path.
  * Fail closed on non-OK / network error / timeout.
+ *
+ * In hive mode the probe is the router's own role list read with the key: no
+ * request is made to a manifest endpoint, and an unserved role answers with the
+ * refusal its name carries.
  */
 export async function probeRoleHealth(
   role: FleetRole,
@@ -141,6 +283,19 @@ export async function probeRoleHealth(
     fetchImpl?: typeof fetch;
   }
 ): Promise<{ ok: true; endpoint: string } | { ok: false; endpoint: string; error: string }> {
+  if (isHiveMode()) {
+    try {
+      const roles = await hiveRoles(hiveRouter());
+      if (!isHiveRole(role.role) || !roles[role.role]) {
+        return { ok: false, endpoint: HIVE_ROUTER_LABEL, error: hiveRoleRefusal(role.role) };
+      }
+      return { ok: true, endpoint: HIVE_ROUTER_LABEL };
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      return { ok: false, endpoint: HIVE_ROUTER_LABEL, error: message };
+    }
+  }
+
   const endpoint = normalizeEndpointBase(options?.endpointOverride ?? role.endpoint);
   const path = role.healthProbe.path.startsWith('/')
     ? role.healthProbe.path
@@ -220,7 +375,13 @@ export async function probeDeepSeekEscape(options?: {
  */
 export function createFleetChatModel(
   resolved: ResolvedModel,
-  options?: { apiKey?: string; name?: string; disableThinking?: boolean }
+  options?: {
+    apiKey?: string;
+    name?: string;
+    disableThinking?: boolean;
+    /** Extra request headers; hive mode sends the router's key here. */
+    headers?: Record<string, string>;
+  }
 ) {
   if (resolved.provider !== 'fleet') {
     throw new Error(
@@ -231,6 +392,7 @@ export function createFleetChatModel(
     name: options?.name ?? 'holocron-fleet',
     baseURL: resolved.baseURL,
     apiKey: options?.apiKey ?? process.env.FLEET_KEY ?? 'sk-none',
+    ...(options?.headers === undefined ? {} : { headers: options.headers }),
     // Fleet chat models (Qwen3.6-35B / Qwen3.8-27B on oMLX) default to a long
     // reasoning preamble before every answer. That preamble is pure overhead for
     // the platform's structured extraction / synthesis work and it blows the
@@ -266,6 +428,11 @@ export async function resolveModel(
   role: string,
   options: ResolveModelOptions = {}
 ): Promise<ResolvedModel> {
+  // A hive process resolves every role from its host's router, before any device
+  // path: the budgeted escape is not reachable in hive mode, so no call of a hive
+  // run can leave the host's pool for a cloud provider.
+  if (isHiveMode()) return resolveHiveModel(role, options);
+
   const allowEscape = options.allowEscape === true || options.highStakes === true;
 
   // ── Escape path (explicit only) ──────────────────────────────────────────
