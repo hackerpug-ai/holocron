@@ -142,10 +142,28 @@ export interface HiveIo {
   stderr(text: string): void;
 }
 
+/**
+ * The other shape a verb module may speak. HIVE-006's `hive-run.ts` writes with
+ * `out`/`err` and reads stdin with `readStdin` — its own console form ends a line
+ * the caller did not end — so a module brought in by name must never be handed a
+ * stream the caller does not have.
+ */
+export interface VerbStreams {
+  /** One line to stdout, ended if the caller did not end it. */
+  out(text: string): void;
+  /** One line to stderr, by the same rule. */
+  err(text: string): void;
+  /** Everything the caller piped in, read once. */
+  readStdin(): Promise<string>;
+}
+
+/** What a verb module is handed: this dispatcher's own fields, and both stream shapes. */
+export type VerbIo = HiveIo & VerbStreams;
+
 /** A verb module's two optional entry points; see the header. */
 export interface VerbModule {
-  host?(argv: readonly string[], io: HiveIo): Promise<number>;
-  operator?(argv: readonly string[], call: HiveCall, io: HiveIo): Promise<number>;
+  host?(argv: readonly string[], io: VerbIo): Promise<number>;
+  operator?(argv: readonly string[], call: HiveCall, io: VerbIo): Promise<number>;
 }
 
 /** One `KEY=value` line of a `hive.env`-style file, or null for a line that names nothing. */
@@ -316,12 +334,21 @@ function readStdin(): string {
   }
 }
 
-function processIo(): HiveIo {
+/**
+ * This process's own io, in both shapes a verb module may speak: `stdout`/`stderr`
+ * (the read verbs) and `out`/`err` (HIVE-006's `run`). One object answers both, so
+ * a module loaded by name never sees a stream this caller does not have. `stdin` is
+ * read once, lazily, and only when a module asks for it.
+ */
+function processIo(): VerbIo {
   let stdin: string | null = null;
+  const stdinText = (): string => {
+    if (stdin === null) stdin = readStdin();
+    return stdin;
+  };
   return {
     get stdin() {
-      if (stdin === null) stdin = readStdin();
-      return stdin;
+      return stdinText();
     },
     get host() {
       const named = process.env.HOLO_HIVE_HOST_NAME ?? '';
@@ -338,6 +365,13 @@ function processIo(): HiveIo {
     stderr: (text) => {
       process.stderr.write(text);
     },
+    out: (text) => {
+      process.stdout.write(text.endsWith('\n') ? text : `${text}\n`);
+    },
+    err: (text) => {
+      process.stderr.write(text.endsWith('\n') ? text : `${text}\n`);
+    },
+    readStdin: async () => stdinText(),
   };
 }
 
@@ -385,7 +419,7 @@ function isModuleMissing(error: unknown): boolean {
 }
 
 /** Runs one verb on this machine, in-process: `local`, or the hive's own host. */
-async function runHere(command: ParsedCommand, io: HiveIo): Promise<number> {
+async function runHere(command: ParsedCommand, io: VerbIo): Promise<number> {
   if (command.verb === 'run' && !command.argv.includes('--wait')) {
     // A run on a stopped hive is refused here, before any module is loaded and
     // before anything is recorded: the hive must be started first.
@@ -433,7 +467,7 @@ function relayOf(verb: HiveVerb, argv: readonly string[]): Relay {
 }
 
 /** Runs one verb against the machine `HOLO_HIVE_HOST` named, through Herdr. */
-async function runThroughHerdr(command: ParsedCommand, io: HiveIo, host: string): Promise<number> {
+async function runThroughHerdr(command: ParsedCommand, io: VerbIo, host: string): Promise<number> {
   const { call } = hostCall({ host, home: io.home, io, verb: command.verb });
   const module = await loadVerbModule(command.verb);
 

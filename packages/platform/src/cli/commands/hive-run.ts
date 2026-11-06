@@ -344,6 +344,10 @@ async function enqueueOnHost(
   if (answer.kind === 'failed') return answer.exitCode;
   const asked = answerObject(answer);
   if (answer.exitCode !== 0 || asked === null) {
+    // The host's own refusal is the answer: its object on stdout and its one line
+    // on stderr, relayed as they are so nothing it said about why no run started is
+    // lost between the machines. The success path below prints its own object.
+    if (answer.stdout !== '') io.out(answer.stdout);
     if (answer.stderr !== '') io.err(answer.stderr.trimEnd());
     return answer.exitCode === 0 ? 1 : answer.exitCode;
   }
@@ -377,6 +381,9 @@ async function waitOnHost(
 
   const told = answerObject(answer);
   if (told === null) {
+    // Not an object this side reads: relay the host's own bytes and code, object
+    // and line both, rather than leaving the operator with an empty stdout.
+    if (answer.stdout !== '') io.out(answer.stdout);
     if (answer.stderr !== '') io.err(answer.stderr.trimEnd());
     return answer.exitCode === 0 ? 1 : answer.exitCode;
   }
