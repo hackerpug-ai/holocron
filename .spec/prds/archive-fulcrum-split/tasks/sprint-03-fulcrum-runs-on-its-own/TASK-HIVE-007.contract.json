@@ -957,13 +957,13 @@
   "guardrails": {
    "write_allowed": [
     "packages/platform/src/cli/holo.ts (MODIFY)",
+    "packages/platform/src/cli/commands/hive-run.ts (MODIFY)",
     "packages/platform/src/cli/commands/hive.ts (NEW)",
     "packages/platform/src/cli/commands/hive-host.ts (NEW)",
     "packages/platform/src/cli/commands/hive-read.ts (NEW)",
     "packages/platform/tests/integration/hive/hive-commands.test.ts (NEW)"
    ],
    "write_prohibited": [
-    "packages/platform/src/cli/commands/hive-run.ts - HIVE-006's verb",
     "packages/platform/src/cli/commands/hive-lifecycle.ts - HIVE-008's verb",
     "packages/platform/src/hive/** - the hive process, its jobs and its router module belong to other tasks",
     "packages/platform/tests/integration/hive/harness/** - HIVE-004's private hive world, used as it is",
