@@ -241,27 +241,27 @@
           "merge_sha": "e4eb74249c29ac373bcbe2f88cedf8d58982a90d"
         },
         "HIVE-004": {
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "388011f67ae8efc61b3125a71c6ced10796f7e44"
         },
         "HIVE-009": {
-          "status": "pending",
-          "merge_sha": null
+          "status": "landed",
+          "merge_sha": "a56f89682ff10d086cbe2490e5591e9a882ff8bf"
         },
         "HIVE-010": {
           "status": "completed",
           "merge_sha": "7bfae8140fb498a925055ab1e0fab5c475b2dd61"
         },
         "HIVE-005": {
-          "status": "pending",
-          "merge_sha": null
+          "status": "landed",
+          "merge_sha": "da3e614489b453eb046ecbe24a083db6ac7a7129"
         },
         "HIVE-006": {
-          "status": "pending",
-          "merge_sha": null
+          "status": "landed",
+          "merge_sha": "458b5f6bd51b0a4242fbc861223596717b3da5dd"
         },
         "HIVE-007": {
-          "status": "pending",
+          "status": "in_review",
           "merge_sha": null
         },
         "DLV-001": {
