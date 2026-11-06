@@ -265,7 +265,7 @@
           "merge_sha": null
         },
         "DLV-001": {
-          "status": "pending",
+          "status": "in_review",
           "merge_sha": null
         },
         "HIVE-008": {
