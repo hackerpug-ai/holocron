@@ -249,8 +249,8 @@
           "merge_sha": null
         },
         "HIVE-010": {
-          "status": "in_review",
-          "merge_sha": null
+          "status": "landed",
+          "merge_sha": "7bfae8140fb498a925055ab1e0fab5c475b2dd61"
         },
         "HIVE-005": {
           "status": "pending",
