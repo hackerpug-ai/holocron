@@ -1,0 +1,31 @@
+# Fulcrum hive — a systemd USER unit, rendered per hive home.
+#
+# `holo hive start` fills three placeholders and writes the result into
+# `~/.config/systemd/user/`: the description naming the home, the home's absolute
+# path, and the host's `bun`. `bun` is an ABSOLUTE path because a user unit's PATH
+# is not a login shell's, so a bare `bun` would not be found.
+#
+# The unit name is `fulcrum-hive.service` for `~/fulcrum` and
+# `fulcrum-hive.<name>.service` for `~/fulcrum-it/<name>`, so one home has exactly
+# one unit. `holo hive stop` DISABLES that unit and leaves this file in place: a
+# stopped hive is a disabled, inactive unit, never a deleted one, and
+# `holo hive start` enables it again.
+#
+# `Restart=always` is why a crash brings the hive back with no person: systemd
+# restarts the process two seconds after it dies. `disable --now` stops it and
+# disarms that policy in the same call, which is why a stopped hive stays stopped.
+#
+# Output goes to the user journal: `journalctl --user -u <unit>`.
+[Unit]
+Description=@UNIT_DESC@
+
+[Service]
+Type=simple
+WorkingDirectory=@HIVE_HOME@
+Environment=HOLO_HIVE_HOME=@HIVE_HOME@
+ExecStart=@BUN@ @HIVE_HOME@/current/packages/platform/src/hive/main.ts
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=default.target
