@@ -918,7 +918,8 @@
     "description": "`holo hive run` writes its started line to stderr within 60 s and before the result.",
     "maps_to_ac": "AC-1",
     "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/offline-run.test.ts -t \"FLOW-HIVE01-offline-run\"",
-    "positive_example": "the started line at 4 s; the result at 11 min"
+    "positive_example": "the started line at 4 s; the result at 11 min",
+    "flow_ref": "FLOW-HIVE01-offline-run"
    },
    {
     "id": "TC-2",
@@ -926,7 +927,8 @@
     "description": "`holo hive run` prints `\"status\": \"finished\"` with 36-character `localRunId` and `deliveryId` for a topic run with the archive address dead.",
     "maps_to_ac": "AC-1",
     "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/offline-run.test.ts -t \"FLOW-HIVE01-offline-run\"",
-    "positive_example": "gate step 7's reader prints `<host> finished 36 36`"
+    "positive_example": "gate step 7's reader prints `<host> finished 36 36`",
+    "flow_ref": "FLOW-HIVE01-offline-run"
    },
    {
     "id": "TC-3",
@@ -934,7 +936,8 @@
     "description": "`holo hive deliveries --json` reads `\"waiting\": 1` with reason `ARCHIVE_UNREACHABLE` after the run finishes.",
     "maps_to_ac": "AC-1",
     "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/offline-run.test.ts -t \"FLOW-HIVE01-offline-run\"",
-    "positive_example": "within 60 s of the result the delivery's `reason` is `ARCHIVE_UNREACHABLE`"
+    "positive_example": "within 60 s of the result the delivery's `reason` is `ARCHIVE_UNREACHABLE`",
+    "flow_ref": "FLOW-HIVE01-offline-run"
    },
    {
     "id": "TC-4",
@@ -942,7 +945,8 @@
     "description": "The waiting delivery keeps its `deliveryId` after `kill -9` of the hive pid and its restart by the systemd user unit.",
     "maps_to_ac": "AC-1",
     "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/offline-run.test.ts -t \"FLOW-HIVE01-offline-run\"",
-    "positive_example": "the `deliveryId` before the kill equals the one read after a new pid shows, with `attempts` 2"
+    "positive_example": "the `deliveryId` before the kill equals the one read after a new pid shows, with `attempts` 2",
+    "flow_ref": "FLOW-HIVE01-offline-run"
    },
    {
     "id": "TC-5",
@@ -950,7 +954,8 @@
     "description": "The hive pid owns 0 listening TCP sockets at every sample during a run and until its first delivery attempt.",
     "maps_to_ac": "AC-2",
     "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/offline-run.test.ts -t \"FLOW-HIVE01-outbound-only\"",
-    "positive_example": "`lsof -nP -a -p <pid> -iTCP -sTCP:LISTEN` counts 0 at each of 40 samples"
+    "positive_example": "`lsof -nP -a -p <pid> -iTCP -sTCP:LISTEN` counts 0 at each of 40 samples",
+    "flow_ref": "FLOW-HIVE01-outbound-only"
    },
    {
     "id": "TC-6",
@@ -958,7 +963,8 @@
     "description": "`holo hive run --enqueue` answers with `\"status\": \"queued\"` within 60 s while the run has not finished.",
     "maps_to_ac": "AC-2",
     "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/offline-run.test.ts -t \"FLOW-HIVE01-outbound-only\"",
-    "positive_example": "`--enqueue` answers in 3 s; `--wait` ends `finished` 9 min later"
+    "positive_example": "`--enqueue` answers in 3 s; `--wait` ends `finished` 9 min later",
+    "flow_ref": "FLOW-HIVE01-outbound-only"
    },
    {
     "id": "TC-7",
@@ -966,7 +972,8 @@
     "description": "The host's `ss -ltnH` port list after the run equals the list before it.",
     "maps_to_ac": "AC-2",
     "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/offline-run.test.ts -t \"FLOW-HIVE01-outbound-only\"",
-    "positive_example": "the same 6 ports before and after"
+    "positive_example": "the same 6 ports before and after",
+    "flow_ref": "FLOW-HIVE01-outbound-only"
    },
    {
     "id": "TC-8",

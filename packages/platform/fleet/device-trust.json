@@ -1,0 +1,21 @@
+{
+  "$comment": "Device-mode endpoint policy. The hive's code loads this file instead of holding these values as literals: a hive host is not a device, and no module the hive loads may name a machine or a device port. Behaviour is unchanged: each list reproduces the regular expression it replaced, endpoint for endpoint.",
+  "router": {
+    "$comment": "The device fleet router: what assertModelRequestAccountingSnapshot and isAllowedFleetRouterEndpoint accepted before this file existed.",
+    "hosts": [
+      "host.docker.internal",
+      "holocron",
+      "holocron.tail011a51.ts.net",
+      "localhost",
+      "127.0.0.1"
+    ],
+    "port": 4545,
+    "path": "/v1"
+  },
+  "mini": {
+    "$comment": "The two fleet machines that serve the device's models: what the per-call mini header checks and classifyModelInvocation accepted.",
+    "hosts": ["inference1.tail011a51.ts.net", "inference2.tail011a51.ts.net"],
+    "port": 8003,
+    "path": "/v1"
+  }
+}

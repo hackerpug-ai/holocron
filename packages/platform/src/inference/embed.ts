@@ -14,6 +14,8 @@
 import { randomUUID } from 'node:crypto';
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
 import {
+  HIVE_ROUTER_LABEL,
+  isHiveMode,
   type ResolvedModel,
   type ResolveModelOptions,
   RoleUnavailableError,
@@ -118,9 +120,12 @@ export async function embed(
     const message = err instanceof Error ? err.message : String(err);
     // Surface resolve/call failures as RoleUnavailableError when possible.
     const telemetry = (err as { telemetry?: { endpoint?: string } }).telemetry;
+    // In hive mode the failure endpoint is the hive's router, by name: never the
+    // device default, and never an address or port in an error an operator reads.
+    const fallback = isHiveMode() ? HIVE_ROUTER_LABEL : 'http://127.0.0.1:4545/v1';
     throw new RoleUnavailableError(
       'embed',
-      telemetry?.endpoint ?? process.env.FLEET_URL ?? 'http://127.0.0.1:4545/v1',
+      telemetry?.endpoint ?? process.env.FLEET_URL ?? fallback,
       'fail-closed',
       `embed API call failed: ${message}`
     );
