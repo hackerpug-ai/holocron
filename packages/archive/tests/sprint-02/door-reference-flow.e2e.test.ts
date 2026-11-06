@@ -54,10 +54,19 @@
  * - The evidence file holds exactly one `currentVersionId`, read from the real
  *   `wrangler versions list --env preview` before the deploy, plus the job row's
  *   before and after reads.
+ * - No flow answer is read until the edge serves the build this run deployed.
+ *   The readiness gate is the build, never the catalog count: the build deployed
+ *   before a re-review run already answers 50 names, so a count-only gate accepts
+ *   a door that never picked the deploy up and the whole case then asserts against
+ *   the build it replaced. The gate therefore requires `search_vector`'s listed
+ *   `inputSchema.required` to name both `embedding` and `embeddingSpaceId` — the
+ *   one listing difference this task makes — answered no earlier than the edge
+ *   settle window after the deploy and confirmed by a second, spaced answer with
+ *   the same listing signature. `waitForDeployedBuild` is that gate.
  */
 
 import { spawnSync } from 'node:child_process';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -224,8 +233,51 @@ const READINESS_CEILING_MS = 300_000;
 /** How often the job poll wakes up. Each wake is one real remote D1 read. */
 const POLL_INTERVAL_MS = 10_000;
 
+/**
+ * How long the edge gets, counted from the deploy's completion, before any answer
+ * it gives is allowed to stand for the build this run deployed.
+ *
+ * `wrangler deploy` is acknowledged by the control plane before the edge starts
+ * answering from the new version, so the first `tools/list` a run sends can be
+ * served by the build that was deployed BEFORE it. A readiness gate that accepts
+ * that answer lets a run assert against a build it did not deploy.
+ *
+ * One minute is measured, not guessed. Cycle 6's mutation record shows the
+ * replaced build answering for a whole 21s run that had already deployed its
+ * replacement, with the preview edge answering from the new build about a minute
+ * later; a fresh `tools/list` on this stack before a re-review deploy answers the
+ * same 50-name listing as the tree under test, so the listing shape alone is not
+ * enough. The gate refuses every answer inside this window and then requires the
+ * listing to hold still across `BUILD_CONFIRMATION_GAP_MS`.
+ */
+const EDGE_SETTLE_MS = 60_000;
+
 /** How long a freshly deployed Worker may take to answer from the new version. */
-const PROPAGATION_CEILING_MS = 90_000;
+const PROPAGATION_CEILING_MS = 180_000;
+
+/**
+ * How far apart the gate's two agreeing answers are read.
+ *
+ * The first answer proves the shape; the second proves the edge is not still
+ * moving underneath the flow. A run reads the flow only after both agree.
+ */
+const BUILD_CONFIRMATION_GAP_MS = 10_000;
+
+/** How long one build-gate round waits before asking the door again. */
+const BUILD_PROBE_INTERVAL_MS = 3_000;
+
+/**
+ * The `required` list only a build carrying this task's catalog advertises for
+ * `search_vector` — sorted, as every comparison of this field in this repo reads
+ * it.
+ *
+ * This is the one listing difference the build under test makes (TOOL-007's
+ * `listedInputSchema`), so it is the cheapest thing the pre-split door cannot
+ * serve. The tool count alone is not: the build deployed before this run already
+ * answers 50 names, so a bare count passes on a door that never picked the deploy
+ * up.
+ */
+const LISTED_SEARCH_VECTOR_REQUIRED = ['embedding', EMBEDDING_SPACE_INPUT] as const;
 
 /** How long the door's own request-started pass gets to settle before the reset. */
 const SETTLE_MS = 10_000;
@@ -967,50 +1019,206 @@ function writeEvidence(patch: Record<string, unknown>): void {
   writeFileSync(EVIDENCE_FILE, `${JSON.stringify(merged, null, 2)}\n`, 'utf8');
 }
 
+/**
+ * The build gate's own observation, for the evidence file.
+ *
+ * The run's readiness is part of what it proves: this records that the flow's
+ * answers came from a build whose listing the edge had served twice, spaced
+ * apart, after the window in which it may still have been answering from the
+ * build this run replaced.
+ */
+function buildGateEvidence(ready: BuildGate): Record<string, unknown> {
+  return {
+    gate: 'the listing only this build serves, answered twice and spaced apart after the edge settle window',
+    accepted: ready.confirmations === 2,
+    confirmations: ready.confirmations,
+    attempts: ready.attempts,
+    acceptedMsAfterDeploy: ready.acceptedMsAfterDeploy,
+    listingSignature: ready.signature,
+    requiredEdgeSettleMs: EDGE_SETTLE_MS,
+    confirmationGapMs: BUILD_CONFIRMATION_GAP_MS,
+    listedSearchVectorRequired: [...LISTED_SEARCH_VECTOR_REQUIRED].sort(),
+    refusedLast: ready.lastRefusal,
+  };
+}
+
 /** One line of the run's own log, so a reader can check the flow without a key. */
 function observe(line: string): void {
   process.stdout.write(`${line}\n`);
 }
 
 /**
- * Waits for the freshly deployed Worker to answer `tools/list` with the full
- * catalog, then leaves the connected session open for the flow.
+ * The listing's own signature: one hash of what the door said it serves.
  *
- * A `workers.dev` deploy is visible at the edge within seconds, but not always
- * at once, so a stale `7` is retried instead of being read as a permanent
- * failure. Every attempt is a real `/mcp` request to the deployed door.
+ * Two answers with the same signature are two answers from a build that lists the
+ * same surface; the gate requires that agreement across a gap so a listing caught
+ * mid-flip cannot stand for the build the run deployed.
  */
-async function waitForCatalog(
+function listingSignature(tools: readonly ListedTool[]): string {
+  const ordered = [...tools]
+    .map((tool) => ({
+      name: tool.name,
+      description: tool.description ?? '',
+      inputSchema: canonicalSchema(tool.inputSchema ?? {}),
+    }))
+    .sort((left, right) => left.name.localeCompare(right.name));
+  return createHash('sha256').update(JSON.stringify(ordered)).digest('hex');
+}
+
+/**
+ * Why one `tools/list` answer is NOT the build this run deployed, or `null` when
+ * the answer can only have come from it.
+ *
+ * The rule is the build, not the catalog count: the build deployed before this
+ * run already answers 50 names, so a count-only gate passes on a door that never
+ * picked the deploy up and the flow then asserts against the wrong build. The
+ * facts here are the ones this tree's catalog alone produces — the full name
+ * count, the six names the flow calls, `delete_document` still unlisted, and
+ * `search_vector`'s listed `inputSchema.required` naming both `embedding` and
+ * `embeddingSpaceId`, which is the only listing difference this build makes.
+ */
+function notThisBuildReason(tools: readonly ListedTool[], names: readonly string[]): string | null {
+  if (names.length !== SERVED_TOOL_COUNT) {
+    return `it listed ${names.length} names, not the ${SERVED_TOOL_COUNT} this build lists`;
+  }
+  if (names.includes('delete_document')) {
+    return 'it lists delete_document, which this build keeps unlisted';
+  }
+  for (const name of REQUIRED_TOOL_NAMES) {
+    if (!names.includes(name)) return `it does not list ${name}`;
+  }
+  const vector = tools.find((tool) => tool.name === 'search_vector');
+  if (vector === undefined) return 'it does not list search_vector';
+  const listedRequired = requiredOf(vector.inputSchema);
+  const wantRequired = [...LISTED_SEARCH_VECTOR_REQUIRED].sort();
+  if (JSON.stringify(listedRequired) !== JSON.stringify(wantRequired)) {
+    return `it lists search_vector.inputSchema.required as ${JSON.stringify(
+      listedRequired
+    )}, not the ${JSON.stringify(wantRequired)} this build lists`;
+  }
+  return null;
+}
+
+/** One accepted-but-unconfirmed answer from the build the gate is waiting on. */
+type PendingAnswer = {
+  /** The listing signature that answer carried. */
+  readonly signature: string;
+  /** When the answer arrived, so the confirmation gap is measured, not assumed. */
+  readonly at: number;
+};
+
+/** What the build gate observed: the listing it accepted and how it settled on it. */
+type BuildGate = {
+  /** The connected session whose answer was accepted, or `null` when none was. */
+  readonly session: DoorSession | null;
+  readonly names: string[];
+  readonly tools: readonly ListedTool[];
+  readonly attempts: number;
+  /** How many agreeing answers the accepted build gave: `2` when the gate passed. */
+  readonly confirmations: number;
+  /** How long after the deploy the accepted answer arrived, or `null`. */
+  readonly acceptedMsAfterDeploy: number | null;
+  /** The accepted listing's signature, or `null`. */
+  readonly signature: string | null;
+  /** Why the last answer was refused, so a failed gate says what it saw. */
+  readonly lastRefusal: string;
+};
+
+/**
+ * Waits until the deployed door answers with the build this run deployed, and
+ * leaves the accepted session open for the flow.
+ *
+ * Three things must all hold before any flow answer is read, and none of them is
+ * the bare catalog count:
+ *
+ * 1. The listing is the one only this build serves (`notThisBuildReason`):
+ *    `search_vector` advertising both `embedding` and `embeddingSpaceId` is the
+ *    listing difference this task makes, so a door still serving the pre-split
+ *    build, or any build without that listing, is refused.
+ * 2. The answer arrives no earlier than `EDGE_SETTLE_MS` after the deploy
+ *    returned. A deploy is acknowledged by the control plane before the edge
+ *    serves it, so an answer inside that window may still come from the build
+ *    this run replaced — accepting it is exactly the hole this gate closes.
+ * 3. A second, spaced answer carries the same listing signature, so the edge is
+ *    not still moving underneath the flow the run is about to drive.
+ *
+ * Every attempt is a real `/mcp` request to the deployed door; nothing here reads
+ * the control plane, which is what makes the gate an observation of the serving
+ * edge rather than a report about it.
+ */
+async function waitForDeployedBuild(
   url: string,
   key: string,
-  expected: number,
+  deployedAt: number,
   ceilingMs: number
-): Promise<{
-  session: DoorSession | null;
-  names: string[];
-  tools: readonly ListedTool[];
-  attempts: number;
-}> {
-  const deadline = Date.now() + ceilingMs;
+): Promise<BuildGate> {
+  const deadline = deployedAt + ceilingMs;
   let names: string[] = [];
   let tools: readonly ListedTool[] = [];
   let attempts = 0;
+  let lastRefusal = 'the door has not answered yet';
+  let first: PendingAnswer | null = null;
   for (;;) {
     attempts += 1;
     let session: DoorSession | null = null;
     try {
       session = await connect(url, key);
       const listed = await session.client.listTools();
-      tools = listed.tools as readonly ListedTool[];
-      names = tools.map((tool) => tool.name);
-      if (names.length === expected) return { session, names, tools, attempts };
-    } catch {
+      const answeredTools = listed.tools as readonly ListedTool[];
+      const answeredNames = answeredTools.map((tool) => tool.name);
+      names = answeredNames;
+      tools = answeredTools;
+      const refusal = notThisBuildReason(answeredTools, answeredNames);
+      const age = Date.now() - deployedAt;
+      if (refusal !== null) {
+        first = null;
+        lastRefusal = refusal;
+      } else if (age < EDGE_SETTLE_MS) {
+        first = null;
+        lastRefusal = `this build answered ${age}ms after the deploy, inside the ${EDGE_SETTLE_MS}ms the edge gets to start serving it`;
+      } else {
+        const signature = listingSignature(answeredTools);
+        if (first === null) {
+          first = { signature, at: Date.now() };
+          lastRefusal = `this build answered once, ${age}ms after the deploy; a second answer is read before the flow starts`;
+        } else if (Date.now() - first.at < BUILD_CONFIRMATION_GAP_MS) {
+          lastRefusal = `the second answer came ${Date.now() - first.at}ms after the first, inside the ${BUILD_CONFIRMATION_GAP_MS}ms the gate waits`;
+        } else if (first.signature !== signature) {
+          first = { signature, at: Date.now() };
+          lastRefusal = 'the listing changed between two answers, so the edge is still moving';
+        } else {
+          return {
+            session,
+            names,
+            tools,
+            attempts,
+            confirmations: 2,
+            acceptedMsAfterDeploy: age,
+            signature,
+            lastRefusal: '',
+          };
+        }
+      }
+    } catch (error) {
+      first = null;
       names = [];
       tools = [];
+      lastRefusal = `tools/list answered nothing: ${String(error)}`;
     }
     if (session !== null) await session.client.close().catch(() => undefined);
-    if (Date.now() >= deadline) return { session: null, names, tools, attempts };
-    await delay(3_000);
+    if (Date.now() >= deadline) {
+      return {
+        session: null,
+        names,
+        tools,
+        attempts,
+        confirmations: first === null ? 0 : 1,
+        acceptedMsAfterDeploy: null,
+        signature: null,
+        lastRefusal,
+      };
+    }
+    await delay(BUILD_PROBE_INTERVAL_MS);
   }
 }
 
@@ -1078,6 +1286,7 @@ describe('TOOL-007 — the full catalog on the deployed preview door', () => {
 
       // ── the deploy, then the version the environment runs after it.
       const deploy = deployPreview();
+      const deployFinishedAt = Date.now();
       const deployOutput = `${deploy.stdout}${deploy.stderr}`;
       expect(
         deploy.status,
@@ -1099,13 +1308,26 @@ describe('TOOL-007 — the full catalog on the deployed preview door', () => {
       // ── the run-scoped client, issued by the real operator CLI.
       const key = issuePreviewClient(clientName);
 
-      // ── the door, once the new version answers, with the full catalog.
-      const ready = await waitForCatalog(
+      // ── the door, once the EDGE serves the build this run deployed.
+      //
+      // The gate is the build, not the catalog count: the build deployed before
+      // this run already answers 50 names, so a count-only gate passes on a door
+      // that never picked the deploy up and every assertion below would then be
+      // read off the build this run replaced.
+      const ready = await waitForDeployedBuild(
         door.toString(),
         key,
-        SERVED_TOOL_COUNT,
+        deployFinishedAt,
         PROPAGATION_CEILING_MS
       );
+      expect(
+        ready.confirmations,
+        `the edge serves the build this run deployed, not the one it replaced: ${ready.lastRefusal} (attempts ${ready.attempts}, ${
+          ready.acceptedMsAfterDeploy === null
+            ? 'no accepted answer'
+            : `${ready.acceptedMsAfterDeploy}ms after the deploy`
+        })`
+      ).toBe(2);
       expect(
         ready.names.length,
         `the deployed door lists ${SERVED_TOOL_COUNT} tools; it listed ${ready.names.length} on attempt ${ready.attempts}`
@@ -1317,6 +1539,7 @@ describe('TOOL-007 — the full catalog on the deployed preview door', () => {
             deployedVersionId: deployedVersion,
             deployExitCode: deploy.status,
             listedToolCount: names.length,
+            buildGate: buildGateEvidence(ready),
           },
           referenceFlow: {
             marker,
@@ -1364,7 +1587,7 @@ describe('TOOL-007 — the full catalog on the deployed preview door', () => {
         ).toBe(deployedVersion);
 
         observe(
-          `TOOL-007-REFERENCE-FLOW door=${door.host} marker=${marker} hits=${carrying.length} filtered=${String(filteredAnswer.totalResults)} retired=${String(retiredEnvelope.code)} badKey=${String(unknownKey.status)}/${String(refusalCodeOf(unknownKey.parsed))} rollback=${rollbackTarget} deployed=${deployedVersion} evidence=${EVIDENCE_FILE}`
+          `TOOL-007-REFERENCE-FLOW door=${door.host} gate=${String(ready.acceptedMsAfterDeploy)}ms/${String(ready.confirmations)}answers/${String(ready.attempts)}attempts marker=${marker} hits=${carrying.length} filtered=${String(filteredAnswer.totalResults)} retired=${String(retiredEnvelope.code)} badKey=${String(unknownKey.status)}/${String(refusalCodeOf(unknownKey.parsed))} rollback=${rollbackTarget} deployed=${deployedVersion} evidence=${EVIDENCE_FILE}`
         );
       } finally {
         await session.client.close().catch(() => undefined);
@@ -1559,6 +1782,7 @@ describe('TOOL-007 — the full catalog on the deployed preview door', () => {
 
       // ── the deploy whose advertisement this case reads.
       const deploy = deployPreview();
+      const deployFinishedAt = Date.now();
       expect(
         deploy.status,
         `wrangler deploy --env preview exited ${deploy.status}\n${deploy.stdout}${deploy.stderr}`
@@ -1577,12 +1801,22 @@ describe('TOOL-007 — the full catalog on the deployed preview door', () => {
       );
 
       const key = issuePreviewClient(clientName);
-      const ready = await waitForCatalog(
+      // ── the same build gate AC-1 uses: the listing read below is the deployed
+      // build's own, not the one the previous deployment left at the edge.
+      const ready = await waitForDeployedBuild(
         door.toString(),
         key,
-        SERVED_TOOL_COUNT,
+        deployFinishedAt,
         PROPAGATION_CEILING_MS
       );
+      expect(
+        ready.confirmations,
+        `the edge serves the build this run deployed, not the one it replaced: ${ready.lastRefusal} (attempts ${ready.attempts}, ${
+          ready.acceptedMsAfterDeploy === null
+            ? 'no accepted answer'
+            : `${ready.acceptedMsAfterDeploy}ms after the deploy`
+        })`
+      ).toBe(2);
       expect(
         ready.names.length,
         `the deployed door lists ${SERVED_TOOL_COUNT} tools; it listed ${ready.names.length} on attempt ${ready.attempts}`
@@ -1727,7 +1961,7 @@ describe('TOOL-007 — the full catalog on the deployed preview door', () => {
           SDK_INPUT_VALIDATION_ERROR
         );
         observe(
-          `TOOL-007-LISTED-REQUIRED listed=${JSON.stringify(requiredOf(listedInput))} others=${othersCompared.length} legacy=${String(envelope.code)} space=${LIVE_SPACE_ID}`
+          `TOOL-007-LISTED-REQUIRED gate=${String(ready.acceptedMsAfterDeploy)}ms/${String(ready.confirmations)}answers/${String(ready.attempts)}attempts listed=${JSON.stringify(requiredOf(listedInput))} others=${othersCompared.length} legacy=${String(envelope.code)} space=${LIVE_SPACE_ID}`
         );
 
         // ── the run's own artifact: the listing as the door returned it, and
@@ -1737,6 +1971,7 @@ describe('TOOL-007 — the full catalog on the deployed preview door', () => {
             ...previewEvidence(),
             listedToolCount: ready.names.length,
             deployedVersionId: deployedVersion,
+            buildGate: buildGateEvidence(ready),
           },
           listedRequired: {
             doorUrl: door.toString(),
