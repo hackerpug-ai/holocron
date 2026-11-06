@@ -276,7 +276,7 @@
     "id": "AC-2",
     "num": 2,
     "name": "One missing file holds the move at not done until it is restored",
-    "primary": true,
+    "primary": false,
     "given": "the rehearsed fixture: the rehearsal archive holding the fixture's 200 documents and 3 file objects with their vectors made",
     "when": "the test reads one file object's `r2_key` from the rehearsal D1, deletes that object with `wrangler r2 object delete <rehearsal bucket>/<r2_key> --remote`, the operator runs parity, runs `bin/holo migrate rehearse --dataset fixture --snapshot <run>/snap --env rehearsal` again, and runs parity again",
     "then": "the first parity reads `file objects  3  2  differs` with every other row `same` and the last line `move: not done — file objects differ: source 3, destination 2` (exit 1); the rehearse's `r2-upload:` line reports 1 object uploaded and 2 already verified; the second parity reads `file objects  3  3  same` and `move: done` (exit 0)",
@@ -586,7 +586,7 @@
    {
     "id": "AC-2",
     "type": "acceptance_criterion",
-    "primary": true,
+    "primary": false,
     "description": "GIVEN the rehearsed fixture: the rehearsal archive holding the fixture's 200 documents and 3 file objects with their vectors made WHEN the test reads one file object's `r2_key` from the rehearsal D1, deletes that object with `wrangler r2 object delete <rehearsal bucket>/<r2_key> --remote`, the operator runs parity, runs `bin/holo migrate rehearse --dataset fixture --snapshot <run>/snap --env rehearsal` again, and runs parity again THEN the first parity reads `file objects  3  2  differs` with every other row `same` and the last line `move: not done — file objects differ: source 3, destination 2` (exit 1); the rehearse's `r2-upload:` line reports 1 object uploaded and 2 already verified; the second parity reads `file objects  3  3  same` and `move: done` (exit 0)",
     "flow_ref": "FLOW-MIGR01-mismatch-holds",
     "test_file": "packages/platform/tests/integration/migrate/counts.test.ts",

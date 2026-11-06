@@ -237,7 +237,7 @@ Read `source.ts`, `blobs.ts`, `bundle.ts` and `commands/migrate.ts` as MOVE-010,
 
 ## NOTES
 
-OPEN OWNER QUESTIONS (not answered; the run asks them before it starts): question 6, whether chat history and citations stay on the old system this sprint (the plan as written) or move now. If the owner says move them, MOVE-011's `LEFT_ON_OLD_SYSTEM` empties and those lines move to `What will move` with no change to this task's code. Question 3, whether the runner may read the Docker volume `holocron-blobs` through a temporary read-only container: MOVE-002 reads the bytes that way, and AC-2's `bytes found for 1,155 of 1,155` depends on it.
+OWNER QUESTION 6 ANSWERED 2026-11-05: chat history and citations stay on the old system this sprint (the plan as written) or move now. If the owner says move them, MOVE-011's `LEFT_ON_OLD_SYSTEM` empties and those lines move to `What will move` with no change to this task's code. Question 3, whether the runner may read the Docker volume `holocron-blobs` through a temporary read-only container: MOVE-002 reads the bytes that way, and AC-2's `bytes found for 1,155 of 1,155` depends on it.
 
 WORDING RULING (frontend-designer sections A and C, adopted by the lead at fusion, 2026-11-04): the lines in DESIGN are the strings the tests assert and the gate steps print. `document links` is renamed `attachments` everywhere; the share-token line never claims a withdrawn count.
 

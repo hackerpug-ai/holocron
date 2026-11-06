@@ -124,7 +124,7 @@
     "id": "AC-1",
     "type": "acceptance_criterion",
     "primary": true,
-    "description": "GIVEN a private hive on `kamino` (Sprint 03's HIVE-004 world) idle on release `<run>-a`, the circulating link `/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328` answering 200 and the never-minted address `/d/mcp-00000000-0000-4000-8000-000000000000` answering its 404 withdrawn page on `https://docs.holocrnlib.com`, and the latest deployment of `holocron-archive` and `holocron-web` read WHEN both addresses are polled every 10 seconds while the operator runs `HOLO_HIVE_HOST=kamino bin/holo hive stop`, `scripts/hive-release.sh --id <run>-b` and `HOLO_HIVE_HOST=kamino bin/holo hive start` for that private home THEN every live sample answers 200 with the bytes of the baseline read before the stop, at least 2 of them while the hive is stopped, every never-minted sample answers 404 with its own baseline bytes, status reads `idle` with version `<run>-b`, and both Workers' latest deployment is the one read before the stop",
+    "description": "GIVEN a private hive on `kamino` (Sprint 03's HIVE-004 world) idle on release `<run>-a`, the circulating link `/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328` answering 200 and the never-minted address `/d/mcp-00000000-0000-4000-8000-000000000000` answering its 404 withdrawn page on `https://docs.holocrnlib.com`, and the latest deployment of `holocron-archive` and `holocron-web` read WHEN both addresses are polled every 10 seconds while the operator runs `HOLO_HIVE_HOST=kamino HOLO_HIVE_HOME=<private home> bin/holo hive stop`, `HOLO_HIVE_HOST=kamino HOLO_HIVE_HOME=<private home> bash scripts/hive-release.sh --id <run>-b --worktree <repo root>` and `HOLO_HIVE_HOST=kamino HOLO_HIVE_HOME=<private home> bin/holo hive start` for that private home THEN every live sample answers 200 with the bytes of the baseline read before the stop, at least 2 of them while the hive is stopped, every never-minted sample answers 404 with its own baseline bytes, status reads `idle` with version `<run>-b`, both Workers' latest deployment is the one read before the stop, and the production unit's `MainPID` on `kamino` is unchanged across the run",
     "flow_ref": "FLOW-ARCH05-fulcrum-update-link-live",
     "test_file": "packages/platform/tests/integration/hive/update-link-live.test.ts",
     "test_function": "FLOW-ARCH05-fulcrum-update-link-live",
@@ -175,7 +175,7 @@
         "steps": [
          "with `running_private_hive_s06` idle on release `<run>-a` on `kamino`, read `worker_deployments_baseline`",
          "GET https://docs.holocrnlib.com/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328 every 10 seconds from 30 seconds before the stop until 60 seconds after the start, recording status and the SHA-256 of the response bytes; a fetch that throws or times out after 8 seconds is recorded as status `000`",
-         "run `HOLO_HIVE_HOST=kamino bin/holo hive stop` for the private home, wait until 2 samples land, run `HOLO_HIVE_HOST=kamino HOLO_HIVE_HOME=<private home> bash scripts/hive-release.sh --id <run>-b --worktree <repo root>`, then `HOLO_HIVE_HOST=kamino bin/holo hive start` and `HOLO_HIVE_HOST=kamino bin/holo hive status --json` for the same home",
+         "run `HOLO_HIVE_HOST=kamino HOLO_HIVE_HOME=<private home> bin/holo hive stop` for the private home, wait until 2 samples land, run `HOLO_HIVE_HOST=kamino HOLO_HIVE_HOME=<private home> bash scripts/hive-release.sh --id <run>-b --worktree <repo root>`, then `HOLO_HIVE_HOST=kamino HOLO_HIVE_HOME=<private home> bin/holo hive start` and `HOLO_HIVE_HOST=kamino HOLO_HIVE_HOME=<private home> bin/holo hive status --json` for the same home",
          "read both Workers' latest deployment again"
         ]
        },
@@ -184,7 +184,8 @@
          "every sample of `/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328` answers HTTP `200`: at least 12 samples, at least 2 of them between the stop's exit and the start's exit",
          "exactly 1 distinct SHA-256 across all samples of the live link, equal to the baseline read before the stop, and the bytes hold `reading-title` with the heading `The Factory as One Harness Runtime — Wrapping the DeepSeek Harness into a Governed Software Factory`",
          "stop prints `stopped hive on kamino; the unit is disabled until holo hive start`, the release prints `released <run>-b to kamino`, and after the start status reads `\"host\": \"kamino\"`, `\"state\": \"idle\"` and `\"version\": \"<run>-b\"`",
-         "the latest deployment id and version ids of `holocron-archive` and of `holocron-web` read after the start equal those read before the stop: 2 of 2 Workers unchanged"
+         "the latest deployment id and version ids of `holocron-archive` and of `holocron-web` read after the start equal those read before the stop: 2 of 2 Workers unchanged",
+          "the production unit's `MainPID` on `kamino` is unchanged across the run"
         ],
         "must_not_observe": [
          "any live-link sample with status `000`, `404` or `5xx`",
@@ -297,7 +298,7 @@
     "id": "AC-1",
     "type": "acceptance_criterion",
     "primary": true,
-    "description": "GIVEN a private hive on `kamino` (Sprint 03's HIVE-004 world) idle on release `<run>-a`, the circulating link `/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328` answering 200 and the never-minted address `/d/mcp-00000000-0000-4000-8000-000000000000` answering its 404 withdrawn page on `https://docs.holocrnlib.com`, and the latest deployment of `holocron-archive` and `holocron-web` read WHEN both addresses are polled every 10 seconds while the operator runs `HOLO_HIVE_HOST=kamino bin/holo hive stop`, `scripts/hive-release.sh --id <run>-b` and `HOLO_HIVE_HOST=kamino bin/holo hive start` for that private home THEN every live sample answers 200 with the bytes of the baseline read before the stop, at least 2 of them while the hive is stopped, every never-minted sample answers 404 with its own baseline bytes, status reads `idle` with version `<run>-b`, and both Workers' latest deployment is the one read before the stop",
+    "description": "GIVEN a private hive on `kamino` (Sprint 03's HIVE-004 world) idle on release `<run>-a`, the circulating link `/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328` answering 200 and the never-minted address `/d/mcp-00000000-0000-4000-8000-000000000000` answering its 404 withdrawn page on `https://docs.holocrnlib.com`, and the latest deployment of `holocron-archive` and `holocron-web` read WHEN both addresses are polled every 10 seconds while the operator runs `HOLO_HIVE_HOST=kamino HOLO_HIVE_HOME=<private home> bin/holo hive stop`, `HOLO_HIVE_HOST=kamino HOLO_HIVE_HOME=<private home> bash scripts/hive-release.sh --id <run>-b --worktree <repo root>` and `HOLO_HIVE_HOST=kamino HOLO_HIVE_HOME=<private home> bin/holo hive start` for that private home THEN every live sample answers 200 with the bytes of the baseline read before the stop, at least 2 of them while the hive is stopped, every never-minted sample answers 404 with its own baseline bytes, status reads `idle` with version `<run>-b`, both Workers' latest deployment is the one read before the stop, and the production unit's `MainPID` on `kamino` is unchanged across the run",
     "flow_ref": "FLOW-ARCH05-fulcrum-update-link-live",
     "test_file": "packages/platform/tests/integration/hive/update-link-live.test.ts",
     "test_function": "FLOW-ARCH05-fulcrum-update-link-live",
@@ -348,7 +349,7 @@
         "steps": [
          "with `running_private_hive_s06` idle on release `<run>-a` on `kamino`, read `worker_deployments_baseline`",
          "GET https://docs.holocrnlib.com/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328 every 10 seconds from 30 seconds before the stop until 60 seconds after the start, recording status and the SHA-256 of the response bytes; a fetch that throws or times out after 8 seconds is recorded as status `000`",
-         "run `HOLO_HIVE_HOST=kamino bin/holo hive stop` for the private home, wait until 2 samples land, run `HOLO_HIVE_HOST=kamino HOLO_HIVE_HOME=<private home> bash scripts/hive-release.sh --id <run>-b --worktree <repo root>`, then `HOLO_HIVE_HOST=kamino bin/holo hive start` and `HOLO_HIVE_HOST=kamino bin/holo hive status --json` for the same home",
+         "run `HOLO_HIVE_HOST=kamino HOLO_HIVE_HOME=<private home> bin/holo hive stop` for the private home, wait until 2 samples land, run `HOLO_HIVE_HOST=kamino HOLO_HIVE_HOME=<private home> bash scripts/hive-release.sh --id <run>-b --worktree <repo root>`, then `HOLO_HIVE_HOST=kamino HOLO_HIVE_HOME=<private home> bin/holo hive start` and `HOLO_HIVE_HOST=kamino HOLO_HIVE_HOME=<private home> bin/holo hive status --json` for the same home",
          "read both Workers' latest deployment again"
         ]
        },
@@ -357,7 +358,8 @@
          "every sample of `/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328` answers HTTP `200`: at least 12 samples, at least 2 of them between the stop's exit and the start's exit",
          "exactly 1 distinct SHA-256 across all samples of the live link, equal to the baseline read before the stop, and the bytes hold `reading-title` with the heading `The Factory as One Harness Runtime — Wrapping the DeepSeek Harness into a Governed Software Factory`",
          "stop prints `stopped hive on kamino; the unit is disabled until holo hive start`, the release prints `released <run>-b to kamino`, and after the start status reads `\"host\": \"kamino\"`, `\"state\": \"idle\"` and `\"version\": \"<run>-b\"`",
-         "the latest deployment id and version ids of `holocron-archive` and of `holocron-web` read after the start equal those read before the stop: 2 of 2 Workers unchanged"
+         "the latest deployment id and version ids of `holocron-archive` and of `holocron-web` read after the start equal those read before the stop: 2 of 2 Workers unchanged",
+          "the production unit's `MainPID` on `kamino` is unchanged across the run"
         ],
         "must_not_observe": [
          "any live-link sample with status `000`, `404` or `5xx`",

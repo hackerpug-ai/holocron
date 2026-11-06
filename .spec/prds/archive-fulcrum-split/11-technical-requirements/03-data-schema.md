@@ -17,9 +17,9 @@ D1 has no vector type — vectors live in Vectorize, never in D1.
 | `document_assets` | ported | Figures for shared docs; bytes → R2. |
 | `sources` | ported | 1,808 rows. Delivered documents land with their sources. |
 | `passages` | ported | 11,522 rows, text only. Embedding column dropped; vectors re-created in Vectorize pre-cutover. |
-| `citations` | ported | Claims-to-source links on finished documents. |
+| `citations` | left on the old system | Claims-to-source links on finished documents. | Owner question 6 answered 2026-11-05: stays on the old system; snapshots keep a copy.
 | `file_objects` | ported | 1,155 rows / 480 MB as metadata + `r2_key`. Byte location on device must be inventoried first (migration precondition). |
-| `conversations` + `chat_messages` | ported | 137 + 1,171 rows, read-only cockpit history. New chats go through Mastra Memory (D1Store threads/messages). |
+| `conversations` + `chat_messages` | left on the old system | 137 + 1,171 rows, read-only cockpit history. New chats go through Mastra Memory (D1Store threads/messages). | Owner question 6 answered 2026-11-05: stays on the old system; new chats go through Mastra Memory only.
 | `client_keys` | new | `clientId, name, scopes, key_hash, created_at, last_used_at, revoked_at`. `name` is unique among clients; issuing a key under a name another client already has is refused with a plain reason naming that client. Bearer auth resolves the client per request. Seeded from the four existing keys as named clients. Operator rows are written only by the account-authorized CLI. |
 | `hive_reports` | new | One row per accepted check-in: activity, capacity, waiting count, failed count, active claims, and the archive receipt time. Cockpit reads this row. It is not rewritten by a local completion the archive has not received. |
 | `fulcrum_deliveries` | new | `deliveryId` unique. Requested rows also store `requestId`, `claimGeneration`, and payload digest. Autonomous rows store `localRunId`. Status delivered/failed plus a named reason. Same id and same digest return the stored confirmation. Same id and a different digest is `DELIVERY_ID_CONFLICT` and does not overwrite committed figure bytes. |

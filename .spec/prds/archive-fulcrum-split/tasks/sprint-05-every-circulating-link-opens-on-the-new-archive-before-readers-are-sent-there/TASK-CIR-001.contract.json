@@ -1,0 +1,34 @@
+{
+  "task_id": "CIR-001",
+  "provenance": {
+    "planner": "mastra-planner",
+    "proposed_by": "mastra-planner",
+    "proposal_path": "direct-authoring-2026-11-06",
+    "proposal_sha256": null
+  },
+  "planner_json": {
+    "task_id": "CIR-001",
+    "title": "The operator link list: every live and withdrawn token from the archive's own share state",
+    "wave": "A",
+    "task_type": "INFRA",
+    "estimate_points": 3,
+    "planner": "mastra-planner",
+    "agent": "mastra-implementer",
+    "reviewer": "mastra-reviewer",
+    "tdd_mode": "skipped",
+    "requirements": [
+      {
+        "id": "AC-1",
+        "type": "acceptance_criterion",
+        "primary": true,
+        "text": "Every link in the archive's share state appears once with a status",
+        "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/sprint-05/reader-list-links.test.ts",
+        "scenario": {
+          "must_observe": "a live token prints `live`, a withdrawn token prints `withdrawn`, no token is omitted",
+          "must_not_observe": "an empty share state prints `0 links` and exits 0, not an error",
+          "negative_control": "an empty share state prints `0 links` and exits 0, not an error"
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "task_id": "CIR-003",
+  "provenance": {
+    "planner": "cloudflare-workers-planner",
+    "proposed_by": "cloudflare-workers-planner",
+    "proposal_path": "direct-authoring-2026-11-06",
+    "proposal_sha256": null
+  },
+  "planner_json": {
+    "task_id": "CIR-003",
+    "title": "The staging reader hostname bound to the snapshot-loaded archive",
+    "wave": "A",
+    "task_type": "INFRA",
+    "estimate_points": 5,
+    "planner": "cloudflare-workers-planner",
+    "agent": "cloudflare-workers-implementer",
+    "reviewer": "cloudflare-workers-reviewer",
+    "tdd_mode": "skipped",
+    "requirements": [
+      {
+        "id": "AC-1",
+        "type": "acceptance_criterion",
+        "primary": true,
+        "text": "The rehearsal environment declares the ARCHIVE binding",
+        "verify": "pnpm -C packages/web exec playwright test e2e/sprint-05/staging-binding.spec.ts",
+        "scenario": {
+          "must_observe": "the rehearsal env has ARCHIVE",
+          "must_not_observe": "the production env still has only SELF",
+          "negative_control": "the production env still has only SELF"
+        }
+      }
+    ]
+  }
+}

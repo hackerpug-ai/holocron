@@ -200,7 +200,7 @@ Read `snapshot-layout.ts`, `source.ts`, `bundle.ts`, `stages.ts` and `stage-list
 
 ## NOTES
 
-OPEN OWNER QUESTIONS (not answered; the run asks them before it starts): question 6, whether chat history and citations stay on the old system this sprint (the plan as written: the export leaves them out because `MOVING_TABLES` does) or move now; question 2, when the full snapshot rehearsal runs and where the snapshot lives (gate steps 11 to 27 need it); question 5, the gate's 67 share tokens against the 72 the old system held on 2026-11-04 (the export carries whatever the snapshot holds).
+OWNER QUESTION 6 ANSWERED 2026-11-05: chat history and citations stay on the old system this sprint (the plan as written: the export leaves them out because `MOVING_TABLES` does) or move now; question 2, when the full snapshot rehearsal runs and where the snapshot lives (gate steps 11 to 27 need it); question 5, the gate's 67 share tokens against the 72 the old system held on 2026-11-04 (the export carries whatever the snapshot holds).
 
 WORDING RULING (frontend-designer section F, adopted by the lead at fusion): `rehearse` never claims vectors exist; its last line is the `rehearsal copied — …` sentence above.
 

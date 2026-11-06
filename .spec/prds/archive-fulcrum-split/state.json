@@ -177,7 +177,7 @@
           "merge_sha": "1d02d0d24071c70636d926893bf36d84d7237eec"
         },
         "EMB-002": {
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "b54ed58c2af9838c75cef80b589f7316224e26da"
         },
         "TOOL-001": {
@@ -205,7 +205,7 @@
           "merge_sha": "4d9ab04b8111e8294aa65627a4bd66ba5c40441c"
         },
         "TOOL-007": {
-          "status": "pending",
+          "status": "in_review",
           "merge_sha": null
         }
       }
@@ -237,20 +237,20 @@
           "merge_sha": "d511fd5a93594daa71bbf9d2fd76788dadc42d7c"
         },
         "HIVE-002": {
-          "status": "in_review",
-          "merge_sha": null
+          "status": "landed",
+          "merge_sha": "e4eb74249c29ac373bcbe2f88cedf8d58982a90d"
         },
         "HIVE-004": {
-          "status": "pending",
-          "merge_sha": null
+          "status": "landed",
+          "merge_sha": "388011f67ae8efc61b3125a71c6ced10796f7e44"
         },
         "HIVE-009": {
           "status": "pending",
           "merge_sha": null
         },
         "HIVE-010": {
-          "status": "pending",
-          "merge_sha": null
+          "status": "completed",
+          "merge_sha": "7bfae8140fb498a925055ab1e0fab5c475b2dd61"
         },
         "HIVE-005": {
           "status": "pending",
@@ -373,11 +373,62 @@
         "sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone",
         "sprint-04-watch-the-move-and-know-it-worked"
       ],
-      "status": "not_started",
-      "history": [],
+      "status": "planned",
+      "history": [
+        {
+          "status": "planned",
+          "at": "2026-11-06T02:35:49Z",
+          "by": "agent"
+        }
+      ],
       "branch": null,
       "pr": null,
-      "tasks": {}
+      "tasks": {
+        "CIR-001": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "CIR-002": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "CIR-003": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "CIR-004": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "CIR-005": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "CIR-006": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "CIR-007": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "CIR-008": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "CIR-009": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "CIR-010": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "CIR-011": {
+          "status": "pending",
+          "merge_sha": null
+        }
+      }
     },
     {
       "id": "sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble",
