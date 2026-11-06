@@ -76,7 +76,7 @@ Proposed By: mastra-planner
 
 SCENARIO_SUMMARY: Against an empty and then a rehearsed archive the operator reads each type's source and destination counts side by side, `move: not done` and then `move: done`; a missing search file and a carried link turned private each hold the move with a named reason.
 
-### AC-2 — One missing file holds the move at not done until it is restored [PRIMARY]
+### AC-2 — One missing file holds the move at not done until it is restored [not primary]
 
 **GIVEN** the rehearsed fixture: the rehearsal archive holding the fixture's 200 documents and 3 file objects with their vectors made  
 **WHEN** the test reads one file object's `r2_key` from the rehearsal D1, deletes that object with `wrangler r2 object delete <rehearsal bucket>/<r2_key> --remote`, the operator runs parity, runs `bin/holo migrate rehearse --dataset fixture --snapshot <run>/snap --env rehearsal` again, and runs parity again  

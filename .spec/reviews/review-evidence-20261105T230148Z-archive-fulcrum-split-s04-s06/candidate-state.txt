@@ -1,0 +1,76 @@
+review id: 20261105T230148Z-archive-fulcrum-split-s04-s06
+target: .spec/prds/archive-fulcrum-split (planned sprints 04 and 06)
+mode: planning
+generated: 2026-11-05T23:01:48Z
+--- git rev-parse HEAD ---
+dffeb4d1f67dd70921adc727648aa03c1735c62b
+--- git status --porcelain=v1 ---
+ M .spec/prds/archive-fulcrum-split/state.json
+?? .spec/reviews/review-evidence-20261105T230148Z-archive-fulcrum-split-s04-s06/
+--- scoped file hashes (sha256) ---
+b59806eecb9a5c98340fbe1fefa0677e1a9cb734b06370f3d0d52abfda48f5b6  .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/human-flows.json
+495ba93176ea1b2ad10e91e8dfbd59663f9823e92bd64cef5f4786f4a771b331  .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/SPRINT.md
+e7a5cb0f60edd50ffa573db9264ce512ce91b2f33beaa5f41c7b9cd781cebb51  .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/TASK-LOAD-001.contract.json
+07675bf356c731a647dde426f6789304da33b85f16c20321f26c8a3805ba9766  .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/TASK-LOAD-001.md
+fb6261499a04c755121abf3d3053e05ff957c69a74913bde86122b0f622346bf  .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/TASK-LOAD-002.contract.json
+3dff83b5f91974f93cda841f7a30026cc3da57228ead0891accc28913b12b72a  .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/TASK-LOAD-002.md
+32b4e48ad713df5363dd7645a20ef8c8c43622bb5b9f1b613829483bbbdf6979  .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/TASK-LOAD-003.contract.json
+93c1ebf8730c0e12e229befe38aa722ef907996e5956f904d3b4583b742c0b0a  .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/TASK-LOAD-003.md
+2b3f65c7527a7ef469d285f0030f793a44a1f6c9dba7c5df31b5fd1980b3e746  .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/TASK-LOAD-004.contract.json
+4846192504ce2f491b68b36a7acd0c2a0d1be46ebdcdcf77dffb61bac10d7bab  .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/TASK-LOAD-004.md
+a0233bd08abc46ec3fc64117e710d9327a8912297dcff2909d59217caa71212b  .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/TASK-LOAD-005.contract.json
+9f2bae712b0fb5994e93f68b8852cfc0ae3e33e428cec8f41b398952ab209157  .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/TASK-LOAD-005.md
+09bac1881f2872aa337d4050e9e19b1951611c4531b6509f17f60598e6bc5200  .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/TASK-LOAD-006.contract.json
+391afaa40bfadf7d15958c50637ec7b246722f20aed067fc62674794af0c9f52  .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/TASK-LOAD-006.md
+f7cd5fa55fe918e7a349a5e8c1346bda54ed3006504287c4af5d0d42a812242c  .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/TASK-MOVE-001.contract.json
+f95097ec7703b852a357dd8905af1380b12e1ca3c940b676a8ab6625f3b5351e  .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/TASK-MOVE-001.md
+0d321de190fb803ad8d9ddb3608bb930ee434ecf570e4f1064f587792a2efa58  .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/TASK-MOVE-002.contract.json
+161e47bab6c3ba012d05c81e5ecc0accc6113fef9f2cdb994beaf4bbe568ba2f  .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/TASK-MOVE-002.md
+0b105954f9ea59a47395c47322afa3759e1d8c6943887356816b90fa00a3ef7c  .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/TASK-MOVE-003.contract.json
+d606df10a2f0aca9c2c21ce3ff8095e711a80dd71b2997626664f2f13ae4bdf6  .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/TASK-MOVE-003.md
+2308f55631fb08116b9cfb9c586e342f6ed9b01957681224dd2c6b68dcde04ca  .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/TASK-MOVE-004.contract.json
+fe97aa971d6925fb602205a299106448187d735acc03b80f72b0c172e875f486  .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/TASK-MOVE-004.md
+388e5825c162f98da354c271a73f18fca1850e8b5dcbdb805662ea299177c706  .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/TASK-MOVE-005.contract.json
+3d8e246e7a6e7bfef8014d2625d790fa1ceee19cde70d95e0a6b2df755f2662b  .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/TASK-MOVE-005.md
+aab1e6aaf359944606afefe4b6e0b7adc655dffca7f4e8b2561462c8ef87ae5c  .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/TASK-MOVE-006.contract.json
+794d9faec8f429cfe5b3b8260e606c3b5b9d102ae9253abb9279c2157c025a7e  .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/TASK-MOVE-006.md
+254e0fcf1814ce50ad72644b4da77e71e290c0a51c7348dc0d611a9f4eefa140  .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/TASK-MOVE-007.contract.json
+75d5884a844c3a8d36cbe2a151e5a47309c144e51eb56acb5cfe6d15bf19b8d3  .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/TASK-MOVE-007.md
+bea5b09500e53d040ba72e733786b5c3410f8804a2144cb85dd7e13851d4ba3a  .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/TASK-MOVE-008.contract.json
+ed4e1b4172afe52a8f976e608dcb8bfa918a5bda4196504fe55441de3be5d63b  .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/TASK-MOVE-008.md
+faebf184de5ce30017e84c6c0e601792fca73f13d3706bd8509756ebbf2d75b6  .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/TASK-MOVE-010.contract.json
+e30eada34435af74b6926fdd027e426b4b78d6cca82751cd6c118c50ab6575f3  .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/TASK-MOVE-010.md
+97fb6c62def5e106f05c12969483a5ef4137f2264ef3e862a94290cd4256e696  .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/TASK-MOVE-011.contract.json
+05d337042ed8209cdb543a1b6180f6ccec3ca73910607c4f6575f7fd46ddbf28  .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/TASK-MOVE-011.md
+8abcbb6903545d815e76b9108080b1ad6c1405c8de209d5036963fb540607cdb  .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/TASK-SHR-001.contract.json
+2501d85be9ac33727d76d84abc9280ac34ebc66dacee970ff324b1883373685d  .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/TASK-SHR-001.md
+638eb534e0dda336b90bae4089722c46b58c1d6404e9ba936ed6fffd22189717  .spec/prds/archive-fulcrum-split/tasks/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/human-flows.json
+dfea1d4f098ee23f6710bdaeb0d16148f4b91cc3e22a08f01effdabfa02487f4  .spec/prds/archive-fulcrum-split/tasks/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/SPRINT.md
+2b37551e585a9fea8799d780d3dac24e4afc39c98d6efdf9174a3cd45c19d9b8  .spec/prds/archive-fulcrum-split/tasks/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/TASK-DPRB-001.contract.json
+58ef2b52e951e2d31e11048ce22cc8b3de8ea7d5eed95856542ecc787963d3ab  .spec/prds/archive-fulcrum-split/tasks/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/TASK-DPRB-001.md
+2e08da11d9b70ab16b1bb1f859de040d595537cdd07ad040389c6bdacda833d9  .spec/prds/archive-fulcrum-split/tasks/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/TASK-DPRB-002.contract.json
+455f82c0d3092e5c7be6d7a9cab7d76bf331c344c05960ec3d30af0728f3d596  .spec/prds/archive-fulcrum-split/tasks/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/TASK-DPRB-002.md
+b346e80d19489faff1987efd905e089c16d334fca1fb624ed1ff10932d9a432e  .spec/prds/archive-fulcrum-split/tasks/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/TASK-HUPD-001.contract.json
+e27a9e565464df00f151c100ab717d059af9ae11af7e37310c085cccd8912906  .spec/prds/archive-fulcrum-split/tasks/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/TASK-HUPD-001.md
+8621247b8eec1a2e9b41e924606200440d6919575fdffa6eba4cd6072c942901  .spec/prds/archive-fulcrum-split/tasks/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/TASK-MON-001.contract.json
+d01a402f37953a5230fbcc571ab30f9ac598e3de1a57ed3f5c7f060c8d0da215  .spec/prds/archive-fulcrum-split/tasks/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/TASK-MON-001.md
+3dc163462f0aab26b80a0e031ba5a61009b3d8dd6e4bf459824a6564c6ebd5ae  .spec/prds/archive-fulcrum-split/tasks/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/TASK-MON-002.contract.json
+2bcdc39870a1979f94ffa7ff667c42fdbd08910de8d0c9df55b04263f29132df  .spec/prds/archive-fulcrum-split/tasks/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/TASK-MON-002.md
+8b371dc7684fa4616b8c8c5f9df9bd380c5deb944f5ddd374ea0b89e835f4b7b  .spec/prds/archive-fulcrum-split/tasks/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/TASK-MON-003.contract.json
+248b6ef371b3b1b757cf4bd6ab5c3670317486c2846c485e31e302cb6c337f2b  .spec/prds/archive-fulcrum-split/tasks/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/TASK-MON-003.md
+e6a442d3fd293694f6c1a75a55bc97db2689e61f620a87a11bc42ce65b8dc637  .spec/prds/archive-fulcrum-split/tasks/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/TASK-MON-004.contract.json
+c7d226dcc3d24c2ecac916d8e26ab1e01b928c9108945a65727bce538c7f556c  .spec/prds/archive-fulcrum-split/tasks/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/TASK-MON-004.md
+7f83b39670dcb082f0565b8b0117f4883f1bbc9b4505c2acb5522571d8715d50  .spec/prds/archive-fulcrum-split/tasks/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/TASK-MON-005.contract.json
+6165bb31431515d35a4d4e0bfeacf5cca5b25ae982c89bf2cbfa22c19e32650e  .spec/prds/archive-fulcrum-split/tasks/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/TASK-MON-005.md
+2cd39364518604961d3c7cfc2211246c57b99834c4e41c143d6ec6874c542238  .spec/prds/archive-fulcrum-split/tasks/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/TASK-RDR-001.contract.json
+7eeddb1441ede34d066c0ab02d803c9e4a5fb3bc9b918530e2f8cf69ac0849fa  .spec/prds/archive-fulcrum-split/tasks/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/TASK-RDR-001.md
+230d41233ccf561a014bfb8c9bc9a3dcc5e4af1f94a2a90cc5c2ae3d7cce8eb7  .spec/prds/archive-fulcrum-split/tasks/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/TASK-RDR-002.contract.json
+e0c1a4492c015678618287ae9cc8cb32c81d7fe5eef5400d3333e645aa5c6a16  .spec/prds/archive-fulcrum-split/tasks/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/TASK-RDR-002.md
+d5270644b1313843dca0f610da9c28a95f547d7d91e4a52a74118c94b6bb85bf  .spec/prds/archive-fulcrum-split/tasks/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/TASK-RDR-003.contract.json
+81ae0c1bbdf9690516e2bbc408c3ff78e8449d8a5ea6ec5abd29ed24e66f263a  .spec/prds/archive-fulcrum-split/tasks/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/TASK-RDR-003.md
+6eaeabc5457a3926adecee3bf6ceacf4a4ec82aecad945005f0af78a25b1e8e4  .spec/prds/archive-fulcrum-split/tasks/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/TASK-SHIP-001.contract.json
+f26f7e220083a1acb32ebc0e6afd82503070ce42fd9c2a1aeb1fec156452f94d  .spec/prds/archive-fulcrum-split/tasks/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/TASK-SHIP-001.md
+d49966e2985450e386402781d53a977454945d7b7200301edefbe22c9b717bcc  .spec/prds/archive-fulcrum-split/tasks/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/TASK-SHIP-002.contract.json
+d6cc61e425fed9e0194ef22ed2b19baa183c34e2d1c517eb1ffcc0c4196c84cc  .spec/prds/archive-fulcrum-split/tasks/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/TASK-SHIP-002.md
+bbb0cf1040b9da3ab906a1522f52a46ac84833ef974996fea25ef180f7554e09  .spec/prds/archive-fulcrum-split/ROADMAP.md
+0fd3e91cfb014140da042b1cd3b6067c46d911380e0df10ae44e80bba1afe5dd  .spec/prds/archive-fulcrum-split/state.json

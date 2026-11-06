@@ -1,0 +1,46 @@
+{
+  "task_id": "CIR-004",
+  "provenance": {
+    "planner": "nextjs-planner",
+    "proposed_by": "nextjs-planner",
+    "proposal_path": "direct-authoring-2026-11-06",
+    "proposal_sha256": null
+  },
+  "planner_json": {
+    "task_id": "CIR-004",
+    "title": "Archive-mode origin resolver: `/d/<token>` reads the archive instead of the device tunnel",
+    "wave": "B",
+    "task_type": "FEATURE",
+    "estimate_points": 8,
+    "planner": "nextjs-planner",
+    "agent": "nextjs-implementer",
+    "reviewer": "nextjs-reviewer",
+    "tdd_mode": "red_first",
+    "requirements": [
+      {
+        "id": "AC-1",
+        "type": "acceptance_criterion",
+        "primary": true,
+        "text": "Archive mode serves the token's own document from D1",
+        "verify": "pnpm -C packages/web exec playwright test e2e/sprint-05/archive-origin.spec.ts",
+        "scenario": {
+          "must_observe": "the title and body match archive D1",
+          "must_not_observe": "an unknown token does not silently render another document",
+          "negative_control": "an unknown token does not silently render another document"
+        }
+      },
+      {
+        "id": "AC-2",
+        "type": "acceptance_criterion",
+        "primary": false,
+        "text": "Without the binding the tunnel path is unchanged",
+        "verify": "pnpm -C packages/web exec playwright test e2e/sprint-05/archive-origin.spec.ts",
+        "scenario": {
+          "must_observe": "the tunnel path is used",
+          "must_not_observe": "archive mode is not entered",
+          "negative_control": "archive mode is not entered"
+        }
+      }
+    ]
+  }
+}

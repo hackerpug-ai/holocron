@@ -64,8 +64,8 @@ Proposed By: mastra-planner
 ### AC-1 — The share link keeps opening with the same bytes while Fulcrum is stopped, updated and started on kamino [PRIMARY]
 
 **GIVEN** a private hive on `kamino` (Sprint 03's HIVE-004 world) idle on release `<run>-a`, the circulating link `/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328` answering 200 and the never-minted address `/d/mcp-00000000-0000-4000-8000-000000000000` answering its 404 withdrawn page on `https://docs.holocrnlib.com`, and the latest deployment of `holocron-archive` and `holocron-web` read  
-**WHEN** both addresses are polled every 10 seconds while the operator runs `HOLO_HIVE_HOST=kamino bin/holo hive stop`, `scripts/hive-release.sh --id <run>-b` and `HOLO_HIVE_HOST=kamino bin/holo hive start` for that private home  
-**THEN** every live sample answers 200 with the bytes of the baseline read before the stop, at least 2 of them while the hive is stopped, every never-minted sample answers 404 with its own baseline bytes, status reads `idle` with version `<run>-b`, and both Workers' latest deployment is the one read before the stop
+**WHEN** both addresses are polled every 10 seconds while the operator runs `HOLO_HIVE_HOST=kamino HOLO_HIVE_HOME=<private home> bin/holo hive stop`, `HOLO_HIVE_HOST=kamino HOLO_HIVE_HOME=<private home> bash scripts/hive-release.sh --id <run>-b --worktree <repo root>` and `HOLO_HIVE_HOST=kamino HOLO_HIVE_HOME=<private home> bin/holo hive start` for that private home  
+**THEN** every live sample answers 200 with the bytes of the baseline read before the stop, at least 2 of them while the hive is stopped, every never-minted sample answers 404 with its own baseline bytes, status reads `idle` with version `<run>-b`, both Workers' latest deployment is the one read before the stop, and the production unit's `MainPID` on `kamino` is unchanged across the run
 
 | Field | Value |
 |---|---|
