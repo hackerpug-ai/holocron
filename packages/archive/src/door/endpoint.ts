@@ -47,7 +47,7 @@ import { ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import type { Env } from '../index';
 import { admit } from './admission';
 import { type DoorDatabase, refusalResponse, resolveClient } from './auth';
-import { catalog } from './catalog';
+import { type CatalogRow, catalog } from './catalog';
 import { DEAD_NAME_INPUT_SCHEMA, type Disposition, dispositions } from './dispositions';
 import { toolFailure } from './errors';
 import { RESERVED_DENIAL } from './reserved-denials';
@@ -123,14 +123,21 @@ const EMPTY_OBJECT_JSON_SCHEMA = { type: 'object', properties: {} } as const;
  * The SDK's own schema conversion is used, so the listed definition matches what
  * normal registration produces; a row that declares no input is listed with the
  * empty object schema the SDK uses.
+ *
+ * TOOL-007 — the input schema is the ROW's listing rather than the registration's
+ * when the row states one. `registerTool` validated with the registered schema
+ * and keeps doing so; a row that advertises more than it validates with is why
+ * `CatalogRow.listedInputSchema` exists. Only this function reads it, so the
+ * split reaches `tools/list` and nothing else.
  */
-function executableDefinition(name: string, tool: RegisteredTool): Record<string, unknown> {
+function executableDefinition(row: CatalogRow, tool: RegisteredTool): Record<string, unknown> {
+  const listedInputSchema = row.listedInputSchema ?? tool.inputSchema;
   const definition: Record<string, unknown> = {
-    name,
+    name: row.name,
     title: tool.title,
     description: tool.description,
     inputSchema: (() => {
-      const obj = normalizeObjectSchema(tool.inputSchema);
+      const obj = normalizeObjectSchema(listedInputSchema);
       return obj
         ? toJsonSchemaCompat(obj, { strictUnions: true, pipeStrategy: 'input' })
         : EMPTY_OBJECT_JSON_SCHEMA;
@@ -214,7 +221,12 @@ export function createDoorServer(ctx: DoorToolContext, doorMode?: string): McpSe
   // `tools/list` advertises it, and each row's `aliases` are registered from the
   // same row — same scope, same schemas, same handler — while staying out of
   // `executableTools`, which is what keeps them unlisted.
-  const executableTools: { readonly name: string; readonly tool: RegisteredTool }[] = [];
+  //
+  // TOOL-007 keeps the ROW beside its registration instead of only the name, so
+  // the list handler can read what the row lists (`listedInputSchema`) without
+  // this loop registering anything differently: `inputSchema` here is still the
+  // one the SDK validates with.
+  const executableTools: { readonly row: CatalogRow; readonly tool: RegisteredTool }[] = [];
   for (const row of catalog) {
     const registration = {
       description: row.description,
@@ -228,7 +240,7 @@ export function createDoorServer(ctx: DoorToolContext, doorMode?: string): McpSe
       return placeToolResult(await row.handler(input, ctx));
     };
     const tool = server.registerTool(row.name, registration, handler);
-    executableTools.push({ name: row.name, tool });
+    executableTools.push({ row, tool });
     for (const alias of row.aliases ?? []) {
       server.registerTool(alias, registration, handler);
     }
@@ -271,7 +283,7 @@ export function createDoorServer(ctx: DoorToolContext, doorMode?: string): McpSe
   // dead names the table marks as listed.
   server.server.setRequestHandler(ListToolsRequestSchema, async () => ({
     tools: [
-      ...executableTools.map(({ name, tool }) => executableDefinition(name, tool)),
+      ...executableTools.map(({ row, tool }) => executableDefinition(row, tool)),
       ...deadTools
         .filter(({ row }) => row.listed)
         .map(({ row, tool }) => deadDefinition(row.name, tool)),

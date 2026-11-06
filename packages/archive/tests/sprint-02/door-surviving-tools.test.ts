@@ -110,6 +110,22 @@ const ADDED_INPUT_PROPERTIES: Readonly<Record<string, readonly string[]>> = {
 };
 
 /**
+ * The only input `required` entries the split adds, per tool.
+ *
+ * `search_vector` advertises its space selector as required (TOOL-007,
+ * `04-api-design.md:79`) while its registered Zod schema keeps it optional so a
+ * pre-split caller still reaches the handler and reads `EMBEDDING_SPACE_MISMATCH`
+ * (T-ARCH-012). This mirrors `ADDED_INPUT_PROPERTIES` exactly: one documented
+ * member for one tool. The listed list must equal the capture's `required` plus
+ * that member, deduplicated and sorted, so a dropped captured member, an
+ * undocumented second member and a repeated member all still fail.
+ * The output-side comparison keeps no allowance.
+ */
+const ADDED_REQUIRED_INPUTS: Readonly<Record<string, readonly string[]>> = {
+  search_vector: ['embeddingSpaceId'],
+};
+
+/**
  * The seven `get_document` keys whose value is a string or null, so a null on
  * this run and a string in the capture are the same type.
  */
@@ -612,6 +628,11 @@ function propertiesOf(schema: Record<string, unknown> | undefined): Record<strin
     : {};
 }
 
+/** One JSON Schema node's `required`, sorted, whatever it arrived as. */
+function requiredList(required: unknown): string[] {
+  return Array.isArray(required) ? required.map(String).sort() : [];
+}
+
 /** One JSON Schema node, as the nullable canonicaliser walks it. */
 type SchemaNode = Record<string, unknown>;
 
@@ -754,8 +775,12 @@ describe('TOOL-002 — the surviving tools answer by their pre-split names', () 
                 `${name} inputSchema.${property} deep-equals the capture`
               ).toEqual(canonicalSchema(wantInputProps[property]));
             }
-            expect(gotInput.required, `${name} inputSchema.required is the capture's`).toEqual(
-              wantInput.required
+            const addedRequiredInput = ADDED_REQUIRED_INPUTS[name] ?? [];
+            expect(
+              requiredList(gotInput.required),
+              `${name} inputSchema.required is the capture's plus ${JSON.stringify(addedRequiredInput)}`
+            ).toEqual(
+              [...new Set([...requiredList(wantInput.required), ...addedRequiredInput])].sort()
             );
 
             // TC-3 — the output schema is the capture's, plus only the named additions.

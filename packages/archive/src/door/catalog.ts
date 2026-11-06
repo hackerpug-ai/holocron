@@ -27,6 +27,7 @@
  */
 import type { ToolAnnotations } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
+import { EMBEDDING_SPACE_ID } from '../embedding/space';
 import type { ReservedDenial } from './reserved-denials';
 import { researchDeliver, researchDeliverInputSchema } from './tools/deliver';
 import {
@@ -85,6 +86,23 @@ export type CatalogRow = {
   readonly description: string;
   readonly annotations: DoorToolAnnotations;
   readonly inputSchema: z.ZodType;
+  /**
+   * What `tools/list` advertises as this row's input, when it differs from what
+   * the row validates with.
+   *
+   * The SDK validates a caller's arguments against `inputSchema` BEFORE the
+   * handler runs, so one registered Zod schema cannot both advertise a member as
+   * required and let an absent one reach the handler and answer the named
+   * refusal. These are two different promises: what the door says it accepts,
+   * and what it accepts as a call worth answering. Absent means the two are the
+   * same schema and the listing is the registered one, which is every row but
+   * `search_vector`.
+   *
+   * Listing only. `endpoint.ts` registers `inputSchema` unchanged and converts
+   * this one for `tools/list` alone, so admission, validation and the handler
+   * keep reading the schema they read before.
+   */
+  readonly listedInputSchema?: z.ZodType;
   /**
    * The pre-split output schema this row lists, plus only the additive keys the
    * split promises. Absent means the row lists none, exactly as the capture
@@ -147,6 +165,33 @@ export const searchFtsOutputSchema = z.object({
 const searchVectorListingOutputSchema = z.object({
   results: z.array(searchHitOutputSchema),
   totalResults: z.number().int(),
+});
+
+/**
+ * The sentence `tools/list` carries for `search_vector`'s space selector.
+ *
+ * The registered property's own sentence explains WHY it is optional in Zod —
+ * `tools/vector.ts` keeps it optional so a missing value answers the named
+ * refusal instead of the SDK's validation error. That sentence is true of the
+ * registered schema and false of a listing that requires the member, so the
+ * listing states its own promise instead of publishing a contradiction.
+ */
+const listedSpaceDescription = `Required: the live embedding space id, "${EMBEDDING_SPACE_ID}". Absent or foreign provenance answers EMBEDDING_SPACE_MISMATCH, and a wrong length answers EMBEDDING_DIMENSION_MISMATCH.`;
+
+/**
+ * `search_vector`'s listed input: the registered schema, with the space selector
+ * advertised as the required member `04-api-design.md:79` promises.
+ *
+ * Built from the registered property rather than restated, so its type and its
+ * `minLength` cannot drift from what the door validates with; only its
+ * requiredness and its words differ, and those are the whole point. `.extend`
+ * makes the property required by omitting `.optional()` — `.required(...)` would
+ * keep the registered sentence beside a `required` list that contradicts it.
+ */
+const searchVectorListedInputSchema = searchVectorInputSchema.extend({
+  embeddingSpaceId: searchVectorInputSchema.shape.embeddingSpaceId
+    .unwrap()
+    .describe(listedSpaceDescription),
 });
 
 /**
@@ -252,15 +297,18 @@ export const catalog: readonly CatalogRow[] = [
   {
     // TOOL-004 — the pre-split `search_vector`, with the one change the split
     // makes necessary: `embeddingSpaceId` names the space the vector came from.
-    // The description states it is required, because the input schema leaves it
-    // optional on purpose (a missing id must answer the named refusal, never the
-    // SDK's validation error).
+    // TOOL-007 states what the row LISTS as well as what it validates with: the
+    // listing advertises the space id as required (`04-api-design.md:79`) while
+    // the registered schema keeps it optional so a pre-split caller reaches the
+    // handler and reads the named refusal. Both sentences below say required,
+    // because both are true of the surface they describe.
     name: 'search_vector',
     scope: 'archive:read',
     description:
-      'Search passages by a query vector. embeddingSpaceId is required: send "cf-bge-large-en-v1.5", the live space whose 1024-number vectors this index holds. It is optional in the schema only so a missing one answers EMBEDDING_SPACE_MISMATCH instead of the SDK\'s validation error; a foreign space answers the same code, and a wrong length answers EMBEDDING_DIMENSION_MISMATCH naming both lengths. Rows are per passage: _id, title (Document: <title> | Passage i/n), content, score (cosine). limit defaults to 20 and caps at 100.',
+      'Search passages by a query vector. embeddingSpaceId is required: send "cf-bge-large-en-v1.5", the live space whose 1024-number vectors this index holds. A call without one answers EMBEDDING_SPACE_MISMATCH; a foreign space answers the same code; a wrong length answers EMBEDDING_DIMENSION_MISMATCH naming both lengths. Rows are per passage: _id, title (Document: <title> | Passage i/n), content, score (cosine). limit defaults to 20 and caps at 100.',
     annotations: { readOnlyHint: true, idempotentHint: true },
     inputSchema: searchVectorInputSchema,
+    listedInputSchema: searchVectorListedInputSchema,
     outputSchema: searchVectorListingOutputSchema,
     handler: searchVector,
   },
