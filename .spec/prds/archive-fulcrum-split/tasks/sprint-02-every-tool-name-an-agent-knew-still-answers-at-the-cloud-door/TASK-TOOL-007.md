@@ -776,3 +776,34 @@ COST: the file now carries three deployed cases, so a full-file run deploys prev
  ]
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "TOOL-007",
+  "commit_sha": "bea543f8939c25cdd3f29a2946654fcb48e2ce5e",
+  "done": "Cycle 7 fixes the one blocking finding F-TOOL-007-4: the deployed-door readiness gate accepted a 50-name `tools/list`, which the build deployed before a re-review run already answers, so AC-1/AC-3 could read their flow answers off a build the run did not deploy. `waitForCatalog()` is replaced by `waitForDeployedBuild()`, which gates on the build rather than the count: the listing only this tree's catalog produces (`search_vector.inputSchema.required` naming both `embedding` and `embeddingSpaceId`, 50 names, the six flow names, `delete_document` unlisted), answered no earlier than an edge settle window counted from the deploy, and confirmed by a second answer a gap later carrying the same listing signature. Both deploying cases assert the gate accepted (2 confirmations), log the accepted age, and write the gate's own observation into the evidence file beside the flow. All 14 requirements are green at this commit on the real deployed preview door; the over-tightening guard and the local trunk replay are green; lint, typecheck, boundaries pass; the diff from base touches exactly the four WRITE-ALLOWED paths with `src/door/tools/payload`… (correction: `packages/archive/src/door/tools/vector.ts`) byte-identical (blob fc24a9cc). F-TOOL-007-1/-2/-3 remain ADVISORY and unchanged by this cycle.",
+  "deviations": [
+    "No new RED was captured for the fix, because capturing one would have required mutating product code or rolling the preview alias back; the REDs for AC-1, AC-2, AC-3 and TC-11 remain the cycle-1 behavioural failures (7 tools instead of 50, a job that never leaves pending, a listing claiming optional, the capture-exact required comparison). What this cycle adds under red/ is the defect's reproduction against the live stack: the preview door's own pre-deploy `tools/list` already answers 50 names, `hybrid_search` listed, `delete_document` unlisted and `required = [embedding, embeddingSpaceId]`.",
+    "The gate adds a wait rather than an assertion change: each deploying case now spends about 70s in readiness before the flow, so a full-file run is roughly 4 minutes instead of 2.",
+    "`pre-deploy-listing-count-gate-accepts.log` is a shell probe (curl with a run-scoped key that is never printed), not a vitest run; it exists only to record why the listing shape alone cannot carry the gate."
+  ],
+  "concerns": [
+    "Residual, stated plainly: the Cloudflare preview alias exposes no version identity. A probe of the live door shows only `cf-ray`, `server: cloudflare`, `date`, `alt-svc` and `report-to` — no per-deployment header — and the door serves no build marker; a `version_metadata` binding would need `packages/archive/wrangler.jsonc`, which is EMB-001's and WRITE-PROHIBITED here. So a build whose listing is identical to the one the edge already serves can only be distinguished by the control plane, which the finding rules out. The gate therefore combines three observable facts (build-shaped listing, measured settle window, signature stable across a gap) and records all three; if the reviewer wants a deterministic tie, it needs a build marker in the door's config or code, which is outside this task's write scope.",
+    "F-TOOL-007-1 and F-TOOL-007-2 were already addressed at the reviewed candidate (redaction of every `holo_` token in both CLI failure messages; `currentVersionId` read from `wrangler versions list` before the deploy) and are untouched here; F-TOOL-007-3's 5s cron grace is unchanged, and this cycle's observed completion was 56.4s after its reset, strictly later. All three stay ADVISORY, so no response row is claimed for them.",
+    "Cost: the two deploying cases now take about 82-84s each (gate accepted at 70.8s and 72.3s after the deploy in this cycle's runs), and a full-file run is about 4 minutes. AC-2 is unchanged at about 83s."
+  ],
+  "findings": [
+    "The preview alias carries no deployment identity in its response headers: only `cf-ray` (a per-request id), `server`, `date`, `alt-svc` and `report-to` come back — there is nothing a test can compare against the version `wrangler deploy` reports.",
+    "The preview door's `tools/list` requires an `Accept` header naming both `application/json` and `text/event-stream`; with a single media type the door answers HTTP 406, and with both it frames the answer as one `event: message` / `data:` line.",
+    "At the start of this cycle the preview stack already served the tree's exact listing (50 names, both required members), which is why the finding's own suggested discriminator only bites against a build that does not carry the listing — recorded under red/.",
+    "The gate's own timing is now in each case's log and in the evidence file, so a reader can see how long after the deploy the edge was accepted instead of taking the run's word for it."
+  ],
+  "scope_impact": [],
+  "feedback": [
+    "The task file's TDD flow still tells a reducer to 'wait until the door lists the full catalog'; that is the wording the count-only gate came from. A future revision should state the readiness rule as 'gate on the build, never on the catalog count'.",
+    "A door build marker (a `version_metadata` binding served in `serverInfo` or a response header) would let every deployed-door proof tie its answers to a version deterministically; it belongs in its own task on the files that own `wrangler.jsonc` and the Worker entry."
+  ]
+}
+```
