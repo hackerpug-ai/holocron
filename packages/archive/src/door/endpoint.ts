@@ -49,7 +49,7 @@ import { admit } from './admission';
 import { type DoorDatabase, refusalResponse, resolveClient } from './auth';
 import { type CatalogRow, catalog } from './catalog';
 import { DEAD_NAME_INPUT_SCHEMA, type Disposition, dispositions } from './dispositions';
-import { toolFailure } from './errors';
+import { type DoorTextContent, toolFailure } from './errors';
 import { RESERVED_DENIAL } from './reserved-denials';
 import type { DoorDocumentDatabase, DoorToolContext } from './tools/documents';
 import type { DoorEmbeddingBindings } from './tools/hybrid';
@@ -59,12 +59,6 @@ export const SERVER_NAME = 'holocron-archive';
 
 /** A MAJOR step from the device gateway's `holocron-postgres` 1.0.0. */
 export const SERVER_VERSION = '2.0.0';
-
-/** One text item of an MCP tool result. */
-export type DoorTextContent = {
-  readonly type: 'text';
-  readonly text: string;
-};
 
 /** What a door tool handler returns: always text, plus structure when it is an object. */
 export type DoorToolResult = {

@@ -108,30 +108,21 @@ function movedDescription(name: string, destination: string): string {
   return `[MOVED] ${name} moved to ${destination}; call ${destination} instead.`;
 }
 
-/** One retired pre-split tool: listed, and answered with its workload's refusal. */
-function retiredRow(name: string, workload: string): RetiredDisposition {
-  return Object.freeze({
-    name,
-    kind: 'retired',
-    workload,
-    listed: true,
-    description: retiredDescription(name, workload),
-    answer: Object.freeze(retiredAnswer(name, workload)),
-  });
-}
-
 /**
- * One retired pre-split alias: answered by name, never listed.
+ * One retired pre-split name: answered by its workload's refusal.
  *
- * The alias carries the same workload as the tool it stood for, so its answer
- * says what it belonged to as plainly as the tool's own row does.
+ * `listed` is the only difference between a pre-split tool and one of its
+ * aliases: a tool stays in `tools/list`, and an alias stays out of it exactly as
+ * it was on the device. The alias carries the same workload as the tool it stood
+ * for, so its answer says what it belonged to as plainly as the tool's own row
+ * does.
  */
-function aliasRow(name: string, workload: string): RetiredDisposition {
+function retiredRow(name: string, workload: string, listed = true): RetiredDisposition {
   return Object.freeze({
     name,
     kind: 'retired',
     workload,
-    listed: false,
+    listed,
     description: retiredDescription(name, workload),
     answer: Object.freeze(retiredAnswer(name, workload)),
   });
@@ -180,8 +171,8 @@ const rows: readonly Disposition[] = [
   retiredRow('get_subscription_content', 'subscriptions'),
   retiredRow('set_subscription_filter', 'subscriptions'),
   retiredRow('get_subscription_filters', 'subscriptions'),
-  aliasRow('subscribe', 'subscriptions'),
-  aliasRow('unsubscribe', 'subscriptions'),
+  retiredRow('subscribe', 'subscriptions', false),
+  retiredRow('unsubscribe', 'subscriptions', false),
 
   // ── toolbelt ───────────────────────────────────────────────────────────
   retiredRow('store_tool', 'toolbelt'),
@@ -190,18 +181,18 @@ const rows: readonly Disposition[] = [
   retiredRow('list_tools', 'toolbelt'),
   retiredRow('update_tool', 'toolbelt'),
   retiredRow('remove_tool', 'toolbelt'),
-  aliasRow('create_plan', 'toolbelt'),
+  retiredRow('create_plan', 'toolbelt', false),
 
   // ── shop ───────────────────────────────────────────────────────────────
   retiredRow('shop_products', 'shop'),
   retiredRow('get_shop_session', 'shop'),
   retiredRow('get_shop_listings', 'shop'),
-  aliasRow('shop_search', 'shop'),
+  retiredRow('shop_search', 'shop', false),
 
   // ── what's new ─────────────────────────────────────────────────────────
   retiredRow('get_whats_new_report', "what's new"),
   retiredRow('list_whats_new_reports', "what's new"),
-  aliasRow('whats_new', "what's new"),
+  retiredRow('whats_new', "what's new", false),
 
   // ── assimilation ───────────────────────────────────────────────────────
   retiredRow('start_assimilation', 'assimilation'),
@@ -210,7 +201,7 @@ const rows: readonly Disposition[] = [
   retiredRow('get_assimilation_status', 'assimilation'),
   retiredRow('cancel_assimilation', 'assimilation'),
   retiredRow('steer_assimilation', 'assimilation'),
-  aliasRow('assimilate', 'assimilation'),
+  retiredRow('assimilate', 'assimilation', false),
 
   // ── audio transcripts (owner ruling, 2026-11-02) ───────────────────────
   retiredRow('assimilate_creator', 'audio transcripts'),
