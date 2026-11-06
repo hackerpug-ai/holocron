@@ -556,10 +556,12 @@ describe('TOOL-004 — search_vector queries only a matching embedding space', (
         expect(bareFullRefusal.code, 'a missing provider answers ROLE_UNAVAILABLE').toBe(
           'ROLE_UNAVAILABLE'
         );
-        expect(
-          String(bareFullRefusal.message).trim(),
-          'the refusal states why, not an empty string'
-        ).not.toBe('');
+        expect(bareFullRefusal.message, 'the refusal names the absent binding word for word').toBe(
+          'search_vector could not reach its provider: ROLE_UNAVAILABLE the Vectorize binding is absent'
+        );
+        expect(bareFullRefusal.action, 'the refusal states what to retry word for word').toBe(
+          'Retry the search. If it fails again, the embedding space or the Vectorize index is the cause.'
+        );
         expect(
           answerOf(bareFull).structuredContent,
           'a refused call carries no results object'
