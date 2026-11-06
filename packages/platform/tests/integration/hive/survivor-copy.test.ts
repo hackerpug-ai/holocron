@@ -512,6 +512,32 @@ describe('HIVE-009 — the hive host copies the survivor tables from a source it
     expect(recorded.citations, 'the copy row records the empty tables too').toBe(
       Number(psql(SOURCE_DB, 'select count(*) from citations'))
     );
+
+    // …and every other table it records equals the source, table for table: the copy
+    // neither dropped a row nor doubled one in any of the tables it moved.
+    const recordedTables = Object.keys(recorded);
+    expect(
+      recordedTables.length,
+      'the copy row records the survivor tables it moved'
+    ).toBeGreaterThan(0);
+    for (const table of recordedTables) {
+      expect(table, `the copy row names "${table}" as a table`).toMatch(/^[a-z][a-z0-9_]*$/);
+    }
+    const sourceAggregate = JSON.parse(
+      psql(
+        SOURCE_DB,
+        `select jsonb_build_object(${recordedTables
+          .map((table) => `'${table}', (select count(*) from public.${table})`)
+          .join(', ')})::text`
+      )
+    ) as Record<string, number | string>;
+    const sourceByTable: Record<string, number> = {};
+    for (const [table, value] of Object.entries(sourceAggregate)) {
+      sourceByTable[table] = Number(value);
+    }
+    expect(recorded, 'the copy row’s counts against the source, table for table').toEqual(
+      sourceByTable
+    );
     console.log(
       `[both sides] source ${JSON.stringify(sourceCounts)} target ${JSON.stringify(targetCounts)} recorded ${JSON.stringify(recorded)}`
     );
