@@ -38,7 +38,7 @@
  *   `isError: true` with a named code.
  */
 import { z } from 'zod';
-import { refusal, toolFailure } from '../errors';
+import { namedRefusal } from '../errors';
 import type { DoorToolContext } from './documents';
 
 /** `share_document` input: the device's single-id shape with the deprecated flag. */
@@ -77,11 +77,6 @@ export const SHARE_DOCUMENT_SQL = `UPDATE documents
  */
 export const UNSHARE_DOCUMENT_SQL =
   'UPDATE documents SET is_public = 0, share_token = NULL, updated_at = ?2 WHERE id = ?1 RETURNING id AS documentId';
-
-/** A refusal's text, as the door states every expected failure. */
-function namedRefusal(code: string, message: string, action: string): unknown {
-  return toolFailure(refusal(code, message, action));
-}
 
 /** The miss both tools answer: the UPDATE matched no row. */
 function notFound(tool: string): unknown {

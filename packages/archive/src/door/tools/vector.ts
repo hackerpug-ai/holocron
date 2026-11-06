@@ -44,15 +44,13 @@ import { queryVectors, type VectorHit } from '../../embedding/query';
 import {
   EMBEDDING_DIMENSIONS,
   EMBEDDING_SPACE_ID,
-  type EmbeddingDatabase,
-  type EmbeddingEnv,
   providerFailureText,
   ROLE_UNAVAILABLE,
 } from '../../embedding/space';
 import { buildSituatingHeader } from '../../ingest/chunk';
 import { refusal, toolFailure } from '../errors';
 import type { DoorToolContext, DoorToolHandler } from './documents';
-import { type DoorEmbeddingBindings, MAX_BOUND_PARAMETERS } from './hybrid';
+import { embeddingEnvOf, MAX_BOUND_PARAMETERS, textOrNull } from './hybrid';
 
 /** The `limit` a search without one runs, as the device answered. */
 export const DEFAULT_VECTOR_LIMIT = 20;
@@ -175,24 +173,9 @@ function selectPassageRowsSql(count: number): string {
  WHERE p.id IN (${placeholders})`;
 }
 
-/** The embedding bindings the door put on the context, as `EmbeddingEnv` reads them. */
-function embeddingEnvOf(ctx: DoorToolContext): EmbeddingEnv {
-  const bound = ctx as DoorToolContext & DoorEmbeddingBindings;
-  return {
-    DB: bound.db as unknown as EmbeddingDatabase,
-    AI: bound.ai,
-    VECTORIZE: bound.vectorize,
-  };
-}
-
 /** The D1 slice, read through the shared document binding. */
 function databaseOf(ctx: DoorToolContext): VectorDatabase {
   return ctx.db as unknown as VectorDatabase;
-}
-
-/** A TEXT column as the row carries it: a non-empty string, or null. */
-function textOrNull(value: unknown): string | null {
-  return typeof value === 'string' && value !== '' ? value : null;
 }
 
 /** One joined row in the shape the builder reads, or null when it is unusable. */

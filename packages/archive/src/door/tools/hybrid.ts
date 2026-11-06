@@ -275,7 +275,7 @@ UNION ALL
 SELECT DISTINCT 'status' AS facet, status AS value FROM documents WHERE status IS NOT NULL`;
 
 /** A TEXT column as the row carries it: a non-empty string, or null. */
-function textOrNull(value: unknown): string | null {
+export function textOrNull(value: unknown): string | null {
   return typeof value === 'string' && value !== '' ? value : null;
 }
 
@@ -304,7 +304,7 @@ function asFacets(rows: readonly FacetRow[]): DocumentFacets {
 }
 
 /** The embedding bindings the door put on the context, as `EmbeddingEnv` reads them. */
-function embeddingEnvOf(ctx: DoorToolContext): EmbeddingEnv {
+export function embeddingEnvOf(ctx: DoorToolContext): EmbeddingEnv {
   const bound = ctx as DoorToolContext & DoorEmbeddingBindings;
   return {
     DB: bound.db as unknown as EmbeddingDatabase,

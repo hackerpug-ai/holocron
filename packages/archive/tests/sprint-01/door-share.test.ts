@@ -449,6 +449,59 @@ describe('DOOR-012 — share_document and unshare_document served from D1', () =
           expect(read3Content.writer, 'the target keeps its creation writer').toBe('share-agent');
           expect(read3Content.shareToken, 'the target never gained a token').toBeNull();
 
+          // ── Case 4: the deprecated isPublic flag is answered, never obeyed. ──
+          // A caller that still sends `isPublic: false` is told to unshare; the
+          // door writes nothing, and the same flag as `true` shares the document
+          // exactly as it would without the flag.
+          const doc4 = await saveShareTarget();
+          const deprecatedRevoke = await callToolWithRetry(agent, {
+            name: 'share_document',
+            arguments: { documentId: doc4, isPublic: false },
+          });
+          console.log(
+            `[DOOR-012] deprecated isPublic false -> ${JSON.stringify(deprecatedRevoke)}`
+          );
+          expect(deprecatedRevoke.isError, 'the deprecated revoke is an error').toBe(true);
+          expect(
+            deprecatedRevoke.structuredContent,
+            'the deprecated revoke carries no structuredContent'
+          ).toBeUndefined();
+          const deprecatedRevokeRefusal = refusalOf(deprecatedRevoke);
+          expect(
+            deprecatedRevokeRefusal.code,
+            'the deprecated revoke answers INVALID_ARGUMENT'
+          ).toBe('INVALID_ARGUMENT');
+          expect(
+            deprecatedRevokeRefusal.message,
+            'the deprecated revoke answers the device sentence word for word'
+          ).toBe('revoke a public link with unshare_document');
+          expect(
+            String(deprecatedRevokeRefusal.action),
+            'the deprecated revoke says which tool revokes'
+          ).toContain('unshare_document');
+
+          const row4 = d1Rows(
+            archive.persistTo,
+            `SELECT is_public, share_token FROM documents WHERE id = '${doc4}'`
+          );
+          console.log(
+            `[DOOR-012] documents row after the deprecated revoke -> ${JSON.stringify(row4)}`
+          );
+          expect(Number(row4[0]?.is_public), 'the deprecated revoke left is_public 0').toBe(0);
+          expect(row4[0]?.share_token, 'the deprecated revoke left share_token NULL').toBeNull();
+
+          const ignoredFlag = await callToolWithRetry(agent, {
+            name: 'share_document',
+            arguments: { documentId: doc4, isPublic: true },
+          });
+          console.log(`[DOOR-012] deprecated isPublic true -> ${JSON.stringify(ignoredFlag)}`);
+          expect(ignoredFlag.isError, 'isPublic true is accepted, not an error').not.toBe(true);
+          const ignoredFlagToken = structuredContentOf(ignoredFlag).shareToken;
+          expect(typeof ignoredFlagToken, 'isPublic true answers a string shareToken').toBe(
+            'string'
+          );
+          expect(String(ignoredFlagToken).length, 'the shareToken is not empty').toBeGreaterThan(0);
+
           // ── The schema oracle: both tools serve the pre-split capture. ──
           const listed = await agent.listTools();
           console.log(

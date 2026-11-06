@@ -568,8 +568,11 @@ describe('TOOL-003 — hybrid_search over FTS5 and Vectorize', () => {
         expect(bareRefusal.code, 'a missing provider answers ROLE_UNAVAILABLE').toBe(
           'ROLE_UNAVAILABLE'
         );
-        expect(String(bareRefusal.message), 'the refusal names the embedding provider').toMatch(
-          /embedding provider|Workers AI|Vectorize/i
+        expect(bareRefusal.message, 'the refusal names the absent binding word for word').toBe(
+          'the meaning search could not reach its provider: ROLE_UNAVAILABLE the Workers AI binding is absent'
+        );
+        expect(bareRefusal.action, 'the refusal states what to retry word for word').toBe(
+          'Retry the search. If it fails again, the embedding provider or the Vectorize index is the cause.'
         );
         expect(
           answerOf(bare).structuredContent,
