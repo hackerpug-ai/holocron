@@ -786,7 +786,8 @@
     "description": "Every `success` telemetry row of the finished hive run has a `served_by` that is a member of the host fleet document's pool.",
     "maps_to_ac": "AC-1",
     "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/models-from-pool.test.ts -t \"FLOW-HIVE01-models-from-pool-only\"",
-    "positive_example": "the run's rows show `embed`, `divergent`, `convergent` with `served_by` `inference2`, `inference1`, `inference2`"
+    "positive_example": "the run's rows show `embed`, `divergent`, `convergent` with `served_by` `inference2`, `inference1`, `inference2`",
+    "flow_ref": "FLOW-HIVE01-models-from-pool-only"
    },
    {
     "id": "TC-2",
@@ -794,7 +795,8 @@
     "description": "`holo hive deliveries --json` lists the run with a non-empty `served_by` whose every member is in the pool, and `host` equal to the test's `HOLO_HIVE_HOST`.",
     "maps_to_ac": "AC-1",
     "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/models-from-pool.test.ts -t \"FLOW-HIVE01-models-from-pool-only\"",
-    "positive_example": "`\"host\": \"kamino\"` and `\"served_by\": [\"inference1\", \"inference2\"]`"
+    "positive_example": "`\"host\": \"kamino\"` and `\"served_by\": [\"inference1\", \"inference2\"]`",
+    "flow_ref": "FLOW-HIVE01-models-from-pool-only"
    },
    {
     "id": "TC-3",
@@ -802,7 +804,8 @@
     "description": "The run's telemetry holds at least 1 `embed` row under the mission run's id, from the retrieval query embedding.",
     "maps_to_ac": "AC-1",
     "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/models-from-pool.test.ts -t \"FLOW-HIVE01-models-from-pool-only\"",
-    "positive_example": "`embed|success|inference1` among the run's rows"
+    "positive_example": "`embed|success|inference1` among the run's rows",
+    "flow_ref": "FLOW-HIVE01-models-from-pool-only"
    },
    {
     "id": "TC-4",
@@ -810,7 +813,8 @@
     "description": "The decoy's request log holds exactly 1 line, the test's own arming request, after the run finishes.",
     "maps_to_ac": "AC-1",
     "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/models-from-pool.test.ts -t \"FLOW-HIVE01-models-from-pool-only\"",
-    "positive_example": "`wc -l < <home>/decoy.log` prints `1`"
+    "positive_example": "`wc -l < <home>/decoy.log` prints `1`",
+    "flow_ref": "FLOW-HIVE01-models-from-pool-only"
    },
    {
     "id": "TC-5",
@@ -818,7 +822,8 @@
     "description": "The decoy's arming answer carries `x-litellm-model-api-base: http://127.0.0.1:4545/v1`, which `servedByFromApiBase` maps to the host's `node_id`, outside the pool.",
     "maps_to_ac": "AC-1",
     "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/models-from-pool.test.ts -t \"FLOW-HIVE01-models-from-pool-only\"",
-    "positive_example": "the arming header maps to `kamino`, and `kamino` is not in `[\"inference1\",\"inference2\"]`"
+    "positive_example": "the arming header maps to `kamino`, and `kamino` is not in `[\"inference1\",\"inference2\"]`",
+    "flow_ref": "FLOW-HIVE01-models-from-pool-only"
    },
    {
     "id": "TC-6",
