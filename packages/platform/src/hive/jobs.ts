@@ -19,6 +19,7 @@ import type { Sql } from '../db/client.ts';
 import { assertRegisteredSchema } from '../mission/registry.ts';
 import { runMissionTemplate } from '../mission/runtime.ts';
 import { commitFinishedRun, readFailedStageRole } from './commit-run.ts';
+import { startDeliveryLoop } from './deliver.ts';
 
 /** One job pg-boss hands a worker: its payload, and nothing the hive acts on. */
 export interface PgBossJob<Data> {
@@ -50,6 +51,9 @@ export interface PgBoss {
 
 /** The one job name this task owns; DLV-001 appends `hive.deliver` beside it. */
 export const RESEARCH_RUN_JOB = 'hive.research-run';
+
+/** DLV-001's entry: the delivery loop, which the hive runs on its own clock. */
+export const DELIVER_JOB = 'hive.deliver';
 
 /** What a job is handed when the hive boots: the hive's connection and its queue. */
 export interface HiveJobContext {
@@ -272,5 +276,19 @@ const researchRunJob: HiveJob = {
   },
 };
 
+/**
+ * `hive.deliver`: the outbox's 5-second tick, stopped by the loop's own `stop()`.
+ *
+ * It holds nothing in memory: an attempt's reason, its count and the time of the
+ * next attempt live in the entry's own row, so the first tick after a boot picks up
+ * the schedule the previous process stored.
+ */
+const deliverJob: HiveJob = {
+  name: DELIVER_JOB,
+  async start({ sql }: HiveJobContext): Promise<HiveJobStop> {
+    return startDeliveryLoop({ sql });
+  },
+};
+
 /** The hive's whole allowlist: the run worker, and whatever later tasks append. */
-export const HIVE_JOBS: HiveJob[] = [researchRunJob];
+export const HIVE_JOBS: HiveJob[] = [researchRunJob, deliverJob];
