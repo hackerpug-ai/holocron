@@ -245,7 +245,7 @@
           "merge_sha": "388011f67ae8efc61b3125a71c6ced10796f7e44"
         },
         "HIVE-009": {
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "a56f89682ff10d086cbe2490e5591e9a882ff8bf"
         },
         "HIVE-010": {
