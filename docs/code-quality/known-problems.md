@@ -12,3 +12,11 @@ its area, what is wrong, and the next command that would show it.
 - **`parseAnswers` has two implementations with different edges** — `packages/platform/src/cli/commands/clients.ts:813-834` vs `packages/archive/tests/harness/holo-cli.ts:196-214`. A decorative `[` line makes the CLI throw a raw `SyntaxError`; the harness raises a named error.
 - **`holo.ts` is 9,300 lines** — pre-existing; keep handing each new command group its own module under `packages/platform/src/cli/commands/`.
 - **Node lane collects workerd-only files** — `packages/archive/vitest.config.ts:20` includes `tests/sprint-*/**/*.test.ts`, which matches two `cloudflare:test` files. CI hides it; the package's default lane cannot run green.
+
+## Added 2026-11-06 (sprint-02 cleanup, advisory)
+
+- `packages/archive/src/door/tools/deliver.ts:184` keeps a fifth byte-identical `namedRefusal` copy; import the shared one from `../errors`.
+- `packages/archive/src/door/tools/hybrid.ts` exports `textOrNull` and `embeddingEnvOf` only because `vector.ts` borrows them; a shared `door/tools/context.ts` would keep each module's surface its own.
+- `packages/archive/src/door/errors.ts` `namedRefusal` returns `unknown` beside `toolFailure(): DoorToolFailure`.
+- `packages/archive/tests/sprint-02/emb002-embedding-worker.test.ts` topK-floor pin is enforced by an `until` predicate, so a regression reports the timeout rather than the floor.
+

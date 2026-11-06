@@ -1,6 +1,8 @@
 # Code-quality roadmap — holocron
 
-Last run: 2026-11-03 — `clean-code-plan sprint sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone --go` (start `f5cd82771`).
+Last run: 2026-11-06 — `clean-code-plan sprint sprint-02-every-tool-name-an-agent-knew-still-answers-at-the-cloud-door --go` (start `23b656152`, end `28f6c45d6`).
+
+Previous run: 2026-11-03 — `clean-code-plan sprint sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone --go` (start `f5cd82771`).
 
 ## Decisions
 
@@ -22,3 +24,9 @@ Run the blocked units: the shared harness/digest/refusal helpers (U1/U2/U6), the
 - 2026-11-03 — initialized at sprint-01 closeout; no run yet.
 
 - 2026-11-03 — sprint-01 cleanup: initialized the plan files; executed U3 (dead exports + stale comments); 19 units blocked with reasons; recorded 6 known problems.
+
+- 2026-11-06 — sprint-02 cleanup (`--go`): 2/2 units merged.
+  - U1: the door's refusal envelope (`namedRefusal`), `sha256Hex`, `embeddingEnvOf`/`textOrNull`, and the retired-row rule each became one copy (errors.ts, research.ts, hybrid.ts, dispositions.ts).
+  - U2: added characterization pins for share_document's deprecated `isPublic` branch, the retired/moved answer sentences and listed descriptions, `resolveMode`/`defaultMaxRounds` boundaries, the two provider-refusal envelopes, and `queryVectors`' empty-filter pruning plus the topK floor.
+  - Gates before and after identical: typecheck 0, lint 0, boundaries 0.
+  - Advisory, not fixed: `deliver.ts:184` still holds a fifth `namedRefusal` copy; `hybrid.ts` now exports two generic helpers for vector.ts; `namedRefusal` returns `unknown`; the emb002 topK pin's diagnosis is carried by an `until` predicate.
