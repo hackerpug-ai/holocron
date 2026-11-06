@@ -1,0 +1,34 @@
+{
+  "task_id": "CIR-010",
+  "provenance": {
+    "planner": "nextjs-planner",
+    "proposed_by": "nextjs-planner",
+    "proposal_path": "direct-authoring-2026-11-06",
+    "proposal_sha256": null
+  },
+  "planner_json": {
+    "task_id": "CIR-010",
+    "title": "The phone sample: the same page and figures to a phone as to a desktop",
+    "wave": "E",
+    "task_type": "FEATURE",
+    "estimate_points": 3,
+    "planner": "nextjs-planner",
+    "agent": "nextjs-implementer",
+    "reviewer": "nextjs-reviewer",
+    "tdd_mode": "red_first",
+    "requirements": [
+      {
+        "id": "AC-1",
+        "type": "acceptance_criterion",
+        "primary": true,
+        "text": "A phone gets the same page and figures",
+        "verify": "pnpm -C packages/web exec playwright test e2e/sprint-05/phone-sample.spec.ts",
+        "scenario": {
+          "must_observe": "bytes equal the desktop response",
+          "must_not_observe": "a sign-in redirect fails the test",
+          "negative_control": "a sign-in redirect fails the test"
+        }
+      }
+    ]
+  }
+}

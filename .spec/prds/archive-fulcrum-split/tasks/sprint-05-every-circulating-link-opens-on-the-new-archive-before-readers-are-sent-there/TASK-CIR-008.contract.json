@@ -1,0 +1,34 @@
+{
+  "task_id": "CIR-008",
+  "provenance": {
+    "planner": "cloudflare-workers-planner",
+    "proposed_by": "cloudflare-workers-planner",
+    "proposal_path": "direct-authoring-2026-11-06",
+    "proposal_sha256": null
+  },
+  "planner_json": {
+    "task_id": "CIR-008",
+    "title": "Edge-cache correctness: the withdrawn page and the failure shell are never cached as a document",
+    "wave": "D",
+    "task_type": "FEATURE",
+    "estimate_points": 3,
+    "planner": "cloudflare-workers-planner",
+    "agent": "cloudflare-workers-implementer",
+    "reviewer": "cloudflare-workers-reviewer",
+    "tdd_mode": "red_first",
+    "requirements": [
+      {
+        "id": "AC-1",
+        "type": "acceptance_criterion",
+        "primary": true,
+        "text": "The cache cannot serve content for a withdrawn token",
+        "verify": "pnpm -C packages/web exec playwright test e2e/sprint-05/cache.spec.ts",
+        "scenario": {
+          "must_observe": "the second response is still withdrawn",
+          "must_not_observe": "the failure shell carries no-store",
+          "negative_control": "the failure shell carries no-store"
+        }
+      }
+    ]
+  }
+}

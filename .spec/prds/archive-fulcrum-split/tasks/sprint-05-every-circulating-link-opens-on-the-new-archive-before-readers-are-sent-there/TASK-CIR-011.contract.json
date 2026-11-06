@@ -1,0 +1,34 @@
+{
+  "task_id": "CIR-011",
+  "provenance": {
+    "planner": "mastra-planner",
+    "proposed_by": "mastra-planner",
+    "proposal_path": "direct-authoring-2026-11-06",
+    "proposal_sha256": null
+  },
+  "planner_json": {
+    "task_id": "CIR-011",
+    "title": "Oversize-body detection: an unloadable document reads oversize, never missing",
+    "wave": "B",
+    "task_type": "INFRA",
+    "estimate_points": 2,
+    "planner": "mastra-planner",
+    "agent": "mastra-implementer",
+    "reviewer": "mastra-reviewer",
+    "tdd_mode": "skipped",
+    "requirements": [
+      {
+        "id": "AC-1",
+        "type": "acceptance_criterion",
+        "primary": true,
+        "text": "An oversize body is named as oversize",
+        "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/sprint-05/oversize.test.ts",
+        "scenario": {
+          "must_observe": "oversize is separate from missing",
+          "must_not_observe": "a missing row still reads missing",
+          "negative_control": "a missing row still reads missing"
+        }
+      }
+    ]
+  }
+}
