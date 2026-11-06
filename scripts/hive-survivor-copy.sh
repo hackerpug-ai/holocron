@@ -31,8 +31,6 @@
 set -euo pipefail
 
 SELF=hive-survivor-copy
-SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-REPO_ROOT=$(cd "$SCRIPT_DIR/.." && pwd)
 
 # The host's Postgres 18 + pgvector container, prepared once by HIVE-002.
 CONTAINER=fulcrum-hive-pg
