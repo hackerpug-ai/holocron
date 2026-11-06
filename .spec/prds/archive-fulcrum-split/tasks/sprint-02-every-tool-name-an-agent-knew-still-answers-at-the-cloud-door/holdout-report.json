@@ -71,6 +71,30 @@
         "hf-4de025c02101"
       ],
       "repaired_finding_ids": []
+    },
+    {
+      "task": "TOOL-007",
+      "approved_sha": "bea543f8939c25cdd3f29a2946654fcb48e2ce5e",
+      "selection_id": "sel-6d8be09dcf3d644c",
+      "result": "INCOMPLETE",
+      "check_result": "INCOMPLETE",
+      "check_digest": "4dd2e7d65d21c213658a13571a1161a9cfdf7cbbd01d974af36ed3270cda724d",
+      "case_ids": [
+        "retr02-idempotent-altclient",
+        "retr02-idempotent-negative",
+        "retr02-idempotent-positive",
+        "retr02-idempotent-preserve",
+        "retr02-rename-altclient",
+        "retr02-rename-negative",
+        "retr02-rename-positive",
+        "retr02-rename-preserve",
+        "retr02-sweep-altclient",
+        "retr02-sweep-negative",
+        "retr02-sweep-positive",
+        "retr02-sweep-preserve"
+      ],
+      "failed_finding_ids": [],
+      "repaired_finding_ids": []
     }
   ],
   "selections": []
