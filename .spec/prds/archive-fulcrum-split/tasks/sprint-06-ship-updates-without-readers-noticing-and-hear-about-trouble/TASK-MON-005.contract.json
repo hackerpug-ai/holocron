@@ -269,6 +269,78 @@
     "maps_to_ac": null
    },
    {
+    "id": "AC-2",
+    "type": "acceptance_criterion",
+    "primary": false,
+    "description": "GIVEN A run-scoped monitor stack from `openMonitorStack({ door: true })` (MON-002) with the monitor probing the target's `/d/canary` page and a run-scoped door Worker (the archive door deployed from this tree under `hm-e2e-<run>-door` with the preview bindings), a private hive on kamino from the Sprint 03 harness, and the sink as the alert channel; the poll has been running every 10 seconds since before the first leg and records `<UTC time> <status>` per sample WHEN the drill runs its four legs in order: (1) the promote command (SHIP-001) against the run-scoped door Worker with `--var 'PUBLIC_DOCS_ORIGIN: '` and the operator reads `PROMOTION REFUSED`; (2) `holo hive stop`, `scripts/hive-release.sh`, `holo hive start` on the private hive; (3) the target is set to mode `wrong`, waits for the message and is set back; (4) a version of the run-scoped door Worker with a blank public address is deployed, waits for the message and is rolled back THEN the poll file holds at least 60 lines and 0 with a status other than 200; the sink holds exactly one `holocron: WRONG CONTENT` and one `holocron: DOOR`, each received within 300 seconds of its break, exactly two `holocron: RECOVERED`, and none titled `holocron: PAGES`",
+    "flow_ref": "J-OPERATE",
+    "test_file": "packages/archive/tests/sprint-06/j-operate.e2e.test.ts",
+    "test_function": "J-OPERATE",
+    "verify": "pnpm -C packages/archive exec vitest run tests/sprint-06/j-operate.e2e.test.ts -t J-OPERATE",
+    "positive_example": "the four legs run in order; the poll records 0 non-200 lines and the sink holds one WRONG CONTENT, one DOOR and two RECOVERED messages, none PAGES",
+    "red_input": "today there is no monitor, no promote command and no `holo hive`, so the journey fails at its first leg",
+    "test_tier": "e2e",
+    "verification_service": "real Cloudflare Workers on the operator's account (a run-scoped monitor, target page, sink and door Worker), the real promote command, a real MCP client, and the real `holo hive stop|start` against a private hive on kamino built by the Sprint 03 harness",
+    "unit_test_justified": null,
+    "surface_policy": ".spec/e2e-policy/operate-journey-surface.json",
+    "scenario": {
+     "tier": "visible",
+     "test_tier": "e2e",
+     "verification_service": "real Cloudflare Workers on the operator's account (a run-scoped monitor, target page, sink and door Worker), the real promote command, a real MCP client, and the real `holo hive stop|start` against a private hive on kamino built by the Sprint 03 harness",
+     "topology": "single-node",
+     "negative_control": {
+      "would_fail_if": [
+       "the poll never records a status, so every drill passes with a count of 0 failures",
+       "the poll swallows non-200 answers",
+       "the poll interval is not 10 seconds, so the T-ARCH-019 cadence is not honoured",
+       "the poll file is empty or hardcoded to 200 lines"
+      ],
+      "red_input": "a drill whose observer cannot fail proves nothing: the zero-failure count must be able to turn non-zero"
+     },
+     "evidence": {
+      "forms": [
+       "stdout",
+       "file_artifact"
+      ],
+      "examples": [],
+      "required_capture": true
+     },
+     "build_proof": {
+      "range": "anything that proves the drill's 10-second poll records a 503 when the page is down",
+      "examples": [
+       "a poll file with lines `<UTC time> 503`"
+      ]
+     },
+     "cases": [
+      {
+       "start_ref": "operate_drill_stack",
+       "action": {
+        "actor": "operator",
+        "steps": [
+         "start the poll against the target",
+         "run the four legs in order: refused promotion, hive stop/release/start, wrong content, door-only break",
+         "stop the poll and count lines by status"
+        ]
+       },
+       "end_state": {
+        "must_observe": [
+         "at least 60 poll lines with 0 carrying a status other than 200",
+         "the sink holds exactly one `holocron: WRONG CONTENT` and one `holocron: DOOR`, each within 300 seconds of its break",
+         "the sink holds exactly two `holocron: RECOVERED`",
+         "the sink holds no message titled `holocron: PAGES`"
+        ],
+        "must_not_observe": [
+         "a poll file with a non-200 line",
+         "a second `holocron: WRONG CONTENT` or `holocron: DOOR` message",
+         "a `holocron: PAGES` message"
+        ]
+       }
+      }
+     ]
+    },
+    "maps_to_ac": null
+   },
+   {
     "id": "TC-1",
     "type": "test_criterion",
     "description": "at least 2 poll lines carry status `503`.",
@@ -291,6 +363,54 @@
     "maps_to_ac": "AC-1",
     "verify": "pnpm -C packages/archive exec vitest run tests/sprint-06/j-operate.e2e.test.ts -t OPERATE-POLLER-NEGATIVE-CONTROL",
     "positive_example": "with the target set to mode `down` for 30 seconds the drill's poll records at least 2 lines with status 503, so a zero-failure result can only mean the page answered"
+   },
+   {
+    "id": "TC-4",
+    "type": "test_criterion",
+    "description": "the poll file holds at least 60 lines and 0 with a status other than 200.",
+    "maps_to_ac": "AC-2",
+    "verify": "pnpm -C packages/archive exec vitest run tests/sprint-06/j-operate.e2e.test.ts -t J-OPERATE",
+    "positive_example": "the four legs run in order; the poll records 0 non-200 lines"
+   },
+   {
+    "id": "TC-5",
+    "type": "test_criterion",
+    "description": "a refused promotion prints `PROMOTION REFUSED` and raises no message.",
+    "maps_to_ac": "AC-2",
+    "verify": "pnpm -C packages/archive exec vitest run tests/sprint-06/j-operate.e2e.test.ts -t J-OPERATE",
+    "positive_example": "the promote command prints PROMOTION REFUSED and the sink holds no new message"
+   },
+   {
+    "id": "TC-6",
+    "type": "test_criterion",
+    "description": "a hive stop/release/start raises no message.",
+    "maps_to_ac": "AC-2",
+    "verify": "pnpm -C packages/archive exec vitest run tests/sprint-06/j-operate.e2e.test.ts -t J-OPERATE",
+    "positive_example": "the hive stops, releases and starts and the sink holds no new message"
+   },
+   {
+    "id": "TC-7",
+    "type": "test_criterion",
+    "description": "the wrong-content leg raises exactly one `holocron: WRONG CONTENT` within 300 seconds.",
+    "maps_to_ac": "AC-2",
+    "verify": "pnpm -C packages/archive exec vitest run tests/sprint-06/j-operate.e2e.test.ts -t J-OPERATE",
+    "positive_example": "the sink holds one holocron: WRONG CONTENT received within 300 seconds of the break"
+   },
+   {
+    "id": "TC-8",
+    "type": "test_criterion",
+    "description": "the door-only break raises exactly one `holocron: DOOR` within 300 seconds.",
+    "maps_to_ac": "AC-2",
+    "verify": "pnpm -C packages/archive exec vitest run tests/sprint-06/j-operate.e2e.test.ts -t J-OPERATE",
+    "positive_example": "the sink holds one holocron: DOOR received within 300 seconds of the break"
+   },
+   {
+    "id": "TC-9",
+    "type": "test_criterion",
+    "description": "exactly two `holocron: RECOVERED` and none titled `holocron: PAGES`.",
+    "maps_to_ac": "AC-2",
+    "verify": "pnpm -C packages/archive exec vitest run tests/sprint-06/j-operate.e2e.test.ts -t J-OPERATE",
+    "positive_example": "the sink holds two holocron: RECOVERED and no holocron: PAGES"
    }
   ],
   "requirements_note": "The complete rows live in the REQUIREMENT-CONTRACT block of the task file, and each scenario also in acceptance_criteria here.",
