@@ -299,6 +299,14 @@ describe('TOOL-001 — a dead pre-split name answers by name', () => {
             'search_research says to call hybrid_search'
           ).toContain('hybrid_search');
           expect(String(searchRefusal.action), 'the moved answer is not empty').not.toBe('');
+          // The exact sentences, not just the words in them: a caller reads this
+          // answer once, and a reworded message is a changed contract.
+          expect(searchRefusal.message, 'search_research states the move word for word').toBe(
+            'search_research moved to hybrid_search: the archive door answers the pre-split name only to say where it went.'
+          );
+          expect(searchRefusal.action, 'search_research says where to go word for word').toBe(
+            'Call hybrid_search with the same query.'
+          );
 
           // ── TC-2 — a pre-split session id is not looked up here.
           const withId = await reader.callTool({
@@ -369,6 +377,12 @@ describe('TOOL-001 — a dead pre-split name answers by name', () => {
           for (const entry of movedEntries) {
             expect(entry.annotations?.readOnlyHint, `${entry.name} is listed as a read`).toBe(true);
           }
+          const movedResearchEntry = movedEntries.find((tool) => tool.name === 'search_research');
+          expect(movedResearchEntry, 'tools/list names search_research as moved').toBeDefined();
+          expect(
+            movedResearchEntry?.description,
+            'search_research carries the moved sentence word for word'
+          ).toBe('[MOVED] search_research moved to hybrid_search; call hybrid_search instead.');
 
           // ── the flow's declared artifact, written from what this run observed.
           writeArtifact('FLOW-RETR02-moved-tool-answers-where', {
@@ -467,6 +481,17 @@ describe('TOOL-001 — a dead pre-split name answers by name', () => {
             aliasAnswers.push(observed(alias, null, answer));
           }
 
+          // ── TC-6b — one alias row, word for word: the sentence is the
+          // contract a caller reads, so a reworded one is a changed answer.
+          const aliasProbe = refusalOf(await reader.callTool({ name: 'subscribe' }));
+          process.stdout.write(`[TOOL-001] subscribe (exact) -> ${JSON.stringify(aliasProbe)}\n`);
+          expect(aliasProbe.message, 'subscribe answers the retired sentence word for word').toBe(
+            'subscribe will not return at the archive door: it belonged to the subscriptions workload, which the split retired.'
+          );
+          expect(aliasProbe.action, 'subscribe says to remove it word for word').toBe(
+            'Remove subscribe from your workflow; nothing replaces it.'
+          );
+
           // ── TC-7 — the list names the retired names and none of the aliases.
           const listed = await reader.listTools();
           const names = listedNames(listed.tools);
@@ -485,6 +510,19 @@ describe('TOOL-001 — a dead pre-split name answers by name', () => {
           for (const entry of retiredEntries) {
             expect(entry.annotations?.readOnlyHint, `${entry.name} is listed as a read`).toBe(true);
           }
+          const retiredSubscriptionEntry = retiredEntries.find(
+            (tool) => tool.name === 'add_subscription'
+          );
+          expect(
+            retiredSubscriptionEntry,
+            'tools/list names add_subscription as retired'
+          ).toBeDefined();
+          expect(
+            retiredSubscriptionEntry?.description,
+            'add_subscription carries the retired sentence word for word'
+          ).toBe(
+            '[RETIRED — subscriptions] add_subscription will not return at the archive door; the subscriptions workload is not part of the split.'
+          );
           expect(
             RETIRED_ALIASES.filter((alias) => names.includes(alias)),
             'tools/list holds no retired alias'
@@ -525,6 +563,21 @@ describe('TOOL-001 — a dead pre-split name answers by name', () => {
               `${name} answers the refusal envelope and nothing else`
             ).toEqual(['action', 'code', 'message']);
           }
+          // ── TC-8b — one retired tool row, word for word. The loop above proves
+          // every name answers; this proves the sentence a caller reads.
+          const retiredProbe = refusalOf(subscribeAnswer);
+          process.stdout.write(
+            `[TOOL-001] add_subscription (exact) -> ${JSON.stringify(retiredProbe)}\n`
+          );
+          expect(
+            retiredProbe.message,
+            'add_subscription answers the retired sentence word for word'
+          ).toBe(
+            'add_subscription will not return at the archive door: it belonged to the subscriptions workload, which the split retired.'
+          );
+          expect(retiredProbe.action, 'add_subscription says to remove it word for word').toBe(
+            'Remove add_subscription from your workflow; nothing replaces it.'
+          );
           const documentsAfterStore = documentsCount(archive.persistTo);
           expect(
             documentsAfterStore,

@@ -500,6 +500,39 @@ describe('EMB-002 — the D1-owned embedding worker', () => {
         expect(ranked[0]?.id, 'the heliograph passage ranks first').toBe(passageIds[0]);
         expect(ranked[0]?.score, 'the meaning match is a strong one').toBeGreaterThan(0.7);
         observe('EMB-002-SAVE-TO-FINDABLE', 'queryVectors for the heliograph sentence', ranked);
+
+        // ── the read's own edges, on ONE vector so only the option differs.
+        // An empty filter value names no filter, and a page size below the floor
+        // is raised to one: neither may change which passages come back. The
+        // preview index answers an occasional empty page (the same flake the
+        // readiness polls above absorb), so the three reads are taken as one
+        // snapshot and re-taken until the baseline and the floored page answered.
+        const probe = await until(
+          async () => {
+            const vector = await embedQuery(platform.bindings, CAPE_SORREL);
+            return {
+              unfiltered: await queryVectors(platform.bindings, vector, { topK: 5 }),
+              filtered: await queryVectors(platform.bindings, vector, {
+                topK: 5,
+                filter: { category: '' },
+              }),
+              topKZero: await queryVectors(platform.bindings, vector, { topK: 0 }),
+            };
+          },
+          (snapshot) => snapshot.unfiltered.length > 0 && snapshot.topKZero.length === 1,
+          'the probe queries to answer the embedded passages'
+        );
+        observe('EMB-002-SAVE-TO-FINDABLE', 'queryVectors unfiltered', probe.unfiltered);
+        observe('EMB-002-SAVE-TO-FINDABLE', 'queryVectors with an empty category', probe.filtered);
+        observe('EMB-002-SAVE-TO-FINDABLE', 'queryVectors with topK 0', probe.topKZero);
+        expect(
+          probe.filtered.map((hit) => hit.id),
+          'an empty category filter answers the same ids in the same order'
+        ).toEqual(probe.unfiltered.map((hit) => hit.id));
+        expect(probe.topKZero, 'topK 0 is raised to exactly one hit').toHaveLength(1);
+        expect(probe.topKZero[0]?.id, 'the one hit is the unfiltered first hit').toBe(
+          probe.unfiltered[0]?.id
+        );
       } finally {
         await platform.dispose();
         archive.dispose();
