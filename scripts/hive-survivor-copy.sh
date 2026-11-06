@@ -13,8 +13,8 @@
 # migration set (the default directory — no `HOLO_MIGRATIONS_DIR`), and runs
 # `packages/platform/src/hive/survivor-source.ts` on the host with the shipped tree's
 # own `bun`, which writes the committed corpus through `writeDocumentCorpus` and
-# embeds every passage through the host router's `embed` role. Nothing here reads the
-# holocron device, and no passage or vector is written with SQL.
+# embeds every passage through the host router's `embed` role. Nothing here reads
+# another machine's database, and no passage or vector is written with SQL.
 #
 # `copy` refuses a second copy before it writes anything, applies the SURVIVOR
 # migration set to the target, then moves exactly `HIVE_SURVIVOR_TABLES` minus the

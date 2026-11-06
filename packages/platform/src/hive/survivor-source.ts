@@ -10,7 +10,7 @@
  * vector is ever written with SQL, and no machine, model or port is named here: the
  * router is read through HIVE-010's `readHiveRouter()`.
  *
- * Nothing is read from the holocron device. `inference_telemetry` is not written:
+ * Nothing is read from another machine's database. `inference_telemetry` is not written:
  * the `embedFn` below calls the router directly rather than through the instrumented
  * client, so the hive's call history starts with its first run.
  *
