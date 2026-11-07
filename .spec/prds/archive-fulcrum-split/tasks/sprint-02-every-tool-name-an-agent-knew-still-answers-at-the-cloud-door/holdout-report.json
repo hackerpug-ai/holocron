@@ -95,7 +95,39 @@
       ],
       "failed_finding_ids": [],
       "repaired_finding_ids": []
+    },
+    {
+      "task": "sprint-end",
+      "approved_sha": "153395d75feb1b2f84d440c4979a7681324c7339",
+      "selection_id": "sel-6d8be09dcf3d644c",
+      "result": "INCOMPLETE",
+      "check_result": "INCOMPLETE",
+      "check_digest": "21577f4b6a73415e8ce29386db179280bf58cb8bd7736ff3f3afcbaa72ca329f",
+      "case_ids": [
+        "retr02-idempotent-altclient",
+        "retr02-idempotent-negative",
+        "retr02-idempotent-positive",
+        "retr02-idempotent-preserve",
+        "retr02-rename-altclient",
+        "retr02-rename-negative",
+        "retr02-rename-positive",
+        "retr02-rename-preserve",
+        "retr02-sweep-altclient",
+        "retr02-sweep-negative",
+        "retr02-sweep-positive",
+        "retr02-sweep-preserve"
+      ],
+      "failed_finding_ids": [],
+      "repaired_finding_ids": []
     }
   ],
-  "selections": []
+  "selections": [
+    {
+      "selection_id": "sel-6d8be09dcf3d644c",
+      "run_count": 16,
+      "valid_run_count": 16,
+      "unfinished_attempt_count": 0,
+      "invalid_record_count": 0
+    }
+  ]
 }
