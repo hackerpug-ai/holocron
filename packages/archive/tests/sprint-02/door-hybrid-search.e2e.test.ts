@@ -53,6 +53,12 @@ process.env.CLOUDFLARE_ENV = 'preview';
 const READINESS_CEILING_MS = 300_000;
 /** How often the meaning poll wakes up. Vectorize settles in seconds. */
 const POLL_INTERVAL_MS = 15_000;
+/**
+ * How often the grouping proof re-reads while it waits for a row to stop moving.
+ * The four passages of one save are upserted together, so their vectors land
+ * together; the shorter interval only keeps that wait cheap.
+ */
+const SETTLE_INTERVAL_MS = 5_000;
 /** One case's own timeout: a 300 second ceiling plus two boots and teardown. */
 const CASE_TIMEOUT_MS = 420_000;
 
@@ -80,6 +86,152 @@ const SOURDOUGH_CONTENT =
  * means the merger is not running and a cosine value reached the wire.
  */
 const MAX_FUSED_SCORE = 0.033;
+
+/**
+ * The top score ONE passage can carry: a single leg at rank 0, `1/(60+0+1)`.
+ * A document-scope row above this, on a document the lexical leg never matched,
+ * is carrying a sum over its passages rather than its best one.
+ */
+const MAX_ONE_PASSAGE_SCORE = 1 / 61;
+
+/**
+ * TOOL-003-GROUPING — the fixture that makes the grouping rule observable.
+ *
+ * `hybrid_search` answers ONE row per document (document scope) and that row is
+ * the document's BEST passage: the highest fused score, never its last passage
+ * and never a sum over all of them (`src/door/tools/hybrid.ts`, the `best` map).
+ * The other two cases here save single-passage documents, so for them "the best
+ * passage" and "the last passage" are the same row and the rule cannot be seen.
+ * This fixture is the one where they differ.
+ *
+ * `GROUPING_TITLE`'s body is built to chunk into exactly four passages at the
+ * door's own window (2048 characters, 256 of overlap — `src/ingest/chunk.ts`).
+ * Each passage carries its own marker word, and every marker sits inside one
+ * passage's non-overlapping region, so the marker a row carries names the passage
+ * the row was built from. The four passages, in order:
+ *
+ * 1. the tower and its watch log — nearest `GROUPING_QUERY` by meaning, and the
+ *    carrier of `GROUPING_BEST_MARKER`;
+ * 2. the water main repair — `GROUPING_SECOND_MARKER`;
+ * 3. the crustose forms — the only passage holding every word of
+ *    `GROUPING_ANCHOR_QUERY`, so the lexical leg fixes its rank too, and the
+ *    carrier of `GROUPING_THIRD_MARKER`;
+ * 4. the abbey survey rolls — the LAST passage, `GROUPING_LAST_MARKER`.
+ *
+ * `GROUPING_STRONG_TITLE` is one passage that matches strongly: it holds every
+ * word of `GROUPING_QUERY`, so it is that query's only lexical hit, and it is the
+ * nearest passage by meaning, so it scores on both legs and no passage of the
+ * other document can reach it.
+ *
+ * Why a second query: the candidate read is
+ * `SELECT … FROM passages … WHERE p.id IN (…)` with no ORDER BY, so D1 answers it
+ * in passage-id order. A regression that keeps the LAST candidate row therefore
+ * keeps whichever passage the id order puts last, and with four passages that is
+ * the best one a quarter of the time. Asserting the best passage for TWO queries
+ * whose best passages differ makes the case independent of that order: one kept
+ * row cannot be both the first passage and the third.
+ */
+const GROUPING_QUERY = 'lighthouse keepers lamp winter storm';
+/** The query that names the third passage, so its best passage is fixed by the lexical leg. */
+const GROUPING_ANCHOR_QUERY = 'lichen taxonomy northern tundra';
+
+/** The one strongly matching document: single-passage and the query's only lexical hit. */
+const GROUPING_STRONG_TITLE = 'Lighthouse storm log';
+const GROUPING_STRONG_CONTENT =
+  'Lighthouse keepers trim the lamp wick before the winter storm and polish the lens so the beam keeps sweeping the bay until dawn.';
+
+/** The four-passage document. */
+const GROUPING_TITLE = 'Harbour board minutes';
+
+/** One marker word per passage, so a row's content names the passage it came from. */
+const GROUPING_BEST_MARKER = 'zqgroupbest';
+const GROUPING_SECOND_MARKER = 'zqgroupsecond';
+const GROUPING_THIRD_MARKER = 'zqgroupthird';
+const GROUPING_LAST_MARKER = 'zqgrouplast';
+
+/** How long each fixture section runs; four of them plus the breaks make four passages. */
+const GROUPING_SECTION_CHARS = 1746;
+/** How far into each section its marker word sits, clear of both passage boundaries. */
+const GROUPING_MARKER_OFFSET = 600;
+
+/** The tower and its watch log: the passage nearest `GROUPING_QUERY` by meaning. */
+const GROUPING_TOWER_PASSAGE = [
+  'The gallery rail was polished with oil every third spring and the tower stair was repainted before the autumn gales.',
+  'The logbook recorded the hours of each watch, the trim of the wick, the level in the brass oil drum and the clarity of the beam across the bay.',
+  'When the wind rose the glass rattled in its frame and the watch changed at dusk and again at dawn with the oil can and the small tools carried up in a canvas bag.',
+  'A note in the margin said the fog horn had been tested twice and that the curtain had been drawn against the glare from the town.',
+] as const;
+
+/** The water main repair: unrelated to either query. */
+const GROUPING_MAIN_PASSAGE = [
+  'The works crew isolated the trunk main at the valve chamber on the east side of the depot and cut out the failed section with a hydraulic saw.',
+  'Chlorine residual readings were logged before the line was flushed and the sample bottles went to the laboratory with the custody form folded inside the crate.',
+  'Once the pressure test held for an hour the trench was backfilled and the surface plates were laid so the morning traffic could pass over the repair.',
+  'A standpipe was left on the corner for the households at the end of the street until the service connections were proven clean.',
+] as const;
+
+/** The crustose forms: the words `GROUPING_ANCHOR_QUERY` names live only in this passage. */
+const GROUPING_CRUST_PASSAGE = [
+  'Collectors press each specimen between sheets of acid free paper and write the substrate, the slope and the date on the label before the sheet goes into the cabinet.',
+  'A hand lens is enough for most of the foliose groups but the smallest crusts need a microscope and a spot test with potassium hydroxide.',
+  'The herbarium stores the type material in a cool room and the loan requests are answered in the order they arrive.',
+  'The printed keys split the crustose forms by the shape of the thallus and the chemistry of the medulla is recorded on a separate card.',
+] as const;
+
+/** The one sentence holding every word of `GROUPING_ANCHOR_QUERY`. */
+const GROUPING_ANCHOR_SENTENCE =
+  'The lichen taxonomy of the northern tundra is revised about once a decade by a small committee.';
+
+/** The abbey survey rolls: the LAST passage, and the one furthest from both queries. */
+const GROUPING_ROLLS_PASSAGE = [
+  'The survey rolls of the abbey lands were copied by a clerk who measured in perches and roods and recorded the boundary marks as stones, thorns and ditches.',
+  'Each parcel was described by the name of its tenant, the crop of the previous year and the rent owed at the feast of Saint Michael.',
+  'The marginal notes complain about a mill race that had silted up and about a hedge that two villages both claimed to maintain.',
+  'Later hands added the acreages in a different ink and the totals in the last column do not always agree with the sums in the body of the roll.',
+] as const;
+
+/** How many sentences of a pool a section lays out before it is cut to length. */
+const GROUPING_POOL_REPEATS = 80;
+
+/** A pool of `sentences` repeated, so a section can be cut to a length without running out. */
+function groupingPool(sentences: readonly string[]): string {
+  return Array.from(
+    { length: GROUPING_POOL_REPEATS },
+    (_, index) => sentences[index % sentences.length]
+  ).join(' ');
+}
+
+/** The first `at` characters of `text`, cut back to the last word boundary so no word is split. */
+function groupingCut(text: string, at: number): string {
+  if (at >= text.length) return text;
+  const cut = text.lastIndexOf(' ', at);
+  return text.slice(0, cut > 0 ? cut : at);
+}
+
+/**
+ * One fixture section: padding, then a marker word a fixed distance in, then more
+ * padding, cut to `GROUPING_SECTION_CHARS` so four sections chunk into four
+ * passages. `anchor` is the one sentence placed just after the marker.
+ */
+function groupingSection(marker: string, sentences: readonly string[], anchor?: string): string {
+  const text = groupingPool(sentences);
+  const head = groupingCut(text, GROUPING_MARKER_OFFSET);
+  const opening = ` Marker ${marker}.`;
+  const placed = anchor === undefined ? '' : ` ${anchor}`;
+  const tail = groupingCut(
+    text.slice(head.length),
+    GROUPING_SECTION_CHARS - head.length - opening.length - placed.length - 1
+  );
+  return `${head}${opening}${placed}${tail}`;
+}
+
+/** The four-passage body, in passage order: best, second, third, last. */
+const GROUPING_CONTENT = [
+  groupingSection(GROUPING_BEST_MARKER, GROUPING_TOWER_PASSAGE),
+  groupingSection(GROUPING_SECOND_MARKER, GROUPING_MAIN_PASSAGE),
+  groupingSection(GROUPING_THIRD_MARKER, GROUPING_CRUST_PASSAGE, GROUPING_ANCHOR_SENTENCE),
+  groupingSection(GROUPING_LAST_MARKER, GROUPING_ROLLS_PASSAGE),
+].join('\n\n');
 
 /** A 36-character UUID: the shape every id this door mints has. */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -207,6 +359,12 @@ function titleOf(row: SearchRow): string {
   return value as string;
 }
 
+/** One row's `documentId` as a poll reads it: no assertion, an empty string when absent. */
+function rowDocumentId(row: SearchRow): string {
+  const value = row.documentId;
+  return typeof value === 'string' ? value : '';
+}
+
 /** Saves one document through the door and returns its id. */
 async function saveDocument(client: Client, title: string, content: string): Promise<string> {
   const saved = await client.callTool({
@@ -218,6 +376,32 @@ async function saveDocument(client: Client, title: string, content: string): Pro
   const documentId = structuredContentOf(saved).documentId;
   expect(typeof documentId, `store_document answered a documentId for ${title}`).toBe('string');
   return documentId as string;
+}
+
+/**
+ * Saves one document and returns its id and the passage count the door answered.
+ *
+ * The count is read from `store_document`'s own answer, so a case that says its
+ * document has four passages states something the door wrote, not something the
+ * fixture hoped for.
+ */
+async function saveDocumentWithPassages(
+  client: Client,
+  title: string,
+  content: string
+): Promise<{ readonly documentId: string; readonly passageCount: number }> {
+  const saved = await client.callTool({
+    name: 'store_document',
+    arguments: { title, content },
+  });
+  const answer = answerOf(saved);
+  expect(answer.isError, `store_document saved ${title}: ${textOf(saved)}`).toBeUndefined();
+  const structured = structuredContentOf(saved);
+  const documentId = structured.documentId;
+  const passageCount = structured.passageCount;
+  expect(typeof documentId, `store_document answered a documentId for ${title}`).toBe('string');
+  expect(typeof passageCount, `store_document answered a passageCount for ${title}`).toBe('number');
+  return { documentId: documentId as string, passageCount: passageCount as number };
 }
 
 /**
@@ -254,6 +438,40 @@ async function documentSearch(client: Client, query: string, limit = 10): Promis
       arguments: { query, scope: 'documents', limit },
     })
   );
+}
+
+/**
+ * Polls `read` until the reading it derives holds on two consecutive answers, and
+ * returns the second one.
+ *
+ * `reading` returns undefined while the answer is not yet the one to settle on — a
+ * document missing, a leg still in flight — and a string once it is. Equality of
+ * two consecutive readings is what says the row has stopped moving, which is the
+ * only readiness signal a grouping proof has: Vectorize applies writes
+ * asynchronously, so the four passages of one save arrive over a few seconds and
+ * the document's best passage is not knowable until they all have. Nothing here
+ * assumes WHICH passage that turns out to be.
+ */
+async function untilStable(
+  read: () => Promise<SearchAnswer>,
+  reading: (answer: SearchAnswer) => string | undefined,
+  what: string,
+  ceilingMs = READINESS_CEILING_MS
+): Promise<SearchAnswer> {
+  const deadline = Date.now() + ceilingMs;
+  let previous: string | undefined;
+  for (;;) {
+    const value = await read();
+    const current = reading(value);
+    if (current !== undefined && current === previous) return value;
+    if (Date.now() >= deadline) {
+      throw new Error(
+        `${what} did not settle within ${ceilingMs}ms; last value ${JSON.stringify(value)}`
+      );
+    }
+    previous = current;
+    await sleep(SETTLE_INTERVAL_MS);
+  }
 }
 
 describe('TOOL-003 — hybrid_search over FTS5 and Vectorize', () => {
@@ -599,6 +817,172 @@ describe('TOOL-003 — hybrid_search over FTS5 and Vectorize', () => {
         if (bareDoor !== undefined) await bareDoor.stop();
         bareArchive.dispose();
         if (previewEnv !== undefined) process.env.CLOUDFLARE_ENV = previewEnv;
+      }
+    },
+    CASE_TIMEOUT_MS
+  );
+
+  it(
+    'TOOL-003-GROUPING a document-scope row carries its best passage — never its last and never a sum — and which passage that is follows the query',
+    async () => {
+      const archive = await createLocalArchive();
+      let door: Awaited<ReturnType<typeof startDoor>> | undefined;
+      let client: Client | undefined;
+      try {
+        const key = issueClient(
+          archive.persistTo,
+          'hyb-group-agent',
+          'archive:read,archive:write,share:manage,research:request'
+        );
+        door = await startDoor({ persistTo: archive.persistTo });
+        client = await connectClient(door.url, key);
+
+        // ── the fixture: one single-passage document that matches strongly, and
+        // one document the door writes as four passages.
+        const strong = await saveDocumentWithPassages(
+          client,
+          GROUPING_STRONG_TITLE,
+          GROUPING_STRONG_CONTENT
+        );
+        const grouped = await saveDocumentWithPassages(client, GROUPING_TITLE, GROUPING_CONTENT);
+        observe('TOOL-003-GROUPING', 'saved documents', { strong, grouped });
+        expect(strong.passageCount, 'the storm log saves as one passage').toBe(1);
+        expect(grouped.passageCount, 'the minutes save as four passages').toBe(4);
+
+        // ── TC-1 — the storm query names only the storm log lexically, so the other
+        // document's row is decided by the meaning leg alone.
+        const lexical = searchAnswerOf(
+          await client.callTool({ name: 'search_fts', arguments: { query: GROUPING_QUERY } })
+        );
+        observe('TOOL-003-GROUPING', 'search_fts for the storm query', {
+          totalResults: lexical.totalResults,
+          results: lexical.results,
+        });
+        expect(lexical.totalResults, 'the storm query names one document lexically').toBe(1);
+        expect(
+          String((lexical.results[0] as SearchRow)._id),
+          'the one lexical hit is the storm log'
+        ).toBe(strong.documentId);
+
+        // ── TC-2 — the anchor query names one of the four passages, so that
+        // passage's fused score is fixed by the lexical leg as well.
+        const anchored = searchAnswerOf(
+          await client.callTool({ name: 'search_fts', arguments: { query: GROUPING_ANCHOR_QUERY } })
+        );
+        observe('TOOL-003-GROUPING', 'search_fts for the anchor query', {
+          totalResults: anchored.totalResults,
+          results: anchored.results,
+        });
+        expect(anchored.totalResults, 'the anchor query names the four-passage document').toBe(1);
+        expect(
+          String((anchored.results[0] as SearchRow)._id),
+          'the anchor hit is the four-passage document'
+        ).toBe(grouped.documentId);
+
+        // ── TC-3 — the documents scope, read once its rows have stopped moving.
+        // The wait only absorbs Vectorize's asynchronous writes; the assertions
+        // below are what the case claims.
+        const primary = await untilStable(
+          () => documentSearch(client as Client, GROUPING_QUERY),
+          (answer) => {
+            const first = answer.results[0];
+            if (first === undefined || rowDocumentId(first) !== strong.documentId) return undefined;
+            // The storm log's meaning leg has landed once it scores on both legs.
+            if (Number(first.score) <= MAX_ONE_PASSAGE_SCORE) return undefined;
+            const row = answer.results.find(
+              (candidate) => rowDocumentId(candidate) === grouped.documentId
+            );
+            if (row === undefined) return undefined;
+            return JSON.stringify([String(row.content), Number(row.score), Number(first.score)]);
+          },
+          'hybrid_search to answer both documents with the storm log first and the four-passage row settled'
+        );
+        observe('TOOL-003-GROUPING', 'documents scope for the storm query', primary);
+        expect(primary.searchMethod, 'the wire searchMethod is hybrid').toBe('hybrid');
+        const strongRow = primary.results[0] as SearchRow;
+        expect(documentIdOf(strongRow), 'the first row is the strongly matching document').toBe(
+          strong.documentId
+        );
+        expect(titleOf(strongRow), 'the first row is titled by its document').toBe(
+          GROUPING_STRONG_TITLE
+        );
+        expect(
+          Number(strongRow.score),
+          'the storm log scores on both legs, so no passage of the other document reaches it'
+        ).toBeGreaterThan(MAX_ONE_PASSAGE_SCORE);
+        expect(
+          Number(strongRow.score),
+          'the storm log score is the k=60 fusion'
+        ).toBeLessThanOrEqual(MAX_FUSED_SCORE);
+
+        const groupedIndex = primary.results.findIndex(
+          (row) => rowDocumentId(row) === grouped.documentId
+        );
+        expect(groupedIndex, 'the four-passage document is in the answer').toBeGreaterThan(0);
+        const groupedRow = primary.results[groupedIndex] as SearchRow;
+        expect(titleOf(groupedRow), 'the row is titled by its document').toBe(GROUPING_TITLE);
+
+        // ── TC-4 — the row carries the document's best passage: the first one,
+        // never the last, never the second, never the third.
+        const groupedContent = String(groupedRow.content);
+        expect(groupedContent, "the row content is the document's best passage").toContain(
+          GROUPING_BEST_MARKER
+        );
+        expect(groupedContent, 'the row content is not the last passage').not.toContain(
+          GROUPING_LAST_MARKER
+        );
+        expect(groupedContent, 'the row content is not the second passage').not.toContain(
+          GROUPING_SECOND_MARKER
+        );
+        expect(groupedContent, 'the row content is not the third passage').not.toContain(
+          GROUPING_THIRD_MARKER
+        );
+
+        // ── TC-5 — one passage's score, never the sum of the four.
+        expect(Number(groupedRow.score), 'the row scores above zero').toBeGreaterThan(0);
+        expect(
+          Number(groupedRow.score),
+          "the row carries one passage's single fused term, never a sum of them"
+        ).toBeLessThanOrEqual(MAX_ONE_PASSAGE_SCORE);
+
+        // ── TC-6 — a query that names the third passage moves the row's content
+        // there: the kept passage follows the scores, never a fixed position.
+        const anchorAnswer = await documentSearch(client, GROUPING_ANCHOR_QUERY);
+        observe('TOOL-003-GROUPING', 'documents scope for the anchor query', anchorAnswer);
+        const anchorIndex = anchorAnswer.results.findIndex(
+          (row) => rowDocumentId(row) === grouped.documentId
+        );
+        expect(
+          anchorIndex,
+          'the four-passage document answers the anchor query'
+        ).toBeGreaterThanOrEqual(0);
+        const anchorRow = anchorAnswer.results[anchorIndex] as SearchRow;
+        const anchorContent = String(anchorRow.content);
+        expect(anchorContent, 'the row content follows the query: the third passage').toContain(
+          GROUPING_THIRD_MARKER
+        );
+        expect(anchorContent, 'the anchor answer is not the first passage').not.toContain(
+          GROUPING_BEST_MARKER
+        );
+        expect(anchorContent, 'the anchor answer is not the last passage').not.toContain(
+          GROUPING_LAST_MARKER
+        );
+        expect(
+          anchorContent,
+          'two queries answer two different best passages for one document'
+        ).not.toBe(groupedContent);
+        expect(
+          Number(anchorRow.score),
+          'the anchor score carries the lexical leg'
+        ).toBeGreaterThanOrEqual(MAX_ONE_PASSAGE_SCORE);
+        expect(
+          Number(anchorRow.score),
+          'the anchor score is the k=60 fusion, never a cosine'
+        ).toBeLessThanOrEqual(MAX_FUSED_SCORE);
+      } finally {
+        if (client !== undefined) await client.close();
+        if (door !== undefined) await door.stop();
+        archive.dispose();
       }
     },
     CASE_TIMEOUT_MS
