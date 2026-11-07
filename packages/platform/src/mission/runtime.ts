@@ -17,6 +17,7 @@ import {
   runWithMissionSpanContext,
 } from '../observability/langfuse-exporter.ts';
 import { createMissionObservability } from '../observability/mission-research.ts';
+import { EntailmentJudgmentSchema, type EntailmentLabel } from '../research/entailment.ts';
 import { type EvidenceGateInput, evaluateEvidenceGate } from '../research/evidence-gate.ts';
 import { type RrfSearchResultItem, rrfHybridSearch } from '../search/index.ts';
 import {
@@ -39,6 +40,7 @@ import { type MissionGoalArgs, MissionGoalArgsSchema } from './args.ts';
 import { canonicalJsonString, canonicalJsonValue } from './canonical-json.ts';
 import { waitAtCheckpointBarrierIfRequested } from './checkpoint-barrier.ts';
 import type { CompiledMissionStage, MissionResolvedRole } from './compiler.ts';
+import { createCorpusDisconfirmSearch, gradeCorpusEvidence } from './corpus-ground.ts';
 import {
   emitMissionCommitCrashReadiness,
   requestedMissionCommitCrashBoundary,
@@ -339,8 +341,16 @@ type ResearchProcessProof = {
 
 /**
  * Map CAP-EMB-01 RRF hits → EvidenceGateInput with real passage quotes.
- * Grades stay below the default admission floor so retrieval alone never
- * greenwashes the deterministic evidence-gate (no invented grade≥3/entailment≥0.8).
+ *
+ * Retrieval asserts no grade: every row carries the honest floor `grade: 1,
+ * entailment: 0` because a passage in the corpus is not evidence about it. Grading is
+ * the ground stage's work (`research.ground@1`), which reads the provenance the run's
+ * own `sources` rows record and hands the gate rows that can clear its floors. Nothing
+ * here may invent a pair: this function used to write `grade: 2, entailment: 0.5` by
+ * hand, which was neither the floor nor a measurement.
+ *
+ * It also states no admission floor: `EvidenceGateInputSchema` holds the only
+ * statement of them, and `evaluateEvidenceGate` — the only judge — reads them there.
  */
 function mapRrfHitsToEvidenceGateInput(
   hits: RrfSearchResultItem[],
@@ -385,21 +395,20 @@ function mapRrfHitsToEvidenceGateInput(
       independenceGroup: hit._id || hit.passage_id || `rrf-src-${i + 1}`,
       quote: quoteInSource,
       sourceText,
-      // Honest ungraded retrieval row — below gradeFloor 3 / entailmentFloor 0.8.
-      grade: 2,
-      entailment: 0.5,
+      // Retrieval asserts no grade: the honest floor the ground stage starts from.
+      grade: 1,
+      entailment: 0,
       disconfirmationResolved: false,
       direction: 'supporting',
     });
   }
 
+  // No floor is stated here: `EvidenceGateInputSchema`'s own defaults hold the only
+  // statement of them, and `evaluateEvidenceGate` — the only judge — reads them there.
   return {
     claims,
     evidence,
     requiredComponents: components,
-    gradeFloor: 3,
-    entailmentFloor: 0.8,
-    independentSourceFloor: 2,
   };
 }
 
@@ -438,13 +447,12 @@ function buildStandingProvisionalEvidence(
       direction: 'supporting' as const,
     };
   });
+  // No floor is stated here either: `EvidenceGateInputSchema`'s defaults apply, and a
+  // provisional row that cannot clear them is refused by the one judge on its merits.
   return {
     claims,
     evidence,
     requiredComponents: components,
-    gradeFloor: 3,
-    entailmentFloor: 0.8,
-    independentSourceFloor: 2,
   };
 }
 
@@ -574,6 +582,48 @@ function captureResearchProcessProof(): ResearchProcessProof {
     noExternalHarness:
       forbiddenMatches.length === 0 && ancestorHarnesses.length === 0 && processChain.length > 0,
   };
+}
+
+/**
+ * How many output tokens one entailment judgement gets.
+ *
+ * The judge is a thinking model behind the host's router: it reasons in the same budget
+ * it answers in, and a call cut off before its answer yields no label at all. This is
+ * sized to let an answer arrive, measured on the host (`gradeCorpusEvidence`'s judged
+ * calls complete in 300–1,250 output tokens per call).
+ */
+const JUDGE_MAX_OUTPUT_TOKENS = 2_048;
+
+/**
+ * One judge answer as a discrete entailment label.
+ *
+ * The prompt asks for `{"label": "entails"|"partial"|"neutral"|"contradicts"}`; this
+ * reads the model's own JSON object (or the bare label word) and validates the label
+ * through `EntailmentJudgmentSchema`, the vocabulary `LABEL_TO_SCORE` maps. Anything
+ * else throws, and the batch records that answer as a rejected row — a refusal to guess
+ * a score, never a default one.
+ */
+function parseEntailmentJudgment(text: string, runId: string): EntailmentLabel {
+  const body = text.trim();
+  const start = body.indexOf('{');
+  const end = body.lastIndexOf('}');
+  let candidate: unknown = body;
+  if (start >= 0 && end > start) {
+    try {
+      candidate = JSON.parse(body.slice(start, end + 1)) as unknown;
+    } catch {
+      throw new Error(`MISSION_GROUND_JUDGE_UNPARSEABLE: run ${runId} answered invalid JSON`);
+    }
+  }
+  const label =
+    typeof candidate === 'object' && candidate !== null && !Array.isArray(candidate)
+      ? (candidate as Record<string, unknown>).label
+      : String(candidate).toLowerCase();
+  const judgment = EntailmentJudgmentSchema.safeParse({ label });
+  if (!judgment.success) {
+    throw new Error(`MISSION_GROUND_JUDGE_UNPARSEABLE: run ${runId} answered no entailment label`);
+  }
+  return judgment.data.label;
 }
 
 const STAGE_EXECUTORS: Record<string, StageExecutor> = {
@@ -1110,6 +1160,84 @@ const STAGE_EXECUTORS: Record<string, StageExecutor> = {
       assayText,
       challengeText,
     });
+  },
+  'builtin.research-ground@1': async (input, context) => {
+    const challenge = parseMissionSchemaValue(
+      { schemaRef: 'mission.research.challenge.output', schemaVersion: 1 },
+      input,
+      'mission.research.challenge.output'
+    ) as {
+      goal: string;
+      assayInstanceId: string;
+      challengeInstanceId: string;
+      evidence: EvidenceGateInput;
+      assayText: string;
+      challengeText: string;
+    };
+    const pinnedRole = context.runtime.roleResolution[context.stage.stageKey];
+    if (!pinnedRole) {
+      throw new MissionRuntimeError(
+        'MISSION_PINNED_ROLE_MISSING',
+        `missing GROUND role for ${context.stage.stageKey}`
+      );
+    }
+    const traceId = context.run.trace_id;
+    if (!traceId)
+      throw new MissionRuntimeError(
+        'MISSION_TRACE_ID_MISSING',
+        `missing trace for ${context.run.id}`
+      );
+
+    // The stage's own pinned role is the entailment judge: the hive's router serves
+    // `divergent`, `convergent` and `embed`, and every call lands in
+    // `inference_telemetry` under this stage run with the machine that served it.
+    // The output cap is room for the model to finish its own reasoning AND answer: a
+    // judge cut off mid-thought answers no label, and an unanswered label is a rejected
+    // row, never a guessed score.
+    const judge = async (prompt: string): Promise<EntailmentLabel> => {
+      const result = await runFleetModelCall({
+        role: pinnedRole.role,
+        prompt,
+        runId: context.run.id,
+        stepId: context.stageRunId,
+        traceId,
+        databaseUrl: context.databaseUrl,
+        maxOutputTokens: JUDGE_MAX_OUTPUT_TOKENS,
+      });
+      return parseEntailmentJudgment(result.text, context.run.id);
+    };
+
+    const sql = createSql(context.databaseUrl);
+    try {
+      const grounded = await gradeCorpusEvidence({
+        evidence: challenge.evidence,
+        sql,
+        runId: context.run.id,
+        judge,
+        // The probe searches the run's own corpus and nothing else; `embed` carries the
+        // run id so the query embedding's telemetry row is attributable to this run.
+        search: createCorpusDisconfirmSearch({
+          databaseUrl: context.databaseUrl,
+          runId: context.run.id,
+          embed: (text, mode) => embed(text, mode, { runId: context.run.id }),
+        }),
+      });
+      if (grounded.degraded !== null) {
+        process.stderr.write(
+          `mission: ground ${context.stage.stageKey} (run ${context.run.id}) degraded: ${grounded.degraded}; the judged batch was discarded and no row carries a score above zero\n`
+        );
+      }
+      return canonicalJsonValue({
+        goal: challenge.goal,
+        assayInstanceId: challenge.assayInstanceId,
+        challengeInstanceId: challenge.challengeInstanceId,
+        evidence: grounded.evidence,
+        assayText: challenge.assayText,
+        challengeText: challenge.challengeText,
+      });
+    } finally {
+      await sql.end({ timeout: 5 });
+    }
   },
   'evidence-gate': async (input, context) => {
     const challenge = parseMissionSchemaValue(

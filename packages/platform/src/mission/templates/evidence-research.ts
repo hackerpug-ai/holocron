@@ -33,18 +33,18 @@ export const FULCRUM_INSTANTIATION_TOOL_GRANTS = FULCRUM_CORPUS_TOOL_IDS;
  * plain template version so the grant-carrying definition never collides with
  * the shared empty-grants registration (registerCompiledMissionTemplate fails
  * closed on immutable-surface drift for the same template_key + version).
- * `+fulcrum` is semver build-metadata: evidence-research 1.0.7, fulcrum build.
+ * `+fulcrum` is semver build-metadata: evidence-research 1.0.8, fulcrum build.
  */
-export const FULCRUM_INSTANTIATION_TEMPLATE_VERSION = '1.0.7+fulcrum' as const;
+export const FULCRUM_INSTANTIATION_TEMPLATE_VERSION = '1.0.8+fulcrum' as const;
 
 export type EvidenceResearchInstantiation = (typeof EVIDENCE_RESEARCH_INSTANTIATIONS)[number];
 
 /** Closed Mission Template DSL payload for the shared evidence-research core. */
 export const evidenceResearchTemplateDefinition: MissionTemplateDefinition = {
   templateKey: EVIDENCE_RESEARCH_TEMPLATE_KEY,
-  version: '1.0.7',
+  version: '1.0.8',
   description:
-    'Shared evidence-research core: plan → retrieve → extract → assay → challenge → evidence-gate → commit. Instantiated by research/deepResearch/subscriptions-research/fulcrum. Retrieve uses CAP-EMB-01 rrfHybridSearch when --claims is absent (fail-closed on empty corpus/embed failure); explicit researchEvidence seed still supported.',
+    'Shared evidence-research core: plan → retrieve → extract → assay → challenge → ground → evidence-gate → commit. Instantiated by research/deepResearch/subscriptions-research/fulcrum. Retrieve uses CAP-EMB-01 rrfHybridSearch when --claims is absent (fail-closed on empty corpus/embed failure); explicit researchEvidence seed still supported. Ground grades each retrieved row from the provenance its own sources rows record, scores entailment on the pinned role and probes the corpus alone; the gate floors are untouched.',
   trigger: { kind: 'on-demand' },
   stageGraph: [
     {
@@ -88,6 +88,14 @@ export const evidenceResearchTemplateDefinition: MissionTemplateDefinition = {
       checkpointKey: 'after-challenge',
     },
     {
+      id: 'ground',
+      stageKind: 'research.ground@1',
+      executorRef: 'builtin.research-ground@1',
+      inputSchema: { schemaRef: 'mission.research.challenge.output', schemaVersion: 1 },
+      outputSchema: { schemaRef: 'mission.research.challenge.output', schemaVersion: 1 },
+      checkpointKey: 'after-ground',
+    },
+    {
       id: 'gate',
       stageKind: 'research.gate@1',
       executorRef: 'evidence-gate',
@@ -109,8 +117,9 @@ export const evidenceResearchTemplateDefinition: MissionTemplateDefinition = {
     plan: 'divergent',
     assay: 'divergent',
     challenge: 'convergent',
+    ground: 'convergent',
   },
-  budgets: { wallMs: 180_000, tokens: 12_000, cost: 0, maxSteps: 12 },
+  budgets: { wallMs: 1_440_000, tokens: 12_000, cost: 0, maxSteps: 12 },
   gateRubric: null,
   humanGate: null,
   outputContract: { schemaRef: 'mission.research.output', schemaVersion: 1 },
