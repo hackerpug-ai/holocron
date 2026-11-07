@@ -1043,7 +1043,10 @@ describe('HIVE-008 — the hive runs under its own systemd user unit, and a stop
       for (const role of ['divergent', 'convergent', 'embed']) {
         expect(routerOf(afterStop).roles[role], `router role ${role} after stop`).toBe(true);
       }
-      expect(isEnabled(world)).toBe('disabled');
+      // Read at the moment it is true: an observation built at the end of the case
+      // would report the unit as `start` left it, not as `stop` left it.
+      const unitAfterStop = isEnabled(world);
+      expect(unitAfterStop).toBe('disabled');
 
       const released = releaseInSandbox(world, sandbox, releaseB);
       expect(
@@ -1159,6 +1162,13 @@ describe('HIVE-008 — the hive runs under its own systemd user unit, and a stop
           version: statusBefore['version'],
           router: routerOf(statusBefore).state,
         },
+        statusAfterStop: {
+          state: afterStop['state'],
+          pid: afterStop['pid'],
+          router: routerOf(afterStop).state,
+          roles: routerOf(afterStop).roles,
+          unit: unitAfterStop,
+        },
         stopLine: stopped.stdout.trimEnd(),
         releaseLine: released.stdout.trimEnd(),
         startLine: restarted.stdout.trimEnd(),
@@ -1167,6 +1177,15 @@ describe('HIVE-008 — the hive runs under its own systemd user unit, and a stop
           version: afterStart.facts['version'],
           router: routerOf(afterStart.facts).state,
         },
+        deliveriesBefore: {
+          waiting: deliveriesBefore.waiting,
+          deliveryId: deliveriesBefore.deliveries?.[0]?.deliveryId,
+        },
+        deliveriesAfter: {
+          waiting: deliveriesAfter.waiting,
+          deliveryId: deliveriesAfter.deliveries?.[0]?.deliveryId,
+        },
+        hiveEnvUnchanged: hiveEnvBytes(world) === envBefore,
         waitedForVersionMs: afterStart.waitedMs,
         tracedFiles: files,
         tracedAddresses: [...new Set(everyAddress)].sort(),
