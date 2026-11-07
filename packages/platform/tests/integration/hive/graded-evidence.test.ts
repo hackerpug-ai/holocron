@@ -38,6 +38,7 @@
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { EvidenceGateInputSchema } from '../../../src/research/evidence-gate.ts';
 import { type HoloHiveResult, holoHive } from './harness/holo-hive';
 import {
   hostFileRead,
@@ -726,6 +727,44 @@ describe('FIX-HIVE-008-1 — a hive run grades its own corpus evidence before th
       expect(gate.evidence?.entailmentFloor).toBe(0.8);
       expect(gate.evidence?.independentSourceFloor).toBe(2);
 
+      // ── F-3: those floors are `EvidenceGateInputSchema`'s own, not a second statement ──
+      // The retrieval mapper and the standing-provisional builder pass no floor, so the
+      // numbers in the persisted payload can only come from the schema's defaults. Read
+      // the schema twice: once as the value the defaults hold, once against the payload.
+      const schemaFloors = EvidenceGateInputSchema.parse({
+        claims: [],
+        evidence: [],
+        requiredComponents: ['durable-evidence'],
+      });
+      expect({
+        gradeFloor: schemaFloors.gradeFloor,
+        entailmentFloor: schemaFloors.entailmentFloor,
+        independentSourceFloor: schemaFloors.independentSourceFloor,
+      }).toEqual({ gradeFloor: 3, entailmentFloor: 0.8, independentSourceFloor: 2 });
+      expect({
+        gradeFloor: gate.evidence?.gradeFloor,
+        entailmentFloor: gate.evidence?.entailmentFloor,
+        independentSourceFloor: gate.evidence?.independentSourceFloor,
+      }).toEqual({
+        gradeFloor: schemaFloors.gradeFloor,
+        entailmentFloor: schemaFloors.entailmentFloor,
+        independentSourceFloor: schemaFloors.independentSourceFloor,
+      });
+      // And the shipped mission runtime — the file that builds this payload — carries no
+      // floor assignment at all, so no builder can outrun the schema's single statement.
+      const shippedRuntime = hostFileRead(
+        `${world.home}/current/packages/platform/src/mission/runtime.ts`
+      );
+      expect(shippedRuntime.status, `reading the shipped runtime: ${shippedRuntime.stderr}`).toBe(
+        0
+      );
+      for (const forbidden of ['gradeFloor:', 'entailmentFloor:', 'independentSourceFloor:']) {
+        expect({
+          forbidden,
+          occurrences: shippedRuntime.stdout.split(forbidden).length - 1,
+        }).toEqual({ forbidden, occurrences: 0 });
+      }
+
       // ── TC-9: nothing delivered, and the run says why it stopped ──
       expect(psqlOne(world, 'select count(*)::text from hive_delivery_outbox')).toBe('0');
       expect(psqlOne(world, 'select count(*)::text from hive_artifacts')).toBe('0');
@@ -835,7 +874,8 @@ describe('FIX-HIVE-008-1 — a hive run grades its own corpus evidence before th
       expect(mission.budget_policy.maxSteps).toBe(12);
       expect(mission.role_resolution.ground?.role).toBe('convergent');
 
-      // ── TC-12: the shipped stage states no floor and imports no web or fulcrum search ──
+      // ── TC-12: the shipped stage states no floor and imports no web or fulcrum search,
+      //    keeps the decoys on, and keeps the in-memory probe store ──
       const shipped = hostFileRead(
         `${world.home}/current/packages/platform/src/mission/corpus-ground.ts`
       );
@@ -849,6 +889,14 @@ describe('FIX-HIVE-008-1 — a hive run grades its own corpus evidence before th
         'ladderSearch',
         "from '../web/",
         "from '../fulcrum/",
+        // The judged batch keeps `scoreEntailmentBatch`'s decoys at their default: a
+        // stage that could switch them off would let a discarded batch be retried into
+        // an admission.
+        'injectDecoys',
+        'decoys:',
+        // The probe store is the in-memory one, so a corpus read can never become a
+        // `research_web_calls` row under a provider that table admits.
+        'createSqlDisconfirmProbeStore',
       ]) {
         expect({ forbidden, occurrences: source.split(forbidden).length - 1 }).toEqual({
           forbidden,
@@ -1019,12 +1067,49 @@ console.log(lines.join('\\n'));
         ].join(' ')
       );
       expect(artifact).toBe('1');
-      const outbox = psqlOne(
-        world,
-        `select count(*)::text || '|' || min(status) || '|' || min(attempts)::text
-          from hive_delivery_outbox where local_run_id = '${localRunId}'::uuid`
+
+      // The delivery is `waiting` and its own loop's first attempt has been recorded.
+      // DLV-001 makes a due entry's first attempt within one 5-second tick of the
+      // commit, and this world points the archive at a dead address, so the row's
+      // `reason` reaches `ARCHIVE_UNREACHABLE` and `attempts` reaches 1 on a loop that
+      // ran. `attempts` is therefore a fact about the loop, not a constant: read it
+      // after waiting for the first attempt instead of racing it, so a hive whose loop
+      // never ran (which leaves `reason` null and `attempts` 0 forever) fails here.
+      const outboxQuery = (): string =>
+        psqlOne(
+          world,
+          `select count(*)::text || '|' || min(status) || '|' || min(reason) || '|' ||
+             min(attempts)::text
+             from hive_delivery_outbox where local_run_id = '${localRunId}'::uuid`
+        );
+      const attemptDeadline = Date.now() + 15_000;
+      let outbox = outboxQuery();
+      while (Date.now() < attemptDeadline && Number(outbox.split('|')[3] ?? '0') < 1) {
+        sleepSync(1_000);
+        outbox = outboxQuery();
+      }
+      const [outboxRows, outboxStatus, outboxReason, outboxAttempts] = outbox.split('|');
+      expect({ rows: outboxRows, status: outboxStatus, reason: outboxReason }).toEqual({
+        rows: '1',
+        status: 'waiting',
+        reason: 'ARCHIVE_UNREACHABLE',
+      });
+      expect(
+        Number(outboxAttempts),
+        `the delivery loop attempted the dead archive address: ${outbox}`
+      ).toBeGreaterThanOrEqual(1);
+      // The row is the delivery the run committed, not a different one.
+      const printedDeliveryId = String(answered.deliveryId ?? '');
+      expect(printedDeliveryId, 'holo hive run printed a deliveryId').toMatch(
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
       );
-      expect(outbox).toBe('1|waiting|0');
+      const deliveryId = psqlOne(
+        world,
+        `select delivery_id::text from hive_delivery_outbox where local_run_id = '${localRunId}'::uuid`
+      );
+      expect(deliveryId, 'the outbox row carries the delivery id the run printed').toBe(
+        printedDeliveryId
+      );
 
       // ── TC-3: the gate admitted, on two independent recorded sources ──
       const gate = committedGate(world);
@@ -1130,7 +1215,13 @@ console.log(lines.join('\\n'));
         convergentCalls: convergent.length,
         groundTokens,
         usage,
-        outbox,
+        outbox: {
+          row: outbox,
+          attempts: Number(outboxAttempts),
+          reason: outboxReason,
+          deliveryId,
+          printedDeliveryId,
+        },
         artifact,
         pool,
       });

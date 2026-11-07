@@ -234,6 +234,8 @@ function urlYieldsDomain(url: string): boolean {
  * Two candidate rows that both carry a resolvable domain and a hash-bound text but name
  * different domains are `AMBIGUOUS_PROVENANCE`: a stage that picked one would be guessing
  * which source the passage came from, and guessing is how a grade outruns its provenance.
+ * The same holds when two candidates on one domain both contain the quote: two rows are
+ * two sources, and the lower id is no more the passage's origin than the higher one.
  */
 export function resolveEvidenceProvenance(opts: {
   probes: ReadonlyArray<CorpusProbe>;
@@ -282,7 +284,15 @@ export function resolveEvidenceProvenance(opts: {
     }
 
     const ordered = [...addressable].sort((a, b) => a.sourceId.localeCompare(b.sourceId));
-    const chosen = ordered.find((candidate) => candidate.text.includes(probe.quote));
+    // Every row whose attested text holds the quote is a candidate origin. More than one
+    // is a guess even on a single domain: two urls are two sources, and the lower id is
+    // no more this passage's origin than the higher one.
+    const attested = ordered.filter((candidate) => candidate.text.includes(probe.quote));
+    if (attested.length > 1) {
+      refused.push({ evidenceId: probe.evidenceId, reason: 'AMBIGUOUS_PROVENANCE' });
+      continue;
+    }
+    const chosen = attested[0];
     if (chosen === undefined) {
       refused.push({ evidenceId: probe.evidenceId, reason: 'QUOTE_NOT_ATTESTED' });
       continue;

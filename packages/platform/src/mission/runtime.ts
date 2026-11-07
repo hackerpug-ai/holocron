@@ -348,6 +348,9 @@ type ResearchProcessProof = {
  * own `sources` rows record and hands the gate rows that can clear its floors. Nothing
  * here may invent a pair: this function used to write `grade: 2, entailment: 0.5` by
  * hand, which was neither the floor nor a measurement.
+ *
+ * It also states no admission floor: `EvidenceGateInputSchema` holds the only
+ * statement of them, and `evaluateEvidenceGate` — the only judge — reads them there.
  */
 function mapRrfHitsToEvidenceGateInput(
   hits: RrfSearchResultItem[],
@@ -400,13 +403,12 @@ function mapRrfHitsToEvidenceGateInput(
     });
   }
 
+  // No floor is stated here: `EvidenceGateInputSchema`'s own defaults hold the only
+  // statement of them, and `evaluateEvidenceGate` — the only judge — reads them there.
   return {
     claims,
     evidence,
     requiredComponents: components,
-    gradeFloor: 3,
-    entailmentFloor: 0.8,
-    independentSourceFloor: 2,
   };
 }
 
@@ -445,13 +447,12 @@ function buildStandingProvisionalEvidence(
       direction: 'supporting' as const,
     };
   });
+  // No floor is stated here either: `EvidenceGateInputSchema`'s defaults apply, and a
+  // provisional row that cannot clear them is refused by the one judge on its merits.
   return {
     claims,
     evidence,
     requiredComponents: components,
-    gradeFloor: 3,
-    entailmentFloor: 0.8,
-    independentSourceFloor: 2,
   };
 }
 
