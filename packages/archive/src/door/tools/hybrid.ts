@@ -16,10 +16,19 @@
  *   document (document scope) or source (default scope) keeps its BEST passage's
  *   score, never a sum, so a document with many mediocre passages cannot outrank
  *   one strong match.
- * - `limit` defaults to 20 and caps at 100. Each leg's candidate pool is
- *   `max(limit*5, 50)`; the vector leg is additionally capped at 100 because
- *   Vectorize returns at most 100 ids for a query without metadata. That is the
- *   recall ceiling this task accepts and states.
+ * - Fuse over the ARCHIVE, not over one page of vectors. Vectorize answers at
+ *   most 100 ids per query and cannot page, so a page is not the corpus: a page
+ *   can be filled by vectors whose passages are gone (an archive whose D1 was
+ *   restored, wiped, or written before migration 0003 taught `passages` to queue
+ *   a tombstone), and any archive with more than 100 live passages is larger than
+ *   any single page. A document behind that cut used to be invisible to every
+ *   meaning query, however complete its embedding. The leg therefore completes
+ *   itself: every passage of every document the page did not reach is read from
+ *   D1 and scored against the query vector with the space's own metric, so each
+ *   live document is a candidate and ranks by its best passage, however low.
+ * - `limit` defaults to 20 and caps at 100, and each leg's candidate pool is
+ *   `max(limit*5, 50)`; the vector leg asks for at most 100 (Vectorize's own
+ *   ceiling for one query) and then completes the corpus.
  * - The default scope answers `_id` (the passage id — gate step 11 reads it for
  *   `wrangler vectorize get-vectors`), `title` from `documents.title`, `content`
  *   (the best passage) and `score`. The document scope answers `_id` and
@@ -47,7 +56,12 @@
  * same discipline `src/embedding/space.ts` and `src/door/tools/search.ts` keep.
  */
 import { z } from 'zod';
-import { queryVectors, type VectorFilter, type VectorHit } from '../../embedding/query';
+import {
+  getStoredVectors,
+  queryVectors,
+  type VectorFilter,
+  type VectorHit,
+} from '../../embedding/query';
 import {
   type AiBinding,
   type EmbeddingDatabase,
@@ -76,7 +90,11 @@ export const MIN_CANDIDATE_POOL = 50;
 /** Each leg's pool is `limit` times this, when that is larger than the floor. */
 export const CANDIDATE_MULTIPLIER = 5;
 
-/** Vectorize returns at most this many ids for a query without metadata. */
+/**
+ * Vectorize returns at most this many ids for a query without metadata, so this
+ * is the largest page one query can ask for. It is a page size, never a recall
+ * ceiling: `readMeaningCandidates` completes the page to the archive.
+ */
 export const MAX_VECTOR_CANDIDATES = 100;
 
 /**
@@ -262,6 +280,43 @@ function selectPassageRowsSql(count: number): string {
 }
 
 /**
+ * The live passages of the documents the page did not reach.
+ *
+ * The filters are the lexical leg's restated with their own parameter numbers:
+ * each guard is a tautology when its filter is absent, so the fragment behaves
+ * exactly like no filter at all. No `MATCH` appears here — this read names every
+ * passage of a document the page missed, not the passages that match words.
+ */
+const LIVE_PASSAGE_FILTER_FRAGMENT = `(?1 IS NULL OR d.category = ?1)
+   AND (?2 IS NULL OR d.research_type = ?2)
+   AND (?3 IS NULL OR d.status = ?3)
+   AND (?4 IS NULL OR COALESCE(d.is_public, 0) = ?4)`;
+
+/**
+ * The corpus read: one row per live passage, under the same filters the answer
+ * will apply. It is what makes the meaning leg independent of which vectors one
+ * page happened to hold — see `readMeaningCandidates`.
+ */
+const SELECT_LIVE_PASSAGES_SQL = `SELECT p.id AS passageId, p.document_id AS documentId
+   FROM passages p
+   JOIN documents d ON d.id = p.document_id
+  WHERE ${LIVE_PASSAGE_FILTER_FRAGMENT}
+  ORDER BY p.id ASC`;
+
+/**
+ * How many live passages the archive holds, under the same filters.
+ *
+ * This is the cheap half of the corpus read and the only evidence a page can be
+ * judged against: the length of a page is not evidence, because Vectorize applies
+ * writes asynchronously and answers from a view that can lag a passage's own
+ * vector by seconds.
+ */
+const SELECT_LIVE_PASSAGE_COUNT_SQL = `SELECT COUNT(*) AS total
+   FROM passages p
+   JOIN documents d ON d.id = p.document_id
+  WHERE ${LIVE_PASSAGE_FILTER_FRAGMENT}`;
+
+/**
  * The whole-archive vocabulary in one statement, independent of the filters.
  *
  * This is `src/door/tools/list.ts`'s read, restated: that module keeps the SQL
@@ -382,7 +437,9 @@ async function readPassageRows(
   return rows;
 }
 
-/** The archive-wide facets, or null when the read failed. */
+/**
+ * The archive-wide facets, or null when the read failed.
+ */
 async function readFacets(ctx: DoorToolContext): Promise<DocumentFacets | null> {
   try {
     const answer = await databaseOf(ctx).prepare(SELECT_FACETS_SQL).all<FacetRow>();
@@ -392,12 +449,211 @@ async function readFacets(ctx: DoorToolContext): Promise<DocumentFacets | null> 
   }
 }
 
+/** One passage's id, as the row read carries it. */
+function passageIdOf(row: PassageRow): string {
+  return typeof row.passageId === 'string' ? row.passageId : String(row.passageId ?? '');
+}
+
+/** One passage's document id, as the row read carries it. */
+function documentIdOf(row: PassageRow): string {
+  return typeof row.documentId === 'string' ? row.documentId : String(row.documentId ?? '');
+}
+
+/** One live passage as the corpus read names it. */
+type LivePassage = {
+  readonly passageId: string;
+  readonly documentId: string;
+};
+
+/**
+ * Every live passage the filters admit, in id order.
+ *
+ * This is the archive, as opposed to a page of the index: the leg uses it to find
+ * the documents the page never reached. It reads ids only — no text, no scores —
+ * so it costs one statement whatever the archive holds.
+ */
+async function readLivePassages(
+  ctx: DoorToolContext,
+  filters: HybridFilters
+): Promise<LivePassage[]> {
+  const answer = await databaseOf(ctx)
+    .prepare(SELECT_LIVE_PASSAGES_SQL)
+    .bind(
+      filters.category ?? null,
+      filters.researchType ?? null,
+      filters.status ?? null,
+      filters.isPublic === undefined ? null : filters.isPublic ? 1 : 0
+    )
+    .all<{ readonly passageId: unknown; readonly documentId: unknown }>();
+  const passages: LivePassage[] = [];
+  for (const row of answer.results ?? []) {
+    const passageId = typeof row.passageId === 'string' ? row.passageId : '';
+    const documentId = typeof row.documentId === 'string' ? row.documentId : '';
+    if (passageId === '' || documentId === '') continue;
+    passages.push({ passageId, documentId });
+  }
+  return passages;
+}
+
+/** How many live passages the filters admit. */
+async function readLivePassageCount(ctx: DoorToolContext, filters: HybridFilters): Promise<number> {
+  const answer = await databaseOf(ctx)
+    .prepare(SELECT_LIVE_PASSAGE_COUNT_SQL)
+    .bind(
+      filters.category ?? null,
+      filters.researchType ?? null,
+      filters.status ?? null,
+      filters.isPublic === undefined ? null : filters.isPublic ? 1 : 0
+    )
+    .all<{ readonly total: unknown }>();
+  const row = (answer.results ?? [])[0];
+  const total = Number(row?.total ?? 0);
+  return Number.isFinite(total) && total > 0 ? Math.trunc(total) : 0;
+}
+
+/**
+ * The cosine of two vectors, which is the number Vectorize answers on this index.
+ *
+ * The space is cosine, so a passage the page did not reach is scored exactly like
+ * one it did: bge's vectors are unit length, and the norms are still divided out
+ * because a vector read back from the index is quantised and need not sum to one.
+ */
+function cosineSimilarity(left: readonly number[], right: readonly number[]): number {
+  const length = Math.min(left.length, right.length);
+  let dot = 0;
+  let leftNorm = 0;
+  let rightNorm = 0;
+  for (let index = 0; index < length; index += 1) {
+    const a = left[index] ?? 0;
+    const b = right[index] ?? 0;
+    dot += a * b;
+    leftNorm += a * a;
+    rightNorm += b * b;
+  }
+  if (leftNorm === 0 || rightNorm === 0) return 0;
+  return dot / Math.sqrt(leftNorm * rightNorm);
+}
+
+/** The meaning leg's answer: ranked candidates, plus the rows already read for them. */
+type MeaningCandidates = {
+  readonly hits: VectorHit[];
+  readonly rows: PassageRow[];
+};
+
+/**
+ * The most passages one search will read back from the index to complete itself.
+ *
+ * This is a request-budget guard, not a recall rule: the completion is one
+ * `getByIds` call per 20 passages, and a search must stay inside a Worker's
+ * request budget. At the archive this door serves today (32 passages, 25 of them
+ * behind the page) the completion is two calls; the guard only bites on an
+ * archive an order of magnitude larger than the page, which is the follow-up this
+ * fix names rather than hides: a `documentId` metadata index would let the leg ask
+ * for live documents directly, in ⌈passages/100⌉ queries with no vector reads.
+ */
+export const MAX_COMPLETED_PASSAGES = 1000;
+
+/**
+ * The meaning leg's candidates: the page Vectorize answers, completed to the
+ * archive.
+ *
+ * Vectorize answers at most 100 ids per query and offers no way to page one, so a
+ * page is never the archive. Two things put a live document behind the page:
+ *
+ * - The namespace holds vectors whose passage rows are gone — an archive whose D1
+ *   was restored, wiped, or written before migration 0003 taught `passages` to
+ *   queue a tombstone. Those vectors are not hits (the join drops them, and the
+ *   contract says a vector with no passage is not a hit), but they still hold the
+ *   page's slots.
+ * - The archive holds more than a page's worth of live passages.
+ *
+ * Either way a document with a complete embedding was invisible to every meaning
+ * query, which broke the promise gate step 18 states. So the leg completes
+ * itself: every passage of every document the page did not reach is read from D1
+ * and scored against the query vector with the space's own metric. The fused rank
+ * is then a rank in the archive, however low, and the grouping rule is untouched
+ * — a document still keeps its best passage, never a sum.
+ *
+ * What decides whether the page can stand on its own is the ARCHIVE's own passage
+ * count, never the page's length. A short page is not evidence: Vectorize applies
+ * writes asynchronously, so a query can answer from a view that is missing a
+ * passage whose vector already exists — and a leg that trusted the page's length
+ * would answer as if that document were not in the archive at all.
+ */
+async function readMeaningCandidates(
+  ctx: DoorToolContext,
+  vector: readonly number[],
+  pageSize: number,
+  filter: VectorFilter | null,
+  filters: HybridFilters
+): Promise<MeaningCandidates> {
+  const env = embeddingEnvOf(ctx);
+  const page = await queryVectors(env, vector, {
+    topK: pageSize,
+    ...(filter === null ? {} : { filter }),
+  });
+
+  const pageRows =
+    page.length === 0
+      ? []
+      : await readPassageRows(
+          ctx,
+          page.map((hit) => hit.id)
+        );
+  const documentOfPassage = new Map<string, string>();
+  for (const row of pageRows) documentOfPassage.set(passageIdOf(row), documentIdOf(row));
+
+  // A vector whose passage row is gone is dropped here, exactly as the candidate
+  // join drops it later; its document is not covered by this page.
+  const ranked: { hit: VectorHit; order: number }[] = [];
+  const covered = new Set<string>();
+  let dead = 0;
+  for (const hit of page) {
+    const documentId = documentOfPassage.get(hit.id);
+    if (documentId === undefined) {
+      dead += 1;
+      continue;
+    }
+    ranked.push({ hit, order: ranked.length });
+    covered.add(documentId);
+  }
+
+  // The page is the archive only when it holds every live passage the filters
+  // admit, and even a dead vector on it means the page is not that ranking.
+  const liveCount = await readLivePassageCount(ctx, filters);
+  if (dead === 0 && ranked.length >= liveCount) {
+    return { hits: ranked.map(({ hit }) => hit), rows: pageRows };
+  }
+
+  const live = await readLivePassages(ctx, filters);
+  const uncovered = live.filter((passage) => !covered.has(passage.documentId));
+  if (uncovered.length === 0) return { hits: ranked.map(({ hit }) => hit), rows: pageRows };
+
+  const stored = await getStoredVectors(
+    env,
+    uncovered.slice(0, MAX_COMPLETED_PASSAGES).map((passage) => passage.passageId)
+  );
+  for (const passageVector of stored) {
+    ranked.push({
+      hit: { id: passageVector.id, score: cosineSimilarity(vector, passageVector.values) },
+      order: ranked.length,
+    });
+  }
+
+  // One metric across both sources, and the page's own order kept on a tie, so
+  // two identical calls never answer in a different order.
+  ranked.sort((left, right) =>
+    right.hit.score === left.hit.score ? left.order - right.order : right.hit.score - left.hit.score
+  );
+  return { hits: ranked.map(({ hit }) => hit), rows: pageRows };
+}
+
 /** One candidate row in the shape the fusion and the filters read. */
 function asRankedPassage(row: PassageRow, score: number): RankedPassage {
   return {
-    passageId: typeof row.passageId === 'string' ? row.passageId : String(row.passageId ?? ''),
+    passageId: passageIdOf(row),
     sourceId: textOrNull(row.sourceId),
-    documentId: typeof row.documentId === 'string' ? row.documentId : String(row.documentId ?? ''),
+    documentId: documentIdOf(row),
     content: textOrNull(row.content),
     title: textOrNull(row.title),
     status: textOrNull(row.status),
@@ -441,12 +697,16 @@ function asDocumentRow(row: RankedPassage): Record<string, unknown> {
   };
 }
 
+/** True when a failure carries the provider contract's `ROLE_UNAVAILABLE` code. */
+function isRoleUnavailable(error: unknown): boolean {
+  return error instanceof Error && 'code' in error && error.code === ROLE_UNAVAILABLE;
+}
+
 /** The named refusal a provider failure answers, never a bare 500. */
 function providerRefusal(error: unknown): unknown {
-  const unavailable = error instanceof Error && 'code' in error && error.code === ROLE_UNAVAILABLE;
   return toolFailure(
     refusal(
-      unavailable ? ROLE_UNAVAILABLE : 'SEARCH_FAILED',
+      isRoleUnavailable(error) ? ROLE_UNAVAILABLE : 'SEARCH_FAILED',
       `the meaning search could not reach its provider: ${providerFailureText(error)}`,
       'Retry the search. If it fails again, the embedding provider or the Vectorize index is the cause.'
     )
@@ -527,18 +787,17 @@ export const hybridSearch: DoorToolHandler = async (
   const vectorFilter = vectorFilterOf(filters);
 
   // The meaning leg. A provider that is absent or fails is refused by name: a
-  // search that cannot embed must not answer as if nothing matched.
-  let vectorHits: VectorHit[];
+  // search that cannot embed must not answer as if nothing matched. The leg is
+  // read as the ARCHIVE's candidates, not as one page of vectors — see
+  // `readMeaningCandidates` — so a document behind the page is still a candidate.
+  let meaning: MeaningCandidates;
   try {
-    const env = embeddingEnvOf(ctx);
-    const vector = await embedQuery(env, query);
-    vectorHits = await queryVectors(env, vector, {
-      topK: vectorTopK,
-      ...(vectorFilter === null ? {} : { filter: vectorFilter }),
-    });
+    const vector = await embedQuery(embeddingEnvOf(ctx), query);
+    meaning = await readMeaningCandidates(ctx, vector, vectorTopK, vectorFilter, filters);
   } catch (error) {
-    return providerRefusal(error);
+    return isRoleUnavailable(error) ? providerRefusal(error) : readRefusal('the documents table');
   }
+  const vectorHits = meaning.hits;
 
   // The lexical leg. The caller's text is bound, never spliced into SQL.
   const match = toFtsQuery(query);
@@ -561,20 +820,25 @@ export const hybridSearch: DoorToolHandler = async (
   const passageIds = [...fused.keys()];
   if (passageIds.length === 0) return emptyAnswer(scope, ctx);
 
-  let rows: PassageRow[];
-  try {
-    rows = await readPassageRows(ctx, passageIds);
-  } catch {
-    return readRefusal('the documents table');
+  // The rows of the page's candidates were read while the leg checked which of
+  // its vectors still have a passage; only the ids it did not cover are read now.
+  const known = new Map<string, PassageRow>();
+  for (const row of meaning.rows) known.set(passageIdOf(row), row);
+  const missing = passageIds.filter((id) => !known.has(id));
+  const rows: PassageRow[] = [...meaning.rows];
+  if (missing.length > 0) {
+    try {
+      rows.push(...(await readPassageRows(ctx, missing)));
+    } catch {
+      return readRefusal('the documents table');
+    }
   }
 
   // One row per document (document scope) or per source (default scope), keeping
   // the best passage's score rather than a sum.
   const best = new Map<string, RankedPassage>();
   for (const row of rows) {
-    const passageId =
-      typeof row.passageId === 'string' ? row.passageId : String(row.passageId ?? '');
-    const candidate = asRankedPassage(row, fused.get(passageId) ?? 0);
+    const candidate = asRankedPassage(row, fused.get(passageIdOf(row)) ?? 0);
     const key =
       scope === 'documents'
         ? candidate.documentId

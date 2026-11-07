@@ -28,6 +28,16 @@ export const MAX_TOP_K = 100;
 /** The default page size: enough for a hybrid candidate set, cheap to fetch. */
 export const DEFAULT_TOP_K = 20;
 
+/**
+ * How many ids one `getByIds` read binds.
+ *
+ * Measured against the live index: `get_by_ids` answers
+ * `too many ids in payload; max id count is 20` above this. The read is chunked
+ * rather than sent as one list, so this is a request size and never a recall
+ * limit: every id is still read.
+ */
+export const MAX_VECTOR_READ_IDS = 20;
+
 /** The metadata filters the door's searches use. Absent keys are not sent. */
 export type VectorFilter = {
   readonly category?: string;
@@ -45,6 +55,12 @@ export type QueryVectorsOptions = {
 export type VectorHit = {
   readonly id: string;
   readonly score: number;
+};
+
+/** One stored vector: the id it is filed under and the numbers the space produced. */
+export type StoredVector = {
+  readonly id: string;
+  readonly values: readonly number[];
 };
 
 /** Drops absent filter keys, and omits the filter entirely when none are named. */
@@ -88,4 +104,48 @@ export async function queryVectors(
   } catch (error) {
     throw roleUnavailable('Vectorize could not answer the query', error);
   }
+}
+
+/**
+ * Reads the stored vectors of `ids` out of the live space.
+ *
+ * A query can only ever answer a page of the namespace (100 ids, no metadata),
+ * so a caller that needs a passage's own similarity to a query — because the page
+ * did not reach it — has to read the vector and compare it itself. That is what
+ * this read is for: it returns the numbers the space holds for each id, in the
+ * order asked, and silently skips an id the index does not hold, because a
+ * passage with no vector is a passage the meaning search cannot score.
+ *
+ * Fails closed on the same contract as `queryVectors`: an absent binding or a
+ * failed read throws an `Error` whose `code` is `ROLE_UNAVAILABLE`. A caller that
+ * cannot read a vector must not answer as if that passage were absent from the
+ * archive.
+ */
+export async function getStoredVectors(
+  env: EmbeddingEnv,
+  ids: readonly string[]
+): Promise<StoredVector[]> {
+  const vectorize = env.VECTORIZE;
+  if (vectorize === undefined) throw roleUnavailable('the Vectorize binding is absent');
+
+  const unique = [...new Set(ids)].filter((id) => id !== '');
+  if (unique.length === 0) return [];
+  const namespace = await getVectorNamespace(env.DB);
+
+  const stored: StoredVector[] = [];
+  for (let start = 0; start < unique.length; start += MAX_VECTOR_READ_IDS) {
+    const batch = unique.slice(start, start + MAX_VECTOR_READ_IDS);
+    let answer: Awaited<ReturnType<typeof vectorize.getByIds>>;
+    try {
+      answer = await vectorize.getByIds([...batch], { namespace });
+    } catch (error) {
+      throw roleUnavailable('Vectorize could not read the stored vectors', error);
+    }
+    for (const vector of answer) {
+      const values = vector.values;
+      if (values === undefined || values.length === 0) continue;
+      stored.push({ id: vector.id, values });
+    }
+  }
+  return stored;
 }

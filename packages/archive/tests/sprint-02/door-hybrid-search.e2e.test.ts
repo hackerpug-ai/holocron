@@ -233,6 +233,45 @@ const GROUPING_CONTENT = [
   groupingSection(GROUPING_LAST_MARKER, GROUPING_ROLLS_PASSAGE),
 ].join('\n\n');
 
+/**
+ * TOOL-003-CORPUS-COVERAGE — the fixture that makes a candidate-set cut visible.
+ *
+ * `hybrid_search`'s meaning leg can only ask Vectorize for one page of vectors
+ * (100 without metadata, the index's own ceiling). A page is not the archive: on
+ * an archive whose live passages outnumber the page, the documents behind the
+ * cut are invisible to every query, however complete their embeddings are. The
+ * live preview archive reached exactly that state — 31 documents with complete
+ * embeddings, and `Gate-134931-sourdough` absent from a `limit: 100` answer
+ * because 100 nearer vectors filled the page.
+ *
+ * This fixture reproduces it without borrowing the preview database: the case
+ * saves `COVERAGE_FILLER_COUNT` documents whose four passages each are about
+ * signalling and light — nearer `MEANING_QUERY` than a sourdough starter is —
+ * and then the two documents the promise is about. The archive therefore holds
+ * more live passages than one page can return, and the decoy is the least
+ * relevant passage of them all: it is only answerable if the leg covers the
+ * corpus rather than a page of it.
+ *
+ * One filler body is `COVERAGE_FILLER_PASSAGES` sections of the tower-and-beam
+ * prose the grouping fixture already uses, cut to the door's own window, so each
+ * filler document chunks into exactly four passages.
+ */
+const COVERAGE_FILLER_COUNT = 27;
+/** The passages one filler document chunks into. Four, at the door's window. */
+const COVERAGE_FILLER_PASSAGES = 4;
+/** The filler title; each document is numbered so the fixture is readable. */
+const COVERAGE_FILLER_TITLE = 'Signal house log';
+
+/** The index's own ceiling: one query returns at most this many vectors. */
+const MAX_ONE_PAGE_OF_VECTORS = 100;
+
+/** One filler body: four sections of tower prose, each carrying its own marker. */
+function coverageFillerContent(index: number): string {
+  return Array.from({ length: COVERAGE_FILLER_PASSAGES }, (_, section) =>
+    groupingSection(`zqcov${String(index)}${String(section)}`, GROUPING_TOWER_PASSAGE)
+  ).join('\n\n');
+}
+
 /** A 36-character UUID: the shape every id this door mints has. */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -979,6 +1018,134 @@ describe('TOOL-003 — hybrid_search over FTS5 and Vectorize', () => {
           Number(anchorRow.score),
           'the anchor score is the k=60 fusion, never a cosine'
         ).toBeLessThanOrEqual(MAX_FUSED_SCORE);
+      } finally {
+        if (client !== undefined) await client.close();
+        if (door !== undefined) await door.stop();
+        archive.dispose();
+      }
+    },
+    CASE_TIMEOUT_MS
+  );
+
+  it(
+    'TOOL-003-CORPUS-COVERAGE every document with a live-space embedding answers a meaning query, including the passage one page of vectors cannot reach',
+    async () => {
+      const archive = await createLocalArchive();
+      let door: Awaited<ReturnType<typeof startDoor>> | undefined;
+      let client: Client | undefined;
+      try {
+        const key = issueClient(
+          archive.persistTo,
+          'hyb-corpus-agent',
+          'archive:read,archive:write,share:manage,research:request'
+        );
+        door = await startDoor({ persistTo: archive.persistTo });
+        client = await connectClient(door.url, key);
+
+        // ── the fixture: an archive whose live passages outnumber the vectors a
+        // single meaning query can ask for, and then the two documents the
+        // promise is about. The filler prose is about towers, beams and lamps, so
+        // it sits nearer the meaning query than a sourdough starter does.
+        let livePassages = 0;
+        for (let index = 0; index < COVERAGE_FILLER_COUNT; index += 1) {
+          const filler = await saveDocumentWithPassages(
+            client,
+            `${COVERAGE_FILLER_TITLE} ${String(index)}`,
+            coverageFillerContent(index)
+          );
+          expect(
+            filler.passageCount,
+            `filler document ${String(index)} saves as ${String(COVERAGE_FILLER_PASSAGES)} passages`
+          ).toBe(COVERAGE_FILLER_PASSAGES);
+          livePassages += filler.passageCount;
+        }
+        const heliographId = await saveDocument(client, HELIOGRAPH_TITLE, HELIOGRAPH_CONTENT);
+        const sourdoughId = await saveDocument(client, SOURDOUGH_TITLE, SOURDOUGH_CONTENT);
+        livePassages += 2;
+        observe('TOOL-003-CORPUS-COVERAGE', 'the archive the case builds', {
+          fillerDocuments: COVERAGE_FILLER_COUNT,
+          livePassages,
+          heliographId,
+          sourdoughId,
+        });
+        // The premise, stated as a checked fact: the corpus is larger than one
+        // page of vectors, so a leg that answers from a page cannot answer it all.
+        expect(
+          livePassages,
+          'the corpus holds more live passages than one page of vectors can return'
+        ).toBeGreaterThan(MAX_ONE_PAGE_OF_VECTORS);
+
+        // ── the promise: the decoy is a candidate and ranks below the heliograph.
+        // The wait absorbs Vectorize's asynchronous writes; the assertion is what
+        // the case claims. A leg that answers from one page never reaches the
+        // decoy, however long the case waits, because the page is full of nearer
+        // passages.
+        const ranked = await until(
+          () => documentSearch(client as Client, MEANING_QUERY, MAX_ONE_PAGE_OF_VECTORS),
+          (answer) => {
+            const ids = answer.results.map((row) => rowDocumentId(row));
+            const decoyIndex = ids.indexOf(sourdoughId);
+            const targetIndex = ids.indexOf(heliographId);
+            return decoyIndex > 0 && targetIndex >= 0 && targetIndex < decoyIndex;
+          },
+          'hybrid_search to answer the decoy below the heliograph for a query that names neither'
+        );
+        observe('TOOL-003-CORPUS-COVERAGE', 'the meaning query over the whole corpus', {
+          totalResults: ranked.totalResults,
+          rows: ranked.results.length,
+          heliographIndex: ranked.results.findIndex((row) => rowDocumentId(row) === heliographId),
+          decoyIndex: ranked.results.findIndex((row) => rowDocumentId(row) === sourdoughId),
+          firstThree: ranked.results.slice(0, 3),
+          lastRow: ranked.results[ranked.results.length - 1],
+        });
+
+        const ids = ranked.results.map((row) => rowDocumentId(row));
+        const targetIndex = ids.indexOf(heliographId);
+        const decoyIndex = ids.indexOf(sourdoughId);
+        expect(targetIndex, 'the heliograph document is a candidate').toBeGreaterThanOrEqual(0);
+        expect(
+          decoyIndex,
+          'the sourdough decoy is a candidate: every live-space embedding is one, however low it ranks'
+        ).toBeGreaterThan(targetIndex);
+        // `limit` still truncates the answer, so the promise is asserted on a
+        // row count the caller asked for, never on the whole corpus.
+        expect(ranked.results.length, 'the answer is bounded by the limit').toBeLessThanOrEqual(
+          MAX_ONE_PAGE_OF_VECTORS
+        );
+        const decoyRow = ranked.results[decoyIndex] as SearchRow;
+        expect(titleOf(decoyRow), 'the decoy row is titled by its document').toBe(SOURDOUGH_TITLE);
+        expect(
+          Number(decoyRow.score),
+          'the decoy carries a fused score, however low'
+        ).toBeGreaterThan(0);
+        expect(
+          Number((ranked.results[targetIndex] as SearchRow).score),
+          'the heliograph scores above the decoy'
+        ).toBeGreaterThan(Number(decoyRow.score));
+
+        // ── the other query ranks them the other way, because both are present.
+        const bread = await documentSearch(client, BREAD_QUERY, MAX_ONE_PAGE_OF_VECTORS);
+        observe('TOOL-003-CORPUS-COVERAGE', 'the bread query over the whole corpus', {
+          totalResults: bread.totalResults,
+          decoyIndex: bread.results.findIndex((row) => rowDocumentId(row) === sourdoughId),
+          heliographIndex: bread.results.findIndex((row) => rowDocumentId(row) === heliographId),
+          firstRow: bread.results[0],
+        });
+        const breadIds = bread.results.map((row) => rowDocumentId(row));
+        const breadDecoyIndex = breadIds.indexOf(sourdoughId);
+        const breadTargetIndex = breadIds.indexOf(heliographId);
+        expect(
+          breadDecoyIndex,
+          'the decoy is a candidate for the bread query too'
+        ).toBeGreaterThanOrEqual(0);
+        expect(
+          breadTargetIndex,
+          'the heliograph is a candidate for the bread query too'
+        ).toBeGreaterThanOrEqual(0);
+        expect(
+          breadDecoyIndex,
+          'the two queries rank the two documents opposite ways'
+        ).toBeLessThan(breadTargetIndex);
       } finally {
         if (client !== undefined) await client.close();
         if (door !== undefined) await door.stop();
