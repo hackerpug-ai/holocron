@@ -43,6 +43,14 @@
  * when `HOLO_HIVE_HOST` is unset, when the host is `local` (the tracing wrapper's
  * channel is Herdr's), and when the machine running it has no `sandbox-exec`.
  *
+ * The two cases that need "1 run finished with `holo hive run`, waiting" write their
+ * fixture's corpus themselves (see "the corpus the two run-bearing fixtures hold"
+ * below): three documents through `writeDocumentCorpus`, two of them also imported
+ * through `importBindingPackSources` so their `sources` rows record a real url,
+ * domain and content hash. Without recorded provenance the mission's ground stage
+ * grades every row at 1 and the gate refuses the run, which is FIX-HIVE-008-1's
+ * correct behaviour and would leave no delivery to follow.
+ *
  *   PLATFORM_IT=1 HOLO_HIVE_HOST=<machine> \
  *     pnpm vitest run --project integration \
  *     packages/platform/tests/integration/hive/lifecycle.test.ts \
@@ -137,6 +145,285 @@ function receipt(result: HoloHiveResult | HostCall): Observation {
   return { status: result.status, stdout: result.stdout, stderr: result.stderr };
 }
 
+// ── the corpus the two run-bearing fixtures hold ────────────────────────────
+//
+// Each fixture is "three sources and their passages", and the flow and crash cases
+// need "1 run finished with `holo hive run`, waiting". Since FIX-HIVE-008-1 the
+// mission grades every evidence row from the provenance its OWN `sources` row
+// records, between CHALLENGE and the gate, and the gate's floors (grade 3,
+// entailment 0.8) are the schema's. A corpus written only through
+// `writeDocumentCorpus` records no provenance — its source row is
+// `holocron://document/<id>`, with no domain and no publication date — so every row
+// lands at grade 1 and the gate refuses it: the run ends `failed|MISSION_NOT_COMPLETED`
+// and no delivery is ever written. That is the cycle-1 blocker, and it is the correct
+// behaviour of the fixed build.
+//
+// So each recorded source is written TWICE on the host, the way FIX-HIVE-008-1's
+// `graded_private_hive` does it, because that is what a hive whose corpus came
+// through the ingestion path with recorded origins actually holds:
+//
+//   importBindingPackSources   a real `.org` url, `source_domain`, `retrieved_at` and
+//                              a `content_hash` over `normalized_text` — the row the
+//                              ground stage reads provenance from.
+//   writeDocumentCorpus        the same text as a document, so its passages carry the
+//                              embeddings retrieval searches; that row names no
+//                              provenance, and the ground stage joins the two by
+//                              attested content.
+//
+// The third document (the D1 row-size note) stays ungrounded on purpose: it must
+// still be refused at grade 1, so one world exercises both the admitted and the
+// refused path, and nothing silently drops the refusal.
+//
+// Each title is a proposition and each content opens with that same proposition,
+// a blank line, then its elaboration, so the claim retrieval carries (the source
+// row's title) and the quote the gate verifies (the passage's first characters)
+// state the same thing — which is what "this passage entails this claim" has to
+// mean for the judge to answer the same way in both framings.
+
+const FTS5_STATEMENT =
+  'SQLite FTS5 bm25() sums one weighted term per column against the query tokens and returns a negative number, so the strongest match is the most negative value and ascending order puts it first.';
+const FTS5_ELABORATION =
+  'A weight of 0.0 removes a column from the ranking and a weight above 1.0 raises that column contribution. FTS5 keeps its index in shadow tables beside the virtual table, so a query that calls bm25() reads the index rather than the original text column, and the function is only available on a table whose index the query can use.';
+
+const HNSW_STATEMENT =
+  'pgvector HNSW walks a layered graph and keeps at most hnsw.ef_search candidates while it searches, so raising ef_search buys recall with latency rather than reading every row.';
+const HNSW_ELABORATION =
+  'Building the index takes m and ef_construction: larger m gives each node more neighbours and improves recall at the cost of memory, and ef_construction bounds how many candidates the build considers per node. A query returns the rows nearest the query vector without reading the whole table, which is why its recall is approximate and why the setting has to be chosen per workload.';
+
+const FTS5_TEXT = `${FTS5_STATEMENT}\n\n${FTS5_ELABORATION}`;
+const HNSW_TEXT = `${HNSW_STATEMENT}\n\n${HNSW_ELABORATION}`;
+
+const D1_TITLE = 'The Cloudflare D1 row-size limit';
+const D1_CONTENT = [
+  'Cloudflare D1 enforces a documented maximum size for each row it stores. An insert whose row crosses the ceiling fails instead of being truncated.',
+  'The same ceiling applies to a row an UPDATE produces: widening a text or blob column past it rejects the statement.',
+  'Because the ceiling is per row and not per table, splitting a value across rows is the supported way to store more than one row allows.',
+].join('\n\n');
+
+/** One document the fixture writes through `writeDocumentCorpus`. */
+interface CorpusDocument {
+  readonly id: string;
+  readonly title: string;
+  readonly content: string;
+}
+
+/** One artifact the fixture imports as recorded provenance. */
+interface CorpusImport {
+  readonly file: string;
+  readonly title: string;
+  readonly sourceUrl: string;
+  readonly sourceDomain: string;
+  readonly retrievedAt: string;
+  readonly content: string;
+}
+
+interface CorpusFixture {
+  readonly missionId: string;
+  readonly documents: readonly CorpusDocument[];
+  readonly imports: readonly CorpusImport[];
+}
+
+/** The fixture's corpus: two recorded sources and one document that records none. */
+function gradedCorpus(runId: string): CorpusFixture {
+  return {
+    missionId: `fixture-${runId}`,
+    documents: [
+      { id: 'fixture-fts5-bm25', title: FTS5_STATEMENT, content: FTS5_TEXT },
+      { id: 'fixture-pgvector-hnsw', title: HNSW_STATEMENT, content: HNSW_TEXT },
+      { id: 'fixture-d1-row-limit', title: D1_TITLE, content: D1_CONTENT },
+    ],
+    imports: [
+      {
+        file: 'note-fts5-bm25.txt',
+        title: FTS5_STATEMENT,
+        sourceUrl: 'https://sqlite.org/fts5.html',
+        sourceDomain: 'sqlite.org',
+        // No publication date is recorded: the grader's own −1 penalty applies.
+        retrievedAt: '2026-01-02T03:04:05Z',
+        content: FTS5_TEXT,
+      },
+      {
+        file: 'note-pgvector-hnsw.txt',
+        title: HNSW_STATEMENT,
+        sourceUrl: 'https://www.postgresql.org/docs/current/pgvector.html',
+        sourceDomain: 'postgresql.org',
+        retrievedAt: '2026-01-02T03:04:06Z',
+        content: HNSW_TEXT,
+      },
+    ],
+  };
+}
+
+/**
+ * The fixture script, written to the world's home and run there from the release with
+ * the host's own `bun`.
+ *
+ * It reads the router's port and the name of its key variable from the host's fleet
+ * document, and the key itself from the host's own `router.env`; the key is never
+ * printed. Every corpus row comes from the product's own writers, and every embedding
+ * from the real `embed()` client through `embedRun` — no row is written with SQL.
+ */
+const CORPUS_SCRIPT = `import { createHash } from 'node:crypto';
+import { homedir } from 'node:os';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { createSql } from './current/packages/platform/src/db/client.ts';
+import { writeDocumentCorpus } from './current/packages/platform/src/etl/corpus-write.ts';
+import { importBindingPackSources } from './current/packages/platform/src/fulcrum/binding-capture.ts';
+import { getFleetManifest } from './current/packages/platform/src/fleet/manifest.ts';
+import { embedRun } from './current/packages/platform/src/inference/embed-run.ts';
+import { embed } from './current/packages/platform/src/inference/embed.ts';
+
+const fixture = JSON.parse(readFileSync('./corpus-fixture.json', 'utf8'));
+const databaseUrl = (process.env.DATABASE_URL ?? '').trim();
+if (databaseUrl === '') throw new Error('corpus fixture: DATABASE_URL is not set');
+
+const home = homedir();
+const fleetDocument = JSON.parse(readFileSync(join(home, '.fleet/config.json'), 'utf8'));
+const nodeId = fleetDocument.node_id;
+const router = fleetDocument.fleet.nodes[nodeId].router;
+const port = router.port;
+const keyEnv = router.master_key_env;
+
+const routerEnv = readFileSync(join(home, '.config/fleet/router.env'), 'utf8');
+let apiKey = '';
+for (const line of routerEnv.split('\\n')) {
+  const at = line.indexOf('=');
+  if (at > 0 && line.slice(0, at).trim() === keyEnv) apiKey = line.slice(at + 1).trim();
+}
+if (apiKey === '') throw new Error('corpus fixture: the router key is not in the host router env');
+
+const base = getFleetManifest();
+const manifest = {
+  ...base,
+  roles: { ...base.roles, embed: { ...base.roles.embed, litellmModelId: 'embed' } },
+};
+const endpoint = 'http://127.0.0.1:' + String(port);
+const embeddingMeta = {
+  embeddingDimension: 1024,
+  modelId: 'embed',
+  modelRevision: base.roles.embed.modelRevision,
+  provider: 'fleet',
+  endpoint,
+};
+
+const startedMs = Date.UTC(2026, 5, 1);
+const sql = createSql(databaseUrl);
+try {
+  let ordinal = 0;
+  for (const document of fixture.documents) {
+    await writeDocumentCorpus(
+      sql,
+      {
+        id: document.id,
+        title: document.title,
+        content: document.content,
+        created_at_ms: startedMs + ordinal,
+      },
+      { embeddingMeta }
+    );
+    ordinal += 1;
+  }
+
+  const artifactDir = join(process.cwd(), 'corpus-artifacts');
+  mkdirSync(artifactDir, { recursive: true });
+  const artifacts = [];
+  for (const entry of fixture.imports) {
+    const bytes = Buffer.from(entry.content, 'utf8');
+    const path = join(artifactDir, entry.file);
+    writeFileSync(path, bytes);
+    artifacts.push({
+      path,
+      title: entry.title,
+      sourceUrl: entry.sourceUrl,
+      sourceDomain: entry.sourceDomain,
+      retrievedAt: entry.retrievedAt,
+      sha256: createHash('sha256').update(bytes).digest('hex'),
+    });
+  }
+  const manifestPath = join(process.cwd(), 'corpus-import.json');
+  writeFileSync(manifestPath, JSON.stringify({ schemaVersion: 1, artifacts }));
+  await importBindingPackSources(sql, {
+    missionId: fixture.missionId,
+    manifestPath,
+    label: 'fixture-corpus',
+    maxOutputTokens: 512,
+  });
+
+  const run = await embedRun({
+    databaseUrl,
+    embedFn: (value, mode) =>
+      embed(value, mode, {
+        skipHealth: true,
+        endpointOverride: endpoint,
+        apiKey,
+        manifest,
+        databaseUrl,
+      }),
+  });
+  if (run.remainingNull !== 0) {
+    throw new Error('corpus fixture: ' + String(run.remainingNull) + ' passages were not embedded');
+  }
+
+  const rows = await sql.unsafe(
+    'select (select count(*) from sources)::text as sources, ' +
+      '(select count(*) from sources where source_domain is not null)::text as domained, ' +
+      "(select count(*) from sources where url like 'holocron://document/%')::text as corpus_sources, " +
+      '(select count(*) from passages)::text as passages, ' +
+      '(select count(*) from passages where embedding is not null)::text as embedded'
+  );
+  console.log(
+    JSON.stringify({
+      sources: Number(rows[0].sources),
+      domained: Number(rows[0].domained),
+      corpusSources: Number(rows[0].corpus_sources),
+      passages: Number(rows[0].passages),
+      embedded: Number(rows[0].embedded),
+      processed: run.processed,
+    })
+  );
+} finally {
+  await sql.end({ timeout: 5 });
+}
+`;
+
+interface CorpusCounts {
+  readonly sources: number;
+  readonly domained: number;
+  readonly corpusSources: number;
+  readonly passages: number;
+  readonly embedded: number;
+}
+
+/** Writes the fixture's corpus into a world's database, on the host, from the release. */
+function writeCorpus(world: PrivateHive, fixture: CorpusFixture): CorpusCounts {
+  const home = world.home.replace(/^~\//, '');
+  const fixtureWritten = hostFileWrite(
+    `${world.home}/corpus-fixture.json`,
+    JSON.stringify(fixture, null, 2)
+  );
+  expect(fixtureWritten.status, `writing the corpus fixture: ${fixtureWritten.stderr}`).toBe(0);
+  const scriptWritten = hostFileWrite(`${world.home}/corpus-fixture.ts`, CORPUS_SCRIPT);
+  expect(scriptWritten.status, `writing the corpus script: ${scriptWritten.stderr}`).toBe(0);
+
+  const ran = world.hostExec(
+    [
+      `cd "$HOME/${home}" || exit 1`,
+      'unset DATABASE_URL_OWNER',
+      `DATABASE_URL=${databaseUrl(world)} bun "$HOME/${home}/corpus-fixture.ts"`,
+    ].join('\n'),
+    { timeoutS: 600 }
+  );
+  expect(ran.status, `writing the corpus on ${HOST}: ${ran.stdout}${ran.stderr}`).toBe(0);
+  const printed = ran.stdout
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line.startsWith('{'))
+    .pop();
+  expect(printed, `the corpus script printed no counts: ${ran.stdout}${ran.stderr}`).toBeDefined();
+  return JSON.parse(printed ?? '{}') as CorpusCounts;
+}
+
 // ── reading the world back ──────────────────────────────────────────────────
 
 /** The world's home as a host shell script must spell it. */
@@ -192,6 +479,17 @@ function hiveEnvBytes(world: PrivateHive): string {
   const read = hostFileRead(`${world.home}/hive.env`);
   expect(read.status, `reading ${world.home}/hive.env: ${read.stderr}`).toBe(0);
   return read.stdout;
+}
+
+/**
+ * The home's own `DATABASE_URL`, as `hive.env` records it: the database the hive runs
+ * on, so the corpus this file writes lands in the same one.
+ */
+function databaseUrl(world: PrivateHive): string {
+  for (const line of hiveEnvBytes(world).split('\n')) {
+    if (line.startsWith('DATABASE_URL=')) return line.slice('DATABASE_URL='.length).trim();
+  }
+  throw new Error(`${world.home}/hive.env names no DATABASE_URL`);
 }
 
 /** The router facts a status read reports. */
@@ -681,12 +979,23 @@ describe('HIVE-008 — the hive runs under its own systemd user unit, and a stop
   }, 600_000);
 
   it('FLOW-HIVE01-lifecycle-independent — stop, update and start act only on the hive’s own unit, and the waiting delivery stays', () => {
-    const world = openPrivateHive();
+    // No seed: the fixture's corpus is written below with recorded provenance, which is
+    // what lets the run finish and commit the waiting delivery this case follows.
+    const world = openPrivateHive({ seed: false });
     let sandbox: Sandbox | null = null;
     try {
       // ── the fixture: started from release <run>-a, with one finished run waiting ──
       const releaseA = `${world.runId}-a`;
       const releaseB = `${world.runId}-b`;
+      const corpus = writeCorpus(world, gradedCorpus(world.runId));
+      expect({
+        sources: corpus.sources,
+        domained: corpus.domained,
+        corpusSources: corpus.corpusSources,
+      }).toEqual({ sources: 5, domained: 2, corpusSources: 3 });
+      expect(corpus.passages, 'the corpus produced passages').toBeGreaterThanOrEqual(3);
+      expect(corpus.embedded, 'every passage carries an embedding').toBeGreaterThanOrEqual(3);
+
       const started = holoHive(['start'], { home: world.home, timeoutMs: START_TIMEOUT_MS });
       expect(started.status, `holo hive start said: ${started.stdout}${started.stderr}`).toBe(0);
       expect(started.stdout.trimEnd()).toMatch(
@@ -841,6 +1150,7 @@ describe('HIVE-008 — the hive runs under its own systemd user unit, and a stop
       observe('FLOW-HIVE01-lifecycle-independent', {
         host: HOST,
         world: world.runId,
+        corpus,
         deliveryId,
         pidBefore,
         pidAfter: afterStart.facts['pid'],
@@ -876,9 +1186,13 @@ describe('HIVE-008 — the hive runs under its own systemd user unit, and a stop
   }, 3_600_000);
 
   it('HIVE-CRASH-RESTART — the host’s supervisor brings a killed hive back, never a stopped one, and only start brings it back', () => {
-    const world = openPrivateHive();
+    // The same graded corpus as the flow case: this world also needs one finished run
+    // with a waiting delivery, and it follows that delivery through the restart.
+    const world = openPrivateHive({ seed: false });
     try {
       const releaseA = `${world.runId}-a`;
+      const corpus = writeCorpus(world, gradedCorpus(world.runId));
+      expect(corpus.domained, 'two rows record where their text came from').toBe(2);
       const started = holoHive(['start'], { home: world.home, timeoutMs: START_TIMEOUT_MS });
       expect(started.status, `holo hive start said: ${started.stdout}${started.stderr}`).toBe(0);
       const run = holoHive(['run', TOPIC], { home: world.home, timeoutMs: RUN_TIMEOUT_MS });
@@ -935,7 +1249,8 @@ describe('HIVE-008 — the hive runs under its own systemd user unit, and a stop
       const heldFacts = status(world);
       expect(heldFacts['state'], `${STOP_HOLD_MS} ms after stop`).toBe('stopped');
       expect(heldFacts['pid']).toBeNull();
-      expect(isEnabled(world)).toBe('disabled');
+      const unitAtHold = isEnabled(world);
+      expect(unitAtHold, `${STOP_HOLD_MS} ms after stop`).toBe('disabled');
 
       // TC-6 — the second stop says nothing changed and exits 0.
       const second = holoHive(['stop'], { home: world.home, timeoutMs: START_TIMEOUT_MS });
@@ -963,6 +1278,7 @@ describe('HIVE-008 — the hive runs under its own systemd user unit, and a stop
       observe('HIVE-CRASH-RESTART', {
         host: HOST,
         world: world.runId,
+        corpus,
         deliveryId,
         pidBefore,
         pidAfter,
@@ -970,7 +1286,7 @@ describe('HIVE-008 — the hive runs under its own systemd user unit, and a stop
         stopLine: stopped.stdout.trimEnd(),
         secondStopLine: second.stdout.trimEnd(),
         statusAfterHold: { state: heldFacts['state'], pid: heldFacts['pid'] },
-        unitAfterHold: isEnabled(world),
+        unitAtHold,
         startLine: restarted.stdout.trimEnd(),
         statusAfterStart: {
           state: backFacts.facts['state'],
@@ -982,14 +1298,12 @@ describe('HIVE-008 — the hive runs under its own systemd user unit, and a stop
     }
   }, 3_600_000);
 
-  // Supplementary evidence, added by this implementer because BOTH contract cases
-  // that exercise `stop` need a run that finishes and waits, and `holo hive run`
-  // cannot finish in this build: the mission's deterministic evidence gate refuses
-  // retrieval-only rows (grade 2, entailment 0.5) below its floors (3 / 0.8), so the
-  // mission ends `suspended` and HIVE-006 reports MISSION_NOT_COMPLETED. This case
-  // proves the rendered unit and the stop/start mechanism itself on the same real
-  // host, with no delivery to check. It is named after nothing in the contract, so
-  // it never stands in for AC-1 or AC-2.
+  // Supplementary evidence, kept from the cycles in which `holo hive run` could not
+  // finish. FIX-HIVE-008-1 has since made a grounded corpus admissible, so the
+  // contract cases reach their own runs; this case keeps proving the rendered unit
+  // and the stop/start mechanism on the same real host with no delivery to check, so
+  // a flow-case failure can be told apart from a broken `start` or `stop`. It is
+  // named after nothing in the contract, so it never stands in for AC-1 or AC-2.
   it('HIVE-LIFECYCLE-STOP-HOLDS — a real start, a stop that disables and holds 20 s, the idempotent second stop, and a start that re-enables', () => {
     const world = openPrivateHive();
     try {
@@ -1090,13 +1404,11 @@ describe('HIVE-008 — the hive runs under its own systemd user unit, and a stop
     }
   }, 3_600_000);
 
-  // Supplementary evidence for the other half of AC-2, added for the same reason:
-  // AC-2's own case reads the waiting `deliveryId` after the kill, and no run can
-  // finish in this build, so that case never reaches its `kill -9`. This one proves
-  // the supervision itself — the unit's own `Restart=always` brings a `kill -9`'d
-  // hive back with no person and no `holo hive start`, and the hive never reads
-  // `stopped` — on the same real host, with no delivery to check. It is named after
-  // nothing in the contract, so it never stands in for AC-2.
+  // Supplementary evidence for the other half of AC-2, kept for the same reason as
+  // the case above: it proves the supervision itself — the unit's own `Restart=always`
+  // brings a `kill -9`'d hive back with no person and no `holo hive start`, and the
+  // hive never reads `stopped` — on the same real host, with no delivery to check. It
+  // is named after nothing in the contract, so it never stands in for AC-2.
   it('HIVE-CRASH-SUPERVISION — the unit brings a killed hive back with no person, and the hive never reads stopped', () => {
     const world = openPrivateHive();
     try {
