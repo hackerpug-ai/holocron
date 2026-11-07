@@ -239,6 +239,16 @@ interface HostShell {
   exec(script: string, options?: { readonly timeoutS?: number }): HostCall;
 }
 
+/**
+ * A private world as the host shell these cases run one script through.
+ *
+ * The world spells its own transport `hostExec`; this is the one adapter between
+ * the two names, so no case has to remember which it holds.
+ */
+function hostShellOf(world: PrivateHive): HostShell {
+  return { exec: (script, options) => world.hostExec(script, options) };
+}
+
 /** The absolute path of a program on this machine, or a named failure. */
 function which(program: string): string {
   const found = spawnSync('which', [program], { encoding: 'utf8' });
@@ -701,8 +711,9 @@ describe('HIVE-008 — the hive runs under its own systemd user unit, and a stop
       expect(pidBefore).toMatch(/^[1-9][0-9]*$/);
 
       // ── the operator side, inside the sandbox, with a traced host side ──
-      sandbox = openSandbox(world, `fulcrum-it/${world.runId}/trace`);
-      const address = hostAddress(world);
+      const host = hostShellOf(world);
+      sandbox = openSandbox(host, `fulcrum-it/${world.runId}/trace`);
+      const address = hostAddress(host);
       const profileProof = proveProfile(sandbox, address);
       expect(
         profileProof,
@@ -888,7 +899,9 @@ describe('HIVE-008 — the hive runs under its own systemd user unit, and a stop
       while (Date.now() - killAt < RESTART_DEADLINE_MS) {
         const facts = status(world);
         polls.push({ atMs: Date.now() - killAt, state: facts['state'], pid: facts['pid'] });
-        const pid = String(facts['pid'] ?? '');
+        // `pid` is null while the unit owns no process (`down`), so a missing pid is
+        // '0' and never an empty string: the two are different answers.
+        const pid = String(facts['pid'] ?? '0');
         if (pid !== '0' && pid !== pidBefore && facts['state'] === 'idle') {
           pidAfter = pid;
           break;
@@ -1076,6 +1089,85 @@ describe('HIVE-008 — the hive runs under its own systemd user unit, and a stop
       world.close();
     }
   }, 3_600_000);
+
+  // Supplementary evidence for the other half of AC-2, added for the same reason:
+  // AC-2's own case reads the waiting `deliveryId` after the kill, and no run can
+  // finish in this build, so that case never reaches its `kill -9`. This one proves
+  // the supervision itself — the unit's own `Restart=always` brings a `kill -9`'d
+  // hive back with no person and no `holo hive start`, and the hive never reads
+  // `stopped` — on the same real host, with no delivery to check. It is named after
+  // nothing in the contract, so it never stands in for AC-2.
+  it('HIVE-CRASH-SUPERVISION — the unit brings a killed hive back with no person, and the hive never reads stopped', () => {
+    const world = openPrivateHive();
+    try {
+      const started = holoHive(['start'], { home: world.home, timeoutMs: START_TIMEOUT_MS });
+      expect(started.status, `holo hive start said: ${started.stdout}${started.stderr}`).toBe(0);
+      const pidBefore = hivePid(world);
+      expect(pidBefore).toMatch(/^[1-9][0-9]*$/);
+      expect(isEnabled(world)).toBe('enabled');
+      const beforeFacts = status(world);
+      expect(beforeFacts['state']).toBe('idle');
+      expect(String(beforeFacts['pid'])).toBe(pidBefore);
+
+      // ── kill -9, then a poll every second for 15 s: nothing else is run ──
+      const killed = world.hostExec(`kill -9 '${pidBefore}' && echo killed`, { timeoutS: 60 });
+      expect(killed.status, `kill -9 ${pidBefore}: ${killed.stderr}`).toBe(0);
+
+      const polls: { atMs: number; state: unknown; pid: unknown }[] = [];
+      const killAt = Date.now();
+      let pidAfter = '';
+      while (Date.now() - killAt < RESTART_DEADLINE_MS) {
+        const facts = status(world);
+        polls.push({ atMs: Date.now() - killAt, state: facts['state'], pid: facts['pid'] });
+        // `pid` is null while the unit owns no process (`down`), so a missing pid is
+        // '0' and never an empty string: the two are different answers.
+        const pid = String(facts['pid'] ?? '0');
+        if (pid !== '0' && pid !== pidBefore) {
+          pidAfter = pid;
+          break;
+        }
+        sleepSync(1_000);
+      }
+
+      expect(
+        pidAfter,
+        `no new pid within ${RESTART_DEADLINE_MS} ms of killing ${pidBefore}: ${JSON.stringify(polls)}`
+      ).not.toBe('');
+      expect(pidAfter).not.toBe(pidBefore);
+      // A killed hive is `down` between the kill and the restart, never `stopped`:
+      // nothing disabled its unit.
+      expect(
+        polls.filter((poll) => poll.state === 'stopped'),
+        'the hive read stopped between the kill and the new pid'
+      ).toEqual([]);
+      expect(isEnabled(world), 'something disabled the unit around the kill').toBe('enabled');
+
+      // The restarted process answers the hive's own reader, so the new pid is a
+      // live hive and not a pid the user manager is still writing.
+      const backFacts = waitForStatus(
+        world,
+        (facts) => facts['state'] === 'idle' && String(facts['pid']) === pidAfter,
+        VERSION_DEADLINE_MS
+      );
+      expect(backFacts.facts['state']).toBe('idle');
+      expect(String(backFacts.facts['pid'])).toBe(pidAfter);
+      expect(routerOf(backFacts.facts).state, 'the router after the restart').toBe('ready');
+
+      observe('HIVE-CRASH-SUPERVISION', {
+        host: HOST,
+        world: world.runId,
+        unit: world.unit,
+        pidBefore,
+        pidAfter,
+        polls,
+        restartedAfterMs: backFacts.waitedMs,
+        unitAfterRestart: isEnabled(world),
+        statusAfterRestart: { state: backFacts.facts['state'], pid: backFacts.facts['pid'] },
+      });
+    } finally {
+      world.close();
+    }
+  }, 1_800_000);
 
   it('HIVE-START-REFUSES-ROUTER — start refuses by name and starts nothing when the router is dead or is not the fleet’s', () => {
     const world = openPrivateHive();
