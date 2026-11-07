@@ -265,7 +265,7 @@
           "merge_sha": "0191ad17fbb53abf0ff7d2b3e304f17b7cc0e5d3"
         },
         "DLV-001": {
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "067b0e4963f433c81812f58ba08c0bcc0f1b2cba"
         },
         "HIVE-008": {
