@@ -261,7 +261,7 @@
           "merge_sha": "458b5f6bd51b0a4242fbc861223596717b3da5dd"
         },
         "HIVE-007": {
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "0191ad17fbb53abf0ff7d2b3e304f17b7cc0e5d3"
         },
         "DLV-001": {
@@ -269,8 +269,13 @@
           "merge_sha": "067b0e4963f433c81812f58ba08c0bcc0f1b2cba"
         },
         "HIVE-008": {
-          "status": "pending",
+          "status": "in_review",
           "merge_sha": null
+        },
+        "FIX-HIVE-008-1": {
+          "status": "completed",
+          "merge_sha": "6409f56eb5f58301f00813ba10c3525e6c748850",
+          "fixes": "HIVE-008"
         }
       }
     },

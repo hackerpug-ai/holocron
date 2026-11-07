@@ -50,11 +50,13 @@ import {
   EMBEDDING_DIMENSIONS,
   EMBEDDING_SPACE_ID,
   type EmbeddingDatabase,
+  type EmbeddingStatement,
   embedQuery,
   getVectorNamespace,
   type VectorizeBinding,
 } from '../../src/embedding/space';
 import {
+  CLAIM_LEASE_SECONDS,
   EMBEDDING_PROVIDER_UNBOUND,
   nextAttemptDelaySeconds,
   runEmbeddingJobs,
@@ -188,6 +190,190 @@ async function until<T>(
     value = await read();
   }
   return value;
+}
+
+/**
+ * A latch that holds one provider call open until the case opens it.
+ */
+type Gate = { readonly promise: Promise<void>; readonly open: () => void };
+
+/** A gate that starts closed. */
+function createGate(): Gate {
+  let open: () => void = () => {};
+  const promise = new Promise<void>((resolve) => {
+    open = resolve;
+  });
+  return { promise, open };
+}
+
+/**
+ * The real Workers AI binding with one of its calls held open.
+ *
+ * This holds a real call; it does not stand in for one. The same model and the
+ * same texts still reach Workers AI and the provider's own vectors come back, so
+ * the pass being observed is the pass production runs. The hold is what makes a
+ * pass that outlives its 120 second claim reproducible against real services: the
+ * case reads D1 and starts a competing run while this pass is provably between
+ * one of its own steps, where no sleep and no timing guess could place it.
+ *
+ * `holdAt` is 1-based: 1 holds before the first provider call (the pass has
+ * claimed and is about to embed), 2 holds before the second (the pass has crossed
+ * a batch boundary and can be observed mid-pass).
+ */
+function holdProviderCall(
+  real: AiBinding,
+  holdAt: number,
+  gate: Gate,
+  reached?: () => void
+): AiBinding {
+  let calls = 0;
+  return {
+    async run(model, input) {
+      calls += 1;
+      if (calls === holdAt) {
+        reached?.();
+        await gate.promise;
+      }
+      return real.run(model, input);
+    },
+  };
+}
+
+/**
+ * A promise that resolves when `fire()` is called, beside its resolver.
+ *
+ * A latch is what makes "the pass is at this step now" an observation instead of
+ * a sleep: the case waits for the pass's own call to reach the named point.
+ */
+function createLatch(): { readonly promise: Promise<void>; readonly fire: () => void } {
+  let fire: () => void = () => {};
+  const promise = new Promise<void>((resolve) => {
+    fire = resolve;
+  });
+  return { promise, fire };
+}
+
+/**
+ * The real Workers AI binding with one of its calls held open, and a count of the
+ * calls the pass actually made.
+ *
+ * The same hold as `holdProviderCall`, with the count: "the pass sent no further
+ * provider call once it lost its claim" is a statement about the calls the pass
+ * made, and only a count can make it.
+ */
+function holdAndCountProviderCall(
+  real: AiBinding,
+  holdAt: number,
+  gate: Gate,
+  reached?: () => void
+): { readonly binding: AiBinding; readonly calls: () => number } {
+  let calls = 0;
+  return {
+    binding: {
+      async run(model, input) {
+        calls += 1;
+        if (calls === holdAt) {
+          reached?.();
+          await gate.promise;
+        }
+        return real.run(model, input);
+      },
+    },
+    calls: () => calls,
+  };
+}
+
+/**
+ * The real Vectorize binding with a record of the refusal one pass received.
+ *
+ * No call is replaced: every method is the binding's own, `upsert` is only
+ * watched, and whatever the service threw is rethrown untouched. The record is
+ * what lets a case prove the failure path ran on a REAL refusal instead of
+ * inferring it from a row that happened not to move.
+ */
+function recordUpsertRefusal(real: VectorizeBinding): {
+  readonly binding: VectorizeBinding;
+  readonly refusal: () => string | null;
+} {
+  let refusal: string | null = null;
+  return {
+    binding: {
+      query: (vector, options) => real.query(vector, options),
+      getByIds: (ids, options) => real.getByIds(ids, options),
+      deleteByIds: (ids, options) => real.deleteByIds(ids, options),
+      async upsert(vectors) {
+        try {
+          return await real.upsert(vectors);
+        } catch (error) {
+          refusal = error instanceof Error ? error.message : String(error);
+          throw error;
+        }
+      },
+    },
+    refusal: () => refusal,
+  };
+}
+
+/** One write as the observing database saw it: the SQL, and the rows it changed. */
+type WriteRecord = { readonly sql: string; readonly changed: number };
+
+/** How many rows a `run()` answer changed, read the way the worker reads it. */
+function changedRows(answer: unknown): number {
+  if (typeof answer !== 'object' || answer === null) return 0;
+  const meta = (answer as { readonly meta?: { readonly changes?: unknown } }).meta;
+  const changes = meta?.changes;
+  return typeof changes === 'number' && Number.isFinite(changes) ? changes : 0;
+}
+
+/**
+ * The real D1 binding with a log of the rows each write changed.
+ *
+ * This adds no behaviour: every statement is the binding's own prepared
+ * statement, `batch()` receives those same statements, and every result is the
+ * binding's own. It records only what `run()` reported, which is how a case can
+ * state "this settlement changed no rows" as a fact rather than inferring it from
+ * a later read — and how a case fails if the settlement never ran at all.
+ */
+function observingDatabase(real: EmbeddingDatabase, writes: WriteRecord[]): EmbeddingDatabase {
+  const originals = new WeakMap<object, EmbeddingStatement>();
+  const observe = (sql: string, statement: EmbeddingStatement): EmbeddingStatement => {
+    const observed: EmbeddingStatement = {
+      bind: (...values: readonly unknown[]) => observe(sql, statement.bind(...values)),
+      first: <T>() => statement.first<T>(),
+      all: <T>() => statement.all<T>(),
+      run: async () => {
+        const answer = await statement.run();
+        writes.push({ sql, changed: changedRows(answer) });
+        return answer;
+      },
+    };
+    originals.set(observed, statement);
+    return observed;
+  };
+  return {
+    prepare: (sql: string) => observe(sql, real.prepare(sql)),
+    batch: (statements: readonly EmbeddingStatement[]) =>
+      real.batch(statements.map((statement) => originals.get(statement) ?? statement)),
+  };
+}
+
+/** The `closeComplete` write: the only statement that sets `status = 'complete'`. */
+function isCloseComplete(sql: string): boolean {
+  return sql.includes("status = 'complete'");
+}
+
+/** The retryable `recordFailure` re-arm: `attempts + 1`, a new instant, no status. */
+function isRetryRearm(sql: string): boolean {
+  return (
+    sql.includes('attempts = attempts + 1') &&
+    !isCloseComplete(sql) &&
+    !sql.includes("status = 'failed'")
+  );
+}
+
+/** The between-batch re-arm; the claim is the one that also tests `IS NULL`. */
+function isClaimRenewal(sql: string): boolean {
+  return sql.includes('SET next_attempt_at = ?') && !sql.includes('next_attempt_at IS NULL');
 }
 
 /** The bindings a platform proxy must hand over for this task's proof. */
@@ -991,6 +1177,575 @@ describe('EMB-002 — the D1-owned embedding worker', () => {
           expect(ranked[0]?.id, `${surviving.id} still ranks first`).toBe(surviving.id);
           observe('EMB-002-TOMBSTONE', `queryVectors for ${surviving.id}'s own text`, ranked);
         }
+      } finally {
+        await platform.dispose();
+        archive.dispose();
+      }
+    },
+    CASE_TIMEOUT_MS
+  );
+
+  it(
+    'EMB-002-LOST-LEASE a run whose 120 second claim ran out is refused the completion write and leaves the winner’s complete row untouched',
+    async () => {
+      const archive = await createLocalArchive();
+      const platform = await openPlatform(archive.persistTo);
+      try {
+        const cape = seedCapeWorld(archive.persistTo);
+        const [jobId] = cape.jobIds as [string];
+
+        // The late run claims for real, then stops INSIDE its provider call. That
+        // is the shape the review found unguarded: a pass that is still working
+        // after the 120 seconds its claim bought have run out.
+        const gate = createGate();
+        const lateStart = new Date();
+        const late = runEmbeddingJobs(
+          { ...platform.bindings, AI: holdProviderCall(platform.bindings.AI, 1, gate) },
+          { now: lateStart }
+        );
+
+        // A lease on a pending row is the observation that the late run claimed it,
+        // and that it is now between its claim and its settlement.
+        const claimed = await until(
+          async () => (await readJobs(platform.bindings, [jobId]))[0] as JobRow,
+          (row) => row.next_attempt_at !== null,
+          'the late run to claim the job',
+          60_000
+        );
+        expect(claimed.status, 'the late run claimed a pending job').toBe('pending');
+        const lateLease = String(claimed.next_attempt_at);
+        observe('EMB-002-LOST-LEASE', 'the late run’s claim', claimed);
+
+        // The competitor's clock is 200 seconds past the late run's, so the late
+        // run's 120 second lease has provably run out and the job is the
+        // competitor's to settle.
+        const winnerNow = new Date(lateStart.getTime() + 200_000);
+        expect(
+          lateLease <= winnerNow.toISOString(),
+          `the late run’s lease ${lateLease} expired before ${winnerNow.toISOString()}`
+        ).toBe(true);
+        await runEmbeddingJobs(platform.bindings, { now: winnerNow });
+
+        const afterWinner = (await readJobs(platform.bindings, [jobId]))[0] as JobRow;
+        observe('EMB-002-LOST-LEASE', 'embedding_jobs after the winner settled it', afterWinner);
+        expect(afterWinner.status, 'the run that held the claim closed the job complete').toBe(
+          'complete'
+        );
+        expect(Number(afterWinner.attempts), 'the winner counted exactly one attempt').toBe(1);
+        expect(afterWinner.completed_at, 'the winner wrote a completion instant').not.toBeNull();
+        expect(afterWinner.next_attempt_at, 'a completed job holds no lease').toBeNull();
+
+        // The late run resumes and tries to report a completion it no longer owns.
+        gate.open();
+        await late;
+        const afterLate = (await readJobs(platform.bindings, [jobId]))[0] as JobRow;
+        observe('EMB-002-LOST-LEASE', 'embedding_jobs after the late run resumed', afterLate);
+
+        expect(afterLate, 'the late run left the winner’s row exactly as it found it').toEqual(
+          afterWinner
+        );
+        expect(Number(afterLate.attempts), 'the late run counted no second attempt').toBe(1);
+        expect(afterLate.completed_at, 'the winner’s completion instant survives').toBe(
+          afterWinner.completed_at
+        );
+      } finally {
+        await platform.dispose();
+        archive.dispose();
+      }
+    },
+    CASE_TIMEOUT_MS
+  );
+
+  it(
+    'EMB-002-LEASE-RENEWED a pass that crosses a batch boundary re-arms its claim, so the job is still leased to it',
+    async () => {
+      const archive = await createLocalArchive();
+      const platform = await openPlatform(archive.persistTo);
+      try {
+        // 51 passages is two provider batches (50 then 1), so the pass has a
+        // between-batch point where it can be observed still holding its claim.
+        const suffix = runId();
+        const documentId = `doc-${suffix}-wide`;
+        const jobId = `job-${suffix}-wide`;
+        const sourceId = `src-${documentId}`;
+        const passageIds = Array.from({ length: 51 }, (_, index) => `pssg-${suffix}-w${index}`);
+        seedDocument(archive.persistTo, {
+          documentId,
+          title: 'Kangerlussuaq observation log',
+          revision: 1,
+          passages: [],
+          jobs: [{ id: jobId, documentRevision: 1, createdAt: '2026-11-01T00:00:01.000Z' }],
+        });
+        // One statement for the 51 passages: the per-row CLI seed used elsewhere
+        // would spend a minute on subprocesses and prove nothing extra. The FTS
+        // trigger still fires per row, exactly as a save writes them.
+        executeSql(
+          archive.persistTo,
+          `INSERT INTO passages (id, source_id, document_id, ordinal, text, created_at) VALUES ${passageIds
+            .map(
+              (id, index) =>
+                `(${sqlText(id)}, ${sqlText(sourceId)}, ${sqlText(documentId)}, ${String(index)}, ${sqlText(`Observation ${String(index)} of the Kangerlussuaq glacier meltwater series.`)}, '2026-11-01T00:00:00.000Z')`
+            )
+            .join(', ')}`
+        );
+
+        // A pass whose own clock started in the past: its claim writes a lease at
+        // `passStart + 120s`, so a lease later than that instant can only come from
+        // a re-arm measured on the clock the pass is actually running on.
+        const passStart = new Date('2026-01-01T00:00:00.000Z');
+        const claimLease = new Date(passStart.getTime() + CLAIM_LEASE_SECONDS * 1000).toISOString();
+        const gate = createGate();
+        let reachedSecondBatch: () => void = () => {};
+        const secondBatch = new Promise<void>((resolve) => {
+          reachedSecondBatch = resolve;
+        });
+        const pass = runEmbeddingJobs(
+          {
+            ...platform.bindings,
+            AI: holdProviderCall(platform.bindings.AI, 2, gate, () => {
+              reachedSecondBatch();
+            }),
+          },
+          { now: passStart }
+        );
+
+        await Promise.race([
+          secondBatch,
+          pass.then(() => {
+            throw new Error('the pass settled before reaching its second embedding batch');
+          }),
+        ]);
+
+        const midPass = (await readJobs(platform.bindings, [jobId]))[0] as JobRow;
+        observe('EMB-002-LEASE-RENEWED', 'embedding_jobs between batches', midPass);
+        expect(midPass.status, 'the pass still holds the job between its batches').toBe('pending');
+        expect(midPass.next_attempt_at, 'the claim is still held as a lease').not.toBeNull();
+        const rearmed = String(midPass.next_attempt_at);
+        expect(
+          rearmed > claimLease,
+          `the re-armed lease ${rearmed} is later than the lease the pass’s start bought (${claimLease})`
+        ).toBe(true);
+        expect(
+          rearmed >= new Date(Date.now() - 5 * 60_000).toISOString(),
+          'the re-armed lease is measured on the clock the pass is running on'
+        ).toBe(true);
+
+        gate.open();
+        await pass;
+        const settled = (await readJobs(platform.bindings, [jobId]))[0] as JobRow;
+        observe('EMB-002-LEASE-RENEWED', 'embedding_jobs after the pass', settled);
+        expect(settled.status, 'the pass that kept its claim closed the job complete').toBe(
+          'complete'
+        );
+        expect(Number(settled.attempts), 'the completion counted one attempt').toBe(1);
+      } finally {
+        await platform.dispose();
+        archive.dispose();
+      }
+    },
+    CASE_TIMEOUT_MS
+  );
+
+  it(
+    'EMB-002-TAKEOVER-FENCED a competitor that claims the job and leaves it pending is refused both the completion and the failure write',
+    async () => {
+      const archive = await createLocalArchive();
+      const platform = await openPlatform(archive.persistTo);
+      const bindings = platform.bindings;
+      try {
+        // ── Phase 1: the settlement path ────────────────────────────────
+        //
+        // The job changes hands WITHOUT being settled: a competitor claims it at
+        // a clock past the first pass's lease and then stops inside its own
+        // provider call, so the row is `pending` under the competitor's lease —
+        // the one state a status-only guard cannot tell from "mine". Every write
+        // the first pass makes after that has to be refused, and the row has to
+        // keep the competitor's values exactly.
+        const cape = seedCapeWorld(archive.persistTo);
+        const [jobId] = cape.jobIds as [string];
+
+        const firstStart = new Date();
+        const firstClaimLease = new Date(
+          firstStart.getTime() + CLAIM_LEASE_SECONDS * 1000
+        ).toISOString();
+        const firstHeld = createGate();
+        const firstAtProvider = createLatch();
+        const firstWrites: WriteRecord[] = [];
+        const firstPass = runEmbeddingJobs(
+          {
+            ...bindings,
+            DB: observingDatabase(bindings.DB, firstWrites),
+            AI: holdProviderCall(bindings.AI, 1, firstHeld, () => firstAtProvider.fire()),
+          },
+          { now: firstStart }
+        );
+        await Promise.race([
+          firstAtProvider.promise,
+          firstPass.then(() => {
+            throw new Error('the first pass settled before reaching its first provider call');
+          }),
+        ]);
+
+        const firstClaim = (await readJobs(bindings, [jobId]))[0] as JobRow;
+        observe('EMB-002-TAKEOVER-FENCED', 'the first pass claim', firstClaim);
+        expect(firstClaim.status, 'the first pass holds a pending job').toBe('pending');
+        expect(firstClaim.next_attempt_at, 'the claim wrote the lease its own clock bought').toBe(
+          firstClaimLease
+        );
+        expect(Number(firstClaim.attempts), 'a claim counts no attempt').toBe(0);
+
+        // The competitor's clock is 200 seconds past the first pass's start, so
+        // the first pass's 120 second lease has provably run out and the job is
+        // the competitor's to claim. It is held before it settles anything.
+        const takeoverAt = new Date(firstStart.getTime() + 200_000);
+        const competitorLease = new Date(
+          takeoverAt.getTime() + CLAIM_LEASE_SECONDS * 1000
+        ).toISOString();
+        const competitorHeld = createGate();
+        const competitorAtProvider = createLatch();
+        const competitorProvider = holdAndCountProviderCall(bindings.AI, 1, competitorHeld, () =>
+          competitorAtProvider.fire()
+        );
+        const competitor = runEmbeddingJobs(
+          { ...bindings, AI: competitorProvider.binding },
+          { now: takeoverAt }
+        );
+        await Promise.race([
+          competitorAtProvider.promise,
+          competitor.then(() => {
+            throw new Error('the competitor settled the job instead of leaving it claimed');
+          }),
+        ]);
+
+        const afterTakeover = (await readJobs(bindings, [jobId]))[0] as JobRow;
+        observe('EMB-002-TAKEOVER-FENCED', 'embedding_jobs after the takeover', afterTakeover);
+        expect(afterTakeover.status, 'the competitor’s job is still pending').toBe('pending');
+        expect(
+          afterTakeover.next_attempt_at,
+          'the row carries the competitor’s lease, not the first pass’s'
+        ).toBe(competitorLease);
+        expect(Number(afterTakeover.attempts), 'the takeover counted no attempt').toBe(0);
+        expect(afterTakeover.completed_at, 'the takeover completed nothing').toBeNull();
+
+        // The first pass resumes and tries to report a completion of a job that
+        // is somebody else's now.
+        firstHeld.open();
+        await firstPass;
+        const afterFirstResume = (await readJobs(bindings, [jobId]))[0] as JobRow;
+        observe(
+          'EMB-002-TAKEOVER-FENCED',
+          'embedding_jobs after the first pass resumed',
+          afterFirstResume
+        );
+
+        const firstSettlement = firstWrites.filter((write) => isCloseComplete(write.sql));
+        expect(
+          firstSettlement.length,
+          'the first pass reached its settlement write after doing the work'
+        ).toBe(1);
+        expect(
+          firstSettlement[0]?.changed,
+          'the settlement changed no rows: the row is the competitor’s'
+        ).toBe(0);
+        expect(
+          afterFirstResume,
+          'the first pass left the competitor’s pending row exactly as it found it'
+        ).toEqual(afterTakeover);
+
+        // The owner that holds the claim is the one that settles it.
+        competitorHeld.open();
+        await competitor;
+        const settledByOwner = (await readJobs(bindings, [jobId]))[0] as JobRow;
+        observe(
+          'EMB-002-TAKEOVER-FENCED',
+          'embedding_jobs after the owner settled it',
+          settledByOwner
+        );
+        expect(settledByOwner.status, 'the owner closed the job complete').toBe('complete');
+        expect(Number(settledByOwner.attempts), 'the owner counted one attempt').toBe(1);
+        expect(settledByOwner.completed_at, 'the owner wrote its own completion instant').toBe(
+          takeoverAt.toISOString()
+        );
+
+        expect(
+          competitorProvider.calls(),
+          'the owner embedded the document: its settlement lands only after a real upsert returns'
+        ).toBe(1);
+
+        // ── Phase 2: the failure path ───────────────────────────────────
+        //
+        // A second job, in its own world, is taken over the same way and then the
+        // first pass FAILS: a real Vectorize refusal, which is retryable, so
+        // `recordFailure` wants to count an attempt and re-arm the schedule. It
+        // must change no row either. The refusal is forced by a namespace past
+        // Vectorize's 64-byte cap that the failing pass reads BEFORE its provider
+        // call and keeps; the namespace is put back before the competitor starts,
+        // so the competitor is a genuine owner that can settle the job.
+        const suffix = runId();
+        const documentId = `doc-${suffix}-failure`;
+        const passageId = `pssg-${suffix}-failure`;
+        const failureJobId = `job-${suffix}-failure`;
+        seedDocument(archive.persistTo, {
+          documentId,
+          title: 'Kangerlussuaq failure log',
+          revision: 1,
+          passages: [{ id: passageId, text: FJORD }],
+          jobs: [{ id: failureJobId, documentRevision: 1, createdAt: '2026-11-01T00:00:02.000Z' }],
+        });
+        const validNamespace = await getVectorNamespace(bindings.DB);
+        executeSql(
+          archive.persistTo,
+          `INSERT OR REPLACE INTO embedding_state (key, value) VALUES ('vector_namespace', ${sqlText(OVERLONG_NAMESPACE)})`
+        );
+
+        const failureStart = new Date();
+        const failureHeld = createGate();
+        const failureAtProvider = createLatch();
+        const failureWrites: WriteRecord[] = [];
+        const refusing = recordUpsertRefusal(bindings.VECTORIZE);
+        const failingPass = runEmbeddingJobs(
+          {
+            ...bindings,
+            DB: observingDatabase(bindings.DB, failureWrites),
+            AI: holdProviderCall(bindings.AI, 1, failureHeld, () => failureAtProvider.fire()),
+            VECTORIZE: refusing.binding,
+          },
+          { now: failureStart }
+        );
+        await Promise.race([
+          failureAtProvider.promise,
+          failingPass.then(() => {
+            throw new Error('the failing pass settled before reaching its first provider call');
+          }),
+        ]);
+
+        // The failing pass has read the poisoned namespace by now; the archive
+        // gets its real one back so the competitor that claims next can write.
+        executeSql(
+          archive.persistTo,
+          `INSERT OR REPLACE INTO embedding_state (key, value) VALUES ('vector_namespace', ${sqlText(validNamespace)})`
+        );
+
+        const failureTakeoverAt = new Date(failureStart.getTime() + 200_000);
+        const failureCompetitorLease = new Date(
+          failureTakeoverAt.getTime() + CLAIM_LEASE_SECONDS * 1000
+        ).toISOString();
+        const failureCompetitorHeld = createGate();
+        const failureCompetitorAtProvider = createLatch();
+        const failureCompetitorProvider = holdAndCountProviderCall(
+          bindings.AI,
+          1,
+          failureCompetitorHeld,
+          () => failureCompetitorAtProvider.fire()
+        );
+        const failureCompetitor = runEmbeddingJobs(
+          { ...bindings, AI: failureCompetitorProvider.binding },
+          { now: failureTakeoverAt }
+        );
+        await Promise.race([
+          failureCompetitorAtProvider.promise,
+          failureCompetitor.then(() => {
+            throw new Error('the competitor settled the failing job instead of leaving it claimed');
+          }),
+        ]);
+
+        const failureTakeover = (await readJobs(bindings, [failureJobId]))[0] as JobRow;
+        observe(
+          'EMB-002-TAKEOVER-FENCED',
+          'embedding_jobs after the failure-path takeover',
+          failureTakeover
+        );
+        expect(failureTakeover.status, 'the competitor’s job is still pending').toBe('pending');
+        expect(failureTakeover.next_attempt_at, 'the row carries the competitor’s lease').toBe(
+          failureCompetitorLease
+        );
+        expect(Number(failureTakeover.attempts), 'the takeover counted no attempt').toBe(0);
+        expect(failureTakeover.last_error, 'the takeover recorded no failure').toBeNull();
+
+        failureHeld.open();
+        await failingPass;
+        const afterFailure = (await readJobs(bindings, [failureJobId]))[0] as JobRow;
+        observe(
+          'EMB-002-TAKEOVER-FENCED',
+          'embedding_jobs after the failing pass resumed',
+          afterFailure
+        );
+
+        const refusal = refusing.refusal();
+        observe('EMB-002-TAKEOVER-FENCED', 'the Vectorize refusal', refusal);
+        expect(refusal, 'the failing pass really reached Vectorize and was refused').toContain(
+          'VECTOR_UPSERT_ERROR'
+        );
+        expect(refusal, 'the refusal is Vectorize’s own too-long-namespace rejection').toContain(
+          '40013'
+        );
+
+        const failureWrite = failureWrites.filter((write) => isRetryRearm(write.sql));
+        expect(
+          failureWrite.length,
+          'the failing pass reached its retry re-arm after the refusal'
+        ).toBe(1);
+        expect(
+          failureWrite[0]?.changed,
+          'the re-arm changed no rows: the job is the competitor’s'
+        ).toBe(0);
+        expect(
+          afterFailure,
+          'the failing pass neither counted its attempt nor moved the owner’s lease'
+        ).toEqual(failureTakeover);
+        expect(Number(afterFailure.attempts), 'the refused attempt was not counted').toBe(0);
+        expect(afterFailure.next_attempt_at, 'the owner’s lease survived the refused re-arm').toBe(
+          failureCompetitorLease
+        );
+
+        // And the owner still settles it, on its own lease, in the real namespace.
+        failureCompetitorHeld.open();
+        await failureCompetitor;
+        const failureSettled = (await readJobs(bindings, [failureJobId]))[0] as JobRow;
+        observe(
+          'EMB-002-TAKEOVER-FENCED',
+          'embedding_jobs after the failure-path owner settled it',
+          failureSettled
+        );
+        expect(failureSettled.status, 'the owner closed the failed-over job complete').toBe(
+          'complete'
+        );
+        expect(Number(failureSettled.attempts), 'the owner counted its own one attempt').toBe(1);
+        expect(
+          failureCompetitorProvider.calls(),
+          'the owner embedded the document in the real namespace: its settlement lands only after a real upsert returns'
+        ).toBe(1);
+      } finally {
+        await platform.dispose();
+        archive.dispose();
+      }
+    },
+    CASE_TIMEOUT_MS
+  );
+
+  it(
+    'EMB-002-LOST-MIDPASS a pass that loses its claim at a batch boundary stops, writes nothing and sends no further provider call',
+    async () => {
+      const archive = await createLocalArchive();
+      const platform = await openPlatform(archive.persistTo);
+      const bindings = platform.bindings;
+      try {
+        // 51 passages is two provider batches (50 then 1), so the pass has a real
+        // between-batch point where its claim can be taken away.
+        const suffix = runId();
+        const documentId = `doc-${suffix}-midpass`;
+        const jobId = `job-${suffix}-midpass`;
+        const sourceId = `src-${documentId}`;
+        const passageIds = Array.from({ length: 51 }, (_, index) => `pssg-${suffix}-m${index}`);
+        seedDocument(archive.persistTo, {
+          documentId,
+          title: 'Kangerlussuaq mid-pass observation log',
+          revision: 1,
+          passages: [],
+          jobs: [{ id: jobId, documentRevision: 1, createdAt: '2026-11-01T00:00:01.000Z' }],
+        });
+        executeSql(
+          archive.persistTo,
+          `INSERT INTO passages (id, source_id, document_id, ordinal, text, created_at) VALUES ${passageIds
+            .map(
+              (id, index) =>
+                `(${sqlText(id)}, ${sqlText(sourceId)}, ${sqlText(documentId)}, ${String(index)}, ${sqlText(`Observation ${String(index)} of the Kangerlussuaq mid-pass series.`)}, '2026-11-01T00:00:00.000Z')`
+            )
+            .join(', ')}`
+        );
+
+        // The pass's own clock starts in the past, so its claim buys a lease that
+        // a competitor running 200 seconds later has provably outlived.
+        const passStart = new Date('2026-02-01T00:00:00.000Z');
+        const claimLease = new Date(passStart.getTime() + CLAIM_LEASE_SECONDS * 1000).toISOString();
+        const held = createGate();
+        const atFirstProvider = createLatch();
+        const writes: WriteRecord[] = [];
+        const provider = holdAndCountProviderCall(bindings.AI, 1, held, () =>
+          atFirstProvider.fire()
+        );
+        const pass = runEmbeddingJobs(
+          { ...bindings, DB: observingDatabase(bindings.DB, writes), AI: provider.binding },
+          { now: passStart }
+        );
+        await Promise.race([
+          atFirstProvider.promise,
+          pass.then(() => {
+            throw new Error('the pass settled before reaching its first provider call');
+          }),
+        ]);
+
+        const claimed = (await readJobs(bindings, [jobId]))[0] as JobRow;
+        observe('EMB-002-LOST-MIDPASS', 'the pass claim', claimed);
+        expect(claimed.next_attempt_at, 'the pass claimed on its own clock').toBe(claimLease);
+        expect(provider.calls(), 'the first batch produced one provider call').toBe(1);
+
+        // The competitor claims the job and is held before it settles anything, so
+        // the row is `pending` under the competitor's lease: exactly the state a
+        // status-only guard reads as "still mine".
+        const takeoverAt = new Date(passStart.getTime() + 200_000);
+        const competitorLease = new Date(
+          takeoverAt.getTime() + CLAIM_LEASE_SECONDS * 1000
+        ).toISOString();
+        const competitorHeld = createGate();
+        const competitorAtProvider = createLatch();
+        const competitorProvider = holdAndCountProviderCall(bindings.AI, 1, competitorHeld, () =>
+          competitorAtProvider.fire()
+        );
+        const competitor = runEmbeddingJobs(
+          { ...bindings, AI: competitorProvider.binding },
+          { now: takeoverAt }
+        );
+        await Promise.race([
+          competitorAtProvider.promise,
+          competitor.then(() => {
+            throw new Error('the competitor settled the job instead of leaving it claimed');
+          }),
+        ]);
+
+        const afterTakeover = (await readJobs(bindings, [jobId]))[0] as JobRow;
+        observe('EMB-002-LOST-MIDPASS', 'embedding_jobs after the takeover', afterTakeover);
+        expect(afterTakeover.status, 'the competitor’s job is still pending').toBe('pending');
+        expect(afterTakeover.next_attempt_at, 'the competitor holds the claim now').toBe(
+          competitorLease
+        );
+
+        // The pass resumes at the batch boundary. Its re-arm no longer matches, so
+        // it must stop: no second provider call, no upsert, no settlement.
+        held.open();
+        await pass;
+
+        const afterAbort = (await readJobs(bindings, [jobId]))[0] as JobRow;
+        observe('EMB-002-LOST-MIDPASS', 'embedding_jobs after the pass stopped', afterAbort);
+
+        const renewals = writes.filter((write) => isClaimRenewal(write.sql));
+        expect(renewals.length, 'the pass reached its between-batch re-arm').toBe(1);
+        expect(renewals[0]?.changed, 'the re-arm changed no rows: the claim is gone').toBe(0);
+        expect(provider.calls(), 'only the batch already sent produced a provider call').toBe(1);
+        expect(
+          writes.filter((write) => isCloseComplete(write.sql)),
+          'a pass that lost its claim lands no completion'
+        ).toHaveLength(0);
+        expect(
+          afterAbort,
+          'the pass left the competitor’s pending row exactly as it found it'
+        ).toEqual(afterTakeover);
+
+        // The owner that holds the claim settles it, in full.
+        competitorHeld.open();
+        await competitor;
+        const settled = (await readJobs(bindings, [jobId]))[0] as JobRow;
+        observe('EMB-002-LOST-MIDPASS', 'embedding_jobs after the owner settled it', settled);
+        expect(settled.status, 'the owner closed the job complete').toBe('complete');
+        expect(Number(settled.attempts), 'the owner counted one attempt').toBe(1);
+        expect(settled.completed_at, 'the owner wrote its own completion instant').toBe(
+          takeoverAt.toISOString()
+        );
+
+        expect(
+          competitorProvider.calls(),
+          'the owner embedded all 51 passages in its two batches, and its settlement lands only after a real upsert returns'
+        ).toBe(2);
       } finally {
         await platform.dispose();
         archive.dispose();

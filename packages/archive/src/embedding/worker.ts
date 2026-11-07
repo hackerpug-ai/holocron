@@ -8,11 +8,19 @@
  *
  * The rules this file keeps:
  *
- * - Claim by lease. A due job is claimed with one predicated `UPDATE` that pushes
- *   `next_attempt_at` 120 seconds out, and the run proceeds only when exactly one
- *   row changed. That is what keeps the request-started run (`ctx.waitUntil`) and
- *   the every-minute cron from embedding the same job twice: the loser's `WHERE`
- *   no longer matches.
+ * - Claim by lease, and keep proving it. A due job is claimed with one predicated
+ *   `UPDATE` that pushes `next_attempt_at` 120 seconds out, and the run proceeds
+ *   only when exactly one row changed. That is what keeps the request-started run
+ *   (`ctx.waitUntil`) and the every-minute cron from embedding the same job
+ *   twice: the loser's `WHERE` no longer matches.
+ * - Every write after the claim carries the lease back. The value the claim wrote
+ *   is the run's token: a settlement or a re-arm updates the row only while it is
+ *   still `pending` AND still carries that exact instant, so a pass whose 120
+ *   seconds ran out can neither report a completion it lost nor move a schedule
+ *   another run now owns. A pass that crosses an embedding batch re-arms the same
+ *   token on the clock it is actually running on, which is how a long, legitimate
+ *   pass keeps its job; a re-arm that changes no row means the job is somebody
+ *   else's now and the pass stops instead of writing.
  * - Identity is the revision. A job names the document revision it was created
  *   for. If `documents.revision` has moved past it, the job closes `complete` with
  *   `SUPERSEDED_BY_REVISION <n>` and makes no provider or Vectorize call at all,
@@ -129,6 +137,19 @@ export type EmbeddingJob = {
   readonly attempts: number;
 };
 
+/**
+ * One claimed job and the lease this run is holding it under.
+ *
+ * `lease` is the exact `next_attempt_at` this run last wrote, and it is the
+ * fencing token every later write binds: the row belongs to this run only while
+ * it is still pending and still carries that instant. It moves only when this run
+ * re-arms it, which is why it is not readonly.
+ */
+type ClaimedJob = {
+  readonly job: EmbeddingJob;
+  lease: string;
+};
+
 /** The document columns the embedding decisions need. */
 type DocumentEmbeddingRow = {
   readonly revision: number | null;
@@ -189,8 +210,24 @@ const CLAIM_JOB_SQL = `UPDATE embedding_jobs SET next_attempt_at = ?
   WHERE id = ? AND status = 'pending'
     AND (next_attempt_at IS NULL OR next_attempt_at <= ?)`;
 
+/**
+ * The fence every write after the claim carries: this run's job is a `pending`
+ * row that still holds the exact lease instant this run wrote. An expired claim
+ * fails both halves once another run has claimed it (`next_attempt_at` moved) or
+ * settled it (`status` moved), which is what stops a late pass from reporting a
+ * completion that is somebody else's.
+ */
+const OWNED_JOB_SQL = `id = ? AND status = 'pending' AND next_attempt_at = ?`;
+
+/**
+ * The re-arm. Extends this run's own lease to a new instant, and only while the
+ * row still carries the old one: zero rows changed means the claim is gone.
+ */
+const RENEW_JOB_SQL = `UPDATE embedding_jobs SET next_attempt_at = ?
+  WHERE ${OWNED_JOB_SQL}`;
+
 /** Reads and claims the jobs that are due now. */
-async function claimDueJobs(db: EmbeddingDatabase, now: Date): Promise<EmbeddingJob[]> {
+async function claimDueJobs(db: EmbeddingDatabase, now: Date): Promise<ClaimedJob[]> {
   const nowIso = now.toISOString();
   const leaseIso = isoAfter(now, CLAIM_LEASE_SECONDS);
   const { results } = await db
@@ -198,12 +235,30 @@ async function claimDueJobs(db: EmbeddingDatabase, now: Date): Promise<Embedding
     .bind(nowIso, MAX_JOBS_PER_PASS)
     .all<EmbeddingJob>();
 
-  const claimed: EmbeddingJob[] = [];
+  const claimed: ClaimedJob[] = [];
   for (const job of results) {
     const answer = await db.prepare(CLAIM_JOB_SQL).bind(leaseIso, job.id, nowIso).run();
-    if (changesOf(answer) === 1) claimed.push(job);
+    if (changesOf(answer) === 1) claimed.push({ job, lease: leaseIso });
   }
   return claimed;
+}
+
+/**
+ * Re-arms one claim between embedding batches.
+ *
+ * The new lease is measured on the clock the pass is running on rather than on
+ * the instant the pass started, because the time the batch actually took is what
+ * the extension is for: a pass whose batches add up to more than 120 seconds
+ * keeps a claim that is still visibly its own. Returns false when the row no
+ * longer carries this run's lease — it was claimed or settled by another run —
+ * and the caller must then stop rather than write.
+ */
+async function renewClaim(db: EmbeddingDatabase, claimed: ClaimedJob): Promise<boolean> {
+  const lease = isoAfter(new Date(), CLAIM_LEASE_SECONDS);
+  const answer = await db.prepare(RENEW_JOB_SQL).bind(lease, claimed.job.id, claimed.lease).run();
+  if (changesOf(answer) !== 1) return false;
+  claimed.lease = lease;
+  return true;
 }
 
 /**
@@ -249,14 +304,22 @@ async function drainTombstones(env: EmbeddingEnv): Promise<void> {
   );
 }
 
-/** Closes a job `complete` and records why. */
+/**
+ * Closes a job `complete` and records why.
+ *
+ * Fenced on the claim: the write lands only while the row is still pending under
+ * this run's lease. One row changed means the completion is this run's to report;
+ * zero rows means another run claimed or settled the job while this pass was
+ * working, so nothing is written and the row stays exactly as that run left it.
+ * Returns whether the completion happened.
+ */
 async function closeComplete(
   db: EmbeddingDatabase,
-  job: EmbeddingJob,
+  claimed: ClaimedJob,
   now: Date,
   lastError: string | null
-): Promise<void> {
-  await db
+): Promise<boolean> {
+  const answer = await db
     .prepare(
       `UPDATE embedding_jobs
           SET status = 'complete',
@@ -265,10 +328,11 @@ async function closeComplete(
               next_attempt_at = NULL,
               last_error = ?,
               embedding_space_id = COALESCE(embedding_space_id, ?)
-        WHERE id = ?`
+        WHERE ${OWNED_JOB_SQL}`
     )
-    .bind(now.toISOString(), lastError, EMBEDDING_SPACE_ID, job.id)
+    .bind(now.toISOString(), lastError, EMBEDDING_SPACE_ID, claimed.job.id, claimed.lease)
     .run();
+  return changesOf(answer) === 1;
 }
 
 /** The metadata one passage vector carries. `is_public` is deliberately absent. */
@@ -297,15 +361,18 @@ function vectorMetadata(
  * Embeds one claimed job, or records why it did not.
  *
  * Throws only for failures the caller classifies; every "nothing to do" outcome is
- * a committed state change.
+ * a committed state change. The claim is re-armed between embedding batches: a
+ * pass that legitimately outlives one 120 second lease keeps it, and a pass whose
+ * claim was taken over stops at the next batch boundary instead of writing.
  */
 async function embedOneJob(
   env: EmbeddingEnv,
-  job: EmbeddingJob,
+  claimed: ClaimedJob,
   model: string,
   now: Date
 ): Promise<void> {
   const db = env.DB;
+  const job = claimed.job;
   const document = await db
     .prepare('SELECT revision, category, research_type, status FROM documents WHERE id = ?')
     .bind(job.documentId)
@@ -314,14 +381,14 @@ async function embedOneJob(
   if (document === null || document === undefined) {
     // The document row is gone, so its passages are gone with it and the AFTER
     // DELETE trigger has already queued the vector deletions. Nothing to embed.
-    await closeComplete(db, job, now, DOCUMENT_MISSING);
+    await closeComplete(db, claimed, now, DOCUMENT_MISSING);
     return;
   }
 
   const currentRevision = Number(document.revision ?? job.documentRevision);
   if (currentRevision !== Number(job.documentRevision)) {
     // The document moved on: this job's vectors would be stale on arrival.
-    await closeComplete(db, job, now, `${SUPERSEDED_BY_REVISION} ${String(currentRevision)}`);
+    await closeComplete(db, claimed, now, `${SUPERSEDED_BY_REVISION} ${String(currentRevision)}`);
     return;
   }
 
@@ -332,7 +399,7 @@ async function embedOneJob(
 
   if (results.length === 0) {
     // A document with no passages has nothing to embed and needs no provider call.
-    await closeComplete(db, job, now, null);
+    await closeComplete(db, claimed, now, null);
     return;
   }
 
@@ -347,7 +414,13 @@ async function embedOneJob(
   const metadata = vectorMetadata(job.documentId, currentRevision, document);
   const vectors: PassageVector[] = [];
 
-  for (const run of chunk(results, MAX_PASSAGES_PER_CALL)) {
+  const batches = chunk(results, MAX_PASSAGES_PER_CALL);
+  for (const [batchIndex, run] of batches.entries()) {
+    // Between batches the claim is re-armed before the next provider call, so the
+    // lease covers the work that is about to happen. Losing it here means another
+    // run owns the job now: stop, write no further batch, and let that run settle it.
+    if (batchIndex > 0 && !(await renewClaim(db, claimed))) return;
+
     const embeddings = await embedTexts(
       env,
       run.map((passage) => passage.text),
@@ -366,22 +439,23 @@ async function embedOneJob(
     await vectorize.upsert(run.map((vector) => ({ ...vector })));
   }
 
-  await closeComplete(db, job, now, null);
+  await closeComplete(db, claimed, now, null);
 }
 
 /**
  * Records one job's failure: permanent rejections end the job, everything else
  * schedules the next attempt.
  *
- * Both updates are predicated on `status = 'pending'`, so a run that lost its lease
- * to a slower winner cannot resurrect or fail a job somebody else already settled.
+ * Both updates carry the claim's fence, so a run that lost its lease to a slower
+ * winner can neither resurrect, reschedule nor fail a job somebody else owns.
  */
 async function recordFailure(
   db: EmbeddingDatabase,
-  job: EmbeddingJob,
+  claimed: ClaimedJob,
   error: unknown,
   now: Date
 ): Promise<void> {
+  const job = claimed.job;
   const message = providerFailureText(error).slice(0, 1000);
 
   if (isPermanentProviderError(message)) {
@@ -392,9 +466,9 @@ async function recordFailure(
                 attempts = attempts + 1,
                 next_attempt_at = NULL,
                 last_error = ?
-          WHERE id = ? AND status = 'pending'`
+          WHERE ${OWNED_JOB_SQL}`
       )
-      .bind(message, job.id)
+      .bind(message, job.id, claimed.lease)
       .run();
     return;
   }
@@ -406,9 +480,9 @@ async function recordFailure(
           SET attempts = attempts + 1,
               next_attempt_at = ?,
               last_error = ?
-        WHERE id = ? AND status = 'pending'`
+        WHERE ${OWNED_JOB_SQL}`
     )
-    .bind(isoAfter(now, nextAttemptDelaySeconds(attempts)), message, job.id)
+    .bind(isoAfter(now, nextAttemptDelaySeconds(attempts)), message, job.id, claimed.lease)
     .run();
 }
 
@@ -433,11 +507,11 @@ export async function runEmbeddingJobs(
 
   const now = opts.now ?? new Date();
   const model = opts.model ?? EMBEDDING_MODEL;
-  for (const job of await claimDueJobs(env.DB, now)) {
+  for (const claimed of await claimDueJobs(env.DB, now)) {
     try {
-      await embedOneJob(env, job, model, now);
+      await embedOneJob(env, claimed, model, now);
     } catch (error) {
-      await recordFailure(env.DB, job, error, now);
+      await recordFailure(env.DB, claimed, error, now);
     }
   }
 }
