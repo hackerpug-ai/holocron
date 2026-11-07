@@ -51,6 +51,18 @@
  * grades every row at 1 and the gate refuses the run, which is FIX-HIVE-008-1's
  * correct behaviour and would leave no delivery to follow.
  *
+ * That gate ends in a model call, the entailment judge on the `convergent` role, so
+ * one refusal is a refusal of that reading rather than a property of the corpus.
+ * The waiting delivery is therefore seeded with a bounded retry (see
+ * `seedWaitingDelivery`): every refusal is recorded with the gate's own code, and a
+ * world whose every attempt is refused fails naming those codes. No assertion about
+ * stop, release, start, the unit or the traces is relaxed by it.
+ *
+ * The flow case also writes the flow's declared artifact
+ * (`.tmp/sprint-03-fulcrum-runs-on-its-own/e2e-evidence/FLOW-HIVE01-lifecycle-independent.json`),
+ * because `run_flow.py` reports `artifact_fresh` from a before/after fingerprint of
+ * exactly that path: a case that only printed would be green and still unprovable.
+ *
  *   PLATFORM_IT=1 HOLO_HIVE_HOST=<machine> \
  *     pnpm vitest run --project integration \
  *     packages/platform/tests/integration/hive/lifecycle.test.ts \
@@ -61,7 +73,16 @@
  * because a passing Vitest case prints nothing: that file is the receipt.
  */
 import { spawnSync } from 'node:child_process';
-import { appendFileSync, chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  appendFileSync,
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -80,6 +101,22 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 /** tests/integration/hive → the repository root. */
 const REPO_ROOT = resolve(HERE, '../../../../..');
 const RELEASE_SCRIPT = join(REPO_ROOT, 'scripts', 'hive-release.sh');
+
+/** The locked flow whose artifact this file's flow case produces. */
+const FLOW = 'FLOW-HIVE01-lifecycle-independent';
+/**
+ * The flow's declared artifact, exactly as `human-flows.json` names it.
+ *
+ * `run_flow.py` fingerprints this path before and after a playback and reports
+ * `artifact_fresh` from the difference, so a playback that only prints to stdout
+ * leaves the flow unprovable however green the case is. The case writes its own
+ * observation receipt here and reads it back.
+ */
+const FLOW_ARTIFACT = resolve(
+  REPO_ROOT,
+  '.tmp/sprint-03-fulcrum-runs-on-its-own/e2e-evidence',
+  `${FLOW}.json`
+);
 
 const PLATFORM_IT = process.env.PLATFORM_IT === '1';
 const HOST = (process.env.HOLO_HIVE_HOST ?? '').trim();
@@ -133,6 +170,31 @@ function observe(name: string, observation: Observation): void {
   const line = `HIVE008 observation ${JSON.stringify({ case: name, ...observation })}\n`;
   process.stdout.write(line);
   appendFileSync(OBSERVATIONS, line);
+}
+
+/**
+ * Writes the flow's observation receipt to the path `run_flow.py` fingerprints.
+ *
+ * The bytes are the same object the case appends to the observation log, so the
+ * artifact and the log cannot disagree, and a replay changes the file's fingerprint
+ * (`run_flow`'s `artifact_fresh`).
+ */
+function writeFlowArtifact(observation: Observation): void {
+  mkdirSync(dirname(FLOW_ARTIFACT), { recursive: true });
+  writeFileSync(
+    FLOW_ARTIFACT,
+    `${JSON.stringify({ flow: FLOW, at: new Date().toISOString(), ...observation }, null, 2)}\n`,
+    'utf8'
+  );
+}
+
+/** The artifact as it is on disk, or a named failure when the case never wrote it. */
+function readFlowArtifact(): Observation {
+  expect(
+    existsSync(FLOW_ARTIFACT),
+    `the flow's declared artifact was not written: ${FLOW_ARTIFACT}`
+  ).toBe(true);
+  return JSON.parse(readFileSync(FLOW_ARTIFACT, 'utf8')) as Observation;
 }
 
 /** Blocks this thread without a timer, the way HIVE-004's harness does. */
@@ -422,6 +484,79 @@ function writeCorpus(world: PrivateHive, fixture: CorpusFixture): CorpusCounts {
     .pop();
   expect(printed, `the corpus script printed no counts: ${ran.stdout}${ran.stderr}`).toBeDefined();
   return JSON.parse(printed ?? '{}') as CorpusCounts;
+}
+
+// ── the fixture's waiting delivery ─────────────────────────────────────────
+
+/** One `holo hive run` on the fixture's world, refused or finished. */
+interface RunAttempt {
+  readonly attempt: number;
+  readonly status: number;
+  /** What the verb printed as its `status`: `finished`, `failed`, or nothing readable. */
+  readonly runStatus: string;
+  /** The gate's own refusal code, when it refused: `MISSION_NOT_COMPLETED` and friends. */
+  readonly error: string | null;
+  readonly stderr: string;
+}
+
+interface WaitingDelivery {
+  readonly deliveryId: string;
+  readonly attempts: readonly RunAttempt[];
+}
+
+/** Bounded: a refusal is a model's reading of one corpus, not a property of the world. */
+const RUN_ATTEMPTS = 3;
+
+/**
+ * Seeds the fixture's "1 run finished with `holo hive run`, waiting".
+ *
+ * The run's gate ends in the entailment judge on the `convergent` role, a model call:
+ * the same corpus that is admitted on one reading is refused on another, and a
+ * refusal is terminal for that run (`runOnce` never re-runs a failed hive row). So
+ * each attempt here is a FRESH `holo hive run` — a new `hive_runs` row, nothing
+ * re-run, overwritten or patched — and every refusal is kept with the code the gate
+ * answered. When every attempt is refused the case fails naming those codes; it does
+ * not die as an anonymous seed error and it does not weaken a later assertion.
+ *
+ * What this does NOT do: change the corpus, the topic, the gate or the mission. The
+ * fixture is the fixture; only the number of readings it takes is bounded.
+ */
+function seedWaitingDelivery(world: PrivateHive): WaitingDelivery {
+  const attempts: RunAttempt[] = [];
+  for (let attempt = 1; attempt <= RUN_ATTEMPTS; attempt += 1) {
+    const run = holoHive(['run', TOPIC], { home: world.home, timeoutMs: RUN_TIMEOUT_MS });
+    // The verb prints ONE pretty-printed JSON object on stdout (a status line goes to
+    // stderr), so the whole of stdout is the answer.
+    let told: { status?: unknown; error?: unknown; deliveryId?: unknown } = {};
+    try {
+      told = JSON.parse(run.stdout.trim()) as typeof told;
+    } catch {
+      told = {};
+    }
+    const deliveryId = typeof told.deliveryId === 'string' ? told.deliveryId : '';
+    attempts.push({
+      attempt,
+      status: run.status,
+      runStatus: typeof told.status === 'string' ? told.status : 'unreadable',
+      error: typeof told.error === 'string' ? told.error : null,
+      stderr: run.stderr.trim(),
+    });
+    if (run.status === 0 && told.status === 'finished' && UUID_PATTERN.test(deliveryId)) {
+      return { deliveryId, attempts };
+    }
+  }
+
+  throw new Error(
+    `the fixture's waiting delivery never committed on ${HOST} in ${RUN_ATTEMPTS} attempts: ` +
+      attempts
+        .map(
+          (attempt) =>
+            `attempt ${attempt.attempt} exited ${attempt.status} (${attempt.runStatus}` +
+            `${attempt.error === null ? '' : ` ${attempt.error}`})` +
+            `${attempt.stderr === '' ? '' : `: ${attempt.stderr}`}`
+        )
+        .join('; ')
+  );
 }
 
 // ── reading the world back ──────────────────────────────────────────────────
@@ -1002,12 +1137,9 @@ describe('HIVE-008 — the hive runs under its own systemd user unit, and a stop
         new RegExp(`^started hive on ${HOST} \\(pid [1-9][0-9]*, version ${releaseA}\\)$`)
       );
 
-      const run = holoHive(['run', TOPIC], { home: world.home, timeoutMs: RUN_TIMEOUT_MS });
-      expect(run.status, `holo hive run said: ${run.stdout}${run.stderr}`).toBe(0);
-      const finished = JSON.parse(run.stdout) as { status?: string; deliveryId?: string };
-      expect(finished.status).toBe('finished');
-      expect(finished.deliveryId ?? '').toMatch(UUID_PATTERN);
-      const deliveryId = finished.deliveryId ?? '';
+      const seeded = seedWaitingDelivery(world);
+      const deliveryId = seeded.deliveryId;
+      expect(deliveryId).toMatch(UUID_PATTERN);
 
       const statusBefore = status(world);
       expect(statusBefore['state']).toBe('idle');
@@ -1150,10 +1282,15 @@ describe('HIVE-008 — the hive runs under its own systemd user unit, and a stop
       }
       expect(refusals, 'the sandbox refused something during the flow').toEqual([]);
 
-      observe('FLOW-HIVE01-lifecycle-independent', {
+      // ── the flow's declared artifact: what run_flow.py fingerprints ──
+      //
+      // Written from the same facts the case proved, then read back and checked, so
+      // the artifact cannot be a file that exists without carrying this run.
+      const flowObservation: Observation = {
         host: HOST,
         world: world.runId,
         corpus,
+        runAttempts: seeded.attempts,
         deliveryId,
         pidBefore,
         pidAfter: afterStart.facts['pid'],
@@ -1194,7 +1331,20 @@ describe('HIVE-008 — the hive runs under its own systemd user unit, and a stop
         controlOutside: controlTraced.outside,
         unitsAfterStart: isEnabled(world),
         sandboxRefusals: refusals,
-      });
+      };
+      writeFlowArtifact(flowObservation);
+      observe(FLOW, flowObservation);
+
+      const artifact = readFlowArtifact();
+      expect(artifact['flow'], `the declared artifact at ${FLOW_ARTIFACT}`).toBe(FLOW);
+      expect(artifact['world'], 'the artifact names another world').toBe(world.runId);
+      expect(
+        (artifact['deliveriesAfter'] as { deliveryId?: string }).deliveryId,
+        'the artifact carries a different delivery'
+      ).toBe(deliveryId);
+      expect(artifact['startLine'], 'the artifact carries another start').toBe(
+        restarted.stdout.trimEnd()
+      );
     } finally {
       try {
         world.close();
@@ -1214,9 +1364,8 @@ describe('HIVE-008 — the hive runs under its own systemd user unit, and a stop
       expect(corpus.domained, 'two rows record where their text came from').toBe(2);
       const started = holoHive(['start'], { home: world.home, timeoutMs: START_TIMEOUT_MS });
       expect(started.status, `holo hive start said: ${started.stdout}${started.stderr}`).toBe(0);
-      const run = holoHive(['run', TOPIC], { home: world.home, timeoutMs: RUN_TIMEOUT_MS });
-      expect(run.status, `holo hive run said: ${run.stdout}${run.stderr}`).toBe(0);
-      const deliveryId = (JSON.parse(run.stdout) as { deliveryId?: string }).deliveryId ?? '';
+      const seeded = seedWaitingDelivery(world);
+      const deliveryId = seeded.deliveryId;
       expect(deliveryId).toMatch(UUID_PATTERN);
 
       const pidBefore = hivePid(world);
@@ -1298,6 +1447,7 @@ describe('HIVE-008 — the hive runs under its own systemd user unit, and a stop
         host: HOST,
         world: world.runId,
         corpus,
+        runAttempts: seeded.attempts,
         deliveryId,
         pidBefore,
         pidAfter,
@@ -1501,8 +1651,37 @@ describe('HIVE-008 — the hive runs under its own systemd user unit, and a stop
   }, 1_800_000);
 
   it('HIVE-START-REFUSES-ROUTER — start refuses by name and starts nothing when the router is dead or is not the fleet’s', () => {
+    // The `stopped_private_hive` fixture, as the requirement words it: HIVE-004's
+    // harness seeds three sources and their passages through the real ingestion path
+    // on the host from the shipped tree, builds the database from the survivor
+    // migrations only, and never starts the hive. That shape is asserted below, so
+    // the refusal is proven on the world the requirement names rather than on an
+    // unstated default.
     const world = openPrivateHive();
     try {
+      const shape = world.hostPsql(
+        [
+          'select (select count(*) from sources) as sources,',
+          '(select count(*) from passages where embedding is not null) as embedded,',
+          '(select count(*) from hive_runs) as runs,',
+          '(select count(*) from hive_delivery_outbox) as outbox,',
+          "(select count(*) from pg_tables where schemaname = 'public'",
+          "and tablename in ('documents', 'etl_stage', 'convex_id_map')) as non_survivor",
+        ].join(' ')
+      );
+      expect(shape.status, `reading the world's shape: ${shape.stderr}`).toBe(0);
+      const [sources, embedded, runs, outbox, nonSurvivor] = shape.stdout.trim().split('|');
+      // Three sources and at least three embedded passages: the fixture's corpus.
+      expect(Number(sources), `stopped_private_hive holds ${sources} sources`).toBe(3);
+      expect(
+        Number(embedded),
+        `stopped_private_hive holds ${embedded} embedded passages`
+      ).toBeGreaterThanOrEqual(3);
+      // Never started: no run and no delivery, and no table the survivor set omits.
+      expect(Number(runs), `stopped_private_hive holds ${runs} hive runs`).toBe(0);
+      expect(Number(outbox), `stopped_private_hive holds ${outbox} deliveries`).toBe(0);
+      expect(Number(nonSurvivor), 'the database is not survivor-only').toBe(0);
+
       // ── the home's fleet document copies, and two loopback ports nothing holds ──
       const document = hostFileRead('~/.fleet/config.json');
       expect(document.status, `reading the host's fleet document: ${document.stderr}`).toBe(0);
@@ -1635,6 +1814,14 @@ describe('HIVE-008 — the hive runs under its own systemd user unit, and a stop
       observe('HIVE-START-REFUSES-ROUTER', {
         host: HOST,
         world: world.runId,
+        fixture: {
+          name: 'stopped_private_hive',
+          sources: Number(sources),
+          embeddedPassages: Number(embedded),
+          hiveRuns: Number(runs),
+          deliveries: Number(outbox),
+          nonSurvivorTables: Number(nonSurvivor),
+        },
         deadPortRefusal: receipt(dead),
         notFleetRefusal: receipt(notFleet),
         unitFileAbsent: installed.stdout.trim(),
