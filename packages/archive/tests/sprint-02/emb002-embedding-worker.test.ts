@@ -55,6 +55,7 @@ import {
   type VectorizeBinding,
 } from '../../src/embedding/space';
 import {
+  CLAIM_LEASE_SECONDS,
   EMBEDDING_PROVIDER_UNBOUND,
   nextAttemptDelaySeconds,
   runEmbeddingJobs,
@@ -188,6 +189,53 @@ async function until<T>(
     value = await read();
   }
   return value;
+}
+
+/**
+ * A latch that holds one provider call open until the case opens it.
+ */
+type Gate = { readonly promise: Promise<void>; readonly open: () => void };
+
+/** A gate that starts closed. */
+function createGate(): Gate {
+  let open: () => void = () => {};
+  const promise = new Promise<void>((resolve) => {
+    open = resolve;
+  });
+  return { promise, open };
+}
+
+/**
+ * The real Workers AI binding with one of its calls held open.
+ *
+ * This holds a real call; it does not stand in for one. The same model and the
+ * same texts still reach Workers AI and the provider's own vectors come back, so
+ * the pass being observed is the pass production runs. The hold is what makes a
+ * pass that outlives its 120 second claim reproducible against real services: the
+ * case reads D1 and starts a competing run while this pass is provably between
+ * one of its own steps, where no sleep and no timing guess could place it.
+ *
+ * `holdAt` is 1-based: 1 holds before the first provider call (the pass has
+ * claimed and is about to embed), 2 holds before the second (the pass has crossed
+ * a batch boundary and can be observed mid-pass).
+ */
+function holdProviderCall(
+  real: AiBinding,
+  holdAt: number,
+  gate: Gate,
+  reached?: () => void
+): AiBinding {
+  let calls = 0;
+  return {
+    async run(model, input) {
+      calls += 1;
+      if (calls === holdAt) {
+        reached?.();
+        await gate.promise;
+      }
+      return real.run(model, input);
+    },
+  };
 }
 
 /** The bindings a platform proxy must hand over for this task's proof. */
@@ -991,6 +1039,167 @@ describe('EMB-002 — the D1-owned embedding worker', () => {
           expect(ranked[0]?.id, `${surviving.id} still ranks first`).toBe(surviving.id);
           observe('EMB-002-TOMBSTONE', `queryVectors for ${surviving.id}'s own text`, ranked);
         }
+      } finally {
+        await platform.dispose();
+        archive.dispose();
+      }
+    },
+    CASE_TIMEOUT_MS
+  );
+
+  it(
+    'EMB-002-LOST-LEASE a run whose 120 second claim ran out is refused the completion write and leaves the winner’s complete row untouched',
+    async () => {
+      const archive = await createLocalArchive();
+      const platform = await openPlatform(archive.persistTo);
+      try {
+        const cape = seedCapeWorld(archive.persistTo);
+        const [jobId] = cape.jobIds as [string];
+
+        // The late run claims for real, then stops INSIDE its provider call. That
+        // is the shape the review found unguarded: a pass that is still working
+        // after the 120 seconds its claim bought have run out.
+        const gate = createGate();
+        const lateStart = new Date();
+        const late = runEmbeddingJobs(
+          { ...platform.bindings, AI: holdProviderCall(platform.bindings.AI, 1, gate) },
+          { now: lateStart }
+        );
+
+        // A lease on a pending row is the observation that the late run claimed it,
+        // and that it is now between its claim and its settlement.
+        const claimed = await until(
+          async () => (await readJobs(platform.bindings, [jobId]))[0] as JobRow,
+          (row) => row.next_attempt_at !== null,
+          'the late run to claim the job',
+          60_000
+        );
+        expect(claimed.status, 'the late run claimed a pending job').toBe('pending');
+        const lateLease = String(claimed.next_attempt_at);
+        observe('EMB-002-LOST-LEASE', 'the late run’s claim', claimed);
+
+        // The competitor's clock is 200 seconds past the late run's, so the late
+        // run's 120 second lease has provably run out and the job is the
+        // competitor's to settle.
+        const winnerNow = new Date(lateStart.getTime() + 200_000);
+        expect(
+          lateLease <= winnerNow.toISOString(),
+          `the late run’s lease ${lateLease} expired before ${winnerNow.toISOString()}`
+        ).toBe(true);
+        await runEmbeddingJobs(platform.bindings, { now: winnerNow });
+
+        const afterWinner = (await readJobs(platform.bindings, [jobId]))[0] as JobRow;
+        observe('EMB-002-LOST-LEASE', 'embedding_jobs after the winner settled it', afterWinner);
+        expect(afterWinner.status, 'the run that held the claim closed the job complete').toBe(
+          'complete'
+        );
+        expect(Number(afterWinner.attempts), 'the winner counted exactly one attempt').toBe(1);
+        expect(afterWinner.completed_at, 'the winner wrote a completion instant').not.toBeNull();
+        expect(afterWinner.next_attempt_at, 'a completed job holds no lease').toBeNull();
+
+        // The late run resumes and tries to report a completion it no longer owns.
+        gate.open();
+        await late;
+        const afterLate = (await readJobs(platform.bindings, [jobId]))[0] as JobRow;
+        observe('EMB-002-LOST-LEASE', 'embedding_jobs after the late run resumed', afterLate);
+
+        expect(afterLate, 'the late run left the winner’s row exactly as it found it').toEqual(
+          afterWinner
+        );
+        expect(Number(afterLate.attempts), 'the late run counted no second attempt').toBe(1);
+        expect(afterLate.completed_at, 'the winner’s completion instant survives').toBe(
+          afterWinner.completed_at
+        );
+      } finally {
+        await platform.dispose();
+        archive.dispose();
+      }
+    },
+    CASE_TIMEOUT_MS
+  );
+
+  it(
+    'EMB-002-LEASE-RENEWED a pass that crosses a batch boundary re-arms its claim, so the job is still leased to it',
+    async () => {
+      const archive = await createLocalArchive();
+      const platform = await openPlatform(archive.persistTo);
+      try {
+        // 51 passages is two provider batches (50 then 1), so the pass has a
+        // between-batch point where it can be observed still holding its claim.
+        const suffix = runId();
+        const documentId = `doc-${suffix}-wide`;
+        const jobId = `job-${suffix}-wide`;
+        const sourceId = `src-${documentId}`;
+        const passageIds = Array.from({ length: 51 }, (_, index) => `pssg-${suffix}-w${index}`);
+        seedDocument(archive.persistTo, {
+          documentId,
+          title: 'Kangerlussuaq observation log',
+          revision: 1,
+          passages: [],
+          jobs: [{ id: jobId, documentRevision: 1, createdAt: '2026-11-01T00:00:01.000Z' }],
+        });
+        // One statement for the 51 passages: the per-row CLI seed used elsewhere
+        // would spend a minute on subprocesses and prove nothing extra. The FTS
+        // trigger still fires per row, exactly as a save writes them.
+        executeSql(
+          archive.persistTo,
+          `INSERT INTO passages (id, source_id, document_id, ordinal, text, created_at) VALUES ${passageIds
+            .map(
+              (id, index) =>
+                `(${sqlText(id)}, ${sqlText(sourceId)}, ${sqlText(documentId)}, ${String(index)}, ${sqlText(`Observation ${String(index)} of the Kangerlussuaq glacier meltwater series.`)}, '2026-11-01T00:00:00.000Z')`
+            )
+            .join(', ')}`
+        );
+
+        // A pass whose own clock started in the past: its claim writes a lease at
+        // `passStart + 120s`, so a lease later than that instant can only come from
+        // a re-arm measured on the clock the pass is actually running on.
+        const passStart = new Date('2026-01-01T00:00:00.000Z');
+        const claimLease = new Date(passStart.getTime() + CLAIM_LEASE_SECONDS * 1000).toISOString();
+        const gate = createGate();
+        let reachedSecondBatch: () => void = () => {};
+        const secondBatch = new Promise<void>((resolve) => {
+          reachedSecondBatch = resolve;
+        });
+        const pass = runEmbeddingJobs(
+          {
+            ...platform.bindings,
+            AI: holdProviderCall(platform.bindings.AI, 2, gate, () => {
+              reachedSecondBatch();
+            }),
+          },
+          { now: passStart }
+        );
+
+        await Promise.race([
+          secondBatch,
+          pass.then(() => {
+            throw new Error('the pass settled before reaching its second embedding batch');
+          }),
+        ]);
+
+        const midPass = (await readJobs(platform.bindings, [jobId]))[0] as JobRow;
+        observe('EMB-002-LEASE-RENEWED', 'embedding_jobs between batches', midPass);
+        expect(midPass.status, 'the pass still holds the job between its batches').toBe('pending');
+        expect(midPass.next_attempt_at, 'the claim is still held as a lease').not.toBeNull();
+        const rearmed = String(midPass.next_attempt_at);
+        expect(
+          rearmed > claimLease,
+          `the re-armed lease ${rearmed} is later than the lease the pass’s start bought (${claimLease})`
+        ).toBe(true);
+        expect(
+          rearmed >= new Date(Date.now() - 5 * 60_000).toISOString(),
+          'the re-armed lease is measured on the clock the pass is running on'
+        ).toBe(true);
+
+        gate.open();
+        await pass;
+        const settled = (await readJobs(platform.bindings, [jobId]))[0] as JobRow;
+        observe('EMB-002-LEASE-RENEWED', 'embedding_jobs after the pass', settled);
+        expect(settled.status, 'the pass that kept its claim closed the job complete').toBe(
+          'complete'
+        );
+        expect(Number(settled.attempts), 'the completion counted one attempt').toBe(1);
       } finally {
         await platform.dispose();
         archive.dispose();
