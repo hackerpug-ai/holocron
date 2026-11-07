@@ -18,6 +18,16 @@
  *   source text   `createProvenanceStore` + `assertQuoteAttested`: the row's text is
  *                 attested under its own sha256 and the quote must be inside it.
  *
+ * There is a second basis beside the web one, and it answers the question a corpus with
+ * no recorded host can still answer: are these bytes the document the owner's library
+ * holds? A row whose url is `holocron://document/<id>`, whose `document_id` is `<id>`,
+ * and whose `content_hash` re-computes over `<id>`, a NUL byte and the bytes its own
+ * passages carry is attested on that digest, graded on one named ceiling, and counted
+ * once per document (`document_id` is its `sourceId`). A web-sourced row keeps its
+ * domain-based grade: the archive basis is reached only when the web basis grounds
+ * nothing for that probe. Identity, bytes and digest must all re-compute, so a wrong
+ * join can only refuse a row — it cannot manufacture the recorded digest.
+ *
  * What this module deliberately does not do: it states no admission floor, it never
  * decides admission (`evaluateEvidenceGate` is the only decision), it imports nothing
  * from `web/` or `fulcrum/`, and it never writes a `research_web_calls` row — a corpus
@@ -74,16 +84,42 @@ export type CorpusSearchHit = {
 };
 
 /**
+ * How many characters two slices of one document share.
+ *
+ * `chunkDocument()` joins its slices with `overlap` tokens of the previous slice, and
+ * one token is `CHARS_PER_TOKEN` characters: the defaults it is called with here (512
+ * tokens per slice, 64 tokens of overlap, 4 characters per token) make that 256
+ * characters. A slice that was shorter than the overlap repeats nothing, because the
+ * next slice starts where it ended.
+ */
+const ARCHIVE_CHUNK_OVERLAP_CHARS = 256;
+
+/**
+ * The tier an attested archive document reaches — the same number the source-tier rule
+ * states for an institutional reference host, and the ceiling the two grader penalties
+ * are subtracted from. It is a ceiling and never a floor: a document with no recorded
+ * publication date and fewer than 500 attested characters grades 2 and the gate refuses
+ * it at its own floor.
+ */
+export const ARCHIVE_ATTESTED_TIER = 4;
+
+/**
  * One `sources` row that could ground an evidence row, as the corpus records it.
- * `contentHash` is the row's own `content_hash`, and `text` its `normalized_text`.
+ * `contentHash` is the row's own `content_hash`, `text` its `normalized_text`, and
+ * `passages` the slices of one document that its own `passages` rows hold — which is
+ * what an archive row's bytes have to be read from, because its `normalized_text` is
+ * NULL in every corpus the hive runs on.
  */
 export type CorpusProvenance = {
   sourceId: string;
+  sourceKind: string;
+  documentId: string | null;
   url: string;
   canonicalDomain: string | null;
   publishedAt: string | null;
   text: string;
   contentHash: string | null;
+  passages: ReadonlyArray<{ ordinal: number; text: string }>;
 };
 
 /** One evidence row to ground: which row, which claim, and the quote to attest. */
@@ -99,11 +135,17 @@ export type CorpusProvenanceRefusal =
   | 'NO_PROVENANCE'
   | 'AMBIGUOUS_PROVENANCE'
   | 'QUOTE_NOT_ATTESTED'
-  | 'CONTENT_HASH_MISMATCH';
+  | 'CONTENT_HASH_MISMATCH'
+  | 'ARCHIVE_IDENTITY_MISSING'
+  | 'ARCHIVE_TEXT_UNRECOVERABLE';
+
+/** Which question grounded a row: where its text came from, or what document it is. */
+export type CorpusProvenanceBasis = 'web' | 'archive';
 
 export type CorpusGroundedRow = {
   evidenceId: string;
   claimId: string;
+  basis: CorpusProvenanceBasis;
   provenance: CorpusProvenance;
   quote: string;
   sourceText: string;
@@ -118,22 +160,31 @@ export type CorpusProvenanceResolution = {
 type RawProvenanceRow = {
   probe_source_id: string;
   source_id: string;
+  source_kind: string | null;
+  document_id: string | null;
   url: string | null;
   source_domain: string | null;
   metadata_json: string | null;
   normalized_text: string | null;
   content_hash: string | null;
+  passages_json: string | null;
 };
 
 /**
  * Every `sources` row that could ground each probe, in ONE statement: the probe's own
- * row, plus every row whose `normalized_text` contains the probe's quote.
+ * row, plus every row whose `normalized_text` contains the probe's quote, with that
+ * row's own passages aggregated beside it.
  *
  * The containment leg is what joins a retrieved passage to the row that recorded where
  * the text came from: `writeDocumentCorpus` writes a `holocron://document/<id>` source
  * with no `normalized_text`, and `importBindingPackSources` writes the same text with a
  * real url, domain and hash — but no passages. Retrieval can only see the first, so the
  * second is found by its content.
+ *
+ * The passages aggregate is what an archive row's bytes are reconstructed from: one
+ * correlated subquery inside the same round trip, so a stage invocation still reads the
+ * corpus once. It carries only `ordinal` and the slice's own text — never the
+ * `situating_header`, which the writer generated rather than took from the document.
  */
 export async function readCorpusProvenance(
   sql: Sql,
@@ -154,11 +205,21 @@ export async function readCorpusProvenance(
     SELECT
       p.source_id AS probe_source_id,
       s.id::text AS source_id,
+      s.source_kind AS source_kind,
+      s.document_id AS document_id,
       s.url AS url,
       s.source_domain AS source_domain,
       s.metadata_json::text AS metadata_json,
       s.normalized_text AS normalized_text,
-      s.content_hash AS content_hash
+      s.content_hash AS content_hash,
+      (
+        SELECT coalesce(
+          json_agg(json_build_object('ordinal', q.ordinal, 'text', q.text) ORDER BY q.ordinal),
+          '[]'::json
+        )
+        FROM passages q
+        WHERE q.source_id = s.id AND q.text <> ''
+      )::text AS passages_json
     FROM probes p
     INNER JOIN sources s
       ON s.id::text = p.source_id
@@ -170,15 +231,41 @@ export async function readCorpusProvenance(
     if (list.some((candidate) => candidate.sourceId === row.source_id)) continue;
     list.push({
       sourceId: row.source_id,
+      sourceKind: (row.source_kind ?? '').trim(),
+      documentId: row.document_id ?? null,
       url: (row.url ?? '').trim(),
       canonicalDomain: canonicalDomainOf(row.source_domain),
       publishedAt: publicationDateOf(row.metadata_json),
       text: row.normalized_text ?? '',
       contentHash: row.content_hash ?? null,
+      passages: passagesOf(row.passages_json),
     });
     byProbe.set(row.probe_source_id, list);
   }
   return byProbe;
+}
+
+/** The `ordinal`/`text` slices one row's passages aggregate carries, in order. */
+function passagesOf(aggregated: string | null): Array<{ ordinal: number; text: string }> {
+  if (aggregated === null || aggregated.trim() === '') return [];
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(aggregated) as unknown;
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(parsed)) return [];
+  const passages: Array<{ ordinal: number; text: string }> = [];
+  for (const entry of parsed) {
+    if (typeof entry !== 'object' || entry === null || Array.isArray(entry)) continue;
+    const record = entry as Record<string, unknown>;
+    const ordinal = record.ordinal;
+    const text = record.text;
+    if (typeof ordinal !== 'number' || !Number.isInteger(ordinal)) continue;
+    if (typeof text !== 'string') continue;
+    passages.push({ ordinal, text });
+  }
+  return passages;
 }
 
 /** The recorded domain, lower-cased and trimmed; null when the row records none. */
@@ -228,6 +315,132 @@ function urlYieldsDomain(url: string): boolean {
 }
 
 /**
+ * The document identity a `holocron://document/<id>` url names, or null.
+ *
+ * The shape is exact: scheme `holocron:`, host `document`, path `/<id>`, no query and
+ * no fragment. A bare scheme names nothing, and nothing else in the corpus is an
+ * archive identity.
+ */
+function archiveDocumentIdOf(url: string): string | null {
+  if (url === '') return null;
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return null;
+  }
+  if (parsed.protocol !== 'holocron:') return null;
+  if (parsed.host !== 'document') return null;
+  if (parsed.search !== '' || parsed.hash !== '') return null;
+  const path = parsed.pathname;
+  if (!path.startsWith('/')) return null;
+  const id = path.slice(1);
+  if (id === '' || id.includes('/')) return null;
+  return id;
+}
+
+/**
+ * The bytes a document's own slices carry, joined the way the chunker sliced them.
+ *
+ * `chunkDocument()` cuts `maxChars` windows, prefers a whitespace break near the end of
+ * a window, and starts the next one `overlapChars` before the previous one ended — so
+ * the next slice begins with the tail of what came before, unless that tail was the
+ * whole of a short slice. This repeats that rule exactly: append the later slice with
+ * its leading overlap dropped when it is longer than the overlap and begins with it,
+ * and append it whole otherwise.
+ *
+ * `null` when the row's non-empty ordinals are not exactly `0..m-1` with `m >= 1`: a
+ * hole in a document is a document this stage cannot claim to have read.
+ */
+export function reconstructArchiveText(
+  passages: ReadonlyArray<{ ordinal: number; text: string }>
+): string | null {
+  const ordered = passages
+    .filter((passage) => passage.text !== '')
+    .slice()
+    .sort((a, b) => a.ordinal - b.ordinal);
+  if (ordered.length === 0) return null;
+  for (let index = 0; index < ordered.length; index += 1) {
+    if (ordered[index]?.ordinal !== index) return null;
+  }
+
+  let content = ordered[0]?.text ?? '';
+  for (const passage of ordered.slice(1)) {
+    const overlap = content.slice(-ARCHIVE_CHUNK_OVERLAP_CHARS);
+    content +=
+      passage.text.length > overlap.length && passage.text.startsWith(overlap)
+        ? passage.text.slice(overlap.length)
+        : passage.text;
+  }
+  return content;
+}
+
+/**
+ * Attest one archive row from what it records about itself: the identity its url and
+ * `document_id` agree on, the bytes its own passages carry, and the digest those bytes
+ * must re-compute.
+ *
+ * The reason names the first thing that failed, in that order. `content_hash` is the
+ * only oracle: `writeDocumentCorpus()` wrote it over `<document_id>`, a NUL byte and the
+ * document's content, so a reconstruction that guessed wrong cannot produce it — a wrong
+ * join can only refuse a row, never admit one.
+ */
+export function attestArchiveDocument(provenance: CorpusProvenance):
+  | {
+      attested: {
+        sourceId: string;
+        documentId: string;
+        text: string;
+        contentHash: string;
+        publishedAt: string | null;
+      };
+    }
+  | { reason: CorpusProvenanceRefusal } {
+  const namedByUrl = archiveDocumentIdOf(provenance.url);
+  const recorded = provenance.documentId;
+  if (namedByUrl === null || recorded === null || recorded !== namedByUrl) {
+    return { reason: 'ARCHIVE_IDENTITY_MISSING' };
+  }
+
+  const text = reconstructArchiveText(provenance.passages);
+  if (text === null) return { reason: 'ARCHIVE_TEXT_UNRECOVERABLE' };
+
+  const contentHash = provenance.contentHash;
+  if (contentHash === null || contentHash !== sha256Text(`${recorded}\0${text}`)) {
+    return { reason: 'CONTENT_HASH_MISMATCH' };
+  }
+
+  return {
+    attested: {
+      // The document is the source: one document counts once however many rows or
+      // passages of it a corpus holds.
+      sourceId: recorded,
+      documentId: recorded,
+      text,
+      contentHash,
+      publishedAt: provenance.publishedAt,
+    },
+  };
+}
+
+/**
+ * The grade an attested archive document earns: the named ceiling minus the grader's
+ * own two penalties, clamped to the grader's own range.
+ *
+ * It reads exactly two things — the length of the bytes the digest bound, and the
+ * publication date the row records — and nothing about the document's title, its
+ * position in the corpus, its header or a model's opinion of it. A document with no
+ * recorded date and at least 500 attested characters grades 3; under 500 it grades 2.
+ */
+export function gradeAttestedArchive(opts: {
+  attestedText: string;
+  publishedAt: string | null;
+}): number {
+  const penalties = (opts.publishedAt === null ? 1 : 0) + (opts.attestedText.length < 500 ? 1 : 0);
+  return Math.min(5, Math.max(1, ARCHIVE_ATTESTED_TIER - penalties));
+}
+
+/**
  * Pick exactly one provenance row per probe, attest its text, and assert the quote is
  * inside it — or refuse the row by name.
  *
@@ -236,6 +449,12 @@ function urlYieldsDomain(url: string): boolean {
  * which source the passage came from, and guessing is how a grade outruns its provenance.
  * The same holds when two candidates on one domain both contain the quote: two rows are
  * two sources, and the lower id is no more the passage's origin than the higher one.
+ *
+ * When the web basis grounds nothing for a probe, the probe's OWN row is offered to the
+ * archive basis — never another row, because attestation is a claim about the document
+ * the passage came from, and a passage cannot testify for a document it was not cut
+ * from. A row whose url names a host keeps its domain-based grade: the owner's decision
+ * is that a web-sourced row is graded on where it came from.
  */
 export function resolveEvidenceProvenance(opts: {
   probes: ReadonlyArray<CorpusProbe>;
@@ -268,6 +487,45 @@ export function resolveEvidenceProvenance(opts: {
     }
 
     if (addressable.length === 0) {
+      // ── the archive basis, reached only where the web basis grounds nothing ──
+      // The probe's own row, and only when that row names no host: a web row's refusals
+      // keep the vocabulary above, and an archive row's bytes are reconstructed from the
+      // passages that belong to it.
+      const own = candidates.find((candidate) => candidate.sourceId === probe.sourceId);
+      if (own !== undefined && !urlYieldsDomain(own.url)) {
+        const attested = attestArchiveDocument(own);
+        if ('reason' in attested) {
+          refused.push({ evidenceId: probe.evidenceId, reason: attested.reason });
+          continue;
+        }
+        const archiveText = attested.attested.text;
+        opts.store.attest(archiveText, {
+          url: own.url,
+          finalUrl: own.url,
+          fetchedAt: attested.attested.publishedAt ?? '',
+          provider: CORPUS_PROVIDER_LABEL,
+          acquisition: 'read',
+          webCallId: '',
+          byteLength: Buffer.byteLength(archiveText, 'utf8'),
+        });
+        try {
+          assertQuoteAttested({ quote: probe.quote, sourceText: archiveText, store: opts.store });
+        } catch {
+          refused.push({ evidenceId: probe.evidenceId, reason: 'QUOTE_NOT_ATTESTED' });
+          continue;
+        }
+        grounded.push({
+          evidenceId: probe.evidenceId,
+          claimId: probe.claimId,
+          basis: 'archive',
+          // The document identity, so one document's rows are one source to the gate.
+          provenance: { ...own, sourceId: attested.attested.documentId },
+          quote: probe.quote,
+          sourceText: archiveText,
+        });
+        continue;
+      }
+
       refused.push({
         evidenceId: probe.evidenceId,
         reason: sawDomainUrl || sawUnboundText ? 'CONTENT_HASH_MISMATCH' : 'NO_PROVENANCE',
@@ -322,6 +580,7 @@ export function resolveEvidenceProvenance(opts: {
     grounded.push({
       evidenceId: probe.evidenceId,
       claimId: probe.claimId,
+      basis: 'web',
       provenance: chosen,
       quote: probe.quote,
       sourceText,
@@ -407,11 +666,13 @@ export async function gradeCorpusEvidence(opts: {
   const store = createProvenanceStore();
   const { grounded, refused } = resolveEvidenceProvenance({ probes, candidates, store });
 
-  // ── grade: the source tier the row's own url and domain earn, minus its own
-  //    recorded penalties. No model proposal, so the corroboration bonus has no
-  //    headroom and the grade never rises above what the source itself supports.
+  // ── grade: a web row earns the source tier its own url and domain support, minus its
+  //    own recorded penalties; an archive row earns the one named attestation ceiling
+  //    minus the same two penalties. No model proposal either way, so the corroboration
+  //    bonus has no headroom and the grade never rises above what the source supports.
+  const webGrounded = grounded.filter((row) => row.basis === 'web');
   const grades = gradeEvidenceSet(
-    grounded.map((row) => ({
+    webGrounded.map((row) => ({
       sourceId: row.provenance.sourceId,
       canonicalDomain: row.provenance.canonicalDomain ?? '',
       url: row.provenance.url,
@@ -421,9 +682,19 @@ export async function gradeCorpusEvidence(opts: {
     }))
   );
   const gradeByEvidenceId = new Map<string, number>();
-  grounded.forEach((row, index) => {
+  webGrounded.forEach((row, index) => {
     gradeByEvidenceId.set(row.evidenceId, grades[index]?.grade ?? 1);
   });
+  for (const row of grounded) {
+    if (row.basis !== 'archive') continue;
+    gradeByEvidenceId.set(
+      row.evidenceId,
+      gradeAttestedArchive({
+        attestedText: row.sourceText,
+        publishedAt: row.provenance.publishedAt,
+      })
+    );
+  }
 
   // ── entailment: one judged batch with decoys on. A discarded batch admits nothing.
   const batch =
