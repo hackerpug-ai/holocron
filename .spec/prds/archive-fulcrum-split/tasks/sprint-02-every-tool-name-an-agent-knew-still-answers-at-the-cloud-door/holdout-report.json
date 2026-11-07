@@ -119,6 +119,30 @@
       ],
       "failed_finding_ids": [],
       "repaired_finding_ids": []
+    },
+    {
+      "task": "sprint-end",
+      "approved_sha": "4e4c163f64e038fb7f3ede2eba48bd8f3a16bf5e",
+      "selection_id": "sel-6d8be09dcf3d644c",
+      "result": "INCOMPLETE",
+      "check_result": "INCOMPLETE",
+      "check_digest": "5160b17a3c8c71a9941688640af245dd47a7721d351ade0eb55ee52701fa6f1f",
+      "case_ids": [
+        "retr02-idempotent-altclient",
+        "retr02-idempotent-negative",
+        "retr02-idempotent-positive",
+        "retr02-idempotent-preserve",
+        "retr02-rename-altclient",
+        "retr02-rename-negative",
+        "retr02-rename-positive",
+        "retr02-rename-preserve",
+        "retr02-sweep-altclient",
+        "retr02-sweep-negative",
+        "retr02-sweep-positive",
+        "retr02-sweep-preserve"
+      ],
+      "failed_finding_ids": [],
+      "repaired_finding_ids": []
     }
   ],
   "selections": [
