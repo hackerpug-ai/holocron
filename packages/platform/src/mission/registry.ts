@@ -375,6 +375,12 @@ export const MISSION_EXECUTORS: readonly MissionExecutorRegistration[] = [
     description: 'Real fleet CHALLENGE model stage.',
   },
   {
+    executorRef: 'builtin.research-ground@1',
+    stageKind: 'research.ground@1',
+    description:
+      'Honest corpus grounding: provenance grade, judged entailment, corpus-only disconfirmation.',
+  },
+  {
     executorRef: 'evidence-gate',
     stageKind: 'research.gate@1',
     description: 'Pure TypeScript evidence gate stage (deterministic admission).',
@@ -614,6 +620,16 @@ export const MISSION_STAGES: readonly MissionStageRegistration[] = [
     inputSchema: { schemaRef: 'mission.research.assay.output', schemaVersion: 1 },
     outputSchema: { schemaRef: 'mission.research.challenge.output', schemaVersion: 1 },
     description: 'CHALLENGE generation on a distinct bound fleet role.',
+    roleBinding: 'required',
+    checkpointAllowed: true,
+  },
+  {
+    stageKind: 'research.ground@1',
+    executorRef: 'builtin.research-ground@1',
+    inputSchema: { schemaRef: 'mission.research.challenge.output', schemaVersion: 1 },
+    outputSchema: { schemaRef: 'mission.research.challenge.output', schemaVersion: 1 },
+    description:
+      'Honest corpus grounding: provenance grade, judged entailment, corpus-only disconfirmation.',
     roleBinding: 'required',
     checkpointAllowed: true,
   },

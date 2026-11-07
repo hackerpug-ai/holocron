@@ -4,7 +4,18 @@
  */
 import { createHash } from 'node:crypto';
 
-const SLUG_RE = /^[a-z0-9][a-z0-9-]{1,48}$/;
+/**
+ * The frozen vocabulary's slug form, and only these two shapes:
+ *
+ *   - lower-case words joined by dashes (`durable-evidence`, `alpha`), 2 to 49 chars;
+ *   - the mission's own numbered component names (`component_1` … `component_999`),
+ *     which is what `--components <n>` generates and what the standing-digest evidence
+ *     builder already writes.
+ *
+ * Nothing else widens: `component_`, `component_1x`, `_leading` and `Bad_Slug` all stay
+ * out.
+ */
+const SLUG_RE = /^(?:[a-z0-9][a-z0-9-]{1,48}|component_[1-9][0-9]{0,2})$/;
 
 export type FrozenComponents = {
   readonly components: readonly string[];
