@@ -272,6 +272,36 @@ function coverageFillerContent(index: number): string {
   ).join('\n\n');
 }
 
+/**
+ * TOOL-003-FILTERED-CORPUS — the fixture that makes a page's rows the WRONG
+ * evidence for coverage.
+ *
+ * The meaning leg completes the archive only when the page it got is not the
+ * archive (`src/door/tools/hybrid.ts`, `readMeaningCandidates`). What that page
+ * holds is decided by `queryVectors`, whose metadata filter carries `category`,
+ * `research_type` and `status` — and never `isPublic`, because a share changes
+ * without re-embedding. So an `isPublic` filter reaches D1 only, and a page of
+ * documents the filter drops is still a full page: a leg that counted those
+ * rows as coverage answered as if it had read the archive, and every document
+ * the filter admits behind the page was silently omitted. That is the observed
+ * failure — `filters: {isPublic: false}` on an archive of public filler and one
+ * private document answered `totalResults` 0 from a successful-looking call.
+ *
+ * The fixture: `FILTERED_FILLER_COUNT` PUBLIC documents of the tower prose that
+ * sits near `MEANING_QUERY`, one PUBLIC heliograph document, and one PRIVATE
+ * sourdough document — the least relevant of them all, and the only document
+ * `isPublic: false` admits.
+ *
+ * `limit: 1` is deliberate: the vector leg asks for `max(limit*5, 50)`, so this
+ * is the smallest fixture that still fills a page (`FILTERED_PAGE_FLOOR`) and
+ * leaves the private document behind it. The unfiltered call uses
+ * `MAX_ONE_PAGE_OF_VECTORS` so both documents are on its page and the pass it
+ * must not lose is asserted on a row count the caller asked for.
+ */
+const FILTERED_FILLER_COUNT = 16;
+/** The page floor: `limit` below 10 still asks the vector leg for this many ids. */
+const FILTERED_PAGE_FLOOR = 50;
+
 /** A 36-character UUID: the shape every id this door mints has. */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -444,6 +474,28 @@ async function saveDocumentWithPassages(
 }
 
 /**
+ * Makes one saved document public through the door, and checks that it did.
+ *
+ * Sharing moves `updated_at` and not `revision`, so the document keeps the
+ * vectors it was saved with; that is exactly why `isPublic` cannot be a
+ * Vectorize metadata filter and has to be applied in D1.
+ */
+async function shareDocument(client: Client, documentId: string): Promise<void> {
+  const shared = await client.callTool({
+    name: 'share_document',
+    arguments: { documentId },
+  });
+  const answer = answerOf(shared);
+  expect(
+    answer.isError,
+    `share_document made ${documentId} public: ${textOf(shared)}`
+  ).toBeUndefined();
+  expect(structuredContentOf(shared).isPublic, `share_document reported ${documentId} public`).toBe(
+    true
+  );
+}
+
+/**
  * Polls `read` until `holds` or the ceiling runs out, and returns the last value.
  *
  * Vectorize applies writes asynchronously, so the meaning proof can only poll:
@@ -469,12 +521,27 @@ async function until<T>(
   return value;
 }
 
-/** The document-scope search the meaning proof polls. */
-async function documentSearch(client: Client, query: string, limit = 10): Promise<SearchAnswer> {
+/**
+ * The document-scope search the meaning proof polls, optionally under filters.
+ *
+ * `filters` is sent only when the case names one, so every existing call keeps
+ * asking exactly the question it asked before.
+ */
+async function documentSearch(
+  client: Client,
+  query: string,
+  limit = 10,
+  filters?: { readonly isPublic?: boolean }
+): Promise<SearchAnswer> {
   return searchAnswerOf(
     await client.callTool({
       name: 'hybrid_search',
-      arguments: { query, scope: 'documents', limit },
+      arguments: {
+        query,
+        scope: 'documents',
+        limit,
+        ...(filters === undefined ? {} : { filters }),
+      },
     })
   );
 }
@@ -1146,6 +1213,126 @@ describe('TOOL-003 — hybrid_search over FTS5 and Vectorize', () => {
           breadDecoyIndex,
           'the two queries rank the two documents opposite ways'
         ).toBeLessThan(breadTargetIndex);
+      } finally {
+        if (client !== undefined) await client.close();
+        if (door !== undefined) await door.stop();
+        archive.dispose();
+      }
+    },
+    CASE_TIMEOUT_MS
+  );
+
+  it(
+    'TOOL-003-FILTERED-CORPUS a filtered search answers the document the filter admits even when it sits behind a page of documents the filter drops',
+    async () => {
+      const archive = await createLocalArchive();
+      let door: Awaited<ReturnType<typeof startDoor>> | undefined;
+      let client: Client | undefined;
+      try {
+        const key = issueClient(
+          archive.persistTo,
+          'hyb-filtered-agent',
+          'archive:read,archive:write,share:manage,research:request'
+        );
+        door = await startDoor({ persistTo: archive.persistTo });
+        client = await connectClient(door.url, key);
+
+        // ── the fixture: PUBLIC filler that outnumbers a page, one PUBLIC
+        // document the query is about, and one PRIVATE document it is not. The
+        // private one is the only document `isPublic: false` admits, so it is
+        // the whole answer once the filter runs.
+        let livePassages = 0;
+        for (let index = 0; index < FILTERED_FILLER_COUNT; index += 1) {
+          const filler = await saveDocumentWithPassages(
+            client,
+            `${COVERAGE_FILLER_TITLE} F${String(index)}`,
+            coverageFillerContent(index)
+          );
+          expect(
+            filler.passageCount,
+            `filler document ${String(index)} saves as ${String(COVERAGE_FILLER_PASSAGES)} passages`
+          ).toBe(COVERAGE_FILLER_PASSAGES);
+          await shareDocument(client, filler.documentId);
+          livePassages += filler.passageCount;
+        }
+        const heliographId = await saveDocument(client, HELIOGRAPH_TITLE, HELIOGRAPH_CONTENT);
+        await shareDocument(client, heliographId);
+        const sourdoughId = await saveDocument(client, SOURDOUGH_TITLE, SOURDOUGH_CONTENT);
+        livePassages += 2;
+        observe('TOOL-003-FILTERED-CORPUS', 'the archive the case builds', {
+          fillerDocuments: FILTERED_FILLER_COUNT,
+          livePassages,
+          heliographId,
+          sourdoughId,
+        });
+        // The premise, stated as a checked fact: the archive is larger than the
+        // page a `limit: 1` search asks for, so the private document cannot be on
+        // that page — it can only be answered by reading what the page did not
+        // reach.
+        expect(
+          livePassages,
+          'the corpus holds more live passages than the page a limit:1 search asks for'
+        ).toBeGreaterThan(FILTERED_PAGE_FLOOR);
+
+        // ── the unfiltered answer: both documents, the public one first. This is
+        // the pass that must not change, and its poll is also the readiness
+        // signal — both vectors are in the index once both documents answer.
+        const unfiltered = await until(
+          () => documentSearch(client as Client, MEANING_QUERY, MAX_ONE_PAGE_OF_VECTORS),
+          (answer) => {
+            const ids = answer.results.map((row) => rowDocumentId(row));
+            return ids.indexOf(heliographId) === 0 && ids.indexOf(sourdoughId) > 0;
+          },
+          'hybrid_search to answer both the public heliograph and the private decoy, the public one first'
+        );
+        observe('TOOL-003-FILTERED-CORPUS', 'the unfiltered answer', {
+          totalResults: unfiltered.totalResults,
+          rows: unfiltered.results.length,
+          heliographIndex: unfiltered.results.findIndex(
+            (row) => rowDocumentId(row) === heliographId
+          ),
+          decoyIndex: unfiltered.results.findIndex((row) => rowDocumentId(row) === sourdoughId),
+          firstRow: unfiltered.results[0],
+        });
+        const unfilteredIds = unfiltered.results.map((row) => rowDocumentId(row));
+        expect(
+          unfilteredIds.indexOf(heliographId),
+          'the unfiltered search still ranks the public heliograph first'
+        ).toBe(0);
+        expect(
+          unfilteredIds.indexOf(sourdoughId),
+          'the unfiltered search still answers the private decoy below it'
+        ).toBeGreaterThan(0);
+
+        // ── the proof: the filter admits one document, and it is the one behind
+        // the page. The poll above established that both vectors are in the
+        // index, so a leg that reads the corpus the filter admits answers it on
+        // this call, while a leg that counts the page's rows answers nothing.
+        const privateOnly = await documentSearch(client as Client, MEANING_QUERY, 1, {
+          isPublic: false,
+        });
+        observe(
+          'TOOL-003-FILTERED-CORPUS',
+          'the isPublic:false answer behind a page of public documents',
+          privateOnly
+        );
+        expect(
+          privateOnly.totalResults,
+          'the isPublic:false search answers the one document the filter admits'
+        ).toBe(1);
+        const privateRow = privateOnly.results[0] as SearchRow;
+        expect(
+          documentIdOf(privateRow),
+          'the answered document is the private one, not a public document the filter drops'
+        ).toBe(sourdoughId);
+        expect(titleOf(privateRow), 'the answered row is titled by its document').toBe(
+          SOURDOUGH_TITLE
+        );
+        expect(privateRow.isPublic, 'the answered row is private').toBe(false);
+        expect(
+          privateOnly.results.map((row) => rowDocumentId(row)),
+          'the public heliograph is not in the filtered answer'
+        ).not.toContain(heliographId);
       } finally {
         if (client !== undefined) await client.close();
         if (door !== undefined) await door.stop();

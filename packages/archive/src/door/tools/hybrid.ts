@@ -51,6 +51,12 @@
  * - A provider that is absent or fails is refused by name (`ROLE_UNAVAILABLE`),
  *   never answered as lexical-only success and never left to become a bare HTTP
  *   `500`. A whitespace-only query answers `totalResults` 0 without embedding.
+ * - A page is evidence only of the rows this query ADMITS. `isPublic` runs in D1
+ *   alone, so a page can be full of documents the filter drops; counting those
+ *   rows as coverage answered `totalResults` 0 for an archive whose one admitted
+ *   document sat behind the page. Coverage is therefore counted over the page's
+ *   rows that pass `matchesFilters`, and nothing else about an unfiltered answer
+ *   changes, because that screen is always true without filters.
  *
  * The module imports nothing from the Workers runtime: `env` is structural, the
  * same discipline `src/embedding/space.ts` and `src/door/tools/search.ts` keep.
@@ -575,10 +581,14 @@ export const MAX_COMPLETED_PASSAGES = 1000;
  * — a document still keeps its best passage, never a sum.
  *
  * What decides whether the page can stand on its own is the ARCHIVE's own passage
- * count, never the page's length. A short page is not evidence: Vectorize applies
+ * count — never the page's length. A short page is not evidence: Vectorize applies
  * writes asynchronously, so a query can answer from a view that is missing a
  * passage whose vector already exists — and a leg that trusted the page's length
- * would answer as if that document were not in the archive at all.
+ * would answer as if that document were not in the archive at all. The rows that
+ * count toward that comparison are the page's rows THIS QUERY ADMITS: a filter
+ * `queryVectors` cannot send (`isPublic`) is applied in D1, so a page otherwise
+ * full of documents the filter drops is not coverage of the archive the filter
+ * describes.
  */
 async function readMeaningCandidates(
   ctx: DoorToolContext,
@@ -600,22 +610,31 @@ async function readMeaningCandidates(
           ctx,
           page.map((hit) => hit.id)
         );
-  const documentOfPassage = new Map<string, string>();
-  for (const row of pageRows) documentOfPassage.set(passageIdOf(row), documentIdOf(row));
+  const rowOfPassage = new Map<string, PassageRow>();
+  for (const row of pageRows) rowOfPassage.set(passageIdOf(row), row);
 
   // A vector whose passage row is gone is dropped here, exactly as the candidate
-  // join drops it later; its document is not covered by this page.
+  // join drops it later; its document is not covered by this page. A vector whose
+  // row this query's filters drop is dropped too: the page's own metadata filter
+  // carries `category`, `research_type` and `status` and never `isPublic` (a share
+  // changes without re-embedding), so a page can be FULL of documents the filter
+  // admits nothing of. Counting those rows would make the page look like the
+  // archive, and every document the filter does admit behind the page would be
+  // silently omitted — the observed failure of a `filters: {isPublic: false}`
+  // search over public filler. With no filters `matchesFilters` is always true,
+  // so this screen changes nothing about an unfiltered answer.
   const ranked: { hit: VectorHit; order: number }[] = [];
   const covered = new Set<string>();
   let dead = 0;
   for (const hit of page) {
-    const documentId = documentOfPassage.get(hit.id);
-    if (documentId === undefined) {
+    const row = rowOfPassage.get(hit.id);
+    if (row === undefined) {
       dead += 1;
       continue;
     }
+    if (!matchesFilters(asRankedPassage(row, hit.score), filters)) continue;
     ranked.push({ hit, order: ranked.length });
-    covered.add(documentId);
+    covered.add(documentIdOf(row));
   }
 
   // The page is the archive only when it holds every live passage the filters
