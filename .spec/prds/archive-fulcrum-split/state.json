@@ -269,8 +269,8 @@
           "merge_sha": "067b0e4963f433c81812f58ba08c0bcc0f1b2cba"
         },
         "HIVE-008": {
-          "status": "in_review",
-          "merge_sha": null
+          "status": "landed",
+          "merge_sha": "af0cedfe0432ca8801b166c4eac6f171fe32c539"
         },
         "FIX-HIVE-008-1": {
           "status": "completed",
