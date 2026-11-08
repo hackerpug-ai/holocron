@@ -31,6 +31,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_VECTOR_LIMIT, MAX_VECTOR_LIMIT } from '../../src/door/tools/vector';
 import { connectClient, createLocalArchive, startDoor } from '../harness/door-harness';
 import { type D1Row, d1Rows, holo } from '../harness/holo-cli';
 
@@ -116,13 +117,26 @@ const GET_VECTORS_TIMEOUT_MS = 60_000;
 /**
  * How many times one `get-vectors` read is retried.
  *
- * The read shells out to a second wrangler process while the door's own
- * `wrangler dev` holds the shared credentials file, and that race has been
- * observed to answer `Authentication error [code: 10000]` once and succeed on
- * the next call. The retry covers that CLI read only: every assertion below is
- * made on one answer and is never retried.
+ * Two things make one read unreliable, and both are the service's timing, not
+ * this file's:
+ *
+ * - The read shells out to a second wrangler process while the door's own
+ *   `wrangler dev` holds the shared credentials file, and that race has been
+ *   observed to answer `Authentication error [code: 10000]` once and succeed on
+ *   the next call.
+ * - The vector is written after the save answers (`waitUntil` starts the
+ *   embedding pass), and the index answers a query before it answers a read by
+ *   id: measured on the live preview index, a passage saved through this door
+ *   completed its embedding job within 10 seconds and became readable with
+ *   `get-vectors` between 10 and 20 seconds later. A three-attempt window was
+ *   measured to expire inside that lag and fail the case on a passage whose
+ *   vector existed seconds afterwards, so the window is a wait for an
+ *   asynchronous write, not a tolerance for a wrong answer.
+ *
+ * The retry covers that CLI read only: every assertion below is made on one
+ * answer and is never retried.
  */
-const GET_VECTORS_ATTEMPTS = 3;
+const GET_VECTORS_ATTEMPTS = 20;
 /** How long the read waits between attempts. */
 const GET_VECTORS_RETRY_MS = 3_000;
 
@@ -325,6 +339,153 @@ async function documentSearch(client: Client, query: string): Promise<SearchAnsw
       arguments: { query, scope: 'documents', limit: 10 },
     })
   );
+}
+
+// ── FIX-GATE-23-1 — the exact-cosine case and the world it builds ───────────
+
+/**
+ * Writes one observation line for the exact-cosine case.
+ *
+ * Separate from `observe()` so a reader of either log can tell which case wrote
+ * the line: `TOOL-004-SPACE` and `FIX-GATE-23-1-EXACT` share this file, and the
+ * exact case's lines are the receipt for a number, not for a refusal.
+ */
+function observeExact(label: string, payload: unknown): void {
+  process.stdout.write(`[FIX-GATE-23-1-EXACT] ${label} ${JSON.stringify(payload)}\n`);
+}
+
+/** How many filler documents the exact world saves beside the target. */
+const EXACT_FILLER_DOCUMENTS = 14;
+/** How many sections each filler document carries: one per passage at the door's window. */
+const EXACT_SECTIONS_PER_DOCUMENT = 4;
+/**
+ * How long one filler section runs.
+ *
+ * The chunker's window is 2048 characters with 256 of overlap, so a document of
+ * four ~1746-character sections breaks at the three paragraph boundaries and
+ * answers four passages — the count each save is asserted against below.
+ */
+const EXACT_SECTION_CHARS = 1746;
+/** Every passage the exact world holds: 14 × 4 filler passages plus the target's one. */
+const EXACT_PASSAGE_TOTAL = EXACT_FILLER_DOCUMENTS * EXACT_SECTIONS_PER_DOCUMENT + 1;
+/** The document the cross pair reads its second vector from. */
+const EXACT_TARGET_TITLE = 'Exact target';
+const EXACT_TARGET_CONTENT =
+  'The tide gauge at the harbour mouth was read at every slack water and entered in the harbour book. Marker zqexacttarget.';
+/**
+ * How close a reported score must be to the cosine computed from the same two
+ * stored vectors, and to 1.0 for a vector sent as its own query.
+ */
+const EXACT_TOLERANCE = 1e-3;
+/**
+ * The smallest cosine a cross pair may carry.
+ *
+ * Below this the pair is not informative: two passages that similar could both
+ * read near 1.0 for reasons other than the metric, so the pair the case asserts
+ * on is chosen to sit above it.
+ */
+const EXACT_MIN_CROSS_COSINE = 0.25;
+/**
+ * The ceiling of a reported score.
+ *
+ * The arithmetic can overshoot 1 by a rounding step (`1.0000000000000002`), and
+ * the wire may carry that; anything above this is not a cosine.
+ */
+const EXACT_SCORE_CEILING = 1.000001;
+/** One exact case's own timeout: fifteen saves, a 300 second ceiling, and the reads. */
+const EXACT_CASE_TIMEOUT_MS = 600_000;
+
+/** The tower prose every filler section is built from, rotated per document. */
+const EXACT_PROSE = [
+  'The tower stair was repainted before the autumn gales and the gallery rail was oiled every third spring by the same two keepers.',
+  'Each watch began with the wick trimmed and the brass oil drum checked against the level mark scratched into its side.',
+  'When the wind rose the glass rattled in its frame and the watch changed at dusk and again at dawn with the small tools carried up in a canvas bag.',
+  'The logbook recorded the hours of every watch, the clarity of the beam across the bay and the weather coming up from the west.',
+  'A note in the margin said the fog horn had been tested twice and that the curtain had been drawn against the glare from the town.',
+  'The supply boat came on the neap tide with oil, lamp glass, flour and the mail for the two families on the headland.',
+  'Gulls nested on the outer rocks and their calls carried over the water long before the birds themselves were seen from the gallery.',
+  'The survey of the bay took three summers and the soundings were entered on a chart that hangs in the keeper\u2019s room beside the door.',
+  'Fresh water was caught from the roof and stored in a cistern below the kitchen floor, which was lined with slate and roofed with brick.',
+  'Visitors signed the book at the door and were shown the lens, the clockwork and the bell that rang in thick weather.',
+] as const;
+
+/**
+ * One filler section: a marker, then tower prose to the section length.
+ *
+ * The marker is unique per document and section, so no two passages in the exact
+ * world are byte-identical and a self query can never be a tie with a sibling —
+ * which is what makes "the passage whose vector was sent comes first" an
+ * assertion about the score rather than about Vectorize's tie order.
+ */
+function exactSection(documentIndex: number, sectionIndex: number): string {
+  let text = `Section ${sectionIndex + 1} of log ${documentIndex + 1}. Marker zqexact${documentIndex}x${sectionIndex}. `;
+  for (let sentence = 0; text.length < EXACT_SECTION_CHARS; sentence += 1) {
+    const line = EXACT_PROSE[
+      (documentIndex + sectionIndex + sentence) % EXACT_PROSE.length
+    ] as string;
+    text += `${line} `;
+  }
+  const clipped = text.slice(0, EXACT_SECTION_CHARS);
+  const breakAt = clipped.lastIndexOf(' ');
+  return breakAt > 0 ? clipped.slice(0, breakAt) : clipped;
+}
+
+/** One filler document: four sections separated by a paragraph break. */
+function exactFillerContent(documentIndex: number): string {
+  return Array.from({ length: EXACT_SECTIONS_PER_DOCUMENT }, (_, sectionIndex) =>
+    exactSection(documentIndex, sectionIndex)
+  ).join('\n\n');
+}
+
+/**
+ * The cosine of two vectors, computed here from the values the index returned.
+ *
+ * This is the number the case asserts a row's `score` against: the same
+ * `dot/(‖a‖·‖b‖)` the door computes, written independently so a door that
+ * reuses one side's norm or skips the division is caught rather than echoed.
+ */
+function cosineOf(left: readonly number[], right: readonly number[]): number {
+  const length = Math.min(left.length, right.length);
+  let dot = 0;
+  let leftNorm = 0;
+  let rightNorm = 0;
+  for (let index = 0; index < length; index += 1) {
+    const a = left[index] ?? 0;
+    const b = right[index] ?? 0;
+    dot += a * b;
+    leftNorm += a * a;
+    rightNorm += b * b;
+  }
+  if (leftNorm === 0 || rightNorm === 0) return 0;
+  return dot / Math.sqrt(leftNorm * rightNorm);
+}
+
+/** Evenly spread members of `items`, so the candidates are not one document's neighbours. */
+function spreadOf<T>(items: readonly T[], count: number): T[] {
+  if (items.length <= count) return [...items];
+  const step = items.length / count;
+  return Array.from({ length: count }, (_, index) => items[Math.floor(index * step)] as T);
+}
+
+/**
+ * The stored vector of `passageId`, or null when the index does not answer it.
+ *
+ * The same real CLI read `storedVectorOf()` uses, with the same bounded retry,
+ * but an unanswered id is a null here rather than a failure: the readiness poll
+ * and the candidate pick both ask about vectors that may still be landing, and
+ * neither may substitute a number for one that has not arrived.
+ */
+async function storedVectorOrNull(
+  passageId: string,
+  attempts = GET_VECTORS_ATTEMPTS
+): Promise<StoredVector | null> {
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    const read = readVectorsOnce(passageId);
+    const [vector] = read.vectors;
+    if (read.status === 0 && vector !== undefined) return vector;
+    if (attempt < attempts - 1) await sleep(GET_VECTORS_RETRY_MS);
+  }
+  return null;
 }
 
 describe('TOOL-004 — search_vector queries only a matching embedding space', () => {
@@ -574,5 +735,302 @@ describe('TOOL-004 — search_vector queries only a matching embedding space', (
       }
     },
     CASE_TIMEOUT_MS
+  );
+
+  it(
+    'FIX-GATE-23-1-EXACT every row scores the cosine of its own stored vector, at every limit the tool accepts',
+    async () => {
+      const archive = await createLocalArchive();
+      let door: Awaited<ReturnType<typeof startDoor>> | undefined;
+      let client: Client | undefined;
+      try {
+        // ── the world: 14 filler documents of four passages, then the target.
+        const key = issueClient(
+          archive.persistTo,
+          'exact-agent',
+          'archive:read,archive:write,share:manage,research:request'
+        );
+        door = await startDoor({ persistTo: archive.persistTo });
+        client = await connectClient(door.url, key);
+
+        for (let index = 0; index < EXACT_FILLER_DOCUMENTS; index += 1) {
+          const title = `Tower log ${index + 1}`;
+          const saved = await (client as Client).callTool({
+            name: 'store_document',
+            arguments: { title, content: exactFillerContent(index) },
+          });
+          const answer = answerOf(saved);
+          expect(answer.isError, `store_document saved ${title}: ${textOf(saved)}`).toBeUndefined();
+          expect(
+            answer.structuredContent?.passageCount,
+            `${title} chunks into exactly ${String(EXACT_SECTIONS_PER_DOCUMENT)} passages`
+          ).toBe(EXACT_SECTIONS_PER_DOCUMENT);
+        }
+        const targetDocumentId = await saveDocument(
+          client as Client,
+          EXACT_TARGET_TITLE,
+          EXACT_TARGET_CONTENT
+        );
+        observeExact('saved the target document', {
+          documentId: targetDocumentId,
+          title: EXACT_TARGET_TITLE,
+        });
+
+        const passages = d1Rows(
+          archive.persistTo,
+          'SELECT id, document_id AS documentId, ordinal FROM passages ORDER BY id'
+        );
+        expect(
+          passages.length,
+          'the world holds four passages per filler document plus the target'
+        ).toBe(EXACT_PASSAGE_TOTAL);
+        const passageIds = passages.map((row) => String(row.id));
+        const targetPassage = passages.find((row) => String(row.documentId) === targetDocumentId);
+        expect(targetPassage, 'the target document has its own passage row').toBeDefined();
+        if (targetPassage === undefined) throw new Error('unreachable: no target passage row');
+        const targetPassageId = String(targetPassage.id);
+        observeExact('the passages in D1', {
+          total: passageIds.length,
+          targetPassageId,
+        });
+
+        // ── readiness: the target's own vector is READABLE and the page is a
+        // fifty-plus row page. A `hybrid_search` hit is not proof the vector
+        // landed — the meaning leg keeps a live passage it cannot score as a
+        // candidate at zero — so the wait is on the vector read and the page's
+        // length, which is what the ceiling below exists to make real.
+        const ready = await until(
+          async () => {
+            const stored = await storedVectorOrNull(targetPassageId, 1);
+            if (stored === null || stored.values === undefined) {
+              return { rows: 0, hasTarget: false };
+            }
+            const answer = searchAnswerOf(
+              await (client as Client).callTool({
+                name: 'search_vector',
+                arguments: {
+                  embedding: [...stored.values],
+                  embeddingSpaceId: LIVE_SPACE,
+                  limit: 100,
+                },
+              })
+            );
+            return {
+              rows: answer.results.length,
+              hasTarget: answer.results.some((row) => String(row._id) === targetPassageId),
+            };
+          },
+          (value) => value.rows > 50 && value.hasTarget,
+          'search_vector at limit 100 to answer more than 50 rows including the target passage'
+        );
+        observeExact('the world is ready', ready);
+
+        // ── four passages' stored vectors, read from the live index with the
+        // real CLI. A vector the index has not answered yet is skipped, never
+        // synthesised: the candidates are spread across the world so they are
+        // not one document's neighbours.
+        const fillerIds = passageIds.filter((id) => id !== targetPassageId);
+        const readable: { readonly id: string; readonly values: readonly number[] }[] = [];
+        for (const candidate of spreadOf(fillerIds, 8)) {
+          if (readable.length === 4) break;
+          const stored = await storedVectorOrNull(candidate);
+          if (stored?.values === undefined) {
+            observeExact('a passage the index did not answer', { passageId: candidate });
+            continue;
+          }
+          readable.push({ id: candidate, values: stored.values });
+          observeExact('a stored vector', {
+            id: candidate,
+            namespace: stored.namespace,
+            dimensions: stored.values.length,
+            embeddingSpaceId: stored.metadata?.embeddingSpaceId,
+          });
+        }
+        expect(readable.length, "four of the world's stored vectors are readable").toBe(4);
+
+        const targetVector = await storedVectorOrNull(targetPassageId);
+        expect(
+          targetVector?.values,
+          "the target passage's stored vector is readable"
+        ).toBeDefined();
+        const targetValues = [...(targetVector?.values ?? [])];
+
+        // ── AC-2, first half: a passage's own stored vector returns it first at
+        // the cosine of itself, not at the index's compressed query score.
+        for (const selfPair of readable.slice(0, 3)) {
+          const answer = searchAnswerOf(
+            await (client as Client).callTool({
+              name: 'search_vector',
+              arguments: {
+                embedding: [...selfPair.values],
+                embeddingSpaceId: LIVE_SPACE,
+                limit: 3,
+              },
+            })
+          );
+          const first = answer.results[0] as SearchRow | undefined;
+          observeExact('a self pair', {
+            sent: selfPair.id,
+            first: first?._id,
+            score: first?.score,
+            rows: answer.results.map((row) => ({ id: row._id, score: row.score })),
+          });
+          expect(first?._id, `the passage whose vector was sent comes first: ${selfPair.id}`).toBe(
+            selfPair.id
+          );
+          expect(
+            Math.abs(1 - Number(first?.score)),
+            `a stored vector sent as its own query scores 1 within ${String(EXACT_TOLERANCE)}`
+          ).toBeLessThanOrEqual(EXACT_TOLERANCE);
+        }
+
+        // ── AC-2, second half: a cross pair reports the cosine the test computes
+        // from the same two `get-vectors` reads. Which partner is chosen only
+        // decides that the pair is informative; the number is asserted, not fitted.
+        const [crossSource, , , crossPartner] = readable;
+        if (crossSource === undefined || crossPartner === undefined) {
+          throw new Error('unreachable: four readable stored vectors were asserted above');
+        }
+        const crossChoices = [
+          { id: targetPassageId, values: targetValues },
+          { id: crossPartner.id, values: crossPartner.values },
+        ].map((choice) => ({ ...choice, cosine: cosineOf(crossSource.values, choice.values) }));
+        crossChoices.sort(
+          (left, right) => Math.abs(left.cosine - 0.5) - Math.abs(right.cosine - 0.5)
+        );
+        const cross = crossChoices[0] as {
+          readonly id: string;
+          readonly cosine: number;
+        };
+        const crossAnswer = searchAnswerOf(
+          await (client as Client).callTool({
+            name: 'search_vector',
+            arguments: {
+              embedding: [...crossSource.values],
+              embeddingSpaceId: LIVE_SPACE,
+              limit: 100,
+            },
+          })
+        );
+        const crossRow = crossAnswer.results.find((row) => String(row._id) === cross.id);
+        observeExact('the cross pair', {
+          sent: crossSource.id,
+          row: cross.id,
+          reported: crossRow?.score,
+          computed: cross.cosine,
+          rows: crossAnswer.results.length,
+        });
+        expect(
+          cross.cosine,
+          'the cross pair is informative: its cosine is at least the floor'
+        ).toBeGreaterThanOrEqual(EXACT_MIN_CROSS_COSINE);
+        expect(crossRow, 'the cross passage is on the page').toBeDefined();
+        expect(
+          Math.abs(Number(crossRow?.score) - cross.cosine),
+          `the cross row's score equals the cosine computed from both stored vectors, within ${String(EXACT_TOLERANCE)}`
+        ).toBeLessThanOrEqual(EXACT_TOLERANCE);
+
+        // ── AC-3: the limit contract survives the exact rescoring, including a
+        // page bigger than the 50 stored values a `returnValues` query carries.
+        const defaultAnswer = searchAnswerOf(
+          await (client as Client).callTool({
+            name: 'search_vector',
+            arguments: { embedding: [...crossSource.values], embeddingSpaceId: LIVE_SPACE },
+          })
+        );
+        const hundredAnswer = searchAnswerOf(
+          await (client as Client).callTool({
+            name: 'search_vector',
+            arguments: {
+              embedding: [...crossSource.values],
+              embeddingSpaceId: LIVE_SPACE,
+              limit: 100,
+            },
+          })
+        );
+        const thousandAnswer = searchAnswerOf(
+          await (client as Client).callTool({
+            name: 'search_vector',
+            arguments: {
+              embedding: [...crossSource.values],
+              embeddingSpaceId: LIVE_SPACE,
+              limit: 1000,
+            },
+          })
+        );
+        observeExact('the page sizes', {
+          passages: passageIds.length,
+          noLimit: defaultAnswer.results.length,
+          limit100: hundredAnswer.results.length,
+          limit1000: thousandAnswer.results.length,
+        });
+        expect(
+          defaultAnswer.results.length,
+          `no limit answers exactly the default of ${String(DEFAULT_VECTOR_LIMIT)} rows`
+        ).toBe(DEFAULT_VECTOR_LIMIT);
+        expect(
+          hundredAnswer.results.length,
+          'limit 100 answers more than the 50 stored values a returnValues page carries'
+        ).toBeGreaterThan(50);
+        expect(
+          hundredAnswer.results.length,
+          'limit 100 answers at most 100 rows'
+        ).toBeLessThanOrEqual(MAX_VECTOR_LIMIT);
+        expect(
+          thousandAnswer.results.length,
+          'limit 1000 is still capped at 100 rows'
+        ).toBeLessThanOrEqual(MAX_VECTOR_LIMIT);
+
+        const knownIds = new Set(passageIds);
+        for (const [label, answer] of [
+          ['no limit', defaultAnswer],
+          ['limit 100', hundredAnswer],
+          ['limit 1000', thousandAnswer],
+        ] as const) {
+          expect(answer.totalResults, `${label}: totalResults equals the number of rows`).toBe(
+            answer.results.length
+          );
+          const seen = new Set<string>();
+          let previous = Number.POSITIVE_INFINITY;
+          for (const row of answer.results) {
+            const rowId = String(row._id);
+            expect(knownIds.has(rowId), `${label}: row ${rowId} is a passage id D1 holds`).toBe(
+              true
+            );
+            expect(seen.has(rowId), `${label}: row ${rowId} appears once`).toBe(false);
+            seen.add(rowId);
+            expect(String(row.title), `${label}: every row carries the built header`).toMatch(
+              /^Document: .+ \| Passage \d+\/\d+$/
+            );
+            const score = Number(row.score);
+            expect(Number.isFinite(score), `${label}: the score is a number`).toBe(true);
+            expect(
+              score,
+              `${label}: the score is a cosine, so no lower than -1`
+            ).toBeGreaterThanOrEqual(-1);
+            expect(
+              score,
+              `${label}: the score is a cosine, so no higher than 1`
+            ).toBeLessThanOrEqual(EXACT_SCORE_CEILING);
+            expect(
+              score,
+              `${label}: rows are ordered by the reported score, descending`
+            ).toBeLessThanOrEqual(previous);
+            previous = score;
+          }
+          observeExact(`${label} answer`, {
+            totalResults: answer.totalResults,
+            distinct: seen.size,
+            first: answer.results[0],
+            last: answer.results[answer.results.length - 1],
+          });
+        }
+      } finally {
+        if (client !== undefined) await client.close();
+        if (door !== undefined) await door.stop();
+        archive.dispose();
+      }
+    },
+    EXACT_CASE_TIMEOUT_MS
   );
 });
