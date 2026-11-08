@@ -1625,6 +1625,15 @@ async function main(): Promise<void> {
     process.exit(runClientsGroup(argv.slice(1)));
   }
 
+  // MOVE-010 — `migrate …` is its own group: every subcommand's flags belong to
+  // it, so it is handed off BEFORE the global parser runs, exactly as `clients`
+  // is. The group's table is what later MOVE tasks add one entry to; holo.ts
+  // never learns a migrate subcommand's grammar.
+  if (argv[0] === 'migrate') {
+    const { runMigrateGroup } = await import('./commands/migrate.ts');
+    process.exit(await runMigrateGroup(argv.slice(1)));
+  }
+
   // HIVE-007 — `hive …` owns its own verbs, flags, host setting and exit codes
   // (`host_not_set`, `host_unreachable`, `hive_not_installed`, …), so it is handed
   // off BEFORE the global parser runs, exactly as `clients` is: none of its
