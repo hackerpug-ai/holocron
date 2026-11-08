@@ -1007,7 +1007,7 @@
           "merge_sha": null
         },
         "RDR-002": {
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "9e810595d3ad977ff4a583335173a5ce505804c1",
           "attempts": [
             {
@@ -1031,12 +1031,34 @@
           ]
         },
         "DPRB-001": {
-          "status": "pending",
-          "merge_sha": null
+          "status": "in_review",
+          "merge_sha": null,
+          "attempts": [
+            {
+              "at": "2026-11-08T22:17:13.879057Z",
+              "kind": "implementer",
+              "ref": "ses_e42d6b9a1ffeGq1n1UNAXimmYt",
+              "by": "sprint_handoff register-implementer"
+            },
+            {
+              "at": "2026-11-08T22:40:56.907809Z",
+              "kind": "review_cycle",
+              "ref": "ses_e42d6b9a1ffeGq1n1UNAXimmYt:cycle-1",
+              "by": "sprint_handoff record-review"
+            }
+          ]
         },
         "MON-002": {
-          "status": "pending",
-          "merge_sha": null
+          "status": "landed",
+          "merge_sha": "37ea86158112b50dc8fae9c6266e8b6a4bc23a25",
+          "attempts": [
+            {
+              "at": "2026-11-08T22:16:54.010732Z",
+              "kind": "implementer",
+              "ref": "ses_e42d6b9a2ffeB1czQg7Gvxd2LS",
+              "by": "sprint_handoff register-implementer"
+            }
+          ]
         },
         "RDR-003": {
           "status": "pending",
