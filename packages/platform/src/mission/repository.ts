@@ -1,5 +1,6 @@
 import { createSql } from '../db/client.ts';
 import { resolveHolocronNonprodDatabaseUrl } from '../db/connection.ts';
+import { manifestIdentity } from '../fleet/manifest.ts';
 import { canonicalJsonString, canonicalJsonValue } from './canonical-json.ts';
 import {
   type CompiledMissionTemplate,
@@ -58,7 +59,7 @@ type ExistingVersionRow = {
   model_revisions_json: unknown;
 };
 
-type MissionTemplateImmutableSurface = {
+export type MissionTemplateImmutableSurface = {
   dslVersion: string;
   definitionHash: string;
   definition: unknown;
@@ -107,9 +108,18 @@ const VERSION_ROW_COLUMNS = `
   model_revisions_json
 `;
 
+/**
+ * The 20 fields a mission template's identity is made of. `normalize` is the
+ * field's own comparison rule; a field without one is compared byte-exactly.
+ * `fleet_manifest_path` carries an absolute path inside whichever release
+ * compiled the row, so it compares by `manifestIdentity` — the repository's
+ * suffix — and the same manifest in a new release is the same identity
+ * (FIX-GATE-7-1).
+ */
 const IMMUTABLE_SURFACE_FIELDS: ReadonlyArray<{
   label: string;
   read: (surface: MissionTemplateImmutableSurface) => unknown;
+  normalize?: (value: unknown) => unknown;
 }> = [
   { label: 'dsl_version', read: (surface) => surface.dslVersion },
   { label: 'definition_hash', read: (surface) => surface.definitionHash },
@@ -126,7 +136,11 @@ const IMMUTABLE_SURFACE_FIELDS: ReadonlyArray<{
   { label: 'budget_policy_json', read: (surface) => surface.budgetPolicy },
   { label: 'no_cloud_fallback', read: (surface) => surface.noCloudFallback },
   { label: 'fleet_manifest_version', read: (surface) => surface.fleetManifestVersion },
-  { label: 'fleet_manifest_path', read: (surface) => surface.fleetManifestPath },
+  {
+    label: 'fleet_manifest_path',
+    read: (surface) => surface.fleetManifestPath,
+    normalize: (value) => manifestIdentity(value as string),
+  },
   { label: 'fleet_manifest_hash', read: (surface) => surface.fleetManifestHash },
   { label: 'fleet_manifest_json', read: (surface) => surface.fleetManifest },
   { label: 'role_resolution_json', read: (surface) => surface.roleResolution },
@@ -185,16 +199,20 @@ function immutableSurfaceFromRow(row: ExistingVersionRow): MissionTemplateImmuta
   });
 }
 
-function immutableSurfaceDriftFields(
-  row: ExistingVersionRow,
-  compiled: CompiledMissionTemplate
+/**
+ * The immutable-surface labels whose value differs between a persisted row and
+ * this compile. Exported so the unit lane can drive the real 20-field filter
+ * without a database: every projection is applied by the caller.
+ */
+export function immutableSurfaceDriftFields(
+  existing: MissionTemplateImmutableSurface,
+  incoming: MissionTemplateImmutableSurface
 ): string[] {
-  const existing = immutableSurfaceFromRow(row);
-  const incoming = immutableSurfaceFromCompiled(compiled);
-
-  return IMMUTABLE_SURFACE_FIELDS.filter(
-    ({ read }) => canonicalJsonString(read(existing)) !== canonicalJsonString(read(incoming))
-  ).map(({ label }) => label);
+  return IMMUTABLE_SURFACE_FIELDS.filter(({ read, normalize }) => {
+    const left = normalize ? normalize(read(existing)) : read(existing);
+    const right = normalize ? normalize(read(incoming)) : read(incoming);
+    return canonicalJsonString(left) !== canonicalJsonString(right);
+  }).map(({ label }) => label);
 }
 
 function toRegistrationResult(
@@ -433,7 +451,10 @@ export async function registerCompiledMissionTemplateOn(
     );
   }
 
-  const driftFields = immutableSurfaceDriftFields(existing, compiled);
+  const driftFields = immutableSurfaceDriftFields(
+    immutableSurfaceFromRow(existing),
+    immutableSurfaceFromCompiled(compiled)
+  );
   if (driftFields.length > 0) {
     throw new Error(
       `immutable mission template conflict for ${compiled.definition.templateKey}@${compiled.definition.version}: persisted row drifted from this compile on ${driftFields.join(', ')}`

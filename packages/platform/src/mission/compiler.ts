@@ -1,5 +1,9 @@
 import { readFileSync } from 'node:fs';
-import { defaultManifestPath, loadFleetManifest } from '../fleet/manifest.ts';
+import {
+  defaultManifestPath,
+  loadFleetManifest,
+  packageRelativeManifestPath,
+} from '../fleet/manifest.ts';
 import { resolveModel } from '../inference/resolve-model.ts';
 import { canonicalJsonValue, sha256Hex } from './canonical-json.ts';
 import {
@@ -265,7 +269,7 @@ export async function compileMissionTemplateDefinition(
     schemaVersion: definition.outputContract.schemaVersion,
     budgetPolicy: definition.budgets,
     noCloudFallback: true,
-    fleetManifestPath: manifestPath,
+    fleetManifestPath: packageRelativeManifestPath(manifestPath),
     fleetManifestVersion: manifestVersion,
     fleetManifestHash: manifestHash,
     fleetManifest: manifest,
