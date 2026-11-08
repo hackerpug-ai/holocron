@@ -34,10 +34,21 @@
  * Vectorize applies writes asynchronously, so the meaning proof polls with the
  * PRD's 300 second readiness ceiling instead of reading once after the save.
  */
+import { spawnSync } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import type { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { describe, expect, it } from 'vitest';
 import { connectClient, createLocalArchive, startDoor } from '../harness/door-harness';
-import { holo } from '../harness/holo-cli';
+import { d1Rows, holo } from '../harness/holo-cli';
+
+/** `packages/archive`, resolved from this file, never from the caller's directory. */
+const ARCHIVE_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+/** The checkout that owns the workspace-hoisted `wrangler` binary. */
+const REPO_ROOT = path.resolve(ARCHIVE_DIR, '../..');
+/** `wrangler.jsonc`, read for the one D1 binding this file seeds through. */
+const WRANGLER_CONFIG = path.join(ARCHIVE_DIR, 'wrangler.jsonc');
 
 /**
  * The preview stack, selected for the whole file.
@@ -233,6 +244,125 @@ const GROUPING_CONTENT = [
   groupingSection(GROUPING_LAST_MARKER, GROUPING_ROLLS_PASSAGE),
 ].join('\n\n');
 
+/**
+ * TOOL-003-CORPUS-COVERAGE — the fixture that makes a candidate-set cut visible.
+ *
+ * `hybrid_search`'s meaning leg can only ask Vectorize for one page of vectors
+ * (100 without metadata, the index's own ceiling). A page is not the archive: on
+ * an archive whose live passages outnumber the page, the documents behind the
+ * cut are invisible to every query, however complete their embeddings are. The
+ * live preview archive reached exactly that state — 31 documents with complete
+ * embeddings, and `Gate-134931-sourdough` absent from a `limit: 100` answer
+ * because 100 nearer vectors filled the page.
+ *
+ * This fixture reproduces it without borrowing the preview database: the case
+ * saves `COVERAGE_FILLER_COUNT` documents whose four passages each are about
+ * signalling and light — nearer `MEANING_QUERY` than a sourdough starter is —
+ * and then the two documents the promise is about. The archive therefore holds
+ * more live passages than one page can return, and the decoy is the least
+ * relevant passage of them all: it is only answerable if the leg covers the
+ * corpus rather than a page of it.
+ *
+ * One filler body is `COVERAGE_FILLER_PASSAGES` sections of the tower-and-beam
+ * prose the grouping fixture already uses, cut to the door's own window, so each
+ * filler document chunks into exactly four passages.
+ */
+const COVERAGE_FILLER_COUNT = 27;
+/** The passages one filler document chunks into. Four, at the door's window. */
+const COVERAGE_FILLER_PASSAGES = 4;
+/** The filler title; each document is numbered so the fixture is readable. */
+const COVERAGE_FILLER_TITLE = 'Signal house log';
+
+/** The index's own ceiling: one query returns at most this many vectors. */
+const MAX_ONE_PAGE_OF_VECTORS = 100;
+
+/**
+ * The `limit` a readiness read asks for when the count it waits on is a document
+ * count, not a page: the two fixture documents of one case are never more than
+ * this, and a filter's answer is read at the same size the assertion reads it.
+ */
+const DEFAULT_SEARCH_LIMIT = 10;
+
+/** One filler body: four sections of tower prose, each carrying its own marker. */
+function coverageFillerContent(index: number): string {
+  return Array.from({ length: COVERAGE_FILLER_PASSAGES }, (_, section) =>
+    groupingSection(`zqcov${String(index)}${String(section)}`, GROUPING_TOWER_PASSAGE)
+  ).join('\n\n');
+}
+
+/**
+ * TOOL-003-FILTERED-CORPUS — the fixture that makes a page's rows the WRONG
+ * evidence for coverage.
+ *
+ * The meaning leg completes the archive only when the page it got is not the
+ * archive (`src/door/tools/hybrid.ts`, `readMeaningCandidates`). What that page
+ * holds is decided by `queryVectors`, whose metadata filter carries `category`,
+ * `research_type` and `status` — and never `isPublic`, because a share changes
+ * without re-embedding. So an `isPublic` filter reaches D1 only, and a page of
+ * documents the filter drops is still a full page: a leg that counted those
+ * rows as coverage answered as if it had read the archive, and every document
+ * the filter admits behind the page was silently omitted. That is the observed
+ * failure — `filters: {isPublic: false}` on an archive of public filler and one
+ * private document answered `totalResults` 0 from a successful-looking call.
+ *
+ * The fixture: `FILTERED_FILLER_COUNT` PUBLIC documents of the tower prose that
+ * sits near `MEANING_QUERY`, one PUBLIC heliograph document, and one PRIVATE
+ * sourdough document — the least relevant of them all, and the only document
+ * `isPublic: false` admits.
+ *
+ * `limit: 1` is deliberate: the vector leg asks for `max(limit*5, 50)`, so this
+ * is the smallest fixture that still fills a page (`FILTERED_PAGE_FLOOR`) and
+ * leaves the private document behind it. The unfiltered call uses
+ * `MAX_ONE_PAGE_OF_VECTORS` so both documents are on its page and the pass it
+ * must not lose is asserted on a row count the caller asked for.
+ */
+const FILTERED_FILLER_COUNT = 16;
+/** The page floor: `limit` below 10 still asks the vector leg for this many ids. */
+const FILTERED_PAGE_FLOOR = 50;
+
+/**
+ * TOOL-003-VECTOR-READ-GAP — the fixture that makes a SHORT vector read visible.
+ *
+ * `readMeaningCandidates` completes the archive by reading the stored vectors of
+ * the passages the page did not reach (`embedding/query.ts`'s `getStoredVectors`,
+ * one `getByIds` call per 20 ids). A read that comes back short is
+ * indistinguishable from "this passage has no vector": the completion used to
+ * drop every id the read did not return, so the document behind it vanished from
+ * a SUCCESSFUL answer while `isError` stayed false and the facets still came
+ * back. That is the observed flake — a clean run of
+ * `TOOL-003-FILTERED-CORPUS` answered `isPublic:false` → `totalResults: 0`.
+ *
+ * This case does not hope for that flake; it states the condition. The document
+ * below is written straight into the run-scoped D1 — one `documents` row and one
+ * `passages` row, PRIVATE, and no `embedding_jobs` row — so the door never
+ * embeds it and the index never holds its vector. The door cannot produce this
+ * state through any tool it serves (`store_document` and `update_document` are
+ * the only writers of `embedding_jobs`, and each commits its job in the same
+ * transaction as the passage), so the fixture is seeded, and the premise is
+ * checked from D1 on both sides: one live passage, zero embedding jobs.
+ *
+ * What the test then claims is the invariant: a live passage the read cannot
+ * score is still a candidate. It is absent from a `limit: 100` answer before the
+ * fix and present at the TAIL after it (a zero semantic score ranks below every
+ * passage whose vector was read), and an `isPublic: false` search — whose only
+ * admitted document is this one — answers it instead of nothing.
+ */
+const READ_GAP_DOCUMENT_ID = '00000000-0000-4000-8000-0000000a9e01';
+const READ_GAP_PASSAGE_ID = '00000000-0000-4000-8000-0000000a9e02';
+const READ_GAP_SOURCE_ID = '00000000-0000-4000-8000-0000000a9e03';
+/*
+ * The three ids above are deliberately the SMALLEST spellings a UUID can take,
+ * and that is load-bearing for the readiness signal, not cosmetic. A passage the
+ * read could not score is appended in `ORDER BY p.id ASC` order, so with the
+ * smallest id this document is always FIRST among the unscored rows. The case can
+ * therefore tell "the door's own document was scored" (it outranks this one, so it
+ * comes first) from "both were unscored" (this one comes first) — with any other
+ * id the two states would be one coin toss apart.
+ */
+const READ_GAP_TITLE = 'Sourdough starter note';
+const READ_GAP_CONTENT =
+  'Feed a sourdough starter twice a day with equal weights of flour and water. Marker zqreadgap.';
+
 /** A 36-character UUID: the shape every id this door mints has. */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -285,6 +415,93 @@ function issueClient(persistTo: string, name: string, scopes: string): string {
   const issued = holo(['clients', 'issue', name, '--scopes', scopes, '--local'], { persistTo });
   expect(issued.status, `holo clients issue ${name} failed: ${issued.stderr}`).toBe(0);
   return issuedSecret(issued.stdout);
+}
+
+/**
+ * The pinned wrangler: the package's own install, then the workspace-hoisted
+ * binary. The same resolution `tests/harness/holo-cli.ts` uses, so a seeded
+ * fixture and a read-back fixture run the version that ran the migrations.
+ */
+function wranglerBin(): string {
+  const local = path.join(ARCHIVE_DIR, 'node_modules', '.bin', 'wrangler');
+  return existsSync(local) ? local : path.join(REPO_ROOT, 'node_modules', '.bin', 'wrangler');
+}
+
+/** The one D1 binding `wrangler.jsonc` declares, as the harness reads it too. */
+function d1Binding(): string {
+  const stripped = readFileSync(WRANGLER_CONFIG, 'utf8')
+    .split('\n')
+    .filter((line) => !line.trimStart().startsWith('//'))
+    .join('\n')
+    .replace(/,(\s*[}\]])/g, '$1');
+  const binding = (JSON.parse(stripped) as { d1_databases?: Array<{ binding?: string }> })
+    .d1_databases?.[0]?.binding;
+  if (binding === undefined || binding === '') {
+    throw new Error(`${WRANGLER_CONFIG} must name a D1 binding`);
+  }
+  return binding;
+}
+
+/**
+ * Runs one WRITE statement against the run-scoped local D1.
+ *
+ * This exists for exactly one fixture: a live passage with no `embedding_jobs`
+ * row, which no tool the door serves can produce (see `TOOL-003-VECTOR-READ-GAP`).
+ * `d1Rows()` deliberately refuses anything that is not a `SELECT`, because an
+ * accidental `DROP` really does drop; a seeding write is a different act and is
+ * kept to this one helper, which only `seedUnembeddedPassage()` calls. Nothing
+ * here touches a deployed database: `--local --persist-to` is the directory this
+ * case created and will delete.
+ */
+function d1Write(persistTo: string, sql: string): void {
+  const answer = spawnSync(
+    wranglerBin(),
+    [
+      'd1',
+      'execute',
+      d1Binding(),
+      '--local',
+      '--persist-to',
+      persistTo,
+      '--json',
+      '--command',
+      sql,
+    ],
+    {
+      cwd: ARCHIVE_DIR,
+      encoding: 'utf8',
+      env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' },
+      timeout: 60_000,
+    }
+  );
+  const output = `${answer.stdout ?? ''}${answer.stderr ?? ''}`;
+  expect(
+    answer.status,
+    `wrangler d1 execute exited ${String(answer.status)} for ${sql}\n${output}`
+  ).toBe(0);
+}
+
+/**
+ * Seeds one PRIVATE document whose single passage has no vector and never will.
+ *
+ * The rows are what `store_document` would write — a `documents` row and one
+ * `passages` row, with the passage queued into `passages_fts` by the schema's own
+ * trigger — minus the one thing that produces a vector: the `embedding_jobs` row.
+ * The door's only vector writers are the two document tools, and both commit that
+ * job in the passage's transaction, so this passage is live in D1 and absent from
+ * the index for the whole case. The read-by-id the completion performs therefore
+ * cannot return it, which is the condition under test.
+ */
+function seedUnembeddedPassage(persistTo: string): void {
+  const createdAt = new Date().toISOString();
+  d1Write(
+    persistTo,
+    `INSERT INTO documents (id, title, content, status, is_public, created_at, updated_at) VALUES ('${READ_GAP_DOCUMENT_ID}', '${READ_GAP_TITLE}', '${READ_GAP_CONTENT}', 'draft', 0, '${createdAt}', '${createdAt}')`
+  );
+  d1Write(
+    persistTo,
+    `INSERT INTO passages (id, source_id, document_id, ordinal, text, token_count, situating_header, created_at) VALUES ('${READ_GAP_PASSAGE_ID}', '${READ_GAP_SOURCE_ID}', '${READ_GAP_DOCUMENT_ID}', 0, '${READ_GAP_CONTENT}', 23, 'Document: ${READ_GAP_TITLE} | Passage 1/1', '${createdAt}')`
+  );
 }
 
 /** Reads a `callTool` return as its answer shape. */
@@ -405,6 +622,28 @@ async function saveDocumentWithPassages(
 }
 
 /**
+ * Makes one saved document public through the door, and checks that it did.
+ *
+ * Sharing moves `updated_at` and not `revision`, so the document keeps the
+ * vectors it was saved with; that is exactly why `isPublic` cannot be a
+ * Vectorize metadata filter and has to be applied in D1.
+ */
+async function shareDocument(client: Client, documentId: string): Promise<void> {
+  const shared = await client.callTool({
+    name: 'share_document',
+    arguments: { documentId },
+  });
+  const answer = answerOf(shared);
+  expect(
+    answer.isError,
+    `share_document made ${documentId} public: ${textOf(shared)}`
+  ).toBeUndefined();
+  expect(structuredContentOf(shared).isPublic, `share_document reported ${documentId} public`).toBe(
+    true
+  );
+}
+
+/**
  * Polls `read` until `holds` or the ceiling runs out, and returns the last value.
  *
  * Vectorize applies writes asynchronously, so the meaning proof can only poll:
@@ -430,12 +669,40 @@ async function until<T>(
   return value;
 }
 
-/** The document-scope search the meaning proof polls. */
-async function documentSearch(client: Client, query: string, limit = 10): Promise<SearchAnswer> {
+/**
+ * The filters a document-scope search may carry, as this file sends them.
+ *
+ * The whole `filters` object is allowed, so a readiness wait can ask the exact
+ * question a later assertion asks instead of reading it twice.
+ */
+type SearchFilters = {
+  readonly category?: string;
+  readonly researchType?: string;
+  readonly status?: string;
+  readonly isPublic?: boolean;
+};
+
+/**
+ * The document-scope search the meaning proofs poll, optionally under filters.
+ *
+ * `filters` is sent only when the case names one, so every existing call keeps
+ * asking exactly the question it asked before.
+ */
+async function documentSearch(
+  client: Client,
+  query: string,
+  limit = 10,
+  filters?: SearchFilters
+): Promise<SearchAnswer> {
   return searchAnswerOf(
     await client.callTool({
       name: 'hybrid_search',
-      arguments: { query, scope: 'documents', limit },
+      arguments: {
+        query,
+        scope: 'documents',
+        limit,
+        ...(filters === undefined ? {} : { filters }),
+      },
     })
   );
 }
@@ -555,7 +822,18 @@ describe('TOOL-003 — hybrid_search over FTS5 and Vectorize', () => {
         ).toBeGreaterThan(Number((ranked.results[decoyIndex] as SearchRow).score));
 
         // ── TC-4 — the bread query ranks the decoy first: order depends on the query.
-        const bread = await documentSearch(client, BREAD_QUERY);
+        // The wait is a readiness wait, not a retry of the claim: the meaning leg
+        // can only rank the decoy above the heliograph once the decoy's own vector
+        // is readable, and until then the decoy is a candidate at the tail (an
+        // unread passage ranks below every scored one) with no order to assert. The
+        // claim below is unchanged, and the two claims still discriminate: one
+        // fixed id order cannot put the heliograph first for one query and the
+        // decoy first for the other.
+        const bread = await until(
+          () => documentSearch(client as Client, BREAD_QUERY),
+          (answer) => rowDocumentId(answer.results[0] as SearchRow) === sourdoughId,
+          'the bread query to rank the sourdough decoy first, once its vector is readable'
+        );
         observe('TOOL-003-MEANING', 'hybrid_search for the bread query', {
           searchMethod: bread.searchMethod,
           totalResults: bread.totalResults,
@@ -678,26 +956,50 @@ describe('TOOL-003 — hybrid_search over FTS5 and Vectorize', () => {
         }
         expect(facets?.status, 'the status vocabulary holds the saved draft').toContain('draft');
 
-        // ── TC-8 — each filter answers the row, and a filter that matches nothing
-        // still answers facets.
-        const byStatus = searchAnswerOf(
-          await client.callTool({
-            name: 'hybrid_search',
-            arguments: { query: MARKER_QUERY, scope: 'documents', filters: { status: 'draft' } },
-          })
+        // ── TC-8 — each filter answers the rows it admits, and a filter that
+        // matches nothing still answers facets.
+        //
+        // Both saved documents are drafts and both are PRIVATE, so each filter here
+        // admits TWO, and `TOOL-003-CORPUS-COVERAGE` states the contract that makes
+        // that the right count: every live document the filters admit is a
+        // candidate, however low it ranks. The marker document still comes first,
+        // because the lexical leg scores it and the other document can only be a
+        // meaning candidate. The wait is the same readiness wait the meaning proofs
+        // use — an unscored passage ranks last, so the ORDER is only readable once
+        // the meaning leg has scored the other document.
+        const byStatus = await until(
+          () =>
+            documentSearch(client as Client, MARKER_QUERY, DEFAULT_SEARCH_LIMIT, {
+              status: 'draft',
+            }),
+          (answer) =>
+            answer.results.length === 2 &&
+            rowDocumentId(answer.results[0] as SearchRow) === heliographId,
+          'the status filter to answer both saved drafts with the marker document first'
         );
         observe('TOOL-003-SHAPE', 'document scope filtered by status', byStatus);
-        expect(byStatus.totalResults, 'the status filter answers the saved row').toBe(1);
-        expect(documentIdOf(byStatus.results[0] as SearchRow)).toBe(heliographId);
+        expect(byStatus.totalResults, 'the status filter answers both saved drafts').toBe(2);
+        expect(
+          documentIdOf(byStatus.results[0] as SearchRow),
+          'the lexical hit still ranks first'
+        ).toBe(heliographId);
 
-        const notPublic = searchAnswerOf(
-          await client.callTool({
-            name: 'hybrid_search',
-            arguments: { query: MARKER_QUERY, scope: 'documents', filters: { isPublic: false } },
-          })
+        const notPublic = await until(
+          () =>
+            documentSearch(client as Client, MARKER_QUERY, DEFAULT_SEARCH_LIMIT, {
+              isPublic: false,
+            }),
+          (answer) =>
+            answer.results.length === 2 &&
+            rowDocumentId(answer.results[0] as SearchRow) === heliographId,
+          'isPublic false to answer both private documents with the marker document first'
         );
         observe('TOOL-003-SHAPE', 'document scope filtered by isPublic false', notPublic);
-        expect(notPublic.totalResults, 'isPublic false answers the saved row').toBe(1);
+        expect(notPublic.totalResults, 'isPublic false answers both saved documents').toBe(2);
+        expect(
+          notPublic.results.every((row) => row.isPublic === false),
+          'every answered row is private'
+        ).toBe(true);
 
         const publicOnly = searchAnswerOf(
           await client.callTool({
@@ -882,6 +1184,16 @@ describe('TOOL-003 — hybrid_search over FTS5 and Vectorize', () => {
         // ── TC-3 — the documents scope, read once its rows have stopped moving.
         // The wait only absorbs Vectorize's asynchronous writes; the assertions
         // below are what the case claims.
+        //
+        // The reading returns nothing until the four-passage row carries the
+        // passage `GROUPING_QUERY` is nearest by meaning — because a row's content
+        // is its BEST SCORED passage, and a passage whose vector the meaning leg
+        // has not read yet is a candidate at the tail rather than a contender
+        // (`TOOL-003-VECTOR-READ-GAP`). Waiting for a stable reading that is still
+        // one of the other passages would settle on an answer the index had not
+        // finished describing. The claims below are unchanged: they still say which
+        // passage the row carries and that it is not the last, the second or the
+        // third.
         const primary = await untilStable(
           () => documentSearch(client as Client, GROUPING_QUERY),
           (answer) => {
@@ -893,9 +1205,11 @@ describe('TOOL-003 — hybrid_search over FTS5 and Vectorize', () => {
               (candidate) => rowDocumentId(candidate) === grouped.documentId
             );
             if (row === undefined) return undefined;
+            // The grouped row's own four passages are read once its best one is in.
+            if (!String(row.content).includes(GROUPING_BEST_MARKER)) return undefined;
             return JSON.stringify([String(row.content), Number(row.score), Number(first.score)]);
           },
-          'hybrid_search to answer both documents with the storm log first and the four-passage row settled'
+          'hybrid_search to answer both documents with the storm log first and the four-passage row settled on its best passage'
         );
         observe('TOOL-003-GROUPING', 'documents scope for the storm query', primary);
         expect(primary.searchMethod, 'the wire searchMethod is hybrid').toBe('hybrid');
@@ -947,7 +1261,20 @@ describe('TOOL-003 — hybrid_search over FTS5 and Vectorize', () => {
 
         // ── TC-6 — a query that names the third passage moves the row's content
         // there: the kept passage follows the scores, never a fixed position.
-        const anchorAnswer = await documentSearch(client, GROUPING_ANCHOR_QUERY);
+        //
+        // Same readiness rule as TC-3: the third passage is the row's best once its
+        // vector is read, so the answer is read once that is true rather than once
+        // it merely exists. The claims that follow are unchanged.
+        const anchorAnswer = await until(
+          () => documentSearch(client as Client, GROUPING_ANCHOR_QUERY),
+          (answer) => {
+            const row = answer.results.find(
+              (candidate) => rowDocumentId(candidate) === grouped.documentId
+            );
+            return row !== undefined && String(row.content).includes(GROUPING_THIRD_MARKER);
+          },
+          'the anchor query to answer the four-passage document with its third passage'
+        );
         observe('TOOL-003-GROUPING', 'documents scope for the anchor query', anchorAnswer);
         const anchorIndex = anchorAnswer.results.findIndex(
           (row) => rowDocumentId(row) === grouped.documentId
@@ -979,6 +1306,403 @@ describe('TOOL-003 — hybrid_search over FTS5 and Vectorize', () => {
           Number(anchorRow.score),
           'the anchor score is the k=60 fusion, never a cosine'
         ).toBeLessThanOrEqual(MAX_FUSED_SCORE);
+      } finally {
+        if (client !== undefined) await client.close();
+        if (door !== undefined) await door.stop();
+        archive.dispose();
+      }
+    },
+    CASE_TIMEOUT_MS
+  );
+
+  it(
+    'TOOL-003-CORPUS-COVERAGE every document with a live-space embedding answers a meaning query, including the passage one page of vectors cannot reach',
+    async () => {
+      const archive = await createLocalArchive();
+      let door: Awaited<ReturnType<typeof startDoor>> | undefined;
+      let client: Client | undefined;
+      try {
+        const key = issueClient(
+          archive.persistTo,
+          'hyb-corpus-agent',
+          'archive:read,archive:write,share:manage,research:request'
+        );
+        door = await startDoor({ persistTo: archive.persistTo });
+        client = await connectClient(door.url, key);
+
+        // ── the fixture: an archive whose live passages outnumber the vectors a
+        // single meaning query can ask for, and then the two documents the
+        // promise is about. The filler prose is about towers, beams and lamps, so
+        // it sits nearer the meaning query than a sourdough starter does.
+        let livePassages = 0;
+        for (let index = 0; index < COVERAGE_FILLER_COUNT; index += 1) {
+          const filler = await saveDocumentWithPassages(
+            client,
+            `${COVERAGE_FILLER_TITLE} ${String(index)}`,
+            coverageFillerContent(index)
+          );
+          expect(
+            filler.passageCount,
+            `filler document ${String(index)} saves as ${String(COVERAGE_FILLER_PASSAGES)} passages`
+          ).toBe(COVERAGE_FILLER_PASSAGES);
+          livePassages += filler.passageCount;
+        }
+        const heliographId = await saveDocument(client, HELIOGRAPH_TITLE, HELIOGRAPH_CONTENT);
+        const sourdoughId = await saveDocument(client, SOURDOUGH_TITLE, SOURDOUGH_CONTENT);
+        livePassages += 2;
+        observe('TOOL-003-CORPUS-COVERAGE', 'the archive the case builds', {
+          fillerDocuments: COVERAGE_FILLER_COUNT,
+          livePassages,
+          heliographId,
+          sourdoughId,
+        });
+        // The premise, stated as a checked fact: the corpus is larger than one
+        // page of vectors, so a leg that answers from a page cannot answer it all.
+        expect(
+          livePassages,
+          'the corpus holds more live passages than one page of vectors can return'
+        ).toBeGreaterThan(MAX_ONE_PAGE_OF_VECTORS);
+
+        // ── the promise: the decoy is a candidate and ranks below the heliograph.
+        // The wait absorbs Vectorize's asynchronous writes; the assertion is what
+        // the case claims. A leg that answers from one page never reaches the
+        // decoy, however long the case waits, because the page is full of nearer
+        // passages.
+        const ranked = await until(
+          () => documentSearch(client as Client, MEANING_QUERY, MAX_ONE_PAGE_OF_VECTORS),
+          (answer) => {
+            const ids = answer.results.map((row) => rowDocumentId(row));
+            const decoyIndex = ids.indexOf(sourdoughId);
+            const targetIndex = ids.indexOf(heliographId);
+            return decoyIndex > 0 && targetIndex >= 0 && targetIndex < decoyIndex;
+          },
+          'hybrid_search to answer the decoy below the heliograph for a query that names neither'
+        );
+        observe('TOOL-003-CORPUS-COVERAGE', 'the meaning query over the whole corpus', {
+          totalResults: ranked.totalResults,
+          rows: ranked.results.length,
+          heliographIndex: ranked.results.findIndex((row) => rowDocumentId(row) === heliographId),
+          decoyIndex: ranked.results.findIndex((row) => rowDocumentId(row) === sourdoughId),
+          firstThree: ranked.results.slice(0, 3),
+          lastRow: ranked.results[ranked.results.length - 1],
+        });
+
+        const ids = ranked.results.map((row) => rowDocumentId(row));
+        const targetIndex = ids.indexOf(heliographId);
+        const decoyIndex = ids.indexOf(sourdoughId);
+        expect(targetIndex, 'the heliograph document is a candidate').toBeGreaterThanOrEqual(0);
+        expect(
+          decoyIndex,
+          'the sourdough decoy is a candidate: every live-space embedding is one, however low it ranks'
+        ).toBeGreaterThan(targetIndex);
+        // `limit` still truncates the answer, so the promise is asserted on a
+        // row count the caller asked for, never on the whole corpus.
+        expect(ranked.results.length, 'the answer is bounded by the limit').toBeLessThanOrEqual(
+          MAX_ONE_PAGE_OF_VECTORS
+        );
+        const decoyRow = ranked.results[decoyIndex] as SearchRow;
+        expect(titleOf(decoyRow), 'the decoy row is titled by its document').toBe(SOURDOUGH_TITLE);
+        expect(
+          Number(decoyRow.score),
+          'the decoy carries a fused score, however low'
+        ).toBeGreaterThan(0);
+        expect(
+          Number((ranked.results[targetIndex] as SearchRow).score),
+          'the heliograph scores above the decoy'
+        ).toBeGreaterThan(Number(decoyRow.score));
+
+        // ── the other query ranks them the other way, because both are present.
+        // Readiness wait, as everywhere else: the reversal is only evidence about
+        // MEANING once the decoy's vector is readable, and an unread passage ranks
+        // at the tail instead of scoring (`TOOL-003-VECTOR-READ-GAP`).
+        const bread = await until(
+          () => documentSearch(client as Client, BREAD_QUERY, MAX_ONE_PAGE_OF_VECTORS),
+          (answer) => {
+            const rows = answer.results.map((row) => rowDocumentId(row));
+            const decoy = rows.indexOf(sourdoughId);
+            const target = rows.indexOf(heliographId);
+            return decoy >= 0 && target >= 0 && decoy < target;
+          },
+          'the bread query to rank the decoy above the heliograph over the whole corpus'
+        );
+        observe('TOOL-003-CORPUS-COVERAGE', 'the bread query over the whole corpus', {
+          totalResults: bread.totalResults,
+          decoyIndex: bread.results.findIndex((row) => rowDocumentId(row) === sourdoughId),
+          heliographIndex: bread.results.findIndex((row) => rowDocumentId(row) === heliographId),
+          firstRow: bread.results[0],
+        });
+        const breadIds = bread.results.map((row) => rowDocumentId(row));
+        const breadDecoyIndex = breadIds.indexOf(sourdoughId);
+        const breadTargetIndex = breadIds.indexOf(heliographId);
+        expect(
+          breadDecoyIndex,
+          'the decoy is a candidate for the bread query too'
+        ).toBeGreaterThanOrEqual(0);
+        expect(
+          breadTargetIndex,
+          'the heliograph is a candidate for the bread query too'
+        ).toBeGreaterThanOrEqual(0);
+        expect(
+          breadDecoyIndex,
+          'the two queries rank the two documents opposite ways'
+        ).toBeLessThan(breadTargetIndex);
+      } finally {
+        if (client !== undefined) await client.close();
+        if (door !== undefined) await door.stop();
+        archive.dispose();
+      }
+    },
+    CASE_TIMEOUT_MS
+  );
+
+  it(
+    'TOOL-003-FILTERED-CORPUS a filtered search answers the document the filter admits even when it sits behind a page of documents the filter drops',
+    async () => {
+      const archive = await createLocalArchive();
+      let door: Awaited<ReturnType<typeof startDoor>> | undefined;
+      let client: Client | undefined;
+      try {
+        const key = issueClient(
+          archive.persistTo,
+          'hyb-filtered-agent',
+          'archive:read,archive:write,share:manage,research:request'
+        );
+        door = await startDoor({ persistTo: archive.persistTo });
+        client = await connectClient(door.url, key);
+
+        // ── the fixture: PUBLIC filler that outnumbers a page, one PUBLIC
+        // document the query is about, and one PRIVATE document it is not. The
+        // private one is the only document `isPublic: false` admits, so it is
+        // the whole answer once the filter runs.
+        let livePassages = 0;
+        for (let index = 0; index < FILTERED_FILLER_COUNT; index += 1) {
+          const filler = await saveDocumentWithPassages(
+            client,
+            `${COVERAGE_FILLER_TITLE} F${String(index)}`,
+            coverageFillerContent(index)
+          );
+          expect(
+            filler.passageCount,
+            `filler document ${String(index)} saves as ${String(COVERAGE_FILLER_PASSAGES)} passages`
+          ).toBe(COVERAGE_FILLER_PASSAGES);
+          await shareDocument(client, filler.documentId);
+          livePassages += filler.passageCount;
+        }
+        const heliographId = await saveDocument(client, HELIOGRAPH_TITLE, HELIOGRAPH_CONTENT);
+        await shareDocument(client, heliographId);
+        const sourdoughId = await saveDocument(client, SOURDOUGH_TITLE, SOURDOUGH_CONTENT);
+        livePassages += 2;
+        observe('TOOL-003-FILTERED-CORPUS', 'the archive the case builds', {
+          fillerDocuments: FILTERED_FILLER_COUNT,
+          livePassages,
+          heliographId,
+          sourdoughId,
+        });
+        // The premise, stated as a checked fact: the archive is larger than the
+        // page a `limit: 1` search asks for, so the private document cannot be on
+        // that page — it can only be answered by reading what the page did not
+        // reach.
+        expect(
+          livePassages,
+          'the corpus holds more live passages than the page a limit:1 search asks for'
+        ).toBeGreaterThan(FILTERED_PAGE_FLOOR);
+
+        // ── the unfiltered answer: both documents, the public one first. This is
+        // the pass that must not change, and its poll is also the readiness
+        // signal — both vectors are in the index once both documents answer.
+        const unfiltered = await until(
+          () => documentSearch(client as Client, MEANING_QUERY, MAX_ONE_PAGE_OF_VECTORS),
+          (answer) => {
+            const ids = answer.results.map((row) => rowDocumentId(row));
+            return ids.indexOf(heliographId) === 0 && ids.indexOf(sourdoughId) > 0;
+          },
+          'hybrid_search to answer both the public heliograph and the private decoy, the public one first'
+        );
+        observe('TOOL-003-FILTERED-CORPUS', 'the unfiltered answer', {
+          totalResults: unfiltered.totalResults,
+          rows: unfiltered.results.length,
+          heliographIndex: unfiltered.results.findIndex(
+            (row) => rowDocumentId(row) === heliographId
+          ),
+          decoyIndex: unfiltered.results.findIndex((row) => rowDocumentId(row) === sourdoughId),
+          firstRow: unfiltered.results[0],
+        });
+        const unfilteredIds = unfiltered.results.map((row) => rowDocumentId(row));
+        expect(
+          unfilteredIds.indexOf(heliographId),
+          'the unfiltered search still ranks the public heliograph first'
+        ).toBe(0);
+        expect(
+          unfilteredIds.indexOf(sourdoughId),
+          'the unfiltered search still answers the private decoy below it'
+        ).toBeGreaterThan(0);
+
+        // ── the proof: the filter admits one document, and it is the one behind
+        // the page. The poll above established that both vectors are in the
+        // index, so a leg that reads the corpus the filter admits answers it on
+        // this call, while a leg that counts the page's rows answers nothing.
+        const privateOnly = await documentSearch(client as Client, MEANING_QUERY, 1, {
+          isPublic: false,
+        });
+        observe(
+          'TOOL-003-FILTERED-CORPUS',
+          'the isPublic:false answer behind a page of public documents',
+          privateOnly
+        );
+        expect(
+          privateOnly.totalResults,
+          'the isPublic:false search answers the one document the filter admits'
+        ).toBe(1);
+        const privateRow = privateOnly.results[0] as SearchRow;
+        expect(
+          documentIdOf(privateRow),
+          'the answered document is the private one, not a public document the filter drops'
+        ).toBe(sourdoughId);
+        expect(titleOf(privateRow), 'the answered row is titled by its document').toBe(
+          SOURDOUGH_TITLE
+        );
+        expect(privateRow.isPublic, 'the answered row is private').toBe(false);
+        expect(
+          privateOnly.results.map((row) => rowDocumentId(row)),
+          'the public heliograph is not in the filtered answer'
+        ).not.toContain(heliographId);
+      } finally {
+        if (client !== undefined) await client.close();
+        if (door !== undefined) await door.stop();
+        archive.dispose();
+      }
+    },
+    CASE_TIMEOUT_MS
+  );
+
+  it(
+    'TOOL-003-VECTOR-READ-GAP a live passage whose stored vector the read cannot return still answers, at the tail',
+    async () => {
+      const archive = await createLocalArchive();
+      let door: Awaited<ReturnType<typeof startDoor>> | undefined;
+      let client: Client | undefined;
+      try {
+        // ── the fixture, before the door exists: one PRIVATE document whose
+        // single passage has no embedding job, so the index never holds it.
+        seedUnembeddedPassage(archive.persistTo);
+        const livePassages = d1Rows(
+          archive.persistTo,
+          `SELECT COUNT(*) AS passages FROM passages WHERE document_id = '${READ_GAP_DOCUMENT_ID}'`
+        );
+        const jobs = d1Rows(
+          archive.persistTo,
+          `SELECT COUNT(*) AS jobs FROM embedding_jobs WHERE documentId = '${READ_GAP_DOCUMENT_ID}'`
+        );
+        const livePassageCount = Number(livePassages[0]?.passages ?? 0);
+        const embeddingJobCount = Number(jobs[0]?.jobs ?? 0);
+        observe('TOOL-003-VECTOR-READ-GAP', 'the seeded passage and its missing embedding', {
+          documentId: READ_GAP_DOCUMENT_ID,
+          passageId: READ_GAP_PASSAGE_ID,
+          livePassageCount,
+          embeddingJobCount,
+        });
+        expect(livePassageCount, 'the seeded document has one live passage').toBe(1);
+        expect(
+          embeddingJobCount,
+          'the seeded passage has no embedding job, so the index can never hold its vector'
+        ).toBe(0);
+
+        const key = issueClient(
+          archive.persistTo,
+          'hyb-read-gap-agent',
+          'archive:read,archive:write,share:manage,research:request'
+        );
+        door = await startDoor({ persistTo: archive.persistTo });
+        client = await connectClient(door.url, key);
+
+        // ── one document the door DOES embed, so the page is not empty and the
+        // completion has a live page row to compare an unread passage against. It
+        // is made PUBLIC so the `isPublic: false` filter below admits exactly one
+        // document: the seeded one.
+        const heliographId = await saveDocument(client, HELIOGRAPH_TITLE, HELIOGRAPH_CONTENT);
+        await shareDocument(client, heliographId);
+        const unfiltered = await until(
+          () => documentSearch(client as Client, MEANING_QUERY, MAX_ONE_PAGE_OF_VECTORS),
+          (answer) => answer.results.some((row) => rowDocumentId(row) === heliographId),
+          'hybrid_search to answer the document the door embedded'
+        );
+        observe('TOOL-003-VECTOR-READ-GAP', 'first answer after the save', unfiltered);
+
+        // ── the invariant's first half, asserted on the FIRST answer that carries
+        // the embedded document: both live documents are candidates. Before the fix
+        // the unread passage had already vanished from a successful answer here —
+        // `totalResults` 1, `isError` false, facets present.
+        const firstIds = unfiltered.results.map((row) => rowDocumentId(row));
+        expect(
+          firstIds.length,
+          'both live documents answer: the one whose vector was read and the one whose vector was not'
+        ).toBe(2);
+        expect(
+          firstIds,
+          'the live passage whose stored vector the read cannot return is a candidate'
+        ).toContain(READ_GAP_DOCUMENT_ID);
+        expect(firstIds, 'the document the door embedded is a candidate too').toContain(
+          heliographId
+        );
+
+        // ── the invariant's second half: an unscored passage ranks BELOW every
+        // scored one. `until` is only a readiness wait — the embedded document's
+        // vector has to be readable before anything can outrank a zero — and the
+        // seeded document's smallest-possible id makes the wait unambiguous: an
+        // answer where IT comes first is one where both passages were unscored.
+        const ranked = await until(
+          () => documentSearch(client as Client, MEANING_QUERY, MAX_ONE_PAGE_OF_VECTORS),
+          (answer) => {
+            const ids = answer.results.map((row) => rowDocumentId(row));
+            return ids.length === 2 && ids[0] === heliographId;
+          },
+          'hybrid_search to rank the scored document above the passage whose vector cannot be read'
+        );
+        observe('TOOL-003-VECTOR-READ-GAP', 'the ranked answer', ranked);
+        const rankedIds = ranked.results.map((row) => rowDocumentId(row));
+        expect(rankedIds[0], 'the document whose vector was read ranks first').toBe(heliographId);
+        expect(
+          rankedIds[rankedIds.length - 1],
+          'the unread passage answers at the tail instead of vanishing from the answer'
+        ).toBe(READ_GAP_DOCUMENT_ID);
+        const seededRow = ranked.results[rankedIds.length - 1] as SearchRow;
+        expect(titleOf(seededRow), 'the tail row is titled by its document').toBe(READ_GAP_TITLE);
+        expect(seededRow.isPublic, 'the tail row reports the document private').toBe(false);
+        expect(
+          Number(seededRow.score),
+          'the tail row carries a fused score, however low'
+        ).toBeGreaterThan(0);
+        expect(
+          Number(seededRow.score),
+          'the unread passage ranks below the passage whose vector was read'
+        ).toBeLessThan(Number((ranked.results[0] as SearchRow).score));
+
+        // ── the observed symptom, stated as a case: a filter that admits only the
+        // unread passage answers it instead of an empty success.
+        const privateOnly = await documentSearch(client as Client, MEANING_QUERY, 1, {
+          isPublic: false,
+        });
+        observe(
+          'TOOL-003-VECTOR-READ-GAP',
+          'the isPublic:false answer for the passage the read cannot score',
+          privateOnly
+        );
+        expect(
+          privateOnly.totalResults,
+          'the filter that admits only the unread passage answers it, not nothing'
+        ).toBe(1);
+        const privateRow = privateOnly.results[0] as SearchRow;
+        expect(
+          documentIdOf(privateRow),
+          'the answered document is the one whose vector could not be read'
+        ).toBe(READ_GAP_DOCUMENT_ID);
+        expect(titleOf(privateRow), 'the answered row is titled by its document').toBe(
+          READ_GAP_TITLE
+        );
+        expect(
+          Number(privateRow.score),
+          "the answered row carries one passage's single fused term"
+        ).toBeLessThanOrEqual(MAX_ONE_PASSAGE_SCORE);
       } finally {
         if (client !== undefined) await client.close();
         if (door !== undefined) await door.stop();
