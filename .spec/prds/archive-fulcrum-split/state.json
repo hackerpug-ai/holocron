@@ -391,7 +391,7 @@
       "title": "Fulcrum runs on its own",
       "dir": "tasks/sprint-03-fulcrum-runs-on-its-own",
       "depends_on": [],
-      "status": "in_progress",
+      "status": "completed",
       "history": [
         {
           "status": "planned",
@@ -402,6 +402,49 @@
           "status": "in_progress",
           "at": "2026-11-05T06:55:53Z",
           "by": "sprint_handoff register-implementer"
+        },
+        {
+          "status": "completed",
+          "at": "2026-11-08T19:43:37Z",
+          "by": "agent",
+          "basis": "gate",
+          "proof_sha256": "e0fcdd510e5d4efa03e3a01cfa6d045aecf1facfbd4ea7c90d4bbe45d5649b02",
+          "run_state": "/Users/justinrich/Projects/holocron/.kb-run-sprint/sprint-03-fulcrum-runs-on-its-own/state.json",
+          "counts": {
+            "scope": "sprint",
+            "sprint": "sprint-03-fulcrum-runs-on-its-own",
+            "questions": {
+              "total": 6,
+              "open": 0,
+              "forwarded": 0,
+              "triaged": 2,
+              "defaulted": 0,
+              "answered": 4,
+              "moot": 0,
+              "withdrawn": 0
+            },
+            "resolved_by": {
+              "owner": 4,
+              "reader": 2,
+              "standing": 0,
+              "default": 0,
+              "moot": 0,
+              "withdrawn": 0
+            },
+            "overturned": 0,
+            "held_gate_steps": [],
+            "distinct_gate_steps": [],
+            "standing": {
+              "active": 0,
+              "revoked": 0
+            },
+            "attempts": {
+              "tasks": 0,
+              "total": 0,
+              "due": []
+            },
+            "repeat_answers": []
+          }
         }
       ],
       "branch": null,
@@ -598,6 +641,31 @@
           },
           "holds": null,
           "delivered": "sent"
+        },
+        {
+          "qid": "q-03-02",
+          "sprint": "sprint-03-fulcrum-runs-on-its-own",
+          "task": "FIX-GATE-7-1",
+          "role": "run",
+          "status": "triaged",
+          "asked_at": "2026-11-08T11:34:20-07:00",
+          "cold_read": true,
+          "triage_failures": 0,
+          "forwarded_at": null,
+          "parked_at": null,
+          "resolved_at": "2026-11-08T11:37:36-07:00",
+          "category": "paperwork_other",
+          "resolution": {
+            "option": "1",
+            "text_sha256": "eefffe71d9adf7232774333856a4253a11091bd415ddfa7da6bddd9f974b76c2",
+            "ref": "sprint-03-fulcrum-runs-on-its-own/questions/q-03-02.verdict.json",
+            "reason": null,
+            "overturned": false,
+            "kind": "reader",
+            "by": "owner-question-reader"
+          },
+          "holds": null,
+          "delivered": "sent"
         }
       ]
     },
@@ -703,7 +771,7 @@
           ]
         },
         "LOAD-004": {
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "4737fcb638b324019fd6b7e3739ca1056eed742c",
           "attempts": [
             {
