@@ -23,6 +23,7 @@
  * - `--json` is the group's own global flag; a subcommand receives it as
  *   `context.json` and writes snake_case keys (lead ruling F2).
  */
+import { blobsCommand } from '../../migrate/blobs.ts';
 import { isMigrateFailure, MIGRATE_EXIT } from '../../migrate/source.ts';
 
 /** What one subcommand receives: its own arguments, and the group's `--json`. */
@@ -52,7 +53,7 @@ export type MigrateSubcommand = {
  * (LOAD-001), vectors (LOAD-005) and reembed (LOAD-006) each add one entry here
  * and keep the others.
  */
-export const MIGRATE_SUBCOMMANDS: MigrateSubcommand[] = [];
+export const MIGRATE_SUBCOMMANDS: MigrateSubcommand[] = [blobsCommand];
 
 /** The usage block, printed on `holo migrate`, `holo migrate --help` and a refusal. */
 export function migrateUsageLines(): string[] {
