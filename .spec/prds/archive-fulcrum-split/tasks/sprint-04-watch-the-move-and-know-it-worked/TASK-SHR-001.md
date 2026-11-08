@@ -652,3 +652,38 @@ REAL SERVICES: the tests need Homebrew Postgres 18 with pgvector and the pinned 
  "integration_obligations": []
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "SHR-001",
+  "commit_sha": "3dbff1570450cbcf11d414bdddd343c50b1d67a6",
+  "done": "Added `packages/platform/src/migrate/share-links.ts`, which holds two read-only SELECTs — `SOURCE_SHARE_LINKS_SQL` (device/snapshot side, `id::text` so a Postgres uuid compares byte for byte with the archive's TEXT id) and `DESTINATION_SHARE_LINKS_SQL` (archive side, starts with SELECT because `d1Rows` refuses anything else) — plus `compareShareLinks(sourceRows, destinationRows)` returning exactly `{source, destination, identical, live:{source,destination}, differences:[{document_id, token, change}], matches}`. A link counts identical only when its token bytes, its document id and its live state all match, with Postgres `true` and D1 `1` normalized to one live state; every other link is named once with one of `missing`, `token_changed`, `other_document`, `live_state_changed`, `not_on_source`, and a difference carries the token's first 8 characters and `…` (9 characters). The integration test reads both real stores — a run-scoped scratch Postgres 18 database built by `applyMigrations` on the private cluster at 127.0.0.1:55404, and a run-scoped local D1 from `createLocalArchive()` seeded and drifted only through the pinned `wrangler d1 execute --local --persist-to`, throwing on a non-zero exit or `\"success\": false` — and covers a carried pair, a re-minted token, a link made private, an archive token no source row holds, two swapped tokens, a link the archive lost, and the write-back that reads `matches` true again.",
+  "deviations": [
+    "A fifth drift case (`missing`, delete one destination link) exists inside SHR-001-DRIFT that AC-2 does not list, and the test prints one `[SHR-001] stores {...}` line naming the scratch database and the D1 run directory. Both live in the two allowed files and change no verify command.",
+    "The task's typecheck gate (`pnpm typecheck`) does not compile this task's files: root `tsconfig.json` excludes `packages/platform/**` and `tests/**`. I additionally ran the platform package's own gate (`tsgo --noEmit -p packages/platform/tsconfig.src.json`, exit 0, covers the module) and checked the whole-package project (`-p packages/platform/tsconfig.json`, which covers the test) for my two paths: no errors from them. That project is already dirty — 523 errors at baseline with my files stashed — as its own `tsconfig.src.json` comment documents."
+  ],
+  "concerns": [
+    "`differences` order is the order the stores returned rows, not source order. MOVE-006 must not index into the array when it prints the human lines.",
+    "The private-with-token row counts as private only because `isLive()` treats `null`/`undefined` as not live. Today both stores default `is_public`, so this is sound, but a later nullable column would read private silently instead of failing.",
+    "The `missing` case is my addition, not the task's; a reviewer who wants SHR-001-DRIFT to match AC-2 literally can drop that one block without touching the module.",
+    "The comparison object is small and unbounded only by the number of documents two stores hold (1,886 today); MOVE-006 prints it whole under `share_links`, which is fine at this size but is the largest single object in `holo migrate parity --json`."
+  ],
+  "findings": [
+    "The default vitest reporter here suppresses console output for a passing test, so `console.log`-based evidence — the pattern `packages/archive/tests/sprint-02/emb002-embedding-worker.test.ts:142` uses — never reaches a log produced by the gate's own verify command. `process.stdout.write` does. Any earlier task whose receipts depended on `console.log` printed less than it claimed.",
+    "A share token that equals its own document id leaks in full: `document_id` is printed unshortened, and the schema permits token == id. Any fixture or real row shaped that way defeats the 8-character rule without touching the token field.",
+    "The `platform` package is named `platform`, not `@holocron/platform`: `pnpm --filter @holocron/platform typecheck` matches nothing and exits 0, which would look like a pass.",
+    "Root `tsconfig.json` excludes `packages/platform/**`, so `pnpm typecheck` cannot detect a type error in any platform task, and `packages/platform`'s `typecheck:all` project carries 523 pre-existing errors (proven by stashing my files and re-running).",
+    "Homebrew postgresql@18's pgvector lands at `/opt/homebrew/share/postgresql@18/extension/vector.control`, not under `opt/postgresql@18/share/postgresql@18/`, so `CREATE EXTENSION vector` in `applyMigrations` works with no extra configuration — the path the task file implies would have looked missing.",
+    "`wrangler d1 execute --command` accepts a multi-row INSERT and a multi-branch `CASE` UPDATE, which is what keeps the ~50 restores in this file under the integration lane's 180 s test timeout (the whole DRIFT case runs in about 21 s)."
+  ],
+  "scope_impact": [],
+  "feedback": [
+    "The `typecheck (root)` gate is vacuous for this task: `pnpm typecheck` excludes `packages/platform/**` and `tests/**`. Point the gate at `packages/platform` (its `typecheck` for the module) instead of the repo root.",
+    "TC-1 through TC-8 each name one of the two AC verify commands, so their receipts can only duplicate AC-1 and AC-2. Either give the test criteria their own named test cases or drop the TC rows.",
+    "AC-1's `RED input` says the test's import fails, which is true and is what I captured, but it is a weak RED for the normalization requirement: a stronger RED would be the comparator without the boolean/integer normalization reading `identical` 1, which no command in the task file can produce.",
+    "The fixture should state that a seeded token is never equal to a document id, since `document_id` is printed in full and the token-shortening rule is what the evidence gate checks."
+  ]
+}
+```
