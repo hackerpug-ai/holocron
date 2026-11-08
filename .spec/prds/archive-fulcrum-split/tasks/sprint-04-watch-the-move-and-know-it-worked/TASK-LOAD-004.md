@@ -634,3 +634,41 @@ Sprint 01 and Sprint 02 tests this task changes: none.
  "integration_obligations": []
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "LOAD-004",
+  "commit_sha": "c68af3239e6b77d566355df5e401e3338697958a",
+  "done": "LOAD-004 lands `packages/platform/src/migrate/load/r2-upload.ts` and registers `r2-upload` at order 30. `uploadBlobs(snapshotDir, target)` reads each file_objects row from the target D1, locates the bytes at `<snapshot>/blobs/<aa>/<bb>/<content_hash>` (via `snapshotBlobPath`, no manifest), hashes the source in full and refuses a changed file with `HASH_MISMATCH <id>` before sending anything, refuses an absent source with `SOURCE_FILE_MISSING <id> <path>` while keeping it in the denominator, puts the bytes at `files/<content_hash>`, reads the object back through `wrangler r2 object get --remote --pipe` hashing the stream as it arrives, and only then writes `file_objects.r2_key`. A rerun re-reads every row that already has a key (never trusting it): an object deleted by hand is re-uploaded and counted `re-uploaded`, everything that still reads back counts `already verified`. The summary is `uploaded <u> of <n>[, re-uploaded <r>], already verified <a>, verified <t> of <total>[, not uploaded <x>]`; any refusal throws `UploadRefusedError` (a `MigrateError` with `exitCode` 1). The stage's `verify` re-reads every object, so a complete bucket makes the runner print `already complete — nothing changed`. Proved on three fresh private stacks (D1 + R2 + Vectorize, deleted afterwards) over 11 real files from the working tree: 11/11 uploaded and independently sha256-verified by `shasum -a 256` over `wrangler --pipe` output, a flipped last byte refused with exit 1 and exactly 10 objects, and the missing-source → repair → delete → re-upload sequence printing `not uploaded 1`, `already verified 10`, then `re-uploaded 1`.",
+  "deviations": [
+    "Exit 1 is observed as the refusal's `exitCode` (the number the `holo migrate` group returns and `holo.ts` exits with) rather than a spawned process's status, because this task registers no CLI command (cli/ is WRITE-PROHIBITED) and the stage interface returns a line, not a code.",
+    "TC-4's `after d1-import` is asserted in the form that holds today: `order === 30`, every registered lower-order stage precedes `r2-upload` in the sorted list, and position-after-`d1-import` is checked only when that stage is registered. LOAD-002 has not landed on this branch, so the live list is `export@10, r2-upload@30`.",
+    "`exactly 10 objects in the bucket` (TC-8) is proved by reading back all 11 content addresses — ten present with their own bytes, the refused one absent — because `cf-api` exposes no object-listing call and the uploader is this world's only writer.",
+    "Two extra refusal kinds were added beyond the two the task mandates: `READBACK_MISMATCH <id> <key>` (a put that does not read back as its row) and `CONTENT_HASH_INVALID <id>`; both fail closed and neither replaces a mandated line.",
+    "`verify` is stricter than the stated minimum: it also requires `r2_key === files/<content_hash>`, since content addressing is the boundary contract.",
+    "The read-back spawns the pinned wrangler directly with `--pipe` and hashes the stream (as the DESIGN section directs, so a 90 MB file is never buffered) instead of calling `cf-api.r2Get`, which writes to a file and `readFileSync`s it whole. Writes and D1 access still go through `api.r2Put` / `api.rows` / `api.batch`."
+  ],
+  "concerns": [
+    "`verify` reads every object back on every pass. Measured at ~0.8 s per `--pipe` read, the real 1,155-object world costs roughly 15 minutes per rehearsal pass; the contract demands the re-read, but gate step 30 should be budgeted for it. No concurrency was added (Cloudflare throttles after a burst).",
+    "LOAD-001's `private-stack.destroy()` deletes an R2 bucket but does not empty one, so a case that uploads must delete its objects first or `destroy()` throws. Each case here empties the bucket in `finally`; the factory could do this itself since it knows the bucket name.",
+    "The `-t \"<name>\"` filter makes vitest print `2 skipped`; nothing in the suite calls `.skip`, and each case throws its own refusal without `PLATFORM_IT=1`.",
+    "`cf-api` has no object-listing surface, so a bucket-wide count can only be taken per key.",
+    "This file is a large diff (519 lines) for one stage; the header doc carries the ordering rationale so the next reader does not reorder the hash-before-put / read-back-before-key steps."
+  ],
+  "findings": [
+    "RED bit for the exact reasons the task names: the naive probe (trust `put`, no source re-hash, silent skip) put the corrupted bytes under the right key and printed `uploaded 11 of 11, already verified 0, verified 11 of 11` at exit 0, and over the missing-source world printed `uploaded 10 of 10` at exit 0.",
+    "A `Readable.pipe()` plus a `shasum.on('close')` listener installed inside the producer's `close` handler can miss the consumer's already-fired close and hang forever; awaiting both children independently fixes it. Hit once in the test harness and cost a 30-minute stall.",
+    "`tsgo -p packages/platform/tsconfig.src.json` is stricter than the root `pnpm typecheck`: a D1 row declared as an `interface` fails the `D1Row` constraint (an implicit index signature needs a type alias), and `createReadStream().on('data')` is typed `string | Buffer`, not `Buffer`.",
+    "A private stack plus 11 puts and 11 `--pipe` reads costs 35–85 s per case, so all three cases fit comfortably inside the gate budget.",
+    "Server-side refusal lines (HASH_MISMATCH / SOURCE_FILE_MISSING / READBACK_MISMATCH) go to stdout from the stage's `run`, and the summary line is the runner's `r2-upload: <line>`; on a refusal the summary travels as the `MigrateError` message so the operator sees it once."
+  ],
+  "scope_impact": [],
+  "feedback": [
+    "Gate steps 11/12/26/27/30 should plan ~15 minutes of wall clock for the 1,155-object `verify`/`run` re-reads (1,155 sequential wrangler `--pipe` calls at ~0.8 s).",
+    "A future LOAD-001 follow-up could add an object-listing helper and have `private-stack.destroy()` empty its own bucket; both would simplify any later upload case.",
+    "The 503 MB fixture copy remains unnecessary — the 3-object world plus these 11 small real files cover every branch of the uploader."
+  ]
+}
+```

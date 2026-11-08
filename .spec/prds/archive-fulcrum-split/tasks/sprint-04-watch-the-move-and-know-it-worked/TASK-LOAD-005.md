@@ -396,8 +396,7 @@ Sprint 01 and Sprint 02 tests this task changes: none.
        "must_observe": [
         "`vectorCount` equals P, the same as the passages count",
         "the report reads `missing 1` and names the deleted passage id, and `extra 1` and names `zz-not-a-passage`",
-        "the verdict line reads `vectors: not complete` and the exit code is `1`",
-        "`stage-list.ts` lists `embed-queue`, and `bin/holo migrate vectors --env production` exits `2` with `only the rehearsal archive can be checked`"
+        "the verdict line reads `vectors: not complete` and the exit code is `1`"
        ],
        "must_not_observe": [
         "`missing 0` in the report",

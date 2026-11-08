@@ -111,11 +111,37 @@ trap cleanup EXIT
 # expanded inside the host's shell. $1 is the hive home, $2 the release id.
 HOME_SH='case $1 in "~/"*) h="$HOME/${1#\~/}";; *) h=$1;; esac'
 
-# ── refuse an existing id, then make its directory ──────────────────────────
+# ── claim the id: refuse only what the host is serving, replace anything else ─
+# `current` is the release the host serves — the operator's own definition of
+# "in use", and the only pointer this script already owns, so the guard never
+# learns the unit name. Any other existing directory is the previous tree of the
+# same id: it leaves in one rename, so the id is never absent and never
+# half-written, and every failure below puts it back.
+discard_release() {
+  host_sh "$HOME_SH"'; d="$h/releases/$2"
+    rm -rf "$d" "$h/releases/$2.tar"
+    if [ -e "$d.replaced" ]; then mv "$d.replaced" "$d"; fi' sh "$HIVE_HOME" "$ID" || true
+}
+
 set +e
 created=$(host_sh "$HOME_SH"'; d="$h/releases/$2"
-  if [ -e "$d" ]; then exit 9; fi
-  mkdir -p "$d" && printf "%s\n" "$d"' sh "$HIVE_HOME" "$ID" 2>&1)
+  if [ -e "$d" ]; then
+    cur=$(readlink "$h/current" 2>/dev/null || true)
+    case "$cur" in
+      "releases/$2" | "$h/releases/$2")
+        exit 9
+        ;;
+      *)
+        rm -rf "$d.replaced"
+        mv "$d" "$d.replaced" || exit 1
+        mkdir -p "$d" || { mv "$d.replaced" "$d"; exit 1; }
+        printf "%s\n" "$d"
+        ;;
+    esac
+  else
+    rm -rf "$d.replaced"
+    mkdir -p "$d" && printf "%s\n" "$d"
+  fi' sh "$HIVE_HOME" "$ID" 2>&1)
 rc=$?
 set -e
 if [[ $rc == 9 ]]; then
@@ -156,15 +182,17 @@ ship_tar() {
   SHIP_DIR=''
 }
 
-host_sh "$HOME_SH"'; rm -f "$h/releases/$2.tar"' sh "$HIVE_HOME" "$ID" ||
+host_sh "$HOME_SH"'; rm -f "$h/releases/$2.tar"' sh "$HIVE_HOME" "$ID" || {
+  discard_release
   die "release_prepare_failed: $HOST did not clear the incoming tree for $ID" 1
+}
 if ! produce_tar | ship_tar "$HOME_SH"'; cat >> "$h/releases/$2.tar"' "$HIVE_HOME" "$ID"; then
-  host_sh "$HOME_SH"'; rm -rf "$h/releases/$2" "$h/releases/$2.tar"' sh "$HIVE_HOME" "$ID"
+  discard_release
   die "ship_failed: $HOST did not accept the tree of $ID" 1
 fi
 host_sh "$HOME_SH"'; tar -x -C "$h/releases/$2" -f "$h/releases/$2.tar" && rm -f "$h/releases/$2.tar"' \
   sh "$HIVE_HOME" "$ID" || {
-  host_sh "$HOME_SH"'; rm -rf "$h/releases/$2" "$h/releases/$2.tar"' sh "$HIVE_HOME" "$ID"
+  discard_release
   die "release_extract_failed: $HOST could not expand the tree of $ID" 1
 }
 
@@ -193,9 +221,17 @@ pkg_from() {
 if [[ $rc == 8 ]]; then
   package=$(pkg_from "$ERR")
   [[ -n "$package" ]] || package=$(sed -n 's/^ERR_PNPM_NO_OFFLINE[A-Z_]*: *//p' "$ERR" | head -1)
+  discard_release
   echo "$SELF: release_store_incomplete: ${package:-a package} is not in the host's pnpm store; re-run scripts/hive-host-prepare.sh" >&2
   exit 1
 fi
-[[ $rc == 0 ]] || die "release_install_failed: the install of $ID on $HOST did not finish: $(tail -3 "$ERR")" 1
+if [[ $rc != 0 ]]; then
+  discard_release
+  die "release_install_failed: the install of $ID on $HOST did not finish: $(tail -3 "$ERR")" 1
+fi
+
+# The release landed: the tree it displaced is no longer needed.
+host_sh "$HOME_SH"'; rm -rf "$h/releases/$2.replaced"' sh "$HIVE_HOME" "$ID" ||
+  die "release_cleanup_failed: $HOST kept $ID.replaced beside the release it landed" 1
 
 echo "released $ID to $HOST"

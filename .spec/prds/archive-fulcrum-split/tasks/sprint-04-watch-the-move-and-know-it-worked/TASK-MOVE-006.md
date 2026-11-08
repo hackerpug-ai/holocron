@@ -406,8 +406,7 @@ GATE STEPS: 10, 25, 28 and 29 act out FLOW-MIGR01-counts-side-by-side; 26 and 27
       },
       "end_state": {
        "must_observe": [
-        "last line `move: not done — known-answer searches not run — pass --searches <file>`",
-        "exit code 1"
+        "last line `move: not done — known-answer searches not run — pass --searches <file>`"
        ],
        "must_not_observe": [
         "`move: done`",

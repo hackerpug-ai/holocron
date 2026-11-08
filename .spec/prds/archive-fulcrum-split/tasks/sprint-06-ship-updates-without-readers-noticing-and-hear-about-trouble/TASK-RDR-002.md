@@ -373,3 +373,39 @@ Write packages/archive/tests/sprint-06/rdr-002-poll-content.e2e.test.ts first an
  "integration_obligations": []
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "RDR-002",
+  "commit_sha": "1cf9fe5e8fcecf823bf622fb71ac260bc7af979a",
+  "done": "The share-link poller now reads the page body on every sample and marks a 200 without the expected text as a failed open. packages/web/scripts/poll-circulating-token.sh fetches the body and the status in one curl call (keeping --max-time 5), then prints `<utc-iso> <status>` as before, or `<utc-iso> 200 content-mismatch` when POLL_EXPECT is set and the body lacks that text as a fixed string; the sleep is now POLL_INTERVAL_SECONDS (default 1) and the POLL_MAX_SECONDS orphan guard is untouched. A failed fetch still prints 000, only the one sample line reaches stdout, and with POLL_EXPECT unset every line stays byte-identical to today's output, so EDGE-007's `^(\\S+) (\\d{3})$` parser keeps reading it. packages/archive/tests/sprint-06/rdr-002-poll-content.e2e.test.ts spawns the real script with bash three ways against the live pre-split link https://docs.holocrnlib.com/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328 and asserts the three outcomes: 3 samples ` 200` at least 10 s apart, every sample ` 200 content-mismatch` with the gate's own `grep -cv ' 200$'` counting 3, and the unchanged default grammar.",
+  "deviations": [
+    "The case spawns the script a fourth time, with POLL_MAX_SECONDS=1 and POLL_EXPECT='The Factory .* Harness' — regex-shaped text the page does not contain literally — because the task's MUST (match as a fixed string, not a pattern) had no proof among the three named runs: `holocron-canary-serving` fails as a pattern too. Cost is one extra sample (~0.3 s); the three named runs are unchanged.",
+    "The reference pattern's `grep -qF -- \"$POLL_EXPECT\" <<<\"$body_and_code\"` searched body-plus-status together; I split the capture into `body` and `code` and search `body` only, still from the one curl call, so the status line cannot satisfy the expectation.",
+    "Scratch writes outside the worktree: probe output and intermediate logs went to /tmp (and one page-body probe to ~/.cache/agent-scratch) before I settled the evidence; both were deleted and nothing of the page body remains on disk. The only files that persist outside the worktree are the evidence artifacts under the evidence root.",
+    "`pnpm biome check --write` reformatted the new test file once (biome's line wrapping of long template literals); no assertion changed. The script itself is skipped by the root biome config, which excludes packages/web."
+  ],
+  "concerns": [
+    "The '3 lines' assertion depends on the contract's own numbers (POLL_MAX_SECONDS=25, interval 10) plus a curl that returns in under ~2.5 s. A sample that stalled near --max-time 5 would yield 2 lines and fail; the failure message dumps every line so that reads as a slow service, not a broken poller.",
+    "The test asserts status 200 on the live link in all three forms, so a genuinely red production reader turns this gate red. That is what the integration tier means here, but it makes the gate depend on the reader's availability, not only on the script.",
+    "TC-3 (default grammar) already held at base — it is a regression guard on 'never change the output when POLL_EXPECT is unset' rather than new behaviour. Its recorded RED is the case-level failure (red/ac-1.txt) plus the base default-form baseline, not a base that printed the wrong grammar.",
+    "The mismatch suffix is only appended when the status is exactly 200, so a 200-with-empty-body is a mismatch (correct) while a 304 or 503 stays ` 000`/` 503` with no suffix — the gate's counter still counts them, which matches the task file's COUNT note.",
+    "Root `pnpm run lint` exits 0 but prints pre-existing warnings in files outside this diff (packages/mobile, packages/archive sprint-01/02 tests, vitest.setup.ts). None touch this task; the proof is in green/ac-1-lint-preexisting-after.txt."
+  ],
+  "findings": [
+    "The fixture still answers as recorded: 200, `<h1 class=\"reading-title\">The Factory as One Harness Runtime — Wrapping the DeepSeek Harness into a Governed Software Factory`, 66,329 bytes, 0 occurrences of `holocron-canary-serving`. The body also carries a second `<h1>The Factory as One Harness Runtime`, so the heading expectation is robust to which h1 a page template renders.",
+    "`curl -s -w '\\n%{http_code}'` yields `\\n000` on a failed fetch, so splitting on the last newline gives an empty body and the 000 path needs no special case — the existing `case \"$code\"` guard is enough.",
+    "The root gate is `tsgo --noEmit` (TypeScript 7) and it type-checks packages/archive tests even though the root tsconfig excludes `tests/**`; it rejected `Record<string, string | undefined>` for spawnSync's env because this repo's `NodeJS.ProcessEnv` requires NODE_ENV, so an explicit `NodeJS.ProcessEnv` annotation is the portable spelling.",
+    "The archive vitest lane collects `tests/sprint-*/**/*.test.ts`, so a new sprint-06 directory needs no config change; `fileParallelism: false` and `retry: 0` mean the live-link case never races another case and never hides a flake."
+  ],
+  "scope_impact": [],
+  "feedback": [
+    "AGENT INSTRUCTIONS names `.tmp/RDR-002/cycle-1/{red,green}/` while the run contract and EVIDENCE GATES name `implementer-cycle-1/{red,green}/` under the evidence root — two different paths for the same thing. I followed the run contract; the task file should point at the evidence root it is run under.",
+    "The AC asks for exactly 3 lines at POLL_MAX_SECONDS=25 / interval 10, which silently requires the fastest curl path; a note that the count assumes a sample well under --max-time 5 would save the next implementer a flake scare.",
+    "'Test function: RDR-002' plus 'one case titled RDR-002' leaves the describe name unspecified; I used a prose describe around an `it('RDR-002')`.",
+    "The MUST 'match POLL_EXPECT as a fixed string' has no TC of its own, so proving it needs a spawn the task file does not list. A fourth case or an explicit note would make that proof in-contract."
+  ]
+}
+```

@@ -29,6 +29,7 @@ import { inventoryCommand } from '../../migrate/inventory.ts';
 import { archiveTarget, readArchiveConfig } from '../../migrate/load/cf-api.ts';
 import { resetArchive } from '../../migrate/load/reset.ts';
 import { runRehearseCommand } from '../../migrate/rehearse.ts';
+import { runSnapshotCommand } from '../../migrate/snapshot.ts';
 import { isMigrateFailure, MIGRATE_EXIT, MigrateError, openSource } from '../../migrate/source.ts';
 import {
   DEFAULT_WATCH_SECONDS,
@@ -72,6 +73,12 @@ export const MIGRATE_SUBCOMMANDS: MigrateSubcommand[] = [
     summary:
       'watch the old system’s database and name the process writing it, or say no one is writing it',
     run: runWriters,
+  },
+  {
+    name: 'snapshot',
+    summary:
+      'copy the old system’s content tables and file bytes into one snapshot directory, refusing while anything writes',
+    run: ({ argv, json }) => runSnapshotCommand(argv, json),
   },
   {
     name: 'reset',

@@ -350,3 +350,52 @@ FUSION: the `door` option is new in the fusion round (F5): MON-003's `MON-DOOR-O
  "integration_obligations": []
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "MON-002",
+  "commit_sha": "3d551012d232e83e01135410facf2fb1d1487ed7",
+  "done": "Built the run-scoped monitor stack harness MON-002 specifies, and proved it against the operator's real Cloudflare account. `packages/monitor/tests/integration/harness/monitor-stack.ts` exports `openMonitorStack(options)` returning `{ target, sink, monitor, setTargetMode, messages, probeRows, teardown }` (plus `door` with `door: true`), and exports `deployMonitor(deployment, secrets)`. Every resource is named `hm-e2e-<run>`: a target Worker whose `GET /d/canary` answers 200+`holocron-canary-serving` in `ok`, 200 without it in `wrong` and 503 in `down`, switched by `PUT /__mode` behind a per-run secret installed through `wrangler secret put` on stdin; a sink Worker whose `POST /` records the `Title` header, body and arrival time in a Durable Object with SQLite storage, returned by `GET /messages`, and whose control route makes the next POST answer 500 while still recording it as `refused`; the monitor's own D1 database created with `wrangler d1 create`; and, with `door: true`, the archive door deployed from a generated config carrying `env.preview` verbatim with no cron triggers, plus a read-only `monitor-e2e-<run>` client issued by the real `holo clients issue --scopes archive:read --env preview`. `deployMonitor` applies the monitor migration to the run-scoped database and deploys `packages/monitor` with its package crons intact (no manual-cron route anywhere), then installs `ALERT_WEBHOOK_URL`, `CANARY_URL` and `DOOR_PROBE_KEY` via stdin. `teardown()` deletes every Worker, the database and revokes the client, and runs on the normal path, on a failed boot and on SIGINT/SIGTERM. `MON-STACK-ROUND-TRIP` passes in ~52s against the live account: three modes over real HTTP, a titled alert read back from the sink (empty ledger before the POST, one `accepted` message after, one `refused` after arming), an unkeyed door POST refused 401 `KEY_UNKNOWN`, then teardown with wrangler reporting all three Workers gone (`code: 10007`), the database absent from `d1 list --json` and the client revoked.",
+  "deviations": [
+    "Door deploy uses a generated temporary config built at run time from `packages/archive/wrangler.jsonc`'s `env.preview` (absolute `main`, D1, R2, Vectorize, AI, vars, no `triggers`) instead of the task's `--triggers false`, which exits 1 on the pinned wrangler (see scope_impact).",
+    "The monitor migration is applied inside `deployMonitor`, not in `openMonitorStack`; the database is created in `openMonitorStack`. Splitting the two keeps a `monitor: false` stack from writing a schema nothing has deployed.",
+    "`deployMonitor` takes the run's deployment (name, database, generated config path, crons, vars) as well as the secrets, and is additionally bound as `stack.monitor.deploy(secrets)`; the task's `deployMonitor(secrets)` signature alone cannot produce a run-scoped name.",
+    "The case asserts more than AC-1's THEN: the sink's ledger is empty before any POST (negative control), the target refuses a mode it does not know only through the guarded route, the run-scoped database is absent from `wrangler d1 list --json` after teardown, and the door client is revoked. These come from the VERIFICATION CHECKLIST and REVIEW CRITERIA rather than the AC line.",
+    "The case budget is 900s (the observed run is ~30-52s) because vitest.config.ts sets a 600s file default and a slow account day must not turn a real pass into a timeout."
+  ],
+  "concerns": [
+    "Until MON-003 lands `src/index.ts`, the honest default (`monitor: true`) is red: the failure is the missing entry point, not a harness defect, and a future reader must not mistake it for one.",
+    "Each harness run leaves one revoked `monitor-e2e-<run>` row in the preview client table: `holo clients` has no DELETE and revoke is its documented contract, so the preview table grows by one row per run.",
+    "The door copy is generated from `env.preview`; if the archive config ever gains an inheritable field this harness does not copy (today `services: []` and no `assets`), the copy would silently differ from the preview Worker.",
+    "`probeRows()` is not exercised by AC-1: with `monitor: false` the run-scoped database has no schema (the migration belongs to `deployMonitor`). The failed-boot probe proved the migration lands on a real remote database, but a green probe read still needs MON-003.",
+    "Every run's stderr carries wrangler's own WARNING that the archive's `DOOR_MODE` var exists at the top level but not in `env.preview.vars`; it is emitted while reading the preview config and is unrelated to this task, but it is noise in the evidence log.",
+    "The throughput ceiling is real-account deploys: four Workers, one database and one client per run at ~30-52s, and the door copy uploads ~230 KiB gzip every time."
+  ],
+  "findings": [
+    "`wrangler deploy --triggers false` does not clear cron triggers: the flag is a `string[]`, the API refuses `false` as a cron string (code 10100), wrangler exits 1 after the script upload, and there is no CLI sentinel to express `no triggers` — a generated config is the only clean way to deploy a cron-free copy.",
+    "`wrangler d1 list --json` returns a stable `{uuid,name}` array, so the run-scoped database id is read back by name instead of being parsed out of `d1 create`'s prose; `d1 create` in a non-TTY context answers its \"add it on your behalf?\" prompt with `no` and touches no repo config.",
+    "`wrangler deployments list --name <missing>` exits 1 with `This Worker does not exist on your account. [code: 10007]` — a stable, structured-enough \"gone\" observation, and the only teardown proof wrangler offers.",
+    "`wrangler d1 migrations apply DB --remote --config <generated config>` applies a real migration to a freshly created remote database without an interactive confirmation when stdin is piped and CI=1 is set.",
+    "`wrangler secret put <NAME> --config <generated config> --name <worker>` reads the value from stdin and needs the Worker to exist, so the deploy-then-secret order is required; no secret ever needs a file, and `--secrets-file` is the option to avoid.",
+    "A Durable Object declared in a generated config with `migrations: [{tag:'v1', new_sqlite_classes:[...]}]` and written as a plain class (no `cloudflare:workers` import) deploys and serves SQLite-backed state, which is what lets the Worker sources satisfy the repo's expo-lib root typecheck as well as wrangler's bundler.",
+    "`unstable_readConfig` resolves the config path against the module that calls it in an unexpected way when the path is wrong, so a one-level-off `import.meta.dirname` derivation surfaces as `Could not read file: .../packages/monitor/tests/wrangler.jsonc` rather than as a missing-package error.",
+    "The failed-boot path is real and was exercised: `openMonitorStack({ monitor: true })` creates the database, applies `0001_probe_state.sql` to it, fails at `wrangler deploy` on the missing `src/index.ts`, and teardown then removed every Worker and the database (three `code: 10007`, no `hm-e2e` row in `d1 list --json`, no temp directory left)."
+  ],
+  "scope_impact": [
+    {
+      "target": "MON-002",
+      "found": "The task's MUST command `wrangler deploy --env preview --name hm-e2e-<run>-door --triggers false` cannot succeed: on the pinned wrangler 4.127.1 `--triggers` is a string array, so `false` is sent to the API as the cron string `false`, which is refused (`invalid cron string: false [code: 10100]`) and the command exits 1 after uploading the script.",
+      "change": "Restate the MUST as `deploy the door from a generated config that carries packages/archive's env.preview bindings and vars verbatim and declares no triggers`, which is what this harness does; the flag spelling cannot be honoured literally and leaving the archive's every-minute recovery sweep running from a second Worker would be the wrong outcome."
+    }
+  ],
+  "feedback": [
+    "The MUST `--triggers false` is not a flag wrangler 4.127.1 accepts; the task should specify the outcome (a door copy with no cron triggers on the preview bindings) rather than a command line, because the literal spelling exits 1 after uploading.",
+    "The task asks for both `openMonitorStack(...)` and a free `deployMonitor(secrets)`, but a run-scoped deploy needs the run's name and database; naming the second as `stack.monitor.deploy(secrets)` (with `deployMonitor(deployment, secrets)` exported) removes the ambiguity.",
+    "AC-1, TC-1..TC-4 share one verify command and one case, so all five proof rows necessarily point at the same log; the observations block is what makes the per-requirement separation visible to a reviewer.",
+    "The task's AGENT INSTRUCTIONS point RED/GREEN logs at `.tmp/MON-002/cycle-1/` while the sprint's evidence contract puts them under the run's evidence root; the evidence root should be stated in the task file so an implementer does not have to choose.",
+    "Worth stating that `packages/monitor/src/index.ts` is absent until MON-003 by design, so `monitor: true` failing closed at deploy is the expected state of the tree, not a defect in this task."
+  ]
+}
+```
