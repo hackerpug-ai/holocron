@@ -26,6 +26,24 @@
  *   itself: every passage of every document the page did not reach is read from
  *   D1 and scored against the query vector with the space's own metric, so each
  *   live document is a candidate and ranks by its best passage, however low.
+ * - A passage the completion cannot SCORE is still a candidate. The read-by-id can
+ *   come back short — measured on the live index: 0 of 62 ids a query had just
+ *   ranked, and 40 of 62 on another call — and a short read is indistinguishable
+ *   from "this passage has no vector". Dropping those ids let a live document
+ *   vanish from a SUCCESSFUL answer (`isError` false, facets present,
+ *   `totalResults` 0 for a filter that admitted it). So an unanswered passage is
+ *   kept at a zero semantic score: present at the tail, never absent, and never
+ *   given a score it did not earn.
+ * - The page and the completion are compared on ONE scale, or not at all. The number
+ *   Vectorize answers for a hit is NOT the cosine of the vector it returns for it:
+ *   measured on the live preview index, the same passage answers `0.490483` on the
+ *   page and `0.655777` from its own vector. Sorting over both numbers inverts
+ *   documents the archive ranks the other way round — the observed gate-18 answer put
+ *   the decoy 18th and the heliograph 30th of 32. When the leg completes itself it
+ *   therefore rescores the page's rows from their own vectors first, and the two sets
+ *   are ranked together only after that. On the page-is-the-archive path nothing is
+ *   re-sorted, so Vectorize's own order still stands exactly as `search_vector`
+ *   answers it.
  * - `limit` defaults to 20 and caps at 100, and each leg's candidate pool is
  *   `max(limit*5, 50)`; the vector leg asks for at most 100 (Vectorize's own
  *   ceiling for one query) and then completes the corpus.
@@ -550,12 +568,13 @@ type MeaningCandidates = {
  * The most passages one search will read back from the index to complete itself.
  *
  * This is a request-budget guard, not a recall rule: the completion is one
- * `getByIds` call per 20 passages, and a search must stay inside a Worker's
+ * `getByIds` call per 20 passages, and one more pass over whatever the first did
+ * not answer (`embedding/query.ts`), and a search must stay inside a Worker's
  * request budget. At the archive this door serves today (32 passages, 25 of them
- * behind the page) the completion is two calls; the guard only bites on an
- * archive an order of magnitude larger than the page, which is the follow-up this
- * fix names rather than hides: a `documentId` metadata index would let the leg ask
- * for live documents directly, in ⌈passages/100⌉ queries with no vector reads.
+ * behind the page) the completion is two calls, four at worst; the guard only bites
+ * on an archive an order of magnitude larger than the page, which is the follow-up
+ * this fix names rather than hides: a `documentId` metadata index would let the leg
+ * ask for live documents directly, in ⌈passages/100⌉ queries with no vector reads.
  */
 export const MAX_COMPLETED_PASSAGES = 1000;
 
@@ -580,6 +599,14 @@ export const MAX_COMPLETED_PASSAGES = 1000;
  * is then a rank in the archive, however low, and the grouping rule is untouched
  * — a document still keeps its best passage, never a sum.
  *
+ * The page's own rows are scored AGAIN in that same metric before the two sets are
+ * ranked together, because the index's number is not the cosine of the vector it
+ * returns for the same id (measured: 0.490483 against 0.655777 on one preview
+ * passage). Without that, the completion outranks the page by construction and the
+ * answer inverts documents the archive orders the other way round. A page row whose
+ * vector the read cannot return keeps the index's number: it is the only score there
+ * is, and it errs by understating that passage.
+ *
  * What decides whether the page can stand on its own is the ARCHIVE's own passage
  * count — never the page's length. A short page is not evidence: Vectorize applies
  * writes asynchronously, so a query can answer from a view that is missing a
@@ -589,6 +616,15 @@ export const MAX_COMPLETED_PASSAGES = 1000;
  * `queryVectors` cannot send (`isPublic`) is applied in D1, so a page otherwise
  * full of documents the filter drops is not coverage of the archive the filter
  * describes.
+ *
+ * A passage the read cannot score is a candidate at zero, never a dropped row. The
+ * read-by-id and the query view disagree often enough to be a rule rather than an
+ * accident (see `embedding/query.ts`'s `VECTOR_READ_RETRY_DELAY_MS`), and from here
+ * the two causes are indistinguishable: a passage that was never embedded and a
+ * passage whose vector this read did not return look exactly alike. Since the row
+ * is live in D1 and the filters admit it, the honest answer is "a candidate whose
+ * meaning is unknown", not "not in the archive": it sorts below every scored
+ * passage and it appears.
  */
 async function readMeaningCandidates(
   ctx: DoorToolContext,
@@ -648,23 +684,64 @@ async function readMeaningCandidates(
   const uncovered = live.filter((passage) => !covered.has(passage.documentId));
   if (uncovered.length === 0) return { hits: ranked.map(({ hit }) => hit), rows: pageRows };
 
-  const stored = await getStoredVectors(
-    env,
-    uncovered.slice(0, MAX_COMPLETED_PASSAGES).map((passage) => passage.passageId)
-  );
-  for (const passageVector of stored) {
-    ranked.push({
-      hit: { id: passageVector.id, score: cosineSimilarity(vector, passageVector.values) },
-      order: ranked.length,
+  const requested = uncovered.slice(0, MAX_COMPLETED_PASSAGES);
+
+  // Both sides are scored on the SAME scale before they are compared. The page
+  // arrives carrying Vectorize's own number, and the completion computes a cosine
+  // from the vector the index returns; those are not the same quantity even for the
+  // same passage. Measured on the live preview index, one passage answers 0.490483
+  // on the page and 0.655777 from its own vector — a difference of +0.165 for that
+  // document and +0.172 for the next, which is enough to sink a page row below every
+  // completed one and invert two documents the archive ranks the other way round
+  // (the observed gate-18 answer: decoy 18th, heliograph 30th). So the page's rows
+  // are rescored from their own vectors, in the same read as the completion. A page
+  // row whose vector the read cannot return keeps the index's number: it is the only
+  // score there is for it, and it understates rather than overstates the passage.
+  const stored = await getStoredVectors(env, [
+    ...ranked.map(({ hit }) => hit.id),
+    ...requested.map((passage) => passage.passageId),
+  ]);
+  const valuesById = new Map(stored.map((vector) => [vector.id, vector.values]));
+  const rescored: { hit: VectorHit; order: number }[] = ranked.map(({ hit, order }) => {
+    const values = valuesById.get(hit.id);
+    return values === undefined
+      ? { hit, order }
+      : { hit: { id: hit.id, score: cosineSimilarity(vector, values) }, order };
+  });
+
+  const scored = new Set<string>();
+  for (const passage of requested) {
+    const values = valuesById.get(passage.passageId);
+    if (values === undefined) continue;
+    scored.add(passage.passageId);
+    rescored.push({
+      hit: { id: passage.passageId, score: cosineSimilarity(vector, values) },
+      order: rescored.length,
     });
   }
 
   // One metric across both sources, and the page's own order kept on a tie, so
   // two identical calls never answer in a different order.
-  ranked.sort((left, right) =>
+  rescored.sort((left, right) =>
     right.hit.score === left.hit.score ? left.order - right.order : right.hit.score - left.hit.score
   );
-  return { hits: ranked.map(({ hit }) => hit), rows: pageRows };
+
+  // Every live passage the filters admit is a candidate, including the ones the
+  // read could not score. A short read is indistinguishable from "no vector", so
+  // dropping an unanswered id would let a live document vanish from a successful
+  // answer — the observed failure of a `filters: {isPublic: false}` search that
+  // answered `totalResults` 0 with `isError` false and facets. An unanswered id is
+  // therefore appended with a zero semantic score and ranks BELOW every passage
+  // whose vector was read, present instead of absent. It is appended after the
+  // sort rather than sorted on its zero, because similarity is signed: a passage
+  // that is merely a poor match scores negative, and a zero would otherwise
+  // outrank it. Nothing is invented — the row still comes from D1, and the score
+  // says only "nothing is known about this one".
+  for (const passage of requested) {
+    if (scored.has(passage.passageId)) continue;
+    rescored.push({ hit: { id: passage.passageId, score: 0 }, order: rescored.length });
+  }
+  return { hits: rescored.map(({ hit }) => hit), rows: pageRows };
 }
 
 /** One candidate row in the shape the fusion and the filters read. */
