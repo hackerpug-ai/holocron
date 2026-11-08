@@ -568,6 +568,31 @@
           "category": null,
           "holds": null,
           "triage_failures": 0
+        },
+        {
+          "qid": "q-03-01",
+          "sprint": "sprint-03-fulcrum-runs-on-its-own",
+          "task": "HIVE-005",
+          "role": "run",
+          "status": "triaged",
+          "asked_at": "2026-11-08T06:38:00-07:00",
+          "cold_read": true,
+          "triage_failures": 0,
+          "forwarded_at": null,
+          "parked_at": null,
+          "resolved_at": "2026-11-08T06:39:46-07:00",
+          "category": "paperwork_other",
+          "resolution": {
+            "option": "1",
+            "text_sha256": "86158b15999c868691e8a42f789e3e5f8bfd60d8e2fdb2a2bd0dd774a7c09209",
+            "ref": "sprint-03-fulcrum-runs-on-its-own/questions/q-03-01.verdict.json",
+            "reason": null,
+            "overturned": false,
+            "kind": "reader",
+            "by": "owner-question-reader"
+          },
+          "holds": null,
+          "delivered": "sent"
         }
       ]
     },
@@ -633,8 +658,8 @@
           ]
         },
         "LOAD-001": {
-          "status": "in_review",
-          "merge_sha": null
+          "status": "landed",
+          "merge_sha": "1ab1e97cf5b4c2c1ef9829eee03e9ccaa8e9599f"
         },
         "MOVE-002": {
           "status": "landed",
@@ -661,20 +686,52 @@
           "merge_sha": null
         },
         "LOAD-002": {
-          "status": "pending",
-          "merge_sha": null
+          "status": "landed",
+          "merge_sha": "345c697e1fd3ec6b713789b9265787fce76a54d9",
+          "attempts": [
+            {
+              "at": "2026-11-08T13:28:59.244005Z",
+              "kind": "implementer",
+              "ref": "ses_e44d9a922ffeu07znVvzhSZaxx",
+              "by": "sprint_handoff register-implementer"
+            }
+          ]
         },
         "LOAD-004": {
-          "status": "pending",
-          "merge_sha": null
+          "status": "landed",
+          "merge_sha": "4737fcb638b324019fd6b7e3739ca1056eed742c",
+          "attempts": [
+            {
+              "at": "2026-11-08T13:29:03.625555Z",
+              "kind": "implementer",
+              "ref": "ses_e44d9a922ffdHx8E81OqO0T80p",
+              "by": "sprint_handoff register-implementer"
+            }
+          ]
         },
         "MOVE-001": {
-          "status": "pending",
-          "merge_sha": null
+          "status": "in_review",
+          "merge_sha": null,
+          "attempts": [
+            {
+              "at": "2026-11-08T13:28:50.521239Z",
+              "kind": "implementer",
+              "ref": "ses_e44d9a925ffeVufAoO3bb2JELi",
+              "by": "sprint_handoff register-implementer"
+            }
+          ]
         },
         "MOVE-004": {
-          "status": "pending",
-          "merge_sha": null
+          "status": "landed",
+          "merge_sha": "dbbbd2c99ce5eb6f579b4d42e887b459cbf9283c",
+          "attempts": [
+            {
+              "at": "2026-11-08T13:28:55.014959Z",
+              "kind": "implementer",
+              "ref": "ses_e44d9a924ffeKLf8oMvt7rHsep",
+              "by": "sprint_handoff register-implementer"
+            }
+          ]
         },
         "MOVE-006": {
           "status": "pending",
