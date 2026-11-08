@@ -466,6 +466,11 @@
           "status": "completed",
           "merge_sha": "d7998e1dd22f884b82a54e701a19c57e3ecb6d98",
           "fixes": "HIVE-007"
+        },
+        "FIX-GATE-7-1": {
+          "status": "completed",
+          "merge_sha": "6f1b3b1bb4e423c06f48242b842dc40c832240d4",
+          "fixes": "HIVE-006"
         }
       },
       "questions": [
@@ -568,6 +573,31 @@
           "category": null,
           "holds": null,
           "triage_failures": 0
+        },
+        {
+          "qid": "q-03-01",
+          "sprint": "sprint-03-fulcrum-runs-on-its-own",
+          "task": "HIVE-005",
+          "role": "run",
+          "status": "triaged",
+          "asked_at": "2026-11-08T06:38:00-07:00",
+          "cold_read": true,
+          "triage_failures": 0,
+          "forwarded_at": null,
+          "parked_at": null,
+          "resolved_at": "2026-11-08T06:39:46-07:00",
+          "category": "paperwork_other",
+          "resolution": {
+            "option": "1",
+            "text_sha256": "86158b15999c868691e8a42f789e3e5f8bfd60d8e2fdb2a2bd0dd774a7c09209",
+            "ref": "sprint-03-fulcrum-runs-on-its-own/questions/q-03-01.verdict.json",
+            "reason": null,
+            "overturned": false,
+            "kind": "reader",
+            "by": "owner-question-reader"
+          },
+          "holds": null,
+          "delivered": "sent"
         }
       ]
     },
@@ -633,15 +663,15 @@
           ]
         },
         "LOAD-001": {
-          "status": "in_review",
-          "merge_sha": null
+          "status": "completed",
+          "merge_sha": "1ab1e97cf5b4c2c1ef9829eee03e9ccaa8e9599f"
         },
         "MOVE-002": {
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "f2255c68a4a0124d8590d24fdeeb13eb23ff0bc8"
         },
         "MOVE-003": {
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "780b0ab087f3f4749222d5c73de8b0d368286a07"
         },
         "MOVE-005": {
@@ -661,20 +691,52 @@
           "merge_sha": null
         },
         "LOAD-002": {
-          "status": "pending",
-          "merge_sha": null
+          "status": "completed",
+          "merge_sha": "345c697e1fd3ec6b713789b9265787fce76a54d9",
+          "attempts": [
+            {
+              "at": "2026-11-08T13:28:59.244005Z",
+              "kind": "implementer",
+              "ref": "ses_e44d9a922ffeu07znVvzhSZaxx",
+              "by": "sprint_handoff register-implementer"
+            }
+          ]
         },
         "LOAD-004": {
-          "status": "pending",
-          "merge_sha": null
+          "status": "landed",
+          "merge_sha": "4737fcb638b324019fd6b7e3739ca1056eed742c",
+          "attempts": [
+            {
+              "at": "2026-11-08T13:29:03.625555Z",
+              "kind": "implementer",
+              "ref": "ses_e44d9a922ffdHx8E81OqO0T80p",
+              "by": "sprint_handoff register-implementer"
+            }
+          ]
         },
         "MOVE-001": {
-          "status": "pending",
-          "merge_sha": null
+          "status": "in_review",
+          "merge_sha": null,
+          "attempts": [
+            {
+              "at": "2026-11-08T13:28:50.521239Z",
+              "kind": "implementer",
+              "ref": "ses_e44d9a925ffeVufAoO3bb2JELi",
+              "by": "sprint_handoff register-implementer"
+            }
+          ]
         },
         "MOVE-004": {
-          "status": "pending",
-          "merge_sha": null
+          "status": "completed",
+          "merge_sha": "dbbbd2c99ce5eb6f579b4d42e887b459cbf9283c",
+          "attempts": [
+            {
+              "at": "2026-11-08T13:28:55.014959Z",
+              "kind": "implementer",
+              "ref": "ses_e44d9a924ffeKLf8oMvt7rHsep",
+              "by": "sprint_handoff register-implementer"
+            }
+          ]
         },
         "MOVE-006": {
           "status": "pending",
@@ -696,7 +758,38 @@
           "status": "pending",
           "merge_sha": null
         }
-      }
+      },
+      "questions": [
+        {
+          "qid": "q-04-01",
+          "sprint": "sprint-04-watch-the-move-and-know-it-worked",
+          "task": null,
+          "role": "run",
+          "status": "answered",
+          "asked_at": "2026-11-08T08:53:43-07:00",
+          "cold_read": true,
+          "triage_failures": 0,
+          "forwarded_at": "2026-11-08T08:55:24-07:00",
+          "parked_at": null,
+          "resolved_at": "2026-11-08T11:18:52-07:00",
+          "category": "substitute_author_handoff",
+          "resolution": {
+            "option": "1",
+            "text_sha256": "e276b69270b023b1f4377c4533ed3cbd56d100b90378d3ea389a1eb74de61b52",
+            "ref": "sprint-04-watch-the-move-and-know-it-worked/questions/answered/q-04-01.json",
+            "reason": null,
+            "overturned": false,
+            "kind": "owner",
+            "by": "owner"
+          },
+          "holds": {
+            "use_case": "Watch the move and know it worked: Inventory before, matching counts after, and a meaning-search parity gate before the switch.",
+            "gate_steps": [],
+            "no_gate_step_why": "No gate step waits on this answer: every step that exercises these four pieces of code reads a result the merged code already produces, so nothing in the human test depends on the four records. What waits is the sprint's own completion record and its close."
+          },
+          "delivered": "sent"
+        }
+      ]
     },
     {
       "id": "sprint-05-every-circulating-link-opens-on-the-new-archive-before-readers-are-sent-there",

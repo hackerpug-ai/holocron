@@ -18,7 +18,16 @@
  * The private home `~/fulcrum-it/<run>` is removed on every terminal path.
  */
 import { spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readlinkSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -430,18 +439,93 @@ describe('HIVE-002 — the hive host is prepared once and takes releases', () =>
     expect(second.stdout.trim()).toBe(`released ${RUN}-b to ${HOST}`);
     expect(readCurrent()).toBe(`releases/${RUN}-b`);
 
+    // FIX-GATE-7-1: `<RUN>-a` exists, but the host is not serving it (`current` is
+    // `<RUN>-b`), so the id is claimed again — the previous tree leaves in one
+    // rename and the release lands. The guard itself never touches `current`; the
+    // release's own INSTALL step, whose last two lines link `current.next` and
+    // rename it over `current`, repoints it to the release that just landed, which
+    // is the tree `holo hive start` then runs and what the gate's step 17 reads
+    // back as `version <id>-u1`.
+    const marked = onHost(`${HOME_SH}; : > "$h/releases/$2/STALE-MARKER"`, [
+      PRIVATE_HOME,
+      `${RUN}-a`,
+    ]);
+    expect(marked.status, `marking the tree about to be replaced: ${marked.stderr}`).toBe(0);
+
     const repeated = runScript(RELEASE_SCRIPT, ['--id', `${RUN}-a`, '--worktree', REPO_ROOT], {
       env,
     });
-    expect(repeated.status).toBe(1);
-    expect(repeated.stderr).toContain(`release ${RUN}-a already exists`);
-    expect(repeated.stdout).not.toContain('released');
-    expect(readCurrent()).toBe(`releases/${RUN}-b`);
+    expect(
+      repeated.status,
+      `re-releasing a release the host is not serving: ${repeated.stderr}`
+    ).toBe(0);
+    expect(repeated.stdout.trim()).toBe(`released ${RUN}-a to ${HOST}`);
+    expect(repeated.stderr).not.toContain('already exists');
+    expect(readCurrent()).toBe(`releases/${RUN}-a`);
+
+    // The displaced tree is gone rather than reused in place: the marker written
+    // into it is absent, and nothing named `.replaced` is left behind.
+    const marker = onHost(
+      `${HOME_SH}; test -e "$h/releases/$2/STALE-MARKER" && echo present || echo absent`,
+      [PRIVATE_HOME, `${RUN}-a`]
+    );
+    expect(marker.stdout.trim()).toBe('absent');
+    const leftover = onHost(
+      `${HOME_SH}; test -e "$h/releases/$2.replaced" && echo present || echo absent`,
+      [PRIVATE_HOME, `${RUN}-a`]
+    );
+    expect(leftover.stdout.trim()).toBe('absent');
+    const landed = onHost(`${HOME_SH}; "$h/releases/$2/bin/holo" --help | head -1`, [
+      PRIVATE_HOME,
+      `${RUN}-a`,
+    ]);
+    expect(landed.status, `the replaced release's bin/holo --help: ${landed.stderr}`).toBe(0);
+    expect(landed.stdout.trim()).toBe('holo — holocron operator CLI');
 
     const after = unitState();
     expect(after.units.split('\n').filter((line) => line.includes(RUN))).toEqual([]);
     expect(after.mainPid).toBe(before.mainPid);
   }, 1_800_000);
+
+  it('FIX-GATE-7-1-the-release-refuses-only-the-id-the-host-is-serving', () => {
+    // A private home on the operator's own machine, driven through `local`: the
+    // guard's decision is what this case reads, and the release's install step is
+    // out of its scope. An empty HOME guarantees the install cannot land, so the
+    // sibling run is observed past the guard instead of quietly replacing the
+    // home's `current` under the assertions.
+    const home = mkdtempSync(join(OPERATOR_TMP, 'hive-release-'));
+    const emptyHome = join(home, 'home');
+    mkdirSync(join(home, 'releases', 'current-one'), { recursive: true });
+    mkdirSync(join(home, 'releases', 'old-one'), { recursive: true });
+    mkdirSync(emptyHome, { recursive: true });
+    symlinkSync('releases/current-one', join(home, 'current'));
+
+    const env: NodeJS.ProcessEnv = {
+      ...process.env,
+      HOLO_HIVE_HOST: 'local',
+      HOLO_HIVE_HOME: home,
+      HOME: emptyHome,
+    };
+    const currentOf = (): string => readlinkSync(join(home, 'current'));
+
+    // The release the home serves is refused, with the bytes the operator knows.
+    const served = runScript(RELEASE_SCRIPT, ['--id', 'current-one'], { env });
+    expect(served.status, `releasing the id the home serves: ${served.stderr}`).toBe(1);
+    expect(served.stderr.trim()).toBe('hive-release: release current-one already exists');
+    expect(served.stdout).not.toContain('released');
+    expect(existsSync(join(home, 'releases', 'current-one'))).toBe(true);
+    expect(currentOf()).toBe('releases/current-one');
+
+    // A sibling id is not refused by the same guard: it reaches the install step,
+    // whose outcome this case does not judge, and the pointer stays where it was.
+    const sibling = runScript(RELEASE_SCRIPT, ['--id', 'old-one'], { env });
+    expect(sibling.stderr).not.toContain('already exists');
+    expect(sibling.stderr).toMatch(/release_(store_incomplete|install_failed)/);
+    expect(sibling.stdout).not.toContain('released');
+    expect(currentOf()).toBe('releases/current-one');
+    expect(existsSync(join(home, 'releases', 'old-one'))).toBe(true);
+    expect(existsSync(join(home, 'releases', 'old-one.replaced'))).toBe(false);
+  }, 900_000);
 
   it('HIVE-HOST-NOT-SET — an unset, malformed or unknown host is refused by name and ships nothing', () => {
     const noHost: NodeJS.ProcessEnv = { ...process.env, PATH: '/usr/bin:/bin' };
