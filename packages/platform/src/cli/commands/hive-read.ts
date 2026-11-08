@@ -57,7 +57,7 @@ function databaseUrlOf(home: string): string | null {
 }
 
 /** The release id `<home>/current` names, or null when it names none. */
-function releaseIdOf(home: string): string | null {
+function releaseVersion(home: string): string | null {
   try {
     return basename(readlinkSync(join(expandHome(home), 'current')));
   } catch {
@@ -237,13 +237,13 @@ async function status(sql: Sql, asJson: boolean, io: HiveIo): Promise<number> {
   const boot = await latestBoot(sql);
   const router = await routerFacts();
   const pid = unit.mainPid === 0 ? null : unit.mainPid;
-  const releaseId = releaseIdOf(io.home);
+  const version = releaseVersion(io.home);
 
   const facts: StatusFacts = {
     host: io.host,
     state: stateOf(unit, activeRuns),
     pid,
-    version: pid === null ? releaseId : (boot?.version ?? null),
+    version: pid === null ? version : (boot?.version ?? null),
     router: { state: router.state, roles: router.roles },
     activeRuns,
     waiting,

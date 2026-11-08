@@ -19,7 +19,8 @@ export const MIGRATIONS_DIR = join(HERE, 'migrations');
  * The hive's own migration set: the Fulcrum survivor schema plus the hive's run,
  * artifact and delivery tables. It is applied through this same runner with
  * `HOLO_MIGRATIONS_DIR=packages/platform/src/hive/migrations`, and judged by the
- * survivor list below instead of the device's 55-table list.
+ * `HIVE_SURVIVOR_TABLES` list below rather than by the device rule
+ * (`DOMAIN_TABLE_NAMES`, floor 55).
  */
 export const HIVE_MIGRATIONS_DIR = join(HERE, '../hive/migrations');
 
