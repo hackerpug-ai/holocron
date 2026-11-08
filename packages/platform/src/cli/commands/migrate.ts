@@ -26,6 +26,7 @@
 import { blobsCommand } from '../../migrate/blobs.ts';
 import { runExportCommand } from '../../migrate/export.ts';
 import { archiveTarget, readArchiveConfig } from '../../migrate/load/cf-api.ts';
+import { readEmbeddingSpace, verifyVectorCompleteness } from '../../migrate/load/reembed.ts';
 import { resetArchive } from '../../migrate/load/reset.ts';
 import { runRehearseCommand } from '../../migrate/rehearse.ts';
 import { runSnapshotCommand } from '../../migrate/snapshot.ts';
@@ -85,6 +86,12 @@ export const MIGRATE_SUBCOMMANDS: MigrateSubcommand[] = [
     run: runReset,
   },
   {
+    name: 'vectors',
+    summary:
+      'say whether every migrated passage has a vector of its own in the rehearsal index (--env rehearsal only)',
+    run: runVectors,
+  },
+  {
     name: 'export',
     summary:
       'write the import bundle from a snapshot — every moving table, no creation writer, every share link unchanged',
@@ -111,6 +118,9 @@ const PRODUCTION_SENTENCE =
 
 /** The refusal gate step 8 asserts, printed before any request is built. */
 export const RESET_REFUSAL = 'holo migrate reset: only the rehearsal archive can be emptied';
+
+/** The refusal gate step 19 asserts: only one archive may be checked. */
+export const VECTORS_REFUSAL = 'holo migrate vectors: only the rehearsal archive can be checked';
 
 /** A count as a person reads it: thousands separators, `0` stays `0`. */
 function humanCount(count: number): string {
@@ -195,6 +205,76 @@ async function runReset(context: MigrateContext): Promise<number> {
         ? MIGRATE_EXIT.couldNotCheck
         : MIGRATE_EXIT.notDone;
     throw new MigrateError(message, exitCode);
+  }
+}
+
+/** The one environment a vector check may read: the same archive a reset may empty. */
+const VECTORS_ENVIRONMENT = 'rehearsal';
+
+/**
+ * `holo migrate vectors --env <name>` — the vectors the new archive made for
+ * itself (LOAD-005).
+ *
+ * The report compares exact passage ids, never counts, and it refuses before any
+ * request when it was not pointed at the rehearsal archive: production and
+ * preview are never read by a rehearsal command, and a call with no `--env` gets
+ * MOVE-011's own sentence. Exit codes (lead ruling F2): 0 every passage has its
+ * own vector, 1 checked and not complete, 2 refused or malformed, 4 could not
+ * check (a missing credential, an unreadable index, an unreachable Postgres).
+ */
+async function runVectors(context: MigrateContext): Promise<number> {
+  // The group's own `--env` reader, shared with the reset command.
+  const { env, problem } = resetEnvironment(context.argv);
+  if (problem !== null) {
+    process.stderr.write(`holo migrate vectors: ${problem}\n`);
+    return MIGRATE_EXIT.refused;
+  }
+  if (env === null) {
+    process.stderr.write(`${PRODUCTION_SENTENCE}\n`);
+    return MIGRATE_EXIT.refused;
+  }
+  if (env !== VECTORS_ENVIRONMENT) {
+    // Refuse before any request: not even wrangler.jsonc is read for this name.
+    process.stderr.write(`${VECTORS_REFUSAL}\n`);
+    return MIGRATE_EXIT.refused;
+  }
+
+  try {
+    const target = archiveTarget(VECTORS_ENVIRONMENT, readArchiveConfig());
+    const space = readEmbeddingSpace();
+    const report = await verifyVectorCompleteness(target, {
+      space,
+      print: context.json ? () => {} : (line: string) => process.stdout.write(`${line}\n`),
+    });
+    if (context.json) {
+      process.stdout.write(
+        `${JSON.stringify({
+          archive: target.label,
+          index: target.indexName,
+          space: space.spaceId,
+          namespace: report.namespace,
+          passages: report.passages,
+          vectors: report.vectors,
+          missing: report.missing,
+          extra: report.extra,
+          jobs_by_status: report.jobsByStatus,
+          local_fleet_embedding_calls: report.localFleetEmbeddingCalls,
+          vector_count: report.vectorCount,
+          processed_up_to_mutation: report.processedUpToMutation,
+          complete: report.missing.length === 0 && report.extra.length === 0,
+          exit_code: report.exitCode,
+        })}\n`
+      );
+    }
+    return report.exitCode;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    const code = (error as { code?: unknown }).code;
+    const exitCode =
+      code === 'CF_API_AUTH' || code === 'CF_API_UNAVAILABLE'
+        ? MIGRATE_EXIT.couldNotCheck
+        : MIGRATE_EXIT.notDone;
+    throw new MigrateError(message, isMigrateFailure(error) ? error.exitCode : exitCode);
   }
 }
 
