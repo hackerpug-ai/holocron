@@ -18,8 +18,12 @@
  *   holocron host names the container whose client address wrote during the
  *   window (`docker inspect`), its command, and the janitor jobs it wrote.
  * - AC-2 mechanism, live: the host's container map resolves the addresses
- *   `pg_stat_activity` really reports, and it does NOT hold the address of a
- *   container that is stopped — the negative control for a hard-coded name.
+ *   `pg_stat_activity` really reports, holds exactly the containers Docker
+ *   reports running, gives each of them an address, and holds no container
+ *   Docker reports as exited/created/dead — the negative control for a
+ *   hard-coded name. It reads the host's own state and never assumes that a
+ *   particular container is up or down, so the sprint's operator gate (which
+ *   stops and starts the scheduler) cannot turn this into a false red.
  *
  * Gating (never a skip): without `PLATFORM_IT=1` the lane throws its named
  * refusal in `beforeAll`; when the fleet's `embed` role is down the old
@@ -334,7 +338,7 @@ describe('MOVE-WRITERS-OLD-SYSTEM', () => {
   );
 
   it(
-    'AC-2: the host’s container map resolves the addresses pg_stat_activity reports and holds no address for a stopped container',
+    'AC-2: the host’s container map is built from the containers Docker reports running and holds no address for one that is not',
     async () => {
       const { containersOnHost } = await import('../../../src/migrate/writers.ts');
       const containers = await containersOnHost(OLD_SYSTEM_ALIAS);
@@ -342,6 +346,12 @@ describe('MOVE-WRITERS-OLD-SYSTEM', () => {
         container.addresses.map((address) => ({ name: container.name, address }))
       );
       say(`containers on ${OLD_SYSTEM_ALIAS}: ${JSON.stringify(addresses)}`);
+
+      // Docker's own verdict on the same host, read beside the map so neither
+      // side is assumed: this test must hold whether the operator has the
+      // scheduler running (gate steps 3 and 4) or stopped (gate step 5).
+      const host = await hostContainerStates();
+      say(`docker ps -a on ${OLD_SYSTEM_ALIAS}: ${JSON.stringify(host)}`);
 
       const names = containers.map((container) => container.name);
       expect(
@@ -351,10 +361,30 @@ describe('MOVE-WRITERS-OLD-SYSTEM', () => {
       expect(names, 'the database container is one of them').toContain(
         'holocron-production-postgres-1'
       );
+
+      // The map answers from `docker ps`, never from a name written in the code:
+      // it holds every container Docker reports up, and nothing else.
       expect(
-        names,
-        'a stopped container holds no address, so it can never be named as a writer'
-      ).not.toContain(SCHEDULER_CONTAINER);
+        [...names].sort(),
+        'the map holds exactly the containers Docker reports running'
+      ).toEqual([...host.visible].sort());
+
+      // Every container in the map holds an address, which is the only key a
+      // writer can be named by.
+      for (const container of containers) {
+        expect(
+          container.addresses.length,
+          `${container.name} holds an address the map can key a writer on`
+        ).toBeGreaterThan(0);
+      }
+
+      // A container Docker reports exited, created or dead holds no address, so
+      // it can never be named as a writer — whatever the operator's gate has it do.
+      for (const name of host.addressless) {
+        expect(names, `${name} is not running, so it can never be named as a writer`).not.toContain(
+          name
+        );
+      }
 
       // Every client address the old system really reports maps to a container:
       // this is the exact step AC-2's naming depends on.
@@ -370,6 +400,36 @@ describe('MOVE-WRITERS-OLD-SYSTEM', () => {
     OLD_SYSTEM_TIMEOUT_MS
   );
 });
+
+/**
+ * Docker's own view of the old system's host: which containers are up, and which
+ * hold no address at all.
+ *
+ * Read-only (`docker ps -a`) on the same SSH alias the runner uses. The states
+ * are Docker's, so this test never encodes today's container lineup.
+ */
+async function hostContainerStates(): Promise<{ visible: string[]; addressless: string[] }> {
+  const remote =
+    'export PATH=/usr/local/bin:$PATH; ' + "docker ps -a --format '{{.Names}}|{{.State}}'";
+  const result = await execFileAsync(
+    'ssh',
+    ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=15', OLD_SYSTEM_ALIAS, remote],
+    { timeout: OLD_SYSTEM_TIMEOUT_MS }
+  );
+  const visible: string[] = [];
+  const addressless: string[] = [];
+  for (const line of result.stdout.split('\n')) {
+    const [rawName, rawState] = line.trim().split('|');
+    const name = (rawName ?? '').trim();
+    const state = (rawState ?? '').trim();
+    if (name.length === 0) continue;
+    // `docker ps` lists running and paused containers; only these three states
+    // start a container with no network address at all.
+    if (state === 'running' || state === 'paused') visible.push(name);
+    else if (state === 'exited' || state === 'created' || state === 'dead') addressless.push(name);
+  }
+  return { visible, addressless };
+}
 
 /** The distinct client addresses the old system reports, for the map above. */
 async function oldSystemAddresses(): Promise<string[]> {
