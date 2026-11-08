@@ -26,7 +26,7 @@ import { readHiveRouter } from '../../../../src/hive/fleet-router.ts';
 /** The three role groups the hive may ask for. The decoy serves none of them itself. */
 const ROLES = ['divergent', 'convergent', 'embed'] as const;
 
-/** Monotonic so `content-length` is never invented for a relayed body. */
+/** The header LiteLLM stamps on a served answer; `servedByFromApiBase()` maps it to the serving node. */
 const RELAY_HEADER = 'x-litellm-model-api-base';
 
 function argument(name: string): string {

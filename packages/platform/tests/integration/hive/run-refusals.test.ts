@@ -42,7 +42,12 @@ import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { type HoloHiveResult, holoHive } from './harness/holo-hive';
-import { abandonMissionRun, openPrivateHive, type PrivateHive } from './harness/private-hive';
+import {
+  abandonMissionRun,
+  openPrivateHive,
+  type PrivateHive,
+  sleepSync,
+} from './harness/private-hive';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 /** tests/integration/hive → the repository root. */
@@ -71,11 +76,6 @@ function observe(caseName: string, observation: Record<string, unknown>): void {
   process.stdout.write(
     `FIX-HIVE-005-1 observation ${JSON.stringify({ case: caseName, ...observation })}\n`
   );
-}
-
-/** Blocks this thread without a timer, the way the harness does. */
-function sleepSync(ms: number): void {
-  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 }
 
 /** One `holo hive run`'s stdout as an object; a refusal and a queued run both parse. */
