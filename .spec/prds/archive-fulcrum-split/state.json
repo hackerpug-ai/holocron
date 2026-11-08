@@ -466,6 +466,11 @@
           "status": "completed",
           "merge_sha": "d7998e1dd22f884b82a54e701a19c57e3ecb6d98",
           "fixes": "HIVE-007"
+        },
+        "FIX-GATE-7-1": {
+          "status": "completed",
+          "merge_sha": "6f1b3b1bb4e423c06f48242b842dc40c832240d4",
+          "fixes": "HIVE-006"
         }
       },
       "questions": [
@@ -760,21 +765,29 @@
           "sprint": "sprint-04-watch-the-move-and-know-it-worked",
           "task": null,
           "role": "run",
-          "status": "forwarded",
+          "status": "answered",
           "asked_at": "2026-11-08T08:53:43-07:00",
           "cold_read": true,
           "triage_failures": 0,
           "forwarded_at": "2026-11-08T08:55:24-07:00",
           "parked_at": null,
-          "resolved_at": null,
+          "resolved_at": "2026-11-08T11:18:52-07:00",
           "category": "substitute_author_handoff",
-          "resolution": null,
+          "resolution": {
+            "option": "1",
+            "text_sha256": "e276b69270b023b1f4377c4533ed3cbd56d100b90378d3ea389a1eb74de61b52",
+            "ref": "sprint-04-watch-the-move-and-know-it-worked/questions/answered/q-04-01.json",
+            "reason": null,
+            "overturned": false,
+            "kind": "owner",
+            "by": "owner"
+          },
           "holds": {
             "use_case": "Watch the move and know it worked: Inventory before, matching counts after, and a meaning-search parity gate before the switch.",
             "gate_steps": [],
             "no_gate_step_why": "No gate step waits on this answer: every step that exercises these four pieces of code reads a result the merged code already produces, so nothing in the human test depends on the four records. What waits is the sprint's own completion record and its close."
           },
-          "delivered": null
+          "delivered": "sent"
         }
       ]
     },
