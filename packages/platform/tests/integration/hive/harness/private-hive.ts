@@ -522,6 +522,78 @@ function seedWorld(host: string, runId: string, databaseName: string): void {
       `PRIVATE_HIVE_UNAVAILABLE: the fixture seeding did not finish on ${host}: ${text(seeded)}`
     );
   }
+  // The seed prints one JSON line of counts and the three document lengths; carrying
+  // it to the case's own stdout is how a reader of the run's log sees the corpus it
+  // was seeded with, without a second query against a world that is about to close.
+  const printed = seeded.stdout
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line.startsWith('{'))
+    .pop();
+  process.stdout.write(`PRIVATE_HIVE seed ${printed ?? seeded.stdout.trim()}\n`);
+}
+
+/** A mission run id as the runtime writes them: a UUID, checked before any SQL runs. */
+const MISSION_RUN_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/**
+ * The line a close's `RETURNING` prints: `<uuid>|<status>`.
+ *
+ * `psql -At -c` prints a statement's returned rows and then its command tag
+ * (`UPDATE 1`), so the answer is found by shape rather than by position — the tag is
+ * not a row and the row is not the last line.
+ */
+const MISSION_RUN_ROW_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\|/i;
+/** What a fixture-abandoned run records, so the row names the actor that closed it. */
+const FIXTURE_ABANDONED_MESSAGE =
+  'HIVE FIXTURE: closed by the test harness so its topic could be run again';
+
+/**
+ * Closes one of a private world's own mission runs, so its subject is free again.
+ *
+ * A hive run whose gate refuses ends `suspended`, and the partial unique index
+ * `mission_runs_active_subject_wip_one_uidx` keeps that subject un-runnable until
+ * the row leaves the active set.
+ * A fixture that has to try the same topic twice therefore needs a way to close the
+ * predecessor — in `mission_runs` only, with the columns `markStageRunFailure()`
+ * writes, and with `failed`, which is both in the table's status check and in the
+ * runtime's terminal set. It never deletes a row and never writes a status the
+ * schema rejects; a second close of the same id moves nothing and says so.
+ *
+ * Throws `PRIVATE_HIVE_FIXTURE: …` when the id is not a UUID or when no active row
+ * carried it.
+ */
+export function abandonMissionRun(
+  world: PrivateHive,
+  missionRunId: string
+): { id: string; status: string } {
+  if (!MISSION_RUN_ID_PATTERN.test(missionRunId)) {
+    throw new Error(`PRIVATE_HIVE_FIXTURE: "${missionRunId}" is not a mission run id`);
+  }
+  const closed = world.hostPsql(
+    [
+      "UPDATE mission_runs SET status = 'failed', completed_at = now(), updated_at = now(),",
+      `error_code = 'HIVE_FIXTURE_ABANDONED', error_message = '${FIXTURE_ABANDONED_MESSAGE}',`,
+      'lease_owner = NULL, lease_token = NULL, lease_expires_at = NULL',
+      `WHERE id = '${missionRunId}'::uuid AND status IN ('pending','running','suspended')`,
+      "RETURNING id::text || '|' || status",
+    ].join(' ')
+  );
+  if (closed.status !== 0) {
+    throw new Error(
+      `PRIVATE_HIVE_FIXTURE: closing ${missionRunId} on ${world.host} did not run: ${text(closed)}`
+    );
+  }
+  const answered = closed.stdout
+    .split('\n')
+    .map((line) => line.trim())
+    .find((line) => MISSION_RUN_ROW_PATTERN.test(line));
+  const at = answered === undefined ? -1 : answered.indexOf('|');
+  if (answered === undefined || at < 0) {
+    throw new Error(
+      `PRIVATE_HIVE_FIXTURE: no mission run ${missionRunId} on ${world.host} was active, so nothing was closed`
+    );
+  }
+  return { id: answered.slice(0, at), status: answered.slice(at + 1) };
 }
 
 /** A run id no home and no database on the host already uses. */
@@ -749,18 +821,29 @@ const FTS5_NOTE = [
   "SQLite's FTS5 extension ranks full-text matches with the bm25() auxiliary function. bm25() scores each row against the query's tokens and returns a negative number, so the strongest match is the most negative value and ordering ascending puts it first.",
   'bm25() accepts one argument per FTS5 column, weighting how much each column contributes. A weight of 0.0 removes that column from the ranking, and a weight above 1.0 raises its influence.',
   'FTS5 keeps its index in shadow tables beside the virtual table, so a query that calls bm25() reads the index rather than the original text column.',
+  'The weights are positional: the first argument belongs to the first column of the index in the order the table was created, so a weight written for the wrong column changes the ranking quietly instead of raising an error.',
+  'bm25() has to be called in a statement that also filters with MATCH, because the MATCH clause is what supplies the terms to score; a statement that names bm25() without one fails rather than answering a number.',
+  'The value is a cost and not a probability. It orders the rows of one result set against each other, and it means nothing beside the score some other query gave another corpus.',
+  'Reading the ranking therefore costs the index and nothing else: the scorer never has to open the document to decide where the row belongs, which is the reason a bm25() query stays quick over a table of millions of rows.',
 ].join('\\n\\n');
 
 const HNSW_NOTE = [
   "pgvector's HNSW index answers a nearest-neighbour query by walking a layered graph. The hnsw.ef_search setting bounds how many candidates the search keeps while it walks, and raising it trades latency for recall.",
   'Building the index takes m and ef_construction: larger m gives each node more neighbours and improves recall at the cost of memory, and ef_construction bounds how many candidates the build considers per node.',
   'A query against an HNSW index returns the rows closest to the query vector without reading the whole table, which is why its recall is approximate rather than exact.',
+  'ef_search is read when the query runs, not when the index is built, so one session can raise its candidate list for a difficult question and leave every other session where it was. Nothing has to be rebuilt for that change to take effect.',
+  'The neighbours a narrow search misses are the ones the walk never reached, so a smaller candidate list answers sooner and returns a slightly different set than a wider one would have.',
+  'Turning index scans off for one statement makes the same query exact at the price of comparing the query vector with every row in the table. That is the comparison a recall measurement needs: until both answers exist, there is no way to say which neighbour the approximate walk left out.',
 ].join('\\n\\n');
 
 const D1_NOTE = [
   'Cloudflare D1 enforces a documented maximum size for each row it stores. An insert whose row crosses the ceiling fails instead of being truncated.',
   'The same ceiling applies to a row an UPDATE produces: widening a text or blob column past it rejects the statement.',
   'Because the ceiling is per row and not per table, splitting a value across rows is the supported way to store more than one row allows.',
+  'The measure is the encoded row, so every column counts and not only the widest one. Adding a text column beside an existing blob can carry a row that fitted before over the ceiling, which is a migration rather than a bug.',
+  'A value split across rows has to be put back together by whoever reads it, so the schema records how many pieces a value was cut into and in which order they belong together. A reader that ignores those two columns returns one arbitrary piece and believes it finished.',
+  'The smaller answer for a large payload is to keep the bytes in object storage and let the row name the object. The row then stays small, the ceiling never comes up, and the value is fetched only when a reader asks for it.',
+  'A migration that loads historical data should report how many rows it wrote and how many it refused, because the ceiling is met while the statement runs and a batch that stops halfway leaves the operator guessing.',
 ].join('\\n\\n');
 
 const DOCUMENTS = [
@@ -768,6 +851,32 @@ const DOCUMENTS = [
   { id: 'fixture-pgvector-hnsw', title: 'pgvector HNSW recall', content: HNSW_NOTE },
   { id: 'fixture-d1-row-limit', title: 'The Cloudflare D1 row-size limit', content: D1_NOTE },
 ];
+
+// The corpus has to be attestable at the gate's own floor, and one property decides
+// that here: a document shorter than 500 characters loses the grader's length point.
+// The ceiling is the chunker's window (2048 characters), so a document in range is one
+// passage whose text is the whole content — which is what makes the digest check exact
+// rather than a test of the chunker's join. A fixture that drifts out of the range
+// fails here, by name, instead of surfacing as a run the gate refuses.
+const MIN_DOCUMENT_CHARS = 500;
+const MAX_DOCUMENT_CHARS = 2048;
+for (const document of DOCUMENTS) {
+  if (
+    document.content.length < MIN_DOCUMENT_CHARS ||
+    document.content.length > MAX_DOCUMENT_CHARS
+  ) {
+    throw new Error(
+      'PRIVATE_HIVE_UNAVAILABLE: ' +
+        document.id +
+        ' is ' +
+        String(document.content.length) +
+        ' characters, outside the fixture corpus\\'s ' +
+        String(MIN_DOCUMENT_CHARS) +
+        ' to ' +
+        String(MAX_DOCUMENT_CHARS)
+    );
+  }
+}
 
 const databaseUrl = (process.env.DATABASE_URL ?? '').trim();
 if (databaseUrl === '') {
@@ -851,6 +960,7 @@ try {
       passages: Number(rows[0].passages),
       embedded: Number(rows[0].embedded),
       processed: run.processed,
+      lengths: DOCUMENTS.map((document) => document.content.length),
     })
   );
 } finally {

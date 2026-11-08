@@ -26,6 +26,17 @@
 import type { Sql } from '../../db/client.ts';
 import { createHiveRun, readFailedStageRole } from '../../hive/commit-run.ts';
 import { hiveQueue, readHiveSettings } from '../../hive/main.ts';
+import { singleLine } from './hive.ts';
+
+/**
+ * The mission template a hive run executes.
+ *
+ * `hive/jobs.ts` spells the same literal (`HIVE_MISSION_TEMPLATE`), and this file
+ * repeats it on purpose: importing that module would load the mission runtime and
+ * pg-boss into a verb whose job is one row and one job. `run-refusals.test.ts`
+ * reads both shipped files and fails if the two declarations ever disagree.
+ */
+export const HIVE_RUN_TEMPLATE_KEY = 'evidence-research';
 
 /** How often the host side re-reads a run row while it waits. */
 const POLL_MS = 2_000;
@@ -188,6 +199,84 @@ function isTerminal(status: string): boolean {
   return status === 'finished' || status === 'failed';
 }
 
+/** One mission run still holding the topic it was admitted for. */
+export interface ActiveMissionRun {
+  readonly id: string;
+  readonly status: string;
+}
+
+/** What a refusal is about: the topic that was asked for, and the machine it is on. */
+export interface RunRefusalContext {
+  readonly host: string;
+  readonly topic: string;
+}
+
+/**
+ * The mission run already holding one topic, or null when no run holds it.
+ *
+ * The database, not this verb, owns the one-active-run-per-subject rule:
+ * `mission_runs_active_subject_wip_one_uidx` is a partial unique index on
+ * `(template_key, goal)` for `status IN ('pending','running','suspended')`, so this
+ * reads exactly that predicate — the same template, the goal the runtime records
+ * (the trimmed topic `createHiveRun()` wrote), the three active statuses — and the
+ * newest row when several somehow exist. One statement, no lock: nothing here
+ * writes, and the index remains the only thing that admits a second row.
+ */
+export async function readActiveMissionRun(
+  sql: Sql,
+  topic: string
+): Promise<ActiveMissionRun | null> {
+  const rows = await sql<{ id: string; status: string }[]>`
+    SELECT id::text AS id, status
+    FROM mission_runs
+    WHERE template_key = ${HIVE_RUN_TEMPLATE_KEY}
+      AND goal = ${topic}
+      AND status IN ('pending', 'running', 'suspended')
+    ORDER BY created_at DESC
+    LIMIT 1
+  `;
+  const row = rows[0];
+  if (row === undefined) return null;
+  return { id: row.id, status: row.status };
+}
+
+/** What the operator can do about the run that holds the topic, in that run's own terms. */
+function closingClause(active: ActiveMissionRun): string {
+  if (active.status === 'suspended') {
+    return `A suspended run never finishes by itself, so it must be closed in the hive's database before this topic can run again.`;
+  }
+  return `Wait for it with: holo hive run --wait ${active.id}`;
+}
+
+/**
+ * Refuses one run because an earlier run of the same topic still holds it.
+ *
+ * The answer is the group's: one single-line object on stdout with the five keys
+ * in order, one sentence on stderr naming the topic, the host, the status and the
+ * run, and exit 1 — the code `hive_not_running` uses for a run that was not
+ * started. `rule` is the name the same index already answers on the HTTP path, and
+ * nothing here names a count, a raw SQL error, a constraint, an address or a key.
+ */
+export function refuseRunAlreadyActive(
+  io: HiveIo,
+  active: ActiveMissionRun,
+  context: RunRefusalContext
+): number {
+  io.out(
+    singleLine({
+      error: 'run_already_active',
+      rule: 'WIP_ONE_EXCEEDED',
+      host: context.host,
+      runId: active.id,
+      status: active.status,
+    })
+  );
+  io.err(
+    `holo hive: run_already_active: an earlier run of "${context.topic}" is ${active.status} on ${context.host} (run ${active.id}), so this run was not started and nothing was recorded. ${closingClause(active)}`
+  );
+  return 1;
+}
+
 // ── the host side ───────────────────────────────────────────────────────────
 
 /**
@@ -248,6 +337,15 @@ async function hostEnqueue(io: HiveIo): Promise<number> {
 
   const sql = createSql(settings.databaseUrl);
   try {
+    // The refusal is decided here, before `createHiveRun()`: below it a refused
+    // call would leave a queued `hive_runs` row and a job for a run the operator
+    // was just told did not start. The topic that runs is the trimmed one
+    // `createHiveRun()` writes, so the same subject is the one looked up.
+    const askedTopic = topic.trim();
+    const active = await readActiveMissionRun(sql, askedTopic);
+    if (active !== null) {
+      return refuseRunAlreadyActive(io, active, { host: hostName(), topic: askedTopic });
+    }
     const localRunId = await createHiveRun(sql, { topic });
     const boss = hiveQueue(
       new PgBoss({
