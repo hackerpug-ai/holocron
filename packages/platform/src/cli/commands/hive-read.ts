@@ -19,14 +19,17 @@
  * (`mission_runs.idempotency_key` is the local run id).
  *
  * A home with no release answers `hive_not_installed` and prints no count: a
- * silent hive must never read as an empty one.
+ * silent hive must never read as an empty one. A user manager that cannot be asked
+ * at all — no `systemctl` here, or no bus to talk to — answers
+ * `hive_unit_unreadable` before a single count is read: a hive whose unit state is
+ * unknown must never read as a stopped one either.
  */
 import { readFileSync, readlinkSync } from 'node:fs';
 import { basename, join } from 'node:path';
 
 import { createSql, type Sql } from '../../db/client.ts';
 import { checkHiveRoles, FleetRouterError, type HiveRoles } from '../../hive/fleet-router.ts';
-import { expandHome, type HiveIo, readAssignment, readUnit, refuse } from './hive.ts';
+import { expandHome, type HiveIo, readAssignment, readUnitAnswer, refuse } from './hive.ts';
 
 type Row = Record<string, unknown>;
 
@@ -225,7 +228,14 @@ function isUndefinedTable(error: unknown): boolean {
 }
 
 async function status(sql: Sql, asJson: boolean, io: HiveIo): Promise<number> {
-  const unit = readUnit(io.home);
+  // COUNTS BEFORE STATE: the unit is asked before a single count is read, so a
+  // manager that cannot be asked never produces a half-read object — and never
+  // reads as `stopped` beside a live pid it could not see.
+  const answer = readUnitAnswer(io.home);
+  if (answer.kind === 'unreadable') {
+    return refuse(io, 'hive_unit_unreadable', { host: io.host, unit: answer.name });
+  }
+  const unit = answer.unit;
   const activeRuns = await count(
     sql,
     "select count(*)::text as count from hive_runs where status in ('queued', 'running')"
