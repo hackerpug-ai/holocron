@@ -373,6 +373,12 @@ describe('FIX-HIVE-005-1 — a second run of a held topic is refused by name, an
       refusalLine: lines[0],
       counts: countsHeld,
       countsAfter: counts(world),
+      // The row as it stood before the refusal and as it stood after it: one image
+      // each, so a reader compares the two strings rather than trusting a claim.
+      missionRowBefore: rowHeld,
+      missionRowAfter: missionRowBytes(world, holder.id),
+      hiveRunsBefore: runsHeld,
+      hiveRunsAfter: JSON.stringify(hiveRuns(world)),
     });
   }, 2_400_000);
 
