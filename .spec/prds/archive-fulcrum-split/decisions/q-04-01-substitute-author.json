@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "sprint": "sprint-04-watch-the-move-and-know-it-worked",
+  "prd": "archive-fulcrum-split",
+  "qid": "q-04-01",
+  "asked": "May someone other than the implementer file each of the four completion records, using the reports those sessions already produced?",
+  "options": [
+    "Yes: file the four records from the reports already on disk (recommended)",
+    "Accept the approvals and the merged code as the basis, with no record filed",
+    "Leave them landed but unrecorded, and let the sprint stay open"
+  ],
+  "answer": "Yes: file the four records from the reports already on disk (recommended)",
+  "authorized_by": "owner (t11b), answering q-04-01 on the owner-question channel",
+  "grants": "substitute-author handoff for MOVE-002, MOVE-003, LOAD-001 and LOAD-004, each filed from the implementer report already saved on disk",
+  "recorded_by": "kb-run-prd run session for sprint-04-watch-the-move-and-know-it-worked",
+  "recorded_at": "2026-11-08"
+}
