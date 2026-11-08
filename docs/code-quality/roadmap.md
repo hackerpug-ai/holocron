@@ -1,8 +1,8 @@
 # Code-quality roadmap — holocron
 
-Last run: 2026-11-06 — `clean-code-plan sprint sprint-02-every-tool-name-an-agent-knew-still-answers-at-the-cloud-door --go` (start `23b656152`, end `28f6c45d6`).
+Last run: 2026-11-08 — `clean-code-plan sprint sprint-02-every-tool-name-an-agent-knew-still-answers-at-the-cloud-door --go` (start `32d20afcd`, end `9e19367a9`).
 
-Previous run: 2026-11-03 — `clean-code-plan sprint sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone --go` (start `f5cd82771`).
+Previous run: 2026-11-06 — the same sprint (start `23b656152`, end `28f6c45d6`).
 
 ## Decisions
 
@@ -20,6 +20,11 @@ Previous run: 2026-11-03 — `clean-code-plan sprint sprint-01-a-named-key-opens
 Run the blocked units: the shared harness/digest/refusal helpers (U1/U2/U6), then the endpoint and `researchDeliver` extractions (U7/U8). Start from `plan.json` in the run dir.
 
 ## Log
+
+- 2026-11-08 — sprint-02 cleanup re-run (`--go`), 1/1 units merged (`U1`, merge `9e19367a9`, commits `c8d56330a`, `fda0c20b9`).
+  - U1: the exact-score fix's loose ends — one cosine helper (`embedding/query.ts`'s exported `cosineSimilarity`, the `hybrid.ts` copy deleted), the narratives the fix had made false corrected (`vector.ts` handler doc, `hybrid.ts` cross-reference and completion cap, both module headers, the surviving-tools test header, migration 0003's due-job comment), `vector.ts`'s two unreferenced exports deleted, `readMeaningCandidates`' `filter`/`filters` renamed, and `TOOL-004-SPACE`'s readiness poll moved onto the query view its assertion reads (it had been passing on `hybrid_search` findability while the vector was not yet queryable, and failed two of my re-runs with zero rows).
+  - Deferred to known-problems: DU-2..DU-7, CO-5, and the two refusal helpers that would need a product decision.
+
 
 - 2026-11-03 — initialized at sprint-01 closeout; no run yet.
 
