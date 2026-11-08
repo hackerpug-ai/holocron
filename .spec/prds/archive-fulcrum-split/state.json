@@ -663,7 +663,7 @@
           ]
         },
         "LOAD-001": {
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "1ab1e97cf5b4c2c1ef9829eee03e9ccaa8e9599f"
         },
         "MOVE-002": {
