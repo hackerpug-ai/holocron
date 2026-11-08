@@ -791,6 +791,12 @@
               "kind": "implementer",
               "ref": "ses_e44d9a925ffeVufAoO3bb2JELi",
               "by": "sprint_handoff register-implementer"
+            },
+            {
+              "at": "2026-11-08T20:46:33.963412Z",
+              "kind": "implementer",
+              "ref": "ses_e4349d66dffe2QOt15Zx6EBVYN",
+              "by": "sprint_handoff register-implementer"
             }
           ]
         },
@@ -811,12 +817,34 @@
           "merge_sha": null
         },
         "LOAD-003": {
-          "status": "pending",
-          "merge_sha": null
+          "status": "in_review",
+          "merge_sha": null,
+          "attempts": [
+            {
+              "at": "2026-11-08T20:46:22.263357Z",
+              "kind": "implementer",
+              "ref": "ses_e4349d669ffeCV0fKrSCm2GBTk",
+              "by": "sprint_handoff register-implementer"
+            },
+            {
+              "at": "2026-11-08T21:06:58.626534Z",
+              "kind": "review_cycle",
+              "ref": "ses_e4349d669ffeCV0fKrSCm2GBTk:cycle-1",
+              "by": "sprint_handoff record-review"
+            }
+          ]
         },
         "LOAD-005": {
-          "status": "pending",
-          "merge_sha": null
+          "status": "in_review",
+          "merge_sha": null,
+          "attempts": [
+            {
+              "at": "2026-11-08T20:46:27.095024Z",
+              "kind": "implementer",
+              "ref": "ses_e4349d668ffehiZuuXGqKXORLj",
+              "by": "sprint_handoff register-implementer"
+            }
+          ]
         },
         "LOAD-006": {
           "status": "pending",
@@ -934,12 +962,17 @@
         "sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone",
         "sprint-03-fulcrum-runs-on-its-own"
       ],
-      "status": "planned",
+      "status": "in_progress",
       "history": [
         {
           "status": "planned",
           "at": "2026-11-05T04:30:39Z",
           "by": "agent"
+        },
+        {
+          "status": "in_progress",
+          "at": "2026-11-08T20:11:31Z",
+          "by": "sprint_handoff register-implementer"
         }
       ],
       "branch": null,
@@ -954,8 +987,16 @@
           "merge_sha": null
         },
         "MON-001": {
-          "status": "pending",
-          "merge_sha": null
+          "status": "completed",
+          "merge_sha": "2007c0a8005e3ecfb622bfcc86d654f657d091d0",
+          "attempts": [
+            {
+              "at": "2026-11-08T20:11:31.791649Z",
+              "kind": "implementer",
+              "ref": "ses_e43432ee3ffeHL3wSqLaWmTLjk",
+              "by": "sprint_handoff register-implementer"
+            }
+          ]
         },
         "MON-005": {
           "status": "pending",
@@ -966,12 +1007,28 @@
           "merge_sha": null
         },
         "RDR-002": {
-          "status": "pending",
-          "merge_sha": null
+          "status": "in_review",
+          "merge_sha": null,
+          "attempts": [
+            {
+              "at": "2026-11-08T20:11:40.333646Z",
+              "kind": "implementer",
+              "ref": "ses_e43432edfffe3jGSDzC39xAVta",
+              "by": "sprint_handoff register-implementer"
+            }
+          ]
         },
         "SHIP-002": {
-          "status": "pending",
-          "merge_sha": null
+          "status": "landed",
+          "merge_sha": "df38bacfcdc83b90dfa9540fc00f38cf48df6612",
+          "attempts": [
+            {
+              "at": "2026-11-08T20:11:35.904079Z",
+              "kind": "implementer",
+              "ref": "ses_e43432ee2ffeFdHNSVoeCVfhkR",
+              "by": "sprint_handoff register-implementer"
+            }
+          ]
         },
         "DPRB-001": {
           "status": "pending",
@@ -997,7 +1054,203 @@
           "status": "pending",
           "merge_sha": null
         }
-      }
+      },
+      "questions": [
+        {
+          "qid": "q-06-01",
+          "sprint": "sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble",
+          "task": null,
+          "role": "run",
+          "status": "forwarded",
+          "asked_at": "2026-11-08T12:48:46-07:00",
+          "cold_read": true,
+          "triage_failures": 2,
+          "forwarded_at": "2026-11-08T12:53:55-07:00",
+          "parked_at": null,
+          "resolved_at": null,
+          "category": "world_blocker",
+          "resolution": null,
+          "holds": {
+            "use_case": "Update one product without breaking the other, and hear about it fast: Independent updates with the previous version kept serving, and an outside-in health watch.",
+            "gate_steps": [
+              "`0`. The alert channel holds no `holocron: ` message from the last 15 minutes, so every count below starts from a quiet channel.",
+              "`1 1` (exactly one `holocron: WRONG CONTENT` message, delivered within 300 seconds of the edit) and then `0` (no message that says the pages are down).",
+              "`1 1` (exactly one `holocron: DOOR` message within 300 seconds) and then `0` (the pages were not reported).",
+              "`1  holocron: DOOR`, `2  holocron: RECOVERED`, `1  holocron: WRONG CONTENT`: the drill raised exactly one message per production break and one recovery per break, and nothing else.",
+              "the phone shows a message titled `holocron-monitor alive` from today."
+            ],
+            "no_gate_step_why": null
+          },
+          "delivered": null,
+          "last_triage_failure": "reader.session_id '418d68b7-2f17-454a-b933-2d1694983d68' is not the dispatch id you passed ('8277165C-62C1-4F64-994C-AF1689FD3681'), or it is the asker's own session"
+        },
+        {
+          "qid": "q-06-02",
+          "sprint": "sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble",
+          "task": null,
+          "role": "run",
+          "status": "forwarded",
+          "asked_at": "2026-11-08T12:48:59-07:00",
+          "cold_read": true,
+          "triage_failures": 1,
+          "forwarded_at": "2026-11-08T12:53:55-07:00",
+          "parked_at": null,
+          "resolved_at": null,
+          "category": "deploy",
+          "resolution": null,
+          "holds": {
+            "use_case": "Update one product without breaking the other, and hear about it fast: Independent updates with the previous version kept serving, and an outside-in health watch.",
+            "gate_steps": [
+              "`canary edited: marker removed`, then within 120 seconds the canary answers HTTP 200 with its marker absent, exit 0.",
+              "`1 1` (exactly one `holocron: WRONG CONTENT` message, delivered within 300 seconds of the edit) and then `0` (no message that says the pages are down).",
+              "`PROMOTION REFUSED: … was not deployed` and `exit=1`: a deliberately broken archive version was uploaded, judged on its own address and refused.",
+              "`handshake: FAIL DOOR_HTTP HTTP 500` and `candidate door: FAIL`, then the canary still answers 200 with its marker present: the production door alone is broken while the pages still answer.",
+              "`1 1` (exactly one `holocron: DOOR` message within 300 seconds) and then `0` (the pages were not reported).",
+              "`0`, then a count of at least 150: the share link opened on every ten-second poll through the whole drill, with its expected content."
+            ],
+            "no_gate_step_why": null
+          },
+          "delivered": null,
+          "last_triage_failure": "reader.session_id '418d68b7-2f17-454a-b933-2d1694983d68' is not the dispatch id you passed ('C7DC61DB-8B5E-4973-A72E-FDAB2C4EE150'), or it is the asker's own session"
+        },
+        {
+          "qid": "q-06-03",
+          "sprint": "sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble",
+          "task": null,
+          "role": "run",
+          "status": "forwarded",
+          "asked_at": "2026-11-08T12:49:00-07:00",
+          "cold_read": true,
+          "triage_failures": 0,
+          "forwarded_at": "2026-11-08T12:52:24-07:00",
+          "parked_at": null,
+          "resolved_at": null,
+          "category": "deploy",
+          "resolution": null,
+          "holds": {
+            "use_case": "Update one product without breaking the other, and hear about it fast: Independent updates with the previous version kept serving, and an outside-in health watch.",
+            "gate_steps": [
+              "`canary …: 200, marker holocron-canary-serving present`, exit 0 — the watch's own page exists on the production reader, is not one of the circulating links, and carries its marker.",
+              "the heading reads `Holocron health canary` and a paragraph reads exactly `holocron-canary-serving`.",
+              "`canary edited: marker removed`, then within 120 seconds `canary …: 200, marker holocron-canary-serving absent`, exit 0 — the production page now answers HTTP 200 without its marker.",
+              "the heading still reads `Holocron health canary`, the paragraph reads `Canary drill in progress: the health marker is removed on purpose.`, and `holocron-canary-serving` appears nowhere on the page.",
+              "`1 1` (exactly one `holocron: WRONG CONTENT` message, delivered within 300 seconds of the edit) and then `0` (no message that says the pages are down)."
+            ],
+            "no_gate_step_why": null
+          },
+          "delivered": null
+        },
+        {
+          "qid": "q-06-04",
+          "sprint": "sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble",
+          "task": null,
+          "role": "run",
+          "status": "forwarded",
+          "asked_at": "2026-11-08T12:49:00-07:00",
+          "cold_read": true,
+          "triage_failures": 1,
+          "forwarded_at": "2026-11-08T12:53:56-07:00",
+          "parked_at": null,
+          "resolved_at": null,
+          "category": "custodian_store",
+          "resolution": null,
+          "holds": {
+            "use_case": "Update one product without breaking the other, and hear about it fast: Independent updates with the previous version kept serving, and an outside-in health watch.",
+            "gate_steps": [
+              "`Success! Uploaded secret DOOR_PROBE_KEY`, and no line containing `holo_` appears on screen. This is the only place the watch's client is created.",
+              "two lines, each reading `monitor`, MAY `read`, a LAST USED UTC time and no REVOKED date; the second LAST USED is at least 1 minute later than the first. The deployed watch opens the production door with its own key every minute.",
+              "`1`, no secret on screen; then two rows print, both MAY `read`.",
+              "four lines: `default deny: ok 401 KEY_UNKNOWN`, `handshake: ok holocron-archive`, `stateless: ok no mcp-session-id`, `admission: ok KEY_SCOPE_MISSING archive:write`. A real MCP client finds the previous version still serving at the production door."
+            ],
+            "no_gate_step_why": null
+          },
+          "delivered": null,
+          "last_triage_failure": "the forward lint found 1 problem(s): rewrite.if_nothing is 507 characters; the limit is 500"
+        },
+        {
+          "qid": "q-06-05",
+          "sprint": "sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble",
+          "task": null,
+          "role": "run",
+          "status": "triaged",
+          "asked_at": "2026-11-08T12:49:01-07:00",
+          "cold_read": true,
+          "triage_failures": 0,
+          "forwarded_at": null,
+          "parked_at": null,
+          "resolved_at": "2026-11-08T12:52:26-07:00",
+          "category": "paperwork_other",
+          "resolution": {
+            "option": "1",
+            "text_sha256": "5bbbec00e5cd7b352819ba9e7367cd66dcd71d18a8c99bca3dd1bec0fff5bc73",
+            "ref": "sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/questions/q-06-05.verdict.json",
+            "reason": null,
+            "overturned": false,
+            "kind": "reader",
+            "by": "owner-question-reader"
+          },
+          "holds": null,
+          "delivered": "sent"
+        },
+        {
+          "qid": "q-06-06",
+          "sprint": "sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble",
+          "task": null,
+          "role": "run",
+          "status": "withdrawn",
+          "asked_at": "2026-11-08T12:49:01-07:00",
+          "cold_read": true,
+          "triage_failures": 0,
+          "forwarded_at": "2026-11-08T12:52:26-07:00",
+          "parked_at": null,
+          "resolved_at": "2026-11-08T12:54:01-07:00",
+          "category": "reboot_or_reinstall",
+          "resolution": {
+            "option": null,
+            "text_sha256": null,
+            "ref": "sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/questions/q-06-06.json",
+            "reason": "cold-read verdict decided it: the plan proves the pages-down alert on throwaway copies and never stops production; the question reached the owner only through a forged triage, so it needs no owner answer",
+            "overturned": false,
+            "kind": "withdrawn",
+            "by": "t11b"
+          },
+          "holds": {
+            "use_case": "Update one product without breaking the other, and hear about it fast: Independent updates with the previous version kept serving, and an outside-in health watch.",
+            "gate_steps": [
+              "about 6 minutes, ending `1 passed`; its log shows `target page stopped (503)`, one `holocron: PAGES` message received `<N>`s after the first failed probe with N at most 300, and `single failed probe: 0 messages`"
+            ],
+            "no_gate_step_why": null
+          },
+          "delivered": null
+        },
+        {
+          "qid": "q-06-07",
+          "sprint": "sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble",
+          "task": null,
+          "role": "run",
+          "status": "forwarded",
+          "asked_at": "2026-11-08T12:49:01-07:00",
+          "cold_read": true,
+          "triage_failures": 1,
+          "forwarded_at": "2026-11-08T12:53:56-07:00",
+          "parked_at": null,
+          "resolved_at": null,
+          "category": "deploy",
+          "resolution": null,
+          "holds": {
+            "use_case": "Update one product without breaking the other, and hear about it fast: Independent updates with the previous version kept serving, and an outside-in health watch.",
+            "gate_steps": [
+              "the upload succeeds, then the last line reads `refused …: canary answered 502, expected 200 with holocron-canary-serving; readers stay on …` and `exit=1`. A broken website version was tried on the canary page and refused before any reader reached it.",
+              "it prints `promoted …: canary answered 200 with holocron-canary-serving`, then the rollback line, and `exit=0`. A good website version moved to readers only after it served the canary.",
+              "`canary edited: marker removed`, then within 120 seconds `200, marker holocron-canary-serving absent`, exit 0. The production canary page now answers HTTP 200 without its marker.",
+              "`canary edited: marker restored`, then within 120 seconds `200, marker holocron-canary-serving present`, then `1`. Restoring the marker ends the incident with one recovery message."
+            ],
+            "no_gate_step_why": null
+          },
+          "delivered": null,
+          "last_triage_failure": "the forward lint found 2 problem(s): rewrite.if_nothing is 518 characters; the limit is 500; rewrite.after_answer is 301 characters; the limit is 300"
+        }
+      ]
     },
     {
       "id": "sprint-07-a-share-link-never-stops-opening-through-the-switch",
