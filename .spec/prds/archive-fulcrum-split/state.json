@@ -753,7 +753,30 @@
           "status": "pending",
           "merge_sha": null
         }
-      }
+      },
+      "questions": [
+        {
+          "qid": "q-04-01",
+          "sprint": "sprint-04-watch-the-move-and-know-it-worked",
+          "task": null,
+          "role": "run",
+          "status": "forwarded",
+          "asked_at": "2026-11-08T08:53:43-07:00",
+          "cold_read": true,
+          "triage_failures": 0,
+          "forwarded_at": "2026-11-08T08:55:24-07:00",
+          "parked_at": null,
+          "resolved_at": null,
+          "category": "substitute_author_handoff",
+          "resolution": null,
+          "holds": {
+            "use_case": "Watch the move and know it worked: Inventory before, matching counts after, and a meaning-search parity gate before the switch.",
+            "gate_steps": [],
+            "no_gate_step_why": "No gate step waits on this answer: every step that exercises these four pieces of code reads a result the merged code already produces, so nothing in the human test depends on the four records. What waits is the sprint's own completion record and its close."
+          },
+          "delivered": null
+        }
+      ]
     },
     {
       "id": "sprint-05-every-circulating-link-opens-on-the-new-archive-before-readers-are-sent-there",
