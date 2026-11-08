@@ -686,7 +686,7 @@
           "merge_sha": null
         },
         "LOAD-002": {
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "345c697e1fd3ec6b713789b9265787fce76a54d9",
           "attempts": [
             {

@@ -32,6 +32,28 @@
       "case_ids": [],
       "failed_finding_ids": [],
       "repaired_finding_ids": []
+    },
+    {
+      "task": "MOVE-004",
+      "approved_sha": "275c2afef3d50a0f54f42254e25dee16068148bb",
+      "selection_id": "sel-4be5a5781b054502",
+      "result": "NONE_BOUND",
+      "check_result": null,
+      "check_digest": null,
+      "case_ids": [],
+      "failed_finding_ids": [],
+      "repaired_finding_ids": []
+    },
+    {
+      "task": "LOAD-002",
+      "approved_sha": "860a1ccefaa25aa3a1dbc7962f8e61eeddb9391a",
+      "selection_id": "sel-4be5a5781b054502",
+      "result": "NONE_BOUND",
+      "check_result": null,
+      "check_digest": null,
+      "case_ids": [],
+      "failed_finding_ids": [],
+      "repaired_finding_ids": []
     }
   ],
   "selections": []
