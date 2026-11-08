@@ -69,6 +69,15 @@ const RUN_TIMEOUT_MS = 28 * 60_000;
 const SAMPLE_DEADLINE_MS = 20 * 60_000;
 const MINIMUM_SAMPLES = 30;
 const PID_DEADLINE_MS = 60_000;
+/**
+ * How long the hive gets to make a delivery attempt.
+ *
+ * The first attempt is the hive's own 5-second tick, and the wait after a failed one
+ * is the hive's own schedule — 30 s after the first (`deliver.ts`). So gate step 8's
+ * `reason` and gate step 18's `attempts` are bounded facts about that clock, not
+ * things that are true the instant a run commits or a new pid appears.
+ */
+const ATTEMPT_DEADLINE_MS = 120_000;
 
 const worlds: PrivateHive[] = [];
 
@@ -328,6 +337,12 @@ describe('HIVE-006 / UC-HIVE-01 — one hive, one offline research run, no liste
 
       const started = holoHive(['start'], { home: world.home, timeoutMs: 300_000 });
       expect(started.status, `holo hive start said: ${started.stdout}${started.stderr}`).toBe(0);
+      // The started line this world's own release prints, asserted where the gate
+      // reads it: a hive that answered 0 without saying it had started is not a hive
+      // this case may run anything against.
+      expect(started.stdout.trimEnd()).toMatch(
+        new RegExp(`^started hive on ${HOST} \\(pid [1-9][0-9]*, version ${world.runId}-a\\)$`)
+      );
       const pidBefore = hivePid(world);
       expect(pidBefore).toMatch(/^[1-9][0-9]*$/);
 
@@ -357,14 +372,26 @@ describe('HIVE-006 / UC-HIVE-01 — one hive, one offline research run, no liste
       const deliveryId = finished.deliveryId ?? '';
 
       // ── gate step 8: deliveries reads one waiting delivery, and why ──
-      const first = waitingDelivery(world);
+      // The reason is written by the hive's first delivery attempt, which its own
+      // 5-second tick makes after the commit, so it is polled for here.
+      const reasonDeadline = Date.now() + ATTEMPT_DEADLINE_MS;
+      let first = waitingDelivery(world);
+      while (first.reason !== UNREACHABLE && Date.now() < reasonDeadline) {
+        sleepSync(2_000);
+        first = waitingDelivery(world);
+      }
       expect(first.reason).toBe(UNREACHABLE);
       expect(first.deliveryId ?? '').toMatch(UUID_PATTERN);
       expect(first.deliveryId).toBe(deliveryId);
 
       // ── gate step 9: the outbox, exactly as it stands ──
+      // The gate's own four columns: how many entries the outbox holds, the one
+      // status, the one reason, and how many of them name an archive document. That
+      // last number is 0 because no door has answered — it is not `attempts`, which
+      // the hive's own 5-second tick increments on its own schedule and which gate
+      // step 18 reads as growth after the restart.
       const outbox = world.hostPsql(
-        "select count(*)::text || '|' || min(status) || '|' || min(reason) || '|' || min(attempts)::text from hive_delivery_outbox"
+        "select count(*)::text || '|' || min(status) || '|' || min(reason) || '|' || count(archive_document_id)::text from hive_delivery_outbox"
       );
       expect(outbox.status, outbox.stderr).toBe(0);
       expect(outbox.stdout.trim()).toBe(`1|waiting|${UNREACHABLE}|0`);
@@ -400,7 +427,14 @@ describe('HIVE-006 / UC-HIVE-01 — one hive, one offline research run, no liste
       expect(pidAfter).not.toBe(pidBefore);
 
       // ── gate step 18: the same delivery waits, with its attempts behind it ──
-      const after = waitingDelivery(world);
+      // The restarted hive re-attempts on its own schedule: the wait after the first
+      // failed attempt is 30 s, so the second attempt is polled for, not assumed.
+      const attemptsDeadline = Date.now() + ATTEMPT_DEADLINE_MS;
+      let after = waitingDelivery(world);
+      while ((after.attempts ?? 0) < 2 && Date.now() < attemptsDeadline) {
+        sleepSync(2_000);
+        after = waitingDelivery(world);
+      }
       expect(after.deliveryId).toBe(deliveryId);
       expect(after.attempts ?? 0).toBeGreaterThanOrEqual(2);
       const outboxAfter = world.hostPsql('select count(*)::text from hive_delivery_outbox');
@@ -443,6 +477,11 @@ describe('HIVE-006 / UC-HIVE-01 — one hive, one offline research run, no liste
 
       const started = holoHive(['start'], { home: world.home, timeoutMs: 300_000 });
       expect(started.status, `holo hive start said: ${started.stdout}${started.stderr}`).toBe(0);
+      // The same started line as the offline case: this world's own release, asserted
+      // before a socket is sampled, so the samples belong to a hive that is running.
+      expect(started.stdout.trimEnd()).toMatch(
+        new RegExp(`^started hive on ${HOST} \\(pid [1-9][0-9]*, version ${world.runId}-a\\)$`)
+      );
 
       const listenersBefore = listenerPorts(world);
       const pid = hivePid(world);
