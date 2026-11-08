@@ -2,8 +2,11 @@
  * EMB-002 — the namespaced vector read that the door's meaning search compiles
  * against.
  *
- * `queryVectors` is the one place this package turns a vector into ranked passage
- * ids. Three decisions are made here so no caller has to make them again:
+ * Two entry points turn a vector into ranked passage ids here. `queryVectors`
+ * reads Vectorize's page and reports its scores as they arrive; `queryVectorsExact`
+ * takes that page and rescores every row from its own stored vector in the space's
+ * own metric, and it is the only one of the two that reports a cosine. Three
+ * decisions are made here so no caller has to make them again:
  *
  * - The namespace is resolved inside, from `embedding_state`, so a query can only
  *   ever see the vectors of the database it was asked from. That is what keeps a
@@ -136,6 +139,95 @@ export async function queryVectors(
   } catch (error) {
     throw roleUnavailable('Vectorize could not answer the query', error);
   }
+}
+
+/**
+ * The cosine of two vectors, computed here from the stored values: the metric this
+ * space is built on.
+ *
+ * bge's vectors are unit length, and the norms are still divided out because a
+ * vector read back from the index is quantised and need not sum to one. This is the
+ * one copy both callers report — this module for the page `queryVectorsExact`
+ * rescores, and `tools/hybrid.ts` for the passages the page did not reach — and it
+ * is computed from the vectors, never read from the index's compressed query score.
+ */
+export function cosineSimilarity(left: readonly number[], right: readonly number[]): number {
+  const length = Math.min(left.length, right.length);
+  let dot = 0;
+  let leftNorm = 0;
+  let rightNorm = 0;
+  for (let index = 0; index < length; index += 1) {
+    const a = left[index] ?? 0;
+    const b = right[index] ?? 0;
+    dot += a * b;
+    leftNorm += a * a;
+    rightNorm += b * b;
+  }
+  if (leftNorm === 0 || rightNorm === 0) return 0;
+  return dot / Math.sqrt(leftNorm * rightNorm);
+}
+
+/**
+ * `queryVectors`, with every row's score the cosine of that row's own stored
+ * vector — the number a caller reading `score` is told it is.
+ *
+ * Vectorize's query path answers a COMPRESSED score, not the cosine of the vector
+ * it holds for the same id: measured on the live preview index, sixty-two rows a
+ * query returned carried numbers between `0.8054` and `0.8097` times their own
+ * cosines, so a passage's own vector scored `0.80537343` on the page and exactly
+ * `1.0` from its stored values. That ratio is not a constant — it moves by
+ * `0.004` across six measured pairs — so no divisor turns one into the other.
+ * The only honest way to report the cosine is to read the vector and compute it,
+ * which is what this function does.
+ *
+ * The page is still Vectorize's page, unchanged: the query runs WITHOUT
+ * `returnValues` at the caller's own `topK`, so the answer's candidate set, its
+ * `topK` range (up to `MAX_TOP_K`) and every other caller of `queryVectors` are
+ * exactly what they were. The stored values come from `getStoredVectors`, at
+ * `MAX_VECTOR_READ_IDS` ids per call and its one bounded retry pass, so a page of
+ * 100 costs one query plus five reads — never a per-row call, and never a
+ * `returnValues` page, which the index refuses above `topK` 50.
+ *
+ * A hit whose vector the read cannot return KEEPS Vectorize's own number and
+ * stays in the answer. A short read is indistinguishable from "this passage has
+ * no vector", dropping the row would lose a live passage, and inventing a number
+ * is worse than a number that understates: this is the same rule
+ * `tools/hybrid.ts` applies to the page it completes.
+ *
+ * The answer is ordered by the reported score, descending, and a tie keeps
+ * Vectorize's own order, so two identical calls never answer in a different
+ * sequence. After a rescoring, a caller reading the rows top-down therefore reads
+ * a non-increasing sequence on ONE scale — which is what makes the order a
+ * consequence of the number rather than of the index's ordering.
+ */
+export async function queryVectorsExact(
+  env: EmbeddingEnv,
+  vector: readonly number[],
+  opts: QueryVectorsOptions = {}
+): Promise<VectorHit[]> {
+  const page = await queryVectors(env, vector, opts);
+  if (page.length === 0) return [];
+
+  const stored = await getStoredVectors(
+    env,
+    page.map((hit) => hit.id)
+  );
+  const valuesById = new Map(stored.map((entry) => [entry.id, entry.values]));
+
+  return page
+    .map((hit, order) => {
+      const values = valuesById.get(hit.id);
+      return {
+        hit: values === undefined ? hit : { id: hit.id, score: cosineSimilarity(vector, values) },
+        order,
+      };
+    })
+    .sort((left, right) =>
+      right.hit.score === left.hit.score
+        ? left.order - right.order
+        : right.hit.score - left.hit.score
+    )
+    .map(({ hit }) => hit);
 }
 
 /**

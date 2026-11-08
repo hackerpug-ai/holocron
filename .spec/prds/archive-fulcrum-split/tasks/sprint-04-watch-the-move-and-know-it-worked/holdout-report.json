@@ -1,0 +1,16 @@
+{
+  "evaluations": [
+    {
+      "task": "SHR-001",
+      "approved_sha": "3dbff1570450cbcf11d414bdddd343c50b1d67a6",
+      "selection_id": "sel-4be5a5781b054502",
+      "result": "NONE_BOUND",
+      "check_result": null,
+      "check_digest": null,
+      "case_ids": [],
+      "failed_finding_ids": [],
+      "repaired_finding_ids": []
+    }
+  ],
+  "selections": []
+}
