@@ -36,7 +36,7 @@
  *     -t "FLOW-MIGR01-parity-searches"
  */
 import { execFile } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -218,6 +218,20 @@ function secretOf(stdout: string): string {
   return secret;
 }
 
+/**
+ * A captured stream with every live key removed.
+ *
+ * No key reaches the artifact or a failure sentence: the run's own key and the
+ * revoked key are both blanked, so evidence can be read and shared safely.
+ */
+function redact(text: string, secrets: readonly string[]): string {
+  let out = text;
+  for (const secret of secrets) {
+    if (secret !== '') out = out.split(secret).join('<the archive key>');
+  }
+  return out;
+}
+
 /** The snapshot directory the real runner made for this run. */
 function snapshotPath(runDir: string): string {
   return join(runDir, 'snap');
@@ -226,6 +240,73 @@ function snapshotPath(runDir: string): string {
 /** The known-answer file this run writes. */
 function knownAnswersPath(runDir: string): string {
   return join(runDir, 'known-answers.json');
+}
+
+/**
+ * The sprint the locked flow list belongs to, and the flow's own id.
+ *
+ * The artifact this file writes lives at the path
+ * `.spec/prds/archive-fulcrum-split/tasks/<SPRINT_ID>/human-flows.json` declares
+ * for `FLOW`, so the gate runner can see the run observed something before it
+ * overwrites the file with its own receipt.
+ */
+const SPRINT_ID = 'sprint-04-watch-the-move-and-know-it-worked';
+const FLOW = 'FLOW-MIGR01-parity-searches';
+
+/** The declared artifact path, relative to the repository root. */
+const ARTIFACT = join('.tmp', SPRINT_ID, 'e2e-evidence', `${FLOW}.json`);
+
+/** What the flow observed, in the shape the artifact holds. */
+type FlowObservation = {
+  flow: string;
+  observed_at: string;
+  status: 'running' | 'passed' | 'failed';
+  door: string;
+  old_system: string;
+  cases: Record<string, unknown>;
+  failure?: string;
+};
+
+/**
+ * Write the declared artifact: what this run saw, and when.
+ *
+ * No key ever reaches this file — every captured stream is redacted first — and a
+ * refused key is recorded by its code, never by its secret.
+ */
+function writeArtifact(observation: FlowObservation): void {
+  const path = join(REPO_ROOT, ARTIFACT);
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, `${JSON.stringify(observation, null, 2)}\n`, 'utf8');
+}
+
+/** The migrate subcommand names this tree registers, read from the group's own usage. */
+async function registeredSubcommands(): Promise<readonly string[]> {
+  const group = await runHolo(['migrate'], { ...process.env });
+  const names: string[] = [];
+  for (const line of group.stderr.split('\n')) {
+    const match = /^ {2}([a-z][a-z-]*) — /.exec(line);
+    if (match?.[1] !== undefined) names.push(match[1]);
+  }
+  return names;
+}
+
+/**
+ * Fail closed when a prerequisite another task owns is missing from this tree.
+ *
+ * `holo migrate vectors` (LOAD-005) is what says every passage on the rehearsal
+ * archive has its vector; the rehearsed half of this flow cannot be judged
+ * without it, so the lane stops with a sentence naming the task instead of
+ * polling a command that does not exist and calling the result a product
+ * failure.
+ */
+async function requireVectorsCheck(): Promise<void> {
+  const names = await registeredSubcommands();
+  if (names.includes('vectors')) return;
+  throw new Error(
+    `FLOW-MIGR01 cannot run: the migrate group registers no 'vectors' subcommand (it has: ${
+      names.join(', ') || '(none)'
+    }). LOAD-005's 'holo migrate vectors --env rehearsal' is what says the rehearsal archive's vectors are all made, so the rehearsed archive cannot be judged and no search was compared.`
+  );
 }
 
 /** The five searches the fixture file holds, named q01…q05 by file order. */
@@ -280,237 +361,291 @@ describe('FLOW-MIGR01-parity-searches', () => {
   }, 300_000);
 
   it('FLOW-MIGR01-parity-searches', async () => {
-    const searches = fixtureSearches();
-    writeFileSync(knownAnswersPath(runDir), `${JSON.stringify(searches, null, 2)}\n`, 'utf8');
+    const observation: FlowObservation = {
+      flow: FLOW,
+      observed_at: new Date().toISOString(),
+      status: 'running',
+      door,
+      old_system: snapshotPath(runDir),
+      cases: {},
+    };
 
-    // ── the fixture snapshot, made by the real runner ──────────────────────
-    const made = await runHolo(
-      ['migrate', 'snapshot', '--dataset', 'fixture', '--out', snapshotPath(runDir), '--json'],
-      { ...process.env },
-      REHEARSE_TIMEOUT_MS
-    );
-    if (made.status !== 0) {
-      throw new Error(
-        `FLOW-MIGR01 cannot run: the fixture snapshot runner (holo migrate snapshot) did not answer (exit ${String(made.status)}): ${made.stderr.trim()} No search was run.`
+    try {
+      // A prerequisite another task owns must be in this tree before anything runs.
+      await requireVectorsCheck();
+
+      const searches = fixtureSearches();
+      writeFileSync(knownAnswersPath(runDir), `${JSON.stringify(searches, null, 2)}\n`, 'utf8');
+
+      // ── the fixture snapshot, made by the real runner ──────────────────────
+      const made = await runHolo(
+        ['migrate', 'snapshot', '--dataset', 'fixture', '--out', snapshotPath(runDir), '--json'],
+        { ...process.env },
+        REHEARSE_TIMEOUT_MS
       );
-    }
+      if (made.status !== 0) {
+        throw new Error(
+          `FLOW-MIGR01 cannot run: the fixture snapshot runner (holo migrate snapshot) did not answer (exit ${String(made.status)}): ${made.stderr.trim()} No search was run.`
+        );
+      }
 
-    // ── an empty rehearsal archive and a real read key ────────────────────
-    const reset = await runHolo(['migrate', 'reset', '--env', ENV], { ...process.env });
-    if (reset.status !== 0) {
-      throw new Error(
-        `FLOW-MIGR01 cannot run: holo migrate reset --env ${ENV} did not answer (exit ${String(reset.status)}): ${reset.stderr.trim()}`
+      // ── an empty rehearsal archive and a real read key ────────────────────
+      const reset = await runHolo(['migrate', 'reset', '--env', ENV], { ...process.env });
+      if (reset.status !== 0) {
+        throw new Error(
+          `FLOW-MIGR01 cannot run: holo migrate reset --env ${ENV} did not answer (exit ${String(reset.status)}): ${reset.stderr.trim()}`
+        );
+      }
+
+      const issued = await runHolo(
+        [
+          'clients',
+          'issue',
+          `migrate-${String(process.pid)}`,
+          '--scopes',
+          'archive:read',
+          '--env',
+          ENV,
+        ],
+        { ...process.env }
       );
-    }
+      if (issued.status !== 0) {
+        throw new Error(`holo clients issue did not answer: ${issued.stderr.trim()}`);
+      }
+      key = secretOf(issued.stdout);
 
-    const issued = await runHolo(
-      [
-        'clients',
-        'issue',
-        `migrate-${String(process.pid)}`,
-        '--scopes',
-        'archive:read',
-        '--env',
-        ENV,
-      ],
-      { ...process.env }
-    );
-    if (issued.status !== 0) {
-      throw new Error(`holo clients issue did not answer: ${issued.stderr.trim()}`);
-    }
-    key = secretOf(issued.stdout);
-
-    const searchesArgs = [
-      'migrate',
-      'searches',
-      '--snapshot',
-      snapshotPath(runDir),
-      '--env',
-      ENV,
-      '--searches',
-      knownAnswersPath(runDir),
-    ];
-    const withKey = { ...process.env, HOLO_ARCHIVE_KEY: key };
-
-    // ── TC-1: the empty archive finds nothing ────────────────────────────
-    const empty = await runHolo(searchesArgs, withKey, REHEARSE_TIMEOUT_MS);
-    expect(empty.stdout).toContain(`door: ${door}`);
-    expect(empty.stdout).toContain(
-      'known-answer searches: not passed — 0 of 5 found their document on the new archive'
-    );
-    for (const line of searchLines(empty.stdout)) {
-      expect(line).toContain('not found in the first 10');
-    }
-    expect(searchLines(empty.stdout)).toHaveLength(5);
-    expect(empty.status).toBe(MIGRATE_EXIT.notDone);
-
-    // ── the real runner copies the fixture, then its vectors arrive ───────
-    const rehearsed = await runHolo(
-      [
+      const searchesArgs = [
         'migrate',
-        'rehearse',
-        '--dataset',
-        'fixture',
+        'searches',
         '--snapshot',
         snapshotPath(runDir),
         '--env',
         ENV,
-      ],
-      { ...process.env },
-      REHEARSE_TIMEOUT_MS
-    );
-    expect(rehearsed.status).toBe(0);
-    expect(rehearsed.stdout).toContain('rehearsal copied');
+        '--searches',
+        knownAnswersPath(runDir),
+      ];
+      const withKey = { ...process.env, HOLO_ARCHIVE_KEY: key };
 
-    const vectorsDeadline = Date.now() + VECTORS_TIMEOUT_MS;
-    let vectors = '';
-    while (Date.now() < vectorsDeadline) {
-      const poll = await runHolo(
-        ['migrate', 'vectors', '--env', ENV],
+      // ── TC-1: the empty archive finds nothing ────────────────────────────
+      const empty = await runHolo(searchesArgs, withKey, REHEARSE_TIMEOUT_MS);
+      expect(empty.stdout).toContain(`door: ${door}`);
+      expect(empty.stdout).toContain(
+        'known-answer searches: not passed — 0 of 5 found their document on the new archive'
+      );
+      for (const line of searchLines(empty.stdout)) {
+        expect(line).toContain('not found in the first 10');
+      }
+      expect(searchLines(empty.stdout)).toHaveLength(5);
+      expect(empty.status).toBe(MIGRATE_EXIT.notDone);
+      observation.cases.empty_archive = {
+        exit: empty.status,
+        stdout: redact(empty.stdout, [key]),
+      };
+
+      // ── the real runner copies the fixture, then its vectors arrive ───────
+      const rehearsed = await runHolo(
+        [
+          'migrate',
+          'rehearse',
+          '--dataset',
+          'fixture',
+          '--snapshot',
+          snapshotPath(runDir),
+          '--env',
+          ENV,
+        ],
         { ...process.env },
-        CLI_TIMEOUT_MS
+        REHEARSE_TIMEOUT_MS
       );
-      vectors = `${poll.stdout}\n${poll.stderr}`;
-      if (poll.status === 0 && vectors.includes('missing 0, extra 0')) break;
-      await new Promise((wake) => setTimeout(wake, VECTORS_POLL_MS));
-    }
-    expect(vectors).toContain('missing 0, extra 0');
+      expect(rehearsed.status).toBe(0);
+      expect(rehearsed.stdout).toContain('rehearsal copied');
 
-    // ── TC-2 and TC-3: the rehearsed archive finds all five ──────────────
-    const loaded = await runHolo(searchesArgs, withKey, REHEARSE_TIMEOUT_MS);
-    expect(loaded.status).toBe(MIGRATE_EXIT.ok);
-    expect(loaded.stdout).toContain(
-      'known-answer searches: passed — 5 of 5 found their document on the new archive'
-    );
-    expect(loaded.stdout).toContain('1 found by meaning alone (q01)');
-    const lines = searchLines(loaded.stdout);
-    expect(lines).toHaveLength(5);
-    expect(lines[0]).toContain('found by meaning alone');
-    expect(lines[0]).toMatch(/q01\s+found at \d+ of 10/);
-    expect(lines[1]).toContain('found at');
-    expect(
-      lines.filter((line) => line.includes('same top document as the old system')).length
-    ).toBeGreaterThanOrEqual(4);
+      const vectorsDeadline = Date.now() + VECTORS_TIMEOUT_MS;
+      let vectors = '';
+      while (Date.now() < vectorsDeadline) {
+        const poll = await runHolo(
+          ['migrate', 'vectors', '--env', ENV],
+          { ...process.env },
+          CLI_TIMEOUT_MS
+        );
+        vectors = `${poll.stdout}\n${poll.stderr}`;
+        if (poll.status === 0 && vectors.includes('missing 0, extra 0')) break;
+        await new Promise((wake) => setTimeout(wake, VECTORS_POLL_MS));
+      }
+      expect(vectors).toContain('missing 0, extra 0');
+      observation.cases.vectors = { output: redact(vectors, [key]) };
 
-    const json = await runHolo([...searchesArgs, '--json'], withKey, REHEARSE_TIMEOUT_MS);
-    expect(json.status).toBe(MIGRATE_EXIT.ok);
-    const document = JSON.parse(json.stdout) as {
-      door: string;
-      old_system: string;
-      passed: boolean;
-      found: number;
-      same_top: number;
-      meaning_alone: number;
-      reasons: string[];
-      searches: Array<{
-        id: string;
-        document_id: string;
-        found_at: number | null;
-        new_top: string | null;
-        old_top: string | null;
-        same_top: boolean;
-        lexical_matches: number;
-        meaning_alone: boolean;
-      }>;
-    };
-    expect(document.door).toBe(door);
-    expect(document.old_system).toContain(snapshotPath(runDir));
-    expect(document.passed).toBe(true);
-    expect(document.found).toBe(5);
-    expect(document.same_top).toBeGreaterThanOrEqual(4);
-    expect(document.meaning_alone).toBe(1);
-    const q01 = document.searches[0];
-    expect(q01?.id).toBe('q01');
-    expect(q01?.document_id).toBe(NEIGHBOR_ID);
-    expect(q01?.meaning_alone).toBe(true);
-    expect(q01?.lexical_matches).toBe(0);
-    expect(q01?.found_at).not.toBeNull();
-    const q02 = document.searches[1];
-    expect(q02?.document_id).toBe(BATCHING_ID);
-    expect(document.searches.slice(2).some((search) => search.lexical_matches >= 1)).toBe(true);
-    expect(document.reasons).toEqual([]);
-
-    // ── TC-4: a real fixture document outside the first 10 ───────────────
-    const oldSide = await openSource(snapshotPath(runDir));
-    let outsideThePage: string;
-    try {
-      const rows = await oldSide.query<{ id: string }>(
-        'select id::text as id from public.documents order by id asc'
+      // ── TC-2 and TC-3: the rehearsed archive finds all five ──────────────
+      const loaded = await runHolo(searchesArgs, withKey, REHEARSE_TIMEOUT_MS);
+      expect(loaded.status).toBe(MIGRATE_EXIT.ok);
+      expect(loaded.stdout).toContain(
+        'known-answer searches: passed — 5 of 5 found their document on the new archive'
       );
-      const { client, close } = await openTestDoor(door, key);
-      let pageIds: readonly string[];
+      expect(loaded.stdout).toContain('1 found by meaning alone (q01)');
+      const lines = searchLines(loaded.stdout);
+      expect(lines).toHaveLength(5);
+      expect(lines[0]).toContain('found by meaning alone');
+      expect(lines[0]).toMatch(/q01\s+found at \d+ of 10/);
+      expect(lines[1]).toContain('found at');
+      expect(
+        lines.filter((line) => line.includes('same top document as the old system')).length
+      ).toBeGreaterThanOrEqual(4);
+
+      const json = await runHolo([...searchesArgs, '--json'], withKey, REHEARSE_TIMEOUT_MS);
+      expect(json.status).toBe(MIGRATE_EXIT.ok);
+      const document = JSON.parse(json.stdout) as {
+        door: string;
+        old_system: string;
+        passed: boolean;
+        found: number;
+        same_top: number;
+        meaning_alone: number;
+        reasons: string[];
+        searches: Array<{
+          id: string;
+          document_id: string;
+          found_at: number | null;
+          new_top: string | null;
+          old_top: string | null;
+          same_top: boolean;
+          lexical_matches: number;
+          meaning_alone: boolean;
+        }>;
+      };
+      expect(document.door).toBe(door);
+      expect(document.old_system).toContain(snapshotPath(runDir));
+      expect(document.passed).toBe(true);
+      expect(document.found).toBe(5);
+      expect(document.same_top).toBeGreaterThanOrEqual(4);
+      expect(document.meaning_alone).toBe(1);
+      const q01 = document.searches[0];
+      expect(q01?.id).toBe('q01');
+      expect(q01?.document_id).toBe(NEIGHBOR_ID);
+      expect(q01?.meaning_alone).toBe(true);
+      expect(q01?.lexical_matches).toBe(0);
+      expect(q01?.found_at).not.toBeNull();
+      const q02 = document.searches[1];
+      expect(q02?.document_id).toBe(BATCHING_ID);
+      expect(document.searches.slice(2).some((search) => search.lexical_matches >= 1)).toBe(true);
+      expect(document.reasons).toEqual([]);
+      observation.cases.rehearsed = {
+        exit: loaded.status,
+        stdout: redact(loaded.stdout, [key]),
+        json: document,
+      };
+
+      // ── TC-4: a real fixture document outside the first 10 ───────────────
+      const oldSide = await openSource(snapshotPath(runDir));
+      let outsideThePage: string;
       try {
-        const result = await client.callTool({
-          name: 'hybrid_search',
-          arguments: { query: searches[1]?.query, scope: 'documents', limit: 10 },
-        });
-        pageIds = rowsOfDocumentId(result.structuredContent);
+        const rows = await oldSide.query<{ id: string }>(
+          'select id::text as id from public.documents order by id asc'
+        );
+        const { client, close } = await openTestDoor(door, key);
+        let pageIds: readonly string[];
+        try {
+          const result = await client.callTool({
+            name: 'hybrid_search',
+            arguments: { query: searches[1]?.query, scope: 'documents', limit: 10 },
+          });
+          pageIds = rowsOfDocumentId(result.structuredContent);
+        } finally {
+          await close();
+        }
+        const candidate = rows
+          .map((row) => row.id)
+          .find((id) => !pageIds.includes(id) && id !== BATCHING_ID && id !== NEIGHBOR_ID);
+        if (candidate === undefined) {
+          throw new Error("the archive holds no document outside q02's first 10 to judge by id");
+        }
+        outsideThePage = candidate;
       } finally {
-        await close();
+        await oldSide.close();
       }
-      const candidate = rows
-        .map((row) => row.id)
-        .find((id) => !pageIds.includes(id) && id !== BATCHING_ID && id !== NEIGHBOR_ID);
-      if (candidate === undefined) {
-        throw new Error("the archive holds no document outside q02's first 10 to judge by id");
-      }
-      outsideThePage = candidate;
+
+      const movedSearches = fixtureSearches();
+      movedSearches[1] = { query: searches[1]?.query ?? '', document: outsideThePage };
+      writeFileSync(
+        knownAnswersPath(runDir),
+        `${JSON.stringify(movedSearches, null, 2)}\n`,
+        'utf8'
+      );
+
+      const moved = await runHolo(searchesArgs, withKey, REHEARSE_TIMEOUT_MS);
+      const movedLines = searchLines(moved.stdout);
+      expect(movedLines[1]).toContain('not found in the first 10');
+      expect(moved.stdout).toContain(
+        'known-answer searches: not passed — 4 of 5 found their document on the new archive (q02 did not)'
+      );
+      expect(moved.status).toBe(MIGRATE_EXIT.notDone);
+      observation.cases.judged_by_id = {
+        outside_the_page: outsideThePage,
+        exit: moved.status,
+        stdout: redact(moved.stdout, [key]),
+      };
+
+      // ── TC-5: a revoked key is "could not check", never misses ───────────
+      const revokedName = `migrate-revoked-${String(process.pid)}`;
+      const revokedIssue = await runHolo(
+        ['clients', 'issue', revokedName, '--scopes', 'archive:read', '--env', ENV],
+        { ...process.env }
+      );
+      expect(revokedIssue.status).toBe(0);
+      revokedKey = secretOf(revokedIssue.stdout);
+      const revoked = await runHolo(['clients', 'revoke', revokedName, '--env', ENV], {
+        ...process.env,
+      });
+      expect(revoked.status).toBe(0);
+
+      writeFileSync(knownAnswersPath(runDir), `${JSON.stringify(searches, null, 2)}\n`, 'utf8');
+      const refused = await runHolo(
+        searchesArgs,
+        { ...process.env, HOLO_ARCHIVE_KEY: revokedKey },
+        REHEARSE_TIMEOUT_MS
+      );
+      expect(refused.status).toBe(MIGRATE_EXIT.couldNotCheck);
+      expect(refused.stderr).toContain('KEY_REVOKED');
+      expect(refused.stderr).toContain('no search was run');
+      expect(refused.stderr).not.toContain('of 5 found');
+      expect(refused.stdout).not.toContain('q01');
+      expect(refused.stderr).not.toContain(revokedKey);
+      observation.cases.revoked_key = {
+        exit: refused.status,
+        stderr: redact(refused.stderr, [revokedKey, key]),
+        stdout: redact(refused.stdout, [revokedKey, key]),
+      };
+
+      // ── TC-6: a file with no meaning-only search fails its own bar ───────
+      const withoutNeighbor = fixtureSearches().slice(1);
+      writeFileSync(
+        knownAnswersPath(runDir),
+        `${JSON.stringify(withoutNeighbor, null, 2)}\n`,
+        'utf8'
+      );
+      const noMeaning = await runHolo(searchesArgs, withKey, REHEARSE_TIMEOUT_MS);
+      expect(noMeaning.stdout).toContain(
+        'known-answer searches: not passed — 4 of 4 found their document on the new archive'
+      );
+      expect(noMeaning.stdout).toContain('none was found by meaning alone; at least 1 must');
+      expect(noMeaning.stdout).not.toContain('found by meaning alone (');
+      expect(noMeaning.status).toBe(MIGRATE_EXIT.notDone);
+      observation.cases.without_meaning_alone = {
+        exit: noMeaning.status,
+        stdout: redact(noMeaning.stdout, [key]),
+      };
+
+      observation.status = 'passed';
+    } catch (error) {
+      observation.status = 'failed';
+      observation.failure = redact(error instanceof Error ? error.message : String(error), [
+        key,
+        revokedKey,
+      ]);
+      throw error;
     } finally {
-      await oldSide.close();
+      observation.observed_at = new Date().toISOString();
+      writeArtifact(observation);
     }
-
-    const movedSearches = fixtureSearches();
-    movedSearches[1] = { query: searches[1]?.query ?? '', document: outsideThePage };
-    writeFileSync(knownAnswersPath(runDir), `${JSON.stringify(movedSearches, null, 2)}\n`, 'utf8');
-
-    const moved = await runHolo(searchesArgs, withKey, REHEARSE_TIMEOUT_MS);
-    const movedLines = searchLines(moved.stdout);
-    expect(movedLines[1]).toContain('not found in the first 10');
-    expect(moved.stdout).toContain(
-      'known-answer searches: not passed — 4 of 5 found their document on the new archive (q02 did not)'
-    );
-    expect(moved.status).toBe(MIGRATE_EXIT.notDone);
-
-    // ── TC-5: a revoked key is "could not check", never misses ───────────
-    const revokedName = `migrate-revoked-${String(process.pid)}`;
-    const revokedIssue = await runHolo(
-      ['clients', 'issue', revokedName, '--scopes', 'archive:read', '--env', ENV],
-      { ...process.env }
-    );
-    expect(revokedIssue.status).toBe(0);
-    revokedKey = secretOf(revokedIssue.stdout);
-    const revoked = await runHolo(['clients', 'revoke', revokedName, '--env', ENV], {
-      ...process.env,
-    });
-    expect(revoked.status).toBe(0);
-
-    writeFileSync(knownAnswersPath(runDir), `${JSON.stringify(searches, null, 2)}\n`, 'utf8');
-    const refused = await runHolo(
-      searchesArgs,
-      { ...process.env, HOLO_ARCHIVE_KEY: revokedKey },
-      REHEARSE_TIMEOUT_MS
-    );
-    expect(refused.status).toBe(MIGRATE_EXIT.couldNotCheck);
-    expect(refused.stderr).toContain('KEY_REVOKED');
-    expect(refused.stderr).toContain('no search was run');
-    expect(refused.stderr).not.toContain('of 5 found');
-    expect(refused.stdout).not.toContain('q01');
-    expect(refused.stderr).not.toContain(revokedKey);
-
-    // ── TC-6: a file with no meaning-only search fails its own bar ───────
-    const withoutNeighbor = fixtureSearches().slice(1);
-    writeFileSync(
-      knownAnswersPath(runDir),
-      `${JSON.stringify(withoutNeighbor, null, 2)}\n`,
-      'utf8'
-    );
-    const noMeaning = await runHolo(searchesArgs, withKey, REHEARSE_TIMEOUT_MS);
-    expect(noMeaning.stdout).toContain(
-      'known-answer searches: not passed — 4 of 4 found their document on the new archive'
-    );
-    expect(noMeaning.stdout).toContain('none was found by meaning alone; at least 1 must');
-    expect(noMeaning.stdout).not.toContain('found by meaning alone (');
-    expect(noMeaning.status).toBe(MIGRATE_EXIT.notDone);
   }, 2_400_000);
 });
 
