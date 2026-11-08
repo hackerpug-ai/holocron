@@ -4,7 +4,6 @@
  * Instantiated by CLI aliases: research, deepResearch, subscriptions-research, fulcrum.
  * Pure data only — no executable payloads. Executors resolve via the mission registry.
  */
-import { FULCRUM_CORPUS_TOOL_IDS } from '../../fulcrum/contract.ts';
 import type { MissionTemplateDefinition } from '../contract.ts';
 
 export const EVIDENCE_RESEARCH_TEMPLATE_KEY = 'evidence-research' as const;
@@ -15,18 +14,6 @@ export const EVIDENCE_RESEARCH_INSTANTIATIONS = [
   'subscriptions-research',
   'fulcrum',
 ] as const;
-
-/**
- * Fulcrum instantiation grants (FUL-PLAT-005): exactly the six registered
- * Mastra corpus tool ids SENSE may call — corpus-only, never an outbound web
- * tool. The SHARED template's own toolGrants stays empty (below): the mission
- * DSL v1 compiler refuses grants, so the FULCRUM INSTANTIATION is compiled
- * through the mission compiler with empty grants and the validated grant list
- * is attached + re-hashed by the fulcrum compile entrypoint
- * (src/fulcrum/contract-compile.ts) before persistence. FUL-PLAT-008 owns the
- * registry.ts relaxation that lets the template carry grants natively.
- */
-export const FULCRUM_INSTANTIATION_TOOL_GRANTS = FULCRUM_CORPUS_TOOL_IDS;
 
 /**
  * The instantiation's own persisted template version — distinct from the

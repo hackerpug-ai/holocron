@@ -766,7 +766,8 @@ function psqlScript(databaseName: string, sql: string): string {
   return `docker exec ${PG_CONTAINER} psql -U ${PG_USER} -d ${databaseName} -Atc ${quote(sql)}`;
 }
 
-function sleepSync(ms: number): void {
+/** Blocks this thread without a timer. */
+export function sleepSync(ms: number): void {
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 }
 

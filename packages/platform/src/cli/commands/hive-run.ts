@@ -76,14 +76,14 @@ export type HiveHostCall = (
 ) => Promise<HiveHostCallAnswer>;
 
 /** Where a verb speaks: stdout, stderr, and whatever the caller piped in. */
-export interface HiveIo {
+export interface RunIo {
   out(text: string): void;
   err(text: string): void;
   readStdin(): Promise<string>;
 }
 
 /** The console implementation; a dispatcher may pass its own instead. */
-export function consoleIo(): HiveIo {
+export function consoleIo(): RunIo {
   return {
     out: (text) => {
       process.stdout.write(text.endsWith('\n') ? text : `${text}\n`);
@@ -153,12 +153,12 @@ function parseInvocation(argv: readonly string[]): RunInvocation {
 }
 
 /** Prints one result the way every verb in this CLI prints one. */
-function print(io: HiveIo, value: unknown): void {
+function print(io: RunIo, value: unknown): void {
   io.out(JSON.stringify(value, null, 2));
 }
 
 /** The usage refusal: exit 2, before any host call, with nothing counted. */
-function usage(io: HiveIo, detail: string): number {
+function usage(io: RunIo, detail: string): number {
   print(io, { error: 'usage', usage: USAGE });
   io.err(`holo hive: usage: ${detail}; ${USAGE}`);
   return 2;
@@ -258,7 +258,7 @@ function closingClause(active: ActiveMissionRun): string {
  * nothing here names a count, a raw SQL error, a constraint, an address or a key.
  */
 export function refuseRunAlreadyActive(
-  io: HiveIo,
+  io: RunIo,
   active: ActiveMissionRun,
   context: RunRefusalContext
 ): number {
@@ -286,7 +286,7 @@ export function refuseRunAlreadyActive(
  * the hive's own queue; `--wait` re-reads the run row every two seconds until it
  * is finished or failed, or until the `--within` window is spent.
  */
-export async function host(argv: readonly string[], io: HiveIo = consoleIo()): Promise<number> {
+export async function host(argv: readonly string[], io: RunIo = consoleIo()): Promise<number> {
   const invocation = parseInvocation(argv);
   if (invocation.mode === 'topic') {
     return usage(io, 'the host side takes --enqueue or --wait');
@@ -317,7 +317,7 @@ export async function host(argv: readonly string[], io: HiveIo = consoleIo()): P
   }
 }
 
-async function hostEnqueue(io: HiveIo): Promise<number> {
+async function hostEnqueue(io: RunIo): Promise<number> {
   const settings = readHiveSettings();
   const raw = await io.readStdin();
   let topic = '';
@@ -374,7 +374,7 @@ async function hostEnqueue(io: HiveIo): Promise<number> {
   }
 }
 
-async function hostWait(localRunId: string, within: number, io: HiveIo): Promise<number> {
+async function hostWait(localRunId: string, within: number, io: RunIo): Promise<number> {
   const settings = readHiveSettings();
   const { createSql } = await import('../../db/client.ts');
   const sql = createSql(settings.databaseUrl);
@@ -433,7 +433,7 @@ function answerObject(answer: HiveHostCallAnswer): Record<string, unknown> | nul
 async function enqueueOnHost(
   topic: string,
   call: HiveHostCall,
-  io: HiveIo
+  io: RunIo
 ): Promise<Record<string, unknown> | number> {
   const answer = await call(['run', '--enqueue', '--json'], {
     stdin: JSON.stringify({ topic }),
@@ -467,7 +467,7 @@ async function waitOnHost(
   withinSeconds: number,
   host: string,
   call: HiveHostCall,
-  io: HiveIo
+  io: RunIo
 ): Promise<number> {
   const answer = await call(
     ['run', '--wait', localRunId, '--within', String(withinSeconds), '--json'],
@@ -518,7 +518,7 @@ async function waitOnHost(
 export async function operator(
   argv: readonly string[],
   call: HiveHostCall,
-  io: HiveIo = consoleIo()
+  io: RunIo = consoleIo()
 ): Promise<number> {
   const invocation = parseInvocation(argv);
   const host = operatorHost();
