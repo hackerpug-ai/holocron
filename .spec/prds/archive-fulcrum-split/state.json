@@ -158,7 +158,7 @@
       "depends_on": [
         "sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone"
       ],
-      "status": "in_progress",
+      "status": "completed",
       "history": [
         {
           "status": "in_progress",
@@ -167,6 +167,49 @@
           "basis": "run_state",
           "via": "migrate",
           "run_state": ".kb-run-sprint/sprint-02-every-tool-name-an-agent-knew-still-answers-at-the-cloud-door/state.json"
+        },
+        {
+          "status": "completed",
+          "at": "2026-11-08T04:39:24Z",
+          "by": "agent",
+          "basis": "gate",
+          "proof_sha256": "4c88b56937e7c9c2365f3b65145a15f8bbd3a073ef0272a5a94e6d27fc38c590",
+          "run_state": "/Users/justinrich/Projects/holocron/.kb-run-sprint/sprint-02-every-tool-name-an-agent-knew-still-answers-at-the-cloud-door/state.json",
+          "counts": {
+            "scope": "sprint",
+            "sprint": "sprint-02-every-tool-name-an-agent-knew-still-answers-at-the-cloud-door",
+            "questions": {
+              "total": 5,
+              "open": 0,
+              "forwarded": 0,
+              "triaged": 1,
+              "defaulted": 0,
+              "answered": 4,
+              "moot": 0,
+              "withdrawn": 0
+            },
+            "resolved_by": {
+              "owner": 4,
+              "reader": 1,
+              "standing": 0,
+              "default": 0,
+              "moot": 0,
+              "withdrawn": 0
+            },
+            "overturned": 0,
+            "held_gate_steps": [],
+            "distinct_gate_steps": [],
+            "standing": {
+              "active": 0,
+              "revoked": 0
+            },
+            "attempts": {
+              "tasks": 0,
+              "total": 0,
+              "due": []
+            },
+            "repeat_answers": []
+          }
         }
       ],
       "branch": null,
