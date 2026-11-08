@@ -67,9 +67,12 @@ function posixPath(path: string): string {
 }
 
 /**
- * The repository-relative suffix of a manifest path — `packages/platform/…` —
- * or the path as given when it lies outside the repository. Two releases of the
- * same commit share this string; a genuine override does not.
+ * The repository-relative identity of a manifest path — `packages/platform/…`.
+ *
+ * A relative path is read as package-root-relative and returned
+ * repository-relative (`fleet/manifest.json` → `packages/platform/fleet/manifest.json`);
+ * an absolute path outside the repository is returned as given. Two releases of
+ * the same commit share this string; a genuine override does not.
  */
 export function manifestIdentity(path: string): string {
   const posix = posixPath(path);
@@ -84,15 +87,17 @@ export function manifestIdentity(path: string): string {
 /**
  * The path a compile records: relative to the package root, so it carries no
  * release id. The absolute path still feeds `loadFleetManifest()`.
+ *
+ * A relative path is read as package-root-relative and returned package-relative
+ * (`fleet/manifest.json`, or `./fleet/manifest.json` with the `./` dropped); an
+ * absolute path outside the repository is returned as given, so the override
+ * stays visible.
  */
 export function packageRelativeManifestPath(path: string): string {
-  const posix = posixPath(path);
-  const at = posix.indexOf(REPOSITORY_MARKER);
-  if (at >= 0) return posix.slice(at + REPOSITORY_MARKER.length);
-  if (posix.startsWith(`${REPOSITORY_ROOT}/`)) return posix.slice(REPOSITORY_ROOT.length + 1);
-  // Outside the repository: recorded as given, so the override stays visible.
-  if (posix.startsWith('/')) return posix;
-  return posix.replace(/^\.\//, '');
+  const identity = manifestIdentity(path);
+  return identity.startsWith(`${REPOSITORY_ROOT}/`)
+    ? identity.slice(REPOSITORY_ROOT.length + 1)
+    : identity;
 }
 
 /**
