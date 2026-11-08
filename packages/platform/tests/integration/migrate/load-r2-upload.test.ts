@@ -468,7 +468,11 @@ describe('LOAD-004', () => {
       const rows = await readFileObjects(api, stack.databaseId);
       expect(rows.length, 'the destination holds 11 file object rows').toBe(WORLD_FILES);
       for (const file of world.files) {
-        const key = fileObjectKey(file.contentHash);
+        // The key is the frozen literal `files/<content_hash>` of AC-1 and TC-3, spelled
+        // here rather than taken from `fileObjectKey`, which lives in the module under
+        // test. A key the uploader computes can only agree with itself, so reading back
+        // at its own helper would let a wrong prefix (`objects/…`) read as green.
+        const key = 'files/' + file.contentHash;
         const object = await readObject(stack.bucketName, key);
         const row = rows.find((entry) => entry.id === file.id);
         log(
@@ -489,9 +493,11 @@ describe('LOAD-004', () => {
       // TC-3 — every r2_key is the content address, and nothing sits under staging.
       for (const row of rows) {
         log(`file_objects ${row.id} → r2_key=${String(row.r2_key)}`);
-        expect(row.r2_key, `${row.id} names its object after the read-back`).toBe(
-          fileObjectKey(row.content_hash)
-        );
+        // `files/` followed by the row's `content_hash`, as AC-1 and TC-3 freeze it. The
+        // literal is the assertion: comparing against `fileObjectKey` would let any
+        // consistent prefix pass, which is exactly how a wrong key space stays invisible.
+        const expected = 'files/' + row.content_hash;
+        expect(row.r2_key, `${row.id} names its object 'files/<content_hash>'`).toBe(expected);
         expect(String(row.r2_key).startsWith('deliveries/'), 'never the staging prefix').toBe(
           false
         );
