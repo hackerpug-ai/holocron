@@ -2,7 +2,7 @@
  * LOAD-003 — a later change set into the rehearsal archive, timed, and only the
  * changed documents queued for re-embedding.
  *
- * Two cases, each driving real services:
+ * Three cases, each driving real services:
  *
  * - `LOAD-DELTA-APPLY` loads a 40-document export into a private D1 through
  *   LOAD-002's loader, then applies a second export of the same 42 files where 3
@@ -11,6 +11,12 @@
  *   the new body, their old passage ids in `vector_tombstones`, exactly 5 pending
  *   embedding jobs (3 at revision 2, 2 at revision 1), and every untouched
  *   document's `updated_at` byte-identical to what it held before the run.
+ * - `LOAD-DELTA-APPLY-TITLE-ONLY` applies an export whose only difference from the
+ *   loaded one is one document's `title` and `updated_at` — the door's
+ *   `UPDATE_DOCUMENT_TITLE_SQL` path, which moves no passage and no revision. The
+ *   document must reach revision 2 holding every passage its export states, with no
+ *   tombstone, because a change that restates the passage ids the destination
+ *   already holds must not retire them.
  * - `LOAD-DELTA-TIMING` applies the identical 40-document export to a loaded
  *   archive and asserts the delta prints `delta: 0 documents changed, 0 documents
  *   new` with `statementsSent` 0 — no statement at all — then applies the
@@ -106,6 +112,10 @@ const DELTA_PARAGRAPH =
   'Appended after the snapshot by the delta proof: a later change set reached the door.';
 /** The three untouched documents whose `updated_at` the case watches by id. */
 const WATCHED_UNTOUCHED = 3;
+/** The corpus position whose `title` the title-only export moves. */
+const RETITLED_POSITION = 11;
+/** How far a title edit moves `updated_at`, in seconds past the first save. */
+const RETITLE_OFFSET_SECONDS = 7_200;
 
 const GATE_REFUSAL =
   'LOAD-003 requires PLATFORM_IT=1: these cases build a real private Cloudflare stack, load real rows into a real D1 and must be evidence, never a skip';
@@ -199,15 +209,31 @@ interface ExportOptions {
   readonly edits?: readonly number[];
   /** How many further files the export adds as new documents. */
   readonly extra?: number;
+  /**
+   * Positions of the 40-document corpus whose document `title` moves while the
+   * body and every passage row stay as the store already holds them: the shape the
+   * door leaves behind `UPDATE_DOCUMENT_TITLE_SQL`
+   * (`packages/archive/src/door/tools/documents.ts:200`), which writes `title` and
+   * `updated_at` and touches no passage and no revision.
+   */
+  readonly retitles?: readonly number[];
 }
+
+/** One row as the bundle holds it. */
+type ExportRow = Readonly<Record<string, unknown>>;
 
 interface Export {
   readonly dir: string;
   /** Every document id in this export, in corpus order. */
   readonly documentIds: readonly string[];
   readonly editedIds: readonly string[];
+  readonly retitledIds: readonly string[];
   readonly newIds: readonly string[];
   readonly untouchedIds: readonly string[];
+  /** Each document's row as the export states it. */
+  readonly documentRows: ReadonlyMap<string, ExportRow>;
+  /** Each document's passage rows as the export states them, in ordinal order. */
+  readonly passageRows: ReadonlyMap<string, readonly ExportRow[]>;
   readonly passages: number;
   readonly rows: Readonly<Record<string, number>>;
 }
@@ -218,7 +244,8 @@ interface Export {
  *
  * Ids and timestamps come from each file's relative path, the passage id also from
  * its ordinal and text, so two exports of the same files differ only in the rows the
- * case says they should: an edited document's body, `updated_at` and passages.
+ * case says they should: an edited document's body, `updated_at` and passages, or a
+ * retitled document's `title` and `updated_at` alone.
  */
 function buildExport(dir: string, options: ExportOptions = {}): Export {
   rmSync(dir, { recursive: true, force: true });
@@ -237,28 +264,43 @@ function buildExport(dir: string, options: ExportOptions = {}): Export {
   const passages: Record<string, unknown>[] = [];
   const documentIds: string[] = [];
   const editedIds: string[] = [];
+  const retitledIds: string[] = [];
   const newIds: string[] = [];
   const untouchedIds: string[] = [];
+  const documentRows = new Map<string, ExportRow>();
+  const passageRows = new Map<string, ExportRow[]>();
 
   available.slice(0, wanted).forEach((entry, position) => {
     const path = relative(PRD_ROOT, entry.file).split(sep).join('/');
     const edited = position < CORPUS_SIZE && (options.edits ?? []).includes(position);
+    const retitled = position < CORPUS_SIZE && (options.retitles ?? []).includes(position);
     const isNew = position >= CORPUS_SIZE;
     const heading = /^#\s+(.+)$/m.exec(entry.text);
     const title = heading?.[1]?.trim() ?? `Document ${String(position + 1)}`;
+    // A title edit names the document and nothing else, so the export's passages are
+    // the rows the store already holds: cut from the same text, under the title they
+    // were cut with, with the ids they already carry. `sources` is held as the store
+    // has it for the same reason a source row is outside this function's identity:
+    // it carries no `updated_at`, so its id alone decides whether it is written.
+    const documentTitle = retitled ? `${title} (retitled)` : title;
     const content = edited
       ? `${entry.text}\n\n## Delta revision\n\n${DELTA_PARAGRAPH}\n`
       : entry.text;
     const documentId = uuidFrom(`doc:${path}`);
     const sourceId = uuidFrom(`source:${path}`);
     const createdAt = stableIso(`doc:${path}`);
-    // Only an edit moves `updated_at`. A new document's first save sets both.
-    const updatedAt = edited ? stableIso(`doc:${path}`, 3_600) : createdAt;
+    // Only an edit or a title edit moves `updated_at`; a new document's first save
+    // sets both it and `created_at`.
+    const updatedAt = edited
+      ? stableIso(`doc:${path}`, 3_600)
+      : retitled
+        ? stableIso(`doc:${path}`, RETITLE_OFFSET_SECONDS)
+        : createdAt;
 
-    documents.push({
+    const documentRow: Record<string, unknown> = {
       id: documentId,
       legacy_convex_id: null,
-      title,
+      title: documentTitle,
       content,
       category: 'prd',
       file_path: path,
@@ -277,7 +319,9 @@ function buildExport(dir: string, options: ExportOptions = {}): Export {
       created_at: createdAt,
       writer_client_id: null,
       last_editor_client_id: null,
-    });
+    };
+    documents.push(documentRow);
+    documentRows.set(documentId, documentRow);
 
     sources.push({
       id: sourceId,
@@ -296,12 +340,14 @@ function buildExport(dir: string, options: ExportOptions = {}): Export {
       created_at: createdAt,
     });
 
+    const owned: Record<string, unknown>[] = [];
     for (const chunk of chunkDocument(content, { title })) {
-      passages.push({
+      const passageRow: Record<string, unknown> = {
         // The old system mints a fresh id per inserted chunk, so an edit that
         // replaced a document's passages replaced their ids too: the `edit`
         // generation is what makes the second export's passages for an edited
-        // document a disjoint set from the first export's.
+        // document a disjoint set from the first export's. A title edit inserts no
+        // chunk, so a retitled document keeps its `original` generation.
         id: uuidFrom(
           `passage:${path}:${edited ? 'edit' : 'original'}:${String(chunk.ordinal)}:${sha256(chunk.text)}`
         ),
@@ -314,11 +360,15 @@ function buildExport(dir: string, options: ExportOptions = {}): Export {
         situating_header: chunk.situatingHeader,
         metadata_json: null,
         created_at: createdAt,
-      });
+      };
+      passages.push(passageRow);
+      owned.push(passageRow);
     }
+    passageRows.set(documentId, owned);
 
     documentIds.push(documentId);
     if (edited) editedIds.push(documentId);
+    else if (retitled) retitledIds.push(documentId);
     else if (isNew) newIds.push(documentId);
     else untouchedIds.push(documentId);
   });
@@ -336,8 +386,11 @@ function buildExport(dir: string, options: ExportOptions = {}): Export {
     dir,
     documentIds,
     editedIds,
+    retitledIds,
     newIds,
     untouchedIds,
+    documentRows,
+    passageRows,
     passages: passages.length,
     rows: {
       documents: documents.length,
@@ -556,6 +609,7 @@ async function scalar(api: CfApi, databaseId: string, sql: string, params: unkno
 interface DocumentState {
   readonly id: string;
   readonly revision: number;
+  readonly title: string | null;
   readonly updatedAt: string | null;
   readonly content: string | null;
   readonly writer: string | null;
@@ -564,13 +618,14 @@ interface DocumentState {
 async function documentsById(api: CfApi, databaseId: string): Promise<Map<string, DocumentState>> {
   const rows = await api.rows<Record<string, unknown>>(
     databaseId,
-    'SELECT id, revision, updated_at, content, writer_client_id FROM documents'
+    'SELECT id, revision, title, updated_at, content, writer_client_id FROM documents'
   );
   const map = new Map<string, DocumentState>();
   for (const row of rows) {
     map.set(String(row.id), {
       id: String(row.id),
       revision: Number(row.revision),
+      title: row.title === null ? null : String(row.title),
       updatedAt: row.updated_at === null ? null : String(row.updated_at),
       content: row.content === null ? null : String(row.content),
       writer: row.writer_client_id === null ? null : String(row.writer_client_id),
@@ -982,6 +1037,230 @@ describe('LOAD-003 — a later change set into the rehearsal D1', () => {
 
     // The delta rebuilds no index: the passage triggers maintain `passages_fts`.
     expect(statementsFor(sent, 'passages_fts')).toHaveLength(0);
+
+    await destroyStack(stack);
+  }, 900_000);
+
+  /**
+   * A change that moves a document's `title` and `updated_at` and no passage: the
+   * shape the door leaves behind `UPDATE_DOCUMENT_TITLE_SQL`, which the catch-up
+   * copy sees as `changed` while every passage id the export carries is one the
+   * destination already holds.
+   *
+   * The document must reach its new revision holding every passage its export
+   * states, and no row may be retired. That is exactly what a delta that deletes
+   * every passage a changed document owns and re-inserts only the ids the
+   * destination lacked gets wrong: it removes the whole passage set and puts
+   * nothing back, so the document sits at revision 2 with no body to search.
+   */
+  it('LOAD-DELTA-APPLY-TITLE-ONLY', async () => {
+    if (!PLATFORM_IT) throw new Error(GATE_REFUSAL);
+    const log = openCaseLog('LOAD-DELTA-APPLY-TITLE-ONLY');
+    const caseDir = join(LOG_ROOT, 'LOAD-DELTA-APPLY-TITLE-ONLY');
+    rmSync(caseDir, { recursive: true, force: true });
+    mkdirSync(caseDir, { recursive: true });
+
+    const { stack, api } = await importedCorpusWorld(log, caseDir);
+    const passagesLoaded = await countRows(api, stack.databaseId, 'passages');
+    log.row('before.passagesTotal', String(passagesLoaded));
+
+    // The later export: the same 40 documents, one of them retitled. Its body and
+    // every passage row are what the store already holds.
+    const second = buildExport(join(caseDir, 'export-40-retitled'), {
+      retitles: [RETITLED_POSITION],
+    });
+    const retitledId = second.retitledIds[0];
+    if (retitledId === undefined) throw new Error('the title-only export retitled no document');
+    const exportedDocument = second.documentRows.get(retitledId) ?? {};
+    const exportedPassages = second.passageRows.get(retitledId) ?? [];
+    log.line(
+      `export retitled: ${String(second.rows.documents)} documents, ${String(second.retitledIds.length)} retitled ` +
+        `(${retitledId}), carrying ${String(exportedPassages.length)} passage(s)`
+    );
+    log.row('retitle.documents', String(second.rows.documents));
+    log.row('retitle.id', String(retitledId));
+    log.row('retitle.exportPassages', String(exportedPassages.length));
+    expect(second.rows.documents).toBe(CORPUS_SIZE);
+    expect(second.editedIds).toHaveLength(0);
+    expect(second.newIds).toHaveLength(0);
+    expect(second.retitledIds).toHaveLength(1);
+    expect(exportedPassages.length).toBeGreaterThan(0);
+
+    // The trigger, measured: the export asks for no insertion at all, because the
+    // destination already holds every passage id it states.
+    const before = await documentsById(api, stack.databaseId);
+    const passagesBefore = await passagesByDocument(api, stack.databaseId);
+    const held = new Set(passagesBefore.get(retitledId) ?? []);
+    log.line(`destination holds ${String(held.size)} passage(s) for the retitled document`);
+    log.row('before.held', String(held.size));
+    expect([...held].sort()).toEqual(exportedPassages.map((row) => String(row.id)).sort());
+
+    const retitledBefore = before.get(retitledId);
+    expect(retitledBefore?.revision).toBe(1);
+    // The title really moved: this export is not the identical first export.
+    expect(retitledBefore?.title).not.toBe(String(exportedDocument.title));
+    const othersBefore = new Map<string, DocumentState>();
+    for (const [id, state] of before) if (id !== retitledId) othersBefore.set(id, state);
+    log.row('before.others', String(othersBefore.size));
+    expect(othersBefore.size).toBe(CORPUS_SIZE - 1);
+
+    // The delta itself, in a real child process on the platform's runtime.
+    const runner = writeRunner(caseDir);
+    const result = await runDelta(runner, caseDir, [
+      second.dir,
+      stack.accountId,
+      stack.databaseId,
+      stack.databaseName,
+    ]).done;
+    log.line(`delta stdout:\n${result.stdout}`);
+    log.line(`delta stderr:\n${result.stderr}`);
+    log.line(`delta exit ${String(result.code)}`);
+    log.row('delta.exit', String(result.code));
+    expect(result.code).toBe(0);
+
+    const deltaLine = deltaLineOf(result);
+    log.line(`delta line: ${deltaLine}`);
+    log.row('delta.line', deltaLine);
+    expect(deltaLine).toBe(`${DELTA_LINE_PREFIX}1 documents changed, 0 documents new`);
+
+    // The document reaches revision 2 with the export's title, its body untouched,
+    // and no writer named.
+    const after = await documentsById(api, stack.databaseId);
+    const retitledAfter = after.get(retitledId);
+    log.line(
+      `retitled document: revision ${String(retitledAfter?.revision)}, title '${String(retitledAfter?.title)}', ` +
+        `updated_at ${String(retitledBefore?.updatedAt)} → ${String(retitledAfter?.updatedAt)}`
+    );
+    log.row('after.revision', String(retitledAfter?.revision));
+    log.row('after.title', String(retitledAfter?.title));
+    log.row('after.updatedAt', String(retitledAfter?.updatedAt));
+    expect(retitledAfter?.revision).toBe(2);
+    expect(retitledAfter?.title).toBe(String(exportedDocument.title));
+    expect(retitledAfter?.updatedAt).toBe(String(exportedDocument.updated_at));
+    expect(retitledAfter?.content).toBe(String(exportedDocument.content));
+    expect(retitledAfter?.content).toBe(retitledBefore?.content);
+    expect(retitledAfter?.writer).toBeNull();
+
+    // The finding this case exists for: every passage the export states is still
+    // there, row for row, and no id was lost.
+    const passageRecords = await api.rows<Record<string, unknown>>(
+      stack.databaseId,
+      'SELECT id, ordinal, text, token_count, situating_header FROM passages WHERE document_id = ? ORDER BY ordinal',
+      [retitledId]
+    );
+    log.line(
+      `passages the retitled document holds after the delta: ${String(passageRecords.length)}`
+    );
+    log.row('after.passages', String(passageRecords.length));
+    log.row(
+      'after.passageIds',
+      passageRecords
+        .map((row) => String(row.id))
+        .sort()
+        .join(' ')
+    );
+    expect(passageRecords.map((row) => String(row.id)).sort()).toEqual(
+      exportedPassages.map((row) => String(row.id)).sort()
+    );
+    for (const row of passageRecords) {
+      const exported = exportedPassages.find((entry) => String(entry.id) === String(row.id));
+      expect(exported?.text).toBe(row.text);
+      expect(exported?.token_count).toBe(row.token_count);
+      expect(exported?.situating_header).toBe(row.situating_header);
+      expect(exported?.ordinal).toBe(row.ordinal);
+    }
+
+    // Nothing anywhere was retired, so no passage left the table and no tombstone
+    // exists for the vector sweep to act on.
+    const passagesAfter = await countRows(api, stack.databaseId, 'passages');
+    const tombstones = await countRows(api, stack.databaseId, 'vector_tombstones');
+    log.line(
+      `passages ${String(passagesLoaded)} → ${String(passagesAfter)}; vector_tombstones ${String(tombstones)}`
+    );
+    log.row('after.passagesTotal', String(passagesAfter));
+    log.row('after.tombstones', String(tombstones));
+    expect(passagesAfter).toBe(passagesLoaded);
+    expect(tombstones).toBe(0);
+
+    // Search still returns the document's body, through the FTS5 index the passage
+    // triggers maintain: one real word of the document, matched on the wire.
+    const term = /[A-Za-z]{8,}/.exec(String(exportedDocument.content ?? ''))?.[0]?.toLowerCase();
+    if (term === undefined) {
+      throw new Error('the retitled document holds no 8-letter word to search for');
+    }
+    const found = await scalar(
+      api,
+      stack.databaseId,
+      'SELECT count(*) AS n FROM passages_fts JOIN passages ON passages.rowid = passages_fts.rowid WHERE passages_fts MATCH ? AND passages.document_id = ?',
+      [term, retitledId]
+    );
+    log.line(`passages_fts MATCH '${term}' for the retitled document: ${String(found?.n)} hit(s)`);
+    log.row('after.ftsHits', String(found?.n));
+    expect(Number(found?.n)).toBeGreaterThan(0);
+
+    // Every other document is exactly as it was, and the count never moved.
+    for (const [id, state] of othersBefore) {
+      expect(after.get(id)?.updatedAt).toBe(state.updatedAt);
+      expect(after.get(id)?.revision).toBe(state.revision);
+    }
+    expect(after.size).toBe(CORPUS_SIZE);
+
+    // One pending job, at the document's new revision, in the door's shape.
+    const jobRows = await jobs(api, stack.databaseId);
+    log.line(
+      `embedding_jobs: ${jobRows.map((job) => `${job.documentId}@${String(job.documentRevision)}:${job.status}`).join(', ')}`
+    );
+    log.row('after.jobs', String(jobRows.length));
+    expect(jobRows).toHaveLength(1);
+    expect(jobRows[0]?.documentId).toBe(retitledId);
+    expect(jobRows[0]?.documentRevision).toBe(2);
+    expect(jobRows[0]?.status).toBe('pending');
+    expect(jobRows[0]?.spaceId).toBeNull();
+    expect(jobRows[0]?.spaceRevision).toBe('unassigned');
+
+    // ── what the client witnessed ───────────────────────────────────────────
+    //
+    // The read-back cannot say the run avoided a needless delete; the proxy watched
+    // every statement, so it can: no DELETE of any kind, no passage or source
+    // insert, one document UPDATE naming the retitled row, and no statement naming
+    // any of the other 39 documents.
+    const sent = statementsOf(result);
+    const sentCounts = sentCountsOf(result);
+    log.line(
+      `observed: ${String(sentCounts.batches)} batch(es), ${String(sent.length)} statement(s) — summary says ${String(summaryOf(result).statementsSent)}`
+    );
+    log.row('observed.statements', String(sent.length));
+    log.row('observed.batches', String(sentCounts.batches));
+    expect(sent.length).toBeGreaterThan(0);
+    expect(sentCounts.statements).toBe(sent.length);
+    expect(summaryOf(result).statementsSent).toBe(sent.length);
+
+    const deletes = sent.filter((statement) => /^DELETE\b/i.test(statement.sql.trim()));
+    log.line(`DELETE statements: ${String(deletes.length)}`);
+    log.row('observed.deletes', String(deletes.length));
+    expect(deletes).toHaveLength(0);
+    expect(insertsFor(sent, 'passages')).toHaveLength(0);
+    expect(insertsFor(sent, 'sources')).toHaveLength(0);
+
+    const documentStatements = statementsFor(sent, 'documents');
+    expect(documentStatements).toHaveLength(1);
+    expect(documentStatements[0]?.sql.trim().startsWith('UPDATE')).toBe(true);
+    expect(documentStatements[0]?.params).toContain(retitledId);
+    for (const [id] of othersBefore) {
+      for (const statement of sent) expect(statement.params.includes(id)).toBe(false);
+    }
+
+    // The summary describes that same run: one document row written, nothing
+    // retired, and a measured window.
+    const report = summaryOf(result);
+    log.line(`summary: ${JSON.stringify(report)}`);
+    log.row('observed.summary', JSON.stringify(report));
+    const reported = (table: string): number =>
+      report.tables.find((row) => row.table === table)?.rows ?? -1;
+    expect(reported('documents')).toBe(1);
+    expect(reported('sources')).toBe(0);
+    expect(reported('passages')).toBe(0);
+    expect(report.seconds).toBeGreaterThan(0);
 
     await destroyStack(stack);
   }, 900_000);

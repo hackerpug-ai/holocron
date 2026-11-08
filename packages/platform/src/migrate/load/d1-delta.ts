@@ -18,11 +18,18 @@
  *    holds passages and whose destination holds none was torn by an interrupted
  *    run (its `updated_at` can already read as the export's while its passages are
  *    missing), and only rewriting it makes the row whole again.
- * 2. **A change retires the old passages; it does not update them in place.** The
- *    changed document keeps its id, `revision` is bumped by one, the old passage
- *    rows are DELETED (migration 0003's `passages_vector_tombstone` trigger records
- *    their ids), and the export's passages are inserted. The vectors of the removed
- *    text are deleted by the embedding worker from those tombstones — never here.
+ * 2. **A change retires the passages the export drops; it never updates one in
+ *    place and never deletes one the export still states.** The changed document
+ *    keeps its id, `revision` is bumped by one, the rows DELETED are exactly the
+ *    passage ids the destination holds and the export no longer carries (migration
+ *    0003's `passages_vector_tombstone` trigger records those ids), and the rows
+ *    inserted are exactly the export's ids the destination lacks. A passage id the
+ *    export restates is left as the store holds it, so a change that moves no
+ *    passage — the door's `UPDATE_DOCUMENT_TITLE_SQL` path, which writes `title` and
+ *    `updated_at` only — retires nothing and inserts nothing while the document
+ *    still reaches its new revision holding every passage its export states. The
+ *    vectors of the removed text are deleted by the embedding worker from those
+ *    tombstones — never here.
  * 3. **One pending job per changed or new document, at that document's new
  *    revision.** The row mirrors the door's `INSERT_UPDATE_JOB_SQL`
  *    (`packages/archive/src/door/tools/documents.ts:181`) exactly: the same
@@ -92,8 +99,45 @@ const DELTA_EMBEDDING_SPACE_ID: string | null = null;
 const INSERT_JOB_SQL =
   "INSERT INTO embedding_jobs (id, documentId, documentRevision, embeddingSpaceId, embeddingSpaceRevision, status, createdAt) VALUES (?, ?, ?, ?, ?, 'pending', ?)";
 
-/** The retire. Every deleted row leaves a tombstone by 0003's trigger. */
-const DELETE_PASSAGES_SQL = 'DELETE FROM passages WHERE document_id = ?';
+/**
+ * How many values one D1 statement may bind.
+ *
+ * Mirrors `MAX_BOUND_PARAMETERS` in `packages/archive/src/door/tools/hybrid.ts:134`,
+ * which this package may not import: D1 caps a statement's bound parameters, so a
+ * retire of many ids is cut into statements rather than sent as one list. It is a
+ * chunk size, never a ceiling — every retired id is still deleted.
+ */
+const MAX_BOUND_PARAMETERS = 90;
+
+/** The one parameter a retire spends on the document itself. */
+const DOCUMENT_PARAMETERS = 1;
+
+/**
+ * The retire a changed document sends: exactly the passage ids it owns and the
+ * export no longer carries.
+ *
+ * Narrowed to those ids on purpose. The door retires a document's whole passage set
+ * because a content change replaces every passage; the delta cannot assume that. An
+ * export that restates a passage id the destination holds — a title-only edit, which
+ * moves `updated_at` and no passage — must leave that row alone, so the set deleted
+ * is the set the export dropped and nothing else.
+ */
+function deleteRetiredStatement(documentId: string, ids: readonly string[]): D1Statement {
+  return {
+    sql: `DELETE FROM passages WHERE document_id = ? AND id IN (${ids.map(() => '?').join(', ')})`,
+    params: [documentId, ...ids],
+  };
+}
+
+/** The retired ids cut so one statement binds no more than D1 accepts. */
+function retireChunks(ids: readonly string[]): readonly (readonly string[])[] {
+  const perStatement = MAX_BOUND_PARAMETERS - DOCUMENT_PARAMETERS;
+  const chunks: string[][] = [];
+  for (let start = 0; start < ids.length; start += perStatement) {
+    chunks.push(ids.slice(start, start + perStatement));
+  }
+  return chunks;
+}
 
 /** The part this module names in a refusal, as the load does. */
 const DOCUMENT_PART = 'documents.jsonl';
@@ -158,7 +202,8 @@ interface Destination {
   readonly revisions: ReadonlyMap<string, number>;
   readonly sourceIds: ReadonlySet<string>;
   readonly passageIds: ReadonlySet<string>;
-  readonly passageCounts: ReadonlyMap<string, number>;
+  /** The passage ids the destination holds for each document. */
+  readonly passageIdsByDocument: ReadonlyMap<string, ReadonlySet<string>>;
 }
 
 /** One document's whole change: what to write, and what to retire. */
@@ -169,10 +214,10 @@ interface DocumentWork {
   readonly revision: number;
   /** New source rows belonging to this document. */
   readonly sources: Row[];
-  /** Passage rows to insert (every id absent from the destination). */
+  /** Passage rows to insert: every export id the destination lacks. */
   readonly passages: Row[];
-  /** Passages this change retires. */
-  readonly retired: number;
+  /** Destination passage ids the export no longer carries; each one is deleted. */
+  readonly retireIds: readonly string[];
 }
 
 /** Everything one run has to write, decided before the first statement is sent. */
@@ -299,15 +344,18 @@ async function readDestination(api: CfApi, databaseId: string): Promise<Destinat
     'SELECT id, document_id FROM passages'
   );
   const passageIds = new Set<string>();
-  const passageCounts = new Map<string, number>();
+  const passageIdsByDocument = new Map<string, Set<string>>();
   for (const row of passages) {
-    passageIds.add(String(row.id));
+    const passageId = String(row.id);
+    passageIds.add(passageId);
     if (row.document_id === null || row.document_id === undefined) continue;
     const documentId = String(row.document_id);
-    passageCounts.set(documentId, (passageCounts.get(documentId) ?? 0) + 1);
+    const held = passageIdsByDocument.get(documentId) ?? new Set<string>();
+    held.add(passageId);
+    passageIdsByDocument.set(documentId, held);
   }
 
-  return { updatedAt, revisions, sourceIds, passageIds, passageCounts };
+  return { updatedAt, revisions, sourceIds, passageIds, passageIdsByDocument };
 }
 
 /** The document id a row names, or null when it names none. */
@@ -347,12 +395,19 @@ function planDelta(bundle: BundleReader, destination: Destination): DeltaPlan {
     const id = String(row.id);
     const owned = passagesByDocument.get(id) ?? [];
     const absent = owned.filter((passage) => !destination.passageIds.has(String(passage.id)));
+    // The rows this change removes: the ids the destination holds for this document
+    // and the export no longer states. An id the export restates is not among them,
+    // so a change that moves no passage retires nothing — the retire and the insert
+    // name the same passage set, and neither can lose a row the export still holds.
+    const held = destination.passageIdsByDocument.get(id) ?? new Set<string>();
+    const ownedIds = new Set(owned.map((passage) => String(passage.id)));
+    const retireIds = [...held].filter((passageId) => !ownedIds.has(passageId)).sort();
     const present = destination.updatedAt.has(id);
     const moved = present && updatedAtOf(row) !== (destination.updatedAt.get(id) ?? null);
     // An interrupted run can leave `updated_at` already matching while the
     // passages never landed. The export's passages, absent from the destination,
     // are what says so; a document the export gives no passages is not torn.
-    const torn = present && owned.length > 0 && (destination.passageCounts.get(id) ?? 0) === 0;
+    const torn = present && owned.length > 0 && held.size === 0;
 
     if (!present) {
       inDelta.add(id);
@@ -362,10 +417,10 @@ function planDelta(bundle: BundleReader, destination: Destination): DeltaPlan {
         revision: 1,
         sources: [],
         passages: absent,
-        // Normally 0. A torn store can hold passages whose document row is gone
+        // Normally empty. A torn store can hold passages whose document row is gone
         // (a window removal that stopped halfway); those rows are retired rather
         // than left beside the document this run inserts.
-        retired: destination.passageCounts.get(id) ?? 0,
+        retireIds,
       });
       continue;
     }
@@ -377,7 +432,7 @@ function planDelta(bundle: BundleReader, destination: Destination): DeltaPlan {
       revision: (destination.revisions.get(id) ?? 1) + 1,
       sources: [],
       passages: absent,
-      retired: destination.passageCounts.get(id) ?? 0,
+      retireIds,
     });
   }
 
@@ -449,11 +504,14 @@ async function writeDocument(
   for (const source of work.sources) {
     head.push({ table: 'sources', rows: 1, statement: insertStatement('sources', source) });
   }
-  if (work.retired > 0) {
+  // Only the ids the export dropped leave the table, so the retire and the insert
+  // below can never disagree: every retired id is deleted, every remaining exported
+  // id stays or arrives.
+  for (const retired of retireChunks(work.retireIds)) {
     head.push({
       table: 'passages',
-      rows: work.retired,
-      statement: { sql: DELETE_PASSAGES_SQL, params: [documentId] },
+      rows: retired.length,
+      statement: deleteRetiredStatement(documentId, retired),
     });
   }
   head.push({
