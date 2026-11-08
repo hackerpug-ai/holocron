@@ -300,6 +300,19 @@ describe('HIVE-005 — a hive run dials its host’s router by role and names th
     const world = openPrivateHive();
     worlds.push(world);
 
+    // The run below needs a running hive: HIVE-008's `holo hive run` refuses a
+    // stopped one by name (`hive_not_running`), so the world is started first and
+    // the line the product prints for it is asserted here, where the gate reads it.
+    const startedWorld = holoHive(['start'], { home: world.home, timeoutMs: 300_000 });
+    expect(
+      startedWorld.status,
+      `holo hive start said: ${startedWorld.stdout}${startedWorld.stderr}`
+    ).toBe(0);
+    expect(startedWorld.stdout.trimEnd()).toMatch(
+      new RegExp(`^started hive on ${HOST} \\(pid [1-9][0-9]*, version ${world.runId}-a\\)$`)
+    );
+    observe('one start', { runId: world.runId, startedLine: startedWorld.stdout.trimEnd() });
+
     // The decoy: the test's own unit, on the device's address, relaying to the real
     // router and labelling every answer as this host.
     const decoyUnit = `fulcrum-decoy-${world.runId}.service`;
