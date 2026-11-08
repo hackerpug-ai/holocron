@@ -49,6 +49,7 @@ import {
   hostFileWrite,
   openPrivateHive,
   type PrivateHive,
+  sleepSync,
 } from './harness/private-hive';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -277,11 +278,6 @@ function observe(name: string, observation: Record<string, unknown>): void {
   process.stdout.write(
     `FIX-HIVE-006-1 observation ${JSON.stringify({ case: name, ...observation })}\n`
   );
-}
-
-/** Blocks this thread without a timer, the way the harness does. */
-function sleepSync(ms: number): void {
-  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 }
 
 /** The world's `hive.env`, as the product wrote it. */

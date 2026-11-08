@@ -48,7 +48,7 @@ import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { holoHive } from './harness/holo-hive';
-import { hostFileRead, openPrivateHive, type PrivateHive } from './harness/private-hive';
+import { hostFileRead, openPrivateHive, type PrivateHive, sleepSync } from './harness/private-hive';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 /** tests/integration/hive → the repository root. */
@@ -131,11 +131,6 @@ function readFlowArtifact(flow: string): Record<string, unknown> {
   const path = flowArtifact(flow);
   expect(existsSync(path), `the flow's declared artifact was not written: ${path}`).toBe(true);
   return JSON.parse(readFileSync(path, 'utf8')) as Record<string, unknown>;
-}
-
-/** Blocks this thread without a timer, the way the harness does. */
-function sleepSync(ms: number): void {
-  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 }
 
 /** One `@@name` section of a host script's output. */
