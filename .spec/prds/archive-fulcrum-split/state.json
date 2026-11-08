@@ -1007,8 +1007,8 @@
           "merge_sha": null
         },
         "RDR-002": {
-          "status": "in_review",
-          "merge_sha": null,
+          "status": "landed",
+          "merge_sha": "9e810595d3ad977ff4a583335173a5ce505804c1",
           "attempts": [
             {
               "at": "2026-11-08T20:11:40.333646Z",
@@ -1019,7 +1019,7 @@
           ]
         },
         "SHIP-002": {
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "df38bacfcdc83b90dfa9540fc00f38cf48df6612",
           "attempts": [
             {
