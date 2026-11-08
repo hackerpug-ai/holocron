@@ -25,6 +25,7 @@
  */
 import { blobsCommand } from '../../migrate/blobs.ts';
 import { runExportCommand } from '../../migrate/export.ts';
+import { inventoryCommand } from '../../migrate/inventory.ts';
 import { runRehearseCommand } from '../../migrate/rehearse.ts';
 import { isMigrateFailure, MIGRATE_EXIT, MigrateError, openSource } from '../../migrate/source.ts';
 import {
@@ -62,6 +63,7 @@ export type MigrateSubcommand = {
  * and keep the others.
  */
 export const MIGRATE_SUBCOMMANDS: MigrateSubcommand[] = [
+  inventoryCommand,
   blobsCommand,
   {
     name: 'writers',
