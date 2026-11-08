@@ -23,7 +23,8 @@
  *   a tombstone), and any archive with more than 100 live passages is larger than
  *   any single page. A document behind that cut used to be invisible to every
  *   meaning query, however complete its embedding. The leg therefore completes
- *   itself: every passage of every document the page did not reach is read from
+ *   itself: every passage of every document the page did not reach — up to
+ *   `MAX_COMPLETED_PASSAGES` of them, the request-budget guard below — is read from
  *   D1 and scored against the query vector with the space's own metric, so each
  *   live document is a candidate and ranks by its best passage, however low.
  * - A passage the completion cannot SCORE is still a candidate. The read-by-id can
@@ -42,11 +43,12 @@
  *   the decoy 18th and the heliograph 30th of 32. When the leg completes itself it
  *   therefore rescores the page's rows from their own vectors first, and the two sets
  *   are ranked together only after that. On the page-is-the-archive path nothing is
- *   re-sorted, so Vectorize's own order still stands exactly as `search_vector`
- *   answers it.
+ *   re-sorted, so Vectorize's own order still stands, exactly as `queryVectors`
+ *   reports it; `search_vector` answers `queryVectorsExact`'s order instead.
  * - `limit` defaults to 20 and caps at 100, and each leg's candidate pool is
  *   `max(limit*5, 50)`; the vector leg asks for at most 100 (Vectorize's own
- *   ceiling for one query) and then completes the corpus.
+ *   ceiling for one query) and then completes the corpus, bounded by
+ *   `MAX_COMPLETED_PASSAGES`.
  * - The default scope answers `_id` (the passage id — gate step 11 reads it for
  *   `wrangler vectorize get-vectors`), `title` from `documents.title`, `content`
  *   (the best passage) and `score`. The document scope answers `_id` and
@@ -81,6 +83,7 @@
  */
 import { z } from 'zod';
 import {
+  cosineSimilarity,
   getStoredVectors,
   queryVectors,
   type VectorFilter,
@@ -536,29 +539,8 @@ async function readLivePassageCount(ctx: DoorToolContext, filters: HybridFilters
 }
 
 /**
- * The cosine of two vectors, which is the number Vectorize answers on this index.
- *
- * The space is cosine, so a passage the page did not reach is scored exactly like
- * one it did: bge's vectors are unit length, and the norms are still divided out
- * because a vector read back from the index is quantised and need not sum to one.
+ * The meaning leg's answer: ranked candidates, plus the rows already read for them.
  */
-function cosineSimilarity(left: readonly number[], right: readonly number[]): number {
-  const length = Math.min(left.length, right.length);
-  let dot = 0;
-  let leftNorm = 0;
-  let rightNorm = 0;
-  for (let index = 0; index < length; index += 1) {
-    const a = left[index] ?? 0;
-    const b = right[index] ?? 0;
-    dot += a * b;
-    leftNorm += a * a;
-    rightNorm += b * b;
-  }
-  if (leftNorm === 0 || rightNorm === 0) return 0;
-  return dot / Math.sqrt(leftNorm * rightNorm);
-}
-
-/** The meaning leg's answer: ranked candidates, plus the rows already read for them. */
 type MeaningCandidates = {
   readonly hits: VectorHit[];
   readonly rows: PassageRow[];
@@ -594,10 +576,11 @@ export const MAX_COMPLETED_PASSAGES = 1000;
  *
  * Either way a document with a complete embedding was invisible to every meaning
  * query, which broke the promise gate step 18 states. So the leg completes
- * itself: every passage of every document the page did not reach is read from D1
- * and scored against the query vector with the space's own metric. The fused rank
- * is then a rank in the archive, however low, and the grouping rule is untouched
- * — a document still keeps its best passage, never a sum.
+ * itself: every passage of every document the page did not reach — up to
+ * `MAX_COMPLETED_PASSAGES` of them, the request-budget guard above — is read from
+ * D1 and scored against the query vector with the space's own metric. The fused
+ * rank is then a rank in the archive, however low, and the grouping rule is
+ * untouched — a document still keeps its best passage, never a sum.
  *
  * The page's own rows are scored AGAIN in that same metric before the two sets are
  * ranked together, because the index's number is not the cosine of the vector it
@@ -630,13 +613,13 @@ async function readMeaningCandidates(
   ctx: DoorToolContext,
   vector: readonly number[],
   pageSize: number,
-  filter: VectorFilter | null,
-  filters: HybridFilters
+  metadataFilter: VectorFilter | null,
+  admittedFilters: HybridFilters
 ): Promise<MeaningCandidates> {
   const env = embeddingEnvOf(ctx);
   const page = await queryVectors(env, vector, {
     topK: pageSize,
-    ...(filter === null ? {} : { filter }),
+    ...(metadataFilter === null ? {} : { filter: metadataFilter }),
   });
 
   const pageRows =
@@ -668,19 +651,19 @@ async function readMeaningCandidates(
       dead += 1;
       continue;
     }
-    if (!matchesFilters(asRankedPassage(row, hit.score), filters)) continue;
+    if (!matchesFilters(asRankedPassage(row, hit.score), admittedFilters)) continue;
     ranked.push({ hit, order: ranked.length });
     covered.add(documentIdOf(row));
   }
 
   // The page is the archive only when it holds every live passage the filters
   // admit, and even a dead vector on it means the page is not that ranking.
-  const liveCount = await readLivePassageCount(ctx, filters);
+  const liveCount = await readLivePassageCount(ctx, admittedFilters);
   if (dead === 0 && ranked.length >= liveCount) {
     return { hits: ranked.map(({ hit }) => hit), rows: pageRows };
   }
 
-  const live = await readLivePassages(ctx, filters);
+  const live = await readLivePassages(ctx, admittedFilters);
   const uncovered = live.filter((passage) => !covered.has(passage.documentId));
   if (uncovered.length === 0) return { hits: ranked.map(({ hit }) => hit), rows: pageRows };
 

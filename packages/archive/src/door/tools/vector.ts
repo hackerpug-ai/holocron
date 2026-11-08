@@ -81,8 +81,6 @@ export const searchVectorInputSchema = z.object({
   limit: z.number().int().positive().optional(),
 });
 
-export type SearchVectorInput = z.infer<typeof searchVectorInputSchema>;
-
 /**
  * One row as the door answers it.
  *
@@ -95,12 +93,6 @@ const searchVectorRowSchema = z.object({
   title: z.string(),
   content: z.string(),
   score: z.number(),
-});
-
-/** `search_vector` output: the device's answer shape, one row per passage. */
-export const searchVectorOutputSchema = z.object({
-  results: z.array(searchVectorRowSchema),
-  totalResults: z.number().int(),
 });
 
 /** One prepared statement as this module binds and reads it: D1's `all()` result. */
@@ -244,7 +236,8 @@ function readRefusal(): unknown {
 }
 
 /**
- * `search_vector`: the index's own ranking, joined to D1 for the row shape.
+ * `search_vector`: Vectorize's page, rescored and re-sorted by the cosine of each
+ * row's own stored vector, joined to D1 for the row shape.
  *
  * The order of the work is the contract: validate, check the space, check the
  * length, then — and only then — ask Vectorize, join, and build each title at

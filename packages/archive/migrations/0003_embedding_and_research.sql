@@ -27,9 +27,9 @@ ALTER TABLE embedding_jobs ADD COLUMN next_attempt_at TEXT;
 ALTER TABLE embedding_jobs ADD COLUMN last_error TEXT;
 ALTER TABLE embedding_jobs ADD COLUMN completed_at TEXT;
 
--- The due-job scan: pending or failed rows whose next attempt has come.
+-- The due-job scan: pending rows whose next attempt has come.
 -- 0001's embedding_jobs_status_idx keys on (status, createdAt), which cannot
--- answer "which failed job is due now".
+-- answer "which pending job is due now".
 CREATE INDEX embedding_jobs_due_idx ON embedding_jobs (status, next_attempt_at);
 
 -- (b) documents.revision — the revision an embedding job is keyed by.

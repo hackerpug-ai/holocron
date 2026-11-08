@@ -16,9 +16,9 @@
  * - `vector_world` — `CLOUDFLARE_ENV=preview` is set for the whole file, so the
  *   CLI seed, the door boot and the Worker's own bindings all resolve the same
  *   preview D1 and the same preview AI/Vectorize bindings. `vec-agent` saves
- *   `Vector target` through `store_document`, and the case waits until the real
- *   meaning search finds it, so the passage's vector exists before the proof
- *   reads it.
+ *   `Vector target` through `store_document`, and the case waits until
+ *   `search_vector` answers the passage's own stored vector, so the passage is
+ *   queryable before the proof asserts on its page.
  * - `vector_bare_door` — the same boot with `CLOUDFLARE_ENV` deleted, so the
  *   Worker has no `AI` and no `VECTORIZE` binding at all. That is a real
  *   disconnected provider, not a mock: a refusal that still answers there is a
@@ -70,12 +70,7 @@ const TARGET_HEADER = `Document: ${TARGET_TITLE} | Passage 1/1`;
 /** The phrase in the saved passage, so a row is provably the passage itself. */
 const TARGET_PHRASE = 'Cape Sorrel';
 
-/**
- * The meaning query the readiness poll sends. It shares no word with the saved
- * document, so a hit proves the vector exists rather than the lexical index.
- */
-const READINESS_QUERY = 'signalling across long distances with reflected sunlight';
-/** A marker the passage carries: the same readiness check, by exact word. */
+/** A marker the passage carries, so the lexical leg finds it by exact word. */
 const MARKER_QUERY = 'zqvector';
 
 /** A three-number vector: the wrong length, and the shortest one Zod accepts. */
@@ -510,14 +505,63 @@ describe('TOOL-004 — search_vector queries only a matching embedding space', (
         const documentId = await saveDocument(agent, TARGET_TITLE, TARGET_CONTENT);
         observe('saved document', { documentId, title: TARGET_TITLE });
 
-        // ── readiness: the passage's vector exists once the real meaning search
-        // finds the document. Vectorize applies writes asynchronously.
-        const ready = await until(
-          () => documentSearch(agent as Client, READINESS_QUERY),
-          (answer) => answer.results.some((row) => String(row.documentId) === documentId),
-          'hybrid_search to find the saved document by meaning, so its vector exists'
+        // ── the passage row and the vector the index holds for it. The id comes
+        // from D1, the values from the real index: neither is synthesised.
+        const passages = d1Rows(
+          archive.persistTo,
+          'SELECT id, document_id AS documentId, ordinal FROM passages ORDER BY ordinal'
         );
-        observe('the document is findable by meaning', ready);
+        expect(passages.length, 'the save wrote exactly one passage').toBe(1);
+        const passage = passages[0] as D1Row;
+        const passageId = String(passage.id);
+        expect(String(passage.documentId), 'the passage belongs to the saved document').toBe(
+          documentId
+        );
+        observe('the passage row in D1', { passageId, ordinal: passage.ordinal });
+
+        const stored = await storedVectorOf(passageId);
+        expect(stored.id, 'the index holds the passage id').toBe(passageId);
+        expect(stored.values?.length, "the stored vector is the live space's length").toBe(
+          LIVE_DIMENSIONS
+        );
+        expect(
+          stored.metadata?.embeddingSpaceId,
+          'the stored vector carries the live space as its provenance'
+        ).toBe(LIVE_SPACE);
+        observe('the stored vector', {
+          id: stored.id,
+          namespace: stored.namespace,
+          dimensions: stored.values?.length,
+          embeddingSpaceId: stored.metadata?.embeddingSpaceId,
+        });
+
+        // ── readiness: Vectorize applies writes asynchronously, and its read-by-id
+        // view is not the view a query answers from. The wait is therefore on the
+        // view this case asserts on — `search_vector`, sent the passage's own
+        // stored vector, answering a page — because `hybrid_search` keeps a live
+        // passage it cannot score yet as a candidate and still ranks it, so finding
+        // the document there is no proof the index can answer the vector.
+        const ready = await until(
+          async () => {
+            const answer = searchAnswerOf(
+              await (agent as Client).callTool({
+                name: 'search_vector',
+                arguments: {
+                  embedding: [...(stored.values ?? [])],
+                  embeddingSpaceId: LIVE_SPACE,
+                  limit: 3,
+                },
+              })
+            );
+            return {
+              rows: answer.results.length,
+              scores: answer.results.map((row) => row.score),
+            };
+          },
+          (value) => value.rows >= 1,
+          'search_vector to answer a page for the passage vector'
+        );
+        observe('search_vector answers the stored vector', ready);
         const markerSearch = await documentSearch(agent, MARKER_QUERY);
         expect(
           markerSearch.results.some((row) => String(row.documentId) === documentId),
@@ -591,35 +635,6 @@ describe('TOOL-004 — search_vector queries only a matching embedding space', (
         ).toBeUndefined();
 
         // ── TC-4/5/6 — the passage's own stored vector ranks that passage first.
-        // The id comes from D1, the values from the real index: neither is synthesised.
-        const passages = d1Rows(
-          archive.persistTo,
-          'SELECT id, document_id AS documentId, ordinal FROM passages ORDER BY ordinal'
-        );
-        expect(passages.length, 'the save wrote exactly one passage').toBe(1);
-        const passage = passages[0] as D1Row;
-        const passageId = String(passage.id);
-        expect(String(passage.documentId), 'the passage belongs to the saved document').toBe(
-          documentId
-        );
-        observe('the passage row in D1', { passageId, ordinal: passage.ordinal });
-
-        const stored = await storedVectorOf(passageId);
-        expect(stored.id, 'the index holds the passage id').toBe(passageId);
-        expect(stored.values?.length, "the stored vector is the live space's length").toBe(
-          LIVE_DIMENSIONS
-        );
-        expect(
-          stored.metadata?.embeddingSpaceId,
-          'the stored vector carries the live space as its provenance'
-        ).toBe(LIVE_SPACE);
-        observe('the stored vector', {
-          id: stored.id,
-          namespace: stored.namespace,
-          dimensions: stored.values?.length,
-          embeddingSpaceId: stored.metadata?.embeddingSpaceId,
-        });
-
         const matching = await (reader as Client).callTool({
           name: 'search_vector',
           arguments: {

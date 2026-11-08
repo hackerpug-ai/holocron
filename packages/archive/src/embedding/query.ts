@@ -2,8 +2,11 @@
  * EMB-002 — the namespaced vector read that the door's meaning search compiles
  * against.
  *
- * `queryVectors` is the one place this package turns a vector into ranked passage
- * ids. Three decisions are made here so no caller has to make them again:
+ * Two entry points turn a vector into ranked passage ids here. `queryVectors`
+ * reads Vectorize's page and reports its scores as they arrive; `queryVectorsExact`
+ * takes that page and rescores every row from its own stored vector in the space's
+ * own metric, and it is the only one of the two that reports a cosine. Three
+ * decisions are made here so no caller has to make them again:
  *
  * - The namespace is resolved inside, from `embedding_state`, so a query can only
  *   ever see the vectors of the database it was asked from. That is what keeps a
@@ -139,15 +142,16 @@ export async function queryVectors(
 }
 
 /**
- * The cosine of two vectors: the metric this space is built on.
+ * The cosine of two vectors, computed here from the stored values: the metric this
+ * space is built on.
  *
  * bge's vectors are unit length, and the norms are still divided out because a
- * vector read back from the index is quantised and need not sum to one. This is
- * the same number `tools/hybrid.ts` computes for the candidates the page did not
- * reach; it is stated here too because a caller that reports a similarity has to
- * report this one, not the index's own compressed score.
+ * vector read back from the index is quantised and need not sum to one. This is the
+ * one copy both callers report — this module for the page `queryVectorsExact`
+ * rescores, and `tools/hybrid.ts` for the passages the page did not reach — and it
+ * is computed from the vectors, never read from the index's compressed query score.
  */
-function cosineOf(left: readonly number[], right: readonly number[]): number {
+export function cosineSimilarity(left: readonly number[], right: readonly number[]): number {
   const length = Math.min(left.length, right.length);
   let dot = 0;
   let leftNorm = 0;
@@ -214,7 +218,7 @@ export async function queryVectorsExact(
     .map((hit, order) => {
       const values = valuesById.get(hit.id);
       return {
-        hit: values === undefined ? hit : { id: hit.id, score: cosineOf(vector, values) },
+        hit: values === undefined ? hit : { id: hit.id, score: cosineSimilarity(vector, values) },
         order,
       };
     })
