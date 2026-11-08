@@ -18,10 +18,7 @@
  *    listed output schema, then calls each of the 13 surviving names with real
  *    arguments. The listed definitions are compared with the committed pre-split
  *    capture (`tests/harness/pre-split/tools.json`) and the answers with
- *    `samples/`. The flow is DEFERRED until TOOL-003, TOOL-004, TOOL-006 and
- *    TOOL-007 land: `hybrid_search`, `search_vector` and `deep_research_control`
- *    are not registered yet, so this case is red on purpose and its proof is the
- *    trunk replay.
+ *    `samples/`.
  * 2. `TOOL-002-UPDATE-KEEPS-WRITER` (AC-2) — an editor updates saved documents
  *    through the door and the writer, revision, job rows, search rows and
  *    vectors all read as the device's rules require.

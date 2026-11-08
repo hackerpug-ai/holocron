@@ -7,11 +7,12 @@
  * - The space's identity. `EMBEDDING_SPACE_ID` is the name every job row and
  *   every vector's metadata carries. It is written once, here, because a second
  *   spelling is how a vector from the wrong model gets mistaken for the right one.
- * - The provider surface. `embedQuery` and `embedPassages` are the only two ways
- *   this package talks to Workers AI. bge-large-en-v1.5 is asymmetric: a *query*
- *   carries an instruction prefix and a *passage* does not, so the two calls are
- *   separate functions rather than one function with a flag a caller can get
- *   backwards.
+ * - The provider surface. `embedTexts` makes the one call to Workers AI; `embedQuery`
+ *   and `embedPassages` wrap it for the two shapes, because bge-large-en-v1.5 is
+ *   asymmetric: a *query* carries an instruction prefix and a *passage* does not, so
+ *   the two calls are separate functions rather than one function with a flag a
+ *   caller can get backwards. The embedding worker calls `embedTexts` directly with
+ *   its own model option.
  * - The namespace. Vectorize has one index for the whole account, so the only
  *   thing keeping a rehearsal's vectors out of the preview door's results is the
  *   namespace string each database owns. `getVectorNamespace` reads it from
