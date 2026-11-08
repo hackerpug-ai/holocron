@@ -4,7 +4,7 @@
  *
  * Four cases, all on the REAL stack named by `HOLO_HIVE_HOST`:
  *
- * - `refuses-an-ungrounded-corpus`  a corpus whose only source records no provenance is
+ * - `refuses-an-ungrounded-corpus`  a corpus whose only source records no binding is
  *   refused at the unchanged floors, and nothing is delivered.
  * - `inserts-ground-without-touching-the-gate`  the real run's persisted plan, template
  *   version, budget and pinned role, and the shipped stage source, state no floor.
@@ -103,6 +103,11 @@ interface CorpusDocument {
   readonly id: string;
   readonly title: string;
   readonly content: string;
+  /**
+   * True when the fixture clears the row's `content_hash` after the product's own writer
+   * recorded it, so the row records an identity and no binding.
+   */
+  readonly recordsNoBinding?: boolean;
 }
 
 /** One artifact the fixture imports as recorded provenance. */
@@ -122,7 +127,7 @@ interface CorpusFixture {
   readonly imports: readonly CorpusImport[];
 }
 
-/** The graded world's corpus: two recorded external sources, one ungrounded document. */
+/** The graded world's corpus: two recorded external sources, one document that binds nothing. */
 function gradedCorpus(runId: string): CorpusFixture {
   return {
     mode: 'graded',
@@ -130,7 +135,14 @@ function gradedCorpus(runId: string): CorpusFixture {
     documents: [
       { id: 'fixture-fts5-bm25', title: FTS5_STATEMENT, content: FTS5_TEXT },
       { id: 'fixture-pgvector-hnsw', title: HNSW_STATEMENT, content: HNSW_TEXT },
-      { id: 'fixture-d1-row-limit', title: D1_TITLE, content: D1_CONTENT },
+      {
+        id: 'fixture-d1-row-limit',
+        title: D1_TITLE,
+        content: D1_CONTENT,
+        // The corpus this case is about records no binding, so its third document's
+        // digest is cleared after the writer recorded one.
+        recordsNoBinding: true,
+      },
     ],
     imports: [
       {
@@ -154,12 +166,19 @@ function gradedCorpus(runId: string): CorpusFixture {
   };
 }
 
-/** The ungrounded world's corpus: one document whose source row records no provenance. */
+/** The ungrounded world's corpus: one document whose source row records no binding. */
 function ungroundedCorpus(runId: string): CorpusFixture {
   return {
     mode: 'ungrounded',
     missionId: `fixture-${runId}`,
-    documents: [{ id: 'fixture-d1-row-limit', title: D1_TITLE, content: D1_CONTENT }],
+    documents: [
+      {
+        id: 'fixture-d1-row-limit',
+        title: D1_TITLE,
+        content: D1_CONTENT,
+        recordsNoBinding: true,
+      },
+    ],
     imports: [],
   };
 }
@@ -252,7 +271,7 @@ const sql = createSql(databaseUrl);
 try {
   let ordinal = 0;
   for (const document of fixture.documents) {
-    await writeDocumentCorpus(
+    const written = await writeDocumentCorpus(
       sql,
       {
         id: document.id,
@@ -262,6 +281,14 @@ try {
       },
       { embeddingMeta }
     );
+    // A document that records no binding: the product's own writer recorded a digest
+    // over this row's identity and bytes, and the corpus this case is about records
+    // none, so the digest is cleared here and the row keeps its identity alone.
+    if (document.recordsNoBinding === true) {
+      await sql.unsafe(
+        "update sources set content_hash = null where id = '" + written.sourceId + "'::uuid"
+      );
+    }
     ordinal += 1;
   }
 

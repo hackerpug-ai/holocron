@@ -78,6 +78,7 @@ integration_schedule:
 | DLV-001 | Retry a waiting delivery at the archive door on the hive's own clock, and record every attempt no archive answers as ARCHIVE_UNREACHABLE | mcp-implementer | FEATURE | 5 | D |
 | HIVE-008 | `holo hive start` and `holo hive stop` act on the hive's systemd user unit on its host, and a stop holds until the operator starts it | mastra-implementer | FEATURE | 8 | D |
 | FIX-HIVE-008-1 | Grade corpus evidence honestly so a hive research run can finish and be admitted | mastra-implementer | FIX | 8 | D |
+| FIX-HIVE-006-1 | Grade an archive passage on its own recorded attestation so a hive research run finishes on the real corpus | mastra-implementer | FIX | 5 | D |
 
 **Waves:** A(2) → B(2) → C(4) → D(2) — 4 waves over 10 tasks (≈2.5 at once) · 63 pts
 
