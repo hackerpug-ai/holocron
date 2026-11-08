@@ -778,11 +778,9 @@ export function judgeRun(options: {
   const missed = verdicts.filter((verdict) => verdict.foundAt === null);
 
   if (missed.length > 0) {
-    const names = missed.map((verdict) => verdict.id);
-    const subject = names.length === 1 ? `${names[0]} did not` : `${names.join(', ')} did not`;
-    reasons.push(
-      `${found} of ${total} found their document on the new archive${names.length > 0 ? ` (${subject})` : ''}; every search must find its document`
-    );
+    // The names ride on the summary's own found-count clause (see `summaryLine`),
+    // so this clause states the bar without repeating the count.
+    reasons.push('every search must find its document');
   }
 
   // Judged only over the searches the archive answered at all.
@@ -797,7 +795,9 @@ export function judgeRun(options: {
 
   if (overlooked.length > 0) {
     const names = overlooked.map((verdict) => verdict.id).join(', ');
-    reasons.push(`${names} came back empty though the old system answered; no search may`);
+    reasons.push(
+      `${names} came back empty though the old system answered; no search may come back empty`
+    );
   }
 
   if (meaningAlone < 1) {
@@ -968,7 +968,16 @@ export function searchLine(verdict: KnownAnswerVerdict): string {
 /** The one-line summary, naming every bar a failing rule missed. */
 export function summaryLine(run: KnownAnswerRun): string {
   const total = run.searches.length;
-  const head = `known-answer searches: ${run.passed ? 'passed' : 'not passed'} — ${String(run.found)} of ${String(total)} found their document on the new archive`;
+  const missed = run.searches
+    .filter((verdict) => verdict.foundAt === null)
+    .map((verdict) => verdict.id);
+  // The searches that did not find their document ride on the found-count clause
+  // itself, so the summary reads `… 4 of 5 found … (q02 did not); every search
+  // must find its document` and never repeats the count in a second clause.
+  const didNot = missed.length === 0 ? '' : ` (${missed.join(', ')} did not)`;
+  const head = `known-answer searches: ${
+    run.passed ? 'passed' : 'not passed'
+  } — ${String(run.found)} of ${String(total)} found their document on the new archive${didNot}`;
   if (!run.passed) return `${head}; ${run.reasons.join('; ')}`;
 
   const names = run.searches.filter((verdict) => verdict.meaningAlone).map((verdict) => verdict.id);
