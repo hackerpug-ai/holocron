@@ -23,7 +23,10 @@
  * - a rehearsal with no `--env` is refused with MOVE-011's production sentence
  *   before anything runs;
  * - a rehearsal of the matching dataset runs the export stage, never claims the
- *   vectors exist, and a rerun reports the stage already complete.
+ *   vectors exist, and a rerun reports the stage already complete;
+ * - `--since` / `--until` narrow every moving table to the rows the old system
+ *   wrote in that window, a malformed timestamp is refused with exit 2, and a
+ *   window that spans every row writes every row.
  *
  * MOVE-004 owns `bin/holo migrate snapshot`, the command that copies a world
  * into a snapshot directory; it has not landed on this branch. The fixture
@@ -548,6 +551,63 @@ describe('MOVE-EXPORT-TRANSFORM', () => {
       expect(second.code).toBe(0);
       expect(second.stdout).toContain('export: already complete — nothing changed');
       expect(second.stdout).toContain(VECTORS_LINE);
+    },
+    TEST_TIMEOUT_MS
+  );
+
+  it(
+    'AC-1: --since and --until narrow the read to the rows the old system wrote in a window',
+    async () => {
+      const paths = snapshotPaths(snapDir);
+      const exportArgs = (...window: string[]): string[] => [
+        'migrate',
+        'export',
+        '--snapshot',
+        snapDir,
+        ...window,
+      ];
+
+      // ── an --until before any row exists reads nothing, and says so.
+      const nothing = await runHolo(exportArgs('--until', '2000-01-01T00:00:00.000Z'));
+      witness(
+        `[window until 2000] exit ${String(nothing.code)}\n${nothing.stdout}${nothing.stderr}`
+      );
+      expect(nothing.code, 'a window with no rows still exports').toBe(0);
+      expect(nothing.stdout, 'the documents line counts the window').toContain('documents 0 rows');
+      expect(nothing.stdout).toContain('creation writer recorded on 0 of 0 documents');
+      expect(openBundle(paths.bundle).count('documents'), 'the part holds the window only').toBe(0);
+      expect(
+        openBundle(paths.bundle).count('passages'),
+        'every moving table is narrowed, not just documents'
+      ).toBe(0);
+
+      // ── a malformed timestamp is refused, and the bundle it would have replaced stays.
+      const beforeRefusal = readdirSync(paths.bundle).sort();
+      const refused = await runHolo(exportArgs('--since', 'not-a-timestamp'));
+      const refusedOutput = `${refused.stdout}\n${refused.stderr}`;
+      witness(`[window malformed] exit ${String(refused.code)}\n${refusedOutput}`);
+      expect(refused.code, 'a malformed --since is refused with exit 2').toBe(2);
+      expect(refusedOutput).toContain("--since 'not-a-timestamp' is not an ISO-8601 timestamp");
+      expect(readdirSync(paths.bundle).sort(), 'the bundle is untouched').toEqual(beforeRefusal);
+
+      // ── a window that spans every row writes every row: it narrows, never truncates.
+      const everything = await runHolo(exportArgs('--since', '2000-01-01T00:00:00.000Z'));
+      witness(
+        `[window since 2000] exit ${String(everything.code)}\n${everything.stdout}${everything.stderr}`
+      );
+      expect(everything.code).toBe(0);
+      expect(everything.stdout).toContain(`documents ${FIXTURE_DOCUMENT_COUNT} rows`);
+      expect(everything.stdout).toContain(
+        `creation writer recorded on 0 of ${FIXTURE_DOCUMENT_COUNT} documents`
+      );
+      const restored = openBundle(paths.bundle);
+      expect(restored.count('documents'), 'the whole world is back').toBe(FIXTURE_DOCUMENT_COUNT);
+      for (const row of partLines(paths.bundle, 'documents')) {
+        expect(
+          row.writer_client_id,
+          `windowed document ${String(row.id)} keeps no writer`
+        ).toBeNull();
+      }
     },
     TEST_TIMEOUT_MS
   );
