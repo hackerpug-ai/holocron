@@ -209,8 +209,8 @@
           "merge_sha": "649eca50fc0018ba510c19d1d9ce0e40e925e2ae"
         },
         "FIX-GATE-23-1": {
-          "status": "pending",
-          "merge_sha": null,
+          "status": "completed",
+          "merge_sha": "26addf4466a1a5df65848ea32bd70e32794146acc",
           "fixes": "TOOL-004"
         }
       },
