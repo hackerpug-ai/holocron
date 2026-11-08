@@ -22,6 +22,14 @@
  * the exact bytes of every refusal, the status and deliveries JSON, the host's
  * keyed router group list, the release the world runs and both machines'
  * planted-file checks — is that file, appended by the operator's own `cat`.
+ *
+ * Two cases carry FIX-HIVE-005-2. A systemd user manager that cannot be asked at
+ * all (`env -u XDG_RUNTIME_DIR -u DBUS_SESSION_BUS_ADDRESS`) used to collapse into
+ * `state: stopped` and into `hive_not_running`, because the unit's state was decided
+ * from `is-enabled`'s stdout compared against `enabled` without ever asking whether
+ * the question had been heard. Both cases run the same release from the world's own
+ * `current/bin/holo` ON the host, with the manager removed, and print what came back
+ * beside the same world's readable read.
  */
 import { spawnSync } from 'node:child_process';
 import { appendFileSync, chmodSync, existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -145,7 +153,101 @@ function receipt(result: HoloHiveResult): Record<string, unknown> {
 
 /** The world's home as a host shell script must spell it. */
 function hostHome(): string {
-  return `"$HOME/fulcrum-it/${world.runId}"`;
+  return homeOf(world);
+}
+
+/** One world's home as a host shell script must spell it: the host expands `$HOME`. */
+function homeOf(target: PrivateHive): string {
+  return `"$HOME/fulcrum-it/${target.runId}"`;
+}
+
+/** One shell word from any value: single quotes around it, inner quotes escaped. */
+function shellQuoted(value: string): string {
+  return `'${value.split("'").join(`'\\''`)}'`;
+}
+
+/** The `@@name` sections one host script printed, each body's trailing space removed. */
+function hostSections(raw: string): Map<string, string> {
+  const found = new Map<string, string>();
+  let name = '';
+  let body: string[] = [];
+  const flush = (): void => {
+    if (name !== '') found.set(name, body.join('\n'));
+  };
+  for (const line of raw.split('\n')) {
+    const marker = /^@@([a-z]+)$/.exec(line.trim());
+    if (marker !== null) {
+      flush();
+      name = marker[1] ?? '';
+      body = [];
+      continue;
+    }
+    if (name !== '') body.push(line);
+  }
+  flush();
+  return found;
+}
+
+/** One verb run on the hive's host, from the world's own release, and what it said. */
+interface HostLocalRun {
+  readonly status: number;
+  readonly stdout: string;
+  readonly stderr: string;
+  /** What the two streams and the exit status were, as one block, for the receipt. */
+  readonly raw: string;
+}
+
+/**
+ * Runs one `holo hive` verb ON the hive's host, from the world's own release, with
+ * exactly the environment HIVE-007's transport gives a host-side verb
+ * (`hive-host.ts`: `HOLO_HIVE_HOST=local`, `HOLO_HIVE_HOST_NAME=<typed>`,
+ * `HOLO_HIVE_HOME=<home>`) — and with the named environment keys removed.
+ *
+ * Removing `XDG_RUNTIME_DIR` and `DBUS_SESSION_BUS_ADDRESS` is how a person meets a
+ * host whose systemd user manager cannot be asked at all: the same release, the same
+ * home, one unreachable bus. Everything else about the call is the operator's own.
+ */
+function hostLocalHive(
+  target: PrivateHive,
+  argv: readonly string[],
+  options: { readonly clear?: readonly string[]; readonly stdin?: string } = {}
+): HostLocalRun {
+  const home = homeOf(target);
+  const env = [
+    'env',
+    ...(options.clear ?? []).map((name) => `-u ${name}`),
+    'HOLO_HIVE_HOST=local',
+    `HOLO_HIVE_HOST_NAME=${HOST}`,
+    `HOLO_HIVE_HOME=${home}`,
+  ].join(' ');
+  const verb = `${home}/current/bin/holo hive ${argv.join(' ')}`;
+  const invocation =
+    options.stdin === undefined
+      ? `${env} ${verb}`
+      : `printf '%s' ${shellQuoted(options.stdin)} | ${env} ${verb}`;
+  const script = [
+    `cd ${home} || exit 1`,
+    'out=$(mktemp) && err=$(mktemp) || exit 1',
+    `${invocation} > "$out" 2> "$err"; rc=$?`,
+    'printf \'@@exit\\n%s\\n\' "$rc"',
+    'printf \'@@stdout\\n%s\\n\' "$(base64 -w0 < "$out")"',
+    'printf \'@@stderr\\n%s\\n\' "$(base64 -w0 < "$err")"',
+    'rm -f "$out" "$err"',
+  ].join('\n');
+
+  const call = target.hostExec(script, { timeoutS: 120 });
+  const sections = hostSections(call.stdout);
+  const answered = (sections.get('exit') ?? '').trim();
+  const decoded = (name: string): string => {
+    const encoded = (sections.get(name) ?? '').trim();
+    return encoded === '' ? '' : Buffer.from(encoded, 'base64').toString('utf8');
+  };
+  return {
+    status: /^[0-9]+$/.test(answered) ? Number(answered) : call.status,
+    stdout: decoded('stdout'),
+    stderr: decoded('stderr'),
+    raw: `${call.stdout}${call.stderr === '' ? '' : `\n${call.stderr}`}`,
+  };
 }
 
 function resolveBun(): string {
@@ -503,5 +605,151 @@ describe('HIVE-007 — holo hive checks its host setting first, then reads the h
     });
 
     rmSync(injectionDir, { recursive: true, force: true });
+  }, 900_000);
+
+  it('FIX-HIVE-005-2-status-names-an-unaskable-unit-instead-of-a-stopped-hive — a hive that is running reads idle, and a manager that cannot be asked is a named refusal', () => {
+    const own = openPrivateHive({ seed: false });
+    try {
+      // ── the world's own hive, running, and the readable read of it ──
+      const started = holoHive(['start'], { home: own.home, timeoutMs: 300_000 });
+      expect(started.status, `holo hive start said: ${started.stdout}${started.stderr}`).toBe(0);
+      expect(started.stdout.trimEnd()).toMatch(
+        new RegExp(`^started hive on ${HOST} \\(pid [1-9][0-9]*, version ${own.runId}-a\\)$`)
+      );
+
+      const readable = holoHive(['status', '--json'], { home: own.home });
+      expect(readable.status, `the readable status read: ${readable.stderr}`).toBe(0);
+      const facts = JSON.parse(readable.stdout) as Record<string, unknown>;
+      expect(facts['state'], `the hive just started read ${String(facts['state'])}`).toBe('idle');
+      expect(Number(facts['pid']), 'the readable read names no pid').toBeGreaterThan(0);
+      expect(facts['version'], 'the readable read names another release').toBe(`${own.runId}-a`);
+
+      // ── the same release, on the host, with the user manager unaskable ──
+      const unit = own.unit;
+      const unitName = `fulcrum-hive.${own.runId}.service`;
+      expect(unit).toBe(unitName);
+      const unaskable = hostLocalHive(own, ['status', '--json'], {
+        clear: ['XDG_RUNTIME_DIR', 'DBUS_SESSION_BUS_ADDRESS'],
+      });
+
+      // TC-1 — one single-line object, three keys in this order, exit 1.
+      expect(
+        unaskable.status,
+        `the unaskable read exited ${String(unaskable.status)}: ${unaskable.stdout}${unaskable.stderr}`
+      ).toBe(1);
+      const refused = unaskable.stdout.trimEnd();
+      expect(refused.split('\n').length, `stdout was not one line: ${refused}`).toBe(1);
+      expect(refused).toBe(
+        `{"error": "hive_unit_unreadable", "host": "${HOST}", "unit": "${unitName}"}`
+      );
+      const told = JSON.parse(refused) as Record<string, unknown>;
+      expect(Object.keys(told), 'the refusal is not the three keys in order').toEqual([
+        'error',
+        'host',
+        'unit',
+      ]);
+      // No state, no pid, no count, no router: an unread unit is not a stopped hive.
+      for (const key of ['state', 'pid', 'activeRuns', 'waiting', 'router', 'version']) {
+        expect(Object.hasOwn(told, key), `the refusal carries ${key}`).toBe(false);
+      }
+      expectNoCountKeys('the unaskable status read', unaskable);
+
+      // TC-2 — one stderr line, naming the host, the unit and the remedy.
+      const refusalLines = unaskable.stderr.trimEnd().split('\n');
+      expect(refusalLines.length, `stderr was not one line: ${unaskable.stderr}`).toBe(1);
+      expect(refusalLines[0]).toBe(
+        `holo hive: hive_unit_unreadable: the systemd user manager on ${HOST} could not say whether ${unitName} is enabled, so the hive's state is unknown and no counts are shown. Check it there with: systemctl --user is-enabled ${unitName}`
+      );
+
+      // TC-3 — the operator's own read, after the refusal, is the bytes it was.
+      const again = holoHive(['status', '--json'], { home: own.home });
+      expect(again.status, `the readable read after the refusal: ${again.stderr}`).toBe(0);
+      expect(again.stdout, 'the refusal changed what the operator reads of this hive').toBe(
+        readable.stdout
+      );
+
+      observe('FIX-HIVE-005-2 status-names-an-unaskable-unit', {
+        world: own.runId,
+        unit: unitName,
+        startLine: started.stdout.trimEnd(),
+        readableRaw: readable.stdout,
+        readable: { state: facts['state'], pid: facts['pid'], version: facts['version'] },
+        hostExecEnv: 'env -u XDG_RUNTIME_DIR -u DBUS_SESSION_BUS_ADDRESS',
+        unaskableRefusal: receipt(unaskable),
+        unaskableRaw: unaskable.raw,
+        readableAfterRefusal: receipt(again),
+        byteIdentical: again.stdout === readable.stdout,
+      });
+    } finally {
+      own.close();
+    }
+  }, 1_800_000);
+
+  it('FIX-HIVE-005-2-run-names-an-unaskable-unit-instead-of-a-stopped-hive — a not-found unit still refuses hive_not_running, and only a manager that cannot be asked is hive_unit_unreadable', () => {
+    const unitName = `fulcrum-hive.${world.runId}.service`;
+
+    // ── TC-4: a not-found unit is an answer, not a refusal ──
+    const readableStatus = holoHive(['status', '--json'], { home: world.home });
+    expect(readableStatus.status, `the readable status read: ${readableStatus.stderr}`).toBe(0);
+    const stoppedFacts = JSON.parse(readableStatus.stdout) as Record<string, unknown>;
+    expect(stoppedFacts['state'], 'a never-started world is not stopped').toBe('stopped');
+    expect(stoppedFacts['pid']).toBeNull();
+
+    // ── TC-5: a readable stopped hive still refuses the run, in the same bytes ──
+    const readableRun = holoHive(['run', '--enqueue', TOPIC], {
+      home: world.home,
+      timeoutMs: 90_000,
+    });
+    expect(readableRun.status, `the readable enqueue: ${readableRun.stdout}`).toBe(1);
+    expect(readableRun.stdout.trimEnd()).toBe(`{"error": "hive_not_running", "host": "${HOST}"}`);
+    expect(readableRun.stderr.trimEnd()).toBe(
+      `holo hive: hive_not_running: the hive on ${HOST} is stopped, so the run was not started. Start it with: holo hive start`
+    );
+    expectNoCountKeys('the readable enqueue', readableRun);
+
+    // ── TC-6: the same enqueue on the host, with the user manager unaskable ──
+    const unaskable = hostLocalHive(world, ['run', '--enqueue', '--json'], {
+      clear: ['XDG_RUNTIME_DIR', 'DBUS_SESSION_BUS_ADDRESS'],
+      stdin: JSON.stringify({ topic: TOPIC }),
+    });
+    expect(
+      unaskable.status,
+      `the unaskable enqueue exited ${String(unaskable.status)}: ${unaskable.stdout}${unaskable.stderr}`
+    ).toBe(1);
+    const refused = unaskable.stdout.trimEnd();
+    expect(refused.split('\n').length, `stdout was not one line: ${refused}`).toBe(1);
+    expect(refused).toBe(
+      `{"error": "hive_unit_unreadable", "host": "${HOST}", "unit": "${unitName}"}`
+    );
+    expect(Object.keys(JSON.parse(refused) as Record<string, unknown>)).toEqual([
+      'error',
+      'host',
+      'unit',
+    ]);
+    const refusalLines = unaskable.stderr.trimEnd().split('\n');
+    expect(refusalLines.length, `stderr was not one line: ${unaskable.stderr}`).toBe(1);
+    expect(refusalLines[0]).toBe(
+      `holo hive: hive_unit_unreadable: the systemd user manager on ${HOST} could not say whether ${unitName} is enabled, so the hive's state is unknown and no counts are shown. Check it there with: systemctl --user is-enabled ${unitName}`
+    );
+    expectNoCountKeys('the unaskable enqueue', unaskable);
+
+    // ── neither refusal recorded anything ──
+    const counted = world.hostPsql(
+      "select (select count(*) from hive_runs)::text || '|' || (select count(*) from mission_runs)::text"
+    );
+    expect(counted.status, `reading the two counts: ${counted.stderr}`).toBe(0);
+    expect(counted.stdout.trim(), 'a refusal recorded a run').toBe('0|0');
+
+    observe('FIX-HIVE-005-2 run-names-an-unaskable-unit', {
+      world: world.runId,
+      unit: unitName,
+      readableStatus: { state: stoppedFacts['state'], pid: stoppedFacts['pid'] },
+      readableStatusRaw: readableStatus.stdout,
+      readableRun: receipt(readableRun),
+      hostExecEnv: 'env -u XDG_RUNTIME_DIR -u DBUS_SESSION_BUS_ADDRESS',
+      unaskableRun: receipt(unaskable),
+      unaskableRaw: unaskable.raw,
+      counts: counted.stdout.trim(),
+    });
   }, 900_000);
 });
