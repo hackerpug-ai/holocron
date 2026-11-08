@@ -645,7 +645,7 @@
           "merge_sha": "780b0ab087f3f4749222d5c73de8b0d368286a07"
         },
         "MOVE-005": {
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "28db656ddaa7ba09174ce76689d1b3380ce4e30c",
           "attempts": [
             {
