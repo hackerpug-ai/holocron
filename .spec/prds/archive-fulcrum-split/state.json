@@ -207,8 +207,140 @@
         "TOOL-007": {
           "status": "completed",
           "merge_sha": "649eca50fc0018ba510c19d1d9ce0e40e925e2ae"
+        },
+        "FIX-GATE-23-1": {
+          "status": "pending",
+          "merge_sha": null,
+          "fixes": "TOOL-004"
         }
-      }
+      },
+      "questions": [
+        {
+          "qid": "q-03-02",
+          "sprint": "sprint-02-every-tool-name-an-agent-knew-still-answers-at-the-cloud-door",
+          "task": "TOOL-004",
+          "role": "run",
+          "status": "triaged",
+          "asked_at": "2026-11-07T18:39:14-07:00",
+          "cold_read": true,
+          "triage_failures": 0,
+          "forwarded_at": null,
+          "parked_at": null,
+          "resolved_at": "2026-11-07T18:43:28-07:00",
+          "category": "paperwork_other",
+          "resolution": {
+            "option": "1",
+            "text_sha256": "9f9d571a02b2f39527a6b234576ae8de51260b7b0fff494fb89149bc8f450e60",
+            "ref": "sprint-02-every-tool-name-an-agent-knew-still-answers-at-the-cloud-door/questions/q-03-02.verdict.json",
+            "reason": null,
+            "overturned": false,
+            "kind": "reader",
+            "by": "owner-question-reader"
+          },
+          "holds": null,
+          "delivered": "sent"
+        },
+        {
+          "qid": "q-02-01",
+          "sprint": "sprint-02-every-tool-name-an-agent-knew-still-answers-at-the-cloud-door",
+          "task": "TOOL-002",
+          "role": "run",
+          "asked_at": "2026-11-06T14:24:46-07:00",
+          "cold_read": true,
+          "status": "answered",
+          "resolved_at": "2026-11-06T19:42:20-0700",
+          "delivered": null,
+          "resolution": {
+            "option": null,
+            "text_sha256": "b27d4ffe4732c33c926a6f655c47b45a9554f6e845aa3165544bf297e1cfc56b",
+            "ref": "sprint-02-every-tool-name-an-agent-knew-still-answers-at-the-cloud-door/questions/answered/q-02-01.json",
+            "reason": null,
+            "overturned": false,
+            "kind": "owner",
+            "by": "owner"
+          },
+          "forwarded_at": null,
+          "parked_at": null,
+          "category": null,
+          "holds": null,
+          "triage_failures": 0
+        },
+        {
+          "qid": "q-02-02",
+          "sprint": "sprint-02-every-tool-name-an-agent-knew-still-answers-at-the-cloud-door",
+          "task": null,
+          "role": "run",
+          "asked_at": "2026-11-06T21:11:58-07:00",
+          "cold_read": true,
+          "status": "answered",
+          "resolved_at": "2026-11-06T23:08:35-0700",
+          "delivered": null,
+          "resolution": {
+            "option": null,
+            "text_sha256": "ebc8d85c680a048e9401fcc96ee4d0169b1c26347d36d0235ec3f9aed9249a94",
+            "ref": "sprint-02-every-tool-name-an-agent-knew-still-answers-at-the-cloud-door/questions/answered/q-02-02.json",
+            "reason": null,
+            "overturned": false,
+            "kind": "owner",
+            "by": "owner"
+          },
+          "forwarded_at": null,
+          "parked_at": null,
+          "category": null,
+          "holds": null,
+          "triage_failures": 0
+        },
+        {
+          "qid": "q-02-03",
+          "sprint": "sprint-02-every-tool-name-an-agent-knew-still-answers-at-the-cloud-door",
+          "task": "TOOL-003",
+          "role": "run",
+          "asked_at": "2026-11-07T11:21:05-07:00",
+          "cold_read": true,
+          "status": "answered",
+          "resolved_at": "2026-11-07T11:23:15-07:00",
+          "delivered": null,
+          "resolution": {
+            "option": "1",
+            "text_sha256": "89f5c8069b0e283efec796157e3fba9d15d001bb171ff8e6345c9509c5ef50c5",
+            "ref": "sprint-02-every-tool-name-an-agent-knew-still-answers-at-the-cloud-door/questions/answered/q-02-03.json",
+            "reason": null,
+            "overturned": false,
+            "kind": "owner",
+            "by": "owner"
+          },
+          "forwarded_at": null,
+          "parked_at": null,
+          "category": null,
+          "holds": null,
+          "triage_failures": 0
+        },
+        {
+          "qid": "q-03-01",
+          "sprint": "sprint-02-every-tool-name-an-agent-knew-still-answers-at-the-cloud-door",
+          "task": null,
+          "role": "run",
+          "asked_at": "2026-11-06T23:46:18-07:00",
+          "cold_read": true,
+          "status": "answered",
+          "resolved_at": "2026-11-07T11:24:22-07:00",
+          "delivered": null,
+          "resolution": {
+            "option": "1",
+            "text_sha256": "9f6cd1551bfc4036413a9ab453f6199b6beee6c9c177d946a98805914d2434ea",
+            "ref": "sprint-02-every-tool-name-an-agent-knew-still-answers-at-the-cloud-door/questions/answered/q-03-01.json",
+            "reason": null,
+            "overturned": false,
+            "kind": "owner",
+            "by": "owner"
+          },
+          "forwarded_at": null,
+          "parked_at": null,
+          "category": null,
+          "holds": null,
+          "triage_failures": 0
+        }
+      ]
     },
     {
       "id": "sprint-03-fulcrum-runs-on-its-own",
@@ -282,7 +414,109 @@
           "merge_sha": "9c63b27e4275fc8f34e962032ba006ad99b8cb49",
           "fixes": "HIVE-006"
         }
-      }
+      },
+      "questions": [
+        {
+          "qid": "q-04-01",
+          "sprint": "sprint-03-fulcrum-runs-on-its-own",
+          "task": "HIVE-006",
+          "role": "run",
+          "asked_at": "2026-11-05T22:56:36-07:00",
+          "cold_read": true,
+          "status": "answered",
+          "resolved_at": "2026-11-05T23:25:29-07:00",
+          "delivered": null,
+          "resolution": {
+            "option": null,
+            "text_sha256": "a81bca9401563d59fba95e7c5591e60c9f36c8cc3cf84be6432af2fd72d1d42e",
+            "ref": "sprint-03-fulcrum-runs-on-its-own/questions/answered/q-04-01.json",
+            "reason": null,
+            "overturned": false,
+            "kind": "owner",
+            "by": "owner"
+          },
+          "forwarded_at": null,
+          "parked_at": null,
+          "category": null,
+          "holds": null,
+          "triage_failures": 0
+        },
+        {
+          "qid": "q-05-01",
+          "sprint": "sprint-03-fulcrum-runs-on-its-own",
+          "task": null,
+          "role": "run",
+          "asked_at": "2026-11-06T13:04:15-07:00",
+          "cold_read": true,
+          "status": "answered",
+          "resolved_at": "2026-11-06T13:40:38-07:00",
+          "delivered": null,
+          "resolution": {
+            "option": null,
+            "text_sha256": "fa4033f6afc8c8f31ce57c22cc2433255f56778b8adb3682d8c8da5ff1840a25",
+            "ref": "sprint-03-fulcrum-runs-on-its-own/questions/answered/q-05-01.json",
+            "reason": null,
+            "overturned": false,
+            "kind": "owner",
+            "by": "owner"
+          },
+          "forwarded_at": null,
+          "parked_at": null,
+          "category": null,
+          "holds": null,
+          "triage_failures": 0
+        },
+        {
+          "qid": "q-06-01",
+          "sprint": "sprint-03-fulcrum-runs-on-its-own",
+          "task": null,
+          "role": "run",
+          "asked_at": "2026-11-06T14:58:19-07:00",
+          "cold_read": true,
+          "status": "answered",
+          "resolved_at": "2026-11-06T19:42:20-0700",
+          "delivered": null,
+          "resolution": {
+            "option": null,
+            "text_sha256": "974a9df1b01ff0360c540a0d2e912e3b347c3fc47d49708df4e23ad54e62243b",
+            "ref": "sprint-03-fulcrum-runs-on-its-own/questions/answered/q-06-01.json",
+            "reason": null,
+            "overturned": false,
+            "kind": "owner",
+            "by": "owner"
+          },
+          "forwarded_at": null,
+          "parked_at": null,
+          "category": null,
+          "holds": null,
+          "triage_failures": 0
+        },
+        {
+          "qid": "q-07-01",
+          "sprint": "sprint-03-fulcrum-runs-on-its-own",
+          "task": "HIVE-008",
+          "role": "run",
+          "asked_at": "2026-11-06T23:44:46-07:00",
+          "cold_read": true,
+          "status": "answered",
+          "resolved_at": "2026-11-07T11:24:23-07:00",
+          "delivered": null,
+          "resolution": {
+            "option": "1",
+            "text_sha256": "b8921ac61bd18fcacac8a674171219115ff3ad9aa99125de70696f78a67506d5",
+            "ref": "sprint-03-fulcrum-runs-on-its-own/questions/answered/q-07-01.json",
+            "reason": null,
+            "overturned": false,
+            "kind": "owner",
+            "by": "owner"
+          },
+          "forwarded_at": null,
+          "parked_at": null,
+          "category": null,
+          "holds": null,
+          "triage_failures": 0
+        }
+      ]
     },
     {
       "id": "sprint-04-watch-the-move-and-know-it-worked",
