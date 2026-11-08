@@ -461,6 +461,11 @@
           "status": "completed",
           "merge_sha": "cb26be44d61ff4e612b8c74295c59e82473d7393",
           "fixes": "HIVE-005"
+        },
+        "FIX-HIVE-005-2": {
+          "status": "completed",
+          "merge_sha": "d7998e1dd22f884b82a54e701a19c57e3ecb6d98",
+          "fixes": "HIVE-007"
         }
       },
       "questions": [
@@ -628,20 +633,28 @@
           ]
         },
         "LOAD-001": {
-          "status": "in_progress",
+          "status": "in_review",
           "merge_sha": null
         },
         "MOVE-002": {
-          "status": "in_progress",
-          "merge_sha": null
+          "status": "landed",
+          "merge_sha": "f2255c68a4a0124d8590d24fdeeb13eb23ff0bc8"
         },
         "MOVE-003": {
           "status": "landed",
           "merge_sha": "780b0ab087f3f4749222d5c73de8b0d368286a07"
         },
         "MOVE-005": {
-          "status": "pending",
-          "merge_sha": null
+          "status": "landed",
+          "merge_sha": "28db656ddaa7ba09174ce76689d1b3380ce4e30c",
+          "attempts": [
+            {
+              "at": "2026-11-08T09:19:00.939950Z",
+              "kind": "implementer",
+              "ref": "ses_e4595ea05ffek59vjbj9JEOcL6",
+              "by": "sprint_handoff register-implementer"
+            }
+          ]
         },
         "MOVE-007": {
           "status": "pending",
