@@ -10,9 +10,10 @@
  * - LOAD-004 adds `r2-upload` (order 30);
  * - LOAD-005 adds `embed-queue` (order 40).
  *
- * It is empty today on purpose: no stage exists in `packages/platform` yet, and a
- * registered stage that did not do its work would be worse than none.
+ * A registered stage does its work or refuses in its own words; nothing is listed
+ * here that would print a line without doing it.
  */
+import { EXPORT_STAGE } from './export.ts';
 import type { Stage } from './stages.ts';
 
-export const STAGES: readonly Stage[] = [];
+export const STAGES: readonly Stage[] = [EXPORT_STAGE];

@@ -24,6 +24,8 @@
  *   `context.json` and writes snake_case keys (lead ruling F2).
  */
 import { blobsCommand } from '../../migrate/blobs.ts';
+import { runExportCommand } from '../../migrate/export.ts';
+import { runRehearseCommand } from '../../migrate/rehearse.ts';
 import { isMigrateFailure, MIGRATE_EXIT, MigrateError, openSource } from '../../migrate/source.ts';
 import {
   DEFAULT_WATCH_SECONDS,
@@ -66,6 +68,18 @@ export const MIGRATE_SUBCOMMANDS: MigrateSubcommand[] = [
     summary:
       'watch the old system’s database and name the process writing it, or say no one is writing it',
     run: runWriters,
+  },
+  {
+    name: 'export',
+    summary:
+      'write the import bundle from a snapshot — every moving table, no creation writer, every share link unchanged',
+    run: ({ argv, json }) => runExportCommand(argv, json),
+  },
+  {
+    name: 'rehearse',
+    summary:
+      'run every registered copy stage against one named archive environment, and say what is still running',
+    run: ({ argv, json }) => runRehearseCommand(argv, json),
   },
 ];
 
@@ -212,7 +226,12 @@ export async function runMigrateGroup(argv: readonly string[]): Promise<number> 
     return await command.run({ argv: args.slice(1), json });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    process.stderr.write(`holo migrate: ${message}\n`);
+    // A subcommand may carry a sentence MOVE-011 already wrote in the group's own
+    // words — `holo migrate: production is never read …` — so the group's prefix is
+    // added only when the message does not already name the group.
+    process.stderr.write(
+      message.startsWith('holo migrate: ') ? `${message}\n` : `holo migrate: ${message}\n`
+    );
     return isMigrateFailure(error) ? error.exitCode : MIGRATE_EXIT.notDone;
   }
 }
