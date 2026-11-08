@@ -14,6 +14,7 @@
  * here that would print a line without doing it.
  */
 import { EXPORT_STAGE } from './export.ts';
+import { R2_UPLOAD_STAGE } from './load/r2-upload.ts';
 import type { Stage } from './stages.ts';
 
-export const STAGES: readonly Stage[] = [EXPORT_STAGE];
+export const STAGES: readonly Stage[] = [EXPORT_STAGE, R2_UPLOAD_STAGE];
