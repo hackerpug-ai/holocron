@@ -45,7 +45,15 @@
  *     -t "MOVE-INVENTORY-OLD-SYSTEM"
  */
 import { execFile } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import {
+  copyFileSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -72,6 +80,18 @@ const FIGURE_B_SOURCE = join(
 const FIXTURE_TIMEOUT_MS = 900_000;
 /** One CLI call, one SSH read and 503.5 MB of hashing fit well inside this. */
 const TEST_TIMEOUT_MS = 600_000;
+
+/** The sprint whose locked flow this lane plays. */
+const SPRINT_ID = 'sprint-04-watch-the-move-and-know-it-worked';
+/** The locked flow this lane is the playback of (gate steps 2 and 7). */
+const FLOW_ID = 'FLOW-MIGR01-inventory-before-move';
+/**
+ * The artifact this flow declares. `run_flow.py` fingerprints this path before
+ * and after `run_cmd`, so a playback that writes nothing can never be evidence
+ * of a fresh read; once the command exits, the runner replaces the file with its
+ * own machine receipt.
+ */
+const FLOW_ARTIFACT = join(REPO_ROOT, '.tmp', SPRINT_ID, 'e2e-evidence', `${FLOW_ID}.json`);
 
 const FIGURE_B = 'e2e-figure-b-1200x800.png';
 
@@ -201,6 +221,76 @@ function queueBookkeepingGb(stdout: string): number {
   const staying = section(stdout, 'What stays behind on purpose');
   const match = /queue bookkeeping ([\d.]+) GB\b/.exec(staying);
   return match?.[1] === undefined ? Number.NaN : Number(match[1]);
+}
+
+/** One section of the inventory as the operator reads it: trimmed, blank lines dropped. */
+function sectionLines(stdout: string, heading: string): string[] {
+  return section(stdout, heading)
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line !== '');
+}
+
+/**
+ * The labelled counts the inventory printed, exactly as they appeared.
+ *
+ * Nothing is recomputed here: a label with no matching line is simply absent from
+ * the artifact, so the record can never claim a number the operator did not read.
+ */
+function printedCounts(stdout: string): Record<string, string> {
+  // Every line under a heading carries the inventory's two-space indent, so trim
+  // first: `^label` then matches the line the operator actually read.
+  const normalized = stdout
+    .split('\n')
+    .map((line) => line.trim())
+    .join('\n');
+  const patterns: readonly (readonly [label: string, pattern: RegExp])[] = [
+    ['documents', /^documents ([\d,]+)$/m],
+    ['sources', /^sources ([\d,]+)/m],
+    ['passages', /^passages ([\d,]+)/m],
+    ['attachments', /^attachments ([\d,]+)/m],
+    ['file_objects', /^file objects ([\d,]+) —/m],
+    ['bytes_found', /bytes found for (\d+ of \d+)/],
+    ['share_tokens', /^share tokens ([\d,]+)/m],
+    ['queue_bookkeeping_gb', /queue bookkeeping ([\d.]+) GB\b/],
+    ['old_search_vectors', /^old search vectors ([\d,]+)/m],
+  ];
+  const counts: Record<string, string> = {};
+  for (const [label, pattern] of patterns) {
+    const found = pattern.exec(normalized)?.[1];
+    if (found !== undefined) counts[label] = found;
+  }
+  return counts;
+}
+
+/** What one playback of the locked flow read off the operator's stdout. */
+type FlowObservation = {
+  flow: string;
+  task: string;
+  written_at: string;
+  exit_code: number;
+  source_line: string;
+  headings: { heading: string; lines: number }[];
+  counts: Record<string, string>;
+  will_move: string[];
+  stays_behind: string[];
+  still_unknown: string[];
+  promise: string;
+  second_run: { exit_code: number; bytes_found: string | null; still_unknown: string[] };
+};
+
+/**
+ * Write the artifact the locked flow declares: what this playback actually read.
+ *
+ * `run_flow.py` fingerprints the path before and after `run_cmd`, so this write is
+ * what makes a green run provable as a fresh read; the runner then replaces the
+ * file with its own receipt. Written last, after every assertion, so a run that
+ * failed leaves no artifact behind.
+ */
+function writeFlowArtifact(observation: FlowObservation): void {
+  mkdirSync(dirname(FLOW_ARTIFACT), { recursive: true });
+  writeFileSync(FLOW_ARTIFACT, `${JSON.stringify(observation, null, 2)}\n`);
+  out(`flow artifact → ${FLOW_ARTIFACT}`);
 }
 
 describe('FLOW-MIGR01-inventory-before-move', () => {
@@ -358,6 +448,38 @@ describe('FLOW-MIGR01-inventory-before-move', () => {
       expect(blobFiles(), 'the blob directory holds exactly the files it held').toEqual(
         listingBefore
       );
+
+      // ── the flow's declared artifact: what this playback read ─────────────
+      // Written last, after every assertion, so a run that failed leaves no
+      // artifact and can never be read as a green playback.
+      writeFlowArtifact({
+        flow: FLOW_ID,
+        task: 'MOVE-001',
+        written_at: new Date().toISOString(),
+        exit_code: first.code,
+        source_line: firstLines[0] ?? '',
+        headings: [
+          { heading: 'What will move', lines: sectionLines(first.stdout, 'What will move').length },
+          {
+            heading: 'What stays behind on purpose',
+            lines: sectionLines(first.stdout, 'What stays behind on purpose').length,
+          },
+          {
+            heading: 'What is still unknown',
+            lines: sectionLines(first.stdout, 'What is still unknown').length,
+          },
+        ],
+        counts: printedCounts(first.stdout),
+        will_move: sectionLines(first.stdout, 'What will move'),
+        stays_behind: sectionLines(first.stdout, 'What stays behind on purpose'),
+        still_unknown: sectionLines(first.stdout, 'What is still unknown'),
+        promise: trailing.at(-1) ?? '',
+        second_run: {
+          exit_code: second.code,
+          bytes_found: printedCounts(second.stdout).bytes_found ?? null,
+          still_unknown: sectionLines(second.stdout, 'What is still unknown'),
+        },
+      });
     },
     TEST_TIMEOUT_MS
   );
