@@ -23,6 +23,8 @@
  * - `--json` is the group's own global flag; a subcommand receives it as
  *   `context.json` and writes snake_case keys (lead ruling F2).
  */
+import { runExportCommand } from '../../migrate/export.ts';
+import { runRehearseCommand } from '../../migrate/rehearse.ts';
 import { isMigrateFailure, MIGRATE_EXIT } from '../../migrate/source.ts';
 
 /** What one subcommand receives: its own arguments, and the group's `--json`. */
@@ -52,7 +54,20 @@ export type MigrateSubcommand = {
  * (LOAD-001), vectors (LOAD-005) and reembed (LOAD-006) each add one entry here
  * and keep the others.
  */
-export const MIGRATE_SUBCOMMANDS: MigrateSubcommand[] = [];
+export const MIGRATE_SUBCOMMANDS: MigrateSubcommand[] = [
+  {
+    name: 'export',
+    summary:
+      'write the import bundle from a snapshot — every moving table, no creation writer, every share link unchanged',
+    run: ({ argv, json }) => runExportCommand(argv, json),
+  },
+  {
+    name: 'rehearse',
+    summary:
+      'run every registered copy stage against one named archive environment, and say what is still running',
+    run: ({ argv, json }) => runRehearseCommand(argv, json),
+  },
+];
 
 /** The usage block, printed on `holo migrate`, `holo migrate --help` and a refusal. */
 export function migrateUsageLines(): string[] {
@@ -121,7 +136,12 @@ export async function runMigrateGroup(argv: readonly string[]): Promise<number> 
     return await command.run({ argv: args.slice(1), json });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    process.stderr.write(`holo migrate: ${message}\n`);
+    // A subcommand may carry a sentence MOVE-011 already wrote in the group's own
+    // words — `holo migrate: production is never read …` — so the group's prefix is
+    // added only when the message does not already name the group.
+    process.stderr.write(
+      message.startsWith('holo migrate: ') ? `${message}\n` : `holo migrate: ${message}\n`
+    );
     return isMigrateFailure(error) ? error.exitCode : MIGRATE_EXIT.notDone;
   }
 }
