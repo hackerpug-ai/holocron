@@ -210,7 +210,7 @@
         },
         "FIX-GATE-23-1": {
           "status": "completed",
-          "merge_sha": "26addf4466a1a5df65848ea32bd70e32794146acc",
+          "merge_sha": "26addf446a1a5df65848ea32bd70e32794146acc",
           "fixes": "TOOL-004"
         }
       },
