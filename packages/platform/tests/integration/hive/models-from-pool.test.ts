@@ -30,12 +30,25 @@
  * router are the test's own: they run under unit names holding the run id and are
  * stopped, with their ports read closed, on every terminal path.
  *
+ * The flow case also writes the flow's declared artifact
+ * (`.tmp/sprint-03-fulcrum-runs-on-its-own/e2e-evidence/FLOW-HIVE01-models-from-pool-only.json`),
+ * because `run_flow.py` reports `artifact_fresh` from a before/after fingerprint of
+ * exactly that path: a case that only printed would be green and still unprovable.
+ *
  *   PLATFORM_IT=1 HOLO_HIVE_HOST=kamino pnpm vitest run --project integration \
  *     packages/platform/tests/integration/hive/models-from-pool.test.ts \
  *     -t "FLOW-HIVE01-models-from-pool-only"
  */
 import { spawnSync } from 'node:child_process';
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -56,6 +69,27 @@ const REPO_ROOT = resolve(TEST_DIR, '../../../../..');
 const SRC_DIR = join(REPO_ROOT, 'packages', 'platform', 'src');
 const CHECK_MODULE = join(SRC_DIR, 'hive', 'check-role-only.ts');
 const DECOY_MODULE = 'packages/platform/tests/integration/hive/fixtures/router-decoy.ts';
+
+/** The locked flow whose artifact this file's flow case produces. */
+const FLOW = 'FLOW-HIVE01-models-from-pool-only';
+/**
+ * The flow's declared artifact, exactly as `human-flows.json` names it.
+ *
+ * `run_flow.py` fingerprints this path before and after a playback and reports
+ * `artifact_fresh` from the difference, so a playback that only prints to stdout
+ * leaves the flow unprovable however green the case is. The case writes its own
+ * observation receipt here and reads it back.
+ */
+const FLOW_ARTIFACT = resolve(
+  REPO_ROOT,
+  '.tmp/sprint-03-fulcrum-runs-on-its-own/e2e-evidence',
+  `${FLOW}.json`
+);
+
+/** A receipt, as the flow cases keep it: a plain JSON object of proved facts. */
+interface Observation {
+  readonly [key: string]: unknown;
+}
 
 /** The host's `bun`, found on the host rather than assumed. */
 const HOST_BUN = '/usr/local/bin/bun';
@@ -113,6 +147,31 @@ function observe(caseName: string, observation: Record<string, unknown>): void {
   process.stdout.write(
     `HIVE-005 observation ${JSON.stringify({ case: caseName, ...observation })}\n`
   );
+}
+
+/**
+ * Writes the flow's observation receipt to the path `run_flow.py` fingerprints.
+ *
+ * The bytes are the object this case proved, stamped with the flow's id and the
+ * write's own time, so the artifact cannot exist without carrying this run and a
+ * replay changes its fingerprint (`run_flow`'s `artifact_fresh`).
+ */
+function writeFlowArtifact(observation: Observation): void {
+  mkdirSync(dirname(FLOW_ARTIFACT), { recursive: true });
+  writeFileSync(
+    FLOW_ARTIFACT,
+    `${JSON.stringify({ flow: FLOW, at: new Date().toISOString(), ...observation }, null, 2)}\n`,
+    'utf8'
+  );
+}
+
+/** The artifact as it is on disk, or a named failure when the case never wrote it. */
+function readFlowArtifact(): Observation {
+  expect(
+    existsSync(FLOW_ARTIFACT),
+    `the flow's declared artifact was not written: ${FLOW_ARTIFACT}`
+  ).toBe(true);
+  return JSON.parse(readFileSync(FLOW_ARTIFACT, 'utf8')) as Observation;
 }
 
 function text(call: Call): string {
@@ -520,8 +579,71 @@ describe('HIVE-005 — a hive run dials its host’s router by role and names th
 
     // The decoy stops, and its port reads closed.
     expect(stopUnit(decoyUnit).status, 'stopping the decoy').toBe(0);
-    observe('one closed', { listeners: listenersOn(WRONG_ROUTE_PORT) });
-    expect(listenersOn(WRONG_ROUTE_PORT), 'the decoy still listens on the wrong route').toBe('0');
+    const listenersAfterStop = listenersOn(WRONG_ROUTE_PORT);
+    observe('one closed', { listeners: listenersAfterStop });
+    expect(listenersAfterStop, 'the decoy still listens on the wrong route').toBe('0');
+
+    // ── the flow's declared artifact: what run_flow.py fingerprints ──
+    //
+    // Written from the same facts the case proved, then read back and checked, so
+    // the artifact cannot be a file that exists without carrying this run.
+    const flowObservation: Observation = {
+      host: HOST,
+      world: world.runId,
+      startLine: startedWorld.stdout.trimEnd(),
+      missionRunId,
+      localRunId,
+      runStatus: run.status,
+      runLines: {
+        stdout: run.stdout.trim().split('\n').slice(-6),
+        stderr: run.stderr.trim().split('\n').slice(-6),
+      },
+      rows: rows.map((row) => ({
+        role: row.role,
+        status: row.status,
+        served_by: row.served_by,
+        endpoint: row.endpoint,
+      })),
+      roles: [...roles].sort(),
+      pool,
+      hostNodeId: nodeId,
+      delivery: {
+        host: report.host,
+        waiting: report.waiting,
+        localRunId: entry.localRunId,
+        servedBy,
+      },
+      decoy: {
+        unit: decoyUnit,
+        armedEndpoint: headerEndpoint,
+        armed: ownLines.length,
+        foreign: foreignLines,
+      },
+      listenersAfterStop,
+    };
+    writeFlowArtifact(flowObservation);
+    observe(FLOW, flowObservation);
+
+    const artifact = readFlowArtifact();
+    expect(artifact['flow'], `the declared artifact at ${FLOW_ARTIFACT}`).toBe(FLOW);
+    expect(artifact['world'], 'the artifact names another world').toBe(world.runId);
+    expect(artifact['startLine'], 'the artifact carries another start').toBe(
+      startedWorld.stdout.trimEnd()
+    );
+    expect(artifact['runStatus'], 'the artifact carries another run').toBe(run.status);
+    expect(
+      (artifact['rows'] as Array<{ served_by?: unknown }>).map((row) => row.served_by),
+      'the artifact carries machines the run’s own rows do not'
+    ).toEqual(rows.map((row) => row.served_by));
+    expect(
+      (artifact['decoy'] as { armed?: number }).armed,
+      'the artifact does not carry this case’s one arming request'
+    ).toBe(1);
+    expect(
+      (artifact['decoy'] as { foreign?: unknown[] }).foreign,
+      'the artifact carries a foreign decoy request the case never failed on'
+    ).toEqual([]);
+    expect(artifact['listenersAfterStop'], 'the artifact carries an open wrong route').toBe('0');
   }, 2_400_000);
 
   it('HIVE-ROLE-MISSING — a router without a role refuses by name, with one error row and no other role filling in', () => {
