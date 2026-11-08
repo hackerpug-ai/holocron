@@ -23,12 +23,14 @@
  *   before the handler ran, which names neither the live space nor the action;
  *   the description says it is required, and the refusal says why.
  * - The rows are per passage, not grouped: `_id` is the passage id, `content` is
- *   the passage text, `score` is Vectorize's own cosine score. `title` is the
- *   device's situating header (`Document: <title> | Passage i/n`) built HERE, at
- *   read time, from `documents.title`, the passage's `ordinal` + 1 and the
- *   document's passage count. The stored `passages.situating_header` is
- *   deliberately not read: a title-only update would leave it stale, and
- *   building it at read time needs no `revision` bump.
+ *   the passage text, `score` is the cosine between the caller's embedding and
+ *   that row's own stored vector, computed in this package
+ *   (`embedding/query.ts`'s `queryVectorsExact`). `title` is the device's
+ *   situating header (`Document: <title> | Passage i/n`) built HERE, at read
+ *   time, from `documents.title`, the passage's `ordinal` + 1 and the document's
+ *   passage count. The stored `passages.situating_header` is deliberately not
+ *   read: a title-only update would leave it stale, and building it at read time
+ *   needs no `revision` bump.
  * - A provider that is absent or fails is refused by name (`ROLE_UNAVAILABLE`,
  *   as `embedding/query.ts` throws it), never answered as if nothing matched and
  *   never left to become a bare HTTP `500`.
@@ -40,7 +42,7 @@
  * and `src/door/tools/search.ts` keep.
  */
 import { z } from 'zod';
-import { queryVectors, type VectorHit } from '../../embedding/query';
+import { queryVectorsExact, type VectorHit } from '../../embedding/query';
 import {
   EMBEDDING_DIMENSIONS,
   EMBEDDING_SPACE_ID,
@@ -286,7 +288,10 @@ export const searchVector: DoorToolHandler = async (
 
   let hits: VectorHit[];
   try {
-    hits = await queryVectors(embeddingEnvOf(ctx), embedding, { topK: limit });
+    // The exact path: Vectorize still answers the page, and every row's score is
+    // then the cosine of that row's own stored vector — never the index's
+    // compressed query number, which is not the similarity this tool reports.
+    hits = await queryVectorsExact(embeddingEnvOf(ctx), embedding, { topK: limit });
   } catch (error) {
     return providerRefusal(error);
   }
@@ -302,8 +307,9 @@ export const searchVector: DoorToolHandler = async (
     return readRefusal();
   }
 
-  // Vectorize's order is the answer's order: the join only supplies the row, and
-  // a hit whose passage is gone supplies nothing and is dropped.
+  // The rows arrive ordered by the reported score (`queryVectorsExact` sorts on
+  // it, ties keeping Vectorize's order): the join only supplies the row, and a
+  // hit whose passage is gone supplies nothing and is dropped.
   const byId = new Map(passages.map((passage) => [passage.passageId, passage]));
   const results: z.infer<typeof searchVectorRowSchema>[] = [];
   for (const hit of hits) {
