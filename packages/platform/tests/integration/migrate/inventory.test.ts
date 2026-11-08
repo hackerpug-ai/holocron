@@ -262,6 +262,8 @@ describe('FLOW-MIGR01-inventory-before-move', () => {
         'bytes found for 2 of 3'
       );
       expect(willMove, 'attachments sit beside a plain label').toContain('attachments');
+      expect(willMove, 'chat history never moves').not.toContain('chat history');
+      expect(willMove, 'citations never move').not.toContain('citations');
 
       const stays = section(first.stdout, 'What stays behind on purpose');
       out(`What stays behind on purpose →\n${stays}`);
@@ -283,7 +285,9 @@ describe('FLOW-MIGR01-inventory-before-move', () => {
       expect(unknown, 'withdrawn share links are an unknown, never a count').toContain(
         'withdrawn share links'
       );
+      expect(unknown, 'the unknown section is never empty').not.toBe('nothing');
       expect(first.stdout, 'no line claims a withdrawn count').not.toMatch(/\d+ withdrawn/);
+      expect(first.stdout, 'the command is registered').not.toContain('unknown subcommand');
 
       const trailing = firstLines.filter((line) => line.trim() !== '');
       expect(trailing.at(-1), 'the last line is the promise').toBe('Nothing was changed.');
@@ -419,6 +423,10 @@ describe('MOVE-INVENTORY-OLD-SYSTEM', () => {
       );
       expect(result.stdout, 'no line claims a withdrawn count').not.toMatch(/\d+ withdrawn/);
       expect(result.stdout, 'a password never prints').not.toMatch(/:\*\*\*@|password=/);
+      expect(result.stdout, 'not one file object misses its bytes').not.toContain(
+        'bytes found for 0 of 1,155'
+      );
+      expect(result.stdout, 'the command is registered').not.toContain('unknown subcommand');
 
       const trailing = result.stdout.split('\n').filter((line) => line.trim() !== '');
       expect(trailing.at(-1), 'the last line is the promise').toBe('Nothing was changed.');
