@@ -1,0 +1,16 @@
+{
+  "evaluations": [
+    {
+      "task": "HIVE-008",
+      "approved_sha": "0dc6fea534d78a78f2d257e208ee11a4f5f1a7c3",
+      "selection_id": "sel-862ff026d0d51f9e",
+      "result": "INCOMPLETE",
+      "check_result": null,
+      "check_digest": null,
+      "case_ids": [],
+      "failed_finding_ids": [],
+      "repaired_finding_ids": []
+    }
+  ],
+  "selections": []
+}

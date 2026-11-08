@@ -269,13 +269,18 @@
           "merge_sha": "067b0e4963f433c81812f58ba08c0bcc0f1b2cba"
         },
         "HIVE-008": {
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "af0cedfe0432ca8801b166c4eac6f171fe32c539"
         },
         "FIX-HIVE-008-1": {
           "status": "completed",
           "merge_sha": "6409f56eb5f58301f00813ba10c3525e6c748850",
           "fixes": "HIVE-008"
+        },
+        "FIX-HIVE-006-1": {
+          "status": "completed",
+          "merge_sha": "9c63b27e4275fc8f34e962032ba006ad99b8cb49",
+          "fixes": "HIVE-006"
         }
       }
     },
