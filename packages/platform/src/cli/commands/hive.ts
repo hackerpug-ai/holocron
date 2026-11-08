@@ -246,6 +246,21 @@ export function readUnitAnswer(home: string): HiveUnitAnswer {
 }
 
 /**
+ * The unit, or the refusal that answers when the manager could not be asked.
+ *
+ * The caller decides what an unreadable unit means for its own verb; every such
+ * caller refuses `hive_unit_unreadable` with the same object and the same sentence,
+ * so that answer is decided once, here.
+ */
+export function unitOrRefusal(io: HiveIo): HiveUnit | number {
+  const answer = readUnitAnswer(io.home);
+  if (answer.kind === 'unreadable') {
+    return refuse(io, 'hive_unit_unreadable', { host: io.host, unit: answer.name });
+  }
+  return answer.unit;
+}
+
+/**
  * Reads the unit's own state, answering `enabled: false` when the manager could not be
  * asked. That is the shape its callers already read, and `not installed` and
  * `disabled` — the states a machine without `systemctl` (the operator's Mac) and a
@@ -475,11 +490,9 @@ async function runHere(command: ParsedCommand, io: VerbIo): Promise<number> {
     // before any module is loaded, and before anything is recorded. A unit whose
     // state could not be read is named as such — refusing `hive_not_running` there
     // would tell a person to start a hive that may already be running.
-    const answer = readUnitAnswer(io.home);
-    if (answer.kind === 'unreadable') {
-      return refuse(io, 'hive_unit_unreadable', { host: io.host, unit: answer.name });
-    }
-    if (!answer.unit.enabled) {
+    const unit = unitOrRefusal(io);
+    if (typeof unit === 'number') return unit;
+    if (!unit.enabled) {
       return refuse(io, 'hive_not_running', { host: io.host });
     }
   }
