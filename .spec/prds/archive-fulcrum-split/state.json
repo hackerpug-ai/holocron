@@ -987,7 +987,7 @@
           "merge_sha": null
         },
         "MON-001": {
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "2007c0a8005e3ecfb622bfcc86d654f657d091d0",
           "attempts": [
             {
@@ -1019,8 +1019,8 @@
           ]
         },
         "SHIP-002": {
-          "status": "in_review",
-          "merge_sha": null,
+          "status": "landed",
+          "merge_sha": "df38bacfcdc83b90dfa9540fc00f38cf48df6612",
           "attempts": [
             {
               "at": "2026-11-08T20:11:35.904079Z",
