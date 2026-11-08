@@ -25,12 +25,17 @@
  *    --env rehearsal` prints. Vectorize applies writes asynchronously, so it
  *    polls `wrangler vectorize info` until `vectorCount` and
  *    `processedUpToMutation` stop changing (up to five minutes) BEFORE it calls
- *    any vector missing; then it compares D1's passage ids with the ids the index
- *    lists, one id at a time. Equal counts never pass: one deleted vector and one
- *    foreign vector read as `missing 1, extra 1` and `vectors: not complete`,
- *    exit 1. The last figure is the local fleet's own telemetry row count for
- *    role `embed`, read from the platform's Postgres — the archive's embedding
- *    service is Workers AI, so this number must be 0.
+ *    any vector missing. The metadata lags what the index holds, so agreement has
+ *    to HOLD for a quiet window (45 s) before it is believed, and the listing
+ *    joins it: the verdict's ids are a listing that stayed unchanged for that
+ *    window AND agreed with the count the index reports, never one read taken
+ *    while the index was still propagating. Then it compares D1's passage ids
+ *    with that listing, one id at a time. Equal counts
+ *    never pass: one deleted vector and one foreign vector read as `missing 1,
+ *    extra 1` and `vectors: not complete`, exit 1. The last figure is the local
+ *    fleet's own telemetry row count for role `embed`, read from the platform's
+ *    Postgres — the archive's embedding service is Workers AI, so this number must
+ *    be 0.
  *
  * What this module never does: import the local fleet's embedding client, its
  * model resolver or its telemetry writer (a search of this directory for those
@@ -86,6 +91,18 @@ export const VECTORIZE_POLL_MS = 2_000;
  * moved across this many polls is.
  */
 export const VECTORIZE_STABLE_POLLS = 3;
+/**
+ * How long the index's counters and its listing must agree without changing.
+ *
+ * A poll COUNT is not enough. Measured against the live service on a private
+ * index holding five vectors: after one delete and one upsert the metadata
+ * reported the pre-delete world — `vectorCount: 5` beside a listing that still
+ * named the deleted id and had not yet named the new one — for about fifteen
+ * seconds, which is long enough for three "unchanged" polls to land inside it and
+ * call a tampered index complete. Forty-five seconds outlasts every lag measured
+ * here, and the 300 s budget above still bounds the whole wait.
+ */
+export const VECTORIZE_QUIET_MS = 45_000;
 /** How long one `wrangler vectorize info` call may take. */
 const WRANGLER_TIMEOUT_MS = 120_000;
 /** The role whose rows are the local fleet's embedding calls. */
@@ -389,7 +406,7 @@ export async function readVectorizeState(indexName: string): Promise<VectorizeSt
 }
 
 /**
- * Waits until Vectorize has stopped changing.
+ * Waits until Vectorize has stopped changing, and returns the ids it listed.
  *
  * Two things make an index settled here, and a fresh index fails the first of
  * them: its counters have to show a processed mutation at all (for about twenty
@@ -399,6 +416,17 @@ export async function readVectorizeState(indexName: string): Promise<VectorizeSt
  * `stablePolls` consecutive readings. Only then may a vector be called missing; a
  * run that read once straight after the upsert would report vectors that arrive a
  * minute later.
+ *
+ * The listing is held to the same test when `readIds` is given, because it lags
+ * the counters: it has to come back identical as well, and it has to agree with
+ * the count the index reports. A single listing read is never evidence — it can
+ * still name a vector the index has already dropped, and still miss one it has
+ * just taken in.
+ *
+ * Agreement has to HOLD for `quietMs`, not merely last a few polls: both of these
+ * numbers come from replicas that answer a stale-but-internally-consistent view
+ * for ten to twenty seconds after a write, so a short window can sit entirely
+ * inside one stale view and report it as settled.
  */
 export async function waitForVectorizeSettled(
   indexName: string,
@@ -406,6 +434,8 @@ export async function waitForVectorizeSettled(
     readonly budgetMs?: number;
     readonly pollMs?: number;
     readonly stablePolls?: number;
+    /** How long the readings must agree without changing before they are believed. */
+    readonly quietMs?: number;
     /**
      * The count the index must have reached before an unchanged reading counts.
      *
@@ -417,50 +447,70 @@ export async function waitForVectorizeSettled(
      * called missing.
      */
     readonly minVectorCount?: number;
-    /** A last check before an unchanged reading is believed; false keeps polling. */
-    readonly confirm?: (state: VectorizeState) => Promise<boolean>;
+    /**
+     * Reads the ids the index lists, when a verdict depends on them.
+     *
+     * Given this, the listing joins the settle test: it must stay unchanged for
+     * the quiet window and match `vectorCount`, so a verdict is never taken from
+     * one read taken while the index is still propagating.
+     */
+    readonly readIds?: (indexName: string) => Promise<readonly string[]>;
     readonly now?: () => number;
     readonly sleep?: (ms: number) => Promise<void>;
     readonly read?: (indexName: string) => Promise<VectorizeState>;
   } = {}
 ): Promise<{
   readonly state: VectorizeState;
+  /** The ids listed on the poll that settled (the last read when it did not). */
+  readonly ids: readonly string[];
   readonly waitedMs: number;
   readonly settled: boolean;
 }> {
   const budgetMs = options.budgetMs ?? VECTORIZE_SETTLE_BUDGET_MS;
   const pollMs = options.pollMs ?? VECTORIZE_POLL_MS;
   const stablePolls = Math.max(1, options.stablePolls ?? VECTORIZE_STABLE_POLLS);
+  const quietMs = Math.max(0, options.quietMs ?? VECTORIZE_QUIET_MS);
   const now = options.now ?? (() => Date.now());
   const sleep = options.sleep ?? ((ms: number) => new Promise((finish) => setTimeout(finish, ms)));
   const read = options.read ?? readVectorizeState;
+  const readIds = options.readIds;
 
   const startedAt = now();
   let previous = await read(indexName);
+  let previousIds: readonly string[] = readIds === undefined ? [] : await readIds(indexName);
   let unchanged = 0;
+  // When the counters and the listing first agreed, so agreement has to hold for
+  // `quietMs` and not merely for a few polls: a stale view is stable for seconds.
+  let quietSince: number | null = null;
   for (;;) {
     const waitedMs = now() - startedAt;
-    if (waitedMs >= budgetMs) return { state: previous, waitedMs, settled: false };
+    if (waitedMs >= budgetMs)
+      return { state: previous, ids: previousIds, waitedMs, settled: false };
     await sleep(pollMs);
     const next = await read(indexName);
-    const same =
+    const sameCounters =
       next.vectorCount === previous.vectorCount &&
       next.processedUpToMutation === previous.processedUpToMutation;
     previous = next;
+    const ids = readIds === undefined ? previousIds : await readIds(indexName);
+    const sameListing = readIds === undefined || sameIds(ids, previousIds);
+    previousIds = ids;
     const processed = next.processedUpToMutation !== null;
     const counted =
       options.minVectorCount === undefined || next.vectorCount >= options.minVectorCount;
-    if (!same || !processed || !counted) {
+    // The listing and the counters are read by different endpoints and disagree
+    // for a moment after every write, so a listing that contradicts the count is
+    // another reading to wait out, not a verdict.
+    const agreesWithCount = readIds === undefined || ids.length === next.vectorCount;
+    if (!sameCounters || !sameListing || !agreesWithCount || !processed || !counted) {
       unchanged = 0;
-      continue;
-    }
-    if (options.confirm !== undefined && !(await options.confirm(next))) {
-      unchanged = 0;
+      quietSince = null;
       continue;
     }
     unchanged += 1;
-    if (unchanged >= stablePolls) {
-      return { state: next, waitedMs: now() - startedAt, settled: true };
+    quietSince ??= now();
+    if (unchanged >= stablePolls && now() - quietSince >= quietMs) {
+      return { state: next, ids, waitedMs: now() - startedAt, settled: true };
     }
   }
 }
@@ -519,10 +569,12 @@ function jobsLine(jobsByStatus: Readonly<Record<string, number>>): string {
     .join(', ')}`;
 }
 
-/** True when the index lists exactly `wanted`: no id missing, none foreign. */
-function idsAreExactly(ids: readonly string[], wanted: ReadonlySet<string>): boolean {
-  if (ids.length !== wanted.size) return false;
-  return ids.every((id) => wanted.has(id));
+/** True when two listings name the same ids, whatever order they arrive in. */
+function sameIds(left: readonly string[], right: readonly string[]): boolean {
+  if (left.length !== right.length) return false;
+  const sortedLeft = [...left].sort();
+  const sortedRight = [...right].sort();
+  return sortedLeft.every((id, index) => id === sortedRight[index]);
 }
 
 /**
@@ -550,28 +602,23 @@ export async function verifyVectorCompleteness(
   const passageIds = passageRows.map((row) => String(row.id));
   const passageSet = new Set(passageIds);
 
-  // A first read that already lists exactly these ids means no vector can be
-  // called missing, so the settle wait would only delay the answer. Anything
-  // else waits for the index to stop changing BEFORE an id is called missing.
-  let indexIds = await api.listVectorIds(target.indexName);
-  let settled: Awaited<ReturnType<typeof waitForVectorizeSettled>>;
-  if (idsAreExactly(indexIds, passageSet)) {
-    settled = { state: await readVectorizeState(target.indexName), waitedMs: 0, settled: true };
-  } else {
-    settled = await waitForVectorizeSettled(target.indexName, {
-      minVectorCount: passageIds.length,
-      // Believed only when the ids the index lists agree with the count it
-      // reports: the two are read by different endpoints and can disagree for a
-      // moment after a write.
-      confirm: async (state: VectorizeState) =>
-        (await api.listVectorIds(target.indexName)).length === state.vectorCount,
-      ...(options.settleBudgetMs === undefined ? {} : { budgetMs: options.settleBudgetMs }),
-      ...(options.pollMs === undefined ? {} : { pollMs: options.pollMs }),
-      ...(options.now === undefined ? {} : { now: options.now }),
-      ...(options.sleep === undefined ? {} : { sleep: options.sleep }),
-    });
-    indexIds = await api.listVectorIds(target.indexName);
-  }
+  // Every verdict passes through the settle wait, and its ids come from the poll
+  // that settled: Vectorize's listing lags its own counters, so a read taken
+  // straight after a delete can still name the deleted vector and a read taken
+  // after an upsert can still miss the new one. Concluding from one such read is
+  // how an index that swapped a migrated passage for a stranger reads
+  // `missing 0, extra 0` and exits 0. There is no short-circuit: an index whose
+  // listing already looks right is waited for like any other, because "looks
+  // right" is exactly what a stale listing looks like.
+  const settled = await waitForVectorizeSettled(target.indexName, {
+    minVectorCount: passageIds.length,
+    readIds: (indexName: string) => api.listVectorIds(indexName),
+    ...(options.settleBudgetMs === undefined ? {} : { budgetMs: options.settleBudgetMs }),
+    ...(options.pollMs === undefined ? {} : { pollMs: options.pollMs }),
+    ...(options.now === undefined ? {} : { now: options.now }),
+    ...(options.sleep === undefined ? {} : { sleep: options.sleep }),
+  });
+  const indexIds = settled.ids;
 
   const indexSet = new Set(indexIds);
   const missing = passageIds.filter((id) => !indexSet.has(id)).sort();

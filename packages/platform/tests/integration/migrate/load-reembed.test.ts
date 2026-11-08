@@ -923,6 +923,23 @@ describe('LOAD-005 — the vectors the new archive makes for itself', () => {
         `tampered index: deleted ${String(victim)}, added ${FOREIGN_VECTOR_ID}, vectorCount ${String(restored.vectorCount)} of ${String(report.passages)} passages`
       );
 
+      // The world the criterion describes — the deleted id gone, the foreign one
+      // in — is established before the verdict is asked for: `list-vectors` lags
+      // `vectorCount`, so a read of the index is not the same thing as the index.
+      // The verifier's own guard is its settle wait; this only keeps the tampering
+      // from also being a race.
+      const tamperedListing = await waitFor(
+        () => api.listVectorIds(stack.indexName),
+        (ids) => ids.includes(FOREIGN_VECTOR_ID) && !ids.includes(victim as string),
+        120_000,
+        'the listing naming the foreign vector and dropping the deleted one'
+      );
+      log.line(
+        `tampered listing: ${String(tamperedListing.length)} ids, deleted id present ${String(
+          tamperedListing.includes(victim as string)
+        )}, foreign id present ${String(tamperedListing.includes(FOREIGN_VECTOR_ID))}`
+      );
+
       const tampered = await verifyVectorCompleteness(stack.target, {
         databaseUrl: telemetry.databaseUrl,
         print: (line: string) => log.line(`tampered report: ${line}`),
