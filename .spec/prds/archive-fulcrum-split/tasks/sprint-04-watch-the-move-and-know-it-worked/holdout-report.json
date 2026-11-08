@@ -21,6 +21,17 @@
       "case_ids": [],
       "failed_finding_ids": [],
       "repaired_finding_ids": []
+    },
+    {
+      "task": "MOVE-005",
+      "approved_sha": "ac3e834793dddc754c76f21861ff5b7ff8377c85",
+      "selection_id": "sel-4be5a5781b054502",
+      "result": "NONE_BOUND",
+      "check_result": null,
+      "check_digest": null,
+      "case_ids": [],
+      "failed_finding_ids": [],
+      "repaired_finding_ids": []
     }
   ],
   "selections": []
