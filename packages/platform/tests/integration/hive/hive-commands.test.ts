@@ -166,7 +166,7 @@ function shellQuoted(value: string): string {
   return `'${value.split("'").join(`'\\''`)}'`;
 }
 
-/** The `@@name` sections one host script printed, each body's trailing space removed. */
+/** The `@@name` sections one host script printed, each body joined as printed; callers trim. */
 function hostSections(raw: string): Map<string, string> {
   const found = new Map<string, string>();
   let name = '';
@@ -193,8 +193,6 @@ interface HostLocalRun {
   readonly status: number;
   readonly stdout: string;
   readonly stderr: string;
-  /** What the two streams and the exit status were, as one block, for the receipt. */
-  readonly raw: string;
 }
 
 /**
@@ -238,15 +236,19 @@ function hostLocalHive(
   const call = target.hostExec(script, { timeoutS: 120 });
   const sections = hostSections(call.stdout);
   const answered = (sections.get('exit') ?? '').trim();
+  if (!/^[0-9]+$/.test(answered)) {
+    throw new Error(
+      `the host printed no readable exit status for \`holo hive ${argv.join(' ')}\`: transport stdout was ${JSON.stringify(call.stdout)}, transport stderr was ${JSON.stringify(call.stderr)}`
+    );
+  }
   const decoded = (name: string): string => {
     const encoded = (sections.get(name) ?? '').trim();
     return encoded === '' ? '' : Buffer.from(encoded, 'base64').toString('utf8');
   };
   return {
-    status: /^[0-9]+$/.test(answered) ? Number(answered) : call.status,
+    status: Number(answered),
     stdout: decoded('stdout'),
     stderr: decoded('stderr'),
-    raw: `${call.stdout}${call.stderr === '' ? '' : `\n${call.stderr}`}`,
   };
 }
 
@@ -282,6 +284,33 @@ function expectHostNotSet(label: string, result: HoloHiveResult): void {
   expect(result.stdout.trimEnd(), `${label}: stdout`).toBe(HOST_NOT_SET_STDOUT);
   expect(result.stderr.trimEnd(), `${label}: stderr`).toBe(HOST_NOT_SET_STDERR);
   expectNoCountKeys(label, result);
+}
+
+/**
+ * The one refusal a unit the user manager cannot answer produces, byte for byte:
+ * exit 1, one stdout line holding the three keys in order, and one stderr line
+ * naming the host, the unit and the remedy. No verb that meets this condition
+ * changes a byte of it, so both FIX-HIVE-005-2 cases read it through here.
+ */
+function expectUnreadableUnit(label: string, result: HostLocalRun, unitName: string): void {
+  expect(
+    result.status,
+    `${label} exited ${String(result.status)}: ${result.stdout}${result.stderr}`
+  ).toBe(1);
+  const refused = result.stdout.trimEnd();
+  expect(refused.split('\n').length, `${label}: stdout was not one line: ${refused}`).toBe(1);
+  expect(refused, `${label}: stdout`).toBe(
+    `{"error": "hive_unit_unreadable", "host": "${HOST}", "unit": "${unitName}"}`
+  );
+  expect(
+    Object.keys(JSON.parse(refused) as Record<string, unknown>),
+    `${label}: the refusal is not the three keys in order`
+  ).toEqual(['error', 'host', 'unit']);
+  const refusedLines = result.stderr.trimEnd().split('\n');
+  expect(refusedLines.length, `${label}: stderr was not one line: ${result.stderr}`).toBe(1);
+  expect(refusedLines[0], `${label}: stderr`).toBe(
+    `holo hive: hive_unit_unreadable: the systemd user manager on ${HOST} could not say whether ${unitName} is enabled, so the hive's state is unknown and no counts are shown. Check it there with: systemctl --user is-enabled ${unitName}`
+  );
 }
 
 describe('HIVE-007 — holo hive checks its host setting first, then reads the hive through Herdr', () => {
@@ -632,34 +661,15 @@ describe('HIVE-007 — holo hive checks its host setting first, then reads the h
         clear: ['XDG_RUNTIME_DIR', 'DBUS_SESSION_BUS_ADDRESS'],
       });
 
-      // TC-1 — one single-line object, three keys in this order, exit 1.
-      expect(
-        unaskable.status,
-        `the unaskable read exited ${String(unaskable.status)}: ${unaskable.stdout}${unaskable.stderr}`
-      ).toBe(1);
-      const refused = unaskable.stdout.trimEnd();
-      expect(refused.split('\n').length, `stdout was not one line: ${refused}`).toBe(1);
-      expect(refused).toBe(
-        `{"error": "hive_unit_unreadable", "host": "${HOST}", "unit": "${unitName}"}`
-      );
-      const told = JSON.parse(refused) as Record<string, unknown>;
-      expect(Object.keys(told), 'the refusal is not the three keys in order').toEqual([
-        'error',
-        'host',
-        'unit',
-      ]);
+      // TC-1 and TC-2 — one single-line object, three keys in this order, exit 1,
+      // and one stderr line naming the host, the unit and the remedy.
+      expectUnreadableUnit('the unaskable read', unaskable, unitName);
+      const told = JSON.parse(unaskable.stdout.trimEnd()) as Record<string, unknown>;
       // No state, no pid, no count, no router: an unread unit is not a stopped hive.
       for (const key of ['state', 'pid', 'activeRuns', 'waiting', 'router', 'version']) {
         expect(Object.hasOwn(told, key), `the refusal carries ${key}`).toBe(false);
       }
       expectNoCountKeys('the unaskable status read', unaskable);
-
-      // TC-2 — one stderr line, naming the host, the unit and the remedy.
-      const refusalLines = unaskable.stderr.trimEnd().split('\n');
-      expect(refusalLines.length, `stderr was not one line: ${unaskable.stderr}`).toBe(1);
-      expect(refusalLines[0]).toBe(
-        `holo hive: hive_unit_unreadable: the systemd user manager on ${HOST} could not say whether ${unitName} is enabled, so the hive's state is unknown and no counts are shown. Check it there with: systemctl --user is-enabled ${unitName}`
-      );
 
       // TC-3 — the operator's own read, after the refusal, is the bytes it was.
       const again = holoHive(['status', '--json'], { home: own.home });
@@ -676,7 +686,6 @@ describe('HIVE-007 — holo hive checks its host setting first, then reads the h
         readable: { state: facts['state'], pid: facts['pid'], version: facts['version'] },
         hostExecEnv: 'env -u XDG_RUNTIME_DIR -u DBUS_SESSION_BUS_ADDRESS',
         unaskableRefusal: receipt(unaskable),
-        unaskableRaw: unaskable.raw,
         readableAfterRefusal: receipt(again),
         byteIdentical: again.stdout === readable.stdout,
       });
@@ -712,25 +721,7 @@ describe('HIVE-007 — holo hive checks its host setting first, then reads the h
       clear: ['XDG_RUNTIME_DIR', 'DBUS_SESSION_BUS_ADDRESS'],
       stdin: JSON.stringify({ topic: TOPIC }),
     });
-    expect(
-      unaskable.status,
-      `the unaskable enqueue exited ${String(unaskable.status)}: ${unaskable.stdout}${unaskable.stderr}`
-    ).toBe(1);
-    const refused = unaskable.stdout.trimEnd();
-    expect(refused.split('\n').length, `stdout was not one line: ${refused}`).toBe(1);
-    expect(refused).toBe(
-      `{"error": "hive_unit_unreadable", "host": "${HOST}", "unit": "${unitName}"}`
-    );
-    expect(Object.keys(JSON.parse(refused) as Record<string, unknown>)).toEqual([
-      'error',
-      'host',
-      'unit',
-    ]);
-    const refusalLines = unaskable.stderr.trimEnd().split('\n');
-    expect(refusalLines.length, `stderr was not one line: ${unaskable.stderr}`).toBe(1);
-    expect(refusalLines[0]).toBe(
-      `holo hive: hive_unit_unreadable: the systemd user manager on ${HOST} could not say whether ${unitName} is enabled, so the hive's state is unknown and no counts are shown. Check it there with: systemctl --user is-enabled ${unitName}`
-    );
+    expectUnreadableUnit('the unaskable enqueue', unaskable, unitName);
     expectNoCountKeys('the unaskable enqueue', unaskable);
 
     // ── neither refusal recorded anything ──
@@ -748,7 +739,6 @@ describe('HIVE-007 — holo hive checks its host setting first, then reads the h
       readableRun: receipt(readableRun),
       hostExecEnv: 'env -u XDG_RUNTIME_DIR -u DBUS_SESSION_BUS_ADDRESS',
       unaskableRun: receipt(unaskable),
-      unaskableRaw: unaskable.raw,
       counts: counted.stdout.trim(),
     });
   }, 900_000);
