@@ -334,6 +334,7 @@ describe('FLOW-MIGR01-parity-searches', () => {
   let key = '';
   let revokedKey = '';
   let door = '';
+  let world: FixtureWorld | null = null;
 
   beforeAll(async () => {
     // Never a skip: this flow needs two live services and says so.
@@ -344,7 +345,11 @@ describe('FLOW-MIGR01-parity-searches', () => {
     }
     runDir = mkdtempSync(join(tmpdir(), 'move-007-'));
     door = rehearsalDoorUrl();
-  }, 60_000);
+    // The old system's own data model, filled by the old system's own tools. It is
+    // the source the real snapshot runner copies, so the fixture the flow rehearses
+    // is the commit corpus as the old product writes it — never a hand-built one.
+    world = await buildFixtureWorld(runDir, { runId: `move007_flow_${String(process.pid)}` });
+  }, 1_200_000);
 
   afterAll(async () => {
     if (key !== '') {
@@ -357,6 +362,7 @@ describe('FLOW-MIGR01-parity-searches', () => {
         ...process.env,
       });
     }
+    if (world !== null) await world.stop();
     if (runDir !== '') rmSync(runDir, { recursive: true, force: true });
   }, 300_000);
 
@@ -371,12 +377,23 @@ describe('FLOW-MIGR01-parity-searches', () => {
     };
 
     try {
+      if (world === null) throw new Error('the fixture world did not build');
       const searches = fixtureSearches();
       writeFileSync(knownAnswersPath(runDir), `${JSON.stringify(searches, null, 2)}\n`, 'utf8');
 
       // ── the fixture snapshot, made by the real runner ──────────────────────
       const made = await runHolo(
-        ['migrate', 'snapshot', '--dataset', 'fixture', '--out', snapshotPath(runDir), '--json'],
+        [
+          'migrate',
+          'snapshot',
+          '--source',
+          world.databaseUrl,
+          '--blobs',
+          world.blobDir,
+          '--to',
+          snapshotPath(runDir),
+          '--json',
+        ],
         { ...process.env },
         REHEARSE_TIMEOUT_MS
       );
