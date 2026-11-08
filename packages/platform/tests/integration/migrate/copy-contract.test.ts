@@ -584,6 +584,7 @@ describe('MOVE-COPY-STAGE-RESUME', () => {
     const emptyReport = await runStages({
       snapshotDir: emptyDir,
       env,
+      stages: [],
       bundle: openBundle(bundleDir),
     });
     expect(emptyReport.ran).toEqual([]);
