@@ -278,6 +278,54 @@ export function sharedWordsIn(
 // ── the old side ───────────────────────────────────────────────────────────
 
 /**
+ * The old system's own migrations that describe `inference_telemetry`.
+ *
+ * 0013 creates the table; 0028 widens its provider check. Both are re-runnable —
+ * every statement is `IF NOT EXISTS` or a drop-then-add — so applying them to an
+ * already-migrated cluster changes nothing.
+ */
+const TELEMETRY_MIGRATIONS: readonly string[] = [
+  '0013_inference_telemetry.sql',
+  '0028_escape_provider_deepseek.sql',
+];
+
+/** The old system's migration directory, read as the schema's own authority. */
+const MIGRATIONS_DIR = join(import.meta.dirname, '..', 'db', 'migrations');
+
+/** One migration file's statements, split the way drizzle splits them. */
+function migrationStatements(file: string): string[] {
+  const text = readFileSync(join(MIGRATIONS_DIR, file), 'utf8');
+  return text
+    .split('--> statement-breakpoint')
+    .map((chunk) => chunk.trim())
+    .filter((chunk) =>
+      chunk
+        .split('\n')
+        .map((line) => line.trim())
+        .some((line) => line !== '' && !line.startsWith('--'))
+    );
+}
+
+/**
+ * Give the snapshot's restored cluster the one table the fleet's `embed` role
+ * writes to.
+ *
+ * A snapshot carries the eight content tables and nothing else: MOVE-004's own
+ * `dropStaysBehind` drops every other public table of the source, and
+ * `inference_telemetry` is one of them. The fleet's embed path records a row per
+ * call and is fail-closed, so without the table every query vector — and with it
+ * the old system's whole side — would be reported as a dead role. The DDL comes
+ * from the old system's own migration files, never from a copy typed here.
+ */
+async function restoreTelemetryTable(side: OldSide): Promise<void> {
+  for (const file of TELEMETRY_MIGRATIONS) {
+    for (const statement of migrationStatements(file)) {
+      await side.sql.unsafe(statement);
+    }
+  }
+}
+
+/**
  * Open the old system for this run.
  *
  * A snapshot directory starts its own restored cluster once, and both readers
@@ -320,7 +368,7 @@ export async function openOldSide(snapshot: string): Promise<OldSide> {
     throw error;
   }
   const sql = createSql(url, { max: 2 });
-  return {
+  const side: OldSide = {
     spec: dir,
     databaseUrl: url,
     db: createDb(sql),
@@ -331,6 +379,13 @@ export async function openOldSide(snapshot: string): Promise<OldSide> {
       await cluster.stop();
     },
   };
+  try {
+    await restoreTelemetryTable(side);
+  } catch (error) {
+    await side.close();
+    throw error;
+  }
+  return side;
 }
 
 /** One document row as the old system holds it. */
