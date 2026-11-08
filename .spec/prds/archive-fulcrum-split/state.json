@@ -722,7 +722,7 @@
           ]
         },
         "MOVE-004": {
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "dbbbd2c99ce5eb6f579b4d42e887b459cbf9283c",
           "attempts": [
             {

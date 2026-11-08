@@ -663,3 +663,34 @@ Sprint 01 and Sprint 02 tests this task changes: none.
  "integration_obligations": []
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "LOAD-002",
+  "commit_sha": "860a1ccefaa25aa3a1dbc7962f8e61eeddb9391a",
+  "done": "Built LOAD-002: `packages/platform/src/migrate/load/d1-import.ts` (NEW), the `d1-import` stage registered in `stage-list.ts` at order 20, and `packages/platform/tests/integration/migrate/load-d1-import.test.ts` (NEW) with the three named cases. `importExport(bundleDir, target)` / `importBundle(bundle, target)` load documents, sources, passages, file_objects and document_assets in dependency order through bound-parameter batches of at most 2 MB — one REST `batch` per chunk, so a chunk commits whole or not at all. The committed-chunk record is the destination: a rerun reads the key columns out of D1, counts the chunks whose every row is already there, prints the `skipped` line and sends only the rest; every insert is `ON CONFLICT(id) DO NOTHING` (composite key on document_assets) and no `INSERT OR REPLACE` exists. A bundle is refused whole, before the first send, when a `document.content` exceeds `MAX_ROW_BYTES` (read as data out of `packages/archive/src/door/limits.ts` = 8,323,072) or a document carries `writer_client_id`/`last_editor_client_id` — by id and both numbers, or by line number. After the last chunk `passages_fts` is rebuilt and integrity-checked; the stage's `verify` compares each table's destination count with the bundle manifest's `rows` plus that integrity check. All three cases were RED against the tree before the module existed (collection failure, exit 1, per case) and GREEN after, each verifying through real D1 queries against its own throwaway stack, with every stack and bucket deleted (leftover sweep clean). Root typecheck, platform-src typecheck, biome and fallow:boundaries all exit 0 on the committed tree.",
+  "deviations": [
+    "The fixture `export_corpus_40` carries one file object and one `document_assets` row beyond the three parts its description names (justified under assumptions); every named record still holds and is asserted.",
+    "The row-guard case's oversize document keeps the passages of its original text instead of re-chunking the 8 MB body."
+  ],
+  "concerns": [
+    "The reused LOAD-001 harness writes its per-run `wrangler.jsonc` under `.tmp/LOAD-001/private-stacks`, so a LOAD-002 run leaves a LOAD-001-named scratch directory. The harness is outside this task's WRITE-ALLOWED set, so it was used unmodified.",
+    "`importBundle` holds every row of a table in memory (`openBundle` already parses the whole bundle eagerly) and reads the table's key set into a `Set` before sending. Fine for the measured corpus (1,886 documents) but it is not a streaming loader; a much larger archive would want the key read paginated.",
+    "`verifyImported` runs the FTS5 `integrity-check` on every call, including a rerun that is about to be skipped. It is one statement, but on a much larger passage set it is a scan the runner pays at the top of every stage pass.",
+    "A Cloudflare non-SQL failure inside the child process (e.g. `CF_API_AUTH`) exits 1, the same code a bundle refusal uses; the message distinguishes them, the exit code does not."
+  ],
+  "findings": [
+    "D1 accepts the FTS5 special commands over the REST endpoint — the task's stated open measurement: `INSERT INTO passages_fts(passages_fts) VALUES('rebuild')` and `INSERT INTO passages_fts(passages_fts, rank) VALUES('integrity-check', 1)` both complete through one `batch`, and `SELECT count(*) FROM passages_fts WHERE passages_fts MATCH 'archive'` returned 480 hits post-load.",
+    "A `document.content` of exactly 8,323,072 bytes travels through one bound parameter shaped as `{batch:[{sql,params}]}`, is accepted, and reads back as `length(CAST(content AS BLOB)) = 8323072`; the door's 64 KiB headroom assumption holds for these row shapes on this stack. The same body is 4,161,536 characters, so a character-counting guard would have passed it — the byte measurement is what refuses the 8,323,073-byte twin.",
+    "One batch per chunk plus `ON CONFLICT DO NOTHING` makes the resume exact: killing the loader after 31 of 516 passages left 20 passages chunks of which the rerun skipped 15 and sent 5, produced `skipped 15 committed chunk(s)`, 516 passages, and 0 repeated ids.",
+    "The row guard before the first send is what keeps a refusal clean: the over-limit run exited 1 naming `document 00000000-0000-4000-8000-000000000007` with `8323073`/`8323072` and left `0` documents, so no earlier chunk of the 40-document table committed."
+  ],
+  "scope_impact": [],
+  "feedback": [
+    "One stale throwaway D1 from an earlier LOAD-001 cycle is still on the account: `holocron-archive-it-verified-157s-mw7tlzwu` (uuid `cf68b2fd-209d-447e-ad86-20b80ef58f1d`). It is not this task's resource and was left alone; the sprint sweep should delete it.",
+    "The private-stack harness hardcodes `.tmp/LOAD-001/private-stacks` as its scratch root, so every later LOAD task's runs are filed under LOAD-001. A one-line `scratchRoot` option would let each task keep its own, but the file is outside this task's WRITE-ALLOWED set."
+  ]
+}
+```
