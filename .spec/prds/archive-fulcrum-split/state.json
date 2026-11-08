@@ -592,7 +592,7 @@
       "pr": null,
       "tasks": {
         "MOVE-010": {
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "ce62272f74651dcdc02d37273528909741291978",
           "attempts": [
             {
@@ -604,8 +604,8 @@
           ]
         },
         "MOVE-011": {
-          "status": "in_review",
-          "merge_sha": null,
+          "status": "landed",
+          "merge_sha": "e1345f66a58914c5d6f957b00e879ef07674349b",
           "attempts": [
             {
               "at": "2026-11-08T05:21:21.324419Z",
