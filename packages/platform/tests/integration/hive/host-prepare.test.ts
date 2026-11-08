@@ -442,9 +442,10 @@ describe('HIVE-002 — the hive host is prepared once and takes releases', () =>
     // FIX-GATE-7-1: `<RUN>-a` exists, but the host is not serving it (`current` is
     // `<RUN>-b`), so the id is claimed again — the previous tree leaves in one
     // rename and the release lands. The guard itself never touches `current`; the
-    // release's own install step repoints it to the release that just landed
-    // (`hive-release.sh` :180-181), which is the tree `holo hive start` then runs
-    // and what the gate's step 17 reads back as `version <id>-u1`.
+    // release's own INSTALL step, whose last two lines link `current.next` and
+    // rename it over `current`, repoints it to the release that just landed, which
+    // is the tree `holo hive start` then runs and what the gate's step 17 reads
+    // back as `version <id>-u1`.
     const marked = onHost(`${HOME_SH}; : > "$h/releases/$2/STALE-MARKER"`, [
       PRIVATE_HOME,
       `${RUN}-a`,
@@ -462,8 +463,8 @@ describe('HIVE-002 — the hive host is prepared once and takes releases', () =>
     expect(repeated.stderr).not.toContain('already exists');
     expect(readCurrent()).toBe(`releases/${RUN}-a`);
 
-    // The previous tree left in one rename rather than being deleted in place: the
-    // marker written into it is gone and nothing named `.replaced` is left behind.
+    // The displaced tree is gone rather than reused in place: the marker written
+    // into it is absent, and nothing named `.replaced` is left behind.
     const marker = onHost(
       `${HOME_SH}; test -e "$h/releases/$2/STALE-MARKER" && echo present || echo absent`,
       [PRIVATE_HOME, `${RUN}-a`]

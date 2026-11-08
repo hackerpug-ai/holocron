@@ -139,15 +139,19 @@ describe('FIX-GATE-7-1 — a mission template identity is the repository’s, no
       '/home/dev/fulcrum/releases/1ab1e97cf-u1/packages/platform/fleet/manifest.json';
 
     // The release's own absolute path loses its release and keeps its meaning.
-    expect(packageRelativeManifestPath(releaseManifestPath)).toBe(COMPILED_RELATIVE_VALUE);
+    const recordedRelease = packageRelativeManifestPath(releaseManifestPath);
+    expect(recordedRelease).toBe(COMPILED_RELATIVE_VALUE);
+    expect(recordedRelease.startsWith('/')).toBe(false);
+    expect(recordedRelease).not.toContain('releases/');
 
     // So does the repository's own absolute path — no absolute prefix, no release
     // id, no leading slash.
     const localManifestPath = defaultManifestPath();
-    expect(packageRelativeManifestPath(localManifestPath)).toBe(COMPILED_RELATIVE_VALUE);
-    expect(COMPILED_RELATIVE_VALUE.startsWith('/')).toBe(false);
-    expect(COMPILED_RELATIVE_VALUE).not.toContain('releases/');
-    expect(COMPILED_RELATIVE_VALUE).not.toContain('1ab1e97cf');
+    const recordedLocal = packageRelativeManifestPath(localManifestPath);
+    expect(recordedLocal).toBe(COMPILED_RELATIVE_VALUE);
+    expect(recordedLocal.startsWith('/')).toBe(false);
+    expect(recordedLocal).not.toContain('releases/');
+    expect(recordedLocal).not.toContain('1ab1e97cf');
 
     // The loader still opens the real absolute file: the compile only records the identity.
     expect(localManifestPath.startsWith('/')).toBe(true);
