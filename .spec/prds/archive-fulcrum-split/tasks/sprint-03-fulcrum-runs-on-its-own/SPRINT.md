@@ -81,6 +81,7 @@ integration_schedule:
 | FIX-HIVE-006-1 | Grade an archive passage on its own recorded attestation so a hive research run finishes on the real corpus | mastra-implementer | FIX | 5 | D |
 | FIX-HIVE-005-1 | Refuse a second run of a topic an earlier run holds, and repair three fixtures the replay found stale | mastra-implementer | FIX | 5 | D |
 | FIX-HIVE-005-2 | Name an unaskable unit instead of a stopped hive, and make the refusal's printed remedy wait on the run it means | mastra-implementer | FIX | 3 | D |
+| FIX-GATE-7-1 | Keep a template's identity free of the release it was compiled in, and let a release id be claimed again when no hive runs from it | mastra-implementer | FIX | 5 | D |
 
 **Waves:** A(2) → B(2) → C(4) → D(2) — 4 waves over 10 tasks (≈2.5 at once) · 63 pts
 
