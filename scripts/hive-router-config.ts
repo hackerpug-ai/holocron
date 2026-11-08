@@ -84,11 +84,8 @@ interface Deployment {
 }
 
 interface Fleet {
-  nodeId: string;
   port: number;
   keyEnv: string;
-  nodeSet: string[];
-  suffix: string;
   roles: FleetRole[];
   deployments: Deployment[];
 }
@@ -191,7 +188,7 @@ function parseFleet(raw: string): Fleet {
     return a.litellm_params.api_base < b.litellm_params.api_base ? -1 : 1;
   });
 
-  return { nodeId, port, keyEnv, nodeSet: pool, suffix, roles, deployments };
+  return { port, keyEnv, roles, deployments };
 }
 
 function main(argv: string[]): void {
