@@ -201,8 +201,14 @@ function isTerminal(status: string): boolean {
 
 /** One mission run still holding the topic it was admitted for. */
 export interface ActiveMissionRun {
+  /** `mission_runs.id` — the holder whose subject blocks the topic, and the row a close names. */
   readonly id: string;
   readonly status: string;
+  /**
+   * `mission_runs.idempotency_key` — the local run id the runtime was handed, which
+   * is the key `hive_runs.local_run_id` and `holo hive run --wait` share.
+   */
+  readonly localRunId: string;
 }
 
 /** What a refusal is about: the topic that was asked for, and the machine it is on. */
@@ -226,8 +232,12 @@ export async function readActiveMissionRun(
   sql: Sql,
   topic: string
 ): Promise<ActiveMissionRun | null> {
-  const rows = await sql<{ id: string; status: string }[]>`
-    SELECT id::text AS id, status
+  // `idempotency_key` rides beside `id` because the two name different things: `id`
+  // is the holder whose subject blocks the topic (and the id `abandonMissionRun()`
+  // closes), while `idempotency_key` is the local run id the runtime was handed —
+  // the key `hive_runs.local_run_id` and `--wait` share.
+  const rows = await sql<{ id: string; status: string; idempotency_key: string }[]>`
+    SELECT id::text AS id, status, idempotency_key
     FROM mission_runs
     WHERE template_key = ${HIVE_RUN_TEMPLATE_KEY}
       AND goal = ${topic}
@@ -237,7 +247,7 @@ export async function readActiveMissionRun(
   `;
   const row = rows[0];
   if (row === undefined) return null;
-  return { id: row.id, status: row.status };
+  return { id: row.id, status: row.status, localRunId: row.idempotency_key };
 }
 
 /** What the operator can do about the run that holds the topic, in that run's own terms. */
@@ -245,7 +255,14 @@ function closingClause(active: ActiveMissionRun): string {
   if (active.status === 'suspended') {
     return `A suspended run never finishes by itself, so it must be closed in the hive's database before this topic can run again.`;
   }
-  return `Wait for it with: holo hive run --wait ${active.id}`;
+  // The remedy names the id `--wait` resolves, never the mission row's own id: an
+  // operator who follows the sentence must reach the run, not `run_not_found`. A key
+  // that is not a run id would be refused as `usage`, so that case prescribes the read
+  // verb instead of a wait that cannot be typed.
+  if (!UUID_PATTERN.test(active.localRunId)) {
+    return 'Watch it with: holo hive status --json';
+  }
+  return `Wait for it with: holo hive run --wait ${active.localRunId}`;
 }
 
 /**
