@@ -11,7 +11,10 @@
  *   `bin/holo migrate writers --source <fixture url> --watch 10` answers with
  *   the runner's own writing line and, inside it, the `job_runs` rows the
  *   scheduler wrote. Then the test stops that process group, waits for
- *   `pg_stat_activity` to hold no session of it, and the same command answers
+ *   `pg_stat_activity` to hold no session of it, and — while its own probe
+ *   connection keeps a live client backend beating `select 1` inside the
+ *   window, so a verdict that counted sessions would answer "being written" —
+ *   the same command answers
  *   `no one is writing the old system's database (watched 10 seconds)` with
  *   exit 0.
  * - AC-2: `bin/holo migrate writers` against the real old system on the
@@ -87,6 +90,17 @@ const FIRST_FIRE_WAIT_MS = 300_000;
 const SESSION_DRAIN_WAIT_MS = 120_000;
 /** The window both guard runs watch. */
 const WATCH_SECONDS = 10;
+/**
+ * How often the quiet watch is kept company by this lane's own probe session.
+ *
+ * The contract's control is that a session connected to the database is not a
+ * writer. `pg_stat_activity` only reports a backend whose `state_change` is
+ * inside the window, so one beat every two seconds keeps the probe's own
+ * backend inside a ten-second window for its whole length.
+ */
+const QUIET_BEAT_MS = 2_000;
+/** Beats that must land inside the window for the control to have been in place. */
+const MIN_QUIET_BEATS = 3;
 
 let runDir = '';
 let fixture: FixtureWorld | null = null;
@@ -166,6 +180,49 @@ async function otherSessions(): Promise<number> {
        and pid <> pg_backend_pid()
   `;
   return Number(rows[0]?.n ?? 0);
+}
+
+/**
+ * Keep one live, non-writing client session inside the quiet window.
+ *
+ * The verdict AC-1 defends is changed rows, never sessions. A lane that drains
+ * `pg_stat_activity` to zero before the quiet run cannot make that distinction
+ * fail: a verdict that counted sessions answers "quiet" for exactly the same
+ * reason the honest one does, and the contract's control — a session connected
+ * to the database must not read as a writer — never occurs.
+ *
+ * So this loop keeps the lane's own probe connection beating `select 1` across
+ * the quiet watch. The read touches no user table, so `pg_stat_user_tables`
+ * stands still while `pg_stat_activity` holds a real client backend for the
+ * whole window: a verdict that counted sessions says "being written" instead,
+ * and the lane goes red.
+ *
+ * It returns how many beats landed, so the lane asserts the control was really
+ * in place instead of assuming a timer fired.
+ */
+async function quietBeats(): Promise<{ stop: () => Promise<number> }> {
+  let beats = 0;
+  let stopped = false;
+  let failure: unknown = null;
+  const loop = (async () => {
+    try {
+      while (!stopped) {
+        await sql()`select 1 as beat`;
+        beats += 1;
+        await sleep(QUIET_BEAT_MS);
+      }
+    } catch (error) {
+      failure = error;
+    }
+  })();
+  return {
+    stop: async () => {
+      stopped = true;
+      await loop;
+      if (failure !== null) throw failure;
+      return beats;
+    },
+  };
 }
 
 /** The tail of the scheduler's own output, so the evidence shows what it logged. */
@@ -293,10 +350,22 @@ describe('MOVE-WRITERS-GUARD', () => {
       say(`pg_stat_activity sessions from the stopped scheduler=${sessions}`);
       expect(sessions, 'pg_stat_activity holds no session of the stopped process group').toBe(0);
 
+      // Keep one non-writing session connected across the quiet watch. The
+      // contract's control is that a session being present is not a writer, and
+      // a window with no session at all cannot exercise it.
+      const beat = await quietBeats();
       const quiet = await holo(
         ['migrate', 'writers', '--source', world().databaseUrl, '--watch', String(WATCH_SECONDS)],
         GUARD_TIMEOUT_MS
       );
+      const beats = await beat.stop();
+      say(
+        `non-writing client session kept inside the quiet window: ${beats} × \`select 1\` from the probe connection`
+      );
+      expect(
+        beats,
+        'a live, non-writing client session was inside the quiet window (the control the verdict must survive)'
+      ).toBeGreaterThanOrEqual(MIN_QUIET_BEATS);
       say(
         `holo migrate writers (scheduler stopped) → exit=${quiet.code}\nstdout:\n${quiet.stdout}\nstderr:\n${quiet.stderr}`
       );
