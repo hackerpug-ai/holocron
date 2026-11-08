@@ -456,6 +456,11 @@
           "status": "completed",
           "merge_sha": "9c63b27e4275fc8f34e962032ba006ad99b8cb49",
           "fixes": "HIVE-006"
+        },
+        "FIX-HIVE-005-1": {
+          "status": "completed",
+          "merge_sha": "cb26be44d61ff4e612b8c74295c59e82473d7393",
+          "fixes": "HIVE-005"
         }
       },
       "questions": [
@@ -570,28 +575,57 @@
         "sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone",
         "sprint-02-every-tool-name-an-agent-knew-still-answers-at-the-cloud-door"
       ],
-      "status": "planned",
+      "status": "in_progress",
       "history": [
         {
           "status": "planned",
           "at": "2026-11-05T04:45:30Z",
           "by": "agent"
+        },
+        {
+          "status": "in_progress",
+          "at": "2026-11-08T05:12:08Z",
+          "by": "sprint_handoff register-implementer"
         }
       ],
       "branch": null,
       "pr": null,
       "tasks": {
         "MOVE-010": {
-          "status": "pending",
-          "merge_sha": null
+          "status": "landed",
+          "merge_sha": "ce62272f74651dcdc02d37273528909741291978",
+          "attempts": [
+            {
+              "at": "2026-11-08T05:12:08.775412Z",
+              "kind": "implementer",
+              "ref": "ses_e4680834effeRXr9sEGagPLYpw",
+              "by": "sprint_handoff register-implementer"
+            }
+          ]
         },
         "MOVE-011": {
-          "status": "pending",
-          "merge_sha": null
+          "status": "in_review",
+          "merge_sha": null,
+          "attempts": [
+            {
+              "at": "2026-11-08T05:21:21.324419Z",
+              "kind": "implementer",
+              "ref": "ses_e466cf961ffeNIEqdIRE1uczm1",
+              "by": "sprint_handoff register-implementer"
+            }
+          ]
         },
         "SHR-001": {
-          "status": "pending",
-          "merge_sha": null
+          "status": "completed",
+          "merge_sha": "ae6d3ba6bd5ca15249afb5fbc36c797ad179a2f4",
+          "attempts": [
+            {
+              "at": "2026-11-08T05:12:15.389716Z",
+              "kind": "implementer",
+              "ref": "ses_e4680834dffe1BQN4eF1zhTR0Y",
+              "by": "sprint_handoff register-implementer"
+            }
+          ]
         },
         "LOAD-001": {
           "status": "pending",
