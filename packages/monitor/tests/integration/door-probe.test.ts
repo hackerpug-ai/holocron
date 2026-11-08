@@ -5,11 +5,16 @@
  * the real operator CLI. Nothing is mocked, nothing is skipped, and no case
  * sends a real key anywhere except the archive's own preview door:
  *
- * - AC-1 issues a real `archive:read` client on preview with `bin/holo`, counts
- *   the door's tools with one raw `tools/list` POST, probes with the SDK client,
- *   and reads the client's LAST USED back out of D1. The probe's `toolCount` has
- *   to equal the raw count, so a probe that answers `ok: true` without opening
- *   the door cannot pass, and D1's own stamp proves the handshake was admitted.
+ * - AC-1 issues TWO real `archive:read` clients on preview with `bin/holo` and
+ *   keeps them apart on purpose: one (`dprb-raw-<run>`) sends the single raw
+ *   `tools/list` POST this case counts with, the other (`dprb-<run>`) is touched
+ *   by nothing but `probeDoor`. The probe's `toolCount` has to equal the raw
+ *   count, so a probe that answers `ok: true` with a guessed number cannot pass;
+ *   and because only the probe ever presents `dprb-<run>`, that client's D1 LAST
+ *   USED moving from `never` to a UTC stamp can only be the probe's own admitted
+ *   initialize. One client for both jobs cannot prove that: a raw POST is an
+ *   admitted request too, so it stamps the row before the probe runs and a probe
+ *   that never leaves the machine would inherit its stamp.
  * - AC-2 revokes a client and probes with its secret, then probes with a literal
  *   bearer that matches no row, and checks that neither serialized verdict holds
  *   the key.
@@ -277,44 +282,82 @@ function observe(label: string, value: unknown): void {
 
 describe('DPRB-001 — the monitor probes the real archive door', () => {
   it('DPRB-HEALTHY a fresh preview key opens the door and the verdict carries its own name and tool count', async () => {
+    // Two clients, and they may not swap jobs. `dprb-raw-<run>` sends the one raw
+    // `tools/list` POST whose count TC-2 compares; `dprb-<run>` is presented to
+    // nothing except `probeDoor`. Sharing one client would let the raw POST stamp
+    // the row the case reads afterwards, so the case would pass even if the probe
+    // never sent a byte — which is exactly what a no-contact stub does.
     const name = `dprb-${RUN}`;
+    const rawName = `dprb-raw-${RUN}`;
     const secret = await issuePreviewClient(name);
     try {
-      // The fixture's own first record: a fresh client may read and has never
-      // been used, so the LAST USED the case reads afterwards is this probe's.
-      const before = await previewClientRow(name);
-      observe('before.may', before.may);
-      observe('before.lastUsed', before.lastUsed);
-      expect(before.may, `${name} was issued archive:read only`).toBe('read');
-      expect(before.lastUsed, `${name} has never opened the door`).toBe('never');
+      const rawSecret = await issuePreviewClient(rawName);
+      try {
+        // The fixture's own first record, for both clients: a fresh client may
+        // read and has never been used.
+        const before = await previewClientRow(name);
+        observe('before.may', before.may);
+        observe('before.lastUsed', before.lastUsed);
+        expect(before.may, `${name} was issued archive:read only`).toBe('read');
+        expect(before.lastUsed, `${name} has never opened the door`).toBe('never');
 
-      const rawCount = await rawToolCount(PREVIEW_DOOR, secret);
-      observe('raw tools/list count', rawCount);
-      expect(rawCount, 'the preview door serves at least one tool').toBeGreaterThanOrEqual(1);
+        const rawBefore = await previewClientRow(rawName);
+        observe('raw before.may', rawBefore.may);
+        observe('raw before.lastUsed', rawBefore.lastUsed);
+        expect(rawBefore.may, `${rawName} was issued archive:read only`).toBe('read');
+        expect(rawBefore.lastUsed, `${rawName} has never opened the door`).toBe('never');
 
-      const verdict = await probeDoor({ url: PREVIEW_DOOR, key: secret, timeoutMs: 10_000 });
-      observe('verdict', verdict);
-      if (!verdict.ok) {
-        throw new Error(`expected a healthy door, read ${verdict.reason}: ${verdict.detail}`);
+        // The door's `tools/list` is one unfiltered list for every admitted key
+        // (packages/archive/src/door/endpoint.ts lines 267-279), so the count the
+        // raw client reads is the count the probe's own key would read.
+        const rawCount = await rawToolCount(PREVIEW_DOOR, rawSecret);
+        observe('raw tools/list count', rawCount);
+        expect(rawCount, 'the preview door serves at least one tool').toBeGreaterThanOrEqual(1);
+
+        // The raw POST is itself an admitted request, so its client's row carries
+        // the stamp: this is the very D1 write the probe's own initialize makes,
+        // observed once before it is used as proof of the probe.
+        const rawAfter = await previewClientRow(rawName);
+        observe('raw after.lastUsed', rawAfter.lastUsed);
+        expect(rawAfter.lastUsed, `${rawName} shows the UTC time of the raw POST`).toMatch(
+          UTC_STAMP
+        );
+
+        // And the probe's client is still untouched after that POST, so any stamp
+        // it carries from here on is the probe's alone.
+        const beforeProbe = await previewClientRow(name);
+        observe('beforeProbe.lastUsed', beforeProbe.lastUsed);
+        expect(beforeProbe.lastUsed, `${name} is stamped by nothing but the probe`).toBe('never');
+
+        const verdict = await probeDoor({ url: PREVIEW_DOOR, key: secret, timeoutMs: 10_000 });
+        observe('verdict', verdict);
+        if (!verdict.ok) {
+          throw new Error(`expected a healthy door, read ${verdict.reason}: ${verdict.detail}`);
+        }
+        expect(verdict.server, "the verdict carries the door's own serverInfo name").toBe(
+          'holocron-archive'
+        );
+        expect(verdict.toolCount, 'the verdict counts what a raw tools/list POST counts').toBe(
+          rawCount
+        );
+        expect(verdict.ms, 'the verdict reports how long the probe took').toBeGreaterThanOrEqual(0);
+        expect(JSON.stringify(verdict), 'a healthy verdict never holds the key').not.toContain(
+          secret
+        );
+
+        // D1's own stamp, attributed: `dprb-<run>` was `never` immediately before
+        // `probeDoor` and no other request ever carried it, so an admitted
+        // initialize reaching the door is the only thing that can have written
+        // this row. A probe that stays home leaves it `never` and fails here.
+        const after = await previewClientRow(name);
+        observe('after.lastUsed', after.lastUsed);
+        expect(after.lastUsed, `${name} shows the UTC time of the probe`).toMatch(UTC_STAMP);
+        expect(after.lastUsed, 'the stamp is the run day').not.toBe('never');
+        expect(isRecentUtcDay((after.lastUsed.match(/^\S+/) ?? [''])[0] as string)).toBe(true);
+      } finally {
+        const revokedRaw = await revokePreviewClient(rawName);
+        observe('revoked raw', revokedRaw.trim());
       }
-      expect(verdict.server, "the verdict carries the door's own serverInfo name").toBe(
-        'holocron-archive'
-      );
-      expect(verdict.toolCount, 'the verdict counts what a raw tools/list POST counts').toBe(
-        rawCount
-      );
-      expect(verdict.ms, 'the verdict reports how long the probe took').toBeGreaterThanOrEqual(0);
-      expect(JSON.stringify(verdict), 'a healthy verdict never holds the key').not.toContain(
-        secret
-      );
-
-      // D1's own stamp: an admitted initialize reads and writes `client_keys`,
-      // so the row moves only when the handshake really reached the door.
-      const after = await previewClientRow(name);
-      observe('after.lastUsed', after.lastUsed);
-      expect(after.lastUsed, `${name} shows the UTC time of the probe`).toMatch(UTC_STAMP);
-      expect(after.lastUsed, 'the stamp is the run day').not.toBe('never');
-      expect(isRecentUtcDay((after.lastUsed.match(/^\S+/) ?? [''])[0] as string)).toBe(true);
     } finally {
       const revoked = await revokePreviewClient(name);
       observe('revoked', revoked.trim());
