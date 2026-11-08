@@ -33,7 +33,7 @@ export interface PgBossJob<Data> {
  * namespace, and under this package's tsconfig the instance type is not reachable
  * through an import type (`import type PgBoss from 'pg-boss'` resolves to the
  * namespace, and `typeof import('pg-boss')` is not a constructor). Rather than
- * abandon types at this seam, the hive names the five calls it makes: the object
+ * abandon types at this seam, the hive names the six calls it makes: the object
  * handed in is always the real `PgBoss`, and a version that changed these
  * signatures would fail to typecheck here.
  */

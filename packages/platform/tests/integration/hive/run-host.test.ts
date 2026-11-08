@@ -27,7 +27,12 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { type HostCall, openPrivateHive, type PrivateHive } from './harness/private-hive';
+import {
+  type HostCall,
+  openPrivateHive,
+  type PrivateHive,
+  sleepSync,
+} from './harness/private-hive';
 
 const PLATFORM_IT = process.env.PLATFORM_IT === '1';
 const HOST = (process.env.HOLO_HIVE_HOST ?? '').trim();
@@ -61,11 +66,6 @@ function observe(name: string, observation: Record<string, unknown>): void {
 /** One shell word from any value: single quotes around it, inner quotes escaped. */
 function quote(value: string): string {
   return `'${value.split("'").join(`'\\''`)}'`;
-}
-
-/** Blocks this thread without a timer, the way the harness does. */
-function sleepSync(ms: number): void {
-  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 }
 
 /** The world's home and release, spelled absolutely for a host argv. */
