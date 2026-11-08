@@ -11,13 +11,18 @@
  * path compared the remote schema to `migrations/`.
  *
  * `wrangler d1 migrations list <binding> --remote` prints the UNAPPLIED files.
- * This script runs it for both environments and fails unless each one says
+ * This script runs it for all three environments and fails unless each one says
  * "No migrations to apply!", so a deploy that skipped a migration is a red
  * exit, not a discovery six steps into a human test.
  *
+ * LOAD-001 added `rehearsal`: the load gate's archive is its own D1, and a
+ * rehearsal that is behind `migrations/` fails the gate's first step exactly as
+ * a stale preview fails this sprint's checks.
+ *
  * Usage:
- *   node scripts/check-deploy-migrations.mjs            # both environments
- *   node scripts/check-deploy-migrations.mjs --preview  # preview only
+ *   node scripts/check-deploy-migrations.mjs             # all three environments
+ *   node scripts/check-deploy-migrations.mjs --preview   # preview only
+ *   node scripts/check-deploy-migrations.mjs --rehearsal # rehearsal only
  *   node scripts/check-deploy-migrations.mjs --production
  */
 
@@ -37,15 +42,18 @@ const UP_TO_DATE = 'No migrations to apply!';
 /** One deployable environment: its label and the `--env` flag that selects it. */
 const ENVIRONMENTS = [
   { label: 'preview', args: ['--env', 'preview'] },
+  { label: 'rehearsal', args: ['--env', 'rehearsal'] },
   { label: 'production', args: [] },
 ];
 
 const argv = new Set(process.argv.slice(2));
 const wanted = argv.has('--preview')
   ? ENVIRONMENTS.filter((environment) => environment.label === 'preview')
-  : argv.has('--production')
-    ? ENVIRONMENTS.filter((environment) => environment.label === 'production')
-    : ENVIRONMENTS;
+  : argv.has('--rehearsal')
+    ? ENVIRONMENTS.filter((environment) => environment.label === 'rehearsal')
+    : argv.has('--production')
+      ? ENVIRONMENTS.filter((environment) => environment.label === 'production')
+      : ENVIRONMENTS;
 
 let failed = false;
 

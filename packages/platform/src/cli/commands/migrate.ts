@@ -26,6 +26,8 @@
 import { blobsCommand } from '../../migrate/blobs.ts';
 import { runExportCommand } from '../../migrate/export.ts';
 import { inventoryCommand } from '../../migrate/inventory.ts';
+import { archiveTarget, readArchiveConfig } from '../../migrate/load/cf-api.ts';
+import { resetArchive } from '../../migrate/load/reset.ts';
 import { runRehearseCommand } from '../../migrate/rehearse.ts';
 import { isMigrateFailure, MIGRATE_EXIT, MigrateError, openSource } from '../../migrate/source.ts';
 import {
@@ -72,6 +74,12 @@ export const MIGRATE_SUBCOMMANDS: MigrateSubcommand[] = [
     run: runWriters,
   },
   {
+    name: 'reset',
+    summary:
+      'empty the rehearsal archive again, so a load run can start twice (--env rehearsal only).',
+    run: runReset,
+  },
+  {
     name: 'export',
     summary:
       'write the import bundle from a snapshot — every moving table, no creation writer, every share link unchanged',
@@ -84,6 +92,106 @@ export const MIGRATE_SUBCOMMANDS: MigrateSubcommand[] = [
     run: ({ argv, json }) => runRehearseCommand(argv, json),
   },
 ];
+
+/** The one environment a reset may empty. Every other name is refused. */
+const RESET_ENVIRONMENT = 'rehearsal';
+
+/**
+ * MOVE-011's sentence for a call with no `--env`. It is repeated here rather
+ * than imported because that task's `destination.ts` is landed separately and
+ * the wording is the contract, not the module.
+ */
+const PRODUCTION_SENTENCE =
+  'holo migrate: production is never read or written by a rehearsal command; pass --env <rehearsal stack>';
+
+/** The refusal gate step 8 asserts, printed before any request is built. */
+export const RESET_REFUSAL = 'holo migrate reset: only the rehearsal archive can be emptied';
+
+/** A count as a person reads it: thousands separators, `0` stays `0`. */
+function humanCount(count: number): string {
+  return count.toLocaleString('en-US');
+}
+
+/** `--env <name>` / `--env=<name>`, or the reason the arguments are unreadable. */
+function resetEnvironment(argv: readonly string[]): { env: string | null; problem: string | null } {
+  let env: string | null = null;
+  for (let index = 0; index < argv.length; index += 1) {
+    const token = argv[index] as string;
+    if (token === '--env') {
+      const value = argv[index + 1];
+      if (value === undefined || value === '') return { env: null, problem: '--env needs a name' };
+      env = value;
+      index += 1;
+    } else if (token.startsWith('--env=')) {
+      const value = token.slice('--env='.length);
+      if (value === '') return { env: null, problem: '--env needs a name' };
+      env = value;
+    } else {
+      return { env, problem: `unknown flag: ${token}` };
+    }
+  }
+  return { env, problem: null };
+}
+
+/**
+ * `holo migrate reset --env <name>` — the one command that empties the rehearsal
+ * archive, and the one command that refuses every other environment before a
+ * request is built.
+ *
+ * Exit codes (lead ruling F2): 0 emptied, 2 refused or malformed, 4 could not
+ * check (a missing or wrong credential), 1 checked and not done (a step was
+ * refused while the archive still holds something).
+ */
+async function runReset(context: MigrateContext): Promise<number> {
+  const { env, problem } = resetEnvironment(context.argv);
+  if (problem !== null) {
+    process.stderr.write(`holo migrate reset: ${problem}\n`);
+    return MIGRATE_EXIT.refused;
+  }
+  if (env === null) {
+    process.stderr.write(`${PRODUCTION_SENTENCE}\n`);
+    return MIGRATE_EXIT.refused;
+  }
+  if (env !== RESET_ENVIRONMENT) {
+    // Refuse before any request: not even wrangler.jsonc is read for this name.
+    process.stderr.write(`${RESET_REFUSAL}\n`);
+    return MIGRATE_EXIT.refused;
+  }
+
+  try {
+    const target = archiveTarget(RESET_ENVIRONMENT, readArchiveConfig());
+    const counts = await resetArchive(target, {
+      log: (line) => process.stderr.write(`${line}\n`),
+    });
+    if (context.json) {
+      process.stdout.write(
+        `${JSON.stringify({
+          documents: counts.documents,
+          passages: counts.passages,
+          file_objects: counts.fileObjects,
+          vectors: counts.vectors,
+        })}\n`
+      );
+    } else {
+      process.stdout.write(
+        `rehearsal archive emptied: documents ${humanCount(counts.documents)}, passages ${humanCount(
+          counts.passages
+        )}, file objects ${humanCount(counts.fileObjects)}, vectors ${humanCount(counts.vectors)}\n`
+      );
+    }
+    return MIGRATE_EXIT.ok;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    // A missing or refused credential means nothing was checked; any other
+    // refusal means the archive was checked and is not empty.
+    const code = (error as { code?: unknown }).code;
+    const exitCode =
+      code === 'CF_API_AUTH' || code === 'CF_API_UNAVAILABLE'
+        ? MIGRATE_EXIT.couldNotCheck
+        : MIGRATE_EXIT.notDone;
+    throw new MigrateError(message, exitCode);
+  }
+}
 
 /** What `holo migrate writers` reads from its own arguments. */
 type WritersOptions = {
