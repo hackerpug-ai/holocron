@@ -1,157 +1,181 @@
 {
-  "evaluations": [
-    {
-      "task": "EMB-001",
-      "approved_sha": "046a2dc2670e008aa6fc705c8131310a7f79e562",
-      "selection_id": "sel-6d8be09dcf3d644c",
-      "result": "INCOMPLETE",
-      "check_result": "FAIL",
-      "check_digest": "ac49ca014877e36939f69c60dcc962559d713e5d9707f65fb0daa8bb1916a180",
-      "case_ids": [
-        "retr02-rename-altclient",
-        "retr02-rename-positive",
-        "retr02-sweep-positive"
-      ],
-      "failed_finding_ids": [
-        "hf-52d71e57ec1f",
-        "hf-02f9ec824c6c",
-        "hf-4de025c02101"
-      ],
-      "repaired_finding_ids": []
-    },
-    {
-      "task": "TOOL-001",
-      "approved_sha": "39b9a202bba57d3aef91571027cbe9314b3d5047",
-      "selection_id": "sel-6d8be09dcf3d644c",
-      "result": "INCOMPLETE",
-      "check_result": "FAIL",
-      "check_digest": "7320fe4693b5d6c12331ee884bea3fe2e4d17706707ed6d332879b4aedffe2f9",
-      "case_ids": [
-        "retr02-idempotent-altclient",
-        "retr02-idempotent-negative",
-        "retr02-idempotent-positive",
-        "retr02-idempotent-preserve",
-        "retr02-sweep-altclient",
-        "retr02-sweep-negative",
-        "retr02-sweep-positive",
-        "retr02-sweep-preserve"
-      ],
-      "failed_finding_ids": [
-        "hf-52d71e57ec1f",
-        "hf-ec1a0a19c483",
-        "hf-41197437bc74",
-        "hf-d0111c7f80d5",
-        "hf-becb2be6753a",
-        "hf-4cf201673bc7"
-      ],
-      "repaired_finding_ids": []
-    },
-    {
-      "task": "TOOL-002",
-      "approved_sha": "ab061c7fc5c4c74321e7908541b609ddac423749",
-      "selection_id": "sel-6d8be09dcf3d644c",
-      "result": "INCOMPLETE",
-      "check_result": "FAIL",
-      "check_digest": "69cc4ffdc5d3e5b3a190a7363b641bdc905bb83990ee524ef0841807d545bfb6",
-      "case_ids": [
-        "retr02-rename-altclient",
-        "retr02-rename-negative",
-        "retr02-rename-positive",
-        "retr02-rename-preserve",
-        "retr02-sweep-altclient",
-        "retr02-sweep-positive",
-        "retr02-sweep-preserve"
-      ],
-      "failed_finding_ids": [
-        "hf-52d71e57ec1f",
-        "hf-ec1a0a19c483",
-        "hf-41197437bc74",
-        "hf-02f9ec824c6c",
-        "hf-de327daff8a8",
-        "hf-4de025c02101"
-      ],
-      "repaired_finding_ids": []
-    },
-    {
-      "task": "TOOL-007",
-      "approved_sha": "bea543f8939c25cdd3f29a2946654fcb48e2ce5e",
-      "selection_id": "sel-6d8be09dcf3d644c",
-      "result": "INCOMPLETE",
-      "check_result": "INCOMPLETE",
-      "check_digest": "4dd2e7d65d21c213658a13571a1161a9cfdf7cbbd01d974af36ed3270cda724d",
-      "case_ids": [
-        "retr02-idempotent-altclient",
-        "retr02-idempotent-negative",
-        "retr02-idempotent-positive",
-        "retr02-idempotent-preserve",
-        "retr02-rename-altclient",
-        "retr02-rename-negative",
-        "retr02-rename-positive",
-        "retr02-rename-preserve",
-        "retr02-sweep-altclient",
-        "retr02-sweep-negative",
-        "retr02-sweep-positive",
-        "retr02-sweep-preserve"
-      ],
-      "failed_finding_ids": [],
-      "repaired_finding_ids": []
-    },
-    {
-      "task": "sprint-end",
-      "approved_sha": "153395d75feb1b2f84d440c4979a7681324c7339",
-      "selection_id": "sel-6d8be09dcf3d644c",
-      "result": "INCOMPLETE",
-      "check_result": "INCOMPLETE",
-      "check_digest": "21577f4b6a73415e8ce29386db179280bf58cb8bd7736ff3f3afcbaa72ca329f",
-      "case_ids": [
-        "retr02-idempotent-altclient",
-        "retr02-idempotent-negative",
-        "retr02-idempotent-positive",
-        "retr02-idempotent-preserve",
-        "retr02-rename-altclient",
-        "retr02-rename-negative",
-        "retr02-rename-positive",
-        "retr02-rename-preserve",
-        "retr02-sweep-altclient",
-        "retr02-sweep-negative",
-        "retr02-sweep-positive",
-        "retr02-sweep-preserve"
-      ],
-      "failed_finding_ids": [],
-      "repaired_finding_ids": []
-    },
-    {
-      "task": "sprint-end",
-      "approved_sha": "4e4c163f64e038fb7f3ede2eba48bd8f3a16bf5e",
-      "selection_id": "sel-6d8be09dcf3d644c",
-      "result": "INCOMPLETE",
-      "check_result": "INCOMPLETE",
-      "check_digest": "5160b17a3c8c71a9941688640af245dd47a7721d351ade0eb55ee52701fa6f1f",
-      "case_ids": [
-        "retr02-idempotent-altclient",
-        "retr02-idempotent-negative",
-        "retr02-idempotent-positive",
-        "retr02-idempotent-preserve",
-        "retr02-rename-altclient",
-        "retr02-rename-negative",
-        "retr02-rename-positive",
-        "retr02-rename-preserve",
-        "retr02-sweep-altclient",
-        "retr02-sweep-negative",
-        "retr02-sweep-positive",
-        "retr02-sweep-preserve"
-      ],
-      "failed_finding_ids": [],
-      "repaired_finding_ids": []
-    }
-  ],
-  "selections": [
-    {
-      "selection_id": "sel-6d8be09dcf3d644c",
-      "run_count": 16,
-      "valid_run_count": 16,
-      "unfinished_attempt_count": 0,
-      "invalid_record_count": 0
-    }
-  ]
+ "evaluations": [
+  {
+   "task": "EMB-001",
+   "approved_sha": "046a2dc2670e008aa6fc705c8131310a7f79e562",
+   "selection_id": "sel-6d8be09dcf3d644c",
+   "result": "INCOMPLETE",
+   "check_result": "FAIL",
+   "check_digest": "ac49ca014877e36939f69c60dcc962559d713e5d9707f65fb0daa8bb1916a180",
+   "case_ids": [
+    "retr02-rename-altclient",
+    "retr02-rename-positive",
+    "retr02-sweep-positive"
+   ],
+   "failed_finding_ids": [
+    "hf-52d71e57ec1f",
+    "hf-02f9ec824c6c",
+    "hf-4de025c02101"
+   ],
+   "repaired_finding_ids": []
+  },
+  {
+   "task": "TOOL-001",
+   "approved_sha": "39b9a202bba57d3aef91571027cbe9314b3d5047",
+   "selection_id": "sel-6d8be09dcf3d644c",
+   "result": "INCOMPLETE",
+   "check_result": "FAIL",
+   "check_digest": "7320fe4693b5d6c12331ee884bea3fe2e4d17706707ed6d332879b4aedffe2f9",
+   "case_ids": [
+    "retr02-idempotent-altclient",
+    "retr02-idempotent-negative",
+    "retr02-idempotent-positive",
+    "retr02-idempotent-preserve",
+    "retr02-sweep-altclient",
+    "retr02-sweep-negative",
+    "retr02-sweep-positive",
+    "retr02-sweep-preserve"
+   ],
+   "failed_finding_ids": [
+    "hf-52d71e57ec1f",
+    "hf-ec1a0a19c483",
+    "hf-41197437bc74",
+    "hf-d0111c7f80d5",
+    "hf-becb2be6753a",
+    "hf-4cf201673bc7"
+   ],
+   "repaired_finding_ids": []
+  },
+  {
+   "task": "TOOL-002",
+   "approved_sha": "ab061c7fc5c4c74321e7908541b609ddac423749",
+   "selection_id": "sel-6d8be09dcf3d644c",
+   "result": "INCOMPLETE",
+   "check_result": "FAIL",
+   "check_digest": "69cc4ffdc5d3e5b3a190a7363b641bdc905bb83990ee524ef0841807d545bfb6",
+   "case_ids": [
+    "retr02-rename-altclient",
+    "retr02-rename-negative",
+    "retr02-rename-positive",
+    "retr02-rename-preserve",
+    "retr02-sweep-altclient",
+    "retr02-sweep-positive",
+    "retr02-sweep-preserve"
+   ],
+   "failed_finding_ids": [
+    "hf-52d71e57ec1f",
+    "hf-ec1a0a19c483",
+    "hf-41197437bc74",
+    "hf-02f9ec824c6c",
+    "hf-de327daff8a8",
+    "hf-4de025c02101"
+   ],
+   "repaired_finding_ids": []
+  },
+  {
+   "task": "TOOL-007",
+   "approved_sha": "bea543f8939c25cdd3f29a2946654fcb48e2ce5e",
+   "selection_id": "sel-6d8be09dcf3d644c",
+   "result": "INCOMPLETE",
+   "check_result": "INCOMPLETE",
+   "check_digest": "4dd2e7d65d21c213658a13571a1161a9cfdf7cbbd01d974af36ed3270cda724d",
+   "case_ids": [
+    "retr02-idempotent-altclient",
+    "retr02-idempotent-negative",
+    "retr02-idempotent-positive",
+    "retr02-idempotent-preserve",
+    "retr02-rename-altclient",
+    "retr02-rename-negative",
+    "retr02-rename-positive",
+    "retr02-rename-preserve",
+    "retr02-sweep-altclient",
+    "retr02-sweep-negative",
+    "retr02-sweep-positive",
+    "retr02-sweep-preserve"
+   ],
+   "failed_finding_ids": [],
+   "repaired_finding_ids": []
+  },
+  {
+   "task": "sprint-end",
+   "approved_sha": "153395d75feb1b2f84d440c4979a7681324c7339",
+   "selection_id": "sel-6d8be09dcf3d644c",
+   "result": "INCOMPLETE",
+   "check_result": "INCOMPLETE",
+   "check_digest": "21577f4b6a73415e8ce29386db179280bf58cb8bd7736ff3f3afcbaa72ca329f",
+   "case_ids": [
+    "retr02-idempotent-altclient",
+    "retr02-idempotent-negative",
+    "retr02-idempotent-positive",
+    "retr02-idempotent-preserve",
+    "retr02-rename-altclient",
+    "retr02-rename-negative",
+    "retr02-rename-positive",
+    "retr02-rename-preserve",
+    "retr02-sweep-altclient",
+    "retr02-sweep-negative",
+    "retr02-sweep-positive",
+    "retr02-sweep-preserve"
+   ],
+   "failed_finding_ids": [],
+   "repaired_finding_ids": []
+  },
+  {
+   "task": "sprint-end",
+   "approved_sha": "4e4c163f64e038fb7f3ede2eba48bd8f3a16bf5e",
+   "selection_id": "sel-6d8be09dcf3d644c",
+   "result": "INCOMPLETE",
+   "check_result": "INCOMPLETE",
+   "check_digest": "5160b17a3c8c71a9941688640af245dd47a7721d351ade0eb55ee52701fa6f1f",
+   "case_ids": [
+    "retr02-idempotent-altclient",
+    "retr02-idempotent-negative",
+    "retr02-idempotent-positive",
+    "retr02-idempotent-preserve",
+    "retr02-rename-altclient",
+    "retr02-rename-negative",
+    "retr02-rename-positive",
+    "retr02-rename-preserve",
+    "retr02-sweep-altclient",
+    "retr02-sweep-negative",
+    "retr02-sweep-positive",
+    "retr02-sweep-preserve"
+   ],
+   "failed_finding_ids": [],
+   "repaired_finding_ids": []
+  },
+  {
+   "task": "sprint-end",
+   "approved_sha": "9abf004c50cc93c0a00f82ea712eb34005e8c78b",
+   "selection_id": "sel-6d8be09dcf3d644c",
+   "result": "INCOMPLETE",
+   "check_result": "INCOMPLETE",
+   "check_digest": "1fabc7b4ed9a5e7faa450aa6e9c763e5688b5a35b5321590103ac4c89e49e001",
+   "case_ids": [
+    "retr02-idempotent-altclient",
+    "retr02-idempotent-negative",
+    "retr02-idempotent-positive",
+    "retr02-idempotent-preserve",
+    "retr02-rename-altclient",
+    "retr02-rename-negative",
+    "retr02-rename-positive",
+    "retr02-rename-preserve",
+    "retr02-sweep-altclient",
+    "retr02-sweep-negative",
+    "retr02-sweep-positive",
+    "retr02-sweep-preserve"
+   ],
+   "failed_finding_ids": [],
+   "repaired_finding_ids": []
+  }
+ ],
+ "selections": [
+  {
+   "selection_id": "sel-6d8be09dcf3d644c",
+   "run_count": 16,
+   "valid_run_count": 16,
+   "unfinished_attempt_count": 0,
+   "invalid_record_count": 0
+  }
+ ]
 }
