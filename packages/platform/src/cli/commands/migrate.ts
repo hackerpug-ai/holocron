@@ -23,7 +23,13 @@
  * - `--json` is the group's own global flag; a subcommand receives it as
  *   `context.json` and writes snake_case keys (lead ruling F2).
  */
-import { isMigrateFailure, MIGRATE_EXIT } from '../../migrate/source.ts';
+import { isMigrateFailure, MIGRATE_EXIT, MigrateError, openSource } from '../../migrate/source.ts';
+import {
+  DEFAULT_WATCH_SECONDS,
+  describeReport,
+  findWriters,
+  reportJson,
+} from '../../migrate/writers.ts';
 
 /** What one subcommand receives: its own arguments, and the group's `--json`. */
 export type MigrateContext = {
@@ -52,7 +58,90 @@ export type MigrateSubcommand = {
  * (LOAD-001), vectors (LOAD-005) and reembed (LOAD-006) each add one entry here
  * and keep the others.
  */
-export const MIGRATE_SUBCOMMANDS: MigrateSubcommand[] = [];
+export const MIGRATE_SUBCOMMANDS: MigrateSubcommand[] = [
+  {
+    name: 'writers',
+    summary:
+      'watch the old system’s database and name the process writing it, or say no one is writing it',
+    run: runWriters,
+  },
+];
+
+/** What `holo migrate writers` reads from its own arguments. */
+type WritersOptions = {
+  /** `--source`: the reader's shape, defaulting to the old system over SSH. */
+  source: string | undefined;
+  /** `--watch`: the window in whole seconds. */
+  watchSeconds: number;
+};
+
+/**
+ * Parse `writers`' flags.
+ *
+ * A malformed request is refused with the group's own exit code (2) and a
+ * sentence naming what is missing; the window is never silently defaulted when
+ * the operator typed something else.
+ */
+function parseWritersArgs(argv: readonly string[]): WritersOptions {
+  let source: string | undefined;
+  let watchSeconds = DEFAULT_WATCH_SECONDS;
+
+  for (let index = 0; index < argv.length; index += 1) {
+    const token = argv[index];
+    if (token === '--source' || token === '--watch') {
+      const value = argv[index + 1];
+      if (value === undefined || value.startsWith('--')) {
+        throw new MigrateError(
+          `malformed request: ${token} needs a value (writers: --source <spec>, --watch <seconds>)`,
+          MIGRATE_EXIT.refused
+        );
+      }
+      if (token === '--source') {
+        source = value;
+      } else {
+        const seconds = Number(value);
+        if (!Number.isInteger(seconds) || seconds < 1) {
+          throw new MigrateError(
+            `malformed --watch '${value}': a window is a whole number of seconds, 1 or more`,
+            MIGRATE_EXIT.refused
+          );
+        }
+        watchSeconds = seconds;
+      }
+      index += 1;
+      continue;
+    }
+    throw new MigrateError(
+      `malformed request: writers does not know '${token}' (writers: --source <spec>, --watch <seconds>)`,
+      MIGRATE_EXIT.refused
+    );
+  }
+
+  return { source, watchSeconds };
+}
+
+/**
+ * `holo migrate writers [--source <spec>] [--watch <seconds>]`.
+ *
+ * Reads the source twice across the window and answers with the rows changed,
+ * the process that changed them and the jobs it wrote. Exit 3 while anything
+ * writes, 0 when nothing did, 4 when the old system could not be reached — the
+ * number comes from the error's own `exitCode`, never from the wording.
+ */
+async function runWriters(context: MigrateContext): Promise<number> {
+  const options = parseWritersArgs(context.argv);
+  const source = await openSource(options.source);
+  try {
+    const report = await findWriters(source, { watchSeconds: options.watchSeconds });
+    const text = context.json
+      ? `${JSON.stringify(reportJson(report))}\n`
+      : `${describeReport(report).join('\n')}\n`;
+    process.stdout.write(text);
+    return report.writing ? MIGRATE_EXIT.writing : MIGRATE_EXIT.ok;
+  } finally {
+    await source.close();
+  }
+}
 
 /** The usage block, printed on `holo migrate`, `holo migrate --help` and a refusal. */
 export function migrateUsageLines(): string[] {
