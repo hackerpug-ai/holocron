@@ -592,8 +592,8 @@
       "pr": null,
       "tasks": {
         "MOVE-010": {
-          "status": "in_review",
-          "merge_sha": null,
+          "status": "landed",
+          "merge_sha": "ce62272f74651dcdc02d37273528909741291978",
           "attempts": [
             {
               "at": "2026-11-08T05:12:08.775412Z",
@@ -616,7 +616,7 @@
           ]
         },
         "SHR-001": {
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "ae6d3ba6bd5ca15249afb5fbc36c797ad179a2f4",
           "attempts": [
             {
