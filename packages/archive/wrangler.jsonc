@@ -54,9 +54,11 @@
     // byte-identical from packages/web/wrangler.jsonc.
     "PUBLIC_DOCS_ORIGIN": "https://docs.holocrnlib.com"
   },
-  // DOOR-021 — the preview stack, the stack every rehearsal and every gate step
-  // writes to, because the door has no delete tool and production must never be
-  // touched by a rehearsal (CAP-MIGR-01). Wrangler inherits neither
+  // DOOR-021 — the preview stack, the stack sprint 01 and sprint 02's gate steps
+  // wrote to. From LOAD-001 the load gate's steps run against `env.rehearsal`
+  // below instead, because preview already holds those sprints' counts and the
+  // door has no delete tool. Production must never be touched by a rehearsal
+  // (CAP-MIGR-01). Wrangler inherits neither
   // `d1_databases`, `r2_buckets`, `vars` nor `workers_dev` into an environment,
   // so every binding and var is restated here on purpose: preview shares no
   // database id and no bucket name with production, and the resource names make
@@ -106,6 +108,58 @@
         // The preview door answers on its own workers.dev host, never on the
         // production address above.
         "DOOR_URL": "https://holocron-archive-preview.justin-d51.workers.dev/mcp",
+        "PUBLIC_DOCS_ORIGIN": "https://docs.holocrnlib.com"
+      }
+    },
+    // LOAD-001 — the rehearsal stack: the archive the load gate (sprint 04) and
+    // every later measurement write to, because the gate compares the old
+    // system's counts with the new archive's and preview already holds sprint
+    // 01's and sprint 02's counts. It shares no resource with preview or
+    // production; `bin/holo migrate reset --env rehearsal` is the one command
+    // that returns it to empty, and it refuses every other environment. Wrangler
+    // inherits neither `d1_databases`, `r2_buckets`, `vectorize`, `ai`, `vars`,
+    // `triggers` nor `workers_dev` into an environment, so every one is restated
+    // here on purpose.
+    //
+    // DOOR_MODE is deliberately absent: the write lock is production's, and a
+    // rehearsal that inherited it would answer ARCHIVE_READ_ONLY to every write.
+    "rehearsal": {
+      "name": "holocron-archive-rehearsal",
+      "workers_dev": true,
+      // DOOR-014 — the same every-minute recovery sweep, explicitly restated.
+      "triggers": {
+        "crons": ["* * * * *"]
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "holocron-archive-rehearsal",
+          "database_id": "59ca8df2-df62-419a-bc5f-0e985383be24",
+          "migrations_dir": "migrations"
+        }
+      ],
+      "r2_buckets": [
+        {
+          "binding": "FILES",
+          "bucket_name": "holocron-files-rehearsal"
+        }
+      ],
+      // EMB-001's identity, inherited at creation and impossible to change
+      // afterwards: 1024 dimensions because Workers AI bge-large-en-v1.5 emits
+      // 1024, cosine, and the three metadata indexes created before the first
+      // vector landed.
+      "vectorize": [
+        {
+          "binding": "VECTORIZE",
+          "index_name": "holocron-archive-passages-rehearsal",
+          "remote": true
+        }
+      ],
+      "ai": {
+        "binding": "AI"
+      },
+      "vars": {
+        "DOOR_URL": "https://holocron-archive-rehearsal.justin-d51.workers.dev/mcp",
         "PUBLIC_DOCS_ORIGIN": "https://docs.holocrnlib.com"
       }
     }
