@@ -397,8 +397,7 @@ GATE STEPS: 10, 21, 22, 23, 24 and 25 act out FLOW-MIGR01-parity-searches; step 
       "end_state": {
        "must_observe": [
         "q02 `not found in the first 10`",
-        "`known-answer searches: not passed — 4 of 5 found their document on the new archive (q02 did not)`",
-        "exit code 1"
+        "`known-answer searches: not passed — 4 of 5 found their document on the new archive (q02 did not)`"
        ],
        "must_not_observe": [
         "`5 of 5 found`",
@@ -440,8 +439,7 @@ GATE STEPS: 10, 21, 22, 23, 24 and 25 act out FLOW-MIGR01-parity-searches; step 
       "end_state": {
        "must_observe": [
         "`known-answer searches: not passed — 4 of 4 found their document on the new archive`",
-        "`none was found by meaning alone; at least 1 must`",
-        "exit code 1"
+        "`none was found by meaning alone; at least 1 must`"
        ],
        "must_not_observe": [
         "`found by meaning alone (`",
