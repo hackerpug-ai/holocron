@@ -89,6 +89,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 
 import { type HoloHiveResult, holoHive } from './harness/holo-hive';
 import {
+  abandonMissionRun,
   type HostCall,
   hostExec,
   hostFileRead,
@@ -496,6 +497,13 @@ interface RunAttempt {
   readonly runStatus: string;
   /** The gate's own refusal code, when it refused: `MISSION_NOT_COMPLETED` and friends. */
   readonly error: string | null;
+  /**
+   * The verb's own refusal code, when `holo hive run` refused to start at all:
+   * `run_already_active` is the one the fixture can act on.
+   */
+  readonly refusal: string | null;
+  /** The active run a refusal named, so the fixture can close exactly that one. */
+  readonly refusedRunId: string | null;
   readonly stderr: string;
 }
 
@@ -518,6 +526,16 @@ const RUN_ATTEMPTS = 3;
  * answered. When every attempt is refused the case fails naming those codes; it does
  * not die as an anonymous seed error and it does not weaken a later assertion.
  *
+ * A refused attempt leaves its mission run behind, and a refused gate leaves that
+ * run `suspended`, which is what `mission_runs_active_subject_wip_one_uidx` holds the
+ * topic with. The next attempt therefore meets `holo hive run`'s own refusal
+ * (`run_already_active`, naming the run and its status) rather than a raw `23505`, and
+ * the fixture closes that run with `abandonMissionRun()` before trying again — the
+ * runtime's own terminal status, in the world's own database, so the retry is a
+ * genuine fresh run and not a second attempt on the same subject. A refusal naming a
+ * `pending` or `running` run is not that case: the run is still going, so the fixture
+ * fails by name instead of closing a run a model is still working in.
+ *
  * What this does NOT do: change the corpus, the topic, the gate or the mission. The
  * fixture is the fixture; only the number of readings it takes is bounded.
  */
@@ -527,22 +545,46 @@ function seedWaitingDelivery(world: PrivateHive): WaitingDelivery {
     const run = holoHive(['run', TOPIC], { home: world.home, timeoutMs: RUN_TIMEOUT_MS });
     // The verb prints ONE pretty-printed JSON object on stdout (a status line goes to
     // stderr), so the whole of stdout is the answer.
-    let told: { status?: unknown; error?: unknown; deliveryId?: unknown } = {};
+    let told: { status?: unknown; error?: unknown; deliveryId?: unknown; runId?: unknown } = {};
     try {
       told = JSON.parse(run.stdout.trim()) as typeof told;
     } catch {
       told = {};
     }
     const deliveryId = typeof told.deliveryId === 'string' ? told.deliveryId : '';
+    const refusal =
+      typeof told.error === 'string' && told.error === 'run_already_active' ? told.error : null;
+    const refusedRunId = typeof told.runId === 'string' ? told.runId : null;
     attempts.push({
       attempt,
       status: run.status,
       runStatus: typeof told.status === 'string' ? told.status : 'unreadable',
       error: typeof told.error === 'string' ? told.error : null,
+      refusal,
+      refusedRunId,
       stderr: run.stderr.trim(),
     });
     if (run.status === 0 && told.status === 'finished' && UUID_PATTERN.test(deliveryId)) {
       return { deliveryId, attempts };
+    }
+
+    if (refusal !== null) {
+      const named = refusedRunId !== null && UUID_PATTERN.test(refusedRunId) ? refusedRunId : '';
+      if (named === '') {
+        throw new Error(
+          `the fixture was refused ${refusal} on ${HOST} without the run id that holds the topic: ${run.stdout}${run.stderr}`
+        );
+      }
+      const holder = world.hostPsql(`select status from mission_runs where id = '${named}'::uuid`);
+      expect(holder.status, `reading the run ${named} a refusal named: ${holder.stderr}`).toBe(0);
+      const held = holder.stdout.trim();
+      if (held !== 'suspended') {
+        throw new Error(
+          `the fixture was refused ${refusal} by run ${named}, which is ${held || 'gone'} on ${HOST}: only a suspended run may be closed, because a ${held || 'missing'} one is still going or already ended`
+        );
+      }
+      const closed = abandonMissionRun(world, named);
+      expect(closed, `closing the suspended run ${named}`).toEqual({ id: named, status: 'failed' });
     }
   }
 
@@ -553,6 +595,7 @@ function seedWaitingDelivery(world: PrivateHive): WaitingDelivery {
           (attempt) =>
             `attempt ${attempt.attempt} exited ${attempt.status} (${attempt.runStatus}` +
             `${attempt.error === null ? '' : ` ${attempt.error}`})` +
+            `${attempt.refusal === null ? '' : ` refused by run ${String(attempt.refusedRunId)}`}` +
             `${attempt.stderr === '' ? '' : `: ${attempt.stderr}`}`
         )
         .join('; ')
