@@ -65,7 +65,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(HERE, '../../../../..');
 
 /** The operator CLI, run exactly as the operator runs it. */
-const HOLO = join(REPO_ROOT, 'bin', 'holo');
+const HOLO = join(REPO_ROOT, 'bin/holo');
 
 /** The archive's own wrangler config — the only place a door address is read. */
 const WRANGLER_CONFIG = join(REPO_ROOT, 'packages', 'archive', 'wrangler.jsonc');
@@ -442,15 +442,16 @@ describe('FLOW-MIGR01-parity-searches', () => {
 
       // ── TC-1: the empty archive finds nothing ────────────────────────────
       const empty = await runHolo(searchesArgs, withKey, REHEARSE_TIMEOUT_MS);
-      expect(empty.stdout).toContain(`door: ${door}`);
-      expect(empty.stdout).toContain(
+      const emptyWords = `holo migrate searches exited ${String(empty.status)}; stderr:\n${empty.stderr}`;
+      expect(empty.status, emptyWords).toBe(MIGRATE_EXIT.notDone);
+      expect(empty.stdout, emptyWords).toContain(`door: ${door}`);
+      expect(empty.stdout, emptyWords).toContain(
         'known-answer searches: not passed — 0 of 5 found their document on the new archive'
       );
       for (const line of searchLines(empty.stdout)) {
-        expect(line).toContain('not found in the first 10');
+        expect(line, emptyWords).toContain('not found in the first 10');
       }
-      expect(searchLines(empty.stdout)).toHaveLength(5);
-      expect(empty.status).toBe(MIGRATE_EXIT.notDone);
+      expect(searchLines(empty.stdout), emptyWords).toHaveLength(5);
       observation.cases.empty_archive = {
         exit: empty.status,
         stdout: redact(empty.stdout, [key]),
