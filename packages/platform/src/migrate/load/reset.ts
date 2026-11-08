@@ -21,7 +21,10 @@
  * 3. Every vector the index lists is deleted in batches of 100, then the index is
  *    polled until `vectorCount` reads 0. A reset that skipped the listing would
  *    leave a vector for a passage that no longer exists, and the gate's later
- *    completeness check would read `extra 1`.
+ *    completeness check would read `extra 1`. The listing is re-read on every
+ *    poll and the delete is re-issued when it still reports ids, because a
+ *    `delete-vectors` call that prints "successfully enqueued" does not always
+ *    apply its mutation.
  *
  * What it must never touch: `client_keys` (the read key issued at gate step 9 has
  * to survive a second reset), `embedding_state` (the embedding space's identity),
@@ -65,6 +68,23 @@ const VECTOR_POLL_MS = 2_000;
  * with an empty `list-vectors` are.
  */
 const STABLE_EMPTY_READS = 3;
+/**
+ * The stretch at the end of the wait in which the delete is re-issued and given
+ * the rest of the budget to land.
+ *
+ * A `delete-vectors` call can print "successfully enqueued … for deletion" and
+ * still fail to apply its mutation. Measured on 4.127.1, an isolated probe
+ * watched `vectorCount` flip 1 → 0 → 1 → 0 while `list-vectors` still reported
+ * the id, and two of four gate runs then sat out the whole 300 s with that
+ * vector still listed. A wait that reads the metric and never re-sends the
+ * delete can therefore give up while the index still holds a vector it could
+ * have removed. The wait here re-reads the listing on every poll, re-issues the
+ * delete once at half the budget and once when this final stretch begins, and
+ * spends what is left watching the re-issued mutation land. This reserve is
+ * carved out of `waitMs`, not added to it: the ceiling the task sets — 300 s —
+ * is unchanged.
+ */
+const FINAL_REISSUE_RESERVE_MS = 90_000;
 
 /** What a reset leaves behind: the three content counts and the vector count. */
 export type ResetCounts = {
@@ -128,38 +148,83 @@ async function countRows(api: CfApi, databaseId: string, table: string): Promise
   return Number(rows[0]?.n ?? -1);
 }
 
-/** Waits until the index reports zero vectors, or fails naming what it saw. */
+/**
+ * Waits until the index reports zero vectors, or fails naming what it saw.
+ *
+ * Two signals are read on every poll, because neither alone is trustworthy:
+ * `vectorCount` is a metric that lags and flips while a mutation is pending,
+ * and `list-vectors` is the set a delete can actually act on. The index counts
+ * as empty only when both agree, three reads in a row. While they disagree, the
+ * listing drives a re-issued delete: once at half the budget, and once when the
+ * final stretch begins (`FINAL_REISSUE_RESERVE_MS`), so the last re-issued
+ * mutation still has time to land inside `waitMs`. The ceiling and the
+ * fail-closed refusal are unchanged — an index that still holds vectors when the
+ * budget is spent throws, and the reset never prints success.
+ */
 async function waitForEmptyIndex(
   api: CfApi,
   indexName: string,
   waitMs: number,
   log: (line: string) => void
 ): Promise<number> {
-  const deadline = Date.now() + waitMs;
+  const startedAt = Date.now();
+  const deadline = startedAt + waitMs;
+  const midWayAt = startedAt + waitMs / 2;
+  // The last stretch, never more than half the budget, so a short `waitMs`
+  // still gets a mid-way re-issue instead of both happening at once.
+  const finalStretchAt = deadline - Math.min(FINAL_REISSUE_RESERVE_MS, waitMs / 2);
+  let reissuedMidWay = false;
+  let reissuedFinalStretch = false;
   let agreeing = 0;
+
+  /** Sends the listing's ids back to Vectorize, or says there was nothing to send. */
+  const reissueDelete = async (listed: readonly string[], reason: string): Promise<void> => {
+    if (listed.length === 0) {
+      log(`reset: ${indexName} lists no vector id to delete (${reason})`);
+      return;
+    }
+    log(`reset: re-issuing delete-vectors for ${String(listed.length)} vector id(s) (${reason})`);
+    await api.deleteVectors(indexName, listed);
+  };
+
   for (;;) {
     const { vectorCount } = await api.vectorizeInfo(indexName);
-    // A zero is only proof when the listing agrees: Vectorize reads 0 while a
-    // delete mutation is still pending, then reads its old count again.
-    const listed = vectorCount === 0 ? await api.listVectorIds(indexName) : [];
+    // Always listed: it is the signal a delete acts on, and it is the second
+    // measured number every line below reports.
+    const listed = await api.listVectorIds(indexName);
+    const now = Date.now();
+
     if (vectorCount === 0 && listed.length === 0) {
       agreeing += 1;
       if (agreeing >= STABLE_EMPTY_READS) return 0;
       log(
-        `reset: ${indexName} reads 0 (${String(agreeing)}/${String(STABLE_EMPTY_READS)} confirming reads)`
+        `reset: ${indexName} reads 0 vector(s), 0 id(s) listed (${String(agreeing)}/${String(
+          STABLE_EMPTY_READS
+        )} confirming reads)`
       );
     } else {
       agreeing = 0;
-      if (Date.now() > deadline) {
+      // The listing still holds ids the delete should have removed. Re-send it:
+      // an enqueued mutation is not an applied one.
+      if (!reissuedMidWay && now >= midWayAt) {
+        reissuedMidWay = true;
+        await reissueDelete(listed, 'half the budget has passed');
+      } else if (!reissuedFinalStretch && now >= finalStretchAt) {
+        reissuedFinalStretch = true;
+        await reissueDelete(listed, 'the wait reached its final stretch');
+      }
+      if (now >= deadline) {
         throw new CfApiError(
           `CF_API_REQUEST: ${indexName} still holds ${String(vectorCount)} vector(s) after ${
             waitMs / 1000
-          }s; the reset did not finish`,
+          }s; the reset did not finish; list-vectors reported ${String(listed.length)} id(s)`,
           'CF_API_REQUEST'
         );
       }
       log(
-        `reset: ${indexName} reads ${String(vectorCount)} vector(s), ${String(listed.length)} listed; waiting`
+        `reset: ${indexName} reads ${String(vectorCount)} vector(s), ${String(
+          listed.length
+        )} id(s) listed, ${String(Math.ceil((deadline - now) / 1000))}s left; waiting`
       );
     }
     await new Promise((finish) => setTimeout(finish, VECTOR_POLL_MS));
