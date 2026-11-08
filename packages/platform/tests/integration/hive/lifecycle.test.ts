@@ -96,6 +96,7 @@ import {
   hostFileWrite,
   openPrivateHive,
   type PrivateHive,
+  sleepSync,
 } from './harness/private-hive';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -196,11 +197,6 @@ function readFlowArtifact(): Observation {
     `the flow's declared artifact was not written: ${FLOW_ARTIFACT}`
   ).toBe(true);
   return JSON.parse(readFileSync(FLOW_ARTIFACT, 'utf8')) as Observation;
-}
-
-/** Blocks this thread without a timer, the way HIVE-004's harness does. */
-function sleepSync(ms: number): void {
-  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 }
 
 /** The whole of one command's result, for the receipt. */
