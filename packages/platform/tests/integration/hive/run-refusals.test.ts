@@ -9,7 +9,7 @@
  * and the topic stayed un-runnable behind the row that caused it. These cases prove
  * the verb now decides the collision itself and says what happened.
  *
- * Three cases, all against the real thing, each in its own private world on the host
+ * Four cases, all against the real thing, each in its own private world on the host
  * named by `HOLO_HIVE_HOST`:
  *
  *   FIX-HIVE-005-1-refuses-a-second-run-of-a-suspended-topic
@@ -28,6 +28,13 @@
  *       suspended run with the runtime's own terminal status, in the world's own
  *       database, and the topic then enqueues a genuine fresh run.
  *
+ *   FIX-HIVE-005-2-the-remedy-the-refusal-prints-waits-on-the-run-it-means
+ *       The refusal's sentence tells an operator how to wait for the run that holds
+ *       the topic. It used to print `mission_runs.id`, which `--wait` answers
+ *       `run_not_found` for; it now prints `mission_runs.idempotency_key`, the local
+ *       run id `--wait` resolves. This case reads the printed sentence back and RUNS
+ *       it, so a sentence nobody executed can no longer pass the gate.
+ *
  * No mock, no stub, no skip, and no hand-written `hive_runs`, `hive_artifacts` or
  * `hive_delivery_outbox` row. The suite fails closed when `PLATFORM_IT` is not `1` or
  * when `HOLO_HIVE_HOST` is unset, naming the setting.
@@ -42,7 +49,12 @@ import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { type HoloHiveResult, holoHive } from './harness/holo-hive';
-import { abandonMissionRun, openPrivateHive, type PrivateHive } from './harness/private-hive';
+import {
+  abandonMissionRun,
+  openPrivateHive,
+  type PrivateHive,
+  sleepSync,
+} from './harness/private-hive';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 /** tests/integration/hive → the repository root. */
@@ -71,11 +83,6 @@ function observe(caseName: string, observation: Record<string, unknown>): void {
   process.stdout.write(
     `FIX-HIVE-005-1 observation ${JSON.stringify({ case: caseName, ...observation })}\n`
   );
-}
-
-/** Blocks this thread without a timer, the way the harness does. */
-function sleepSync(ms: number): void {
-  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 }
 
 /** One `holo hive run`'s stdout as an object; a refusal and a queued run both parse. */
@@ -236,6 +243,29 @@ function waitForLiveMissionRun(
     sleepSync(2_000);
   }
   throw new Error(`the hive opened no running mission run within ${deadlineMs} ms: ${last}`);
+}
+
+/**
+ * Ends the host-side waiter a killed `--wait` leaves behind, and says what was left.
+ *
+ * Herdr hands `holo hive run --wait` to the host and the host-side verb polls there
+ * until its own window runs out — four minutes for the printed sentence. A case that
+ * ends the operator's process at a 15 s bound therefore leaves that poller running,
+ * and the world it polls is removed at the end of the case. It is ended here by the
+ * one pattern only it matches: the world's own release path, then the wait verb. The
+ * hive process names neither.
+ */
+function stopHostWaiter(world: PrivateHive, localRunId: string): string[] {
+  const pattern = `fulcrum-it/${world.runId}/.*hive run --wait ${localRunId}`;
+  const ended = world.hostExec(
+    [`pkill -f '${pattern}' || true`, 'sleep 2', `pgrep -af '${pattern}' || true`].join('\n'),
+    { timeoutS: 60 }
+  );
+  expect(ended.status, `ending the host-side waiter for ${localRunId}: ${ended.stderr}`).toBe(0);
+  return ended.stdout
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line !== '');
 }
 
 describe('FIX-HIVE-005-1 — a second run of a held topic is refused by name, and nothing is recorded', () => {
@@ -426,8 +456,21 @@ describe('FIX-HIVE-005-1 — a second run of a held topic is refused by name, an
     expect(stderr).toMatch(/^holo hive: run_already_active: /);
     expect(stderr).toContain(live.status);
     expect(stderr).toContain(live.id);
+    // ── the remedy names the id `--wait` actually resolves ──
+    // `mission_runs.idempotency_key` is the local run id the runtime was handed (the
+    // key `hive_runs.local_run_id` and `--wait` share), while `mission_runs.id` is the
+    // holder whose subject blocks the topic. Printing the holder answered
+    // `run_not_found` to an operator who followed the sentence.
     expect(stderr, 'the sentence offers no way to wait for a live run').toContain(
-      `holo hive run --wait ${live.id}`
+      'holo hive run --wait '
+    );
+    const printedWaitId = /holo hive run --wait ([0-9a-fA-F-]{36})/.exec(stderr)?.[1] ?? '';
+    expect(printedWaitId, `the sentence prints no wait id: ${stderr}`).toMatch(UUID_PATTERN);
+    expect(printedWaitId, 'the sentence prints the id --wait answers run_not_found for').not.toBe(
+      live.id
+    );
+    expect(printedWaitId, 'the sentence does not print the first enqueue’s local run id').toBe(
+      localRunId
     );
     expect(second.stdout).not.toContain('23505');
     expect(second.stderr).not.toContain('23505');
@@ -538,6 +581,139 @@ describe('FIX-HIVE-005-1 — a second run of a held topic is refused by name, an
       freshLocalRunId: freshId,
       hiveRuns: runs.length,
       closedRow: closedAgain.map((run) => `${run.id}:${run.status}`),
+    });
+  }, 2_400_000);
+
+  it('FIX-HIVE-005-2-the-remedy-the-refusal-prints-waits-on-the-run-it-means — the sentence names the id --wait resolves, and running that sentence resolves it', () => {
+    const world = openPrivateHive();
+    worlds.push(world);
+    startWorld(world);
+
+    // ── one enqueue accepted on a free subject, and its local run id kept ──
+    const first = holoHive(['run', '--enqueue', TOPIC], {
+      home: world.home,
+      timeoutMs: ENQUEUE_TIMEOUT_MS,
+    });
+    expect(first.status, `the first enqueue: ${first.stdout}${first.stderr}`).toBe(0);
+    const queued = parseObject(first);
+    const localRunId = String(queued.localRunId ?? '');
+    expect(localRunId, 'the first enqueue answered no local run id').toMatch(UUID_PATTERN);
+
+    const live = waitForLiveMissionRun(world, MISSION_ROW_DEADLINE_MS);
+    expect(live.id).toMatch(UUID_PATTERN);
+    expect(localRunId, 'the fixture made the local run id and the mission id the same').not.toBe(
+      live.id
+    );
+
+    // ── the same topic again: refused, and the sentence read back ──
+    const second = holoHive(['run', '--enqueue', TOPIC], {
+      home: world.home,
+      timeoutMs: ENQUEUE_TIMEOUT_MS,
+    });
+    expect(second.status, `the second enqueue was not refused: ${second.stdout}`).toBe(1);
+    const told = parseObject(second);
+    // TC-11 — the refusal's own five keys, unchanged, with the holder's own id.
+    expect(Object.keys(told), 'the refusal object is not the five keys in order').toEqual([
+      'error',
+      'rule',
+      'host',
+      'runId',
+      'status',
+    ]);
+    expect(told).toEqual({
+      error: 'run_already_active',
+      rule: 'WIP_ONE_EXCEEDED',
+      host: HOST,
+      runId: live.id,
+      status: live.status,
+    });
+    expect(
+      Object.values(told).every((value) => typeof value === 'string'),
+      'the refusal object carries a count'
+    ).toBe(true);
+
+    // TC-8 — the sentence names the local run id, not the mission run's id.
+    const sentence = second.stderr.trimEnd();
+    expect(sentence.split('\n').length, `stderr was not one line: ${sentence}`).toBe(1);
+    const printed = /Wait for it with: holo hive run --wait ([0-9a-fA-F-]{36})/.exec(sentence);
+    expect(printed, `the sentence prints no wait id: ${sentence}`).not.toBeNull();
+    const printedId = printed?.[1] ?? '';
+    expect(
+      printedId,
+      'the sentence prints the mission run id, which --wait answers run_not_found for'
+    ).not.toBe(live.id);
+    expect(printedId, 'the sentence does not print the first enqueue’s local run id').toBe(
+      localRunId
+    );
+
+    // ── TC-9: the printed sentence, run VERBATIM under a 15 s bound ──
+    // At the trunk the printed id was the mission id, and this answers
+    // `{"error": "run_not_found"}` in under a second.
+    const remedy = holoHive(['run', '--wait', printedId], {
+      home: world.home,
+      timeoutMs: 15_000,
+    });
+    expect(
+      remedy.stdout,
+      `the printed remedy answered outside its run: ${remedy.stdout}`
+    ).not.toContain('run_not_found');
+    expect(
+      remedy.stderr,
+      `the printed remedy answered outside its run: ${remedy.stderr}`
+    ).not.toContain('run_not_found');
+    expect(
+      remedy.stdout.trim(),
+      'the printed remedy answered at once instead of waiting, so it did not resolve the run'
+    ).toBe('');
+    expect(
+      remedy.status,
+      'the printed remedy ended inside its 15 s bound instead of still waiting'
+    ).toBe(-1);
+    // The killed command leaves its host-side poller behind; it is ended here, so the
+    // world this case removes is not held open by a four-minute wait.
+    const waitersLeft = stopHostWaiter(world, printedId);
+    expect(waitersLeft, 'the host still waits on the sentence this case killed').toEqual([]);
+
+    // ── TC-10: the same id under a two-second window answers that run ──
+    const within = holoHive(['run', '--wait', printedId, '--within', '2'], {
+      home: world.home,
+      timeoutMs: 120_000,
+    });
+    expect(within.status, `--within 2 on the printed id: ${within.stdout}${within.stderr}`).toBe(0);
+    expect(within.stdout, '--within 2 answered run_not_found').not.toContain('run_not_found');
+    const answered = parseObject(within);
+    expect(answered.error, `--within 2 answered a refusal: ${within.stdout}`).toBeUndefined();
+    expect(answered.localRunId, '--within 2 answered another run').toBe(printedId);
+    expect(Object.keys(answered), '--within 2 answered a shape this verb does not print').toEqual([
+      'host',
+      'localRunId',
+      'status',
+      'deliveryId',
+    ]);
+
+    // ── TC-11, second half: nothing was written by the refusal or the two waits ──
+    expect(hiveRuns(world).length, 'the refusal or a wait left a hive_runs row').toBe(1);
+    expect(hiveRuns(world)[0]?.local_run_id).toBe(localRunId);
+
+    observe('the-remedy-the-refusal-prints-waits-on-the-run-it-means', {
+      world: world.runId,
+      host: HOST,
+      localRunId,
+      live,
+      refusal: told,
+      refusalLine: sentence,
+      printedId,
+      printedIsLocalRunId: printedId === localRunId,
+      printedIsMissionRunId: printedId === live.id,
+      remedy: {
+        status: remedy.status,
+        stdout: remedy.stdout,
+        stderr: remedy.stderr,
+        stillWaiting: remedy.status === -1,
+      },
+      waitersLeft,
+      within: { status: within.status, answer: answered, raw: within.stdout },
+      hiveRuns: hiveRuns(world).length,
     });
   }, 2_400_000);
 });

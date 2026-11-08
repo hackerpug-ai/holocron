@@ -19,14 +19,17 @@
  * (`mission_runs.idempotency_key` is the local run id).
  *
  * A home with no release answers `hive_not_installed` and prints no count: a
- * silent hive must never read as an empty one.
+ * silent hive must never read as an empty one. A user manager that cannot be asked
+ * at all — no `systemctl` here, or no bus to talk to — answers
+ * `hive_unit_unreadable` before a single count is read: a hive whose unit state is
+ * unknown must never read as a stopped one either.
  */
 import { readFileSync, readlinkSync } from 'node:fs';
 import { basename, join } from 'node:path';
 
 import { createSql, type Sql } from '../../db/client.ts';
 import { checkHiveRoles, FleetRouterError, type HiveRoles } from '../../hive/fleet-router.ts';
-import { expandHome, type HiveIo, readAssignment, readUnit, refuse } from './hive.ts';
+import { expandHome, type HiveIo, readAssignment, refuse, unitOrRefusal } from './hive.ts';
 
 type Row = Record<string, unknown>;
 
@@ -57,7 +60,7 @@ function databaseUrlOf(home: string): string | null {
 }
 
 /** The release id `<home>/current` names, or null when it names none. */
-function releaseIdOf(home: string): string | null {
+function releaseVersion(home: string): string | null {
   try {
     return basename(readlinkSync(join(expandHome(home), 'current')));
   } catch {
@@ -225,7 +228,11 @@ function isUndefinedTable(error: unknown): boolean {
 }
 
 async function status(sql: Sql, asJson: boolean, io: HiveIo): Promise<number> {
-  const unit = readUnit(io.home);
+  // COUNTS BEFORE STATE: the unit is asked before a single count is read, so a
+  // manager that cannot be asked never produces a half-read object — and never
+  // reads as `stopped` beside a live pid it could not see.
+  const unit = unitOrRefusal(io);
+  if (typeof unit === 'number') return unit;
   const activeRuns = await count(
     sql,
     "select count(*)::text as count from hive_runs where status in ('queued', 'running')"
@@ -237,13 +244,13 @@ async function status(sql: Sql, asJson: boolean, io: HiveIo): Promise<number> {
   const boot = await latestBoot(sql);
   const router = await routerFacts();
   const pid = unit.mainPid === 0 ? null : unit.mainPid;
-  const releaseId = releaseIdOf(io.home);
+  const version = releaseVersion(io.home);
 
   const facts: StatusFacts = {
     host: io.host,
     state: stateOf(unit, activeRuns),
     pid,
-    version: pid === null ? releaseId : (boot?.version ?? null),
+    version: pid === null ? version : (boot?.version ?? null),
     router: { state: router.state, roles: router.roles },
     activeRuns,
     waiting,

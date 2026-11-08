@@ -101,6 +101,7 @@ export type HiveFailureCode =
   | 'hive_not_installed'
   | 'hive_database_unavailable'
   | 'hive_answer_unreadable'
+  | 'hive_unit_unreadable'
   | 'hive_not_running'
   | 'verb_unavailable';
 
@@ -110,6 +111,8 @@ export interface HiveFailureFields {
   readonly home?: string;
   readonly why?: string;
   readonly verb?: string;
+  /** The systemd user unit whose state could not be read. */
+  readonly unit?: string;
 }
 
 const EXIT_CODES: Record<HiveFailureCode, number> = {
@@ -122,6 +125,7 @@ const EXIT_CODES: Record<HiveFailureCode, number> = {
   hive_not_installed: 1,
   hive_database_unavailable: 1,
   hive_answer_unreadable: 1,
+  hive_unit_unreadable: 1,
   hive_not_running: 1,
   verb_unavailable: 1,
 };
@@ -204,21 +208,72 @@ export interface HiveUnit {
 }
 
 /**
- * Reads the unit's own state. `disabled` or `not installed` both read as not
- * enabled, which is the `stopped` state; a machine without `systemctl` (the
- * operator's Mac) reads the same way, because no unit can run there.
+ * What `systemctl --user is-enabled` answered, or that it could not be asked at all.
+ *
+ * `answered` carries the unit's state; `unreadable` carries only the unit's name,
+ * because nothing about its state is known.
  */
-export function readUnit(home: string): HiveUnit {
+export type HiveUnitAnswer =
+  | { readonly kind: 'answered'; readonly unit: HiveUnit }
+  | { readonly kind: 'unreadable'; readonly name: string };
+
+/**
+ * Asks the user manager whether a hive home's unit is enabled, and says whether the
+ * question was heard at all.
+ *
+ * `is-enabled` prints a state word on stdout for every question systemd can hear —
+ * `enabled`, `disabled`, `not-found`, `masked`, `static` — and prints nothing when it
+ * cannot be asked: no `systemctl` on the machine (a spawn error), or a user manager
+ * that is not there (`Failed to connect to bus`). The exit status cannot tell those
+ * apart: a genuinely `disabled` unit exits 1, and so does an unreachable manager. The
+ * stdout is therefore the discriminator, and an empty one is `unreadable` — never
+ * `disabled`, and never a state invented for a hive nobody could ask about.
+ */
+export function readUnitAnswer(home: string): HiveUnitAnswer {
   const name = hiveUnitName(home);
   const enabled = spawnSync('systemctl', ['--user', 'is-enabled', name], { encoding: 'utf8' });
-  if ((enabled.stdout ?? '').trim() !== 'enabled') {
-    return { name, enabled: false, mainPid: 0 };
-  }
+  const state = (enabled.stdout ?? '').trim();
+  if (enabled.error !== undefined || state === '') return { kind: 'unreadable', name };
+  if (state !== 'enabled') return { kind: 'answered', unit: { name, enabled: false, mainPid: 0 } };
   const shown = spawnSync('systemctl', ['--user', 'show', '-p', 'MainPID', '--value', name], {
     encoding: 'utf8',
   });
   const pid = Number((shown.stdout ?? '').trim());
-  return { name, enabled: true, mainPid: Number.isInteger(pid) && pid > 0 ? pid : 0 };
+  return {
+    kind: 'answered',
+    unit: { name, enabled: true, mainPid: Number.isInteger(pid) && pid > 0 ? pid : 0 },
+  };
+}
+
+/**
+ * The unit, or the refusal that answers when the manager could not be asked.
+ *
+ * The caller decides what an unreadable unit means for its own verb; every such
+ * caller refuses `hive_unit_unreadable` with the same object and the same sentence,
+ * so that answer is decided once, here.
+ */
+export function unitOrRefusal(io: HiveIo): HiveUnit | number {
+  const answer = readUnitAnswer(io.home);
+  if (answer.kind === 'unreadable') {
+    return refuse(io, 'hive_unit_unreadable', { host: io.host, unit: answer.name });
+  }
+  return answer.unit;
+}
+
+/**
+ * Reads the unit's own state, answering `enabled: false` when the manager could not be
+ * asked. That is the shape its callers already read, and `not installed` and
+ * `disabled` — the states a machine without `systemctl` (the operator's Mac) and a
+ * stopped hive both present — keep reading the same way.
+ *
+ * A caller that must not treat "could not be asked" as "stopped" asks
+ * `readUnitAnswer()` instead; `status` and `run` do.
+ */
+export function readUnit(home: string): HiveUnit {
+  const answer = readUnitAnswer(home);
+  return answer.kind === 'answered'
+    ? answer.unit
+    : { name: answer.name, enabled: false, mainPid: 0 };
 }
 
 /** The failure's object, in the table's key order; never a count and never a `failed` key. */
@@ -242,6 +297,8 @@ function failureObject(code: HiveFailureCode, fields: HiveFailureFields): Record
     case 'hive_answer_unreadable':
     case 'hive_not_running':
       return { error: code, host };
+    case 'hive_unit_unreadable':
+      return { error: code, host, unit: fields.unit ?? '' };
     case 'verb_unavailable':
       return { error: code, host, verb: fields.verb ?? '' };
   }
@@ -287,6 +344,14 @@ function failureSentence(code: HiveFailureCode, fields: HiveFailureFields): stri
         `${host} answered, but not with what this holo reads, so no counts are shown. ` +
         'Ship this release to it with scripts/hive-release.sh.'
       );
+    case 'hive_unit_unreadable': {
+      const unit = fields.unit ?? '';
+      return (
+        `the systemd user manager on ${host} could not say whether ${unit} is enabled, ` +
+        `so the hive's state is unknown and no counts are shown. ` +
+        `Check it there with: systemctl --user is-enabled ${unit}`
+      );
+    }
     case 'hive_not_running':
       return `the hive on ${host} is stopped, so the run was not started. Start it with: holo hive start`;
     case 'verb_unavailable':
@@ -421,9 +486,13 @@ function isModuleMissing(error: unknown): boolean {
 /** Runs one verb on this machine, in-process: `local`, or the hive's own host. */
 async function runHere(command: ParsedCommand, io: VerbIo): Promise<number> {
   if (command.verb === 'run' && !command.argv.includes('--wait')) {
-    // A run on a stopped hive is refused here, before any module is loaded and
-    // before anything is recorded: the hive must be started first.
-    if (!readUnit(io.home).enabled) {
+    // A run needs a hive that is known to be running, and it is decided here:
+    // before any module is loaded, and before anything is recorded. A unit whose
+    // state could not be read is named as such — refusing `hive_not_running` there
+    // would tell a person to start a hive that may already be running.
+    const unit = unitOrRefusal(io);
+    if (typeof unit === 'number') return unit;
+    if (!unit.enabled) {
       return refuse(io, 'hive_not_running', { host: io.host });
     }
   }

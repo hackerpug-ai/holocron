@@ -10,6 +10,94 @@
       "case_ids": [],
       "failed_finding_ids": [],
       "repaired_finding_ids": []
+    },
+    {
+      "task": "MOVE-003",
+      "approved_sha": "fdd628b34cf466d84f20785b0a1a72000754f59f",
+      "selection_id": "sel-4be5a5781b054502",
+      "result": "NONE_BOUND",
+      "check_result": null,
+      "check_digest": null,
+      "case_ids": [],
+      "failed_finding_ids": [],
+      "repaired_finding_ids": []
+    },
+    {
+      "task": "MOVE-005",
+      "approved_sha": "ac3e834793dddc754c76f21861ff5b7ff8377c85",
+      "selection_id": "sel-4be5a5781b054502",
+      "result": "NONE_BOUND",
+      "check_result": null,
+      "check_digest": null,
+      "case_ids": [],
+      "failed_finding_ids": [],
+      "repaired_finding_ids": []
+    },
+    {
+      "task": "MOVE-004",
+      "approved_sha": "275c2afef3d50a0f54f42254e25dee16068148bb",
+      "selection_id": "sel-4be5a5781b054502",
+      "result": "NONE_BOUND",
+      "check_result": null,
+      "check_digest": null,
+      "case_ids": [],
+      "failed_finding_ids": [],
+      "repaired_finding_ids": []
+    },
+    {
+      "task": "LOAD-002",
+      "approved_sha": "860a1ccefaa25aa3a1dbc7962f8e61eeddb9391a",
+      "selection_id": "sel-4be5a5781b054502",
+      "result": "NONE_BOUND",
+      "check_result": null,
+      "check_digest": null,
+      "case_ids": [],
+      "failed_finding_ids": [],
+      "repaired_finding_ids": []
+    },
+    {
+      "task": "MOVE-002",
+      "approved_sha": "6236e1027a0cf29c7cbcb8b5d3582c435dda568f",
+      "selection_id": "sel-4be5a5781b054502",
+      "result": "NONE_BOUND",
+      "check_result": null,
+      "check_digest": null,
+      "case_ids": [],
+      "failed_finding_ids": [],
+      "repaired_finding_ids": []
+    },
+    {
+      "task": "MOVE-003",
+      "approved_sha": "fdd628b34cf466d84f20785b0a1a72000754f59f",
+      "selection_id": "sel-4be5a5781b054502",
+      "result": "NONE_BOUND",
+      "check_result": null,
+      "check_digest": null,
+      "case_ids": [],
+      "failed_finding_ids": [],
+      "repaired_finding_ids": []
+    },
+    {
+      "task": "LOAD-001",
+      "approved_sha": "9cb1f87d96d1b26ed8745820849f1ac5b5958748",
+      "selection_id": "sel-4be5a5781b054502",
+      "result": "NONE_BOUND",
+      "check_result": null,
+      "check_digest": null,
+      "case_ids": [],
+      "failed_finding_ids": [],
+      "repaired_finding_ids": []
+    },
+    {
+      "task": "LOAD-004",
+      "approved_sha": "c68af3239e6b77d566355df5e401e3338697958a",
+      "selection_id": "sel-4be5a5781b054502",
+      "result": "NONE_BOUND",
+      "check_result": null,
+      "check_digest": null,
+      "case_ids": [],
+      "failed_finding_ids": [],
+      "repaired_finding_ids": []
     }
   ],
   "selections": []

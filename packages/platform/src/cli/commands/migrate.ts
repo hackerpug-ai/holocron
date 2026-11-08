@@ -23,13 +23,25 @@
  * - `--json` is the group's own global flag; a subcommand receives it as
  *   `context.json` and writes snake_case keys (lead ruling F2).
  */
+import { blobsCommand } from '../../migrate/blobs.ts';
+import { runExportCommand } from '../../migrate/export.ts';
 import {
   readKnownAnswerFile,
-  reportJson,
   reportLines,
+  reportJson as reportSearchesJson,
   runKnownAnswerSearches,
 } from '../../migrate/known-answers.ts';
-import { isMigrateFailure, MIGRATE_EXIT, MigrateError } from '../../migrate/source.ts';
+import { archiveTarget, readArchiveConfig } from '../../migrate/load/cf-api.ts';
+import { resetArchive } from '../../migrate/load/reset.ts';
+import { runRehearseCommand } from '../../migrate/rehearse.ts';
+import { runSnapshotCommand } from '../../migrate/snapshot.ts';
+import { isMigrateFailure, MIGRATE_EXIT, MigrateError, openSource } from '../../migrate/source.ts';
+import {
+  DEFAULT_WATCH_SECONDS,
+  describeReport,
+  findWriters,
+  reportJson,
+} from '../../migrate/writers.ts';
 /** What one subcommand receives: its own arguments, and the group's `--json`. */
 export type MigrateContext = {
   /** Every argument after the subcommand's name, `--json` removed. */
@@ -104,7 +116,7 @@ async function runSearches(context: MigrateContext): Promise<number> {
   const run = await runKnownAnswerSearches({ snapshot, env, searches: entries });
 
   if (context.json) {
-    process.stdout.write(`${JSON.stringify(reportJson(run), null, 2)}\n`);
+    process.stdout.write(`${JSON.stringify(reportSearchesJson(run), null, 2)}\n`);
   } else {
     for (const line of reportLines(run)) process.stdout.write(`${line}\n`);
   }
@@ -122,6 +134,37 @@ async function runSearches(context: MigrateContext): Promise<number> {
  * and keep the others.
  */
 export const MIGRATE_SUBCOMMANDS: MigrateSubcommand[] = [
+  blobsCommand,
+  {
+    name: 'writers',
+    summary:
+      'watch the old system’s database and name the process writing it, or say no one is writing it',
+    run: runWriters,
+  },
+  {
+    name: 'snapshot',
+    summary:
+      'copy the old system’s content tables and file bytes into one snapshot directory, refusing while anything writes',
+    run: ({ argv, json }) => runSnapshotCommand(argv, json),
+  },
+  {
+    name: 'reset',
+    summary:
+      'empty the rehearsal archive again, so a load run can start twice (--env rehearsal only).',
+    run: runReset,
+  },
+  {
+    name: 'export',
+    summary:
+      'write the import bundle from a snapshot — every moving table, no creation writer, every share link unchanged',
+    run: ({ argv, json }) => runExportCommand(argv, json),
+  },
+  {
+    name: 'rehearse',
+    summary:
+      'run every registered copy stage against one named archive environment, and say what is still running',
+    run: ({ argv, json }) => runRehearseCommand(argv, json),
+  },
   {
     name: 'searches',
     summary:
@@ -129,6 +172,182 @@ export const MIGRATE_SUBCOMMANDS: MigrateSubcommand[] = [
     run: runSearches,
   },
 ];
+
+/** The one environment a reset may empty. Every other name is refused. */
+const RESET_ENVIRONMENT = 'rehearsal';
+
+/**
+ * MOVE-011's sentence for a call with no `--env`. It is repeated here rather
+ * than imported because that task's `destination.ts` is landed separately and
+ * the wording is the contract, not the module.
+ */
+const PRODUCTION_SENTENCE =
+  'holo migrate: production is never read or written by a rehearsal command; pass --env <rehearsal stack>';
+
+/** The refusal gate step 8 asserts, printed before any request is built. */
+export const RESET_REFUSAL = 'holo migrate reset: only the rehearsal archive can be emptied';
+
+/** A count as a person reads it: thousands separators, `0` stays `0`. */
+function humanCount(count: number): string {
+  return count.toLocaleString('en-US');
+}
+
+/** `--env <name>` / `--env=<name>`, or the reason the arguments are unreadable. */
+function resetEnvironment(argv: readonly string[]): { env: string | null; problem: string | null } {
+  let env: string | null = null;
+  for (let index = 0; index < argv.length; index += 1) {
+    const token = argv[index] as string;
+    if (token === '--env') {
+      const value = argv[index + 1];
+      if (value === undefined || value === '') return { env: null, problem: '--env needs a name' };
+      env = value;
+      index += 1;
+    } else if (token.startsWith('--env=')) {
+      const value = token.slice('--env='.length);
+      if (value === '') return { env: null, problem: '--env needs a name' };
+      env = value;
+    } else {
+      return { env, problem: `unknown flag: ${token}` };
+    }
+  }
+  return { env, problem: null };
+}
+
+/**
+ * `holo migrate reset --env <name>` — the one command that empties the rehearsal
+ * archive, and the one command that refuses every other environment before a
+ * request is built.
+ *
+ * Exit codes (lead ruling F2): 0 emptied, 2 refused or malformed, 4 could not
+ * check (a missing or wrong credential), 1 checked and not done (a step was
+ * refused while the archive still holds something).
+ */
+async function runReset(context: MigrateContext): Promise<number> {
+  const { env, problem } = resetEnvironment(context.argv);
+  if (problem !== null) {
+    process.stderr.write(`holo migrate reset: ${problem}\n`);
+    return MIGRATE_EXIT.refused;
+  }
+  if (env === null) {
+    process.stderr.write(`${PRODUCTION_SENTENCE}\n`);
+    return MIGRATE_EXIT.refused;
+  }
+  if (env !== RESET_ENVIRONMENT) {
+    // Refuse before any request: not even wrangler.jsonc is read for this name.
+    process.stderr.write(`${RESET_REFUSAL}\n`);
+    return MIGRATE_EXIT.refused;
+  }
+
+  try {
+    const target = archiveTarget(RESET_ENVIRONMENT, readArchiveConfig());
+    const counts = await resetArchive(target, {
+      log: (line) => process.stderr.write(`${line}\n`),
+    });
+    if (context.json) {
+      process.stdout.write(
+        `${JSON.stringify({
+          documents: counts.documents,
+          passages: counts.passages,
+          file_objects: counts.fileObjects,
+          vectors: counts.vectors,
+        })}\n`
+      );
+    } else {
+      process.stdout.write(
+        `rehearsal archive emptied: documents ${humanCount(counts.documents)}, passages ${humanCount(
+          counts.passages
+        )}, file objects ${humanCount(counts.fileObjects)}, vectors ${humanCount(counts.vectors)}\n`
+      );
+    }
+    return MIGRATE_EXIT.ok;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    // A missing or refused credential means nothing was checked; any other
+    // refusal means the archive was checked and is not empty.
+    const code = (error as { code?: unknown }).code;
+    const exitCode =
+      code === 'CF_API_AUTH' || code === 'CF_API_UNAVAILABLE'
+        ? MIGRATE_EXIT.couldNotCheck
+        : MIGRATE_EXIT.notDone;
+    throw new MigrateError(message, exitCode);
+  }
+}
+
+/** What `holo migrate writers` reads from its own arguments. */
+type WritersOptions = {
+  /** `--source`: the reader's shape, defaulting to the old system over SSH. */
+  source: string | undefined;
+  /** `--watch`: the window in whole seconds. */
+  watchSeconds: number;
+};
+
+/**
+ * Parse `writers`' flags.
+ *
+ * A malformed request is refused with the group's own exit code (2) and a
+ * sentence naming what is missing; the window is never silently defaulted when
+ * the operator typed something else.
+ */
+function parseWritersArgs(argv: readonly string[]): WritersOptions {
+  let source: string | undefined;
+  let watchSeconds = DEFAULT_WATCH_SECONDS;
+
+  for (let index = 0; index < argv.length; index += 1) {
+    const token = argv[index];
+    if (token === '--source' || token === '--watch') {
+      const value = argv[index + 1];
+      if (value === undefined || value.startsWith('--')) {
+        throw new MigrateError(
+          `malformed request: ${token} needs a value (writers: --source <spec>, --watch <seconds>)`,
+          MIGRATE_EXIT.refused
+        );
+      }
+      if (token === '--source') {
+        source = value;
+      } else {
+        const seconds = Number(value);
+        if (!Number.isInteger(seconds) || seconds < 1) {
+          throw new MigrateError(
+            `malformed --watch '${value}': a window is a whole number of seconds, 1 or more`,
+            MIGRATE_EXIT.refused
+          );
+        }
+        watchSeconds = seconds;
+      }
+      index += 1;
+      continue;
+    }
+    throw new MigrateError(
+      `malformed request: writers does not know '${token}' (writers: --source <spec>, --watch <seconds>)`,
+      MIGRATE_EXIT.refused
+    );
+  }
+
+  return { source, watchSeconds };
+}
+
+/**
+ * `holo migrate writers [--source <spec>] [--watch <seconds>]`.
+ *
+ * Reads the source twice across the window and answers with the rows changed,
+ * the process that changed them and the jobs it wrote. Exit 3 while anything
+ * writes, 0 when nothing did, 4 when the old system could not be reached — the
+ * number comes from the error's own `exitCode`, never from the wording.
+ */
+async function runWriters(context: MigrateContext): Promise<number> {
+  const options = parseWritersArgs(context.argv);
+  const source = await openSource(options.source);
+  try {
+    const report = await findWriters(source, { watchSeconds: options.watchSeconds });
+    const text = context.json
+      ? `${JSON.stringify(reportJson(report))}\n`
+      : `${describeReport(report).join('\n')}\n`;
+    process.stdout.write(text);
+    return report.writing ? MIGRATE_EXIT.writing : MIGRATE_EXIT.ok;
+  } finally {
+    await source.close();
+  }
+}
 
 /** The usage block, printed on `holo migrate`, `holo migrate --help` and a refusal. */
 export function migrateUsageLines(): string[] {
@@ -197,7 +416,12 @@ export async function runMigrateGroup(argv: readonly string[]): Promise<number> 
     return await command.run({ argv: args.slice(1), json });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    process.stderr.write(`holo migrate: ${message}\n`);
+    // A subcommand may carry a sentence MOVE-011 already wrote in the group's own
+    // words — `holo migrate: production is never read …` — so the group's prefix is
+    // added only when the message does not already name the group.
+    process.stderr.write(
+      message.startsWith('holo migrate: ') ? `${message}\n` : `holo migrate: ${message}\n`
+    );
     return isMigrateFailure(error) ? error.exitCode : MIGRATE_EXIT.notDone;
   }
 }

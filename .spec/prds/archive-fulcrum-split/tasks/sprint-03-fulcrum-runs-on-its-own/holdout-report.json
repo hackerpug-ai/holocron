@@ -1,16 +1,42 @@
 {
-  "evaluations": [
-    {
-      "task": "HIVE-008",
-      "approved_sha": "0dc6fea534d78a78f2d257e208ee11a4f5f1a7c3",
-      "selection_id": "sel-862ff026d0d51f9e",
-      "result": "INCOMPLETE",
-      "check_result": null,
-      "check_digest": null,
-      "case_ids": [],
-      "failed_finding_ids": [],
-      "repaired_finding_ids": []
-    }
-  ],
-  "selections": []
+ "evaluations": [
+  {
+   "task": "HIVE-008",
+   "approved_sha": "0dc6fea534d78a78f2d257e208ee11a4f5f1a7c3",
+   "selection_id": "sel-862ff026d0d51f9e",
+   "result": "INCOMPLETE",
+   "check_result": null,
+   "check_digest": null,
+   "case_ids": [],
+   "failed_finding_ids": [],
+   "repaired_finding_ids": []
+  },
+  {
+   "task": null,
+   "boundary": "integrated",
+   "approved_sha": "b245664b4fb444d82e2c4878a5227312775d6509",
+   "selection_id": "sel-5f509a12b498fa8d",
+   "result": "INCOMPLETE",
+   "check_result": null,
+   "check_digest": null,
+   "case_ids": [],
+   "failed_finding_ids": [],
+   "repaired_finding_ids": [],
+   "note": "pilot run refused before executing any case: selection_conflict \u2014 the pack froze 12-e2e-testing-criteria.md at sha256 02e49c7e\u2026 while the file is 8b81fa87\u2026 at this candidate; no run artifact was produced"
+  },
+  {
+   "task": null,
+   "boundary": "task",
+   "approved_sha": "b245664b4fb444d82e2c4878a5227312775d6509",
+   "selection_id": "sel-862ff026d0d51f9e",
+   "result": "INCOMPLETE",
+   "check_result": null,
+   "check_digest": null,
+   "case_ids": [],
+   "failed_finding_ids": [],
+   "repaired_finding_ids": [],
+   "note": "the pack's environment_setup_command requires the hive on inference1, where no hive exists (its router serves only implementer/orchestrator/qwen3-embedding and its holo has no hive verb); the sprint's live hive is on kamino and answers correctly there"
+  }
+ ],
+ "selections": []
 }

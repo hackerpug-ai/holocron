@@ -27,6 +27,11 @@
  * No mock, no stub, no skip. The suite fails closed when `PLATFORM_IT` is not `1`
  * or when `HOLO_HIVE_HOST` is unset, naming the setting.
  *
+ * Each case also writes its flow's declared artifact
+ * (`.tmp/sprint-03-fulcrum-runs-on-its-own/e2e-evidence/<flow>.json`), because
+ * `run_flow.py` reports `artifact_fresh` from a before/after fingerprint of exactly
+ * that path: a case that only printed would be green and still unprovable.
+ *
  *   PLATFORM_IT=1 HOLO_HIVE_HOST=<machine> \
  *     pnpm vitest run --project integration \
  *     packages/platform/tests/integration/hive/offline-run.test.ts \
@@ -36,13 +41,14 @@
  * so the timing, the counts and the socket samples are in the run's own output.
  */
 import { spawn } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { holoHive } from './harness/holo-hive';
-import { hostFileRead, openPrivateHive, type PrivateHive } from './harness/private-hive';
+import { hostFileRead, openPrivateHive, type PrivateHive, sleepSync } from './harness/private-hive';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 /** tests/integration/hive → the repository root. */
@@ -56,6 +62,10 @@ const HOST = (process.env.HOLO_HIVE_HOST ?? '').trim();
 /** The two topics the locked flows name. */
 const OFFLINE_TOPIC = 'What limits does SQLite FTS5 place on bm25 ranking?';
 const OUTBOUND_TOPIC = 'How does pgvector HNSW trade recall for speed?';
+
+/** The two locked flows this file plays back, as `human-flows.json` names them. */
+const FLOW_OFFLINE = 'FLOW-HIVE01-offline-run';
+const FLOW_OUTBOUND = 'FLOW-HIVE01-outbound-only';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Gate step 8's reason: no archive answered the delivery. */
@@ -87,9 +97,40 @@ function observe(name: string, observation: Record<string, unknown>): void {
   );
 }
 
-/** Blocks this thread without a timer, the way the harness does. */
-function sleepSync(ms: number): void {
-  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+/**
+ * A flow's declared artifact, exactly as `human-flows.json` names it.
+ *
+ * `run_flow.py` fingerprints this path before and after a playback and reports
+ * `artifact_fresh` from the difference, so a playback that only prints to stdout
+ * leaves the flow unprovable however green the case is. Each case writes its own
+ * observation receipt here and reads it back.
+ */
+function flowArtifact(flow: string): string {
+  return resolve(REPO_ROOT, '.tmp/sprint-03-fulcrum-runs-on-its-own/e2e-evidence', `${flow}.json`);
+}
+
+/**
+ * Writes a flow's observation receipt to the path `run_flow.py` fingerprints.
+ *
+ * The bytes are the object the case proved, stamped with the flow's id and the
+ * write's own time, so the artifact cannot exist without carrying this run and a
+ * replay changes its fingerprint (`run_flow`'s `artifact_fresh`).
+ */
+function writeFlowArtifact(flow: string, observation: Record<string, unknown>): void {
+  const path = flowArtifact(flow);
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(
+    path,
+    `${JSON.stringify({ flow, at: new Date().toISOString(), ...observation }, null, 2)}\n`,
+    'utf8'
+  );
+}
+
+/** The artifact as it is on disk, or a named failure when the case never wrote it. */
+function readFlowArtifact(flow: string): Record<string, unknown> {
+  const path = flowArtifact(flow);
+  expect(existsSync(path), `the flow's declared artifact was not written: ${path}`).toBe(true);
+  return JSON.parse(readFileSync(path, 'utf8')) as Record<string, unknown>;
 }
 
 /** One `@@name` section of a host script's output. */
@@ -440,7 +481,7 @@ describe('HIVE-006 / UC-HIVE-01 — one hive, one offline research run, no liste
       const outboxAfter = world.hostPsql('select count(*)::text from hive_delivery_outbox');
       expect(outboxAfter.stdout.trim()).toBe('1');
 
-      observe('FLOW-HIVE01-offline-run', {
+      const flowObservation = {
         host: HOST,
         world: world.runId,
         localRunId,
@@ -456,7 +497,30 @@ describe('HIVE-006 / UC-HIVE-01 — one hive, one offline research run, no liste
         pidAfter,
         attemptsAfterRestart: after.attempts ?? 0,
         outboxRowsAfterRestart: outboxAfter.stdout.trim(),
-      });
+      };
+      observe(FLOW_OFFLINE, flowObservation);
+
+      // ── the flow's declared artifact: what run_flow.py fingerprints ──
+      //
+      // Written from the same facts the case proved, then read back and checked, so
+      // the artifact cannot be a file that exists without carrying this run.
+      writeFlowArtifact(FLOW_OFFLINE, flowObservation);
+
+      const written = readFlowArtifact(FLOW_OFFLINE);
+      expect(written['flow'], `the declared artifact at ${flowArtifact(FLOW_OFFLINE)}`).toBe(
+        FLOW_OFFLINE
+      );
+      expect(written['world'], 'the artifact names another world').toBe(world.runId);
+      expect(written['deliveryId'], 'the artifact carries another delivery').toBe(deliveryId);
+      expect(written['startedLine'], 'the artifact carries another start').toBe(run.startedLine);
+      expect(written['outbox'], 'the artifact carries another outbox').toBe(
+        `1|waiting|${UNREACHABLE}|0`
+      );
+      expect(written['pidAfter'], 'the artifact carries no new pid').not.toBe(pidBefore);
+      expect(
+        written['attemptsAfterRestart'],
+        'the artifact carries fewer attempts than the gate reads'
+      ).toBeGreaterThanOrEqual(2);
     },
     CASE_TIMEOUT_MS
   );
@@ -552,7 +616,7 @@ describe('HIVE-006 / UC-HIVE-01 — one hive, one offline research run, no liste
       const listenersAfter = listenerPorts(world);
       expect(listenersAfter).toEqual(listenersBefore);
 
-      observe('FLOW-HIVE01-outbound-only', {
+      const flowObservation = {
         host: HOST,
         world: world.runId,
         localRunId,
@@ -565,7 +629,32 @@ describe('HIVE-006 / UC-HIVE-01 — one hive, one offline research run, no liste
         unexpectedRemoteEnds: unexpected,
         listenerPortsBefore: listenersBefore,
         listenerPortsAfter: listenersAfter,
-      });
+      };
+      observe(FLOW_OUTBOUND, flowObservation);
+
+      // ── the flow's declared artifact: what run_flow.py fingerprints ──
+      //
+      // Written from the same facts the case proved, then read back and checked, so
+      // the artifact cannot be a file that exists without carrying this run.
+      writeFlowArtifact(FLOW_OUTBOUND, flowObservation);
+
+      const written = readFlowArtifact(FLOW_OUTBOUND);
+      expect(written['flow'], `the declared artifact at ${flowArtifact(FLOW_OUTBOUND)}`).toBe(
+        FLOW_OUTBOUND
+      );
+      expect(written['world'], 'the artifact names another world').toBe(world.runId);
+      expect(written['localRunId'], 'the artifact carries another run').toBe(localRunId);
+      expect(written['samples'], 'the artifact carries fewer samples than the gate reads').toBe(
+        samples.length
+      );
+      expect(
+        written['samplesWithListenSockets'],
+        'the artifact carries a sample with a listening socket'
+      ).toBe(0);
+      expect(
+        written['unexpectedRemoteEnds'],
+        'the artifact carries a remote end the case never failed on'
+      ).toEqual([]);
     },
     CASE_TIMEOUT_MS
   );
