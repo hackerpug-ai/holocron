@@ -371,9 +371,6 @@ describe('FLOW-MIGR01-parity-searches', () => {
     };
 
     try {
-      // A prerequisite another task owns must be in this tree before anything runs.
-      await requireVectorsCheck();
-
       const searches = fixtureSearches();
       writeFileSync(knownAnswersPath(runDir), `${JSON.stringify(searches, null, 2)}\n`, 'utf8');
 
@@ -441,6 +438,11 @@ describe('FLOW-MIGR01-parity-searches', () => {
         exit: empty.status,
         stdout: redact(empty.stdout, [key]),
       };
+
+      // The rehearsed half cannot be judged until LOAD-005's vectors check is in
+      // this tree: fail closed here, naming it, rather than rehearsing and then
+      // polling a subcommand that does not exist.
+      await requireVectorsCheck();
 
       // ── the real runner copies the fixture, then its vectors arrive ───────
       const rehearsed = await runHolo(
