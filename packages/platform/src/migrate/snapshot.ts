@@ -1,0 +1,929 @@
+/**
+ * MOVE-004 — `holo migrate snapshot`: one consistent copy of the old system's
+ * content tables and its file bytes, taken onto this machine.
+ *
+ * The snapshot is the instant every later MOVE step reads (the rehearsal, the
+ * counts, the known-answer searches, the catch-up timing), so this module is
+ * where the three rules that make it one instant live:
+ *
+ * - **Refuse first, create nothing.** MOVE-003's `assertNoWriters()` runs before
+ *   anything else, so a source that is being written exits 3 with the refusal
+ *   that ends `Nothing was copied.` and leaves no directory behind. A `<dir>`
+ *   that already holds a `manifest.json` is refused (exit 2) before a byte is
+ *   written into it.
+ * - **One dump, one snapshot.** The eight content tables' ROWS leave the source
+ *   in ONE `pg_dump --data-only` with a `-t` per table, straight into
+ *   `pg_restore` on a private Postgres 18 cluster under `<dir>/pg` — so every
+ *   table comes from the same instant, and no dump file is ever written (for
+ *   `ssh://` both dumps run inside the database container and their stdout is
+ *   piped over SSH, so no credential and no dump file leaves the host).
+ * - **Copy nothing but content.** Queue bookkeeping (~114 GB of the old
+ *   database) and every other table stay behind; each is recorded in
+ *   `manifest.json` `stays` with its bytes and a one-line reason.
+ *
+ * The SCHEMA is the source's own, in a second pass: the `public` schema — the
+ * `vector` extension, every function, every table with its indexes, triggers,
+ * checks and foreign keys — is dumped schema-only and restored first, and the
+ * eight tables' rows land in it afterwards. That is what makes a table-limited
+ * content dump restorable at all: a `-t` dump carries no `CREATE EXTENSION`, no
+ * trigger functions, and it carries foreign keys whose referenced tables it
+ * deliberately does not copy (`citations.session_id → research_sessions`,
+ * `chat_messages.voice_session_id → voice_sessions`), which could never be
+ * created against a target that holds only the eight tables. Restoring the
+ * source's own schema first means none of those objects is invented here. Every
+ * table that stays behind is then dropped, with `CASCADE`, so the snapshot's
+ * cluster holds exactly the eight tables it copied — and the foreign key into a
+ * table that stayed behind goes with it, instead of being kept as a claim about
+ * rows this snapshot does not hold. The source's other schemas (its queue
+ * backend's and sync engine's own bookkeeping) are excluded from the dump by
+ * name, read from the source's catalog.
+ *
+ * The file bytes come from MOVE-002: `checkBlobs()` finds and hashes each file
+ * object, `streamBlobs()` streams exactly those objects as one tar, and every
+ * copied file is hashed AGAIN after the copy — a copy that does not hash to its
+ * `content_hash` fails the snapshot with exit 1, naming the id.
+ *
+ * The printed counts come from the RESTORED cluster, never from the source, so
+ * the numbers a person reads are the copy's numbers.
+ */
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import postgres from 'postgres';
+import { sha256Hex } from '../blob/utils.ts';
+import { checkBlobs, formatBytes, streamBlobs } from './blobs.ts';
+import { formatCount } from './export.ts';
+import { type LocalCluster, pgTool, startCluster } from './local-cluster.ts';
+import {
+  SNAPSHOT_MANIFEST_FILE,
+  type SnapshotManifest,
+  type SnapshotPaths,
+  snapshotBlobPath,
+  snapshotPaths,
+  writeSnapshotManifest,
+} from './snapshot-layout.ts';
+import {
+  MIGRATE_EXIT,
+  MigrateError,
+  type MigrateSource,
+  OLD_SYSTEM_CONTAINER,
+  OLD_SYSTEM_DATABASE,
+  openSource,
+  QUEUE_BOOKKEEPING_TABLES,
+  SNAPSHOT_DATABASE,
+} from './source.ts';
+import { assertNoWriters, quietLine } from './writers.ts';
+
+/**
+ * The content tables this snapshot copies, in the order a person reads them.
+ *
+ * Eight tables, because these are the ones the archive's content is made of:
+ * the documents and their attachments, the evidence graph behind them, the file
+ * objects whose bytes travel beside them, and the citations and chat history a
+ * snapshot keeps a copy of (the archive has no table for those two yet).
+ */
+export const SNAPSHOT_TABLES = [
+  'documents',
+  'document_assets',
+  'sources',
+  'passages',
+  'citations',
+  'file_objects',
+  'conversations',
+  'chat_messages',
+] as const;
+
+/** The label each copied table prints under, in the operator's words. */
+export const SNAPSHOT_TABLE_LABELS: Readonly<Record<string, string>> = {
+  documents: 'documents',
+  sources: 'sources',
+  passages: 'passages',
+  document_assets: 'attachments',
+  file_objects: 'file objects',
+  citations: 'citations',
+};
+
+/** One table the copy carries: its name, its rows and its bytes. */
+type SnapshotTable = SnapshotManifest['tables'][number];
+
+/** One table left behind on purpose: its name, its bytes and its reason. */
+type SnapshotStays = SnapshotManifest['stays'][number];
+
+/** The one reason every queue bookkeeping table stays behind. */
+export const QUEUE_STAYS_REASON = 'queue bookkeeping';
+
+/** The one reason every other table stays behind. */
+export const OTHER_STAYS_REASON = 'not a content table; the snapshot copies content tables only';
+
+/** How `holo migrate snapshot` is spelled. */
+export const SNAPSHOT_USAGE =
+  'holo migrate snapshot [--source <ssh://host|postgres://…>] [--blobs <dir>] --to <dir>';
+
+/** How long one dump|restore pass may take before it is stopped and reported. */
+const DUMP_TIMEOUT_MS = 3_600_000;
+
+/** The flags this subcommand takes. */
+const SNAPSHOT_FLAGS: readonly string[] = ['--source', '--blobs', '--to'];
+
+/** A digest reaches a path only in the shape `BlobStore` writes. */
+const SHA256_HEX = /^[0-9a-f]{64}$/i;
+
+/** An SSH alias reaches `ssh` as one plain argument. */
+const SSH_ALIAS = /^[A-Za-z0-9_][A-Za-z0-9._@-]*$/;
+
+/** A table name reaches a `DROP TABLE` only as one plain identifier. */
+const TABLE_NAME = /^[a-z0-9_]+$/;
+
+/** A schema name reaches `pg_dump -N` only as one plain pattern. */
+const SCHEMA_NAME = /^[A-Za-z0-9_./-]+$/;
+
+/** What one snapshot copy is given. */
+export type SnapshotOptions = {
+  /** The directory the snapshot is written to (`--to`). */
+  readonly to: string;
+  /** The reader's shape: `ssh://holocron` by default, or a `postgres://` URL. */
+  readonly source?: string;
+  /** Where the old system's bytes sit (`--blobs`). */
+  readonly blobs?: string;
+  /** The window the writer check watches; MOVE-003's own default when absent. */
+  readonly watchSeconds?: number;
+  /** Where each line goes; stdout by default. */
+  readonly print?: (line: string) => void;
+};
+
+/** The bytes one snapshot copied, and the check that made them trustworthy. */
+export type SnapshotBlobReport = {
+  /** How many file objects were copied. */
+  readonly count: number;
+  /** How many bytes those objects claim, from the restored cluster. */
+  readonly bytes: number;
+  /** How many copied files hashed to their own `content_hash`. */
+  readonly hashed: number;
+};
+
+/** What one snapshot produced. */
+export type SnapshotReport = {
+  /** The snapshot root, absolute. */
+  readonly root: string;
+  /** `fixture` for a lane's world, `snapshot` for a copy of the old system. */
+  readonly dataset: 'fixture' | 'snapshot';
+  /** The source this copy was read from, with any credential redacted. */
+  readonly source: string;
+  /** When the copy was taken, ISO 8601. */
+  readonly takenAt: string;
+  /** Where the old system's own ordering had reached when the copy started. */
+  readonly watermark: string;
+  /** Every table the copy carries, counted on the restored cluster. */
+  readonly tables: readonly SnapshotTable[];
+  /** Every table left behind on purpose, with its bytes and its reason. */
+  readonly stays: readonly SnapshotStays[];
+  /** Share tokens: how many still work, how many were withdrawn. */
+  readonly shareTokens: { readonly live: number; readonly withdrawn: number };
+  /** The widest row of the two tables whose size decides whether a copy fits. */
+  readonly largestBytes: { readonly documentsContent: number; readonly passagesText: number };
+  /** The file objects the copy carries. */
+  readonly fileObjects: SnapshotBlobReport;
+};
+
+/**
+ * Every schema on the source other than `public`, as `pg_dump -N` patterns.
+ *
+ * Read from the source's own catalog, never written down here: the old system's
+ * queue backend and sync engine keep their own schemas, and a schema this run
+ * does not name is still excluded by being in this list.
+ */
+async function foreignSchemas(source: MigrateSource): Promise<string[]> {
+  const rows = await source.query<{ nspname: unknown }>(
+    `select nspname::text as nspname
+       from pg_namespace
+      where nspname <> 'public'
+        and nspname <> 'information_schema'
+        and nspname not like 'pg\\_%'
+      order by nspname`
+  );
+  const names: string[] = [];
+  for (const row of rows) {
+    const name = String(row.nspname);
+    if (!SCHEMA_NAME.test(name)) {
+      throw new MigrateError(
+        `the old system holds a schema named '${name}', which is not a plain name, so this run will not exclude it by pattern`,
+        MIGRATE_EXIT.refused
+      );
+    }
+    names.push(name);
+  }
+  return names;
+}
+
+/** The first non-empty line of a tool's stderr — what a person reads first. */
+function firstLine(stderr: string): string {
+  const line = stderr
+    .split('\n')
+    .map((entry) => entry.trim())
+    .find((entry) => entry.length > 0);
+  return line ?? 'no output';
+}
+
+/** A URL's credential never reaches a file this run writes. */
+function redactedSpec(spec: string): string {
+  if (!spec.startsWith('postgres://') && !spec.startsWith('postgresql://')) return spec;
+  try {
+    const url = new URL(spec);
+    if (url.password.length > 0) url.password = '***';
+    return url.toString();
+  } catch {
+    return 'postgres://(a URL this run cannot read)';
+  }
+}
+
+/** The `taken_at` an existing snapshot records, or null when the directory holds none. */
+function existingSnapshotTakenAt(paths: SnapshotPaths): string | null {
+  if (!existsSync(join(paths.root, SNAPSHOT_MANIFEST_FILE))) return null;
+  try {
+    const manifest: unknown = JSON.parse(readFileSync(paths.manifest, 'utf8'));
+    const takenAt = (manifest as { taken_at?: unknown }).taken_at;
+    return typeof takenAt === 'string' && takenAt.length > 0
+      ? takenAt
+      : 'a manifest this run cannot read';
+  } catch {
+    return 'a manifest this run cannot read';
+  }
+}
+
+/**
+ * Every table this snapshot leaves behind, with its bytes and its reason.
+ *
+ * The list is the source's own table list (`tableSizes()`), minus the eight the
+ * copy carries: a table the source adds tomorrow stays behind and is named here,
+ * never silently copied.
+ */
+async function staysBehind(source: MigrateSource): Promise<SnapshotStays[]> {
+  const copied = new Set<string>(SNAPSHOT_TABLES);
+  const queue = new Set(QUEUE_BOOKKEEPING_TABLES);
+  return (await source.tableSizes())
+    .filter((size) => !copied.has(size.table))
+    .map((size) => ({
+      name: size.table,
+      bytes: size.bytes,
+      reason: queue.has(size.table) ? QUEUE_STAYS_REASON : OTHER_STAYS_REASON,
+    }))
+    .sort((left, right) => left.name.localeCompare(right.name));
+}
+
+/** The old system's own clock, read just before the content dump starts. */
+async function readWatermark(source: MigrateSource): Promise<string> {
+  const rows = await source.query<{ at: unknown }>('select now() as at');
+  const at = rows[0]?.at;
+  if (at === undefined || at === null || String(at).length === 0) {
+    throw new MigrateError(
+      `cannot read the old system's clock, so the snapshot would carry no watermark: ${source.spec}`,
+      MIGRATE_EXIT.couldNotCheck
+    );
+  }
+  return String(at);
+}
+
+/** One `pg_dump | pg_restore` pass, and what a person should read if it fails. */
+type CopyPass = {
+  /** What this pass copies, in the operator's words. */
+  readonly what: string;
+  /** The dump's own arguments, after the format flags. */
+  readonly dumpArgs: readonly string[];
+  /** The restore's own arguments, after `--dbname` and the shared flags. */
+  readonly restoreArgs: readonly string[];
+  /** The exit code a failure of this pass reports. */
+  readonly failureExit: number;
+};
+
+/**
+ * The whole `public` schema — extension, functions, tables, indexes, triggers,
+ * checks and foreign keys — as one archive on stdout.
+ *
+ * The source's other schemas are excluded by name: on the old system they hold
+ * the queue backend's and the sync engine's own bookkeeping tables
+ * (`pgboss.job`, `zero_0/cvr.*`), which this snapshot is not a copy of. They are
+ * excluded rather than restored and dropped, so the snapshot never holds a table
+ * the manifest says stayed behind.
+ */
+function schemaPass(excludedSchemas: readonly string[]): CopyPass {
+  return {
+    what: "the old system's schema",
+    dumpArgs: [
+      '--schema-only',
+      '--no-publications',
+      '--no-subscriptions',
+      ...excludedSchemas.flatMap((schema) => ['-N', schema]),
+    ],
+    restoreArgs: [],
+    failureExit: MIGRATE_EXIT.notDone,
+  };
+}
+
+/** The eight content tables' ROWS, from one snapshot, as one archive on stdout. */
+const CONTENT_PASS: CopyPass = {
+  what: "the old system's content tables",
+  dumpArgs: [
+    '--data-only',
+    '--no-large-objects',
+    ...SNAPSHOT_TABLES.flatMap((table) => ['-t', table]),
+  ],
+  // The rows arrive before the tables their foreign keys point at are dropped,
+  // and after the schema's own foreign keys exist: `--disable-triggers` is what
+  // lets a content-only copy land in a schema that also describes the tables
+  // this snapshot deliberately does not carry.
+  restoreArgs: ['--disable-triggers'],
+  failureExit: MIGRATE_EXIT.notDone,
+};
+
+/** The command that dumps one pass, as an archive on stdout. */
+function dumpCommand(
+  source: MigrateSource,
+  pass: CopyPass
+): { file: string; args: string[]; what: string } {
+  const common = ['-Fc', '--no-owner', '--no-privileges', ...pass.dumpArgs];
+  if (source.form === 'ssh') {
+    const alias = source.spec.slice('ssh://'.length);
+    if (!SSH_ALIAS.test(alias)) {
+      throw new MigrateError(
+        `malformed source '${source.spec}': an ssh:// source names one host alias`,
+        MIGRATE_EXIT.refused
+      );
+    }
+    // `$POSTGRES_USER` is expanded by the container's own shell, so no
+    // credential crosses the wire and no dump file is left on the host.
+    const remote =
+      'export PATH=/usr/local/bin:$PATH; ' +
+      `docker exec -i ${OLD_SYSTEM_CONTAINER} sh -c ` +
+      `'pg_dump ${common.join(' ')} -U "$POSTGRES_USER" -d ${OLD_SYSTEM_DATABASE}'`;
+    return {
+      file: 'ssh',
+      args: ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=15', alias, remote],
+      what: pass.what,
+    };
+  }
+  if (source.form !== 'postgres') {
+    throw new MigrateError(
+      `a ${source.form} source cannot be dumped; --source names ssh://holocron or a postgres:// URL`,
+      MIGRATE_EXIT.refused
+    );
+  }
+  return {
+    file: pgTool('pg_dump'),
+    args: [...common, '--dbname', source.spec],
+    what: pass.what,
+  };
+}
+
+/**
+ * One `pg_dump` piped straight into one `pg_restore`.
+ *
+ * Nothing is written to disk between the two: a dump file would be a second copy
+ * of content this run must not keep, and for `ssh://` it would be a dump file on
+ * the laptop.
+ */
+function runCopyPass(source: MigrateSource, targetUrl: string, pass: CopyPass): Promise<void> {
+  const dump = dumpCommand(source, pass);
+  const dumpChild = spawn(dump.file, dump.args, { stdio: ['ignore', 'pipe', 'pipe'] });
+  const restoreChild = spawn(
+    pgTool('pg_restore'),
+    [
+      '--dbname',
+      targetUrl,
+      '--no-owner',
+      '--no-privileges',
+      '--single-transaction',
+      ...pass.restoreArgs,
+    ],
+    { stdio: ['pipe', 'ignore', 'pipe'] }
+  );
+
+  const streams = [
+    { child: dumpChild, name: 'pg_dump', stderr: '' },
+    { child: restoreChild, name: 'pg_restore', stderr: '' },
+  ];
+  for (const entry of streams) {
+    entry.child.stderr.setEncoding('utf8');
+    entry.child.stderr.on('data', (chunk: string) => {
+      entry.stderr += chunk;
+    });
+    // A process that exits before reading its input closes the pipe mid-write;
+    // that EPIPE is the refusal already reported through stderr, not a crash.
+    entry.child.stdin?.on('error', () => {});
+  }
+  dumpChild.stdout.pipe(restoreChild.stdin);
+
+  const closed = streams.map(
+    (entry) =>
+      new Promise<number>((done) => {
+        entry.child.on('error', (error) => {
+          entry.stderr += error.message;
+          done(-1);
+        });
+        entry.child.on('close', (code) => done(code ?? -1));
+      })
+  );
+
+  return new Promise<void>((finish, fail) => {
+    const timer = setTimeout(() => {
+      for (const entry of streams) entry.child.kill('SIGKILL');
+    }, DUMP_TIMEOUT_MS);
+
+    void Promise.all(closed).then(([dumpCode, restoreCode]) => {
+      clearTimeout(timer);
+      if (dumpCode !== 0) {
+        fail(
+          new MigrateError(
+            `cannot read ${pass.what}: ${firstLine(streams[0]?.stderr ?? '')} (${dump.file} exit ${String(dumpCode)})`,
+            MIGRATE_EXIT.couldNotCheck
+          )
+        );
+        return;
+      }
+      if (restoreCode !== 0) {
+        fail(
+          new MigrateError(
+            `the copy did not restore (${pass.what}): ${firstLine(streams[1]?.stderr ?? '')} (pg_restore exit ${String(restoreCode)})`,
+            pass.failureExit
+          )
+        );
+        return;
+      }
+      finish();
+    });
+  });
+}
+
+/** Unpack one tar stream into `dir`, refusing rather than reporting a half copy. */
+async function extractTar(chunks: AsyncGenerator<Buffer>, dir: string): Promise<void> {
+  const child = spawn('tar', ['-xf', '-', '-C', dir], { stdio: ['pipe', 'ignore', 'pipe'] });
+  let stderr = '';
+  child.stderr.setEncoding('utf8');
+  child.stderr.on('data', (chunk: string) => {
+    stderr += chunk;
+  });
+  child.stdin.on('error', () => {});
+  const exited = new Promise<number>((done) => {
+    child.on('error', (error) => {
+      stderr += message(error);
+      done(-1);
+    });
+    child.on('close', (code) => done(code ?? -1));
+  });
+
+  try {
+    for await (const chunk of chunks) {
+      if (!child.stdin.write(chunk)) await once(child.stdin, 'drain');
+    }
+    child.stdin.end();
+  } catch (error) {
+    child.kill('SIGTERM');
+    throw error;
+  }
+
+  const code = await exited;
+  if (code !== 0) {
+    throw new MigrateError(
+      `cannot unpack the checked bytes into ${dir}: ${firstLine(stderr)} (tar exit ${String(code)})`,
+      MIGRATE_EXIT.couldNotCheck
+    );
+  }
+}
+
+/** An error's own message, whatever it was thrown as. */
+function message(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+/** Every table the restored cluster holds in `public`. */
+async function publicTables(targetUrl: string): Promise<string[]> {
+  const sql = postgres(targetUrl, { max: 1, prepare: false, onnotice: () => {} });
+  try {
+    const rows = await sql.unsafe<{ relname: string }[]>(
+      `select c.relname::text as relname
+         from pg_class c
+         join pg_namespace n on n.oid = c.relnamespace
+        where n.nspname = 'public' and c.relkind = 'r'
+        order by c.relname`
+    );
+    return rows.map((row) => String(row.relname));
+  } finally {
+    await sql.end({ timeout: 5 }).catch(() => undefined);
+  }
+}
+
+/**
+ * Drop every table the snapshot does not carry, so the cluster holds exactly the
+ * eight tables it copied.
+ *
+ * `CASCADE` is the point: the schema restored moments ago carries foreign keys
+ * from the copied tables into tables that stay behind (`citations.session_id →
+ * research_sessions`), and a snapshot that kept them would be claiming rows it
+ * does not hold. The foreign keys that stay inside the copy survive untouched.
+ */
+async function dropStaysBehind(targetUrl: string): Promise<string[]> {
+  const keep = new Set<string>(SNAPSHOT_TABLES);
+  const present = await publicTables(targetUrl);
+  const drop = present.filter((table) => !keep.has(table));
+  for (const table of drop) {
+    if (!TABLE_NAME.test(table)) {
+      throw new MigrateError(
+        `the restored cluster holds a table named '${table}', which is not a plain identifier, so it will not be dropped`,
+        MIGRATE_EXIT.notDone
+      );
+    }
+  }
+
+  const missing = [...SNAPSHOT_TABLES].filter((table) => !present.includes(table));
+  if (missing.length > 0) {
+    throw new MigrateError(
+      `the copy did not restore the content tables this snapshot copies (missing: ${missing.join(', ')})`,
+      MIGRATE_EXIT.notDone
+    );
+  }
+
+  if (drop.length > 0) {
+    const sql = postgres(targetUrl, { max: 1, prepare: false, onnotice: () => {} });
+    try {
+      await sql.begin(async (tx) => {
+        for (const table of drop) await tx.unsafe(`drop table if exists public."${table}" cascade`);
+      });
+    } finally {
+      await sql.end({ timeout: 5 }).catch(() => undefined);
+    }
+  }
+
+  const left = await publicTables(targetUrl);
+  if (left.length !== SNAPSHOT_TABLES.length) {
+    throw new MigrateError(
+      `the snapshot's cluster holds ${String(left.length)} tables after the copy, not ${String(SNAPSHOT_TABLES.length)}: ${left.join(', ')}`,
+      MIGRATE_EXIT.notDone
+    );
+  }
+  return drop;
+}
+
+/** Copy every checked file object's bytes, then hash every copied file again. */
+async function copyBlobs(
+  source: MigrateSource,
+  paths: SnapshotPaths,
+  blobs: string | undefined
+): Promise<{ count: number; hashed: number; ids: readonly string[] }> {
+  const options = blobs === undefined ? {} : { blobs };
+  const checked = await checkBlobs(source, options);
+  const missing = checked.objects.filter((object) => !object.found);
+  if (missing.length > 0) {
+    const first = missing[0];
+    const name = first?.originalName ?? '(unnamed)';
+    throw new MigrateError(
+      `file object ${first?.id ?? '(unknown)'} "${name}" has no bytes to copy (${formatCount(missing.length)} of ${formatCount(checked.objects.length)} file objects have none), so the snapshot would be missing content`,
+      MIGRATE_EXIT.notDone
+    );
+  }
+
+  mkdirSync(paths.blobs, { recursive: true });
+  const ids = checked.objects.map((object) => object.id);
+  if (ids.length > 0) await extractTar(streamBlobs(source, ids, options), paths.blobs);
+
+  let hashed = 0;
+  for (const object of checked.objects) {
+    const name = object.originalName ?? '(unnamed)';
+    if (!SHA256_HEX.test(object.sha256)) {
+      throw new MigrateError(
+        `file object ${object.id} "${name}" names no sha256 to check its bytes against (${object.sha256 || '(empty)'})`,
+        MIGRATE_EXIT.notDone
+      );
+    }
+    const path = snapshotBlobPath(paths.root, object.sha256.toLowerCase());
+    if (!existsSync(path)) {
+      throw new MigrateError(
+        `file object ${object.id} "${name}" did not copy: no bytes at ${path}`,
+        MIGRATE_EXIT.notDone
+      );
+    }
+    const digest = sha256Hex(readFileSync(path));
+    if (digest !== object.sha256.toLowerCase()) {
+      throw new MigrateError(
+        `file object ${object.id} "${name}" did not copy faithfully: ${path} hashes to ${digest}, not ${object.sha256}`,
+        MIGRATE_EXIT.notDone
+      );
+    }
+    hashed += 1;
+  }
+
+  return { count: checked.objects.length, hashed, ids };
+}
+
+/** What the restored cluster says about itself. */
+type RestoredCounts = {
+  readonly tables: readonly SnapshotTable[];
+  readonly shareTokens: { readonly live: number; readonly withdrawn: number };
+  readonly largestBytes: { readonly documentsContent: number; readonly passagesText: number };
+  readonly fileObjects: { readonly count: number; readonly bytes: number };
+};
+
+/** Count every copied table on the restored cluster — the numbers a person reads. */
+async function countRestored(targetUrl: string): Promise<RestoredCounts> {
+  const reader = await openSource(targetUrl);
+  try {
+    const tables: SnapshotTable[] = [];
+    for (const table of SNAPSHOT_TABLES) {
+      const rows = await reader.query<{ n: unknown; bytes: unknown }>(
+        `select count(*)::bigint as n,
+                pg_total_relation_size(to_regclass('public."${table}"'))::bigint as bytes
+           from public."${table}"`
+      );
+      tables.push({
+        name: table,
+        rows: Number(rows[0]?.n ?? 0),
+        bytes: Number(rows[0]?.bytes ?? 0),
+      });
+    }
+
+    const shares = await reader.query<{ live: unknown; withdrawn: unknown }>(
+      `select count(*) filter (where share_token is not null and coalesce(is_public, false))::bigint as live,
+              count(*) filter (where share_token is not null and not coalesce(is_public, false))::bigint as withdrawn
+         from documents`
+    );
+    const largest = await reader.query<{ documents_content: unknown; passages_text: unknown }>(
+      `select coalesce((select max(octet_length(content)) from documents), 0)::bigint as documents_content,
+              coalesce((select max(octet_length(text)) from passages), 0)::bigint as passages_text`
+    );
+    const files = await reader.query<{ n: unknown; bytes: unknown }>(
+      `select count(*)::bigint as n, coalesce(sum(byte_size), 0)::bigint as bytes from file_objects`
+    );
+
+    return {
+      tables,
+      shareTokens: {
+        live: Number(shares[0]?.live ?? 0),
+        withdrawn: Number(shares[0]?.withdrawn ?? 0),
+      },
+      largestBytes: {
+        documentsContent: Number(largest[0]?.documents_content ?? 0),
+        passagesText: Number(largest[0]?.passages_text ?? 0),
+      },
+      fileObjects: { count: Number(files[0]?.n ?? 0), bytes: Number(files[0]?.bytes ?? 0) },
+    };
+  } finally {
+    await reader.close();
+  }
+}
+
+/** One table's count, by name, from the restored cluster's own table list. */
+function rowsOf(tables: readonly SnapshotTable[], name: string): number {
+  return tables.find((table) => table.name === name)?.rows ?? 0;
+}
+
+/** The human output, line by line. */
+export function snapshotLines(report: SnapshotReport): string[] {
+  const lines: string[] = [];
+  const rows = report.tables;
+  for (const table of ['documents', 'sources', 'passages', 'document_assets'] as const) {
+    const label = SNAPSHOT_TABLE_LABELS[table] ?? table;
+    lines.push(`${label} ${formatCount(rowsOf(rows, table))}`);
+  }
+  lines.push(
+    `file objects ${formatCount(report.fileObjects.count)} — bytes copied, every sha256 matches`
+  );
+  lines.push(`citations ${formatCount(rowsOf(rows, 'citations'))}`);
+  lines.push(
+    `chat history ${formatCount(rowsOf(rows, 'conversations'))} conversations, ${formatCount(rowsOf(rows, 'chat_messages'))} messages`
+  );
+  lines.push(
+    `share tokens ${formatCount(report.shareTokens.live + report.shareTokens.withdrawn)} — ${formatCount(report.shareTokens.live)} live, ${formatCount(report.shareTokens.withdrawn)} withdrawn`
+  );
+  lines.push(
+    `largest document body ${formatCount(report.largestBytes.documentsContent)} bytes; largest passage ${formatCount(report.largestBytes.passagesText)} bytes`
+  );
+
+  const queue = report.stays.filter((stay) => stay.reason === QUEUE_STAYS_REASON);
+  if (queue.length > 0) {
+    const bytes = queue.reduce((total, stay) => total + stay.bytes, 0);
+    lines.push(
+      `stays behind: ${QUEUE_STAYS_REASON} ${formatBytes(bytes)} — records of background jobs the old system ran; the new archive runs none of them (${queue.map((stay) => stay.name).join(', ')})`
+    );
+  }
+  const other = report.stays.filter((stay) => stay.reason !== QUEUE_STAYS_REASON);
+  if (other.length > 0) {
+    const bytes = other.reduce((total, stay) => total + stay.bytes, 0);
+    lines.push(
+      `stays behind: ${formatCount(other.length)} other tables ${formatBytes(bytes)} — ${OTHER_STAYS_REASON}`
+    );
+  }
+
+  lines.push(`snapshot ready: ${report.root} (dataset ${report.dataset})`);
+  return lines;
+}
+
+/** The `--json` document: snake_case keys, per lead ruling F2. */
+export function snapshotJson(report: SnapshotReport): Record<string, unknown> {
+  const tables: Record<string, number> = {};
+  for (const table of report.tables) tables[table.name] = table.rows;
+  return {
+    ok: true,
+    snapshot: report.root,
+    dataset: report.dataset,
+    source: report.source,
+    taken_at: report.takenAt,
+    watermark: report.watermark,
+    tables,
+    stays: report.stays.map((stay) => ({
+      name: stay.name,
+      bytes: stay.bytes,
+      reason: stay.reason,
+    })),
+    share_tokens: { live: report.shareTokens.live, withdrawn: report.shareTokens.withdrawn },
+    largest_bytes: {
+      documents_content: report.largestBytes.documentsContent,
+      passages_text: report.largestBytes.passagesText,
+    },
+    file_objects: { count: report.fileObjects.count, bytes: report.fileObjects.bytes },
+    blobs: { copied: report.fileObjects.count, hashed: report.fileObjects.hashed },
+  };
+}
+
+/** What one call needs once the writer check and the used-directory check passed. */
+type CopyRequest = {
+  readonly paths: SnapshotPaths;
+  readonly source: MigrateSource;
+  readonly blobs: string | undefined;
+  readonly dataset: 'fixture' | 'snapshot';
+  readonly sourceSpec: string;
+  readonly takenAt: string;
+  readonly watermark: string;
+  readonly stays: readonly SnapshotStays[];
+  readonly print: (line: string) => void;
+};
+
+/**
+ * Build the snapshot directory: the private cluster, the schema and the one
+ * content dump, the checked bytes, and the manifest that records all of it.
+ *
+ * A failure anywhere removes the half-built directory: a directory that holds a
+ * partial copy would be refused by the next attempt as "already holds a
+ * snapshot" while holding none.
+ */
+async function copyInto(request: CopyRequest): Promise<SnapshotReport> {
+  const { paths } = request;
+  mkdirSync(paths.root, { recursive: true });
+
+  let cluster: LocalCluster | null = null;
+  try {
+    cluster = await startCluster(paths.pg);
+    const targetUrl = `${cluster.url.slice(0, cluster.url.lastIndexOf('/'))}/${SNAPSHOT_DATABASE}`;
+
+    const admin = postgres(cluster.url, { max: 1, prepare: false, onnotice: () => {} });
+    try {
+      await admin.unsafe(`CREATE DATABASE "${SNAPSHOT_DATABASE}"`);
+    } finally {
+      await admin.end({ timeout: 5 }).catch(() => undefined);
+    }
+
+    await runCopyPass(request.source, targetUrl, schemaPass(await foreignSchemas(request.source)));
+    await runCopyPass(request.source, targetUrl, CONTENT_PASS);
+    await dropStaysBehind(targetUrl);
+
+    const blobs = await copyBlobs(request.source, paths, request.blobs);
+    const restored = await countRestored(targetUrl);
+
+    const manifest: SnapshotManifest = {
+      dataset: request.dataset,
+      source: request.sourceSpec,
+      taken_at: request.takenAt,
+      watermark: request.watermark,
+      tables: [...restored.tables],
+      stays: [...request.stays],
+      share_tokens: { ...restored.shareTokens },
+      largest_bytes: {
+        documents_content: restored.largestBytes.documentsContent,
+        passages_text: restored.largestBytes.passagesText,
+      },
+      file_objects: { count: restored.fileObjects.count, bytes: restored.fileObjects.bytes },
+    };
+    writeSnapshotManifest(paths.root, manifest);
+
+    const report: SnapshotReport = {
+      root: paths.root,
+      dataset: request.dataset,
+      source: request.sourceSpec,
+      takenAt: request.takenAt,
+      watermark: request.watermark,
+      tables: restored.tables,
+      stays: request.stays,
+      shareTokens: restored.shareTokens,
+      largestBytes: restored.largestBytes,
+      fileObjects: {
+        count: restored.fileObjects.count,
+        bytes: restored.fileObjects.bytes,
+        hashed: blobs.hashed,
+      },
+    };
+
+    for (const line of snapshotLines(report)) request.print(line);
+    return report;
+  } catch (error) {
+    if (cluster !== null) await cluster.stop();
+    rmSync(paths.root, { recursive: true, force: true });
+    throw error;
+  } finally {
+    if (cluster !== null) await cluster.stop();
+  }
+}
+
+/**
+ * Take one snapshot, refusing before anything is created while the source is
+ * being written or while the directory already holds one.
+ */
+export async function takeSnapshot(options: SnapshotOptions): Promise<SnapshotReport> {
+  const paths = snapshotPaths(options.to);
+  const print = options.print ?? ((line: string) => process.stdout.write(`${line}\n`));
+  const source = await openSource(options.source);
+  try {
+    // Refuse FIRST: nothing below creates a directory, so a writer leaves no
+    // directory for the operator to clean up.
+    const writers =
+      options.watchSeconds === undefined
+        ? await assertNoWriters(source)
+        : await assertNoWriters(source, { watchSeconds: options.watchSeconds });
+    print(quietLine(writers.watchedSeconds));
+
+    const taken = existingSnapshotTakenAt(paths);
+    if (taken !== null) {
+      throw new MigrateError(
+        `${paths.root} already holds a snapshot taken at ${taken}. Nothing was copied; name a different --to for a new snapshot.`,
+        MIGRATE_EXIT.refused
+      );
+    }
+
+    const dataset: 'fixture' | 'snapshot' = source.form === 'ssh' ? 'snapshot' : 'fixture';
+    const stays = await staysBehind(source);
+    const watermark = await readWatermark(source);
+
+    return await copyInto({
+      paths,
+      source,
+      blobs: options.blobs,
+      dataset,
+      sourceSpec: redactedSpec(source.spec),
+      takenAt: new Date().toISOString(),
+      watermark,
+      stays,
+      print,
+    });
+  } finally {
+    await source.close();
+  }
+}
+
+/** One flag's value: `--name value`, or a refusal naming the flag. */
+function flagValue(argv: readonly string[], flag: string): string | undefined {
+  const index = argv.indexOf(flag);
+  if (index < 0) return undefined;
+  const value = argv[index + 1];
+  if (value === undefined || value.startsWith('--')) {
+    throw new MigrateError(
+      `holo migrate snapshot: ${flag} needs a value. ${SNAPSHOT_USAGE}`,
+      MIGRATE_EXIT.refused
+    );
+  }
+  return value;
+}
+
+/** Every token that is neither a flag this subcommand takes nor its value is refused. */
+function assertOnlyKnownFlags(argv: readonly string[]): void {
+  for (let index = 0; index < argv.length; index += 1) {
+    const token = argv[index];
+    if (token === undefined) continue;
+    if (SNAPSHOT_FLAGS.includes(token)) {
+      index += 1;
+      continue;
+    }
+    throw new MigrateError(
+      `holo migrate snapshot: '${token}' is not a flag this subcommand takes. ${SNAPSHOT_USAGE}`,
+      MIGRATE_EXIT.refused
+    );
+  }
+}
+
+/** Run `holo migrate snapshot …` and return its exit code. */
+export async function runSnapshotCommand(argv: readonly string[], json: boolean): Promise<number> {
+  assertOnlyKnownFlags(argv);
+  const to = flagValue(argv, '--to');
+  if (to === undefined) {
+    throw new MigrateError(
+      `holo migrate snapshot: --to names the directory the snapshot is written to. ${SNAPSHOT_USAGE}`,
+      MIGRATE_EXIT.refused
+    );
+  }
+
+  const report = await takeSnapshot({
+    to,
+    source: flagValue(argv, '--source'),
+    blobs: flagValue(argv, '--blobs'),
+    ...(json ? {} : { print: (line: string) => process.stdout.write(`${line}\n`) }),
+  });
+
+  if (json) process.stdout.write(`${JSON.stringify(snapshotJson(report), null, 2)}\n`);
+  return MIGRATE_EXIT.ok;
+}
