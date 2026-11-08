@@ -1,0 +1,66 @@
+{
+  // MON-001 — the watch. Its own Cloudflare Worker, its own database, its own
+  // deploy command: no archive deploy can kill it and no monitor deploy can kill
+  // the door (OBL-ARCH-05-5, CAP-DEPL-01). That independence is why this file
+  // names nothing of the archive beyond the public probe address, and why it
+  // declares no `services`, no `routes` and no `kv_namespaces` — the monitor
+  // probes from OUTSIDE, so a service binding would make the probe come from
+  // inside and stop proving that a reader can reach the page.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "holocron-monitor",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-07-22",
+  // Error 1042 (packages/web/wrangler.jsonc lines 28-40): a same-zone `fetch` to
+  // docs.holocrnlib.com is refused with the interstitial `error code: 1042`,
+  // because that hostname is a Custom Domain in this account's own zone. Local
+  // workerd allows the loop-back, which is exactly how a green local suite can
+  // hide a dead deployed probe. `global_fetch_strictly_public` forces both probe
+  // targets — the docs custom domain and the workers.dev door — out by the public
+  // path, which is also the path a reader takes.
+  "compatibility_flags": ["global_fetch_strictly_public"],
+  // Copied verbatim from packages/archive/wrangler.jsonc:12 — the same account
+  // the archive door, the public reader and the web client live in. Never
+  // re-derived.
+  "account_id": "d5110b1895ee190e145c0c8756f49879",
+  // No `routes` and no custom domain: the monitor is reached by its own cron
+  // triggers, never by a reader, so it publishes no hostname. `workers_dev` is
+  // off for the same reason.
+  "workers_dev": false,
+  "triggers": {
+    // MON-002 — every minute, the page and door probes.
+    // MON-004 — 15:00 daily, the heartbeat that proves the monitor itself ran.
+    "crons": ["* * * * *", "0 15 * * *"]
+  },
+  // The monitor's own database. Deliberately NOT the archive's: a migration or a
+  // lock on the archive must not be able to stop the watch, and vice versa.
+  // `migrations_dir` is applied by `wrangler d1 migrations apply`, which the
+  // `deploy` script runs before `wrangler deploy`; `wrangler deploy` does not
+  // apply migrations on its own.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "holocron-monitor",
+      // `node_modules/wrangler/bin/wrangler.js d1 create holocron-monitor`
+      // returned this id once, in the run this file was written. It is the
+      // monitor's own database, distinct from every archive database id.
+      "database_id": "1a02f7fe-268a-4476-910c-5576d571e486",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // Routing names and the canary marker, none of them secret. `ALERT_WEBHOOK_URL`,
+  // `CANARY_URL` and `DOOR_PROBE_KEY` are Worker secrets installed with
+  // `wrangler secret put` and never appear here, in a file, or in a log.
+  "vars": {
+    // The door's own workers.dev address, because mcp.holocrnlib.com stays behind
+    // Cloudflare Access until Sprint 08. That sprint repoints this one var; the
+    // probe code never changes.
+    "DOOR_PROBE_URL": "https://holocron-archive.justin-d51.workers.dev/mcp",
+    // The marker the canary page carries, so a probe can tell a serving page from
+    // an error page that happens to answer 200.
+    "CANARY_MARKER": "holocron-canary-serving",
+    // The heartbeat cron restated as data: the Worker compares the last
+    // heartbeat row against this schedule instead of hard-coding it in code.
+    "HEARTBEAT_CRON": "0 15 * * *",
+    "HEARTBEAT_EVERY_MINUTES": "1440"
+  }
+}
