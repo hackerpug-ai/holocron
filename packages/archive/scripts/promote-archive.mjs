@@ -463,6 +463,12 @@ async function main() {
           ? [`${candidate}@${percentage}`]
           : [`${candidate}@${percentage}`, `${previous}@${remainder}`];
 
+      // The step is announced before it is taken, not after it passed: an
+      // operator watching the run acts when a step begins, and a regression
+      // found mid-promotion has to be triggerable at that moment (SHIP-001's
+      // regression proof revokes the check's client the instant this prints).
+      console.log(`${percentage}%: moving traffic to ${candidate}`);
+
       const stepped = wrangler(
         ['versions', 'deploy'],
         [...specs, '-y', '--message', `promote ${percentage}%`]
@@ -511,7 +517,7 @@ async function main() {
 
       await sleep(SETTLE_AFTER_FULL_MS);
 
-      const ownAddress = workerDoorUrl(options);
+      const ownAddress = workerOrigin(options);
       if (ownAddress === null) {
         continue;
       }
@@ -531,16 +537,21 @@ async function main() {
 }
 
 /**
- * The Worker's own `/mcp` address, derived from the `DOOR_URL` var of the
- * environment being promoted.
+ * The Worker's own origin, derived from the `DOOR_URL` var of the environment
+ * being promoted.
  *
  * Wrangler inherits neither vars nor routes into an environment, so the door URL
  * the config states for that environment is the only statement of this account's
  * workers.dev subdomain in the tree. Replacing its first label with the Worker's
  * name keeps that a read fact instead of a second literal, and it answers the
  * configured address unchanged when the name already matches.
+ *
+ * The origin is returned rather than `<origin>/mcp`: the check appends the one
+ * path it opens, exactly as it does for a Version Preview URL. Returning the
+ * `/mcp` address would ask the door for `/mcp/mcp`, which answers 404 — the
+ * gate would then roll back a perfectly good promotion.
  */
-function workerDoorUrl(options) {
+function workerOrigin(options) {
   let config;
   try {
     config = readWranglerConfig(options.config);
@@ -565,8 +576,7 @@ function workerDoorUrl(options) {
     return null;
   }
   url.hostname = `${options.name}.${url.hostname.split('.').slice(1).join('.')}`;
-  url.pathname = '/mcp';
-  return url.toString();
+  return url.origin;
 }
 
 main()

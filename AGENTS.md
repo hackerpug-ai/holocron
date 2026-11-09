@@ -396,9 +396,11 @@ pnpm run promote
 Exit `0` prints `PROMOTED <version id>`; a candidate that fails prints `PROMOTION REFUSED: <version
 id> was not deployed` and leaves the deployment list exactly as it was; a step that fails prints
 `<n>%: candidate door: FAIL` then `ROLLED BACK to <version id>`. Flags: `--name <worker>`,
-`--env <name>`, `--var K:V` (repeatable), and anything after `--` goes to `wrangler versions
-upload`. The check's key is `PROMOTE_KEY`, else `HOLO_KEY_PROMOTION` in the ignored `.env`; it is
-read from the environment or that file only, never from argv, and never printed.
+`--env <name>`, `--config <path>` (a run-scoped copy of the stack, which is how the automated
+proofs promote a throwaway `hm-ship-<run>` Worker instead of this one), `--var K:V` (repeatable),
+and anything after `--` goes to `wrangler versions upload`. The check's key is `PROMOTE_KEY`, else
+`HOLO_KEY_PROMOTION` in the ignored `.env`; it is read from the environment or that file only,
+never from argv, and never printed.
 
 If step 0 fails, apply the missing migration before promoting anything:
 

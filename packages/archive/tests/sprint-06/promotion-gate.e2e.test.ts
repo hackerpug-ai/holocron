@@ -579,9 +579,33 @@ async function toolNames(url: string, key: string): Promise<string[]> {
   }
 }
 
-/** One observation, printed so a passing run's log carries what it saw. */
+/**
+ * One observation, written straight to the process's stdout so it lands in the
+ * run's log.
+ *
+ * Not `console.log`: Vitest intercepts the console and prints a passing test's
+ * output only under a verbose reporter, so a green run's log would carry no
+ * observation at all. `process.stdout.write` is not intercepted, which is what
+ * makes the green log hold what the case saw.
+ */
 function observe(label: string, value: unknown): void {
-  console.log(`${label}: ${typeof value === 'string' ? value : JSON.stringify(value)}`);
+  process.stdout.write(
+    `[ship-001] ${label}: ${typeof value === 'string' ? value : JSON.stringify(value)}\n`
+  );
+}
+
+/**
+ * The first line of a run's output that carries `needle`, trimmed.
+ *
+ * The green log quotes the gate's own words instead of restating them, so a
+ * reader compares the passing line with the one the contract names.
+ */
+function lineContaining(output: string, needle: string): string {
+  const line = output
+    .split('\n')
+    .map((candidate) => candidate.trim())
+    .find((candidate) => candidate.includes(needle));
+  return line ?? `<no line containing ${needle}>`;
 }
 
 /** One keyless JSON-RPC POST, so a refused or exploded door is read as its HTTP answer. */
@@ -829,6 +853,18 @@ describe('SHIP-001 — an archive version is judged on its own address before it
           'no deployment holds the refused candidate'
         ).toBe(0);
 
+        observe('ship worker', stack.name);
+        observe('previous (100%)', stack.previous);
+        observe('promotion exit', promotion.status);
+        observe('refusal', lineContaining(promotion.stdout, 'PROMOTION REFUSED:'));
+        observe('check handshake', lineContaining(promotion.stdout, 'handshake:'));
+        observe('check verdict', lineContaining(promotion.stdout, 'candidate door:'));
+        observe('deployments status after refusal', after);
+        observe(
+          'candidate holds a deployment',
+          after.some((entry) => entry.versionId === candidate) ? 'yes' : 'no'
+        );
+
         // The context observations: the door kept answering while the gate ran.
         expect(
           loop.failures,
@@ -843,6 +879,11 @@ describe('SHIP-001 — an archive version is judged on its own address before it
             baseline
           );
         }
+        observe(
+          'door answers during the gate',
+          `${loop.answers.length} answer(s), ${loop.failures.length} failure(s)`
+        );
+        observe('share page samples', loop.shareStatuses);
         expect(
           loop.shareStatuses.length,
           'the share page was sampled at least once'
@@ -919,6 +960,27 @@ describe('SHIP-001 — an archive version is judged on its own address before it
           'after a successful promotion the candidate is the only version at 100%'
         ).toBe(promoted);
 
+        observe('ship worker', stack.name);
+        observe('previous (100%)', stack.previous);
+        observe(
+          'gate on the candidate address',
+          lineContaining(promotion.stdout, 'candidate door:')
+        );
+        observe('step 10%', lineContaining(promotion.stdout, '10%: candidate door: PASS'));
+        observe('step 50%', lineContaining(promotion.stdout, '50%: candidate door: PASS'));
+        observe('step 100%', lineContaining(promotion.stdout, '100%: candidate door: PASS'));
+        observe('promoted', lineContaining(promotion.stdout, 'PROMOTED '));
+        observe('promotion exit', promotion.status);
+        observe('deployments status after promotion', deployedVersions(stack.name, stack.config));
+        observe(
+          'recorded splits carrying the candidate',
+          history
+            .filter(
+              (row) => rowHas(row, promoted as string, 10) || rowHas(row, promoted as string, 50)
+            )
+            .map((row) => row.versions ?? [])
+        );
+
         // TC-7 — one command reverses it, and it really reverses it.
         const rollback = ask(WRANGLER_BIN, [
           'rollback',
@@ -937,6 +999,8 @@ describe('SHIP-001 — an archive version is judged on its own address before it
           soleServing(deployedVersions(stack.name, stack.config)),
           'after the rollback the previous version is the only one at 100%'
         ).toBe(stack.previous);
+        observe('rollback exit', rollback.status);
+        observe('deployments status after rollback', deployedVersions(stack.name, stack.config));
       } finally {
         stack.teardown();
       }
@@ -997,6 +1061,13 @@ describe('SHIP-001 — an archive version is judged on its own address before it
           `after the rollback the deployment list holds exactly the previous version at 100%: ${JSON.stringify(after)}`
         ).toEqual([{ versionId: stack.previous, percentage: 100 }]);
         expect(soleServing(after), 'no split survives the rollback').toBe(stack.previous);
+
+        observe('ship worker', stack.name);
+        observe('previous (100%)', stack.previous);
+        observe('failed step', lineContaining(finished.stdout, 'candidate door: FAIL'));
+        observe('rollback', lineContaining(finished.stdout, 'ROLLED BACK to'));
+        observe('promotion exit', finished.status);
+        observe('deployments status after rollback', after);
       } finally {
         stack.teardown();
       }
