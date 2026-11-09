@@ -252,6 +252,30 @@ function soleServing(versions: readonly VersionShare[]): string | null {
 }
 
 /**
+ * The version serving at 100 % in a deployment read taken now, which every case
+ * treats as its rollback target.
+ *
+ * Read only once the Worker's own address answers, never from a read taken
+ * before that wait: the retry path (`10007`, or `10013` on `/subdomain`) deploys
+ * a second time, so a version id captured around an earlier deploy can name a
+ * version a later one superseded — and a case that then compares a settled
+ * deployment with that stale id fails its own bookkeeping instead of reporting
+ * what the gate did.
+ *
+ * Fails with the read in the message when the settled deployment is not exactly
+ * one version at 100 %: a case cannot open on a split it did not cause.
+ */
+function settledSoleServing(name: string, config: string): string {
+  const versions = deployedVersions(name, config);
+  const sole = soleServing(versions);
+  expect(
+    sole,
+    `the ship Worker must settle at exactly one version at 100% before a case starts, got ${JSON.stringify(versions)}`
+  ).not.toBeNull();
+  return sole as string;
+}
+
+/**
  * Every version id `wrangler versions list --json` holds for the Worker.
  *
  * Uploaded-but-never-deployed versions appear here and nowhere in
@@ -403,9 +427,15 @@ async function openShipStack(run: string): Promise<ShipStack> {
     // for the hostname. Both are the same "not there yet" and are folded into the
     // same retry — a case must never start by reading Cloudflare's error page
     // instead of the door.
+    //
+    // The rollback target is read only after the address answers, from a fresh
+    // `deployments status`: a retry deploys a second time, so an id read around
+    // an earlier deploy can name a version a later one superseded, and the case
+    // would then fail its own bookkeeping instead of what the gate did.
     let serving: VersionShare[] | null = null;
+    let previous: string | null = null;
     let detail = '';
-    for (let attempt = 0; attempt < 3 && serving === null; attempt += 1) {
+    for (let attempt = 0; attempt < 3 && previous === null; attempt += 1) {
       if (attempt > 0) await sleep(3_000);
       const deployed = ask(WRANGLER_BIN, ['deploy', '--env', PREVIEW_ENV, '--config', config]);
       detail = both(deployed);
@@ -443,19 +473,17 @@ async function openShipStack(run: string): Promise<ShipStack> {
       if (!(await waitUntilRoutable(workerDoorUrl(name)))) {
         serving = null;
         detail = `${detail}\n${name} never answered on its own workers.dev address`;
+        continue;
       }
+      // Routable, so the deployment is settled: this is the one read the case's
+      // rollback target comes from, never the older one above.
+      previous = settledSoleServing(name, config);
     }
-    if (serving === null) {
+    if (previous === null) {
       throw new Error(
-        `wrangler deploy --env ${PREVIEW_ENV} --name ${name} never produced a deployment:\n${detail}`
+        `wrangler deploy --env ${PREVIEW_ENV} --name ${name} never produced a settled deployment:\n${detail}`
       );
     }
-
-    const previous = soleServing(serving);
-    expect(
-      previous,
-      `the ship Worker must serve exactly one version at 100% right after its first deploy, got ${JSON.stringify(serving)}`
-    ).not.toBeNull();
 
     const issued = ask(
       HOLO_BIN,
@@ -680,20 +708,40 @@ async function keylessPost(url: string): Promise<{ status: number; body: string 
 }
 
 /**
- * The Cloudflare error code in a body, when that body is Cloudflare's own error
- * page rather than the door's answer.
+ * Cloudflare's own error page in a body, when that body is the edge's page rather
+ * than the door's answer.
  *
  * 1042 is `workers_dev_script_not_found` — "no Workers script was found for this
  * host" — and 1104 is the same "no such Worker" refusal on a route. Both mean the
- * name was published a moment ago and the edge does not know it yet.
+ * name was published a moment ago and the edge does not know it yet. The codes
+ * are not the test: a name this run just created can answer a page with a code
+ * nobody listed, so the markers Cloudflare puts on its own page
+ * (`error_code`, `error_name`, `Error 1xxx: Cloudflare Error`,
+ * `cloudflare_error`) are what identify it. A door never answers one.
+ *
+ * 1019 `compute_error`, 1101 `worker_exception` and 1102
+ * `resource_limit_exceeded` are the Worker itself running and failing: that is
+ * the ship Worker's own answer, so it ends the wait.
  */
+const WORKER_RAN_AND_FAILED = new Set(['1019', '1101', '1102']);
+
 function routeErrorCode(body: string): string | undefined {
-  return /"error_code"\s*:\s*(1042|1104)\b/u.exec(body)?.[1];
+  const code = /"error_code"\s*:\s*"?(\d{4})"?/u.exec(body)?.[1];
+  if (code !== undefined) return WORKER_RAN_AND_FAILED.has(code) ? undefined : code;
+
+  const name = /"error_name"\s*:\s*"([a-z0-9_]+)"/u.exec(body)?.[1];
+  if (name !== undefined) return name;
+
+  const titled = /Error (\d{4}): Cloudflare Error/u.exec(body)?.[1];
+  if (titled !== undefined) return WORKER_RAN_AND_FAILED.has(titled) ? undefined : titled;
+
+  if (/"cloudflare_error"\s*:\s*true/u.test(body)) return 'cloudflare_error';
+  return undefined;
 }
 
 /**
- * Waits until `doorUrl` answers something other than Cloudflare's 1042/1104, and
- * keeps answering it.
+ * Waits until `doorUrl` answers something that is not Cloudflare's own error page,
+ * and keeps answering it.
  *
  * A Worker that `wrangler deploy` has just created is not routable on
  * workers.dev for the first seconds: the edge answers its own 404 error page,
@@ -1295,6 +1343,10 @@ describe('SHIP-001 — an archive version is judged on its own address before it
 
         // The broken candidate's own address answers 500 — that is the fact the
         // check refuses, and it is observable without the check.
+        // A Version Preview hostname is not routed the instant the upload
+        // returns, so the same bounded wait the fixture uses runs first: a
+        // not-yet-routed page is a wait here too, never the candidate's answer.
+        await waitUntilRoutable(`${brokenPreview as string}/mcp`);
         const brokenAnswer = await keylessPost(`${brokenPreview as string}/mcp`);
         expect(
           brokenAnswer.status,
@@ -1304,6 +1356,9 @@ describe('SHIP-001 — an archive version is judged on its own address before it
 
         // A good candidate is judgeable on its own address: keyless it refuses
         // the key and with the key it lists tools, which is what the check reads.
+        // Same wait for the good candidate's own address, so its 401 is the
+        // door's default deny and not Cloudflare's not-yet-routed page.
+        await waitUntilRoutable(`${goodPreview as string}/mcp`);
         const goodKeyless = await keylessPost(`${goodPreview as string}/mcp`);
         expect(
           goodKeyless.status,

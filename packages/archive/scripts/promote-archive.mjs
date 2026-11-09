@@ -23,10 +23,11 @@
  * 3. `wrangler versions upload`. The version takes no traffic; Cloudflare serves
  *    it at its own Version Preview URL (which `preview_urls` in wrangler.jsonc
  *    is what makes exist).
- * 4. Wait, bounded and logged, until that address is routable. The upload returns
- *    before the edge knows the hostname, and the first seconds answer Cloudflare's
- *    own 404 `error 1042` — reading that as the door's verdict refused healthy
- *    candidates and rolled back good versions.
+ * 4. Wait, bounded and logged, until that address answers something that is not
+ *    Cloudflare's own error page. The upload returns before the edge knows the
+ *    hostname, and the first seconds answer that page — `error 1042` among its
+ *    codes — rather than the door; reading it as the door's verdict refused
+ *    healthy candidates and rolled back good versions.
  * 5. `check:candidate-door <version preview url>/mcp` (DPRB-002), a write-free
  *    door contract against that one address. Exit 1 or 2, or an output without a
  *    verdict line, refuses: the check's lines are printed, `PROMOTION REFUSED`
@@ -276,19 +277,43 @@ const ROUTABLE_PROBE_REQUEST = {
 };
 
 /**
- * The Cloudflare error code in a response body, when that body is Cloudflare's
- * own error page rather than the door's answer.
+ * Cloudflare's own error page in a response body, when that body is the edge's
+ * page rather than the door's answer.
  *
  * 1042 is `workers_dev_script_not_found` — "no Workers script was found for
  * this host" — and 1104 is the same "no such Worker" refusal on a route. Both
  * mean the name was published a moment ago and the edge does not know it yet.
+ * Enumerating the codes is what made a healthy candidate fail its own check
+ * once (1042 on a Version Preview URL, and the `/mcp/mcp` 404 before it), so the
+ * test is structural: a body carrying Cloudflare's `error_code`, `error_name`
+ * or `Error 1xxx: Cloudflare Error` markers is the edge's page, whichever code
+ * this week's edge picks. A door never answers one of those — it answers
+ * JSON-RPC or an event stream — so a new transient code can no longer end the
+ * wait as a verdict.
+ *
+ * Three codes do not mean "not routed yet": 1019 `compute_error`, 1101
+ * `worker_exception` and 1102 `resource_limit_exceeded` are the Worker itself
+ * running and failing. That is the candidate's own answer, so the wait ends at
+ * once and the check judges it.
  */
+const WORKER_RAN_AND_FAILED = new Set(['1019', '1101', '1102']);
+
 function routeErrorCode(body) {
-  return /"error_code"\s*:\s*(1042|1104)\b/.exec(body)?.[1];
+  const code = /"error_code"\s*:\s*"?(\d{4})"?/u.exec(body)?.[1];
+  if (code !== undefined) return WORKER_RAN_AND_FAILED.has(code) ? undefined : code;
+
+  const name = /"error_name"\s*:\s*"([a-z0-9_]+)"/u.exec(body)?.[1];
+  if (name !== undefined) return name;
+
+  const titled = /Error (\d{4}): Cloudflare Error/u.exec(body)?.[1];
+  if (titled !== undefined) return WORKER_RAN_AND_FAILED.has(titled) ? undefined : titled;
+
+  if (/"cloudflare_error"\s*:\s*true/u.test(body)) return 'cloudflare_error';
+  return undefined;
 }
 
 /**
- * Waits until `address` answers something other than Cloudflare's 1042/1104.
+ * Waits until `address` answers something that is not Cloudflare's own error page.
  *
  * A version uploaded a second ago is not routable on its Version Preview
  * hostname for the first few seconds: the edge answers its own 404 error page,
