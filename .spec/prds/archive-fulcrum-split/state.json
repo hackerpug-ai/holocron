@@ -783,7 +783,7 @@
           ]
         },
         "MOVE-001": {
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "bab76790e1e71407d81d16b408254800474ad3cc",
           "attempts": [
             {
@@ -841,8 +841,8 @@
           ]
         },
         "LOAD-005": {
-          "status": "in_review",
-          "merge_sha": null,
+          "status": "landed",
+          "merge_sha": "c5deacf3a82fd7bc2c5ad97e31646fab6945be09",
           "attempts": [
             {
               "at": "2026-11-08T20:46:27.095024Z",
