@@ -827,7 +827,7 @@
           ]
         },
         "MOVE-006": {
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "74bdda29b1e50c8d934a604204650ef62e1e23c8",
           "attempts": [
             {
@@ -901,6 +901,11 @@
         "MOVE-008": {
           "status": "pending",
           "merge_sha": null
+        },
+        "FIX-MOVE-005-WINDOW": {
+          "status": "pending",
+          "merge_sha": null,
+          "fixes": "MOVE-005"
         }
       },
       "questions": [

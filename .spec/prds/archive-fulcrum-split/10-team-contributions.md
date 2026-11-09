@@ -89,7 +89,7 @@ Contributor: product-manager (delivered)
   (Q3); pause-all-writes cutover including share/withdraw (Q8); finished-document-only push (Q4);
   Fulcrum key = push+search+read, never share/withdraw/delete (Q5); health watch in scope (Q7);
   embeddings delegated as "what works best with Cloudflare and Mastra" → Workers AI
-  `bge-large-en-v1.5` 1024-d primary, OpenAI `text-embedding-3-small` scripted fallback; bundle
+  `bge-large-en-v1.5` 1024-d, the only provider (owner ruling 2026-11-09: no OpenAI fallback); bundle
   accepted (chat history and citations stay on the old system (owner question 6 answered 2026-11-05; not ported); retired-workload rows stay in the old copy; improvements
   tools retire; `mcp.holocrnlib.com`; shared MCP key splits per terminal agent; `packages/mobile`
   dormant then deleted after the 30-day rollback window).

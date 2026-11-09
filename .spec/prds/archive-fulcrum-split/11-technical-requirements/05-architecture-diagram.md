@@ -45,7 +45,8 @@ prd_version: 2.0.0
      │        └─► inference2 oMLX :8003   (all reasoning stays on these machines)            │
      └───────────────────────────────────────────────────────────────────────────────────────┘
 
-     {external}  Workers AI embeddings (bge 1024-d). OpenAI 3-small only via full-corpus promotion
+     {external}  Workers AI embeddings (bge 1024-d) — the ONLY embedding provider (owner ruling
+                 2026-11-09: no OpenAI, no second index, no provider swap)
      {retired}   device origin + tunnel + router container · zero-cache + RN key · Langfuse stack
                  docs-reader · subscriptions/feeds/whats-new/digest/shop/toolbelt/assimilate/audio
      {not in path}  the laptop (its router keeps serving coding tools) · the holocron device

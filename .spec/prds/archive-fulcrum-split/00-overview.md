@@ -65,8 +65,9 @@ the logic layer), rehost the agent door (`mcp.holocrnlib.com`) with named, scope
 a creation writer on every document, and split Fulcrum out as a local hive that claims research
 requests left at the archive's door and delivers finished documents through an idempotent,
 all-or-nothing delivery contract. Migrate once from device Postgres with vectors re-created
-remotely (Workers AI `bge-large-en-v1.5` 1024-d primary; OpenAI `text-embedding-3-small` only as a
-full-corpus rebuild into a new index if the parity gate fails), behind a minutes-long
+remotely (Workers AI `bge-large-en-v1.5` 1024-d, the ONLY embedding provider; owner ruling
+2026-11-09: no OpenAI, no second provider — a parity failure is a product defect to remediate, not
+a provider swap), behind a minutes-long
 pause-all-writes cutover where reading never pauses, with a checked finish line and a 30-day
 rollback window that still supports a lossless return. Retire the dead workloads and deprecate
 mobile (sync shutdown and a named key refusal, no app update and no in-app retirement message).
