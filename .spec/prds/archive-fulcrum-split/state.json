@@ -865,8 +865,8 @@
           ]
         },
         "LOAD-006": {
-          "status": "in_review",
-          "merge_sha": null,
+          "status": "landed",
+          "merge_sha": "28608b64d622bef4bf70f99059e2ffe59846f399",
           "attempts": [
             {
               "at": "2026-11-09T04:56:29.547886Z",
@@ -1059,7 +1059,7 @@
       "pr": null,
       "tasks": {
         "DPRB-002": {
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "cec3b2731adcfa587b30a6c4332e3d4352ee8061",
           "attempts": [
             {
