@@ -98,6 +98,51 @@
       "case_ids": [],
       "failed_finding_ids": [],
       "repaired_finding_ids": []
+    },
+    {
+      "task": "MOVE-001",
+      "approved_sha": "77577f4ad6bc7a1c418e0e34aa0dc34f7264ccc3",
+      "selection_id": "sel-4be5a5781b054502",
+      "result": "INCOMPLETE",
+      "check_result": null,
+      "check_digest": null,
+      "case_ids": [],
+      "failed_finding_ids": [],
+      "repaired_finding_ids": [],
+      "notes": "evaluator blocked twice by selection_conflict: the pack froze .spec/prds/archive-fulcrum-split/12-e2e-testing-criteria.md at sha256 02e49c7e…, which is 8b81fa87… at this candidate; two dispatches, second with the pack setup, both INCOMPLETE"
+    },
+    {
+      "task": "LOAD-003",
+      "approved_sha": "5506eb1f457dd51d74e0d0c85833fe79fb8486dc",
+      "selection_id": "sel-4be5a5781b054502",
+      "result": "NONE_BOUND",
+      "check_result": null,
+      "check_digest": null,
+      "case_ids": [],
+      "failed_finding_ids": [],
+      "repaired_finding_ids": []
+    },
+    {
+      "task": "LOAD-005",
+      "approved_sha": "8cfcf3e06d9d3d7d92c7bb3587328b9c3e4c8412",
+      "selection_id": "sel-4be5a5781b054502",
+      "result": "NONE_BOUND",
+      "check_result": null,
+      "check_digest": null,
+      "case_ids": [],
+      "failed_finding_ids": [],
+      "repaired_finding_ids": []
+    },
+    {
+      "task": "LOAD-006",
+      "approved_sha": "50581755c246491ea6fa40d6fe3ed84fbda2e668",
+      "selection_id": "sel-4be5a5781b054502",
+      "result": "NONE_BOUND",
+      "check_result": null,
+      "check_digest": null,
+      "case_ids": [],
+      "failed_finding_ids": [],
+      "repaired_finding_ids": []
     }
   ],
   "selections": []
