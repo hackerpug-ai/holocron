@@ -591,3 +591,46 @@ STANDING REVIEW: security-reviewer covers this task, because it handles a produc
  "integration_obligations": []
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "DPRB-002",
+  "commit_sha": "d307d3610206ba55d6d62c898c180dc92868713e",
+  "done": "DPRB-002 landed as a new operator command, `pnpm -C packages/archive run check:candidate-door <door url>/mcp` (`bun scripts/candidate-door.ts`), which judges one uploaded archive version on its own Version Preview URL through five named checks — `default deny` (keyless initialize answers 401 KEY_UNKNOWN with a bearer challenge), `handshake` (official MCP SDK 1.30.0 Client over StreamableHTTPClientTransport against serverInfo `holocron-archive` with the tools capability, failing in DPRB-001's words DOOR_HTTP/DOOR_KEY_REFUSED/DOOR_UNREACHABLE/DOOR_NOT_MCP), `stateless` (raw initialize with the key answers 200 and sets no mcp-session-id), `catalog` (`client.listTools()` equals this checkout's catalog.ts rows plus the dispositions.ts rows marked listed — 50 — read from those modules at run time, never a literal), and `admission` (the only tools/call is the reserved delete_document with a read-only key, answering isError naming KEY_SCOPE_MISSING and archive:write) — printing one line per check plus `candidate door: PASS|FAIL`, exit 0/1, and exit 2 on usage or a missing DOOR_TARGET_KEY before any request. Two integration cases drive real services only: `wrangler versions upload --env preview` for a healthy candidate and for a candidate uploaded with `--var 'PUBLIC_DOCS_ORIGIN: '` (whose door answers 500), the still-served Sprint 01 version f60ab3fc at its own URL (whose tool list predates TOOL-001), clients issued and revoked through `holo()`/`bin/holo clients … --env preview`, and the preview Worker's (100%) version id asserted identical before and after every upload. AGENTS.md gained the value-free HOLO_KEY_PROMOTION entry. Both AC verifies exit 0 with the check's five lines and verdict in the log; root lint, typecheck and boundaries pass; `git diff --name-only` is exactly the WRITE-ALLOWED set.",
+  "deviations": [
+    "AC-1's verify ran four times, not once: the RED run at base (ERR_PNPM_NO_SCRIPT), a first green attempt that failed because the test's line reader did not filter pnpm's two-line script banner, a green pass that produced a log with no check lines because this Vitest lane swallows `console.log` on a passing test, and the final green run after switching the evidence printer to `process.stdout.write`. The green log on file is the final run. AC-2's verify ran twice: RED at base, then green.",
+    "AC-2 uploads its own healthy candidate in addition to the broken one, so the missing-key case is self-contained when the case runs alone under `-t CANDIDATE-DOOR-REFUSE` (the case list's `start_ref: good_candidate_preview`); that makes three candidate uploads per full verify, each tagged `dprb-good-<run>`/`dprb-broken-<run>` with a never-deploy message.",
+    "Two exploratory uploads (`--tag dprb-probe1`, `--tag dprb-probe2`) were made before the cases existed, to confirm the upload output shape, the version-URL 401/500 answers and the SDK error class; both are never-deployed residual versions in the preview Worker and neither is used as evidence.",
+    "The stale-fixture retention rule in NOTES (\"if f60ab3fc has aged out of `wrangler versions list`\") was applied as `versions view` exit 0, because the version is retained but paginated out of the list's first page."
+  ],
+  "concerns": [
+    "`pnpm run` prefixes a two-line banner (`> @holocron/archive@0.1.0 check:candidate-door` and `> bun scripts/candidate-door.ts \"<url>\"`) on stdout, so any gate step that greps the command's raw stdout must either match the labelled lines only or run `bun scripts/candidate-door.ts` directly; SHIP-001 should know this before it greps steps 18 and 38.",
+    "The stale version's line currently reads `catalog: FAIL missing 43: …; extra 0: `; the exact count follows the checkout's catalog, so it will drift as tools are added — the case asserts only that the count is positive and that a named missing tool belongs to this checkout's expected set, which is the property that matters.",
+    "Cloudflare's version retention is a rolling window; if f60ab3fc ages out the REFUSE case fails with the named message `fixture version f60ab3fc no longer retained`, which needs a planner re-fixture rather than a run-time substitute (the task forbids substituting a version picked at run time).",
+    "The check cannot separate \"door healthy, key revoked\" from \"door broken\" beyond the `DOOR_KEY_REFUSED <code>` line, which is DPRB-001's contract and is deliberate; it never prints the key or any header that holds it.",
+    "Every run leaves a revoked `dcand-<run>` row in `holo clients list --env preview` (the CLI has no DELETE) and two never-deployed tagged versions in the preview Worker's version list — the residual the task's NOTES already record for DOOR-018."
+  ],
+  "findings": [
+    "A Version Preview URL is a real door address: a keyless POST to `https://<8hex>-holocron-archive-preview.justin-d51.workers.dev/mcp` answers 401 `KEY_UNKNOWN` with `www-authenticate: Bearer`, and a keyed initialize answers 200 `text/event-stream` with `data: {\"result\":{…,\"serverInfo\":{\"name\":\"holocron-archive\"}}}` and no `mcp-session-id`.",
+    "The broken candidate (`--var 'PUBLIC_DOCS_ORIGIN: '`) throws in `doorPublicDocsOrigin` before the key check, so every `/mcp` request answers HTTP 500 — including the keyless one — which is exactly what makes the `default deny` line the first to catch it.",
+    "The Sprint 01 version f60ab3fc is still served and retained (`versions view` exits 0, keyless POST answers 401 KEY_UNKNOWN) but no longer appears in the first page of `wrangler versions list --env preview`, which holds 10 entries.",
+    "Its tool list is a strict subset of this checkout's 50 names — 7 served, 43 missing, 0 extra — so `catalog` alone catches it while `default deny`, `handshake`, `stateless` and `admission` all read ok.",
+    "DPRB-001's `listTools()` ban does not carry over: this check runs on Bun, not workerd, and `listTools()` is required here because it compiles every advertised outputSchema.",
+    "Asserting the preview Worker's active version before and after every upload proved that `wrangler versions upload` never takes traffic: it stayed 09834e70-5002-471a-b0e8-788ad4d67179 across all uploads and checks."
+  ],
+  "scope_impact": [
+    {
+      "target": "DPRB-002",
+      "found": "Archive versions shipped with a plain `wrangler deploy` and nothing judged a version before it took traffic, so a deliberately broken archive update could only be discovered after promotion.",
+      "change": "`packages/archive/scripts/candidate-door.ts` (new) plus the `check:candidate-door` script and `packages/archive/tests/sprint-06/candidate-door.test.ts` (new) now judge one uploaded version on its own Version Preview URL and exit non-zero on any failed check, and `AGENTS.md` records the value-free `HOLO_KEY_PROMOTION` name the pre-promotion check reads from `DOOR_TARGET_KEY` — committed as c9dec0e3e623b6426902832b49cf49259ccde051."
+    }
+  ],
+  "feedback": [
+    "Keep the observation-printing pattern in this lane: `process.stdout.write` is visible in a passing Vitest run's log while `console.log` is swallowed, and a passing run whose log holds no evidence does not satisfy an evidence gate.",
+    "The `default deny` check is the highest-value line of the five: it catches a misconfigured candidate (missing var or binding) before the SDK client is even built, and it is the line the gate steps quote for a 500.",
+    "For SHIP-001's promote step: read the check's labelled lines rather than the whole stdout, and treat any non-zero exit (1 or 2) as \"do not run `wrangler versions deploy`\"."
+  ]
+}
+```

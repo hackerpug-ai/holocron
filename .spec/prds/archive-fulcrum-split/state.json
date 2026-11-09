@@ -817,7 +817,7 @@
           "merge_sha": null
         },
         "LOAD-003": {
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "d8d9a61c0ef2d725e063010ba7247213fb19c008",
           "attempts": [
             {
@@ -865,8 +865,16 @@
           ]
         },
         "LOAD-006": {
-          "status": "pending",
-          "merge_sha": null
+          "status": "landed",
+          "merge_sha": "28608b64d622bef4bf70f99059e2ffe59846f399",
+          "attempts": [
+            {
+              "at": "2026-11-09T04:56:29.547886Z",
+              "kind": "implementer",
+              "ref": "ses_e41b929feffeJ84zoJQUXoOUKf",
+              "by": "sprint_handoff register-implementer"
+            }
+          ]
         },
         "MOVE-008": {
           "status": "pending",
@@ -1051,8 +1059,8 @@
       "pr": null,
       "tasks": {
         "DPRB-002": {
-          "status": "in_review",
-          "merge_sha": null,
+          "status": "completed",
+          "merge_sha": "cec3b2731adcfa587b30a6c4332e3d4352ee8061",
           "attempts": [
             {
               "at": "2026-11-09T02:26:19.289251Z",
@@ -1149,8 +1157,16 @@
           "merge_sha": null
         },
         "MON-003": {
-          "status": "pending",
-          "merge_sha": null
+          "status": "in_review",
+          "merge_sha": null,
+          "attempts": [
+            {
+              "at": "2026-11-09T04:32:55.371143Z",
+              "kind": "implementer",
+              "ref": "ses_e41d5b254ffezCEcUAB1KJjiCP",
+              "by": "sprint_handoff register-implementer"
+            }
+          ]
         },
         "MON-004": {
           "status": "pending",
