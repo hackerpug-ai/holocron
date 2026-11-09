@@ -1,0 +1,1176 @@
+/**
+ * SHIP-001 — the archive promotion gate: a candidate is judged on its own
+ * Version Preview URL before it may take traffic, traffic moves in 10 %, 50 %
+ * and 100 % steps with a check after each, and a failed check rolls back.
+ *
+ * Nothing here is local and nothing here is canned. Every case deploys a
+ * run-scoped ship Worker `hm-ship-<run>` from THIS tree, with the preview
+ * stack's real D1, R2, Vectorize and AI bindings, issues its own read-only
+ * client through the real operator CLI, and drives the real
+ * `scripts/promote-archive.mjs` — which itself runs the real
+ * `wrangler versions upload`, the real `wrangler versions deploy` and the real
+ * `wrangler rollback` against the operator's Cloudflare account. The door is
+ * opened by the official MCP SDK client over Streamable HTTP.
+ *
+ * The ship Worker is deployed from a generated config that carries
+ * `env.preview` verbatim and declares no triggers. The archive config's
+ * `triggers.crons` is an every-minute recovery sweep; a second copy of it
+ * running from a throwaway Worker would write to the shared preview D1, R2 and
+ * Vectorize for the whole life of the run, so the copy is made cron-free
+ * instead (the same ruling MON-002 recorded for its door copy).
+ *
+ * The three cases the task names, plus the primitive proof they rest on:
+ *
+ * 1. `FLOW-ARCH05-broken-deploy-previous-serves` — a candidate uploaded with a
+ *    blank `PUBLIC_DOCS_ORIGIN` answers HTTP 500 on its own address and is
+ *    refused, while a real MCP client opens the ship Worker every second and a
+ *    real share page is read every ten seconds.
+ * 2. `SHIP-GOOD-PROMOTES-GRADUALLY` — the unmodified door passes the check and
+ *    moves 10 %, 50 %, 100 %, and one `wrangler rollback` restores the previous
+ *    version.
+ * 3. `SHIP-REGRESSION-ROLLS-BACK` — the check's client is revoked as soon as the
+ *    script prints `10%`, the next check fails, and the script really rolls back.
+ * 4. `PROMOTION-PRIMITIVES-REAL` — the wrangler primitives the gate is built on
+ *    (a Version Preview URL for every upload, a 500 from the broken candidate on
+ *    that URL, the 10/50/100 splits in `deployments status`, and one rollback)
+ *    observed directly on the same ship Worker.
+ *
+ * Every terminal path deletes the ship Worker and revokes its client.
+ */
+import { type ChildProcess, spawn, spawnSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
+import { describe, expect, it } from 'vitest';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+/** `packages/archive`, resolved from this file, never from the caller's directory. */
+const PACKAGE_DIR = path.resolve(HERE, '../..');
+/** The checkout that owns `bin/holo` and `.tmp`. */
+const REPO_ROOT = path.resolve(PACKAGE_DIR, '../..');
+const WRANGLER_CONFIG = path.join(PACKAGE_DIR, 'wrangler.jsonc');
+/** The subject: the operator's one promotion command. */
+const PROMOTE_SCRIPT = path.join(PACKAGE_DIR, 'scripts/promote-archive.mjs');
+const HOLO_BIN = path.join(REPO_ROOT, 'bin', 'holo');
+
+/** The stack whose real bindings the ship Worker carries. */
+const PREVIEW_ENV = 'preview';
+/** Every run-scoped Worker and client this file creates starts with this. */
+const SHIP_PREFIX = 'hm-ship-';
+/** The circulating share page, read beside the gate as context only. */
+const SHARE_PAGE = 'https://docs.holocrnlib.com/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328';
+
+/** A deploy-and-judge proof measures in tens of seconds; a stall is a broken door. */
+const CASE_TIMEOUT_MS = 900_000;
+/** One wrangler call builds and uploads ~230 KiB; a hang is a bug, not a slow account. */
+const WRANGLER_TIMEOUT_MS = 300_000;
+/** One CLI call writes one row to the preview D1. */
+const CLI_TIMEOUT_MS = 240_000;
+/** A delete or a revoke is one API call. */
+const TEARDOWN_TIMEOUT_MS = 120_000;
+
+/** A 36-character UUID: the only shape a version id may have. */
+const UUID_IN_LINE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/;
+/** ANSI escapes, built without a control character in the source. */
+const ANSI_ESCAPE = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g');
+
+interface RunResult {
+  readonly status: number;
+  readonly stdout: string;
+  readonly stderr: string;
+}
+
+interface WranglerEnvironmentBlock {
+  readonly name?: string;
+  readonly main?: string;
+  readonly compatibility_date?: string;
+  readonly account_id?: string;
+  readonly d1_databases?: unknown;
+  readonly r2_buckets?: unknown;
+  readonly vectorize?: unknown;
+  readonly ai?: unknown;
+  readonly vars?: Record<string, string>;
+  readonly triggers?: { readonly crons?: readonly string[] };
+}
+
+interface WranglerConfig {
+  readonly name?: string;
+  readonly main?: string;
+  readonly compatibility_date?: string;
+  readonly account_id?: string;
+  readonly env?: Record<string, WranglerEnvironmentBlock>;
+}
+
+/**
+ * `wrangler.jsonc` is JSONC. This package keeps its comments on their own lines
+ * and never uses block comments, so dropping `//`-prefixed lines and trailing
+ * commas is enough — the `https://` inside a var value survives untouched.
+ */
+function readWranglerConfig(): WranglerConfig {
+  const stripped = readFileSync(WRANGLER_CONFIG, 'utf8')
+    .split('\n')
+    .filter((line) => !line.trimStart().startsWith('//'))
+    .join('\n')
+    .replace(/,(\s*[}\]])/g, '$1');
+  return JSON.parse(stripped) as WranglerConfig;
+}
+
+/**
+ * The pinned wrangler: the package's own install when it has one, then the
+ * first `node_modules/.bin/wrangler` on the way up. A worktree keeps its
+ * dependencies in the checkout above it, and the version that answered is the
+ * one the evidence records.
+ */
+function findWranglerBin(): string {
+  let current = PACKAGE_DIR;
+  for (let depth = 0; depth < 8; depth += 1) {
+    const candidate = path.join(current, 'node_modules', '.bin', 'wrangler');
+    if (existsSync(candidate)) return candidate;
+    const parent = path.dirname(current);
+    if (parent === current) break;
+    current = parent;
+  }
+  throw new Error(`no node_modules/.bin/wrangler found above ${PACKAGE_DIR}`);
+}
+
+const WRANGLER_BIN = findWranglerBin();
+
+/** Runs one real command from an argv array and returns its streams, never throwing. */
+function ask(
+  file: string,
+  args: readonly string[],
+  options: {
+    readonly cwd?: string;
+    readonly env?: NodeJS.ProcessEnv;
+    readonly timeoutMs?: number;
+  } = {}
+): RunResult {
+  const result = spawnSync(file, [...args], {
+    cwd: options.cwd ?? PACKAGE_DIR,
+    encoding: 'utf8',
+    env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false', ...options.env },
+    timeout: options.timeoutMs ?? WRANGLER_TIMEOUT_MS,
+  });
+  return {
+    status: result.status ?? -1,
+    stdout: result.stdout ?? '',
+    stderr: `${result.stderr ?? ''}${result.error?.message ?? ''}`,
+  };
+}
+
+/** Both streams, so a grep suits whichever one wrangler wrote to. */
+function both(result: RunResult): string {
+  return `${result.stdout}${result.stderr}`;
+}
+
+/** A secret never reaches a failure message. */
+function withoutSecret(text: string, secret: string): string {
+  return secret === '' ? text : text.split(secret).join('<redacted>');
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
+
+/** A run marker: eight hex characters, unique to this case on this machine. */
+function runMarker(): string {
+  return randomUUID().replace(/-/g, '').slice(0, 8);
+}
+
+interface VersionShare {
+  readonly versionId: string;
+  readonly percentage: number;
+}
+
+/**
+ * One deployment's traffic split, normalized from wrangler's spelling.
+ *
+ * Wrangler prints `{ id, strategy, versions: [{ version_id, percentage }] }`;
+ * this file spells it `versionId` so the same read serves `deployments status`
+ * and `deployments list`.
+ */
+function parseShares(parsed: {
+  versions?: readonly { version_id?: string; percentage?: number }[];
+}): VersionShare[] {
+  return (parsed.versions ?? []).map((entry) => ({
+    versionId: entry.version_id ?? '',
+    percentage: entry.percentage ?? 0,
+  }));
+}
+
+/** The versions `wrangler deployments status --json` reports. */
+function deployedVersions(name: string, config: string): VersionShare[] {
+  const status = ask(WRANGLER_BIN, [
+    'deployments',
+    'status',
+    '--name',
+    name,
+    '--config',
+    config,
+    '--json',
+  ]);
+  expect(
+    status.status,
+    `wrangler deployments status --name ${name} exited ${status.status}: ${both(status)}`
+  ).toBe(0);
+  return parseShares(
+    JSON.parse(status.stdout) as {
+      versions?: readonly { version_id?: string; percentage?: number }[];
+    }
+  );
+}
+
+/** The version carrying 100 % of the traffic. A split has no such version. */
+function soleServing(versions: readonly VersionShare[]): string | null {
+  const full = versions.filter((entry) => entry.percentage === 100);
+  return full.length === 1 && versions.length === 1 ? (full[0]?.versionId ?? null) : null;
+}
+
+/**
+ * Every version id `wrangler versions list --json` holds for the Worker.
+ *
+ * Uploaded-but-never-deployed versions appear here and nowhere in
+ * `deployments status`; that difference is what proves a refusal deployed
+ * nothing.
+ */
+function versionIds(name: string, config: string): string[] {
+  const listed = ask(WRANGLER_BIN, [
+    'versions',
+    'list',
+    '--name',
+    name,
+    '--config',
+    config,
+    '--json',
+  ]);
+  expect(
+    listed.status,
+    `wrangler versions list --name ${name} exited ${listed.status}: ${both(listed)}`
+  ).toBe(0);
+  // Wrangler prints a flat array of `{ id, number, metadata: { has_preview } }`.
+  const rows = JSON.parse(listed.stdout) as readonly { id?: string }[];
+  return rows.map((row) => row.id ?? '').filter((id) => id.length > 0);
+}
+
+/** The first `Worker Version ID:` line's UUID, which is what an upload answers. */
+function uploadedVersionId(output: string): string | null {
+  const plain = output.replace(ANSI_ESCAPE, '');
+  const line = plain
+    .split('\n')
+    .map((candidate) => candidate.trim())
+    .find((candidate) => candidate.startsWith('Worker Version ID:'));
+  if (line === undefined) return null;
+  return UUID_IN_LINE.exec(line)?.[0] ?? null;
+}
+
+/** The `Version Preview URL:` line, which only exists when `preview_urls` is on. */
+function uploadedPreviewUrl(output: string): string | null {
+  const plain = output.replace(ANSI_ESCAPE, '');
+  const line = plain
+    .split('\n')
+    .map((candidate) => candidate.trim())
+    .find((candidate) => candidate.startsWith('Version Preview URL:'));
+  if (line === undefined) return null;
+  const url = line.slice('Version Preview URL:'.length).trim();
+  return url === '' ? null : url;
+}
+
+/**
+ * The run-scoped ship Worker: the preview stack's real bindings under a name
+ * this case owns, plus a read-only client issued by the real CLI.
+ *
+ * The generated config is written once per stack into `.tmp/SHIP-001/<run>/`
+ * and carries `env.preview` verbatim except for its crons, which are dropped on
+ * purpose: the archive's every-minute sweep would otherwise run from a second
+ * Worker against the shared preview database.
+ */
+interface ShipStack {
+  readonly name: string;
+  readonly clientName: string;
+  readonly secret: string;
+  /** The generated config every wrangler call for this Worker uses. */
+  readonly config: string;
+  /** The version serving at 100 % when the stack was opened. */
+  readonly previous: string;
+  /** Deletes the Worker and revokes the client; safe to call twice. */
+  teardown(): void;
+}
+
+async function openShipStack(run: string): Promise<ShipStack> {
+  const real = readWranglerConfig();
+  const preview = real.env?.[PREVIEW_ENV];
+  expect(preview, `${WRANGLER_CONFIG} declares env.${PREVIEW_ENV}`).toBeDefined();
+  if (preview === undefined) throw new Error('unreachable: preview block missing');
+
+  const name = `${SHIP_PREFIX}${run}`;
+  const clientName = `s6-${run}`;
+  const directory = path.join(REPO_ROOT, '.tmp/SHIP-001', run);
+  mkdirSync(directory, { recursive: true });
+  const config = path.join(directory, 'ship-wrangler.jsonc');
+
+  // `triggers` is the one field removed: every other field is the preview
+  // stack's own, byte for byte, so the ship Worker really carries preview's
+  // D1, R2, Vectorize, AI and vars.
+  const { triggers: _crons, ...bindings } = preview;
+  // `migrations_dir` is relative to the config that declares it, and this
+  // config is written into `.tmp`, so it is restated as the package's own
+  // directory. Nothing here applies a migration; the promotion gate's
+  // `check:deploy-migrations` reads the package config and the same remote D1.
+  const d1Databases = (
+    bindings.d1_databases as readonly Record<string, unknown>[] | undefined
+  )?.map((database) => ({ ...database, migrations_dir: path.join(PACKAGE_DIR, 'migrations') }));
+  const generated = {
+    name,
+    main: path.resolve(PACKAGE_DIR, real.main ?? 'src/index.ts'),
+    compatibility_date: real.compatibility_date,
+    account_id: real.account_id,
+    // Every field of this block is the preview stack's own, `preview_urls`
+    // included: the gate can only judge a candidate if an upload prints a
+    // Version Preview URL, so the real setting is the one under test here and a
+    // config that lost it turns the primitives case red.
+    env: {
+      [PREVIEW_ENV]: { ...bindings, name, d1_databases: d1Databases },
+    },
+  };
+  writeFileSync(config, `${JSON.stringify(generated, null, 2)}\n`, 'utf8');
+
+  /**
+   * Deletes the Worker, revokes the client and removes the generated config.
+   *
+   * Idempotent, and defined before the first thing it has to undo: a boot that
+   * fails halfway (an unexpected deploy output, a refused client) leaves a
+   * Worker on the account, and a case that never returned a stack could never
+   * clean it up.
+   */
+  const teardown = (): void => {
+    ask(WRANGLER_BIN, ['delete', '--name', name, '--force'], { timeoutMs: TEARDOWN_TIMEOUT_MS });
+    ask(HOLO_BIN, ['clients', 'revoke', clientName, '--env', PREVIEW_ENV], {
+      cwd: REPO_ROOT,
+      timeoutMs: TEARDOWN_TIMEOUT_MS,
+    });
+    rmSync(directory, { recursive: true, force: true });
+  };
+
+  try {
+    // A Worker that was created a moment ago can answer `10007 This Worker does
+    // not exist` to the call that follows its own script upload: the account has
+    // the script but not yet the Worker. That is the same real deploy finishing,
+    // not a different one, so it is retried three times and nothing else is.
+    let serving: VersionShare[] | null = null;
+    let detail = '';
+    for (let attempt = 0; attempt < 3 && serving === null; attempt += 1) {
+      if (attempt > 0) await sleep(3_000);
+      const deployed = ask(WRANGLER_BIN, ['deploy', '--env', PREVIEW_ENV, '--config', config]);
+      detail = both(deployed);
+      if (deployed.status === 0) {
+        const status = ask(WRANGLER_BIN, [
+          'deployments',
+          'status',
+          '--name',
+          name,
+          '--config',
+          config,
+          '--json',
+        ]);
+        if (status.status === 0) {
+          try {
+            serving = parseShares(
+              JSON.parse(status.stdout) as {
+                versions?: readonly { version_id?: string; percentage?: number }[];
+              }
+            );
+          } catch {
+            detail = `${detail}${status.stdout}`;
+          }
+        } else {
+          detail = `${detail}${both(status)}`;
+        }
+      }
+      if (serving === null && !detail.includes('code: 10007')) break;
+    }
+    if (serving === null) {
+      throw new Error(
+        `wrangler deploy --env ${PREVIEW_ENV} --name ${name} never produced a deployment:\n${detail}`
+      );
+    }
+
+    const previous = soleServing(serving);
+    expect(
+      previous,
+      `the ship Worker must serve exactly one version at 100% right after its first deploy, got ${JSON.stringify(serving)}`
+    ).not.toBeNull();
+
+    const issued = ask(
+      HOLO_BIN,
+      ['clients', 'issue', clientName, '--scopes', 'archive:read', '--env', PREVIEW_ENV],
+      {
+        cwd: REPO_ROOT,
+        timeoutMs: CLI_TIMEOUT_MS,
+      }
+    );
+    expect(
+      issued.status,
+      `holo clients issue ${clientName} --scopes archive:read --env ${PREVIEW_ENV} exited ${issued.status}: ${withoutSecret(both(issued), '')}`
+    ).toBe(0);
+    const secrets = issued.stdout
+      .split('\n')
+      .filter((line) => line.startsWith('secret: holo_'))
+      .map((line) => line.slice('secret: '.length).trim());
+    expect(
+      secrets,
+      `holo clients issue printed ${secrets.length} secret line(s), expected exactly one`
+    ).toHaveLength(1);
+    const secret = secrets[0] as string;
+
+    return {
+      name,
+      clientName,
+      secret,
+      config,
+      previous: previous as string,
+      teardown,
+    };
+  } catch (error) {
+    teardown();
+    throw error;
+  }
+}
+
+/** The `https://<name>.<subdomain>.workers.dev/mcp` address of the ship Worker. */
+function workerDoorUrl(name: string): string {
+  const preview = readWranglerConfig().env?.[PREVIEW_ENV];
+  const doorUrl = preview?.vars?.DOOR_URL;
+  expect(
+    doorUrl,
+    `${WRANGLER_CONFIG} env.${PREVIEW_ENV}.vars.DOOR_URL is the door address`
+  ).toBeDefined();
+  const url = new URL(doorUrl as string);
+  // Wrangler inherits neither vars nor routes into an environment, so the
+  // preview door's host is the only statement of this account's workers.dev
+  // subdomain in the tree. Swapping the first label keeps it a stated fact
+  // rather than a second literal.
+  url.hostname = `${name}.${url.hostname.split('.').slice(1).join('.')}`;
+  url.pathname = '/mcp';
+  return url.toString();
+}
+
+interface PromotionRun {
+  /** Everything the script has written so far, stdout and stderr interleaved. */
+  readonly output: () => string;
+  /** Resolves once `text` appears in the output, rejects if the script exits first. */
+  readonly waitFor: (text: string, timeoutMs: number) => Promise<void>;
+  /** The exit code and streams, once the script is over. */
+  readonly done: Promise<RunResult>;
+}
+
+/**
+ * Starts the real promotion command and lets the case watch its stdout.
+ *
+ * A regression case must revoke the check's client BETWEEN two traffic steps,
+ * which is only observable if the script's own lines are read as they are
+ * written — so this spawns the real Node process with piped stdio instead of
+ * collecting the result after the fact.
+ */
+function startPromotion(
+  args: readonly string[],
+  extraEnv: Record<string, string> = {}
+): PromotionRun {
+  const child: ChildProcess = spawn(process.execPath, [PROMOTE_SCRIPT, ...args], {
+    cwd: PACKAGE_DIR,
+    env: {
+      ...process.env,
+      CI: '1',
+      WRANGLER_SEND_METRICS: 'false',
+      ...extraEnv,
+    },
+  });
+
+  let collected = '';
+  const waiters: { text: string; resolve: () => void; reject: (error: Error) => void }[] = [];
+  const settle = (): void => {
+    for (const waiter of waiters.splice(0)) {
+      if (collected.includes(waiter.text)) {
+        waiter.resolve();
+      } else {
+        waiter.reject(
+          new Error(
+            `the promotion exited without ever printing ${JSON.stringify(waiter.text)}:\n${collected}`
+          )
+        );
+      }
+    }
+  };
+
+  child.stdout?.on('data', (chunk: Buffer) => {
+    collected += chunk.toString();
+    for (const waiter of [...waiters]) {
+      if (collected.includes(waiter.text)) {
+        waiters.splice(waiters.indexOf(waiter), 1);
+        waiter.resolve();
+      }
+    }
+  });
+  child.stderr?.on('data', (chunk: Buffer) => {
+    collected += chunk.toString();
+  });
+
+  const done = new Promise<RunResult>((resolve) => {
+    child.on('close', (code) => {
+      settle();
+      resolve({ status: code ?? -1, stdout: collected, stderr: '' });
+    });
+  });
+
+  return {
+    output: () => collected,
+    waitFor: (text: string, timeoutMs: number) =>
+      new Promise<void>((resolve, reject) => {
+        if (collected.includes(text)) {
+          resolve();
+          return;
+        }
+        const timer = setTimeout(() => {
+          reject(
+            new Error(
+              `timed out after ${timeoutMs} ms waiting for ${JSON.stringify(text)}:\n${collected}`
+            )
+          );
+        }, timeoutMs);
+        waiters.push({
+          text,
+          resolve: () => {
+            clearTimeout(timer);
+            resolve();
+          },
+          reject: (error: Error) => {
+            clearTimeout(timer);
+            reject(error);
+          },
+        });
+      }),
+    done,
+  };
+}
+
+/** Connects the official MCP client to `url` over Streamable HTTP with `key`. */
+async function connect(url: string, key: string): Promise<Client> {
+  const transport = new StreamableHTTPClientTransport(
+    new URL(url),
+    key === '' ? {} : { requestInit: { headers: { authorization: `Bearer ${key}` } } }
+  );
+  const client = new Client({ name: 'ship-001-promotion-gate', version: '0.0.0' });
+  await client.connect(transport);
+  return client;
+}
+
+/** The tool names one real `tools/list` answers, sorted so two listings compare as sets. */
+async function toolNames(url: string, key: string): Promise<string[]> {
+  const client = await connect(url, key);
+  try {
+    const listed = await client.listTools();
+    return listed.tools.map((tool) => tool.name).sort();
+  } finally {
+    await client.close();
+  }
+}
+
+/** One observation, printed so a passing run's log carries what it saw. */
+function observe(label: string, value: unknown): void {
+  console.log(`${label}: ${typeof value === 'string' ? value : JSON.stringify(value)}`);
+}
+
+/** One keyless JSON-RPC POST, so a refused or exploded door is read as its HTTP answer. */
+async function keylessPost(url: string): Promise<{ status: number; body: string }> {
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
+    body: JSON.stringify({
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'initialize',
+      params: {
+        protocolVersion: '2025-06-18',
+        capabilities: {},
+        clientInfo: { name: 'ship-001', version: '0.0.0' },
+      },
+    }),
+  });
+  return { status: response.status, body: await response.text() };
+}
+
+interface DoorLoop {
+  /** One entry per completed `tools/list`, each the sorted tool-name set. */
+  readonly answers: string[][];
+  /** One entry per failed session; the whole point is that this stays empty. */
+  readonly failures: string[];
+  /** The HTTP status of every share-page sample. */
+  readonly shareStatuses: number[];
+  stop(): Promise<void>;
+}
+
+/**
+ * Opens a real MCP session on the ship Worker every second and reads the
+ * circulating share page every ten seconds, until it is stopped.
+ *
+ * Every iteration builds its own transport and its own client: the door is
+ * stateless, and a loop that reused one connection would report the first
+ * answer twenty times instead of twenty answers.
+ */
+function startDoorLoop(doorUrl: string, key: string): DoorLoop {
+  const answers: string[][] = [];
+  const failures: string[] = [];
+  const shareStatuses: number[] = [];
+  let running = true;
+
+  const door = (async () => {
+    while (running) {
+      try {
+        answers.push(await toolNames(doorUrl, key));
+      } catch (error) {
+        failures.push(error instanceof Error ? error.message : String(error));
+      }
+      await sleep(1_000);
+    }
+  })();
+
+  const share = (async () => {
+    while (running) {
+      try {
+        shareStatuses.push((await fetch(SHARE_PAGE, { redirect: 'follow' })).status);
+      } catch {
+        shareStatuses.push(0);
+      }
+      await sleep(10_000);
+    }
+  })();
+
+  return {
+    answers,
+    failures,
+    shareStatuses,
+    async stop(): Promise<void> {
+      running = false;
+      await Promise.all([door, share]);
+    },
+  };
+}
+
+/** The version id a refusal names, read from the one line the gate prints for it. */
+function refusedVersionId(output: string): string | null {
+  const line = output
+    .split('\n')
+    .map((candidate) => candidate.trim())
+    .find((candidate) => candidate.startsWith('PROMOTION REFUSED:'));
+  if (line === undefined) return null;
+  return UUID_IN_LINE.exec(line)?.[0] ?? null;
+}
+
+/** The version id a successful promotion names, read from its `PROMOTED` line. */
+function promotedVersionId(output: string): string | null {
+  const line = output
+    .split('\n')
+    .map((candidate) => candidate.trim())
+    .find((candidate) => candidate.startsWith('PROMOTED '));
+  if (line === undefined) return null;
+  return UUID_IN_LINE.exec(line)?.[0] ?? null;
+}
+
+/** The version id a rollback names, read from its `ROLLED BACK to` line. */
+function rolledBackVersionId(output: string): string | null {
+  const line = output
+    .split('\n')
+    .map((candidate) => candidate.trim())
+    .find((candidate) => candidate.includes('ROLLED BACK to'));
+  if (line === undefined) return null;
+  return UUID_IN_LINE.exec(line)?.[0] ?? null;
+}
+
+/**
+ * The deployment list as it read while the gate was running.
+ *
+ * `wrangler deployments list` keeps one row per deployment, so the 10 % and
+ * 50 % splits are still there after the run and can be read back instead of
+ * raced for.
+ */
+interface DeploymentRow {
+  readonly id?: string;
+  readonly versions?: readonly VersionShare[];
+}
+
+function deploymentHistory(name: string, config: string): DeploymentRow[] {
+  const listed = ask(WRANGLER_BIN, [
+    'deployments',
+    'list',
+    '--name',
+    name,
+    '--config',
+    config,
+    '--json',
+  ]);
+  expect(
+    listed.status,
+    `wrangler deployments list --name ${name} exited ${listed.status}: ${both(listed)}`
+  ).toBe(0);
+  // Wrangler prints a flat array of `{ id, strategy, versions: [...] }`, newest
+  // first; every deployment keeps its own split, which is where the 10 % and
+  // 50 % hops are still readable after the run.
+  const rows = JSON.parse(listed.stdout) as readonly {
+    id?: string;
+    versions?: readonly { version_id?: string; percentage?: number }[];
+  }[];
+  return rows.map((row) => ({
+    id: row.id,
+    versions: (row.versions ?? []).map((entry) => ({
+      versionId: entry.version_id ?? '',
+      percentage: entry.percentage ?? 0,
+    })),
+  }));
+}
+
+/** Whether one deployment row carries `versionId` at exactly `percentage`. */
+function rowHas(row: DeploymentRow, versionId: string, percentage: number): boolean {
+  return (row.versions ?? []).some(
+    (entry) => entry.versionId === versionId && entry.percentage === percentage
+  );
+}
+
+describe('SHIP-001 — an archive version is judged on its own address before it takes traffic', () => {
+  it(
+    'FLOW-ARCH05-broken-deploy-previous-serves',
+    async () => {
+      const run = runMarker();
+      const stack = await openShipStack(run);
+      try {
+        const doorUrl = workerDoorUrl(stack.name);
+        const baseline = await toolNames(doorUrl, stack.secret);
+        expect(baseline.length, 'the ship Worker serves at least one tool').toBeGreaterThan(0);
+
+        const before = deployedVersions(stack.name, stack.config);
+        const beforeIds = versionIds(stack.name, stack.config);
+
+        const loop = startDoorLoop(doorUrl, stack.secret);
+        let promotion: RunResult;
+        try {
+          // The candidate carries a blank public address, so its door throws
+          // before the key check and answers HTTP 500 on its own address. It
+          // boots: this is a refusal at the gate, not a build failure.
+          promotion = await startPromotion(
+            [
+              '--name',
+              stack.name,
+              '--env',
+              PREVIEW_ENV,
+              '--config',
+              stack.config,
+              '--var',
+              'PUBLIC_DOCS_ORIGIN: ',
+            ],
+            { PROMOTE_KEY: stack.secret }
+          ).done;
+          // Twenty answers is the floor the flow names; a fast refusal finishes
+          // long before it, so the loop is allowed to reach it.
+          const deadline = Date.now() + 40_000;
+          while (loop.answers.length < 20 && Date.now() < deadline) await sleep(1_000);
+        } finally {
+          await loop.stop();
+        }
+
+        // TC-1 — the gate refused, and it named the version it did not deploy.
+        expect(
+          promotion.status,
+          `a candidate whose door answers 500 must exit 1, got ${promotion.status}:\n${promotion.stdout}`
+        ).toBe(1);
+        const candidate = refusedVersionId(promotion.stdout);
+        expect(
+          candidate,
+          `the refusal must print "PROMOTION REFUSED: <candidate id> was not deployed":\n${promotion.stdout}`
+        ).not.toBeNull();
+        expect(promotion.stdout, 'the refusal names the candidate it did not deploy').toContain(
+          `PROMOTION REFUSED: ${candidate as string} was not deployed`
+        );
+
+        // TC-2 — the two lines the check printed are the reason.
+        expect(
+          promotion.stdout,
+          `the check's handshake line is what refused this candidate:\n${promotion.stdout}`
+        ).toContain('handshake: FAIL DOOR_HTTP HTTP 500');
+        expect(
+          promotion.stdout,
+          `the check's verdict line is what refused this candidate:\n${promotion.stdout}`
+        ).toContain('candidate door: FAIL');
+
+        // TC-3 — the deployment list is exactly what it was.
+        const after = deployedVersions(stack.name, stack.config);
+        expect(
+          after,
+          `a refusal must leave the deployment list unchanged: before ${JSON.stringify(before)} after ${JSON.stringify(after)}`
+        ).toEqual(before);
+        expect(soleServing(after), 'the previous version is still the only one at 100%').toBe(
+          stack.previous
+        );
+
+        // TC-4 — the candidate exists as a version and holds no traffic.
+        const afterIds = versionIds(stack.name, stack.config);
+        expect(
+          afterIds,
+          `the refused candidate must exist as an uploaded version: ${JSON.stringify(afterIds)}`
+        ).toContain(candidate as string);
+        expect(
+          afterIds,
+          'the refusal must not have added any version beyond the candidate'
+        ).toEqual(expect.arrayContaining(beforeIds));
+        expect(
+          after.filter((entry) => entry.versionId === candidate).length,
+          'no deployment holds the refused candidate'
+        ).toBe(0);
+
+        // The context observations: the door kept answering while the gate ran.
+        expect(
+          loop.failures,
+          `every MCP session on the ship Worker must answer while the gate runs: ${JSON.stringify(loop.failures)}`
+        ).toEqual([]);
+        expect(
+          loop.answers.length,
+          `the loop recorded ${loop.answers.length} answer(s), expected at least 20`
+        ).toBeGreaterThanOrEqual(20);
+        for (const names of loop.answers) {
+          expect(names, 'every answer lists the same tools as before the promotion').toEqual(
+            baseline
+          );
+        }
+        expect(
+          loop.shareStatuses.length,
+          'the share page was sampled at least once'
+        ).toBeGreaterThan(0);
+        for (const status of loop.shareStatuses) {
+          expect(status, `the circulating share page answered ${status}, expected 200`).toBe(200);
+        }
+      } finally {
+        stack.teardown();
+      }
+    },
+    CASE_TIMEOUT_MS
+  );
+
+  it(
+    'SHIP-GOOD-PROMOTES-GRADUALLY',
+    async () => {
+      const run = runMarker();
+      const stack = await openShipStack(run);
+      try {
+        const promotion = await startPromotion(
+          ['--name', stack.name, '--env', PREVIEW_ENV, '--config', stack.config],
+          { PROMOTE_KEY: stack.secret }
+        ).done;
+
+        expect(
+          promotion.status,
+          `a healthy candidate must exit 0, got ${promotion.status}:\n${promotion.stdout}`
+        ).toBe(0);
+
+        // TC-5 — 10 %, 50 %, 100 % in order, each followed by its own PASS, then
+        // the PROMOTED line naming the candidate.
+        const steps = ['10%', '50%', '100%'].map((percentage) => ({
+          percentage,
+          at: promotion.stdout.indexOf(`${percentage}: candidate door: PASS`),
+        }));
+        for (const step of steps) {
+          expect(
+            step.at,
+            `the gate must print "${step.percentage}: candidate door: PASS":\n${promotion.stdout}`
+          ).toBeGreaterThanOrEqual(0);
+        }
+        const [ten, fifty, hundred] = steps;
+        expect(
+          (ten as { at: number }).at < (fifty as { at: number }).at &&
+            (fifty as { at: number }).at < (hundred as { at: number }).at,
+          `the steps must appear in the order 10%, 50%, 100%:\n${promotion.stdout}`
+        ).toBe(true);
+        const promoted = promotedVersionId(promotion.stdout);
+        expect(
+          promoted,
+          `the gate must print "PROMOTED <version id>":\n${promotion.stdout}`
+        ).not.toBeNull();
+        expect(
+          promotion.stdout.indexOf('PROMOTED '),
+          'the PROMOTED line comes after the last step'
+        ).toBeGreaterThan((hundred as { at: number }).at);
+
+        // The deployment history the run left behind holds every split, so the
+        // steps are observed in the deployment list, not only in the output.
+        const history = deploymentHistory(stack.name, stack.config);
+        expect(
+          history.some((row) => rowHas(row, promoted as string, 10)),
+          `no deployment carried the candidate at 10%: ${JSON.stringify(history)}`
+        ).toBe(true);
+        expect(
+          history.some((row) => rowHas(row, promoted as string, 50)),
+          `no deployment carried the candidate at 50%: ${JSON.stringify(history)}`
+        ).toBe(true);
+
+        // TC-6 — the candidate holds all the traffic.
+        expect(
+          soleServing(deployedVersions(stack.name, stack.config)),
+          'after a successful promotion the candidate is the only version at 100%'
+        ).toBe(promoted);
+
+        // TC-7 — one command reverses it, and it really reverses it.
+        const rollback = ask(WRANGLER_BIN, [
+          'rollback',
+          stack.previous,
+          '--name',
+          stack.name,
+          '--config',
+          stack.config,
+          '-y',
+        ]);
+        expect(
+          rollback.status,
+          `wrangler rollback ${stack.previous} exited ${rollback.status}: ${both(rollback)}`
+        ).toBe(0);
+        expect(
+          soleServing(deployedVersions(stack.name, stack.config)),
+          'after the rollback the previous version is the only one at 100%'
+        ).toBe(stack.previous);
+      } finally {
+        stack.teardown();
+      }
+    },
+    CASE_TIMEOUT_MS
+  );
+
+  it(
+    'SHIP-REGRESSION-ROLLS-BACK',
+    async () => {
+      const run = runMarker();
+      const stack = await openShipStack(run);
+      try {
+        const promotion = startPromotion(
+          ['--name', stack.name, '--env', PREVIEW_ENV, '--config', stack.config],
+          { PROMOTE_KEY: stack.secret }
+        );
+
+        // The regression: the check's key dies the moment the first traffic
+        // step is printed, so the NEXT check sees a revoked client. That is a
+        // real failure of the candidate's contract, and the gate must act.
+        await promotion.waitFor('10%', 600_000);
+        const revoked = ask(
+          HOLO_BIN,
+          ['clients', 'revoke', stack.clientName, '--env', PREVIEW_ENV],
+          {
+            cwd: REPO_ROOT,
+            timeoutMs: TEARDOWN_TIMEOUT_MS,
+          }
+        );
+        expect(
+          revoked.status,
+          `holo clients revoke ${stack.clientName} --env ${PREVIEW_ENV} exited ${revoked.status}: ${withoutSecret(both(revoked), stack.secret)}`
+        ).toBe(0);
+
+        const finished = await promotion.done;
+
+        // TC-8 — the failed step is named, and the rollback names its target.
+        expect(
+          finished.stdout,
+          `the failed step must print "10%: candidate door: FAIL":\n${finished.stdout}`
+        ).toContain('10%: candidate door: FAIL');
+        expect(
+          finished.stdout,
+          `the gate must print "ROLLED BACK to ${stack.previous}":\n${finished.stdout}`
+        ).toContain(`ROLLED BACK to ${stack.previous}`);
+        expect(rolledBackVersionId(finished.stdout), 'the rollback line names a version id').toBe(
+          stack.previous
+        );
+
+        // TC-9 — a real failure is a non-zero exit.
+        expect(finished.status, `a failed step must exit 1, got ${finished.status}`).toBe(1);
+
+        // TC-10 — the split is gone: the previous version is alone at 100 %.
+        const after = deployedVersions(stack.name, stack.config);
+        expect(
+          after,
+          `after the rollback the deployment list holds exactly the previous version at 100%: ${JSON.stringify(after)}`
+        ).toEqual([{ versionId: stack.previous, percentage: 100 }]);
+        expect(soleServing(after), 'no split survives the rollback').toBe(stack.previous);
+      } finally {
+        stack.teardown();
+      }
+    },
+    CASE_TIMEOUT_MS
+  );
+
+  it(
+    'PROMOTION-PRIMITIVES-REAL',
+    async () => {
+      const run = runMarker();
+      const stack = await openShipStack(run);
+      try {
+        observe('ship worker', stack.name);
+        observe('previous (100%)', stack.previous);
+
+        // The two uploads the gate performs, run here as the bare wrangler
+        // commands they are: the good candidate and the deliberately broken one.
+        const goodUpload = ask(WRANGLER_BIN, [
+          'versions',
+          'upload',
+          '--env',
+          PREVIEW_ENV,
+          '--name',
+          stack.name,
+          '--config',
+          stack.config,
+          '--tag',
+          `ship-good-${run}`,
+          '--message',
+          'SHIP-001 candidate; the promotion gate deploys only on a green check',
+        ]);
+        expect(
+          goodUpload.status,
+          `wrangler versions upload exited ${goodUpload.status}: ${both(goodUpload)}`
+        ).toBe(0);
+        const good = uploadedVersionId(both(goodUpload));
+        const goodPreview = uploadedPreviewUrl(both(goodUpload));
+        expect(
+          good,
+          `the upload must print "Worker Version ID:": ${both(goodUpload)}`
+        ).not.toBeNull();
+        expect(
+          goodPreview,
+          `preview_urls must make the upload print "Version Preview URL:": ${both(goodUpload)}`
+        ).not.toBeNull();
+        observe('good candidate', `${good as string} at ${goodPreview as string}`);
+
+        const brokenUpload = ask(WRANGLER_BIN, [
+          'versions',
+          'upload',
+          '--env',
+          PREVIEW_ENV,
+          '--name',
+          stack.name,
+          '--config',
+          stack.config,
+          '--var',
+          'PUBLIC_DOCS_ORIGIN: ',
+          '--tag',
+          `ship-broken-${run}`,
+          '--message',
+          'SHIP-001 deliberately broken candidate; never deployed',
+        ]);
+        expect(
+          brokenUpload.status,
+          `the broken upload itself must succeed, it is the door that is broken: ${both(brokenUpload)}`
+        ).toBe(0);
+        const brokenPreview = uploadedPreviewUrl(both(brokenUpload));
+        expect(
+          brokenPreview,
+          'the broken candidate also gets its own Version Preview URL'
+        ).not.toBeNull();
+        observe('broken candidate', brokenPreview as string);
+
+        // An upload takes no traffic: the ship Worker still serves the previous
+        // version, which is what makes a refusal free.
+        expect(
+          deployedVersions(stack.name, stack.config),
+          'an upload must never change the deployment'
+        ).toEqual([{ versionId: stack.previous, percentage: 100 }]);
+
+        // The broken candidate's own address answers 500 — that is the fact the
+        // check refuses, and it is observable without the check.
+        const brokenAnswer = await keylessPost(`${brokenPreview as string}/mcp`);
+        expect(
+          brokenAnswer.status,
+          `the broken candidate must answer HTTP 500 on its own address, got ${brokenAnswer.status}: ${brokenAnswer.body.slice(0, 200)}`
+        ).toBe(500);
+        observe('broken candidate POST /mcp', `HTTP ${brokenAnswer.status}`);
+
+        // A good candidate is judgeable on its own address: keyless it refuses
+        // the key and with the key it lists tools, which is what the check reads.
+        const goodKeyless = await keylessPost(`${goodPreview as string}/mcp`);
+        expect(
+          goodKeyless.status,
+          `a good candidate must answer the default-deny check with 401, got ${goodKeyless.status}: ${goodKeyless.body.slice(0, 200)}`
+        ).toBe(401);
+        expect(goodKeyless.body, 'the refusal names the key it never saw').toContain('KEY_UNKNOWN');
+        observe('good candidate keyless POST /mcp', `HTTP ${goodKeyless.status} KEY_UNKNOWN`);
+        const goodTools = await toolNames(`${goodPreview as string}/mcp`, stack.secret);
+        expect(goodTools.length, 'the good candidate serves a tool list').toBeGreaterThan(0);
+        observe('good candidate tools/list', `${goodTools.length} tools`);
+
+        // The staged traffic the gate performs: 10, then 50, then 100.
+        const step = (spec: readonly string[]): RunResult =>
+          ask(WRANGLER_BIN, [
+            'versions',
+            'deploy',
+            ...spec,
+            '--name',
+            stack.name,
+            '--config',
+            stack.config,
+            '-y',
+          ]);
+
+        const ten = step([`${good as string}@10`, `${stack.previous}@90`]);
+        expect(ten.status, `a 10% step exited ${ten.status}: ${both(ten)}`).toBe(0);
+        observe('deployments status after 10%', deployedVersions(stack.name, stack.config));
+        expect(
+          deployedVersions(stack.name, stack.config),
+          'the 10% step splits traffic between the candidate and the previous version'
+        ).toEqual(
+          expect.arrayContaining([
+            { versionId: good as string, percentage: 10 },
+            { versionId: stack.previous, percentage: 90 },
+          ])
+        );
+
+        const fifty = step([`${good as string}@50`, `${stack.previous}@50`]);
+        expect(fifty.status, `a 50% step exited ${fifty.status}: ${both(fifty)}`).toBe(0);
+        observe('deployments status after 50%', deployedVersions(stack.name, stack.config));
+        expect(
+          deployedVersions(stack.name, stack.config),
+          'the 50% step splits traffic evenly'
+        ).toEqual(
+          expect.arrayContaining([
+            { versionId: good as string, percentage: 50 },
+            { versionId: stack.previous, percentage: 50 },
+          ])
+        );
+
+        const hundred = step([`${good as string}@100`]);
+        expect(hundred.status, `a 100% step exited ${hundred.status}: ${both(hundred)}`).toBe(0);
+        observe('deployments status after 100%', deployedVersions(stack.name, stack.config));
+        expect(
+          soleServing(deployedVersions(stack.name, stack.config)),
+          'the 100% step leaves the candidate alone at full traffic'
+        ).toBe(good);
+
+        // One command reverses it.
+        const rollback = ask(WRANGLER_BIN, [
+          'rollback',
+          stack.previous,
+          '--name',
+          stack.name,
+          '--config',
+          stack.config,
+          '-y',
+        ]);
+        expect(
+          rollback.status,
+          `wrangler rollback exited ${rollback.status}: ${both(rollback)}`
+        ).toBe(0);
+        expect(
+          soleServing(deployedVersions(stack.name, stack.config)),
+          'one rollback puts the previous version back at 100%'
+        ).toBe(stack.previous);
+        observe('deployments status after rollback', deployedVersions(stack.name, stack.config));
+      } finally {
+        stack.teardown();
+      }
+    },
+    CASE_TIMEOUT_MS
+  );
+});

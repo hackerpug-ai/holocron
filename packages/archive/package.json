@@ -8,7 +8,8 @@
     "deploy": "wrangler deploy",
     "test:door": "vitest run tests/harness/harness-boot tests/sprint-01/door- tests/sprint-01/clients-import-legacy",
     "check:deploy-migrations": "node scripts/check-deploy-migrations.mjs",
-    "check:forward-only": "node scripts/check-forward-only-migrations.mjs"
+    "check:forward-only": "node scripts/check-forward-only-migrations.mjs",
+    "promote": "node scripts/promote-archive.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.30.0",
