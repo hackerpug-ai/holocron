@@ -26,6 +26,12 @@
 import { blobsCommand } from '../../migrate/blobs.ts';
 import { runExportCommand } from '../../migrate/export.ts';
 import { inventoryCommand } from '../../migrate/inventory.ts';
+import {
+  readKnownAnswerFile,
+  reportLines,
+  reportJson as reportSearchesJson,
+  runKnownAnswerSearches,
+} from '../../migrate/known-answers.ts';
 import { archiveTarget, readArchiveConfig } from '../../migrate/load/cf-api.ts';
 import {
   MISSING_KEY_SENTENCE,
@@ -45,7 +51,6 @@ import {
   findWriters,
   reportJson,
 } from '../../migrate/writers.ts';
-
 /** What one subcommand receives: its own arguments, and the group's `--json`. */
 export type MigrateContext = {
   /** Every argument after the subcommand's name, `--json` removed. */
@@ -63,6 +68,70 @@ export type MigrateSubcommand = {
   /** Run it; the number returned is the process exit code. */
   run(context: MigrateContext): Promise<number> | number;
 };
+
+/** The flags `holo migrate searches` takes, each with the sentence its absence earns. */
+const SEARCHES_FLAGS = ['--snapshot', '--env', '--searches'] as const;
+
+type SearchesFlag = (typeof SEARCHES_FLAGS)[number];
+
+/** One flag's value, or the refusal that names it. */
+function flagValue(argv: readonly string[], flag: SearchesFlag): string {
+  for (let index = 0; index < argv.length; index += 1) {
+    const token = argv[index] as string;
+    if (token === flag) {
+      const value = argv[index + 1];
+      if (value === undefined || value.startsWith('--')) {
+        throw new MigrateError(
+          `${flag} needs a value — no search was run. Pass ${flag} <value> to holo migrate searches.`,
+          MIGRATE_EXIT.refused
+        );
+      }
+      return value;
+    }
+    if (token.startsWith(`${flag}=`)) {
+      const value = token.slice(flag.length + 1);
+      if (value === '') {
+        throw new MigrateError(
+          `${flag} needs a value — no search was run. Pass ${flag} <value> to holo migrate searches.`,
+          MIGRATE_EXIT.refused
+        );
+      }
+      return value;
+    }
+  }
+  throw new MigrateError(
+    `${flag} is required — no search was run. Pass ${flag} <value> to holo migrate searches.`,
+    MIGRATE_EXIT.refused
+  );
+}
+
+/**
+ * MOVE-007 — `holo migrate searches`.
+ *
+ * Runs the operator's known-answer searches on the new archive through its door
+ * and on the old system through its own search code, in one run, and exits by
+ * what it found: 0 passed, 1 checked and not passed, 2 a malformed request or a
+ * missing `--env`, 4 the run could not check (the door refused the key, or the
+ * fleet's `embed` role does not answer).
+ */
+async function runSearches(context: MigrateContext): Promise<number> {
+  // `--env` is checked first: it is the flag whose absence the group's contract
+  // names, and a run that cannot name a door has nothing to do with a snapshot.
+  const env = flagValue(context.argv, '--env');
+  const snapshot = flagValue(context.argv, '--snapshot');
+  const file = flagValue(context.argv, '--searches');
+
+  const entries = readKnownAnswerFile(file);
+  const run = await runKnownAnswerSearches({ snapshot, env, searches: entries });
+
+  if (context.json) {
+    process.stdout.write(`${JSON.stringify(reportSearchesJson(run), null, 2)}\n`);
+  } else {
+    for (const line of reportLines(run)) process.stdout.write(`${line}\n`);
+  }
+
+  return run.passed ? MIGRATE_EXIT.ok : MIGRATE_EXIT.notDone;
+}
 
 /**
  * The group's subcommand table.
@@ -117,6 +186,12 @@ export const MIGRATE_SUBCOMMANDS: MigrateSubcommand[] = [
     summary:
       'run every registered copy stage against one named archive environment, and say what is still running',
     run: ({ argv, json }) => runRehearseCommand(argv, json),
+  },
+  {
+    name: 'searches',
+    summary:
+      "run the operator's known-answer searches on the new archive and on the old system, and say which found their document",
+    run: runSearches,
   },
 ];
 
