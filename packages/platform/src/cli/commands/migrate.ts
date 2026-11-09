@@ -24,6 +24,7 @@
  *   `context.json` and writes snake_case keys (lead ruling F2).
  */
 import { blobsCommand } from '../../migrate/blobs.ts';
+import { runDeltaTimeCommand } from '../../migrate/delta-time.ts';
 import { runExportCommand } from '../../migrate/export.ts';
 import { inventoryCommand } from '../../migrate/inventory.ts';
 import {
@@ -312,6 +313,12 @@ export const MIGRATE_SUBCOMMANDS: MigrateSubcommand[] = [
     summary:
       "run the operator's known-answer searches on the new archive and on the old system, and say which found their document",
     run: runSearches,
+  },
+  {
+    name: 'delta-time',
+    summary:
+      'time the cutover’s catch-up copy — the window replayed through the delta import, its files, its vectors and the counts — against the 10-minute pause (--env rehearsal only)',
+    run: ({ argv, json }) => runDeltaTimeCommand(argv, json),
   },
 ];
 
