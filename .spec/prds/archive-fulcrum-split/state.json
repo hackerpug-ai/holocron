@@ -827,8 +827,8 @@
           ]
         },
         "MOVE-006": {
-          "status": "in_review",
-          "merge_sha": null,
+          "status": "landed",
+          "merge_sha": "74bdda29b1e50c8d934a604204650ef62e1e23c8",
           "attempts": [
             {
               "at": "2026-11-09T10:13:15.880811Z",
@@ -1187,7 +1187,7 @@
           ]
         },
         "RDR-003": {
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "9966c1ab67c5bfcf722d1afd4a6239200b9718db",
           "attempts": [
             {
