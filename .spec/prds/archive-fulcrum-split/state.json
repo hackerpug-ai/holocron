@@ -783,7 +783,7 @@
           ]
         },
         "MOVE-001": {
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "bab76790e1e71407d81d16b408254800474ad3cc",
           "attempts": [
             {
@@ -817,8 +817,8 @@
           "merge_sha": null
         },
         "LOAD-003": {
-          "status": "in_review",
-          "merge_sha": null,
+          "status": "completed",
+          "merge_sha": "d8d9a61c0ef2d725e063010ba7247213fb19c008",
           "attempts": [
             {
               "at": "2026-11-08T20:46:22.263357Z",
@@ -841,8 +841,8 @@
           ]
         },
         "LOAD-005": {
-          "status": "in_review",
-          "merge_sha": null,
+          "status": "completed",
+          "merge_sha": "c5deacf3a82fd7bc2c5ad97e31646fab6945be09",
           "attempts": [
             {
               "at": "2026-11-08T20:46:27.095024Z",
@@ -865,8 +865,16 @@
           ]
         },
         "LOAD-006": {
-          "status": "pending",
-          "merge_sha": null
+          "status": "in_review",
+          "merge_sha": null,
+          "attempts": [
+            {
+              "at": "2026-11-09T04:56:29.547886Z",
+              "kind": "implementer",
+              "ref": "ses_e41b929feffeJ84zoJQUXoOUKf",
+              "by": "sprint_handoff register-implementer"
+            }
+          ]
         },
         "MOVE-008": {
           "status": "pending",
@@ -1051,8 +1059,16 @@
       "pr": null,
       "tasks": {
         "DPRB-002": {
-          "status": "pending",
-          "merge_sha": null
+          "status": "landed",
+          "merge_sha": "cec3b2731adcfa587b30a6c4332e3d4352ee8061",
+          "attempts": [
+            {
+              "at": "2026-11-09T02:26:19.289251Z",
+              "kind": "implementer",
+              "ref": "ses_e41ec1c31ffeIgK1wjXOUmrONY",
+              "by": "sprint_handoff register-implementer"
+            }
+          ]
         },
         "HUPD-001": {
           "status": "pending",
@@ -1141,8 +1157,16 @@
           "merge_sha": null
         },
         "MON-003": {
-          "status": "pending",
-          "merge_sha": null
+          "status": "in_review",
+          "merge_sha": null,
+          "attempts": [
+            {
+              "at": "2026-11-09T04:32:55.371143Z",
+              "kind": "implementer",
+              "ref": "ses_e41d5b254ffezCEcUAB1KJjiCP",
+              "by": "sprint_handoff register-implementer"
+            }
+          ]
         },
         "MON-004": {
           "status": "pending",
