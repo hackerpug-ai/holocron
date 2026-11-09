@@ -630,3 +630,32 @@ Sprint 01 and Sprint 02 tests this task changes: none.
  ]
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "LOAD-005",
+  "commit_sha": "8cfcf3e06d9d3d7d92c7bb3587328b9c3e4c8412",
+  "done": "Fixed F-LOAD-005-1 by removing the `idsAreExactly` short-circuit: every `verifyVectorCompleteness` verdict now passes through `waitForVectorizeSettled`, and the ids it judges come from a listing that joined the settle test (identical AND consistent with the reported `vectorCount`). Measuring the live service first showed that a poll-count window is not enough — `nrt`-style metadata served the pre-delete world (`vectorCount: 5` beside a listing still naming the deleted id) for about fifteen seconds and then flapped before converging at ~47 s — so agreement must now hold for a 45 s quiet window (`VECTORIZE_QUIET_MS`), still bounded by the 300 s budget. The tampered case also waits for `list-vectors` to stop naming the deleted id before asking for a verdict, as the remediation permits. RED reproduced deterministically on the pre-fix code with a probe over a private stack (real D1, real load, real `runEmbeddingJobs` through real Workers AI, real Vectorize, real Postgres telemetry): immediate tamper → `missing 0, extra 0`, exit 0, settled 15 s, clean report printing a bogus `vectorCount: 0`. The same probe at the fix → `missing 1, extra 1`, exit 1, settled 138 s, clean report `vectorCount: 5`. The locked flow then passed twice consecutively at f2d1a461d with a clean tree (349 s and 322 s), each reading `exit=0 artifact_fresh=True surface_ok=True coldboot_ok=True red_proof_ok=True → PASS`; the second receipt was copied to evidence/.tmp/.../FLOW-MIGR01-vectors-remote-before-switch.json (sha256 7bd87a78979d4cd9bfaac6cb717513fc84bdf554a7dc9f47d3ace1eeacfa61dd). AC-2 still holds green (control 4 lines exit 0, loader 0 lines exit 1) and was re-proven red by two mutations (a fleet-import line under migrate/load, and a pattern nothing can match), each reverted to the identical blob.",
+  "deviations": [
+    "The remediation said to re-read `listVectorIds` after settling; a post-settle re-read is subject to the same replica lag (measured), so the verdict instead takes its ids from the poll whose listing was stable and count-consistent, and that agreement must hold for a 45 s quiet window rather than a poll count. This is strictly stronger than a re-read and stays inside the 300 s budget."
+  ],
+  "concerns": [
+    "Vectorize's `vectorize info` and `list-vectors` expose no watermark and are served from replicas: measured `count` 5→4→5→4→5 and `listed` 5→4→5→4→5 over 95 s around one delete plus one upsert. No API-only strategy can prove a snapshot is fresh; the quiet window makes a stale view very unlikely and the test now establishes the converged world first, but a stale view that stays stable for longer than 45 s would still read as settled.",
+    "Each verdict now costs a 45 s quiet window (measured 62 s clean, 138 s tampered when the metadata flapped). The flow takes ~330 s of its 780 s test budget and 900 s flow budget, so a badly flapping index twice in one run would approach the timeout.",
+    "Uncertainty U-LOAD-005-1 was not acted on: the test still asserts what was accepted (0 FTS hits for that document, target passage in the top 10 at hit 6)."
+  ],
+  "findings": [
+    "Measured on a private index: after one delete and one upsert, both metadata endpoints served the pre-delete world for ~15 s, with a fresh view only from ~28 s and stable convergence from ~47 s; the worker-side point lookup (`getByIds`) dropped the deleted id at ~23 s, i.e. it is fresher than the listing but still lags."
+  ],
+  "scope_impact": [
+    {
+      "target": "LOAD-005 | GATE:FLOW-MIGR01-vectors-remote-before-switch",
+      "found": "verifyVectorCompleteness returned exit 0 with `missing 0, extra 0` on an index that had swapped a migrated passage for `zz-not-a-passage`, because a single `list-vectors` read that happened to list exactly the passage ids was reused as the verdict; the same short-circuit printed `vectorCount: 0` on a clean index holding 144 vectors. The locked flow was therefore not deterministic (1 failure in 3 at cdf67fb06).",
+      "change": "reembed.ts: dropped the short-circuit, verdict always settles; `waitForVectorizeSettled` gained `readIds` so the listing must stay unchanged for a 45 s quiet window and agree with `vectorCount`, and the verdict's ids are that settled listing. load-reembed.test.ts: the tampered case waits for the listing to drop the deleted id and name the foreign one before asking. Flow now passes twice consecutively at f2d1a461d; diff is exactly the two WRITE-ALLOWED files."
+    }
+  ],
+  "feedback": []
+}
+```
