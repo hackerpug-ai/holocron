@@ -22,7 +22,7 @@
         "type": "acceptance_criterion",
         "primary": true,
         "text": "Each live link's document and figures match the baseline by content",
-        "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/sprint-05/reader-verify.test.ts",
+        "verify": "PLATFORM_IT=1 npx vitest run --project integration packages/platform/tests/integration/sprint-05/reader-verify.test.ts -t \"AC-1\"",
         "scenario": {
           "must_observe": "a changed figure sha256 yields `mismatched` for that token",
           "must_not_observe": "an unreachable reader exits 2 with a named error, not `matched`",
@@ -34,7 +34,7 @@
         "type": "acceptance_criterion",
         "primary": false,
         "text": "A withdrawn link is classified as withdrawn, not missing",
-        "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/sprint-05/reader-verify.test.ts",
+        "verify": "PLATFORM_IT=1 npx vitest run --project integration packages/platform/tests/integration/sprint-05/reader-verify.test.ts -t \"AC-2\"",
         "scenario": {
           "must_observe": "a withdrawn token never appears as `missing`",
           "must_not_observe": "a withdrawn token that serves a document reads `mismatched`",
@@ -46,7 +46,7 @@
         "type": "acceptance_criterion",
         "primary": false,
         "text": "The check refuses to compare a reader against itself",
-        "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/sprint-05/reader-verify.test.ts",
+        "verify": "PLATFORM_IT=1 npx vitest run --project integration packages/platform/tests/integration/sprint-05/reader-verify.test.ts -t \"AC-3\"",
         "scenario": {
           "must_observe": "the same host is detected",
           "must_not_observe": "two different hosts are accepted",

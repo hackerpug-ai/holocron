@@ -22,7 +22,7 @@
         "type": "acceptance_criterion",
         "primary": true,
         "text": "The rehearsal environment declares the ARCHIVE binding",
-        "verify": "pnpm -C packages/web exec playwright test e2e/sprint-05/staging-binding.spec.ts",
+        "verify": "pnpm -C packages/web exec playwright test e2e/sprint-05/staging-binding.spec.ts --grep \"AC-1\"",
         "scenario": {
           "must_observe": "the rehearsal env has ARCHIVE",
           "must_not_observe": "the production env still has only SELF",
