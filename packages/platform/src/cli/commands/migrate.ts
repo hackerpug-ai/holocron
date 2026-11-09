@@ -25,6 +25,7 @@
  */
 import { blobsCommand } from '../../migrate/blobs.ts';
 import { runExportCommand } from '../../migrate/export.ts';
+import { inventoryCommand } from '../../migrate/inventory.ts';
 import { archiveTarget, readArchiveConfig } from '../../migrate/load/cf-api.ts';
 import { resetArchive } from '../../migrate/load/reset.ts';
 import { runRehearseCommand } from '../../migrate/rehearse.ts';
@@ -65,6 +66,7 @@ export type MigrateSubcommand = {
  * and keep the others.
  */
 export const MIGRATE_SUBCOMMANDS: MigrateSubcommand[] = [
+  inventoryCommand,
   blobsCommand,
   {
     name: 'writers',
