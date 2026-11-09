@@ -900,12 +900,16 @@
         },
         "MOVE-008": {
           "status": "pending",
-          "merge_sha": null
-        },
-        "FIX-MOVE-005-WINDOW": {
-          "status": "pending",
           "merge_sha": null,
-          "fixes": "MOVE-005"
+          "triage": [
+            {
+              "at": "2026-11-09T21:03:35.855997Z",
+              "route": "revised",
+              "reason": "revise ask ask-move-008-revise-1 published at 26ecec1edf5ab186c5dfca41b8e3db0dc530e01e",
+              "by": "sprint_handoff publish-plan",
+              "covers": []
+            }
+          ]
         }
       },
       "questions": [
@@ -1123,7 +1127,16 @@
         },
         "MON-005": {
           "status": "pending",
-          "merge_sha": null
+          "merge_sha": null,
+          "triage": [
+            {
+              "at": "2026-11-09T21:12:34.936348Z",
+              "route": "revised",
+              "reason": "revise ask revise-MON-005-change-aware published at d7c8b1acb1dd72a4ed5fddcd3f4d4f60b16ea408",
+              "by": "sprint_handoff publish-plan",
+              "covers": []
+            }
+          ]
         },
         "RDR-001": {
           "status": "completed",
@@ -1247,7 +1260,16 @@
         },
         "MON-004": {
           "status": "pending",
-          "merge_sha": null
+          "merge_sha": null,
+          "triage": [
+            {
+              "at": "2026-11-09T21:12:30.004920Z",
+              "route": "revised",
+              "reason": "revise ask revise-MON-004-change-aware published at 57ab3f729acca5190ffbe00bfe539a194effb6f4",
+              "by": "sprint_handoff publish-plan",
+              "covers": []
+            }
+          ]
         }
       },
       "questions": [
