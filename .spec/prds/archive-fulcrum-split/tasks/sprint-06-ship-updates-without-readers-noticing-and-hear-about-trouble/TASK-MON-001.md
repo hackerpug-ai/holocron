@@ -368,3 +368,42 @@ FUSION: DPRB-001 depends on this task for the SDK pins and both vitest configs (
  "integration_obligations": []
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "MON-001",
+  "commit_sha": "33bbb50a9f3a705699abe083227f5db7a2624461",
+  "done": "Created `packages/monitor` as the pnpm workspace member `@holocron/monitor` and its own Cloudflare Worker deploy unit. `wrangler.jsonc` names `holocron-monitor`, keeps `main` at `src/index.ts` (MON-003 owns that file), pins `compatibility_date` 2026-07-22, carries `compatibility_flags: [\"global_fetch_strictly_public\"]` so probes to docs.holocrnlib.com leave by the public path instead of meeting error 1042, copies the archive's `account_id` verbatim, sets `workers_dev: false` with no routes/services/kv, declares crons `[\"* * * * *\", \"0 15 * * *\"]`, binds D1 as `DB` to a NEW database `holocron-monitor` (created once with `wrangler d1 create`, id `1a02f7fe-268a-4476-910c-5576d571e486`), and carries the four non-secret vars. `migrations/0001_probe_state.sql` builds `probe_results`, `incidents` and `heartbeats`, each with an index on its time column. `package.json` declares `deploy` (`wrangler d1 migrations apply DB --remote && wrangler deploy`, naming no archive path), `status`, `test:e2e`, `test:workerd`, with the archive's exact SDK/zod pins plus wrangler 4.127.1, vitest ^4.1.0 and @cloudflare/vitest-pool-workers 0.23.0. Both vitest lanes are in place (node lane: include tests/integration, exclude workerd, retry 0, no file parallelism, 600s/300s; workerd lane: include tests/integration/workerd). `MON-SCAFFOLD-INDEPENDENT` reads the real config with wrangler's own parser, fails closed when wrangler is not logged in, applies the migration to a run-scoped local D1 and reads the schema back with `wrangler d1 execute --json`; it passes against the committed tree.",
+  "deviations": [
+    "`pnpm-lock.yaml` gained only the `packages/monitor` importer, keyed in by hand rather than as a side effect of `pnpm install`. A plain `pnpm install` with pnpm 9.15.4 also re-resolved ~211 unrelated snapshot lines of `expo`/`react` peer variants, which is outside this task's scope; `pnpm install --frozen-lockfile` then exits 0 against the hand-keyed file, which proves the importer matches every workspace `package.json` and references only snapshots already in the lockfile.",
+    "`wrangler.jsonc`'s `vars` are asserted as a superset of AC-1's THEN: `DOOR_PROBE_URL`, `HEARTBEAT_CRON` and `HEARTBEAT_EVERY_MINUTES` are also checked, because the CRITICAL CONSTRAINTS require them and no AC line covers them. The account-id equality and the 'no services/routes/kv_namespaces' NOT-observations are checked for the same reason.",
+    "The case also asserts one index per table on its time column (a CRITICAL CONSTRAINT, not an AC line), using `pragma_index_list` filtered to `origin = 'c'` so primary-key autoindexes cannot satisfy it.",
+    "The RED was captured against the true start state, where `pnpm -C packages/monitor exec …` fails with ENOENT on `packages/monitor` itself — the greenfield failure the task describes. The task's AGENT INSTRUCTIONS phrase it as 'write scaffold.test.ts first … it fails because packages/monitor does not exist', which cannot hold literally (the test file cannot exist before its package)."
+  ],
+  "concerns": [
+    "`workers_dev: false` with no `routes` means this Worker publishes no hostname at all — it is reachable only by its cron triggers. That is what the task requires, but if a later task expects an HTTP surface for the monitor, a route must be added deliberately.",
+    "The `holocron-monitor` D1 database now exists in production (region WNAM) with no tables until someone runs `pnpm deploy` from `packages/monitor`; that same command deploys the Worker, which is MON-003's code and does not exist yet.",
+    "`packages/monitor/node_modules/.mf` appeared in the worktree during typecheck/gate runs. It is git-ignored and uncommitted, but it is a local artifact nothing in this package declares.",
+    "The case parses `packages/archive/wrangler.jsonc` at run time to compare account ids; if the archive's config were ever left unparseable, this case would fail for a reason unrelated to the monitor.",
+    "The lockfile is not stable under a plain `pnpm install` on pnpm 9.15.4 — any future task that adds an importer will face the same ~211-line unrelated re-resolution unless it key-keys the importer or the trunk lockfile is refreshed deliberately."
+  ],
+  "findings": [
+    "`wrangler d1 migrations apply --local` and `wrangler d1 execute --local` do not resolve `main`, so the scaffold is fully verifiable before `src/index.ts` exists — the task's uncertainty about `main` was unfounded.",
+    "`wrangler d1 execute --json` prints a pure JSON document on stdout; without `--json` the payload is buried under banner lines.",
+    "A local D1 always contains `d1_migrations`, `sqlite_sequence` and `_cf_METADATA` next to the migration's own tables, so '3 tables' has to be asserted on the non-bookkeeping set rather than on the raw `sqlite_master` list.",
+    "A `join pragma_index_list(m.name)` over all of `sqlite_master` is refused with `not authorized: SQLITE_AUTH` in local D1 once it reaches `_cf_METADATA`/`d1_migrations`; restricting `m.name in (...)` makes the pragma join work. MON-002+ schema queries should keep that restriction.",
+    "`wrangler` on PATH is 4.81.0 while the repo pins 4.127.1; the case resolves the package's own pinned `bin/wrangler.js` and spawns it with `process.execPath`, so every assertion comes from 4.127.1 and the witnesses show `⛅️ wrangler 4.127.1`.",
+    "`unstable_readConfig` from `wrangler` parses a JSONC config without touching the network and normalizes `services`, `routes` and `kv_namespaces` to `[]`, which makes the NOT-observations cheap to assert.",
+    "The trunk `pnpm-lock.yaml` is not stable under a plain `pnpm install` with pnpm 9.15.4: adding any importer re-resolves unrelated `expo`/`react` peer snapshot variants."
+  ],
+  "scope_impact": [],
+  "feedback": [
+    "All four TCs share one verify command and one test function, so every proof row points at the same log. The log's observations block is what makes per-TC separation visible; a reviewer will not see four distinct artifacts.",
+    "STRICTLY 'do not run a dry-run bundle in this task's proof' combined with `main: src/index.ts` and `packages/monitor/src/**` in WRITE-PROHIBITED is sound but worth stating louder: the project intentionally has no entry point at the end of MON-001, so `wrangler deploy` cannot succeed from this commit.",
+    "Naming the secret names (`ALERT_WEBHOOK_URL`, `CANARY_URL`, `DOOR_PROBE_KEY`) in the task file is useful; a note that they must be *absent* from `wrangler.jsonc` rather than merely unset would remove any doubt for the reviewer.",
+    "The `deploy` script runs `wrangler d1 migrations apply DB --remote` before `wrangler deploy`; because `workers_dev` is false and there are no routes, the deploy in the gate will publish nothing reachable — the gate should deploy with that expectation stated."
+  ]
+}
+```

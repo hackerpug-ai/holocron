@@ -1,0 +1,22 @@
+{
+  "name": "@holocron/monitor",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "deploy": "wrangler d1 migrations apply DB --remote && wrangler deploy",
+    "status": "node scripts/status.mjs",
+    "test:e2e": "vitest run",
+    "test:workerd": "vitest run -c vitest.workers.config.ts"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.30.0",
+    "zod": "4.4.3"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-pool-workers": "0.23.0",
+    "typescript": "~5.9.2",
+    "vitest": "^4.1.0",
+    "wrangler": "4.127.1"
+  }
+}

@@ -88,6 +88,18 @@ For Sprint 28 live restore validation, the required distinct tuple is
 `R2_RESTORE_SESSION_TOKEN`). A root `.env` is not loaded automatically by the human-gate runner;
 source it explicitly before dispatching a live gate.
 
+### Credential-bearing names on the monitor Worker (`packages/monitor`, sprint 06)
+
+`DOOR_PROBE_KEY` — the production `monitor` door client's `archive:read` secret, presented to the
+archive door as a bearer by `packages/monitor/src/door-probe.ts` on every cron tick. It exists ONLY
+as a Worker secret, put once by `wrangler secret put DOOR_PROBE_KEY` (merged gate step 7); it is
+never a `vars` entry, never in `wrangler.jsonc`, never in a file here, and never inside a door
+verdict or a log line — a verdict is quoted in an alert and stored in D1, so it carries `reason`
+and a scrubbed `detail` instead. To replace it: `holo clients revoke monitor`, then run the
+issue-and-pipe step again. Its run-scoped counterparts in this package's lanes are `dprb-<run>`
+clients minted and revoked by the tests themselves; they are never issued outside the preview
+environment.
+
 ---
 
 ## Local Domain Experts
