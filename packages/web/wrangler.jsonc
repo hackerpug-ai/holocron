@@ -55,6 +55,15 @@
       "database_id": "9e0da5da-0fdf-4610-9bf3-2ef7e02d236c"
     }
   ],
+  // RDR-003: the version metadata binding. proxy.ts reads it to (a) key the
+  // public cache per version, (b) pin the cache-fill render to the version that
+  // is serving the request, and (c) stamp `x-holocron-version` on every `/d/`
+  // response so a promotion probe can tell which version answered. A version
+  // entered at 0% therefore judges its OWN render: without this binding a
+  // candidate's canary check would be answered by the version that still holds
+  // 100% of reader traffic, which is exactly the false pass RDR-003 removes.
+  // The binding name is fixed: proxy.ts reads env.CF_VERSION_METADATA.
+  "version_metadata": { "binding": "CF_VERSION_METADATA" },
   "vars": {
     // Routing configuration, not secret. Copied verbatim from
     // packages/docs-reader/wrangler.jsonc.
