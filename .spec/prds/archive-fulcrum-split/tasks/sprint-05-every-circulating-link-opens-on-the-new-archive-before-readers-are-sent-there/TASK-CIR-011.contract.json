@@ -22,7 +22,7 @@
         "type": "acceptance_criterion",
         "primary": true,
         "text": "An oversize body is named as oversize",
-        "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/sprint-05/oversize.test.ts",
+        "verify": "PLATFORM_IT=1 npx vitest run --project integration packages/platform/tests/integration/sprint-05/oversize.test.ts -t \"AC-1\"",
         "scenario": {
           "must_observe": "oversize is separate from missing",
           "must_not_observe": "a missing row still reads missing",

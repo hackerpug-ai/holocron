@@ -24,6 +24,7 @@
  *   `context.json` and writes snake_case keys (lead ruling F2).
  */
 import { blobsCommand } from '../../migrate/blobs.ts';
+import { runDeltaTimeCommand } from '../../migrate/delta-time.ts';
 import { runExportCommand } from '../../migrate/export.ts';
 import { inventoryCommand } from '../../migrate/inventory.ts';
 import {
@@ -42,6 +43,7 @@ import {
 } from '../../migrate/load/rebuild-index.ts';
 import { readEmbeddingSpace, verifyVectorCompleteness } from '../../migrate/load/reembed.ts';
 import { resetArchive } from '../../migrate/load/reset.ts';
+import { checkParity, parityJson, parityLines } from '../../migrate/parity.ts';
 import { runRehearseCommand } from '../../migrate/rehearse.ts';
 import { runSnapshotCommand } from '../../migrate/snapshot.ts';
 import { isMigrateFailure, MIGRATE_EXIT, MigrateError, openSource } from '../../migrate/source.ts';
@@ -134,6 +136,119 @@ async function runSearches(context: MigrateContext): Promise<number> {
 }
 
 /**
+ * The flags `holo migrate parity` takes. `--snapshot` and `--env` are required;
+ * `--searches` names MOVE-007's known-answer file, and without it the move stays
+ * not done saying which file to pass.
+ */
+const PARITY_FLAGS = ['--snapshot', '--env', '--searches'] as const;
+
+type ParityFlag = (typeof PARITY_FLAGS)[number];
+
+/** What `holo migrate parity` was asked for, before any store is read. */
+type ParityOptions = {
+  /** `--env`: the archive environment. Production is the absent name. */
+  env: string | null;
+  /** `--snapshot`: the snapshot directory whose restored cluster is the source. */
+  snapshot: string | null;
+  /** `--searches`: the operator's known-answer file, or null when none was passed. */
+  searches: string | null;
+};
+
+/**
+ * Parse `parity`'s flags.
+ *
+ * A malformed request is a refusal (exit 2) naming the flag, and nothing here
+ * reaches a store: the environment, the snapshot and the search file are all
+ * decided from the arguments before a cluster starts or a request is built.
+ */
+function parseParityArgs(argv: readonly string[]): {
+  options: ParityOptions;
+  problem: string | null;
+} {
+  const options: ParityOptions = { env: null, snapshot: null, searches: null };
+  const assign = (flag: ParityFlag, value: string): void => {
+    if (flag === '--env') options.env = value;
+    else if (flag === '--snapshot') options.snapshot = value;
+    else options.searches = value;
+  };
+
+  for (let index = 0; index < argv.length; index += 1) {
+    const token = argv[index] as string;
+    if (token.startsWith('--') && token.includes('=')) {
+      const name = token.slice(0, token.indexOf('='));
+      const value = token.slice(token.indexOf('=') + 1);
+      if (!(PARITY_FLAGS as readonly string[]).includes(name)) {
+        return { options, problem: `unknown flag: ${name}` };
+      }
+      if (value === '') return { options, problem: `${name} needs a value` };
+      assign(name as ParityFlag, value);
+      continue;
+    }
+    if ((PARITY_FLAGS as readonly string[]).includes(token)) {
+      const value = argv[index + 1];
+      if (value === undefined || value === '' || value.startsWith('--')) {
+        return { options, problem: `${token} needs a value` };
+      }
+      assign(token as ParityFlag, value);
+      index += 1;
+      continue;
+    }
+    return { options, problem: `unknown flag: ${token}` };
+  }
+
+  return { options, problem: null };
+}
+
+/**
+ * `holo migrate parity --snapshot <dir> --env <name> [--searches <file>] [--json]`
+ * — MOVE-006: the move's verdict.
+ *
+ * Every count is read from the stores themselves at the moment of the command:
+ * the snapshot's restored Postgres on one side, and the named environment's own
+ * D1, R2 bucket and Vectorize index on the other. Exit codes (lead ruling F2): 0
+ * the move is done, 1 checked and not done, 2 refused or malformed (including no
+ * `--env`), 4 could not check (a refused door key, an unreachable fleet `embed`
+ * role, or an unreadable store) — a refusal is never reported as not done.
+ */
+async function runParity(context: MigrateContext): Promise<number> {
+  const { options, problem } = parseParityArgs(context.argv);
+  if (problem !== null) {
+    process.stderr.write(`holo migrate parity: ${problem}\n`);
+    return MIGRATE_EXIT.refused;
+  }
+  if (options.env === null) {
+    process.stderr.write(`${PRODUCTION_SENTENCE}\n`);
+    return MIGRATE_EXIT.refused;
+  }
+  if (options.snapshot === null) {
+    process.stderr.write(
+      'holo migrate parity: --snapshot names the snapshot directory whose restored cluster is the source. Pass --snapshot <dir> --env <name> [--searches <file>] [--json].\n'
+    );
+    return MIGRATE_EXIT.refused;
+  }
+
+  try {
+    const report = await checkParity({
+      snapshot: options.snapshot,
+      env: options.env,
+      searches: options.searches,
+    });
+    if (context.json) {
+      process.stdout.write(`${JSON.stringify(parityJson(report), null, 2)}\n`);
+    } else {
+      for (const line of parityLines(report)) process.stdout.write(`${line}\n`);
+    }
+    return report.done ? MIGRATE_EXIT.ok : MIGRATE_EXIT.notDone;
+  } catch (error) {
+    // A refusal keeps its own sentence and number — the door's, the fleet's,
+    // production's — so a run that could not check never reads as not done.
+    if (isMigrateFailure(error)) throw error;
+    const message = error instanceof Error ? error.message : String(error);
+    throw new MigrateError(message, MIGRATE_EXIT.couldNotCheck);
+  }
+}
+
+/**
  * The group's subcommand table.
  *
  * MOVE-010 creates it empty. Inventory (MOVE-001), blobs (MOVE-002), writers
@@ -188,10 +303,22 @@ export const MIGRATE_SUBCOMMANDS: MigrateSubcommand[] = [
     run: ({ argv, json }) => runRehearseCommand(argv, json),
   },
   {
+    name: 'parity',
+    summary:
+      'print each moving content type’s source and destination counts side by side, and hold the move at not done while anything differs (--env rehearsal only)',
+    run: runParity,
+  },
+  {
     name: 'searches',
     summary:
       "run the operator's known-answer searches on the new archive and on the old system, and say which found their document",
     run: runSearches,
+  },
+  {
+    name: 'delta-time',
+    summary:
+      'time the cutover’s catch-up copy — the window replayed through the delta import, its files, its vectors and the counts — against the 10-minute pause (--env rehearsal only)',
+    run: ({ argv, json }) => runDeltaTimeCommand(argv, json),
   },
 ];
 

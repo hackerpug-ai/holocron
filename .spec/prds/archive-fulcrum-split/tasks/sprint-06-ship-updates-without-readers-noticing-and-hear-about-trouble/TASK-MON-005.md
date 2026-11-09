@@ -181,6 +181,23 @@ Read the other Sprint 06 tasks' handoffs first. Write `j-operate.e2e.test.ts` wi
 | typecheck (root) | `pnpm typecheck` | exit 0 | a tree where the task's modules compile |
 | boundaries (root) | `pnpm fallow:boundaries` | exit 0 | a tree where packages/monitor and packages/archive import nothing from packages/platform or packages/web |
 | scope | `git diff --name-only` | a subset of WRITE-ALLOWED | only the listed paths changed |
+| affected regression (when `IO-J-OPERATE` is re-armed) | `pnpm -C packages/archive exec vitest run tests/sprint-06/j-operate.e2e.test.ts -t J-OPERATE`, then the selections named under **Affected regression (change-aware selection)** for the inputs the change touched | exit 0 for the obligation command; every selection reported **executed** or **BLOCKED** with its enclosing suite named, and no zero-test exit counted as a pass | the re-armed obligation passes, the monitor suites run, and the promotion-command and canary areas are reported BLOCKED with their fallbacks named instead of `unaffected` |
+
+**Affected regression (change-aware selection).** The per-AC and per-TC commands on this page and in the contract block stay the proof of each named behaviour; none of them is replaced by a broader command, and none is ever widened to its whole file. This section plans the other half of the policy — what runs after a change to an input this proof depends on — and it is scheduled on the obligation this task already owns, `IO-J-OPERATE`, through that obligation's existing `recheck_on` and `recheck_paths`. No second obligation and no new field is added.
+
+**When the obligation is re-armed, in this order:** (1) the obligation's own locked command, `pnpm -C packages/archive exec vitest run tests/sprint-06/j-operate.e2e.test.ts -t J-OPERATE`; (2) the selections below, for the inputs the change actually touched. Nothing in this table replaces step 1 or any per-AC command.
+
+| Changed input | Selection and what runs | How it is reported |
+|---|---|---|
+| `packages/monitor/src/**` (the monitor source tree) | No root vitest project includes the monitor's suites, and the project strategy (`docs/change-aware-testing.md` §1, §2) measured no `related` mapping for this package, so a `related` result here would be an unmeasured selection and none of it is drawn as an exclusion. The enclosing suites run: `pnpm -C packages/monitor test:e2e` (its own `vitest.config.ts`) and `pnpm -C packages/monitor test:workerd` (its `vitest.workers.config.ts`). | The suites are **executed**; the selection is **BLOCKED** (unmeasured for this package), never `unaffected`. |
+| `packages/archive/scripts/promote-archive.mjs` (the promotion command) | A test spawns this script by path, which the module graph does not follow: the strategy's measured precedent `packages/platform/src/cli/commands/hive.ts` returned `No test files found, exiting with code 0`, and a zero-test exit 0 is never a pass. The enclosing proof that actually runs the command is this file's own journey case, so step 1 above is also the fallback. | **BLOCKED** for selection, with step 1's exit and observation recorded as the executed proof. |
+| `packages/web/scripts/canary-page.mjs` (the canary script) | Its coverage lives in the Playwright web e2e lane, which is not a vitest project; the hosted workflow cannot be claimed from this workstation (strategy §6: the GitHub remote is unreachable). The fallback is `.github/workflows/e2e-web.yml`, run by dispatch once a push path exists. | **BLOCKED**, with the workflow named and the reason stated; never `unaffected`. |
+| `packages/archive/tests/sprint-06/j-operate.e2e.test.ts`, `packages/archive/vitest.config.ts`, `packages/archive/package.json` | This file covers two cases, so both named cases rerun — `-t OPERATE-POLLER-NEGATIVE-CONTROL` (AC-1, TC-1 to TC-3) and `-t J-OPERATE` (AC-2, TC-4 to TC-9) — and never the file as a whole. | **Executed**, fresh. |
+| A shared runner or binding input: `vitest.workspace.ts`, the root `package.json`, `pnpm-lock.yaml`, `lefthook.yml`, `packages/archive/wrangler.jsonc`, `packages/monitor/wrangler.jsonc` | The strategy's §3 rule applies: a change to one of these runs its consumers, not one file. Run the rows above for the package whose input changed. | **Executed** for what ran; **BLOCKED** for any area that could not run, with its reason. |
+
+**What this schedule uses, and what it does not claim.** The selector form the strategy verifies is `npx vitest related --run --project <lane> <changed source files…>`, and its three measured results are the only ones this plan relies on: `packages/platform/src/fleet/manifest.ts` selected 108 files and 477 tests (a central module selects nearly the whole suite, so the enclosing lane is the honest choice there), while `packages/platform/src/migrate/counts.ts` and `packages/platform/src/cli/commands/hive.ts` both printed `No test files found, exiting with code 0`. None of this task's changed inputs was measured, so no row claims a saving and no area is called `unaffected`; `unaffected` supplies no new pass. A selection that returns zero tests is reported **BLOCKED** with its reason.
+
+**Freshness.** Every `PLATFORM_IT=1` lane and every human-gate step is fresh per execution, and a gate receipt is exact-candidate. This journey deploys run-scoped Workers and a private hive on `kamino`, so nothing it observes survives the run: no earlier green is cited for `J-OPERATE`, `OPERATE-POLLER-NEGATIVE-CONTROL` or any regression run in this table — not from an earlier cycle of this task and not from another lane's proof. `reused` is not available to this task.
 
 ## AGENT ASSIGNMENT
 
@@ -192,6 +209,8 @@ Read the other Sprint 06 tasks' handoffs first. Write `j-operate.e2e.test.ts` wi
 - RED and GREEN logs under `.tmp/MON-005/cycle-N/`
 - the GREEN logs hold the observations the scenarios name and hold no key, webhook address or token
 - no stub, no mock, no skipped test and no fake success anywhere in the diff
+- the affected-regression run reports `executed`, `reused`, `unaffected`, `failed` and `blocked` counts separately; a selection that returns no tests is recorded `BLOCKED` with its reason, and no saving is claimed that was not measured
+- the `J-OPERATE` and `OPERATE-POLLER-NEGATIVE-CONTROL` runs, and every regression run, are fresh: the journey deploys run-scoped Workers and a private hive, so no earlier green is cited
 
 ## REVIEW CRITERIA
 
@@ -220,11 +239,20 @@ FUSION: the hive host is `kamino` through Herdr (F1). The rehearsal is gate step
 
 The production pages-down leg is not part of this journey (F4): pages-down is proven by FLOW-ARCH05-health-alert-pages on throwaway Workers.
 
+## Amendments
+
+AMENDMENT 1 (2026-11-09) — the test-execution scope and its affected-regression schedule, not the task. Authorization: the owner's plan amendment, in their own words "pause development and using kb-sprint-tasks-plan replan all open sprints/tasks following this guidance", recorded as `kb-plan-amendment/v1` `test_execution_amendment` in `.spec/prds/archive-fulcrum-split/tasks/change-aware-replan-authorization.json` for this sprint's `MON-004` and `MON-005`; the policy applied is `~/Projects/brain/docs/CHANGE-AWARE-TESTING.md` with this repository's `docs/change-aware-testing.md`.
+
+What changed: (a) the ORCHESTRATOR VERIFICATION PROTOCOL table gains one row, "affected regression (when `IO-J-OPERATE` is re-armed)", which runs the obligation's own locked command first and then the selections for the inputs a change touched — the per-AC and per-TC commands are untouched; (b) a new section inside that protocol, "Affected regression (change-aware selection)", records the strategy's measured selection behaviour, names the fallback that runs for each input this proof consumes, and marks the monitor-source, promotion-command and canary areas BLOCKED for selection with their enclosing suites named instead of `unaffected`; (c) `IO-J-OPERATE`, the obligation this task already owns, carries the schedule: `recheck_on` gains `MON-001` (the owner of `packages/monitor/wrangler.jsonc` and the monitor's deploy unit — a shared binding and runner input under strategy §3, and the only owner of an input in this regression set that `available_after` does not already name), and `recheck_paths` gains `packages/monitor/vitest.config.ts`, `packages/monitor/vitest.workers.config.ts`, `packages/monitor/package.json`, `packages/monitor/wrangler.jsonc`, `packages/archive/vitest.config.ts` and `packages/archive/package.json` — the configs and package manifests whose change moves the runner or the bindings that both the named cases and the fallback suites run under; (d) EVIDENCE GATES gains the report shape (executed, reused, unaffected, failed, blocked; no unmeasured saving; no zero-test pass) and the freshness rule for the journey's run-scoped Workers and private hive.
+
+What did NOT change: the objective and success state, AC-1 and AC-2 with TC-1 to TC-9 and every assertion in them, the scenarios with their negative controls and build proofs, the fixtures, the real-service requirement (real throwaway Cloudflare Workers, the real promote command, a real MCP client, and the real `holo hive stop|start` against the private hive on `kamino`), the guardrails, the review criteria, the `J-OPERATE` journey and its flow ref, the obligation's requirement IDs, verify command, expected observation, `required_by`, `available_after` and `owner_bindings`, and every human-gate step in `SPRINT.md` and `human-flows.json` (steps 14 and 15–42 keep their wording). No new obligation and no new field exists, and no code change is implied.
+
 <!-- REQUIREMENT-CONTRACT v1 -->
 <!--
 {
  "version": "1",
  "task_id": "MON-005",
+ "task_type": "FEATURE",
  "tdd_mode": "red_first",
  "verification_policy": {
   "requires_tests": true,
@@ -372,10 +400,18 @@ The production pages-down leg is not part of this journey (F4): pages-down is pr
     "SHIP-002"
    ],
    "required_by": [],
-   "recheck_on": [],
+   "recheck_on": [
+    "MON-001"
+   ],
    "recheck_paths": [
     "packages/monitor/src/**",
+    "packages/monitor/vitest.config.ts",
+    "packages/monitor/vitest.workers.config.ts",
+    "packages/monitor/package.json",
+    "packages/monitor/wrangler.jsonc",
     "packages/archive/scripts/promote-archive.mjs",
+    "packages/archive/vitest.config.ts",
+    "packages/archive/package.json",
     "packages/archive/tests/sprint-06/j-operate.e2e.test.ts",
     "packages/web/scripts/canary-page.mjs"
    ],

@@ -1,5 +1,13 @@
 # LOAD-006 — When parity fails, rebuild the whole corpus into a new index with a second provider and leave the first index untouched
 
+> **SUPERSEDED 2026-11-09 by owner ruling — do not run, do not extend, do not re-open.**
+> The owner ruled that Cloudflare Workers AI `bge-large-en-v1.5` (1024-d) is the **only** embedding
+> provider: no OpenAI, no second provider, no fallback index. This task was completed under the old
+> plan (landed `50581755→28608b64`) and its code stays on the tree unused; gate step 31, which proved
+> it, is withdrawn in `SPRINT.md` and `ROADMAP.md`. A meaning-search parity failure is now remediated
+> as a product defect against the same 1024-d space. This banner is the record of that change; the
+> contract and body below are kept verbatim as history.
+
 > Sprint: [`sprint-04-watch-the-move-and-know-it-worked`](./SPRINT.md) · Wave: E
 > AGENT: planner=cloudflare-workers-planner | implementer=cloudflare-workers-implementer | reviewer=cloudflare-workers-reviewer
 > Proposed By: cloudflare-workers-planner

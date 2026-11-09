@@ -827,8 +827,8 @@
           ]
         },
         "MOVE-006": {
-          "status": "in_review",
-          "merge_sha": null,
+          "status": "completed",
+          "merge_sha": "74bdda29b1e50c8d934a604204650ef62e1e23c8",
           "attempts": [
             {
               "at": "2026-11-09T10:13:15.880811Z",
@@ -899,8 +899,25 @@
           ]
         },
         "MOVE-008": {
-          "status": "pending",
-          "merge_sha": null
+          "status": "landed",
+          "merge_sha": "dd701225a7f0742bc27e21469589bdfa376a03ae",
+          "triage": [
+            {
+              "at": "2026-11-09T21:03:35.855997Z",
+              "route": "revised",
+              "reason": "revise ask ask-move-008-revise-1 published at 26ecec1edf5ab186c5dfca41b8e3db0dc530e01e",
+              "by": "sprint_handoff publish-plan",
+              "covers": []
+            }
+          ],
+          "attempts": [
+            {
+              "at": "2026-11-09T23:09:31.838232Z",
+              "kind": "implementer",
+              "ref": "ses_e3db62223ffeggnH230dgOGfK0",
+              "by": "sprint_handoff register-implementer"
+            }
+          ]
         }
       },
       "questions": [
@@ -1118,7 +1135,23 @@
         },
         "MON-005": {
           "status": "pending",
-          "merge_sha": null
+          "merge_sha": null,
+          "triage": [
+            {
+              "at": "2026-11-09T21:12:34.936348Z",
+              "route": "revised",
+              "reason": "revise ask revise-MON-005-change-aware published at d7c8b1acb1dd72a4ed5fddcd3f4d4f60b16ea408",
+              "by": "sprint_handoff publish-plan",
+              "covers": []
+            },
+            {
+              "at": "2026-11-09T21:19:23.510891Z",
+              "route": "revised",
+              "reason": "revise ask revise-MON-005-change-aware-2 published at e1c9bcaf5d35c6f4bcdcbdf9a69e1ac5c628aa44",
+              "by": "sprint_handoff publish-plan",
+              "covers": []
+            }
+          ]
         },
         "RDR-001": {
           "status": "completed",
@@ -1187,7 +1220,7 @@
           ]
         },
         "RDR-003": {
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "9966c1ab67c5bfcf722d1afd4a6239200b9718db",
           "attempts": [
             {
@@ -1199,7 +1232,7 @@
           ]
         },
         "SHIP-001": {
-          "status": "in_review",
+          "status": "pending",
           "merge_sha": null,
           "attempts": [
             {
@@ -1223,7 +1256,7 @@
           ]
         },
         "MON-003": {
-          "status": "in_review",
+          "status": "pending",
           "merge_sha": null,
           "attempts": [
             {
@@ -1237,12 +1270,27 @@
               "kind": "implementer",
               "ref": "ses_e407baa91ffdMIp1Rk8a6h2PJW",
               "by": "sprint_handoff register-implementer"
+            },
+            {
+              "at": "2026-11-09T23:31:40.289831Z",
+              "kind": "review_cycle",
+              "ref": "ses_e407baa91ffdMIp1Rk8a6h2PJW:cycle-6",
+              "by": "sprint_handoff record-review"
             }
           ]
         },
         "MON-004": {
           "status": "pending",
-          "merge_sha": null
+          "merge_sha": null,
+          "triage": [
+            {
+              "at": "2026-11-09T21:12:30.004920Z",
+              "route": "revised",
+              "reason": "revise ask revise-MON-004-change-aware published at 57ab3f729acca5190ffbe00bfe539a194effb6f4",
+              "by": "sprint_handoff publish-plan",
+              "covers": []
+            }
+          ]
         }
       },
       "questions": [

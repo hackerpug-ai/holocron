@@ -22,7 +22,7 @@
         "type": "acceptance_criterion",
         "primary": true,
         "text": "Withdrawn and never-minted tokens are indistinguishable",
-        "verify": "pnpm -C packages/web exec playwright test e2e/sprint-05/withdrawn.spec.ts",
+        "verify": "pnpm -C packages/web exec playwright test e2e/sprint-05/withdrawn.spec.ts --grep \"AC-1\"",
         "scenario": {
           "must_observe": "body bytes are equal",
           "must_not_observe": "a never-minted token does not answer 200",

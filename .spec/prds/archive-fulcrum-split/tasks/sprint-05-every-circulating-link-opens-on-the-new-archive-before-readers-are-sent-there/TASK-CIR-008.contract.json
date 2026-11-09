@@ -22,7 +22,7 @@
         "type": "acceptance_criterion",
         "primary": true,
         "text": "The cache cannot serve content for a withdrawn token",
-        "verify": "pnpm -C packages/web exec playwright test e2e/sprint-05/cache.spec.ts",
+        "verify": "pnpm -C packages/web exec playwright test e2e/sprint-05/cache.spec.ts --grep \"AC-1\"",
         "scenario": {
           "must_observe": "the second response is still withdrawn",
           "must_not_observe": "the failure shell carries no-store",
