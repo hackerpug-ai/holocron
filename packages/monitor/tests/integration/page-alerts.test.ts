@@ -1,0 +1,912 @@
+/**
+ * MON-003 — the alert flows: a page that stops serving, a page that answers 200
+ * without its marker, and a door that stops answering each reach the operator as
+ * ONE named message inside the five-minute receipt bound, and a single failed
+ * probe raises none.
+ *
+ * Every case here is driven by MON-002's run-scoped stack of REAL Workers:
+ *
+ * - the monitor is deployed from this tree with `src/index.ts` as its entry point
+ *   and its package crons intact, so it runs on Cloudflare's real per-minute
+ *   schedule. Nothing in this file fires a handler, calls a manual cron route or
+ *   writes a `probe_results` row: the rows under assertion are the ones the
+ *   deployed Worker's own scheduled invocation wrote;
+ * - the page is a throwaway target Worker whose answer flips through its guarded
+ *   control route (`ok`, `wrong`, `down`), and the alert receiver is a throwaway
+ *   sink Worker that records exactly what was POSTed to it, in order, with the
+ *   `Title` header and the arrival time;
+ * - the door is a run-scoped copy of the archive door on the preview bindings, so
+ *   a door-only failure is a real MCP failure and not a rehearsal.
+ *
+ * Every wait is a wall-clock wait: the flows exist to prove the watch notices an
+ * outage within minutes, so a shortened or faked clock would prove nothing. The
+ * first tick of a freshly deployed Cron Trigger is waited for on Cloudflare's own
+ * documented propagation window (up to fifteen minutes) — waiting less would
+ * measure propagation instead of the watch — while the receipt bound itself is
+ * measured only from the first FAILED probe. Each case builds its own stack
+ * (`hm-e2e-<run>-…` names) and tears it down in a `finally`, so nothing billable
+ * survives a failure.
+ *
+ * Where a criterion has two halves, both run on one stack and in that order which
+ * keeps each half's starting state true: the "nothing is raised" half runs while
+ * the ledger is still empty, then the "one message is raised" half runs on the
+ * same fixture. A stack per half would buy nothing but another propagation wait.
+ *
+ * What the evidence says, and what it deliberately does not print: the
+ * observation blocks below record titles, classes, statuses, timings and
+ * outcomes. They never print a message body, a probed host, a webhook address or
+ * a key — those are secrets (AGENTS.md, §Secrets), and a log is a place they must
+ * not reach.
+ */
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { unstable_readConfig } from 'wrangler';
+import {
+  askHolo,
+  askWrangler,
+  type MonitorStack,
+  openMonitorStack,
+  type SinkMessage,
+} from './harness/monitor-stack';
+
+/** `packages/monitor/tests/integration` → `packages/monitor`. */
+const PACKAGE_DIR = path.resolve(import.meta.dirname, '..', '..');
+const REPO_ROOT = path.resolve(PACKAGE_DIR, '..', '..');
+const ARCHIVE_DIR = path.join(REPO_ROOT, 'packages', 'archive');
+const MONITOR_CONFIG_PATH = path.join(PACKAGE_DIR, 'wrangler.jsonc');
+
+/** The four titles the monitor sends, one per failure class. */
+const PAGES = 'holocron: PAGES';
+const WRONG = 'holocron: WRONG CONTENT';
+const DOOR = 'holocron: DOOR';
+const RECOVERED = 'holocron: RECOVERED';
+
+/** The receipt bound every alert flow is measured against (T-ARCH-021/022). */
+const RECEIPT_BOUND_MS = 300_000;
+
+/**
+ * How long the FIRST scheduled invocation may take after the deploy.
+ *
+ * Cloudflare's own cron documentation is explicit: adding a Cron Trigger "may
+ * take several minutes (up to 15 minutes) to propagate to the Cloudflare global
+ * network", and a flow that read the sink before the first tick would be
+ * measuring propagation rather than the watch. Measured on this account: a
+ * freshly deployed every-minute Worker whose `scheduled` handler only logs was
+ * silent for eleven minutes and then fired on the minute.
+ */
+const PROPAGATION_BOUND_MS = 15 * 60_000;
+const FIRST_PROBE_TIMEOUT_MS = PROPAGATION_BOUND_MS + 2 * 60_000 + 60_000;
+/** The first probe is waited for slowly: propagation is minutes, not seconds. */
+const PROPAGATION_POLL_MS = 15_000;
+
+/** How often a wait re-reads the sink or `probe_results` after that. */
+const POLL_MS = 8_000;
+/** The tighter cadence the one-hiccup case needs to catch a single failed probe. */
+const TIGHT_POLL_MS = 5_000;
+/** How long one real cron tick may take to record its probe. */
+const PROBE_TIMEOUT_MS = 150_000;
+/** One extra cron tick of observation, to prove a message is not repeated. */
+const QUIET_WINDOW_MS = 70_000;
+/** How long a recovery may take to leave three ok probes behind it. */
+const SETTLE_TIMEOUT_MS = 300_000;
+/** The 200-second window the hiccup case reads the sink through. */
+const HICCUP_WINDOW_MS = 200_000;
+/** Four scheduled probes: four minutes, plus a minute of slack. */
+const FOUR_OK_TIMEOUT_MS = 300_000;
+/** How long a recovery may take to be recorded and delivered. */
+const RECOVERY_TIMEOUT_MS = 200_000;
+/** Two Workers' clocks differ by milliseconds; a small slack keeps an ordering
+ * assertion about real timestamps from flaking on that difference alone. */
+const CLOCK_SLACK_MS = 2_000;
+
+/** One `probe_results` row, as the CLI returned it. */
+type ProbeRow = Record<string, unknown>;
+
+/** One `incidents` row, as the CLI returned it. */
+type IncidentRow = Record<string, unknown>;
+
+/** The names of the tasks that must never appear in the monitor's bundle. */
+const FULCRUM_HOST = /inference1|inference2|kamino|tail011a51|HOLO_HIVE_HOST/g;
+
+describe('MON-003 — one named message per failure class, on the monitor’s own cron', () => {
+  it('FLOW-ARCH05-health-alert-pages — a page that stops serving raises exactly one PAGES message inside five minutes, and a single failed probe raises none', async () => {
+    const stack = await openMonitorStack();
+    try {
+      // ---- the single hiccup: one failed probe, no message -----------------
+      // This half runs first because its ledger assertion is "the sink holds 0
+      // messages": a stack that has already announced an outage cannot lend it.
+      await waitForPagesOk(stack);
+
+      const hiccupStart = Date.now();
+      await stack.setTargetMode('down');
+      // The tight cadence matters here: the target must be healthy again long
+      // before the next scheduled probe, so one failure stays one failure.
+      await eventually(
+        'a single pages probe of class down',
+        () => stack.probeRows(),
+        (rows) =>
+          pagesRows(rows).some((row) => classOf(row) === 'down' && atOf(row) >= hiccupStart),
+        PROBE_TIMEOUT_MS,
+        summarizeRows,
+        TIGHT_POLL_MS
+      );
+      await stack.setTargetMode('ok');
+
+      // The contract's action for this half: read the sink every 10 seconds for
+      // 200 seconds.
+      const observed = await watchSink(stack, HICCUP_WINDOW_MS, 10_000);
+      expect(observed, 'one failed probe must raise no message').toHaveLength(0);
+
+      const hiccupRows = pagesRows(await stack.probeRows()).filter(
+        (row) => atOf(row) >= hiccupStart
+      );
+      expect(hiccupRows.length, 'the hiccup and its recovery were probed').toBeGreaterThanOrEqual(
+        3
+      );
+      expect(classOf(hiccupRows[0] as ProbeRow)).toBe('down');
+      const recoveries = hiccupRows.slice(1);
+      expect(recoveries.length, 'two ok probes follow the hiccup').toBeGreaterThanOrEqual(2);
+      expect(recoveries.map(classOf)).toEqual(recoveries.map(() => 'ok'));
+
+      report('FLOW-ARCH05-health-alert-pages (one failed probe) observations', [
+        `run=${stack.runId}`,
+        `pages_classes_from_first_down=${JSON.stringify(hiccupRows.map(classOf))}`,
+        `sink_messages=${observed.length}`,
+      ]);
+
+      // ---- the stopped page: two consecutive failed probes, one message ----
+      const outageStart = Date.now();
+      await stack.setTargetMode('down');
+      const failing = await eventually(
+        'a pages probe of class down',
+        () => stack.probeRows(),
+        (rows) =>
+          pagesRows(rows).some((row) => classOf(row) === 'down' && atOf(row) >= outageStart),
+        PROBE_TIMEOUT_MS,
+        summarizeRows
+      );
+      const firstDownAt = atOf(
+        pagesRows(failing).find((row) => classOf(row) === 'down' && atOf(row) >= outageStart)
+      );
+
+      // The sink is read every few seconds until the message lands, and the
+      // bound is measured from the FIRST failed probe — not from this read.
+      const withMessage = await eventually(
+        `a ${PAGES} message in the sink`,
+        () => stack.messages(),
+        (messages) => messages.some((message) => message.title === PAGES),
+        RECEIPT_BOUND_MS,
+        summarizeMessages
+      );
+      const pagesMessages = withMessage.filter((message) => message.title === PAGES);
+      expect(pagesMessages, `exactly one ${PAGES} message`).toHaveLength(1);
+      const alert = pagesMessages[0] as SinkMessage;
+      const arrival = Date.parse(alert.arrivedAt);
+
+      // TC-2 — the five-minute receipt bound, measured from the first failure.
+      expect(arrival - firstDownAt).toBeGreaterThanOrEqual(-CLOCK_SLACK_MS);
+      expect(arrival - firstDownAt).toBeLessThanOrEqual(RECEIPT_BOUND_MS);
+
+      // TC-3 — the body says which host broke and what it answered.
+      const host = new URL(stack.target.url).host;
+      expect(alert.body, 'the body names the probed host').toContain(host);
+      expect(alert.body, 'the body names the status it saw').toContain('503');
+
+      // TC-4 — two consecutive `down` rows precede the message, and the second
+      // one is the probe that opened the incident.
+      const afterAlert = await stack.probeRows();
+      const beforeAlert = pagesRows(afterAlert).filter(
+        (row) => atOf(row) >= outageStart && atOf(row) <= arrival
+      );
+      const lastTwoBeforeAlert = beforeAlert.slice(-2);
+      expect(lastTwoBeforeAlert.map(classOf)).toEqual(['down', 'down']);
+      expect(arrival).toBeGreaterThanOrEqual(atOf(lastTwoBeforeAlert[1]));
+
+      // A wrong-content message must never arrive for a stopped page.
+      expect(withMessage.filter((message) => message.title === WRONG)).toHaveLength(0);
+
+      // One cron tick more: a page that stays down must not be re-announced.
+      const settled = await watchSink(stack, QUIET_WINDOW_MS);
+      expect(
+        settled.filter((message) => message.title === PAGES),
+        'no second message while the target stays down'
+      ).toHaveLength(1);
+
+      report('FLOW-ARCH05-health-alert-pages (stopped page) observations', [
+        `run=${stack.runId}`,
+        `first_down_probe_at=${iso(firstDownAt)}`,
+        `alert_title=${alert.title} alert_outcome=${alert.outcome}`,
+        `alert_received_within_ms=${arrival - firstDownAt}`,
+        `alert_body_names_host=true alert_body_names_503=${String(alert.body.includes('503'))}`,
+        `pages_classes_before_alert=${JSON.stringify(lastTwoBeforeAlert.map(classOf))}`,
+        `wrong_content_messages=${withMessage.filter((m) => m.title === WRONG).length}`,
+        `after_quiet_window=${JSON.stringify(settled.map((m) => `${m.title}/${m.outcome}`))}`,
+      ]);
+    } finally {
+      await stack.teardown();
+    }
+  }, 2_400_000);
+
+  it('FLOW-ARCH05-wrong-content-alert — a 200 without the marker raises exactly one WRONG CONTENT message inside five minutes and never the pages message', async () => {
+    const stack = await openMonitorStack();
+    try {
+      // ---- the page that keeps serving: four probes, no message ------------
+      // First, because this half asserts an empty ledger.
+      const served = await eventually(
+        'four consecutive ok probes of the pages',
+        () => stack.probeRows(),
+        (rows) => pagesRows(rows).filter((row) => classOf(row) === 'ok').length >= 4,
+        FIRST_PROBE_TIMEOUT_MS + FOUR_OK_TIMEOUT_MS,
+        summarizeRows,
+        PROPAGATION_POLL_MS
+      );
+      const servedPages = pagesRows(served);
+      const lastFour = servedPages.slice(-4);
+      expect(lastFour.map(classOf)).toEqual(['ok', 'ok', 'ok', 'ok']);
+      expect(
+        servedPages.filter((row) => classOf(row) === 'wrong_content'),
+        'a serving page is never classed wrong_content'
+      ).toHaveLength(0);
+      expect(await stack.messages(), 'a serving page raises no message').toHaveLength(0);
+
+      report('FLOW-ARCH05-wrong-content-alert (serving page) observations', [
+        `run=${stack.runId}`,
+        `pages_classes=${JSON.stringify(servedPages.map(classOf))}`,
+        'sink_messages=0',
+      ]);
+
+      // ---- a page that is up but is not the page ---------------------------
+      const wrongStart = Date.now();
+      await stack.setTargetMode('wrong');
+      const failing = await eventually(
+        'a pages probe of class wrong_content',
+        () => stack.probeRows(),
+        (rows) =>
+          pagesRows(rows).some(
+            (row) => classOf(row) === 'wrong_content' && atOf(row) >= wrongStart
+          ),
+        PROBE_TIMEOUT_MS,
+        summarizeRows
+      );
+      const firstWrongAt = atOf(
+        pagesRows(failing).find(
+          (row) => classOf(row) === 'wrong_content' && atOf(row) >= wrongStart
+        )
+      );
+
+      const withMessage = await eventually(
+        `a ${WRONG} message in the sink`,
+        () => stack.messages(),
+        (messages) => messages.some((message) => message.title === WRONG),
+        RECEIPT_BOUND_MS,
+        summarizeMessages
+      );
+      const wrongMessages = withMessage.filter((message) => message.title === WRONG);
+      expect(wrongMessages, `exactly one ${WRONG} message`).toHaveLength(1);
+      const alert = wrongMessages[0] as SinkMessage;
+      const arrival = Date.parse(alert.arrivedAt);
+
+      // TC-6 — the five-minute receipt bound, measured from the first failure.
+      expect(arrival - firstWrongAt).toBeGreaterThanOrEqual(-CLOCK_SLACK_MS);
+      expect(arrival - firstWrongAt).toBeLessThanOrEqual(RECEIPT_BOUND_MS);
+
+      // TC-7 — two consecutive `wrong_content` rows, each with HTTP 200: the
+      // status alone was healthy, and the class says it was not the page.
+      const rows = await stack.probeRows();
+      const beforeAlert = pagesRows(rows).filter(
+        (row) => atOf(row) >= wrongStart && atOf(row) <= arrival
+      );
+      const lastTwoBeforeAlert = beforeAlert.slice(-2);
+      expect(lastTwoBeforeAlert.map(classOf)).toEqual(['wrong_content', 'wrong_content']);
+      expect(lastTwoBeforeAlert.map((row) => Number(row.http_status))).toEqual([200, 200]);
+
+      // TC-8 — a wrong-content page must never be announced as a dead page.
+      expect(
+        withMessage.filter((message) => message.title === PAGES),
+        `no ${PAGES} message for a page that answers 200`
+      ).toHaveLength(0);
+
+      report('FLOW-ARCH05-wrong-content-alert observations', [
+        `run=${stack.runId}`,
+        `first_wrong_content_probe_at=${iso(firstWrongAt)}`,
+        `alert_title=${alert.title} alert_outcome=${alert.outcome}`,
+        `alert_received_within_ms=${arrival - firstWrongAt}`,
+        `pages_classes_before_alert=${JSON.stringify(lastTwoBeforeAlert.map(classOf))}`,
+        `pages_statuses_before_alert=${JSON.stringify(
+          lastTwoBeforeAlert.map((row) => Number(row.http_status))
+        )}`,
+        `pages_messages=${withMessage.filter((m) => m.title === PAGES).length}`,
+      ]);
+    } finally {
+      await stack.teardown();
+    }
+  }, 2_400_000);
+
+  it('MON-RECOVERED-ONCE — the first ok probe after an incident sends exactly one RECOVERED message and closes the incident', async () => {
+    const stack = await openMonitorStack();
+    try {
+      await waitForPagesOk(stack);
+
+      await stack.setTargetMode('down');
+      const announced = await eventually(
+        `a ${PAGES} message in the sink`,
+        () => stack.messages(),
+        (messages) => messages.some((message) => message.title === PAGES),
+        RECEIPT_BOUND_MS,
+        summarizeMessages
+      );
+      const pagesAlert = announced.find((message) => message.title === PAGES);
+      expect(pagesAlert, 'the incident was announced before recovery').toBeDefined();
+
+      // The page serves again; the FIRST ok probe must close the incident and
+      // say so, and only that one.
+      await stack.setTargetMode('ok');
+      const recovered = await eventually(
+        `a ${RECOVERED} message in the sink`,
+        () => stack.messages(),
+        (messages) => messages.some((message) => message.title === RECOVERED),
+        RECOVERY_TIMEOUT_MS,
+        summarizeMessages
+      );
+      const recoveredMessages = recovered.filter((message) => message.title === RECOVERED);
+      expect(recoveredMessages, `exactly one ${RECOVERED} message`).toHaveLength(1);
+
+      // The incident row exists from the announcement; its `opened_at` is the
+      // first failure the three-probe observation below is measured against.
+      const announcedIncidents = await readIncidents(stack.monitor.database);
+      const pageIncidents = announcedIncidents.filter((row) => String(row.target) === 'pages');
+      expect(pageIncidents, 'one incident for the pages').toHaveLength(1);
+      const incident = pageIncidents[0] as IncidentRow;
+      const openedAt = Number(incident.opened_at);
+
+      // The contract's action for this half is "read the sink for 200 seconds".
+      // That window is made observable rather than merely elapsed: observe until
+      // three ok probes follow the incident while the ledger still holds exactly
+      // one RECOVERED message, which is both halves of the THEN at once.
+      const settled = await eventually(
+        'three ok probes after the incident, with the ledger still holding one RECOVERED',
+        async () => ({ rows: await stack.probeRows(), messages: await stack.messages() }),
+        (seen) =>
+          pagesRows(seen.rows).filter((row) => classOf(row) === 'ok' && atOf(row) > openedAt)
+            .length >= 3 &&
+          seen.messages.filter((message) => message.title === RECOVERED).length === 1,
+        SETTLE_TIMEOUT_MS,
+        (seen) => `${summarizeRows(seen.rows)} | ${summarizeMessages(seen.messages)}`
+      );
+
+      // TC-9 — one recovery message, and a second one never follows it.
+      expect(
+        settled.messages.filter((message) => message.title === RECOVERED),
+        'the recovery is announced once, not on every ok probe'
+      ).toHaveLength(1);
+
+      // TC-10 — the incident row is closed.
+      const closedIncidents = await readIncidents(stack.monitor.database);
+      const closedIncident = closedIncidents.filter((row) => String(row.target) === 'pages')[0] as
+        | IncidentRow
+        | undefined;
+      expect(closedIncident, 'the pages incident is still on the record').toBeDefined();
+      expect(closedIncident?.closed_at, 'the incident carries a close time').not.toBeNull();
+      expect(Number.isFinite(Number(closedIncident?.closed_at))).toBe(true);
+
+      // TC-11 — three or more ok probes follow the incident.
+      const okAfterIncident = pagesRows(settled.rows).filter(
+        (row) => classOf(row) === 'ok' && atOf(row) > openedAt
+      );
+      expect(
+        okAfterIncident.length,
+        'the page kept being probed after it recovered'
+      ).toBeGreaterThanOrEqual(3);
+
+      report('MON-RECOVERED-ONCE observations', [
+        `run=${stack.runId}`,
+        `sink=${JSON.stringify(settled.messages.map((m) => `${m.title}/${m.outcome}`))}`,
+        `recovered_messages=${settled.messages.filter((m) => m.title === RECOVERED).length}`,
+        `incident_target=${String(closedIncident?.target)} class=${String(closedIncident?.class)}`,
+        `incident_opened_at=${iso(openedAt)}`,
+        `incident_notified_at=${iso(Number(closedIncident?.notified_at))}`,
+        `incident_closed_at=${iso(Number(closedIncident?.closed_at))}`,
+        `ok_probes_after_incident=${okAfterIncident.length}`,
+      ]);
+    } finally {
+      await stack.teardown();
+    }
+  }, 2_400_000);
+
+  it('MON-WEBHOOK-RETRY — a refused alert POST is retried on the next minute and delivered exactly once', async () => {
+    const stack = await openMonitorStack();
+    try {
+      await waitForPagesOk(stack);
+
+      // The channel is briefly down: the very next alert POST is refused with
+      // HTTP 500 and still recorded by the sink, exactly as a real receiver
+      // would answer and log.
+      const armed = await fetch(new URL('/__refuse-next', stack.sink.url), { method: 'POST' });
+      expect(armed.status, 'the sink armed its refusal').toBe(200);
+
+      await stack.setTargetMode('down');
+      await eventually(
+        'two consecutive pages probes of class down',
+        () => stack.probeRows(),
+        (rows) => pagesRows(rows).filter((row) => classOf(row) === 'down').length >= 2,
+        PROBE_TIMEOUT_MS * 2,
+        summarizeRows
+      );
+
+      // The retry happens on the NEXT minute's invocation, so this waits for the
+      // accepted POST rather than for a same-run second attempt.
+      const ledger = await eventually(
+        `an accepted ${PAGES} message after the refused POST`,
+        () => stack.messages(),
+        (messages) =>
+          messages.some((message) => message.title === PAGES && message.outcome === 'accepted'),
+        RECEIPT_BOUND_MS + 60_000,
+        summarizeMessages
+      );
+
+      // TC-12 — one refused POST, then one accepted POST, both this incident's.
+      expect(ledger).toHaveLength(2);
+      expect(ledger[0]?.outcome).toBe('refused');
+      expect(ledger[0]?.title).toBe(PAGES);
+      expect(ledger[1]?.outcome).toBe('accepted');
+      expect(ledger[1]?.title).toBe(PAGES);
+
+      // TC-13 — exactly one message was delivered, so the retry neither lost nor
+      // duplicated the alert.
+      expect(ledger.filter((message) => message.outcome === 'accepted')).toHaveLength(1);
+
+      // TC-14 — the incident is marked notified only after the accepted POST.
+      const incidents = await readIncidents(stack.monitor.database);
+      const pageIncidents = incidents.filter((row) => String(row.target) === 'pages');
+      expect(pageIncidents, 'one incident for the pages').toHaveLength(1);
+      const incident = pageIncidents[0] as IncidentRow;
+      const notifiedAt = Number(incident.notified_at);
+      expect(Number.isFinite(notifiedAt), 'the incident carries a notify time').toBe(true);
+      expect(notifiedAt).toBeGreaterThan(Date.parse(String(ledger[0]?.arrivedAt)));
+      expect(notifiedAt).toBeGreaterThanOrEqual(
+        Date.parse(String(ledger[1]?.arrivedAt)) - CLOCK_SLACK_MS
+      );
+
+      report('MON-WEBHOOK-RETRY observations', [
+        `run=${stack.runId}`,
+        `ledger=${JSON.stringify(ledger.map((m) => `${m.title}/${m.outcome}`))}`,
+        `refused=${ledger.filter((m) => m.outcome === 'refused').length}`,
+        `accepted=${ledger.filter((m) => m.outcome === 'accepted').length}`,
+        `incident_notified_at=${iso(notifiedAt)}`,
+        'notified_after_accepted=true',
+      ]);
+    } finally {
+      await stack.teardown();
+    }
+  }, 2_400_000);
+
+  it('MON-NO-FULCRUM-HOST — the real bundle and the real config name the canary and the door, and no Fulcrum host', async () => {
+    const outdir = mkdtempSync(path.join(os.tmpdir(), 'holocron-monitor-bundle-'));
+    try {
+      const built = askWrangler(['deploy', '--dry-run', '--outdir', outdir]);
+      expect(
+        built.exit,
+        `wrangler deploy --dry-run exited ${String(built.exit)}\n${built.stderr}`
+      ).toBe(0);
+
+      const emitted = readdirSync(outdir);
+      expect(emitted.length, 'wrangler emitted a bundle').toBeGreaterThan(0);
+      const bundle = emitted
+        .map((file) => readFileSync(path.join(outdir, file), 'utf8'))
+        .join('\n');
+
+      // TC-15 — the probe addresses the monitor reads are in the shipped bundle.
+      expect(bundle).toContain('CANARY_URL');
+      expect(bundle).toContain('DOOR_PROBE_URL');
+
+      // TC-16 — neither the bundle nor the config names the research product.
+      const configText = readFileSync(MONITOR_CONFIG_PATH, 'utf8');
+      expect(bundle.match(FULCRUM_HOST) ?? [], 'the bundle names no Fulcrum host').toEqual([]);
+      expect(configText.match(FULCRUM_HOST) ?? [], 'the config names no Fulcrum host').toEqual([]);
+
+      // TC-17 — no service binding: the monitor probes from outside, so a
+      // binding would make the probe come from inside and prove nothing.
+      const config = unstable_readConfig({ config: MONITOR_CONFIG_PATH }) as {
+        readonly services?: readonly unknown[];
+      };
+      expect(config.services ?? [], 'the monitor binds no service').toEqual([]);
+
+      report('MON-NO-FULCRUM-HOST observations', [
+        `emitted=${JSON.stringify(emitted)}`,
+        `bundle.bytes=${bundle.length}`,
+        `bundle.has_CANARY_URL=${String(bundle.includes('CANARY_URL'))}`,
+        `bundle.has_DOOR_PROBE_URL=${String(bundle.includes('DOOR_PROBE_URL'))}`,
+        `bundle.fulcrum_matches=${(bundle.match(FULCRUM_HOST) ?? []).length}`,
+        `config.fulcrum_matches=${(configText.match(FULCRUM_HOST) ?? []).length}`,
+        `config.services=${JSON.stringify(config.services ?? [])}`,
+      ]);
+    } finally {
+      rmSync(outdir, { recursive: true, force: true });
+    }
+  });
+
+  it('MON-TITLES-NAMED-PER-CLASS — each failure class has its own title', async () => {
+    const alert = (await import('../../src/alert')) as {
+      readonly TITLES: Readonly<Record<string, string>>;
+      readonly titleFor: (alertClass: string) => string;
+    };
+
+    // TC-18 — the four classes map to the four messages the operator reads.
+    expect(alert.titleFor('down')).toBe(PAGES);
+    expect(alert.titleFor('wrong_content')).toBe(WRONG);
+    expect(alert.titleFor('door')).toBe(DOOR);
+    expect(alert.titleFor('recovered')).toBe(RECOVERED);
+
+    // TC-19 — pairwise different: one class can never read as another.
+    const titles = ['down', 'wrong_content', 'door', 'recovered'].map((alertClass) =>
+      alert.titleFor(alertClass)
+    );
+    expect(new Set(titles).size).toBe(4);
+    expect(titles.every((title) => title !== '')).toBe(true);
+    expect(alert.TITLES.down).toBe(PAGES);
+    expect(alert.TITLES.wrong_content).toBe(WRONG);
+    expect(alert.TITLES.door).toBe(DOOR);
+    expect(alert.TITLES.recovered).toBe(RECOVERED);
+
+    report('MON-TITLES-NAMED-PER-CLASS observations', [
+      `titles=${JSON.stringify(titles)}`,
+      `distinct=${new Set(titles).size}`,
+    ]);
+  });
+
+  it('MON-DOOR-ONLY-ALERT — a door that stops answering raises exactly one DOOR message and no page message', async () => {
+    // ---- the door answers 500 while the page keeps serving ----------------
+    const broken = await openMonitorStack({ door: true });
+    try {
+      const door = broken.door;
+      expect(door, 'door: true builds the run-scoped door').toBeDefined();
+      if (door === undefined) throw new Error('door: true builds the run-scoped door');
+
+      await waitForBothOk(broken);
+      const beforeBreak = await broken.probeRows();
+      expect(
+        pagesRows(beforeBreak).filter((row) => classOf(row) === 'ok').length,
+        'the page was serving before the door broke'
+      ).toBeGreaterThanOrEqual(1);
+
+      // Break the deployed door the way a misconfiguration breaks it: a new
+      // version whose public reader origin is blank, so every request is
+      // answered by workerd's own HTTP 500. Uploaded and activated on the
+      // run-scoped copy only; the preview and production doors are untouched.
+      const doorBreakStart = Date.now();
+      breakDoor(door.name);
+
+      const failing = await eventually(
+        'a door probe of class door',
+        () => broken.probeRows(),
+        (rows) =>
+          doorRows(rows).some((row) => classOf(row) === 'door' && atOf(row) >= doorBreakStart),
+        PROBE_TIMEOUT_MS * 3,
+        summarizeRows
+      );
+      const firstDoorFailAt = atOf(
+        doorRows(failing).find((row) => classOf(row) === 'door' && atOf(row) >= doorBreakStart)
+      );
+
+      const withMessage = await eventually(
+        `a ${DOOR} message in the sink`,
+        () => broken.messages(),
+        (messages) => messages.some((message) => message.title === DOOR),
+        RECEIPT_BOUND_MS,
+        summarizeMessages
+      );
+      const doorMessages = withMessage.filter((message) => message.title === DOOR);
+      // TC-20 — exactly one DOOR message.
+      expect(doorMessages, `exactly one ${DOOR} message`).toHaveLength(1);
+      const alert = doorMessages[0] as SinkMessage;
+      const arrival = Date.parse(alert.arrivedAt);
+
+      // TC-21 — inside the bound, and the body names the door's failure.
+      expect(arrival - firstDoorFailAt).toBeGreaterThanOrEqual(-CLOCK_SLACK_MS);
+      expect(arrival - firstDoorFailAt).toBeLessThanOrEqual(RECEIPT_BOUND_MS);
+      expect(alert.body, 'the body names the door failure').toContain('DOOR_HTTP');
+      expect(alert.body, 'the body names the status the door answered').toContain('500');
+      expect(alert.body, 'the body names the probed host').toContain(new URL(door.url).host);
+
+      // TC-22 — two consecutive `door` rows, and the pages never followed the
+      // door down: a page verdict and a door verdict are counted apart.
+      const rows = await broken.probeRows();
+      const doorBeforeAlert = doorRows(rows).filter(
+        (row) => atOf(row) >= doorBreakStart && atOf(row) <= arrival
+      );
+      expect(doorBeforeAlert.slice(-2).map(classOf)).toEqual(['door', 'door']);
+      const pageClasses = pagesRows(rows).map(classOf);
+      expect(
+        pageClasses.filter((pageClass) => ['down', 'wrong_content', 'door'].includes(pageClass)),
+        'a healthy page never inherits the door’s failure'
+      ).toEqual([]);
+      const firstPageOk = pagesRows(rows).findIndex((row) => classOf(row) === 'ok');
+      expect(firstPageOk).toBeGreaterThanOrEqual(0);
+      expect(
+        pagesRows(rows)
+          .slice(firstPageOk)
+          .filter((row) => classOf(row) !== 'ok'),
+        'the pages stay ok once the probe is configured'
+      ).toEqual([]);
+
+      // TC-23 — no page message was raised by a door-only failure.
+      expect(withMessage.filter((message) => message.title === PAGES)).toHaveLength(0);
+      expect(withMessage.filter((message) => message.title === WRONG)).toHaveLength(0);
+
+      report('MON-DOOR-ONLY-ALERT (broken door) observations', [
+        `run=${broken.runId}`,
+        `door=${door.name}`,
+        `first_door_failure_probe_at=${iso(firstDoorFailAt)}`,
+        `alert_title=${alert.title} alert_outcome=${alert.outcome}`,
+        `alert_received_within_ms=${arrival - firstDoorFailAt}`,
+        `alert_body_names_DOOR_HTTP=${String(alert.body.includes('DOOR_HTTP'))}`,
+        `alert_body_names_500=${String(alert.body.includes('500'))}`,
+        `door_classes_before_alert=${JSON.stringify(doorBeforeAlert.slice(-2).map(classOf))}`,
+        `pages_classes=${JSON.stringify(pageClasses)}`,
+        `page_messages=${withMessage.filter((m) => m.title === PAGES || m.title === WRONG).length}`,
+      ]);
+    } finally {
+      await broken.teardown();
+    }
+
+    // ---- the door refuses the monitor's key -------------------------------
+    const revoked = await openMonitorStack({ door: true });
+    try {
+      const door = revoked.door;
+      if (door === undefined) throw new Error('door: true builds the run-scoped door');
+
+      await waitForBothOk(revoked);
+
+      // The real operator CLI revokes the run-scoped read-only client: the door
+      // answers 401 KEY_UNKNOWN on the next call, and that is a door alert.
+      const revocation = askHolo(['clients', 'revoke', door.client.name, '--env', 'preview']);
+      expect(
+        revocation.exit,
+        `holo clients revoke exited ${String(revocation.exit)}\n${revocation.stderr}`
+      ).toBe(0);
+
+      const withMessage = await eventually(
+        `a ${DOOR} message in the sink`,
+        () => revoked.messages(),
+        (messages) => messages.some((message) => message.title === DOOR),
+        RECEIPT_BOUND_MS,
+        summarizeMessages
+      );
+      const doorMessages = withMessage.filter((message) => message.title === DOOR);
+      expect(doorMessages, `exactly one ${DOOR} message`).toHaveLength(1);
+      const alert = doorMessages[0] as SinkMessage;
+      expect(alert.body, 'the body names the refused key').toContain('DOOR_KEY_REFUSED');
+      expect(withMessage.filter((message) => message.title === PAGES)).toHaveLength(0);
+
+      const rows = await revoked.probeRows();
+      expect(rows.filter((row) => classOf(row) === 'ok').length).toBeGreaterThan(0);
+      expect(
+        pagesRows(rows).filter((row) => ['down', 'wrong_content', 'door'].includes(classOf(row))),
+        'the pages stay ok while the door refuses the key'
+      ).toEqual([]);
+
+      report('MON-DOOR-ONLY-ALERT (refused key) observations', [
+        `run=${revoked.runId}`,
+        `door=${door.name}`,
+        `client=${door.client.name} revoked=true`,
+        `alert_title=${alert.title} alert_outcome=${alert.outcome}`,
+        `alert_body_names_DOOR_KEY_REFUSED=${String(alert.body.includes('DOOR_KEY_REFUSED'))}`,
+        `pages_classes=${JSON.stringify(pagesRows(rows).map(classOf))}`,
+        `page_messages=${withMessage.filter((m) => m.title === PAGES || m.title === WRONG).length}`,
+      ]);
+    } finally {
+      await revoked.teardown();
+    }
+  }, 3_600_000);
+});
+
+// ---------------------------------------------------------------------------
+// The stack's own readbacks, typed
+// ---------------------------------------------------------------------------
+
+function targetOf(row: ProbeRow): string {
+  return String(row.target ?? '');
+}
+
+function classOf(row: ProbeRow): string {
+  return String(row.class ?? '');
+}
+
+function atOf(row: ProbeRow | undefined): number {
+  return Number(row?.at ?? 0);
+}
+
+function pagesRows(rows: readonly ProbeRow[]): ProbeRow[] {
+  return rows.filter((row) => targetOf(row) === 'pages');
+}
+
+function doorRows(rows: readonly ProbeRow[]): ProbeRow[] {
+  return rows.filter((row) => targetOf(row) === 'door');
+}
+
+function iso(ms: number): string {
+  return Number.isFinite(ms) ? new Date(ms).toISOString() : 'never';
+}
+
+/** A row set as one safe line: target, class and time — never a detail or a host. */
+function summarizeRows(rows: readonly ProbeRow[]): string {
+  return rows.map((row) => `${targetOf(row)}:${classOf(row)}@${atOf(row)}`).join(' ');
+}
+
+/** A ledger as one safe line: title and outcome — never a body. */
+function summarizeMessages(messages: readonly SinkMessage[]): string {
+  if (messages.length === 0) return 'no messages';
+  return messages.map((message) => `${message.title}/${message.outcome}`).join(' ');
+}
+
+// ---------------------------------------------------------------------------
+// Waiting
+// ---------------------------------------------------------------------------
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
+
+/**
+ * Re-reads a real dependency until it shows what the step waits for, or fails
+ * with the safe summary of the last read. Never returns a canned value: the
+ * `read` callback is the only source.
+ */
+async function eventually<T>(
+  what: string,
+  read: () => Promise<T>,
+  reached: (value: T) => boolean,
+  timeoutMs: number,
+  summarize: (value: T) => string = () => '',
+  intervalMs: number = POLL_MS
+): Promise<T> {
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    const value = await read();
+    if (reached(value)) return value;
+    const left = deadline - Date.now();
+    if (left <= 0) {
+      const last = summarize(value);
+      throw new Error(
+        `${what} did not happen within ${timeoutMs} ms${last === '' ? '' : ` (last read: ${last})`}`
+      );
+    }
+    await sleep(Math.min(intervalMs, left));
+  }
+}
+
+/** Reads the sink through a fixed window, at a fixed cadence, and returns the
+ * last read — the shape both "no message while serving" steps need. */
+async function watchSink(
+  stack: MonitorStack,
+  durationMs: number,
+  intervalMs: number = POLL_MS
+): Promise<readonly SinkMessage[]> {
+  const deadline = Date.now() + durationMs;
+  let seen: readonly SinkMessage[] = await stack.messages();
+  while (Date.now() < deadline) {
+    await sleep(Math.min(intervalMs, Math.max(0, deadline - Date.now())));
+    seen = await stack.messages();
+  }
+  return seen;
+}
+
+/**
+ * Waits for the deployed monitor's OWN cron to record a serving page.
+ *
+ * The wait is the documented Cron Trigger propagation window: nothing in this
+ * file may shorten it, because a Worker deployed a minute ago has not started
+ * firing yet and a shorter wait would report the platform's propagation as a
+ * monitor failure.
+ */
+async function waitForPagesOk(stack: MonitorStack): Promise<readonly ProbeRow[]> {
+  return eventually(
+    'the monitor’s own cron to record an ok probe of the pages',
+    () => stack.probeRows(),
+    (rows) => pagesRows(rows).some((row) => classOf(row) === 'ok'),
+    FIRST_PROBE_TIMEOUT_MS,
+    summarizeRows,
+    PROPAGATION_POLL_MS
+  );
+}
+
+/** The same wait for the door, which only a `door: true` stack has. */
+async function waitForBothOk(stack: MonitorStack): Promise<readonly ProbeRow[]> {
+  return eventually(
+    'the monitor’s own cron to record an ok probe of both targets',
+    () => stack.probeRows(),
+    (rows) =>
+      pagesRows(rows).some((row) => classOf(row) === 'ok') &&
+      doorRows(rows).some((row) => classOf(row) === 'ok'),
+    FIRST_PROBE_TIMEOUT_MS,
+    summarizeRows,
+    PROPAGATION_POLL_MS
+  );
+}
+
+// ---------------------------------------------------------------------------
+// The monitor's own database, and the door it probes
+// ---------------------------------------------------------------------------
+
+/**
+ * Reads `incidents` from the run-scoped database with the pinned CLI — the same
+ * pinned `wrangler` the harness deploys with, and no test-owned write path: this
+ * is a SELECT and nothing else.
+ */
+async function readIncidents(database: string): Promise<IncidentRow[]> {
+  const read = askWrangler([
+    'd1',
+    'execute',
+    database,
+    '--remote',
+    '--json',
+    '--command',
+    'SELECT id, target, class, opened_at, notified_at, closed_at FROM incidents ORDER BY id ASC',
+  ]);
+  expect(
+    read.exit,
+    `reading incidents from ${database} exited ${String(read.exit)}\n${read.stderr}`
+  ).toBe(0);
+  const payload = parseJsonArray<{ results?: IncidentRow[] }>(read.stdout);
+  return payload[0]?.results ?? [];
+}
+
+/**
+ * Uploads and activates a version of the run-scoped door whose public reader
+ * origin is blank. The archive door reads both required vars before its key check
+ * and throws when the origin is empty, which workerd answers as HTTP 500 — the
+ * exact shape a misconfigured door deploy has, and the status the DOOR message
+ * must carry.
+ */
+function breakDoor(doorName: string): void {
+  const uploaded = askWrangler(
+    [
+      'versions',
+      'upload',
+      '--env',
+      'preview',
+      '--name',
+      doorName,
+      '--var',
+      'PUBLIC_DOCS_ORIGIN: ',
+      '--tag',
+      'mon-003-broken-door',
+    ],
+    { cwd: ARCHIVE_DIR }
+  );
+  expect(
+    uploaded.exit,
+    `uploading a broken door version exited ${String(uploaded.exit)}\n${uploaded.stderr}`
+  ).toBe(0);
+
+  const versionId = /Worker Version ID:\s*([0-9a-fA-F-]{36})/.exec(uploaded.stdout)?.[1];
+  expect(versionId, `wrangler printed a Worker Version ID:\n${uploaded.stdout}`).toBeDefined();
+  if (versionId === undefined) throw new Error('wrangler printed no Worker Version ID');
+
+  const activated = askWrangler(
+    ['versions', 'deploy', `${versionId}@100`, '--name', doorName, '--yes'],
+    {
+      cwd: ARCHIVE_DIR,
+    }
+  );
+  expect(
+    activated.exit,
+    `activating door version ${versionId} exited ${String(activated.exit)}\n${activated.stderr}`
+  ).toBe(0);
+}
+
+/** `wrangler … --json` prints one document, sometimes behind a banner line. */
+function parseJsonArray<T>(stdout: string): T[] {
+  const start = stdout.indexOf('[');
+  if (start < 0) throw new Error(`no JSON array in wrangler output:\n${stdout}`);
+  return JSON.parse(stdout.slice(start)) as T[];
+}
+
+/** One case's observations, as the run's evidence. */
+function report(title: string, lines: readonly string[]): void {
+  console.info([`\n${title}:`, ...lines.map((line) => `  ${line}`)].join('\n'));
+}
