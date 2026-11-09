@@ -558,3 +558,44 @@ GATE STEPS: 2 and 7 act out FLOW-MIGR01-inventory-before-move; step 32 (first co
  ]
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "MOVE-001",
+  "commit_sha": "890119fbce1e6b657b0db59cd99ce31d3e37f8b8",
+  "done": "The locked flow's declared artifact now exists: FLOW-MIGR01-inventory-before-move declares `.tmp/sprint-04-watch-the-move-and-know-it-worked/e2e-evidence/FLOW-MIGR01-inventory-before-move.json`, and `run_flow.py` decides `artifact_fresh` by fingerprinting that path before and after `run_cmd`. The flow test wrote nothing there, so every playback read fresh=false however green it was. The test now records exactly what it read off the operator's stdout — the `source:` line, the three headings with the number of lines under each, the labelled counts (documents 200, sources 200, passages 220, attachments 6, file objects 3, bytes found 2 of 3, share tokens 19, old search vectors 220), the three sections verbatim, the `Nothing was changed.` line and the second run's `3 of 3` — and writes that JSON to the declared path as its last act, after every assertion, so a run that failed leaves no artifact behind. No assertion was touched. The RED was then captured with `run_flow.py --expect red` on the pre-task tree (the two files this task wrote reverted to their state before `983ae20ef`: no `inventoryCommand` registration, no `migrate/inventory.ts`) while the committed test stayed in place — a genuine failing playback of the same command (`exit=1`, `unknown subcommand 'inventory'`, `expected 2 to be +0`), not an infra death. Green at the commit with a clean tree reads `exit=0 artifact_fresh=True surface_ok=True coldboot_ok=True red_proof_ok=True → PASS`, and a second back-to-back run reads the same, so freshness is not a one-shot size change.",
+  "deviations": [
+    "RED was captured in this worktree by transiently reverting the two files MOVE-001 wrote to their pre-task state (`git checkout 983ae20ef^ -- packages/platform/src/cli/commands/migrate.ts`, `rm packages/platform/src/migrate/inventory.ts`), then restoring with `git checkout HEAD --` under a shell trap; `git status --short` was empty afterwards and the restore reported 0 differing paths. This was chosen over a scratch `git archive` tree because the lane needs the real throwaway Postgres 18 cluster, the fleet `embed` role and this worktree's node_modules, and a scratch copy would have to reproduce all three. `run_flow.py` wrote the proof itself — no hand-written receipt.",
+    "The red proof header records `head=e57974754…+dirty`, because during the capture the two reverted files differed from HEAD. That marker is the honest record of a pre-task tree; `check_red_proof` validates the header's expect/cmd_sha and the non-zero trailer, all of which hold.",
+    "Also captured, in the same reverted tree, a plain-vitest RED for the AC-2 lane (`-t MOVE-INVENTORY-OLD-SYSTEM`) and for the AC-1/TC lane, so each id has its own red evidence file rather than sharing the flow capture."
+  ],
+  "concerns": [
+    "The old system's own numbers moved since the task file was written: AC-2 now reads 1,887 documents and 125.4 GB of queue bookkeeping (1,886 / 114 GB measured 2026-11-05), and the host keeps writing ~32,000 job rows an hour. The lane's thresholds (≥1,825 documents, ≥79 GB) absorb that; the prose examples in the task file and the gate sentence do not.",
+    "`run_flow.py` replaces the test-written artifact with its receipt on every green run, so the observation the test made is only durable because it is preserved separately (evidence/implementer-cycle-3/green/flow-artifact.written-by-the-test.json, sha256 cba4bd348ab6fcf4396da27503b4aa5d96652decaae52687e14da8649cb7d001).",
+    "`pnpm typecheck:tests` fails repo-wide on packages/platform/src/hive/fleet-router.ts:328 (ImportMeta.main). Proven pre-existing: the same single error at HEAD with this change stashed. The task's named gate, `pnpm typecheck`, exits 0."
+  ],
+  "findings": [
+    "run_flow's freshness test is a posix fingerprint (dev, inode, size, mtime_ns, ctime_ns), so a test that rewrites an unchanged artifact would still read fresh — but a test that writes nothing can never read fresh. The gate therefore enforces 'the playback wrote its evidence', not 'the evidence changed', which is the weaker contract.",
+    "Both governed lints re-verified after the change: surface_ok=true and coldboot_ok=true (the coldboot policy forbids `writeFileSync(…manifest.json`, so the artifact deliberately goes to `.tmp/…/e2e-evidence/FLOW-….json`).",
+    "`bin/holo` resolves its root from its own path and falls back to the primary checkout's platform node_modules only when the worktree lacks them, which is why the same lane runs unchanged inside a linked worktree."
+  ],
+  "scope_impact": [
+    {
+      "target": "MOVE-001",
+      "found": "The flow test wrote no artifact at its declared path, so run_flow's before/after fingerprint was identical and every playback reported artifact_fresh=false at any head.",
+      "change": "packages/platform/tests/integration/migrate/inventory.test.ts now builds a FlowObservation from the stdout it already asserts on (`sectionLines`, `printedCounts`, the three headings, the promise, the second run's byte check) and writes it to FLOW_ARTIFACT as its final act; run_flow green at e57974754 reads artifact_fresh=True, twice consecutively."
+    },
+    {
+      "target": "GATE:FLOW-MIGR01-inventory-before-move",
+      "found": "red_proof_ok=false — 'no red-before-green proof (an always-green test proves nothing)': the two earlier RED captures were plain vitest logs, not run_flow captures bound to the flow's cmd_sha.",
+      "change": "`run_flow.py --expect red` produced a capture of this flow's exact run_cmd (cmd_sha af77731a…) at the declared `.red.log` path and in the evidence store; the green run now reads red_proof_ok=True with an empty reason."
+    }
+  ],
+  "feedback": [
+    "For the next maintenance pass on the gate tooling: let a lane discover its declared artifact path from the environment (run_flow already knows `fl['artifact']`) instead of hard-coding the sprint id in the test — a renamed sprint would silently break freshness again.",
+    "The task file's RED input sentence ('prints `unknown command: migrate`') is now stale relative to MOVE-010's group; the ladder still fails the same way (exit 2, command absent), but a planner reading it could conclude the RED was fabricated."
+  ]
+}
+```

@@ -329,3 +329,39 @@ SHIP-001 depends on this task for `checkForwardOnly`.
  "integration_obligations": []
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "SHIP-002",
+  "commit_sha": "7f09dd1c47a5d5b221bc6d3d960d2ceded7361d9",
+  "done": "Added packages/archive/scripts/check-forward-only-migrations.mjs, an importable-and-runnable scan that refuses a migration which drops, renames or retypes anything. It reads every *.sql file in the target directory in file-name order, strips -- and /* */ comments before matching, and reports DROP TABLE, DROP COLUMN, RENAME COLUMN, RENAME TO and ALTER COLUMN as `FORWARD-ONLY REFUSED <file>: <kind>` (all findings, every file, exit 1); on success it prints `forward-only ok: <N> migrations` and exits 0, with `--dir <path>` overriding the default found from the script's own location. It exports checkForwardOnly(dir) returning the findings for SHIP-001's upload path and does nothing when imported, and its header states the known ceiling of a text scan. packages/archive/package.json now wires `check:forward-only`, and SHIP-FORWARD-ONLY-REFUSES-DESTRUCTIVE runs the real script as its own node process over the real migrations/ directory (3 files, ok, exit 0) and over four real temp copies: a DROP COLUMN copy (refused, exit 1), an additive copy with an added column plus a commented-out DROP TABLE (ok), a copy with the other four kinds in four files (four refusal lines in file-name order, exit 1), and a DROP INDEX / CREATE INDEX / CREATE TABLE copy (ok); it also proves the wired package script runs and the export surface behaves. RED was captured before implementing (module absent, exit 1).",
+  "deviations": [
+    "The fixture declares `8 or more .sql files from the real directory`; the real packages/archive/migrations has 3 (0001_door_v1.sql, 0002_delivery_staging.sql, 0003_embedding_and_research.sql). The test derives the expected count from the real directory listing and asserts it is greater than zero instead of pinning 8, so the case tracks the directory rather than a stale number.",
+    "The task's AGENT INSTRUCTIONS name `.tmp/SHIP-002/cycle-1/red|green/`, while the run's rule 2 names the evidence root; the logs are written to the run's evidence root (`.../SHIP-002/evidence/implementer-cycle-1/red|green/`) and nothing was written to `.tmp/`.",
+    "The green log holds two invocations of the verify command: the verbatim one, and the same command with `--reporter=verbose --silent=false`, because this repo's non-TTY default reporter prints no console output for a passing test and the observations the scenario names (the `forward-only ok` and `FORWARD-ONLY REFUSED` lines and each exit code) would otherwise be missing from the log. Both runs are exit 0 and neither changes test behavior. A third section captures `pnpm -C packages/archive run check:forward-only`, proving the wired script.",
+    "Beyond the four cases the specification names, the same `it()` also asserts the MUST clauses that no case covered: DROP INDEX / CREATE INDEX / CREATE TABLE pass, package.json declares `check:forward-only`, and importing the module exposes checkForwardOnly without scanning, printing or exiting.",
+    "The RED log was captured before implementation and therefore carries vitest's ANSI colour codes; it is the original capture and was not rewritten."
+  ],
+  "concerns": [
+    "The ceiling is real: a migration that assembles a destructive statement at run time (string concatenation, or a destructive statement that only surfaces when a trigger body executes) passes this scan. Expand-then-contract stays a review rule for those cases; the script header says so.",
+    "The stripper is text-level, so a `--` inside a quoted string literal would truncate the rest of that line before matching; no current migration has one, and the same ceiling sentence covers it.",
+    "The check reads files, not a database, so it says nothing about a remote D1 that is behind migrations/ — check-deploy-migrations.mjs still owns that, unchanged.",
+    "SHIP-001 must call checkForwardOnly() before an upload for this to gate anything; the export exists and is tested here, but nothing in the upload path uses it yet."
+  ],
+  "findings": [
+    "Vitest 4.1's default reporter, when stdout is not a TTY, prints no console output for a passing test, so a passing case's captured observations vanish from a default `vitest run` log; `--reporter=verbose --silent=false` restores them.",
+    "packages/archive/vitest.config.ts already includes `tests/sprint-*/**/*.test.ts`, so a new sprint-06 test file is collected by `pnpm -C packages/archive exec vitest run` with no config change — which is why no vitest config file was in WRITE-ALLOWED.",
+    "The real migrations contain the words `dropped`, `rename`, `DROP TABLE` and similar only inside comments, so the real directory is an honest negative control: a scanner that fails to strip comments turns it red immediately.",
+    "`pnpm run lint` (biome check .) emits 731 warnings across the repo but exits 0; the task's lint gate uses `--diagnostic-level=error`, which is the level that actually fails."
+  ],
+  "scope_impact": [],
+  "feedback": [
+    "The FIXTURES record `8 or more .sql files` does not match the directory it names (3 files); a fixture count should be derived or the record should state the real count.",
+    "The task file gives two different evidence locations (AGENT INSTRUCTIONS `.tmp/SHIP-002/cycle-1/` and the run's evidence root); one location should be named once and referenced.",
+    "AC-1 and all four TCs share one verify command and one `it()`, so the proof table is five rows of the same log; that is honest but a reviewer should know the four TCs are distinguished by the assertions inside the case, not by separate runs.",
+    "The STRICTLY clause says to name `the one case` at the start of its `it()` title while the verify uses `-t` substring matching; a single case is what was built, but the wording implies the same."
+  ]
+}
+```
