@@ -94,21 +94,66 @@ function fixtureDocumentId(n: number): string {
 const NEIGHBOR_ID = fixtureDocumentId(20);
 /** Document 18 — the document the batch-size sentence appears in. */
 const BATCHING_ID = fixtureDocumentId(18);
-/** Three further public documents, named by their exact titles. */
+
+/** Document 22 — `Diminishing returns of deep batching`, a public document. */
+const DEEP_BATCHING_ID = fixtureDocumentId(22);
+/** Document 28 — `Vendor price ladders for model APIs`, a public document. */
+const VENDOR_LADDERS_ID = fixtureDocumentId(28);
+/** Document 40 — `Last-writer-wins registers are a trap for structured data`. */
+const LAST_WRITER_WINS_ID = fixtureDocumentId(40);
+
 /**
- * Three public documents other than the neighbor, named by their exact titles as
- * the committed corpus holds them — read from the corpus, never retyped.
+ * The five searches, spelled out exactly as this task's FIXTURES block names
+ * them — one line per document, with its number, id and title — so this lane can
+ * never choose or adjust a query of its own. q03–q05 are named by their exact
+ * titles, each naming its own public document on the old system.
  */
-function otherPublicTitles(): string[] {
-  const byNumber = new Map(SEARCH_CORPUS_DOCUMENTS.map((entry) => [entry.n, entry.title]));
-  return SEARCH_CORPUS_PUBLIC_NS.filter((n) => n !== 20)
-    .slice(0, 3)
-    .map((n) => {
-      const title = byNumber.get(n);
-      if (title === undefined) throw new Error(`the corpus holds no document ${String(n)}`);
-      return title;
-    });
+const FIXTURE_SEARCHES: readonly { readonly query: string; readonly document: string }[] = [
+  // q01 — document 20 `Serving economics of small models`
+  // (`00000000-0000-4000-8000-b00000000014`): none of `frugal`, `tariff` or
+  // `math` appears in its title or text, even as a substring.
+  { query: 'frugal tariff math', document: NEIGHBOR_ID },
+  // q02 — document 18 `Edge Inference Cost Curves`
+  // (`00000000-0000-4000-8000-b00000000012`), which carries the batch-size sentence.
+  {
+    query: 'Batch size above 32 stops improving throughput on the smaller node',
+    document: BATCHING_ID,
+  },
+  // q03 — document 22 `Diminishing returns of deep batching`
+  // (`00000000-0000-4000-8000-b00000000016`), named by its exact title.
+  {
+    query: 'Diminishing returns of deep batching',
+    document: 'Diminishing returns of deep batching',
+  },
+  // q04 — document 28 `Vendor price ladders for model APIs`
+  // (`00000000-0000-4000-8000-b0000000001c`), named by its exact title.
+  { query: 'Vendor price ladders for model APIs', document: 'Vendor price ladders for model APIs' },
+  // q05 — document 40 `Last-writer-wins registers are a trap for structured data`
+  // (`00000000-0000-4000-8000-b00000000028`), named by its exact title.
+  {
+    query: 'Last-writer-wins registers are a trap for structured data',
+    document: 'Last-writer-wins registers are a trap for structured data',
+  },
+];
+
+/** The corpus's own title for document n — the source the spelled-out lines are checked against. */
+function corpusTitle(n: number): string {
+  const entry = SEARCH_CORPUS_DOCUMENTS.find((candidate) => candidate.n === n);
+  if (entry === undefined) throw new Error(`the corpus holds no document ${String(n)}`);
+  return entry.title;
 }
+
+/**
+ * The three lines that name their document by exact title, paired with the
+ * document number the task's FIXTURES block gives them. Checked at run time
+ * against the corpus, so a corpus change fails the flow loudly instead of
+ * quietly resolving to another document.
+ */
+const TITLE_NAMED_LINES: readonly (readonly [number, number])[] = [
+  [2, 22],
+  [3, 28],
+  [4, 40],
+];
 
 /**
  * Strip `//` and block comments from a JSONC document, leaving string content
@@ -309,16 +354,32 @@ async function requireVectorsCheck(): Promise<void> {
   );
 }
 
-/** The five searches the fixture file holds, named q01…q05 by file order. */
+/**
+ * The five searches the fixture file holds, named q01…q05 by file order.
+ *
+ * The lines are the task's own FIXTURES block, verbatim; q03–q05 name their
+ * documents by exact title, and those titles are checked against the corpus
+ * before the file is written so a corpus change fails loudly.
+ */
 function fixtureSearches(): Array<{ query: string; document: string }> {
-  return [
-    { query: 'cost per token across providers', document: NEIGHBOR_ID },
-    {
-      query: 'Batch size above 32 stops improving throughput on the smaller node',
-      document: BATCHING_ID,
-    },
-    ...otherPublicTitles().map((title) => ({ query: title, document: title })),
-  ];
+  for (const [index, n] of TITLE_NAMED_LINES) {
+    const line = FIXTURE_SEARCHES[index];
+    if (line === undefined) {
+      throw new Error(`FLOW-MIGR01's fixture file has no q0${String(index + 1)}`);
+    }
+    const title = corpusTitle(n);
+    if (line.document !== title) {
+      throw new Error(
+        `FLOW-MIGR01's q0${String(index + 1)} names "${line.document}", but the corpus's document ${String(n)} is titled "${title}"`
+      );
+    }
+    if (!(SEARCH_CORPUS_PUBLIC_NS as readonly number[]).includes(n)) {
+      throw new Error(
+        `FLOW-MIGR01's q0${String(index + 1)} expects document ${String(n)} to be public, and it is not`
+      );
+    }
+  }
+  return FIXTURE_SEARCHES.map((line) => ({ query: line.query, document: line.document }));
 }
 
 /** Every `qNN` line the report printed. */
@@ -523,7 +584,9 @@ describe('FLOW-MIGR01-parity-searches', () => {
         reasons: string[];
         searches: Array<{
           id: string;
+          query: string;
           document_id: string;
+          document_title: string;
           found_at: number | null;
           new_top: string | null;
           old_top: string | null;
@@ -538,6 +601,17 @@ describe('FLOW-MIGR01-parity-searches', () => {
       expect(document.found).toBe(5);
       expect(document.same_top).toBeGreaterThanOrEqual(4);
       expect(document.meaning_alone).toBe(1);
+      // The file's five pairs, judged in file order: the task's own FIXTURES
+      // block, exactly — q01 first, and every document resolved to its id.
+      expect(
+        document.searches.map((search) => [search.id, search.query, search.document_id])
+      ).toEqual([
+        ['q01', 'frugal tariff math', NEIGHBOR_ID],
+        ['q02', 'Batch size above 32 stops improving throughput on the smaller node', BATCHING_ID],
+        ['q03', 'Diminishing returns of deep batching', DEEP_BATCHING_ID],
+        ['q04', 'Vendor price ladders for model APIs', VENDOR_LADDERS_ID],
+        ['q05', 'Last-writer-wins registers are a trap for structured data', LAST_WRITER_WINS_ID],
+      ]);
       const q01 = document.searches[0];
       expect(q01?.id).toBe('q01');
       expect(q01?.document_id).toBe(NEIGHBOR_ID);
@@ -739,7 +813,7 @@ describe('FLOW-MIGR01-parity-searches old side', () => {
     const prepared = await prepareKnownAnswers({
       snapshot: world.databaseUrl,
       searches: [
-        { query: 'cost per token across providers', document: NEIGHBOR_ID },
+        { query: 'frugal tariff math', document: NEIGHBOR_ID },
         {
           query: 'Batch size above 32 stops improving throughput on the smaller node',
           document: BATCHING_ID,
@@ -753,15 +827,9 @@ describe('FLOW-MIGR01-parity-searches old side', () => {
     expect(neighbor?.documentId).toBe(NEIGHBOR_ID);
     expect(neighbor?.documentTitle).toBe('Serving economics of small models');
     // The measured fact the meaning-alone rule rests on: none of q01's words
-    // appears in document 20's title or text.
+    // appears in document 20's title or text — not even as a substring.
     expect(neighbor?.sharedWords).toEqual([]);
-    expect(queryWords('cost per token across providers')).toEqual([
-      'cost',
-      'per',
-      'token',
-      'across',
-      'providers',
-    ]);
+    expect(queryWords('frugal tariff math')).toEqual(['frugal', 'tariff', 'math']);
 
     expect(batching?.documentId).toBe(BATCHING_ID);
     expect(batching?.documentTitle).toBe('Edge Inference Cost Curves');
