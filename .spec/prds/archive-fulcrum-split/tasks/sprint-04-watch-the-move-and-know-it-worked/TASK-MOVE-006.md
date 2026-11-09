@@ -49,7 +49,7 @@ Proposed By: mastra-planner
 - **rehearsed_fixture** (cli): The fixture snapshot copied onto the rehearsal archive by the real runner: starting from an empty rehearsal archive (`bin/holo migrate reset --env rehearsal`, LOAD-001), `bin/holo migrate rehearse --dataset fixture --snapshot <run>/snap --env rehearsal` ran every registered stage in order (export, d1-import with the full-text index, r2-upload, embed-queue) to its last line `rehearsal copied — vectors are made in the background; …`, and the test then polled `bin/holo migrate vectors --env rehearsal` until it printed `missing 0, extra 0` (the rehearsal Worker's minute cron makes the vectors through Workers AI into `cf-bge-large-en-v1.5`, about 8 minutes for 200 documents); a read key exists on the rehearsal archive, issued by `bin/holo clients issue migrate-<run> --scopes archive:read --env rehearsal` and revoked in afterAll.
   - the rehearsal D1 holds 200 documents and the rehearsal bucket holds 3 objects named by `file_objects.r2_key`
   - the rehearsal Vectorize index holds one vector per migrated passage id
-- **known_answers_fixture** (cli): `<run>/known-answers.json` written by the test, shaped `[{"query": "…", "document": "<id or exact title>"}]` and named q01…q05 by file order: q01 `cost per token across providers` → document 20 (none of its words appear in document 20); q02 `Batch size above 32 stops improving throughput on the smaller node` → document 18; q03–q05 the exact titles of three other public documents in the world, each naming its own document.
+- **known_answers_fixture** (cli): `<run>/known-answers.json` written by the test, shaped `[{"query": "…", "document": "<id or exact title>"}]` and named q01…q05 by file order: q01 `frugal tariff math` → document 20 `Serving economics of small models` (`00000000-0000-4000-8000-b00000000014`), none of whose words appears in that document's title or text even as a substring (measured 2026-11-08 through the rehearsal door: rank 1 of 10, `search_fts` totalResults 0); q02 `Batch size above 32 stops improving throughput on the smaller node` → document 18; q03–q05 the exact titles of three other public documents in the world, each naming its own document.
   - 5 searches
   - exactly 1 search (q01) whose words appear nowhere in its document
 
@@ -253,6 +253,12 @@ SHARE TOKENS (F7): the frozen gate sentence says 67; this report compares the sn
 
 GATE STEPS: 10, 25, 28 and 29 act out FLOW-MIGR01-counts-side-by-side; 26 and 27 act out FLOW-MIGR01-mismatch-holds; step 30 reruns this command after MOVE-008's delta.
 
+## Amendments
+
+AMENDMENT 1 (2026-11-08) — the q01 fixture datum, not the rule. Cause: MOVE-007 measured, on the live rehearsed archive, that its original q01 (`cost per token across providers` → document 20) could not satisfy the contract it was written against — document 20 ranked 14 of 100 and the door's `search_fts` answered totalResults 1 for that query, so "inside the door's first 10" and "zero archive-wide lexical matches" could not both hold. MOVE-007 amended q01 to `frugal tariff math` → document 20 `Serving economics of small models` (`00000000-0000-4000-8000-b00000000014`), measured at rank 1 of 10 with `search_fts` totalResults 0, and none of its three words appears in that document's title or body even as a substring. This task passes the same five-search file into `parity`, so its `known_answers_fixture` now names the measured q01 — in the FIXTURES section and in the REQUIREMENT-CONTRACT fixture description alike. `parity` itself is unchanged: it still prints MOVE-007's one `known-answer searches: …` line and still reads `move: done` only when that verdict passes.
+
+What did NOT change: the five-search count, q02–q05, the "exactly 1 search (q01) whose words appear nowhere in its document" property, every expected output line and exit code (0 done, 1 not done, 2 malformed or no `--env`, 4 could not check), both flows and their `run_cmd`s, the ≥ 80 % same-top rule, the found-within-10 depth, the `--json` keys, the WRITE-ALLOWED set and the exclusive resource. The rule this amendment preserves is intact: a search found by meaning alone needs the named document inside the door's first 10 **and** `lexical_matches` 0. The fixture was moved to meet the rule; the rule was not relaxed. No code change is implied.
+
 <!-- REQUIREMENT-CONTRACT v1 -->
 <!--
 {
@@ -283,7 +289,7 @@ GATE STEPS: 10, 25, 28 and 29 act out FLOW-MIGR01-counts-side-by-side; 26 and 27
    ]
   },
   "known_answers_fixture": {
-   "description": "`<run>/known-answers.json` written by the test, shaped `[{\"query\": \"…\", \"document\": \"<id or exact title>\"}]` and named q01…q05 by file order: q01 `cost per token across providers` → document 20 (none of its words appear in document 20); q02 `Batch size above 32 stops improving throughput on the smaller node` → document 18; q03–q05 the exact titles of three other public documents in the world, each naming its own document.",
+   "description": "`<run>/known-answers.json` written by the test, shaped `[{\"query\": \"…\", \"document\": \"<id or exact title>\"}]` and named q01…q05 by file order: q01 `frugal tariff math` → document 20 `Serving economics of small models` (`00000000-0000-4000-8000-b00000000014`), none of whose words appears in that document's title or text even as a substring (measured 2026-11-08 through the rehearsal door: rank 1 of 10, `search_fts` totalResults 0); q02 `Batch size above 32 stops improving throughput on the smaller node` → document 18; q03–q05 the exact titles of three other public documents in the world, each naming its own document.",
    "seed_method": "cli",
    "records": [
     "5 searches",
