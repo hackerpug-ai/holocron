@@ -50,10 +50,9 @@
  *   attachments count would differ.
  *
  * The full bundle under `<snapshot>/bundle/` is never touched: the window's
- * export writes `<snapshot>/delta/bundle`, a snapshot-shaped view of the same
- * snapshot (its `pg` and `blobs` are the snapshot's own), because MOVE-005's
- * `EXPORT_STAGE` verify compares `<snapshot>/bundle` with the snapshot and a
- * window written there would break it. That view is the same exporter reading the
+ * export writes `<snapshot>/delta/bundle` by naming that directory, because
+ * MOVE-005's `EXPORT_STAGE` verify compares `<snapshot>/bundle` with the snapshot
+ * and a window written there would break it. It is the same exporter reading the
  * same snapshot with a window — never a second exporter.
  *
  * Every refusal happens before any request is built (lead ruling F2): no `--env`,
@@ -61,7 +60,7 @@
  * `packages/archive/wrangler.jsonc` does not name all exit 2 with a sentence the
  * operator can act on.
  */
-import { existsSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { type BundleReader, openBundle } from './bundle.ts';
 import { type CountSides, countSides } from './counts.ts';
@@ -78,15 +77,7 @@ import {
 } from './load/cf-api.ts';
 import { applyDelta, type DeltaReport } from './load/d1-delta.ts';
 import { fileObjectKey, R2_UPLOAD_STAGE } from './load/r2-upload.ts';
-import {
-  readSnapshotManifest,
-  SNAPSHOT_BLOBS_DIR,
-  SNAPSHOT_MANIFEST_FILE,
-  SNAPSHOT_PG_DIR,
-  type SnapshotManifest,
-  snapshotPaths,
-  writeSnapshotManifest,
-} from './snapshot-layout.ts';
+import { readSnapshotManifest, SNAPSHOT_MANIFEST_FILE, snapshotPaths } from './snapshot-layout.ts';
 import { MIGRATE_EXIT, MigrateError } from './source.ts';
 import { runStages } from './stages.ts';
 
@@ -282,12 +273,10 @@ export function deltaWindow(watermark: string, days: number): DeltaWindow {
   };
 }
 
-/** The window-shaped view of a snapshot: its own `pg` and `blobs`, its own bundle. */
+/** Where a snapshot's window bundle lives: `<snapshot>/delta/bundle`. */
 export interface DeltaViewPaths {
-  /** The view's root: `<snapshot>/delta`. */
+  /** The window's root: `<snapshot>/delta`. */
   readonly dir: string;
-  /** Where the view's manifest is written. */
-  readonly manifest: string;
   /** The window bundle the export writes. */
   readonly bundle: string;
 }
@@ -298,34 +287,23 @@ export function deltaViewPaths(snapshotDir: string): DeltaViewPaths {
   const dir = path.join(root, DELTA_DIR);
   return {
     dir,
-    manifest: path.join(dir, SNAPSHOT_MANIFEST_FILE),
     bundle: path.join(dir, 'bundle'),
   };
 }
 
 /**
- * Make `<snapshot>/delta` look like a snapshot of its own: the same manifest, the
- * same restored cluster and the same bytes, and an empty bundle for the window.
+ * Empty the window's bundle so this run's rows are the only ones in it.
  *
- * `exportSnapshot` resolves a bundle as `<its snapshot root>/bundle`, so pointing
- * it at this view is how the window reaches `<snapshot>/delta/bundle` without a
- * second exporter and without touching `<snapshot>/bundle`.
+ * The exporter reads the snapshot the operator named and writes its rows where it
+ * is told, so nothing here has to look like a snapshot: `bundleDir` is the whole
+ * difference between the full bundle and this one.
  */
-export function prepareDeltaView(snapshotDir: string, manifest: SnapshotManifest): DeltaViewPaths {
+export function prepareDeltaView(snapshotDir: string): DeltaViewPaths {
   const paths = deltaViewPaths(snapshotDir);
-  mkdirSync(paths.dir, { recursive: true });
-  writeSnapshotManifest(paths.dir, manifest);
-  for (const [link, target] of [
-    [SNAPSHOT_PG_DIR, '..'],
-    [SNAPSHOT_BLOBS_DIR, '..'],
-  ] as const) {
-    const to = path.join(paths.dir, link);
-    if (existsSync(to)) continue;
-    symlinkSync(path.join(target, link), to, 'dir');
-  }
   // The window bundle holds exactly this run's rows: a leftover part from an
   // earlier, wider window would silently replay rows that are not in this one.
   rmSync(paths.bundle, { recursive: true, force: true });
+  mkdirSync(paths.dir, { recursive: true });
   return paths;
 }
 
@@ -475,6 +453,30 @@ function defaultSleep(ms: number): Promise<void> {
   return new Promise((wake) => setTimeout(wake, ms));
 }
 
+/**
+ * The failures a read is asked again through: Cloudflare's own bad days.
+ *
+ * The count endpoint is the one this run polls hardest, and it answers a 504 or a
+ * non-JSON body under load without saying anything about the archive's contents.
+ * A read that failed that way is not a count and not a verdict, so the poll asks
+ * again until its budget runs out. Anything else — a refused name, a missing
+ * credential, a malformed statement — is reported at once, because asking again
+ * would only repeat it.
+ */
+const TRANSIENT_READ_PATTERN =
+  /\b(429|500|502|503|504)\b|Gateway Timeout|Bad Gateway|Service Unavailable|Too Many Requests|malformed response from the API|ECONNRESET|ECONNREFUSED|ETIMEDOUT|socket hang up|fetch failed/i;
+
+/** True when a read failed for a reason worth asking again. */
+export function isTransientReadFailure(error: unknown): boolean {
+  if (!(error instanceof MigrateError)) return false;
+  return TRANSIENT_READ_PATTERN.test(error.message);
+}
+
+/** What a read said when it failed, for the sentence a spent budget prints. */
+function failureText(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
 /** Every embedding job's status for one set of documents, summed by status. */
 async function jobStatuses(
   api: CfApi,
@@ -522,6 +524,7 @@ export async function waitForEmbeddingJobs(options: {
   const wanted = options.documentIds.length;
   const startedAt = now();
   let jobs: Record<string, number> = {};
+  let unreadable: unknown = null;
 
   const describe = (): string =>
     Object.entries(jobs)
@@ -529,7 +532,17 @@ export async function waitForEmbeddingJobs(options: {
       .join(', ') || 'no jobs at all';
 
   while (now() - startedAt < budget) {
-    jobs = await jobStatuses(options.api, options.databaseId, options.documentIds);
+    // A transient failure to read the jobs says nothing about the jobs: ask
+    // again until the budget runs out. A refusal or a bad statement is thrown.
+    try {
+      jobs = await jobStatuses(options.api, options.databaseId, options.documentIds);
+      unreadable = null;
+    } catch (error) {
+      if (!isTransientReadFailure(error)) throw error;
+      unreadable = error;
+      await sleep(pollMs);
+      continue;
+    }
     const failed = jobs.failed ?? 0;
     if (failed > 0) {
       throw new MigrateError(
@@ -543,6 +556,17 @@ export async function waitForEmbeddingJobs(options: {
       return { jobs, waitedMs: now() - startedAt };
     }
     await sleep(pollMs);
+  }
+
+  if (unreadable !== null) {
+    throw new MigrateError(
+      `holo migrate delta-time: the replayed documents' jobs could not be read in ${String(
+        Math.round(budget / 1000)
+      )} s, so the vectors leg has no measurement to report — the last read said: ${failureText(
+        unreadable
+      )}`,
+      MIGRATE_EXIT.couldNotCheck
+    );
   }
 
   throw new MigrateError(
@@ -605,11 +629,36 @@ export async function waitForEqualCounts(options: {
   const pollMs = options.pollMs ?? COUNT_POLL_MS;
   const startedAt = now();
   let last: CountSides | null = null;
+  let unreadable: unknown = null;
 
   while (now() - startedAt < budget) {
-    last = await countSides({ snapshot: options.snapshot, env: options.env });
+    // Cloudflare answers the index's list endpoint with a 504 under load; that is
+    // not a count, so the poll asks again instead of ending the measurement on
+    // the archive's worst minute. A real refusal is still thrown at once.
+    try {
+      last = await countSides({ snapshot: options.snapshot, env: options.env });
+      unreadable = null;
+    } catch (error) {
+      if (!isTransientReadFailure(error)) throw error;
+      unreadable = error;
+      await sleep(pollMs);
+      continue;
+    }
     if (countsEqual(last)) return { counts: last, waitedMs: now() - startedAt };
     await sleep(pollMs);
+  }
+
+  // A run that lost the ability to read the counts cannot claim the archive is
+  // unequal either: it says it could not check, and repeats what it last saw.
+  if (unreadable !== null) {
+    throw new MigrateError(
+      `holo migrate delta-time: the archive's counts could not be read in ${String(
+        Math.round(budget / 1000)
+      )} s, so the run cannot say the archive is as it found it — the last read said: ${failureText(
+        unreadable
+      )}${last === null ? '' : ` (the last count it did read: ${unequalSentence(last)})`}`,
+      MIGRATE_EXIT.couldNotCheck
+    );
   }
 
   if (last === null) {
@@ -787,9 +836,14 @@ export async function runDeltaTime(options: DeltaTimingOptions): Promise<DeltaTi
   };
 
   // ── 1. export: the window, through MOVE-005's exporter ───────────────────
-  const view = prepareDeltaView(snapshotDir, manifest);
+  const view = prepareDeltaView(snapshotDir);
   const exported = await time('export', () =>
-    exportSnapshot({ snapshotDir: view.dir, since: window.since, until: window.until })
+    exportSnapshot({
+      snapshotDir,
+      bundleDir: view.bundle,
+      since: window.since,
+      until: window.until,
+    })
   );
   const bundle = openBundle(view.bundle);
   // The window's ids, read once: they are the set the removal takes out and the

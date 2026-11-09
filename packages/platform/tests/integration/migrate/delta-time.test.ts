@@ -45,6 +45,7 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
+import { DEFAULT_HOLOCRON_NONPROD_DATABASE_URL } from '../../../src/db/connection.ts';
 import {
   SEARCH_CORPUS_DOCUMENTS,
   SEARCH_CORPUS_PUBLIC_NS,
@@ -180,6 +181,25 @@ async function runHolo(
     const status = typeof failure.code === 'number' ? failure.code : 70;
     return { status, stdout: failure.stdout ?? '', stderr: failure.stderr ?? '' };
   }
+}
+
+/**
+ * The environment `holo migrate vectors` needs to read the local fleet's ledger.
+ *
+ * That command reports how many embedding calls the fleet served, counted from
+ * `inference_telemetry` in the operator's nonprod database. Its resolver falls
+ * back to the legacy `holocron` database name when `DATABASE_URL` is unset, and
+ * that database carries no `inference_telemetry` relation, so the prerequisite
+ * refuses with exit 4 on a shell that never exported the variable and the poll
+ * below would never see its line. Naming the platform's own nonprod database is
+ * the same connection the platform provisions; it is a read of one count, and no
+ * other command this lane runs looks at `DATABASE_URL` at all.
+ */
+function vectorsEnv(): NodeJS.ProcessEnv {
+  return {
+    ...process.env,
+    DATABASE_URL: process.env.DATABASE_URL ?? DEFAULT_HOLOCRON_NONPROD_DATABASE_URL,
+  };
 }
 
 /** The secret `holo clients issue` prints, and nothing else. */
@@ -537,7 +557,7 @@ describe('MOVE-DELTA-TIME', () => {
     while (Date.now() < vectorsDeadline) {
       const poll = await runHolo(
         ['migrate', 'vectors', '--env', ENV],
-        { ...process.env },
+        vectorsEnv(),
         CLI_TIMEOUT_MS
       );
       vectors = `${poll.stdout}\n${poll.stderr}`;
@@ -572,6 +592,11 @@ describe('MOVE-DELTA-TIME', () => {
     );
     expect(delta.status, deltaWords).toBe(0);
 
+    // The lane's transcript for the evidence gate: a passing run would otherwise
+    // print none of the five timing lines, the total, or `delta-timing.json`, and
+    // the gate reads exactly those lines to see the measurement that was taken.
+    process.stdout.write(`\n--- holo migrate delta-time ---\n${delta.stdout}`);
+
     // TC-4: the window holds every fixture document.
     const catchUp = catchUpLine(delta.stdout);
     expect(catchUp.documents, deltaWords).toBe(200);
@@ -598,6 +623,11 @@ describe('MOVE-DELTA-TIME', () => {
     expect(existsSync(timingPath(runDir)), deltaWords).toBe(true);
     expect(delta.stdout, deltaWords).toContain(`recorded in ${timingPath(runDir)}`);
     const timing = timingSchema.parse(JSON.parse(readFileSync(timingPath(runDir), 'utf8')));
+    // The record itself, so the gate reads the file the run wrote rather than
+    // only the numbers it printed about it.
+    process.stdout.write(
+      `\n--- ${timingPath(runDir)} ---\n${readFileSync(timingPath(runDir), 'utf8')}`
+    );
     expect(timing.total_seconds, deltaWords).toBe(total.seconds);
     expect(timing.rows.documents, deltaWords).toBe(catchUp.documents);
     expect(timing.rows.passages, deltaWords).toBe(catchUp.passages);
@@ -633,6 +663,7 @@ describe('MOVE-DELTA-TIME', () => {
     expect(parity.status, parityWords).toBe(MIGRATE_EXIT.ok);
     const parityLinesOut = parity.stdout.trimEnd().split('\n');
     expect(parityLinesOut.at(-1), parityWords).toBe('move: done');
+    process.stdout.write(`\n--- holo migrate parity ---\n${parity.stdout}`);
 
     // ── TC-3: no `--env` is refused before any request is built ────────────
     const noEnv = await runHolo(
