@@ -1093,8 +1093,16 @@
           ]
         },
         "HUPD-001": {
-          "status": "pending",
-          "merge_sha": null
+          "status": "completed",
+          "merge_sha": "691775fe4a3b55ace57ed50fade4848fe0b80e9f",
+          "attempts": [
+            {
+              "at": "2026-11-09T13:35:29.489977Z",
+              "kind": "implementer",
+              "ref": "ses_e3fa2af01ffeWUZwn8No3aEURw",
+              "by": "sprint_handoff register-implementer"
+            }
+          ]
         },
         "MON-001": {
           "status": "completed",
@@ -1113,7 +1121,7 @@
           "merge_sha": null
         },
         "RDR-001": {
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "1547c67a46a9c115e7d07844ccd47a3706d9d1de",
           "attempts": [
             {
@@ -1179,8 +1187,16 @@
           ]
         },
         "RDR-003": {
-          "status": "pending",
-          "merge_sha": null
+          "status": "landed",
+          "merge_sha": "9966c1ab67c5bfcf722d1afd4a6239200b9718db",
+          "attempts": [
+            {
+              "at": "2026-11-09T14:53:45.207385Z",
+              "kind": "implementer",
+              "ref": "ses_e3f46e19cffe0r90e3egvBzfqa",
+              "by": "sprint_handoff register-implementer"
+            }
+          ]
         },
         "SHIP-001": {
           "status": "in_review",
@@ -1196,6 +1212,12 @@
               "at": "2026-11-09T09:59:51.043132Z",
               "kind": "implementer",
               "ref": "ses_e407baa91ffeXLI1XM6iP4NMVp",
+              "by": "sprint_handoff register-implementer"
+            },
+            {
+              "at": "2026-11-09T13:21:26.727094Z",
+              "kind": "implementer",
+              "ref": "ses_e3fa2af04ffeqn4G55IQX8JQEG",
               "by": "sprint_handoff register-implementer"
             }
           ]
