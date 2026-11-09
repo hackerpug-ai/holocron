@@ -16,6 +16,12 @@
 import { EXPORT_STAGE } from './export.ts';
 import { D1_IMPORT_STAGE } from './load/d1-import.ts';
 import { R2_UPLOAD_STAGE } from './load/r2-upload.ts';
+import { EMBED_QUEUE_STAGE } from './load/reembed.ts';
 import type { Stage } from './stages.ts';
 
-export const STAGES: readonly Stage[] = [EXPORT_STAGE, D1_IMPORT_STAGE, R2_UPLOAD_STAGE];
+export const STAGES: readonly Stage[] = [
+  EXPORT_STAGE,
+  D1_IMPORT_STAGE,
+  R2_UPLOAD_STAGE,
+  EMBED_QUEUE_STAGE,
+];
