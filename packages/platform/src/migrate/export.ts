@@ -16,8 +16,10 @@
  *   minted. `0 of <n> documents` in the printed line is counted from the rows
  *   that were written, not asserted; a nonzero count refuses the run instead of
  *   printing a number that is wrong.
- * - A `--since` / `--until` window narrows every table on its own `created_at`,
- *   so MOVE-008 can replay exactly the rows the old system wrote in a window.
+ * - A `--since` / `--until` window narrows every table on the column that says
+ *   when that table's row changed: `created_at` for the four append-only tables,
+ *   `updated_at` for `documents`, which is mutated in place. MOVE-008 can then
+ *   replay exactly the rows the old system wrote in a window.
  *
  * The export is also stage 10 of the rehearsal (`EXPORT_STAGE`), and its `verify`
  * is what makes a rerun cheap: the bundle is reopened and every part's sha256 is
@@ -67,8 +69,25 @@ export const MOVING_TABLE_LABELS: Readonly<Record<MovingTable, string>> = {
 /** The bundle's own byte directory: what the upload stage reads. */
 export const BUNDLE_BLOBS_DIR = 'blobs';
 
-/** The one column a `--since` / `--until` window compares. */
-const WINDOW_COLUMN = 'created_at';
+/**
+ * The column a `--since` / `--until` window compares, per table.
+ *
+ * `document_assets`, `sources`, `passages` and `file_objects` are append-only:
+ * the instant a row entered the table is the instant it changed, so
+ * `created_at` is the window column. `documents` is not — it is mutated in
+ * place, and `0048_documents_updated_at.sql`'s `documents_touch_updated_at`
+ * trigger bumps `updated_at` on every UPDATE. Windowed on `created_at`, a
+ * document edited inside the window would be missing while every passage
+ * chunked from it came back, and the replay would recreate an orphan passage
+ * whose document the copy never carried.
+ */
+const WINDOW_COLUMNS: Readonly<Record<MovingTable, string>> = {
+  documents: 'updated_at',
+  document_assets: 'created_at',
+  sources: 'created_at',
+  passages: 'created_at',
+  file_objects: 'created_at',
+};
 
 /**
  * Each table's columns, written out.
@@ -141,6 +160,14 @@ export interface ExportReport {
 export interface ExportOptions extends RowWindow {
   /** The snapshot directory to read. */
   readonly snapshotDir: string;
+  /**
+   * Where the parts go; `<snapshot>/bundle` when absent.
+   *
+   * A caller that wants its window written somewhere else — MOVE-008's catch-up
+   * copy is one — points this at its own directory rather than building a
+   * snapshot-shaped view of the snapshot whose only difference is `bundle`.
+   */
+  readonly bundleDir?: string;
   /** Where a caller's per-table lines go; a stage prints nothing of its own. */
   readonly print?: (line: string) => void;
 }
@@ -170,12 +197,13 @@ function windowLiteral(value: string, flag: string): string {
 
 /** One table's statement, narrowed to the window when the operator named one. */
 function statementFor(table: MovingTable, window: RowWindow): string {
+  const column = WINDOW_COLUMNS[table];
   const clauses: string[] = [];
   if (window.since !== undefined) {
-    clauses.push(`${WINDOW_COLUMN} >= ${windowLiteral(window.since, '--since')}`);
+    clauses.push(`${column} >= ${windowLiteral(window.since, '--since')}`);
   }
   if (window.until !== undefined) {
-    clauses.push(`${WINDOW_COLUMN} < ${windowLiteral(window.until, '--until')}`);
+    clauses.push(`${column} < ${windowLiteral(window.until, '--until')}`);
   }
   const where = clauses.length === 0 ? '' : ` where ${clauses.join(' and ')}`;
   return `${SELECTS[table]}${where} ${ORDERS[table]}`;
@@ -268,6 +296,8 @@ export async function exportSnapshot(options: ExportOptions): Promise<ExportRepo
     );
   }
   const snapshot = readSnapshotManifest(paths.root);
+  const bundleDir =
+    options.bundleDir === undefined ? paths.bundle : path.resolve(options.bundleDir);
   const window: RowWindow = { since: options.since, until: options.until };
   const rows: Record<MovingTable, readonly unknown[]> = {
     documents: [],
@@ -282,7 +312,7 @@ export async function exportSnapshot(options: ExportOptions): Promise<ExportRepo
     for (const table of MOVING_TABLES) {
       const read = await source.query(statementFor(table, window));
       const placements =
-        table === 'file_objects' ? read.map((row) => placeBlob(paths.root, paths.bundle, row)) : [];
+        table === 'file_objects' ? read.map((row) => placeBlob(paths.root, bundleDir, row)) : [];
       rows[table] = transformedRows(table, read, placements);
     }
   } finally {
@@ -301,7 +331,7 @@ export async function exportSnapshot(options: ExportOptions): Promise<ExportRepo
     );
   }
 
-  const manifest = writeBundle(paths.bundle, { taken_at: snapshot.taken_at, rows });
+  const manifest = writeBundle(bundleDir, { taken_at: snapshot.taken_at, rows });
   const counts = {} as Record<MovingTable, number>;
   for (const part of manifest.parts) counts[part.table] = part.rows;
 
@@ -316,7 +346,7 @@ export async function exportSnapshot(options: ExportOptions): Promise<ExportRepo
 
   return {
     snapshotDir: paths.root,
-    bundleDir: paths.bundle,
+    bundleDir,
     takenAt: snapshot.taken_at,
     counts,
     creationWriterDocuments,
