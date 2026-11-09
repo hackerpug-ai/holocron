@@ -38,7 +38,7 @@
  * a key — those are secrets (AGENTS.md, §Secrets), and a log is a place they must
  * not reach.
  */
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -56,6 +56,17 @@ const PACKAGE_DIR = path.resolve(import.meta.dirname, '..', '..');
 const REPO_ROOT = path.resolve(PACKAGE_DIR, '..', '..');
 const ARCHIVE_DIR = path.join(REPO_ROOT, 'packages', 'archive');
 const MONITOR_CONFIG_PATH = path.join(PACKAGE_DIR, 'wrangler.jsonc');
+
+/** The sprint whose locked flows this package owns. */
+const SPRINT_ID = 'sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble';
+
+/**
+ * Where this sprint's locked flows declare their artifact:
+ * `.tmp/<sprint-id>/e2e-evidence/<flow-id>.json`, resolved against this checkout's
+ * own root — the same path `human-flows.json` names, so the file a flow declares
+ * is the file its own playback writes.
+ */
+const FLOW_EVIDENCE_DIR = path.join(REPO_ROOT, '.tmp', SPRINT_ID, 'e2e-evidence');
 
 /** The four titles the monitor sends, one per failure class. */
 const PAGES = 'holocron: PAGES';
@@ -137,11 +148,26 @@ describe('MON-003 — one named message per failure class, on the monitor’s ow
       // The contract's action for this half: read the sink every 10 seconds for
       // 200 seconds.
       const observed = await watchSink(stack, HICCUP_WINDOW_MS, 10_000);
-      expect(observed, 'one failed probe must raise no message').toHaveLength(0);
 
       const hiccupRows = pagesRows(await stack.probeRows()).filter(
         (row) => atOf(row) >= hiccupStart
       );
+
+      // The flow declares `.tmp/<sprint-id>/e2e-evidence/FLOW-ARCH05-health-alert-
+      // pages.json` as the artifact of exactly this playback, so this case writes
+      // that file itself — from the observations above, BEFORE asserting them.
+      // The file is this run's own record; it sits beside the assertions below and
+      // never stands in for one.
+      const oneFailedProbe = {
+        pages_classes_from_first_down: hiccupRows.map(classOf),
+        sink_messages: observed.length,
+      };
+      writeFlowArtifact('FLOW-ARCH05-health-alert-pages', {
+        first_observed_at: iso(hiccupStart),
+        one_failed_probe: oneFailedProbe,
+      });
+
+      expect(observed, 'one failed probe must raise no message').toHaveLength(0);
       expect(hiccupRows.length, 'the hiccup and its recovery were probed').toBeGreaterThanOrEqual(
         3
       );
@@ -181,34 +207,62 @@ describe('MON-003 — one named message per failure class, on the monitor’s ow
         summarizeMessages
       );
       const pagesMessages = withMessage.filter((message) => message.title === PAGES);
+      const alert = pagesMessages[0];
+      const arrival = alert === undefined ? Number.NaN : Date.parse(alert.arrivedAt);
+      const host = new URL(stack.target.url).host;
+
+      // TC-4's rows, read now and judged below.
+      const afterAlert = await stack.probeRows();
+      const beforeAlert = pagesRows(afterAlert).filter(
+        (row) => atOf(row) >= outageStart && atOf(row) <= arrival
+      );
+      const lastTwoBeforeAlert = beforeAlert.slice(-2);
+
+      // One cron tick more: a page that stays down must not be re-announced.
+      const settled = await watchSink(stack, QUIET_WINDOW_MS);
+
+      // The same declared artifact again, now that every observation of this half
+      // exists: the message's title and arrival time, the probe rows behind it and
+      // the timing of the receipt bound — all written before they are asserted.
+      writeFlowArtifact('FLOW-ARCH05-health-alert-pages', {
+        first_observed_at: iso(hiccupStart),
+        one_failed_probe: oneFailedProbe,
+        stopped_page: {
+          started_at: iso(outageStart),
+          first_down_probe_at: iso(firstDownAt),
+          probe_rows_before_alert: lastTwoBeforeAlert.map(probeRowEvidence),
+          alert: {
+            title: alert?.title ?? null,
+            outcome: alert?.outcome ?? null,
+            arrived_at: alert?.arrivedAt ?? null,
+            received_within_ms: arrival - firstDownAt,
+            body_names_host: alert?.body.includes(host) ?? false,
+            body_names_503: alert?.body.includes('503') ?? false,
+          },
+          wrong_content_messages: withMessage.filter((message) => message.title === WRONG).length,
+          after_quiet_window: settled.map((message) => `${message.title}/${message.outcome}`),
+        },
+      });
+
       expect(pagesMessages, `exactly one ${PAGES} message`).toHaveLength(1);
-      const alert = pagesMessages[0] as SinkMessage;
-      const arrival = Date.parse(alert.arrivedAt);
+      expect(alert?.title, 'the operator reads holocron: PAGES').toBe('holocron: PAGES');
 
       // TC-2 — the five-minute receipt bound, measured from the first failure.
       expect(arrival - firstDownAt).toBeGreaterThanOrEqual(-CLOCK_SLACK_MS);
       expect(arrival - firstDownAt).toBeLessThanOrEqual(RECEIPT_BOUND_MS);
 
       // TC-3 — the body says which host broke and what it answered.
-      const host = new URL(stack.target.url).host;
-      expect(alert.body, 'the body names the probed host').toContain(host);
-      expect(alert.body, 'the body names the status it saw').toContain('503');
+      expect(alert?.body, 'the body names the probed host').toContain(host);
+      expect(alert?.body, 'the body names the status it saw').toContain('503');
 
       // TC-4 — two consecutive `down` rows precede the message, and the second
       // one is the probe that opened the incident.
-      const afterAlert = await stack.probeRows();
-      const beforeAlert = pagesRows(afterAlert).filter(
-        (row) => atOf(row) >= outageStart && atOf(row) <= arrival
-      );
-      const lastTwoBeforeAlert = beforeAlert.slice(-2);
       expect(lastTwoBeforeAlert.map(classOf)).toEqual(['down', 'down']);
       expect(arrival).toBeGreaterThanOrEqual(atOf(lastTwoBeforeAlert[1]));
 
       // A wrong-content message must never arrive for a stopped page.
       expect(withMessage.filter((message) => message.title === WRONG)).toHaveLength(0);
 
-      // One cron tick more: a page that stays down must not be re-announced.
-      const settled = await watchSink(stack, QUIET_WINDOW_MS);
       expect(
         settled.filter((message) => message.title === PAGES),
         'no second message while the target stays down'
@@ -217,9 +271,11 @@ describe('MON-003 — one named message per failure class, on the monitor’s ow
       report('FLOW-ARCH05-health-alert-pages (stopped page) observations', [
         `run=${stack.runId}`,
         `first_down_probe_at=${iso(firstDownAt)}`,
-        `alert_title=${alert.title} alert_outcome=${alert.outcome}`,
+        `alert_title=${alert?.title} alert_outcome=${alert?.outcome}`,
         `alert_received_within_ms=${arrival - firstDownAt}`,
-        `alert_body_names_host=true alert_body_names_503=${String(alert.body.includes('503'))}`,
+        `alert_body_names_host=true alert_body_names_503=${String(
+          alert?.body.includes('503') ?? false
+        )}`,
         `pages_classes_before_alert=${JSON.stringify(lastTwoBeforeAlert.map(classOf))}`,
         `wrong_content_messages=${withMessage.filter((m) => m.title === WRONG).length}`,
         `after_quiet_window=${JSON.stringify(settled.map((m) => `${m.title}/${m.outcome}`))}`,
@@ -244,12 +300,23 @@ describe('MON-003 — one named message per failure class, on the monitor’s ow
       );
       const servedPages = pagesRows(served);
       const lastFour = servedPages.slice(-4);
+      const servingLedger = await stack.messages();
+
+      // This flow declares `.tmp/<sprint-id>/e2e-evidence/FLOW-ARCH05-wrong-
+      // content-alert.json`; the case writes it itself, from the observations it
+      // made, before asserting them.
+      const servingPage = {
+        pages_classes: servedPages.map(classOf),
+        sink_messages: servingLedger.length,
+      };
+      writeFlowArtifact('FLOW-ARCH05-wrong-content-alert', { serving_page: servingPage });
+
       expect(lastFour.map(classOf)).toEqual(['ok', 'ok', 'ok', 'ok']);
       expect(
         servedPages.filter((row) => classOf(row) === 'wrong_content'),
         'a serving page is never classed wrong_content'
       ).toHaveLength(0);
-      expect(await stack.messages(), 'a serving page raises no message').toHaveLength(0);
+      expect(servingLedger, 'a serving page raises no message').toHaveLength(0);
 
       report('FLOW-ARCH05-wrong-content-alert (serving page) observations', [
         `run=${stack.runId}`,
@@ -284,9 +351,38 @@ describe('MON-003 — one named message per failure class, on the monitor’s ow
         summarizeMessages
       );
       const wrongMessages = withMessage.filter((message) => message.title === WRONG);
+      const alert = wrongMessages[0];
+      const arrival = alert === undefined ? Number.NaN : Date.parse(alert.arrivedAt);
+
+      // TC-7's rows, read now and judged below.
+      const rows = await stack.probeRows();
+      const beforeAlert = pagesRows(rows).filter(
+        (row) => atOf(row) >= wrongStart && atOf(row) <= arrival
+      );
+      const lastTwoBeforeAlert = beforeAlert.slice(-2);
+
+      // The same declared artifact again, complete: the message's title and
+      // arrival time and the two rows that preceded it, written before asserted.
+      writeFlowArtifact('FLOW-ARCH05-wrong-content-alert', {
+        serving_page: servingPage,
+        wrong_content_page: {
+          started_at: iso(wrongStart),
+          first_wrong_content_probe_at: iso(firstWrongAt),
+          probe_rows_before_alert: lastTwoBeforeAlert.map(probeRowEvidence),
+          alert: {
+            title: alert?.title ?? null,
+            outcome: alert?.outcome ?? null,
+            arrived_at: alert?.arrivedAt ?? null,
+            received_within_ms: arrival - firstWrongAt,
+          },
+          pages_messages: withMessage.filter((message) => message.title === PAGES).length,
+        },
+      });
+
       expect(wrongMessages, `exactly one ${WRONG} message`).toHaveLength(1);
-      const alert = wrongMessages[0] as SinkMessage;
-      const arrival = Date.parse(alert.arrivedAt);
+      expect(alert?.title, 'the operator reads holocron: WRONG CONTENT').toBe(
+        'holocron: WRONG CONTENT'
+      );
 
       // TC-6 — the five-minute receipt bound, measured from the first failure.
       expect(arrival - firstWrongAt).toBeGreaterThanOrEqual(-CLOCK_SLACK_MS);
@@ -294,11 +390,6 @@ describe('MON-003 — one named message per failure class, on the monitor’s ow
 
       // TC-7 — two consecutive `wrong_content` rows, each with HTTP 200: the
       // status alone was healthy, and the class says it was not the page.
-      const rows = await stack.probeRows();
-      const beforeAlert = pagesRows(rows).filter(
-        (row) => atOf(row) >= wrongStart && atOf(row) <= arrival
-      );
-      const lastTwoBeforeAlert = beforeAlert.slice(-2);
       expect(lastTwoBeforeAlert.map(classOf)).toEqual(['wrong_content', 'wrong_content']);
       expect(lastTwoBeforeAlert.map((row) => Number(row.http_status))).toEqual([200, 200]);
 
@@ -311,7 +402,7 @@ describe('MON-003 — one named message per failure class, on the monitor’s ow
       report('FLOW-ARCH05-wrong-content-alert observations', [
         `run=${stack.runId}`,
         `first_wrong_content_probe_at=${iso(firstWrongAt)}`,
-        `alert_title=${alert.title} alert_outcome=${alert.outcome}`,
+        `alert_title=${alert?.title} alert_outcome=${alert?.outcome}`,
         `alert_received_within_ms=${arrival - firstWrongAt}`,
         `pages_classes_before_alert=${JSON.stringify(lastTwoBeforeAlert.map(classOf))}`,
         `pages_statuses_before_alert=${JSON.stringify(
@@ -352,6 +443,9 @@ describe('MON-003 — one named message per failure class, on the monitor’s ow
       );
       const recoveredMessages = recovered.filter((message) => message.title === RECOVERED);
       expect(recoveredMessages, `exactly one ${RECOVERED} message`).toHaveLength(1);
+      expect(recoveredMessages[0]?.title, 'the operator reads holocron: RECOVERED').toBe(
+        'holocron: RECOVERED'
+      );
 
       // The incident row exists from the announcement; its `opened_at` is the
       // first failure the three-probe observation below is measured against.
@@ -452,6 +546,10 @@ describe('MON-003 — one named message per failure class, on the monitor’s ow
       expect(ledger[0]?.title).toBe(PAGES);
       expect(ledger[1]?.outcome).toBe('accepted');
       expect(ledger[1]?.title).toBe(PAGES);
+      expect(
+        ledger.map((message) => message.title),
+        'both POSTs carry holocron: PAGES'
+      ).toEqual(['holocron: PAGES', 'holocron: PAGES']);
 
       // TC-13 — exactly one message was delivered, so the retry neither lost nor
       // duplicated the alert.
@@ -550,6 +648,15 @@ describe('MON-003 — one named message per failure class, on the monitor’s ow
     expect(alert.TITLES.door).toBe(DOOR);
     expect(alert.TITLES.recovered).toBe(RECOVERED);
 
+    // The four titles the operator actually reads, named literally here: the
+    // alert surface is only proved by the words that reach the operator.
+    expect(titles, 'the four titles the operator reads').toEqual([
+      'holocron: PAGES',
+      'holocron: WRONG CONTENT',
+      'holocron: DOOR',
+      'holocron: RECOVERED',
+    ]);
+
     report('MON-TITLES-NAMED-PER-CLASS observations', [
       `titles=${JSON.stringify(titles)}`,
       `distinct=${new Set(titles).size}`,
@@ -600,6 +707,7 @@ describe('MON-003 — one named message per failure class, on the monitor’s ow
       const doorMessages = withMessage.filter((message) => message.title === DOOR);
       // TC-20 — exactly one DOOR message.
       expect(doorMessages, `exactly one ${DOOR} message`).toHaveLength(1);
+      expect(doorMessages[0]?.title, 'the operator reads holocron: DOOR').toBe('holocron: DOOR');
       const alert = doorMessages[0] as SinkMessage;
       const arrival = Date.parse(alert.arrivedAt);
 
@@ -634,6 +742,13 @@ describe('MON-003 — one named message per failure class, on the monitor’s ow
       // TC-23 — no page message was raised by a door-only failure.
       expect(withMessage.filter((message) => message.title === PAGES)).toHaveLength(0);
       expect(withMessage.filter((message) => message.title === WRONG)).toHaveLength(0);
+      expect(
+        withMessage.filter(
+          (message) =>
+            message.title === 'holocron: PAGES' || message.title === 'holocron: WRONG CONTENT'
+        ),
+        'a door-only failure raises no page message'
+      ).toHaveLength(0);
 
       report('MON-DOOR-ONLY-ALERT (broken door) observations', [
         `run=${broken.runId}`,
@@ -676,6 +791,7 @@ describe('MON-003 — one named message per failure class, on the monitor’s ow
       );
       const doorMessages = withMessage.filter((message) => message.title === DOOR);
       expect(doorMessages, `exactly one ${DOOR} message`).toHaveLength(1);
+      expect(doorMessages[0]?.title, 'the operator reads holocron: DOOR').toBe('holocron: DOOR');
       const alert = doorMessages[0] as SinkMessage;
       expect(alert.body, 'the body names the refused key').toContain('DOOR_KEY_REFUSED');
       expect(withMessage.filter((message) => message.title === PAGES)).toHaveLength(0);
@@ -733,6 +849,20 @@ function iso(ms: number): string {
 /** A row set as one safe line: target, class and time — never a detail or a host. */
 function summarizeRows(rows: readonly ProbeRow[]): string {
   return rows.map((row) => `${targetOf(row)}:${classOf(row)}@${atOf(row)}`).join(' ');
+}
+
+/**
+ * One probe row as an artifact records it: the target, the class the monitor
+ * assigned, when it happened and the status the target answered. Never the row's
+ * `detail`, which is where a probe keeps what it saw.
+ */
+function probeRowEvidence(row: ProbeRow): Record<string, unknown> {
+  return {
+    target: targetOf(row),
+    class: classOf(row),
+    at: iso(atOf(row)),
+    http_status: Number(row.http_status),
+  };
 }
 
 /** A ledger as one safe line: title and outcome — never a body. */
@@ -909,4 +1039,36 @@ function parseJsonArray<T>(stdout: string): T[] {
 /** One case's observations, as the run's evidence. */
 function report(title: string, lines: readonly string[]): void {
   console.info([`\n${title}:`, ...lines.map((line) => `  ${line}`)].join('\n'));
+}
+
+/**
+ * Writes a locked flow's DECLARED artifact: `.tmp/<sprint-id>/e2e-evidence/
+ * <flow-id>.json`, the exact path `human-flows.json` names for that flow, resolved
+ * against this checkout's root.
+ *
+ * The file is created by the flow's own playback, from the observations that
+ * playback just made, and it is written BEFORE those observations are asserted —
+ * so the artifact is a record of what happened, never a fixture that makes the
+ * assertions true. It carries titles, classes, statuses and timings only: no
+ * message body, no probed host, no webhook address and no key (AGENTS.md,
+ * §Secrets).
+ */
+function writeFlowArtifact(flowId: string, observations: Record<string, unknown>): string {
+  mkdirSync(FLOW_EVIDENCE_DIR, { recursive: true });
+  const artifact = path.join(FLOW_EVIDENCE_DIR, `${flowId}.json`);
+  writeFileSync(
+    artifact,
+    `${JSON.stringify(
+      {
+        flow: flowId,
+        sprint: SPRINT_ID,
+        recorded_at: iso(Date.now()),
+        ...observations,
+      },
+      null,
+      2
+    )}\n`,
+    'utf8'
+  );
+  return artifact;
 }
