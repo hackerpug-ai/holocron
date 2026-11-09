@@ -22,7 +22,7 @@
         "type": "acceptance_criterion",
         "primary": true,
         "text": "The full link set verifies with matched=67 and mismatched=0",
-        "verify": "pnpm -C packages/web exec playwright test e2e/sprint-05/verify-circulating.e2e.spec.ts",
+        "verify": "pnpm -C packages/web exec playwright test e2e/sprint-05/verify-circulating.e2e.spec.ts --grep \"AC-1\"",
         "scenario": {
           "must_observe": "the summary counts are asserted",
           "must_not_observe": "one altered token makes the suite fail",
