@@ -783,8 +783,8 @@
           ]
         },
         "MOVE-001": {
-          "status": "in_review",
-          "merge_sha": null,
+          "status": "landed",
+          "merge_sha": "bab76790e1e71407d81d16b408254800474ad3cc",
           "attempts": [
             {
               "at": "2026-11-08T13:28:50.521239Z",
@@ -1103,7 +1103,7 @@
           ]
         },
         "DPRB-001": {
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "6a6c29bbcc8007412f875697c755c6449eab2d25",
           "attempts": [
             {
