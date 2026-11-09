@@ -23,18 +23,23 @@
  * 3. `wrangler versions upload`. The version takes no traffic; Cloudflare serves
  *    it at its own Version Preview URL (which `preview_urls` in wrangler.jsonc
  *    is what makes exist).
- * 4. `check:candidate-door <version preview url>/mcp` (DPRB-002), a write-free
+ * 4. Wait, bounded and logged, until that address is routable. The upload returns
+ *    before the edge knows the hostname, and the first seconds answer Cloudflare's
+ *    own 404 `error 1042` — reading that as the door's verdict refused healthy
+ *    candidates and rolled back good versions.
+ * 5. `check:candidate-door <version preview url>/mcp` (DPRB-002), a write-free
  *    door contract against that one address. Exit 1 or 2, or an output without a
  *    verdict line, refuses: the check's lines are printed, `PROMOTION REFUSED`
  *    names the version, and no `wrangler versions deploy` runs at all.
- * 5. On exit 0 only: `wrangler versions deploy <candidate>@10 <previous>@90`,
+ * 6. On exit 0 only: `wrangler versions deploy <candidate>@10 <previous>@90`,
  *    then `@50`, then `@100`, with the check after each step. After 10 % and
  *    50 % the check runs on the candidate's Version Preview URL only, because
  *    the Worker's own address then serves both versions and the check's
- *    `catalog` line compares against this checkout. After 100 %, once
+ *    `catalog` line compares against this checkout. Each step's address is
+ *    waited for the same way before it is judged. After 100 %, once
  *    `deployments status` shows the candidate alone and 30 seconds have passed,
  *    it also runs against the Worker's own address.
- * 6. A failed check after a step runs a real `wrangler rollback <previous>` and
+ * 7. A failed check after a step runs a real `wrangler rollback <previous>` and
  *    exits 1. A rollback that fails prints no `ROLLED BACK` line: a rollback
  *    that is printed and not run is how a broken version stays live.
  *
@@ -100,6 +105,26 @@ const STEPS = [10, 50, 100];
 const SETTLE_AFTER_FULL_MS = 30_000;
 /** How long the own address may take to report the candidate at 100 %. */
 const FULL_TRAFFIC_DEADLINE_MS = 60_000;
+
+/**
+ * How long an address this run just published may take to become routable.
+ *
+ * `wrangler versions upload` returns as soon as the account holds the version;
+ * the Version Preview hostname is not routed at the edge for the first few
+ * seconds. Waiting is the difference between judging the candidate and judging
+ * Cloudflare's error page.
+ */
+const ROUTABLE_BUDGET_MS = 60_000;
+/** How often a not-yet-routable address is asked again. */
+const ROUTABLE_POLL_MS = 1_000;
+/**
+ * How many routable answers in a row make an address settled rather than merely
+ * seen. The route lands per edge, so one good answer says nothing about the edge
+ * the check will reach a second later.
+ */
+const ROUTABLE_STABLE_POLLS = 5;
+/** One routability probe: a keyless request, so a stall is bounded like a door check. */
+const ROUTABLE_PROBE_TIMEOUT_MS = 10_000;
 
 /** A wrangler call builds and uploads the Worker; a hang is a bug, not a slow account. */
 const WRANGLER_TIMEOUT_MS = 600_000;
@@ -236,6 +261,90 @@ function sleep(ms) {
   return new Promise((resolve) => {
     setTimeout(resolve, ms);
   });
+}
+
+/** The keyless `initialize` one routability probe POSTs: a door answers it 401. */
+const ROUTABLE_PROBE_REQUEST = {
+  jsonrpc: '2.0',
+  id: 1,
+  method: 'initialize',
+  params: {
+    protocolVersion: '2025-06-18',
+    capabilities: {},
+    clientInfo: { name: 'promote-archive-routable-probe', version: '1.0.0' },
+  },
+};
+
+/**
+ * The Cloudflare error code in a response body, when that body is Cloudflare's
+ * own error page rather than the door's answer.
+ *
+ * 1042 is `workers_dev_script_not_found` — "no Workers script was found for
+ * this host" — and 1104 is the same "no such Worker" refusal on a route. Both
+ * mean the name was published a moment ago and the edge does not know it yet.
+ */
+function routeErrorCode(body) {
+  return /"error_code"\s*:\s*(1042|1104)\b/.exec(body)?.[1];
+}
+
+/**
+ * Waits until `address` answers something other than Cloudflare's 1042/1104.
+ *
+ * A version uploaded a second ago is not routable on its Version Preview
+ * hostname for the first few seconds: the edge answers its own 404 error page,
+ * not the door. The candidate check reads that window as `default deny: FAIL …
+ * got HTTP 404` and `catalog: FAIL … Error 1042`, so a perfectly good candidate
+ * was reported as `candidate door: FAIL` and never promoted — the same
+ * false-refusal class as the `/mcp/mcp` defect. So the not-yet-routable answer
+ * is a wait, bounded and logged, and never a verdict of its own.
+ *
+ * Only Cloudflare's own error page is waited for. Any other answer — a 401, a
+ * 500, a tool list — ends the wait at once and is judged by the check exactly
+ * as before, and an address that never becomes routable is still handed to the
+ * check, so a candidate that is genuinely dead or broken is still refused.
+ */
+async function waitUntilRoutable(address, label) {
+  const started = Date.now();
+  let attempts = 0;
+  let streak = 0;
+  let last = 'no answer';
+
+  while (Date.now() - started < ROUTABLE_BUDGET_MS) {
+    attempts += 1;
+    let response;
+    try {
+      response = await fetch(`${address}/mcp`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          accept: 'application/json, text/event-stream',
+        },
+        body: JSON.stringify(ROUTABLE_PROBE_REQUEST),
+        signal: AbortSignal.timeout(ROUTABLE_PROBE_TIMEOUT_MS),
+      });
+    } catch (error) {
+      last = error instanceof Error ? error.message : String(error);
+      streak = 0;
+      await sleep(ROUTABLE_POLL_MS);
+      continue;
+    }
+
+    const body = await response.text();
+    const code = routeErrorCode(body);
+    last = code === undefined ? `HTTP ${response.status}` : `HTTP ${response.status} error ${code}`;
+    streak = code === undefined ? streak + 1 : 0;
+    if (streak >= ROUTABLE_STABLE_POLLS) {
+      console.log(
+        `${label}: routable after ${String(Date.now() - started)} ms (${String(attempts)} poll(s), ${String(streak)} in a row, ${last})`
+      );
+      return;
+    }
+    await sleep(ROUTABLE_POLL_MS);
+  }
+
+  console.log(
+    `${label}: still not routable after ${String(ROUTABLE_BUDGET_MS)} ms (${String(attempts)} poll(s), longest streak ${String(streak)}, ${last}); the check judges it`
+  );
 }
 
 /**
@@ -403,6 +512,11 @@ async function main() {
   console.log(`candidate: ${candidate}`);
   console.log(`candidate preview: ${previewUrl}`);
 
+  // The upload has returned, but the edge does not route this hostname yet for
+  // the first seconds. Waiting here is what keeps a healthy candidate from being
+  // refused on Cloudflare's own 404.
+  await waitUntilRoutable(previewUrl, 'candidate preview');
+
   /**
    * Runs the candidate-door check against one address and returns its verdict.
    *
@@ -481,6 +595,9 @@ async function main() {
 
       // The Worker's own address serves both versions while traffic is split, so
       // only the candidate's own Version Preview URL states what this version is.
+      // A hostname can flap while a deployment settles; a flap is the edge not
+      // routing it, not the candidate failing, so it is waited for, never judged.
+      await waitUntilRoutable(previewUrl, `${percentage}%: candidate preview`);
       const verdict = check(previewUrl);
       if (!verdict.pass) {
         console.log(`${percentage}%: candidate door: FAIL`);
@@ -521,6 +638,7 @@ async function main() {
       if (ownAddress === null) {
         continue;
       }
+      await waitUntilRoutable(ownAddress, '100%: worker address');
       const workerVerdict = check(ownAddress);
       if (!workerVerdict.pass) {
         console.log('100%: worker door: FAIL');

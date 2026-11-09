@@ -72,6 +72,26 @@ const CLI_TIMEOUT_MS = 240_000;
 /** A delete or a revoke is one API call. */
 const TEARDOWN_TIMEOUT_MS = 120_000;
 
+/**
+ * How long a Worker this case just created may take to answer on its own
+ * workers.dev address.
+ *
+ * `wrangler deploy` returns as soon as the account holds the script; the edge
+ * does not route the name for the first few seconds and answers its own 404
+ * `error 1042` instead. Waiting is the difference between reading the door and
+ * reading Cloudflare's error page.
+ */
+const ROUTING_BUDGET_MS = 60_000;
+/** How often a not-yet-routable address is asked again. */
+const ROUTING_POLL_MS = 1_000;
+/**
+ * How many routable answers in a row make the name settled rather than merely
+ * seen. A brand-new workers.dev name answers 1042 from some edges for ~10s after
+ * the first edge answers it, and the door loop reads the Worker once a second
+ * for the length of the case, so one good answer is not enough to start it.
+ */
+const ROUTING_STABLE_POLLS = 10;
+
 /** A 36-character UUID: the only shape a version id may have. */
 const UUID_IN_LINE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/;
 /** ANSI escapes, built without a control character in the source. */
@@ -281,6 +301,21 @@ function uploadedPreviewUrl(output: string): string | null {
 }
 
 /**
+ * True when a deploy failed only because the name it created is not ready at the
+ * edge yet.
+ *
+ * Two answers say that, and nothing else does: `10007 This Worker does not exist`
+ * (the account has the script but not yet the Worker) and `10013` on the
+ * `/subdomain` call (the script uploaded, but enabling its workers.dev route did
+ * not land). Both are the same real deploy still settling, so both are retried
+ * and nothing else is — a deploy that failed for any other reason fails at once.
+ */
+function nameNotReadyYet(detail: string): boolean {
+  if (detail.includes('code: 10007')) return true;
+  return detail.includes('code: 10013') && detail.includes('/subdomain');
+}
+
+/**
  * The run-scoped ship Worker: the preview stack's real bindings under a name
  * this case owns, plus a read-only client issued by the real CLI.
  *
@@ -361,6 +396,13 @@ async function openShipStack(run: string): Promise<ShipStack> {
     // not exist` to the call that follows its own script upload: the account has
     // the script but not yet the Worker. That is the same real deploy finishing,
     // not a different one, so it is retried three times and nothing else is.
+    //
+    // The same deploy also lags at the edge: `/subdomain` can answer `10013`
+    // while the workers.dev route is being enabled, and `deployments status`
+    // knows the version while the edge still answers its own 404 `error 1042`
+    // for the hostname. Both are the same "not there yet" and are folded into the
+    // same retry — a case must never start by reading Cloudflare's error page
+    // instead of the door.
     let serving: VersionShare[] | null = null;
     let detail = '';
     for (let attempt = 0; attempt < 3 && serving === null; attempt += 1) {
@@ -391,7 +433,17 @@ async function openShipStack(run: string): Promise<ShipStack> {
           detail = `${detail}${both(status)}`;
         }
       }
-      if (serving === null && !detail.includes('code: 10007')) break;
+      if (serving === null) {
+        // Only a name the edge does not know yet is retried; a build failure, a
+        // refused auth or a genuine API error stops the loop with its own output.
+        if (!nameNotReadyYet(detail)) break;
+        continue;
+      }
+      // The deployment list knows the version; the edge may not know the name.
+      if (!(await waitUntilRoutable(workerDoorUrl(name)))) {
+        serving = null;
+        detail = `${detail}\n${name} never answered on its own workers.dev address`;
+      }
     }
     if (serving === null) {
       throw new Error(
@@ -627,6 +679,71 @@ async function keylessPost(url: string): Promise<{ status: number; body: string 
   return { status: response.status, body: await response.text() };
 }
 
+/**
+ * The Cloudflare error code in a body, when that body is Cloudflare's own error
+ * page rather than the door's answer.
+ *
+ * 1042 is `workers_dev_script_not_found` — "no Workers script was found for this
+ * host" — and 1104 is the same "no such Worker" refusal on a route. Both mean the
+ * name was published a moment ago and the edge does not know it yet.
+ */
+function routeErrorCode(body: string): string | undefined {
+  return /"error_code"\s*:\s*(1042|1104)\b/u.exec(body)?.[1];
+}
+
+/**
+ * Waits until `doorUrl` answers something other than Cloudflare's 1042/1104, and
+ * keeps answering it.
+ *
+ * A Worker that `wrangler deploy` has just created is not routable on
+ * workers.dev for the first seconds: the edge answers its own 404 error page,
+ * not the door, so a `tools/list` that follows the deploy reads `HTTP 404 error
+ * 1042` and the case dies before its first assertion. That is the same deploy
+ * still landing, not a different one, so it is waited for — bounded and logged.
+ *
+ * One good answer is not enough: the route lands per edge, so a name answers the
+ * door from one edge while another still says 1042 for several seconds. The wait
+ * therefore requires `ROUTING_STABLE_POLLS` answers in a row, which is what
+ * makes the name settled before a twenty-second door loop starts reading it.
+ *
+ * Only Cloudflare's own error page is waited for. Anything else — a 401, a 500,
+ * a tool list — is a routable answer and is used exactly as before, so the wait
+ * can never turn a real failure into a pass.
+ */
+async function waitUntilRoutable(doorUrl: string): Promise<boolean> {
+  const started = Date.now();
+  let attempts = 0;
+  let streak = 0;
+  let last = 'no answer';
+
+  while (Date.now() - started < ROUTING_BUDGET_MS) {
+    attempts += 1;
+    try {
+      const answer = await keylessPost(doorUrl);
+      const code = routeErrorCode(answer.body);
+      last = code === undefined ? `HTTP ${answer.status}` : `HTTP ${answer.status} error ${code}`;
+      streak = code === undefined ? streak + 1 : 0;
+      if (streak >= ROUTING_STABLE_POLLS) {
+        observe(
+          'routable after',
+          `${Date.now() - started} ms, ${attempts} poll(s), ${streak} answer(s) in a row, last ${last}`
+        );
+        return true;
+      }
+    } catch (error) {
+      last = error instanceof Error ? error.message : String(error);
+      streak = 0;
+    }
+    await sleep(ROUTING_POLL_MS);
+  }
+
+  observe(
+    'routable after',
+    `gave up after ${ROUTING_BUDGET_MS} ms, ${attempts} poll(s), longest streak ${streak}, last ${last}`
+  );
+  return false;
+}
+
 interface DoorLoop {
   /** One entry per completed `tools/list`, each the sorted tool-name set. */
   readonly answers: string[][];
@@ -857,6 +974,7 @@ describe('SHIP-001 — an archive version is judged on its own address before it
         observe('previous (100%)', stack.previous);
         observe('promotion exit', promotion.status);
         observe('refusal', lineContaining(promotion.stdout, 'PROMOTION REFUSED:'));
+        observe('candidate address wait', lineContaining(promotion.stdout, 'routable after'));
         observe('check handshake', lineContaining(promotion.stdout, 'handshake:'));
         observe('check verdict', lineContaining(promotion.stdout, 'candidate door:'));
         observe('deployments status after refusal', after);
@@ -966,6 +1084,7 @@ describe('SHIP-001 — an archive version is judged on its own address before it
           'gate on the candidate address',
           lineContaining(promotion.stdout, 'candidate door:')
         );
+        observe('candidate address wait', lineContaining(promotion.stdout, 'routable after'));
         observe('step 10%', lineContaining(promotion.stdout, '10%: candidate door: PASS'));
         observe('step 50%', lineContaining(promotion.stdout, '50%: candidate door: PASS'));
         observe('step 100%', lineContaining(promotion.stdout, '100%: candidate door: PASS'));
@@ -1035,6 +1154,14 @@ describe('SHIP-001 — an archive version is judged on its own address before it
           revoked.status,
           `holo clients revoke ${stack.clientName} --env ${PREVIEW_ENV} exited ${revoked.status}: ${withoutSecret(both(revoked), stack.secret)}`
         ).toBe(0);
+        // The CLI's own line is what proves the client is gone — `revoked
+        // <name> <YYYY-MM-DD> UTC`, printed from the date D1 stored. Without
+        // this the case could pass on a transient failure with the key still
+        // live, so it is asserted here rather than assumed.
+        expect(
+          both(revoked),
+          `holo clients revoke must confirm the client it revoked: ${withoutSecret(both(revoked), stack.secret)}`
+        ).toMatch(new RegExp(`revoked\\s+${stack.clientName}\\s+\\d{4}-\\d{2}-\\d{2} UTC`, 'u'));
 
         const finished = await promotion.done;
 
@@ -1043,6 +1170,19 @@ describe('SHIP-001 — an archive version is judged on its own address before it
           finished.stdout,
           `the failed step must print "10%: candidate door: FAIL":\n${finished.stdout}`
         ).toContain('10%: candidate door: FAIL');
+        // …and the check's own reason for that failure is the revoked key, on the
+        // authenticated handshake probe. Without this a transient edge error
+        // would satisfy the case without the client ever being revoked.
+        expect(
+          finished.stdout,
+          `the 10% failure must be the revoked key, not a transient error:\n${finished.stdout}`
+        ).toContain('handshake: FAIL DOOR_KEY_REFUSED KEY_REVOKED');
+        // The failure is the 10% step, so the key — not a later flap — is what
+        // the rollback answers, and the gate stopped before it took 50%.
+        expect(
+          finished.stdout,
+          `the gate must stop at the 10% step and never take the next one:\n${finished.stdout}`
+        ).not.toContain('50%: moving traffic');
         expect(
           finished.stdout,
           `the gate must print "ROLLED BACK to ${stack.previous}":\n${finished.stdout}`
@@ -1064,7 +1204,10 @@ describe('SHIP-001 — an archive version is judged on its own address before it
 
         observe('ship worker', stack.name);
         observe('previous (100%)', stack.previous);
-        observe('failed step', lineContaining(finished.stdout, 'candidate door: FAIL'));
+        observe('revoke', lineContaining(both(revoked), 'revoked '));
+        observe('failed step', lineContaining(finished.stdout, '10%: candidate door: FAIL'));
+        observe('check reason', lineContaining(finished.stdout, 'handshake: FAIL'));
+        observe('step wait', lineContaining(finished.stdout, 'routable after'));
         observe('rollback', lineContaining(finished.stdout, 'ROLLED BACK to'));
         observe('promotion exit', finished.status);
         observe('deployments status after rollback', after);
