@@ -755,7 +755,7 @@
           ]
         },
         "MOVE-007": {
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "3641efc96ff89db8a2f98700075bd0a1e0bd2476",
           "attempts": [
             {
@@ -827,8 +827,16 @@
           ]
         },
         "MOVE-006": {
-          "status": "pending",
-          "merge_sha": null
+          "status": "in_review",
+          "merge_sha": null,
+          "attempts": [
+            {
+              "at": "2026-11-09T10:13:15.880811Z",
+              "kind": "implementer",
+              "ref": "ses_e407757efffenVcEfQPoUne0bh",
+              "by": "sprint_handoff register-implementer"
+            }
+          ]
         },
         "LOAD-003": {
           "status": "completed",
@@ -1105,8 +1113,8 @@
           "merge_sha": null
         },
         "RDR-001": {
-          "status": "in_review",
-          "merge_sha": null,
+          "status": "landed",
+          "merge_sha": "1547c67a46a9c115e7d07844ccd47a3706d9d1de",
           "attempts": [
             {
               "at": "2026-11-09T08:37:48.373155Z",
@@ -1183,6 +1191,12 @@
               "kind": "implementer",
               "ref": "ses_e41532e64ffd5fsqa7GBAgjEAh",
               "by": "sprint_handoff register-implementer"
+            },
+            {
+              "at": "2026-11-09T09:59:51.043132Z",
+              "kind": "implementer",
+              "ref": "ses_e407baa91ffeXLI1XM6iP4NMVp",
+              "by": "sprint_handoff register-implementer"
             }
           ]
         },
@@ -1194,6 +1208,12 @@
               "at": "2026-11-09T04:32:55.371143Z",
               "kind": "implementer",
               "ref": "ses_e41d5b254ffezCEcUAB1KJjiCP",
+              "by": "sprint_handoff register-implementer"
+            },
+            {
+              "at": "2026-11-09T09:59:46.030699Z",
+              "kind": "implementer",
+              "ref": "ses_e407baa91ffdMIp1Rk8a6h2PJW",
               "by": "sprint_handoff register-implementer"
             }
           ]
