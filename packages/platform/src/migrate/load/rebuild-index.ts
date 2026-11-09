@@ -282,6 +282,30 @@ function rateLimited(result: WranglerResult): boolean {
   return /rate limited|10429|\b429\b/i.test(`${result.stdout}\n${result.stderr}`);
 }
 
+/**
+ * True when Cloudflare failed for a moment rather than refusing.
+ *
+ * A rebuild issues many calls over many minutes, and any one of them can land on
+ * a bad moment of the control plane (a 5xx, a gateway timeout, a reset socket).
+ * Repeating the same call is the right answer; the last attempt is still the
+ * verdict, so nothing is excused forever. A definite answer — including
+ * `vectorize.index.not_found` — never matches, so absence is not retried.
+ */
+function transientlyFailed(result: WranglerResult): boolean {
+  return transientlyFailedText(`${result.stdout}\n${result.stderr}`);
+}
+
+/**
+ * The same test, for a failure that arrived as a thrown message rather than a
+ * child process. A rate limit belongs here too: a read that Cloudflare asked us to
+ * slow down for is not an answer about the index.
+ */
+function transientlyFailedText(text: string): boolean {
+  return /Gateway Timeout|\b50[0234]\b|timed out|ECONNRESET|socket hang up|internal error|rate limited|10429/i.test(
+    text
+  );
+}
+
 /** Wrangler's own words, cleaned of its progress lines. */
 function wranglerDetail(result: WranglerResult): string {
   return `${result.stdout}\n${result.stderr}`
@@ -293,7 +317,7 @@ function wranglerDetail(result: WranglerResult): string {
 }
 
 /**
- * One wrangler call that must succeed, with a 429 waited out.
+ * One wrangler call that must succeed, with a 429 or a transient 5xx waited out.
  *
  * Vectorize refuses bursts with `10429 Rate limited`, and a rebuild of six
  * million tokens issues many calls: a rate limit is a wait, not a failure, and it
@@ -303,7 +327,7 @@ async function wrangler(args: readonly string[]): Promise<WranglerResult> {
   let last: WranglerResult = { code: -1, stdout: '', stderr: 'not run' };
   for (let attempt = 1; attempt <= WRANGLER_ATTEMPTS; attempt += 1) {
     last = await runWranglerOnce(args);
-    if (last.code === 0 || !rateLimited(last)) return last;
+    if (last.code === 0 || (!rateLimited(last) && !transientlyFailed(last))) return last;
     await sleep(5_000 * attempt);
   }
   return last;
@@ -318,7 +342,10 @@ async function readIndex(indexName: string): Promise<IndexShape | null> {
   const result = await wrangler(['vectorize', 'get', indexName, '--json']);
   if (result.code !== 0) {
     const words = `${result.stdout}${result.stderr}`;
-    if (/not found|does not exist|No such|\b404\b/i.test(words)) return null;
+    // Wrangler names an absent index `vectorize.index.not_found` (and older
+    // builds say `not found`); both mean the index is not there to read, which
+    // is the state a first run starts from — not a failure.
+    if (/not found|not_found|does not exist|No such|\b404\b/i.test(words)) return null;
     throw new MigrateError(
       `CF_API_REQUEST: wrangler vectorize get ${indexName} exited ${String(result.code)}: ${wranglerDetail(result)}`,
       MIGRATE_EXIT.couldNotCheck
@@ -605,6 +632,37 @@ function batches<T>(items: readonly T[], size: number): T[][] {
   return out;
 }
 
+/** How many times the verdict read is repeated when the control plane blinks. */
+const VERDICT_ATTEMPTS = 4;
+
+/**
+ * The verifier's verdict, repeated while the failure is only a control-plane
+ * hiccup.
+ *
+ * The verifier lists the whole index through the Cloudflare API, and that listing
+ * can answer `504 Gateway Timeout` while the index is busy taking the vectors this
+ * same run just wrote. A read that failed is not a verdict about the corpus, and
+ * reporting it as one would fail a rebuild that actually landed — so the read is
+ * repeated. The last attempt is still the answer: a real refusal surfaces at once,
+ * and a persistent one surfaces when the attempts run out.
+ */
+async function verdictWithRetry(
+  read: () => Promise<Awaited<ReturnType<typeof verifyVectorCompleteness>>>
+): Promise<Awaited<ReturnType<typeof verifyVectorCompleteness>>> {
+  let last: unknown = new Error('the verdict was never attempted');
+  for (let attempt = 1; attempt <= VERDICT_ATTEMPTS; attempt += 1) {
+    try {
+      return await read();
+    } catch (error) {
+      last = error;
+      const message = error instanceof Error ? error.message : String(error);
+      if (attempt === VERDICT_ATTEMPTS || !transientlyFailedText(message)) break;
+      await sleep(5_000 * attempt);
+    }
+  }
+  throw last;
+}
+
 /**
  * Rebuilds every passage of `target`'s D1 into `options.newIndex` with the second
  * provider, verifies the result by exact passage id, and returns the report.
@@ -707,14 +765,16 @@ export async function rebuildIntoNewIndex(
   }
 
   // The verdict is the verifier's, on the new index: exact ids, not a count.
-  const verdict = await verifyVectorCompleteness(
-    { ...target, indexName: newIndex },
-    {
-      api,
-      space: { ...space, spaceId: OPENAI_EMBEDDING_SPACE_ID },
-      print,
-      ...(options.databaseUrl === undefined ? {} : { databaseUrl: options.databaseUrl }),
-    }
+  const verdict = await verdictWithRetry(() =>
+    verifyVectorCompleteness(
+      { ...target, indexName: newIndex },
+      {
+        api,
+        space: { ...space, spaceId: OPENAI_EMBEDDING_SPACE_ID },
+        print,
+        ...(options.databaseUrl === undefined ? {} : { databaseUrl: options.databaseUrl }),
+      }
+    )
   );
 
   const lines: string[] = [

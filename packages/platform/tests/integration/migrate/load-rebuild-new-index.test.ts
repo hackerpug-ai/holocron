@@ -72,12 +72,14 @@ import {
   NON_REHEARSAL_SENTENCE,
   OPENAI_BASE_URL_NAME,
   OPENAI_EMBEDDING_DIMENSIONS,
+  OPENAI_EMBEDDING_SPACE_ID,
   openAiEmbeddingsUrl,
   REBUILD_REPORT,
 } from '../../../src/migrate/load/rebuild-index.ts';
 import {
   enqueueEmbeddingBackfill,
   readVectorizeState,
+  type VectorizeState,
   verifyVectorCompleteness,
 } from '../../../src/migrate/load/reembed.ts';
 import { startCluster } from '../../../src/migrate/local-cluster.ts';
@@ -473,6 +475,68 @@ async function scalar<T extends Record<string, unknown>>(
   return rows[0];
 }
 
+/**
+ * True when a failure is the Cloudflare control plane having a bad moment: a 5xx,
+ * a gateway timeout, a reset socket or a body that never arrived.
+ *
+ * These are read-backs, and a read that failed is not a verdict about the corpus.
+ * Nothing is excused forever: every caller below has a bounded number of attempts
+ * and a deadline, and the last real refusal is what surfaces.
+ */
+function transientFailure(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error);
+  return /Gateway Timeout|504|50[023]|timed out|ECONNRESET|socket hang up|fetch failed|internal error|rate limited|10429/i.test(
+    message
+  );
+}
+
+/** A read that must not fail because the control plane blinked. */
+async function readWithRetry<T>(label: string, read: () => Promise<T>, attempts = 6): Promise<T> {
+  let last: unknown = new Error(`${label}: never attempted`);
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    try {
+      return await read();
+    } catch (error) {
+      last = error;
+      if (!transientFailure(error) || attempt === attempts) break;
+      await sleep(5_000 * attempt);
+    }
+  }
+  throw last;
+}
+
+/** One index's `vectorize info`, retried past a control-plane hiccup. */
+function readState(indexName: string): Promise<VectorizeState> {
+  return readWithRetry(`reading ${indexName}`, () => readVectorizeState(indexName));
+}
+
+/**
+ * One index's state once two consecutive reads agree, and — when the caller knows
+ * the count D1 holds — once the reported count is that count.
+ *
+ * Vectorize's reported `vectorCount` lags a write and can even go backwards for
+ * some seconds afterwards — LOAD-005 measured the same flapping on a private index
+ * — so a single read is not a settled observation of what the index holds. Two
+ * agreed reads are, and when `expected` is given the value must also be the corpus
+ * D1 holds. The budget still bounds the wait: a value that never settles is
+ * returned as read, and the assertions below decide on it.
+ */
+async function settledState(indexName: string, expected?: number): Promise<VectorizeState> {
+  const deadline = Date.now() + 120_000;
+  let previous = await readState(indexName);
+  for (;;) {
+    await sleep(3_000);
+    const next = await readState(indexName);
+    const agreed =
+      next.vectorCount === previous.vectorCount &&
+      next.processedUpToMutation === previous.processedUpToMutation &&
+      (expected === undefined || next.vectorCount === expected);
+    if (agreed) return next;
+    if (Date.now() >= deadline) return next;
+    previous = next;
+  }
+}
+
 /** Polls `read` until it reports `wanted`, or the deadline passes. */
 async function waitFor<T>(
   read: () => Promise<T>,
@@ -481,30 +545,55 @@ async function waitFor<T>(
   label: string
 ): Promise<T> {
   const deadline = Date.now() + budgetMs;
-  let value = await read();
-  while (!wanted(value)) {
+  let last = 'no attempt finished';
+  for (;;) {
+    try {
+      const value = await read();
+      if (wanted(value)) return value;
+      last = JSON.stringify(value);
+    } catch (error) {
+      // A transient read-back failure leaves the question open, so the poll
+      // continues; anything else is a real refusal and ends the wait now.
+      if (!transientFailure(error)) throw error;
+      last = error instanceof Error ? error.message.slice(0, 400) : String(error);
+    }
     if (Date.now() >= deadline) {
-      throw new Error(
-        `${label} did not reach the wanted state in ${String(budgetMs)}ms: ${JSON.stringify(value)}`
-      );
+      throw new Error(`${label} did not reach the wanted state in ${String(budgetMs)}ms: ${last}`);
     }
     await sleep(2_000);
-    value = await read();
   }
-  return value;
 }
 
-/** The sorted-id SHA-256 of one index's listing. */
-async function idsHash(api: CfApi, indexName: string): Promise<string> {
-  const ids = await waitFor(
-    () => api.listVectorIds(indexName),
-    (listed) => listed.length > 0,
-    180_000,
-    `the listing of ${indexName}`
-  );
+/** The sorted-id SHA-256 of one listing. */
+function idsHashOf(ids: readonly string[]): string {
   return createHash('sha256')
     .update([...ids].sort().join('\n'))
     .digest('hex');
+}
+
+/**
+ * One index's listing, once two consecutive reads agree AND the count is the one
+ * D1 holds.
+ *
+ * The listing is paginated, and a page fetched while the index was still taking
+ * writes can repeat one id and drop another — two reads of the same 144 ids then
+ * hash differently with nothing about the corpus changed. Two agreed reads whose
+ * length is the expected count are a settled observation; the budget still bounds
+ * the wait, and a listing that never settles is returned as read so the caller's
+ * comparison decides.
+ */
+async function settledIds(api: CfApi, indexName: string, expected: number): Promise<string[]> {
+  const deadline = Date.now() + 240_000;
+  let previousHash = '';
+  let current: string[] = [];
+  for (;;) {
+    current = await readWithRetry(`listing ${indexName}`, () => api.listVectorIds(indexName));
+    const hash = idsHashOf(current);
+    if (current.length === expected && hash === previousHash) return current;
+    if (Date.now() >= deadline) return current;
+    previousHash = hash;
+    await sleep(3_000);
+  }
 }
 
 // ── the operator CLI, as a process ─────────────────────────────────────────
@@ -605,7 +694,9 @@ async function destroySecondIndex(indexName: string): Promise<void> {
   const result = await wrangler(['vectorize', 'delete', indexName, '-y']);
   if (
     result.code !== 0 &&
-    !/not found|does not exist|No such/i.test(`${result.stdout}${result.stderr}`)
+    // `vectorize.index.not_found` is an index that was never created — the
+    // rebuild refused before it got that far — so there is nothing to leave behind.
+    !/not found|does not exist|No such|not_found/i.test(`${result.stdout}${result.stderr}`)
   ) {
     throw new Error(
       `LOAD-006 could not delete the second index ${indexName}: ${wranglerDetail(result)}`
@@ -817,9 +908,10 @@ describe('LOAD-006 — a parity failure rebuilds into a new index and the first 
       secondIndexes.push(secondIndex);
 
       // ── the first index as it stands, recorded before anything runs ────
-      const beforeInfo = await readVectorizeState(stack.indexName);
-      const beforeHash = await idsHash(api, stack.indexName);
-      const beforeIds = await api.listVectorIds(stack.indexName);
+      const beforeInfo = await settledState(stack.indexName, passages);
+      // Recorded only once the listing has settled on D1's own passage count.
+      const beforeIds = await settledIds(api, stack.indexName, passages);
+      const beforeHash = idsHashOf(beforeIds);
       log.line(
         `first index before: vectorCount ${String(beforeInfo.vectorCount)}, processedUpToMutation ${String(beforeInfo.processedUpToMutation)}, ${String(beforeIds.length)} ids, sha256 ${beforeHash}`
       );
@@ -881,12 +973,7 @@ describe('LOAD-006 — a parity failure rebuilds into a new index and the first 
         'SELECT id FROM passages ORDER BY id'
       );
       const passageIds = passageRows.map((row) => String(row.id));
-      const newIds = await waitFor(
-        () => api.listVectorIds(secondIndex),
-        (ids) => ids.length === passageIds.length,
-        180_000,
-        'the new index listing every passage'
-      );
+      const newIds = await settledIds(api, secondIndex, passageIds.length);
       const newSet = new Set(newIds);
       const missing = passageIds.filter((id) => !newSet.has(id));
       const extra = newIds.filter((id) => !newSet.has(id));
@@ -933,21 +1020,32 @@ describe('LOAD-006 — a parity failure rebuilds into a new index and the first 
         secondIndex,
         '--ids',
         passageIds[0] as string,
-        '--json',
       ]);
       expect(sampled.code, wranglerDetail(sampled)).toBe(0);
-      const sampleText = sampled.stdout;
-      const values = (JSON.parse(sampleText) as { vectors?: { values?: number[] }[] }).vectors?.[0]
-        ?.values;
+      // `get-vectors` has no `--json`: it prints its array after wrangler's own
+      // banner, so the array is the answer and the banner is not.
+      const sample = JSON.parse(sampled.stdout.slice(sampled.stdout.indexOf('['))) as {
+        id?: string;
+        namespace?: string;
+        metadata?: { embeddingSpaceId?: string };
+        values?: number[];
+      }[];
+      const vector = sample[0];
       log.line(
-        `new index sample vector ${String(passageIds[0])}: ${String(values?.length)} numbers`
+        `new index sample vector ${String(passageIds[0])}: ${String(vector?.values?.length)} numbers, namespace ${String(vector?.namespace)}, space ${String(vector?.metadata?.embeddingSpaceId)}`
       );
-      expect(values?.length).toBe(OPENAI_EMBEDDING_DIMENSIONS);
+      expect(vector?.id).toBe(passageIds[0]);
+      expect(vector?.values?.length).toBe(OPENAI_EMBEDDING_DIMENSIONS);
+      // Written under this D1's own namespace, and stamped with the second
+      // space, so a rebuild can never answer another archive's search and a
+      // mixed index would be visible in the metadata.
+      expect(vector?.namespace).toBe(world.namespace);
+      expect(vector?.metadata?.embeddingSpaceId).toBe(OPENAI_EMBEDDING_SPACE_ID);
 
       // ── the first index again: nothing moved ──────────────────────────
-      const afterInfo = await readVectorizeState(stack.indexName);
-      const afterHash = await idsHash(api, stack.indexName);
-      const afterIds = await api.listVectorIds(stack.indexName);
+      const afterInfo = await settledState(stack.indexName);
+      const afterIds = await settledIds(api, stack.indexName, beforeIds.length);
+      const afterHash = idsHashOf(afterIds);
       log.line(
         `first index after: vectorCount ${String(afterInfo.vectorCount)}, processedUpToMutation ${String(afterInfo.processedUpToMutation)}, ${String(afterIds.length)} ids, sha256 ${afterHash}`
       );
@@ -1011,6 +1109,15 @@ describe('LOAD-006 — a parity failure rebuilds into a new index and the first 
       const world = await buildEmbeddedWorld(log, `load006r-${stamp()}`, caseDir);
       const { stack, secondIndex } = world;
       secondIndexes.push(secondIndex);
+      /**
+       * The index the two refused runs are pointed at.
+       *
+       * Run-scoped on purpose: the claim under test is "refused before any
+       * request, so this index was never created", and a name reused across runs
+       * could answer `not_found` for the wrong reason (an earlier run's leftover,
+       * or one already deleted).
+       */
+      const unreachable = `holocron-archive-unreachable-load006-${stamp()}`;
 
       // The rebuilt world this case starts from: the real command, once.
       const rebuild = await runHolo(
@@ -1035,8 +1142,8 @@ describe('LOAD-006 — a parity failure rebuilds into a new index and the first 
       log.line(`reembed (rebuilt_world) exit ${String(rebuild.code)}:\n${rebuild.stdout}`);
       expect(rebuild.code, `bin/holo migrate reembed\n${rebuild.stderr}`).toBe(0);
 
-      const firstBefore = await readVectorizeState(stack.indexName);
-      const secondBefore = await readVectorizeState(secondIndex);
+      const firstBefore = await settledState(stack.indexName, world.passages);
+      const secondBefore = await settledState(secondIndex, world.passages);
       expect(secondBefore.vectorCount).toBe(firstBefore.vectorCount);
 
       // ── a real 1024-number vector into the 1536-dimension index ────────
@@ -1135,8 +1242,8 @@ describe('LOAD-006 — a parity failure rebuilds into a new index and the first 
       expect(intoFirstWords).toContain(String(EMBEDDING_DIMENSIONS));
 
       // Neither refused write changed anything.
-      const firstAfter = await readVectorizeState(stack.indexName);
-      const secondAfter = await readVectorizeState(secondIndex);
+      const firstAfter = await settledState(stack.indexName);
+      const secondAfter = await settledState(secondIndex);
       log.line(
         `counts after both refusals: first ${String(firstBefore.vectorCount)} -> ${String(firstAfter.vectorCount)}, second ${String(secondBefore.vectorCount)} -> ${String(secondAfter.vectorCount)}`
       );
@@ -1147,16 +1254,7 @@ describe('LOAD-006 — a parity failure rebuilds into a new index and the first 
       // The key is REMOVED from the child's environment, exactly as an operator's
       // shell without it would be — never a fake or empty value.
       const noKey = await runHolo(
-        [
-          'migrate',
-          'reembed',
-          '--env',
-          'rehearsal',
-          '--provider',
-          'openai',
-          '--into',
-          'holocron-archive-unreachable-load006',
-        ],
+        ['migrate', 'reembed', '--env', 'rehearsal', '--provider', 'openai', '--into', unreachable],
         {
           env: { DATABASE_URL: world.telemetry.databaseUrl },
           omit: withoutKey(),
@@ -1179,7 +1277,7 @@ describe('LOAD-006 — a parity failure rebuilds into a new index and the first 
           '--provider',
           'openai',
           '--into',
-          'holocron-archive-unreachable-load006',
+          unreachable,
         ],
         {
           env: { DATABASE_URL: world.telemetry.databaseUrl, OPENAI_API_KEY: key },
@@ -1194,16 +1292,7 @@ describe('LOAD-006 — a parity failure rebuilds into a new index and the first 
       expect(`${production.stdout}${production.stderr}`).toContain(NON_REHEARSAL_SENTENCE);
 
       const preview = await runHolo(
-        [
-          'migrate',
-          'reembed',
-          '--env',
-          'preview',
-          '--provider',
-          'openai',
-          '--into',
-          'holocron-archive-unreachable-load006',
-        ],
+        ['migrate', 'reembed', '--env', 'preview', '--provider', 'openai', '--into', unreachable],
         {
           env: { DATABASE_URL: world.telemetry.databaseUrl, OPENAI_API_KEY: key },
           timeoutMs: 60_000,
@@ -1213,17 +1302,15 @@ describe('LOAD-006 — a parity failure rebuilds into a new index and the first 
       expect(`${preview.stdout}${preview.stderr}`).toContain(NON_REHEARSAL_SENTENCE);
 
       // "Before any request": the index the refusal named was never created.
-      const attempted = await wrangler([
-        'vectorize',
-        'get',
-        'holocron-archive-unreachable-load006',
-        '--json',
-      ]);
+      const attempted = await wrangler(['vectorize', 'get', unreachable, '--json']);
       log.line(
         `the refused runs' index: wrangler vectorize get exit ${String(attempted.code)}: ${wranglerDetail(attempted)}`
       );
       expect(attempted.code).not.toBe(0);
-      expect(`${attempted.stdout}${attempted.stderr}`).toMatch(/not found|does not exist|No such/i);
+      // Wrangler names an absent index `vectorize.index.not_found`.
+      expect(`${attempted.stdout}${attempted.stderr}`).toMatch(
+        /not found|not_found|does not exist|No such/i
+      );
 
       await world.dispose();
       await destroySecondIndex(secondIndex);
