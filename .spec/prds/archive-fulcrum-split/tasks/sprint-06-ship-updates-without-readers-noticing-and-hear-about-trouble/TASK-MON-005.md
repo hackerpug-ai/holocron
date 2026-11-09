@@ -252,6 +252,7 @@ What did NOT change: the objective and success state, AC-1 and AC-2 with TC-1 to
 {
  "version": "1",
  "task_id": "MON-005",
+ "task_type": "FEATURE",
  "tdd_mode": "red_first",
  "verification_policy": {
   "requires_tests": true,
