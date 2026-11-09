@@ -25,7 +25,22 @@
  */
 import { blobsCommand } from '../../migrate/blobs.ts';
 import { runExportCommand } from '../../migrate/export.ts';
+import { inventoryCommand } from '../../migrate/inventory.ts';
+import {
+  readKnownAnswerFile,
+  reportLines,
+  reportJson as reportSearchesJson,
+  runKnownAnswerSearches,
+} from '../../migrate/known-answers.ts';
 import { archiveTarget, readArchiveConfig } from '../../migrate/load/cf-api.ts';
+import {
+  MISSING_KEY_SENTENCE,
+  NON_REHEARSAL_SENTENCE,
+  OPENAI_KEY_NAME,
+  rebuildIntoNewIndex,
+  SECOND_PROVIDER,
+} from '../../migrate/load/rebuild-index.ts';
+import { readEmbeddingSpace, verifyVectorCompleteness } from '../../migrate/load/reembed.ts';
 import { resetArchive } from '../../migrate/load/reset.ts';
 import { runRehearseCommand } from '../../migrate/rehearse.ts';
 import { runSnapshotCommand } from '../../migrate/snapshot.ts';
@@ -36,7 +51,6 @@ import {
   findWriters,
   reportJson,
 } from '../../migrate/writers.ts';
-
 /** What one subcommand receives: its own arguments, and the group's `--json`. */
 export type MigrateContext = {
   /** Every argument after the subcommand's name, `--json` removed. */
@@ -55,6 +69,70 @@ export type MigrateSubcommand = {
   run(context: MigrateContext): Promise<number> | number;
 };
 
+/** The flags `holo migrate searches` takes, each with the sentence its absence earns. */
+const SEARCHES_FLAGS = ['--snapshot', '--env', '--searches'] as const;
+
+type SearchesFlag = (typeof SEARCHES_FLAGS)[number];
+
+/** One flag's value, or the refusal that names it. */
+function flagValue(argv: readonly string[], flag: SearchesFlag): string {
+  for (let index = 0; index < argv.length; index += 1) {
+    const token = argv[index] as string;
+    if (token === flag) {
+      const value = argv[index + 1];
+      if (value === undefined || value.startsWith('--')) {
+        throw new MigrateError(
+          `${flag} needs a value — no search was run. Pass ${flag} <value> to holo migrate searches.`,
+          MIGRATE_EXIT.refused
+        );
+      }
+      return value;
+    }
+    if (token.startsWith(`${flag}=`)) {
+      const value = token.slice(flag.length + 1);
+      if (value === '') {
+        throw new MigrateError(
+          `${flag} needs a value — no search was run. Pass ${flag} <value> to holo migrate searches.`,
+          MIGRATE_EXIT.refused
+        );
+      }
+      return value;
+    }
+  }
+  throw new MigrateError(
+    `${flag} is required — no search was run. Pass ${flag} <value> to holo migrate searches.`,
+    MIGRATE_EXIT.refused
+  );
+}
+
+/**
+ * MOVE-007 — `holo migrate searches`.
+ *
+ * Runs the operator's known-answer searches on the new archive through its door
+ * and on the old system through its own search code, in one run, and exits by
+ * what it found: 0 passed, 1 checked and not passed, 2 a malformed request or a
+ * missing `--env`, 4 the run could not check (the door refused the key, or the
+ * fleet's `embed` role does not answer).
+ */
+async function runSearches(context: MigrateContext): Promise<number> {
+  // `--env` is checked first: it is the flag whose absence the group's contract
+  // names, and a run that cannot name a door has nothing to do with a snapshot.
+  const env = flagValue(context.argv, '--env');
+  const snapshot = flagValue(context.argv, '--snapshot');
+  const file = flagValue(context.argv, '--searches');
+
+  const entries = readKnownAnswerFile(file);
+  const run = await runKnownAnswerSearches({ snapshot, env, searches: entries });
+
+  if (context.json) {
+    process.stdout.write(`${JSON.stringify(reportSearchesJson(run), null, 2)}\n`);
+  } else {
+    for (const line of reportLines(run)) process.stdout.write(`${line}\n`);
+  }
+
+  return run.passed ? MIGRATE_EXIT.ok : MIGRATE_EXIT.notDone;
+}
+
 /**
  * The group's subcommand table.
  *
@@ -65,6 +143,7 @@ export type MigrateSubcommand = {
  * and keep the others.
  */
 export const MIGRATE_SUBCOMMANDS: MigrateSubcommand[] = [
+  inventoryCommand,
   blobsCommand,
   {
     name: 'writers',
@@ -85,6 +164,18 @@ export const MIGRATE_SUBCOMMANDS: MigrateSubcommand[] = [
     run: runReset,
   },
   {
+    name: 'vectors',
+    summary:
+      'say whether every migrated passage has a vector of its own in the rehearsal index (--env rehearsal only)',
+    run: runVectors,
+  },
+  {
+    name: 'reembed',
+    summary:
+      'rebuild every migrated passage into a NEW index with a second provider after a parity failure, and leave the first index untouched (--env rehearsal only)',
+    run: runReembed,
+  },
+  {
     name: 'export',
     summary:
       'write the import bundle from a snapshot — every moving table, no creation writer, every share link unchanged',
@@ -95,6 +186,12 @@ export const MIGRATE_SUBCOMMANDS: MigrateSubcommand[] = [
     summary:
       'run every registered copy stage against one named archive environment, and say what is still running',
     run: ({ argv, json }) => runRehearseCommand(argv, json),
+  },
+  {
+    name: 'searches',
+    summary:
+      "run the operator's known-answer searches on the new archive and on the old system, and say which found their document",
+    run: runSearches,
   },
 ];
 
@@ -111,6 +208,9 @@ const PRODUCTION_SENTENCE =
 
 /** The refusal gate step 8 asserts, printed before any request is built. */
 export const RESET_REFUSAL = 'holo migrate reset: only the rehearsal archive can be emptied';
+
+/** The refusal gate step 19 asserts: only one archive may be checked. */
+export const VECTORS_REFUSAL = 'holo migrate vectors: only the rehearsal archive can be checked';
 
 /** A count as a person reads it: thousands separators, `0` stays `0`. */
 function humanCount(count: number): string {
@@ -195,6 +295,256 @@ async function runReset(context: MigrateContext): Promise<number> {
         ? MIGRATE_EXIT.couldNotCheck
         : MIGRATE_EXIT.notDone;
     throw new MigrateError(message, exitCode);
+  }
+}
+
+/** The one environment a vector check may read: the same archive a reset may empty. */
+const VECTORS_ENVIRONMENT = 'rehearsal';
+
+/**
+ * `holo migrate vectors --env <name>` — the vectors the new archive made for
+ * itself (LOAD-005).
+ *
+ * The report compares exact passage ids, never counts, and it refuses before any
+ * request when it was not pointed at the rehearsal archive: production and
+ * preview are never read by a rehearsal command, and a call with no `--env` gets
+ * MOVE-011's own sentence. Exit codes (lead ruling F2): 0 every passage has its
+ * own vector, 1 checked and not complete, 2 refused or malformed, 4 could not
+ * check (a missing credential, an unreadable index, an unreachable Postgres).
+ */
+async function runVectors(context: MigrateContext): Promise<number> {
+  // The group's own `--env` reader, shared with the reset command.
+  const { env, problem } = resetEnvironment(context.argv);
+  if (problem !== null) {
+    process.stderr.write(`holo migrate vectors: ${problem}\n`);
+    return MIGRATE_EXIT.refused;
+  }
+  if (env === null) {
+    process.stderr.write(`${PRODUCTION_SENTENCE}\n`);
+    return MIGRATE_EXIT.refused;
+  }
+  if (env !== VECTORS_ENVIRONMENT) {
+    // Refuse before any request: not even wrangler.jsonc is read for this name.
+    process.stderr.write(`${VECTORS_REFUSAL}\n`);
+    return MIGRATE_EXIT.refused;
+  }
+
+  try {
+    const target = archiveTarget(VECTORS_ENVIRONMENT, readArchiveConfig());
+    const space = readEmbeddingSpace();
+    const report = await verifyVectorCompleteness(target, {
+      space,
+      print: context.json ? () => {} : (line: string) => process.stdout.write(`${line}\n`),
+    });
+    if (context.json) {
+      process.stdout.write(
+        `${JSON.stringify({
+          archive: target.label,
+          index: target.indexName,
+          space: space.spaceId,
+          namespace: report.namespace,
+          passages: report.passages,
+          vectors: report.vectors,
+          missing: report.missing,
+          extra: report.extra,
+          jobs_by_status: report.jobsByStatus,
+          local_fleet_embedding_calls: report.localFleetEmbeddingCalls,
+          vector_count: report.vectorCount,
+          processed_up_to_mutation: report.processedUpToMutation,
+          complete: report.missing.length === 0 && report.extra.length === 0,
+          exit_code: report.exitCode,
+        })}\n`
+      );
+    }
+    return report.exitCode;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    const code = (error as { code?: unknown }).code;
+    const exitCode =
+      code === 'CF_API_AUTH' || code === 'CF_API_UNAVAILABLE'
+        ? MIGRATE_EXIT.couldNotCheck
+        : MIGRATE_EXIT.notDone;
+    throw new MigrateError(message, isMigrateFailure(error) ? error.exitCode : exitCode);
+  }
+}
+
+// ── reembed (LOAD-006) ─────────────────────────────────────────────────────
+
+/** The one environment a rebuild may act on: the same archive a reset may empty. */
+const REEMBED_ENVIRONMENT = 'rehearsal';
+
+/** What `holo migrate reembed` was asked for. */
+type ReembedOptions = {
+  /** `--env`: the archive to rebuild. Production and preview are refused. */
+  env: string | null;
+  /** `--provider`: the second provider. Only `openai` exists. */
+  provider: string;
+  /** `--into`: the NEW index's name. */
+  into: string | null;
+  /** `--force-primary-failure`: act as if the first provider failed parity. */
+  forcePrimaryFailure: boolean;
+  /** `--config`: the archive config to read the target from, for a private stack. */
+  config: string | null;
+};
+
+/**
+ * Parse `reembed`'s flags.
+ *
+ * A malformed request is a refusal (exit 2) naming what is missing, and nothing
+ * here reaches the network: the target, the key and the parity precondition are
+ * all decided from the arguments and the runner's environment before any request
+ * is built.
+ */
+function parseReembedArgs(argv: readonly string[]): {
+  options: ReembedOptions;
+  problem: string | null;
+} {
+  const options: ReembedOptions = {
+    env: null,
+    provider: SECOND_PROVIDER,
+    into: null,
+    forcePrimaryFailure: false,
+    config: null,
+  };
+  for (let index = 0; index < argv.length; index += 1) {
+    const token = argv[index] as string;
+    const needsValue = (name: string): { value: string | null; problem: string | null } => {
+      const value = argv[index + 1];
+      if (value === undefined || value === '' || value.startsWith('--')) {
+        return { value: null, problem: `${name} needs a value` };
+      }
+      index += 1;
+      return { value, problem: null };
+    };
+
+    if (token === '--force-primary-failure') {
+      options.forcePrimaryFailure = true;
+      continue;
+    }
+    if (token.startsWith('--') && /=(.*)$/.test(token)) {
+      const [name, value] = [
+        token.slice(0, token.indexOf('=')),
+        token.slice(token.indexOf('=') + 1),
+      ];
+      if (value === '') return { options, problem: `${name} needs a value` };
+      if (name === '--env') options.env = value;
+      else if (name === '--provider') options.provider = value;
+      else if (name === '--into') options.into = value;
+      else if (name === '--config') options.config = value;
+      else return { options, problem: `unknown flag: ${name}` };
+      continue;
+    }
+    if (token === '--env' || token === '--provider' || token === '--into' || token === '--config') {
+      const { value, problem } = needsValue(token);
+      if (problem !== null) return { options, problem };
+      if (token === '--env') options.env = value;
+      else if (token === '--provider') options.provider = value as string;
+      else if (token === '--into') options.into = value;
+      else options.config = value;
+      continue;
+    }
+    return { options, problem: `unknown flag: ${token}` };
+  }
+  return { options, problem: null };
+}
+
+/**
+ * `holo migrate reembed --env rehearsal --provider openai --into <index>` — the
+ * rebuild of last resort when meaning-search parity fails with the first
+ * provider (LOAD-006).
+ *
+ * Every refusal happens before any request: a missing environment, an
+ * environment that is not the rehearsal archive, a provider this rebuild cannot
+ * use, a missing `--into`, a missing key, and a parity failure nobody reported.
+ * The key is read from the runner's environment and is never printed, stored or
+ * echoed back. Exit codes (lead ruling F2): 0 every passage is in the new index,
+ * 1 the index could be read and does not hold them, 2 refused or malformed, 4
+ * could not check (a missing credential, an unreadable index, an unreachable
+ * provider or Postgres).
+ */
+async function runReembed(context: MigrateContext): Promise<number> {
+  const { options, problem } = parseReembedArgs(context.argv);
+  if (problem !== null) {
+    process.stderr.write(`holo migrate reembed: ${problem}\n`);
+    return MIGRATE_EXIT.refused;
+  }
+  if (options.env === null) {
+    process.stderr.write(`${PRODUCTION_SENTENCE}\n`);
+    return MIGRATE_EXIT.refused;
+  }
+  if (options.env !== REEMBED_ENVIRONMENT) {
+    // Refuse before any request: not even wrangler.jsonc is read for this name.
+    process.stderr.write(`${NON_REHEARSAL_SENTENCE}\n`);
+    return MIGRATE_EXIT.refused;
+  }
+  if (options.provider !== SECOND_PROVIDER) {
+    process.stderr.write(
+      `holo migrate reembed: '${options.provider}' is not a provider this rebuild can use (only ${SECOND_PROVIDER})\n`
+    );
+    return MIGRATE_EXIT.refused;
+  }
+  if (options.into === null) {
+    process.stderr.write(
+      'holo migrate reembed: --into <index> is required: the rebuild writes a NEW index and never the one it reads\n'
+    );
+    return MIGRATE_EXIT.refused;
+  }
+  const apiKey = process.env[OPENAI_KEY_NAME];
+  if (apiKey === undefined || apiKey === '') {
+    process.stderr.write(`${MISSING_KEY_SENTENCE}\n`);
+    return MIGRATE_EXIT.refused;
+  }
+  if (!options.forcePrimaryFailure) {
+    // The rebuild answers a failed parity, and this task cannot see a parity
+    // verdict: an operator who has one says so with the flag rather than this
+    // command quietly assuming it.
+    process.stderr.write(
+      'holo migrate reembed: parity with the first provider has not been reported as failed; pass --force-primary-failure to run the rebuild anyway\n'
+    );
+    return MIGRATE_EXIT.refused;
+  }
+
+  try {
+    const config =
+      options.config === null ? readArchiveConfig() : readArchiveConfig(options.config);
+    const target = archiveTarget(REEMBED_ENVIRONMENT, config);
+    const report = await rebuildIntoNewIndex(target, {
+      provider: SECOND_PROVIDER,
+      newIndex: options.into,
+      apiKey,
+      print: context.json ? () => {} : (line: string) => process.stdout.write(`${line}\n`),
+    });
+    if (context.json) {
+      process.stdout.write(
+        `${JSON.stringify({
+          archive: target.label,
+          index: report.indexName,
+          dimensions: report.dimensions,
+          passages: report.passages,
+          rebuilt: report.rebuilt,
+          missing: report.missing,
+          extra: report.extra,
+          local_fleet_embedding_calls: report.localFleetEmbeddingCalls,
+          exit_code: report.exitCode,
+        })}\n`
+      );
+    }
+    return report.exitCode;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    const code = (error as { code?: unknown }).code;
+    const exitCode =
+      code === 'CF_API_AUTH' || code === 'CF_API_UNAVAILABLE'
+        ? MIGRATE_EXIT.couldNotCheck
+        : MIGRATE_EXIT.notDone;
+    const resolved = isMigrateFailure(error) ? error.exitCode : exitCode;
+    if (message.startsWith('holo migrate reembed: ')) {
+      // The rebuild's own sentences already name this command; printing rather
+      // than rethrowing is what keeps the operator from reading the prefix twice.
+      process.stderr.write(`${message}\n`);
+      return resolved;
+    }
+    throw new MigrateError(message, resolved);
   }
 }
 
