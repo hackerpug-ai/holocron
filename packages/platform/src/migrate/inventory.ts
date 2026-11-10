@@ -32,6 +32,7 @@ import { existsSync } from 'node:fs';
 import type { MigrateContext, MigrateSubcommand } from '../cli/commands/migrate.ts';
 import { type BlobReport, checkBlobs, formatBytes } from './blobs.ts';
 import { LEFT_ON_OLD_SYSTEM, MOVING_TABLES, type MovingTable } from './bundle.ts';
+import { formatCount } from './export.ts';
 import { readSnapshotManifest, snapshotPaths } from './snapshot-layout.ts';
 import {
   MIGRATE_EXIT,
@@ -74,9 +75,6 @@ export type Inventory = {
   readonly staysBehind: readonly InventoryEntry[];
   readonly unknown: readonly InventoryEntry[];
 };
-
-/** `1,886` — the numbers a person reads. Plain integers go into `--json`. */
-const COUNT = new Intl.NumberFormat('en-US');
 
 /** How `holo migrate inventory` is spelled. */
 export const INVENTORY_USAGE =
@@ -386,15 +384,15 @@ function groupEntry(
 
   const inside =
     named.length === 0
-      ? `${COUNT.format(present.length)} tables, none holding rows`
+      ? `${formatCount(present.length)} tables, none holding rows`
       : empty === 0
         ? named.join(', ')
-        : `${named.join(', ')}, and ${COUNT.format(empty)} more that hold no rows`;
+        : `${named.join(', ')}, and ${formatCount(empty)} more that hold no rows`;
 
   return {
     bucket,
     label: group.label,
-    text: `${group.label} ${formatBytes(bytes)} (${COUNT.format(bytes)} bytes) — ${group.reason} (${inside})`,
+    text: `${group.label} ${formatBytes(bytes)} (${formatCount(bytes)} bytes) — ${group.reason} (${inside})`,
     tables: present,
     rows: rowsOf(sizes, present),
     bytes,
@@ -415,7 +413,7 @@ function movingEntry(
     const counted =
       total === 0
         ? `${label} 0`
-        : `${label} ${COUNT.format(total)} — ${formatBytes(blobs.claimedBytes)} (${COUNT.format(blobs.claimedBytes)} bytes); bytes found for ${COUNT.format(blobs.found)} of ${COUNT.format(total)}`;
+        : `${label} ${formatCount(total)} — ${formatBytes(blobs.claimedBytes)} (${formatCount(blobs.claimedBytes)} bytes); bytes found for ${formatCount(blobs.found)} of ${formatCount(total)}`;
     return {
       bucket: 'will_move',
       label,
@@ -430,7 +428,7 @@ function movingEntry(
   return {
     bucket: 'will_move',
     label,
-    text: `${label} ${COUNT.format(rows)}${gloss === null ? '' : ` (${gloss})`}`,
+    text: `${label} ${formatCount(rows)}${gloss === null ? '' : ` (${gloss})`}`,
     tables: [table],
     rows,
     bytes: size?.bytes ?? 0,
@@ -449,12 +447,12 @@ function shareTokenEntry(tokens: ShareTokens): InventoryEntry {
     total === 0
       ? 'the public links in circulation; there are none'
       : privateCount === 0
-        ? `the public links in circulation; all ${COUNT.format(live)} are live`
-        : `the public links in circulation; ${COUNT.format(live)} live, ${COUNT.format(privateCount)} private`;
+        ? `the public links in circulation; all ${formatCount(live)} are live`
+        : `the public links in circulation; ${formatCount(live)} live, ${formatCount(privateCount)} private`;
   return {
     bucket: 'will_move',
     label: 'share tokens',
-    text: `share tokens ${COUNT.format(total)} (${inside})`,
+    text: `share tokens ${formatCount(total)} (${inside})`,
     tables: ['documents'],
     rows: total,
     bytes: null,
@@ -502,7 +500,7 @@ export async function readInventory(
   staysBehind.push({
     bucket: 'stays_behind',
     label: 'old search vectors',
-    text: `old search vectors ${COUNT.format(vectors)} — the new archive makes a fresh one for every passage, so none are copied`,
+    text: `old search vectors ${formatCount(vectors)} — the new archive makes a fresh one for every passage, so none are copied`,
     tables: ['passages'],
     rows: vectors,
     bytes: null,
@@ -522,8 +520,8 @@ export async function readInventory(
         // `citations 164 citations` says it twice: when the table's own word is
         // the entry's label, the number is all the line needs.
         return word === entry.label || words.many === entry.label
-          ? COUNT.format(rows)
-          : `${COUNT.format(rows)} ${word}`;
+          ? formatCount(rows)
+          : `${formatCount(rows)} ${word}`;
       })
       .join(', ');
     staysBehind.push({
@@ -556,8 +554,8 @@ export async function readInventory(
     const total = blobs.fileObjects;
     const text =
       unattached === total
-        ? `which document each of the ${COUNT.format(total)} file objects belongs to — the old system links none of them to a document (${COUNT.format(attachedFileObjects(sizes))} attachments)`
-        : `which document ${COUNT.format(unattached)} of the ${COUNT.format(total)} file objects belong to — ${COUNT.format(unattached)} have no attachment row`;
+        ? `which document each of the ${formatCount(total)} file objects belongs to — the old system links none of them to a document (${formatCount(attachedFileObjects(sizes))} attachments)`
+        : `which document ${formatCount(unattached)} of the ${formatCount(total)} file objects belong to — ${formatCount(unattached)} have no attachment row`;
     unknown.push({
       bucket: 'unknown',
       label: 'file objects with no document',
@@ -603,7 +601,7 @@ export async function readInventory(
     unknown.push({
       bucket: 'unknown',
       label: `unclassified table (${size.table})`,
-      text: `unclassified table (${size.table}) — nothing here says whether it moves, so it is listed rather than guessed at (${COUNT.format(size.rowCount)} rows, ${formatBytes(size.bytes)})`,
+      text: `unclassified table (${size.table}) — nothing here says whether it moves, so it is listed rather than guessed at (${formatCount(size.rowCount)} rows, ${formatBytes(size.bytes)})`,
       tables: [size.table],
       rows: size.rowCount,
       bytes: size.bytes,

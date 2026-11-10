@@ -26,6 +26,7 @@
 import { padRow } from '../cli/commands/clients.ts';
 import type { CountRow, CountSides, LeftBehindCount } from './counts.ts';
 import { countSides } from './counts.ts';
+import { formatCount } from './export.ts';
 import {
   type KnownAnswerRun,
   readKnownAnswerFile,
@@ -70,11 +71,6 @@ export interface ParityReport {
   /** One clause per failing check, in table order; empty when the move is done. */
   readonly reasons: readonly string[];
   readonly done: boolean;
-}
-
-/** A count as a person reads it: thousands separators, `0` stays `0`. */
-export function humanCount(count: number): string {
-  return count.toLocaleString('en-US');
 }
 
 /** A snapshot's `taken_at` as the header prints it: UTC, to the second. */
@@ -161,8 +157,8 @@ export function countTableLines(rows: readonly CountRow[]): string[] {
     [...PARITY_COLUMNS],
     ...rows.map((row) => [
       row.type,
-      humanCount(row.source),
-      humanCount(row.destination),
+      formatCount(row.source),
+      formatCount(row.destination),
       row.detail === ''
         ? row.same
           ? 'same'
@@ -181,10 +177,10 @@ export function countTableLines(rows: readonly CountRow[]): string[] {
 function leftBehindWords(entry: LeftBehindCount): string {
   if (entry.tables.length === 1) {
     const only = entry.tables[0];
-    return `${entry.type} ${humanCount(only?.count ?? entry.count)}`;
+    return `${entry.type} ${formatCount(only?.count ?? entry.count)}`;
   }
   const tables = entry.tables
-    .map((table) => `${humanCount(table.count)} ${LEFT_BEHIND_WORDS[table.table] ?? table.table}`)
+    .map((table) => `${formatCount(table.count)} ${LEFT_BEHIND_WORDS[table.table] ?? table.table}`)
     .join(', ');
   return `${entry.type} ${tables}`;
 }
@@ -204,9 +200,9 @@ export function leftBehindLine(counts: readonly LeftBehindCount[]): string {
 
 /** `creation writer recorded on <a> of <n> imported documents`. */
 export function creationWriterLine(counts: CountSides): string {
-  return `creation writer recorded on ${humanCount(
+  return `creation writer recorded on ${formatCount(
     counts.creationWriter.withWriter
-  )} of ${humanCount(counts.creationWriter.documents)} imported documents`;
+  )} of ${formatCount(counts.creationWriter.documents)} imported documents`;
 }
 
 /**
