@@ -28,6 +28,10 @@
  *
  * Rates: HTTP 429 and 5xx are retried with a doubling backoff; the final failure
  * names the status, the attempt count and the endpoint, never the request body.
+ * The wrangler CLI path carries the same policy (`runWranglerWithRetry`): a
+ * transient failure — a 429, a 5xx, or a message naming a dropped connection —
+ * is retried on the same doubling backoff, while a real refusal still fails on
+ * the first attempt with the sentence it printed before this policy existed.
  */
 import { spawn } from 'node:child_process';
 import {
@@ -58,8 +62,14 @@ const API_BASE = 'https://api.cloudflare.com/client/v4';
 const WRANGLER_OAUTH_CLIENT_ID = '54d11594-84e4-41aa-b438-e81b8fa78ee7';
 const WRANGLER_OAUTH_TOKEN_URL = 'https://dash.cloudflare.com/oauth2/token';
 
-/** How many times one request is attempted before its failure is final. */
-const MAX_ATTEMPTS = 4;
+/**
+ * How many times one request is attempted before its failure is final.
+ *
+ * Both transports share it: the REST `request` loop and the wrangler CLI path
+ * (`runWranglerWithRetry`), so a transient failure costs the same number of
+ * attempts whichever transport carried it.
+ */
+export const CF_API_MAX_ATTEMPTS = 4;
 /** The first retry waits this long; each later one doubles it. */
 const BACKOFF_BASE_MS = 250;
 /** One REST call may take this long before it is a failure. */
@@ -485,7 +495,11 @@ export type CfApi = {
   r2Delete(bucket: string, key: string): Promise<void>;
 };
 
-type WranglerResult = { code: number; stdout: string; stderr: string };
+/** One finished wrangler call: its exit, its stdout and its stderr. */
+export type WranglerResult = { code: number; stdout: string; stderr: string };
+
+/** One attempt: argv in, one finished call out. Injected so a test can drive it. */
+export type WranglerRunner = (args: readonly string[]) => Promise<WranglerResult>;
 
 /** Runs the pinned wrangler from `packages/archive`, argv only, stdin closed. */
 function runWrangler(
@@ -549,6 +563,86 @@ function isAuthorizationFailure(text: string): boolean {
   return /authentication error|unauthorized|not logged in|invalid access token|\b401\b|\b403\b/i.test(
     text
   );
+}
+
+/**
+ * True when wrangler's own words name a failure a later attempt can still fix.
+ *
+ * Cloudflare's Vectorize list endpoint answers `504 Gateway Timeout`
+ * intermittently — measured three times in one day, each with a different Ray
+ * ID — and the REST transport already retries that status. The CLI transport
+ * printed it as a refusal and failed the whole flow, so the same statuses and
+ * the same dropped-connection wording are recognised here.
+ *
+ * Only a failed call is ever asked: `runWranglerWithRetry` consults this after
+ * `code !== 0`, so a number in a successful listing is never read as a status.
+ *
+ * @param output the call's stdout and stderr, together.
+ */
+export function isTransientWranglerFailure(output: string): boolean {
+  // 429 and every 5xx, including the 500/502/503/504 a gateway answers with.
+  if (/\b(?:429|5\d\d)\b/.test(output)) return true;
+  return /Gateway Timeout|ECONNRESET|ETIMEDOUT|fetch failed|socket hang up/i.test(output);
+}
+
+/** How one retried wrangler call is driven. Every field has a production default. */
+export type WranglerRetryOptions = {
+  /** Attempts before the failure is final (default: `CF_API_MAX_ATTEMPTS`). */
+  attempts?: number;
+  /** The first retry waits this long; each later one doubles it. */
+  backoffMs?: number;
+  /** The wait itself, injected so a test does not sleep. */
+  wait?: (ms: number) => Promise<void>;
+};
+
+/**
+ * One wrangler call, retried while its failure is transient.
+ *
+ * The policy is the REST transport's, applied to the CLI: a transient failure
+ * waits `backoffMs * 2 ** (attempt - 1)` and is attempted again, up to
+ * `attempts`; each attempt carries its own `WRANGLER_TIMEOUT_MS`, so the whole
+ * call is bounded by `attempts × WRANGLER_TIMEOUT_MS` exactly as one REST call
+ * is bounded by `attempts × REQUEST_TIMEOUT_MS`.
+ *
+ * A failure that is not transient — a real refusal, a bad argument, a 4xx other
+ * than 429 — is final on the first attempt, and its sentence is the one this
+ * module printed before the policy existed. An authorization refusal is never
+ * retried: a spent credential does not become live by waiting.
+ *
+ * @param args the argv, named in every failure.
+ * @param run one attempt. The client passes its own spawn; a test passes a
+ *        result it controls.
+ * @returns the successful attempt's stdout.
+ */
+export async function runWranglerWithRetry(
+  args: readonly string[],
+  run: WranglerRunner,
+  options: WranglerRetryOptions = {}
+): Promise<string> {
+  const attempts = options.attempts ?? CF_API_MAX_ATTEMPTS;
+  const backoffMs = options.backoffMs ?? BACKOFF_BASE_MS;
+  const wait = options.wait ?? sleep;
+
+  let result: WranglerResult = { code: -1, stdout: '', stderr: '' };
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    result = await run(args);
+    if (result.code === 0) return result.stdout;
+
+    const output = `${result.stdout}${result.stderr}`;
+    if (isAuthorizationFailure(output)) {
+      throw new CfApiError(
+        `CF_API_AUTH: Cloudflare refused the credential for ${args.slice(0, 2).join(' ')}`,
+        'CF_API_AUTH'
+      );
+    }
+    if (!isTransientWranglerFailure(output) || attempt === attempts) break;
+    await wait(backoffMs * 2 ** (attempt - 1));
+  }
+
+  // The last attempt's own words, named with the command — the shape a caller
+  // already reads, whether the failure was final on the first attempt or on the
+  // last one the budget allowed.
+  throw new CfApiError(`CF_API_REQUEST: ${wranglerFailure(args, result)}`, 'CF_API_REQUEST');
 }
 
 // ── one vector page, and the loop that walks them ──────────────────────────
@@ -632,7 +726,7 @@ export function createCfApi(options: { accountId?: string; token?: string } = {}
     const credential = await resolveCredential(options.token);
     let renewed = false;
 
-    for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
+    for (let attempt = 1; attempt <= CF_API_MAX_ATTEMPTS; attempt += 1) {
       let response: Response;
       try {
         response = await fetch(`${API_BASE}${path}`, {
@@ -645,9 +739,9 @@ export function createCfApi(options: { accountId?: string; token?: string } = {}
         });
       } catch (error) {
         const detail = error instanceof Error ? error.message : String(error);
-        if (attempt === MAX_ATTEMPTS) {
+        if (attempt === CF_API_MAX_ATTEMPTS) {
           throw new CfApiError(
-            `CF_API_UNAVAILABLE: POST ${path.split('?')[0]} failed on attempt ${attempt}/${MAX_ATTEMPTS} (${detail})`,
+            `CF_API_UNAVAILABLE: POST ${path.split('?')[0]} failed on attempt ${attempt}/${CF_API_MAX_ATTEMPTS} (${detail})`,
             'CF_API_UNAVAILABLE'
           );
         }
@@ -682,7 +776,7 @@ export function createCfApi(options: { accountId?: string; token?: string } = {}
         );
       }
 
-      if (retryable(response.status) && attempt < MAX_ATTEMPTS) {
+      if (retryable(response.status) && attempt < CF_API_MAX_ATTEMPTS) {
         await sleep(BACKOFF_BASE_MS * 2 ** (attempt - 1));
         continue;
       }
@@ -692,7 +786,7 @@ export function createCfApi(options: { accountId?: string; token?: string } = {}
         const detail = envelopeMessage(envelope, response.status);
         throw new CfApiError(
           unavailable
-            ? `CF_API_UNAVAILABLE: POST ${path.split('?')[0]} still ${response.status} after ${MAX_ATTEMPTS} attempts (${detail})`
+            ? `CF_API_UNAVAILABLE: POST ${path.split('?')[0]} still ${response.status} after ${CF_API_MAX_ATTEMPTS} attempts (${detail})`
             : `CF_API_SQL: POST ${path.split('?')[0]} was refused (${response.status} ${detail})`,
           unavailable ? 'CF_API_UNAVAILABLE' : 'CF_API_SQL'
         );
@@ -703,7 +797,7 @@ export function createCfApi(options: { accountId?: string; token?: string } = {}
 
     // Unreachable: every iteration above returns or throws.
     throw new CfApiError(
-      `CF_API_UNAVAILABLE: POST ${path.split('?')[0]} exhausted ${MAX_ATTEMPTS} attempts`,
+      `CF_API_UNAVAILABLE: POST ${path.split('?')[0]} exhausted ${CF_API_MAX_ATTEMPTS} attempts`,
       'CF_API_UNAVAILABLE'
     );
   };
@@ -757,20 +851,8 @@ export function createCfApi(options: { accountId?: string; token?: string } = {}
   };
 
   /** One wrangler call that must succeed; its refusal is named, never swallowed. */
-  const wrangler = async (args: readonly string[]): Promise<string> => {
-    const result = await runWrangler(args);
-    const output = `${result.stdout}${result.stderr}`;
-    if (result.code !== 0) {
-      if (isAuthorizationFailure(output)) {
-        throw new CfApiError(
-          `CF_API_AUTH: Cloudflare refused the credential for ${args.slice(0, 2).join(' ')}`,
-          'CF_API_AUTH'
-        );
-      }
-      throw new CfApiError(`CF_API_REQUEST: ${wranglerFailure(args, result)}`, 'CF_API_REQUEST');
-    }
-    return result.stdout;
-  };
+  const wrangler = (args: readonly string[]): Promise<string> =>
+    runWranglerWithRetry(args, (argv) => runWrangler(argv));
 
   const vectorizeInfo: CfApi['vectorizeInfo'] = async (indexName) => {
     const stdout = await wrangler(['vectorize', 'info', indexName, '--json']);
