@@ -1,0 +1,520 @@
+{
+ "sprint": "sprint-02-every-tool-name-an-agent-knew-still-answers-at-the-cloud-door",
+ "sprint_identity": {
+  "resolved_sprint_path": "/Users/justinrich/Projects/holocron/.spec/prds/archive-fulcrum-split/tasks/sprint-02-every-tool-name-an-agent-knew-still-answers-at-the-cloud-door",
+  "sprint_slug": "sprint-02-every-tool-name-an-agent-knew-still-answers-at-the-cloud-door"
+ },
+ "run_id": "20261108T041300Z",
+ "selection": {
+  "mode": "all",
+  "planned_steps": 43
+ },
+ "acceptance_identity": {
+  "candidate": {
+   "dirty_paths": [],
+   "head": "8fe31ee84211ae64a6c54f077b518e66fb86f9aa",
+   "tree": "c60ab72ac8ef77797c5765b3fdaf14921eefd8a4"
+  },
+  "schedule_version": "1",
+  "obligations": [
+   {
+    "id": "IO-FLOW-RETR02-moved-tool-answers-where",
+    "identity_sha256": "f9b7fc71998bf02494890d940bb12acb142784b3f0589264966ddc34ee4c23f7"
+   },
+   {
+    "id": "IO-FLOW-RETR02-retired-tool-plain",
+    "identity_sha256": "8e0bff818a52336b5dc995796d931f589ee308f59e530995ad8cc00f8f68ad8a"
+   },
+   {
+    "id": "IO-FLOW-RETR02-surviving-tools-same-name",
+    "identity_sha256": "36ff21469233e1a8b63597f5b67e2718049fcae0b0d150f23dbcfaa2eca693bf"
+   }
+  ],
+  "sha256": "9f9c884892a35a7836d1d2fc3c13dd37433b7ad34aba4c3dd1563ca7df2fb046"
+ },
+ "acceptance_attempt": {
+  "id": "20261108T041300Z",
+  "interrupted": false
+ },
+ "verdict": "pass",
+ "steps_total": 43,
+ "steps_executed": 43,
+ "steps_passed": 43,
+ "ui_driver": "none",
+ "exec_surface": "tmux:gate-s02c",
+ "steps": [
+  {
+   "n": 1,
+   "text": "Run `export RUN=$(date +%H%M%S)` and then `holo clients issue s2-agent-$RUN --scopes archive:read,archive:write,share:manage,research:request --env preview` \u2014 exits 0 and prints one `door:` line ending in `/mcp` and exactly one `secret:` line; keep them with `export DOOR=<the door value>` and `export KEY_A=<the secret value>`.   `exercises: TOOL-007`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "RUN=211439; prints client: s2-agent-211439 + scopes line; exactly one door: line 'https://holocron-archive-preview.justin-d51.workers.dev/mcp' ending in /mcp; exactly one secret: line (holo_4crn\u2026, redacted here); no error, exit 0",
+   "pane_capture": "step-S1-1.pane.txt",
+   "pane_capture_sha256": "d0014a9b226f95dbc36f7d9c96962540b69df093ad51a6feb89e71c84b631e31",
+   "log": null
+  },
+  {
+   "n": 2,
+   "text": "Run `holo clients issue s2-editor-$RUN --scopes archive:read,archive:write --env preview` \u2014 prints exactly one `secret:` line; keep it with `export KEY_E=<the secret value>`.   `exercises: TOOL-002`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "client: s2-editor-211439; scopes: archive:read,archive:write; exactly one secret: line (holo_mhRg\u2026, redacted here); one door: line; no error",
+   "pane_capture": "step-S2-1.pane.txt",
+   "pane_capture_sha256": "83cac5c1ce0165119d5f4678fa2589fe5e609c0e31e9be5e7f76174a35adce81",
+   "log": null
+  },
+  {
+   "n": 3,
+   "text": "Run `holo clients issue s2-reader-$RUN --scopes archive:read --env preview` \u2014 prints exactly one `secret:` line; keep it with `export KEY_R=<the secret value>`.   `exercises: TOOL-001`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "client: s2-reader-211439; scopes: archive:read; exactly one secret: line (holo_hAQx\u2026, redacted here); no error",
+   "pane_capture": "step-S3-1.pane.txt",
+   "pane_capture_sha256": "6a56eec642b8118ba82f4671b20e918c5024e56f75d6053ca0d276f11fc1f126",
+   "log": null
+  },
+  {
+   "n": 4,
+   "text": "Run `pnpm -s -C packages/archive exec wrangler vectorize get holocron-archive-passages-preview` from the repository root \u2014 the table's one row names `holocron-archive-passages-preview`, dimensions `1024` and metric `cosine`: the size and metric that can never change once the index exists.   `exercises: EMB-001`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "wrangler 4.127.1 table: one row | holocron-archive-passages-preview | 1024 | cosine | created 2026-11-04T02:47:52.0911Z; dimensions 1024 and metric cosine as promised",
+   "pane_capture": "step-S4-1.pane.txt",
+   "pane_capture_sha256": "5a43dea2577a921438bc3fbe07e8abd69cd026329e662446abba265605d3b479",
+   "log": null
+  },
+  {
+   "n": 5,
+   "text": "Run `pnpm -s -C packages/archive exec wrangler vectorize list-metadata-index holocron-archive-passages-preview` from the repository root \u2014 the output names `category`, `research_type` and `status`, and does not name `is_public`.   `exercises: EMB-001`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "metadata indexes table lists category, research_type, status only (String); no is_public row",
+   "pane_capture": "step-S5-1.pane.txt",
+   "pane_capture_sha256": "f632ae2a5a8da1adbb0f315b74fc93de57922a5cdab610843dc9082f62ac4b1d",
+   "log": null
+  },
+  {
+   "n": 6,
+   "text": "Run `door() { npx -y @modelcontextprotocol/inspector@2.2.0 --cli \"$DOOR\" --transport http --header \"Authorization: Bearer $1\" --method \"${@:2}\"; }` and then `door $KEY_A tools/call --tool-name store_document --tool-arg title=Gate-$RUN-heliograph --tool-arg content=\"The heliograph relay at Cape Sorrel flashed its last message in 1911. Marker zq$RUN.\"` \u2014 the result names a `documentId`, the title `Gate-<RUN>-heliograph` and an `embeddingStatus` of `pending`; keep the id with `export DOC=<the documentId value>`.   `exercises: TOOL-007, TOOL-002, EMB-001, EMB-002`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "structuredContent: documentId=d64f9b66-35fa-4328-b347-dbd6baf16e05, title=Gate-211439-heliograph, embeddingStatus=pending, pendingEmbeddingCount=1, passageCount=1, embeddingJobId=5c0c88b7-\u2026, writer=s2-agent-211439",
+   "pane_capture": "step-S6-1.pane.txt",
+   "pane_capture_sha256": "1a28a015ecd33c316c1e6db99b4eae71fc3cded79d28a175995c749a2d3f78e3",
+   "log": null
+  },
+  {
+   "n": 7,
+   "text": "Run `door $KEY_R tools/list | python3 -c 'import json,sys; n=[t[\"name\"] for t in json.load(sys.stdin)[\"tools\"]]; print(len(n), \"research_deliver\" in n, \"hybrid_search\" in n, \"add_subscription\" in n, \"delete_document\" in n, \"search\" in n)'` \u2014 prints `50 True True True False False`: the 49 pre-split names plus `research_deliver`, with neither `delete_document` nor an alias listed.   `exercises: TOOL-001, TOOL-002, TOOL-003, TOOL-004, TOOL-005, TOOL-006, TOOL-007`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "tools/list printed '50 True True True False False' (50 names; research_deliver/hybrid_search/add_subscription present; delete_document and search absent)",
+   "pane_capture": "step-S7-1.pane.txt",
+   "pane_capture_sha256": "94004a07eeaf75fe64ec03443a77bc8e7b851732e9b9d5914b2307ed23c4de86",
+   "log": null
+  },
+  {
+   "n": 8,
+   "text": "Run `door $KEY_R tools/call --tool-name get_document --tool-arg documentId=$DOC` \u2014 `structuredContent` holds `documentId` equal to `$DOC`, the title `Gate-<RUN>-heliograph`, the Cape Sorrel sentence as `content`, and `writer` `s2-agent-<RUN>`.   `exercises: TOOL-002`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "structuredContent: documentId=d64f9b66-35fa-4328-b347-dbd6baf16e05 (==$DOC), title=Gate-211439-heliograph, content='The heliograph relay at Cape Sorrel flashed its last message in 1911. Marker zq211439.', writer=s2-agent-211439",
+   "pane_capture": "step-S8-1.pane.txt",
+   "pane_capture_sha256": "e30295a176c5836dd3ad9ac6ddf431047f7ecb9c4168b88b993e57dd728b4247",
+   "log": null
+  },
+  {
+   "n": 9,
+   "text": "Run `door $KEY_R tools/call --tool-name list_documents --tool-arg limit=5` \u2014 `structuredContent` holds `documents`, `totalCount` of at least 1, `facets` with the arrays `category`, `researchType` and `status`, and a first row whose `id` equals `$DOC`.   `exercises: TOOL-002`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "structuredContent: documents[0].id=d64f9b66-35fa-4328-b347-dbd6baf16e05 (==$DOC), title Gate-211439-heliograph; totalCount=56 (>=1); facets={category:[],researchType:[],status:['draft']} arrays present; hasMore true",
+   "pane_capture": "step-S9-1.pane.txt",
+   "pane_capture_sha256": "f5e7254a47535e137b7e88bf277f1aa225033556e8a4d7d7c0fcaaf3bd69c861",
+   "log": null
+  },
+  {
+   "n": 10,
+   "text": "Run `door $KEY_R tools/call --tool-name search_fts --tool-arg query=zq$RUN` \u2014 `totalResults` is 1 and the one row's `_id` equals `$DOC`.   `exercises: TOOL-002`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "search_fts query=zq211439: structuredContent.results=[{_id:d64f9b66-35fa-4328-b347-dbd6baf16e05 (==$DOC), title Gate-211439-heliograph, score 3.401251711264883}], totalResults=1",
+   "pane_capture": "step-S10-1.pane.txt",
+   "pane_capture_sha256": "e0668333b84cf7054640e07aff40a6a96c91d4731e1e5e8899f117cd32fcba3b",
+   "log": null
+  },
+  {
+   "n": 11,
+   "text": "Run `door $KEY_R tools/call --tool-name hybrid_search --tool-arg query=zq$RUN --tool-arg limit=50` \u2014 `searchMethod` is `hybrid`, one row's `content` contains `zq<RUN>` with a numeric `score` and its `title` reads `Gate-<RUN>-heliograph`, and no row has a `documentId`, `passage_id` or `rrf_score` key; keep that row's `_id`, the passage id, with `export PASSAGE=<the _id value>`.   `exercises: TOOL-003, TOOL-002, EMB-002`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "searchMethod=hybrid; row0 _id=f1b70b5e-a46a-45f8-acbe-05e36152383d, title=Gate-211439-heliograph, content contains zq211439, score=0.03252247488101534 (numeric); no documentId/passage_id/rrf_score keys in any result; totalResults=50",
+   "pane_capture": "step-S11-1.pane.txt",
+   "pane_capture_sha256": "2e5a0f44d9e0a113577cee6407f1dfc7f5b0545f7faa0a37e675d9c739d34df4",
+   "log": null
+  },
+  {
+   "n": 12,
+   "text": "Run `door $KEY_R tools/call --tool-name hybrid_search --tool-arg query=zq$RUN --tool-arg scope=documents --tool-arg limit=50` \u2014 one row has `documentId` and `_id` both equal to `$DOC`, the title `Gate-<RUN>-heliograph`, `isPublic` false, an `updatedAt` string and no `category` key, because that column is empty; `facets` holds the arrays `category`, `researchType` and `status`.   `exercises: TOOL-003, TOOL-002, EMB-002`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "row0: _id=d64f9b66-35fa-4328-b347-dbd6baf16e05 == documentId == $DOC; title Gate-211439-heliograph; isPublic false; updatedAt='2026-11-08T04:16:19.204Z'; row keys are _id,documentId,title,content,score,status,isPublic,updatedAt (no category); facets={category:[],researchType:[],status:['draft']}; totalResults=50",
+   "pane_capture": "step-S12-1.pane.txt",
+   "pane_capture_sha256": "c305c6fb375d11535bc84363c6bce77e087268d77167fdb44094f4b05df61ded",
+   "log": null
+  },
+  {
+   "n": 13,
+   "text": "Run `rpc() { curl -s -X POST \"$DOOR\" -H \"Authorization: Bearer $1\" -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' -d \"{\\\"jsonrpc\\\":\\\"2.0\\\",\\\"id\\\":1,\\\"method\\\":\\\"tools/call\\\",\\\"params\\\":{\\\"name\\\":\\\"$2\\\",\\\"arguments\\\":$3}}\"; }` and then `for a in search search_knowledge_base; do rpc $KEY_R $a '{\"query\":\"zq'$RUN'\",\"limit\":50}'; echo; done` \u2014 each of the 2 answers contains `zq<RUN>` and `hybrid`, and neither contains `not found`.   `exercises: TOOL-003, EMB-002`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "2 SSE responses (search, search_knowledge_base); each payload ends '\"totalResults\":50,\"searchMethod\":\"hybrid\"' and carries zq211439; 0 occurrences of 'not found'",
+   "pane_capture": "step-S13-1.pane.txt",
+   "pane_capture_sha256": "2dce4622d8ed72b486aacb3adaf0f2fb3712a262b747fe686e4a6540e928a9de",
+   "log": null
+  },
+  {
+   "n": 14,
+   "text": "Run `door $KEY_R tools/call --tool-name hybrid_search --tool-arg query=zq$RUN --tool-arg scope=documents --tool-arg 'filters={\"category\":\"category-no-document-carries\"}'` \u2014 `totalResults` is 0, `results` is empty, and `facets` is present.   `exercises: TOOL-003, EMB-001`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "structuredContent: results=[], totalResults=0, searchMethod=hybrid, facets={category:[],researchType:[],status:['draft']}",
+   "pane_capture": "step-S14-1.pane.txt",
+   "pane_capture_sha256": "01ad48366718602954d48c867314289093a91d76db9c8e54d5ba152421d4133d",
+   "log": null
+  },
+  {
+   "n": 15,
+   "text": "Run `door $KEY_A tools/call --tool-name store_document --tool-arg title=Gate-$RUN-sourdough --tool-arg content=\"Feed a sourdough starter twice a day with equal weights of flour and water. Marker zb$RUN.\"` \u2014 the result names a second `documentId`; keep it with `export DECOY=<the documentId value>`. This document exists only so the next steps can compare rank: search by meaning returns every document it holds, so finding one proves nothing alone.   `exercises: TOOL-003, EMB-001`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "second store_document: documentId=937e94c6-425d-435e-9999-36fc902f65f1, title=Gate-211439-sourdough, embeddingStatus=pending, pendingEmbeddingCount=1, passageCount=1, embeddingJobId=07ba1e0d-\u2026, writer=s2-agent-211439",
+   "pane_capture": "step-S15-1.pane.txt",
+   "pane_capture_sha256": "d359ef6485bf372f2850d2e60f833f99e9d5befe77498a48a6e89bf825004f1f",
+   "log": null
+  },
+  {
+   "n": 16,
+   "text": "Run `door $KEY_R tools/call --tool-name search_fts --tool-arg query=\"signalling across long distances with reflected sunlight\"` \u2014 `totalResults` is 0: no document holds all of those words together, so a keyword match cannot be what finds the saved document.   `exercises: TOOL-003`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "search_fts query='signalling across long distances with reflected sunlight': results=[], totalResults=0",
+   "pane_capture": "step-S16-1.pane.txt",
+   "pane_capture_sha256": "2a5b9538535f83df3c283cba3729f70fa4356e10fe02aa4b8d447dd47afc6ffa",
+   "log": null
+  },
+  {
+   "n": 17,
+   "text": "Run `door $KEY_R tools/call --tool-name get_document --tool-arg documentId=$DOC | python3 -c 'import json,re,sys; d=json.load(sys.stdin)[\"structuredContent\"]; w=lambda t:set(re.findall(r\"[a-z0-9]+\",t.lower())); print(sorted(w(d[\"title\"]+\" \"+d[\"content\"]) & w(\"signalling across long distances with reflected sunlight\")))'` \u2014 prints `[]`: the query shares no word with the saved title or body.   `exercises: TOOL-003`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "prints '[]' \u2014 no word of the query intersects the saved title+content",
+   "pane_capture": "step-S17-1.pane.txt",
+   "pane_capture_sha256": "386707a02a56046ebe31dc5f3d411133d7e4b31eadaf0486e6dea62592675389",
+   "log": null
+  },
+  {
+   "n": 18,
+   "text": "Run `for i in $(seq 1 20); do door $KEY_R tools/call --tool-name hybrid_search --tool-arg query=\"signalling across long distances with reflected sunlight\" --tool-arg scope=documents --tool-arg limit=100 | python3 -c 'import json,sys; ids=[r.get(\"documentId\") for r in json.load(sys.stdin)[\"structuredContent\"][\"results\"]]; sys.exit(0 if sys.argv[1] in ids and sys.argv[2] in ids and ids.index(sys.argv[1])<ids.index(sys.argv[2]) else 1)' \"$DOC\" \"$DECOY\" && { echo found; break; }; sleep 15; done` \u2014 prints `found` within the 20 tries (5 minutes): `hybrid_search` returned the saved document for a query that shares no word with it, ranked above the sourdough document.   `exercises: TOOL-003, EMB-001, EMB-002`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "loop printed 'found' within the 20 tries (first try, ~11s): results contained both $DOC=d64f9b66\u2026 and $DECOY=937e94c6\u2026 with DOC ranked above DECOY for the query sharing no word with it",
+   "pane_capture": "step-S18-1.pane.txt",
+   "pane_capture_sha256": "de36f00f6d65599de5babc3617599d866bd5fe27cd6fbc78f98887f9f98e6a45",
+   "log": null
+  },
+  {
+   "n": 19,
+   "text": "Run `door $KEY_R tools/call --tool-name hybrid_search --tool-arg query=\"bread fermentation using wild yeast\" --tool-arg scope=documents --tool-arg limit=100 | python3 -c 'import json,sys; ids=[r.get(\"documentId\") for r in json.load(sys.stdin)[\"structuredContent\"][\"results\"]]; print(ids.index(sys.argv[1])<ids.index(sys.argv[2]))' \"$DECOY\" \"$DOC\"` \u2014 prints `True`: for a query about bread the sourdough document ranks above the saved one, so the order comes from meaning.   `exercises: TOOL-003, EMB-001, EMB-002`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "prints 'True': DECOY (sourdough) ranks above DOC for the bread query, so the order comes from meaning",
+   "pane_capture": "step-S19-1.pane.txt",
+   "pane_capture_sha256": "e153d005d165cf8de08eeb9330c7d284516c7f5851c30f9840abceb5a479aa99",
+   "log": null
+  },
+  {
+   "n": 20,
+   "text": "Run `door $KEY_R tools/call --tool-name search_vector --tool-arg 'embedding=[0.1,0.2,0.3]'` \u2014 `isError` is true with code `EMBEDDING_SPACE_MISMATCH`, and the message names the live space `cf-bge-large-en-v1.5`.   `exercises: TOOL-004, EMB-002`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "isError=true; code EMBEDDING_SPACE_MISMATCH; message names the live space cf-bge-large-en-v1.5 (1024 numbers)",
+   "pane_capture": "step-S20-1.pane.txt",
+   "pane_capture_sha256": "2d87f13362a24cccb95cc0e3bde31591b67e9ae3d86513a051397e23cbcd9a61",
+   "log": null
+  },
+  {
+   "n": 21,
+   "text": "Run `export FOREIGN=$(python3 -c 'print([0.001]*1024)')` and then `door $KEY_R tools/call --tool-name search_vector --tool-arg \"embedding=$FOREIGN\" --tool-arg embeddingSpaceId=qwen3-embedding-1024` \u2014 `isError` is true with code `EMBEDDING_SPACE_MISMATCH`, naming `qwen3-embedding-1024`: a vector of the right length from another space is refused.   `exercises: TOOL-004`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "isError=true; code EMBEDDING_SPACE_MISMATCH; message: 'embeddingSpaceId \"qwen3-embedding-1024\" is not this archive's space: the live space is cf-bge-large-en-v1.5 (1024 numbers)\u2026'; 1024-length vector refused",
+   "pane_capture": "step-S21-1.pane.txt",
+   "pane_capture_sha256": "da7c5ba8fac284b90ef74236e6b741117a977dc3a52629e47737b47f812a6069",
+   "log": null
+  },
+  {
+   "n": 22,
+   "text": "Run `door $KEY_R tools/call --tool-name search_vector --tool-arg 'embedding=[0.1,0.2,0.3]' --tool-arg embeddingSpaceId=cf-bge-large-en-v1.5` \u2014 `isError` is true with code `EMBEDDING_DIMENSION_MISMATCH`, naming `1024` and `3`.   `exercises: TOOL-004, EMB-002`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "isError=true; code EMBEDDING_DIMENSION_MISMATCH; message: 'the embedding has 3 numbers; cf-bge-large-en-v1.5 holds 1024-number vectors'; names 1024 and 3",
+   "pane_capture": "step-S22-1.pane.txt",
+   "pane_capture_sha256": "e79cc533c00f33df2c68be26a095108cf15e060a7bd8043fa784a7a594765d7c",
+   "log": null
+  },
+  {
+   "n": 23,
+   "text": "Run `export VEC=$(pnpm -s -C packages/archive exec wrangler vectorize get-vectors holocron-archive-passages-preview --ids $PASSAGE | python3 -c 'import json,sys; t=sys.stdin.read(); print(json.dumps(json.loads(t[t.index(\"[\\n\"):])[0][\"values\"]))')` from the repository root and then `door $KEY_R tools/call --tool-name search_vector --tool-arg \"embedding=$VEC\" --tool-arg embeddingSpaceId=cf-bge-large-en-v1.5 --tool-arg limit=3` \u2014 the first row's `_id` equals `$PASSAGE`, its `title` reads `Document: Gate-<RUN>-heliograph | Passage 1/1`, its `content` contains `Cape Sorrel`, and its `score` is above 0.99.   `exercises: TOOL-004, TOOL-002, EMB-001, EMB-002`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "first row _id=f1b70b5e-a46a-45f8-acbe-05e36152383d (==$PASSAGE), title='Document: Gate-211439-heliograph | Passage 1/1', content 'The heliograph relay at Cape Sorrel\u2026', score=1 (>0.99); second row score 0.9902880208470114 (Gate-134931)",
+   "pane_capture": "step-S23-1.pane.txt",
+   "pane_capture_sha256": "ef341b055cd92a36612212aadd2cbf46277ff0e8afbbc7c18c679511d50c4c0d",
+   "log": null
+  },
+  {
+   "n": 24,
+   "text": "Run `door $KEY_E tools/call --tool-name update_document --tool-arg documentId=$DOC --tool-arg title=Gate-$RUN-retitled` \u2014 `updated` is true, `embeddingStatus` is `complete`, `pendingEmbeddingCount` is 0 and `embeddingJobId` is null: a new title needs no new vectors.   `exercises: TOOL-002, EMB-002`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "structuredContent: documentId=d64f9b66\u2026, updated=true, embeddingStatus=complete, pendingEmbeddingCount=0, embeddingJobId=null, passageCount=1",
+   "pane_capture": "step-S24-1.pane.txt",
+   "pane_capture_sha256": "c91d11a5e1d206ee88cef531d046de265a5ef59b68d7e31a14c210fc61f0ed3e",
+   "log": null
+  },
+  {
+   "n": 25,
+   "text": "Run `door $KEY_E tools/call --tool-name update_document --tool-arg documentId=$DOC --tool-arg title=Gate-$RUN-edited --tool-arg content=\"An edited note about the relay. Marker zu$RUN.\"` \u2014 `documentId` equals `$DOC`, `updated` is true, `embeddingStatus` is `pending`, `pendingEmbeddingCount` is at least 1 and `embeddingJobId` is a string.   `exercises: TOOL-002, EMB-001`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "structuredContent: documentId=d64f9b66\u2026 (==$DOC), updated=true, embeddingStatus=pending, pendingEmbeddingCount=1, passageCount=1, embeddingJobId=b97a14ee-4926-42c0-a0a5-909db715ae84 (string)",
+   "pane_capture": "step-S25-1.pane.txt",
+   "pane_capture_sha256": "4de5e83229cb78625791b94a9b0a65aefef8fdc80742c145620c993c73a5aeef",
+   "log": null
+  },
+  {
+   "n": 26,
+   "text": "Run `door $KEY_R tools/call --tool-name get_document --tool-arg documentId=$DOC` \u2014 the title reads `Gate-<RUN>-edited`, the content begins `An edited note`, and `writer` still reads `s2-agent-<RUN>`, not `s2-editor-<RUN>`.   `exercises: TOOL-002`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "title='Gate-211439-edited'; content='An edited note about the relay. Marker zu211439.' (begins 'An edited note'); writer='s2-agent-211439' (not s2-editor-211439)",
+   "pane_capture": "step-S26-1.pane.txt",
+   "pane_capture_sha256": "37baf84a3b4fa48282ca621c51cf750aaa9b92388c6e2181a5a5b24a945404bf",
+   "log": null
+  },
+  {
+   "n": 27,
+   "text": "Run `for m in zq$RUN zu$RUN; do door $KEY_R tools/call --tool-name search_fts --tool-arg query=$m | python3 -c 'import json,sys; print(json.load(sys.stdin)[\"structuredContent\"][\"totalResults\"])'; done` \u2014 prints `0` for the old marker, then `1` for the new one.   `exercises: TOOL-002`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "prints '0' for zq211439 (old marker gone after content edit), then '1' for zu211439 (new marker present)",
+   "pane_capture": "step-S27-1.pane.txt",
+   "pane_capture_sha256": "ef1de7ac3431ee8cf666c60d6c371bc3e793d5bac53672605b058bebd95d1db1",
+   "log": null
+  },
+  {
+   "n": 28,
+   "text": "Run `door $KEY_A tools/call --tool-name share_document --tool-arg documentId=$DOC` \u2014 `structuredContent` holds `documentId` equal to `$DOC`, `isPublic` true, a non-empty `shareToken`, and a `shareUrl` ending in `/d/` plus that token.   `exercises: TOOL-002`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "structuredContent: documentId=d64f9b66\u2026 (==$DOC), isPublic=true, shareToken='mcp-0fb4250f-28bf-463f-ae73-f135a7d01bff' (non-empty), shareUrl='https://docs.holocrnlib.com/d/mcp-0fb4250f-28bf-463f-ae73-f135a7d01bff' ending in /d/ + token",
+   "pane_capture": "step-S28-1.pane.txt",
+   "pane_capture_sha256": "a3fce6041d9412c874a2a1f7316e5d7a011f0bf1be258cd21e81c4d7cee3e59b",
+   "log": null
+  },
+  {
+   "n": 29,
+   "text": "Run `door $KEY_A tools/call --tool-name unshare_document --tool-arg documentId=$DOC` \u2014 `structuredContent` holds `documentId` equal to `$DOC` and `isPublic` false.   `exercises: TOOL-002`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "structuredContent: documentId=d64f9b66\u2026 (==$DOC), isPublic=false",
+   "pane_capture": "step-S29-1.pane.txt",
+   "pane_capture_sha256": "a7c441c3de0287c6605693540673b6b1c7939509a41ae8a7240dc471fc2cd6e4",
+   "log": null
+  },
+  {
+   "n": 30,
+   "text": "Run `door $KEY_A tools/call --tool-name deep_research --tool-arg topic=\"How heliograph relays shaped colonial telegraph networks, run $RUN\"` \u2014 the result holds a uuid `sessionId`, `status` `queued`, `mode` `depth`, `pollAfterMs` 1500, `estimatedMs` 120000 and `hiveLastSeen` null; keep the id with `export S1=<the sessionId value>`.   `exercises: TOOL-005, TOOL-002, EMB-001`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "structuredContent: sessionId=743a6cde-99ed-4012-bbee-68f222f101ac (uuid), status=queued, mode=depth, pollAfterMs=1500, estimatedMs=120000, hiveLastSeen=null",
+   "pane_capture": "step-S30-1.pane.txt",
+   "pane_capture_sha256": "59e0811e070511821d01817a2aaf5262b44bbffaaad71aacfbfdec5bea3b8fd2",
+   "log": null
+  },
+  {
+   "n": 31,
+   "text": "Run the same `door $KEY_A tools/call --tool-name deep_research --tool-arg topic=\"How heliograph relays shaped colonial telegraph networks, run $RUN\"` again \u2014 `sessionId` equals `$S1` and `existing` is true: a retrying agent does not queue a second request.   `exercises: TOOL-005`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "same topic re-sent: sessionId=743a6cde-99ed-4012-bbee-68f222f101ac (==$S1), existing=true, status=queued; no second session queued",
+   "pane_capture": "step-S31-1.pane.txt",
+   "pane_capture_sha256": "610ee88a2987ad8561bca5ada13911f30d32b5ca5a24c017c04beb0edda60066",
+   "log": null
+  },
+  {
+   "n": 32,
+   "text": "Run `door $KEY_A tools/call --tool-name deep_research_result --tool-arg sessionId=$S1` \u2014 `status` is `queued`, `terminal` is false, `mode` is `depth`, `progress.maxRounds` is 3, `nextPollAfterMs` is 1500 and `gate.reasonCode` is `in_progress`.   `exercises: TOOL-005, TOOL-002`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "structuredContent: status=queued, terminal=false, mode=depth, progress.maxRounds=3 (round 0, subQuestionsTotal 0), nextPollAfterMs=1500, gate.reasonCode=in_progress (admitted false), hiveLastSeen null",
+   "pane_capture": "step-S32-1.pane.txt",
+   "pane_capture_sha256": "0e61070b3208479a908a51ff3768e42bf06942a263eca9dd16bb1d5a05fb00c7",
+   "log": null
+  },
+  {
+   "n": 33,
+   "text": "Run `door $KEY_A tools/call --tool-name quick_research --tool-arg topic=\"Cape Sorrel relay history $RUN\"` \u2014 `status` is `queued`, `mode` is `quick`, `pollAfterMs` is 500 and `estimatedMs` is 180000; keep the id with `export S2=<the sessionId value>`.   `exercises: TOOL-005, TOOL-002`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "structuredContent: sessionId=79ff969d-2dee-462a-a18d-abbf9ccd4769, status=queued, mode=quick, pollAfterMs=500, estimatedMs=180000, hiveLastSeen=null",
+   "pane_capture": "step-S33-1.pane.txt",
+   "pane_capture_sha256": "bca90c5b9b96058c9e7d911c313bcf64030803c4c319c26932330c6e51fe7f75",
+   "log": null
+  },
+  {
+   "n": 34,
+   "text": "Run `door $KEY_A tools/call --tool-name deep_research_control --tool-arg sessionId=$S2 --tool-arg action=steer --tool-arg note=\"prefer primary sources\"` \u2014 `accepted` is true, `status` is `queued`, `replay` is false and `appliesAtRound` is 1.   `exercises: TOOL-006`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "structuredContent: sessionId=79ff969d\u2026, action=steer, accepted=true, status=queued, replay=false, appliesAtRound=1, controlRequestKey=a33b1ef1\u2026",
+   "pane_capture": "step-S34-1.pane.txt",
+   "pane_capture_sha256": "49ae780c321d8c399a2beab6d5796c55ae0965e6f95f08a3ea13405c225c37e0",
+   "log": null
+  },
+  {
+   "n": 35,
+   "text": "Run `door $KEY_A tools/call --tool-name deep_research_control --tool-arg sessionId=$S1 --tool-arg action=cancel` \u2014 `accepted` is true, `status` is `cancelled` and `replay` is false.   `exercises: TOOL-006, TOOL-002`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "structuredContent: sessionId=743a6cde\u2026 (==$S1), action=cancel, accepted=true, status=cancelled, replay=false, controlRequestKey=6c31b87b\u2026",
+   "pane_capture": "step-S35-1.pane.txt",
+   "pane_capture_sha256": "64ee4351993ab6b0e0d9deed3127dce84126b455af4f5c3a7359c4a59cca9ceb",
+   "log": null
+  },
+  {
+   "n": 36,
+   "text": "Run `door $KEY_A tools/call --tool-name deep_research_result --tool-arg sessionId=$S1` \u2014 `status` is `cancelled`, `terminal` is true, `stopReason` is `cancelled`, `partial` is true, `nextPollAfterMs` is 0 and `gate.reasonCode` is `cancelled`.   `exercises: TOOL-006`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "structuredContent: status=cancelled, terminal=true, stopReason=cancelled, partial=true, nextPollAfterMs=0, gate.reasonCode=cancelled, mode=depth, elapsedMs=222413",
+   "pane_capture": "step-S36-1.pane.txt",
+   "pane_capture_sha256": "adba3200e2dd9f14d60c3b39ca8cd8458951a939c50cb0064fe3c9a4248f0cb4",
+   "log": null
+  },
+  {
+   "n": 37,
+   "text": "Run `door $KEY_R tools/call --tool-name search_research --tool-arg query=heliograph` \u2014 `isError` is true with code `TOOL_MOVED`, and both the message and the action name `hybrid_search`.   `exercises: TOOL-001`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "isError=true; code TOOL_MOVED; message 'search_research moved to hybrid_search\u2026'; action 'Call hybrid_search with the same query.'",
+   "pane_capture": "step-S37-1.pane.txt",
+   "pane_capture_sha256": "d96922f963a21a8cfdca32789f60e61e894ef3d9916be71e3b6824519f3d3f60",
+   "log": null
+  },
+  {
+   "n": 38,
+   "text": "Run `door $KEY_R tools/call --tool-name get_research_session --tool-arg sessionId=$S1` \u2014 `isError` is true with code `TOOL_MOVED`; the action says to call `hybrid_search` with the session's topic, and names `deep_research_result` for a request left at this door.   `exercises: TOOL-001`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "isError=true; code TOOL_MOVED; action 'Search hybrid_search by topic instead, then read the finished report with deep_research_result.' \u2014 names hybrid_search with the session's topic and deep_research_result",
+   "pane_capture": "step-S38-1.pane.txt",
+   "pane_capture_sha256": "0ba4cf5bef37b2296b57d22e02a42ea252cb6fb7ee7dacb6d72cd6437cfee6ab",
+   "log": null
+  },
+  {
+   "n": 39,
+   "text": "Run `for t in add_subscription remove_subscription list_subscriptions check_subscriptions get_subscription_content set_subscription_filter get_subscription_filters store_tool search_tools get_tool list_tools update_tool remove_tool shop_products get_shop_session get_shop_listings get_whats_new_report list_whats_new_reports start_assimilation approve_assimilation_plan reject_assimilation_plan get_assimilation_status cancel_assimilation steer_assimilation assimilate_creator get_creator_transcripts regenerate_transcript search_improvements get_improvement list_improvements add_improvement close_improvement set_improvement_status findRecommendations; do printf '%s ' \"$t\"; door $KEY_R tools/call --tool-name \"$t\" 2>/dev/null | python3 -c 'import json,sys; a=json.loads(json.load(sys.stdin)[\"content\"][0][\"text\"]); print(a[\"code\"], \"will not return\" in a[\"message\"])'; done` \u2014 prints 34 lines, each reading `<tool name> TOOL_RETIRED True`: every retired name answers that it will not return, to a key that holds only `archive:read`.   `exercises: TOOL-001`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "34 lines printed, every one '<tool> TOOL_RETIRED True': add_subscription\u2026findRecommendations (34 names), all TOOL_RETIRED with 'will not return' true, using the archive:read-only key",
+   "pane_capture": "step-S39-1.pane.txt",
+   "pane_capture_sha256": "bd8f8421b03c306208c14160f640359569f208c122fed3f6a2196df64539eba9",
+   "log": null
+  },
+  {
+   "n": 40,
+   "text": "Run `for a in subscribe unsubscribe create_plan shop_search whats_new assimilate; do rpc $KEY_R $a '{}'; echo; done` \u2014 each of the 6 answers contains `TOOL_RETIRED` and `will not return`, and none contains `not found`.   `exercises: TOOL-001`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "6 SSE answers (subscribe, unsubscribe, create_plan, shop_search, whats_new, assimilate): each isError with code TOOL_RETIRED and message '<name> will not return at the archive door\u2026'; no 'not found'",
+   "pane_capture": "step-S40-1.pane.txt",
+   "pane_capture_sha256": "24d43be6b0fb7e8d342e9a7aee991b080d756fda348f458a6b09b95532ff7b5f",
+   "log": null
+  },
+  {
+   "n": 41,
+   "text": "Run `door $KEY_R tools/call --tool-name add_subscription --tool-arg sourceType=youtube --tool-arg identifier=heliograph-$RUN` \u2014 `isError` is true with code `TOOL_RETIRED`, naming `add_subscription`: a real pre-split call gets the same answer, not `KEY_SCOPE_MISSING`.   `exercises: TOOL-001`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "isError=true; code TOOL_RETIRED; message names add_subscription ('add_subscription will not return at the archive door\u2026'); no KEY_SCOPE_MISSING",
+   "pane_capture": "step-S41-1.pane.txt",
+   "pane_capture_sha256": "a5d5798fc22223c48576706931785ced62b0e8365a7efe60d463f663a74cc3a8",
+   "log": null
+  },
+  {
+   "n": 42,
+   "text": "Run `rpc $KEY_R no_such_tool_$RUN '{}'` \u2014 the answer contains `Tool no_such_tool_<RUN> not found` and does not contain `TOOL_RETIRED`: only names that really existed answer as retired.   `exercises: TOOL-001`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "SSE answer: content text 'MCP error -32602: Tool no_such_tool_211439 not found' with isError true; no TOOL_RETIRED in the answer",
+   "pane_capture": "step-S42-1.pane.txt",
+   "pane_capture_sha256": "bad7a0b3e36133be315a52ad0c43d1fffea9574827de9f0ed44c6223490ba328",
+   "log": null
+  },
+  {
+   "n": 43,
+   "text": "First contact \u2014 in the terminal you used for step 3, on this Mac as it is, read the tool names your own agents are given today and ask the cloud door about each one. Nothing here writes: the cloud door is called with the read-only key, and no tool name is called with arguments. Run `export MINE=$(python3 -c 'import json,os;print(json.load(open(os.path.expanduser(\"~/.claude.json\")))[\"mcpServers\"][\"holocron\"][\"url\"])')`, then `export MYKEY=$(python3 -c 'import json,os;print(json.load(open(os.path.expanduser(\"~/.claude.json\")))[\"mcpServers\"][\"holocron\"][\"headers\"][\"Authorization\"].split()[1])')`, then `export NAMES=$(npx -y @modelcontextprotocol/inspector@2.2.0 --cli \"$MINE\" --transport http --header \"Authorization: Bearer $MYKEY\" --method tools/list | python3 -c 'import json,sys;print(\"\\n\".join(t[\"name\"] for t in json.load(sys.stdin)[\"tools\"]))')`, then `for t in $(echo \"$NAMES\"); do door $KEY_R tools/call --tool-name \"$t\" 2>&1 | python3 -c 'import sys;b=sys.stdin.read();print(\"not-found\" if \"tool_not_found\" in b or \"-32602: Tool\" in b else \"TOOL_RETIRED\" if \"TOOL_RETIRED\" in b else \"TOOL_MOVED\" if \"TOOL_MOVED\" in b else \"answers\")'; done | sort | uniq -c`. Promise (UC-RETR-02): \"Every tool name an agent could call before the split still works at the archive's door, answers where it went, or answers plainly that it is gone. Covers FR-29.\" You see three counts and no `not-found` line: 13 `answers`, 2 `TOOL_MOVED` and 34 `TOOL_RETIRED`. Every one of the 49 names the holocron server on this Mac gives your agents reaches the cloud door and gets a real answer. Your key is never printed.   `exercises: TOOL-001, TOOL-002, TOOL-007`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "First contact on this Mac as it is: id -un=justinrich, hostname=laptop.lan, HOME=/Users/justinrich (no HOME override, no sandbox); MINE=http://127.0.0.1:44113/mcp from ~/.claude.json mcpServers.holocron.url; NAMES=49 tool names from the inspector tools/list; each asked at the cloud door with the read-only key: '13 answers', '2 TOOL_MOVED', '34 TOOL_RETIRED' and no 'not-found' line (13+2+34=49). No key printed (the pane shows only $MYKEY/$KEY_R unexpanded). Nothing wrote: read-only key, no tool called with arguments. (An earlier attempt of this same step fragmented a multi-line paste into a running npx and produced no counts; re-driven line by line, attempt 2.)",
+   "pane_capture": "step-S43-2.pane.txt",
+   "pane_capture_sha256": "751aeb8a2429495ac71ec2e555c7538880e1720b744059e007a91dc97d56f1bc",
+   "log": null
+  }
+ ]
+}
