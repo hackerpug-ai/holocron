@@ -9,37 +9,31 @@
  * 1. **The compare-and-swap** (`persistRotatedToken`) — a second refresh whose
  *    file already holds a different `refresh_token` must not write, and a
  *    matching one must. Real files in a temp directory, no mocks.
- * 2. **The real refresh** — the machine's own wrangler config is copied to a
- *    temp directory, `XDG_CONFIG_HOME` is pointed at that copy, and the real
- *    refresh path is called with the real refresh token. The copy must then hold
- *    the rotated `oauth_token` and `refresh_token`, the old refresh token must be
- *    gone, `expiration_time` must move forward, the mode must be `0600`, every
- *    other line must be byte-identical, and a real `wrangler whoami` against the
- *    same directory must answer logged-in.
+ * 2. **The real refresh** — the machine's own wrangler config is refreshed in
+ *    place, through the same `refreshStoredToken` the client calls, with the
+ *    token `storedWranglerToken()` reads and the `path` it carries. The real file
+ *    must then hold a different `oauth_token` and a different `refresh_token`,
+ *    `expiration_time` must move forward, the mode must be `0600`, every other
+ *    line must be byte-identical, and a real `wrangler whoami` must answer
+ *    logged-in.
  *
- * Why `XDG_CONFIG_HOME` and not `WRANGLER_HOME`: wrangler 4.127.1 resolves its
- * config directory from `XDG_CONFIG_HOME` (falling back to
- * `~/Library/Preferences` on macOS) and never reads `WRANGLER_HOME` — measured in
- * its own `wrangler-dist/cli.js`. `wranglerConfigPaths()` honours both, so
- * `XDG_CONFIG_HOME` is the one variable that points the client AND the CLI at
- * the same file. Pointing only `WRANGLER_HOME` would leave `wrangler whoami`
- * reading the real config, which would make the last assertion a fiction.
+ * Why the real file and not a copy: Cloudflare rotates the refresh token
+ * server-side, so a refresh spends the token for the machine whichever file it
+ * was read from. Refreshing a copy therefore logged the machine out — the copy
+ * held the rotated token and the real file kept the spent one — and the next run
+ * of this test was refused. The fix under test is exactly the write-back, so the
+ * proof drives it against the file the client reads and leaves the machine
+ * holding the rotated token. The old values are spent and are never restored.
  *
- * Why the real file is restored afterwards: Cloudflare rotates the refresh token
- * server-side, so spending it from a copy spends it for the machine too. The
- * rotated copy is therefore written back over the real config once the
- * assertions are done — the same write the fix performs — so running this test
- * does not log the machine out. Set `CF_REFRESH_TEST_CONFIG` to a config file of
- * your own to skip that restore entirely.
+ * A refused refresh is a failure, not a skip: it means the stored token is
+ * already spent (a previous run of the copy-based test spent it) and the machine
+ * is logged out. The failure names the repair, `wrangler login`.
  *
  * Skipped only when no real credential exists on this machine.
  */
 import { spawnSync } from 'node:child_process';
 import {
-  chmodSync,
-  copyFileSync,
   existsSync,
-  mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
@@ -109,8 +103,7 @@ function realWranglerConfig(): string | undefined {
 }
 
 /** A config file the operator supplied, else the machine's own. */
-const explicitSource = process.env.CF_REFRESH_TEST_CONFIG;
-const sourceConfig = explicitSource ?? realWranglerConfig();
+const sourceConfig = realWranglerConfig();
 const hasRealCredential = sourceConfig !== undefined && existsSync(sourceConfig);
 
 /** Every temp root this file made, removed at the end. */
@@ -202,86 +195,67 @@ describe.skipIf(!hasRealCredential)('refreshStoredToken — the real token endpo
   it('rotates the token, writes it back to the file it read, and wrangler still answers', async () => {
     const source = sourceConfig as string;
     const before = readFileSync(source, 'utf8');
+    const oldAccess = tomlString(before, 'oauth_token') as string;
     const oldRefresh = tomlString(before, 'refresh_token') as string;
     const oldExpiry = Date.parse(tomlString(before, 'expiration_time') ?? '');
 
-    // The copy the client and the CLI will both read.
-    const root = tempRoot();
-    const configDir = join(root, '.wrangler', 'config');
-    mkdirSync(configDir, { recursive: true });
-    const target = join(configDir, 'default.toml');
-    copyFileSync(source, target);
-    chmodSync(target, 0o600);
+    // The token the client itself would use, and the file it came from.
+    const stored = storedWranglerToken();
+    expect(stored).not.toBeNull();
+    if (stored === null) throw new Error('no stored token to refresh');
+    // The path travels with the token, so the refresh knows where to write.
+    expect(stored.path).toBe(source);
+    expect(stored.refreshToken).toBe(oldRefresh);
 
-    const previousXdg = process.env.XDG_CONFIG_HOME;
-    const previousWranglerHome = process.env.WRANGLER_HOME;
-    process.env.XDG_CONFIG_HOME = root;
-    // `wranglerConfigPaths()` checks WRANGLER_HOME first; clear it so the copy wins.
-    delete process.env.WRANGLER_HOME;
-
-    try {
-      const stored = storedWranglerToken();
-      expect(stored).not.toBeNull();
-      // The path travels with the token, so the refresh knows where to write.
-      expect(stored?.path).toBe(target);
-      if (stored === null) throw new Error('no stored token to refresh');
-
-      const rotated = await refreshStoredToken(stored);
-      expect(rotated).not.toBeNull();
-
-      const after = readFileSync(target, 'utf8');
-      const newRefresh = tomlString(after, 'refresh_token') as string;
-
-      // The rotated values are on disk, not just in memory.
-      expect(tomlString(after, 'oauth_token')).toBe(rotated?.token);
-      expect(newRefresh).toBe(rotated?.refreshToken);
-      expect(newRefresh).not.toBe(oldRefresh);
-      // The spent token is gone.
-      expect(after).not.toContain(oldRefresh);
-      // The expiry moved forward, in wrangler's own shape.
-      const newExpiry = Date.parse(tomlString(after, 'expiration_time') ?? '');
-      expect(newExpiry).toBeGreaterThan(oldExpiry);
-      expect(tomlString(after, 'expiration_time')).toMatch(
-        /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/
+    const rotated = await refreshStoredToken(stored);
+    if (rotated === null) {
+      // Not a skip: a refused refresh means the stored token is already spent,
+      // so the machine is logged out and every later command is refused too.
+      throw new Error(
+        `Cloudflare refused the stored refresh token in ${source}: it is already spent ` +
+          `(a previous refresh consumed it), so this machine is logged out. ` +
+          `Run \`wrangler login\` to issue a fresh one, then re-run this test.`
       );
-      // Mode 0600, and every other line byte for byte.
-      expect(statSync(target).mode & 0o777).toBe(0o600);
-      expect(otherLines(after)).toEqual(otherLines(before));
-      expect(keyOrder(after)).toEqual(keyOrder(before));
-
-      // A real wrangler, reading the same directory, still answers logged in.
-      const whoami = spawnSync(WRANGLER_BIN, ['whoami'], {
-        cwd: REPO_ROOT,
-        env: {
-          ...process.env,
-          XDG_CONFIG_HOME: root,
-          CI: '1',
-          WRANGLER_SEND_METRICS: 'false',
-        },
-        encoding: 'utf8',
-        timeout: 120_000,
-      });
-      const output = `${whoami.stdout}${whoami.stderr}`;
-      // eslint-disable-next-line no-console -- the transcript is the proof.
-      console.log(`wrangler whoami (exit ${String(whoami.status)}):\n${output}`);
-      expect(whoami.status).toBe(0);
-      expect(output).toMatch(/You are logged in/);
-      expect(output).not.toMatch(/not logged in|Authentication error/i);
-      // It read the copy, not the machine's real file.
-      expect(output).toContain(target);
-
-      // The refresh rotated the token server-side, so the machine's own file
-      // must carry the rotated one or the next command is refused. This is the
-      // same write the fix performs; skip it when the operator supplied a file.
-      if (explicitSource === undefined) {
-        copyFileSync(target, source);
-        chmodSync(source, 0o600);
-      }
-    } finally {
-      if (previousXdg === undefined) delete process.env.XDG_CONFIG_HOME;
-      else process.env.XDG_CONFIG_HOME = previousXdg;
-      if (previousWranglerHome === undefined) delete process.env.WRANGLER_HOME;
-      else process.env.WRANGLER_HOME = previousWranglerHome;
     }
+
+    const after = readFileSync(source, 'utf8');
+    const newAccess = tomlString(after, 'oauth_token') as string;
+    const newRefresh = tomlString(after, 'refresh_token') as string;
+
+    // The rotated values are on disk, not just in memory.
+    expect(newAccess).toBe(rotated.token);
+    expect(newRefresh).toBe(rotated.refreshToken);
+    // Both rotated: the access token and the refresh token are new.
+    expect(newAccess).not.toBe(oldAccess);
+    expect(newRefresh).not.toBe(oldRefresh);
+    // The spent token is gone.
+    expect(after).not.toContain(oldRefresh);
+    // The expiry moved forward, in wrangler's own shape.
+    const newExpiry = Date.parse(tomlString(after, 'expiration_time') ?? '');
+    expect(newExpiry).toBeGreaterThan(oldExpiry);
+    expect(tomlString(after, 'expiration_time')).toMatch(
+      /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/
+    );
+    // Mode 0600, and every other line byte for byte — `scopes` included.
+    expect(statSync(source).mode & 0o777).toBe(0o600);
+    expect(otherLines(after)).toEqual(otherLines(before));
+    expect(keyOrder(after)).toEqual(keyOrder(before));
+
+    // A real wrangler, reading the machine's own config, still answers logged in.
+    const whoami = spawnSync(WRANGLER_BIN, ['whoami'], {
+      cwd: REPO_ROOT,
+      env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' },
+      encoding: 'utf8',
+      timeout: 120_000,
+    });
+    const output = `${whoami.stdout}${whoami.stderr}`;
+    // eslint-disable-next-line no-console -- the transcript is the proof.
+    console.log(`wrangler whoami (exit ${String(whoami.status)}):\n${output}`);
+    expect(whoami.status).toBe(0);
+    expect(output).toMatch(/You are logged in/);
+    expect(output).not.toMatch(/not logged in|Authentication error/i);
+
+    // The old values are spent, so nothing is restored: the file now holds the
+    // rotated token, which is exactly what the fix is for.
   }, 180_000);
 });
