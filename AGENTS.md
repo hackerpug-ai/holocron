@@ -17,6 +17,7 @@ orchestrator only.
 | `packages/docs-reader` | Cloudflare public document reader (`holocron-docs-reader`) |
 | `packages/web` | Placeholder for a future web client (`@holocron/web`) — no product app code yet |
 | `packages/archive` | Cloudflare Worker archive door (`@holocron/archive`, deployed as `holocron-archive`) — the MCP surface at `/mcp` that writes document metadata to D1 and bytes to R2 |
+| `packages/monitor` | Cloudflare Worker health watch (`@holocron/monitor`, deployed as `holocron-monitor`) — its own Worker, its own D1 and its own cron: probes the canary page and the archive door every minute from outside, alerts on two consecutive failures, and posts its own daily sign of life. `pnpm -C packages/monitor run status` reads it |
 
 ---
 
@@ -97,6 +98,12 @@ source it explicitly before dispatching a live gate.
 
 ### Credential-bearing names on the monitor Worker (`packages/monitor`, sprint 06)
 
+The monitor reads three Worker secrets, and only their names appear here:
+`ALERT_WEBHOOK_URL` (the operator's alert channel), `CANARY_URL` (the canary page
+the watch opens) and `DOOR_PROBE_KEY` (the `archive:read` bearer presented to the
+archive door). All three are installed with `wrangler secret put`; none is a
+`vars` entry, none is in `wrangler.jsonc`, and none is in a file here.
+
 `DOOR_PROBE_KEY` — the production `monitor` door client's `archive:read` secret, presented to the
 archive door as a bearer by `packages/monitor/src/door-probe.ts` on every cron tick. It exists ONLY
 as a Worker secret, put once by `wrangler secret put DOOR_PROBE_KEY` (merged gate step 7); it is
@@ -106,6 +113,16 @@ and a scrubbed `detail` instead. To replace it: `holo clients revoke monitor`, t
 issue-and-pipe step again. Its run-scoped counterparts in this package's lanes are `dprb-<run>`
 clients minted and revoked by the tests themselves; they are never issued outside the preview
 environment.
+
+Deploy and read it from the package: `pnpm -C packages/monitor run deploy` applies the D1
+migration and then `wrangler deploy` (the Worker has no HTTP surface — `workers_dev` is off and it
+declares no routes — so its cron triggers are the only way in). `pnpm -C packages/monitor run
+status` reads the deployed monitor and prints `pages <class>`, `door <class>`, `last probe <N>s
+ago`, a `heartbeat <UTC time> (<H> h ago)` line (or `heartbeat none yet (first at 15:00 UTC)`), and
+one verdict: `monitor alive` (exit 0), `monitor SILENT` with the last heartbeat it managed (exit 1),
+or `monitor UNCONFIGURED (missing: <names>)` (exit 1). `--since 30m` adds `probes since 30m: <N>
+(failed <N>)`. Silence is computed from the last `heartbeats` row and the `expected_every_s` stored
+beside it, so a stopped cron is visible without a second watcher.
 
 ---
 
