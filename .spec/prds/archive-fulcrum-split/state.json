@@ -1134,8 +1134,8 @@
           ]
         },
         "MON-005": {
-          "status": "in_review",
-          "merge_sha": null,
+          "status": "landed",
+          "merge_sha": "cc977c2e945041c2734c5c0e1d4a235e0b9a302b",
           "triage": [
             {
               "at": "2026-11-09T21:12:34.936348Z",
