@@ -30,7 +30,7 @@
  *   and `withdrawn share links` as unknowns, and `Nothing was changed.`
  *
  * Gating (never a skip):
- *   - Without PLATFORM_IT=1 each lane throws its named refusal in `beforeAll`.
+ *   - Without PLATFORM_IT=1 the file throws its named refusal at module load.
  *   - A fleet `embed` role that is down fails the fixture world with the seed's
  *     own refusal, because `seed:e2e --search-corpus` probes it before writing.
  *   - The old-system lane fails with the host's own words when `ssh holocron`
@@ -60,11 +60,12 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { openSource } from '../../../src/migrate/source.ts';
+import { requirePlatformIt } from '../helpers/require-platform-it.ts';
 import { buildFixtureWorld, type FixtureWorld } from './harness/fixture-world.ts';
 
-const execFileAsync = promisify(execFile);
+requirePlatformIt('MOVE-001 FLOW-MIGR01-inventory-before-move + MOVE-INVENTORY-OLD-SYSTEM');
 
-const PLATFORM_IT = process.env.PLATFORM_IT === '1';
+const execFileAsync = promisify(execFile);
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(HERE, '../../../../..');
@@ -295,11 +296,6 @@ function writeFlowArtifact(observation: FlowObservation): void {
 
 describe('FLOW-MIGR01-inventory-before-move', () => {
   beforeAll(async () => {
-    if (!PLATFORM_IT) {
-      throw new Error(
-        'MOVE-001 FLOW-MIGR01-inventory-before-move refuses to run without PLATFORM_IT=1 (never in CI, never skipped)'
-      );
-    }
     runDir = mkdtempSync(join(tmpdir(), 'move-001-'));
     fixture = await buildFixtureWorld(runDir, { runId: `m001_${process.pid.toString(36)}` });
   }, FIXTURE_TIMEOUT_MS);
@@ -486,14 +482,6 @@ describe('FLOW-MIGR01-inventory-before-move', () => {
 });
 
 describe('MOVE-INVENTORY-OLD-SYSTEM', () => {
-  beforeAll(() => {
-    if (!PLATFORM_IT) {
-      throw new Error(
-        'MOVE-001 MOVE-INVENTORY-OLD-SYSTEM refuses to run without PLATFORM_IT=1 (never in CI, never skipped)'
-      );
-    }
-  });
-
   it(
     'AC-2 TC-4: the real old system over real SSH, read only, with its real moves, stays and unknowns',
     async () => {

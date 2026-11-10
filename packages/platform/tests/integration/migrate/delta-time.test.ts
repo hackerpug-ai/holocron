@@ -51,11 +51,12 @@ import {
   SEARCH_CORPUS_PUBLIC_NS,
 } from '../../../src/db/fixtures/search-corpus.ts';
 import { MIGRATE_EXIT } from '../../../src/migrate/source.ts';
+import { requirePlatformIt } from '../helpers/require-platform-it.ts';
 import { buildFixtureWorld, type FixtureWorld } from './harness/fixture-world.ts';
 
-const execFileAsync = promisify(execFile);
+requirePlatformIt('MOVE-008 MOVE-DELTA-TIME');
 
-const PLATFORM_IT = process.env.PLATFORM_IT === '1';
+const execFileAsync = promisify(execFile);
 
 /** This file → migrate → integration → tests → platform → repo. */
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -448,12 +449,6 @@ describe('MOVE-DELTA-TIME', () => {
   let world: FixtureWorld | null = null;
 
   beforeAll(async () => {
-    // Never a skip: this flow needs the live rehearsal stack and says so.
-    if (!PLATFORM_IT) {
-      throw new Error(
-        'MOVE-DELTA-TIME needs live services (the rehearsal archive on Cloudflare and the snapshot’s restored Postgres): run it with PLATFORM_IT=1.'
-      );
-    }
     // The RED this task starts from: the subcommand does not exist yet.
     await requireDeltaTime();
     runDir = mkdtempSync(join(tmpdir(), 'move-008-'));

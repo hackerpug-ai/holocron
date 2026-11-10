@@ -54,11 +54,12 @@ import {
   sharedWordsIn,
 } from '../../../src/migrate/known-answers.ts';
 import { MIGRATE_EXIT, openSource } from '../../../src/migrate/source.ts';
+import { requirePlatformIt } from '../helpers/require-platform-it.ts';
 import { buildFixtureWorld, type FixtureWorld } from './harness/fixture-world.ts';
 
-const execFileAsync = promisify(execFile);
+requirePlatformIt('MOVE-007 FLOW-MIGR01-parity-searches + FLOW-MIGR01 old side');
 
-const PLATFORM_IT = process.env.PLATFORM_IT === '1';
+const execFileAsync = promisify(execFile);
 
 /** This file → migrate → integration → tests → platform → repo. */
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -398,12 +399,6 @@ describe('FLOW-MIGR01-parity-searches', () => {
   let world: FixtureWorld | null = null;
 
   beforeAll(async () => {
-    // Never a skip: this flow needs two live services and says so.
-    if (!PLATFORM_IT) {
-      throw new Error(
-        "FLOW-MIGR01-parity-searches needs two live services (the rehearsal archive through its deployed door, and the snapshot's restored Postgres with the fleet embed role): run it with PLATFORM_IT=1."
-      );
-    }
     runDir = mkdtempSync(join(tmpdir(), 'move-007-'));
     door = rehearsalDoorUrl();
     // The old system's own data model, filled by the old system's own tools. It is
@@ -794,11 +789,6 @@ describe('FLOW-MIGR01-parity-searches old side', () => {
   let world: FixtureWorld | null = null;
 
   beforeAll(async () => {
-    if (!PLATFORM_IT) {
-      throw new Error(
-        'the old side of FLOW-MIGR01 needs a real restored Postgres and the fleet embed role: run it with PLATFORM_IT=1.'
-      );
-    }
     runDir = mkdtempSync(join(tmpdir(), 'move-007-old-'));
     world = await buildFixtureWorld(runDir, { runId: `move007_${String(process.pid)}` });
   }, 1_200_000);
