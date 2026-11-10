@@ -1,0 +1,515 @@
+{
+ "sprint": "sprint-02-every-tool-name-an-agent-knew-still-answers-at-the-cloud-door",
+ "planned_at": "20261108T041300Z",
+ "planned_steps": 43,
+ "selection": {
+  "mode": "all",
+  "planned_steps": 43
+ },
+ "acceptance_identity": {
+  "candidate": {
+   "dirty_paths": [],
+   "head": "8fe31ee84211ae64a6c54f077b518e66fb86f9aa",
+   "tree": "c60ab72ac8ef77797c5765b3fdaf14921eefd8a4"
+  },
+  "schedule_version": "1",
+  "obligations": [
+   {
+    "id": "IO-FLOW-RETR02-moved-tool-answers-where",
+    "identity_sha256": "f9b7fc71998bf02494890d940bb12acb142784b3f0589264966ddc34ee4c23f7"
+   },
+   {
+    "id": "IO-FLOW-RETR02-retired-tool-plain",
+    "identity_sha256": "8e0bff818a52336b5dc995796d931f589ee308f59e530995ad8cc00f8f68ad8a"
+   },
+   {
+    "id": "IO-FLOW-RETR02-surviving-tools-same-name",
+    "identity_sha256": "36ff21469233e1a8b63597f5b67e2718049fcae0b0d150f23dbcfaa2eca693bf"
+   }
+  ],
+  "sha256": "9f9c884892a35a7836d1d2fc3c13dd37433b7ad34aba4c3dd1563ca7df2fb046"
+ },
+ "acceptance_attempt": {
+  "id": "20261108T041300Z",
+  "interrupted": false
+ },
+ "sprint_identity": {
+  "resolved_sprint_path": "/Users/justinrich/Projects/holocron/.spec/prds/archive-fulcrum-split/tasks/sprint-02-every-tool-name-an-agent-knew-still-answers-at-the-cloud-door",
+  "sprint_slug": "sprint-02-every-tool-name-an-agent-knew-still-answers-at-the-cloud-door"
+ },
+ "steps": [
+  {
+   "n": 1,
+   "text": "Run `export RUN=$(date +%H%M%S)` and then `holo clients issue s2-agent-$RUN --scopes archive:read,archive:write,share:manage,research:request --env preview` \u2014 exits 0 and prints one `door:` line ending in `/mcp` and exactly one `secret:` line; keep them with `export DOOR=<the door value>` and `export KEY_A=<the secret value>`.   `exercises: TOOL-007`",
+   "type": "terminal",
+   "literal_cmd": "export RUN=$(date +%H%M%S)\nholo clients issue s2-agent-$RUN --scopes archive:read,archive:write,share:manage,research:request --env preview",
+   "assertion": {
+    "kind": "judgment",
+    "run_dir": ".gate-judge/20261108T041300Z",
+    "sprint_file": "SPRINT.md"
+   }
+  },
+  {
+   "n": 2,
+   "text": "Run `holo clients issue s2-editor-$RUN --scopes archive:read,archive:write --env preview` \u2014 prints exactly one `secret:` line; keep it with `export KEY_E=<the secret value>`.   `exercises: TOOL-002`",
+   "type": "terminal",
+   "literal_cmd": "holo clients issue s2-editor-$RUN --scopes archive:read,archive:write --env preview",
+   "assertion": {
+    "kind": "judgment",
+    "run_dir": ".gate-judge/20261108T041300Z",
+    "sprint_file": "SPRINT.md"
+   }
+  },
+  {
+   "n": 3,
+   "text": "Run `holo clients issue s2-reader-$RUN --scopes archive:read --env preview` \u2014 prints exactly one `secret:` line; keep it with `export KEY_R=<the secret value>`.   `exercises: TOOL-001`",
+   "type": "terminal",
+   "literal_cmd": "holo clients issue s2-reader-$RUN --scopes archive:read --env preview",
+   "assertion": {
+    "kind": "judgment",
+    "run_dir": ".gate-judge/20261108T041300Z",
+    "sprint_file": "SPRINT.md"
+   }
+  },
+  {
+   "n": 4,
+   "text": "Run `pnpm -s -C packages/archive exec wrangler vectorize get holocron-archive-passages-preview` from the repository root \u2014 the table's one row names `holocron-archive-passages-preview`, dimensions `1024` and metric `cosine`: the size and metric that can never change once the index exists.   `exercises: EMB-001`",
+   "type": "terminal",
+   "literal_cmd": "pnpm -s -C packages/archive exec wrangler vectorize get holocron-archive-passages-preview",
+   "assertion": {
+    "kind": "judgment",
+    "run_dir": ".gate-judge/20261108T041300Z",
+    "sprint_file": "SPRINT.md"
+   }
+  },
+  {
+   "n": 5,
+   "text": "Run `pnpm -s -C packages/archive exec wrangler vectorize list-metadata-index holocron-archive-passages-preview` from the repository root \u2014 the output names `category`, `research_type` and `status`, and does not name `is_public`.   `exercises: EMB-001`",
+   "type": "terminal",
+   "literal_cmd": "pnpm -s -C packages/archive exec wrangler vectorize list-metadata-index holocron-archive-passages-preview",
+   "assertion": {
+    "kind": "judgment",
+    "run_dir": ".gate-judge/20261108T041300Z",
+    "sprint_file": "SPRINT.md"
+   }
+  },
+  {
+   "n": 6,
+   "text": "Run `door() { npx -y @modelcontextprotocol/inspector@2.2.0 --cli \"$DOOR\" --transport http --header \"Authorization: Bearer $1\" --method \"${@:2}\"; }` and then `door $KEY_A tools/call --tool-name store_document --tool-arg title=Gate-$RUN-heliograph --tool-arg content=\"The heliograph relay at Cape Sorrel flashed its last message in 1911. Marker zq$RUN.\"` \u2014 the result names a `documentId`, the title `Gate-<RUN>-heliograph` and an `embeddingStatus` of `pending`; keep the id with `export DOC=<the documentId value>`.   `exercises: TOOL-007, TOOL-002, EMB-001, EMB-002`",
+   "type": "terminal",
+   "literal_cmd": "door() { npx -y @modelcontextprotocol/inspector@2.2.0 --cli \"$DOOR\" --transport http --header \"Authorization: Bearer $1\" --method \"${@:2}\"; }\ndoor $KEY_A tools/call --tool-name store_document --tool-arg title=Gate-$RUN-heliograph --tool-arg content=\"The heliograph relay at Cape Sorrel flashed its last message in 1911. Marker zq$RUN.\"",
+   "assertion": {
+    "kind": "judgment",
+    "run_dir": ".gate-judge/20261108T041300Z",
+    "sprint_file": "SPRINT.md"
+   }
+  },
+  {
+   "n": 7,
+   "text": "Run `door $KEY_R tools/list | python3 -c 'import json,sys; n=[t[\"name\"] for t in json.load(sys.stdin)[\"tools\"]]; print(len(n), \"research_deliver\" in n, \"hybrid_search\" in n, \"add_subscription\" in n, \"delete_document\" in n, \"search\" in n)'` \u2014 prints `50 True True True False False`: the 49 pre-split names plus `research_deliver`, with neither `delete_document` nor an alias listed.   `exercises: TOOL-001, TOOL-002, TOOL-003, TOOL-004, TOOL-005, TOOL-006, TOOL-007`",
+   "type": "terminal",
+   "literal_cmd": "door $KEY_R tools/list | python3 -c 'import json,sys; n=[t[\"name\"] for t in json.load(sys.stdin)[\"tools\"]]; print(len(n), \"research_deliver\" in n, \"hybrid_search\" in n, \"add_subscription\" in n, \"delete_document\" in n, \"search\" in n)'",
+   "assertion": {
+    "kind": "judgment",
+    "run_dir": ".gate-judge/20261108T041300Z",
+    "sprint_file": "SPRINT.md"
+   }
+  },
+  {
+   "n": 8,
+   "text": "Run `door $KEY_R tools/call --tool-name get_document --tool-arg documentId=$DOC` \u2014 `structuredContent` holds `documentId` equal to `$DOC`, the title `Gate-<RUN>-heliograph`, the Cape Sorrel sentence as `content`, and `writer` `s2-agent-<RUN>`.   `exercises: TOOL-002`",
+   "type": "terminal",
+   "literal_cmd": "door $KEY_R tools/call --tool-name get_document --tool-arg documentId=$DOC",
+   "assertion": {
+    "kind": "judgment",
+    "run_dir": ".gate-judge/20261108T041300Z",
+    "sprint_file": "SPRINT.md"
+   }
+  },
+  {
+   "n": 9,
+   "text": "Run `door $KEY_R tools/call --tool-name list_documents --tool-arg limit=5` \u2014 `structuredContent` holds `documents`, `totalCount` of at least 1, `facets` with the arrays `category`, `researchType` and `status`, and a first row whose `id` equals `$DOC`.   `exercises: TOOL-002`",
+   "type": "terminal",
+   "literal_cmd": "door $KEY_R tools/call --tool-name list_documents --tool-arg limit=5",
+   "assertion": {
+    "kind": "judgment",
+    "run_dir": ".gate-judge/20261108T041300Z",
+    "sprint_file": "SPRINT.md"
+   }
+  },
+  {
+   "n": 10,
+   "text": "Run `door $KEY_R tools/call --tool-name search_fts --tool-arg query=zq$RUN` \u2014 `totalResults` is 1 and the one row's `_id` equals `$DOC`.   `exercises: TOOL-002`",
+   "type": "terminal",
+   "literal_cmd": "door $KEY_R tools/call --tool-name search_fts --tool-arg query=zq$RUN",
+   "assertion": {
+    "kind": "judgment",
+    "run_dir": ".gate-judge/20261108T041300Z",
+    "sprint_file": "SPRINT.md"
+   }
+  },
+  {
+   "n": 11,
+   "text": "Run `door $KEY_R tools/call --tool-name hybrid_search --tool-arg query=zq$RUN --tool-arg limit=50` \u2014 `searchMethod` is `hybrid`, one row's `content` contains `zq<RUN>` with a numeric `score` and its `title` reads `Gate-<RUN>-heliograph`, and no row has a `documentId`, `passage_id` or `rrf_score` key; keep that row's `_id`, the passage id, with `export PASSAGE=<the _id value>`.   `exercises: TOOL-003, TOOL-002, EMB-002`",
+   "type": "terminal",
+   "literal_cmd": "door $KEY_R tools/call --tool-name hybrid_search --tool-arg query=zq$RUN --tool-arg limit=50",
+   "assertion": {
+    "kind": "judgment",
+    "run_dir": ".gate-judge/20261108T041300Z",
+    "sprint_file": "SPRINT.md"
+   }
+  },
+  {
+   "n": 12,
+   "text": "Run `door $KEY_R tools/call --tool-name hybrid_search --tool-arg query=zq$RUN --tool-arg scope=documents --tool-arg limit=50` \u2014 one row has `documentId` and `_id` both equal to `$DOC`, the title `Gate-<RUN>-heliograph`, `isPublic` false, an `updatedAt` string and no `category` key, because that column is empty; `facets` holds the arrays `category`, `researchType` and `status`.   `exercises: TOOL-003, TOOL-002, EMB-002`",
+   "type": "terminal",
+   "literal_cmd": "door $KEY_R tools/call --tool-name hybrid_search --tool-arg query=zq$RUN --tool-arg scope=documents --tool-arg limit=50",
+   "assertion": {
+    "kind": "judgment",
+    "run_dir": ".gate-judge/20261108T041300Z",
+    "sprint_file": "SPRINT.md"
+   }
+  },
+  {
+   "n": 13,
+   "text": "Run `rpc() { curl -s -X POST \"$DOOR\" -H \"Authorization: Bearer $1\" -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' -d \"{\\\"jsonrpc\\\":\\\"2.0\\\",\\\"id\\\":1,\\\"method\\\":\\\"tools/call\\\",\\\"params\\\":{\\\"name\\\":\\\"$2\\\",\\\"arguments\\\":$3}}\"; }` and then `for a in search search_knowledge_base; do rpc $KEY_R $a '{\"query\":\"zq'$RUN'\",\"limit\":50}'; echo; done` \u2014 each of the 2 answers contains `zq<RUN>` and `hybrid`, and neither contains `not found`.   `exercises: TOOL-003, EMB-002`",
+   "type": "terminal",
+   "literal_cmd": "rpc() { curl -s -X POST \"$DOOR\" -H \"Authorization: Bearer $1\" -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' -d \"{\\\"jsonrpc\\\":\\\"2.0\\\",\\\"id\\\":1,\\\"method\\\":\\\"tools/call\\\",\\\"params\\\":{\\\"name\\\":\\\"$2\\\",\\\"arguments\\\":$3}}\"; }\nfor a in search search_knowledge_base; do rpc $KEY_R $a '{\"query\":\"zq'$RUN'\",\"limit\":50}'; echo; done",
+   "assertion": {
+    "kind": "judgment",
+    "run_dir": ".gate-judge/20261108T041300Z",
+    "sprint_file": "SPRINT.md"
+   }
+  },
+  {
+   "n": 14,
+   "text": "Run `door $KEY_R tools/call --tool-name hybrid_search --tool-arg query=zq$RUN --tool-arg scope=documents --tool-arg 'filters={\"category\":\"category-no-document-carries\"}'` \u2014 `totalResults` is 0, `results` is empty, and `facets` is present.   `exercises: TOOL-003, EMB-001`",
+   "type": "terminal",
+   "literal_cmd": "door $KEY_R tools/call --tool-name hybrid_search --tool-arg query=zq$RUN --tool-arg scope=documents --tool-arg 'filters={\"category\":\"category-no-document-carries\"}'",
+   "assertion": {
+    "kind": "judgment",
+    "run_dir": ".gate-judge/20261108T041300Z",
+    "sprint_file": "SPRINT.md"
+   }
+  },
+  {
+   "n": 15,
+   "text": "Run `door $KEY_A tools/call --tool-name store_document --tool-arg title=Gate-$RUN-sourdough --tool-arg content=\"Feed a sourdough starter twice a day with equal weights of flour and water. Marker zb$RUN.\"` \u2014 the result names a second `documentId`; keep it with `export DECOY=<the documentId value>`. This document exists only so the next steps can compare rank: search by meaning returns every document it holds, so finding one proves nothing alone.   `exercises: TOOL-003, EMB-001`",
+   "type": "terminal",
+   "literal_cmd": "door $KEY_A tools/call --tool-name store_document --tool-arg title=Gate-$RUN-sourdough --tool-arg content=\"Feed a sourdough starter twice a day with equal weights of flour and water. Marker zb$RUN.\"",
+   "assertion": {
+    "kind": "judgment",
+    "run_dir": ".gate-judge/20261108T041300Z",
+    "sprint_file": "SPRINT.md"
+   }
+  },
+  {
+   "n": 16,
+   "text": "Run `door $KEY_R tools/call --tool-name search_fts --tool-arg query=\"signalling across long distances with reflected sunlight\"` \u2014 `totalResults` is 0: no document holds all of those words together, so a keyword match cannot be what finds the saved document.   `exercises: TOOL-003`",
+   "type": "terminal",
+   "literal_cmd": "door $KEY_R tools/call --tool-name search_fts --tool-arg query=\"signalling across long distances with reflected sunlight\"",
+   "assertion": {
+    "kind": "judgment",
+    "run_dir": ".gate-judge/20261108T041300Z",
+    "sprint_file": "SPRINT.md"
+   }
+  },
+  {
+   "n": 17,
+   "text": "Run `door $KEY_R tools/call --tool-name get_document --tool-arg documentId=$DOC | python3 -c 'import json,re,sys; d=json.load(sys.stdin)[\"structuredContent\"]; w=lambda t:set(re.findall(r\"[a-z0-9]+\",t.lower())); print(sorted(w(d[\"title\"]+\" \"+d[\"content\"]) & w(\"signalling across long distances with reflected sunlight\")))'` \u2014 prints `[]`: the query shares no word with the saved title or body.   `exercises: TOOL-003`",
+   "type": "terminal",
+   "literal_cmd": "door $KEY_R tools/call --tool-name get_document --tool-arg documentId=$DOC | python3 -c 'import json,re,sys; d=json.load(sys.stdin)[\"structuredContent\"]; w=lambda t:set(re.findall(r\"[a-z0-9]+\",t.lower())); print(sorted(w(d[\"title\"]+\" \"+d[\"content\"]) & w(\"signalling across long distances with reflected sunlight\")))'",
+   "assertion": {
+    "kind": "judgment",
+    "run_dir": ".gate-judge/20261108T041300Z",
+    "sprint_file": "SPRINT.md"
+   }
+  },
+  {
+   "n": 18,
+   "text": "Run `for i in $(seq 1 20); do door $KEY_R tools/call --tool-name hybrid_search --tool-arg query=\"signalling across long distances with reflected sunlight\" --tool-arg scope=documents --tool-arg limit=100 | python3 -c 'import json,sys; ids=[r.get(\"documentId\") for r in json.load(sys.stdin)[\"structuredContent\"][\"results\"]]; sys.exit(0 if sys.argv[1] in ids and sys.argv[2] in ids and ids.index(sys.argv[1])<ids.index(sys.argv[2]) else 1)' \"$DOC\" \"$DECOY\" && { echo found; break; }; sleep 15; done` \u2014 prints `found` within the 20 tries (5 minutes): `hybrid_search` returned the saved document for a query that shares no word with it, ranked above the sourdough document.   `exercises: TOOL-003, EMB-001, EMB-002`",
+   "type": "terminal",
+   "literal_cmd": "for i in $(seq 1 20); do door $KEY_R tools/call --tool-name hybrid_search --tool-arg query=\"signalling across long distances with reflected sunlight\" --tool-arg scope=documents --tool-arg limit=100 | python3 -c 'import json,sys; ids=[r.get(\"documentId\") for r in json.load(sys.stdin)[\"structuredContent\"][\"results\"]]; sys.exit(0 if sys.argv[1] in ids and sys.argv[2] in ids and ids.index(sys.argv[1])<ids.index(sys.argv[2]) else 1)' \"$DOC\" \"$DECOY\" && { echo found; break; }; sleep 15; done",
+   "assertion": {
+    "kind": "judgment",
+    "run_dir": ".gate-judge/20261108T041300Z",
+    "sprint_file": "SPRINT.md"
+   }
+  },
+  {
+   "n": 19,
+   "text": "Run `door $KEY_R tools/call --tool-name hybrid_search --tool-arg query=\"bread fermentation using wild yeast\" --tool-arg scope=documents --tool-arg limit=100 | python3 -c 'import json,sys; ids=[r.get(\"documentId\") for r in json.load(sys.stdin)[\"structuredContent\"][\"results\"]]; print(ids.index(sys.argv[1])<ids.index(sys.argv[2]))' \"$DECOY\" \"$DOC\"` \u2014 prints `True`: for a query about bread the sourdough document ranks above the saved one, so the order comes from meaning.   `exercises: TOOL-003, EMB-001, EMB-002`",
+   "type": "terminal",
+   "literal_cmd": "door $KEY_R tools/call --tool-name hybrid_search --tool-arg query=\"bread fermentation using wild yeast\" --tool-arg scope=documents --tool-arg limit=100 | python3 -c 'import json,sys; ids=[r.get(\"documentId\") for r in json.load(sys.stdin)[\"structuredContent\"][\"results\"]]; print(ids.index(sys.argv[1])<ids.index(sys.argv[2]))' \"$DECOY\" \"$DOC\"",
+   "assertion": {
+    "kind": "judgment",
+    "run_dir": ".gate-judge/20261108T041300Z",
+    "sprint_file": "SPRINT.md"
+   }
+  },
+  {
+   "n": 20,
+   "text": "Run `door $KEY_R tools/call --tool-name search_vector --tool-arg 'embedding=[0.1,0.2,0.3]'` \u2014 `isError` is true with code `EMBEDDING_SPACE_MISMATCH`, and the message names the live space `cf-bge-large-en-v1.5`.   `exercises: TOOL-004, EMB-002`",
+   "type": "terminal",
+   "literal_cmd": "door $KEY_R tools/call --tool-name search_vector --tool-arg 'embedding=[0.1,0.2,0.3]'",
+   "assertion": {
+    "kind": "judgment",
+    "run_dir": ".gate-judge/20261108T041300Z",
+    "sprint_file": "SPRINT.md"
+   }
+  },
+  {
+   "n": 21,
+   "text": "Run `export FOREIGN=$(python3 -c 'print([0.001]*1024)')` and then `door $KEY_R tools/call --tool-name search_vector --tool-arg \"embedding=$FOREIGN\" --tool-arg embeddingSpaceId=qwen3-embedding-1024` \u2014 `isError` is true with code `EMBEDDING_SPACE_MISMATCH`, naming `qwen3-embedding-1024`: a vector of the right length from another space is refused.   `exercises: TOOL-004`",
+   "type": "terminal",
+   "literal_cmd": "export FOREIGN=$(python3 -c 'print([0.001]*1024)')\ndoor $KEY_R tools/call --tool-name search_vector --tool-arg \"embedding=$FOREIGN\" --tool-arg embeddingSpaceId=qwen3-embedding-1024",
+   "assertion": {
+    "kind": "judgment",
+    "run_dir": ".gate-judge/20261108T041300Z",
+    "sprint_file": "SPRINT.md"
+   }
+  },
+  {
+   "n": 22,
+   "text": "Run `door $KEY_R tools/call --tool-name search_vector --tool-arg 'embedding=[0.1,0.2,0.3]' --tool-arg embeddingSpaceId=cf-bge-large-en-v1.5` \u2014 `isError` is true with code `EMBEDDING_DIMENSION_MISMATCH`, naming `1024` and `3`.   `exercises: TOOL-004, EMB-002`",
+   "type": "terminal",
+   "literal_cmd": "door $KEY_R tools/call --tool-name search_vector --tool-arg 'embedding=[0.1,0.2,0.3]' --tool-arg embeddingSpaceId=cf-bge-large-en-v1.5",
+   "assertion": {
+    "kind": "judgment",
+    "run_dir": ".gate-judge/20261108T041300Z",
+    "sprint_file": "SPRINT.md"
+   }
+  },
+  {
+   "n": 23,
+   "text": "Run `export VEC=$(pnpm -s -C packages/archive exec wrangler vectorize get-vectors holocron-archive-passages-preview --ids $PASSAGE | python3 -c 'import json,sys; t=sys.stdin.read(); print(json.dumps(json.loads(t[t.index(\"[\\n\"):])[0][\"values\"]))')` from the repository root and then `door $KEY_R tools/call --tool-name search_vector --tool-arg \"embedding=$VEC\" --tool-arg embeddingSpaceId=cf-bge-large-en-v1.5 --tool-arg limit=3` \u2014 the first row's `_id` equals `$PASSAGE`, its `title` reads `Document: Gate-<RUN>-heliograph | Passage 1/1`, its `content` contains `Cape Sorrel`, and its `score` is above 0.99.   `exercises: TOOL-004, TOOL-002, EMB-001, EMB-002`",
+   "type": "terminal",
+   "literal_cmd": "export VEC=$(pnpm -s -C packages/archive exec wrangler vectorize get-vectors holocron-archive-passages-preview --ids $PASSAGE | python3 -c 'import json,sys; t=sys.stdin.read(); print(json.dumps(json.loads(t[t.index(\"[\\n\"):])[0][\"values\"]))')\ndoor $KEY_R tools/call --tool-name search_vector --tool-arg \"embedding=$VEC\" --tool-arg embeddingSpaceId=cf-bge-large-en-v1.5 --tool-arg limit=3",
+   "assertion": {
+    "kind": "judgment",
+    "run_dir": ".gate-judge/20261108T041300Z",
+    "sprint_file": "SPRINT.md"
+   }
+  },
+  {
+   "n": 24,
+   "text": "Run `door $KEY_E tools/call --tool-name update_document --tool-arg documentId=$DOC --tool-arg title=Gate-$RUN-retitled` \u2014 `updated` is true, `embeddingStatus` is `complete`, `pendingEmbeddingCount` is 0 and `embeddingJobId` is null: a new title needs no new vectors.   `exercises: TOOL-002, EMB-002`",
+   "type": "terminal",
+   "literal_cmd": "door $KEY_E tools/call --tool-name update_document --tool-arg documentId=$DOC --tool-arg title=Gate-$RUN-retitled",
+   "assertion": {
+    "kind": "judgment",
+    "run_dir": ".gate-judge/20261108T041300Z",
+    "sprint_file": "SPRINT.md"
+   }
+  },
+  {
+   "n": 25,
+   "text": "Run `door $KEY_E tools/call --tool-name update_document --tool-arg documentId=$DOC --tool-arg title=Gate-$RUN-edited --tool-arg content=\"An edited note about the relay. Marker zu$RUN.\"` \u2014 `documentId` equals `$DOC`, `updated` is true, `embeddingStatus` is `pending`, `pendingEmbeddingCount` is at least 1 and `embeddingJobId` is a string.   `exercises: TOOL-002, EMB-001`",
+   "type": "terminal",
+   "literal_cmd": "door $KEY_E tools/call --tool-name update_document --tool-arg documentId=$DOC --tool-arg title=Gate-$RUN-edited --tool-arg content=\"An edited note about the relay. Marker zu$RUN.\"",
+   "assertion": {
+    "kind": "judgment",
+    "run_dir": ".gate-judge/20261108T041300Z",
+    "sprint_file": "SPRINT.md"
+   }
+  },
+  {
+   "n": 26,
+   "text": "Run `door $KEY_R tools/call --tool-name get_document --tool-arg documentId=$DOC` \u2014 the title reads `Gate-<RUN>-edited`, the content begins `An edited note`, and `writer` still reads `s2-agent-<RUN>`, not `s2-editor-<RUN>`.   `exercises: TOOL-002`",
+   "type": "terminal",
+   "literal_cmd": "door $KEY_R tools/call --tool-name get_document --tool-arg documentId=$DOC",
+   "assertion": {
+    "kind": "judgment",
+    "run_dir": ".gate-judge/20261108T041300Z",
+    "sprint_file": "SPRINT.md"
+   }
+  },
+  {
+   "n": 27,
+   "text": "Run `for m in zq$RUN zu$RUN; do door $KEY_R tools/call --tool-name search_fts --tool-arg query=$m | python3 -c 'import json,sys; print(json.load(sys.stdin)[\"structuredContent\"][\"totalResults\"])'; done` \u2014 prints `0` for the old marker, then `1` for the new one.   `exercises: TOOL-002`",
+   "type": "terminal",
+   "literal_cmd": "for m in zq$RUN zu$RUN; do door $KEY_R tools/call --tool-name search_fts --tool-arg query=$m | python3 -c 'import json,sys; print(json.load(sys.stdin)[\"structuredContent\"][\"totalResults\"])'; done",
+   "assertion": {
+    "kind": "judgment",
+    "run_dir": ".gate-judge/20261108T041300Z",
+    "sprint_file": "SPRINT.md"
+   }
+  },
+  {
+   "n": 28,
+   "text": "Run `door $KEY_A tools/call --tool-name share_document --tool-arg documentId=$DOC` \u2014 `structuredContent` holds `documentId` equal to `$DOC`, `isPublic` true, a non-empty `shareToken`, and a `shareUrl` ending in `/d/` plus that token.   `exercises: TOOL-002`",
+   "type": "terminal",
+   "literal_cmd": "door $KEY_A tools/call --tool-name share_document --tool-arg documentId=$DOC",
+   "assertion": {
+    "kind": "judgment",
+    "run_dir": ".gate-judge/20261108T041300Z",
+    "sprint_file": "SPRINT.md"
+   }
+  },
+  {
+   "n": 29,
+   "text": "Run `door $KEY_A tools/call --tool-name unshare_document --tool-arg documentId=$DOC` \u2014 `structuredContent` holds `documentId` equal to `$DOC` and `isPublic` false.   `exercises: TOOL-002`",
+   "type": "terminal",
+   "literal_cmd": "door $KEY_A tools/call --tool-name unshare_document --tool-arg documentId=$DOC",
+   "assertion": {
+    "kind": "judgment",
+    "run_dir": ".gate-judge/20261108T041300Z",
+    "sprint_file": "SPRINT.md"
+   }
+  },
+  {
+   "n": 30,
+   "text": "Run `door $KEY_A tools/call --tool-name deep_research --tool-arg topic=\"How heliograph relays shaped colonial telegraph networks, run $RUN\"` \u2014 the result holds a uuid `sessionId`, `status` `queued`, `mode` `depth`, `pollAfterMs` 1500, `estimatedMs` 120000 and `hiveLastSeen` null; keep the id with `export S1=<the sessionId value>`.   `exercises: TOOL-005, TOOL-002, EMB-001`",
+   "type": "terminal",
+   "literal_cmd": "door $KEY_A tools/call --tool-name deep_research --tool-arg topic=\"How heliograph relays shaped colonial telegraph networks, run $RUN\"",
+   "assertion": {
+    "kind": "judgment",
+    "run_dir": ".gate-judge/20261108T041300Z",
+    "sprint_file": "SPRINT.md"
+   }
+  },
+  {
+   "n": 31,
+   "text": "Run the same `door $KEY_A tools/call --tool-name deep_research --tool-arg topic=\"How heliograph relays shaped colonial telegraph networks, run $RUN\"` again \u2014 `sessionId` equals `$S1` and `existing` is true: a retrying agent does not queue a second request.   `exercises: TOOL-005`",
+   "type": "terminal",
+   "literal_cmd": "door $KEY_A tools/call --tool-name deep_research --tool-arg topic=\"How heliograph relays shaped colonial telegraph networks, run $RUN\"",
+   "assertion": {
+    "kind": "judgment",
+    "run_dir": ".gate-judge/20261108T041300Z",
+    "sprint_file": "SPRINT.md"
+   }
+  },
+  {
+   "n": 32,
+   "text": "Run `door $KEY_A tools/call --tool-name deep_research_result --tool-arg sessionId=$S1` \u2014 `status` is `queued`, `terminal` is false, `mode` is `depth`, `progress.maxRounds` is 3, `nextPollAfterMs` is 1500 and `gate.reasonCode` is `in_progress`.   `exercises: TOOL-005, TOOL-002`",
+   "type": "terminal",
+   "literal_cmd": "door $KEY_A tools/call --tool-name deep_research_result --tool-arg sessionId=$S1",
+   "assertion": {
+    "kind": "judgment",
+    "run_dir": ".gate-judge/20261108T041300Z",
+    "sprint_file": "SPRINT.md"
+   }
+  },
+  {
+   "n": 33,
+   "text": "Run `door $KEY_A tools/call --tool-name quick_research --tool-arg topic=\"Cape Sorrel relay history $RUN\"` \u2014 `status` is `queued`, `mode` is `quick`, `pollAfterMs` is 500 and `estimatedMs` is 180000; keep the id with `export S2=<the sessionId value>`.   `exercises: TOOL-005, TOOL-002`",
+   "type": "terminal",
+   "literal_cmd": "door $KEY_A tools/call --tool-name quick_research --tool-arg topic=\"Cape Sorrel relay history $RUN\"",
+   "assertion": {
+    "kind": "judgment",
+    "run_dir": ".gate-judge/20261108T041300Z",
+    "sprint_file": "SPRINT.md"
+   }
+  },
+  {
+   "n": 34,
+   "text": "Run `door $KEY_A tools/call --tool-name deep_research_control --tool-arg sessionId=$S2 --tool-arg action=steer --tool-arg note=\"prefer primary sources\"` \u2014 `accepted` is true, `status` is `queued`, `replay` is false and `appliesAtRound` is 1.   `exercises: TOOL-006`",
+   "type": "terminal",
+   "literal_cmd": "door $KEY_A tools/call --tool-name deep_research_control --tool-arg sessionId=$S2 --tool-arg action=steer --tool-arg note=\"prefer primary sources\"",
+   "assertion": {
+    "kind": "judgment",
+    "run_dir": ".gate-judge/20261108T041300Z",
+    "sprint_file": "SPRINT.md"
+   }
+  },
+  {
+   "n": 35,
+   "text": "Run `door $KEY_A tools/call --tool-name deep_research_control --tool-arg sessionId=$S1 --tool-arg action=cancel` \u2014 `accepted` is true, `status` is `cancelled` and `replay` is false.   `exercises: TOOL-006, TOOL-002`",
+   "type": "terminal",
+   "literal_cmd": "door $KEY_A tools/call --tool-name deep_research_control --tool-arg sessionId=$S1 --tool-arg action=cancel",
+   "assertion": {
+    "kind": "judgment",
+    "run_dir": ".gate-judge/20261108T041300Z",
+    "sprint_file": "SPRINT.md"
+   }
+  },
+  {
+   "n": 36,
+   "text": "Run `door $KEY_A tools/call --tool-name deep_research_result --tool-arg sessionId=$S1` \u2014 `status` is `cancelled`, `terminal` is true, `stopReason` is `cancelled`, `partial` is true, `nextPollAfterMs` is 0 and `gate.reasonCode` is `cancelled`.   `exercises: TOOL-006`",
+   "type": "terminal",
+   "literal_cmd": "door $KEY_A tools/call --tool-name deep_research_result --tool-arg sessionId=$S1",
+   "assertion": {
+    "kind": "judgment",
+    "run_dir": ".gate-judge/20261108T041300Z",
+    "sprint_file": "SPRINT.md"
+   }
+  },
+  {
+   "n": 37,
+   "text": "Run `door $KEY_R tools/call --tool-name search_research --tool-arg query=heliograph` \u2014 `isError` is true with code `TOOL_MOVED`, and both the message and the action name `hybrid_search`.   `exercises: TOOL-001`",
+   "type": "terminal",
+   "literal_cmd": "door $KEY_R tools/call --tool-name search_research --tool-arg query=heliograph",
+   "assertion": {
+    "kind": "judgment",
+    "run_dir": ".gate-judge/20261108T041300Z",
+    "sprint_file": "SPRINT.md"
+   }
+  },
+  {
+   "n": 38,
+   "text": "Run `door $KEY_R tools/call --tool-name get_research_session --tool-arg sessionId=$S1` \u2014 `isError` is true with code `TOOL_MOVED`; the action says to call `hybrid_search` with the session's topic, and names `deep_research_result` for a request left at this door.   `exercises: TOOL-001`",
+   "type": "terminal",
+   "literal_cmd": "door $KEY_R tools/call --tool-name get_research_session --tool-arg sessionId=$S1",
+   "assertion": {
+    "kind": "judgment",
+    "run_dir": ".gate-judge/20261108T041300Z",
+    "sprint_file": "SPRINT.md"
+   }
+  },
+  {
+   "n": 39,
+   "text": "Run `for t in add_subscription remove_subscription list_subscriptions check_subscriptions get_subscription_content set_subscription_filter get_subscription_filters store_tool search_tools get_tool list_tools update_tool remove_tool shop_products get_shop_session get_shop_listings get_whats_new_report list_whats_new_reports start_assimilation approve_assimilation_plan reject_assimilation_plan get_assimilation_status cancel_assimilation steer_assimilation assimilate_creator get_creator_transcripts regenerate_transcript search_improvements get_improvement list_improvements add_improvement close_improvement set_improvement_status findRecommendations; do printf '%s ' \"$t\"; door $KEY_R tools/call --tool-name \"$t\" 2>/dev/null | python3 -c 'import json,sys; a=json.loads(json.load(sys.stdin)[\"content\"][0][\"text\"]); print(a[\"code\"], \"will not return\" in a[\"message\"])'; done` \u2014 prints 34 lines, each reading `<tool name> TOOL_RETIRED True`: every retired name answers that it will not return, to a key that holds only `archive:read`.   `exercises: TOOL-001`",
+   "type": "terminal",
+   "literal_cmd": "for t in add_subscription remove_subscription list_subscriptions check_subscriptions get_subscription_content set_subscription_filter get_subscription_filters store_tool search_tools get_tool list_tools update_tool remove_tool shop_products get_shop_session get_shop_listings get_whats_new_report list_whats_new_reports start_assimilation approve_assimilation_plan reject_assimilation_plan get_assimilation_status cancel_assimilation steer_assimilation assimilate_creator get_creator_transcripts regenerate_transcript search_improvements get_improvement list_improvements add_improvement close_improvement set_improvement_status findRecommendations; do printf '%s ' \"$t\"; door $KEY_R tools/call --tool-name \"$t\" 2>/dev/null | python3 -c 'import json,sys; a=json.loads(json.load(sys.stdin)[\"content\"][0][\"text\"]); print(a[\"code\"], \"will not return\" in a[\"message\"])'; done",
+   "assertion": {
+    "kind": "judgment",
+    "run_dir": ".gate-judge/20261108T041300Z",
+    "sprint_file": "SPRINT.md"
+   }
+  },
+  {
+   "n": 40,
+   "text": "Run `for a in subscribe unsubscribe create_plan shop_search whats_new assimilate; do rpc $KEY_R $a '{}'; echo; done` \u2014 each of the 6 answers contains `TOOL_RETIRED` and `will not return`, and none contains `not found`.   `exercises: TOOL-001`",
+   "type": "terminal",
+   "literal_cmd": "for a in subscribe unsubscribe create_plan shop_search whats_new assimilate; do rpc $KEY_R $a '{}'; echo; done",
+   "assertion": {
+    "kind": "judgment",
+    "run_dir": ".gate-judge/20261108T041300Z",
+    "sprint_file": "SPRINT.md"
+   }
+  },
+  {
+   "n": 41,
+   "text": "Run `door $KEY_R tools/call --tool-name add_subscription --tool-arg sourceType=youtube --tool-arg identifier=heliograph-$RUN` \u2014 `isError` is true with code `TOOL_RETIRED`, naming `add_subscription`: a real pre-split call gets the same answer, not `KEY_SCOPE_MISSING`.   `exercises: TOOL-001`",
+   "type": "terminal",
+   "literal_cmd": "door $KEY_R tools/call --tool-name add_subscription --tool-arg sourceType=youtube --tool-arg identifier=heliograph-$RUN",
+   "assertion": {
+    "kind": "judgment",
+    "run_dir": ".gate-judge/20261108T041300Z",
+    "sprint_file": "SPRINT.md"
+   }
+  },
+  {
+   "n": 42,
+   "text": "Run `rpc $KEY_R no_such_tool_$RUN '{}'` \u2014 the answer contains `Tool no_such_tool_<RUN> not found` and does not contain `TOOL_RETIRED`: only names that really existed answer as retired.   `exercises: TOOL-001`",
+   "type": "terminal",
+   "literal_cmd": "rpc $KEY_R no_such_tool_$RUN '{}'",
+   "assertion": {
+    "kind": "judgment",
+    "run_dir": ".gate-judge/20261108T041300Z",
+    "sprint_file": "SPRINT.md"
+   }
+  },
+  {
+   "n": 43,
+   "text": "First contact \u2014 in the terminal you used for step 3, on this Mac as it is, read the tool names your own agents are given today and ask the cloud door about each one. Nothing here writes: the cloud door is called with the read-only key, and no tool name is called with arguments. Run `export MINE=$(python3 -c 'import json,os;print(json.load(open(os.path.expanduser(\"~/.claude.json\")))[\"mcpServers\"][\"holocron\"][\"url\"])')`, then `export MYKEY=$(python3 -c 'import json,os;print(json.load(open(os.path.expanduser(\"~/.claude.json\")))[\"mcpServers\"][\"holocron\"][\"headers\"][\"Authorization\"].split()[1])')`, then `export NAMES=$(npx -y @modelcontextprotocol/inspector@2.2.0 --cli \"$MINE\" --transport http --header \"Authorization: Bearer $MYKEY\" --method tools/list | python3 -c 'import json,sys;print(\"\\n\".join(t[\"name\"] for t in json.load(sys.stdin)[\"tools\"]))')`, then `for t in $(echo \"$NAMES\"); do door $KEY_R tools/call --tool-name \"$t\" 2>&1 | python3 -c 'import sys;b=sys.stdin.read();print(\"not-found\" if \"tool_not_found\" in b or \"-32602: Tool\" in b else \"TOOL_RETIRED\" if \"TOOL_RETIRED\" in b else \"TOOL_MOVED\" if \"TOOL_MOVED\" in b else \"answers\")'; done | sort | uniq -c`. Promise (UC-RETR-02): \"Every tool name an agent could call before the split still works at the archive's door, answers where it went, or answers plainly that it is gone. Covers FR-29.\" You see three counts and no `not-found` line: 13 `answers`, 2 `TOOL_MOVED` and 34 `TOOL_RETIRED`. Every one of the 49 names the holocron server on this Mac gives your agents reaches the cloud door and gets a real answer. Your key is never printed.   `exercises: TOOL-001, TOOL-002, TOOL-007`",
+   "type": "terminal",
+   "literal_cmd": "export MINE=$(python3 -c 'import json,os;print(json.load(open(os.path.expanduser(\"~/.claude.json\")))[\"mcpServers\"][\"holocron\"][\"url\"])')\nexport MYKEY=$(python3 -c 'import json,os;print(json.load(open(os.path.expanduser(\"~/.claude.json\")))[\"mcpServers\"][\"holocron\"][\"headers\"][\"Authorization\"].split()[1])')\nexport NAMES=$(npx -y @modelcontextprotocol/inspector@2.2.0 --cli \"$MINE\" --transport http --header \"Authorization: Bearer $MYKEY\" --method tools/list | python3 -c 'import json,sys;print(\"\\n\".join(t[\"name\"] for t in json.load(sys.stdin)[\"tools\"]))')\nfor t in $(echo \"$NAMES\"); do door $KEY_R tools/call --tool-name \"$t\" 2>&1 | python3 -c 'import sys;b=sys.stdin.read();print(\"not-found\" if \"tool_not_found\" in b or \"-32602: Tool\" in b else \"TOOL_RETIRED\" if \"TOOL_RETIRED\" in b else \"TOOL_MOVED\" if \"TOOL_MOVED\" in b else \"answers\")'; done | sort | uniq -c",
+   "assertion": {
+    "kind": "judgment",
+    "run_dir": ".gate-judge/20261108T041300Z",
+    "sprint_file": "SPRINT.md"
+   }
+  }
+ ]
+}

@@ -1,8 +1,8 @@
 # Code-quality roadmap — holocron
 
-Last run: 2026-11-08 — `clean-code-plan sprint sprint-03-fulcrum-runs-on-its-own --go` (start `ef9791ce2`, end `8897dd1cf`).
+Last run: 2026-11-09 — `clean-code-plan sprint sprint-04-watch-the-move-and-know-it-worked --go` (start `aaef9b5b0`, end `b721a2ac4`).
 
-Previous run: 2026-11-08 — `clean-code-plan sprint sprint-02-every-tool-name-an-agent-knew-still-answers-at-the-cloud-door --go` (start `32d20afcd`, end `9e19367a9`); before that, 2026-11-06 (start `23b656152`, end `28f6c45d6`).
+Previous run: 2026-11-08 — `clean-code-plan sprint sprint-03-fulcrum-runs-on-its-own --go` (start `ef9791ce2`, end `8897dd1cf`); before that, sprint-02 (`32d20afcd`..`9e19367a9`), then 2026-11-06 (`23b656152`..`28f6c45d6`).
 
 ## Decisions
 
@@ -16,10 +16,24 @@ Previous run: 2026-11-08 — `clean-code-plan sprint sprint-02-every-tool-name-a
 4. **Web e2e contracts** — `packages/web/e2e/contracts/`: confirm the origin-contract pins stay a faithful copy of the device parser.
 
 ## Next up
-
-Sprint-03's cleanup left eleven deferred units in `known-problems.md` ("Added 2026-11-08 (sprint-03 cleanup)"). Next run: start with the `KEY=value` env-file grammar (four copies, two for the same `hive.env`, where a quoted value already makes `start`/`status` disagree with the hive process), then the duplicated hive-test env helpers and the duplicated wait/failed refusals in `hive-run.ts`. The sprint-02 units the previous run left blocked (U1/U2/U6, then U7/U8) are still open in its own plan.
+Sprint-04's cleanup left the migration runner's structural debt in `known-problems.md` ("Added
+2026-11-09 (sprint-04 cleanup, migration runner)"). Next run: start with the **one Cloudflare client**
+(the access layer exists three times and has already drifted — two `readArchiveConfig`, three JSONC
+readers, two credential rules, and a `--cursor` form that breaks reset/vectors but not parity), then
+**`holo migrate rehearse --env preview`**, which is accepted today and writes the stack every sibling
+command refuses. After those, the 829-line `holo migrate` group file and the three flag grammars that
+disagree about `--flag=value`. The sprint-03 units the previous run left open are still open in its own
+plan.
 
 ## Log
+
+- 2026-11-09 — sprint-04 cleanup (`--go`), 4/4 units merged plus 2 repairs (`U1` `1077a40ce`, `U2` `e6f8a2cc7`, `U3` `66e1c47fa`, `U4` `de1cae776`; repairs `03b6fb08b`, `b721a2ac4`).
+  - U1: `runProcess`, `firstLine` and `sleep` moved to `src/migrate/proc.ts` (four, four and three copies became one each), with a new pin that proves a hung command is still SIGKILLed. The repair removed the two `sleep` copies the closing review caught and dropped a re-export kept only for a test.
+  - U2: `formatCount` became the one count formatter (two exports and eight inline `toLocaleString` calls gone), `PRODUCTION_SENTENCE` now imports `PRODUCTION_REFUSAL`, two unreachable branches deleted, and three comments that recorded the sprint's division (one false) corrected.
+  - U3: `docs/code-quality/profile.md` gained rows for `src/migrate/` and platform integration tests; a new `packages/platform/AGENTS.md` records `STAGES` and `MIGRATE_SUBCOMMANDS` as the two registration points. The repair corrected two claims the run itself made false.
+  - U4: `check-deploy-migrations.mjs`'s verdict became `deployCheckVerdict()` with six pins, so a zero exit with an unapplied migration is a failure in a test.
+  - Gates before and after identical: typecheck 0, lint 0 (735 warnings / 203 infos both sides), boundaries 0; unit lane 636 → 649 passed, 30 skipped. Closing quality review: 1 blocking finding (introduced), repaired; 3 recorded, 2 of them repaired in the same round.
+  - Deferred to known-problems: the three-way Cloudflare access layer, `rehearse --env preview`, `searchDoor`'s catch-all, the deploy gate's missing timeout and `result.error`, the 829-line group file, the `PLATFORM_IT`-only safety net, and eleven more.
 
 - 2026-11-08 — sprint-03 cleanup (`--go`), 3/3 units merged (`U1` `d502a01ef`, `U2` `e89ff7acf`, `U3` `8897dd1cf`).
   - U1: deleted a dead export (`mission/templates/evidence-research.ts`'s `FULCRUM_INSTANTIATION_TOOL_GRANTS`), corrected two stale comments and one wrong count, renamed `HiveIo` to `RunIo` inside `cli/commands/hive-run.ts` (the directory held two different `HiveIo` interfaces), renamed `releaseIdOf` to `releaseVersion` in `cli/commands/hive-read.ts`, and dropped three unread fields from `scripts/hive-router-config.ts`'s `Fleet`.

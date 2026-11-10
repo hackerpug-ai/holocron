@@ -190,6 +190,45 @@ return runMinute(env);
 
 Read MON-003's `index.ts` and `alert.ts` as it left them. Write `heartbeat.test.ts` first and run each case: they fail because there is no heartbeat branch and no `status` command. Save the RED output under `.tmp/MON-004/cycle-1/red/`, then write the branch and the command and turn them GREEN, saving under `.tmp/MON-004/cycle-1/green/`.
 
+## TEST EXECUTION (change-aware)
+
+Owner-authorized amendment, 2026-11-09. Policy: `brain/docs/CHANGE-AWARE-TESTING.md`. This repository's strategy: `docs/change-aware-testing.md`. What this task must prove is unchanged — the objective, AC-1 to AC-3, TC-1 to TC-7 and every assertion in them, the real-Worker verification services, the guardrails, the review criteria, the dependency on MON-003 and the gate steps. What this amendment governs is how much is run for each of them.
+
+### Focused proof — one named case per AC, and the narrowest form this runner offers
+
+| Case | Command | Proves |
+|---|---|---|
+| `MON-HEARTBEAT-FROM-MONITOR` | `pnpm -C packages/monitor exec vitest run tests/integration/heartbeat.test.ts -t MON-HEARTBEAT-FROM-MONITOR` | AC-1, TC-1, TC-2, TC-3 |
+| `MON-SILENCE-VISIBLE` | `pnpm -C packages/monitor exec vitest run tests/integration/heartbeat.test.ts -t MON-SILENCE-VISIBLE` | AC-2, TC-4, TC-5 |
+| `MON-STATUS-UNCONFIGURED` | `pnpm -C packages/monitor exec vitest run tests/integration/heartbeat.test.ts -t MON-STATUS-UNCONFIGURED` | AC-3, TC-6, TC-7 |
+
+These commands are kept exactly as the AC table and the contract block state them, because they are already the strategy's preferred shape — a named case in one file — applied to the config that owns the file. `heartbeat.test.ts` is collected by the monitor's own node lane, `packages/monitor/vitest.config.ts` (`pnpm -C packages/monitor test:e2e`, `include: ['tests/integration/**/*.test.ts']`), not by any workspace project: `vitest.workspace.ts`'s `integration` lane includes `packages/platform/tests/integration/**` and root `tests/integration/**` only, and its `unit` lane includes neither, so `npx vitest run --project <lane> <file> -t <case>` would select nothing here. Running one `-t` token at a time is what keeps this from being a whole-file command: the file covers three ACs, and each token runs one of them. The workerd lane (`pnpm -C packages/monitor test:workerd`, `tests/integration/workerd/**`) does not collect this file and is not a substitute for any case.
+
+### Affected regression — selected for the real diff, never assumed
+
+`docs/change-aware-testing.md` measured `vitest related` on `packages/platform` paths only. Nothing below claims a selection or a saving that was not measured.
+
+| Changed path | Selection attempt | Decision |
+|---|---|---|
+| `packages/monitor/src/heartbeat.ts` (NEW), `packages/monitor/src/index.ts` (MODIFY) | `pnpm -C packages/monitor exec vitest related --run src/heartbeat.ts src/index.ts` | **BLOCKED.** The strategy never exercised `related` against `packages/monitor/**`, so its mapping for these two files is unmeasured, and a zero selection is not "unaffected". Enclosing suite: `pnpm -C packages/monitor test:e2e`. |
+| `packages/monitor/scripts/status.mjs` (NEW) | none can see it | **BLOCKED.** The cases spawn it by path (`node scripts/status.mjs`), so the module graph cannot reach it. The measured precedent is exact: `vitest related` on `packages/platform/src/cli/commands/hive.ts` answered "No test files found, exiting with code 0", and a zero-test exit 0 is never a pass. Enclosing suite: `pnpm -C packages/monitor test:e2e`. |
+| `packages/monitor/tests/integration/heartbeat.test.ts` (NEW) | itself | **Executed.** A new case has no usable pass: RED, then GREEN, both run for real. |
+| `AGENTS.md` (MODIFY) | none | Classified by effect rather than excluded by suffix: it is operator documentation and agent guidance, not a runtime input, so it selects no test. Its own contract — the three secret names and no values — is read in review against the scope gate. |
+
+The affected regression is therefore the monitor's smallest enclosing suite with established coverage, `pnpm -C packages/monitor test:e2e`, run once on the final candidate after the last source edit of a cycle — not once per AC, and not again after a repair that changed nothing in the diff. If the final diff touches a shared input from the strategy's section 3, selection widens to that input's consumers, which here are both monitor lanes: `pnpm -C packages/monitor test:e2e` and `pnpm -C packages/monitor test:workerd` (the workerd lane builds `env` from `wrangler.jsonc`). Every such input — `package.json`, `wrangler.jsonc`, the vitest configs, the migrations — is WRITE-PROHIBITED in this task, so a diff that touches one has already failed the scope gate before it reaches this step.
+
+### Schedule — no obligation hosts it
+
+This task's `integration_obligations` is `[]`. There is no `available_after`, `required_by`, `recheck_on` or `recheck_paths` field to carry the affected-regression schedule, and this amendment does not invent an obligation to hold one. The schedule is the `AFFECTED regression` row of the ORCHESTRATOR VERIFICATION PROTOCOL below: it runs after the last source edit of a cycle, because it must see the final diff, and before that cycle's GREEN evidence is handed to review. Its invalidation input is the final `git diff`, so any source edit, repair or rebase re-arms it.
+
+### Freshness — nothing here is reused
+
+Each of the three cases deploys a run-scoped monitor to the operator's Cloudflare account with `wrangler`, reads a run-scoped sink over HTTP and reads a run-scoped D1. That is service-backed proof, so `docs/change-aware-testing.md` section 5 expires it without a source change: every cycle and every gate receipt runs it fresh, no earlier green is cited, and no retained artifact is edited to suggest it ran later. The gate receipt is exact-candidate, so a run from any other commit or tree satisfies nothing here. The RED and GREEN logs under `.tmp/MON-004/cycle-N/` each record their own command, exit and subject commit.
+
+### Reporting
+
+Each cycle's result and each gate result reports counts separately: **executed** (the named cases run this cycle), **reused** (none — no proof here is reusable), **unaffected** (with what established it; it supplies no new pass), **failed**, and **blocked** (the area and the reason — here the narrow `related` selection for the two source files and for `scripts/status.mjs`). No estimated saving is claimed: elapsed time and selected and executed counts only.
+
 ## ORCHESTRATOR VERIFICATION PROTOCOL (evidence gates)
 
 | Gate | Command | Expected | Positive example |
@@ -197,6 +236,7 @@ Read MON-003's `index.ts` and `alert.ts` as it left them. Write `heartbeat.test.
 | GREEN AC-1 | `pnpm -C packages/monitor exec vitest run tests/integration/heartbeat.test.ts -t MON-HEARTBEAT-FROM-MONITOR` | exit 0 | with HEARTBEAT_EVERY_MINUTES set to 3 on the run-scoped monitor, the sink receives a message titled `holocron-monitor alive` carrying `probes 24h: <N>` with N at least 1, sent by the monitor's own cron |
 | GREEN AC-2 | `pnpm -C packages/monitor exec vitest run tests/integration/heartbeat.test.ts -t MON-SILENCE-VISIBLE` | exit 0 | after the monitor's cron triggers are removed, `status` exits 1 with `monitor SILENT` once the last heartbeat is older than twice its expected interval, and exits 0 with `monitor alive` before that |
 | GREEN AC-3 | `pnpm -C packages/monitor exec vitest run tests/integration/heartbeat.test.ts -t MON-STATUS-UNCONFIGURED` | exit 0 | a run-scoped monitor deployed without secrets writes `unconfigured` probe rows, sends nothing, and `status` prints `monitor UNCONFIGURED (missing: ALERT_WEBHOOK_URL, CANARY_URL, DOOR_PROBE_KEY)` with exit 1 |
+| AFFECTED regression (monitor `src` + `scripts/status.mjs`) | `pnpm -C packages/monitor test:e2e` | exit 0, and the log reports executed / reused / unaffected / failed / blocked | the monitor's whole node lane green on the final candidate: scope is every `packages/monitor/tests/integration/**` file, because the narrow selection is BLOCKED — `vitest related` is unmeasured for `src/heartbeat.ts` and `src/index.ts`, and `scripts/status.mjs` is path-spawned, so the module graph cannot see it (measured precedent: `packages/platform/src/cli/commands/hive.ts` answered "No test files found, exiting with code 0"). No `integration_obligations` entry hosts this schedule because the field is `[]`, so this row is the named fallback and no obligation was invented |
 | lint (root) | `pnpm biome check --write --no-errors-on-unmatched --diagnostic-level=error packages/monitor/src/heartbeat.ts packages/monitor/src/index.ts packages/monitor/scripts/status.mjs packages/monitor/tests/integration/heartbeat.test.ts` | exit 0 | the task's files with no error-level diagnostic |
 | typecheck (root) | `pnpm typecheck` | exit 0 | a tree where the task's modules compile |
 | boundaries (root) | `pnpm fallow:boundaries` | exit 0 | a tree where packages/monitor and packages/archive import nothing from packages/platform or packages/web |
@@ -237,6 +277,20 @@ Read MON-003's `index.ts` and `alert.ts` as it left them. Write `heartbeat.test.
 WAITS ON (open owner questions): 1 (the alert receiver) for the real heartbeat message in gate steps and the first-contact step; question 2 (the drill window) for gate steps that read `status` after the drill. The automated proofs wait on none.
 
 The first-contact step has no locked flow: it is the operator's own look at this machine, stopping before any write.
+
+## Amendments
+
+AMENDMENT 1 (2026-11-09) — test-execution scope only. Source: the owner's authorization recorded in `.spec/prds/archive-fulcrum-split/tasks/change-aware-replan-authorization.json` — "Yes — pause development and using kb-sprint-tasks-plan replan all open sprints/tasks following this guidance" — applied through `brain/docs/CHANGE-AWARE-TESTING.md` and this repository's own strategy, `docs/change-aware-testing.md`.
+
+What changed:
+
+- Added `## TEST EXECUTION (change-aware)`: the focused named-case proof (kept exactly as it was), the affected-regression selection with its measured limits, the schedule statement, the freshness rule and the reporting shape.
+- Added one row to the ORCHESTRATOR VERIFICATION PROTOCOL table, `AFFECTED regression (monitor src + scripts/status.mjs)` running `pnpm -C packages/monitor test:e2e`, with its scope and the BLOCKED narrow selection it replaces.
+- Recorded that the affected-regression schedule has no integration-obligation host, because `integration_obligations` is `[]`. No obligation was invented or added.
+- Named the two source files and `packages/monitor/scripts/status.mjs` BLOCKED for narrow selection rather than unaffected.
+- Recorded that every proof here is fresh per execution and exact-candidate, and that cycle and gate results report executed / reused / unaffected / failed / blocked separately.
+
+What did not change: the objective; AC-1 to AC-3, TC-1 to TC-7 and every assertion in them; the real-Cloudflare verification services; the FIXTURES; the CRITICAL CONSTRAINTS; the GUARDRAILS (WRITE-ALLOWED and WRITE-PROHIBITED byte for byte); the review criteria; the dependency on MON-003; the REQUIREMENT-CONTRACT block; every `verify` command; and `SPRINT.md` and `human-flows.json`, which are untouched.
 
 <!-- REQUIREMENT-CONTRACT v1 -->
 <!--

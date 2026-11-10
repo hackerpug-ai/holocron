@@ -43,7 +43,7 @@ Proposed By: mastra-planner
 
 **THEN** a matching live link reads `matched`; an altered document or figure reads `mismatched` and names the token
 
-**Verify:** `PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/sprint-05/reader-verify.test.ts`
+**Verify:** `PLATFORM_IT=1 npx vitest run --project integration packages/platform/tests/integration/sprint-05/reader-verify.test.ts -t "AC-1"`
 
 **Scenario summary:** must observe: a changed figure sha256 yields `mismatched` for that token; must not observe / negative control: an unreachable reader exits 2 with a named error, not `matched`.
 
@@ -55,7 +55,7 @@ Proposed By: mastra-planner
 
 **THEN** that token reads `withdrawn` and `matched`, and the summary does not count it as `mismatched`
 
-**Verify:** `PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/sprint-05/reader-verify.test.ts`
+**Verify:** `PLATFORM_IT=1 npx vitest run --project integration packages/platform/tests/integration/sprint-05/reader-verify.test.ts -t "AC-2"`
 
 **Scenario summary:** must observe: a withdrawn token never appears as `missing`; must not observe / negative control: a withdrawn token that serves a document reads `mismatched`.
 
@@ -67,18 +67,18 @@ Proposed By: mastra-planner
 
 **THEN** it prints `BASELINE_SAME_SERVER` and exits non-zero
 
-**Verify:** `PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/sprint-05/reader-verify.test.ts`
+**Verify:** `PLATFORM_IT=1 npx vitest run --project integration packages/platform/tests/integration/sprint-05/reader-verify.test.ts -t "AC-3"`
 
 **Scenario summary:** must observe: the same host is detected; must not observe / negative control: two different hosts are accepted.
 
 ## TEST CRITERIA
 
-| ID | Statement | AC |
-|---|---|---|
-| TC-1 | A changed figure sha256 marks that token mismatched. | AC-1 |
-| TC-2 | A withdrawn token reads withdrawn and matched. | AC-2 |
-| TC-3 | Same host refuses with BASELINE_SAME_SERVER. | AC-3 |
-| TC-4 | Summary prints matched and mismatched counts. | AC-1 |
+| ID | Statement | AC | Verify |
+|---|---|---|---|
+| TC-1 | A changed figure sha256 marks that token mismatched. | AC-1 | `PLATFORM_IT=1 npx vitest run --project integration packages/platform/tests/integration/sprint-05/reader-verify.test.ts -t "TC-1"` |
+| TC-2 | A withdrawn token reads withdrawn and matched. | AC-2 | `PLATFORM_IT=1 npx vitest run --project integration packages/platform/tests/integration/sprint-05/reader-verify.test.ts -t "TC-2"` |
+| TC-3 | Same host refuses with BASELINE_SAME_SERVER. | AC-3 | `PLATFORM_IT=1 npx vitest run --project integration packages/platform/tests/integration/sprint-05/reader-verify.test.ts -t "TC-3"` |
+| TC-4 | Summary prints matched and mismatched counts. | AC-1 | `PLATFORM_IT=1 npx vitest run --project integration packages/platform/tests/integration/sprint-05/reader-verify.test.ts -t "TC-4"` |
 
 ## READING LIST
 
@@ -107,7 +107,43 @@ Extend the existing `case 'reader:verify-circulating-tokens'` block; keep its `-
 
 ## VERIFICATION GATES
 
-- `PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/sprint-05/reader-verify.test.ts`
+- Focused, one per case (each supplies the pass for its own AC/TC):
+  - `PLATFORM_IT=1 npx vitest run --project integration packages/platform/tests/integration/sprint-05/reader-verify.test.ts -t "AC-1"`
+  - `PLATFORM_IT=1 npx vitest run --project integration packages/platform/tests/integration/sprint-05/reader-verify.test.ts -t "AC-2"`
+  - `PLATFORM_IT=1 npx vitest run --project integration packages/platform/tests/integration/sprint-05/reader-verify.test.ts -t "AC-3"`
+  - `PLATFORM_IT=1 npx vitest run --project integration packages/platform/tests/integration/sprint-05/reader-verify.test.ts -t "TC-1"`
+  - `PLATFORM_IT=1 npx vitest run --project integration packages/platform/tests/integration/sprint-05/reader-verify.test.ts -t "TC-2"`
+  - `PLATFORM_IT=1 npx vitest run --project integration packages/platform/tests/integration/sprint-05/reader-verify.test.ts -t "TC-3"`
+  - `PLATFORM_IT=1 npx vitest run --project integration packages/platform/tests/integration/sprint-05/reader-verify.test.ts -t "TC-4"`
+- Affected regression: **BLOCKED**. `npx vitest related --run --project integration packages/platform/src/cli/holo.ts` exits 0 with `No test files found` (measured 2026-11-09), so selection is empty and proves nothing. Fallback, the enclosing suite: `PLATFORM_IT=1 npx vitest run --project integration packages/platform/tests/integration/`.
+- Schedule: this task has no `integration_obligations`, so `available_after` / `required_by` / `recheck_on` / `recheck_paths` are absent; the field set is empty and the fallback above stands in for it.
+- Freshness: every `PLATFORM_IT=1` execution is fresh, and a gate receipt is exact-candidate.
+
+## TEST EXECUTION (change-aware)
+
+Lane: `integration` (`vitest/4.1.0`). The behavior under test is CLI-backed — the harness spawns `packages/platform/src/cli/holo.ts` as a path string, so the module graph never connects this test file to the CLI.
+
+Each case's title carries its AC or TC token verbatim, so the named-case filter selects exactly that case. One file holds all three ACs and all four TCs, so each command runs one case rather than the whole file.
+
+| Case | Focused command |
+|---|---|
+| AC-1 | `PLATFORM_IT=1 npx vitest run --project integration packages/platform/tests/integration/sprint-05/reader-verify.test.ts -t "AC-1"` |
+| AC-2 | `PLATFORM_IT=1 npx vitest run --project integration packages/platform/tests/integration/sprint-05/reader-verify.test.ts -t "AC-2"` |
+| AC-3 | `PLATFORM_IT=1 npx vitest run --project integration packages/platform/tests/integration/sprint-05/reader-verify.test.ts -t "AC-3"` |
+| TC-1 | `PLATFORM_IT=1 npx vitest run --project integration packages/platform/tests/integration/sprint-05/reader-verify.test.ts -t "TC-1"` |
+| TC-2 | `PLATFORM_IT=1 npx vitest run --project integration packages/platform/tests/integration/sprint-05/reader-verify.test.ts -t "TC-2"` |
+| TC-3 | `PLATFORM_IT=1 npx vitest run --project integration packages/platform/tests/integration/sprint-05/reader-verify.test.ts -t "TC-3"` |
+| TC-4 | `PLATFORM_IT=1 npx vitest run --project integration packages/platform/tests/integration/sprint-05/reader-verify.test.ts -t "TC-4"` |
+
+A filter that matches zero cases is BLOCKED, never a pass: vitest exits 0 and reports the file skipped (measured 2026-11-09), so a skipped count is not a pass.
+
+**Affected regression — BLOCKED.** `npx vitest related --run --project integration packages/platform/src/cli/holo.ts` returns `No test files found, exiting with code 0` (measured 2026-11-09). Selection is empty because the CLI is spawned by path, not imported, so no edge in the module graph points here. Zero tests executed is not evidence. Fallback: `PLATFORM_IT=1 npx vitest run --project integration packages/platform/tests/integration/`. No saving is claimed for this task.
+
+**Schedule.** No `integration_obligations` exist on this task, so `available_after` / `required_by` / `recheck_on` / `recheck_paths` were not invented; the field set is empty. The fallback above is the schedule: run it when `holo.ts` first changes and again after every later change to that file.
+
+**Freshness.** `PLATFORM_IT=1` is fresh per execution — real baseline files, staging reader state and figure bytes expire without a source change, so an older green is never cited. A gate receipt is exact-candidate.
+
+**Reporting.** Report counts separately per class: executed, reused, unaffected, failed, blocked.
 
 ## AGENT ASSIGNMENT
 
@@ -149,7 +185,7 @@ Read-only. Exit codes: 0 all matched, 1 mismatch, 2 baseline unavailable, 3 same
       "type": "acceptance_criterion",
       "primary": true,
       "text": "Each live link's document and figures match the baseline by content",
-      "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/sprint-05/reader-verify.test.ts",
+      "verify": "PLATFORM_IT=1 npx vitest run --project integration packages/platform/tests/integration/sprint-05/reader-verify.test.ts -t \"AC-1\"",
       "scenario": {
         "must_observe": "a changed figure sha256 yields `mismatched` for that token",
         "must_not_observe": "an unreachable reader exits 2 with a named error, not `matched`",
@@ -161,7 +197,7 @@ Read-only. Exit codes: 0 all matched, 1 mismatch, 2 baseline unavailable, 3 same
       "type": "acceptance_criterion",
       "primary": false,
       "text": "A withdrawn link is classified as withdrawn, not missing",
-      "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/sprint-05/reader-verify.test.ts",
+      "verify": "PLATFORM_IT=1 npx vitest run --project integration packages/platform/tests/integration/sprint-05/reader-verify.test.ts -t \"AC-2\"",
       "scenario": {
         "must_observe": "a withdrawn token never appears as `missing`",
         "must_not_observe": "a withdrawn token that serves a document reads `mismatched`",
@@ -173,7 +209,7 @@ Read-only. Exit codes: 0 all matched, 1 mismatch, 2 baseline unavailable, 3 same
       "type": "acceptance_criterion",
       "primary": false,
       "text": "The check refuses to compare a reader against itself",
-      "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/sprint-05/reader-verify.test.ts",
+      "verify": "PLATFORM_IT=1 npx vitest run --project integration packages/platform/tests/integration/sprint-05/reader-verify.test.ts -t \"AC-3\"",
       "scenario": {
         "must_observe": "the same host is detected",
         "must_not_observe": "two different hosts are accepted",

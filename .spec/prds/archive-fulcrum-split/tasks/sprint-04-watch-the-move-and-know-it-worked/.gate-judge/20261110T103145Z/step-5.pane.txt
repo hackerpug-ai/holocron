@@ -1,0 +1,7 @@
+holocron-production-scheduler-1
+the old system's database is being written right now
+watched 30 seconds: 2 rows changed in 2 tables
+writer: container holocron-production-mastra-1 (bun src/index.ts), 1 open session
+changed: queue_backend_meta 1 rows, version 1 rows
+jobs seen: (no job_runs row was written in the window)
+exit=3

@@ -47,13 +47,20 @@ This is a value-free index. Never put secret values, tokens, passwords, or priva
 `ANTHROPIC_API_KEY`, `BACKUP_R2_ACCESS_KEY_ID`, `BACKUP_R2_SECRET_ACCESS_API_TOKEN`,
 `BACKUP_R2_SECRET_ACCESS_KEY`, `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET`,
 `CF_TUNNEL_TOKEN`, `CLOUDFLARE_API_TOKEN`, `DEEPGRAM_API_KEY`, `DEEPSEEK_API_KEY`,
-`ELEVENLABS_API_KEY`, `EXPO_PUBLIC_RN_API_KEY`, `EXPO_TOKEN`, `LANGFUSE_AUTH_HEADER`,
-`LANGFUSE_CLICKHOUSE_PASSWORD`, `LANGFUSE_ENCRYPTION_KEY`, `LANGFUSE_INIT_USER_PASSWORD`,
-`LANGFUSE_NEXTAUTH_SECRET`, `LANGFUSE_POSTGRES_PASSWORD`, `LANGFUSE_PUBLIC_KEY`,
-`LANGFUSE_REDIS_AUTH`, `LANGFUSE_S3_ACCESS_KEY_ID`, `LANGFUSE_S3_SECRET_ACCESS_KEY`,
-`LANGFUSE_SALT`, `LANGFUSE_SECRET_KEY`, `OPENAI_API_KEY`, `OPENROUTER_API_KEY`, `R2_RESTORE_ACCESS_KEY_ID`,
+`ELEVENLABS_API_KEY`, `EXPO_PUBLIC_RN_API_KEY`, `EXPO_TOKEN`, `HOLO_KEY_PROMOTION`,
+`LANGFUSE_AUTH_HEADER`, `LANGFUSE_CLICKHOUSE_PASSWORD`, `LANGFUSE_ENCRYPTION_KEY`,
+`LANGFUSE_INIT_USER_PASSWORD`, `LANGFUSE_NEXTAUTH_SECRET`, `LANGFUSE_POSTGRES_PASSWORD`,
+`LANGFUSE_PUBLIC_KEY`, `LANGFUSE_REDIS_AUTH`, `LANGFUSE_S3_ACCESS_KEY_ID`,
+`LANGFUSE_S3_SECRET_ACCESS_KEY`, `LANGFUSE_SALT`, `LANGFUSE_SECRET_KEY`, `OPENAI_API_KEY`,
+`OPENROUTER_API_KEY`, `R2_RESTORE_ACCESS_KEY_ID`,
 `R2_RESTORE_SECRET_ACCESS_KEY`, `R2_SCOPE_PROBE_IN_KEY`, `R2_SCOPE_PROBE_OUT_KEY`,
 `YOUTUBE_API_KEY`, and `ZAI_API_KEY`.
+
+`HOLO_KEY_PROMOTION` is the production `promotion` door client's `archive:read` secret — a
+read-only key, issued once by `holo clients issue promotion`, which gate step 13 appends to the
+ignored `.env`. The candidate check (`pnpm -C packages/archive run check:candidate-door`) reads it
+only from `DOOR_TARGET_KEY`, never from argv, and never prints it; DPRB-002's own proofs use
+run-scoped preview clients instead.
 
 Associated R2 connection identifiers in `.env` are `R2_ENDPOINT`, `R2_ACCOUNT_ID`, and
 `R2_BUCKET_NAME`.
@@ -359,23 +366,43 @@ not exist, exactly the bar the device pipeline sets.
 
 The Worker deploys as `holocron-archive` (see `packages/archive/wrangler.jsonc`). Its only public
 surface today is `/mcp` on the `workers.dev` address, and `DOOR_URL` there names it. Deploy per
-environment, preview before production, from the package directory:
+environment, preview before production, from the package directory, with the one promotion command:
 
 ```bash
 cd packages/archive
-# 0. The remote schema must already match migrations/. A deploy is not finished
-#    while a remote D1 is behind, and nothing else catches that: the local lanes
-#    apply migrations themselves, so every automated proof stays green.
+# 0. The remote schema must already match migrations/. The promotion command runs
+#    this itself before it uploads anything; run it alone when you only want the
+#    answer. A deploy is not finished while a remote D1 is behind, and nothing else
+#    catches that: the local lanes apply migrations themselves, so every automated
+#    proof stays green.
 pnpm run check:deploy-migrations
 # 1. Preview first. Nothing reaches production until preview is healthy.
-npx wrangler deploy --env preview
-# 2. Production, once the preview deploy is visibly correct.
-npx wrangler deploy
-# 3. Re-check both environments after the deploy.
-pnpm run check:deploy-migrations
+pnpm run promote -- --env preview
+# 2. Production, once the preview promotion is visibly correct.
+pnpm run promote
 ```
 
-If step 0 fails, apply the missing migration before deploying anything:
+`pnpm run promote` is the whole deploy, in the order CAP-DEPL-01 requires. In one run it:
+
+1. records the version serving now, which is the rollback target;
+2. runs `check:deploy-migrations` for the target, then refuses if any migration is not
+   forward-only (a version that needs a schema rollback cannot be rolled back at all);
+3. runs `wrangler versions upload`, so the new code is a version that takes **no** traffic;
+4. judges that version on its own Version Preview URL with `pnpm run check:candidate-door`
+   (a write-free door contract: default deny, handshake, stateless, catalog, admission);
+5. only on a pass, moves traffic `10%`, `50%`, `100%`, with the same check after each step; and
+6. on a failed check after any step, runs a real `wrangler rollback <previous>` and exits 1.
+
+Exit `0` prints `PROMOTED <version id>`; a candidate that fails prints `PROMOTION REFUSED: <version
+id> was not deployed` and leaves the deployment list exactly as it was; a step that fails prints
+`<n>%: candidate door: FAIL` then `ROLLED BACK to <version id>`. Flags: `--name <worker>`,
+`--env <name>`, `--config <path>` (a run-scoped copy of the stack, which is how the automated
+proofs promote a throwaway `hm-ship-<run>` Worker instead of this one), `--var K:V` (repeatable),
+and anything after `--` goes to `wrangler versions upload`. The check's key is `PROMOTE_KEY`, else
+`HOLO_KEY_PROMOTION` in the ignored `.env`; it is read from the environment or that file only,
+never from argv, and never printed.
+
+If step 0 fails, apply the missing migration before promoting anything:
 
 ```bash
 npx wrangler d1 migrations apply DB --env preview --remote   # preview
@@ -386,10 +413,13 @@ A migration is not content: it may add tables, indexes and triggers to productio
 never insert rows while production is read-only.
 
 `wrangler.jsonc` does declare `env.preview` (`holocron-archive-preview`, its own D1 id, R2 bucket
-and `DOOR_URL`), so `npx wrangler deploy --env preview` deploys it today — the command above is the
-procedure, not a claim that the environment still needs creating.
+and `DOOR_URL`), so `pnpm run promote -- --env preview` promotes it today — the command above is the
+procedure, not a claim that the environment still needs creating. Both blocks set `preview_urls`,
+which is what gives every uploaded version the address the gate judges it on; without it an upload
+prints no Version Preview URL and the promotion stops before it can guess.
 
-Roll back rather than forward-fix when the live door regresses:
+Roll back rather than forward-fix when the live door regresses. A failed promotion rolls back by
+itself; for a regression found after one, do it by hand:
 
 ```bash
 # List deployed versions, newest first.
@@ -398,9 +428,10 @@ npx wrangler versions list
 npx wrangler rollback
 ```
 
-**Live verification at the door is part of the deploy.** After deploying, with a real key, call
-`tools/list` against the deployed address and observe the changed behavior in the response — the
-tool you added, removed, or edited, and its current schema:
+**Live verification at the door is part of the deploy.** The promotion's check is that verification
+for the contract the door owes every caller — it lists tools, compiles every advertised outputSchema
+and compares the set with this checkout's catalog on the promoted address. A changed tool still has
+to be read back by hand, with a real key, to see the behavior you changed:
 
 ```bash
 # The key is the secret `holo clients issue` prints once; it is presented as a bearer token.
@@ -410,8 +441,9 @@ curl -sS "$DOOR_URL" \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
 ```
 
-A local `wrangler dev` response is not this check. The agent making the change owns this deploy
-end-to-end and must not report completion before the live Worker exhibits the fix.
+A local `wrangler dev` response is not this check, and neither is an upload: only a promoted version
+on a real address answers it. The agent making the change owns this deploy end-to-end and must not
+report completion before the live Worker exhibits the fix.
 
 ### Client code changes — EAS release
 

@@ -22,7 +22,7 @@
         "type": "acceptance_criterion",
         "primary": true,
         "text": "Archive-mode responses are attributable to the archive",
-        "verify": "pnpm -C packages/web exec playwright test e2e/sprint-05/origin-header.spec.ts",
+        "verify": "pnpm -C packages/web exec playwright test e2e/sprint-05/origin-header.spec.ts --grep \"AC-1\"",
         "scenario": {
           "must_observe": "the header is present on a live page and on the withdrawn page",
           "must_not_observe": "the tunnel path does not carry it",

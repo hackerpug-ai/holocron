@@ -37,7 +37,7 @@
  * MOVE-004 lands, this harness should call it instead.
  *
  * Gating (never a skip):
- *   - Without PLATFORM_IT=1 the lane throws its named refusal in `beforeAll`.
+ *   - Without PLATFORM_IT=1 the file throws its named refusal at module load.
  *   - A fleet `embed` role that is down fails here with the seed's own refusal,
  *     because `seed:e2e --search-corpus` probes it before writing a row.
  *
@@ -71,10 +71,11 @@ import {
   writeSnapshotManifest,
 } from '../../../src/migrate/snapshot-layout.ts';
 import { type MigrateSource, openSource } from '../../../src/migrate/source.ts';
+import { requirePlatformIt } from '../helpers/require-platform-it.ts';
+
+requirePlatformIt('MOVE-005 MOVE-EXPORT-TRANSFORM');
 
 const execFileAsync = promisify(execFile);
-
-const PLATFORM_IT = process.env.PLATFORM_IT === '1';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(HERE, '../../../../..');
@@ -294,11 +295,6 @@ function partLines(dir: string, table: string): Record<string, unknown>[] {
 }
 
 beforeAll(async () => {
-  if (!PLATFORM_IT) {
-    throw new Error(
-      'MOVE-005 MOVE-EXPORT-TRANSFORM refuses to run without PLATFORM_IT=1 (never in CI, never skipped)'
-    );
-  }
   runDir = mkdtempSync(join(tmpdir(), 'move-005-'));
   await buildFixtureSnapshot();
 }, FIXTURE_TIMEOUT_MS);

@@ -1,0 +1,10 @@
+
+ ⛅️ wrangler 4.127.1 (update available 4.159.0)
+───────────────────────────────────────────────
+Getting info for 'holocron-files-rehearsal'...
+name:                   holocron-files-rehearsal
+created:                2026-11-08T06:57:04.604Z
+location:               WNAM
+default_storage_class:  Standard
+object_count:           3
+bucket_size:            160 kB

@@ -560,3 +560,40 @@ Write packages/archive/tests/sprint-06/rdr-003-web-promotion.e2e.test.ts first, 
  "integration_obligations": []
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "RDR-003",
+  "commit_sha": "5851ee5034b42db547496c3d59dabdb623b4cc43",
+  "done": "`pnpm -C packages/web run deploy` now runs `node scripts/promote-web-version.mjs`, which builds holocron-web, uploads it with `wrangler versions upload` (a version that takes no reader traffic), enters it at 0% with `wrangler versions deploy <previous>@100 <candidate>@0`, probes `https://docs.holocrnlib.com/d/<CANARY_TOKEN>` with `Cloudflare-Workers-Version-Overrides: holocron-web=\"<candidate>\"` until the answer is stamped with the candidate's own `x-holocron-version` (up to 120s), and then either promotes it to 100% with one rollback command or refuses it and takes it out of the deployment. proxy.ts gained the `CF_VERSION_METADATA` binding (declared in wrangler.jsonc) and uses it for three things only: the `caches.default` key becomes `/__public-cache/<version><path>`, the `env.SELF` cache-fill render carries the version override, and every `/d/` response (HIT, MISS, redirect, 502, transient) is stamped `x-holocron-version`; without the binding both the key and the wire are exactly as before. Version at 100% before the drill: `ada602b1-34c3-4a6f-b111-5e783f90762a`; at 100% afterwards: `a2223a85-e27a-4c79-9eab-9db6d4e2c199`. The RED seam (base proxy.ts, candidate `a8261fe0` with `ORIGIN_BASE_URL:https://origin-docs.invalid` at 0%) answered `HTTP/2 200`, `x-holocron-cache: MISS`, marker count 2 — the false pass the gate removes; with the fix the same shape answered `502` stamped with its own id and printed `refused 814508dd-2702-49e4-971e-3cf3e44e3843: canary answered 502, expected 200 with holocron-canary-serving; readers stay on ada602b1-34c3-4a6f-b111-5e783f90762a`; the rebuilt version printed `promoted a2223a85-e27a-4c79-9eab-9db6d4e2c199: canary answered 200 with holocron-canary-serving` then `rollback: pnpm -C packages/web exec wrangler rollback ada602b1-34c3-4a6f-b111-5e783f90762a`, and the operator's circulating link recorded 0 failed opens (6 samples across the refusal, 8 across the promotion).",
+  "deviations": [
+    "Ran the task's mandated RED-seam capture before changing proxy.ts (upload a candidate with `--var ORIGIN_BASE_URL:https://origin-docs.invalid`, enter at 0%, probe with the override, record the 200 with the marker, remove the candidate). That is a third upload in the drill window beyond AC-1's and AC-2's; it took no reader traffic and was removed.",
+    "After AC-1's only run, changed one constant in the test file: the evidence directory is now resolved from the primary checkout (via `--git-common-dir`) instead of the worktree root, so artifacts land in the dispatch's evidence root. No assertion, poller invocation, wrangler call or probe changed. AC-1's artifacts from that run were copied into the evidence root rather than re-running AC-1, which would have uploaded and refused a second production candidate.",
+    "`packages/web/node_modules` symlink created in the worktree (gitignored) so `vinext build` can run; see scope_impact."
+  ],
+  "concerns": [
+    "`deploy:preview` still runs the ungated `vinext build && wrangler deploy` against the same production Worker (the task's documented UNGATED PATH LEFT). It is kept because the web-client PRD's landed lanes spawn it, but anyone invoking it still bypasses the canary gate entirely.",
+    "`x-holocron-version` is now a public response header on `/d/`, so each reader response advertises the deployed Worker version id. It is an observation aid for the probe, not a secret, but it is new public surface.",
+    "The version-scoped cache key means every promotion starts with a cold public cache in each data centre. The first post-promotion canary request read HIT only because the judgement probe had already filled the candidate's own key; a low-traffic document will pay one fill after each promotion.",
+    "`wrangler versions upload` does not apply triggers: routes and the custom domain are untouched by this flow (confirmed in the upload output), which is what makes the promotion traffic-only, but it also means a future route change still needs `wrangler triggers deploy`."
+  ],
+  "findings": [
+    "The RED seam is sharper than the task's description: the base candidate's override request answered `x-holocron-cache: MISS` and then returned production-rendered bytes, i.e. a 0% candidate was actively FILLING production's shared cache entry. The versioned key removes both the read and the write.",
+    "A 0% entry is Cloudflare's documented smoke-test shape and was accepted first try (`SUCCESS Deployed holocron-web version ada602b1… at 100% and version … at 0%`); the version override reached the 0% candidate on the first probe in both AC-1 and AC-2, so no fallback above 0% was ever considered.",
+    "`wrangler versions upload --dry-run` reports `env.CF_VERSION_METADATA (Worker Version Metadata)`, confirming vinext's generated `dist/server/wrangler.json` projects the new binding from wrangler.jsonc — worth checking before trusting a new binding through the vinext/Cloudflare build path."
+  ],
+  "scope_impact": [
+    {
+      "target": "environment (not committed)",
+      "found": "`vinext build` aborts in a worktree: vinext requires react>=19.2.6, and the shared install hoists react 19.2.0 at the root while the lockfile nests packages/web/node_modules/react@19.2.8 in the primary checkout. A worktree's node_modules is a symlink to the primary root, so it never sees that nested layer and vinext tries `pnpm add react@latest react-dom@latest`, which fails with ERR_PNPM_UNEXPECTED_VIRTUAL_STORE.",
+      "change": "Added a gitignored `packages/web/node_modules` symlink in this worktree pointing at the primary checkout's `packages/web/node_modules` (react 19.2.8, react-dom 19.2.8 — exactly the lockfile layout). No package version, no lockfile and no shared file was edited; the repair is machine-local and must be repeated for any other worktree that builds @holocron/web."
+    }
+  ],
+  "feedback": [
+    "The task's CRITICAL CONSTRAINTS were precise enough to implement without guessing, and the `x-holocron-version` requirement was the difference between a gate and a coin flip: without it the probe cannot tell a refused candidate from a request Cloudflare routed by percentage.",
+    "Two things would have saved time if the task had said them: that the shared install cannot build @holocron/web in a worktree (react 19.2.0 installed vs 19.2.8 declared), and that a worktree has no `.env`, so every live-evidence lane needs the primary checkout's copy."
+  ]
+}
+```

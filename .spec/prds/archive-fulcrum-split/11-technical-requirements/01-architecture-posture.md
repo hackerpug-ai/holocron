@@ -61,11 +61,10 @@ to Fulcrum. Identities and the claim lease are in [Planning defaults](./00-plann
 ### 7. Vectors are re-created, never migrated (DECIDED)
 
 No embedding crosses the migration. All 11,522 passages re-embed through the remote provider
-(Workers AI `bge-large-en-v1.5` 1024-d primary; OpenAI `text-embedding-3-small` 1536-d only as a
-scripted full-corpus rebuild). The provider is pinned before an index exists. A parity failure
-does not write fallback vectors into the index created for the primary provider. It rebuilds the complete corpus into a
-new index and promotes that index only after the parity gate passes (~25 known queries, ≥80%
-top-document agreement, no empty-that-wasn't, and exact passage identities). `search_vector` keeps
+(Workers AI `bge-large-en-v1.5` 1024-d, the ONLY provider; owner ruling 2026-11-09: no OpenAI and no
+scripted fallback provider). The provider is pinned before an index exists. A parity failure is a
+product defect to remediate against the same space — there is no fallback index to promote, and no
+second provider's vectors may be written into the index created for the primary one. `search_vector` keeps
 its name and requires a matching `embeddingSpaceId`. Readiness and the named space refusal are in
 [Planning defaults](./00-planning-defaults.md).
 

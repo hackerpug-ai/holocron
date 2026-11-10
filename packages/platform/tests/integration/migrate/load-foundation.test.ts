@@ -37,7 +37,10 @@ import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
 import { type CfApi, CfApiError, createCfApi } from '../../../src/migrate/load/cf-api.ts';
 import { resetArchive } from '../../../src/migrate/load/reset.ts';
+import { requirePlatformIt } from '../helpers/require-platform-it.ts';
 import { createPrivateStack, type PrivateStack } from './harness/private-stack.ts';
+
+requirePlatformIt('LOAD-001 LOAD-001-STACK + LOAD-001-CF-API + LOAD-001-RESET');
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 /** This file → migrate → integration → tests → platform → repo root. */
@@ -46,8 +49,6 @@ const ARCHIVE_DIR = join(REPO_ROOT, 'packages', 'archive');
 const WRANGLER_CONFIG = join(ARCHIVE_DIR, 'wrangler.jsonc');
 /** The pinned wrangler the archive package installs. */
 const WRANGLER_BIN = join(REPO_ROOT, 'node_modules', '.bin', 'wrangler');
-
-const PLATFORM_IT = process.env.PLATFORM_IT === '1';
 
 /** The rehearsal Worker, and the three resources it owns. */
 const WORKER_NAME = 'holocron-archive-rehearsal';
@@ -234,15 +235,6 @@ function metadataName(entry: MetadataIndexEntry): string {
 }
 function metadataType(entry: MetadataIndexEntry): string {
   return (entry.indexType ?? entry.type ?? '').toLowerCase();
-}
-
-/** A case without `PLATFORM_IT=1` fails closed with its own words, never skips. */
-function requirePlatformIt(testName: string): void {
-  if (!PLATFORM_IT) {
-    throw new Error(
-      `LOAD-001 ${testName} refuses to run without PLATFORM_IT=1 (never in CI, never skipped)`
-    );
-  }
 }
 
 /** Every stack this file built, so a failed case still deletes its resources. */

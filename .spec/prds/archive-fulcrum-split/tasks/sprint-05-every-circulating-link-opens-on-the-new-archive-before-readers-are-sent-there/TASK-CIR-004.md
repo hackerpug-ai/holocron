@@ -43,7 +43,7 @@ Proposed By: nextjs-planner
 
 **THEN** the page shows that document's title and body from the archive
 
-**Verify:** `pnpm -C packages/web exec playwright test e2e/sprint-05/archive-origin.spec.ts`
+**Verify:** `pnpm -C packages/web exec playwright test e2e/sprint-05/archive-origin.spec.ts --grep "AC-1"`
 
 **Scenario summary:** must observe: the title and body match archive D1; must not observe / negative control: an unknown token does not silently render another document.
 
@@ -55,16 +55,16 @@ Proposed By: nextjs-planner
 
 **THEN** the existing tunnel behaviour is observed unchanged
 
-**Verify:** `pnpm -C packages/web exec playwright test e2e/sprint-05/archive-origin.spec.ts`
+**Verify:** `pnpm -C packages/web exec playwright test e2e/sprint-05/archive-origin.spec.ts --grep "AC-2"`
 
 **Scenario summary:** must observe: the tunnel path is used; must not observe / negative control: archive mode is not entered.
 
 ## TEST CRITERIA
 
-| ID | Statement | AC |
-|---|---|---|
-| TC-1 | Archive binding present renders the archive document. | AC-1 |
-| TC-2 | Archive binding absent uses the tunnel path. | AC-2 |
+| ID | Statement | AC | Verify |
+|---|---|---|---|
+| TC-1 | Archive binding present renders the archive document. | AC-1 | `pnpm -C packages/web exec playwright test e2e/sprint-05/archive-origin.spec.ts --grep "TC-1"` |
+| TC-2 | Archive binding absent uses the tunnel path. | AC-2 | `pnpm -C packages/web exec playwright test e2e/sprint-05/archive-origin.spec.ts --grep "TC-2"` |
 
 ## READING LIST
 
@@ -96,7 +96,37 @@ Branch on the binding inside `origin.ts`'s resolve function; keep the tunnel bra
 
 ## VERIFICATION GATES
 
-- `pnpm -C packages/web exec playwright test e2e/sprint-05/archive-origin.spec.ts`
+- Focused, one per case (each supplies the pass for its own AC/TC):
+  - `pnpm -C packages/web exec playwright test e2e/sprint-05/archive-origin.spec.ts --grep "AC-1"`
+  - `pnpm -C packages/web exec playwright test e2e/sprint-05/archive-origin.spec.ts --grep "AC-2"`
+  - `pnpm -C packages/web exec playwright test e2e/sprint-05/archive-origin.spec.ts --grep "TC-1"`
+  - `pnpm -C packages/web exec playwright test e2e/sprint-05/archive-origin.spec.ts --grep "TC-2"`
+- Affected regression: **BLOCKED**. Playwright exposes no consumer selector — its CLI offers `--grep` and `--last-failed` and nothing that maps a changed source file to the specs that exercise it. Vitest cannot stand in either: no root project collects `packages/web/lib/**`, `packages/web/app/**` or `packages/archive/tests/**`, and `npx vitest related --run --project unit packages/web/lib/public-reader/origin.ts` returns `No test files found, exiting with code 0` (measured 2026-11-09). Zero tests executed is not evidence. Fallback, the enclosing suite: `pnpm e2e:web`.
+- Schedule: this task has no `integration_obligations`, so `available_after` / `required_by` / `recheck_on` / `recheck_paths` are absent; the field set is empty and the fallback above stands in for it.
+- Freshness: a Playwright run is fresh per execution: it drives a real Worker build with run-scoped bindings and a seeded real origin, which expire without a source change, so an older green is never cited. A gate receipt is exact-candidate.
+
+## TEST EXECUTION (change-aware)
+
+Lane: Playwright in `packages/web` (`playwright.config.ts`); the spec path is relative to that package. Playwright has no dependency-based selection, so every pass here is a named case run against a real build.
+
+Each case's title carries its AC or TC token verbatim, so `--grep` selects exactly that case. Both ACs share one spec file, so each command runs one case rather than the whole file.
+
+| Case | Focused command |
+|---|---|
+| AC-1 | `pnpm -C packages/web exec playwright test e2e/sprint-05/archive-origin.spec.ts --grep "AC-1"` |
+| AC-2 | `pnpm -C packages/web exec playwright test e2e/sprint-05/archive-origin.spec.ts --grep "AC-2"` |
+| TC-1 | `pnpm -C packages/web exec playwright test e2e/sprint-05/archive-origin.spec.ts --grep "TC-1"` |
+| TC-2 | `pnpm -C packages/web exec playwright test e2e/sprint-05/archive-origin.spec.ts --grep "TC-2"` |
+
+A filter that matches zero cases is BLOCKED, never a pass: Playwright exits 1 with `Error: No tests found.` (measured 2026-11-09), so the run is visibly blocked rather than silently green.
+
+**Affected regression — BLOCKED.** Playwright has no consumer selector at all: `--grep` filters by test title and `--last-failed` by the previous run, and neither maps a changed source file to the specs that exercise it. Vitest cannot cover the gap: no root project collects `packages/web/lib/**`, `packages/web/app/**` or `packages/archive/tests/**`, so `npx vitest related --run --project unit packages/web/lib/public-reader/origin.ts` returns `No test files found, exiting with code 0` (measured 2026-11-09). Zero tests executed is not evidence. Fallback: `pnpm e2e:web`, which cold-boots the real origin and a real Worker build with run-scoped bindings. No saving is claimed for this task.
+
+**Schedule.** No `integration_obligations` exist on this task, so `available_after` / `required_by` / `recheck_on` / `recheck_paths` were not invented; the field set is empty. The fallback above is the schedule: run it when the resolver (`packages/web/lib/public-reader/origin.ts`) first changes and again after every later change to it or to `render.ts`.
+
+**Freshness.** A Playwright run is fresh per execution: it drives a real Worker build with run-scoped bindings and a seeded real origin, which expire without a source change, so an older green is never cited. A gate receipt is exact-candidate.
+
+**Reporting.** Report counts separately per class: executed, reused, unaffected, failed, blocked.
 
 ## AGENT ASSIGNMENT
 
@@ -140,7 +170,7 @@ Rationale: the feature lives in this suite's package, so its planner owns the co
       "type": "acceptance_criterion",
       "primary": true,
       "text": "Archive mode serves the token's own document from D1",
-      "verify": "pnpm -C packages/web exec playwright test e2e/sprint-05/archive-origin.spec.ts",
+      "verify": "pnpm -C packages/web exec playwright test e2e/sprint-05/archive-origin.spec.ts --grep \"AC-1\"",
       "scenario": {
         "must_observe": "the title and body match archive D1",
         "must_not_observe": "an unknown token does not silently render another document",
@@ -152,7 +182,7 @@ Rationale: the feature lives in this suite's package, so its planner owns the co
       "type": "acceptance_criterion",
       "primary": false,
       "text": "Without the binding the tunnel path is unchanged",
-      "verify": "pnpm -C packages/web exec playwright test e2e/sprint-05/archive-origin.spec.ts",
+      "verify": "pnpm -C packages/web exec playwright test e2e/sprint-05/archive-origin.spec.ts --grep \"AC-2\"",
       "scenario": {
         "must_observe": "the tunnel path is used",
         "must_not_observe": "archive mode is not entered",

@@ -22,7 +22,7 @@
         "type": "acceptance_criterion",
         "primary": true,
         "text": "Every link in the archive's share state appears once with a status",
-        "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/sprint-05/reader-list-links.test.ts",
+        "verify": "PLATFORM_IT=1 npx vitest run --project integration packages/platform/tests/integration/sprint-05/reader-list-links.test.ts -t \"AC-1\"",
         "scenario": {
           "must_observe": "a live token prints `live`, a withdrawn token prints `withdrawn`, no token is omitted",
           "must_not_observe": "an empty share state prints `0 links` and exits 0, not an error",

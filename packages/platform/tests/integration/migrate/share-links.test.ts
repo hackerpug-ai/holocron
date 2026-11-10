@@ -39,8 +39,9 @@ import {
   type ShareLinkRow,
   SOURCE_SHARE_LINKS_SQL,
 } from '../../../src/migrate/share-links.ts';
+import { requirePlatformIt } from '../helpers/require-platform-it.ts';
 
-const PLATFORM_IT = process.env.PLATFORM_IT === '1';
+requirePlatformIt('SHR-001 share-links');
 
 // ─── the lane's private universe ─────────────────────────────────────────────
 
@@ -431,11 +432,6 @@ describe('SHR-001', () => {
   }
 
   beforeAll(async () => {
-    if (!PLATFORM_IT) {
-      throw new Error(
-        'PLATFORM_IT=1 required for this fail-closed integration lane — refusing skip-to-green'
-      );
-    }
     if (!existsSync(join(PG18, 'pg_ctl'))) {
       throw new Error(`SHR-001 needs Homebrew Postgres 18 at ${PG18}; it never skips`);
     }

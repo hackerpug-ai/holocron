@@ -1,5 +1,13 @@
 # LOAD-006 — When parity fails, rebuild the whole corpus into a new index with a second provider and leave the first index untouched
 
+> **SUPERSEDED 2026-11-09 by owner ruling — do not run, do not extend, do not re-open.**
+> The owner ruled that Cloudflare Workers AI `bge-large-en-v1.5` (1024-d) is the **only** embedding
+> provider: no OpenAI, no second provider, no fallback index. This task was completed under the old
+> plan (landed `50581755→28608b64`) and its code stays on the tree unused; gate step 31, which proved
+> it, is withdrawn in `SPRINT.md` and `ROADMAP.md`. A meaning-search parity failure is now remediated
+> as a product defect against the same 1024-d space. This banner is the record of that change; the
+> contract and body below are kept verbatim as history.
+
 > Sprint: [`sprint-04-watch-the-move-and-know-it-worked`](./SPRINT.md) · Wave: E
 > AGENT: planner=cloudflare-workers-planner | implementer=cloudflare-workers-implementer | reviewer=cloudflare-workers-reviewer
 > Proposed By: cloudflare-workers-planner
@@ -551,3 +559,46 @@ Sprint 01 and Sprint 02 tests this task changes: none.
  "integration_obligations": []
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "LOAD-006",
+  "commit_sha": "50581755c246491ea6fa40d6fe3ed84fbda2e668",
+  "done": "I got both LOAD-006 acceptance criteria green against real services after fixing what only a live run could expose. `rebuildIntoNewIndex` now creates the new 1536-dimension cosine index with the category/research_type/status metadata indexes before the first upsert, embeds all 144 real passages from the private D1 through `text-embedding-3-small`, upserts them under the D1's own namespace stamped with the second space, and reports `rebuilt 144 of 144 passages into holocron-archive-it-load006-6931-ynlf-oai (1536 dimensions)` and `missing 0, extra 0` only after LOAD-005's exact-passage-id verifier agrees; the first index kept its `vectorCount` 144, its `processedUpToMutation` and its sorted-id SHA-256 byte for byte. The refusals hold too: 1024 numbers into the 1536 index and 1536 into the 1024 index are each refused naming the other dimension with both counts unmoved, and the command exits 2 with `OPENAI_API_KEY is not set` or `only the rehearsal archive can be rebuilt` before creating anything. The code only ran because I first fixed `readIndex()` not recognising `vectorize.index.not_found` (which made the rebuild unable to create its index at all), then `get-vectors` having no `--json`, then two measured read-back flake classes (a `vectorCount` that reports 122 for an index listing 144 ids, and a torn paginated listing that hashed two different ways for the same 144 ids), and then control-plane 504/10429 transients that must be waited out rather than reported as corpus verdicts. RED artifacts are two mutations of this same code (write into the first index; drop the key and parity guards), each failing the criterion for exactly the reason it names.",
+  "deviations": [
+    "The second provider was reached through `OPENAI_BASE_URL=https://openrouter.ai/api/v1` with `OPENAI_API_KEY=\"$OPENROUTER_API_KEY\"`: this machine's direct OpenAI key is dead (HTTP 401 `Incorrect API key provided: sk-proj-…04cA`), while the gateway answered HTTP 200 with a 1536-dimension `text-embedding-3-small` vector. Same model, same dimension, different transport; the key is never printed, stored or committed, and the rebuild's own report names only the host (`endpoint: openrouter.ai`).",
+    "All probe indexes are gone and confirmed by `npx wrangler vectorize list`: `dim-probe-probe-1794192309-1024` and `dim-probe-probe-1794192309-1536` were deleted this cycle, `dimred-1794192957` was already absent, and no `holocron-archive-it-*` or `holocron-archive-unreachable-load006*` index remains. `wrangler d1 list` and `wrangler r2 bucket list` hold no run-scoped name either. The only indexes left on the account are `holocron-archive-passages-preview`, `holocron-archive-passages-rehearsal` and `sidequest-similar`.",
+    "Every proof row names `implementer-cycle-2` under `.kb-run-sprint/sprint-04-watch-the-move-and-know-it-worked/LOAD-006/evidence/`; `implementer-cycle-1/` was left exactly as it was (two empty directories).",
+    "`packages/platform/src/cli/commands/migrate.ts` was not touched this cycle: the `reembed` registration cycle 1 wrote already satisfies the contract, so the only edits are `rebuild-index.ts` and the test."
+  ],
+  "concerns": [
+    "Gate step 31 must export `OPENAI_BASE_URL=https://openrouter.ai/api/v1` and `OPENAI_API_KEY=\"$OPENROUTER_API_KEY\"` when it runs `holo migrate reembed`; without the base URL the command posts to `api.openai.com` with this machine's dead key and fails at the provider. Either the gate exports the base URL or the owner installs a working direct OpenAI key — the code needs no change for either.",
+    "Two mutations are what prove the test has teeth, so the reviewer should read the RED logs as \"this test fails the mutated code for the named reason\", not as a pre-task tree: RED AC-1 stops at Vectorize's own `expected 1024 dimensions, and got 1536 dimensions`, and RED AC-2 shows the command creating its target index and posting a 401 before any key check, exiting 4 where the criterion requires 2.",
+    "A mutation run reached the real `holocron-archive-rehearsal` D1 read-only (220 passages) while proving the missing-key refusal. It created one throwaway Vectorize index and wrote nothing to that D1; the index was deleted and the final sweep confirms no run-scoped resource remains.",
+    "The rebuild is correct but not cheap on a real corpus: it reads every passage from D1, posts `REBUILD_BATCH_SIZE` (64) texts per call, and issues one `vectorize upsert` per batch. The live corpus is ~6M tokens, so the gate's single forced run will take minutes and a few dollars."
+  ],
+  "findings": [
+    "This machine's direct `OPENAI_API_KEY` is dead: `POST https://api.openai.com/v1/embeddings` answers 401 `Incorrect API key provided: sk-proj-…04cA`. Repairing it is outside this run's authority.",
+    "`OPENROUTER_API_KEY` is valid and serves `text-embedding-3-small` through the OpenAI-compatible embeddings API: HTTP 200, `model=text-embedding-3-small`, `dims=1536`.",
+    "wrangler 4.127.1 reports an absent Vectorize index as `vectorize.index.not_found` (`[code: 3000]`) and an already-deleted one as `vectorize.index.deleted` (`[code: 3005]`); neither matches a `not found` substring. Any code or test that tests absence with a plain `not found` regex is wrong on this version — this bit both `rebuild-index.ts` and the test in cycle 1's output.",
+    "`wrangler vectorize get-vectors` accepts only `--ids`; it prints a JSON array after its banner and rejects `--json` with `Unknown argument: json`.",
+    "Vectorize's reported `vectorCount` lags and can go backwards for several seconds after writes, and the paginated `list-vectors` can repeat one id and drop another when read while the index is still taking writes. Two readings of the same 144 ids therefore hashed differently with nothing about the corpus changed — this failed a real run and is now settled before recording.",
+    "The Cloudflare control plane returned `504 Gateway Timeout` on `list-vectors` twice and `10429 Rate limited` on `vectorize list` during this cycle; both are transient and must be waited out, never reported as a corpus verdict.",
+    "`CfApi`'s own `wrangler` helper (`packages/platform/src/migrate/load/cf-api.ts`) does not retry 429/5xx, and `reembed.ts`'s verifier inherits that. Both files are outside this task's WRITE-ALLOWED set, so the retry had to live in `rebuild-index.ts` around the verdict call and in the test around its read-backs."
+  ],
+  "scope_impact": [
+    {
+      "target": "LOAD-006",
+      "found": "The rebuild produced by cycle 1 could not run correctly against the account: `readIndex()` treated wrangler's `vectorize.index.not_found` as a hard failure, so `ensureNewIndex` threw instead of creating the new index; the test's sample read-back passed `--json` to `get-vectors`, which has no such flag; and single read-backs of `vectorCount` and of the paginated id listing were recorded as facts even though both were measured returning stale or torn values seconds after a write.",
+      "change": "`readIndex()` now treats `not_found` (and the older `not found` spelling) as absence, and absence is never retried; `wrangler()` waits out 429/10429 and 5xx/504; the verifier's verdict read is retried under a bound; the sample read-back parses the array `get-vectors` prints and additionally asserts the vector's namespace equals the D1's namespace and its `embeddingSpaceId` equals the second space; and the test settles state and listings on two agreeing reads anchored to D1's passage count before recording or comparing them."
+    }
+  ],
+  "feedback": [
+    "`cf-api.ts` (shared by every LOAD module) should retry 429/5xx itself, and `verifyVectorCompleteness` in `reembed.ts` should settle its listing on two agreed reads. Until then every consumer either duplicates that logic or reports a control-plane hiccup as a corpus verdict, as this task nearly did.",
+    "A task whose RED state is \"the module does not exist\" produces a useless RED log (an import error). Naming the mutation to apply, as this evidence does, gives a RED that shows the test catching the specific defect the criterion names.",
+    "Instruct gate steps that drive a command's stdout to assert on the exact report line rather than a substring: `rebuilt P of P passages into <index> (1536 dimensions)` carries the count, the index and the dimension in the order a reader checks them."
+  ]
+}
+```

@@ -1,0 +1,2 @@
+holo migrate: --snapshot /Users/justinrich/holocron-snapshot is not a snapshot this run can read (snapshot manifest not found: /Users/justinrich/holocron-snapshot/manifest.json)
+exit=2

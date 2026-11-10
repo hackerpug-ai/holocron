@@ -1,0 +1,3 @@
+revoked migration-parity-revoked-034238 2026-11-10 UTC
+holo migrate: database "holocron" does not exist
+exit=4

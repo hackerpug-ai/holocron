@@ -1,0 +1,4 @@
+holocron-production-scheduler-1
+Up Less than a second (health: starting)
+holo migrate: database "holocron" does not exist
+exit=4

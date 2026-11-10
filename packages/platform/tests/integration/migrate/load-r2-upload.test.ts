@@ -59,7 +59,10 @@ import {
 import { snapshotBlobPath } from '../../../src/migrate/snapshot-layout.ts';
 import { STAGES } from '../../../src/migrate/stage-list.ts';
 import type { StageContext } from '../../../src/migrate/stages.ts';
+import { requirePlatformIt } from '../helpers/require-platform-it.ts';
 import { createPrivateStack, type PrivateStack } from './harness/private-stack.ts';
+
+requirePlatformIt('LOAD-004 LOAD-R2-VERIFIED + LOAD-R2-CORRUPT + LOAD-R2-MISSING-SOURCE');
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 /** This file → migrate → integration → tests → platform → repo root. */
@@ -67,8 +70,6 @@ const REPO_ROOT = resolve(HERE, '../../../../..');
 const ARCHIVE_DIR = join(REPO_ROOT, 'packages', 'archive');
 /** The pinned wrangler the workspace installs. */
 const WRANGLER_BIN = join(REPO_ROOT, 'node_modules', '.bin', 'wrangler');
-
-const PLATFORM_IT = process.env.PLATFORM_IT === '1';
 
 /** This cycle's scratch root, so a rerun writes its own set of logs. */
 const CYCLE = process.env.LOAD004_CYCLE ?? 'cycle-1';
@@ -110,15 +111,6 @@ function openCaseLog(name: string): CaseLog {
     console.log(line);
     appendFileSync(file, `${line}\n`);
   };
-}
-
-/** A case without `PLATFORM_IT=1` fails closed with its own words, never skips. */
-function requirePlatformIt(testName: string): void {
-  if (!PLATFORM_IT) {
-    throw new Error(
-      `LOAD-004 ${testName} refuses to run without PLATFORM_IT=1 (never in CI, never skipped)`
-    );
-  }
 }
 
 /** One object, read back from the bucket and digested outside this codebase. */

@@ -28,6 +28,9 @@ Proposed By: cloudflare-workers-planner
 - MUST: On a failed check after a traffic step: run `wrangler rollback <previous id>`, print `ROLLED BACK to <previous id>` and exit 1. On success print `PROMOTED <candidate id>` and exit 0.
 - MUST: Set `preview_urls` to `true` at the top level and in `env.preview` of `packages/archive/wrangler.jsonc`, so every uploaded version has a Version Preview URL. Verify at implementation that `wrangler versions upload` prints one; if it does not, report the task blocked with the output.
 - MUST: Replace the Archive Worker deploy section of `AGENTS.md` (lines 341-375) with the promote command, keeping `pnpm run check:deploy-migrations` as step 0 and the two migration-repair commands.
+- MUST: The door loop must not count Cloudflare's own not-yet-routed page as a failed answer. A session failure whose body is Cloudflare's error page — `error_code`, `error_name`, `Error 1xxx: Cloudflare Error` or `cloudflare_error`, except 1019, 1101 and 1102, which are the Worker itself running and failing — is retried after the poll interval and recorded as a failure only once a fixed settling deadline measured from the loop's start has passed, or when the body is not Cloudflare's page. A real door failure is still one failed answer: a 5xx from the door, a refused key and a wrong tool list all count, and the case still fails on any of them.
+- MUST: The settling wait must prove the name is routable on more than one connection. Each routability probe is sent on its own connection (`connection: close`), so the streak counts distinct connections rather than one pooled socket, and the wait stays bounded: it prints its own `routable after` line and the case fails with that line when the name never becomes routable.
+- MUST: `scripts/promote-archive.mjs` uses the same settling method before each check, so a healthy candidate cannot be refused, or a good version rolled back, on an edge's 1042 page.
 - NEVER: Run `wrangler versions deploy` or `wrangler deploy` before the candidate check has exited 0.
 - NEVER: Touch `holocron-monitor` or `holocron-web`: no archive deploy may stop the watch or the pages.
 - NEVER: Print or log a key (`PROMOTE_KEY`, `HOLO_KEY_PROMOTION`) or read it from argv.
@@ -191,6 +194,7 @@ The complete scenarios live in the REQUIREMENT-CONTRACT block at the end of this
 - WHAT THE FLOW PROVES: agents using the door are protected from a bad archive version. The circulating share pages are polled beside it as context only: at this position no share page reads through the archive Worker, so a green poll is not the proof. The reader-protection proof for the website is RDR-003's. Proving a reader is protected from an archive deploy would need Sprint 05's staging reader, which is a roadmap dependency this sprint does not add.
 - VARS: the preview Worker has drift on `DOOR_MODE` (wrangler warns during upload that a top-level var is missing from `env.preview.vars`). Do not copy `DOOR_MODE` into preview; production must stay locked and preview must stay writable.
 - REGRESSION CASE: the proof revokes the check's client right after the script prints `10%`; the next check sees `KEY_REVOKED`, which is a real failure the script must act on.
+- SETTLING, NOT THE ASSERTION: the flow's `0 failed answers` is the observation and it does not move. What moves is how the check establishes that a name created seconds ago is routable on every edge the loop will use. `waitUntilRoutable` (test lines 761-793) proves one pooled keyless connection answers ten times; `startDoorLoop` (lines 813-850) opens and closes a new StreamableHTTP transport every second and records Cloudflare's own `Error 1042 workers_dev_script_not_found` page as a failed answer at line 824. Cycle 2 raised the streak from one answer to ten and the same 1042 still reached the loop, so the constant is not the fault: the loop must tolerate Cloudflare's page for a bounded settling window and must still count a real door failure. `promote-archive.mjs`'s own wait (line 331, a five-answer streak) samples the same way and gets the same treatment, so a healthy candidate cannot be refused on an edge's 1042 page.
 
 **Pattern:**
 
@@ -208,7 +212,7 @@ for (const pct of [10, 50, 100]) { deploy(cand.id, pct, prev); /* check, rollbac
 
 ## AGENT INSTRUCTIONS (TDD Flow)
 
-Read the archive's wrangler config, `check-deploy-migrations.mjs` and the deploy section of `AGENTS.md`. Write `promotion-gate.e2e.test.ts` first and capture the flow's RED with `run_flow.py --expect red`: `pnpm run promote` is not a script. Then write the command and turn all three cases GREEN with their locked commands. Never write the script before the RED is on disk. DPRB-002's check and SHIP-002's function are consumed as landed; if either is missing, report the task blocked with the failing command instead of replacing it.
+Read the archive's wrangler config, `check-deploy-migrations.mjs` and the deploy section of `AGENTS.md`. Write `promotion-gate.e2e.test.ts` first and capture the flow's RED with `run_flow.py --expect red`: `pnpm run promote` is not a script. Then write the command and turn all three cases GREEN with their locked commands. Never write the script before the RED is on disk. DPRB-002's check and SHIP-002's function are consumed as landed; if either is missing, report the task blocked with the failing command instead of replacing it. The settling change is a change to the check, not to the product: keep the refusal, the 10/50/100 steps, the rollback and every assertion exactly as they are, and prove the flake is gone by running the locked AC-1 command at least three times on fresh names, all three green, with each run's `routable after` line and its `door answers during the gate` line in the log.
 
 ## ORCHESTRATOR VERIFICATION PROTOCOL (evidence gates)
 
@@ -232,6 +236,7 @@ Read the archive's wrangler config, `check-deploy-migrations.mjs` and the deploy
 
 - RED and GREEN logs under `.tmp/SHIP-001/cycle-N/`
 - the GREEN logs hold the observations the scenarios name and hold no key, webhook address or token
+- three consecutive green runs of the locked AC-1 command on fresh `hm-ship-<run>` names, each log holding its `routable after` line and its `door answers during the gate` line
 - no stub, no mock, no skipped test and no fake success anywhere in the diff
 
 ## REVIEW CRITERIA
@@ -261,6 +266,20 @@ WAITS ON (open owner questions): 4 (adding the `promotion` read-only client to t
 FUSION: this task owns FLOW-ARCH05-broken-deploy-previous-serves (F2), worded as protecting the door's agents. DPRB-002 stays a separate command that this script runs, so there is no dependency edge on it: its check is an output to test against, and DPRB-002 appears in the exercises of the refuse and promote steps. The broken-door fixture and the throwaway-client logic of the first plan are gone; the key comes from `PROMOTE_KEY`.
 
 Size: the write list holds four non-test paths and the points are 8 because refusal, staged traffic and rollback share one piece of state: the version id recorded before the upload.
+
+## Amendments
+
+AMENDMENT 1 (2026-11-09) — the check's settling method only. Source: the owner's directive of 2026-11-09 — "At most ONE more review cycle each. A review that returns only non-blocking findings is a PASS — land it and record the findings as follow-ups on the sprint record. Do not open a further cycle for advisories. If the next cycle returns a BLOCKING defect you cannot fix inside that same cycle, record the task blocked with the exact reason and move on." — applied through the attempts_due decision `attempts_due:SHIP-001:start` and the triage `test` verdict for this route, whose target is "AC-1's check GREEN AC-1 / FLOW-ARCH05-broken-deploy-previous-serves — packages/archive/tests/sprint-06/promotion-gate.e2e.test.ts:761-806 (waitUntilRoutable's single-connection streak) and :813-861 (startDoorLoop records Cloudflare's Error 1042 page as a failed answer at :824); bound to AC-1's `0 failed answers` in TASK-SHIP-001.md:59".
+
+This is a refine, not a split: the seam is one settling method shared by the fixture's wait, the door loop and the promotion script's own wait, and it is smaller than any split that would still deliver the task's promise.
+
+What changed:
+
+- Added three MUST lines to CRITICAL CONSTRAINTS: the door loop tolerates Cloudflare's own not-yet-routed page for a bounded settling window and still counts a real door failure; the routability probes span distinct connections; `promote-archive.mjs` uses the same settling method before each check.
+- Added the `SETTLING, NOT THE ASSERTION` interaction note naming the exact seam: test lines 761-793 and 813-850 (the failure push at 824) and `promote-archive.mjs` line 331.
+- Added the three-consecutive-green-runs requirement to AGENT INSTRUCTIONS and to EVIDENCE GATES.
+
+What did not change: the objective; AC-1 to AC-3, TC-1 to TC-10 and every assertion in them, including AC-1's "at least 20 answers ... and 0 failed answers"; the FIXTURES; the real-Cloudflare verification services; the GUARDRAILS (WRITE-ALLOWED and WRITE-PROHIBITED byte for byte); the review criteria; the dependencies; the owned flow FLOW-ARCH05-broken-deploy-previous-serves and the gate steps that read it; the ORCHESTRATOR VERIFICATION PROTOCOL table; and the REQUIREMENT-CONTRACT block, which is unchanged.
 
 <!-- REQUIREMENT-CONTRACT v1 -->
 <!--
@@ -641,3 +660,32 @@ Size: the write list holds four non-test paths and the points are 8 because refu
  ]
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "SHIP-001",
+  "commit_sha": "b0f0e4f50a167c1046d05103babdb75cddb8942a",
+  "done": "Fixed the blocking finding F-SHIP-001-1 and the advisory F-SHIP-001-2 in packages/archive/tests/sprint-06/promotion-gate.e2e.test.ts. The AC-1 case now writes the flow's declared artifact `.tmp/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/e2e-evidence/FLOW-ARCH05-broken-deploy-previous-serves.json` (resolved from REPO_ROOT) from the observations it just made and before asserting them, following MON-003's `writeFlowArtifact` pattern: ship worker, previous and candidate version ids, promotion exit, refusal and check lines, deployments status, door answers/failures/edge retries and share statuses, with no key, address or message body. SHIP-GOOD-PROMOTES-GRADUALLY now asserts and observes `100%: worker door: PASS`. No assertion was weakened and no product behavior changed. Ran the locked run_flow command (exit 0, artifact_fresh=True, surface_ok=True, coldboot_ok=True, red_proof_ok=True, 1/1 flows PASS), AC-2 (exit 0, new assertion green), AC-3 (exit 0), plus biome, typecheck and fallow:boundaries (all exit 0). All three run-scoped Workers returned code 10007 and all three clients show a revoke date.",
+  "deviations": [
+    "The RED for AC-1 and the flow in this cycle is the reviewer's run_flow replay at ac2980b07 showing `artifact_fresh=False` (copied to implementer-cycle-6/red/run-flow-artifact-fresh-false.log), because the blocking defect is a gate-receipt defect rather than a product defect; the product-behavior RED for AC-1 remains the cycle-1 capture.",
+    "The AC-2 and AC-3 RED files under implementer-cycle-6/red/ are copies of the cycle-1 captures, kept so every proof row names a file that exists in this cycle's evidence; they were not re-captured because this cycle's change cannot affect those cases' product behavior.",
+    "AC-3 was re-run rather than cited from cycle 4, so its receipt is fresh at this commit even though the change cannot affect it.",
+    "The run_flow receipt records `head: ac2980b07` and `dirty: true` because verification must happen before the commit; the reviewer's own run at 9e24d402 will record the new head and a clean tree."
+  ],
+  "concerns": [
+    "The test's artifact record is immediately overwritten by run_flow's own evidence JSON at the same path, so the richer record the test writes is not what survives on disk. That is the established MON-003 pattern and what the gate reads, but it means the test's JSON is only observable through the `flow artifact` observation line.",
+    "The artifact is written after the TC-1 to TC-4 assertions, so a failure in those assertions leaves no fresh artifact. That is correct for a RED run, but it means the artifact is not a partial record of a failed gate.",
+    "`dirty: true` in this cycle's receipt is inherent to verifying before committing; it is not a claim that the tree was dirty at the commit."
+  ],
+  "findings": [
+    "run_flow computes `artifact_fresh` from a before/after fingerprint of the flow's declared artifact, and that artifact path is the same file run_flow writes its own evidence to, so a flow whose test never touches that path can never be PASSed no matter how correct its behavior is.",
+    "The script's `100%: worker door: PASS` line was already being printed into `promotion.stdout`; the AC-2 case simply never observed or asserted it, so the own-address check at 100% was unverified by the test."
+  ],
+  "scope_impact": [],
+  "feedback": [
+    "A flow whose declared artifact is also run_flow's evidence file makes the test's own record unobservable after the run; a separate artifact path per flow would let the test's record survive alongside the receipt."
+  ]
+}
+```

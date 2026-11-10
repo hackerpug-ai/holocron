@@ -502,3 +502,33 @@ Sprint 01 and Sprint 02 tests this task changes: none.
  "integration_obligations": []
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "LOAD-003",
+  "commit_sha": "22a3da4a1918d7c309c1809e8809361405710dfc",
+  "done": "F-LOAD-003-1 is fixed: the retire and the insert now name one passage set. A changed document DELETEs only the ids the destination holds and the export no longer carries (`DELETE FROM passages WHERE document_id = ? AND id IN (?, ...)`, ids cut to D1's 90-bound-parameter cap, mirroring `MAX_BOUND_PARAMETERS` in the archive door) and still inserts only the ids the destination lacks, so a passage id the export restates is never removed. `planDelta` now reads the destination's passage ids per document instead of per-document counts, and `writeDocument` sends no DELETE at all when nothing is retired. A new integration case, `LOAD-DELTA-APPLY-TITLE-ONLY`, drives the trigger the reviewer named — an export whose only difference is one document's `title` and `updated_at`, with every passage id already present — against a real private stack: RED before the fix (7 passages held, 0 after the delta), GREEN after (7 held, `vector_tombstones` 0, passages table count 516 unchanged, FTS5 still returns the body, 2 statements = one UPDATE plus one job, zero DELETEs, revision 2, untouched rows and `updated_at` byte-identical). Both prior cases re-ran against the fix and reproduce the reviewer's numbers exactly: 42 documents, 3 at revision 2, 25 tombstones, 5 pending jobs, untouched `updated_at` identical, 0 statements and 0 batches on an identical export, 67 statements and 5 batches on the changed one (seconds 0.751, passages 77 rows). Advisory F-LOAD-003-2 is closed: every case's `.case-log.tsv` and `.log` now sit beside its vitest log in this cycle's evidence cut and are cited per row, and the cycle-1 case logs were preserved into `implementer-cycle-1/green/` before any new run truncated them. Repo typecheck, root lint, scoped lint, boundaries and the lefthook pre-commit hooks all pass; the diff is exactly the two WRITE-ALLOWED files and the tree is clean.",
+  "deviations": [
+    "AC-2's proof row cites `implementer-cycle-2/red/AC-2.cycle-1.red.log`, the cycle-1 RED of record copied into this cycle's cut, because this fix does not touch the timing path and a fresh pre-fix run of the `LOAD-DELTA-TIMING` command passes (exit 0); AC-1's row cites a fresh cycle-2 pre-fix run, which fails on the new case.",
+    "The regression case is named `LOAD-DELTA-APPLY-TITLE-ONLY` on purpose, so the task's verbatim AC-1 verify command (`-t \"LOAD-DELTA-APPLY\"`) executes it beside the original case; the task file is fixed, so the case carries no TC id of its own and its 7 substantive read-backs are reported under AC-1 rather than as new criteria."
+  ],
+  "concerns": [
+    "Pre-existing, not introduced here and not part of this finding: a document whose passages span more than one chunk sends its first chunk in the head transaction and the rest afterwards, so a run killed mid-way can leave a partial passage set that a later delta skips (the `torn` repair only fires when the destination holds zero passages for the document). Worth a separate task if cutover needs crash-convergence rather than restart-from-scratch.",
+    "Pre-existing: the door's title edit also rewrites `sources.title` (`UPDATE_SOURCE_TITLE_SQL`), and the delta writes no existing source row because a source has no `updated_at` identity. The new case therefore holds its source row as the store has it, so it exercises the document path the finding names without asserting that gap either way."
+  ],
+  "findings": [],
+  "scope_impact": [
+    {
+      "target": "LOAD-003",
+      "found": "planDelta set the insert set to the export ids the destination lacked while writeDocument deleted every passage row the changed document owned, so an export that restated a passage id (a title-only edit, which moves updated_at and no passage) deleted the whole passage set and re-inserted nothing, leaving the document at revision 2 with no passages, a pending job with nothing to embed, tombstones for every row and no body for search.",
+      "change": "The retire now deletes exactly the destination ids the export no longer carries (`DELETE FROM passages WHERE document_id = ? AND id IN (?, ...)`, chunked to the bound-parameter cap) and the insert remains the genuinely absent ids, so the two sets can no longer disagree; a change that restates every passage retires nothing. Added `LOAD-DELTA-APPLY-TITLE-ONLY` to `load-d1-delta.test.ts`, which fails on the pre-fix code (7 passages before, 0 after) and passes on the fix, asserting the document keeps every exported passage row byte for byte (text, ordinal, token_count, situating_header), zero tombstones, an unchanged passages count, a working FTS5 hit, one pending job at revision 2, and a client trace with no DELETE in it. Both existing cases re-ran unchanged in numbers."
+    }
+  ],
+  "feedback": [
+    "F-LOAD-003-2 is addressed: every case's `<case>.case-log.tsv` and `<case>.log` now sit beside its vitest log under `implementer-cycle-2/red|green/` and each proof row cites the case-log path and the row it relies on. The cycle-1 case logs were also copied into `implementer-cycle-1/green/` so the earlier cut no longer depends on hand preservation.",
+    "The fix keeps the reviewer's verified behaviour intact: `LOAD-DELTA-APPLY` and `LOAD-DELTA-TIMING` reproduce 42/3-at-revision-2/25 tombstones/5 pending jobs/0 statements on an identical export/67 timed statements on the changed one, exactly as before."
+  ]
+}
+```

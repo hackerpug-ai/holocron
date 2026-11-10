@@ -571,8 +571,13 @@ function cellsOf(row: Record<string, unknown>): string[] {
   ];
 }
 
-/** Joins the cells with the column padding; a trailing cell is never padded. */
-function padRow(cells: readonly string[], widths: readonly number[]): string {
+/**
+ * Joins the cells with the column padding; a trailing cell is never padded.
+ *
+ * Exported for MOVE-006, whose parity table lines up the same way `holo clients
+ * list` does: one padding rule, never a second copy of it.
+ */
+export function padRow(cells: readonly string[], widths: readonly number[]): string {
   return cells
     .map((cell, index) =>
       index === cells.length - 1 ? cell : cell.padEnd(widths[index] as number)
@@ -731,8 +736,12 @@ function isScope(value: string): value is Scope {
 /**
  * Reads `packages/archive/wrangler.jsonc` as data. `Bun.JSONC.parse` keeps the
  * file's comments legal, and nothing here imports the archive package.
+ *
+ * Exported for MOVE-007's known-answer run, which reads the same file for the
+ * `--env` it was given: one reader, so the CLI and the run can never disagree
+ * about which door an environment names.
  */
-function readArchiveConfig(): ArchiveWranglerConfig {
+export function readArchiveConfig(): ArchiveWranglerConfig {
   return Bun.JSONC.parse(readFileSync(WRANGLER_CONFIG, 'utf8')) as ArchiveWranglerConfig;
 }
 
@@ -751,7 +760,14 @@ function d1BindingFor(target: Target, config: ArchiveWranglerConfig): string {
   return binding;
 }
 
-function doorUrl(target: Target, config: ArchiveWranglerConfig): string {
+/**
+ * The door one target answers on.
+ *
+ * Exported for MOVE-007: the known-answer run reads the door address of the
+ * `--env` it was given from this one function, so no address is ever a literal
+ * in the runner or in a test.
+ */
+export function doorUrl(target: Target, config: ArchiveWranglerConfig): string {
   if (target.kind === 'local') {
     const port = config.dev?.port ?? 8787;
     return `http://127.0.0.1:${port}/mcp`;

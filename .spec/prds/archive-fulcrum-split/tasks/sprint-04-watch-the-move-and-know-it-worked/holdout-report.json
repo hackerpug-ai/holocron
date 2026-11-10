@@ -1,104 +1,206 @@
 {
-  "evaluations": [
-    {
-      "task": "SHR-001",
-      "approved_sha": "3dbff1570450cbcf11d414bdddd343c50b1d67a6",
-      "selection_id": "sel-4be5a5781b054502",
-      "result": "NONE_BOUND",
-      "check_result": null,
-      "check_digest": null,
-      "case_ids": [],
-      "failed_finding_ids": [],
-      "repaired_finding_ids": []
-    },
-    {
-      "task": "MOVE-003",
-      "approved_sha": "fdd628b34cf466d84f20785b0a1a72000754f59f",
-      "selection_id": "sel-4be5a5781b054502",
-      "result": "NONE_BOUND",
-      "check_result": null,
-      "check_digest": null,
-      "case_ids": [],
-      "failed_finding_ids": [],
-      "repaired_finding_ids": []
-    },
-    {
-      "task": "MOVE-005",
-      "approved_sha": "ac3e834793dddc754c76f21861ff5b7ff8377c85",
-      "selection_id": "sel-4be5a5781b054502",
-      "result": "NONE_BOUND",
-      "check_result": null,
-      "check_digest": null,
-      "case_ids": [],
-      "failed_finding_ids": [],
-      "repaired_finding_ids": []
-    },
-    {
-      "task": "MOVE-004",
-      "approved_sha": "275c2afef3d50a0f54f42254e25dee16068148bb",
-      "selection_id": "sel-4be5a5781b054502",
-      "result": "NONE_BOUND",
-      "check_result": null,
-      "check_digest": null,
-      "case_ids": [],
-      "failed_finding_ids": [],
-      "repaired_finding_ids": []
-    },
-    {
-      "task": "LOAD-002",
-      "approved_sha": "860a1ccefaa25aa3a1dbc7962f8e61eeddb9391a",
-      "selection_id": "sel-4be5a5781b054502",
-      "result": "NONE_BOUND",
-      "check_result": null,
-      "check_digest": null,
-      "case_ids": [],
-      "failed_finding_ids": [],
-      "repaired_finding_ids": []
-    },
-    {
-      "task": "MOVE-002",
-      "approved_sha": "6236e1027a0cf29c7cbcb8b5d3582c435dda568f",
-      "selection_id": "sel-4be5a5781b054502",
-      "result": "NONE_BOUND",
-      "check_result": null,
-      "check_digest": null,
-      "case_ids": [],
-      "failed_finding_ids": [],
-      "repaired_finding_ids": []
-    },
-    {
-      "task": "MOVE-003",
-      "approved_sha": "fdd628b34cf466d84f20785b0a1a72000754f59f",
-      "selection_id": "sel-4be5a5781b054502",
-      "result": "NONE_BOUND",
-      "check_result": null,
-      "check_digest": null,
-      "case_ids": [],
-      "failed_finding_ids": [],
-      "repaired_finding_ids": []
-    },
-    {
-      "task": "LOAD-001",
-      "approved_sha": "9cb1f87d96d1b26ed8745820849f1ac5b5958748",
-      "selection_id": "sel-4be5a5781b054502",
-      "result": "NONE_BOUND",
-      "check_result": null,
-      "check_digest": null,
-      "case_ids": [],
-      "failed_finding_ids": [],
-      "repaired_finding_ids": []
-    },
-    {
-      "task": "LOAD-004",
-      "approved_sha": "c68af3239e6b77d566355df5e401e3338697958a",
-      "selection_id": "sel-4be5a5781b054502",
-      "result": "NONE_BOUND",
-      "check_result": null,
-      "check_digest": null,
-      "case_ids": [],
-      "failed_finding_ids": [],
-      "repaired_finding_ids": []
-    }
-  ],
-  "selections": []
+ "evaluations": [
+  {
+   "task": "SHR-001",
+   "approved_sha": "3dbff1570450cbcf11d414bdddd343c50b1d67a6",
+   "selection_id": "sel-4be5a5781b054502",
+   "result": "NONE_BOUND",
+   "check_result": null,
+   "check_digest": null,
+   "case_ids": [],
+   "failed_finding_ids": [],
+   "repaired_finding_ids": []
+  },
+  {
+   "task": "MOVE-003",
+   "approved_sha": "fdd628b34cf466d84f20785b0a1a72000754f59f",
+   "selection_id": "sel-4be5a5781b054502",
+   "result": "NONE_BOUND",
+   "check_result": null,
+   "check_digest": null,
+   "case_ids": [],
+   "failed_finding_ids": [],
+   "repaired_finding_ids": []
+  },
+  {
+   "task": "MOVE-005",
+   "approved_sha": "ac3e834793dddc754c76f21861ff5b7ff8377c85",
+   "selection_id": "sel-4be5a5781b054502",
+   "result": "NONE_BOUND",
+   "check_result": null,
+   "check_digest": null,
+   "case_ids": [],
+   "failed_finding_ids": [],
+   "repaired_finding_ids": []
+  },
+  {
+   "task": "MOVE-004",
+   "approved_sha": "275c2afef3d50a0f54f42254e25dee16068148bb",
+   "selection_id": "sel-4be5a5781b054502",
+   "result": "NONE_BOUND",
+   "check_result": null,
+   "check_digest": null,
+   "case_ids": [],
+   "failed_finding_ids": [],
+   "repaired_finding_ids": []
+  },
+  {
+   "task": "LOAD-002",
+   "approved_sha": "860a1ccefaa25aa3a1dbc7962f8e61eeddb9391a",
+   "selection_id": "sel-4be5a5781b054502",
+   "result": "NONE_BOUND",
+   "check_result": null,
+   "check_digest": null,
+   "case_ids": [],
+   "failed_finding_ids": [],
+   "repaired_finding_ids": []
+  },
+  {
+   "task": "MOVE-002",
+   "approved_sha": "6236e1027a0cf29c7cbcb8b5d3582c435dda568f",
+   "selection_id": "sel-4be5a5781b054502",
+   "result": "NONE_BOUND",
+   "check_result": null,
+   "check_digest": null,
+   "case_ids": [],
+   "failed_finding_ids": [],
+   "repaired_finding_ids": []
+  },
+  {
+   "task": "MOVE-003",
+   "approved_sha": "fdd628b34cf466d84f20785b0a1a72000754f59f",
+   "selection_id": "sel-4be5a5781b054502",
+   "result": "NONE_BOUND",
+   "check_result": null,
+   "check_digest": null,
+   "case_ids": [],
+   "failed_finding_ids": [],
+   "repaired_finding_ids": []
+  },
+  {
+   "task": "LOAD-001",
+   "approved_sha": "9cb1f87d96d1b26ed8745820849f1ac5b5958748",
+   "selection_id": "sel-4be5a5781b054502",
+   "result": "NONE_BOUND",
+   "check_result": null,
+   "check_digest": null,
+   "case_ids": [],
+   "failed_finding_ids": [],
+   "repaired_finding_ids": []
+  },
+  {
+   "task": "LOAD-004",
+   "approved_sha": "c68af3239e6b77d566355df5e401e3338697958a",
+   "selection_id": "sel-4be5a5781b054502",
+   "result": "NONE_BOUND",
+   "check_result": null,
+   "check_digest": null,
+   "case_ids": [],
+   "failed_finding_ids": [],
+   "repaired_finding_ids": []
+  },
+  {
+   "task": "MOVE-001",
+   "approved_sha": "77577f4ad6bc7a1c418e0e34aa0dc34f7264ccc3",
+   "selection_id": "sel-4be5a5781b054502",
+   "result": "INCOMPLETE",
+   "check_result": null,
+   "check_digest": null,
+   "case_ids": [],
+   "failed_finding_ids": [],
+   "repaired_finding_ids": [],
+   "notes": "evaluator blocked twice by selection_conflict: the pack froze .spec/prds/archive-fulcrum-split/12-e2e-testing-criteria.md at sha256 02e49c7e\u2026, which is 8b81fa87\u2026 at this candidate; two dispatches, second with the pack setup, both INCOMPLETE"
+  },
+  {
+   "task": "LOAD-003",
+   "approved_sha": "5506eb1f457dd51d74e0d0c85833fe79fb8486dc",
+   "selection_id": "sel-4be5a5781b054502",
+   "result": "NONE_BOUND",
+   "check_result": null,
+   "check_digest": null,
+   "case_ids": [],
+   "failed_finding_ids": [],
+   "repaired_finding_ids": []
+  },
+  {
+   "task": "LOAD-005",
+   "approved_sha": "8cfcf3e06d9d3d7d92c7bb3587328b9c3e4c8412",
+   "selection_id": "sel-4be5a5781b054502",
+   "result": "NONE_BOUND",
+   "check_result": null,
+   "check_digest": null,
+   "case_ids": [],
+   "failed_finding_ids": [],
+   "repaired_finding_ids": []
+  },
+  {
+   "task": "LOAD-006",
+   "approved_sha": "50581755c246491ea6fa40d6fe3ed84fbda2e668",
+   "selection_id": "sel-4be5a5781b054502",
+   "result": "NONE_BOUND",
+   "check_result": null,
+   "check_digest": null,
+   "case_ids": [],
+   "failed_finding_ids": [],
+   "repaired_finding_ids": []
+  },
+  {
+   "task": "MOVE-007",
+   "approved_sha": "1033cc89181a3eb43c6ce556b37035c85b08e394",
+   "selection_id": "sel-4be5a5781b054502",
+   "result": "NONE_BOUND",
+   "check_result": null,
+   "check_digest": null,
+   "case_ids": [],
+   "failed_finding_ids": [],
+   "repaired_finding_ids": []
+  },
+  {
+   "task": "MOVE-006",
+   "approved_sha": "dbe17858c88d4b9d6a0e0b5f7ea95b3cbe9a2060",
+   "selection_id": "sel-4be5a5781b054502",
+   "result": "NONE_BOUND",
+   "check_result": null,
+   "check_digest": null,
+   "case_ids": [],
+   "failed_finding_ids": [],
+   "repaired_finding_ids": []
+  },
+  {
+   "task": "MOVE-008",
+   "approved_sha": "9526d3c36320e9a4beddf108b5db8a59029eba53",
+   "selection_id": "sel-4be5a5781b054502",
+   "result": "NONE_BOUND",
+   "check_result": null,
+   "check_digest": null,
+   "case_ids": [],
+   "failed_finding_ids": [],
+   "repaired_finding_ids": []
+  },
+  {
+   "task": "sprint-end",
+   "approved_sha": "fa39041ef81f2bda7c0f8fc2531f83ca14febb27",
+   "selection_id": "sel-cedb50b7739b159f",
+   "result": "INCOMPLETE",
+   "check_result": null,
+   "check_digest": null,
+   "case_ids": [],
+   "failed_finding_ids": [],
+   "repaired_finding_ids": [],
+   "notes": "the pack's frozen source digest conflicts with the candidate: .spec/prds/archive-fulcrum-split/12-e2e-testing-criteria.md hashes 12ad8fe9 at this commit while the pack froze 02e49c7e; the helper refused to launch (selection_conflict, no retained run). Re-freezing would mint a new selection and case version, which is the planner's to do, not the run's."
+  },
+  {
+   "task": "sprint-end-task",
+   "approved_sha": "fa39041ef81f2bda7c0f8fc2531f83ca14febb27",
+   "selection_id": "sel-4be5a5781b054502",
+   "result": "INCOMPLETE",
+   "check_result": null,
+   "check_digest": null,
+   "case_ids": [],
+   "failed_finding_ids": [],
+   "repaired_finding_ids": [],
+   "notes": "the pack's frozen source digest conflicts with the candidate: .spec/prds/archive-fulcrum-split/12-e2e-testing-criteria.md hashes 12ad8fe9 at this commit while the pack froze 02e49c7e; the helper refused to launch (selection_conflict, no retained run). Re-freezing would mint a new selection and case version, which is the planner's to do, not the run's."
+  }
+ ],
+ "selections": []
 }

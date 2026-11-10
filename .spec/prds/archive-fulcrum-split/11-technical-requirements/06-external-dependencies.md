@@ -32,7 +32,7 @@ cloudflare-workers-planner and mastra-planner lenses on 2026-10-12 unless noted.
 
 | Dependency | Used for | Docs |
 |------------|----------|------|
-| OpenAI `text-embedding-3-small` (1536-d) | Scripted full-corpus rebuild into a new index when the Workers AI parity gate fails. The new index is promoted only after that rebuild completes. ~$0.12 for the full rebuild. Saves do not target the index created for the primary provider. | https://platform.openai.com/docs/guides/embeddings |
+| ~~OpenAI `text-embedding-3-small`~~ **RETIRED 2026-11-09** | **Not used.** The owner ruled that Cloudflare Workers AI `bge-large-en-v1.5` (1024-d) is the only embedding provider: no OpenAI, no fallback index, no provider swap. A meaning-search parity failure is remediated as a product defect in the same space. The `migrate reembed --provider openai` command and gate step 31 are retained in the record as superseded, never run. | https://platform.openai.com/docs/guides/embeddings |
 
 ## Fleet (Fulcrum's models)
 

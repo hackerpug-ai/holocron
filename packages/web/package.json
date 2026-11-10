@@ -10,7 +10,7 @@
     "build:worker": "vinext build",
     "dev:worker": "wrangler dev --local --port \"${PORT:-${HOLO_WORKER_PORT:-8788}}\"",
     "deploy:preview": "vinext build && wrangler deploy",
-    "deploy": "vinext build && wrangler deploy",
+    "deploy": "node scripts/promote-web-version.mjs",
     "e2e:target-negative": "node ../../scripts/lib/e2e-web/negative-target.mjs",
     "e2e:origin-negative": "node ../../scripts/lib/e2e-web/negative-origin.mjs",
     "e2e:lifecycle-negative": "node ../../scripts/lib/e2e-web/negative-lifecycle.mjs",

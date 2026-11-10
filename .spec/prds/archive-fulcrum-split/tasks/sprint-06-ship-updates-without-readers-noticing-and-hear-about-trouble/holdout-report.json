@@ -1,0 +1,49 @@
+{
+ "evaluations": [
+  {
+   "task": "MON-001",
+   "approved_sha": "33bbb50a9f3a705699abe083227f5db7a2624461",
+   "selection_id": "sel-182f4fbaa88266c3",
+   "result": "INCOMPLETE",
+   "check_result": null,
+   "check_digest": null,
+   "case_ids": [],
+   "failed_finding_ids": [],
+   "repaired_finding_ids": []
+  },
+  {
+   "task": "SHIP-002",
+   "approved_sha": "04a777a3888a82139ada5becfa6b91b4161458d5",
+   "selection_id": "sel-182f4fbaa88266c3",
+   "result": "NONE_BOUND",
+   "check_result": null,
+   "check_digest": null,
+   "case_ids": [],
+   "failed_finding_ids": [],
+   "repaired_finding_ids": []
+  },
+  {
+   "task": "RDR-002",
+   "approved_sha": "4ae1d100d62eef35806bda6ac624a118f896b004",
+   "selection_id": "sel-182f4fbaa88266c3",
+   "result": "INCOMPLETE",
+   "check_result": null,
+   "check_digest": null,
+   "case_ids": [],
+   "failed_finding_ids": [],
+   "repaired_finding_ids": []
+  },
+  {
+   "task": "DPRB-001",
+   "approved_sha": "e6adfcef44bbaf900ec0668f90104601cd5a99d7",
+   "selection_id": "sel-182f4fbaa88266c3",
+   "result": "INCOMPLETE",
+   "check_result": null,
+   "check_digest": null,
+   "case_ids": [],
+   "failed_finding_ids": [],
+   "repaired_finding_ids": []
+  }
+ ],
+ "selections": []
+}

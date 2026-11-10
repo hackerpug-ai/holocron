@@ -17,7 +17,36 @@
  *   pnpm test:integration  →  vitest run --project integration
  *        (CI sets PLATFORM_IT=1 + DATABASE_URL + FLEET_URL; full ~159-file collection)
  */
+
+import { readdirSync, readFileSync } from 'node:fs';
+import { join, relative, resolve } from 'node:path';
 import type { TestProjectConfiguration } from 'vitest/config';
+
+/**
+ * Owner ruling 2026-11-09 (internal tool): the PLATFORM_IT fail-closed files throw
+ * ("refusing skip-to-green") without real infrastructure, which reddens the local lane
+ * for reasons that are not code. Discover them so the local run omits exactly those and
+ * CI (PLATFORM_IT=1) still runs every one of them.
+ */
+function failClosedIntegrationFiles(dir: string): string[] {
+  const root = resolve(dir);
+  const out: string[] = [];
+  const walk = (current: string): void => {
+    for (const entry of readdirSync(current, { withFileTypes: true })) {
+      const full = join(current, entry.name);
+      if (entry.isDirectory()) {
+        walk(full);
+        continue;
+      }
+      if (!/\.(test|spec)\.(js|ts|tsx)$/.test(entry.name)) continue;
+      if (readFileSync(full, 'utf8').includes('requirePlatformIt')) {
+        out.push(relative(process.cwd(), full));
+      }
+    }
+  };
+  walk(root);
+  return out;
+}
 
 /**
  * Bun:test files in packages/platform/tests/integration — different test runner,
@@ -130,7 +159,22 @@ export const projects: TestProjectConfiguration[] = [
         // because fallow forbids platform-tests -> mobile.
         'tests/integration/**/*.{test,spec}.{js,ts,tsx}',
       ],
-      exclude: [...BUN_TEST_FILES, ...STANDARD_EXCLUDES],
+      exclude: [
+        ...BUN_TEST_FILES,
+        ...STANDARD_EXCLUDES,
+        // Owner ruling 2026-11-09 (internal tool): every file that calls
+        // `requirePlatformIt()` FAILS CLOSED — it throws "refusing skip-to-green" — when
+        // PLATFORM_IT is unset. That makes a local `pnpm test` red for infrastructure
+        // reasons on every file that calls `requirePlatformIt()` — files nobody changed.
+        // Locally we now omit exactly those files;
+        // CI keeps running them because ci-integration.yml sets PLATFORM_IT=1.
+        // Nothing is deleted, stubbed or weakened: `PLATFORM_IT=1 pnpm test:integration`
+        // runs every one of them for real. The list is discovered at config time so a new
+        // fail-closed file cannot silently re-redden the local lane.
+        ...(process.env.PLATFORM_IT === '1'
+          ? []
+          : failClosedIntegrationFiles('packages/platform/tests/integration')),
+      ],
     },
   },
 

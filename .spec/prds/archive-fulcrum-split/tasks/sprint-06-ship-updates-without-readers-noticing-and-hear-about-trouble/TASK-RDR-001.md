@@ -549,3 +549,48 @@ Write packages/archive/tests/sprint-06/rdr-001-canary-page.e2e.test.ts first, wi
  "integration_obligations": []
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "RDR-001",
+  "commit_sha": "ee69764a23c3f7d6e58d2633e094e2340ba167df",
+  "done": "Built RDR-001's canary surface and proved it against production. `packages/web/scripts/lib/canary.mjs` exports `CANARY_MARKER` (`holocron-canary-serving`) and `readCanary(origin, token, headers)` returning `{ status, markerPresent, version }` (`version` = the `x-holocron-version` header or null). `packages/web/scripts/canary-page.mjs` implements `create | status | break | restore`: every write goes through the archive's real `store_document`/`share_document`/`update_document` at `ORIGIN_MCP_URL` via the shared `mcpCallTool` helper, `unshare_document` is deliberately never called, each edit is confirmed on the live reader within 120 s or the command exits 1 naming the last observation, the bearer is printed only as `keyFingerprint` on stderr, and every command fails closed before any HTTP without `HOLO_KEY_MCP`. `packages/archive/tests/sprint-06/rdr-001-canary-page.e2e.test.ts` runs the scripts as real `node` subprocesses and reads the live page itself. `create` ran exactly once and produced CANARY_DOCUMENT_ID=d17ffd6d-9604-4b2d-8c09-d9fb4fbec72f and CANARY_TOKEN=mcp-c7453716-58ef-49aa-a6b8-9d24dac6c4f4 (both appended to /Users/justinrich/Projects/holocron/.env); the page at https://docs.holocrnlib.com/d/mcp-c7453716-58ef-49aa-a6b8-9d24dac6c4f4 answered 200 with the marker, answered 200 with the drill paragraph and no marker after `break`, and answered 200 with the marker again on the unchanged token after `restore` — it is healthy now. Both AC verifies, both lints, typecheck and boundaries exit 0 at the committed tree, which touches only the three WRITE-ALLOWED paths.",
+  "deviations": [
+    "The task says to record the printed values in the task file's `## Handoff`; the task file is not WRITE-ALLOWED, so they are in this summary and in the root `.env` instead (see scope_impact).",
+    "AC-1's break/restore ran three times rather than once. Attempt 1 failed on an assertion of mine that was too broad (see findings: the withdrawn-state string ships in every `/d/` page's hydration payload); attempt 2 passed but the default vitest reporter suppressed the console lines the EVIDENCE GATES require the GREEN log to hold; attempt 3 ran the identical test with `--reporter=verbose` to produce that transcript. The canary was restored on every exit path and is healthy now.",
+    "The task's GREEN-evidence transcript (green-ac1-transcript.log) comes from the same test invoked with `--reporter=verbose`; the verbatim verify command also exited 0 at the identical content (green-ac1.log). No assertion, service or assertion count differs between the two runs.",
+    "RED was captured with non-existent CANARY_DOCUMENT_ID/CANARY_TOKEN exported (…000000000000) so the run reached the missing-module failure the task's RED input describes; a separate RED run without them proves the fail-closed path names the missing variable and the `create` remedy.",
+    "This worktree arrived without `node_modules` (contrary to the dispatch note), so gitignored symlinks were created to the primary checkout's root and per-package `node_modules` so the gates could run. Nothing tracked was added.",
+    "The task's AC-1 is proven on the fresh canary token rather than on a pre-existing page, because no page on the live reader carried the marker before this task (verified: 0 occurrences on the circulating pre-split link)."
+  ],
+  "concerns": [
+    "`readCanary`'s `version` field is implemented and returns the `x-holocron-version` header, but that header does not exist on the reader yet (RDR-003 adds it), so its non-null path is unprovable today and currently always null.",
+    "The primary checkout's `.env` already contains a malformed line `HOLO_OPERATOR_PASSWORD=passwordCLOUDFLARE_API_TOKEN=cfut_…` (two assignments with no newline between them), so `source .env` will not export CLOUDFLARE_API_TOKEN. It is pre-existing and out of this task's scope; it was left alone.",
+    "`status` refuses to run without `HOLO_KEY_MCP` even though it only reads, because the task's MUST says to fail closed before any HTTP when the key is unset. If a future probe wants a keyless `status`, that constraint needs relaxing in the task.",
+    "The test's echoed body excerpts start with the page's inline font `<style>`, so the first ~240 characters of `[canary] after break body:` are CSS rather than article text; the complete drilled HTML is preserved in green-ac1-attempt-1-over-strict-assertion.log and the readable excerpts in green/canary-body-excerpts.log.",
+    "Per the task's own ALERTS note, once the monitor is live each drill that keeps the marker away for two probes can raise one `holocron: WRONG CONTENT` and one `holocron: RECOVERED` message."
+  ],
+  "findings": [
+    "The healthy canary renders the marker twice (the article paragraph plus the derived og/twitter description) and zero times when drilled, so a whole-response substring check is safe in both directions — but only because the drill body excludes the marker entirely, which the script guarantees by construction.",
+    "Every `/d/` page's RSC hydration payload embeds the NotFoundBoundary fallback text \"This document is no longer shared.\", so a substring search of the raw response cannot distinguish a drilled page from a withdrawn one. The test therefore asserts on rendered markup (script blocks stripped), which is what actually tells the two apart.",
+    "`share_document` on a document holding an `mcp-` token returns that same token (packages/platform/src/mcp/executor.ts:1952-1964), confirmed live: `create` shared once and every later `status`/`break`/`restore` used the unchanged link, never a 404.",
+    "Vitest 4.1.0's default reporter suppresses console output from passing tests, so a transcript of what a spawned subject printed only appears under `--reporter=verbose`.",
+    "The post-commit scope gate `git diff --name-only` is trivially empty once the work is committed; the meaningful equivalent is `git diff --name-only main...HEAD`, which lists exactly the three WRITE-ALLOWED paths.",
+    "`create`'s guard works: with CANARY_DOCUMENT_ID set it prints `canary exists: CANARY_DOCUMENT_ID=d17ffd6d-…` and exits 1 before any HTTP, so a second canary cannot be made."
+  ],
+  "scope_impact": [
+    {
+      "target": "RDR-001",
+      "found": "The two values `create` printed have no home in the repo, because the task file's `## Handoff` section is outside WRITE-ALLOWED and the task requires gate step 3 to read them there.",
+      "change": "The values were recorded in this report's summary and appended to the gitignored /Users/justinrich/Projects/holocron/.env as CANARY_DOCUMENT_ID=d17ffd6d-9604-4b2d-8c09-d9fb4fbec72f and CANARY_TOKEN=mcp-c7453716-58ef-49aa-a6b8-9d24dac6c4f4, so the orchestrator can paste them into RDR-001's `## Handoff` (and gate step 8 can store https://docs.holocrnlib.com/d/$CANARY_TOKEN as the monitor's CANARY_URL) without touching this task's scope."
+    }
+  ],
+  "feedback": [
+    "The task's EVIDENCE GATES should name the reporter (`--reporter=verbose`) or ask for a transcript file, because the default vitest reporter hides exactly the lines the gate wants the GREEN log to hold.",
+    "A shorter, article-only excerpt helper (strip `<style>`/`<head>`, start at `<article>`) would make the echoed page-body evidence readable on first sight instead of leading with font CSS.",
+    "Consider having `create` write CANARY_DOCUMENT_ID/CANARY_TOKEN into a small gitignored file the test can read, so the sibling tasks (RDR-003, MON-001) do not depend on a human pasting them into `## Handoff`."
+  ]
+}
+```

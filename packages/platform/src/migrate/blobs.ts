@@ -40,6 +40,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { sha256Hex } from '../blob/utils.ts';
 import type { MigrateContext, MigrateSubcommand } from '../cli/commands/migrate.ts';
+import { firstLine, runProcess } from './proc.ts';
 import {
   MIGRATE_EXIT,
   MigrateError,
@@ -197,67 +198,7 @@ function localPlace(dir: string): BlobPlace {
   };
 }
 
-/** One finished process: its exit, its stdout and its stderr. */
-type ProcessResult = { code: number; stdout: string; stderr: string };
-
-/** Run one command with `input` on its stdin, and collect both streams. */
-function run(
-  command: string,
-  args: readonly string[],
-  input: string,
-  timeoutMs: number
-): Promise<ProcessResult> {
-  return new Promise((resolveRun) => {
-    const child = spawn(command, [...args], { stdio: ['pipe', 'pipe', 'pipe'] });
-    let stdout = '';
-    let stderr = '';
-    let settled = false;
-    const finish = (result: ProcessResult): void => {
-      if (settled) return;
-      settled = true;
-      resolveRun(result);
-    };
-    const timer = setTimeout(() => {
-      child.kill('SIGKILL');
-      finish({
-        code: -1,
-        stdout,
-        stderr: `${stderr}\n${command} did not finish within ${timeoutMs}ms`,
-      });
-    }, timeoutMs);
-    child.stdout.setEncoding('utf8');
-    child.stderr.setEncoding('utf8');
-    child.stdout.on('data', (chunk: string) => {
-      stdout += chunk;
-    });
-    child.stderr.on('data', (chunk: string) => {
-      stderr += chunk;
-    });
-    child.on('error', (error) => {
-      clearTimeout(timer);
-      finish({ code: -1, stdout, stderr: `${stderr}${error.message}` });
-    });
-    // A remote that exits before reading stdin closes it mid-write; that EPIPE
-    // is the refusal already reported through stderr, not a crash.
-    child.stdin.on('error', () => {});
-    child.on('close', (code) => {
-      clearTimeout(timer);
-      finish({ code: code ?? -1, stdout, stderr });
-    });
-    child.stdin.end(input);
-  });
-}
-
-/** The first non-empty stderr line: what a person reads first. */
-function firstLine(stderr: string): string {
-  const line = stderr
-    .split('\n')
-    .map((entry) => entry.trim())
-    .find((entry) => entry.length > 0);
-  return line ?? 'no output';
-}
-
-/** The one script the host runs: every file's sha256, then every file's size. */
+/** Run one script on the old system's host over the operator's SSH alias. */
 function listingScript(root: string): string {
   if (!ABSOLUTE_PATH.test(root)) {
     throw new MigrateError(
@@ -312,11 +253,10 @@ async function runOnHost(
   input: string,
   timeoutMs: number
 ): Promise<string> {
-  const result = await run(
+  const result = await runProcess(
     'ssh',
     ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=15', alias, remoteCommand],
-    input,
-    timeoutMs
+    { input, timeoutMs }
   );
   if (result.code === 255) {
     throw new MigrateError(

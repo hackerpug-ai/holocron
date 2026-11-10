@@ -1,0 +1,35 @@
+{
+  "schema": "kb-plan-amendment/v1",
+  "sprint": "*",
+  "authorized_by": "owner",
+  "authorization": "pause development and using kb-sprint-tasks-plan replan all open sprints/tasks follwoing this guidance",
+  "authorized_at": "2026-11-09T12:00:00-07:00",
+  "scope": "all open sprints of the archive-fulcrum-split PRD",
+  "items": [
+    {
+      "kind": "test_execution_amendment",
+      "reason": "Owner direction 2026-11-09: apply brain/docs/CHANGE-AWARE-TESTING.md to every open sprint's remaining work, so plans run focused per-AC checks and affected regressions instead of re-running unaffected broad suites. Product scope, requirement IDs, assertions, real-service requirements and human gates are unchanged.",
+      "applies_to": {
+        "sprint-04-watch-the-move-and-know-it-worked": ["MOVE-008", "FIX-MOVE-005-WINDOW"],
+        "sprint-05-every-circulating-link-opens-on-the-new-archive-before-readers-are-sent-there": [
+          "CIR-001", "CIR-002", "CIR-003", "CIR-004", "CIR-005", "CIR-006",
+          "CIR-007", "CIR-008", "CIR-009", "CIR-010", "CIR-011"
+        ],
+        "sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble": ["MON-004", "MON-005"]
+      },
+      "constraints": [
+        "Keep each task's objective, requirement IDs, assertions, real-service requirements and gate flow.",
+        "Keep the exact focused per-AC/TC command; prefer a named case, then the file.",
+        "Schedule affected regression separately through the existing integration_obligations fields available_after / required_by / recheck_on / recheck_paths. No new schema fields.",
+        "Never a whole-suite command in place of a focused one; name the enclosing-suite fallback separately.",
+        "Every PLATFORM_IT=1 lane and every human-gate step is fresh per execution: no evidence reuse. Gate receipts stay exact-candidate.",
+        "Record measured selection behaviour, including that vitest related returns 0 tests exit 0 for path-spawned CLI tests and Playwright-only web tests; report those as BLOCKED, never unaffected."
+      ],
+      "not_authorized": [
+        "Any change to a sprint's scope, gate sentence or human acceptance.",
+        "Any change to a task's assertions or requirement IDs.",
+        "Any new task, or any edit to a task that is not pending."
+      ]
+    }
+  ]
+}

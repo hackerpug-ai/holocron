@@ -1,0 +1,772 @@
+/**
+ * LOAD-005 — the vectors the new archive makes for itself.
+ *
+ * The old system's search vectors do not move. Every migrated passage is
+ * re-created through the new archive's own remote embedding service, and this
+ * module is the three things that decide *which* passages and *whether* they are
+ * really there:
+ *
+ * 1. **`enqueueEmbeddingBackfill(target)`** — one set-based statement that
+ *    inserts a `pending` `embedding_jobs` row at each document's current revision
+ *    for every document that has none. Nothing is read into the client and
+ *    nothing is inserted row by row, so the statement is one transaction and a
+ *    second run inserts nothing: the job key
+ *    `(documentId, documentRevision, embeddingSpaceRevision)` is what the
+ *    `NOT EXISTS` asks about. Documents that already carry passages are queued
+ *    too — a passage without a vector is exactly what this stage exists to
+ *    prevent — and no vector, and no embedding column, is copied from anywhere.
+ * 2. **stage `embed-queue` (order 40)** — it QUEUES and returns; it never waits
+ *    for an embedding, because the rehearsal Worker's own minute cron is what
+ *    embeds (Sprint 02's `runEmbeddingJobs`). Its `verify` asks the destination
+ *    whether every document has a job at its current revision, so a rerun on a
+ *    queued archive prints `already complete — nothing changed` and a rerun after
+ *    one deleted job re-queues exactly that document.
+ * 3. **`verifyVectorCompleteness(target)`** — the report `holo migrate vectors
+ *    --env rehearsal` prints. Vectorize applies writes asynchronously, so it
+ *    polls `wrangler vectorize info` until `vectorCount` and
+ *    `processedUpToMutation` stop changing (up to five minutes) BEFORE it calls
+ *    any vector missing. The metadata lags what the index holds, so agreement has
+ *    to HOLD for a quiet window (45 s) before it is believed, and the listing
+ *    joins it: the verdict's ids are a listing that stayed unchanged for that
+ *    window AND agreed with the count the index reports, never one read taken
+ *    while the index was still propagating. Then it compares D1's passage ids
+ *    with that listing, one id at a time. Equal counts
+ *    never pass: one deleted vector and one foreign vector read as `missing 1,
+ *    extra 1` and `vectors: not complete`, exit 1. The last figure is the local
+ *    fleet's own telemetry row count for role `embed`, read from the platform's
+ *    Postgres — the archive's embedding service is Workers AI, so this number must
+ *    be 0, and a nonzero one fails the verdict (it is part of `complete`, not a
+ *    footnote beside it).
+ *
+ * What this module never does: import the local fleet's embedding client, its
+ * model resolver or its telemetry writer (a search of this directory for those
+ * imports must find nothing), wait for an embedding inside the rehearsal, or
+ * accept a count match as proof. The archive package is read as DATA — its pinned
+ * space id, its namespace state key and the door's "unassigned" space revision —
+ * because this zone may not import that package's source.
+ */
+import { spawn } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import postgres from 'postgres';
+
+import { resolveDatabaseUrl } from '../../db/connection.ts';
+import { formatCount } from '../export.ts';
+import { MIGRATE_EXIT, MigrateError } from '../source.ts';
+import type { Stage, StageContext, StageResult } from '../stages.ts';
+import { type ArchiveTarget, archiveTarget, type CfApi, createCfApi } from './cf-api.ts';
+
+/** This file → load → migrate → src → platform → repo root. */
+const HERE = dirname(fileURLToPath(import.meta.url));
+const REPO_ROOT = resolve(HERE, '../../../../..');
+const ARCHIVE_DIR = join(REPO_ROOT, 'packages', 'archive');
+/** The pinned wrangler the workspace installs. */
+const WRANGLER_BIN = join(REPO_ROOT, 'node_modules', '.bin', 'wrangler');
+
+/** Where the pinned embedding space's identity lives. */
+export const EMBEDDING_SPACE_PATH = join(ARCHIVE_DIR, 'src', 'embedding', 'space.ts');
+/** Where the door's own pending-job shape and its space revision live. */
+export const ARCHIVE_DOCUMENTS_PATH = join(ARCHIVE_DIR, 'src', 'door', 'tools', 'documents.ts');
+
+/** The stage's name in the transcript and the checkpoint. */
+export const EMBED_QUEUE_STAGE_NAME = 'embed-queue';
+/** Its position: after `r2-upload` (30); nothing this sprint registers after it. */
+export const EMBED_QUEUE_STAGE_ORDER = 40;
+/** The line the backfill prints: the number of jobs it inserted. */
+export const QUEUED_LINE_PREFIX = 'embedding jobs queued: ';
+/** The line the report prints when the local fleet was asked for no embedding. */
+export const LOCAL_FLEET_LINE = 'local-fleet embedding calls: 0';
+/** The verdict line a report prints when any id is missing or extra. */
+export const NOT_COMPLETE_LINE = 'vectors: not complete';
+/** How long Vectorize gets to apply its writes before a vector is called missing. */
+export const VECTORIZE_SETTLE_BUDGET_MS = 300_000;
+/** How often the settle poll reads the index. */
+export const VECTORIZE_POLL_MS = 2_000;
+/**
+ * How many consecutive unchanged readings make an index "settled".
+ *
+ * Measured against the live service: a fresh index answers `vectorCount: 0` with
+ * `processedUpToMutation` absent for about twenty seconds after an upsert, so one
+ * pair of equal readings is not evidence of anything. A mutation id that has not
+ * moved across this many polls is.
+ */
+export const VECTORIZE_STABLE_POLLS = 3;
+/**
+ * How long the index's counters and its listing must agree without changing.
+ *
+ * A poll COUNT is not enough. Measured against the live service on a private
+ * index holding five vectors: after one delete and one upsert the metadata
+ * reported the pre-delete world — `vectorCount: 5` beside a listing that still
+ * named the deleted id and had not yet named the new one — for about fifteen
+ * seconds, which is long enough for three "unchanged" polls to land inside it and
+ * call a tampered index complete. Forty-five seconds outlasts every lag measured
+ * here, and the 300 s budget above still bounds the whole wait.
+ */
+export const VECTORIZE_QUIET_MS = 45_000;
+/** How long one `wrangler vectorize info` call may take. */
+const WRANGLER_TIMEOUT_MS = 120_000;
+/** The role whose rows are the local fleet's embedding calls. */
+export const LOCAL_FLEET_EMBED_ROLE = 'embed';
+
+/** What this module needs to know from the archive package, read as data. */
+export interface EmbeddingSpaceFacts {
+  /** `EMBEDDING_SPACE_ID` — the pinned space every job and vector carries. */
+  readonly spaceId: string;
+  /** `EMBEDDING_SPACE_REVISION` — what the door stamps on a first save's job. */
+  readonly revision: string;
+  /** `VECTOR_NAMESPACE_KEY` — the `embedding_state` key holding this D1's namespace. */
+  readonly namespaceKey: string;
+}
+
+/**
+ * The D1, the index and the label this module acts on.
+ *
+ * A slice of `ArchiveTarget` rather than the whole type, so a rehearsal of a
+ * throwaway stack hands its own target to the same code path the CLI runs.
+ */
+export type ReembedTarget = Pick<
+  ArchiveTarget,
+  'label' | 'accountId' | 'databaseId' | 'databaseName' | 'indexName'
+>;
+
+/** One value a constant file declares, or a refusal naming the file. */
+function declaredConstant(path: string, name: string): string {
+  const text = readFileSync(path, 'utf8');
+  const match = new RegExp(`export\\s+const\\s+${name}\\s*=\\s*'([^']+)'`).exec(text);
+  const value = match?.[1];
+  if (value === undefined || value === '') {
+    throw new MigrateError(
+      `EMBEDDING_SPACE_UNREADABLE: ${path} declares no ${name}, so this run cannot say which space its vectors belong to`,
+      MIGRATE_EXIT.couldNotCheck
+    );
+  }
+  return value;
+}
+
+/**
+ * Reads the pinned space, its namespace state key and the door's space revision
+ * out of the archive package as data.
+ *
+ * A file that no longer declares one refuses rather than falling back to a value
+ * typed here: a second spelling of the space's identity is how a vector from the
+ * wrong model gets mistaken for the right one.
+ */
+export function readEmbeddingSpace(
+  options: { readonly spacePath?: string; readonly documentsPath?: string } = {}
+): EmbeddingSpaceFacts {
+  const spacePath = options.spacePath ?? EMBEDDING_SPACE_PATH;
+  const documentsPath = options.documentsPath ?? ARCHIVE_DOCUMENTS_PATH;
+  return {
+    spaceId: declaredConstant(spacePath, 'EMBEDDING_SPACE_ID'),
+    namespaceKey: declaredConstant(spacePath, 'VECTOR_NAMESPACE_KEY'),
+    revision: declaredConstant(documentsPath, 'EMBEDDING_SPACE_REVISION'),
+  };
+}
+
+/**
+ * One statement, every document that has no job at its current revision.
+ *
+ * `RETURNING id` is how the count comes back: the REST client returns the rows a
+ * statement produced, so this module never has to guess how many rows changed.
+ * The id is a UUID v4 built in SQL, because D1 has no `randomUUID()` and the
+ * `embedding_jobs.id` column is the row's identity.
+ */
+const ENQUEUE_BACKFILL_SQL = `INSERT INTO embedding_jobs
+        (id, documentId, documentRevision, embeddingSpaceId, embeddingSpaceRevision, status, createdAt)
+SELECT lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2)
+             || '-' || substr('89ab', abs(random()) % 4 + 1, 1) || substr(hex(randomblob(2)), 2)
+             || '-' || hex(randomblob(6))),
+       d.id, d.revision, NULL, ?, 'pending', ?
+  FROM documents d
+ WHERE NOT EXISTS (
+       SELECT 1
+         FROM embedding_jobs j
+        WHERE j.documentId = d.id
+          AND j.documentRevision = d.revision
+          AND j.embeddingSpaceRevision = ?)
+ RETURNING id`;
+
+/** Every document that has no job at its current revision. */
+const DOCUMENTS_WITHOUT_JOB_SQL = `SELECT count(*) AS n
+  FROM documents d
+ WHERE NOT EXISTS (
+       SELECT 1
+         FROM embedding_jobs j
+        WHERE j.documentId = d.id
+          AND j.documentRevision = d.revision
+          AND j.embeddingSpaceRevision = ?)`;
+
+/** What one backfill run did, and the line it prints. */
+export interface EnqueueReport {
+  /** Jobs this run inserted. A second run on the same archive inserts 0. */
+  readonly queued: number;
+  /** The one line: `embedding jobs queued: <n>`. */
+  readonly line: string;
+}
+
+/** What `enqueueEmbeddingBackfill` is given. */
+export interface EnqueueOptions {
+  /** A client to reuse; one is created for the target's account when omitted. */
+  readonly api?: CfApi;
+  /** Where the one line goes; silent by default, as every LOAD module is. */
+  readonly print?: (line: string) => void;
+  /** The archive facts; read from the archive package when omitted. */
+  readonly space?: EmbeddingSpaceFacts;
+  /** The clock the job's `createdAt` is taken from. */
+  readonly now?: () => Date;
+}
+
+/**
+ * Queues every document that has no embedding job at its current revision.
+ *
+ * One statement, so it is one transaction: a run killed halfway leaves either no
+ * jobs or every job, never a document queue that looks complete and is not.
+ */
+export async function enqueueEmbeddingBackfill(
+  target: ReembedTarget,
+  options: EnqueueOptions = {}
+): Promise<EnqueueReport> {
+  const api = options.api ?? createCfApi({ accountId: target.accountId });
+  const print = options.print ?? (() => {});
+  const space = options.space ?? readEmbeddingSpace();
+  const now = options.now ?? (() => new Date());
+
+  const inserted = await api.rows<{ id: string }>(target.databaseId, ENQUEUE_BACKFILL_SQL, [
+    space.revision,
+    now().toISOString(),
+    space.revision,
+  ]);
+  const report: EnqueueReport = {
+    queued: inserted.length,
+    line: `${QUEUED_LINE_PREFIX}${String(inserted.length)}`,
+  };
+  print(report.line);
+  return report;
+}
+
+/** How many documents still have no job at their current revision. */
+export async function countDocumentsWithoutJob(
+  target: ReembedTarget,
+  options: { readonly api?: CfApi; readonly space?: EmbeddingSpaceFacts } = {}
+): Promise<number> {
+  const api = options.api ?? createCfApi({ accountId: target.accountId });
+  const space = options.space ?? readEmbeddingSpace();
+  const rows = await api.rows<{ n: number }>(target.databaseId, DOCUMENTS_WITHOUT_JOB_SQL, [
+    space.revision,
+  ]);
+  return Number(rows[0]?.n ?? -1);
+}
+
+// ── the report ─────────────────────────────────────────────────────────────
+
+/** The index as `wrangler vectorize info` reports it. */
+export interface VectorizeState {
+  /** How many vectors the index holds right now. */
+  readonly vectorCount: number;
+  /** The last mutation the index has processed; it moves as writes land. */
+  readonly processedUpToMutation: string | null;
+}
+
+/** What `verifyVectorCompleteness` is given. */
+export interface CompletenessOptions {
+  /** A client to reuse; one is created for the target's account when omitted. */
+  readonly api?: CfApi;
+  /** The platform Postgres holding `inference_telemetry`; resolved from the environment when omitted. */
+  readonly databaseUrl?: string;
+  /** How long Vectorize gets to catch up (five minutes by contract). */
+  readonly settleBudgetMs?: number;
+  /** How often the settle poll reads the index. */
+  readonly pollMs?: number;
+  /** Where each report line goes; silent by default. */
+  readonly print?: (line: string) => void;
+  /** The archive facts; read from the archive package when omitted. */
+  readonly space?: EmbeddingSpaceFacts;
+  /** The clock the settle budget is measured with. */
+  readonly now?: () => number;
+  /** The pause between two reads of the index. */
+  readonly sleep?: (ms: number) => Promise<void>;
+}
+
+/** What `verifyVectorCompleteness` found. */
+export interface CompletenessReport {
+  /** `SELECT count(*) FROM passages` — the letter P of the report line. */
+  readonly passages: number;
+  /** How many ids the index listed — the letter Q of the report line. */
+  readonly vectors: number;
+  /** Passage ids the index does not hold, sorted. */
+  readonly missing: readonly string[];
+  /** Index ids that are not passages, sorted. */
+  readonly extra: readonly string[];
+  /** Every `embedding_jobs` row, counted by status. */
+  readonly jobsByStatus: Readonly<Record<string, number>>;
+  /** `inference_telemetry` rows with role `embed`: the local fleet's calls. */
+  readonly localFleetEmbeddingCalls: number;
+  /** This D1's Vectorize namespace, from `embedding_state`. */
+  readonly namespace: string | null;
+  /** `wrangler vectorize info`'s `vectorCount` after the index settled. */
+  readonly vectorCount: number;
+  /** `wrangler vectorize info`'s `processedUpToMutation` after the index settled. */
+  readonly processedUpToMutation: string | null;
+  /** How long the settle poll waited before it believed the index. */
+  readonly settledAfterMs: number;
+  /** Every line the command prints, in order. */
+  readonly lines: readonly string[];
+  /** True only when both id lists are empty AND the local fleet made no call. */
+  readonly complete: boolean;
+  /** 0 when both id lists are empty and the local fleet made no call, else 1 — the number `holo migrate` exits with. */
+  readonly exitCode: number;
+}
+
+/** One wrangler call, argv only, stdin closed. */
+function runWrangler(
+  args: readonly string[]
+): Promise<{ code: number; stdout: string; stderr: string }> {
+  return new Promise((finish) => {
+    const child = spawn(WRANGLER_BIN, [...args], {
+      cwd: ARCHIVE_DIR,
+      env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    let stdout = '';
+    let stderr = '';
+    let settled = false;
+    const done = (code: number): void => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      finish({ code, stdout, stderr });
+    };
+    const timer = setTimeout(() => {
+      stderr += `\n[vectorize] wrangler ${args.join(' ')} did not finish in ${String(WRANGLER_TIMEOUT_MS)}ms`;
+      try {
+        child.kill('SIGKILL');
+      } catch {
+        // Already gone.
+      }
+      done(-1);
+    }, WRANGLER_TIMEOUT_MS);
+    child.stdout?.setEncoding('utf8');
+    child.stderr?.setEncoding('utf8');
+    child.stdout?.on('data', (chunk: string) => {
+      stdout += chunk;
+    });
+    child.stderr?.on('data', (chunk: string) => {
+      stderr += chunk;
+    });
+    child.on('error', (error) => {
+      stderr += error.message;
+      done(-1);
+    });
+    child.on('close', (code) => {
+      done(code ?? -1);
+    });
+  });
+}
+
+/**
+ * `wrangler vectorize info <index> --json` — the two numbers that decide whether
+ * a missing vector is a fact or a lag.
+ */
+export async function readVectorizeState(indexName: string): Promise<VectorizeState> {
+  const result = await runWrangler(['vectorize', 'info', indexName, '--json']);
+  if (result.code !== 0) {
+    const detail = `${result.stdout}\n${result.stderr}`
+      .split('\n')
+      .map((line) => line.trim())
+      .filter((line) => line !== '' && !line.startsWith('🪵'))
+      .slice(-6)
+      .join(' | ');
+    throw new MigrateError(
+      `CF_API_REQUEST: wrangler vectorize info ${indexName} exited ${String(result.code)}: ${detail}`,
+      MIGRATE_EXIT.couldNotCheck
+    );
+  }
+  let parsed: { vectorCount?: unknown; processedUpToMutation?: unknown };
+  try {
+    parsed = JSON.parse(result.stdout) as {
+      vectorCount?: unknown;
+      processedUpToMutation?: unknown;
+    };
+  } catch {
+    throw new MigrateError(
+      `CF_API_REQUEST: wrangler vectorize info ${indexName} printed no JSON`,
+      MIGRATE_EXIT.couldNotCheck
+    );
+  }
+  const vectorCount = Number(parsed.vectorCount);
+  if (!Number.isFinite(vectorCount)) {
+    throw new MigrateError(
+      `CF_API_REQUEST: wrangler vectorize info ${indexName} printed no vectorCount`,
+      MIGRATE_EXIT.couldNotCheck
+    );
+  }
+  const mutation = parsed.processedUpToMutation;
+  return {
+    vectorCount,
+    processedUpToMutation: typeof mutation === 'string' && mutation !== '' ? mutation : null,
+  };
+}
+
+/**
+ * Waits until Vectorize has stopped changing, and returns the ids it listed.
+ *
+ * Two things make an index settled here, and a fresh index fails the first of
+ * them: its counters have to show a processed mutation at all (for about twenty
+ * seconds after a write the live service answers `vectorCount: 0` with no
+ * `processedUpToMutation`, which is "not started", not "finished"), and then
+ * `vectorCount` AND `processedUpToMutation` have to stay the same across
+ * `stablePolls` consecutive readings. Only then may a vector be called missing; a
+ * run that read once straight after the upsert would report vectors that arrive a
+ * minute later.
+ *
+ * The listing is held to the same test when `readIds` is given, because it lags
+ * the counters: it has to come back identical as well, and it has to agree with
+ * the count the index reports. A single listing read is never evidence — it can
+ * still name a vector the index has already dropped, and still miss one it has
+ * just taken in.
+ *
+ * Agreement has to HOLD for `quietMs`, not merely last a few polls: both of these
+ * numbers come from replicas that answer a stale-but-internally-consistent view
+ * for ten to twenty seconds after a write, so a short window can sit entirely
+ * inside one stale view and report it as settled.
+ */
+export async function waitForVectorizeSettled(
+  indexName: string,
+  options: {
+    readonly budgetMs?: number;
+    readonly pollMs?: number;
+    readonly stablePolls?: number;
+    /** How long the readings must agree without changing before they are believed. */
+    readonly quietMs?: number;
+    /**
+     * The count the index must have reached before an unchanged reading counts.
+     *
+     * The live service updates `vectorCount` on its own schedule — measured: the
+     * counter stayed at 0 for twenty seconds after a write while
+     * `processedUpToMutation` was already moving — so "unchanged at 0" is the
+     * state that proves nothing. A missing count keeps the poll running to the
+     * budget, which is exactly the wait the contract asks for before any vector is
+     * called missing.
+     */
+    readonly minVectorCount?: number;
+    /**
+     * Reads the ids the index lists, when a verdict depends on them.
+     *
+     * Given this, the listing joins the settle test: it must stay unchanged for
+     * the quiet window and match `vectorCount`, so a verdict is never taken from
+     * one read taken while the index is still propagating.
+     */
+    readonly readIds?: (indexName: string) => Promise<readonly string[]>;
+    readonly now?: () => number;
+    readonly sleep?: (ms: number) => Promise<void>;
+    readonly read?: (indexName: string) => Promise<VectorizeState>;
+  } = {}
+): Promise<{
+  readonly state: VectorizeState;
+  /** The ids listed on the poll that settled (the last read when it did not). */
+  readonly ids: readonly string[];
+  readonly waitedMs: number;
+  readonly settled: boolean;
+}> {
+  const budgetMs = options.budgetMs ?? VECTORIZE_SETTLE_BUDGET_MS;
+  const pollMs = options.pollMs ?? VECTORIZE_POLL_MS;
+  const stablePolls = Math.max(1, options.stablePolls ?? VECTORIZE_STABLE_POLLS);
+  const quietMs = Math.max(0, options.quietMs ?? VECTORIZE_QUIET_MS);
+  const now = options.now ?? (() => Date.now());
+  const sleep = options.sleep ?? ((ms: number) => new Promise((finish) => setTimeout(finish, ms)));
+  const read = options.read ?? readVectorizeState;
+  const readIds = options.readIds;
+
+  const startedAt = now();
+  let previous = await read(indexName);
+  let previousIds: readonly string[] = readIds === undefined ? [] : await readIds(indexName);
+  let unchanged = 0;
+  // When the counters and the listing first agreed, so agreement has to hold for
+  // `quietMs` and not merely for a few polls: a stale view is stable for seconds.
+  let quietSince: number | null = null;
+  for (;;) {
+    const waitedMs = now() - startedAt;
+    if (waitedMs >= budgetMs)
+      return { state: previous, ids: previousIds, waitedMs, settled: false };
+    await sleep(pollMs);
+    const next = await read(indexName);
+    const sameCounters =
+      next.vectorCount === previous.vectorCount &&
+      next.processedUpToMutation === previous.processedUpToMutation;
+    previous = next;
+    const ids = readIds === undefined ? previousIds : await readIds(indexName);
+    const sameListing = readIds === undefined || sameIds(ids, previousIds);
+    previousIds = ids;
+    const processed = next.processedUpToMutation !== null;
+    const counted =
+      options.minVectorCount === undefined || next.vectorCount >= options.minVectorCount;
+    // The listing and the counters are read by different endpoints and disagree
+    // for a moment after every write, so a listing that contradicts the count is
+    // another reading to wait out, not a verdict.
+    const agreesWithCount = readIds === undefined || ids.length === next.vectorCount;
+    if (!sameCounters || !sameListing || !agreesWithCount || !processed || !counted) {
+      unchanged = 0;
+      quietSince = null;
+      continue;
+    }
+    unchanged += 1;
+    quietSince ??= now();
+    if (unchanged >= stablePolls && now() - quietSince >= quietMs) {
+      return { state: next, ids, waitedMs: now() - startedAt, settled: true };
+    }
+  }
+}
+
+/** This D1's Vectorize namespace, from `embedding_state`; null when nothing wrote one. */
+async function readNamespace(
+  api: CfApi,
+  databaseId: string,
+  space: EmbeddingSpaceFacts
+): Promise<string | null> {
+  const rows = await api.rows<{ value: string }>(
+    databaseId,
+    'SELECT value FROM embedding_state WHERE key = ?',
+    [space.namespaceKey]
+  );
+  const value = rows[0]?.value;
+  return typeof value === 'string' && value !== '' ? value : null;
+}
+
+/**
+ * The local fleet's embedding calls: `inference_telemetry` rows with role `embed`.
+ *
+ * Fails closed. A missing database or a refused query is "could not check" (exit
+ * 4), never the figure 0: a zero nobody measured is the one answer this report
+ * must never print.
+ */
+export async function countLocalFleetEmbeddingCalls(databaseUrl?: string): Promise<number> {
+  const url = databaseUrl ?? resolveDatabaseUrl({ preferHolocron: true });
+  const sql = postgres(url, { max: 1, prepare: false, onnotice: () => {} });
+  try {
+    const rows = await sql<{ n: number }[]>`
+      SELECT count(*)::int AS n FROM inference_telemetry WHERE role = ${LOCAL_FLEET_EMBED_ROLE}
+    `;
+    const count = Number(rows[0]?.n);
+    if (!Number.isFinite(count) || count < 0) {
+      throw new Error('the telemetry read answered no count');
+    }
+    return count;
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    throw new MigrateError(
+      `holo migrate vectors: the local fleet's telemetry could not be read (${detail.split(url).join('<database>')})`,
+      MIGRATE_EXIT.couldNotCheck
+    );
+  } finally {
+    await sql.end({ timeout: 5 }).catch(() => undefined);
+  }
+}
+
+/** The `embedding jobs` figure: every row counted by status, in a stable order. */
+function jobsLine(jobsByStatus: Readonly<Record<string, number>>): string {
+  const entries = Object.entries(jobsByStatus).sort(([left], [right]) => left.localeCompare(right));
+  if (entries.length === 0) return 'embedding jobs: none';
+  return `embedding jobs: ${entries
+    .map(([status, count]) => `${status} ${formatCount(count)}`)
+    .join(', ')}`;
+}
+
+/** True when two listings name the same ids, whatever order they arrive in. */
+function sameIds(left: readonly string[], right: readonly string[]): boolean {
+  if (left.length !== right.length) return false;
+  const sortedLeft = [...left].sort();
+  const sortedRight = [...right].sort();
+  return sortedLeft.every((id, index) => id === sortedRight[index]);
+}
+
+/** What the report's verdict is, and the two lines that carry it. */
+export interface VectorVerdict {
+  /** True only when both id lists are empty AND the local fleet made no call. */
+  readonly complete: boolean;
+  /** The `local-fleet embedding calls:` line, with the reason when it is not 0. */
+  readonly localFleetLine: string;
+  /** 0 when complete, else 1 — the number `holo migrate` exits with. */
+  readonly exitCode: number;
+}
+
+/**
+ * The verdict, from the three numbers that decide it.
+ *
+ * The local fleet's figure is part of the verdict, not a footnote beside it: the
+ * archive embeds through Workers AI, so one call through the local fleet means
+ * the corpus was not embedded the way the gate requires. A count that only
+ * printed would let exactly the condition the gate forbids pass silently — which
+ * is what it did, at 321 calls and exit 0.
+ *
+ * The line keeps its `local-fleet embedding calls: ` prefix whatever the number,
+ * because the gate greps that prefix; the reason is appended after the figure.
+ */
+export function vectorVerdict(input: {
+  readonly missing: number;
+  readonly extra: number;
+  readonly localFleetEmbeddingCalls: number;
+}): VectorVerdict {
+  const localFleetClean = input.localFleetEmbeddingCalls === 0;
+  const complete = input.missing === 0 && input.extra === 0 && localFleetClean;
+  const figure = `local-fleet embedding calls: ${String(input.localFleetEmbeddingCalls)}`;
+  return {
+    complete,
+    localFleetLine: localFleetClean
+      ? figure
+      : `${figure} — the archive must embed through Workers AI, not the local fleet`,
+    exitCode: complete ? MIGRATE_EXIT.ok : MIGRATE_EXIT.notDone,
+  };
+}
+
+/**
+ * The report `holo migrate vectors --env rehearsal` prints.
+ *
+ * The order is the contract: the archive and the index it read, the jobs, then
+ * the one line the gate greps (`vectors: P of Q passages, missing m, extra x`),
+ * the ids behind the two counts when there are any, the local fleet's figure, and
+ * the verdict last. Exit 0 only when both id lists are empty AND the local fleet
+ * made no embedding call.
+ */
+export async function verifyVectorCompleteness(
+  target: ReembedTarget,
+  options: CompletenessOptions = {}
+): Promise<CompletenessReport> {
+  const api = options.api ?? createCfApi({ accountId: target.accountId });
+  const print = options.print ?? (() => {});
+  const space = options.space ?? readEmbeddingSpace();
+
+  const namespace = await readNamespace(api, target.databaseId, space);
+
+  const passageRows = await api.rows<{ id: string }>(
+    target.databaseId,
+    'SELECT id FROM passages ORDER BY id'
+  );
+  const passageIds = passageRows.map((row) => String(row.id));
+  const passageSet = new Set(passageIds);
+
+  // Every verdict passes through the settle wait, and its ids come from the poll
+  // that settled: Vectorize's listing lags its own counters, so a read taken
+  // straight after a delete can still name the deleted vector and a read taken
+  // after an upsert can still miss the new one. Concluding from one such read is
+  // how an index that swapped a migrated passage for a stranger reads
+  // `missing 0, extra 0` and exits 0. There is no short-circuit: an index whose
+  // listing already looks right is waited for like any other, because "looks
+  // right" is exactly what a stale listing looks like.
+  const settled = await waitForVectorizeSettled(target.indexName, {
+    minVectorCount: passageIds.length,
+    readIds: (indexName: string) => api.listVectorIds(indexName),
+    ...(options.settleBudgetMs === undefined ? {} : { budgetMs: options.settleBudgetMs }),
+    ...(options.pollMs === undefined ? {} : { pollMs: options.pollMs }),
+    ...(options.now === undefined ? {} : { now: options.now }),
+    ...(options.sleep === undefined ? {} : { sleep: options.sleep }),
+  });
+  const indexIds = settled.ids;
+
+  const indexSet = new Set(indexIds);
+  const missing = passageIds.filter((id) => !indexSet.has(id)).sort();
+  const extra = indexIds.filter((id) => !passageSet.has(id)).sort();
+
+  const jobRows = await api.rows<{ status: string; n: number }>(
+    target.databaseId,
+    'SELECT status, count(*) AS n FROM embedding_jobs GROUP BY status'
+  );
+  const jobsByStatus: Record<string, number> = {};
+  for (const row of jobRows) jobsByStatus[String(row.status)] = Number(row.n);
+
+  const localFleetEmbeddingCalls = await countLocalFleetEmbeddingCalls(options.databaseUrl);
+  const verdict = vectorVerdict({
+    missing: missing.length,
+    extra: extra.length,
+    localFleetEmbeddingCalls,
+  });
+  // Unformatted, exactly as gate step 19 reads it: `11895 of 11895`, never
+  // `11,895 of 11,895`.
+  const summary =
+    `vectors: ${String(passageIds.length)} of ${String(indexIds.length)} passages, ` +
+    `missing ${String(missing.length)}, extra ${String(extra.length)}`;
+
+  const lines: string[] = [
+    `archive: ${target.label} (${target.databaseName})`,
+    `index: ${target.indexName}`,
+    `space: ${space.spaceId}`,
+    `namespace: ${namespace ?? '(none — nothing has been embedded here)'}`,
+    `vectorCount: ${formatCount(settled.state.vectorCount)}${settled.settled ? '' : ' (the index did not settle)'}`,
+    jobsLine(jobsByStatus),
+    summary,
+  ];
+  if (missing.length > 0) lines.push(`missing: ${missing.join(', ')}`);
+  if (extra.length > 0) lines.push(`extra: ${extra.join(', ')}`);
+  lines.push(verdict.localFleetLine);
+  if (!verdict.complete) lines.push(NOT_COMPLETE_LINE);
+
+  for (const line of lines) print(line);
+
+  return {
+    passages: passageIds.length,
+    vectors: indexIds.length,
+    missing,
+    extra,
+    jobsByStatus,
+    localFleetEmbeddingCalls,
+    namespace,
+    vectorCount: settled.state.vectorCount,
+    processedUpToMutation: settled.state.processedUpToMutation,
+    settledAfterMs: settled.waitedMs,
+    lines,
+    complete: verdict.complete,
+    exitCode: verdict.exitCode,
+  };
+}
+
+// ── the stage ──────────────────────────────────────────────────────────────
+
+/** What the stage is given. */
+export interface EmbedQueueStageOptions {
+  /**
+   * The destination to queue. Omitted in the rehearsal: the stage then resolves
+   * the environment the runner was given out of `packages/archive/wrangler.jsonc`,
+   * so an `--env` is the only thing an operator names. A test owns its own
+   * throwaway stack and passes it here.
+   */
+  readonly target?: ReembedTarget;
+  /** The archive facts; read from the archive package when omitted. */
+  readonly space?: EmbeddingSpaceFacts;
+}
+
+/**
+ * Stage 40: queue every document that has no embedding job yet.
+ *
+ * It queues and returns. The embedding itself belongs to the rehearsal Worker's
+ * minute cron (Sprint 02's `runEmbeddingJobs`), and `rehearse` must never wait for
+ * it: the wait is the operator's gate step, not the copy.
+ */
+export function embedQueueStage(options: EmbedQueueStageOptions = {}): Stage {
+  const target = (context: StageContext): ReembedTarget =>
+    options.target ?? archiveTarget(context.env);
+  return {
+    name: EMBED_QUEUE_STAGE_NAME,
+    order: EMBED_QUEUE_STAGE_ORDER,
+    async run(context: StageContext): Promise<StageResult> {
+      const report = await enqueueEmbeddingBackfill(target(context), {
+        ...(options.space === undefined ? {} : { space: options.space }),
+        // The stage's own line is the runner's; the count line is the operator's.
+        print: (line: string) => process.stdout.write(`${line}\n`),
+      });
+      return {
+        line: `queued ${formatCount(report.queued)} documents for embedding`,
+        counts: { queued: report.queued },
+      };
+    },
+    async verify(context: StageContext): Promise<boolean> {
+      return (
+        (await countDocumentsWithoutJob(target(context), {
+          ...(options.space === undefined ? {} : { space: options.space }),
+        })) === 0
+      );
+    },
+  };
+}
+
+/** The stage `stage-list.ts` registers. */
+export const EMBED_QUEUE_STAGE: Stage = embedQueueStage();
