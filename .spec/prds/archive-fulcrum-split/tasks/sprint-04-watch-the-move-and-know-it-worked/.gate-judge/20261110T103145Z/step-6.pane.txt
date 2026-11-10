@@ -1,0 +1,8 @@
+holo migrate: the old system's database is being written right now
+watched 30 seconds: 1 row changed in 1 table
+writer: container holocron-production-mastra-1 (bun src/index.ts), 1 open session
+changed: version 1 rows
+jobs seen: (no job_runs row was written in the window)
+Nothing was copied.
+exit=3
+ls: /Users/justinrich/holocron-snapshot: No such file or directory

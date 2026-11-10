@@ -1,0 +1,24 @@
+reset: target rehearsal (d1 holocron-archive-rehearsal, bucket holocron-files-rehearsal, index holocron-archive-passages-rehearsal)
+reset: deleted r2 object holocron-files-rehearsal/files/2f0e7d034a5d6f1b76c8c300d4c5149d1e1b86494e67a3c7d76b4c1b854c6dfa
+reset: deleted r2 object holocron-files-rehearsal/files/305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6
+reset: deleted r2 object holocron-files-rehearsal/files/ae4b4abb62ac2aa7908db935b40fef9ba3d0915cc6f4f9afca66dbfce2f9da47
+reset: 3 r2 object(s) deleted
+reset: deleted every row from document_assets, embedding_jobs, passages, sources, documents, file_objects, vector_tombstones
+reset: 220 vector id(s) listed
+reset: holocron-archive-passages-rehearsal reads 220 vector(s), 220 id(s) listed, 298s left; waiting
+reset: holocron-archive-passages-rehearsal reads 220 vector(s), 220 id(s) listed, 293s left; waiting
+reset: holocron-archive-passages-rehearsal reads 220 vector(s), 220 id(s) listed, 289s left; waiting
+reset: holocron-archive-passages-rehearsal reads 220 vector(s), 220 id(s) listed, 284s left; waiting
+reset: holocron-archive-passages-rehearsal reads 220 vector(s), 220 id(s) listed, 280s left; waiting
+reset: holocron-archive-passages-rehearsal reads 220 vector(s), 120 id(s) listed, 269s left; waiting
+reset: holocron-archive-passages-rehearsal reads 120 vector(s), 220 id(s) listed, 264s left; waiting
+reset: holocron-archive-passages-rehearsal reads 120 vector(s), 0 id(s) listed, 252s left; waiting
+reset: holocron-archive-passages-rehearsal reads 0 vector(s), 120 id(s) listed, 248s left; waiting
+reset: holocron-archive-passages-rehearsal reads 120 vector(s), 0 id(s) listed, 243s left; waiting
+reset: holocron-archive-passages-rehearsal reads 0 vector(s), 0 id(s) listed (1/3 confirming reads)
+reset: holocron-archive-passages-rehearsal reads 0 vector(s), 0 id(s) listed (2/3 confirming reads)
+reset: emptied rehearsal — documents 0, passages 0, file objects 0, vectors 0
+rehearsal archive emptied: documents 0, passages 0, file objects 0, vectors 0
+exit=0
+holo migrate reset: only the rehearsal archive can be emptied
+exit=2
