@@ -95,6 +95,32 @@ const DELTA_TIMEOUT_MS = 5_400_000;
 /** How long the verdict after the run may take: counts plus five searches. */
 const PARITY_TIMEOUT_MS = 1_500_000;
 
+/**
+ * How long one `holo migrate reset` may take.
+ *
+ * The reset waits for the rehearsal index to drain, and that drain is the
+ * product's own budget (`DEFAULT_VECTOR_WAIT_MS`, 1,800 s). A CLI ceiling shorter
+ * than the budget it is waiting on kills a reset that is working correctly, so
+ * this must exceed the reset's own 1,800 s drain budget.
+ */
+const RESET_TIMEOUT_MS = 1_900_000;
+
+/**
+ * How long the lane's own case may take.
+ *
+ * The case makes one snapshot, up to two resets, one rehearsal, one vector wait,
+ * the timed catch-up copy, one parity verdict and three short refusals. A case
+ * ceiling shorter than the sum of the calls it makes kills a working lane before
+ * the product can answer, so this is that sum rather than a guess.
+ */
+const CASE_TIMEOUT_MS =
+  REHEARSE_TIMEOUT_MS * 2 +
+  RESET_TIMEOUT_MS * 2 +
+  VECTORS_TIMEOUT_MS +
+  DELTA_TIMEOUT_MS +
+  PARITY_TIMEOUT_MS +
+  CLI_TIMEOUT_MS * 4;
+
 /** `e2eUuid('b', n)` — the fixture corpus's own document id for document n. */
 function fixtureDocumentId(n: number): string {
   return `00000000-0000-4000-8000-${`b${n.toString(16).padStart(11, '0')}`}`;
@@ -468,7 +494,7 @@ describe('MOVE-DELTA-TIME', () => {
     if (runDir !== '') rmSync(runDir, { recursive: true, force: true });
   }, 300_000);
 
-  it('MOVE-DELTA-TIME', async () => {
+  it('MOVE-DELTA-TIME', { timeout: CASE_TIMEOUT_MS }, async () => {
     if (world === null) throw new Error('the fixture world did not build');
     const searches = fixtureSearches();
     writeFileSync(knownAnswersPath(runDir), `${JSON.stringify(searches, null, 2)}\n`, 'utf8');
@@ -502,12 +528,12 @@ describe('MOVE-DELTA-TIME', () => {
     const resetFirst = await runHolo(
       ['migrate', 'reset', '--env', ENV],
       { ...process.env },
-      600_000
+      RESET_TIMEOUT_MS
     );
     const reset =
       resetFirst.status === 0
         ? resetFirst
-        : await runHolo(['migrate', 'reset', '--env', ENV], { ...process.env }, 600_000);
+        : await runHolo(['migrate', 'reset', '--env', ENV], { ...process.env }, RESET_TIMEOUT_MS);
     expect(
       reset.status,
       `holo migrate reset --env ${ENV} exited ${String(resetFirst.status)} then ${String(reset.status)}: ${reset.stderr.trim()}`
@@ -703,5 +729,5 @@ describe('MOVE-DELTA-TIME', () => {
     expect(unnamed.status).toBe(MIGRATE_EXIT.refused);
     expect(unnamed.stdout).not.toContain('catch-up copy of');
     expect(unnamed.stderr).toContain('not-an-archive');
-  }, 9_000_000);
+  });
 });

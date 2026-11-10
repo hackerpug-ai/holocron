@@ -86,6 +86,27 @@ const VECTORS_TIMEOUT_MS = 900_000;
 /** How often the lane asks whether the vectors are complete. */
 const VECTORS_POLL_MS = 15_000;
 
+/**
+ * How long one `holo migrate reset` may take.
+ *
+ * The reset waits for the rehearsal index to drain, and that drain is the
+ * product's own budget (`DEFAULT_VECTOR_WAIT_MS`, 1,800 s). A CLI ceiling shorter
+ * than the budget it is waiting on kills a reset that is working correctly, so
+ * this must exceed the reset's own 1,800 s drain budget.
+ */
+const RESET_TIMEOUT_MS = 1_900_000;
+
+/**
+ * How long the flow's own case may take.
+ *
+ * The case makes one reset, one snapshot, one rehearsal, one vector wait, five
+ * search runs and three short client calls. A case ceiling shorter than the sum
+ * of the calls it makes kills a working flow before the product can answer, so
+ * this is that sum rather than a guess.
+ */
+const FLOW_TIMEOUT_MS =
+  RESET_TIMEOUT_MS + REHEARSE_TIMEOUT_MS * 8 + VECTORS_TIMEOUT_MS + CLI_TIMEOUT_MS * 3;
+
 /** `e2eUuid('b', n)` — the fixture corpus's own document id for document n. */
 function fixtureDocumentId(n: number): string {
   return `00000000-0000-4000-8000-${`b${n.toString(16).padStart(11, '0')}`}`;
@@ -422,7 +443,7 @@ describe('FLOW-MIGR01-parity-searches', () => {
     if (runDir !== '') rmSync(runDir, { recursive: true, force: true });
   }, 300_000);
 
-  it('FLOW-MIGR01-parity-searches', async () => {
+  it('FLOW-MIGR01-parity-searches', { timeout: FLOW_TIMEOUT_MS }, async () => {
     const observation: FlowObservation = {
       flow: FLOW,
       observed_at: new Date().toISOString(),
@@ -460,7 +481,11 @@ describe('FLOW-MIGR01-parity-searches', () => {
       }
 
       // ── an empty rehearsal archive and a real read key ────────────────────
-      const reset = await runHolo(['migrate', 'reset', '--env', ENV], { ...process.env });
+      const reset = await runHolo(
+        ['migrate', 'reset', '--env', ENV],
+        { ...process.env },
+        RESET_TIMEOUT_MS
+      );
       if (reset.status !== 0) {
         throw new Error(
           `FLOW-MIGR01 cannot run: holo migrate reset --env ${ENV} did not answer (exit ${String(reset.status)}): ${reset.stderr.trim()}`
@@ -735,7 +760,7 @@ describe('FLOW-MIGR01-parity-searches', () => {
       observation.observed_at = new Date().toISOString();
       writeArtifact(observation);
     }
-  }, 2_400_000);
+  });
 });
 
 /**
