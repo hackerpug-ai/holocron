@@ -120,6 +120,25 @@
    "test": "packages/platform/tests/integration/migrate/load-reembed.test.ts",
    "type": "core",
    "uc_ref": "UC-MIGR-01"
+  },
+  {
+   "artifact": ".tmp/sprint-04-watch-the-move-and-know-it-worked/e2e-evidence/FLOW-MIGR01-share-links-carried.json",
+   "coldboot_policy": ".spec/e2e-policy/migration-runner-coldboot.json",
+   "desc": "Two real stores are read side by side: the source is a run-scoped scratch database on sprint 04's private Postgres 18 cluster, built by the platform's own `applyMigrations`, and the destination is a run-scoped local D1 built by the archive's own migrations and written only through the pinned `wrangler d1 execute --local`. Five links are in circulation, four of them live. A carried link is called identical only when its token bytes, its document id and its live state all match, so the five read `source 5, destination 5, identical 5, live 4/4, differences []` and `matches: true` even though Postgres hands back a boolean and D1 an integer. Then each way a link can go wrong is made on the new archive only and named by document id and change code: a re-minted token (`token_changed`), a live link made private (`live_state_changed`, live 4/3), a token that opens a different document (`other_document`), a link the archive does not hold (`missing`), and a token no source row holds (`not_on_source`). Every difference carries the token's first 8 characters and `\u2026`, nine characters in all, and no seeded token is ever printed in full. A link turned private on the new archive only reads `matches: false` \u2014 the comparison the parity verdict turns into `move: not done` \u2014 until it is written back, and once every change is restored all five read identical again.",
+   "gate_steps": [
+    25,
+    28,
+    29
+   ],
+   "id": "FLOW-MIGR01-share-links-carried",
+   "manual_physical": false,
+   "red_proof": ".tmp/sprint-04-watch-the-move-and-know-it-worked/e2e-evidence/FLOW-MIGR01-share-links-carried.red.log",
+   "run_cmd": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/share-links.test.ts -t \"SHR-001-CARRY\"",
+   "scope": "task",
+   "surface_policy": ".spec/e2e-policy/migration-runner-surface.json",
+   "test": "packages/platform/tests/integration/migrate/share-links.test.ts",
+   "type": "core",
+   "uc_ref": "UC-MIGR-01"
   }
  ]
 }
