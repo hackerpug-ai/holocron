@@ -227,7 +227,15 @@ function wranglerConfigPaths(): string[] {
   return paths;
 }
 
-type StoredToken = { token: string; refreshToken?: string; expiresAt?: number };
+/**
+ * One stored login, and the file it was read from.
+ *
+ * `path` is carried so a refresh can write the rotated token back to the same
+ * file it read: Cloudflare rotates a refresh token on use, so a refresh that
+ * stays in memory leaves the file holding a spent token and the next command is
+ * refused with `CF_API_AUTH`.
+ */
+type StoredToken = { token: string; refreshToken?: string; expiresAt?: number; path?: string };
 
 function readTomlString(text: string, key: string): string | undefined {
   const match = new RegExp(`^${key}\\s*=\\s*"([^"]*)"\\s*$`, 'm').exec(text);
@@ -254,6 +262,7 @@ function storedWranglerToken(): StoredToken | null {
       token,
       ...(refreshToken === undefined ? {} : { refreshToken }),
       ...(expiresAt === undefined || Number.isNaN(expiresAt) ? {} : { expiresAt }),
+      path,
     };
   }
   return null;
@@ -292,6 +301,7 @@ async function refreshStoredToken(stored: StoredToken): Promise<StoredToken | nu
       token,
       refreshToken,
       ...(expiresIn === undefined ? {} : { expiresAt: Date.now() + expiresIn * 1000 }),
+      ...(stored.path === undefined ? {} : { path: stored.path }),
     };
   } catch {
     return null;
