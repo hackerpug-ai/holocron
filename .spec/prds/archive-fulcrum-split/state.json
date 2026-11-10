@@ -1272,7 +1272,7 @@
           ]
         },
         "MON-003": {
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "e49447690ca2040c2f2a2a3f9f4c28b13f5d7cf0",
           "attempts": [
             {
