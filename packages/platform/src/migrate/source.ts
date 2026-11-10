@@ -25,9 +25,6 @@ import postgres from 'postgres';
 import { type LocalCluster, startCluster } from './local-cluster.ts';
 import { firstLine, runProcess } from './proc.ts';
 
-// Kept exported here so this module's surface is what it was before the move.
-export { firstLine, runProcess };
-
 /** The default source: the old system, read over the operator's own SSH alias. */
 export const OLD_SYSTEM_SOURCE = 'ssh://holocron';
 
