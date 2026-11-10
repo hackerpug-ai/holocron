@@ -61,6 +61,14 @@ const WRANGLER_TIMEOUT_MS = 240_000;
 const VECTOR_DELETE_BATCH = 100;
 /** Vectorize lists at most this many ids per page. */
 const VECTOR_LIST_PAGE = 1000;
+/**
+ * A listing that has not reached its last page in this many pages is refused.
+ *
+ * A cursor that is not honoured re-lists the same page forever, appending 1,000
+ * ids per iteration; the bound turns that into one named failure. `destination.ts`
+ * guards its own paging loops with the same number.
+ */
+export const VECTOR_LIST_MAX_PAGES = 10_000;
 
 /** The name every failure carries, so a caller never parses prose. */
 export type CfApiErrorCode = 'CF_API_AUTH' | 'CF_API_REQUEST' | 'CF_API_SQL' | 'CF_API_UNAVAILABLE';
@@ -442,6 +450,71 @@ function isAuthorizationFailure(text: string): boolean {
   );
 }
 
+// ── one vector page, and the loop that walks them ──────────────────────────
+
+/** One `list-vectors` page, as wrangler prints it. */
+export type VectorListPage = {
+  vectors?: { id?: unknown }[];
+  isTruncated?: unknown;
+  nextCursor?: unknown;
+};
+
+/**
+ * The argv one `list-vectors` page is read with.
+ *
+ * The cursor is passed as `--cursor=<value>`, never as a separate token: a
+ * Vectorize cursor can begin with `-`, and yargs then reads it as a flag and
+ * prints its usage banner instead of listing (measured on wrangler 4.127.1).
+ * `destination.ts` documents the same measurement for its own listing.
+ */
+export function listVectorsArgs(indexName: string, cursor?: string): string[] {
+  const args = [
+    'vectorize',
+    'list-vectors',
+    indexName,
+    '--count',
+    String(VECTOR_LIST_PAGE),
+    '--json',
+  ];
+  if (cursor !== undefined) args.push(`--cursor=${cursor}`);
+  return args;
+}
+
+/**
+ * Every vector id in the index, paging `list-vectors` to the end.
+ *
+ * `list-vectors` answers at most 1,000 ids per call and says whether it
+ * truncated and with which cursor, so a loop that stopped after one page would
+ * report a five-figure index as 1,000. The loop is bounded by
+ * `VECTOR_LIST_MAX_PAGES`: a cursor that is never honoured fails by name instead
+ * of appending the same page forever.
+ *
+ * @param fetchPage one wrangler call, argv in, stdout out. The client passes its
+ *        own `wrangler`; a test passes a page it controls.
+ */
+export async function collectVectorIds(
+  indexName: string,
+  fetchPage: (args: readonly string[]) => Promise<string>
+): Promise<string[]> {
+  const ids: string[] = [];
+  let cursor: string | undefined;
+  for (let page = 0; page < VECTOR_LIST_MAX_PAGES; page += 1) {
+    const stdout = await fetchPage(listVectorsArgs(indexName, cursor));
+    const answer = JSON.parse(stdout) as VectorListPage;
+    for (const vector of answer.vectors ?? []) {
+      const id = asString(vector.id);
+      if (id !== undefined) ids.push(id);
+    }
+    const next = asString(answer.nextCursor);
+    if (answer.isTruncated !== true || next === undefined) return ids;
+    cursor = next;
+  }
+  throw new CfApiError(
+    `CF_API_REQUEST: list-vectors ${indexName} did not reach its last page`,
+    'CF_API_REQUEST'
+  );
+}
+
 /**
  * Creates a client for one account.
  *
@@ -612,34 +685,8 @@ export function createCfApi(options: { accountId?: string; token?: string } = {}
     return { dimensions, vectorCount };
   };
 
-  const listVectorIds: CfApi['listVectorIds'] = async (indexName) => {
-    const ids: string[] = [];
-    let cursor: string | undefined;
-    for (;;) {
-      const args = [
-        'vectorize',
-        'list-vectors',
-        indexName,
-        '--count',
-        String(VECTOR_LIST_PAGE),
-        '--json',
-      ];
-      if (cursor !== undefined) args.push('--cursor', cursor);
-      const stdout = await wrangler(args);
-      const page = JSON.parse(stdout) as {
-        vectors?: { id?: unknown }[];
-        isTruncated?: unknown;
-        nextCursor?: unknown;
-      };
-      for (const vector of page.vectors ?? []) {
-        const id = asString(vector.id);
-        if (id !== undefined) ids.push(id);
-      }
-      const next = asString(page.nextCursor);
-      if (page.isTruncated !== true || next === undefined) return ids;
-      cursor = next;
-    }
-  };
+  const listVectorIds: CfApi['listVectorIds'] = (indexName) =>
+    collectVectorIds(indexName, wrangler);
 
   const deleteVectors: CfApi['deleteVectors'] = async (indexName, ids) => {
     for (let index = 0; index < ids.length; index += VECTOR_DELETE_BATCH) {
