@@ -65,6 +65,18 @@ const SHIP_PREFIX = 'hm-ship-';
 /** The circulating share page, read beside the gate as context only. */
 const SHARE_PAGE = 'https://docs.holocrnlib.com/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328';
 
+/** The sprint whose locked flows this package owns. */
+const SPRINT_ID = 'sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble';
+/**
+ * Where this sprint's locked flows declare their artifact:
+ * `.tmp/<sprint-id>/e2e-evidence/<flow-id>.json`, resolved against this checkout's
+ * own root — the same path `human-flows.json` names, so the file a flow declares
+ * is the file its own playback writes.
+ */
+const FLOW_EVIDENCE_DIR = path.join(REPO_ROOT, '.tmp', SPRINT_ID, 'e2e-evidence');
+/** The locked flow this file's AC-1 case is the playback of. */
+const FLOW_ID = 'FLOW-ARCH05-broken-deploy-previous-serves';
+
 /** A deploy-and-judge proof measures in tens of seconds; a stall is a broken door. */
 const CASE_TIMEOUT_MS = 900_000;
 /** One wrangler call builds and uploads ~230 KiB; a hang is a bug, not a slow account. */
@@ -712,6 +724,42 @@ function lineContaining(output: string, needle: string): string {
   return line ?? `<no line containing ${needle}>`;
 }
 
+/** An ISO timestamp, or `never` when there is no time to state. */
+function iso(ms: number): string {
+  return Number.isFinite(ms) ? new Date(ms).toISOString() : 'never';
+}
+
+/**
+ * Writes a locked flow's DECLARED artifact: `.tmp/<sprint-id>/e2e-evidence/
+ * <flow-id>.json`, the exact path `human-flows.json` names for that flow, resolved
+ * against this checkout's root.
+ *
+ * The file is created by the flow's own playback, from the observations that
+ * playback just made, and it is written BEFORE those observations are asserted —
+ * so the artifact is a record of what happened, never a fixture that makes the
+ * assertions true. It carries ids, counts and statuses only: no key, no address
+ * and no message body (AGENTS.md, §Secrets).
+ */
+function writeFlowArtifact(flowId: string, observations: Record<string, unknown>): string {
+  mkdirSync(FLOW_EVIDENCE_DIR, { recursive: true });
+  const artifact = path.join(FLOW_EVIDENCE_DIR, `${flowId}.json`);
+  writeFileSync(
+    artifact,
+    `${JSON.stringify(
+      {
+        flow: flowId,
+        sprint: SPRINT_ID,
+        recorded_at: iso(Date.now()),
+        ...observations,
+      },
+      null,
+      2
+    )}\n`,
+    'utf8'
+  );
+  return artifact;
+}
+
 /**
  * One keyless JSON-RPC POST on its own connection, so a refused or exploded door
  * is read as its HTTP answer.
@@ -1136,6 +1184,28 @@ describe('SHIP-001 — an archive version is judged on its own address before it
           after.some((entry) => entry.versionId === candidate) ? 'yes' : 'no'
         );
 
+        // The flow declares `.tmp/<sprint-id>/e2e-evidence/FLOW-ARCH05-broken-
+        // deploy-previous-serves.json` as the artifact of exactly this playback,
+        // so this case writes that file itself — from the observations above,
+        // BEFORE asserting them. The file is this run's own record; it sits
+        // beside the assertions below and never stands in for one.
+        const artifact = writeFlowArtifact(FLOW_ID, {
+          ship_worker: stack.name,
+          previous_version: stack.previous,
+          candidate_version: candidate,
+          promotion_exit: promotion.status,
+          refusal_line: lineContaining(promotion.stdout, 'PROMOTION REFUSED:'),
+          check_handshake: lineContaining(promotion.stdout, 'handshake:'),
+          check_verdict: lineContaining(promotion.stdout, 'candidate door:'),
+          deployments_status: after,
+          candidate_holds_a_deployment: after.some((entry) => entry.versionId === candidate),
+          door_answers: loop.answers.length,
+          door_failures: loop.failures.length,
+          door_edge_retries: loop.edgeRetries.length,
+          share_statuses: loop.shareStatuses,
+        });
+        observe('flow artifact', artifact);
+
         // The context observations: the door kept answering while the gate ran.
         expect(
           loop.failures,
@@ -1213,6 +1283,14 @@ describe('SHIP-001 — an archive version is judged on its own address before it
           'the PROMOTED line comes after the last step'
         ).toBeGreaterThan((hundred as { at: number }).at);
 
+        // The own address is judged at 100 %, after the edge has settled: a
+        // regression that skipped it would leave a promoted version unverified
+        // on the address callers really reach.
+        expect(
+          promotion.stdout,
+          `the gate must judge the Worker's own address at 100%:\n${promotion.stdout}`
+        ).toContain('100%: worker door: PASS');
+
         // The deployment history the run left behind holds every split, so the
         // steps are observed in the deployment list, not only in the output.
         const history = deploymentHistory(stack.name, stack.config);
@@ -1241,6 +1319,10 @@ describe('SHIP-001 — an archive version is judged on its own address before it
         observe('step 10%', lineContaining(promotion.stdout, '10%: candidate door: PASS'));
         observe('step 50%', lineContaining(promotion.stdout, '50%: candidate door: PASS'));
         observe('step 100%', lineContaining(promotion.stdout, '100%: candidate door: PASS'));
+        observe(
+          'step 100% worker address',
+          lineContaining(promotion.stdout, '100%: worker door: PASS')
+        );
         observe('promoted', lineContaining(promotion.stdout, 'PROMOTED '));
         observe('promotion exit', promotion.status);
         observe('deployments status after promotion', deployedVersions(stack.name, stack.config));
