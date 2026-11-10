@@ -19,7 +19,9 @@
  * already stores for this machine (the CLI's own browser login). The token is
  * held in memory and never printed — not in an error message, not in a log line,
  * not in a header dump. A missing credential and a refused one both fail closed
- * with the name `CF_API_AUTH`.
+ * with the name `CF_API_AUTH`. A stored login that is renewed has its rotated
+ * token written back to the file it came from: Cloudflare rotates on use, so a
+ * refresh that stayed in memory would leave the machine holding a spent token.
  *
  * The archive package is read as DATA (`packages/archive/wrangler.jsonc` parsed
  * as JSONC), never imported: this zone may not import that package's source.
@@ -28,9 +30,16 @@
  * names the status, the attempt count and the endpoint, never the request body.
  */
 import { spawn } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import {
+  chmodSync,
+  existsSync,
+  readFileSync,
+  renameSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { homedir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { sleep } from '../proc.ts';
@@ -269,9 +278,74 @@ function storedWranglerToken(): StoredToken | null {
 }
 
 /**
- * Renews a stored login in memory. The refreshed token is NOT written back:
- * wrangler owns that file, and a second writer would race it. Returns null when
- * the refresh itself is refused.
+ * Rewrites one `key = "value"` line in place, leaving every other byte of the
+ * file alone — the key's own order, its spacing and every other line survive.
+ */
+function replaceTomlString(text: string, key: string, value: string): string {
+  const pattern = new RegExp(`^(${key}\\s*=\\s*)"[^"]*"([ \\t]*)$`, 'm');
+  return text.replace(
+    pattern,
+    (_match, prefix: string, suffix: string) => `${prefix}"${value}"${suffix}`
+  );
+}
+
+/**
+ * Writes a rotated login back to the file it was read from.
+ *
+ * Cloudflare rotates a refresh token on use, so a refresh that stays in memory
+ * leaves the file holding a spent token and the next command is refused with
+ * `CF_API_AUTH`. The write is a compare-and-swap: the file is re-read
+ * immediately before the rename and written only while its `refresh_token` is
+ * still the one this process consumed, so a concurrent writer (wrangler itself)
+ * is never clobbered. Only the three rotated values change; every other line is
+ * preserved byte for byte.
+ *
+ * A failure here never fails the command: the caller already holds a usable
+ * bearer in memory, so a lost race or an unwritable file still lets the run
+ * proceed.
+ *
+ * Exported so the compare-and-swap is pinned against real files, the same way
+ * `listVectorsArgs` and `collectVectorIds` are.
+ *
+ * @param path the file the token was read from.
+ * @param consumedRefreshToken the refresh token this process spent.
+ * @param next the rotated login to write.
+ */
+export function persistRotatedToken(
+  path: string,
+  consumedRefreshToken: string,
+  next: StoredToken
+): void {
+  if (next.refreshToken === undefined) return;
+  // Same directory, so the rename is atomic on one filesystem.
+  const temporary = join(dirname(path), `.${basename(path)}.${process.pid}.${Date.now()}.tmp`);
+  try {
+    const current = readFileSync(path, 'utf8');
+    // Compare-and-swap: another writer already refreshed this file. Leave it be.
+    if (readTomlString(current, 'refresh_token') !== consumedRefreshToken) return;
+    let text = replaceTomlString(current, 'oauth_token', next.token);
+    text = replaceTomlString(text, 'refresh_token', next.refreshToken);
+    if (next.expiresAt !== undefined) {
+      // The shape wrangler writes: ISO-8601 UTC, milliseconds, trailing `Z`.
+      text = replaceTomlString(text, 'expiration_time', new Date(next.expiresAt).toISOString());
+    }
+    writeFileSync(temporary, text, { mode: 0o600 });
+    chmodSync(temporary, 0o600);
+    renameSync(temporary, path);
+  } catch {
+    // The in-memory token is still good; a failed write must not fail the run.
+    try {
+      unlinkSync(temporary);
+    } catch {
+      // Nothing was written, so there is nothing to clean up.
+    }
+  }
+}
+
+/**
+ * Renews a stored login and writes the rotated token back to the file it came
+ * from, so the next command finds a live refresh token instead of a spent one.
+ * Returns null when the refresh itself is refused.
  */
 async function refreshStoredToken(stored: StoredToken): Promise<StoredToken | null> {
   if (stored.refreshToken === undefined) return null;
@@ -297,12 +371,16 @@ async function refreshStoredToken(stored: StoredToken): Promise<StoredToken | nu
     if (token === undefined) return null;
     const refreshToken = asString(payload.refresh_token) ?? stored.refreshToken;
     const expiresIn = typeof payload.expires_in === 'number' ? payload.expires_in : undefined;
-    return {
+    const next: StoredToken = {
       token,
       refreshToken,
       ...(expiresIn === undefined ? {} : { expiresAt: Date.now() + expiresIn * 1000 }),
       ...(stored.path === undefined ? {} : { path: stored.path }),
     };
+    // Cloudflare rotated the refresh token; the file must hold the new one or
+    // the next command is refused. A failed write still returns the token.
+    if (stored.path !== undefined) persistRotatedToken(stored.path, stored.refreshToken, next);
+    return next;
   } catch {
     return null;
   }
@@ -335,7 +413,7 @@ async function resolveCredential(explicit?: string): Promise<Credential> {
     if (renewed !== null) stored = renewed;
   }
   // `stored` is refreshed after this point only through `renew`, which returns
-  // the new bearer to the caller; the file it came from is never rewritten.
+  // the new bearer to the caller and writes the rotated token back to its file.
   const login = stored;
   return {
     token: login.token,
