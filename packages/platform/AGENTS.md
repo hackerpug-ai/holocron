@@ -5,7 +5,7 @@ Read that table instead of guessing; this file only covers what is specific to t
 
 ## What lives here
 
-`src/migrate/` is the `holo migrate` runner added by sprint 04 — 26 modules that read the old
+`src/migrate/` is the `holo migrate` runner added by sprint 04 — 27 modules that read the old
 system, snapshot it, export a bundle, and rehearse a load into the new archive. The group has 12
 subcommands: `inventory`, `blobs`, `writers`, `snapshot`, `reset`, `vectors`, `reembed`, `export`,
 `rehearse`, `parity`, `searches`, `delta-time`. Its integration tests are in
@@ -32,6 +32,9 @@ disagree with the one the runner and the usage text read.
 
 ## Test lanes
 
-The migrate integration tests need `PLATFORM_IT=1` and live services; without it each lane throws
-its named refusal rather than skipping. The unit lane does not cover `src/migrate/` — it excludes
-`packages/platform/tests/integration/**`, and that is where this code is tested.
+The migrate integration tests in `tests/integration/migrate/` need `PLATFORM_IT=1` and live
+services; without it each lane throws its named refusal rather than skipping. The unit lane covers
+the pure helpers in `src/migrate/`: `tests/unit/migrate-proc.test.ts` pins `runProcess` and
+`firstLine` from `source.ts`, and `tests/unit/migrate-count-format.test.ts` pins `formatCount` from
+`export.ts`. The unit lane excludes `packages/platform/tests/integration/**`, which the integration
+lane owns.
