@@ -244,7 +244,12 @@ function wranglerConfigPaths(): string[] {
  * stays in memory leaves the file holding a spent token and the next command is
  * refused with `CF_API_AUTH`.
  */
-type StoredToken = { token: string; refreshToken?: string; expiresAt?: number; path?: string };
+export type StoredToken = {
+  token: string;
+  refreshToken?: string;
+  expiresAt?: number;
+  path?: string;
+};
 
 function readTomlString(text: string, key: string): string | undefined {
   const match = new RegExp(`^${key}\\s*=\\s*"([^"]*)"\\s*$`, 'm').exec(text);
@@ -252,8 +257,13 @@ function readTomlString(text: string, key: string): string | undefined {
   return value === undefined || value === '' ? undefined : value;
 }
 
-/** The token wrangler already stores for this machine, or null. */
-function storedWranglerToken(): StoredToken | null {
+/**
+ * The token wrangler already stores for this machine, or null.
+ *
+ * Exported so a test can read the same file the client reads, the way
+ * `listVectorsArgs` and `collectVectorIds` are exported for their own proofs.
+ */
+export function storedWranglerToken(): StoredToken | null {
   for (const path of wranglerConfigPaths()) {
     if (!existsSync(path)) continue;
     let text: string;
@@ -346,8 +356,11 @@ export function persistRotatedToken(
  * Renews a stored login and writes the rotated token back to the file it came
  * from, so the next command finds a live refresh token instead of a spent one.
  * Returns null when the refresh itself is refused.
+ *
+ * Exported so the write-back is proven against the real token endpoint, the way
+ * `collectVectorIds` is exported for its own proof.
  */
-async function refreshStoredToken(stored: StoredToken): Promise<StoredToken | null> {
+export async function refreshStoredToken(stored: StoredToken): Promise<StoredToken | null> {
   if (stored.refreshToken === undefined) return null;
   const body = new URLSearchParams({
     grant_type: 'refresh_token',
