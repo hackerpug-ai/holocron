@@ -465,6 +465,7 @@ async function runVectors(context: MigrateContext): Promise<number> {
           extra: report.extra,
           jobs_by_status: report.jobsByStatus,
           local_fleet_embedding_calls: report.localFleetEmbeddingCalls,
+          local_fleet_window_start: report.localFleetWindowStart,
           vector_count: report.vectorCount,
           processed_up_to_mutation: report.processedUpToMutation,
           complete: report.complete,

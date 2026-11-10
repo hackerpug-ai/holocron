@@ -71,12 +71,14 @@ import { writeBundle } from '../../../src/migrate/bundle.ts';
 import { type CfApi, createCfApi } from '../../../src/migrate/load/cf-api.ts';
 import { importExport } from '../../../src/migrate/load/d1-import.ts';
 import {
+  countLocalFleetEmbeddingCalls,
   EMBED_QUEUE_STAGE_NAME,
   EMBED_QUEUE_STAGE_ORDER,
   EMBEDDING_SPACE_PATH,
   embedQueueStage,
   enqueueEmbeddingBackfill,
   LOCAL_FLEET_LINE,
+  vectorVerdict,
   verifyVectorCompleteness,
 } from '../../../src/migrate/load/reembed.ts';
 import { startCluster } from '../../../src/migrate/local-cluster.ts';
@@ -106,6 +108,11 @@ const EVIDENCE_ROOT = join(
 /** The two locked flows this file plays. */
 const FLOW = 'FLOW-MIGR01-vectors-remote-before-switch';
 const NO_FLEET = 'LOAD-EMBED-NO-FLEET-IMPORT';
+/**
+ * The scoping proof: the local fleet's figure counts this move and not the
+ * platform's whole ledger. It needs a real Postgres and no Cloudflare.
+ */
+const LOCAL_FLEET_WINDOW = 'LOAD-005-LOCAL-FLEET-WINDOW';
 
 /** How many real markdown files the corpus is cut from. */
 const CORPUS_SIZE = 40;
@@ -124,6 +131,8 @@ const FOREIGN_TEXT = 'an unrelated sentence that is not in the corpus';
 const FLOW_TIMEOUT_MS = 780_000;
 /** The ripgrep case needs no stack; it only needs a directory walk. */
 const NO_FLEET_TIMEOUT_MS = 60_000;
+/** The scoping case starts a private Postgres 18 and applies the platform's schema. */
+const LOCAL_FLEET_WINDOW_TIMEOUT_MS = 300_000;
 
 /**
  * The local fleet's embedding imports, assembled from parts.
@@ -390,11 +399,30 @@ async function openTelemetryWorld(runId: string): Promise<TelemetryWorld> {
  * number.
  */
 async function insertTelemetryControlRow(databaseUrl: string, role: string): Promise<void> {
+  await insertTelemetryRowsAt(databaseUrl, role, new Date());
+}
+
+/**
+ * `count` telemetry rows for one role, every one stamped at `createdAt`.
+ *
+ * Written through the platform's own table with an explicit `created_at`, because
+ * the window the local-fleet figure is counted from is a time, and a fixture that
+ * could only write "now" could not tell this move's calls from the platform's
+ * history.
+ */
+async function insertTelemetryRowsAt(
+  databaseUrl: string,
+  role: string,
+  createdAt: Date,
+  count = 1
+): Promise<void> {
   const sql = postgres(databaseUrl, { max: 1, prepare: false, onnotice: () => {} });
   try {
     await sql.unsafe(
-      `INSERT INTO inference_telemetry (role, provider, endpoint, model_id, wall_ms, status)
-       VALUES ('${role}', 'fleet', 'control', 'control', 1, 'success')`
+      `INSERT INTO inference_telemetry (role, provider, endpoint, model_id, wall_ms, status, created_at)
+       SELECT $1::text, 'fleet', 'control', 'control', 1, 'success', $2::timestamptz
+         FROM generate_series(1, $3::int)`,
+      [role, createdAt.toISOString(), count]
     );
   } finally {
     await sql.end({ timeout: 5 });
@@ -1025,5 +1053,92 @@ describe('LOAD-005 — the vectors the new archive makes for itself', () => {
       expect(readFileSync(EMBEDDING_SPACE_PATH, 'utf8')).toContain('EMBEDDING_SPACE_ID');
     },
     NO_FLEET_TIMEOUT_MS
+  );
+
+  it(
+    LOCAL_FLEET_WINDOW,
+    async () => {
+      const log = openCaseLog(LOCAL_FLEET_WINDOW);
+      // A real Postgres 18 with the platform's own schema: `inference_telemetry`
+      // is the product's table, written here with explicit instants.
+      const world = await telemetryWorld(`load005_window_${stamp()}`);
+
+      // The platform's ledger as it really looks: every `embed` row the platform
+      // has ever written, days before this move existed. Measured on the device
+      // 2026-11-10: 321 rows on a rehearsal whose index was correct, which is the
+      // figure the gate read and failed on.
+      const since = new Date(Date.now() - 60 * 60 * 1000);
+      const HISTORY_ROWS = 321;
+      await insertTelemetryRowsAt(
+        world.databaseUrl,
+        'embed',
+        new Date(since.getTime() - 2 * 24 * 60 * 60 * 1000),
+        HISTORY_ROWS
+      );
+      // Two calls made after this move queued its first job: attributable to it.
+      await insertTelemetryRowsAt(
+        world.databaseUrl,
+        'embed',
+        new Date(since.getTime() + 5 * 60_000),
+        2
+      );
+      // A call of another role inside the same window: never the fleet's embeddings.
+      await insertTelemetryRowsAt(
+        world.databaseUrl,
+        'convergent',
+        new Date(since.getTime() + 6 * 60_000)
+      );
+
+      const history = await countLocalFleetEmbeddingCalls({
+        since: new Date(0).toISOString(),
+        databaseUrl: world.databaseUrl,
+      });
+      const scoped = await countLocalFleetEmbeddingCalls({
+        since: since.toISOString(),
+        databaseUrl: world.databaseUrl,
+      });
+      const afterEverything = await countLocalFleetEmbeddingCalls({
+        since: new Date(Date.now() + 60 * 60_000).toISOString(),
+        databaseUrl: world.databaseUrl,
+      });
+      log.line(
+        `real Postgres: ${String(HISTORY_ROWS)} embed rows before the window, 2 inside it, 1 other role inside it — ` +
+          `counts: unscoped ${String(history)}, from this move's window ${String(scoped)}, from after the last row ${String(afterEverything)}`
+      );
+
+      // The control: the fixture really holds the defect's rows, so a scoped zero
+      // cannot be a table with nothing in it.
+      expect(history).toBe(HISTORY_ROWS + 2);
+      // The fix: only the calls made during this move are counted, and the other
+      // role in the same window is not one of them.
+      expect(scoped).toBe(2);
+      // And a window after every row counts nothing — the read is the filter, not
+      // a constant.
+      expect(afterEverything).toBe(0);
+
+      // The verdict the report prints from that figure: a call attributable to
+      // this move still fails it and exits 1, with the prefix the gate greps.
+      const failed = vectorVerdict({ missing: 0, extra: 0, localFleetEmbeddingCalls: scoped });
+      expect(failed.complete).toBe(false);
+      expect(failed.exitCode).toBe(1);
+      expect(failed.localFleetLine.startsWith('local-fleet embedding calls: ')).toBe(true);
+      const clean = vectorVerdict({
+        missing: 0,
+        extra: 0,
+        localFleetEmbeddingCalls: afterEverything,
+      });
+      expect(clean.complete).toBe(true);
+      expect(clean.localFleetLine).toBe(LOCAL_FLEET_LINE);
+
+      observe(log, LOCAL_FLEET_WINDOW, {
+        historyRows: history,
+        scopedRows: scoped,
+        rowsAfterWindow: afterEverything,
+        verdictOnScoped: { complete: failed.complete, exitCode: failed.exitCode },
+      });
+
+      await world.stop().catch(() => undefined);
+    },
+    LOCAL_FLEET_WINDOW_TIMEOUT_MS
   );
 });
