@@ -114,10 +114,29 @@ const RECEIPT_BOUND_MS = 300_000;
 const DOWN_WINDOW_MS = 30_000;
 /** One cron minute plus the slack a first probe needs. */
 const CRON_WAIT_MS = 300_000;
+/**
+ * How long a freshly deployed Worker's first cron invocation may take.
+ *
+ * Cloudflare schedules a new Worker's cron trigger asynchronously, and the
+ * delay is not bounded by the cron's own minute: a Worker deployed with
+ * `* * * * *` has been observed to take ten minutes to receive its first
+ * invocation while older Workers in the same account fired every minute. The
+ * fixture waits for the monitor's own first probe, so it waits on that
+ * activation and not on the cadence.
+ */
+const FIRST_PROBE_WAIT_MS = 15 * 60_000;
 /** How often a wait re-reads the thing it is waiting for. */
 const POLL_READ_EVERY_MS = 5_000;
-/** A ledger timestamp and this machine's clock are read a moment apart. */
-const CLOCK_SKEW_MS = 10_000;
+/**
+ * How long the poll may take to reach the contract's sample floor.
+ *
+ * The floor is `MIN_POLL_LINES` samples at the 10-second cadence — ten minutes
+ * of watching — and the four legs can finish sooner than that. The poll is
+ * therefore held open until the floor is met, so the journey's zero-failure
+ * claim covers the window the criterion names and not merely the legs' own
+ * duration. The slack is one cron minute plus the poller's own start-up.
+ */
+const OBSERVATION_FLOOR_DEADLINE_MS = MIN_POLL_LINES * POLL_INTERVAL_SECONDS * 1000 + 120_000;
 /** The poller's own orphan guard: a killed test still stops sampling. */
 const POLLER_ORPHAN_GUARD_SECONDS = 45 * 60;
 /** A CLI call that measures in tens of seconds; a hang is a bug, not a slow account. */
@@ -474,20 +493,31 @@ function countTitle(messages: readonly SinkMessage[], title: string): number {
   return titlesOf(messages).filter((candidate) => candidate === title).length;
 }
 
-/** Waits for one message carrying `title` that arrived no earlier than `sinceMs`. */
+/** The highest message id in the ledger, or 0 when nothing has arrived yet. */
+function lastMessageId(messages: readonly SinkMessage[]): number {
+  return messages.reduce((highest, message) => Math.max(highest, message.id), 0);
+}
+
+/**
+ * Waits for one message carrying `title` that arrived after `afterId`.
+ *
+ * The floor is a message id, never a timestamp. Two legs of this drill each
+ * raise a `holocron: RECOVERED`, and a timestamp comparison with any tolerance
+ * lets the second leg's wait be satisfied by the first leg's recovery — which
+ * would report a recovery the drill never observed. The sink's own monotonic id
+ * is the only ordering that cannot be read that way.
+ */
 async function waitForTitle(
   live: MonitorStack,
   title: string,
-  options: { readonly sinceMs: number; readonly deadlineMs: number }
+  options: { readonly afterId: number; readonly deadlineMs: number }
 ): Promise<SinkMessage> {
   return until(
-    `the sink to hold ${title}`,
+    `the sink to hold ${title} after message ${options.afterId}`,
     async () => {
       const messages = await live.messages();
       return messages.find(
-        (message) =>
-          message.title.trim() === title &&
-          Date.parse(message.arrivedAt) >= options.sinceMs - CLOCK_SKEW_MS
+        (message) => message.id > options.afterId && message.title.trim() === title
       );
     },
     options.deadlineMs
@@ -836,18 +866,40 @@ function revokeDoorKey(runId: string): void {
  * Nothing in this file writes a `probe_results` row: the only writer is the
  * monitor's scheduled handler on Cloudflare's real schedule.
  */
-async function waitForOkProbes(live: MonitorStack, sinceMs: number, what: string): Promise<void> {
-  await until(
-    `${what}: one ok probe of the page and one of the door`,
-    async () => {
-      const rows = await live.probeRows();
-      const fresh = rows.filter((row) => Number(row['at']) >= sinceMs);
-      const pageOk = fresh.some((row) => row['target'] === 'pages' && row['class'] === 'ok');
-      const doorOk = fresh.some((row) => row['target'] === 'door' && row['class'] === 'ok');
-      return pageOk && doorOk ? true : undefined;
-    },
-    CRON_WAIT_MS
-  );
+async function waitForOkProbes(
+  live: MonitorStack,
+  sinceMs: number,
+  what: string,
+  deadlineMs = CRON_WAIT_MS
+): Promise<void> {
+  const seen: string[] = [];
+  try {
+    await until(
+      `${what}: one ok probe of the page and one of the door`,
+      async () => {
+        const rows = await live.probeRows();
+        const fresh = rows.filter((row) => Number(row['at']) >= sinceMs);
+        const pageOk = fresh.some((row) => row['target'] === 'pages' && row['class'] === 'ok');
+        const doorOk = fresh.some((row) => row['target'] === 'door' && row['class'] === 'ok');
+        if (pageOk && doorOk) return true;
+        // The rows the monitor's own cron wrote, so a failure says whether the
+        // cron never ran or ran and judged a target not-ok.
+        seen.push(
+          fresh.length === 0
+            ? 'no probe row'
+            : fresh.map((row) => `${String(row['target'])}:${String(row['class'])}`).join(',')
+        );
+        return undefined;
+      },
+      deadlineMs
+    );
+  } catch (error) {
+    throw new Error(
+      `${error instanceof Error ? error.message : String(error)}; probe rows seen: ${
+        seen.length === 0 ? 'none' : seen.join(' | ')
+      }`
+    );
+  }
 }
 
 beforeAll(async () => {
@@ -899,7 +951,12 @@ beforeAll(async () => {
 
   // The fixture's own record: one `ok` probe per target, written by the
   // monitor's cron, before either case acts.
-  await waitForOkProbes(opened, Date.now() - CRON_WAIT_MS, 'the fixture');
+  await waitForOkProbes(
+    opened,
+    Date.now() - FIRST_PROBE_WAIT_MS,
+    'the fixture',
+    FIRST_PROBE_WAIT_MS
+  );
   console.log('[MON-005] fixture — both targets probed ok by the monitor’s own cron');
 }, FIXTURE_TIMEOUT_MS);
 
@@ -1159,15 +1216,16 @@ describe('MON-005 — the operate drill', () => {
 
         // ── leg 3: a page that serves the wrong thing ───────────────────────
         const leg3At = Date.now();
+        const beforeLeg3 = lastMessageId(await live.messages());
         await live.setTargetMode('wrong');
         const wrongContent = await waitForTitle(live, WRONG_CONTENT, {
-          sinceMs: leg3At,
+          afterId: beforeLeg3,
           deadlineMs: RECEIPT_BOUND_MS,
         });
         wrongContentReceiptMs = Date.parse(wrongContent.arrivedAt) - leg3At;
         await live.setTargetMode('ok');
         const wrongRecovered = await waitForTitle(live, RECOVERED, {
-          sinceMs: leg3At,
+          afterId: wrongContent.id,
           deadlineMs: RECEIPT_BOUND_MS,
         });
         legs.push({
@@ -1188,6 +1246,7 @@ describe('MON-005 — the operate drill', () => {
 
         // ── leg 4: a door-only break, deployed and rolled back ──────────────
         const leg4At = Date.now();
+        const beforeLeg4 = lastMessageId(await live.messages());
         if (doorConfigDir === undefined) {
           doorConfigDir = mkdtempSync(path.join(os.tmpdir(), 'mon005-door-'));
         }
@@ -1245,7 +1304,7 @@ describe('MON-005 — the operate drill', () => {
           RECEIPT_BOUND_MS
         );
         const doorMessage = await waitForTitle(live, DOOR, {
-          sinceMs: leg4At,
+          afterId: beforeLeg4,
           deadlineMs: RECEIPT_BOUND_MS,
         });
         doorReceiptMs = Date.parse(doorMessage.arrivedAt) - leg4At;
@@ -1274,7 +1333,7 @@ describe('MON-005 — the operate drill', () => {
           `the rollback must restore the version that was serving before the break (${before.id})`
         ).toBe(before.id);
         const doorRecovered = await waitForTitle(live, RECOVERED, {
-          sinceMs: leg4At,
+          afterId: doorMessage.id,
           deadlineMs: RECEIPT_BOUND_MS,
         });
         legs.push({
@@ -1300,6 +1359,15 @@ describe('MON-005 — the operate drill', () => {
         );
 
         // ── the poll: not one failure through every leg ──────────────────────
+        // The criterion's floor is 60 samples at the 10-second cadence, so the
+        // page is watched for ten minutes. The four legs can finish sooner than
+        // that; the poll is held open until the floor is met rather than the
+        // floor being lowered to the legs' duration.
+        const held = await waitForSamples(poll, MIN_POLL_LINES, OBSERVATION_FLOOR_DEADLINE_MS);
+        console.log(
+          `[MON-005] poll — the legs finished at ${Math.round((Date.now() - drillStartMs) / 1000)} s; ` +
+            `held to the contract's ${MIN_POLL_LINES}-sample floor (${held.length} samples)`
+        );
         lines = await poll.stop();
         console.log(
           `[MON-005] poll — ${lines.length} samples over ${Math.round((Date.now() - drillStartMs) / 1000)} s`
