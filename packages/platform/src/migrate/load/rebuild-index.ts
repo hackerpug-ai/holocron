@@ -42,6 +42,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { formatCount } from '../export.ts';
+import { sleep } from '../proc.ts';
 import { MIGRATE_EXIT, MigrateError } from '../source.ts';
 import { type CfApi, createCfApi } from './cf-api.ts';
 import {
@@ -331,10 +332,6 @@ async function wrangler(args: readonly string[]): Promise<WranglerResult> {
     await sleep(5_000 * attempt);
   }
   return last;
-}
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((finish) => setTimeout(finish, ms));
 }
 
 /** The index as the account reports it, or null when it does not exist. */

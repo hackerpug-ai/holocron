@@ -33,6 +33,8 @@ import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { sleep } from '../proc.ts';
+
 /** This file → load → migrate → src → platform → repo root. */
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(HERE, '../../../../..');
@@ -671,9 +673,4 @@ export function createCfApi(options: { accountId?: string; token?: string } = {}
     r2Get,
     r2Delete,
   };
-}
-
-/** A named pause, so a retry's backoff is visible in one place. */
-function sleep(ms: number): Promise<void> {
-  return new Promise((finish) => setTimeout(finish, ms));
 }

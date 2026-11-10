@@ -10,7 +10,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { firstLine, runProcess } from '../../src/migrate/source';
+import { firstLine, runProcess } from '../../src/migrate/proc.ts';
 
 /** Directories this file made, removed after each test. */
 const scratchDirs: string[] = [];
