@@ -1134,7 +1134,7 @@
           ]
         },
         "MON-005": {
-          "status": "pending",
+          "status": "in_review",
           "merge_sha": null,
           "triage": [
             {
@@ -1150,6 +1150,14 @@
               "reason": "revise ask revise-MON-005-change-aware-2 published at e1c9bcaf5d35c6f4bcdcbdf9a69e1ac5c628aa44",
               "by": "sprint_handoff publish-plan",
               "covers": []
+            }
+          ],
+          "attempts": [
+            {
+              "at": "2026-11-10T15:04:48.870093Z",
+              "kind": "implementer",
+              "ref": "ses_e3a8f17cbffenMwXUzXkoBnvEp",
+              "by": "sprint_handoff register-implementer"
             }
           ]
         },
