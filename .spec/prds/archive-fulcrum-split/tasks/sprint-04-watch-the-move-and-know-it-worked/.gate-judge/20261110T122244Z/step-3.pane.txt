@@ -1,0 +1,60 @@
+justinrich@laptop holocron % ./bin/holo migrate writers; echo "exit=$?"
+echo "__GATE""_DONE_3__ $?"
+the old system's database is being written right now
+watched 30 seconds: 2235 rows changed in 5 tables
+writer: container holocron-production-scheduler-1 (bun src/queue/scheduler-worker.ts), 12 open sessions
+writer: container holocron-production-mastra-1 (bun src/index.ts), 1 open session
+writer: container holocron-production-scheduler-1 (bun src/queue/scheduler-worker.ts), 1 open session
+changed: queue_outbox 747 rows, queue_jobs 741 rows, job_runs 249 rows, queue_effects 249 rows, queue_inbox 249 rows
+jobs seen: voice-session-timeout 73 rows, audio-transcript-job-processor 72 rows, toolcall-timeout 67 rows, agent-plan-timeout 36 rows, task-timeout-worker 2 rows (in 30 seconds)
+exit=3
+justinrich@laptop holocron % echo "__GATE""_DONE_3__ $?"
+__GATE_DONE_3__ 0
+justinrich@laptop holocron %
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

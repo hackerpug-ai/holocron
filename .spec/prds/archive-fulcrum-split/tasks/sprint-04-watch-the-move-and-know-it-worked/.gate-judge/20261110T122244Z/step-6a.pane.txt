@@ -1,0 +1,60 @@
+justinrich@laptop holocron % ./bin/holo migrate snapshot --to ~/holocron-snapshot; echo "exit=$?"; du -sh ~/holocron-snapshot
+no one is writing the old system's database (watched 30 seconds)
+holo migrate: the copy did not restore (the old system's schema): pg_restore: error: could not execute query: ERROR:  schema "zero_0" does not exist (pg_restore exit 1)
+exit=1
+du: /Users/justinrich/holocron-snapshot: No such file or directory
+justinrich@laptop holocron %
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

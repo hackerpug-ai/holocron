@@ -1232,7 +1232,7 @@
           ]
         },
         "SHIP-001": {
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "f9925ec36b341f8c5015232b23106674408fc6b6",
           "attempts": [
             {
