@@ -31,6 +31,7 @@
  * own `exitCode`, which is 3 while anything writes and 0 when nothing did.
  */
 import { spawn } from 'node:child_process';
+import { firstLine, sleep } from './proc.ts';
 import { MIGRATE_EXIT, MigrateError, type MigrateSource } from './source.ts';
 
 /** The window `holo migrate writers` watches when the operator names none. */
@@ -161,11 +162,6 @@ function assertWatchSeconds(seconds: number): number {
   return seconds;
 }
 
-/** Sleep for a positive number of milliseconds. */
-function sleep(ms: number): Promise<void> {
-  return new Promise((done) => setTimeout(done, ms));
-}
-
 /** The SSH alias a `ssh://` source names. */
 function aliasOf(spec: string): string {
   return spec.startsWith('ssh://') ? spec.slice('ssh://'.length) : '';
@@ -235,15 +231,6 @@ function runOnHost(
       finish({ code: code ?? -1, stdout, stderr });
     });
   });
-}
-
-/** The first non-empty line of a tool's stderr — what a person reads first. */
-function firstLine(stderr: string): string {
-  const line = stderr
-    .split('\n')
-    .map((entry) => entry.trim())
-    .find((entry) => entry.length > 0);
-  return line ?? 'no output';
 }
 
 /** A container's real command: the `exec` its entrypoint hands over to, or its own. */
