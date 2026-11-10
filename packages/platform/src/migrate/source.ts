@@ -146,7 +146,7 @@ export function unreachableMessage(alias: string, detail: string): string {
 }
 
 /** The first non-empty line of a tool's stderr — what a person reads first. */
-function firstLine(stderr: string): string {
+export function firstLine(stderr: string): string {
   const line = stderr
     .split('\n')
     .map((l) => l.trim())
@@ -189,7 +189,7 @@ function shownVariable(statement: string): string | null {
 type ProcessResult = { code: number; stdout: string; stderr: string };
 
 /** Run one process, feed it stdin, and collect both streams. */
-function runProcess(
+export function runProcess(
   command: string,
   args: readonly string[],
   options: { input?: string; timeoutMs: number }
