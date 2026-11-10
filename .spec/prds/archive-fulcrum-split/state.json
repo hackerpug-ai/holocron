@@ -1325,8 +1325,8 @@
           ]
         },
         "MON-004": {
-          "status": "in_review",
-          "merge_sha": null,
+          "status": "landed",
+          "merge_sha": "f67ab238d81851d3f1268e1e49f175ee08667abe",
           "triage": [
             {
               "at": "2026-11-09T21:12:30.004920Z",
@@ -1648,6 +1648,56 @@
           },
           "delivered": "sent",
           "last_triage_failure": "reader.session_id 'A41F615B-974C-4C8A-AEA2-C439D1CB7890' is not the dispatch id you passed ('418d68b7-2f17-454a-b933-2d1694983d68'), or it is the asker's own session"
+        },
+        {
+          "qid": "q-06-10",
+          "sprint": "sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble",
+          "task": "MON-004",
+          "role": "run",
+          "status": "withdrawn",
+          "asked_at": "2026-11-10T12:56:58-07:00",
+          "cold_read": true,
+          "triage_failures": 0,
+          "forwarded_at": null,
+          "parked_at": null,
+          "resolved_at": "2026-11-10T13:00:43-07:00",
+          "category": null,
+          "resolution": {
+            "option": null,
+            "text_sha256": null,
+            "ref": "sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/questions/q-06-10.json",
+            "reason": "proceeding under the active PRD standing instruction sid-002 (substitute_author_handoff) instead of asking the owner",
+            "overturned": false,
+            "kind": "withdrawn",
+            "by": "t183"
+          },
+          "holds": null,
+          "delivered": null
+        },
+        {
+          "qid": "q-06-11",
+          "sprint": "sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble",
+          "task": "MON-004",
+          "role": "run",
+          "status": "withdrawn",
+          "asked_at": "2026-11-10T12:57:27-07:00",
+          "cold_read": true,
+          "triage_failures": 0,
+          "forwarded_at": null,
+          "parked_at": null,
+          "resolved_at": "2026-11-10T13:00:44-07:00",
+          "category": null,
+          "resolution": {
+            "option": null,
+            "text_sha256": null,
+            "ref": "sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/questions/q-06-11.json",
+            "reason": "duplicate of q-06-10, asked 29 s later; both withdrawn because sid-002 already covers this category",
+            "overturned": false,
+            "kind": "withdrawn",
+            "by": "t183"
+          },
+          "holds": null,
+          "delivered": null
         }
       ]
     },

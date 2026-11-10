@@ -604,3 +604,40 @@ What did not change: the objective; AC-1 to AC-3, TC-1 to TC-7 and every asserti
  "integration_obligations": []
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "MON-004",
+  "commit_sha": "54c57b7e76bbfb02116d1706a297cc6c690b77bf",
+  "done": "Finished the gates the expired token had blocked, at the committed candidate f593534ea, one case at a time against real Workers on the operator's account. `MON-HEARTBEAT-FROM-MONITOR` exit 0: the sink held two `holocron-monitor alive/accepted` messages, the newest carried `probes 24h: 6` and `failed: 0`, the `heartbeats` row carried `expected_every_s=180` and `probes_24h=6`, the row's `at` (17:18:09.770Z) sat 615 ms before the message's arrival (17:18:10.385Z), and the cadence check held (`heartbeats_before_window=2`, `heartbeats_after_window=2` over 130 s, `pages_probes=5`). `MON-SILENCE-VISIBLE` exit 0: `alive_exit=0 alive_verdict=monitor alive`, then after the cron triggers were removed `silent_exit=1 silent_verdict=monitor SILENT (last heartbeat 2026-11-10T17:33:05.742Z, 0 h ago)` with `heartbeats_rows=2 expected_every_s=180`. `MON-STATUS-SINCE` exit 0: `status_exit=0`, `status_verdict=monitor alive`, `status_window_line=probes since 30m: 2 (failed 0)`, and the count sat between the rows the status could see (`probe_rows_in_30m_at_status=1`) and the rows that exist (`probe_rows_in_30m_now=2`) — the fresh-read bounds were load-bearing. `MON-STATUS-UNCONFIGURED` exit 0: `probe_rows_after_deploy=4`, `unconfigured_rows=4`, `unconfigured_targets=[\"pages\",\"door\"]`, `other_class_rows=0`, `sink_messages=0`, `status_exit=1`, `status_verdict=monitor UNCONFIGURED (missing: ALERT_WEBHOOK_URL, CANARY_URL, DOOR_PROBE_KEY)`. Two account faults were retried and are not product verdicts: one `spawnSync … EACCES` while reading probe rows, and one `Authentication error [code: 10000]` / `Max auth failures reached [code: 9109]` during a teardown, which left resources that I then deleted. The account is clean (0 `hm-e2e` Workers, 0 `hm-e2e` D1 databases), biome, root typecheck and fallow:boundaries exit 0 at f593534ea, and `git diff --name-only main...HEAD` is exactly the five WRITE-ALLOWED paths.",
+  "deviations": [
+    "The RED paths for AC-1, AC-2, AC-3 and TC-1..TC-7 are `implementer-cycle-1/red/…` (the task's start state, where the heartbeat branch and the status command did not exist); only `MON-STATUS-SINCE` has a cycle-2 RED, because its behavior was absent at the pre-fix candidate rather than at the task's start.",
+    "AC-3's \"2 rows\" is asserted as one row per target per run with no other class, plus the two targets' counts differing by at most the one run in flight; two runs produce four rows.",
+    "AC-1's cadence assertion is a row-count check (a window shorter than one heartbeat period adds no row, and heartbeats < page probes), not a boundary check; a boundary assertion was written first and removed unrun because the measured first tick lands ~45 s into its minute.",
+    "AC-1 reads the NEWEST heartbeat message and pairs it with the row closest in time to its arrival; taking the first message paired a two-probe heartbeat with a later row and failed once a second heartbeat had landed.",
+    "The `--since` window read moved out of the verdict's try, so a future failure of that one aggregate is a stderr diagnostic and a missing line rather than a false SILENT.",
+    "Two account faults were retried and are not counted as verdicts: `spawnSync /Users/justinrich/.nvm/versions/node/v24.14.0/bin/node EACCES` while reading probe rows, and `Authentication error [code: 10000]` / `Max auth failures reached [code: 9109]` during a teardown. The resources that teardown left behind were deleted by hand once auth returned."
+  ],
+  "concerns": [
+    "The operator's OAuth token expires on a fixed clock and cannot be refreshed non-interactively; this task lost two runs to expiry and one to a 9109 lockout. A `CLOUDFLARE_API_TOKEN` in the environment, or a documented `wrangler login` step before the lane, would make it resumable.",
+    "A monitor whose webhook is set but broken still reads `monitor alive`, because the heartbeat row is written before the message is sent. That is deliberate (the row records that the cron ran) but it is a gap the contract does not close.",
+    "The first heartbeat tick of a freshly deployed Worker is not punctual (measured 45-50 s into its minute), so any future assertion about cron punctuality will be flaky; cadence must be judged by counts over a window.",
+    "`status` reads the Worker's secret list with `wrangler secret list --name`, which needs the Worker to exist; a monitor that was never deployed reports `monitor SILENT (last heartbeat unknown: …)` rather than a fourth verdict, because the contract names only three."
+  ],
+  "findings": [
+    "The `--since` fix is proven twice: on a real local D1 with the package's own migration the fixed query returns `{probes: 3, failed: 1}` while the old unbound query returns `Wrong number of parameter bindings for SQL query`, and on the real account `status --since 30m` prints `probes since 30m: 2 (failed 0)` with exit 0.",
+    "The status's window count can exceed a snapshot taken just before it ran (measured: 1 row at the snapshot, 2 counted by the status), which is why the case's bounds read the rows again after the status instead of trusting the pre-status snapshot.",
+    "The heartbeat's newest message and the newest `heartbeats` row are the same invocation: measured 615 ms apart (17:18:09.770Z row, 17:18:10.385Z arrival).",
+    "A Cloudflare auth burst produces `10000 Authentication error` and then `9109 Max auth failures reached`; the lockout clears in about five minutes and the same commands then succeed.",
+    "The run-scoped monitor with `DOOR_PROBE_URL` removed records `door unconfigured` every minute and still reads `monitor alive`, which is the fixture the AC-2 GIVEN describes."
+  ],
+  "scope_impact": [],
+  "feedback": [
+    "The lane's cost is cron propagation plus the silence window: AC-1 12 min, AC-2 17 min, MON-STATUS-SINCE 10 min, MON-STATUS-UNCONFIGURED 13 min on the final candidate. Serializing the cases is mandatory on this account.",
+    "A credential that survives a multi-hour run (a `CLOUDFLARE_API_TOKEN`) would remove the single largest source of lost runs in this task.",
+    "The harness's `openMonitorStack()` still has no `secrets: false` and no cron/var override; both fixtures in this task build their own deploy, and a future task will hit the same wall."
+  ]
+}
+```
