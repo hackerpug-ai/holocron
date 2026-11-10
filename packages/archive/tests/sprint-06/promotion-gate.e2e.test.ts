@@ -40,6 +40,8 @@
 import { type ChildProcess, spawn, spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import http, { type IncomingMessage } from 'node:http';
+import https from 'node:https';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
@@ -84,13 +86,34 @@ const TEARDOWN_TIMEOUT_MS = 120_000;
 const ROUTING_BUDGET_MS = 60_000;
 /** How often a not-yet-routable address is asked again. */
 const ROUTING_POLL_MS = 1_000;
+/** One routability probe: a keyless request, so a stall is bounded like a door check. */
+const ROUTING_PROBE_TIMEOUT_MS = 10_000;
 /**
  * How many routable answers in a row make the name settled rather than merely
  * seen. A brand-new workers.dev name answers 1042 from some edges for ~10s after
  * the first edge answers it, and the door loop reads the Worker once a second
  * for the length of the case, so one good answer is not enough to start it.
+ *
+ * Each of these answers is read on its own connection (see `keylessPost`), so the
+ * streak counts distinct connections rather than one pooled socket: a pooled
+ * socket proves one edge knows the name, which is exactly what the loop cannot
+ * rely on.
  */
 const ROUTING_STABLE_POLLS = 10;
+/**
+ * How long the door loop tolerates Cloudflare's own not-yet-routed page before it
+ * counts one as a failed answer.
+ *
+ * The routability wait proves the name answers on ten distinct connections, but
+ * the loop's connections reach other edges, and an edge that has not learned a
+ * name created seconds ago answers Cloudflare's `error 1042` page instead of the
+ * door. That page is the edge not routing the name, not the door failing, so it
+ * is retried for this window measured from the loop's start. A real door failure
+ * — a 5xx, a refused key, a wrong tool list — is recorded at once, and after the
+ * window a 1042 is recorded too, so a name that never becomes routable still
+ * fails the case.
+ */
+const DOOR_SETTLING_MS = 30_000;
 
 /** A 36-character UUID: the only shape a version id may have. */
 const UUID_IN_LINE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/;
@@ -470,9 +493,10 @@ async function openShipStack(run: string): Promise<ShipStack> {
         continue;
       }
       // The deployment list knows the version; the edge may not know the name.
-      if (!(await waitUntilRoutable(workerDoorUrl(name)))) {
+      const wait = await waitUntilRoutable(workerDoorUrl(name));
+      if (!wait.routable) {
         serving = null;
-        detail = `${detail}\n${name} never answered on its own workers.dev address`;
+        detail = `${detail}\n${name} never answered on its own workers.dev address: routable after ${wait.line}`;
         continue;
       }
       // Routable, so the deployment is settled: this is the one read the case's
@@ -688,23 +712,61 @@ function lineContaining(output: string, needle: string): string {
   return line ?? `<no line containing ${needle}>`;
 }
 
-/** One keyless JSON-RPC POST, so a refused or exploded door is read as its HTTP answer. */
+/**
+ * One keyless JSON-RPC POST on its own connection, so a refused or exploded door
+ * is read as its HTTP answer.
+ *
+ * `fetch` pools sockets, so ten answers from one pooled connection say nothing
+ * about the edge the door loop will reach a second later. Each probe therefore
+ * opens its own connection and asks the server to close it (`connection: close`),
+ * which is what makes a routability streak count distinct connections.
+ */
 async function keylessPost(url: string): Promise<{ status: number; body: string }> {
-  const response = await fetch(url, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
-    body: JSON.stringify({
-      jsonrpc: '2.0',
-      id: 1,
-      method: 'initialize',
-      params: {
-        protocolVersion: '2025-06-18',
-        capabilities: {},
-        clientInfo: { name: 'ship-001', version: '0.0.0' },
-      },
-    }),
+  const target = new URL(url);
+  const payload = JSON.stringify({
+    jsonrpc: '2.0',
+    id: 1,
+    method: 'initialize',
+    params: {
+      protocolVersion: '2025-06-18',
+      capabilities: {},
+      clientInfo: { name: 'ship-001', version: '0.0.0' },
+    },
   });
-  return { status: response.status, body: await response.text() };
+  const options = {
+    method: 'POST',
+    // A fresh connection per probe: `agent: false` keeps no socket to reuse.
+    agent: false,
+    headers: {
+      'content-type': 'application/json',
+      accept: 'application/json, text/event-stream',
+      connection: 'close',
+      'content-length': Buffer.byteLength(payload),
+    },
+    timeout: ROUTING_PROBE_TIMEOUT_MS,
+  };
+
+  return new Promise((resolve, reject) => {
+    const onResponse = (response: IncomingMessage): void => {
+      let body = '';
+      response.setEncoding('utf8');
+      response.on('data', (chunk: string) => {
+        body += chunk;
+      });
+      response.on('end', () => {
+        resolve({ status: response.statusCode ?? 0, body });
+      });
+    };
+    const request =
+      target.protocol === 'https:'
+        ? https.request(target, options, onResponse)
+        : http.request(target, options, onResponse);
+    request.on('timeout', () => {
+      request.destroy(new Error(`no answer within ${ROUTING_PROBE_TIMEOUT_MS} ms`));
+    });
+    request.on('error', reject);
+    request.end(payload);
+  });
 }
 
 /**
@@ -751,14 +813,25 @@ function routeErrorCode(body: string): string | undefined {
  *
  * One good answer is not enough: the route lands per edge, so a name answers the
  * door from one edge while another still says 1042 for several seconds. The wait
- * therefore requires `ROUTING_STABLE_POLLS` answers in a row, which is what
- * makes the name settled before a twenty-second door loop starts reading it.
+ * therefore requires `ROUTING_STABLE_POLLS` answers in a row, each on its own
+ * connection, which is what makes the name settled before a twenty-second door
+ * loop starts reading it.
  *
  * Only Cloudflare's own error page is waited for. Anything else — a 401, a 500,
  * a tool list — is a routable answer and is used exactly as before, so the wait
  * can never turn a real failure into a pass.
+ *
+ * The `routable after` line is returned as well as printed, so a case whose name
+ * never becomes routable fails with that line in its message instead of a bare
+ * timeout.
  */
-async function waitUntilRoutable(doorUrl: string): Promise<boolean> {
+interface RoutabilityWait {
+  readonly routable: boolean;
+  /** The `routable after` line, printed and returned. */
+  readonly line: string;
+}
+
+async function waitUntilRoutable(doorUrl: string): Promise<RoutabilityWait> {
   const started = Date.now();
   let attempts = 0;
   let streak = 0;
@@ -772,11 +845,9 @@ async function waitUntilRoutable(doorUrl: string): Promise<boolean> {
       last = code === undefined ? `HTTP ${answer.status}` : `HTTP ${answer.status} error ${code}`;
       streak = code === undefined ? streak + 1 : 0;
       if (streak >= ROUTING_STABLE_POLLS) {
-        observe(
-          'routable after',
-          `${Date.now() - started} ms, ${attempts} poll(s), ${streak} answer(s) in a row, last ${last}`
-        );
-        return true;
+        const line = `${Date.now() - started} ms, ${attempts} poll(s), ${streak} answer(s) in a row on distinct connections, last ${last}`;
+        observe('routable after', line);
+        return { routable: true, line };
       }
     } catch (error) {
       last = error instanceof Error ? error.message : String(error);
@@ -785,11 +856,9 @@ async function waitUntilRoutable(doorUrl: string): Promise<boolean> {
     await sleep(ROUTING_POLL_MS);
   }
 
-  observe(
-    'routable after',
-    `gave up after ${ROUTING_BUDGET_MS} ms, ${attempts} poll(s), longest streak ${streak}, last ${last}`
-  );
-  return false;
+  const line = `gave up after ${ROUTING_BUDGET_MS} ms, ${attempts} poll(s), longest streak ${streak}, last ${last}`;
+  observe('routable after', line);
+  return { routable: false, line };
 }
 
 interface DoorLoop {
@@ -797,9 +866,28 @@ interface DoorLoop {
   readonly answers: string[][];
   /** One entry per failed session; the whole point is that this stays empty. */
   readonly failures: string[];
+  /**
+   * One entry per session that failed on Cloudflare's own not-yet-routed page
+   * inside the settling window. Retried, never counted as a failed answer.
+   */
+  readonly edgeRetries: string[];
   /** The HTTP status of every share-page sample. */
   readonly shareStatuses: number[];
   stop(): Promise<void>;
+}
+
+/**
+ * True when a failed session's message carries Cloudflare's own error page.
+ *
+ * The MCP client's `StreamableHTTPError` message is
+ * `Error POSTing to endpoint: <body>`, so the body is what is classified — the
+ * same `routeErrorCode` the routability wait uses. A door's own failure (a 5xx
+ * body, a `KEY_REVOKED` refusal, a wrong tool list) carries none of those
+ * markers and is a real failed answer.
+ */
+function isEdgePageFailure(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error);
+  return routeErrorCode(message) !== undefined;
 }
 
 /**
@@ -809,19 +897,35 @@ interface DoorLoop {
  * Every iteration builds its own transport and its own client: the door is
  * stateless, and a loop that reused one connection would report the first
  * answer twenty times instead of twenty answers.
+ *
+ * A session that fails on Cloudflare's own not-yet-routed page is retried, not
+ * recorded: the name was created seconds ago and an edge that has not learned it
+ * answers `error 1042` instead of the door. That is the edge not routing the
+ * name, not the door failing, so it is tolerated for `DOOR_SETTLING_MS` measured
+ * from the loop's start. A real door failure — a 5xx, a refused key, a wrong tool
+ * list — is recorded at once, and after the window a 1042 is recorded too.
  */
 function startDoorLoop(doorUrl: string, key: string): DoorLoop {
   const answers: string[][] = [];
   const failures: string[] = [];
+  const edgeRetries: string[] = [];
   const shareStatuses: number[] = [];
   let running = true;
+  // Fixed, and measured from the loop's start rather than from each failure: a
+  // name that never becomes routable must still fail the case.
+  const settledBy = Date.now() + DOOR_SETTLING_MS;
 
   const door = (async () => {
     while (running) {
       try {
         answers.push(await toolNames(doorUrl, key));
       } catch (error) {
-        failures.push(error instanceof Error ? error.message : String(error));
+        const message = error instanceof Error ? error.message : String(error);
+        if (isEdgePageFailure(error) && Date.now() < settledBy) {
+          edgeRetries.push(message);
+        } else {
+          failures.push(message);
+        }
       }
       await sleep(1_000);
     }
@@ -841,6 +945,7 @@ function startDoorLoop(doorUrl: string, key: string): DoorLoop {
   return {
     answers,
     failures,
+    edgeRetries,
     shareStatuses,
     async stop(): Promise<void> {
       running = false;
@@ -1047,7 +1152,7 @@ describe('SHIP-001 — an archive version is judged on its own address before it
         }
         observe(
           'door answers during the gate',
-          `${loop.answers.length} answer(s), ${loop.failures.length} failure(s)`
+          `${loop.answers.length} answer(s), ${loop.failures.length} failure(s), ${loop.edgeRetries.length} edge page(s) retried`
         );
         observe('share page samples', loop.shareStatuses);
         expect(

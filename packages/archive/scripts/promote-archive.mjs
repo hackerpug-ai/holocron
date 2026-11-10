@@ -83,6 +83,8 @@
 
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import http from 'node:http';
+import https from 'node:https';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkForwardOnly, DEFAULT_MIGRATIONS_DIR } from './check-forward-only-migrations.mjs';
@@ -313,6 +315,53 @@ function routeErrorCode(body) {
 }
 
 /**
+ * One routability probe on its own connection.
+ *
+ * `fetch` pools sockets, so a streak of answers from one pooled connection says
+ * nothing about the edge the check will reach a second later. Each probe opens
+ * its own connection and asks the server to close it (`connection: close`), so
+ * the streak counts distinct connections.
+ */
+function probeOnce(url) {
+  const target = new URL(url);
+  const payload = JSON.stringify(ROUTABLE_PROBE_REQUEST);
+  const options = {
+    method: 'POST',
+    // A fresh connection per probe: `agent: false` keeps no socket to reuse.
+    agent: false,
+    headers: {
+      'content-type': 'application/json',
+      accept: 'application/json, text/event-stream',
+      connection: 'close',
+      'content-length': Buffer.byteLength(payload),
+    },
+    timeout: ROUTABLE_PROBE_TIMEOUT_MS,
+  };
+
+  return new Promise((resolve, reject) => {
+    const onResponse = (response) => {
+      let body = '';
+      response.setEncoding('utf8');
+      response.on('data', (chunk) => {
+        body += chunk;
+      });
+      response.on('end', () => {
+        resolve({ status: response.statusCode ?? 0, body });
+      });
+    };
+    const request =
+      target.protocol === 'https:'
+        ? https.request(target, options, onResponse)
+        : http.request(target, options, onResponse);
+    request.on('timeout', () => {
+      request.destroy(new Error(`no answer within ${ROUTABLE_PROBE_TIMEOUT_MS} ms`));
+    });
+    request.on('error', reject);
+    request.end(payload);
+  });
+}
+
+/**
  * Waits until `address` answers something that is not Cloudflare's own error page.
  *
  * A version uploaded a second ago is not routable on its Version Preview
@@ -327,6 +376,10 @@ function routeErrorCode(body) {
  * 500, a tool list — ends the wait at once and is judged by the check exactly
  * as before, and an address that never becomes routable is still handed to the
  * check, so a candidate that is genuinely dead or broken is still refused.
+ *
+ * Each probe is its own connection, so the streak counts distinct connections
+ * rather than one pooled socket: a pooled socket proves one edge knows the
+ * address, which is exactly what the check cannot rely on.
  */
 async function waitUntilRoutable(address, label) {
   const started = Date.now();
@@ -336,17 +389,9 @@ async function waitUntilRoutable(address, label) {
 
   while (Date.now() - started < ROUTABLE_BUDGET_MS) {
     attempts += 1;
-    let response;
+    let answer;
     try {
-      response = await fetch(`${address}/mcp`, {
-        method: 'POST',
-        headers: {
-          'content-type': 'application/json',
-          accept: 'application/json, text/event-stream',
-        },
-        body: JSON.stringify(ROUTABLE_PROBE_REQUEST),
-        signal: AbortSignal.timeout(ROUTABLE_PROBE_TIMEOUT_MS),
-      });
+      answer = await probeOnce(`${address}/mcp`);
     } catch (error) {
       last = error instanceof Error ? error.message : String(error);
       streak = 0;
@@ -354,13 +399,12 @@ async function waitUntilRoutable(address, label) {
       continue;
     }
 
-    const body = await response.text();
-    const code = routeErrorCode(body);
-    last = code === undefined ? `HTTP ${response.status}` : `HTTP ${response.status} error ${code}`;
+    const code = routeErrorCode(answer.body);
+    last = code === undefined ? `HTTP ${answer.status}` : `HTTP ${answer.status} error ${code}`;
     streak = code === undefined ? streak + 1 : 0;
     if (streak >= ROUTABLE_STABLE_POLLS) {
       console.log(
-        `${label}: routable after ${String(Date.now() - started)} ms (${String(attempts)} poll(s), ${String(streak)} in a row, ${last})`
+        `${label}: routable after ${String(Date.now() - started)} ms (${String(attempts)} poll(s), ${String(streak)} in a row on distinct connections, ${last})`
       );
       return;
     }
