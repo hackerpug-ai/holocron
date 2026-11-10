@@ -136,6 +136,7 @@
    "manual_physical": false,
    "red_proof": ".tmp/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/e2e-evidence/J-OPERATE.red.log",
    "run_cmd": "pnpm -C packages/archive exec vitest run tests/sprint-06/j-operate.e2e.test.ts -t J-OPERATE",
+   "timeout_min": 45,
    "scope": "journey",
    "surface_policy": ".spec/e2e-policy/operate-journey-surface.json",
    "test": "packages/archive/tests/sprint-06/j-operate.e2e.test.ts",
