@@ -2,6 +2,15 @@
  * LOAD-006 — the rebuild of last resort: the whole corpus into a NEW index with a
  * second provider, and the first index left exactly as it was.
  *
+ * **WITHDRAWN 2026-11-09 by owner ruling (`SPRINT.md`, owner answer 7).** The
+ * OpenAI `text-embedding-3-small` fallback rebuild is withdrawn: Cloudflare
+ * Workers AI `bge-large-en-v1.5` at 1024 dimensions is the only embedding
+ * provider, no `OPENAI_API_KEY` is used, no second provider's index is created or
+ * promoted, and gate step 31 must not be run. A meaning-search parity failure is
+ * now remediated as a product defect against the same 1024-dimension space. This
+ * module is retained for the record, not as a live path: `holo migrate reembed`
+ * still runs it unchanged, and its help says it is withdrawn.
+ *
  * A Vectorize index fixes its dimension and its metric when it is created, and
  * this archive's first index is 1024 numbers from Workers AI's
  * `bge-large-en-v1.5`. If meaning-search parity fails, the PRD's only fallback is
