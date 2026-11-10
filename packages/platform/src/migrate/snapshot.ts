@@ -55,6 +55,7 @@ import { sha256Hex } from '../blob/utils.ts';
 import { checkBlobs, formatBytes, streamBlobs } from './blobs.ts';
 import { formatCount } from './export.ts';
 import { type LocalCluster, pgTool, startCluster } from './local-cluster.ts';
+import { firstLine } from './proc.ts';
 import {
   SNAPSHOT_MANIFEST_FILE,
   type SnapshotManifest,
@@ -214,15 +215,6 @@ async function foreignSchemas(source: MigrateSource): Promise<string[]> {
     names.push(name);
   }
   return names;
-}
-
-/** The first non-empty line of a tool's stderr — what a person reads first. */
-function firstLine(stderr: string): string {
-  const line = stderr
-    .split('\n')
-    .map((entry) => entry.trim())
-    .find((entry) => entry.length > 0);
-  return line ?? 'no output';
 }
 
 /** A URL's credential never reaches a file this run writes. */
