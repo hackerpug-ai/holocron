@@ -26,7 +26,7 @@
  * - No postmaster started by this run survives it.
  *
  * Gating (never a skip):
- *   - Without PLATFORM_IT=1 the lane throws its named refusal in `beforeAll`.
+ *   - Without PLATFORM_IT=1 the file throws its named refusal at module load.
  *   - A fleet `embed` role that is down fails here with the seed's own refusal,
  *     because `seed:e2e --search-corpus` probes it before writing a row.
  *
@@ -52,11 +52,12 @@ import {
   OLD_SYSTEM_SOURCE,
   openSource,
 } from '../../../src/migrate/source.ts';
+import { requirePlatformIt } from '../helpers/require-platform-it.ts';
 import { buildFixtureWorld, type FixtureWorld } from './harness/fixture-world.ts';
 
-const execFileAsync = promisify(execFile);
+requirePlatformIt('MOVE-010 MOVE-FOUNDATION-SOURCE');
 
-const PLATFORM_IT = process.env.PLATFORM_IT === '1';
+const execFileAsync = promisify(execFile);
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(HERE, '../../../../..');
@@ -121,11 +122,6 @@ async function refusalOf(source: MigrateSource, statement: string): Promise<Migr
 }
 
 beforeAll(async () => {
-  if (!PLATFORM_IT) {
-    throw new Error(
-      'MOVE-010 MOVE-FOUNDATION-SOURCE refuses to run without PLATFORM_IT=1 (never in CI, never skipped)'
-    );
-  }
   runDir = mkdtempSync(join(tmpdir(), 'move-010-'));
   fixture = await buildFixtureWorld(runDir, { runId: `m010_${process.pid.toString(36)}` });
 }, FIXTURE_TIMEOUT_MS);

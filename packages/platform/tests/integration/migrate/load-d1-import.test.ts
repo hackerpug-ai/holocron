@@ -23,8 +23,8 @@
  * Everything is real: the bundle is written by MOVE-011's `writeBundle`, its
  * passages are cut by the archive's own `chunkDocument`, and the rows land in a
  * throwaway D1 through the LOAD-001 REST client. Nothing is mocked and nothing is
- * skipped: without `PLATFORM_IT=1` each case throws its named refusal, so an unset
- * gate is a failed task rather than a green no-op.
+ * skipped: without `PLATFORM_IT=1` the file throws its named refusal at module
+ * load, so an unset gate is a failed task rather than a green no-op.
  *
  * The corpus is 40 real markdown files under `.spec/prds/archive-fulcrum-split/`,
  * plus one content-addressed file object built from the first document's bytes and
@@ -67,7 +67,12 @@ import {
   readMaxRowBytes,
 } from '../../../src/migrate/load/d1-import.ts';
 import { STAGES } from '../../../src/migrate/stage-list.ts';
+import { requirePlatformIt } from '../helpers/require-platform-it.ts';
 import { createPrivateStack, type PrivateStack } from './harness/private-stack.ts';
+
+requirePlatformIt(
+  'LOAD-002 LOAD-IMPORT-RESUME + LOAD-IMPORT-ROW-GUARD + LOAD-IMPORT-WRITER-NULL-FTS'
+);
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 /** This file → migrate → integration → tests → platform → repo root. */
@@ -87,7 +92,6 @@ const IMPORT_MODULE = join(
 /** Where this task's per-case logs live. */
 const LOG_ROOT = join(REPO_ROOT, '.tmp', 'LOAD-002');
 
-const PLATFORM_IT = process.env.PLATFORM_IT === '1';
 /** The runtime the platform package's own CLI runs on. */
 const BUN = process.env.BUN_BIN ?? 'bun';
 
@@ -101,9 +105,6 @@ const RESUME_CHUNK_FLOOR = 6;
 const WRITER_LINE = 17;
 /** The document whose body the row-guard case grows past the limit. */
 const OVERSIZE_DOCUMENT = 7;
-
-const GATE_REFUSAL =
-  'LOAD-002 requires PLATFORM_IT=1: these cases build a real private Cloudflare stack, load real rows into a real D1 and must be evidence, never a skip';
 
 /**
  * The one line the loader prints after it rebuilds the full-text index and
@@ -518,7 +519,6 @@ afterAll(async () => {
 
 describe('LOAD-002 — the bundle into the rehearsal D1', () => {
   it('LOAD-IMPORT-RESUME', async () => {
-    if (!PLATFORM_IT) throw new Error(GATE_REFUSAL);
     const log = openCaseLog('LOAD-002-RESUME');
     const caseDir = join(LOG_ROOT, 'LOAD-002-RESUME');
     rmSync(caseDir, { recursive: true, force: true });
@@ -653,7 +653,6 @@ describe('LOAD-002 — the bundle into the rehearsal D1', () => {
   }, 600_000);
 
   it('LOAD-IMPORT-ROW-GUARD', async () => {
-    if (!PLATFORM_IT) throw new Error(GATE_REFUSAL);
     const log = openCaseLog('LOAD-IMPORT-ROW-GUARD');
     const caseDir = join(LOG_ROOT, 'LOAD-IMPORT-ROW-GUARD');
     rmSync(caseDir, { recursive: true, force: true });
@@ -748,7 +747,6 @@ describe('LOAD-002 — the bundle into the rehearsal D1', () => {
   }, 900_000);
 
   it('LOAD-IMPORT-WRITER-NULL-FTS', async () => {
-    if (!PLATFORM_IT) throw new Error(GATE_REFUSAL);
     const log = openCaseLog('LOAD-IMPORT-WRITER-NULL-FTS');
     const caseDir = join(LOG_ROOT, 'LOAD-IMPORT-WRITER-NULL-FTS');
     rmSync(caseDir, { recursive: true, force: true });

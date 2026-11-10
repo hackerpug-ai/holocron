@@ -28,8 +28,8 @@
  *   particular container is up or down, so the sprint's operator gate (which
  *   stops and starts the scheduler) cannot turn this into a false red.
  *
- * Gating (never a skip): without `PLATFORM_IT=1` the lane throws its named
- * refusal in `beforeAll`; when the fleet's `embed` role is down the old
+ * Gating (never a skip): without `PLATFORM_IT=1` the file throws its named
+ * refusal at module load; when the fleet's `embed` role is down the old
  * system's own seed refuses before writing a row, and that refusal fails here.
  *
  * The runner writes nothing and stops nothing: the only process this file stops
@@ -51,11 +51,12 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import postgres from 'postgres';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { requirePlatformIt } from '../helpers/require-platform-it.ts';
 import { buildFixtureWorld, type FixtureWorld } from './harness/fixture-world.ts';
 
-const execFileAsync = promisify(execFile);
+requirePlatformIt('MOVE-003 MOVE-WRITERS-GUARD');
 
-const PLATFORM_IT = process.env.PLATFORM_IT === '1';
+const execFileAsync = promisify(execFile);
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(HERE, '../../../../..');
@@ -280,11 +281,6 @@ function stopScheduler(): void {
 }
 
 beforeAll(async () => {
-  if (!PLATFORM_IT) {
-    throw new Error(
-      'MOVE-003 MOVE-WRITERS-GUARD refuses to run without PLATFORM_IT=1 (never in CI, never skipped)'
-    );
-  }
   runDir = mkdtempSync(join(tmpdir(), 'move-003-'));
   schedulerLog = join(runDir, 'scheduler.log');
   fixture = await buildFixtureWorld(runDir, { runId: `m003_${process.pid.toString(36)}` });

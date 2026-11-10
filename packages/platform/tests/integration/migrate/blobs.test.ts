@@ -24,7 +24,7 @@
  *   pulls nothing, and prints the empty live server mount beside it.
  *
  * Gating (never a skip):
- *   - Without PLATFORM_IT=1 each lane throws its named refusal in `beforeAll`.
+ *   - Without PLATFORM_IT=1 the file throws its named refusal at module load.
  *   - A fleet `embed` role that is down fails the fixture world with the seed's
  *     own refusal, because `seed:e2e --search-corpus` probes it before writing.
  *   - The old-system lane fails with the host's own words when `ssh holocron`
@@ -47,11 +47,12 @@ import { promisify } from 'node:util';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { streamBlobs } from '../../../src/migrate/blobs.ts';
 import { openSource } from '../../../src/migrate/source.ts';
+import { requirePlatformIt } from '../helpers/require-platform-it.ts';
 import { buildFixtureWorld, type FixtureWorld } from './harness/fixture-world.ts';
 
-const execFileAsync = promisify(execFile);
+requirePlatformIt('MOVE-002 MOVE-BLOBS-CHECKSUM + MOVE-BLOBS-OLD-SYSTEM');
 
-const PLATFORM_IT = process.env.PLATFORM_IT === '1';
+const execFileAsync = promisify(execFile);
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(HERE, '../../../../..');
@@ -149,11 +150,6 @@ function lineNaming(stdout: string, id: string): string {
 
 describe('MOVE-BLOBS-CHECKSUM', () => {
   beforeAll(async () => {
-    if (!PLATFORM_IT) {
-      throw new Error(
-        'MOVE-002 MOVE-BLOBS-CHECKSUM refuses to run without PLATFORM_IT=1 (never in CI, never skipped)'
-      );
-    }
     runDir = mkdtempSync(join(tmpdir(), 'move-002-'));
     fixture = await buildFixtureWorld(runDir, { runId: `m002_${process.pid.toString(36)}` });
   }, FIXTURE_TIMEOUT_MS);
@@ -271,14 +267,6 @@ describe('MOVE-BLOBS-CHECKSUM', () => {
 });
 
 describe('MOVE-BLOBS-OLD-SYSTEM', () => {
-  beforeAll(() => {
-    if (!PLATFORM_IT) {
-      throw new Error(
-        'MOVE-002 MOVE-BLOBS-OLD-SYSTEM refuses to run without PLATFORM_IT=1 (never in CI, never skipped)'
-      );
-    }
-  });
-
   it(
     'AC-2 TC-3 TC-5: all 1,155 file objects are found in the Docker volume and checked on the host, beside the empty live mount',
     async () => {

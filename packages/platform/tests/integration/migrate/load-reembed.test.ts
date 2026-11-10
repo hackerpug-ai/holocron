@@ -81,7 +81,10 @@ import {
 } from '../../../src/migrate/load/reembed.ts';
 import { startCluster } from '../../../src/migrate/local-cluster.ts';
 import { STAGES } from '../../../src/migrate/stage-list.ts';
+import { requirePlatformIt } from '../helpers/require-platform-it.ts';
 import { createPrivateStack, type PrivateStack } from './harness/private-stack.ts';
+
+requirePlatformIt('LOAD-005 FLOW-MIGR01-vectors-remote-before-switch + LOAD-EMBED-NO-FLEET-IMPORT');
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 /** This file → migrate → integration → tests → platform → repo root. */
@@ -99,8 +102,6 @@ const EVIDENCE_ROOT = join(
   'sprint-04-watch-the-move-and-know-it-worked',
   'e2e-evidence'
 );
-
-const PLATFORM_IT = process.env.PLATFORM_IT === '1';
 
 /** The two locked flows this file plays. */
 const FLOW = 'FLOW-MIGR01-vectors-remote-before-switch';
@@ -123,9 +124,6 @@ const FOREIGN_TEXT = 'an unrelated sentence that is not in the corpus';
 const FLOW_TIMEOUT_MS = 780_000;
 /** The ripgrep case needs no stack; it only needs a directory walk. */
 const NO_FLEET_TIMEOUT_MS = 60_000;
-
-const GATE_REFUSAL =
-  'LOAD-005 requires PLATFORM_IT=1: these cases build a real private Cloudflare stack, embed through the real Workers AI model and read a real private Postgres, and must be evidence, never a skip';
 
 /**
  * The local fleet's embedding imports, assembled from parts.
@@ -630,7 +628,6 @@ describe('LOAD-005 — the vectors the new archive makes for itself', () => {
   it(
     FLOW,
     async () => {
-      if (!PLATFORM_IT) throw new Error(GATE_REFUSAL);
       const log = openCaseLog(FLOW);
       const caseDir = join(LOG_ROOT, FLOW);
       rmSync(caseDir, { recursive: true, force: true });
@@ -1001,7 +998,6 @@ describe('LOAD-005 — the vectors the new archive makes for itself', () => {
   it(
     NO_FLEET,
     async () => {
-      if (!PLATFORM_IT) throw new Error(GATE_REFUSAL);
       const log = openCaseLog(NO_FLEET);
 
       // The control first: if the pattern cannot see the fleet's client in the

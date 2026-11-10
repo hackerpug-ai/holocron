@@ -6,8 +6,9 @@
  * and its own Vectorize index (`holocron-archive-passages-preview`). It asks
  * `readDestination` and it asks wrangler and Cloudflare's own APIs, then compares
  * the two answers. Read only: every statement this file sends is a SELECT and
- * every other call is a GET. Without `PLATFORM_IT=1` it throws its named refusal
- * rather than skipping, so an unset gate is a failed task, never a green no-op.
+ * every other call is a GET. Without `PLATFORM_IT=1` the file throws its named
+ * refusal at module load rather than skipping, so an unset gate is a failed task,
+ * never a green no-op.
  *
  * AC-2 (`MOVE-COPY-STAGE-RESUME`) drives the real stage runner in a real child
  * process, kills it with a real SIGKILL during stage 2, and reruns it. Nothing is
@@ -46,23 +47,14 @@ import {
 } from '../../../src/migrate/destination.ts';
 import { STAGES } from '../../../src/migrate/stage-list.ts';
 import { checkpointPath, runStages } from '../../../src/migrate/stages.ts';
+import { requirePlatformIt } from '../helpers/require-platform-it.ts';
+
+requirePlatformIt('MOVE-011 MOVE-COPY-DESTINATION-READER');
 
 const SRC_DIR = path.resolve(import.meta.dirname, '../../../src/migrate');
 const REPO_ROOT = path.resolve(import.meta.dirname, '../../../../..');
 const ARCHIVE_DIR = path.join(REPO_ROOT, 'packages/archive');
 const WRANGLER_BIN = path.join(REPO_ROOT, 'node_modules/.bin/wrangler');
-
-const PLATFORM_IT = process.env.PLATFORM_IT === '1';
-
-/**
- * The refusal this lane throws when the live services it reads are not reachable.
- *
- * Never a skip: a skipped case reports green while proving nothing, and this is
- * the only test of `readDestination()`'s production refusal and of its
- * 1,000-per-page vector listing.
- */
-const DESTINATION_READER_REFUSAL =
-  'MOVE-011 MOVE-COPY-DESTINATION-READER needs the deployed preview archive (its D1, bucket and Vectorize index) and a Cloudflare API token: run it with PLATFORM_IT=1.';
 
 /** A page of `list-vectors` is at most 1,000 ids on wrangler 4.127.1. */
 const VECTOR_PAGE_SIZE = 1000;
@@ -248,11 +240,11 @@ async function listPreviewBucketObjectsWithR2(): Promise<Array<{ key: string; si
 }
 
 describe('MOVE-COPY-DESTINATION-READER', () => {
+  // Never a skip: a skipped case reports green while proving nothing, and this is
+  // the only test of `readDestination()`'s production refusal and of its
+  // 1,000-per-page vector listing. The module-load gate above refuses without
+  // `PLATFORM_IT=1`.
   it('answers preview from its own D1, bucket and index, and refuses production by name', async () => {
-    // Never a skip: this case reads the deployed preview archive and Cloudflare's
-    // own APIs, and says so when they are not reachable.
-    if (!PLATFORM_IT) throw new Error(DESTINATION_READER_REFUSAL);
-
     const wranglerDocuments = countPreviewDocumentsWithWrangler();
     const wranglerVectorIds = listPreviewVectorIdsWithWrangler();
     const bucketObjects = await listPreviewBucketObjectsWithR2();
