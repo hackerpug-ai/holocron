@@ -152,7 +152,7 @@ Sprint 05, Sprint 07 · Dependent on: Sprint 01, Sprint 02
 
 | Flow ID | Kind | Gate step(s) | Owner task/AC | Test file/function | Replay |
 |---|---|---|---|---|---|
-| FLOW-MIGR01-counts-side-by-side | core | 10, 25, 28, 29 | MOVE-006/AC-1 | packages/platform/tests/integration/migrate/counts.test.ts :: FLOW-MIGR01-counts-side-by-side :: FLOW-MIGR01-vector-identity-holds | task |
+| FLOW-MIGR01-counts-side-by-side | core | 10, 25, 28, 29 | MOVE-006/AC-1 | packages/platform/tests/integration/migrate/counts.test.ts :: FLOW-MIGR01-counts-side-by-side | task |
 | FLOW-MIGR01-inventory-before-move | core | 2, 7 | MOVE-001/AC-1 | packages/platform/tests/integration/migrate/inventory.test.ts :: FLOW-MIGR01-inventory-before-move | task |
 | FLOW-MIGR01-mismatch-holds | edge | 26, 27 | MOVE-006/AC-2 | packages/platform/tests/integration/migrate/counts.test.ts :: FLOW-MIGR01-mismatch-holds | task |
 | FLOW-MIGR01-parity-searches | core | 10, 21, 22, 23, 24, 25 | MOVE-007/AC-1 | packages/platform/tests/integration/migrate/known-answers.test.ts :: FLOW-MIGR01-parity-searches | task |
