@@ -356,6 +356,27 @@ function vectorDetail(identity: VectorIdentity, countsEqual: boolean): string {
 }
 
 /**
+ * The `search vectors` row: equal counts are never enough on their own.
+ *
+ * `same` is the count comparison AND both id lists empty, so a right-sized index
+ * of wrong ids reads `differs` and the clause names how many passages have no
+ * vector and how many vectors have no passage (OBL-MIGR01-6). The row is built
+ * here rather than inline so the identity branch can be pinned on the pure
+ * comparison, with no index and no service:
+ * `tests/unit/migrate-parity-identity.test.ts`.
+ */
+export function vectorRow(sourceVectors: number, identity: VectorIdentity): CountRow {
+  const countsEqual = sourceVectors === identity.vectors;
+  return {
+    type: 'search vectors',
+    source: sourceVectors,
+    destination: identity.vectors,
+    same: countsEqual && identity.missing.length === 0 && identity.extra.length === 0,
+    detail: vectorDetail(identity, countsEqual),
+  };
+}
+
+/**
  * Reads both stores and answers every row, the left-behind groups, the creation
  * writer and the two identity checks.
  *
@@ -464,14 +485,7 @@ export async function countSides(options: {
       detail: shareDetail(comparison, shareCountsEqual),
     });
 
-    const vectorCountsEqual = sourceCountsRead.vectors === vectorIds.length;
-    rows.push({
-      type: 'search vectors',
-      source: sourceCountsRead.vectors,
-      destination: vectorIds.length,
-      same: vectorCountsEqual && vectors.missing.length === 0 && vectors.extra.length === 0,
-      detail: vectorDetail(vectors, vectorCountsEqual),
-    });
+    rows.push(vectorRow(sourceCountsRead.vectors, vectors));
 
     return {
       rows: ordered(rows),
