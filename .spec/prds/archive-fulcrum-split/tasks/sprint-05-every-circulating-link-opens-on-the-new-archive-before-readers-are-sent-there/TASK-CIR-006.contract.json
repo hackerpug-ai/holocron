@@ -22,7 +22,7 @@
         "type": "acceptance_criterion",
         "primary": true,
         "text": "A live link's figure is served from R2 byte-for-byte",
-        "verify": "pnpm -C packages/web exec playwright test e2e/sprint-05/figures.spec.ts",
+        "verify": "pnpm -C packages/web exec playwright test e2e/sprint-05/figures.spec.ts --grep \"AC-1\"",
         "scenario": {
           "must_observe": "sha256 equals the R2 object",
           "must_not_observe": "a withdrawn token's figure is refused",

@@ -7,7 +7,7 @@ Stack pages: `~/Projects/brain/docs/clean-code/stacks/typescript.md`, `bun.md`, 
 A pnpm/Turborepo monorepo whose product code lives under `packages/`:
 
 - `packages/archive` — Cloudflare Worker archive door (Bun, Hono, D1, R2). Product code in `src/door/`; tools in `src/door/tools/`; tests in `tests/` split by lane (`harness/`, `sprint-01/`).
-- `packages/platform` — Mastra + Hono + Postgres backend; CLI in `src/cli/`.
+- `packages/platform` — Mastra + Hono + Postgres backend; CLI in `src/cli/`. The `holo migrate` group and its runner live in `src/migrate/` (27 modules); the stage registry is `STAGES` in `src/migrate/stage-list.ts`.
 - `packages/mcp` — unified MCP server.
 - `packages/mobile` — Expo / React Native client.
 - `packages/web` — Next.js on Cloudflare (BFF + UI); its e2e contracts live in `e2e/contracts/`.
@@ -27,6 +27,8 @@ Root `bin/` holds operator CLIs; `scripts/` holds install helpers; `tests/` hold
 | Workerd lane tests | `packages/archive/tests/sprint-*/` + `vitest.workers.config.ts` |
 | Harness helpers | `packages/archive/tests/harness/` |
 | Platform CLI commands | `packages/platform/src/cli/commands/` |
+| Migration stages and the `holo migrate` runner | `packages/platform/src/migrate/` |
+| Platform integration tests | `packages/platform/tests/integration/<area>/` |
 | Web e2e contracts | `packages/web/e2e/contracts/` |
 
 ## What clean means here

@@ -22,7 +22,7 @@
         "type": "acceptance_criterion",
         "primary": true,
         "text": "Archive mode serves the token's own document from D1",
-        "verify": "pnpm -C packages/web exec playwright test e2e/sprint-05/archive-origin.spec.ts",
+        "verify": "pnpm -C packages/web exec playwright test e2e/sprint-05/archive-origin.spec.ts --grep \"AC-1\"",
         "scenario": {
           "must_observe": "the title and body match archive D1",
           "must_not_observe": "an unknown token does not silently render another document",
@@ -34,7 +34,7 @@
         "type": "acceptance_criterion",
         "primary": false,
         "text": "Without the binding the tunnel path is unchanged",
-        "verify": "pnpm -C packages/web exec playwright test e2e/sprint-05/archive-origin.spec.ts",
+        "verify": "pnpm -C packages/web exec playwright test e2e/sprint-05/archive-origin.spec.ts --grep \"AC-2\"",
         "scenario": {
           "must_observe": "the tunnel path is used",
           "must_not_observe": "archive mode is not entered",

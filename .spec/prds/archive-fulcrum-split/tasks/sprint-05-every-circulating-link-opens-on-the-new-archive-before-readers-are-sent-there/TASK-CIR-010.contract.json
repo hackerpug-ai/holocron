@@ -22,7 +22,7 @@
         "type": "acceptance_criterion",
         "primary": true,
         "text": "A phone gets the same page and figures",
-        "verify": "pnpm -C packages/web exec playwright test e2e/sprint-05/phone-sample.spec.ts",
+        "verify": "pnpm -C packages/web exec playwright test e2e/sprint-05/phone-sample.spec.ts --grep \"AC-1\"",
         "scenario": {
           "must_observe": "bytes equal the desktop response",
           "must_not_observe": "a sign-in redirect fails the test",

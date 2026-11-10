@@ -700,3 +700,33 @@ What did NOT change: the five-search count, q02–q05, the "exactly 1 search (q0
  ]
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "MOVE-006",
+  "commit_sha": "dbe17858c88d4b9d6a0e0b5f7ea95b3cbe9a2060",
+  "done": "Built MOVE-006's verdict: `counts.ts` (`countSides({snapshot, env})` reads the snapshot's restored Postgres read-only and the named environment's own D1/R2/Vectorize through MOVE-011's `readDestination`, counting a file object only when its `r2_key` is really in the bucket at the row's `byte_size`, comparing search vectors by id set against the D1 passage ids, and share tokens only through SHR-001's `compareShareLinks()` over `SOURCE_SHARE_LINKS_SQL`/`DESTINATION_SHARE_LINKS_SQL`), `parity.ts` (one report — header, seven padded rows built with MOVE-007's `padRow()`, the `left on the old system:` line, the creation-writer line, one `share link changed:` line per change with an 8-character token and `…`, MOVE-007's known-answer summary — and the verdict always last, naming every failing check), and the `parity` registration in the migrate group (no `--env` exits 2 with MOVE-011's sentence; a refused door key or dead fleet `embed` role exits 4). I watched it work on the real rehearsal stack: on the emptied archive every destination count is 0 and the last line starts `move: not done — documents differ: source 200, destination 0`; after the real `migrate rehearse` and its vectors every row reads `same` (documents 200/200, sources 200/200, passages 220/220, attachments 6/6, file objects 3/3, share tokens 19/19 identical, search vectors 220/220 every id matches a passage) with `creation writer recorded on 0 of 200 imported documents` and `move: done`; without `--searches` it says which file to pass; one carried link turned private keeps every count equal, names the document with `e2e-shar…` and holds `1 share link changed (listed above)`; one R2 object deleted by hand reads `file objects 3 2 differs` and the rehearse rerun uploads exactly it (`r2-upload: uploaded 1 of 1, re-uploaded 1, already verified 2`) until `move: done` returns.",
+  "deviations": [
+    "The worktree had no `node_modules`; I ran `pnpm install --frozen-lockfile --prefer-offline` (29 s) before any lane run.",
+    "The stored `wrangler` OAuth login expired mid-lane and its refresh produced an invalid token (`Invalid access token [code: 9109]`); I repaired it twice with `wrangler login --browser=false` plus the browser consent (Authorize) and re-ran, per the task's stated repair. No product change was involved.",
+    "`run_flow.py` overwrites the test's declared artifact with its own receipt after the run, so the test also prints what it observed (`[<flow>] observed: {...}`, keys redacted) — the copied GREEN logs therefore carry the printed rows, the verdicts, and each store's own count beside them."
+  ],
+  "concerns": [
+    "The repaired OAuth token lives ~1 hour; a lane pair that runs longer needs the same login repair mid-run (both green captures finished inside one token lifetime).",
+    "`counts.ts` reads the destination D1 through the LOAD lane's `createCfApi().rows` with an explicit SELECT-only guard, because MOVE-011's D1 path is private to `destination.ts` (write-prohibited); destination COUNTS still come only from `readDestination`.",
+    "The vector identity reads every D1 passage id (220 here, ~11,895 on the real archive) in one query and every Vectorize id in memory; acceptable at this size, worth paging for the production cutover.",
+    "Two config readers are in the graph (`destination.ts`'s JSONC parser and `load/cf-api.ts`'s); both read `packages/archive/wrangler.jsonc` as data and neither is modified here."
+  ],
+  "findings": [
+    "On the emptied rehearsal archive the honest report names 10 changed links and then `and 9 more share links changed`, and the verdict still leads with `documents differ: source 200, destination 0` — the table order the contract asks for.",
+    "With one link private, `share_links` reads `identical 18`, `live.destination 18` against `live.source 19`, one difference with `change: live_state_changed` and a 9-character token, and every count row still `same` — a count-only check would have read `move: done`.",
+    "The rehearse rerun on a bucket missing one object prints `export/d1-import/embed-queue: already complete — nothing changed` and only `r2-upload` acts, because LOAD-004's verify reads every object back instead of trusting `r2_key`."
+  ],
+  "scope_impact": [],
+  "feedback": [
+    "`run_flow.py --expect green` overwriting the flow's declared artifact makes it hard to keep the run's own observation beside the receipt; printing the observation to stdout (as done here) is the only durable path without touching the runner."
+  ]
+}
+```

@@ -89,6 +89,33 @@ export const INNER_RENDER_HEADER = "x-holocron-inner-render";
 export const CACHE_STATE_HEADER = "x-holocron-cache";
 
 /**
+ * RDR-003 — which Worker version produced this response.
+ *
+ * A candidate entered at 0% must be judged on its own render, and the only party
+ * that can attest which version answered is the Worker itself: Cloudflare routes
+ * a version-override request by percentages when the override is not applied
+ * (docs: "Verify that version overrides were applied"), so a probe that trusts a
+ * 200 would promote a build nobody rendered. Every `/d/` response this file
+ * returns carries this header, and the promotion script accepts a candidate only
+ * on a response whose value equals the candidate's own id.
+ *
+ * Derived per response from the `CF_VERSION_METADATA` binding, never from the
+ * request, and absent where the binding is absent (bindings-less dev stacks).
+ */
+export const VERSION_HEADER = "x-holocron-version";
+
+/**
+ * Cloudflare's version-override request header (a Dictionary Structured Header
+ * whose key is the Worker name). Set on the `env.SELF` cache-fill subrequest only:
+ * a service-binding subrequest carries an override only when the header is on it,
+ * so a candidate's page must be rendered by the candidate or its check is a lie.
+ */
+const VERSION_OVERRIDES_HEADER = "cloudflare-workers-version-overrides";
+
+/** The Worker's name as the version-override dictionary keys it (`wrangler.jsonc` name). */
+const WORKER_NAME = "holocron-web";
+
+/**
  * The self service binding (wrangler.jsonc `services`, name fixed here).
  * Real edge refuses a same-zone `fetch(request.url, …)` with the interstitial
  * `error code: 1042`, so the cache-fill render re-enters this same Worker
@@ -102,11 +129,42 @@ export const CACHE_STATE_HEADER = "x-holocron-cache";
 interface WorkerBindings {
   SELF?: { fetch: (request: Request) => Promise<Response> };
   PUBLIC_DOCS_ORIGIN?: string;
+  /**
+   * RDR-003: the version metadata binding (`wrangler.jsonc`
+   * `version_metadata.binding`). Cloudflare resolves it per invocation to the
+   * version that is serving THIS request, so a candidate entered at 0% and
+   * probed through `Cloudflare-Workers-Version-Overrides` reads its own id —
+   * never the id of the version that serves readers. Absent on a bindings-less
+   * dev stack, where the boundary keeps today's behavior exactly.
+   */
+  CF_VERSION_METADATA?: { id?: string; tag?: string; timestamp?: string };
 }
 
 function selfRenderBinding(): WorkerBindings["SELF"] | undefined {
   const binding = (env as WorkerBindings).SELF;
   return binding && typeof binding.fetch === "function" ? binding : undefined;
+}
+
+/**
+ * The Worker version serving this request, from the binding — never from the
+ * request.
+ *
+ * RDR-003 pins two things to it: the `caches.default` key (so a candidate can
+ * neither read nor fill the pages production has cached) and the `env.SELF`
+ * render subrequest (so a candidate's page is rendered by the candidate, not by
+ * the version that still has 100% of reader traffic). The client cannot influence
+ * either: the binding is resolved by the runtime from the script that is running,
+ * while a request header would be attacker-chosen.
+ *
+ * Null when the binding is absent (a bindings-less dev stack) or carries no id:
+ * every consumer then keeps the pre-RDR-003 behavior, so the local public-cache
+ * suites and `scripts/verify-public-cache.mjs` behave as they do today.
+ */
+function servingVersionId(): string | null {
+  const id = (env as WorkerBindings).CF_VERSION_METADATA?.id;
+  if (typeof id !== "string") return null;
+  const trimmed = id.trim();
+  return trimmed.length > 0 ? trimmed : null;
 }
 
 /**
@@ -198,11 +256,25 @@ function isOperatorRoute(pathname: string): boolean {
  * (vinext's ISR cache keys the bare request URL and stores its own
  * Vary-bearing headers, which this boundary must never serve — public
  * document responses are identity-free).
+ *
+ * RDR-003: the key carries the serving version (`/__public-cache/<version id>`)
+ * whenever the version binding answers, so a candidate can neither read the
+ * pages production has cached nor fill production's entries with its own bytes.
+ * A promoted version starts with a cold cache in each data centre and fills it
+ * on the first request; that is the price of never serving an unjudged build.
+ * Without the binding (bindings-less dev stacks) the key is exactly today's, so
+ * the local public-cache suites keep observing MISS then HIT unchanged.
  */
-function cacheKeyRequest(request: NextRequest): Request {
+function cacheKeyRequest(
+  request: NextRequest,
+  version: string | null,
+): Request {
   const url = new URL(request.url);
   const origin = canonicalDocumentOrigin() ?? url.origin;
-  return new Request(`${origin}/__public-cache${url.pathname}`, {
+  const namespace = version
+    ? `/__public-cache/${encodeURIComponent(version)}`
+    : "/__public-cache";
+  return new Request(`${origin}${namespace}${url.pathname}`, {
     method: "GET",
   });
 }
@@ -231,6 +303,20 @@ function cacheObservation(
 function stampCacheObservation(headers: Headers, state: "HIT" | "MISS"): void {
   headers.set(CACHE_STATE_HEADER, state);
   headers.set("cf-cache-status", state);
+}
+
+/**
+ * RDR-003 — attest which version produced this response.
+ *
+ * Every `/d/` branch this file returns through (HIT, MISS, redirect, the 502 on a
+ * failed render, and the transient no-store branch) stamps it, because a probe
+ * that accepts a response from any version would promote a build nobody rendered.
+ * The value is the binding's id for THIS invocation and is never read from or
+ * written to the request; without the binding nothing is stamped and the wire is
+ * exactly as it was before RDR-003.
+ */
+function stampServingVersion(headers: Headers, version: string | null): void {
+  if (version) headers.set(VERSION_HEADER, version);
 }
 
 export async function proxy(request: NextRequest, event: NextFetchEvent) {
@@ -283,6 +369,10 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
     });
   }
 
+  // RDR-003: the version serving THIS request, from the binding. It pins the
+  // cache key below and the render subrequest further down; null (bindings-less
+  // dev stack) means both keep the pre-RDR-003 shape.
+  const version = servingVersionId();
   const cache = workersCache();
 
   // 1. Edge hit: serve exactly the stored identity-free response, rebuilt with
@@ -293,10 +383,11 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
   // the body is dropped on the way out.
   if (cache) {
     try {
-      const cached = await cache.match(cacheKeyRequest(request));
+      const cached = await cache.match(cacheKeyRequest(request, version));
       if (cached) {
         const hitHeaders = new Headers(cached.headers);
         stampCacheObservation(hitHeaders, "HIT");
+        stampServingVersion(hitHeaders, version);
         const body = cached.body;
         if (request.method === "HEAD") body?.cancel();
         return cacheObservation(
@@ -340,6 +431,16 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
     new URL(fillUrl).protocol.replace(":", ""),
   );
   innerHeaders.set(INNER_RENDER_HEADER, "1");
+  // RDR-003: pin the render to THIS version. A service-binding subrequest
+  // carries a version override only when the header is on it (Cloudflare's
+  // version-overrides page), so without this line a candidate at 0% is rendered
+  // by the version that still serves readers — and its canary check answers with
+  // someone else's bytes. The value comes from the binding, never from the
+  // request: a client-supplied override would let a broken candidate borrow a
+  // healthy version's page.
+  if (version) {
+    innerHeaders.set(VERSION_OVERRIDES_HEADER, `${WORKER_NAME}="${version}"`);
+  }
 
   const renderRequest = new Request(fillUrl, {
     method: "GET",
@@ -355,12 +456,18 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
       : await fetch(renderRequest);
   } catch (error) {
     console.error("[public-cache] render subrequest failed:", error);
+    const failedHeaders = new Headers({
+      "content-type": "text/plain",
+      "cache-control": ERROR_CACHE_CONTROL,
+    });
+    // RDR-003: an error response still attests its version. Without this the
+    // probe could not tell "the candidate reported itself broken" from "the
+    // version serving readers answered for it", which is the exact confusion
+    // the check exists to remove.
+    stampServingVersion(failedHeaders, version);
     return new Response("Public document render failed.", {
       status: 502,
-      headers: {
-        "content-type": "text/plain",
-        "cache-control": ERROR_CACHE_CONTROL,
-      },
+      headers: failedHeaders,
     });
   }
 
@@ -395,7 +502,7 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
       // x-holocron-cache header, so the stored bytes claim nothing.
       event.waitUntil(
         cache
-          .put(cacheKeyRequest(request), response.clone())
+          .put(cacheKeyRequest(request, version), response.clone())
           .catch((error: unknown) => {
             console.error("[public-cache] put failed:", error);
           }),
@@ -406,6 +513,7 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
     // serve a truthful 'no claim' — never a stale MISS out of storage.
     const missHeaders = new Headers(response.headers);
     stampCacheObservation(missHeaders, "MISS");
+    stampServingVersion(missHeaders, version);
     const body = response.body;
     if (request.method === "HEAD") body?.cancel();
     return cacheObservation(
@@ -421,6 +529,7 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
     // Framework redirects pass through untouched and never enter the cache.
     const redirectHeaders = new Headers(rendered.headers);
     redirectHeaders.delete("set-cookie");
+    stampServingVersion(redirectHeaders, version);
     return new Response(rendered.body, {
       status,
       statusText: rendered.statusText,
@@ -433,5 +542,6 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
   // error interstitial that slipped past the self binding): no-store, never
   // cached, no cache-state stamp.
   headers.set("cache-control", ERROR_CACHE_CONTROL);
+  stampServingVersion(headers, version);
   return new Response(rendered.body, { status, headers });
 }

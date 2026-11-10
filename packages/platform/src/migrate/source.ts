@@ -20,10 +20,10 @@
  * and read as one JSON text, so the `ssh://` and `postgres://` forms agree on
  * types as well as shape.
  */
-import { spawn } from 'node:child_process';
 import { join } from 'node:path';
 import postgres from 'postgres';
 import { type LocalCluster, startCluster } from './local-cluster.ts';
+import { firstLine, runProcess } from './proc.ts';
 
 /** The default source: the old system, read over the operator's own SSH alias. */
 export const OLD_SYSTEM_SOURCE = 'ssh://holocron';
@@ -145,15 +145,6 @@ export function unreachableMessage(alias: string, detail: string): string {
   return `cannot reach the old system: ssh ${alias} failed (${detail}). Nothing was read.`;
 }
 
-/** The first non-empty line of a tool's stderr — what a person reads first. */
-function firstLine(stderr: string): string {
-  const line = stderr
-    .split('\n')
-    .map((l) => l.trim())
-    .find((l) => l.length > 0);
-  return line ?? 'no output';
-}
-
 /** Postgres's own error line, split into its machine code and its message. */
 function postgresRefusal(stderr: string): { message: string; sqlState?: string } {
   const verbose = /^ERROR:\s+([0-9A-Z]{5}):\s+(.*)$/m.exec(stderr);
@@ -184,56 +175,6 @@ function wrapForRows(statement: string): string {
 function shownVariable(statement: string): string | null {
   const match = /^\s*show\s+([a-zA-Z0-9_.]+)\s*;?\s*$/i.exec(statement);
   return match?.[1] ?? null;
-}
-
-type ProcessResult = { code: number; stdout: string; stderr: string };
-
-/** Run one process, feed it stdin, and collect both streams. */
-function runProcess(
-  command: string,
-  args: readonly string[],
-  options: { input?: string; timeoutMs: number }
-): Promise<ProcessResult> {
-  return new Promise((resolveResult) => {
-    const child = spawn(command, args, { stdio: ['pipe', 'pipe', 'pipe'] });
-    let stdout = '';
-    let stderr = '';
-    let settled = false;
-    const finish = (result: ProcessResult): void => {
-      if (settled) return;
-      settled = true;
-      resolveResult(result);
-    };
-    const timer = setTimeout(() => {
-      child.kill('SIGKILL');
-      finish({
-        code: -1,
-        stdout,
-        stderr: `${stderr}\n${command} did not finish within ${options.timeoutMs}ms`,
-      });
-    }, options.timeoutMs);
-
-    child.stdout.setEncoding('utf8');
-    child.stderr.setEncoding('utf8');
-    child.stdout.on('data', (chunk: string) => {
-      stdout += chunk;
-    });
-    child.stderr.on('data', (chunk: string) => {
-      stderr += chunk;
-    });
-    child.on('error', (error) => {
-      clearTimeout(timer);
-      finish({ code: -1, stdout, stderr: `${stderr}${error.message}` });
-    });
-    // A remote that exits before reading the statement closes stdin mid-write;
-    // that EPIPE is the refusal already reported through stderr, not a crash.
-    child.stdin.on('error', () => {});
-    child.on('close', (code) => {
-      clearTimeout(timer);
-      finish({ code: code ?? -1, stdout, stderr });
-    });
-    child.stdin.end(options.input ?? '');
-  });
 }
 
 /** The statement script every ssh query sends: read-only, in one psql session. */
