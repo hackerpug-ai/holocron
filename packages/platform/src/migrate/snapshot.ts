@@ -34,9 +34,11 @@
  * table that stays behind is then dropped, with `CASCADE`, so the snapshot's
  * cluster holds exactly the eight tables it copied — and the foreign key into a
  * table that stayed behind goes with it, instead of being kept as a claim about
- * rows this snapshot does not hold. The source's other schemas (its queue
- * backend's and sync engine's own bookkeeping) are excluded from the dump by
- * name, read from the source's catalog.
+ * rows this snapshot does not hold. The dump SELECTS `public` rather than
+ * excluding the source's other schemas by name, so the objects that belong to no
+ * schema at all — the sync engine's DDL event trigger, whose function lives in
+ * `zero_0` — leave with them; the extensions `public` is declared with are named
+ * from the source's own catalog.
  *
  * The file bytes come from MOVE-002: `checkBlobs()` finds and hashes each file
  * object, `streamBlobs()` streams exactly those objects as one tar, and every
@@ -136,8 +138,8 @@ const SSH_ALIAS = /^[A-Za-z0-9_][A-Za-z0-9._@-]*$/;
 /** A table name reaches a `DROP TABLE` only as one plain identifier. */
 const TABLE_NAME = /^[a-z0-9_]+$/;
 
-/** A schema name reaches `pg_dump -N` only as one plain pattern. */
-const SCHEMA_NAME = /^[A-Za-z0-9_./-]+$/;
+/** An extension name reaches `pg_dump -e` only as one plain pattern. */
+const EXTENSION_NAME = /^[A-Za-z0-9_]+$/;
 
 /** What one snapshot copy is given. */
 export type SnapshotOptions = {
@@ -188,27 +190,30 @@ export type SnapshotReport = {
 };
 
 /**
- * Every schema on the source other than `public`, as `pg_dump -N` patterns.
+ * Every extension installed in the source's `public` schema, as `pg_dump -e`
+ * patterns.
  *
- * Read from the source's own catalog, never written down here: the old system's
- * queue backend and sync engine keep their own schemas, and a schema this run
- * does not name is still excluded by being in this list.
+ * Read from the source's own catalog, never written down here: `vector` is what
+ * makes a `vector(1536)` column restorable, and an extension this run does not
+ * name would leave the snapshot's schema unable to describe the tables it
+ * copies. `plpgsql` is the one extension `pg_dump` never dumps, and an extension
+ * installed outside `public` belongs to a schema this snapshot does not copy.
  */
-async function foreignSchemas(source: MigrateSource): Promise<string[]> {
-  const rows = await source.query<{ nspname: unknown }>(
-    `select nspname::text as nspname
-       from pg_namespace
-      where nspname <> 'public'
-        and nspname <> 'information_schema'
-        and nspname not like 'pg\\_%'
-      order by nspname`
+async function publicExtensions(source: MigrateSource): Promise<string[]> {
+  const rows = await source.query<{ extname: unknown }>(
+    `select e.extname::text as extname
+       from pg_extension e
+       join pg_namespace n on n.oid = e.extnamespace
+      where n.nspname = 'public'
+        and e.extname <> 'plpgsql'
+      order by e.extname`
   );
   const names: string[] = [];
   for (const row of rows) {
-    const name = String(row.nspname);
-    if (!SCHEMA_NAME.test(name)) {
+    const name = String(row.extname);
+    if (!EXTENSION_NAME.test(name)) {
       throw new MigrateError(
-        `the old system holds a schema named '${name}', which is not a plain name, so this run will not exclude it by pattern`,
+        `the old system holds an extension named '${name}', which is not a plain name, so this run will not name it by pattern`,
         MIGRATE_EXIT.refused
       );
     }
@@ -292,22 +297,32 @@ type CopyPass = {
  * The whole `public` schema — extension, functions, tables, indexes, triggers,
  * checks and foreign keys — as one archive on stdout.
  *
- * The source's other schemas are excluded by name: on the old system they hold
- * the queue backend's and the sync engine's own bookkeeping tables
- * (`pgboss.job`, `zero_0/cvr.*`), which this snapshot is not a copy of. They are
- * excluded rather than restored and dropped, so the snapshot never holds a table
- * the manifest says stayed behind.
+ * `--schema=public` SELECTS the one schema this snapshot copies, rather than
+ * excluding the source's others by name. The difference is what makes the
+ * restore possible: `pg_dump` also emits objects that belong to no schema at
+ * all, and the old system's sync engine installs a DDL **event trigger** whose
+ * function lives in `zero_0`. An `-N zero_0` exclusion drops the schema but
+ * keeps the event trigger, so the restore aborted with `schema "zero_0" does not
+ * exist`; selecting `public` drops every global object with it. The extensions
+ * are named explicitly because `--schema` alone would leave the `vector` type
+ * the copied tables are declared with uncreated.
+ *
+ * `--clean --if-exists` on the restore is the other half: selecting a schema
+ * makes `pg_dump` emit `CREATE SCHEMA public`, and the target database this run
+ * just created already holds one. The drop is a no-op on every other object,
+ * because the target is empty.
  */
-function schemaPass(excludedSchemas: readonly string[]): CopyPass {
+function schemaPass(extensions: readonly string[]): CopyPass {
   return {
     what: "the old system's schema",
     dumpArgs: [
       '--schema-only',
       '--no-publications',
       '--no-subscriptions',
-      ...excludedSchemas.flatMap((schema) => ['-N', schema]),
+      '--schema=public',
+      ...extensions.flatMap((extension) => ['-e', extension]),
     ],
-    restoreArgs: [],
+    restoreArgs: ['--clean', '--if-exists'],
     failureExit: MIGRATE_EXIT.notDone,
   };
 }
@@ -772,7 +787,11 @@ async function copyInto(request: CopyRequest): Promise<SnapshotReport> {
       await admin.end({ timeout: 5 }).catch(() => undefined);
     }
 
-    await runCopyPass(request.source, targetUrl, schemaPass(await foreignSchemas(request.source)));
+    await runCopyPass(
+      request.source,
+      targetUrl,
+      schemaPass(await publicExtensions(request.source))
+    );
     await runCopyPass(request.source, targetUrl, CONTENT_PASS);
     await dropStaysBehind(targetUrl);
 

@@ -1,0 +1,117 @@
+{
+ "sprint": "sprint-04-watch-the-move-and-know-it-worked",
+ "sprint_identity": {
+  "resolved_sprint_path": "/Users/justinrich/Projects/holocron/.spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked",
+  "sprint_slug": "sprint-04-watch-the-move-and-know-it-worked"
+ },
+ "run_id": "20261110T122244Z",
+ "selection": {
+  "mode": "all",
+  "planned_steps": 32
+ },
+ "acceptance_attempt": {
+  "id": "20261110T122244Z",
+  "interrupted": true
+ },
+ "verdict": "blocked",
+ "blocked_reason": "gate-env-defect: the product's in-memory Cloudflare OAuth refresh rotates the stored refresh token without persisting it, so the machine's login dies partway through any multi-hour walk; the third attempt reached step 6 (snapshot) before the credential was refused",
+ "steps_total": 32,
+ "steps_executed": 9,
+ "steps_passed": 7,
+ "ui_driver": "none",
+ "exec_surface": "agent shell",
+ "steps": [
+  {
+   "n": 1,
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "1,155 of 1,155 file objects, 503.5 MB, live mount 0 of 1,155, exit 0"
+  },
+  {
+   "n": 2,
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "documents 1,894, passages 11,930, file objects 1,155, share tokens 74, Nothing was changed., exit 0"
+  },
+  {
+   "n": 3,
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "names holocron-production-scheduler-1 and three job names, exit 3"
+  },
+  {
+   "n": 4,
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "refusal names the writer, Nothing was copied., exit 3, no directory created"
+  },
+  {
+   "n": 5,
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "no one is writing the old system's database (watched 30 seconds), exit 0"
+  },
+  {
+   "n": 6,
+   "type": "terminal",
+   "executed": true,
+   "result": "fail",
+   "evidence": "first attempt: pg_restore error schema zero_0 does not exist (fixed); third attempt: the Cloudflare credential was refused before the copy finished"
+  },
+  {
+   "n": 7,
+   "type": "terminal",
+   "executed": true,
+   "result": "fail",
+   "evidence": "scheduler restarted (Up); inventory from the snapshot path reported database holocron does not exist because no snapshot existed"
+  },
+  {
+   "n": 8,
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "rehearsal archive emptied: documents 0, passages 0, file objects 0, vectors 0, exit 0; production refused with exit 2"
+  },
+  {
+   "n": 9,
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "key-set https://holocron-archive-rehearsal.justin-d51.workers.dev/mcp, secret never printed"
+  },
+  {
+   "n": 10,
+   "type": "terminal",
+   "executed": false,
+   "result": "blocked",
+   "evidence": "depends on step 6"
+  },
+  {
+   "n": 31,
+   "type": "terminal",
+   "executed": false,
+   "result": "blocked",
+   "evidence": "withdrawn 2026-11-09 by owner ruling"
+  },
+  {
+   "n": 32,
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "first contact: every number independently confirmed by read-only psql and volume reads, exit 0"
+  }
+ ],
+ "failure": {
+  "expected": "step 6 prints snapshot ready and exit 0",
+  "actual": "the copy aborts: first on a pg_restore schema error (fixed), then on a refused Cloudflare credential",
+  "evidence_pointer": ".gate-judge/20261110T122244Z/step-6.pane.txt",
+  "root_cause_hypothesis": "HYPOTHESIS: the product refreshes the stored OAuth token in memory only, so the rotated refresh token is never written back and the machine's login dies after the first refresh",
+  "remedy_suggestion": "HYPOTHESIS: persist the rotated token, or run the gate with a scoped CLOUDFLARE_API_TOKEN",
+  "remedy_file_guess": "HYPOTHESIS: packages/platform/src/migrate/load/cf-api.ts:257-289"
+ }
+}
