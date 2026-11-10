@@ -14,9 +14,11 @@
  *   destination stays empty. The same bundle at exactly 8,323,072 bytes loads and
  *   reads back byte for byte.
  * - `LOAD-IMPORT-WRITER-NULL-FTS` loads the 40-document bundle, proves no document
- *   names a creation writer, no tombstone appears, and the full-text index answers
- *   `archive`; then loads a bundle whose `documents.jsonl` line 17 carries
- *   `writer_client_id`, which is refused by line number.
+ *   names a creation writer, no tombstone appears, that the loader's own load
+ *   printed `passages_fts: rebuilt, integrity-check ok`, and that the full-text
+ *   index answers `archive`; then loads a bundle whose `documents.jsonl` line 17
+ *   carries `writer_client_id`, which is refused by line number. The case issues
+ *   no rebuild of its own, so the index it queries is the one the product built.
  *
  * Everything is real: the bundle is written by MOVE-011's `writeBundle`, its
  * passages are cut by the archive's own `chunkDocument`, and the rows land in a
@@ -102,6 +104,13 @@ const OVERSIZE_DOCUMENT = 7;
 
 const GATE_REFUSAL =
   'LOAD-002 requires PLATFORM_IT=1: these cases build a real private Cloudflare stack, load real rows into a real D1 and must be evidence, never a skip';
+
+/**
+ * The one line the loader prints after it rebuilds the full-text index and
+ * integrity-checks it. The writer case asserts this line rather than issuing its
+ * own rebuild, so the index state it reads is the product's.
+ */
+const FTS_REBUILT_LINE = 'passages_fts: rebuilt, integrity-check ok';
 
 interface RunResult {
   code: number | null;
@@ -782,17 +791,16 @@ describe('LOAD-002 — the bundle into the rehearsal D1', () => {
     expect(Number(writers?.n)).toBe(0);
     expect(Number(tombstones?.n)).toBe(0);
 
-    // 3. The full-text index answers, and both FTS5 commands complete through the client.
-    await api.batch(stack.databaseId, [
-      { sql: "INSERT INTO passages_fts(passages_fts) VALUES('rebuild')" },
-    ]);
-    log.line('passages_fts rebuild: ok');
-    await api.batch(stack.databaseId, [
-      { sql: "INSERT INTO passages_fts(passages_fts, rank) VALUES('integrity-check', 1)" },
-    ]);
-    log.line('passages_fts integrity-check: ok');
-    log.row('fts.rebuild', 'ok');
-    log.row('fts.integrityCheck', 'ok');
+    // 3. The loader's own load rebuilt the full-text index and integrity-checked
+    //    it. This case issues no rebuild of its own, so the index state the MATCH
+    //    below reads is the product's: a load that stopped before its rebuild
+    //    would leave the index empty and this line absent.
+    const loadOutput = outputOf(loaded);
+    const rebuilt = loadOutput.includes(FTS_REBUILT_LINE);
+    log.line(`passages_fts: the loader's own line is ${rebuilt ? 'present' : 'ABSENT'}`);
+    log.row('fts.rebuild', rebuilt ? 'ok' : 'absent');
+    log.row('fts.integrityCheck', rebuilt ? 'ok' : 'absent');
+    expect(loadOutput).toContain(FTS_REBUILT_LINE);
 
     const hits = await scalar(
       api,
