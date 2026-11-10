@@ -25,6 +25,7 @@
  */
 import { blobsCommand } from '../../migrate/blobs.ts';
 import { runDeltaTimeCommand } from '../../migrate/delta-time.ts';
+import { PRODUCTION_REFUSAL } from '../../migrate/destination.ts';
 import { formatCount, runExportCommand } from '../../migrate/export.ts';
 import { inventoryCommand } from '../../migrate/inventory.ts';
 import {
@@ -217,7 +218,7 @@ async function runParity(context: MigrateContext): Promise<number> {
     return MIGRATE_EXIT.refused;
   }
   if (options.env === null) {
-    process.stderr.write(`${PRODUCTION_SENTENCE}\n`);
+    process.stderr.write(`${PRODUCTION_REFUSAL}\n`);
     return MIGRATE_EXIT.refused;
   }
   if (options.snapshot === null) {
@@ -251,11 +252,10 @@ async function runParity(context: MigrateContext): Promise<number> {
 /**
  * The group's subcommand table.
  *
- * MOVE-010 creates it empty. Inventory (MOVE-001), blobs (MOVE-002), writers
- * (MOVE-003), snapshot (MOVE-004), export and rehearse (MOVE-005), parity
- * (MOVE-006), searches (MOVE-007), delta-time (MOVE-008), the LOAD reset
- * (LOAD-001), vectors (LOAD-005) and reembed (LOAD-006) each add one entry here
- * and keep the others.
+ * This table is the one place a subcommand registers: a new subcommand is one
+ * entry here, and nothing else in the group needs to learn its name. The usage
+ * block and the unknown-subcommand refusal both read this list, so an entry
+ * added here is listed and accepted without a second edit.
  */
 export const MIGRATE_SUBCOMMANDS: MigrateSubcommand[] = [
   inventoryCommand,
@@ -325,14 +325,6 @@ export const MIGRATE_SUBCOMMANDS: MigrateSubcommand[] = [
 /** The one environment a reset may empty. Every other name is refused. */
 const RESET_ENVIRONMENT = 'rehearsal';
 
-/**
- * MOVE-011's sentence for a call with no `--env`. It is repeated here rather
- * than imported because that task's `destination.ts` is landed separately and
- * the wording is the contract, not the module.
- */
-const PRODUCTION_SENTENCE =
-  'holo migrate: production is never read or written by a rehearsal command; pass --env <rehearsal stack>';
-
 /** The refusal gate step 8 asserts, printed before any request is built. */
 export const RESET_REFUSAL = 'holo migrate reset: only the rehearsal archive can be emptied';
 
@@ -376,7 +368,7 @@ async function runReset(context: MigrateContext): Promise<number> {
     return MIGRATE_EXIT.refused;
   }
   if (env === null) {
-    process.stderr.write(`${PRODUCTION_SENTENCE}\n`);
+    process.stderr.write(`${PRODUCTION_REFUSAL}\n`);
     return MIGRATE_EXIT.refused;
   }
   if (env !== RESET_ENVIRONMENT) {
@@ -444,7 +436,7 @@ async function runVectors(context: MigrateContext): Promise<number> {
     return MIGRATE_EXIT.refused;
   }
   if (env === null) {
-    process.stderr.write(`${PRODUCTION_SENTENCE}\n`);
+    process.stderr.write(`${PRODUCTION_REFUSAL}\n`);
     return MIGRATE_EXIT.refused;
   }
   if (env !== VECTORS_ENVIRONMENT) {
@@ -593,7 +585,7 @@ async function runReembed(context: MigrateContext): Promise<number> {
     return MIGRATE_EXIT.refused;
   }
   if (options.env === null) {
-    process.stderr.write(`${PRODUCTION_SENTENCE}\n`);
+    process.stderr.write(`${PRODUCTION_REFUSAL}\n`);
     return MIGRATE_EXIT.refused;
   }
   if (options.env !== REEMBED_ENVIRONMENT) {
@@ -751,11 +743,7 @@ async function runWriters(context: MigrateContext): Promise<number> {
 /** The usage block, printed on `holo migrate`, `holo migrate --help` and a refusal. */
 export function migrateUsageLines(): string[] {
   const lines = ['holo migrate — read the old system before anything moves.', ''];
-  if (MIGRATE_SUBCOMMANDS.length === 0) {
-    lines.push('  (no subcommands registered yet)');
-  } else {
-    for (const command of MIGRATE_SUBCOMMANDS) lines.push(`  ${command.name} — ${command.summary}`);
-  }
+  for (const command of MIGRATE_SUBCOMMANDS) lines.push(`  ${command.name} — ${command.summary}`);
   lines.push('');
   lines.push(
     "Every read runs inside a read-only transaction on the old system, so Postgres itself refuses a write: 'cannot execute INSERT in a read-only transaction'."
@@ -771,7 +759,6 @@ export function migrateUsageLines(): string[] {
 
 /** The names a refusal lists, so the operator sees what does exist. */
 function knownSubcommands(): string {
-  if (MIGRATE_SUBCOMMANDS.length === 0) return '(none registered)';
   return MIGRATE_SUBCOMMANDS.map((command) => command.name).join(', ');
 }
 

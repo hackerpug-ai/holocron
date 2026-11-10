@@ -372,8 +372,10 @@ function isAbsentObject(text: string): boolean {
  * something real.
  *
  * The order is the contract (see the module comment). The tombstone rows are
- * deleted after the passages that fired them and in the same run, and the atlas
- * note below says why the archive's own tombstone drain must never see them.
+ * deleted after the passages that fired them and in the same run: the rehearsal
+ * Worker drains 100 tombstones a pass BEFORE it embeds, so a tombstone left
+ * behind would be drained after its passage's new vector exists and would delete
+ * that new vector, and the move would read `move: not done`.
  */
 export async function removeWindowRows(options: {
   readonly bundle: BundleReader;
