@@ -11,6 +11,11 @@
   // address is the only public surface this sprint and src/index.ts serves
   // exactly one path on it: /mcp.
   "workers_dev": true,
+  // SHIP-001 — every uploaded version is served at its own
+  // `https://<version>-<name>.<subdomain>.workers.dev` address. Without this an
+  // upload prints no `Version Preview URL:` and a candidate could only be judged
+  // after it took traffic, which is the gate's whole reason for existing.
+  "preview_urls": true,
   // DOOR-014 — the autonomous staging-recovery sweep runs every minute. This
   // is the collection owner for failed or interrupted deliveries; no HTTP or
   // model-callable cleanup route exists. Scheduled invocations may overlap;
@@ -67,6 +72,11 @@
     "preview": {
       "name": "holocron-archive-preview",
       "workers_dev": true,
+      // SHIP-001 — the preview stack's uploaded versions get their own address
+      // too, because the promotion gate judges every candidate there before it
+      // may take traffic. Wrangler inherits neither this nor `workers_dev` into
+      // an environment, so it is restated here on purpose.
+      "preview_urls": true,
       // DOOR-014 — the same every-minute recovery sweep, explicitly restated:
       // wrangler inherits neither crons nor bindings into an environment.
       "triggers": {

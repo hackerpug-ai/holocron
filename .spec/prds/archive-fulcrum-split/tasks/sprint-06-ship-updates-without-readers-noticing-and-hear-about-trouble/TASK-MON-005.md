@@ -438,3 +438,31 @@ What did NOT change: the objective and success state, AC-1 and AC-2 with TC-1 to
  ]
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "MON-005",
+  "commit_sha": "bf4be8cc111b376f8bc76b909e6b745de97e48f5",
+  "done": "Owned the J-OPERATE end-to-end drill in packages/archive/tests/sprint-06/j-operate.e2e.test.ts and drove both of its cases green against real services. The file already existed from an earlier attempt; this cycle found and fixed two real defects in it. First, leg 4's recovery wait compared ledger timestamps with a 10-second tolerance, so leg 3's `holocron: RECOVERED` satisfied it and the drill reported a recovery it never observed — every wait is now floored on the sink's monotonic message id. Second, the four legs finish in about seven minutes, so the poll recorded 43 samples where the criterion requires 60 — the poll is now held open until the floor is met, so the zero-failure claim covers the ten-minute window the criterion names. I also widened the fixture's first-probe wait to fifteen minutes after isolating a Cloudflare cron-activation delay (a Worker deployed with `* * * * *` took ten minutes to receive its first invocation while older Workers in the same account fired every minute), and made the fixture's failure message name the probe rows the monitor's cron wrote. Both greens ran on real run-scoped Workers (`hm-e2e-<run>-target|sink|monitor|door`), the real `promote-archive.mjs`, a real MCP client, and the real `holo hive stop|release|start` against a private hive on `kamino`. J-OPERATE recorded 60 poll samples, all 200, and the sink held exactly one `holocron: WRONG CONTENT` (62.1 s after its break), one `holocron: DOOR` (121.9 s), two `holocron: RECOVERED` and no `holocron: PAGES`. Every run-scoped Worker, D1 database and client was deleted; the real hive on kamino is left running and idle.",
+  "deviations": [
+    "Did not run the protocol's `RED J-OPERATE` gate (`run_flow.py --flow J-OPERATE --expect red`): that gate requires the run to fail, and every piece the journey needs has now landed, so it can no longer fail honestly. The RED was captured instead in a scratch copy of the base tree (2f5b32f9) with the current test file copied in, where `packages/monitor/src/index.ts` and `packages/archive/scripts/promote-archive.mjs` do not exist and the journey fails at its first leg — exactly the contract's RED input.",
+    "The test file was not authored from scratch this cycle: it arrived from an earlier attempt, and this cycle's work was the two defect fixes plus the fixture-wait widening, each proven by a fresh green."
+  ],
+  "concerns": [
+    "The promote command uploads the run-scoped door through `packages/archive/wrangler.jsonc`'s `env.preview`, which carries `triggers.crons: ['* * * * *']`. The run-scoped door therefore runs the archive's every-minute recovery sweep against the preview D1 for the life of the run, which MON-002's own door copy deliberately avoids by generating a trigger-free config. Nothing reaches production, but the sweep is a real side effect of the promotion path that this task cannot remove without editing SHIP-001's script.",
+    "Cloudflare's cron activation for a newly deployed Worker took about ten minutes during this session, so the fixture can take fifteen minutes and the whole J-OPERATE case about twenty-three. The drill's 40-minute timeout still holds, but a slower activation would not.",
+    "The operator's wrangler OAuth token expired mid-session (13:19 UTC) and refreshed only on retry; two runs were lost to `code 10000` / `code 10007` API faults before the token came back. The greens cited here were run on a token refreshed at 14:23 UTC."
+  ],
+  "findings": [
+    "21 stale `hm-e2e-*` Workers, one stale `hm-e2e-*` D1 database and three stale private hive worlds on kamino (`r3c82ba62ebb5`, `rdbcfb0b73de7`, `rf22ad5f38fcb`, two with active systemd units) were left behind by earlier attempts. All were removed; the account now holds no `hm-e2e-*` Worker or database and kamino holds only `fulcrum-hive.service`.",
+    "`wrangler tail` on `holocron-archive-preview` showed its cron firing every minute while a freshly deployed Worker with the same `* * * * *` schedule received no invocation for ten minutes, which is how the activation delay was isolated from a product fault.",
+    "The monitor's `schedules` API entry is present immediately after deploy, so a registered-but-silent cron is not evidence that the trigger was dropped."
+  ],
+  "scope_impact": [],
+  "feedback": [
+    "The contract's 'about 25 minutes' budget and its 60-sample floor disagree with the monitor's actual detection time: two consecutive one-minute failures detect a break in about two minutes, so the four legs finish in seven. Either the floor should be expressed as a duration the legs must span, or the drill should be specified to hold the observation window open — this cycle chose the latter and documented it in the code."
+  ]
+}
+```

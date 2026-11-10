@@ -1,0 +1,31 @@
+{
+ "candidate": {
+  "dirty_paths": [],
+  "head": "a418076766905f7a7670705ba3a181d7d1497e25",
+  "tree": "f06b85b4373c84a38e063d22b23c4ad5ab147657"
+ },
+ "schedule_version": "1",
+ "obligations": [
+  {
+   "id": "IO-FLOW-MIGR01-counts-side-by-side",
+   "identity_sha256": "6a81c82fcf86adf758edfa51813ba3a57af3704864d43315bc99df4b86d3d1b4"
+  },
+  {
+   "id": "IO-FLOW-MIGR01-inventory-before-move",
+   "identity_sha256": "59f151e78b6ad4f94d1b26693ff6e6b69f11b49757341369f9eaaf5f3f0a96a7"
+  },
+  {
+   "id": "IO-FLOW-MIGR01-mismatch-holds",
+   "identity_sha256": "4038fe7bb4ee098fe43def2218dfb9d6f09dfe32f7d554a2b48b774d18c277c9"
+  },
+  {
+   "id": "IO-FLOW-MIGR01-parity-searches",
+   "identity_sha256": "f51a3f99f2f1c10c7dd04f41cf4b5de64702295beef3662a142b7cccbf797aea"
+  },
+  {
+   "id": "IO-FLOW-MIGR01-vectors-remote-before-switch",
+   "identity_sha256": "d8661d25e93d102f92fe37801157d9b0131141c1289bdb098160bebea032fbba"
+  }
+ ],
+ "sha256": "f8286c06c84d9b4aed3ae0c095229a8c802151a9bcceda4c74180bad9a7f1532"
+}

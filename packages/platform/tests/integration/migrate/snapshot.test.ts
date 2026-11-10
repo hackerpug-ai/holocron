@@ -22,8 +22,8 @@
  *   exits 2 with `already holds a snapshot taken at`, and the first manifest's
  *   sha256 is unchanged.
  *
- * Gating (never a skip): without `PLATFORM_IT=1` the lane throws its named
- * refusal in `beforeAll`; when the fleet's `embed` role is down the old
+ * Gating (never a skip): without `PLATFORM_IT=1` the file throws its named
+ * refusal at module load; when the fleet's `embed` role is down the old
  * system's own seed refuses before writing a row, and that refusal fails here.
  *
  * The runner writes nothing and stops nothing on the old system: the only
@@ -58,11 +58,12 @@ import {
   type SnapshotManifest,
 } from '../../../src/migrate/snapshot-layout.ts';
 import { type MigrateSource, openSource } from '../../../src/migrate/source.ts';
+import { requirePlatformIt } from '../helpers/require-platform-it.ts';
 import { buildFixtureWorld, type FixtureWorld } from './harness/fixture-world.ts';
 
-const execFileAsync = promisify(execFile);
+requirePlatformIt('MOVE-004 MOVE-SNAPSHOT');
 
-const PLATFORM_IT = process.env.PLATFORM_IT === '1';
+const execFileAsync = promisify(execFile);
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(HERE, '../../../../..');
@@ -262,11 +263,6 @@ async function waitForQuiet(): Promise<{ code: number; output: string }> {
 }
 
 beforeAll(async () => {
-  if (!PLATFORM_IT) {
-    throw new Error(
-      'MOVE-004 MOVE-SNAPSHOT refuses to run without PLATFORM_IT=1 (never in CI, never skipped)'
-    );
-  }
   runDir = mkdtempSync(join(tmpdir(), 'move-004-'));
   snapDir = join(runDir, 'snap');
   snap2Dir = join(runDir, 'snap2');

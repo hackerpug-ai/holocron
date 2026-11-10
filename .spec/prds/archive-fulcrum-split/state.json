@@ -1134,8 +1134,8 @@
           ]
         },
         "MON-005": {
-          "status": "pending",
-          "merge_sha": null,
+          "status": "completed",
+          "merge_sha": "cc977c2e945041c2734c5c0e1d4a235e0b9a302b",
           "triage": [
             {
               "at": "2026-11-09T21:12:34.936348Z",
@@ -1150,6 +1150,14 @@
               "reason": "revise ask revise-MON-005-change-aware-2 published at e1c9bcaf5d35c6f4bcdcbdf9a69e1ac5c628aa44",
               "by": "sprint_handoff publish-plan",
               "covers": []
+            }
+          ],
+          "attempts": [
+            {
+              "at": "2026-11-10T15:04:48.870093Z",
+              "kind": "implementer",
+              "ref": "ses_e3a8f17cbffenMwXUzXkoBnvEp",
+              "by": "sprint_handoff register-implementer"
             }
           ]
         },
@@ -1232,8 +1240,8 @@
           ]
         },
         "SHIP-001": {
-          "status": "pending",
-          "merge_sha": null,
+          "status": "completed",
+          "merge_sha": "f9925ec36b341f8c5015232b23106674408fc6b6",
           "attempts": [
             {
               "at": "2026-11-09T08:37:42.867137Z",
@@ -1251,6 +1259,12 @@
               "at": "2026-11-09T13:21:26.727094Z",
               "kind": "implementer",
               "ref": "ses_e3fa2af04ffeqn4G55IQX8JQEG",
+              "by": "sprint_handoff register-implementer"
+            },
+            {
+              "at": "2026-11-10T09:32:30.021147Z",
+              "kind": "implementer",
+              "ref": "ses_e3c29d9b6ffeXV3lm587FBY58S",
               "by": "sprint_handoff register-implementer"
             }
           ],
@@ -1272,7 +1286,7 @@
           ]
         },
         "MON-003": {
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "e49447690ca2040c2f2a2a3f9f4c28b13f5d7cf0",
           "attempts": [
             {
@@ -1311,7 +1325,7 @@
           ]
         },
         "MON-004": {
-          "status": "pending",
+          "status": "in_review",
           "merge_sha": null,
           "triage": [
             {
@@ -1320,6 +1334,14 @@
               "reason": "revise ask revise-MON-004-change-aware published at 57ab3f729acca5190ffbe00bfe539a194effb6f4",
               "by": "sprint_handoff publish-plan",
               "covers": []
+            }
+          ],
+          "attempts": [
+            {
+              "at": "2026-11-10T08:48:18.527193Z",
+              "kind": "implementer",
+              "ref": "ses_e3c29d9b6ffdslcJmMpOnxmHEt",
+              "by": "sprint_handoff register-implementer"
             }
           ]
         }

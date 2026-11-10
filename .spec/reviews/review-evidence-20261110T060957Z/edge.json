@@ -1,0 +1,129 @@
+{
+  "reviewer": "cloudflare-workers-reviewer",
+  "domain": "edge config and Cloudflare API",
+  "candidate": "47aafc1c1",
+  "findings": [
+    {
+      "id": "CF-1",
+      "where": "packages/platform/src/migrate/load/cf-api.ts:627",
+      "severity": "HIGH",
+      "confidence": "HIGH",
+      "evidence": "The cursor is passed as a separate argv token, while destination.ts:393-395 and copy-contract.test.ts:177-179 document the measured rule that it must be --cursor=<value> because a cursor can begin with '-'. cf-api is the client the gate runs, on a 12-page index.",
+      "why_it_matters": "The second page is requested with a cursor yargs may swallow, so reset and the vectors verdict fail or silently re-list page 1.",
+      "proposed_change": "Use --cursor=<value>."
+    },
+    {
+      "id": "CF-2",
+      "where": "packages/platform/src/migrate/load/cf-api.ts:618-641",
+      "severity": "MEDIUM",
+      "confidence": "HIGH",
+      "evidence": "The paging loop has no page cap, where destination.ts guards both loops with MAX_PAGES and throws.",
+      "why_it_matters": "A cursor that is not honoured re-lists the same page forever.",
+      "proposed_change": "Add a bounded loop with a named error."
+    },
+    {
+      "id": "CF-3",
+      "where": "packages/archive/scripts/check-deploy-migrations.mjs:89-101",
+      "severity": "MEDIUM",
+      "confidence": "HIGH",
+      "evidence": "result.error is never read, so a spawn failure prints 'wrangler exited null' and is reported as a stale remote database.",
+      "why_it_matters": "The operator is sent to mutate a remote D1 to fix a local PATH problem.",
+      "proposed_change": "Branch on result.error first."
+    },
+    {
+      "id": "CF-4",
+      "where": "packages/archive/scripts/check-deploy-migrations.mjs:89-93",
+      "severity": "MEDIUM",
+      "confidence": "HIGH",
+      "evidence": "spawnSync sets no timeout, where every other wrangler call in the sprint is bounded.",
+      "why_it_matters": "A stalled network blocks the deploy gate indefinitely.",
+      "proposed_change": "Pass a timeout and name the timeout failure."
+    },
+    {
+      "id": "CF-5",
+      "where": "packages/archive/scripts/check-deploy-migrations.mjs:90",
+      "severity": "MEDIUM",
+      "confidence": "MEDIUM",
+      "evidence": "The gate spawns npx rather than the pinned wrangler binary every other module resolves.",
+      "why_it_matters": "The verdict depends on a version it does not pin.",
+      "proposed_change": "Spawn the pinned binary."
+    },
+    {
+      "id": "CF-6",
+      "where": "packages/platform/src/migrate/destination.ts:356-384",
+      "severity": "MEDIUM",
+      "confidence": "HIGH",
+      "evidence": "listR2Objects fetches with no signal, no timeout and no retry, where every other Cloudflare call is bounded and retried.",
+      "why_it_matters": "A transient R2 list failure fails parity with no retry, on a path the gate walks five times.",
+      "proposed_change": "Add a timeout and the same retry policy."
+    },
+    {
+      "id": "CF-7",
+      "where": "packages/platform/src/migrate/destination.ts:287-304",
+      "severity": "MEDIUM",
+      "confidence": "HIGH",
+      "evidence": "destination throws on an expired stored token while cf-api refreshes it, and readDestination uses both paths in one call.",
+      "why_it_matters": "The D1 counts succeed and the R2 list then throws on the same expired token.",
+      "proposed_change": "Share one credential policy."
+    },
+    {
+      "id": "CF-8",
+      "where": "packages/platform/src/migrate/load/reset.ts:190-231",
+      "severity": "MEDIUM",
+      "confidence": "MEDIUM",
+      "evidence": "Each poll lists every page (12 spawns on the gate's index) inside a 300 s budget.",
+      "why_it_matters": "The budget is spent listing rather than waiting.",
+      "proposed_change": "Poll vectorizeInfo alone and list only when needed."
+    },
+    {
+      "id": "CF-9",
+      "where": "packages/platform/src/migrate/load/reset.ts:55",
+      "severity": "LOW",
+      "confidence": "HIGH",
+      "evidence": "The post-reset proof covers three tables while the delete covers seven.",
+      "why_it_matters": "A half-done reset can still print 'emptied'.",
+      "proposed_change": "Prove every table empty."
+    },
+    {
+      "id": "CF-10",
+      "where": "packages/platform/src/migrate/load/reset.ts:117-143",
+      "severity": "LOW",
+      "confidence": "MEDIUM",
+      "evidence": "Delivery staging objects survive a reset that reports the archive emptied.",
+      "why_it_matters": "The bucket is not empty and step 15 can pass over residue.",
+      "proposed_change": "Name the residue in the success line."
+    },
+    {
+      "id": "CF-11",
+      "where": "packages/platform/src/migrate/load/cf-api.ts:374,656-659",
+      "severity": "LOW",
+      "confidence": "HIGH",
+      "evidence": "r2Get buffers a whole object and has no caller.",
+      "why_it_matters": "An invitation to load a 90 MB file into the CLI process.",
+      "proposed_change": "Remove it or make it stream."
+    },
+    {
+      "id": "CF-12",
+      "where": "packages/archive/wrangler.jsonc:130-132",
+      "severity": "LOW",
+      "confidence": "MEDIUM",
+      "evidence": "The rehearsal cron runs every minute while the reset's empty-index proof needs only ~6 s of agreement.",
+      "why_it_matters": "A reset can race an in-flight embedding pass.",
+      "proposed_change": "Require agreement across a longer window."
+    }
+  ],
+  "unknowns": [
+    "whether the rehearsal D1/bucket/index exist as declared",
+    "whether the rehearsal Worker is deployed with AI and VECTORIZE",
+    "whether a real cursor begins with '-'",
+    "whether the D1 REST batch envelope is accepted"
+  ],
+  "checked": [
+    "env.rehearsal completeness against the Worker's Env",
+    "every archiveTarget and wrangler --env call site",
+    "the deploy gate argv and verdict against wrangler 4.127.1 source",
+    "Vectorize and R2 API shapes and limits",
+    "D1 SQL safety and the bound-parameter budget",
+    "credential containment across every report line"
+  ]
+}

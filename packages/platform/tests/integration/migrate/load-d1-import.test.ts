@@ -14,15 +14,17 @@
  *   destination stays empty. The same bundle at exactly 8,323,072 bytes loads and
  *   reads back byte for byte.
  * - `LOAD-IMPORT-WRITER-NULL-FTS` loads the 40-document bundle, proves no document
- *   names a creation writer, no tombstone appears, and the full-text index answers
- *   `archive`; then loads a bundle whose `documents.jsonl` line 17 carries
- *   `writer_client_id`, which is refused by line number.
+ *   names a creation writer, no tombstone appears, that the loader's own load
+ *   printed `passages_fts: rebuilt, integrity-check ok`, and that the full-text
+ *   index answers `archive`; then loads a bundle whose `documents.jsonl` line 17
+ *   carries `writer_client_id`, which is refused by line number. The case issues
+ *   no rebuild of its own, so the index it queries is the one the product built.
  *
  * Everything is real: the bundle is written by MOVE-011's `writeBundle`, its
  * passages are cut by the archive's own `chunkDocument`, and the rows land in a
  * throwaway D1 through the LOAD-001 REST client. Nothing is mocked and nothing is
- * skipped: without `PLATFORM_IT=1` each case throws its named refusal, so an unset
- * gate is a failed task rather than a green no-op.
+ * skipped: without `PLATFORM_IT=1` the file throws its named refusal at module
+ * load, so an unset gate is a failed task rather than a green no-op.
  *
  * The corpus is 40 real markdown files under `.spec/prds/archive-fulcrum-split/`,
  * plus one content-addressed file object built from the first document's bytes and
@@ -65,7 +67,12 @@ import {
   readMaxRowBytes,
 } from '../../../src/migrate/load/d1-import.ts';
 import { STAGES } from '../../../src/migrate/stage-list.ts';
+import { requirePlatformIt } from '../helpers/require-platform-it.ts';
 import { createPrivateStack, type PrivateStack } from './harness/private-stack.ts';
+
+requirePlatformIt(
+  'LOAD-002 LOAD-IMPORT-RESUME + LOAD-IMPORT-ROW-GUARD + LOAD-IMPORT-WRITER-NULL-FTS'
+);
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 /** This file → migrate → integration → tests → platform → repo root. */
@@ -85,7 +92,6 @@ const IMPORT_MODULE = join(
 /** Where this task's per-case logs live. */
 const LOG_ROOT = join(REPO_ROOT, '.tmp', 'LOAD-002');
 
-const PLATFORM_IT = process.env.PLATFORM_IT === '1';
 /** The runtime the platform package's own CLI runs on. */
 const BUN = process.env.BUN_BIN ?? 'bun';
 
@@ -100,8 +106,12 @@ const WRITER_LINE = 17;
 /** The document whose body the row-guard case grows past the limit. */
 const OVERSIZE_DOCUMENT = 7;
 
-const GATE_REFUSAL =
-  'LOAD-002 requires PLATFORM_IT=1: these cases build a real private Cloudflare stack, load real rows into a real D1 and must be evidence, never a skip';
+/**
+ * The one line the loader prints after it rebuilds the full-text index and
+ * integrity-checks it. The writer case asserts this line rather than issuing its
+ * own rebuild, so the index state it reads is the product's.
+ */
+const FTS_REBUILT_LINE = 'passages_fts: rebuilt, integrity-check ok';
 
 interface RunResult {
   code: number | null;
@@ -509,7 +519,6 @@ afterAll(async () => {
 
 describe('LOAD-002 — the bundle into the rehearsal D1', () => {
   it('LOAD-IMPORT-RESUME', async () => {
-    if (!PLATFORM_IT) throw new Error(GATE_REFUSAL);
     const log = openCaseLog('LOAD-002-RESUME');
     const caseDir = join(LOG_ROOT, 'LOAD-002-RESUME');
     rmSync(caseDir, { recursive: true, force: true });
@@ -644,7 +653,6 @@ describe('LOAD-002 — the bundle into the rehearsal D1', () => {
   }, 600_000);
 
   it('LOAD-IMPORT-ROW-GUARD', async () => {
-    if (!PLATFORM_IT) throw new Error(GATE_REFUSAL);
     const log = openCaseLog('LOAD-IMPORT-ROW-GUARD');
     const caseDir = join(LOG_ROOT, 'LOAD-IMPORT-ROW-GUARD');
     rmSync(caseDir, { recursive: true, force: true });
@@ -739,7 +747,6 @@ describe('LOAD-002 — the bundle into the rehearsal D1', () => {
   }, 900_000);
 
   it('LOAD-IMPORT-WRITER-NULL-FTS', async () => {
-    if (!PLATFORM_IT) throw new Error(GATE_REFUSAL);
     const log = openCaseLog('LOAD-IMPORT-WRITER-NULL-FTS');
     const caseDir = join(LOG_ROOT, 'LOAD-IMPORT-WRITER-NULL-FTS');
     rmSync(caseDir, { recursive: true, force: true });
@@ -782,17 +789,16 @@ describe('LOAD-002 — the bundle into the rehearsal D1', () => {
     expect(Number(writers?.n)).toBe(0);
     expect(Number(tombstones?.n)).toBe(0);
 
-    // 3. The full-text index answers, and both FTS5 commands complete through the client.
-    await api.batch(stack.databaseId, [
-      { sql: "INSERT INTO passages_fts(passages_fts) VALUES('rebuild')" },
-    ]);
-    log.line('passages_fts rebuild: ok');
-    await api.batch(stack.databaseId, [
-      { sql: "INSERT INTO passages_fts(passages_fts, rank) VALUES('integrity-check', 1)" },
-    ]);
-    log.line('passages_fts integrity-check: ok');
-    log.row('fts.rebuild', 'ok');
-    log.row('fts.integrityCheck', 'ok');
+    // 3. The loader's own load rebuilt the full-text index and integrity-checked
+    //    it. This case issues no rebuild of its own, so the index state the MATCH
+    //    below reads is the product's: a load that stopped before its rebuild
+    //    would leave the index empty and this line absent.
+    const loadOutput = outputOf(loaded);
+    const rebuilt = loadOutput.includes(FTS_REBUILT_LINE);
+    log.line(`passages_fts: the loader's own line is ${rebuilt ? 'present' : 'ABSENT'}`);
+    log.row('fts.rebuild', rebuilt ? 'ok' : 'absent');
+    log.row('fts.integrityCheck', rebuilt ? 'ok' : 'absent');
+    expect(loadOutput).toContain(FTS_REBUILT_LINE);
 
     const hits = await scalar(
       api,

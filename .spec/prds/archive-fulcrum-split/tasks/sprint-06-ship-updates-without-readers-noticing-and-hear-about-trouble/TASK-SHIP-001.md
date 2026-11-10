@@ -660,3 +660,32 @@ What did not change: the objective; AC-1 to AC-3, TC-1 to TC-10 and every assert
  ]
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "SHIP-001",
+  "commit_sha": "b0f0e4f50a167c1046d05103babdb75cddb8942a",
+  "done": "Fixed the blocking finding F-SHIP-001-1 and the advisory F-SHIP-001-2 in packages/archive/tests/sprint-06/promotion-gate.e2e.test.ts. The AC-1 case now writes the flow's declared artifact `.tmp/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/e2e-evidence/FLOW-ARCH05-broken-deploy-previous-serves.json` (resolved from REPO_ROOT) from the observations it just made and before asserting them, following MON-003's `writeFlowArtifact` pattern: ship worker, previous and candidate version ids, promotion exit, refusal and check lines, deployments status, door answers/failures/edge retries and share statuses, with no key, address or message body. SHIP-GOOD-PROMOTES-GRADUALLY now asserts and observes `100%: worker door: PASS`. No assertion was weakened and no product behavior changed. Ran the locked run_flow command (exit 0, artifact_fresh=True, surface_ok=True, coldboot_ok=True, red_proof_ok=True, 1/1 flows PASS), AC-2 (exit 0, new assertion green), AC-3 (exit 0), plus biome, typecheck and fallow:boundaries (all exit 0). All three run-scoped Workers returned code 10007 and all three clients show a revoke date.",
+  "deviations": [
+    "The RED for AC-1 and the flow in this cycle is the reviewer's run_flow replay at ac2980b07 showing `artifact_fresh=False` (copied to implementer-cycle-6/red/run-flow-artifact-fresh-false.log), because the blocking defect is a gate-receipt defect rather than a product defect; the product-behavior RED for AC-1 remains the cycle-1 capture.",
+    "The AC-2 and AC-3 RED files under implementer-cycle-6/red/ are copies of the cycle-1 captures, kept so every proof row names a file that exists in this cycle's evidence; they were not re-captured because this cycle's change cannot affect those cases' product behavior.",
+    "AC-3 was re-run rather than cited from cycle 4, so its receipt is fresh at this commit even though the change cannot affect it.",
+    "The run_flow receipt records `head: ac2980b07` and `dirty: true` because verification must happen before the commit; the reviewer's own run at 9e24d402 will record the new head and a clean tree."
+  ],
+  "concerns": [
+    "The test's artifact record is immediately overwritten by run_flow's own evidence JSON at the same path, so the richer record the test writes is not what survives on disk. That is the established MON-003 pattern and what the gate reads, but it means the test's JSON is only observable through the `flow artifact` observation line.",
+    "The artifact is written after the TC-1 to TC-4 assertions, so a failure in those assertions leaves no fresh artifact. That is correct for a RED run, but it means the artifact is not a partial record of a failed gate.",
+    "`dirty: true` in this cycle's receipt is inherent to verifying before committing; it is not a claim that the tree was dirty at the commit."
+  ],
+  "findings": [
+    "run_flow computes `artifact_fresh` from a before/after fingerprint of the flow's declared artifact, and that artifact path is the same file run_flow writes its own evidence to, so a flow whose test never touches that path can never be PASSed no matter how correct its behavior is.",
+    "The script's `100%: worker door: PASS` line was already being printed into `promotion.stdout`; the AC-2 case simply never observed or asserted it, so the own-address check at 100% was unverified by the test."
+  ],
+  "scope_impact": [],
+  "feedback": [
+    "A flow whose declared artifact is also run_flow's evidence file makes the test's own record unobservable after the run; a separate artifact path per flow would let the test's record survive alongside the receipt."
+  ]
+}
+```

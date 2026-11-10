@@ -1,0 +1,2 @@
+holo migrate: snapshot manifest not found: /Users/justinrich/holocron-snapshot/manifest.json
+exit=1

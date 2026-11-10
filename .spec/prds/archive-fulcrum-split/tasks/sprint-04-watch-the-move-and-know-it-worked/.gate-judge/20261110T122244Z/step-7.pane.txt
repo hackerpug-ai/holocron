@@ -1,0 +1,60 @@
+justinrich@laptop holocron % ssh holocron 'export PATH=/usr/local/bin:$PATH; docker start holocron-production-scheduler-1 && docker ps --filter name=holocron-production-scheduler-1 --format "{{.Status}}"'; ./bin/holo mig
+rate inventory --source ~/holocron-snapshot
+holocron-production-scheduler-1
+Up Less than a second (health: starting)
+holo migrate: database "holocron" does not exist
+justinrich@laptop holocron %
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

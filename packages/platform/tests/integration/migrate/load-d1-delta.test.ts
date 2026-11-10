@@ -29,8 +29,8 @@
  * cut by the archive's own `chunkDocument`, the rows land in a throwaway D1 through
  * the LOAD-001 REST client, and the delta is driven in a real child process on the
  * platform's own runtime so the `delta:` line is real stdout. Nothing is mocked and
- * nothing is skipped: without `PLATFORM_IT=1` each case throws its named refusal, so
- * an unset gate is a failed task rather than a green no-op.
+ * nothing is skipped: without `PLATFORM_IT=1` the file throws its named refusal at
+ * module load, so an unset gate is a failed task rather than a green no-op.
  *
  * Document ids, source ids, passage ids and timestamps are all derived from each
  * file's relative path (and, for a passage, its ordinal and text), so the same file
@@ -65,7 +65,10 @@ import {
   type DeltaReport,
 } from '../../../src/migrate/load/d1-delta.ts';
 import { importExport } from '../../../src/migrate/load/d1-import.ts';
+import { requirePlatformIt } from '../helpers/require-platform-it.ts';
 import { createPrivateStack, type PrivateStack } from './harness/private-stack.ts';
+
+requirePlatformIt('LOAD-003 LOAD-DELTA-APPLY + LOAD-DELTA-APPLY-TITLE-ONLY + LOAD-DELTA-TIMING');
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 /** This file → migrate → integration → tests → platform → repo root. */
@@ -95,7 +98,6 @@ const CF_API_MODULE = join(
 /** Where this task's per-case logs live. */
 const LOG_ROOT = join(REPO_ROOT, '.tmp', 'LOAD-003');
 
-const PLATFORM_IT = process.env.PLATFORM_IT === '1';
 /** The runtime the platform package's own CLI runs on. */
 const BUN = process.env.BUN_BIN ?? 'bun';
 
@@ -116,9 +118,6 @@ const WATCHED_UNTOUCHED = 3;
 const RETITLED_POSITION = 11;
 /** How far a title edit moves `updated_at`, in seconds past the first save. */
 const RETITLE_OFFSET_SECONDS = 7_200;
-
-const GATE_REFUSAL =
-  'LOAD-003 requires PLATFORM_IT=1: these cases build a real private Cloudflare stack, load real rows into a real D1 and must be evidence, never a skip';
 
 interface RunResult {
   code: number | null;
@@ -772,7 +771,6 @@ async function importedCorpusWorld(
 
 describe('LOAD-003 — a later change set into the rehearsal D1', () => {
   it('LOAD-DELTA-APPLY', async () => {
-    if (!PLATFORM_IT) throw new Error(GATE_REFUSAL);
     const log = openCaseLog('LOAD-DELTA-APPLY');
     const caseDir = join(LOG_ROOT, 'LOAD-DELTA-APPLY');
     rmSync(caseDir, { recursive: true, force: true });
@@ -1054,7 +1052,6 @@ describe('LOAD-003 — a later change set into the rehearsal D1', () => {
    * nothing back, so the document sits at revision 2 with no body to search.
    */
   it('LOAD-DELTA-APPLY-TITLE-ONLY', async () => {
-    if (!PLATFORM_IT) throw new Error(GATE_REFUSAL);
     const log = openCaseLog('LOAD-DELTA-APPLY-TITLE-ONLY');
     const caseDir = join(LOG_ROOT, 'LOAD-DELTA-APPLY-TITLE-ONLY');
     rmSync(caseDir, { recursive: true, force: true });
@@ -1266,7 +1263,6 @@ describe('LOAD-003 — a later change set into the rehearsal D1', () => {
   }, 900_000);
 
   it('LOAD-DELTA-TIMING', async () => {
-    if (!PLATFORM_IT) throw new Error(GATE_REFUSAL);
     const log = openCaseLog('LOAD-DELTA-TIMING');
     const caseDir = join(LOG_ROOT, 'LOAD-DELTA-TIMING');
     rmSync(caseDir, { recursive: true, force: true });

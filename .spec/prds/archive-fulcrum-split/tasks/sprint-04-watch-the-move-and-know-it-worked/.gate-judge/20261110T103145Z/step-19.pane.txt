@@ -1,0 +1,9 @@
+archive: rehearsal (holocron-archive-rehearsal)
+index: holocron-archive-passages-rehearsal
+space: cf-bge-large-en-v1.5
+namespace: ns-bf7c74c2-07b7-417d-a665-f1dda93fa280
+vectorCount: 0
+embedding jobs: none
+vectors: 0 of 0 passages, missing 0, extra 0
+local-fleet embedding calls: 321
+exit=0

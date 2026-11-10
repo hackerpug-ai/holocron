@@ -287,7 +287,7 @@ export const MIGRATE_SUBCOMMANDS: MigrateSubcommand[] = [
   {
     name: 'reembed',
     summary:
-      'rebuild every migrated passage into a NEW index with a second provider after a parity failure, and leave the first index untouched (--env rehearsal only)',
+      'WITHDRAWN 2026-11-09 by owner ruling: the OpenAI rebuild into a NEW index is not a live path — Cloudflare Workers AI is the only embedding provider; kept for the record (--env rehearsal only)',
     run: runReembed,
   },
   {
@@ -467,7 +467,7 @@ async function runVectors(context: MigrateContext): Promise<number> {
           local_fleet_embedding_calls: report.localFleetEmbeddingCalls,
           vector_count: report.vectorCount,
           processed_up_to_mutation: report.processedUpToMutation,
-          complete: report.missing.length === 0 && report.extra.length === 0,
+          complete: report.complete,
           exit_code: report.exitCode,
         })}\n`
       );
@@ -568,6 +568,10 @@ function parseReembedArgs(argv: readonly string[]): {
  * `holo migrate reembed --env rehearsal --provider openai --into <index>` — the
  * rebuild of last resort when meaning-search parity fails with the first
  * provider (LOAD-006).
+ *
+ * WITHDRAWN 2026-11-09 by owner ruling (`SPRINT.md`, owner answer 7): Cloudflare
+ * Workers AI is the only embedding provider, so this is not a live path. The
+ * subcommand stays registered and its behaviour is unchanged, for the record.
  *
  * Every refusal happens before any request: a missing environment, an
  * environment that is not the rehearsal archive, a provider this rebuild cannot

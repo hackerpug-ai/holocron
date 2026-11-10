@@ -1,0 +1,60 @@
+justinrich@laptop holocron % ./bin/holo migrate blobs; echo "exit=$?"
+echo "__GATE""_DONE_1__ $?"
+holo migrate blobs — reading ssh://holocron
+file objects: 1,155
+found in: Docker volume holocron-blobs on holocron
+also searched: /var/lib/holocron/blobs — 0 of 1,155
+the rows claim 503,549,928 bytes
+1,155 file objects: bytes found for 1,155 of 1,155, every sha256 matches (503.5 MB)
+exit=0
+justinrich@laptop holocron % echo "__GATE""_DONE_1__ $?"
+__GATE_DONE_1__ 0
+justinrich@laptop holocron %
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

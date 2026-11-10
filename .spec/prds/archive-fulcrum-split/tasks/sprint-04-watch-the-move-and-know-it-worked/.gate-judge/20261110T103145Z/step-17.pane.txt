@@ -1,0 +1,6 @@
+{
+  "dimensions": 1024,
+  "vectorCount": 0,
+  "processedUpToDatetime": "2026-11-10T10:38:08.569Z",
+  "processedUpToMutation": "ad930ab9-8113-42b8-9976-0316a03eb149"
+}
