@@ -30,6 +30,7 @@ import {
   CF_API_MAX_ATTEMPTS,
   CfApiError,
   isTransientWranglerFailure,
+  retryDelayMs,
   runWranglerWithRetry,
   type WranglerResult,
 } from '../../src/migrate/load/cf-api.ts';
@@ -148,6 +149,7 @@ describe('runWranglerWithRetry — the loop', () => {
     const stdout = await runWranglerWithRetry(['vectorize', 'info', 'idx', '--json'], script.run, {
       wait,
       backoffMs: 250,
+      jitter: 0,
     });
 
     expect(stdout).toBe('ok');
@@ -214,6 +216,26 @@ describe('runWranglerWithRetry — the loop', () => {
   });
 
   it('shares the REST transport’s attempt count', () => {
-    expect(CF_API_MAX_ATTEMPTS).toBe(4);
+    expect(CF_API_MAX_ATTEMPTS).toBe(6);
+  });
+
+  it('spreads each wait by the jitter fraction, and not at all at zero', () => {
+    // The bare doubling, which is what a caller asking for no spread gets.
+    expect(retryDelayMs(1, 2_000, 0)).toBe(2_000);
+    expect(retryDelayMs(3, 2_000, 0)).toBe(8_000);
+
+    // A quarter either side of the base: 1,500 to 2,500 for the first wait.
+    expect(retryDelayMs(1, 2_000, 0.25, () => 0)).toBe(1_500);
+    expect(retryDelayMs(1, 2_000, 0.25, () => 0.5)).toBe(2_000);
+    expect(retryDelayMs(1, 2_000, 0.25, () => 1)).toBe(2_500);
+  });
+
+  it('gives a 504 burst about a minute of tolerance, not two seconds', () => {
+    // The whole point of the change: six attempts on a 2 s base.
+    const waits = Array.from({ length: CF_API_MAX_ATTEMPTS - 1 }, (_, index) =>
+      retryDelayMs(index + 1, 2_000, 0)
+    );
+    expect(waits).toEqual([2_000, 4_000, 8_000, 16_000, 32_000]);
+    expect(waits.reduce((total, ms) => total + ms, 0)).toBe(62_000);
   });
 });

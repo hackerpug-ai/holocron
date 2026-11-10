@@ -68,10 +68,26 @@ const WRANGLER_OAUTH_TOKEN_URL = 'https://dash.cloudflare.com/oauth2/token';
  * Both transports share it: the REST `request` loop and the wrangler CLI path
  * (`runWranglerWithRetry`), so a transient failure costs the same number of
  * attempts whichever transport carried it.
+ *
+ * Six, not four: Cloudflare's Vectorize list endpoint answers `504 Gateway
+ * Timeout` in bursts, and one `list-vectors` call already takes 2-8 s. Four
+ * attempts on the old 250 ms base gave 1.75 s of total tolerance, which a burst
+ * outlasts; six attempts on a 2 s base give about 62 s.
  */
-export const CF_API_MAX_ATTEMPTS = 4;
-/** The first retry waits this long; each later one doubles it. */
-const BACKOFF_BASE_MS = 250;
+export const CF_API_MAX_ATTEMPTS = 6;
+/**
+ * The first retry waits this long; each later one doubles it.
+ *
+ * 2 s, not 250 ms: a retry has to outlast the call it replaces, and a measured
+ * `list-vectors` page takes 2-8 s. A 250 ms retry re-hits the same overloaded
+ * origin and spends an attempt for nothing.
+ */
+const BACKOFF_BASE_MS = 2_000;
+/**
+ * Each wait is spread by this fraction, so parallel flows do not retry in
+ * lockstep against an edge that is already struggling.
+ */
+const RETRY_JITTER = 0.25;
 /** One REST call may take this long before it is a failure. */
 const REQUEST_TIMEOUT_MS = 120_000;
 /** One wrangler call (a vector page, an object move) may take this long. */
@@ -461,6 +477,25 @@ function retryable(status: number): boolean {
   return status === 429 || status >= 500;
 }
 
+/**
+ * How long attempt `attempt` waits before it is tried again.
+ *
+ * `baseMs * 2 ** (attempt - 1)`, spread by `jitter` so concurrent callers do
+ * not retry in lockstep. `jitter: 0` returns the bare doubling, which is what a
+ * test asserts against.
+ */
+export function retryDelayMs(
+  attempt: number,
+  baseMs: number,
+  jitter: number = RETRY_JITTER,
+  random: () => number = Math.random
+): number {
+  const base = baseMs * 2 ** (attempt - 1);
+  if (jitter <= 0) return base;
+  const spread = base * jitter;
+  return Math.round(base - spread + random() * 2 * spread);
+}
+
 /** The one message a failed envelope carries, cleaned of control characters. */
 function envelopeMessage(envelope: Envelope, status: number): string {
   const messages = (envelope.errors ?? [])
@@ -591,6 +626,10 @@ export type WranglerRetryOptions = {
   attempts?: number;
   /** The first retry waits this long; each later one doubles it. */
   backoffMs?: number;
+  /** The fraction each wait is spread by (default: `RETRY_JITTER`). `0` is exact. */
+  jitter?: number;
+  /** The source of that spread, injected so a test is deterministic. */
+  random?: () => number;
   /** The wait itself, injected so a test does not sleep. */
   wait?: (ms: number) => Promise<void>;
 };
@@ -599,10 +638,10 @@ export type WranglerRetryOptions = {
  * One wrangler call, retried while its failure is transient.
  *
  * The policy is the REST transport's, applied to the CLI: a transient failure
- * waits `backoffMs * 2 ** (attempt - 1)` and is attempted again, up to
- * `attempts`; each attempt carries its own `WRANGLER_TIMEOUT_MS`, so the whole
- * call is bounded by `attempts × WRANGLER_TIMEOUT_MS` exactly as one REST call
- * is bounded by `attempts × REQUEST_TIMEOUT_MS`.
+ * waits `backoffMs * 2 ** (attempt - 1)`, spread by `jitter`, and is attempted
+ * again, up to `attempts`; each attempt carries its own `WRANGLER_TIMEOUT_MS`,
+ * so the whole call is bounded by `attempts × WRANGLER_TIMEOUT_MS` exactly as
+ * one REST call is bounded by `attempts × REQUEST_TIMEOUT_MS`.
  *
  * A failure that is not transient — a real refusal, a bad argument, a 4xx other
  * than 429 — is final on the first attempt, and its sentence is the one this
@@ -621,6 +660,8 @@ export async function runWranglerWithRetry(
 ): Promise<string> {
   const attempts = options.attempts ?? CF_API_MAX_ATTEMPTS;
   const backoffMs = options.backoffMs ?? BACKOFF_BASE_MS;
+  const jitter = options.jitter ?? RETRY_JITTER;
+  const random = options.random ?? Math.random;
   const wait = options.wait ?? sleep;
 
   let result: WranglerResult = { code: -1, stdout: '', stderr: '' };
@@ -636,7 +677,7 @@ export async function runWranglerWithRetry(
       );
     }
     if (!isTransientWranglerFailure(output) || attempt === attempts) break;
-    await wait(backoffMs * 2 ** (attempt - 1));
+    await wait(retryDelayMs(attempt, backoffMs, jitter, random));
   }
 
   // The last attempt's own words, named with the command — the shape a caller
@@ -745,7 +786,7 @@ export function createCfApi(options: { accountId?: string; token?: string } = {}
             'CF_API_UNAVAILABLE'
           );
         }
-        await sleep(BACKOFF_BASE_MS * 2 ** (attempt - 1));
+        await sleep(retryDelayMs(attempt, BACKOFF_BASE_MS));
         continue;
       }
 
@@ -777,7 +818,7 @@ export function createCfApi(options: { accountId?: string; token?: string } = {}
       }
 
       if (retryable(response.status) && attempt < CF_API_MAX_ATTEMPTS) {
-        await sleep(BACKOFF_BASE_MS * 2 ** (attempt - 1));
+        await sleep(retryDelayMs(attempt, BACKOFF_BASE_MS));
         continue;
       }
 
