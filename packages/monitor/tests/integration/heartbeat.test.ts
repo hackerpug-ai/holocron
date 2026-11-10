@@ -89,6 +89,12 @@ const SILENCE_SETTLE_MS = 4 * 60_000;
 /** Two Workers' clocks differ by milliseconds; a small slack keeps an ordering
  * assertion about real timestamps from flaking on that difference alone. */
 const CLOCK_SLACK_MS = 2_000;
+/**
+ * How long AC-1 watches the `heartbeats` table after the first row. Shorter than
+ * one heartbeat period, so a heartbeat on its own cron adds nothing, while a
+ * heartbeat dispatched on the per-minute probe cron would add two rows.
+ */
+const CADENCE_WINDOW_MS = 130_000;
 
 /** One `probe_results` row, as the CLI returned it. */
 type ProbeRow = Record<string, unknown>;
@@ -152,16 +158,27 @@ describe('MON-004 — the monitor’s own sign of life, and a silent or unconfig
           POLL_MS
         );
         const heartbeats = withHeartbeat.filter((message) => message.title === HEARTBEAT_TITLE);
-        const heartbeat = heartbeats[0] as SinkMessage;
+        // The NEWEST message, not the first: `probes 24h` only grows, so the
+        // newest is the one the wait's `N >= 3` predicate matched, and it is the
+        // one whose row is newest too. Taking the first message paired a
+        // two-probe heartbeat with a later row and failed on both counts.
+        const heartbeat = heartbeats[heartbeats.length - 1] as SinkMessage;
         const probes = probesOf(heartbeat.body);
         const failed = failedOf(heartbeat.body);
 
-        // The row the same invocation wrote, read from the monitor's own database.
+        // The row the same invocation wrote, read from the monitor's own database
+        // and paired by time: the row closest to the message's arrival is the one
+        // that produced it, even if another heartbeat landed between the reads.
         const rows = readHeartbeats(opened.monitor.database);
-        const row = rows[0] as HeartbeatRow | undefined;
+        const arrival = Date.parse(heartbeat.arrivedAt);
+        const row = rows.reduce<HeartbeatRow | undefined>((closest, candidate) => {
+          if (closest === undefined) return candidate;
+          return Math.abs(Number(candidate.at) - arrival) < Math.abs(Number(closest.at) - arrival)
+            ? candidate
+            : closest;
+        }, undefined);
         const expectedEveryS = Number(row?.expected_every_s);
         const rowAt = Number(row?.at);
-        const arrival = Date.parse(heartbeat.arrivedAt);
 
         // The counts in the message are the counts in the database, not a
         // constant: the row records what the message said.
@@ -214,6 +231,48 @@ describe('MON-004 — the monitor’s own sign of life, and a silent or unconfig
           counted.probes
         );
         expect(Number(row?.failed_24h), 'the row counts the failures it saw').toBe(counted.failed);
+
+        // The message and the row are one measurement, not two: the body's two
+        // numbers are exactly the row's two numbers.
+        expect(probes, 'the message counts the probes the row recorded').toBe(
+          Number(row?.probes_24h)
+        );
+        expect(failed, 'the message counts the failures the row recorded').toBe(
+          Number(row?.failed_24h)
+        );
+
+        // The heartbeat is dispatched on `env.HEARTBEAT_CRON`, not on the probe
+        // minute. Two observations say so, and neither depends on how punctually
+        // Cloudflare delivers a tick (measured: the first tick of a fresh deploy
+        // landed ~45 s into its minute):
+        //
+        // 1. a window shorter than one heartbeat period adds no row at all, where
+        //    a heartbeat on the per-minute probe cron would add two;
+        // 2. the monitor has written fewer heartbeats than page probes, where a
+        //    per-minute dispatch would write one of each.
+        const beforeCadence = rows.length;
+        await sleep(CADENCE_WINDOW_MS);
+        const afterCadence = readHeartbeats(opened.monitor.database);
+        const pagesProbes = (await opened.probeRows()).filter(
+          (probe) => targetOf(probe) === 'pages'
+        ).length;
+
+        report('MON-HEARTBEAT-FROM-MONITOR cadence observations', [
+          `heartbeat_row_at=${iso(rowAt)}`,
+          `heartbeats_before_window=${beforeCadence}`,
+          `heartbeats_after_window=${afterCadence.length}`,
+          `pages_probes=${pagesProbes}`,
+          `cadence_window_ms=${CADENCE_WINDOW_MS}`,
+        ]);
+
+        expect(
+          afterCadence.length - beforeCadence,
+          'a window shorter than one heartbeat period adds no heartbeat'
+        ).toBe(0);
+        expect(
+          afterCadence.length,
+          'the heartbeat runs less often than the probe minute'
+        ).toBeLessThan(pagesProbes);
       },
       async () => {
         await teardownMonitor(monitor);
@@ -360,6 +419,14 @@ describe('MON-004 — the monitor’s own sign of life, and a silent or unconfig
           [...new Set(unconfigured.map(targetOf))].sort(),
           'both targets recorded the gap'
         ).toEqual(['door', 'pages']);
+        // One row per target per run: the two counts are written by the same
+        // invocation, so they differ by at most the one run in flight.
+        const pagesRows = unconfigured.filter((row) => targetOf(row) === 'pages').length;
+        const doorRows = unconfigured.filter((row) => targetOf(row) === 'door').length;
+        expect(
+          Math.abs(pagesRows - doorRows),
+          'the two targets are written by the same run'
+        ).toBeLessThanOrEqual(1);
         expect(otherClasses, 'no probe was recorded as ok, down, wrong_content or door').toEqual(
           []
         );
@@ -379,6 +446,77 @@ describe('MON-004 — the monitor’s own sign of life, and a silent or unconfig
         expect(status.stdout, 'an unconfigured monitor never reads alive').not.toContain(
           'monitor alive'
         );
+      },
+      async () => {
+        await teardownMonitor(monitor);
+        await stack.teardown();
+      }
+    );
+  }, 2_400_000);
+
+  it('MON-STATUS-SINCE — status --since counts the probes in the window and still reads alive', async () => {
+    const stack = await openMonitorStack({ heartbeatEveryMinutes: HEARTBEAT_EVERY_MINUTES });
+    let monitor: HeartbeatMonitor | undefined;
+    await runCase(
+      async () => {
+        monitor = deployHeartbeatMonitor(stack, { secrets: true });
+
+        // The window needs rows: wait for the monitor's own cron to record its
+        // first probe of the pages, which is also what makes the monitor alive.
+        const rows = await eventually(
+          'the monitor’s own cron to record a probe of the pages',
+          () => stack.probeRows(),
+          (seen) => seen.some((row) => targetOf(row) === 'pages'),
+          FIRST_PROBE_TIMEOUT_MS,
+          summarizeRows,
+          POLL_MS
+        );
+
+        // The instant is captured before the run, so the count this test makes
+        // cannot include a row the status could not have seen. The rows are read
+        // again afterwards, so the bounds are the rows that existed when the
+        // status ran and the rows that exist now — never a stale snapshot.
+        const statusAt = Date.now();
+        const status = runStatus(stack.monitor.database, stack.monitor.name, ['--since', '30m']);
+        const after = await stack.probeRows();
+        const window = /probes since 30m: (\d+) \(failed (\d+)\)/.exec(status.stdout);
+        const seenByStatus = countProbes(after, statusAt, 30 * 60_000);
+        const existing = countProbes(after, Date.now(), 30 * 60_000);
+
+        report('MON-STATUS-SINCE observations', [
+          `run=${stack.runId}`,
+          `monitor=${stack.monitor.name}`,
+          `probe_rows=${rows.length}`,
+          `probe_rows_after_status=${after.length}`,
+          `probe_rows_in_30m_at_status=${seenByStatus.probes} failed_in_30m=${seenByStatus.failed}`,
+          `probe_rows_in_30m_now=${existing.probes}`,
+          `status_exit=${status.exit}`,
+          `status_verdict=${verdictOf(status.stdout)}`,
+          `status_window_line=${window === null ? 'none' : window[0]}`,
+        ]);
+
+        // The flag the task's MUST and AGENTS.md document: a readable monitor
+        // prints the window line and still reads alive.
+        expect(
+          status.exit,
+          `status exited ${String(status.exit)}:\n${status.stdout}${status.stderr}`
+        ).toBe(0);
+        expect(status.stdout, 'the monitor still reads alive').toContain('monitor alive');
+        expect(status.stdout, 'the pages verdict is printed').toContain('pages ok');
+        expect(window, 'the window line is printed').not.toBeNull();
+
+        const probes = Number(window?.[1]);
+        const failed = Number(window?.[2]);
+        expect(probes, 'the window counts the probes the monitor wrote').toBeGreaterThanOrEqual(1);
+        // The status ran after `statusAt`, so it saw at least the rows that
+        // existed then, and it cannot have counted more than exist now.
+        expect(probes, 'the window counts every row the status could see').toBeGreaterThanOrEqual(
+          seenByStatus.probes
+        );
+        expect(probes, 'the window cannot count more rows than exist').toBeLessThanOrEqual(
+          existing.probes
+        );
+        expect(failed, 'a healthy stack has no failed probe in the window').toBe(0);
       },
       async () => {
         await teardownMonitor(monitor);
@@ -433,7 +571,10 @@ function deployHeartbeatMonitor(
     account_id: pkg.account_id,
     database: { name: stack.monitor.database, id: databaseId },
     vars: {
-      ...(pkg.vars ?? {}),
+      // The GIVEN's fixture: `DOOR_PROBE_URL` unset, so only the pages are probed.
+      // The package config carries the production door address, and spreading it
+      // would make the run-scoped monitor probe the real door every minute.
+      ...withoutDoorProbeUrl(pkg.vars ?? {}),
       HEARTBEAT_CRON,
       HEARTBEAT_EVERY_MINUTES,
     },
@@ -483,6 +624,21 @@ function removeCronTriggers(monitor: HeartbeatMonitor): void {
     deployed.exit,
     `removing the cron triggers of ${monitor.name} exited ${String(deployed.exit)}\n${deployed.stderr}`
   ).toBe(0);
+}
+
+/**
+ * The package's non-secret vars, minus `DOOR_PROBE_URL`.
+ *
+ * The run-scoped monitor watches a throwaway target, not the production door: the
+ * fixture's GIVEN is "`DOOR_PROBE_URL` unset so only the pages are probed", and a
+ * spread of the package vars would point the door probe at the real archive.
+ */
+function withoutDoorProbeUrl(
+  vars: Readonly<Record<string, string>>
+): Readonly<Record<string, string>> {
+  const copy: Record<string, string> = { ...vars };
+  delete copy.DOOR_PROBE_URL;
+  return copy;
 }
 
 /** The deploy config for the run-scoped monitor, as data. */
@@ -583,8 +739,8 @@ function buildBundle(): string {
  * run-scoped database and Worker named on the command line: the production
  * defaults (`holocron-monitor`) are what the gate steps use.
  */
-function runStatus(database: string, worker: string): StatusRun {
-  return spawnStatus(['--database', database, '--worker', worker]);
+function runStatus(database: string, worker: string, extra: readonly string[] = []): StatusRun {
+  return spawnStatus(['--database', database, '--worker', worker, ...extra]);
 }
 
 /** One `node scripts/status.mjs` invocation with the given arguments. */
@@ -684,9 +840,10 @@ const FAILURE_CLASSES = ['down', 'wrong_content', 'door'];
  */
 function countProbes(
   rows: readonly ProbeRow[],
-  at: number
+  at: number,
+  windowMs: number = 24 * 60 * 60 * 1000
 ): { readonly probes: number; readonly failed: number } {
-  const since = at - 24 * 60 * 60 * 1000;
+  const since = at - windowMs;
   const window = rows.filter((row) => atOf(row) >= since && atOf(row) <= at);
   return {
     probes: window.length,

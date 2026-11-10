@@ -83,6 +83,17 @@ const PROBE_FRESH_MS = 120_000;
 /** The classes that mean "a probe failed". `unconfigured` is a setup gap. */
 const FAILURE_CLASSES = ['down', 'wrong_content', 'door'];
 
+/**
+ * The same three classes as SQL literals.
+ *
+ * `wrangler d1 execute --command` takes ONE SQL string and no bindings, so a
+ * `class IN (?, ?, ?)` reaches D1 with nothing bound and is rejected with
+ * "Wrong number of parameter bindings for SQL query" — which used to fail the
+ * whole status and report a healthy monitor as SILENT. The names are a fixed
+ * constant of `[a-z_]+` values, so inlining them carries no injection surface.
+ */
+const FAILURE_CLASSES_SQL = FAILURE_CLASSES.map((name) => `'${name}'`).join(', ');
+
 /** One CLI invocation's outcome. */
 function askWrangler(args, options = {}) {
   const result = spawnSync(process.execPath, [WRANGLER_BIN, ...args], {
@@ -273,13 +284,6 @@ function main() {
       options.database,
       'SELECT at, expected_every_s FROM heartbeats ORDER BY id DESC LIMIT 1'
     )[0];
-    if (options.since !== null) {
-      const placeholders = FAILURE_CLASSES.map(() => '?').join(', ');
-      window = readRows(
-        options.database,
-        `SELECT COUNT(*) AS probes, SUM(CASE WHEN class IN (${placeholders}) THEN 1 ELSE 0 END) AS failed FROM probe_results WHERE at >= ${now - options.since.ms}`
-      )[0];
-    }
   } catch (error) {
     // Nothing could be read, so nothing can be called alive. The reason is one
     // line and carries no address: a wrangler failure names the database, not a
@@ -289,6 +293,23 @@ function main() {
       'monitor SILENT (last heartbeat unknown: the monitor’s database could not be read)'
     );
     return 1;
+  }
+
+  // The window is an EXTRA line, not part of the verdict: a monitor whose probes
+  // and heartbeat are readable is alive whether or not this one aggregate can be
+  // computed. A failure here is a diagnostic on stderr and a missing line, never
+  // a false SILENT.
+  if (options.since !== null) {
+    try {
+      window = readRows(
+        options.database,
+        `SELECT COUNT(*) AS probes, SUM(CASE WHEN class IN (${FAILURE_CLASSES_SQL}) THEN 1 ELSE 0 END) AS failed FROM probe_results WHERE at >= ${now - options.since.ms}`
+      )[0];
+    } catch (error) {
+      console.error(
+        `status: the --since window could not be read: ${error instanceof Error ? error.message : String(error)}`
+      );
+    }
   }
 
   const byTarget = new Map(latest.map((row) => [String(row.target ?? ''), row]));
