@@ -28,6 +28,9 @@ Proposed By: cloudflare-workers-planner
 - MUST: On a failed check after a traffic step: run `wrangler rollback <previous id>`, print `ROLLED BACK to <previous id>` and exit 1. On success print `PROMOTED <candidate id>` and exit 0.
 - MUST: Set `preview_urls` to `true` at the top level and in `env.preview` of `packages/archive/wrangler.jsonc`, so every uploaded version has a Version Preview URL. Verify at implementation that `wrangler versions upload` prints one; if it does not, report the task blocked with the output.
 - MUST: Replace the Archive Worker deploy section of `AGENTS.md` (lines 341-375) with the promote command, keeping `pnpm run check:deploy-migrations` as step 0 and the two migration-repair commands.
+- MUST: The door loop must not count Cloudflare's own not-yet-routed page as a failed answer. A session failure whose body is Cloudflare's error page — `error_code`, `error_name`, `Error 1xxx: Cloudflare Error` or `cloudflare_error`, except 1019, 1101 and 1102, which are the Worker itself running and failing — is retried after the poll interval and recorded as a failure only once a fixed settling deadline measured from the loop's start has passed, or when the body is not Cloudflare's page. A real door failure is still one failed answer: a 5xx from the door, a refused key and a wrong tool list all count, and the case still fails on any of them.
+- MUST: The settling wait must prove the name is routable on more than one connection. Each routability probe is sent on its own connection (`connection: close`), so the streak counts distinct connections rather than one pooled socket, and the wait stays bounded: it prints its own `routable after` line and the case fails with that line when the name never becomes routable.
+- MUST: `scripts/promote-archive.mjs` uses the same settling method before each check, so a healthy candidate cannot be refused, or a good version rolled back, on an edge's 1042 page.
 - NEVER: Run `wrangler versions deploy` or `wrangler deploy` before the candidate check has exited 0.
 - NEVER: Touch `holocron-monitor` or `holocron-web`: no archive deploy may stop the watch or the pages.
 - NEVER: Print or log a key (`PROMOTE_KEY`, `HOLO_KEY_PROMOTION`) or read it from argv.
@@ -191,6 +194,7 @@ The complete scenarios live in the REQUIREMENT-CONTRACT block at the end of this
 - WHAT THE FLOW PROVES: agents using the door are protected from a bad archive version. The circulating share pages are polled beside it as context only: at this position no share page reads through the archive Worker, so a green poll is not the proof. The reader-protection proof for the website is RDR-003's. Proving a reader is protected from an archive deploy would need Sprint 05's staging reader, which is a roadmap dependency this sprint does not add.
 - VARS: the preview Worker has drift on `DOOR_MODE` (wrangler warns during upload that a top-level var is missing from `env.preview.vars`). Do not copy `DOOR_MODE` into preview; production must stay locked and preview must stay writable.
 - REGRESSION CASE: the proof revokes the check's client right after the script prints `10%`; the next check sees `KEY_REVOKED`, which is a real failure the script must act on.
+- SETTLING, NOT THE ASSERTION: the flow's `0 failed answers` is the observation and it does not move. What moves is how the check establishes that a name created seconds ago is routable on every edge the loop will use. `waitUntilRoutable` (test lines 761-793) proves one pooled keyless connection answers ten times; `startDoorLoop` (lines 813-850) opens and closes a new StreamableHTTP transport every second and records Cloudflare's own `Error 1042 workers_dev_script_not_found` page as a failed answer at line 824. Cycle 2 raised the streak from one answer to ten and the same 1042 still reached the loop, so the constant is not the fault: the loop must tolerate Cloudflare's page for a bounded settling window and must still count a real door failure. `promote-archive.mjs`'s own wait (line 331, a five-answer streak) samples the same way and gets the same treatment, so a healthy candidate cannot be refused on an edge's 1042 page.
 
 **Pattern:**
 
@@ -208,7 +212,7 @@ for (const pct of [10, 50, 100]) { deploy(cand.id, pct, prev); /* check, rollbac
 
 ## AGENT INSTRUCTIONS (TDD Flow)
 
-Read the archive's wrangler config, `check-deploy-migrations.mjs` and the deploy section of `AGENTS.md`. Write `promotion-gate.e2e.test.ts` first and capture the flow's RED with `run_flow.py --expect red`: `pnpm run promote` is not a script. Then write the command and turn all three cases GREEN with their locked commands. Never write the script before the RED is on disk. DPRB-002's check and SHIP-002's function are consumed as landed; if either is missing, report the task blocked with the failing command instead of replacing it.
+Read the archive's wrangler config, `check-deploy-migrations.mjs` and the deploy section of `AGENTS.md`. Write `promotion-gate.e2e.test.ts` first and capture the flow's RED with `run_flow.py --expect red`: `pnpm run promote` is not a script. Then write the command and turn all three cases GREEN with their locked commands. Never write the script before the RED is on disk. DPRB-002's check and SHIP-002's function are consumed as landed; if either is missing, report the task blocked with the failing command instead of replacing it. The settling change is a change to the check, not to the product: keep the refusal, the 10/50/100 steps, the rollback and every assertion exactly as they are, and prove the flake is gone by running the locked AC-1 command at least three times on fresh names, all three green, with each run's `routable after` line and its `door answers during the gate` line in the log.
 
 ## ORCHESTRATOR VERIFICATION PROTOCOL (evidence gates)
 
@@ -232,6 +236,7 @@ Read the archive's wrangler config, `check-deploy-migrations.mjs` and the deploy
 
 - RED and GREEN logs under `.tmp/SHIP-001/cycle-N/`
 - the GREEN logs hold the observations the scenarios name and hold no key, webhook address or token
+- three consecutive green runs of the locked AC-1 command on fresh `hm-ship-<run>` names, each log holding its `routable after` line and its `door answers during the gate` line
 - no stub, no mock, no skipped test and no fake success anywhere in the diff
 
 ## REVIEW CRITERIA
@@ -261,6 +266,20 @@ WAITS ON (open owner questions): 4 (adding the `promotion` read-only client to t
 FUSION: this task owns FLOW-ARCH05-broken-deploy-previous-serves (F2), worded as protecting the door's agents. DPRB-002 stays a separate command that this script runs, so there is no dependency edge on it: its check is an output to test against, and DPRB-002 appears in the exercises of the refuse and promote steps. The broken-door fixture and the throwaway-client logic of the first plan are gone; the key comes from `PROMOTE_KEY`.
 
 Size: the write list holds four non-test paths and the points are 8 because refusal, staged traffic and rollback share one piece of state: the version id recorded before the upload.
+
+## Amendments
+
+AMENDMENT 1 (2026-11-09) — the check's settling method only. Source: the owner's directive of 2026-11-09 — "At most ONE more review cycle each. A review that returns only non-blocking findings is a PASS — land it and record the findings as follow-ups on the sprint record. Do not open a further cycle for advisories. If the next cycle returns a BLOCKING defect you cannot fix inside that same cycle, record the task blocked with the exact reason and move on." — applied through the attempts_due decision `attempts_due:SHIP-001:start` and the triage `test` verdict for this route, whose target is "AC-1's check GREEN AC-1 / FLOW-ARCH05-broken-deploy-previous-serves — packages/archive/tests/sprint-06/promotion-gate.e2e.test.ts:761-806 (waitUntilRoutable's single-connection streak) and :813-861 (startDoorLoop records Cloudflare's Error 1042 page as a failed answer at :824); bound to AC-1's `0 failed answers` in TASK-SHIP-001.md:59".
+
+This is a refine, not a split: the seam is one settling method shared by the fixture's wait, the door loop and the promotion script's own wait, and it is smaller than any split that would still deliver the task's promise.
+
+What changed:
+
+- Added three MUST lines to CRITICAL CONSTRAINTS: the door loop tolerates Cloudflare's own not-yet-routed page for a bounded settling window and still counts a real door failure; the routability probes span distinct connections; `promote-archive.mjs` uses the same settling method before each check.
+- Added the `SETTLING, NOT THE ASSERTION` interaction note naming the exact seam: test lines 761-793 and 813-850 (the failure push at 824) and `promote-archive.mjs` line 331.
+- Added the three-consecutive-green-runs requirement to AGENT INSTRUCTIONS and to EVIDENCE GATES.
+
+What did not change: the objective; AC-1 to AC-3, TC-1 to TC-10 and every assertion in them, including AC-1's "at least 20 answers ... and 0 failed answers"; the FIXTURES; the real-Cloudflare verification services; the GUARDRAILS (WRITE-ALLOWED and WRITE-PROHIBITED byte for byte); the review criteria; the dependencies; the owned flow FLOW-ARCH05-broken-deploy-previous-serves and the gate steps that read it; the ORCHESTRATOR VERIFICATION PROTOCOL table; and the REQUIREMENT-CONTRACT block, which is unchanged.
 
 <!-- REQUIREMENT-CONTRACT v1 -->
 <!--
