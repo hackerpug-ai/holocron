@@ -25,7 +25,7 @@
  */
 import { blobsCommand } from '../../migrate/blobs.ts';
 import { runDeltaTimeCommand } from '../../migrate/delta-time.ts';
-import { runExportCommand } from '../../migrate/export.ts';
+import { formatCount, runExportCommand } from '../../migrate/export.ts';
 import { inventoryCommand } from '../../migrate/inventory.ts';
 import {
   readKnownAnswerFile,
@@ -339,11 +339,6 @@ export const RESET_REFUSAL = 'holo migrate reset: only the rehearsal archive can
 /** The refusal gate step 19 asserts: only one archive may be checked. */
 export const VECTORS_REFUSAL = 'holo migrate vectors: only the rehearsal archive can be checked';
 
-/** A count as a person reads it: thousands separators, `0` stays `0`. */
-function humanCount(count: number): string {
-  return count.toLocaleString('en-US');
-}
-
 /** `--env <name>` / `--env=<name>`, or the reason the arguments are unreadable. */
 function resetEnvironment(argv: readonly string[]): { env: string | null; problem: string | null } {
   let env: string | null = null;
@@ -406,9 +401,11 @@ async function runReset(context: MigrateContext): Promise<number> {
       );
     } else {
       process.stdout.write(
-        `rehearsal archive emptied: documents ${humanCount(counts.documents)}, passages ${humanCount(
-          counts.passages
-        )}, file objects ${humanCount(counts.fileObjects)}, vectors ${humanCount(counts.vectors)}\n`
+        `rehearsal archive emptied: documents ${formatCount(
+          counts.documents
+        )}, passages ${formatCount(counts.passages)}, file objects ${formatCount(
+          counts.fileObjects
+        )}, vectors ${formatCount(counts.vectors)}\n`
       );
     }
     return MIGRATE_EXIT.ok;

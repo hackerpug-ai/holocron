@@ -65,7 +65,7 @@ import path from 'node:path';
 import { type BundleReader, openBundle } from './bundle.ts';
 import { type CountSides, countSides } from './counts.ts';
 import { PRODUCTION_REFUSAL } from './destination.ts';
-import { exportSnapshot } from './export.ts';
+import { exportSnapshot, formatCount } from './export.ts';
 import {
   type ArchiveConfig,
   type ArchiveTarget,
@@ -722,9 +722,9 @@ function rateSentence(tables: readonly DeltaTableRate[]): string {
 /** The five timing lines and the total, exactly as the contract words them. */
 export function deltaTimingLines(report: DeltaTimingReport): string[] {
   const lines = [
-    `catch-up copy of ${report.rows.documents.toLocaleString('en-US')} documents, ` +
-      `${report.rows.passages.toLocaleString('en-US')} passages, ` +
-      `${report.rows.file_objects.toLocaleString('en-US')} file objects ` +
+    `catch-up copy of ${formatCount(report.rows.documents)} documents, ` +
+      `${formatCount(report.rows.passages)} passages, ` +
+      `${formatCount(report.rows.file_objects)} file objects ` +
       `(the ${String(report.window.days)} days before the snapshot)`,
     `export ${legSecondsText(report.seconds.export)} s`,
     `delta import ${legSecondsText(report.seconds['delta import'])} s (${rateSentence(report.tables)})`,
@@ -855,9 +855,9 @@ export async function runDeltaTime(options: DeltaTimingOptions): Promise<DeltaTi
   const removed = await removeWindowRows({ bundle, target, api, print });
   const removalSeconds = Math.round((now() - removalStartedAt) * 1000) / 1_000_000;
   print(
-    `removed ${removed.documents.toLocaleString('en-US')} documents, ` +
-      `${removed.passages.toLocaleString('en-US')} passages, ` +
-      `${removed.file_objects.toLocaleString('en-US')} file objects and their vectors, ` +
+    `removed ${formatCount(removed.documents)} documents, ` +
+      `${formatCount(removed.passages)} passages, ` +
+      `${formatCount(removed.file_objects)} file objects and their vectors, ` +
       `so the copy has something to carry`
   );
 

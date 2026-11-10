@@ -45,6 +45,7 @@ import { createDb, createSql, type Db, type Sql } from '../db/client.ts';
 import { type EmbedMode, embed as fleetEmbed } from '../inference/embed.ts';
 import { RoleUnavailableError } from '../inference/resolve-model.ts';
 import { rrfHybridDocumentSearch } from '../search/rrf.ts';
+import { formatCount } from './export.ts';
 import { startCluster } from './local-cluster.ts';
 import { SNAPSHOT_PG_DIR } from './snapshot-layout.ts';
 import { MIGRATE_EXIT, MigrateError, openSource, SNAPSHOT_DATABASE } from './source.ts';
@@ -434,7 +435,7 @@ export async function resolveAnswers(
     if (row === undefined) {
       const held = Number(total[0]?.n ?? 0);
       throw new MigrateError(
-        `${name} names document ${entry.document}, which the old system does not have (it holds ${held.toLocaleString('en-US')} documents) — no search was run. Fix that line of the known-answer file.`,
+        `${name} names document ${entry.document}, which the old system does not have (it holds ${formatCount(held)} documents) — no search was run. Fix that line of the known-answer file.`,
         MIGRATE_EXIT.refused
       );
     }
