@@ -165,7 +165,8 @@ export const projects: TestProjectConfiguration[] = [
         // Owner ruling 2026-11-09 (internal tool): every file that calls
         // `requirePlatformIt()` FAILS CLOSED — it throws "refusing skip-to-green" — when
         // PLATFORM_IT is unset. That makes a local `pnpm test` red for infrastructure
-        // reasons on 29 files nobody changed. Locally we now omit exactly those files;
+        // reasons on every file that calls `requirePlatformIt()` — files nobody changed.
+        // Locally we now omit exactly those files;
         // CI keeps running them because ci-integration.yml sets PLATFORM_IT=1.
         // Nothing is deleted, stubbed or weakened: `PLATFORM_IT=1 pnpm test:integration`
         // runs every one of them for real. The list is discovered at config time so a new
