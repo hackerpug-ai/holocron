@@ -1,0 +1,373 @@
+#!/usr/bin/env node
+/**
+ * MON-004 — `pnpm -C packages/monitor run status`.
+ *
+ * The operator's one question about the watch is "is it alive?", and the honest
+ * answer needs three facts that live in three places:
+ *
+ * - the Worker's own secrets, because a monitor deployed without them is not
+ *   watching anything and must never read as healthy;
+ * - `probe_results`, because a monitor whose cron stopped writing probes is not
+ *   watching either;
+ * - `heartbeats`, because the sign of life is the one thing only the monitor's own
+ *   schedule can produce.
+ *
+ * Silence is therefore computed from the last `heartbeats` row and the
+ * `expected_every_s` stored beside it — never from this machine's clock alone. A
+ * monitor that stopped is `monitor SILENT` with the last heartbeat it managed, and
+ * a monitor that cannot watch the reader's page is `monitor UNCONFIGURED` naming
+ * the secrets it is missing. Both exit 1; only `monitor alive` exits 0.
+ *
+ * "Cannot watch the reader's page" is the precise test, not "is missing any
+ * secret": a deploy that watches only the pages has no `DOOR_PROBE_KEY`, records
+ * `door unconfigured` every minute and is still a working watch. The channel and
+ * the canary are the two secrets whose absence makes the monitor blind.
+ *
+ * What this script never prints: a secret value, a webhook address or a key. It
+ * reads secret NAMES, probe classes and timestamps, and nothing else.
+ *
+ * Usage:
+ *   node scripts/status.mjs                       # the production monitor
+ *   node scripts/status.mjs --since 30m           # plus a window count
+ *   node scripts/status.mjs --database <name> --worker <name>   # a run-scoped one
+ *
+ * The verdict itself is `verdictOf`, exported so a test can pin it without
+ * spawning wrangler. Importing this module runs nothing: the command only runs
+ * when this file is the entry point.
+ */
+
+import { spawnSync } from 'node:child_process';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const PACKAGE_DIR = path.resolve(HERE, '..');
+
+/**
+ * The package's OWN pinned `wrangler`, not whatever sits on PATH: the same
+ * resolution the integration harness uses, so a status run and a deploy run the
+ * version the lockfile pins.
+ */
+const WRANGLER_BIN = path.join(
+  path.dirname(createRequire(import.meta.url).resolve('wrangler/package.json')),
+  'bin',
+  'wrangler.js'
+);
+
+/** The production names. A run-scoped monitor overrides both. */
+const DEFAULT_DATABASE = 'holocron-monitor';
+const DEFAULT_WORKER = 'holocron-monitor';
+
+/**
+ * The three secrets a configured monitor has, in the order the verdict names
+ * them. `DOOR_PROBE_KEY` is last because it is the one a deploy can legitimately
+ * leave out while the pages are still watched.
+ */
+export const REQUIRED_SECRETS = ['ALERT_WEBHOOK_URL', 'CANARY_URL', 'DOOR_PROBE_KEY'];
+
+/**
+ * The secrets whose absence means the monitor is not watching the reader's page.
+ *
+ * `DOOR_PROBE_KEY` is deliberately not here. A deploy that watches only the pages
+ * is a real, useful monitor — the door probe records `unconfigured` and the
+ * `door unconfigured` line says so — and calling that monitor unconfigured would
+ * make `monitor alive` unreachable for it. The channel and the canary are the two
+ * a monitor cannot do its job without.
+ */
+const BLOCKING_SECRETS = ['ALERT_WEBHOOK_URL', 'CANARY_URL'];
+
+/** A probe older than this means the watch stopped, whatever the heartbeat says. */
+const PROBE_FRESH_MS = 120_000;
+
+/** The classes that mean "a probe failed". `unconfigured` is a setup gap. */
+const FAILURE_CLASSES = ['down', 'wrong_content', 'door'];
+
+/** One CLI invocation's outcome. */
+function askWrangler(args, options = {}) {
+  const result = spawnSync(process.execPath, [WRANGLER_BIN, ...args], {
+    cwd: PACKAGE_DIR,
+    encoding: 'utf8',
+    timeout: options.timeoutMs ?? 240_000,
+    maxBuffer: 64 * 1024 * 1024,
+    env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' },
+  });
+  return {
+    exit: result.status ?? -1,
+    stdout: result.stdout ?? '',
+    stderr: `${result.stderr ?? ''}${result.error === undefined ? '' : `\n${result.error.message}`}`,
+  };
+}
+
+/** `wrangler … --json` prints one document, sometimes behind a banner line. */
+function parseJsonArray(stdout) {
+  const start = stdout.indexOf('[');
+  if (start < 0) throw new Error('no JSON array in wrangler output');
+  return JSON.parse(stdout.slice(start));
+}
+
+/** One `d1 execute --json` read, as the rows it returned. */
+function readRows(database, command) {
+  const read = askWrangler(['d1', 'execute', database, '--remote', '--json', '--command', command]);
+  if (read.exit !== 0) {
+    throw new Error(`reading ${database} exited ${read.exit}: ${reasonOf(read)}`);
+  }
+  const payload = parseJsonArray(read.stdout);
+  return payload[0]?.results ?? [];
+}
+
+/** The Worker's secret NAMES, or null when they cannot be read. */
+function readSecretNames(worker) {
+  const listed = askWrangler(['secret', 'list', '--name', worker, '--format', 'json']);
+  if (listed.exit !== 0) return null;
+  try {
+    const payload = parseJsonArray(listed.stdout);
+    return payload.map((entry) => String(entry.name ?? '')).filter((name) => name !== '');
+  } catch {
+    return null;
+  }
+}
+
+/** `30m`, `24h`, `7d`, `90s` as milliseconds, or null when it is not a duration. */
+export function parseDuration(text) {
+  const found = /^(\d+)(s|m|h|d)$/.exec(String(text ?? '').trim());
+  if (found === null) return null;
+  const value = Number(found[1]);
+  const unit = { s: 1_000, m: 60_000, h: 3_600_000, d: 86_400_000 }[found[2]];
+  return value * unit;
+}
+
+/**
+ * The verdict, from the facts the reads produced.
+ *
+ * Order matters and is the contract: an unconfigured monitor is never alive, a
+ * monitor whose heartbeat is overdue is silent even if a probe just landed, and a
+ * monitor whose probes stopped is silent even if a heartbeat is current — the
+ * watch is the probes, and the heartbeat only proves the schedule ran.
+ */
+export function verdictOf(state) {
+  const { unconfigured, missing, lastProbeAt, lastHeartbeat, now } = state;
+
+  if (unconfigured) {
+    return { verdict: 'UNCONFIGURED', missing, exit: 1 };
+  }
+
+  const expectedEveryS = Number(lastHeartbeat?.expected_every_s ?? 0);
+  const heartbeatAt = Number(lastHeartbeat?.at ?? Number.NaN);
+  const heartbeatOverdue =
+    Number.isFinite(heartbeatAt) &&
+    expectedEveryS > 0 &&
+    now - heartbeatAt > 2 * expectedEveryS * 1_000;
+
+  if (heartbeatOverdue) {
+    return { verdict: 'SILENT', reason: 'heartbeat', lastHeartbeatAt: heartbeatAt, exit: 1 };
+  }
+
+  const probeStale = !Number.isFinite(lastProbeAt) || now - lastProbeAt > PROBE_FRESH_MS;
+  if (probeStale) {
+    return { verdict: 'SILENT', reason: 'probe', lastProbeAt, exit: 1 };
+  }
+
+  return { verdict: 'ALIVE', exit: 0 };
+}
+
+/** Epoch milliseconds as the UTC timestamp an operator can read. */
+function iso(ms) {
+  return Number.isFinite(ms) ? new Date(ms).toISOString() : 'never';
+}
+
+/** Whole hours between a timestamp and now, floored, for the `(<H> h ago)` line. */
+function hoursAgo(ms, now) {
+  if (!Number.isFinite(ms)) return 'unknown';
+  return String(Math.max(0, Math.floor((now - ms) / 3_600_000)));
+}
+
+/** Whole seconds between a timestamp and now, floored. */
+function secondsAgo(ms, now) {
+  if (!Number.isFinite(ms)) return 'unknown';
+  return String(Math.max(0, Math.floor((now - ms) / 1_000)));
+}
+
+/**
+ * One line saying why a wrangler call failed.
+ *
+ * wrangler prints its API errors as JSON on stdout, with the useful sentence in a
+ * `"text"` field, and its CLI errors on stderr. The last `"text"` value is the
+ * most specific note (`no such table: probe_results: SQLITE_ERROR [code: 7500]`),
+ * so it wins; otherwise the last non-empty line of either stream is used. Never
+ * undefined, and never a secret: a wrangler failure names a database or a table.
+ */
+function reasonOf(result) {
+  const output = `${result.stdout ?? ''}\n${result.stderr ?? ''}`;
+  const texts = [...output.matchAll(/"text"\s*:\s*"((?:[^"\\]|\\.)*)"/g)].map((found) =>
+    found[1].replace(/\\"/g, '"')
+  );
+  if (texts.length > 0) return texts[texts.length - 1];
+  const lines = output
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line !== '');
+  return lines.length === 0 ? 'no output' : lines[lines.length - 1];
+}
+
+/** The secret names a set of `unconfigured` probe details names. */
+function missingFromDetails(rows) {
+  const named = new Set();
+  for (const row of rows) {
+    const found = /([A-Z][A-Z0-9_]+) is not installed/.exec(String(row.detail ?? ''));
+    if (found !== null) named.add(found[1]);
+  }
+  return REQUIRED_SECRETS.filter((name) => named.has(name));
+}
+
+function main() {
+  const argv = process.argv.slice(2);
+  const options = { database: DEFAULT_DATABASE, worker: DEFAULT_WORKER, since: null };
+
+  for (let index = 0; index < argv.length; index += 1) {
+    const flag = argv[index];
+    if (flag === '--help' || flag === '-h') {
+      console.log(
+        'usage: node scripts/status.mjs [--database <name>] [--worker <name>] [--since <duration>]'
+      );
+      return 0;
+    }
+    if (flag === '--database') {
+      options.database = argv[index + 1] ?? options.database;
+      index += 1;
+      continue;
+    }
+    if (flag === '--worker') {
+      options.worker = argv[index + 1] ?? options.worker;
+      index += 1;
+      continue;
+    }
+    if (flag === '--since') {
+      const duration = parseDuration(argv[index + 1]);
+      if (duration === null) {
+        console.error(`status: --since needs a duration like 30m, 24h or 7d`);
+        return 1;
+      }
+      options.since = { text: argv[index + 1], ms: duration };
+      index += 1;
+      continue;
+    }
+    console.error(`status: unknown argument ${flag}`);
+    return 1;
+  }
+
+  const now = Date.now();
+  const secretNames = readSecretNames(options.worker);
+  const missing =
+    secretNames === null ? null : REQUIRED_SECRETS.filter((name) => !secretNames.includes(name));
+
+  let latest;
+  let lastHeartbeat;
+  let window = null;
+  try {
+    latest = readRows(
+      options.database,
+      'SELECT target, class, at, detail FROM probe_results WHERE id IN (SELECT MAX(id) FROM probe_results GROUP BY target)'
+    );
+    lastHeartbeat = readRows(
+      options.database,
+      'SELECT at, expected_every_s FROM heartbeats ORDER BY id DESC LIMIT 1'
+    )[0];
+    if (options.since !== null) {
+      const placeholders = FAILURE_CLASSES.map(() => '?').join(', ');
+      window = readRows(
+        options.database,
+        `SELECT COUNT(*) AS probes, SUM(CASE WHEN class IN (${placeholders}) THEN 1 ELSE 0 END) AS failed FROM probe_results WHERE at >= ${now - options.since.ms}`
+      )[0];
+    }
+  } catch (error) {
+    // Nothing could be read, so nothing can be called alive. The reason is one
+    // line and carries no address: a wrangler failure names the database, not a
+    // secret.
+    console.error(`status: ${error instanceof Error ? error.message : String(error)}`);
+    console.log(
+      'monitor SILENT (last heartbeat unknown: the monitor’s database could not be read)'
+    );
+    return 1;
+  }
+
+  const byTarget = new Map(latest.map((row) => [String(row.target ?? ''), row]));
+  const pages = byTarget.get('pages');
+  const door = byTarget.get('door');
+  // The newest probe of either target. The seed is -Infinity, not NaN: `Math.max`
+  // propagates NaN, so a NaN seed would make every run read "no probe yet".
+  const lastProbeAt = latest.reduce((newest, row) => {
+    const at = Number(row.at);
+    return Number.isFinite(at) ? Math.max(newest, at) : newest;
+  }, Number.NEGATIVE_INFINITY);
+  const unconfiguredRows = latest.filter((row) => String(row.class ?? '') === 'unconfigured');
+
+  console.log(`pages ${pages === undefined ? 'none yet' : String(pages.class ?? 'unknown')}`);
+  console.log(`door ${door === undefined ? 'none yet' : String(door.class ?? 'unknown')}`);
+  console.log(
+    Number.isFinite(lastProbeAt)
+      ? `last probe ${secondsAgo(lastProbeAt, now)}s ago`
+      : 'last probe none yet'
+  );
+  console.log(
+    lastHeartbeat === undefined
+      ? 'heartbeat none yet (first at 15:00 UTC)'
+      : `heartbeat ${iso(Number(lastHeartbeat.at))} (${hoursAgo(Number(lastHeartbeat.at), now)} h ago)`
+  );
+  if (window !== null) {
+    const probes = Number(window.probes ?? 0);
+    const failed = Number(window.failed ?? 0);
+    console.log(`probes since ${options.since.text}: ${probes} (failed ${failed})`);
+  }
+
+  // A monitor is unconfigured when it cannot watch the reader's page: a blocking
+  // secret is absent, the pages probe recorded `unconfigured`, or every target
+  // did. A door-only gap is not that — the pages are still watched, and the
+  // `door unconfigured` line above says so.
+  const blocking =
+    missing === null ? [] : missing.filter((name) => BLOCKING_SECRETS.includes(name));
+  const pagesUnconfigured = String(pages?.class ?? '') === 'unconfigured';
+  const allUnconfigured =
+    latest.length > 0 && latest.every((row) => String(row.class ?? '') === 'unconfigured');
+  const unconfigured = blocking.length > 0 || pagesUnconfigured || allUnconfigured;
+
+  const verdict = verdictOf({
+    unconfigured,
+    // The names come from the Worker's own secret list when it can be read, and
+    // from the probe rows' own `… is not installed` details when it cannot.
+    missing: missing !== null ? missing : missingFromDetails(unconfiguredRows),
+    lastProbeAt,
+    lastHeartbeat,
+    now,
+  });
+
+  if (verdict.verdict === 'ALIVE') {
+    console.log('monitor alive');
+    return 0;
+  }
+  if (verdict.verdict === 'UNCONFIGURED') {
+    console.log(`monitor UNCONFIGURED (missing: ${verdict.missing.join(', ')})`);
+    return 1;
+  }
+  if (verdict.reason === 'heartbeat') {
+    console.log(
+      `monitor SILENT (last heartbeat ${iso(verdict.lastHeartbeatAt)}, ${hoursAgo(verdict.lastHeartbeatAt, now)} h ago)`
+    );
+    return 1;
+  }
+  console.log(
+    `monitor SILENT (last probe ${secondsAgo(verdict.lastProbeAt, now)}s ago, no probe inside ${PROBE_FRESH_MS / 1_000}s)`
+  );
+  return 1;
+}
+
+/**
+ * Only run the command when this file is the entry point: a test imports
+ * `verdictOf`, and importing it must not spawn wrangler, print or exit.
+ */
+const invokedAsEntryPoint =
+  process.argv[1] !== undefined && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+
+if (invokedAsEntryPoint) {
+  process.exitCode = main();
+}

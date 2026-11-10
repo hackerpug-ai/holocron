@@ -21,6 +21,7 @@
  * target is still probed, because a broken door must not stop the page watch.
  * Nothing logged names a probed address, a webhook or a key.
  */
+import { DEFAULT_HEARTBEAT_EVERY_MINUTES, runHeartbeat } from './heartbeat';
 import { applyIncidentRule, type IncidentOutcome, type MonitorDatabase } from './incident';
 import { type ProbeResult, reasonOf, speakable } from './probe';
 import { TARGETS, type TargetEnv } from './targets';
@@ -34,9 +35,9 @@ export interface Env extends TargetEnv {
   readonly DB?: unknown;
   /** The operator's alert channel. A Worker secret. */
   readonly ALERT_WEBHOOK_URL?: string;
-  /** MON-004's schedule, restated as data. Unread here. */
+  /** The heartbeat's schedule, restated as data: `0 15 * * *` in production. */
   readonly HEARTBEAT_CRON?: string;
-  /** MON-004's interval, restated as data. Unread here. */
+  /** The heartbeat's interval in minutes: `1440` in production. */
   readonly HEARTBEAT_EVERY_MINUTES?: string;
 }
 
@@ -52,14 +53,15 @@ export interface ExecutionContextLike {
 
 export default {
   /**
-   * The probe minute.
+   * The scheduled entry: one branch per schedule this Worker owns.
    *
-   * `waitUntil` rather than a bare await, so the scheduled invocation's lifetime
-   * covers the whole minute's work (two probes, two D1 writes and at most one
-   * POST) even after this function returns — the archive's scheduled handler
-   * keeps the same shape. The rejection is caught here rather than surfacing as
-   * an unhandled one: a minute that could not run is a line in `wrangler tail`,
-   * and the next minute tries again.
+   * `* * * * *` is the probe minute; `env.HEARTBEAT_CRON` is the sign of life.
+   * Both use `waitUntil` rather than a bare await, so the invocation's lifetime
+   * covers the whole run (probes, D1 writes and at most one POST) even after this
+   * function returns — the archive's scheduled handler keeps the same shape. Each
+   * rejection is caught here rather than surfacing as an unhandled one: a run that
+   * could not happen is a line in `wrangler tail`, and the next scheduled run
+   * tries again.
    */
   async scheduled(
     controller: ScheduledControllerLike,
@@ -70,9 +72,23 @@ export default {
     // operator (and gate step 11) observes that the schedule is live at all, and
     // a silent return is indistinguishable from a Worker that never ran.
     console.info(`monitor: scheduled cron=${String(controller.cron)}`);
+
+    // The heartbeat is dispatched by comparing the trigger to the schedule the
+    // deploy declared, never to a literal: production runs `0 15 * * *` and a
+    // run-scoped proof runs the same branch every three minutes.
+    const heartbeatCron = speakable(env.HEARTBEAT_CRON);
+    if (heartbeatCron !== null && controller.cron === heartbeatCron) {
+      ctx.waitUntil(
+        runHeartbeatMinute(env).catch((error: unknown) => {
+          console.error(`monitor: the heartbeat failed: ${reasonOf(error)}`);
+        })
+      );
+      return;
+    }
+
     if (controller.cron !== PROBE_CRON) {
-      // The daily heartbeat is MON-004's branch. This task must not run the
-      // probe on a schedule it does not own.
+      // A schedule this Worker does not own: nothing to do, and nothing to say
+      // beyond the line above.
       return;
     }
     ctx.waitUntil(
@@ -82,6 +98,36 @@ export default {
     );
   },
 };
+
+/**
+ * One heartbeat: the counts, the row, the prune and the message.
+ *
+ * `waitUntil` for the same reason the probe minute uses it: the invocation's
+ * lifetime has to cover the D1 writes and the POST after this function returns.
+ * The rejection is caught here, so a heartbeat that could not run is a line in
+ * `wrangler tail` and the next scheduled run tries again.
+ */
+async function runHeartbeatMinute(env: Env, clock: () => number = Date.now): Promise<void> {
+  const outcome = await runHeartbeat({
+    db: databaseOf(env),
+    webhookUrl: speakable(env.ALERT_WEBHOOK_URL),
+    everyMinutes: everyMinutesOf(env),
+    now: clock(),
+  });
+
+  // Counts, the interval and the delivery outcome only: a heartbeat body is the
+  // operator's, and a log is not a place it is copied to.
+  console.info(
+    `monitor: heartbeat probes_24h=${outcome.probes24h} failed_24h=${outcome.failed24h} expected_every_s=${outcome.expectedEveryS} delivery=${outcome.delivery} pruned=${outcome.pruned ?? 'unknown'}`
+  );
+}
+
+/** `HEARTBEAT_EVERY_MINUTES` as a number, with the production default. */
+function everyMinutesOf(env: Env): number {
+  const raw = speakable(env.HEARTBEAT_EVERY_MINUTES);
+  const parsed = raw === null ? Number.NaN : Number(raw);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : DEFAULT_HEARTBEAT_EVERY_MINUTES;
+}
 
 /**
  * One probe minute: probe every target, record it, evaluate its incident.
