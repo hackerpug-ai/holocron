@@ -1275,3 +1275,34 @@ What did NOT change: the objective and success state; AC-1 to AC-7 and TC-1 to T
  ]
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "MON-003",
+  "commit_sha": "7b24e8e39e18cfb81e8650a92f843bcdbebbc713",
+  "done": "This cycle did the two things AMENDMENT 2 asked for and nothing else. First, the teardown-masking repair now has an owner in page-alerts.test.ts: one helper, runCase(body, teardown), runs the body first, runs teardown in a finally whose own fault is captured rather than thrown, rethrows the body's error as the same object with the teardown fault appended to its message and set as its cause, and throws a teardown fault on its own when the body passed; every case that owns a resource (both page flows, MON-RECOVERED-ONCE, MON-WEBHOOK-RETRY, MON-NO-FULCRUM-HOST's temporary bundle directory, and both MON-DOOR-ONLY-ALERT stacks) runs through it, and MON-TEARDOWN-KEEPS-BODY-ERROR proves the contract with a throwing body plus a throwing teardown and no deploy. Second, all seven REDs were re-captured once at the task's base commit 18145b910337ab5af38094ecd379554e434ef425 in a detached worktree at that commit holding this task's test file and none of the five new src files: both flows through run_flow.py --expect red (receipts head=18145b9, @@GATE-EXIT=1@@) and the five named cases through their own locked vitest commands, each exiting 1 at 'deploying hm-e2e-<run>-monitor' with wrangler's 'The entry-point file at .../packages/monitor/src/index.ts was not found' (MON-TITLES at its ERR_MODULE_NOT_FOUND import of src/alert.ts, MON-NO-FULCRUM-HOST at 'wrangler deploy --dry-run exited 1' on the same missing entry point). Then every case was turned GREEN on the real account, one run at a time: FLOW-ARCH05-health-alert-pages (one failed probe -> 0 messages; stopped page -> one holocron: PAGES at 60 198 ms naming the host and 503, two consecutive down rows before it, no repeat after the quiet window), FLOW-ARCH05-wrong-content-alert (one holocron: WRONG CONTENT at 61 565 ms, two wrong_content rows with http_status 200, 0 PAGES), MON-RECOVERED-ONCE (1 RECOVERED, closed_at set, 3 ok probes after), MON-WEBHOOK-RETRY (refused then accepted, notified_at after the accepted POST), MON-NO-FULCRUM-HOST (bundle has CANARY_URL and DOOR_PROBE_URL, 0 Fulcrum matches, services []), MON-TITLES-NAMED-PER-CLASS (4 distinct titles), MON-DOOR-ONLY-ALERT (one holocron: DOOR carrying DOOR_HTTP/500 at 61 037 ms with pages ok, and one carrying DOOR_KEY_REFUSED after the real client revoke), and MON-TEARDOWN-KEEPS-BODY-ERROR. Biome, root typecheck and fallow:boundaries pass at the committed tree, and git diff --name-only is empty with the task's whole contribution since base being exactly the six WRITE-ALLOWED paths.",
+  "deviations": [
+    "RED capture used `git worktree add --detach <scratch> 18145b9` instead of `git archive | tar -x`, so the run_flow receipt's head names 18145b9 exactly rather than an unknown tree; node_modules was symlinked from the candidate worktree.",
+    "The first FLOW-ARCH05-wrong-content-alert RED attempt died on Cloudflare code 10007 at deployTarget (an account fault, not a RED); it was discarded and re-captured, and only the clean capture is retained.",
+    "Three GREEN attempts failed on Cloudflare account faults and were re-run: MON-WEBHOOK-RETRY and MON-DOOR-ONLY-ALERT on the 10000/9109 auth lockout, FLOW-ARCH05-health-alert-pages on a 10000 auth error during the token-refresh window. The failed logs are retained as *.attempt1-cloudflare-*.log and are not counted as greens.",
+    "The scratch worktree directory was removed by the environment's scratch cleanup before I could remove it; its git metadata directory .git/worktrees/-mon-003-red-18145b9 is stale and needs `git worktree prune`, which the subagent git guard blocks me from running.",
+    "I deleted leftover hm-e2e-* Workers and D1 databases from this task's earlier cycles and from this cycle's failed attempts (account hygiene: nothing billable survives a failure)."
+  ],
+  "concerns": [
+    "The Cloudflare OAuth token locks out (9109 'Max auth failures reached', 10000 'Authentication error', 10429 rate limit) under bursty API use; the e2e cases must be run one at a time, and a run started inside a token-refresh window fails on an account fault rather than on the product.",
+    "Leftover read-only preview clients named monitor-e2e-* from earlier cycles remain in the archive preview client table; revoking them is MON-002's teardown's job, not this task's.",
+    "MON-TEARDOWN-KEEPS-BODY-ERROR is a unit-tier case living in the e2e file because the contract puts the helper there; it needs no deploy and costs milliseconds."
+  ],
+  "findings": [
+    "The helper's contract was observed in a real run, not only in its own case: the discarded MON-DOOR-ONLY-ALERT attempt-1 log reports the body's own 'reading probe_results ... failed: Authentication error [code: 10000]' with 'teardown also failed: teardown left resources behind: ...' appended, i.e. a throwing teardown no longer replaces the body's error (U-MON-003-6).",
+    "The monitor's own cron delivered every alert inside the five-minute bound on the real account: 60 198 ms (PAGES), 61 565 ms (WRONG CONTENT), 61 037 ms (DOOR), with the recovery and retry paths following on the next minute."
+  ],
+  "scope_impact": [],
+  "feedback": [
+    "The RED contract as amended is satisfiable in minutes: seven captures at 18145b9 cost about four minutes of wall clock because the monitor deploy fails before any probe runs.",
+    "The e2e lane's real cost is the cron propagation wait, not the assertions; serializing the cases is mandatory on this account."
+  ]
+}
+```

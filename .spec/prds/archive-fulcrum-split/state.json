@@ -899,7 +899,7 @@
           ]
         },
         "MOVE-008": {
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "dd701225a7f0742bc27e21469589bdfa376a03ae",
           "triage": [
             {
@@ -1253,11 +1253,27 @@
               "ref": "ses_e3fa2af04ffeqn4G55IQX8JQEG",
               "by": "sprint_handoff register-implementer"
             }
+          ],
+          "triage": [
+            {
+              "at": "2026-11-10T02:23:37.580216Z",
+              "route": "test",
+              "reason": "AC-1's check is flaky at an unchanged candidate: the fixture's routability wait proves one connection reaches the freshly created Worker name, while the door loop opens a new connection each second and intermittently reads Cloudflare Error 1042 workers_dev_script_not_found; the product behaved correctly in the failing run. Target: promotion-gate.e2e.test.ts:761-806 and :813-861, bound to AC-1's 0 failed answers.",
+              "by": "agent",
+              "covers": []
+            },
+            {
+              "at": "2026-11-10T04:51:56.360841Z",
+              "route": "revised",
+              "reason": "revise ask split-or-refine-SHIP-001-1 published at c56a996d571efb327a42ab301cb3e158d53a4783",
+              "by": "sprint_handoff publish-plan",
+              "covers": []
+            }
           ]
         },
         "MON-003": {
-          "status": "pending",
-          "merge_sha": null,
+          "status": "landed",
+          "merge_sha": "e49447690ca2040c2f2a2a3f9f4c28b13f5d7cf0",
           "attempts": [
             {
               "at": "2026-11-09T04:32:55.371143Z",
@@ -1276,6 +1292,21 @@
               "kind": "review_cycle",
               "ref": "ses_e407baa91ffdMIp1Rk8a6h2PJW:cycle-6",
               "by": "sprint_handoff record-review"
+            },
+            {
+              "at": "2026-11-10T02:22:02.127731Z",
+              "kind": "implementer",
+              "ref": "ses_e3d2b5b17ffePONUipDC6YhRBH",
+              "by": "sprint_handoff register-implementer"
+            }
+          ],
+          "triage": [
+            {
+              "at": "2026-11-09T23:55:10.428214Z",
+              "route": "revised",
+              "reason": "revise ask split-or-refine-MON-003-1 published at aaef9b5b051487e83a5b0c0a33fb0e2ef8344e40",
+              "by": "sprint_handoff publish-plan",
+              "covers": []
             }
           ]
         },
