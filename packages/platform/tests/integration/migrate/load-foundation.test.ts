@@ -36,7 +36,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
 import { type CfApi, CfApiError, createCfApi } from '../../../src/migrate/load/cf-api.ts';
-import { resetArchive } from '../../../src/migrate/load/reset.ts';
+import { DEFAULT_VECTOR_WAIT_MS, resetArchive } from '../../../src/migrate/load/reset.ts';
 import { requirePlatformIt } from '../helpers/require-platform-it.ts';
 import { createPrivateStack, type PrivateStack } from './harness/private-stack.ts';
 
@@ -86,6 +86,38 @@ const THROWAWAY_BUCKET_PREFIX = 'holocron-files-it-';
 
 /** One value big enough to prove the statement cap no longer applies. */
 const BIG_VALUE_BYTES = 150_000;
+
+/**
+ * How long one `holo migrate reset` may take.
+ *
+ * The reset waits for the rehearsal index to drain, and that drain is the
+ * product's own budget (`DEFAULT_VECTOR_WAIT_MS`, 1,800 s). A CLI ceiling shorter
+ * than the budget it is waiting on kills a reset that is working correctly, so
+ * this must exceed the reset's own 1,800 s drain budget.
+ */
+const RESET_TIMEOUT_MS = 1_900_000;
+
+/**
+ * How long the private stack may take to build: seven wrangler steps at the
+ * harness's own per-step ceiling (`STEP_TIMEOUT_MS`, 600 s).
+ */
+const STACK_BUILD_TIMEOUT_MS = 600_000 * 7;
+
+/**
+ * How long the reset case may take.
+ *
+ * The case builds the private stack, loads it, waits for its vector, runs the
+ * in-process reset twice (each at the product's own drain budget), reads the
+ * result back, and runs the CLI reset at its ceiling. A case ceiling shorter than
+ * the sum of the calls it makes kills a working case before the product can
+ * answer.
+ */
+const RESET_CASE_TIMEOUT_MS =
+  STACK_BUILD_TIMEOUT_MS +
+  180_000 * 4 + // the vector insert, the object read-back, and the two refusals
+  120_000 + // the wait for the loaded index to read 1
+  DEFAULT_VECTOR_WAIT_MS * 2 + // the in-process reset, twice
+  RESET_TIMEOUT_MS; // the CLI reset
 
 interface RunResult {
   code: number;
@@ -574,7 +606,9 @@ describe('LOAD-001', () => {
     expect(leftovers, 'no holocron-archive-it- name survives destroy()').toEqual([]);
   }, 900_000);
 
-  it('LOAD-001-RESET a loaded archive is emptied in the order that leaves no tombstone, keeps its client key, and the other environments are refused', async () => {
+  it('LOAD-001-RESET a loaded archive is emptied in the order that leaves no tombstone, keeps its client key, and the other environments are refused', {
+    timeout: RESET_CASE_TIMEOUT_MS,
+  }, async () => {
     requirePlatformIt('LOAD-001-RESET');
     const log = openCaseLog('LOAD-001-RESET');
     const stack = await buildStack('reset');
@@ -721,11 +755,11 @@ describe('LOAD-001', () => {
     }
 
     // The command exists, and it empties the rehearsal archive it names.
-    const rehearsal = await holo(['migrate', 'reset', '--env', 'rehearsal'], 600_000);
+    const rehearsal = await holo(['migrate', 'reset', '--env', 'rehearsal'], RESET_TIMEOUT_MS);
     log(`$ bin/holo migrate reset --env rehearsal → exit=${rehearsal.code}\n${both(rehearsal)}`);
     expect(rehearsal.code, 'the rehearsal reset runs').toBe(0);
     expect(rehearsal.stdout, 'the success line names every count').toContain(
       'rehearsal archive emptied: documents'
     );
-  }, 1_800_000);
+  });
 });

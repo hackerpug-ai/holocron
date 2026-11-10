@@ -94,6 +94,36 @@ const VECTORS_TIMEOUT_MS = 900_000;
 /** How often the lane asks whether the vectors are complete. */
 const VECTORS_POLL_MS = 15_000;
 
+/**
+ * How long one `holo migrate reset` may take.
+ *
+ * The reset waits for the rehearsal index to drain, and that drain is the
+ * product's own budget (`DEFAULT_VECTOR_WAIT_MS`, 1,800 s). A CLI ceiling shorter
+ * than the budget it is waiting on kills a reset that is working correctly, so
+ * this must exceed the reset's own 1,800 s drain budget.
+ */
+const RESET_TIMEOUT_MS = 1_900_000;
+
+/**
+ * How long the fixture world may take to build: the harness's own seed and
+ * migrate budgets (`SEED_TIMEOUT_MS` + `MIGRATE_TIMEOUT_MS`).
+ */
+const FIXTURE_WORLD_TIMEOUT_MS = 1_200_000;
+
+/**
+ * How long the counts lane's setup may take: the fixture world, the snapshot the
+ * real runner copies, the reset's own drain, and the one short call that issues
+ * the read key.
+ */
+const SETUP_TIMEOUT_MS =
+  FIXTURE_WORLD_TIMEOUT_MS + REHEARSE_TIMEOUT_MS + RESET_TIMEOUT_MS + CLI_TIMEOUT_MS;
+
+/**
+ * How long the mismatch lane's setup may take: the same, plus the rehearsal and
+ * the wait for the vectors it makes.
+ */
+const REHEARSED_SETUP_TIMEOUT_MS = SETUP_TIMEOUT_MS + REHEARSE_TIMEOUT_MS + VECTORS_TIMEOUT_MS;
+
 /** `e2eUuid('b', n)` — the fixture corpus's own document id for document n. */
 function fixtureDocumentId(n: number): string {
   return `00000000-0000-4000-8000-${`b${n.toString(16).padStart(11, '0')}`}`;
@@ -624,7 +654,11 @@ async function makeSnapshot(runDir: string, world: FixtureWorld): Promise<void> 
 
 /** Empty the rehearsal archive with the one command that may. */
 async function emptyArchive(): Promise<void> {
-  const reset = await runHolo(['migrate', 'reset', '--env', ENV], { ...process.env });
+  const reset = await runHolo(
+    ['migrate', 'reset', '--env', ENV],
+    { ...process.env },
+    RESET_TIMEOUT_MS
+  );
   if (reset.status !== 0) {
     throw new Error(
       `FLOW-MIGR01 cannot run: holo migrate reset --env ${ENV} did not answer (exit ${String(
@@ -709,7 +743,7 @@ describe('FLOW-MIGR01-counts-side-by-side', () => {
     if (issued.status !== 0)
       throw new Error(`holo clients issue did not answer: ${issued.stderr.trim()}`);
     key = secretOf(issued.stdout);
-  }, 1_800_000);
+  }, SETUP_TIMEOUT_MS);
 
   afterAll(async () => {
     if (key !== '') {
@@ -1042,7 +1076,7 @@ describe('FLOW-MIGR01-mismatch-holds', () => {
       'utf8'
     );
     await rehearseFixture(runDir);
-  }, 2_400_000);
+  }, REHEARSED_SETUP_TIMEOUT_MS);
 
   afterAll(async () => {
     if (key !== '') {
