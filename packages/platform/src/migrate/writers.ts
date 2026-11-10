@@ -19,6 +19,12 @@
  *   second for short transactions), so a single read cannot tell a writer from a
  *   quiet database either.
  *
+ * Two tables are the platform's own liveness bookkeeping and are never counted
+ * (`PLATFORM_LIVENESS_TABLES`): the serving process writes them on a timer
+ * whether or not any content changed, and the snapshot copies neither, so they
+ * cannot make a snapshot inconsistent. Every other table still counts — the
+ * queue tables and `job_runs` included — so a running scheduler is still caught.
+ *
  * Naming the writer is what the host can prove, never a name written into this
  * file. Every non-idle-inside-the-window backend is read from
  * `pg_stat_activity`; for `ssh://` sources each client address is mapped to the
@@ -47,6 +53,24 @@ export function quietLine(watchedSeconds: number): string {
 
 /** The last line every refusal ends with (the boundary contract's one sentence). */
 export const NOTHING_COPIED_LINE = 'Nothing was copied.';
+
+/**
+ * The platform's own liveness tables, which never make a snapshot inconsistent.
+ *
+ * The serving process writes both of them on a timer, whatever the content is
+ * doing: `version` records the build that is running and `queue_backend_meta`
+ * records the queue backend's own bookkeeping. The snapshot copies neither, so a
+ * change in either cannot make a snapshot inconsistent — and counting them would
+ * make `holo migrate writers` refuse forever while the platform serves, which is
+ * exactly when a snapshot has to be taken.
+ *
+ * Nothing else is excluded. `job_runs` and the queue tables still count, so a
+ * running scheduler is still detected and named.
+ */
+export const PLATFORM_LIVENESS_TABLES: readonly string[] = ['version', 'queue_backend_meta'];
+
+/** The same names as a lookup, so the count skips them without a scan per row. */
+const PLATFORM_LIVENESS_TABLE_SET = new Set(PLATFORM_LIVENESS_TABLES);
 
 /** One table's changed rows between the two reads. */
 export type ChangedTable = {
@@ -178,13 +202,21 @@ async function changedRowsByTable(source: MigrateSource): Promise<Map<string, nu
   return byTable;
 }
 
-/** The tables whose counters moved between the two reads, largest first. */
-function changedSince(
+/**
+ * The tables whose counters moved between the two reads, largest first.
+ *
+ * The platform's own liveness tables are skipped by name: they move on a timer
+ * while the platform serves and the snapshot copies neither, so counting them
+ * would refuse every snapshot taken against a live platform. Everything else
+ * counts, so a real writer is still caught.
+ */
+export function changedSince(
   before: Map<string, number>,
   after: Map<string, number>
 ): { tables: ChangedTable[]; total: number } {
   const tables: ChangedTable[] = [];
   for (const [name, changed] of after) {
+    if (PLATFORM_LIVENESS_TABLE_SET.has(name)) continue;
     const delta = changed - (before.get(name) ?? 0);
     if (delta > 0) tables.push({ name, changedRows: delta });
   }

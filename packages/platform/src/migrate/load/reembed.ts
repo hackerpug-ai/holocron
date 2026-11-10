@@ -35,7 +35,8 @@
  *    extra 1` and `vectors: not complete`, exit 1. The last figure is the local
  *    fleet's own telemetry row count for role `embed`, read from the platform's
  *    Postgres — the archive's embedding service is Workers AI, so this number must
- *    be 0.
+ *    be 0, and a nonzero one fails the verdict (it is part of `complete`, not a
+ *    footnote beside it).
  *
  * What this module never does: import the local fleet's embedding client, its
  * model resolver or its telemetry writer (a search of this directory for those
@@ -311,7 +312,9 @@ export interface CompletenessReport {
   readonly settledAfterMs: number;
   /** Every line the command prints, in order. */
   readonly lines: readonly string[];
-  /** 0 when both id lists are empty, else 1 — the number `holo migrate` exits with. */
+  /** True only when both id lists are empty AND the local fleet made no call. */
+  readonly complete: boolean;
+  /** 0 when both id lists are empty and the local fleet made no call, else 1 — the number `holo migrate` exits with. */
   readonly exitCode: number;
 }
 
@@ -577,13 +580,53 @@ function sameIds(left: readonly string[], right: readonly string[]): boolean {
   return sortedLeft.every((id, index) => id === sortedRight[index]);
 }
 
+/** What the report's verdict is, and the two lines that carry it. */
+export interface VectorVerdict {
+  /** True only when both id lists are empty AND the local fleet made no call. */
+  readonly complete: boolean;
+  /** The `local-fleet embedding calls:` line, with the reason when it is not 0. */
+  readonly localFleetLine: string;
+  /** 0 when complete, else 1 — the number `holo migrate` exits with. */
+  readonly exitCode: number;
+}
+
+/**
+ * The verdict, from the three numbers that decide it.
+ *
+ * The local fleet's figure is part of the verdict, not a footnote beside it: the
+ * archive embeds through Workers AI, so one call through the local fleet means
+ * the corpus was not embedded the way the gate requires. A count that only
+ * printed would let exactly the condition the gate forbids pass silently — which
+ * is what it did, at 321 calls and exit 0.
+ *
+ * The line keeps its `local-fleet embedding calls: ` prefix whatever the number,
+ * because the gate greps that prefix; the reason is appended after the figure.
+ */
+export function vectorVerdict(input: {
+  readonly missing: number;
+  readonly extra: number;
+  readonly localFleetEmbeddingCalls: number;
+}): VectorVerdict {
+  const localFleetClean = input.localFleetEmbeddingCalls === 0;
+  const complete = input.missing === 0 && input.extra === 0 && localFleetClean;
+  const figure = `local-fleet embedding calls: ${String(input.localFleetEmbeddingCalls)}`;
+  return {
+    complete,
+    localFleetLine: localFleetClean
+      ? figure
+      : `${figure} — the archive must embed through Workers AI, not the local fleet`,
+    exitCode: complete ? MIGRATE_EXIT.ok : MIGRATE_EXIT.notDone,
+  };
+}
+
 /**
  * The report `holo migrate vectors --env rehearsal` prints.
  *
  * The order is the contract: the archive and the index it read, the jobs, then
  * the one line the gate greps (`vectors: P of Q passages, missing m, extra x`),
  * the ids behind the two counts when there are any, the local fleet's figure, and
- * the verdict last. Exit 0 only when both id lists are empty.
+ * the verdict last. Exit 0 only when both id lists are empty AND the local fleet
+ * made no embedding call.
  */
 export async function verifyVectorCompleteness(
   target: ReembedTarget,
@@ -632,7 +675,11 @@ export async function verifyVectorCompleteness(
   for (const row of jobRows) jobsByStatus[String(row.status)] = Number(row.n);
 
   const localFleetEmbeddingCalls = await countLocalFleetEmbeddingCalls(options.databaseUrl);
-  const complete = missing.length === 0 && extra.length === 0;
+  const verdict = vectorVerdict({
+    missing: missing.length,
+    extra: extra.length,
+    localFleetEmbeddingCalls,
+  });
   // Unformatted, exactly as gate step 19 reads it: `11895 of 11895`, never
   // `11,895 of 11,895`.
   const summary =
@@ -650,8 +697,8 @@ export async function verifyVectorCompleteness(
   ];
   if (missing.length > 0) lines.push(`missing: ${missing.join(', ')}`);
   if (extra.length > 0) lines.push(`extra: ${extra.join(', ')}`);
-  lines.push(`local-fleet embedding calls: ${String(localFleetEmbeddingCalls)}`);
-  if (!complete) lines.push(NOT_COMPLETE_LINE);
+  lines.push(verdict.localFleetLine);
+  if (!verdict.complete) lines.push(NOT_COMPLETE_LINE);
 
   for (const line of lines) print(line);
 
@@ -667,7 +714,8 @@ export async function verifyVectorCompleteness(
     processedUpToMutation: settled.state.processedUpToMutation,
     settledAfterMs: settled.waitedMs,
     lines,
-    exitCode: complete ? MIGRATE_EXIT.ok : MIGRATE_EXIT.notDone,
+    complete: verdict.complete,
+    exitCode: verdict.exitCode,
   };
 }
 

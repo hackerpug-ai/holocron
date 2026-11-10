@@ -467,7 +467,7 @@ async function runVectors(context: MigrateContext): Promise<number> {
           local_fleet_embedding_calls: report.localFleetEmbeddingCalls,
           vector_count: report.vectorCount,
           processed_up_to_mutation: report.processedUpToMutation,
-          complete: report.missing.length === 0 && report.extra.length === 0,
+          complete: report.complete,
           exit_code: report.exitCode,
         })}\n`
       );
