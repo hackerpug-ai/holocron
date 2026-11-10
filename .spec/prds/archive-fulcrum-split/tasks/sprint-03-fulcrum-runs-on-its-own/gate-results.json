@@ -1,0 +1,286 @@
+{
+ "sprint": "sprint-03-fulcrum-runs-on-its-own",
+ "sprint_identity": {
+  "resolved_sprint_path": "/Users/justinrich/Projects/holocron/.spec/prds/archive-fulcrum-split/tasks/sprint-03-fulcrum-runs-on-its-own",
+  "sprint_slug": "sprint-03-fulcrum-runs-on-its-own"
+ },
+ "run_id": "20261108T192400Z",
+ "selection": {
+  "mode": "all",
+  "planned_steps": 26
+ },
+ "acceptance_identity": {
+  "candidate": {
+   "dirty_paths": [],
+   "head": "f064fcaf2870816683a42d359f7b3c1ea5e9aa3b",
+   "tree": "e6d3d55946edac1c473ef4519410e96f847057ad"
+  },
+  "obligations": [
+   {
+    "id": "IO-FLOW-HIVE01-lifecycle-independent",
+    "identity_sha256": "2fdf4199910e0881452b4992ce096072577e98dc16cb54544fa7d0793face066"
+   },
+   {
+    "id": "IO-FLOW-HIVE01-models-from-pool-only",
+    "identity_sha256": "29c2f9fe11174d899217bbce0996c7966b4a72943a92d7240b1fa9d70882e15e"
+   },
+   {
+    "id": "IO-FLOW-HIVE01-offline-run",
+    "identity_sha256": "b3afa396e8f4940aeb281ce990c32cd13da94ddfe6c0444d11c303c6686fc309"
+   },
+   {
+    "id": "IO-FLOW-HIVE01-outbound-only",
+    "identity_sha256": "1362ea74a49cc1881c042a54b5e04d64df03473afb5fa7326162d3a13905f1d4"
+   }
+  ],
+  "schedule_version": "1",
+  "sha256": "845df30cdc9826ec8f39e5c58b9ab17b3c7639885da046cf37914327624473ef"
+ },
+ "acceptance_attempt": {
+  "id": "20261108T192400Z",
+  "interrupted": false
+ },
+ "verdict": "pass",
+ "blocked_reason": null,
+ "steps_total": 26,
+ "steps_executed": 26,
+ "steps_passed": 26,
+ "ui_driver": "none",
+ "exec_surface": "tmux:gate192400z",
+ "steps": [
+  {
+   "n": 1,
+   "text": "On the operator's Mac, run `hc exec --on kamino -- sh -c '. ~/.config/fleet/router.env; curl -s -H \"Authorization: Bearer $FLEET_ROUTER_MASTER_KEY\" http://127.0.0.1:4546/model/info' | python3 -c 'import json,sys; print(sorted({(r[\"model_name\"], r[\"litellm_params\"][\"api_base\"]) for r in json.load(sys.stdin)[\"data\"]}))'` \u2014 one line, exactly `[('convergent', 'http://inference1.tail011a51.ts.net:8003/v1'), ('convergent', 'http://inference2.tail011a51.ts.net:8003/v1'), ('divergent', 'http://inference1.tail011a51.ts.net:8003/v1'), ('divergent', 'http://inference2.tail011a51.ts.net:8003/v1'), ('embed', 'http://inference1.tail011a51.ts.net:8003/v1'), ('embed', 'http://inference2.tail011a51.ts.net:8003/v1')]`. The hive's own router on the host serves exactly its three roles, each from the two minis, never from the laptop, the archive device or a program on the host. The key is read by the host's own shell and never printed.   `exercises: HIVE-002, HIVE-010`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "[('convergent', 'http://inference1.tail011a51.ts.net:8003/v1'), ('convergent', 'http://inference2.tail011a51.ts.net:8003/v1'), ('divergent', 'http://inference1.tail011a51.ts.net:8003/v1'), ('divergent', 'http://inference2.tail011a51.ts.net:8003/v1'), ('embed', 'http://inference1.tail011a51.ts.net:8003/v1'), ('embed', 'http://inference2.tail011a51.ts.net:8003/v1')]",
+   "log": "/Users/justinrich/Projects/holocron/.tmp/gate-judge/20261108T192400Z/step1.log"
+  },
+  {
+   "n": 2,
+   "text": "Run `hc exec --on kamino --timeout 600 -- sh -c '. ~/.config/fleet/router.env; curl -s -m 300 -D - -o /dev/null -H \"Authorization: Bearer $FLEET_ROUTER_MASTER_KEY\" -H \"Content-Type: application/json\" -d \"{\\\"model\\\":\\\"divergent\\\",\\\"messages\\\":[{\\\"role\\\":\\\"user\\\",\\\"content\\\":\\\"Name the largest planet in one word.\\\"}],\\\"max_tokens\\\":32}\" http://127.0.0.1:4546/v1/chat/completions' | grep -i -E '^HTTP/|^x-litellm-model-api-base'` \u2014 two lines: `HTTP/1.1 200 OK`, then either `x-litellm-model-api-base: http://inference1.tail011a51.ts.net:8003/v1` or `x-litellm-model-api-base: http://inference2.tail011a51.ts.net:8003/v1`.   `exercises: HIVE-002, HIVE-010`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "HTTP/1.1 200 OK | x-litellm-model-api-base: http://inference2.tail011a51.ts.net:8003/v1",
+   "log": "/Users/justinrich/Projects/holocron/.tmp/gate-judge/20261108T192400Z/step2.log"
+  },
+  {
+   "n": 3,
+   "text": "Run `hc exec --on kamino -- docker exec fulcrum-hive-pg psql -U fulcrum -d fulcrum -Atc \"select to_regclass('public.documents') is null and to_regclass('public.etl_stage') is null and to_regclass('public.convex_id_map') is null, (select count(*) from sources) > 0, (select count(*) from hive_survivor_copy) = 1, (select count(*) from passages where embedding is not null) > 0, (select count(*) from hive_delivery_outbox)\"` \u2014 one line `t|t|t|t|0`.   `exercises: HIVE-001, HIVE-002, HIVE-009`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "t|t|t|t|0",
+   "log": "/Users/justinrich/Projects/holocron/.tmp/gate-judge/20261108T192400Z/step3.log"
+  },
+  {
+   "n": 4,
+   "text": "In one terminal define and run `hs() { HOLO_HIVE_HOST=kamino holo hive status --json | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d[\"host\"], d[\"state\"], \"pid=%s\" % d[\"pid\"], d[\"router\"][\"state\"], sorted(k for k,v in d[\"router\"][\"roles\"].items() if v))'; }; hs` \u2014 one line `kamino stopped pid=None ready ['convergent', 'divergent', 'embed']`.   `exercises: HIVE-007, HIVE-010, HIVE-002`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "kamino stopped pid=None ready ['convergent', 'divergent', 'embed']",
+   "log": "/Users/justinrich/Projects/holocron/.tmp/gate-judge/20261108T192400Z/step4.log"
+  },
+  {
+   "n": 5,
+   "text": "Run `HOLO_HIVE_HOST=kamino holo hive start` \u2014 one line `started hive on kamino (pid <N>, version <V>)`. Write the pid down as `<N>`.   `exercises: HIVE-008, HIVE-002`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "started hive on kamino (pid 2282342, version 263e1c498-u1)",
+   "log": "/Users/justinrich/Projects/holocron/.tmp/gate-judge/20261108T192400Z/step5.log"
+  },
+  {
+   "n": 6,
+   "text": "Run `hs` \u2014 one line `kamino idle pid=<the N from step 5> ready ['convergent', 'divergent', 'embed']`.   `exercises: HIVE-007, HIVE-008`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "kamino idle pid=2282342 ready ['convergent', 'divergent', 'embed']",
+   "log": "/Users/justinrich/Projects/holocron/.tmp/gate-judge/20261108T192400Z/step6.log"
+  },
+  {
+   "n": 7,
+   "text": "Run `HOLO_HIVE_HOST=kamino holo hive run 'What limits does SQLite FTS5 place on bm25 ranking?' | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d[\"host\"], d[\"status\"], len(d[\"localRunId\"]), len(d[\"deliveryId\"]))'` \u2014 first, on stderr, `holo hive: run <localRunId> started on kamino; waiting for it to finish (Ctrl-C stops the waiting, not the run)`; then, within 25 minutes, one line `kamino finished 36 36`.   `exercises: HIVE-006, HIVE-005, HIVE-007, HIVE-002`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "stderr: holo hive: run a347b928-bda3-4d2e-a8aa-2c12f214a440 started on kamino; waiting for it to finish (Ctrl-C stops the waiting, not the run) | stdout: kamino finished 36 36",
+   "log": "/Users/justinrich/Projects/holocron/.tmp/gate-judge/20261108T192400Z/step7.log"
+  },
+  {
+   "n": 8,
+   "text": "Run `hd() { HOLO_HIVE_HOST=kamino holo hive deliveries --json | python3 -c 'import json,sys; d=json.load(sys.stdin); w=[x for x in d[\"deliveries\"] if x[\"status\"]==\"waiting\"]; print(d[\"host\"], \"waiting=%d\" % d[\"waiting\"], \" \".join(sorted({x[\"reason\"] for x in w})), \"served_by_ok=%s\" % all(x[\"served_by\"] and set(x[\"served_by\"]) <= {\"inference1\",\"inference2\"} for x in w), \" \".join(x[\"deliveryId\"] for x in w))'; }; hd | tee /tmp/hive-gate-before.txt` \u2014 one line `kamino waiting=1 ARCHIVE_UNREACHABLE served_by_ok=True <a 36-character deliveryId>`. Write that deliveryId down as `<D>`.   `exercises: HIVE-006, HIVE-005, HIVE-007, DLV-001`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "kamino waiting=1 ARCHIVE_UNREACHABLE served_by_ok=True 23ead760-082a-48f9-93a0-afdc0807dcbf",
+   "log": "/Users/justinrich/Projects/holocron/.tmp/gate-judge/20261108T192400Z/step8.log"
+  },
+  {
+   "n": 9,
+   "text": "Run `hc exec --on kamino -- docker exec fulcrum-hive-pg psql -U fulcrum -d fulcrum -Atc \"select count(*), min(status), min(reason), count(archive_document_id) from hive_delivery_outbox\"` \u2014 one line `1|waiting|ARCHIVE_UNREACHABLE|0`.   `exercises: HIVE-001, HIVE-006, DLV-001`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "1|waiting|ARCHIVE_UNREACHABLE|0",
+   "log": "/Users/justinrich/Projects/holocron/.tmp/gate-judge/20261108T192400Z/step9.log"
+  },
+  {
+   "n": 10,
+   "text": "Run `ha() { HOLO_HIVE_HOST=kamino holo hive deliveries --json | python3 -c 'import json,sys; x=json.load(sys.stdin)[\"deliveries\"][0]; print(x[\"deliveryId\"], x[\"reason\"], x[\"attempts\"])'; }; ha; sleep 180; ha` \u2014 two lines, each `<D> ARCHIVE_UNREACHABLE <a number>`, the second number larger.   `exercises: DLV-001, HIVE-007`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "23ead760-082a-48f9-93a0-afdc0807dcbf ARCHIVE_UNREACHABLE 2 | 23ead760-082a-48f9-93a0-afdc0807dcbf ARCHIVE_UNREACHABLE 4",
+   "log": "/Users/justinrich/Projects/holocron/.tmp/gate-judge/20261108T192400Z/step10.log"
+  },
+  {
+   "n": 11,
+   "text": "Run `hc exec --on kamino -- docker exec fulcrum-hive-pg psql -U fulcrum -d fulcrum -Atc \"select attempts || '|' || (round(extract(epoch from (next_attempt_at - last_attempt_at)))::int)::text from hive_delivery_outbox\"` \u2014 one line, and it is one of `1|30`, `2|60`, `3|120`, `4|300`, `5|900`, or `<n>|1800` for any `n` of 6 or more.   `exercises: DLV-001, HIVE-001`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "4|300",
+   "log": "/Users/justinrich/Projects/holocron/.tmp/gate-judge/20261108T192400Z/step11.log"
+  },
+  {
+   "n": 12,
+   "text": "Run `pid=$(HOLO_HIVE_HOST=kamino holo hive status --json | python3 -c 'import json,sys; print(json.load(sys.stdin)[\"pid\"])'); echo \"pid=$pid\"; hc exec --on kamino -- sh -c \"lsof -nP -a -p $pid -iTCP -sTCP:LISTEN | wc -l | tr -d ' '\"` \u2014 `pid=<the N from step 5>`, then `0`.   `exercises: HIVE-006, HIVE-008`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "pid=2282342 | 0 (lsof stderr warnings about overlay/nsfs filesystems, count still 0)",
+   "log": "/Users/justinrich/Projects/holocron/.tmp/gate-judge/20261108T192400Z/step12.log"
+  },
+  {
+   "n": 13,
+   "text": "Run `for c in 'status --json' 'deliveries --json' start stop; do out=$(env -u HOLO_HIVE_HOST holo hive $c 2>&1); rc=$?; echo \"$c rc=$rc host_not_set=$(grep -q host_not_set <<<\"$out\" && echo yes || echo no) names_setting=$(grep -q HOLO_HIVE_HOST <<<\"$out\" && echo yes || echo no) counts=$(grep -q -E '\"(waiting|failed)\"' <<<\"$out\" && echo yes || echo no)\"; done` \u2014 four lines, in order `status --json rc=2 host_not_set=yes names_setting=yes counts=no`, `deliveries --json rc=2 host_not_set=yes names_setting=yes counts=no`, `start rc=2 host_not_set=yes names_setting=yes counts=no`, `stop rc=2 host_not_set=yes names_setting=yes counts=no`.   `exercises: HIVE-007`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "status --json rc=2 host_not_set=yes names_setting=yes counts=no | deliveries --json rc=2 host_not_set=yes names_setting=yes counts=no | start rc=2 host_not_set=yes names_setting=yes counts=no | stop rc=2 host_not_set=yes names_setting=yes counts=no",
+   "log": "/Users/justinrich/Projects/holocron/.tmp/gate-judge/20261108T192400Z/step13.log"
+  },
+  {
+   "n": 14,
+   "text": "Run `hs; echo \"step12 pid=$pid\"; hd | diff - /tmp/hive-gate-before.txt && echo same` \u2014 `kamino idle pid=<the N from step 5> ready ['convergent', 'divergent', 'embed']`, then `step12 pid=<the same N>`, then `same`.   `exercises: HIVE-007, HIVE-008, HIVE-005`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "kamino idle pid=2282342 ready ['convergent', 'divergent', 'embed'] | step12 pid=2282342 | same",
+   "log": "/Users/justinrich/Projects/holocron/.tmp/gate-judge/20261108T192400Z/step14.log"
+  },
+  {
+   "n": 15,
+   "text": "Run `HOLO_HIVE_HOST=kamino holo hive stop && hs` \u2014 one line `stopped hive on kamino; the unit is disabled until holo hive start`, then `kamino stopped pid=None ready ['convergent', 'divergent', 'embed']`.   `exercises: HIVE-008, HIVE-007`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "stopped hive on kamino; the unit is disabled until holo hive start | kamino stopped pid=None ready ['convergent', 'divergent', 'embed']",
+   "log": "/Users/justinrich/Projects/holocron/.tmp/gate-judge/20261108T192400Z/step15.log"
+  },
+  {
+   "n": 16,
+   "text": "Run `cd ~/Projects/holocron && HOLO_HIVE_HOST=kamino bash scripts/hive-release.sh --id \"$(git rev-parse --short HEAD)-u1\" && hs` \u2014 one line `released <short sha>-u1 to kamino`, then `kamino stopped pid=None ready ['convergent', 'divergent', 'embed']`.   `exercises: HIVE-002, HIVE-008`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "released f064fcaf2-u1 to kamino | kamino stopped pid=None ready ['convergent', 'divergent', 'embed']",
+   "log": "/Users/justinrich/Projects/holocron/.tmp/gate-judge/20261108T192400Z/step16.log"
+  },
+  {
+   "n": 17,
+   "text": "Run `HOLO_HIVE_HOST=kamino holo hive start && HOLO_HIVE_HOST=kamino holo hive status --json | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d[\"state\"], d[\"version\"])'` \u2014 one line `started hive on kamino (pid <N2>, version <short sha>-u1)`, then `idle <short sha>-u1`. Write the pid down as `<N2>`.   `exercises: HIVE-008, HIVE-002`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "started hive on kamino (pid 2283505, version f064fcaf2-u1) | idle f064fcaf2-u1",
+   "log": "/Users/justinrich/Projects/holocron/.tmp/gate-judge/20261108T192400Z/step17.log"
+  },
+  {
+   "n": 18,
+   "text": "Run `hd | diff - /tmp/hive-gate-before.txt && echo same` \u2014 `same`.   `exercises: HIVE-006, HIVE-007, DLV-001, HIVE-005`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "same",
+   "log": "/Users/justinrich/Projects/holocron/.tmp/gate-judge/20261108T192400Z/step18.log"
+  },
+  {
+   "n": 19,
+   "text": "Run `pid2=$(HOLO_HIVE_HOST=kamino holo hive status --json | python3 -c 'import json,sys; print(json.load(sys.stdin)[\"pid\"])'); echo \"pid2=$pid2\"; hc exec --on kamino -- sh -c \"lsof -nP -a -p $pid2 -iTCP -sTCP:LISTEN | wc -l | tr -d ' '\"` \u2014 `pid2=<the N2 from step 17>`, then `0`.   `exercises: HIVE-006, HIVE-008`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "pid2=2283505 | 0",
+   "log": "/Users/justinrich/Projects/holocron/.tmp/gate-judge/20261108T192400Z/step19.log"
+  },
+  {
+   "n": 20,
+   "text": "Run `hc exec --on kamino -- sh -c \"kill -9 <the N2 from step 17> && echo killed\"` \u2014 one line `killed`.   `exercises: HIVE-008`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "killed (run as: kill -9 2283505, the N2 from step 17)",
+   "log": "/Users/justinrich/Projects/holocron/.tmp/gate-judge/20261108T192400Z/step20.log"
+  },
+  {
+   "n": 21,
+   "text": "Run `for i in $(seq 12); do hs | grep -q ' idle ' && break; sleep 5; done; hs` \u2014 within 60 seconds, `kamino idle pid=<a number different from N2> ready ['convergent', 'divergent', 'embed']`; an interim `down` is fine and `stopped` is a failure.   `exercises: HIVE-008, HIVE-007`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "kamino idle pid=2283646 ready ['convergent', 'divergent', 'embed'] (pid differs from N2=2283505, within 60s)",
+   "log": "/Users/justinrich/Projects/holocron/.tmp/gate-judge/20261108T192400Z/step21.log"
+  },
+  {
+   "n": 22,
+   "text": "Run `HOLO_HIVE_HOST=kamino holo hive stop` \u2014 one line `stopped hive on kamino; the unit is disabled until holo hive start`.   `exercises: HIVE-008`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "stopped hive on kamino; the unit is disabled until holo hive start",
+   "log": "/Users/justinrich/Projects/holocron/.tmp/gate-judge/20261108T192400Z/step22.log"
+  },
+  {
+   "n": 23,
+   "text": "Run `sleep 20; hs` \u2014 `kamino stopped pid=None ready ['convergent', 'divergent', 'embed']`, and the pid stays absent because the unit is disabled.   `exercises: HIVE-008, HIVE-007`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "kamino stopped pid=None ready ['convergent', 'divergent', 'embed']",
+   "log": "/Users/justinrich/Projects/holocron/.tmp/gate-judge/20261108T192400Z/step23.log"
+  },
+  {
+   "n": 24,
+   "text": "Run `HOLO_HIVE_HOST=kamino holo hive stop` \u2014 one line `hive already stopped on kamino; nothing changed`, exit 0.   `exercises: HIVE-008`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "hive already stopped on kamino; nothing changed (exit 0)",
+   "log": "/Users/justinrich/Projects/holocron/.tmp/gate-judge/20261108T192400Z/step24.log"
+  },
+  {
+   "n": 25,
+   "text": "Run `HOLO_HIVE_HOST=kamino holo hive start` \u2014 one line `started hive on kamino (pid <N3>, version <short sha>-u1)`.   `exercises: HIVE-008, HIVE-002`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "started hive on kamino (pid 2283956, version f064fcaf2-u1)",
+   "log": "/Users/justinrich/Projects/holocron/.tmp/gate-judge/20261108T192400Z/step25.log"
+  },
+  {
+   "n": 26,
+   "text": "**First contact** \u2014 on this Mac as it is, open a new Terminal window (your own login shell, PATH and profile; nothing exported by the steps above) and run `HOLO_HIVE_HOST=kamino holo hive deliveries --json | python3 -m json.tool | grep -E '\"(host|waiting|reason|served_by|deliveryId)\"' -A2`, then `env -u HOLO_HIVE_HOST holo hive status --json; echo \"exit=$?\"`. Both commands only read; nothing on this Mac, on the host or on the minis changes. Promise (UC-HIVE-01): \"Fulcrum is its own product: it finishes research with the archive unreachable, starts every exchange itself, and is started and stopped with `holo hive start` and `holo hive stop` without touching the archive. Finished research commits locally with its outbox entry. The hive, its database, and its model router run together on one host, `inference1` for now, and neither the laptop nor the holocron device is in its path. Which machine is the host, and which machines serve its models, is configuration. The rules are in [Planning defaults](./11-technical-requirements/00-planning-defaults.md). Covers FR-16.\" From the first command you see `\"host\": \"kamino\"`, `\"waiting\": 1`, a `\"reason\"` of `ARCHIVE_UNREACHABLE`, a `\"served_by\"` list holding only `inference1` and/or `inference2`, and the `\"deliveryId\"` you saved in step 8. From the second, because your profile does not set the host, you see the stderr line `holo hive: host_not_set: HOLO_HIVE_HOST is not set, so no machine was contacted. Set it to the name of the hive's host as hc machine ls lists it, or to local on the host itself.`, the stdout `{\"error\": \"host_not_set\", \"setting\": \"HOLO_HIVE_HOST\"}`, and `exit=2`. The host the promise names is now a setting; the value this sprint uses is `kamino`.   `exercises: HIVE-007, HIVE-006, HIVE-005, DLV-001`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "login shell: user=justinrich host=laptop.lan home=/Users/justinrich HOLO_HIVE_HOST=unset | \"host\": \"kamino\", \"waiting\": 1, \"deliveryId\": \"23ead760-082a-48f9-93a0-afdc0807dcbf\", \"reason\": \"ARCHIVE_UNREACHABLE\", \"served_by\": [\"inference1\", \"inference2\"] | {\"error\": \"host_not_set\", \"setting\": \"HOLO_HIVE_HOST\"} + stderr host_not_set line, exit=2",
+   "log": "/Users/justinrich/Projects/holocron/.tmp/gate-judge/20261108T192400Z/step26.log"
+  }
+ ]
+}

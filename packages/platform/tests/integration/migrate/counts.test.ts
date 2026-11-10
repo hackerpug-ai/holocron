@@ -27,6 +27,11 @@
  *   `move: not done — file objects differ: source 3, destination 2`; the real
  *   `holo migrate rehearse` rerun uploads exactly that object, and the move reads
  *   `done` again.
+ * - The index holding the right NUMBER of vectors for the wrong passages — one
+ *   vector under an id no passage holds, one passage's vector absent — reads
+ *   `search vectors  N  N  differs — 1 passages have no vector, 1 vectors have no
+ *   passage` and `move: not done — search vectors differ: …`; the index is
+ *   restored afterwards, so the lane stays repeatable.
  *
  * Nothing here is mocked, stubbed or skipped. Every prerequisite belongs to
  * another task in this sprint (the snapshot runner, the rehearsal environment,
@@ -51,11 +56,12 @@ import {
   SEARCH_CORPUS_PUBLIC_NS,
 } from '../../../src/db/fixtures/search-corpus.ts';
 import { openSource } from '../../../src/migrate/source.ts';
+import { requirePlatformIt } from '../helpers/require-platform-it.ts';
 import { buildFixtureWorld, type FixtureWorld } from './harness/fixture-world.ts';
 
-const execFileAsync = promisify(execFile);
+requirePlatformIt('MOVE-006 FLOW-MIGR01-counts-side-by-side + FLOW-MIGR01-mismatch-holds');
 
-const PLATFORM_IT = process.env.PLATFORM_IT === '1';
+const execFileAsync = promisify(execFile);
 
 /** This file → migrate → integration → tests → platform → repo. */
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -677,12 +683,6 @@ describe('FLOW-MIGR01-counts-side-by-side', () => {
   let world: FixtureWorld | null = null;
 
   beforeAll(async () => {
-    // Never a skip: this flow needs two live services and says so.
-    if (!PLATFORM_IT) {
-      throw new Error(
-        'FLOW-MIGR01-counts-side-by-side needs two live services (the rehearsal archive on Cloudflare, and the snapshot’s restored Postgres with the fleet embed role): run it with PLATFORM_IT=1.'
-      );
-    }
     runDir = mkdtempSync(join(tmpdir(), 'move-006-'));
     stack = rehearsalStack();
     await requireParitySubcommand();
@@ -1012,11 +1012,6 @@ describe('FLOW-MIGR01-mismatch-holds', () => {
   let world: FixtureWorld | null = null;
 
   beforeAll(async () => {
-    if (!PLATFORM_IT) {
-      throw new Error(
-        'FLOW-MIGR01-mismatch-holds needs two live services (the rehearsal archive on Cloudflare, and the snapshot’s restored Postgres with the fleet embed role): run it with PLATFORM_IT=1.'
-      );
-    }
     runDir = mkdtempSync(join(tmpdir(), 'move-006-mismatch-'));
     stack = rehearsalStack();
     await requireParitySubcommand();

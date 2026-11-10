@@ -176,6 +176,30 @@
    "case_ids": [],
    "failed_finding_ids": [],
    "repaired_finding_ids": []
+  },
+  {
+   "task": "sprint-end",
+   "approved_sha": "fa39041ef81f2bda7c0f8fc2531f83ca14febb27",
+   "selection_id": "sel-cedb50b7739b159f",
+   "result": "INCOMPLETE",
+   "check_result": null,
+   "check_digest": null,
+   "case_ids": [],
+   "failed_finding_ids": [],
+   "repaired_finding_ids": [],
+   "notes": "the pack's frozen source digest conflicts with the candidate: .spec/prds/archive-fulcrum-split/12-e2e-testing-criteria.md hashes 12ad8fe9 at this commit while the pack froze 02e49c7e; the helper refused to launch (selection_conflict, no retained run). Re-freezing would mint a new selection and case version, which is the planner's to do, not the run's."
+  },
+  {
+   "task": "sprint-end-task",
+   "approved_sha": "fa39041ef81f2bda7c0f8fc2531f83ca14febb27",
+   "selection_id": "sel-4be5a5781b054502",
+   "result": "INCOMPLETE",
+   "check_result": null,
+   "check_digest": null,
+   "case_ids": [],
+   "failed_finding_ids": [],
+   "repaired_finding_ids": [],
+   "notes": "the pack's frozen source digest conflicts with the candidate: .spec/prds/archive-fulcrum-split/12-e2e-testing-criteria.md hashes 12ad8fe9 at this commit while the pack froze 02e49c7e; the helper refused to launch (selection_conflict, no retained run). Re-freezing would mint a new selection and case version, which is the planner's to do, not the run's."
   }
  ],
  "selections": []

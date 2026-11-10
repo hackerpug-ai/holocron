@@ -157,7 +157,7 @@ Sprint 05, Sprint 07 · Dependent on: Sprint 01, Sprint 02
 | FLOW-MIGR01-mismatch-holds | edge | 26, 27 | MOVE-006/AC-2 | packages/platform/tests/integration/migrate/counts.test.ts :: FLOW-MIGR01-mismatch-holds | task |
 | FLOW-MIGR01-parity-searches | core | 10, 21, 22, 23, 24, 25 | MOVE-007/AC-1 | packages/platform/tests/integration/migrate/known-answers.test.ts :: FLOW-MIGR01-parity-searches | task |
 | FLOW-MIGR01-vectors-remote-before-switch | core | 16, 17, 18, 19 | LOAD-005/AC-1 | packages/platform/tests/integration/migrate/load-reembed.test.ts :: FLOW-MIGR01-vectors-remote-before-switch | task |
-| FLOW-MIGR01-share-links-carried | core | 25, 28, 29 | SHR-001/AC-1, AC-2 | packages/archive/tests/integration/share-links.test.ts :: SHR-001-CARRY, SHR-001-DRIFT | task |
+| FLOW-MIGR01-share-links-carried | core | 25, 28, 29 | SHR-001/AC-1, AC-2 | packages/platform/tests/integration/migrate/share-links.test.ts :: SHR-001-CARRY, SHR-001-DRIFT | task |
 
 ## Holdouts
 

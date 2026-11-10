@@ -25,9 +25,10 @@
  *   node scripts/check-deploy-migrations.mjs --rehearsal # rehearsal only
  *   node scripts/check-deploy-migrations.mjs --production
  *
- * The verdict itself is `deployCheckVerdict`, exported so a test can pin it
- * without spawning wrangler. Importing this module runs nothing: the command
- * only runs when this file is the entry point.
+ * The verdict itself is `deployCheckVerdict`, and the argv each run is spawned
+ * with is `migrationListArgs`; both are exported so a test can pin them without
+ * spawning wrangler. Importing this module runs nothing: the command only runs
+ * when this file is the entry point.
  */
 
 import { spawnSync } from 'node:child_process';
@@ -49,6 +50,24 @@ export const ENVIRONMENTS = [
   { label: 'rehearsal', args: ['--env', 'rehearsal'] },
   { label: 'production', args: [] },
 ];
+
+/**
+ * The argv one environment's `wrangler d1 migrations list` run is spawned with.
+ *
+ * `--remote` is the whole point of this gate: without it wrangler reads the LOCAL
+ * D1, which every local lane migrates for itself, so a stale production database
+ * would print "No migrations to apply!" and the gate would pass while the live
+ * door was behind `migrations/`. Production passes no `--env`, because production
+ * is the top-level configuration.
+ *
+ * Exported so a test can pin the argv without spawning wrangler.
+ *
+ * @param {{ label: string, args: readonly string[] }} environment
+ * @returns {string[]}
+ */
+export function migrationListArgs(environment) {
+  return ['wrangler', 'd1', 'migrations', 'list', BINDING, '--remote', ...environment.args];
+}
 
 /**
  * The verdict for one environment's `wrangler d1 migrations list` run.
@@ -86,11 +105,10 @@ function main() {
   let failed = false;
 
   for (const environment of wanted) {
-    const result = spawnSync(
-      'npx',
-      ['wrangler', 'd1', 'migrations', 'list', BINDING, '--remote', ...environment.args],
-      { cwd: PACKAGE_DIR, encoding: 'utf8' }
-    );
+    const result = spawnSync('npx', migrationListArgs(environment), {
+      cwd: PACKAGE_DIR,
+      encoding: 'utf8',
+    });
 
     const output = `${result.stdout ?? ''}${result.stderr ?? ''}`;
     const verdict = deployCheckVerdict(result.status, output, environment.label);

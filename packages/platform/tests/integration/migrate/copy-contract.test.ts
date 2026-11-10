@@ -6,7 +6,9 @@
  * and its own Vectorize index (`holocron-archive-passages-preview`). It asks
  * `readDestination` and it asks wrangler and Cloudflare's own APIs, then compares
  * the two answers. Read only: every statement this file sends is a SELECT and
- * every other call is a GET.
+ * every other call is a GET. Without `PLATFORM_IT=1` the file throws its named
+ * refusal at module load rather than skipping, so an unset gate is a failed task,
+ * never a green no-op.
  *
  * AC-2 (`MOVE-COPY-STAGE-RESUME`) drives the real stage runner in a real child
  * process, kills it with a real SIGKILL during stage 2, and reruns it. Nothing is
@@ -45,14 +47,14 @@ import {
 } from '../../../src/migrate/destination.ts';
 import { STAGES } from '../../../src/migrate/stage-list.ts';
 import { checkpointPath, runStages } from '../../../src/migrate/stages.ts';
+import { requirePlatformIt } from '../helpers/require-platform-it.ts';
+
+requirePlatformIt('MOVE-011 MOVE-COPY-DESTINATION-READER');
 
 const SRC_DIR = path.resolve(import.meta.dirname, '../../../src/migrate');
 const REPO_ROOT = path.resolve(import.meta.dirname, '../../../../..');
 const ARCHIVE_DIR = path.join(REPO_ROOT, 'packages/archive');
 const WRANGLER_BIN = path.join(REPO_ROOT, 'node_modules/.bin/wrangler');
-
-const PLATFORM_IT = process.env.PLATFORM_IT === '1';
-const itLive = PLATFORM_IT ? it : it.skip;
 
 /** A page of `list-vectors` is at most 1,000 ids on wrangler 4.127.1. */
 const VECTOR_PAGE_SIZE = 1000;
@@ -238,67 +240,67 @@ async function listPreviewBucketObjectsWithR2(): Promise<Array<{ key: string; si
 }
 
 describe('MOVE-COPY-DESTINATION-READER', () => {
-  itLive(
-    'answers preview from its own D1, bucket and index, and refuses production by name',
-    async () => {
-      const wranglerDocuments = countPreviewDocumentsWithWrangler();
-      const wranglerVectorIds = listPreviewVectorIdsWithWrangler();
-      const bucketObjects = await listPreviewBucketObjectsWithR2();
+  // Never a skip: a skipped case reports green while proving nothing, and this is
+  // the only test of `readDestination()`'s production refusal and of its
+  // 1,000-per-page vector listing. The module-load gate above refuses without
+  // `PLATFORM_IT=1`.
+  it('answers preview from its own D1, bucket and index, and refuses production by name', async () => {
+    const wranglerDocuments = countPreviewDocumentsWithWrangler();
+    const wranglerVectorIds = listPreviewVectorIdsWithWrangler();
+    const bucketObjects = await listPreviewBucketObjectsWithR2();
 
-      const destination = await readDestination(PREVIEW_ENV);
+    const destination = await readDestination(PREVIEW_ENV);
 
-      witness(
-        `wrangler d1 execute ${PREVIEW_DATABASE} --env ${PREVIEW_ENV} --remote: documents ${String(wranglerDocuments)}`
-      );
-      witness(
-        `wrangler vectorize list-vectors ${PREVIEW_INDEX}: ${String(wranglerVectorIds.length)} ids`
-      );
-      witness(`cloudflare r2 list ${PREVIEW_BUCKET}: ${String(bucketObjects.length)} objects`);
-      witness(
-        `readDestination('${PREVIEW_ENV}'): ${JSON.stringify({
-          database: destination.database,
-          bucket: destination.bucket,
-          index: destination.index,
-          documents: destination.tables.documents,
-          passages: destination.tables.passages,
-          sources: destination.tables.sources,
-          document_assets: destination.tables.document_assets,
-          file_objects: destination.tables.file_objects,
-          vectorIds: destination.vectorIds.length,
-          r2Objects: destination.r2Objects.length,
-        })}`
-      );
+    witness(
+      `wrangler d1 execute ${PREVIEW_DATABASE} --env ${PREVIEW_ENV} --remote: documents ${String(wranglerDocuments)}`
+    );
+    witness(
+      `wrangler vectorize list-vectors ${PREVIEW_INDEX}: ${String(wranglerVectorIds.length)} ids`
+    );
+    witness(`cloudflare r2 list ${PREVIEW_BUCKET}: ${String(bucketObjects.length)} objects`);
+    witness(
+      `readDestination('${PREVIEW_ENV}'): ${JSON.stringify({
+        database: destination.database,
+        bucket: destination.bucket,
+        index: destination.index,
+        documents: destination.tables.documents,
+        passages: destination.tables.passages,
+        sources: destination.tables.sources,
+        document_assets: destination.tables.document_assets,
+        file_objects: destination.tables.file_objects,
+        vectorIds: destination.vectorIds.length,
+        r2Objects: destination.r2Objects.length,
+      })}`
+    );
 
-      // TC-1 — the D1 count is the archive's own, never a constant.
-      expect(destination.tables.documents).toBe(wranglerDocuments);
-      // The reader names the environment it read, so a call cannot be mistaken
-      // for production's.
-      expect(destination.env).toBe(PREVIEW_ENV);
-      expect(destination.database).toBe(PREVIEW_DATABASE);
-      expect(destination.bucket).toBe(PREVIEW_BUCKET);
-      expect(destination.index).toBe(PREVIEW_INDEX);
+    // TC-1 — the D1 count is the archive's own, never a constant.
+    expect(destination.tables.documents).toBe(wranglerDocuments);
+    // The reader names the environment it read, so a call cannot be mistaken
+    // for production's.
+    expect(destination.env).toBe(PREVIEW_ENV);
+    expect(destination.database).toBe(PREVIEW_DATABASE);
+    expect(destination.bucket).toBe(PREVIEW_BUCKET);
+    expect(destination.index).toBe(PREVIEW_INDEX);
 
-      // TC-2 — the id count survives the 1,000-per-page boundary.
-      expect(wranglerVectorIds.length).toBeGreaterThan(VECTOR_EDGE_CASE);
-      expect(destination.vectorIds.length).toBe(wranglerVectorIds.length);
-      expect([...destination.vectorIds].sort()).toEqual([...wranglerVectorIds].sort());
+    // TC-2 — the id count survives the 1,000-per-page boundary.
+    expect(wranglerVectorIds.length).toBeGreaterThan(VECTOR_EDGE_CASE);
+    expect(destination.vectorIds.length).toBe(wranglerVectorIds.length);
+    expect([...destination.vectorIds].sort()).toEqual([...wranglerVectorIds].sort());
 
-      // The bucket listing agrees with Cloudflare's own API, key and size.
-      expect(destination.r2Objects).toEqual(bucketObjects);
+    // The bucket listing agrees with Cloudflare's own API, key and size.
+    expect(destination.r2Objects).toEqual(bucketObjects);
 
-      // TC-3 — a call that names no environment reads nothing.
-      await expect(readDestination()).rejects.toThrow(
-        'production is never read or written by a rehearsal command'
-      );
-      await expect(readDestination()).rejects.toThrow(PRODUCTION_REFUSAL);
-      // An environment wrangler.jsonc does not name is refused the same way,
-      // before any network call.
-      await expect(readDestination('staging')).rejects.toThrow(
-        'production is never read or written by a rehearsal command'
-      );
-    },
-    300_000
-  );
+    // TC-3 — a call that names no environment reads nothing.
+    await expect(readDestination()).rejects.toThrow(
+      'production is never read or written by a rehearsal command'
+    );
+    await expect(readDestination()).rejects.toThrow(PRODUCTION_REFUSAL);
+    // An environment wrangler.jsonc does not name is refused the same way,
+    // before any network call.
+    await expect(readDestination('staging')).rejects.toThrow(
+      'production is never read or written by a rehearsal command'
+    );
+  }, 300_000);
 });
 
 // ── AC-2: the real runner, a real SIGKILL, a real rerun ────────────────────

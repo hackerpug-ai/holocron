@@ -1,0 +1,174 @@
+{
+  "reviewer": "test-quality-reviewer",
+  "domain": "test reality",
+  "candidate": "47aafc1c1",
+  "findings": [
+    {
+      "id": "TQ-1",
+      "where": "packages/platform/tests/integration/migrate/load-rebuild-new-index.test.ts:886-893",
+      "severity": "CRITICAL",
+      "confidence": "HIGH",
+      "evidence": "requireOpenAiKey() throws without OPENAI_API_KEY; the owner withdrew the OpenAI fallback on 2026-11-09 and CI sets no key.",
+      "why_it_matters": "1,322 lines cover a withdrawn capability and the lane can never be green.",
+      "proposed_change": "Retire the lane with the ruling quoted."
+    },
+    {
+      "id": "TQ-2",
+      "where": "packages/archive/tests/sprint-04/check-deploy-migrations.test.ts:120-134 vs check-deploy-migrations.mjs:89-93",
+      "severity": "CRITICAL",
+      "confidence": "HIGH",
+      "evidence": "The only process case empties PATH so npx is ENOENT; the argv is inline in main() and never asserted.",
+      "why_it_matters": "A mutation deleting --remote survives, and without it the gate reads the LOCAL D1 and passes while production is stale.",
+      "proposed_change": "Extract the argv and assert it."
+    },
+    {
+      "id": "TQ-3",
+      "where": "packages/platform/src/migrate/counts.ts:472, parity.ts:113-126",
+      "severity": "CRITICAL",
+      "confidence": "HIGH",
+      "evidence": "counts.test.ts only lists vectors and never perturbs the index, so the identity branch is unexercised.",
+      "why_it_matters": "A mutation reducing the row to the count comparison survives; a wrong-id index would read move: done.",
+      "proposed_change": "Add a case that keeps the count and changes the id set."
+    },
+    {
+      "id": "TQ-4",
+      "where": "packages/platform/tests/integration/migrate/copy-contract.test.ts:55",
+      "severity": "HIGH",
+      "confidence": "HIGH",
+      "evidence": "itLive skips without PLATFORM_IT; it is the only skip in the suite and the only test of the production refusal.",
+      "why_it_matters": "A green skip hides that MOVE-011/AC-1 never ran.",
+      "proposed_change": "Refuse instead of skipping."
+    },
+    {
+      "id": "TQ-5",
+      "where": "vitest.workspace.ts:31-49,173-176",
+      "severity": "HIGH",
+      "confidence": "HIGH",
+      "evidence": "failClosedIntegrationFiles matches the literal string requirePlatformIt; 14 of 16 migrate files throw inline and are not excluded, so pnpm test is red on a clean checkout.",
+      "why_it_matters": "Neither the local lane nor CI can execute the sprint's safety net.",
+      "proposed_change": "Route every file through the shared helper."
+    },
+    {
+      "id": "TQ-6",
+      "where": ".spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/SPRINT.md:160",
+      "severity": "HIGH",
+      "confidence": "HIGH",
+      "evidence": "The coverage row names packages/archive/tests/integration/share-links.test.ts, which does not exist; the real file is under packages/platform, and human-flows.json has no share-links flow.",
+      "why_it_matters": "The artifact a gate runner follows points at nothing.",
+      "proposed_change": "Correct the path and declare the flow."
+    },
+    {
+      "id": "TQ-7",
+      "where": "blobs.test.ts:289-292, inventory.test.ts:516-519, writers.test.ts:393-396",
+      "severity": "HIGH",
+      "confidence": "HIGH",
+      "evidence": "These assert exact production counts and require ssh holocron.",
+      "why_it_matters": "One-time production observations dressed as regression tests.",
+      "proposed_change": "Move the counts to the gate and assert shape in the lane."
+    },
+    {
+      "id": "TQ-8",
+      "where": "packages/platform/src/migrate/load/d1-import.ts:549-554 vs load-d1-import.test.ts:786-795",
+      "severity": "HIGH",
+      "confidence": "HIGH",
+      "evidence": "The test issues its own passages_fts rebuild and integrity-check; no test asserts the product's own line.",
+      "why_it_matters": "A mutation deleting the product's rebuild and integrity-check survives.",
+      "proposed_change": "Assert the product's own line and drop the test's rebuild."
+    },
+    {
+      "id": "TQ-9",
+      "where": "blobs.ts:645,657; inventory.ts:714,727; snapshot.ts:902",
+      "severity": "MEDIUM",
+      "confidence": "HIGH",
+      "evidence": "No test passes an unknown flag or a flag with no value to these subcommands.",
+      "why_it_matters": "A dropped flag guard makes an operator typo silently ignored.",
+      "proposed_change": "Add one refusal case per subcommand."
+    },
+    {
+      "id": "TQ-10",
+      "where": "blobs.ts:185,206,366,556,581",
+      "severity": "MEDIUM",
+      "confidence": "HIGH",
+      "evidence": "Five blob refusals have no test.",
+      "why_it_matters": "Removing the existsSync guard turns a refusal into a false 'nothing to read'.",
+      "proposed_change": "Add the two cases."
+    },
+    {
+      "id": "TQ-11",
+      "where": "snapshot.ts:212,360,425,480",
+      "severity": "MEDIUM",
+      "confidence": "HIGH",
+      "evidence": "Four snapshot refusals have no test.",
+      "why_it_matters": "A dump or unpack failure reported as success would go unnoticed.",
+      "proposed_change": "Add a failing-dump and a corrupt-tar case."
+    },
+    {
+      "id": "TQ-12",
+      "where": "counts.ts:162,180,201,213,411",
+      "severity": "MEDIUM",
+      "confidence": "HIGH",
+      "evidence": "Five parity refusals have no test, including assertSelect.",
+      "why_it_matters": "The read-only guarantee for parity is unpinned.",
+      "proposed_change": "Add the malformed-snapshot and non-SELECT cases."
+    },
+    {
+      "id": "TQ-13",
+      "where": "packages/archive/tests/sprint-04/check-deploy-migrations.test.ts:103-118",
+      "severity": "MEDIUM",
+      "confidence": "HIGH",
+      "evidence": "The environment filter is never exercised.",
+      "why_it_matters": "A mutation making --rehearsal select preview survives.",
+      "proposed_change": "Run the script with each single-environment flag."
+    },
+    {
+      "id": "TQ-14",
+      "where": "packages/platform/tests/integration/migrate/share-links.test.ts:330-390",
+      "severity": "MEDIUM",
+      "confidence": "MEDIUM",
+      "evidence": "Both stores are seeded with hand-written SQL, against the harness's own rule.",
+      "why_it_matters": "A schema drift in the old system's documents table would not be caught.",
+      "proposed_change": "Seed through the old system's CLI, or state the limit."
+    },
+    {
+      "id": "TQ-15",
+      "where": "known-answers.test.ts:104-140,570-580",
+      "severity": "LOW",
+      "confidence": "HIGH",
+      "evidence": "The lane uses 5 searches; the gate requires 25.",
+      "why_it_matters": "The absolute sample is 5, so a 5-of-25 regression is invisible.",
+      "proposed_change": "State the limit or raise the fixture."
+    },
+    {
+      "id": "TQ-16",
+      "where": "packages/platform/tests/unit/migrate-count-format.test.ts:22-41",
+      "severity": "LOW",
+      "confidence": "HIGH",
+      "evidence": "A refactor guard, not AC evidence.",
+      "why_it_matters": "It pins current behaviour, not a spec.",
+      "proposed_change": "Label it as a refactor guard."
+    },
+    {
+      "id": "TQ-17",
+      "where": ".spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/holdout-report.json",
+      "severity": "MEDIUM",
+      "confidence": "HIGH",
+      "evidence": "Every task entry reads NONE_BOUND while the Holdouts table declares 20 integrated and 4 task cases.",
+      "why_it_matters": "The independent holdout verification never ran.",
+      "proposed_change": "Bind and run the declared cases, or record that it did not run."
+    }
+  ],
+  "unknowns": [
+    "whether the migrate lanes ever pass in CI",
+    "whether the runner holds a wrangler token",
+    "whether the vector-identity mutation survives",
+    "whether the d1-import stage prints the rebuild line"
+  ],
+  "checked": [
+    "read all 19 integration files' headers and assertion inventories",
+    "read the two new unit tests and the archive test in full",
+    "ran counts.test.ts, copy-contract.test.ts and load-rebuild-new-index.test.ts without PLATFORM_IT",
+    "verified the share-links path does not exist",
+    "verified no test asserts the fts rebuild line",
+    "verified counts.test.ts never perturbs a vector"
+  ]
+}

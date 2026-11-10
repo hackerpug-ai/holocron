@@ -1,0 +1,103 @@
+{
+  "reviewer": "mastra-reviewer",
+  "domain": "platform backend and CLI",
+  "candidate": "47aafc1c1",
+  "findings": [
+    {
+      "id": "RH-1",
+      "where": "packages/platform/src/migrate/delta-time.ts:725-740,868",
+      "severity": "MEDIUM",
+      "confidence": "HIGH",
+      "evidence": "Gate step 30 requires `0 documents changed in the window`; grep finds that string only in SPRINT.md. runDeltaTime calls applyDelta with print: () => {}, suppressing the only line that says it.",
+      "why_it_matters": "The gate's step 30 cannot be observed as written.",
+      "proposed_change": "Print the sentence on an empty window, or correct step 30."
+    },
+    {
+      "id": "RH-2",
+      "where": "packages/platform/src/migrate/load/reembed.ts:634-671,78",
+      "severity": "MEDIUM",
+      "confidence": "HIGH",
+      "evidence": "localFleetEmbeddingCalls is printed but never enters `complete` or exitCode; LOCAL_FLEET_LINE is dead.",
+      "why_it_matters": "A nonzero local-fleet count \u2014 the condition gate step 19 forbids \u2014 still exits 0.",
+      "proposed_change": "Include it in the verdict, or delete the dead constant and say the figure is informational."
+    },
+    {
+      "id": "RH-3",
+      "where": "packages/platform/src/migrate/load/reembed.ts:540-561 vs cli/commands/migrate.ts:748-750",
+      "severity": "MEDIUM",
+      "confidence": "HIGH",
+      "evidence": "countLocalFleetEmbeddingCalls opens postgres with no read-only transaction, while the group's usage text promises every read runs in one.",
+      "why_it_matters": "The printed guarantee is false for this path.",
+      "proposed_change": "Route it through the read-only session shape, or narrow the sentence."
+    },
+    {
+      "id": "RH-4",
+      "where": "packages/platform/src/migrate/known-answers.ts:338-390,464-493",
+      "severity": "MEDIUM",
+      "confidence": "MEDIUM",
+      "evidence": "openOldSide restores inference_telemetry only on the snapshot branch; a postgres:// source without the table reports a dead embed role.",
+      "why_it_matters": "A refusal path reports the wrong cause.",
+      "proposed_change": "Restore on both branches, or name the missing table."
+    },
+    {
+      "id": "RH-5",
+      "where": "packages/platform/src/migrate/inventory.ts:26-29 vs source.ts:356-370",
+      "severity": "LOW",
+      "confidence": "HIGH",
+      "evidence": "The docblock says nothing creates a directory or file, but a snapshot source starts a cluster inside the snapshot directory.",
+      "why_it_matters": "The absolute claim is contradicted by the code path.",
+      "proposed_change": "Scope the sentence to the old system and the archive."
+    },
+    {
+      "id": "RH-6",
+      "where": "packages/platform/src/migrate/counts.ts:31-33 vs destination.ts:316-340",
+      "severity": "LOW",
+      "confidence": "HIGH",
+      "evidence": "The docblock says D1 is read through createCfApi().rows; countSides actually calls readDestination, which spawns wrangler.",
+      "why_it_matters": "A maintainer is told there is one transport when there are two.",
+      "proposed_change": "Correct the docblock or move the counts onto the one client."
+    },
+    {
+      "id": "RH-7",
+      "where": "packages/platform/tests/integration/migrate/copy-contract.test.ts:55,241",
+      "severity": "LOW",
+      "confidence": "HIGH",
+      "evidence": "itLive skips without PLATFORM_IT where every other lane refuses.",
+      "why_it_matters": "A skip reports green while proving nothing.",
+      "proposed_change": "Use the named-refusal pattern."
+    },
+    {
+      "id": "RH-8",
+      "where": "packages/platform/src/cli/commands/migrate.ts:608-612, load/rebuild-index.ts:63-84",
+      "severity": "LOW",
+      "confidence": "HIGH",
+      "evidence": "reembed requires OPENAI_API_KEY, which the owner withdrew on 2026-11-09.",
+      "why_it_matters": "The shipped help advertises a path the sprint ruled out.",
+      "proposed_change": "Mark it withdrawn in the help."
+    },
+    {
+      "id": "RH-9",
+      "where": "packages/platform/src/migrate/blobs.ts:344-354,249-274",
+      "severity": "LOW",
+      "confidence": "MEDIUM",
+      "evidence": "A find over a missing live mount exits 1, which runOnHost turns into a could-not-check that aborts the whole blob check.",
+      "why_it_matters": "A release that removes the directory turns inventory into a could-not-check.",
+      "proposed_change": "Treat a missing root as an empty listing."
+    }
+  ],
+  "unknowns": [
+    "whether the live inference_telemetry holds role='embed' rows",
+    "whether wrangler 4.127.1 supports r2 object get --pipe",
+    "whether the operator Mac has a Postgres with inference_telemetry",
+    "whether inventory prints unclassified-table lines on the live source",
+    "whether the 19 lanes ran against live services for this candidate"
+  ],
+  "checked": [
+    "traced every gate step that names a holo migrate subcommand",
+    "read all 27 migrate modules and the CLI group",
+    "verified the read-only guarantee on every source read",
+    "verified the no-creation-writer rule end to end",
+    "verified the share-link comparison is not count-only",
+    "traced 20 gate sentences to the code that prints them"
+  ]
+}

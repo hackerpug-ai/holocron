@@ -1,0 +1,2 @@
+holo migrate: database "holocron" does not exist
+exit=4
