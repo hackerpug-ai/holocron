@@ -252,6 +252,9 @@ describe('MON-003 — one named message per failure class, on the monitor’s ow
         });
 
         expect(observed, 'one failed probe must raise no message').toHaveLength(0);
+        // Gate step 37's line, from the sink read the assertion above just made:
+        // one failed probe, and nothing reached the operator.
+        console.log(`single failed probe: ${observed.length} messages`);
         expect(hiccupRows.length, 'the hiccup and its recovery were probed').toBeGreaterThanOrEqual(
           3
         );
@@ -277,9 +280,13 @@ describe('MON-003 — one named message per failure class, on the monitor’s ow
           PROBE_TIMEOUT_MS,
           summarizeRows
         );
-        const firstDownAt = atOf(
-          pagesRows(failing).find((row) => classOf(row) === 'down' && atOf(row) >= outageStart)
+        const firstDownRow = pagesRows(failing).find(
+          (row) => classOf(row) === 'down' && atOf(row) >= outageStart
         );
+        const firstDownAt = atOf(firstDownRow);
+        // Gate step 37's line, from the status the monitor's own probe recorded
+        // in the row it wrote for this target — never a literal typed here.
+        console.log(`target page stopped (${String(Number(firstDownRow?.http_status))})`);
 
         // The sink is read every few seconds until the message lands, and the
         // bound is measured from the FIRST failed probe — not from this read.

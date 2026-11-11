@@ -20,8 +20,11 @@
  *   nothing else owns;
  * - the product's own poller, `packages/web/scripts/poll-circulating-token.sh`,
  *   spawned by `bash` exactly as a gate step spawns it, at the T-ARCH-019 cadence
- *   of one sample every ten seconds, printing one `<utc-iso> <status>` line per
- *   sample and nothing else.
+ *   of one sample every ten seconds. It runs with `POLL_EXPECT` set to the page's
+ *   own marker, so a sample that answers 200 without it prints
+ *   `<utc-iso> 200 content-mismatch` and is counted as a failed open: leg 3's
+ *   wrong-content window is the one place that is the drill's own doing, and the
+ *   drill bounds it (F-021).
  *
  * The four legs, in the order the criterion states them:
  *
@@ -86,7 +89,7 @@ const SPRINT_ID = 'sprint-06-ship-updates-without-readers-noticing-and-hear-abou
 
 /** The flow's declared artifact (`.spec/…/human-flows.json` → `artifact`). */
 const ARTIFACT_PATH = path.join(REPO_ROOT, '.tmp', SPRINT_ID, 'e2e-evidence', 'J-OPERATE.json');
-/** The poll file: one `<utc-iso> <status>` line per sample, exactly as the poller prints it. */
+/** The poll file: one sample per line, exactly as the poller prints it (`<utc-iso> <status>[ content-mismatch]`). */
 const POLL_LOG_PATH = path.join(REPO_ROOT, '.tmp', SPRINT_ID, 'j-operate-poll.log');
 
 /** The product's own poller — spawned, never re-implemented. */
@@ -154,8 +157,33 @@ const HIVE_HOST = 'kamino';
 /** The account the deployed Workers are looked up in (the same one every wrangler config names). */
 const ACCOUNT_ID = 'd5110b1895ee190e145c0c8756f49879';
 
-/** `<utc-iso> <status>` — the poller's grammar, unchanged, with no expectation set. */
-const SAMPLE_GRAMMAR = /^(\S+) (\d{3})$/;
+/**
+ * `<utc-iso> <status>` and, when the page answered 200 without the text the poll
+ * expected, the poller's own ` content-mismatch` suffix — its documented grammar
+ * with `POLL_EXPECT` set: "a 200 with the wrong content is a failed open, not a
+ * good one".
+ */
+const SAMPLE_GRAMMAR = /^(\S+) (\d{3})( content-mismatch)?$/;
+
+/**
+ * The text the drill's page carries while it is the page.
+ *
+ * MON-002's target Worker answers mode `ok` with this marker and mode `wrong`
+ * without it, and MON-003's probe (`packages/monitor/src/probe.ts`) defaults to
+ * the same string. The poll is only sighted if this is the text the page really
+ * carries, which the journey checks against the live page before it polls.
+ */
+const CANARY_MARKER = 'holocron-canary-serving';
+
+/**
+ * The poller's own request ceiling (`curl --max-time 5`).
+ *
+ * The poller stamps a sample AFTER its request returns, so a request in flight
+ * when leg 3 puts the page back `ok` can still carry the wrong body and be
+ * stamped up to this long after the restore. That is the only slack leg 3's
+ * window needs, and it is measured from the poller rather than guessed.
+ */
+const POLL_REQUEST_CEILING_MS = 5_000;
 
 /** What the monitor's title table (MON-003, `src/alert.ts`) names each message. */
 const WRONG_CONTENT = 'holocron: WRONG CONTENT';
@@ -286,26 +314,38 @@ interface Sample {
   /** Epoch milliseconds of the sample's own UTC timestamp. */
   readonly at: number;
   readonly status: number;
+  /**
+   * Whether the page answered 200 without the text the poll expected.
+   *
+   * The poller prints ` content-mismatch` for exactly that case, and its own
+   * reading of the suffix is that such a sample is a failed open: the page is
+   * up, but it is not the page.
+   */
+  readonly mismatch: boolean;
   /** The line exactly as the poller printed it. */
   readonly raw: string;
 }
 
-/** One `<utc-iso> <status>` line, or the failure that says why it is not one. */
+/** One `<utc-iso> <status>[ content-mismatch]` line, or the failure that says why it is not one. */
 function parseSample(line: string): Sample {
   const match = SAMPLE_GRAMMAR.exec(line);
   if (match === null) {
-    throw new Error(`malformed poll line ${JSON.stringify(line)} (expected <utc-iso> <status>)`);
+    throw new Error(
+      `malformed poll line ${JSON.stringify(line)} (expected <utc-iso> <status>[ content-mismatch])`
+    );
   }
   const rawAt = match[1];
   const rawStatus = match[2];
   if (rawAt === undefined || rawStatus === undefined) {
-    throw new Error(`malformed poll line ${JSON.stringify(line)} (expected <utc-iso> <status>)`);
+    throw new Error(
+      `malformed poll line ${JSON.stringify(line)} (expected <utc-iso> <status>[ content-mismatch])`
+    );
   }
   const at = Date.parse(rawAt);
   if (Number.isNaN(at)) {
     throw new Error(`poll line ${JSON.stringify(line)} carries an unparseable UTC time`);
   }
-  return { at, status: Number(rawStatus), raw: line };
+  return { at, status: Number(rawStatus), mismatch: match[3] !== undefined, raw: line };
 }
 
 /** The poll reading the file the operator reads, not a copy held in this process. */
@@ -349,9 +389,13 @@ function startPoll(pageUrl: string): Poll {
   writeFileSync(POLL_LOG_PATH, '');
 
   const env: NodeJS.ProcessEnv = { ...process.env };
-  // The grammar stays `<utc-iso> <status>`: an expectation would turn the
-  // wrong-content leg into a failed open, and that leg is about the alert.
-  delete env.POLL_EXPECT;
+  // The expectation is the page's own text, and setting it is what makes the
+  // poll sighted: a sample that answers 200 without it prints
+  // `content-mismatch` and counts as a failed open. Leg 3 puts the page into
+  // exactly that state on purpose, so the drill bounds the window it may appear
+  // in rather than deleting the expectation (`delete env.POLL_EXPECT` was the
+  // blind poll F-021 records).
+  env.POLL_EXPECT = CANARY_MARKER;
   env.POLL_INTERVAL_SECONDS = String(POLL_INTERVAL_SECONDS);
   env.POLL_MAX_SECONDS = String(POLLER_ORPHAN_GUARD_SECONDS);
 
@@ -772,12 +816,27 @@ interface LegObservation {
 function writeArtifact(value: unknown): void {
   mkdirSync(path.dirname(ARTIFACT_PATH), { recursive: true });
   writeFileSync(ARTIFACT_PATH, `${JSON.stringify(value, null, 2)}\n`, 'utf8');
-  console.log(`[MON-005] artifact written — ${path.relative(REPO_ROOT, ARTIFACT_PATH)}`);
+  observe(`[MON-005] artifact written — ${path.relative(REPO_ROOT, ARTIFACT_PATH)}`);
 }
 
 /** `new Date(ms).toISOString()`, so every observation is comparable to a poll line. */
 function utc(ms: number): string {
   return new Date(ms).toISOString();
+}
+
+/**
+ * One observation, written straight to the process's stdout so it lands in the
+ * run's log.
+ *
+ * Not `console.log`: this lane runs Vitest's default reporter, which prints a
+ * passing test's console output only under a verbose reporter, so a green run
+ * would carry no observation at all — the reason SHIP-001's drill writes its own
+ * observations this way too. `process.stdout.write` is not intercepted, which is
+ * what lets gate step 14 read this drill's log: today every `[MON-005]` line
+ * above is invisible in a captured run, and the step quotes three of them.
+ */
+function observe(line: string): void {
+  process.stdout.write(`${line}\n`);
 }
 
 // ── the fixture ────────────────────────────────────────────────────────────
@@ -944,7 +1003,7 @@ beforeAll(async () => {
     CRON_WAIT_MS
   );
 
-  console.log(
+  observe(
     `[MON-005] fixture — run ${opened.runId}; target ${opened.target.name}; sink ${opened.sink.name}; ` +
       `door ${opened.door.name}; hive ${world.runId} on ${HIVE_HOST}`
   );
@@ -957,7 +1016,7 @@ beforeAll(async () => {
     'the fixture',
     FIRST_PROBE_WAIT_MS
   );
-  console.log('[MON-005] fixture — both targets probed ok by the monitor’s own cron');
+  observe('[MON-005] fixture — both targets probed ok by the monitor’s own cron');
 }, FIXTURE_TIMEOUT_MS);
 
 afterAll(async () => {
@@ -1029,7 +1088,7 @@ describe('MON-005 — the operate drill', () => {
           60_000
         );
         lines = await poll.stop();
-        console.log(
+        observe(
           `[MON-005] control — page down ${utc(downAt)} for ${DOWN_WINDOW_MS} ms; ` +
             `${lines.length} samples recorded`
         );
@@ -1040,7 +1099,19 @@ describe('MON-005 — the operate drill', () => {
       }
 
       const samples = lines.map((line) => parseSample(line));
-      for (const sample of samples) console.log(`[MON-005] control poll ${sample.raw}`);
+      for (const sample of samples) observe(`[MON-005] control poll ${sample.raw}`);
+
+      // The expectation the poll now carries must not fire on a page that keeps
+      // serving: the control's page answers with its marker whenever it answers
+      // 200, so not one sample is a content mismatch. A poll that printed the
+      // suffix unconditionally would record 503s below and still fail here.
+      const mismatches = samples.filter((sample) => sample.mismatch);
+      expect(
+        mismatches,
+        `the control's page carried the text the poll expects whenever it answered 200: ${mismatches
+          .map((sample) => sample.raw)
+          .join(' | ')}`
+      ).toEqual([]);
 
       const failures = samples.filter((sample) => sample.status === 503);
       expect(
@@ -1067,7 +1138,7 @@ describe('MON-005 — the operate drill', () => {
 
       // The file the operator reads carries the same lines this process saw.
       expect(pollFileLines(), 'the poll file').toEqual([...lines]);
-      console.log(
+      observe(
         `[MON-005] control — ${failures.length} × 503 between two 200s, ` +
           `${gaps.length + 1} samples at ${POLL_INTERVAL_SECONDS} s: OPERATE-POLLER-NEGATIVE-CONTROL passed`
       );
@@ -1095,10 +1166,30 @@ describe('MON-005 — the operate drill', () => {
       // read them: how long each break took to reach the operator.
       let wrongContentReceiptMs = -1;
       let doorReceiptMs = -1;
+      // Leg 3's own window, where a sample that answers 200 with the wrong body
+      // is the drill's doing and nowhere else: when the page was put into mode
+      // `wrong` (leg3At, taken before the flip so no sample can precede it) and
+      // when it was put back `ok`.
+      let wrongWindowStartAt = -1;
+      let wrongWindowEndAt = -1;
+      // What legs 1 and 2 observed, kept for the summary gate step 14 reads.
+      let refusalLine = '';
+      let hiveCycleLine = '';
 
       // The drill starts from a quiet channel: if a message is already waiting,
       // its count can no longer answer "one message per break".
       expect(await live.messages(), 'the sink before the drill').toEqual([]);
+
+      // The poll's expectation is only sighted if the page the poll reads carries
+      // it: read the same address once, before any leg, so a marker that drifted
+      // from MON-002's target fails here instead of turning the poll blind.
+      const pageBefore = await fetch(pageUrl);
+      const bodyBefore = await pageBefore.text();
+      expect(pageBefore.status, `the target page before the drill: ${pageUrl}`).toBe(200);
+      expect(
+        bodyBefore,
+        `the page before the drill carries the text the poll expects (${CANARY_MARKER}), so a mismatch can only mean the page changed`
+      ).toContain(CANARY_MARKER);
 
       const poll = startPoll(pageUrl);
       let lines: readonly string[] = [];
@@ -1141,11 +1232,16 @@ describe('MON-005 — the operate drill', () => {
             messagesRaised: 0,
           },
         });
-        console.log(
+        observe(
           `[MON-005] leg 1 — the promotion refused: ${
             refused.stdout.split('\n').find((line) => line.includes('PROMOTION REFUSED')) ?? ''
           }`
         );
+        refusalLine =
+          refused.stdout
+            .split('\n')
+            .find((line) => line.includes('PROMOTION REFUSED'))
+            ?.trim() ?? '';
 
         // ── leg 2: a Fulcrum update on the private hive ─────────────────────
         const leg2At = Date.now();
@@ -1210,12 +1306,12 @@ describe('MON-005 — the operate drill', () => {
             messagesRaised: 0,
           },
         });
-        console.log(
-          `[MON-005] leg 2 — ${stopped.stdout.trim()}; released ${nextRelease}; ${restarted.stdout.trim()}`
-        );
+        hiveCycleLine = `${stopped.stdout.trim()}; released ${nextRelease}; ${restarted.stdout.trim()}`;
+        observe(`[MON-005] leg 2 — ${hiveCycleLine}`);
 
         // ── leg 3: a page that serves the wrong thing ───────────────────────
         const leg3At = Date.now();
+        wrongWindowStartAt = leg3At;
         const beforeLeg3 = lastMessageId(await live.messages());
         await live.setTargetMode('wrong');
         const wrongContent = await waitForTitle(live, WRONG_CONTENT, {
@@ -1224,6 +1320,7 @@ describe('MON-005 — the operate drill', () => {
         });
         wrongContentReceiptMs = Date.parse(wrongContent.arrivedAt) - leg3At;
         await live.setTargetMode('ok');
+        wrongWindowEndAt = Date.now();
         const wrongRecovered = await waitForTitle(live, RECOVERED, {
           afterId: wrongContent.id,
           deadlineMs: RECEIPT_BOUND_MS,
@@ -1239,7 +1336,7 @@ describe('MON-005 — the operate drill', () => {
             recoveredAt: wrongRecovered.arrivedAt,
           },
         });
-        console.log(
+        observe(
           `[MON-005] leg 3 — ${wrongContent.title} arrived ${wrongContentReceiptMs} ms after the break; ` +
             `${wrongRecovered.title} at ${wrongRecovered.arrivedAt}`
         );
@@ -1352,7 +1449,7 @@ describe('MON-005 — the operate drill', () => {
             recoveredAt: doorRecovered.arrivedAt,
           },
         });
-        console.log(
+        observe(
           `[MON-005] leg 4 — ${doorMessage.title} arrived ${doorReceiptMs} ms after the break ` +
             `(${broken.ok ? 'answered' : broken.reason}); rolled back to ${after.id} — ` +
             `${doorRecovered.title} at ${doorRecovered.arrivedAt}`
@@ -1364,15 +1461,15 @@ describe('MON-005 — the operate drill', () => {
         // that; the poll is held open until the floor is met rather than the
         // floor being lowered to the legs' duration.
         const held = await waitForSamples(poll, MIN_POLL_LINES, OBSERVATION_FLOOR_DEADLINE_MS);
-        console.log(
+        observe(
           `[MON-005] poll — the legs finished at ${Math.round((Date.now() - drillStartMs) / 1000)} s; ` +
             `held to the contract's ${MIN_POLL_LINES}-sample floor (${held.length} samples)`
         );
         lines = await poll.stop();
-        console.log(
+        observe(
           `[MON-005] poll — ${lines.length} samples over ${Math.round((Date.now() - drillStartMs) / 1000)} s`
         );
-        for (const line of lines) console.log(`[MON-005] poll ${line}`);
+        for (const line of lines) observe(`[MON-005] poll ${line}`);
       } finally {
         if (lines.length === 0) {
           lines = await poll.stop();
@@ -1400,10 +1497,44 @@ describe('MON-005 — the operate drill', () => {
       ).toEqual([]);
       expect(pollFileLines(), 'the poll file the operator reads').toEqual([...lines]);
 
+      // ── F-021: the poll saw the bytes, not only the status ───────────────
+      // The poll now carries the page's own text, so a 200 whose body is not the
+      // page is a failed open the drill can see. Leg 3 is the one window where
+      // that state is the drill's own doing: every mismatch must sit inside it,
+      // and at least one must be there — otherwise the expectation never fired
+      // and the poll is blind again, which is the defect this fix removes.
+      expect(
+        wrongWindowStartAt,
+        'leg 3 recorded when it switched the page to `wrong`'
+      ).toBeGreaterThan(0);
+      expect(wrongWindowEndAt, 'leg 3 recorded when it put the page back `ok`').toBeGreaterThan(
+        wrongWindowStartAt
+      );
+      const mismatches = samples.filter((sample) => sample.mismatch);
+      const wrongWindow = `[${utc(wrongWindowStartAt)}, ${utc(
+        wrongWindowEndAt + POLL_REQUEST_CEILING_MS
+      )}]`;
+      const outsideWindow = mismatches.filter(
+        (sample) =>
+          sample.at < wrongWindowStartAt || sample.at > wrongWindowEndAt + POLL_REQUEST_CEILING_MS
+      );
+      expect(
+        outsideWindow,
+        `a sample that answers 200 with the wrong body is a failed open, and outside leg 3's own ` +
+          `wrong-content window ${wrongWindow} it is the drill failing, not the drill working: ${outsideWindow
+            .map((sample) => sample.raw)
+            .join(' | ')}`
+      ).toEqual([]);
+      expect(
+        mismatches.length,
+        `the poll carries \`${CANARY_MARKER}\`, so leg 3's wrong-content window ${wrongWindow} must ` +
+          `hold at least one \`content-mismatch\` sample: ${lines.join(' | ')}`
+      ).toBeGreaterThanOrEqual(1);
+
       const messages = await live.messages();
       const titles = titlesOf(messages);
       for (const message of messages) {
-        console.log(`[MON-005] sink ${message.arrivedAt} ${message.title} (${message.outcome})`);
+        observe(`[MON-005] sink ${message.arrivedAt} ${message.title} (${message.outcome})`);
       }
 
       // Named in the product's own words, then counted: a message that says the
@@ -1469,6 +1600,11 @@ describe('MON-005 — the operate drill', () => {
           samples: samples.length,
           by_status: statuses,
           failures: failures.length,
+          content_mismatches: mismatches.length,
+          wrong_content_window: {
+            starts_at: utc(wrongWindowStartAt),
+            ends_at: utc(wrongWindowEndAt + POLL_REQUEST_CEILING_MS),
+          },
           lines: [...lines],
         },
         legs,
@@ -1485,9 +1621,22 @@ describe('MON-005 — the operate drill', () => {
         },
       });
 
-      console.log(
+      observe(
         `[MON-005] J-OPERATE — ${samples.length} samples, ${failures.length} non-200; ` +
           `one WRONG CONTENT, one DOOR, two RECOVERED, no PAGES`
+      );
+
+      // ── the lines gate step 14 reads ─────────────────────────────────────
+      // Printed once, after the journey and behind every assertion above, each
+      // from what this run observed: the refusal leg 1 waited for, the hive
+      // cycle leg 2 drove, and the samples the poll itself counted. Reaching
+      // this block at all means the four legs held; the numbers are the run's.
+      observe(`promotion: refused — ${refusalLine}`);
+      observe(`hive: stopped then started — ${hiveCycleLine}`);
+      observe(`poll: ${failures.length} failed of ${samples.length}`);
+      observe(
+        `poll content: ${mismatches.length} content-mismatch of ${samples.length} — ` +
+          `all inside leg 3's window ${wrongWindow}`
       );
     },
     DRILL_TIMEOUT_MS
