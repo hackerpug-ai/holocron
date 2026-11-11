@@ -771,6 +771,13 @@ export async function rebuildIntoNewIndex(
   }
 
   // The verdict is the verifier's, on the new index: exact ids, not a count.
+  //
+  // It is LOAD-005's verifier unchanged, so it brings LOAD-005's local-fleet
+  // figure with it — counted from the archive's own first queued embedding job,
+  // which means an archive on which `embed-queue` never ran has no window and the
+  // verifier refuses (exit 4) instead of printing a figure it did not measure.
+  // That prerequisite is recorded in `TASK-LOAD-006.md`: rehearse the archive
+  // before rebuilding it. Nothing here relaxes it for `holo migrate vectors`.
   const verdict = await verdictWithRetry(() =>
     verifyVectorCompleteness(
       { ...target, indexName: newIndex },
