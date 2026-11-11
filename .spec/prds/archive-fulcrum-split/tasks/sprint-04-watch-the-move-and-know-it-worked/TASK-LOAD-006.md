@@ -44,6 +44,7 @@ Proposed By: cloudflare-workers-planner
 - STRICTLY: The new index keeps one provider revision and one dimension for both passages and queries.
 - STRICTLY: The command requires `--env`; with no `--env` it prints MOVE-011's production sentence.
 - STRICTLY: The test uses the real OpenAI API and a real second index; it fails closed when `OPENAI_API_KEY` is unset.
+- STRICTLY: **(recorded 2026-11-10, after LOAD-005's local-fleet figure became windowed.)** The rebuild's verdict is LOAD-005's `verifyVectorCompleteness`, whose local-fleet figure is now counted from the archive's own first queued `embedding_jobs` row. An archive on which `embed-queue` never ran therefore has no window to count in and the verifier refuses with exit 4 and `holo migrate vectors: this archive has queued no embedding job, so there is no window to count the local fleet's calls in — run \`holo migrate rehearse\` …`. That is the rebuild's prerequisite: rehearse (or at least queue) the archive before `holo migrate reembed`. Nothing is relaxed for `holo migrate vectors`, whose gate check is the same refusal. Pinned by `packages/platform/tests/integration/migrate/load-reembed.test.ts` — the private stack is asked for its verdict while it holds content and zero jobs, and must refuse rather than report a figure.
 
 ## SPECIFICATION
 

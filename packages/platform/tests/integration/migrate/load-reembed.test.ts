@@ -78,6 +78,7 @@ import {
   embedQueueStage,
   enqueueEmbeddingBackfill,
   LOCAL_FLEET_LINE,
+  localFleetFigure,
   vectorVerdict,
   verifyVectorCompleteness,
 } from '../../../src/migrate/load/reembed.ts';
@@ -113,6 +114,13 @@ const NO_FLEET = 'LOAD-EMBED-NO-FLEET-IMPORT';
  * platform's whole ledger. It needs a real Postgres and no Cloudflare.
  */
 const LOCAL_FLEET_WINDOW = 'LOAD-005-LOCAL-FLEET-WINDOW';
+/**
+ * The report-path pin: `verifyVectorCompleteness` itself, run against a real D1
+ * holding queued jobs and a real Postgres holding foreign `embed` rows, with no
+ * Workers bindings involved — so the wiring the gate depends on is proved even
+ * where a remote-binding session is unavailable.
+ */
+const REPORT_WINDOW = 'LOAD-005-REPORT-WINDOW';
 
 /** How many real markdown files the corpus is cut from. */
 const CORPUS_SIZE = 40;
@@ -133,6 +141,8 @@ const FLOW_TIMEOUT_MS = 780_000;
 const NO_FLEET_TIMEOUT_MS = 60_000;
 /** The scoping case starts a private Postgres 18 and applies the platform's schema. */
 const LOCAL_FLEET_WINDOW_TIMEOUT_MS = 300_000;
+/** The report-path case builds a private Cloudflare stack, imports 40 documents and queues them. */
+const REPORT_WINDOW_TIMEOUT_MS = 600_000;
 
 /**
  * The local fleet's embedding imports, assembled from parts.
@@ -692,6 +702,32 @@ describe('LOAD-005 — the vectors the new archive makes for itself', () => {
       expect(jobsAtStart).toBe(0);
       expect(indexAtStart.vectorCount).toBe(0);
 
+      // ── an archive that has queued nothing: the report refuses, and says why ──
+      //
+      // This is the prerequisite `holo migrate reembed` inherits: the rebuild's
+      // verdict is `verifyVectorCompleteness`, whose local-fleet figure is counted
+      // from the archive's own first queued job, so an archive on which
+      // `embed-queue` never ran has no window to count in and refuses (exit 4)
+      // instead of reporting a figure it did not measure. Nothing is weakened for
+      // `holo migrate vectors`: the same refusal is what keeps its gate honest.
+      //
+      // The database URL names a port nothing listens on, so a refusal that got as
+      // far as the ledger would surface as a telemetry error rather than the
+      // window's own sentence, and the settle budget is one millisecond so a
+      // regression cannot sit for five minutes.
+      const jobsLess = await verifyVectorCompleteness(stack.target, {
+        databaseUrl: 'postgres://127.0.0.1:1/never-opened',
+        settleBudgetMs: 1,
+      }).then(
+        () => null,
+        (error: unknown) => error as { message?: string; exitCode?: unknown }
+      );
+      log.line(`archive with no queued job: ${jobsLess?.message ?? '(it did not refuse)'}`);
+      expect(jobsLess, 'an archive with no queued job must refuse, not report').not.toBeNull();
+      expect(jobsLess?.message ?? '').toMatch(/has queued no embedding job, so there is no window/);
+      expect(jobsLess?.message ?? '').toMatch(/run `holo migrate rehearse`/);
+      expect(jobsLess?.exitCode).toBe(4);
+
       // ── the backfill: one pending job per document, and it can run twice ──
       const enqueued = await enqueueEmbeddingBackfill(stack.target, {
         print: (line: string) => log.line(line),
@@ -800,6 +836,22 @@ describe('LOAD-005 — the vectors the new archive makes for itself', () => {
       await telemetrySql.end({ timeout: 5 });
       expect(Number(telemetryRows[0]?.n)).toBe(1);
 
+      // The ledger this report reads is made to look like the device's: every
+      // `embed` row the platform wrote for its own work, days before this archive
+      // queued anything. The report's figure must stay 0 anyway, because the
+      // archive's window excludes them — an unscoped count here reads 321, which
+      // is the failure gate step 19 hit on 2026-11-10.
+      const HISTORY_ROWS = 321;
+      await insertTelemetryRowsAt(
+        telemetry.databaseUrl,
+        'embed',
+        new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
+        HISTORY_ROWS
+      );
+      log.line(
+        `telemetry world: 1 control row plus ${String(HISTORY_ROWS)} embed rows written two days before this archive queued its first job`
+      );
+
       const report = await verifyVectorCompleteness(stack.target, {
         databaseUrl: telemetry.databaseUrl,
         print: (line: string) => log.line(`report: ${line}`),
@@ -821,7 +873,16 @@ describe('LOAD-005 — the vectors the new archive makes for itself', () => {
         `vectors: ${String(report.passages)} of ${String(report.passages)} passages, missing 0, extra 0`
       );
       expect(report.lines).toContain(LOCAL_FLEET_LINE);
+      // The figure the report prints, against a ledger that really holds 321
+      // foreign `embed` rows: it is 0 because the archive's own window excludes
+      // them, and the interval it covered is on the line above it.
       expect(report.localFleetEmbeddingCalls).toBe(0);
+      expect(report.lines).toContain(
+        `embedding window: since ${report.localFleetWindowStart} until ${report.localFleetWindowEnd} — the first job this archive queued, to the moment this report read the ledger`
+      );
+      expect(Date.parse(report.localFleetWindowEnd)).toBeGreaterThanOrEqual(
+        Date.parse(report.localFleetWindowStart)
+      );
       expect(report.namespace).toBe(namespace);
       expect(report.jobsByStatus).toEqual({ complete: CORPUS_SIZE });
       expect(report.exitCode).toBe(0);
@@ -996,6 +1057,11 @@ describe('LOAD-005 — the vectors the new archive makes for itself', () => {
         jobsByStatus: report.jobsByStatus,
         reportLine: report.lines.find((line) => line.startsWith('vectors:')) ?? null,
         localFleet: report.localFleetEmbeddingCalls,
+        localFleetWindow: {
+          since: report.localFleetWindowStart,
+          until: report.localFleetWindowEnd,
+        },
+        localFleetHistoryRows: HISTORY_ROWS,
         embeddingPasses: passes,
         meaningAlone: {
           targetDocument: corpus.targetFilePath,
@@ -1067,14 +1133,11 @@ describe('LOAD-005 — the vectors the new archive makes for itself', () => {
       // has ever written, days before this move existed. Measured on the device
       // 2026-11-10: 321 rows on a rehearsal whose index was correct, which is the
       // figure the gate read and failed on.
-      const since = new Date(Date.now() - 60 * 60 * 1000);
+      const checkedAt = new Date();
+      const since = new Date(checkedAt.getTime() - 60 * 60 * 1000);
       const HISTORY_ROWS = 321;
-      await insertTelemetryRowsAt(
-        world.databaseUrl,
-        'embed',
-        new Date(since.getTime() - 2 * 24 * 60 * 60 * 1000),
-        HISTORY_ROWS
-      );
+      const historyAt = new Date(since.getTime() - 2 * 24 * 60 * 60 * 1000);
+      await insertTelemetryRowsAt(world.databaseUrl, 'embed', historyAt, HISTORY_ROWS);
       // Two calls made after this move queued its first job: attributable to it.
       await insertTelemetryRowsAt(
         world.databaseUrl,
@@ -1089,56 +1152,188 @@ describe('LOAD-005 — the vectors the new archive makes for itself', () => {
         new Date(since.getTime() + 6 * 60_000)
       );
 
-      const history = await countLocalFleetEmbeddingCalls({
-        since: new Date(0).toISOString(),
-        databaseUrl: world.databaseUrl,
-      });
-      const scoped = await countLocalFleetEmbeddingCalls({
-        since: since.toISOString(),
-        databaseUrl: world.databaseUrl,
-      });
-      const afterEverything = await countLocalFleetEmbeddingCalls({
-        since: new Date(Date.now() + 60 * 60_000).toISOString(),
-        databaseUrl: world.databaseUrl,
-      });
+      // The archive whose window the figure is derived from. `localFleetFigure`
+      // reads exactly one thing from D1 — the window — so this answer covers that
+      // one query and nothing else; the count it then takes is the real Postgres
+      // above. Which window the figure is counted in is this case's whole subject,
+      // and this is where it is varied.
+      const archiveAnswering = (windowStart: Date, contentSince: Date): CfApi =>
+        ({
+          accountId: 'window-case',
+          rows: async (databaseId: string, sql: string) => {
+            log.line(`D1 window read (${databaseId}): ${sql.replace(/\s+/g, ' ').trim()}`);
+            return [
+              { n: 40, at: windowStart.toISOString(), content_since: contentSince.toISOString() },
+            ];
+          },
+        }) as unknown as CfApi;
+
+      // (a) The move's own window: after the history rows, before the two it made.
+      const thisMove = await localFleetFigure(
+        archiveAnswering(since, historyAt),
+        'window-case-d1',
+        {
+          databaseUrl: world.databaseUrl,
+          now: () => checkedAt,
+        }
+      );
+      // (b) A window opened three days before the history: the same reading, placed
+      // earlier, sees all of it. Nothing but the window changed between the two —
+      // the floor moves with it, because an archive whose content is older than its
+      // queue is the normal shape (this one's content arrived in August).
+      const beforeHistory = await localFleetFigure(
+        archiveAnswering(
+          new Date(since.getTime() - 3 * 24 * 60 * 60 * 1000),
+          new Date(since.getTime() - 5 * 24 * 60 * 60 * 1000)
+        ),
+        'window-case-d1',
+        { databaseUrl: world.databaseUrl, now: () => checkedAt }
+      );
+      // (c) A window opened after every row in the table: nothing to count.
+      const afterEveryRow = await localFleetFigure(
+        archiveAnswering(checkedAt, historyAt),
+        'window-case-d1',
+        { databaseUrl: world.databaseUrl, now: () => checkedAt }
+      );
       log.line(
-        `real Postgres: ${String(HISTORY_ROWS)} embed rows before the window, 2 inside it, 1 other role inside it — ` +
-          `counts: unscoped ${String(history)}, from this move's window ${String(scoped)}, from after the last row ${String(afterEverything)}`
+        `real Postgres: ${String(HISTORY_ROWS)} embed rows at ${historyAt.toISOString()} (before the window), 2 inside it, 1 other role inside it — ` +
+          `figure from this move's window [${thisMove.since} until ${thisMove.until}]: ${String(thisMove.calls)}; ` +
+          `figure from a window opened before the history [${beforeHistory.since} until ${beforeHistory.until}]: ${String(beforeHistory.calls)}; ` +
+          `figure from a window opened after every row [${afterEveryRow.since} until ${afterEveryRow.until}]: ${String(afterEveryRow.calls)}`
       );
 
-      // The control: the fixture really holds the defect's rows, so a scoped zero
-      // cannot be a table with nothing in it.
-      expect(history).toBe(HISTORY_ROWS + 2);
       // The fix: only the calls made during this move are counted, and the other
       // role in the same window is not one of them.
-      expect(scoped).toBe(2);
-      // And a window after every row counts nothing — the read is the filter, not
-      // a constant.
-      expect(afterEverything).toBe(0);
+      expect(thisMove.calls).toBe(2);
+      expect(thisMove.since).toBe(since.toISOString());
+      expect(thisMove.until).toBe(checkedAt.toISOString());
+      // The control: the fixture really holds the defect's rows, so a scoped figure
+      // cannot be a table with nothing in it — and it is the interval that excludes
+      // them, because the same reading placed earlier sees every one.
+      expect(beforeHistory.calls).toBe(HISTORY_ROWS + 2);
+      expect(beforeHistory.since).not.toBe(thisMove.since);
+      // A window placed after every row counts nothing: the figure is the
+      // interval's, not a table-wide total and not a constant.
+      expect(afterEveryRow.calls).toBe(0);
 
       // The verdict the report prints from that figure: a call attributable to
       // this move still fails it and exits 1, with the prefix the gate greps.
-      const failed = vectorVerdict({ missing: 0, extra: 0, localFleetEmbeddingCalls: scoped });
+      const failed = vectorVerdict({
+        missing: 0,
+        extra: 0,
+        localFleetEmbeddingCalls: thisMove.calls,
+      });
       expect(failed.complete).toBe(false);
       expect(failed.exitCode).toBe(1);
       expect(failed.localFleetLine.startsWith('local-fleet embedding calls: ')).toBe(true);
-      const clean = vectorVerdict({
-        missing: 0,
-        extra: 0,
-        localFleetEmbeddingCalls: afterEverything,
-      });
+      const clean = vectorVerdict({ missing: 0, extra: 0, localFleetEmbeddingCalls: 0 });
       expect(clean.complete).toBe(true);
       expect(clean.localFleetLine).toBe(LOCAL_FLEET_LINE);
 
       observe(log, LOCAL_FLEET_WINDOW, {
-        historyRows: history,
-        scopedRows: scoped,
-        rowsAfterWindow: afterEverything,
-        verdictOnScoped: { complete: failed.complete, exitCode: failed.exitCode },
+        historyRows: HISTORY_ROWS,
+        historyAt: historyAt.toISOString(),
+        thisMove: { since: thisMove.since, until: thisMove.until, calls: thisMove.calls },
+        beforeHistory: {
+          since: beforeHistory.since,
+          until: beforeHistory.until,
+          calls: beforeHistory.calls,
+        },
+        afterEveryRow: {
+          since: afterEveryRow.since,
+          until: afterEveryRow.until,
+          calls: afterEveryRow.calls,
+        },
+        verdictOnThisMove: { complete: failed.complete, exitCode: failed.exitCode },
       });
 
       await world.stop().catch(() => undefined);
     },
     LOCAL_FLEET_WINDOW_TIMEOUT_MS
+  );
+
+  it(
+    REPORT_WINDOW,
+    async () => {
+      const log = openCaseLog(REPORT_WINDOW);
+      const caseDir = join(LOG_ROOT, REPORT_WINDOW);
+      rmSync(caseDir, { recursive: true, force: true });
+      mkdirSync(caseDir, { recursive: true });
+
+      // A real D1 with content and queued jobs — the archive half of the report.
+      // No Workers binding is opened, so this case runs where a remote-binding
+      // session cannot be created; the report never needs one.
+      const stack = await privateStack(`load005-report-${stamp()}`);
+      const api = createCfApi({ accountId: stack.accountId });
+      log.line(`private stack: d1=${stack.databaseName} index=${stack.indexName}`);
+      const corpus = buildExportCorpus(join(caseDir, 'bundle'));
+      await importExport(corpus.dir, stack.target, {
+        print: (line) => log.line(`import: ${line}`),
+      });
+      const enqueued = await enqueueEmbeddingBackfill(stack.target, {
+        print: (line) => log.line(line),
+      });
+      expect(enqueued.queued).toBe(CORPUS_SIZE);
+
+      // A real Postgres holding the platform's ledger: 321 `embed` rows written
+      // two days ago, for work that has nothing to do with this archive. This is
+      // the exact database shape that made a correct rehearsal read
+      // `local-fleet embedding calls: 321` and exit 1.
+      const world = await telemetryWorld(`load005_report_${stamp()}`);
+      const HISTORY_ROWS = 321;
+      const historyAt = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000);
+      await insertTelemetryRowsAt(world.databaseUrl, 'embed', historyAt, HISTORY_ROWS);
+
+      // The archive's own first job, read independently of the report.
+      const firstJob = await scalar<{ at: string }>(
+        api,
+        stack.databaseId,
+        'SELECT min(createdAt) AS at FROM embedding_jobs'
+      );
+
+      // The report itself. Its vectors are not made yet, so it is not complete —
+      // this case is about the fleet figure, which is the thing that used to be
+      // wrong; a two-second settle budget keeps the wait off the clock.
+      const report = await verifyVectorCompleteness(stack.target, {
+        databaseUrl: world.databaseUrl,
+        settleBudgetMs: 2_000,
+        print: (line: string) => log.line(`report: ${line}`),
+      });
+      log.line(
+        `report figure: ${String(report.localFleetEmbeddingCalls)} inside [${report.localFleetWindowStart} until ${report.localFleetWindowEnd}], against a ledger holding ${String(HISTORY_ROWS)} embed rows at ${historyAt.toISOString()}`
+      );
+
+      // The report passes the archive's own window — not the epoch, not "now" —
+      // into the count, so the history is excluded and the figure is 0.
+      expect(report.localFleetWindowStart).toBe(firstJob?.at ?? '');
+      expect(Date.parse(report.localFleetWindowStart)).toBeGreaterThan(historyAt.getTime());
+      expect(report.localFleetEmbeddingCalls).toBe(0);
+      expect(report.lines).toContain(LOCAL_FLEET_LINE);
+      expect(report.lines).toContain(
+        `embedding window: since ${report.localFleetWindowStart} until ${report.localFleetWindowEnd} — the first job this archive queued, to the moment this report read the ledger`
+      );
+
+      // The control: the same database read without the window's opening instant
+      // returns every one of those rows. The 0 above is the interval's doing.
+      const unscoped = await countLocalFleetEmbeddingCalls({
+        since: new Date(0).toISOString(),
+        until: new Date().toISOString(),
+        databaseUrl: world.databaseUrl,
+      });
+      log.line(`control: the same ledger read from the epoch holds ${String(unscoped)} embed rows`);
+      expect(unscoped).toBe(HISTORY_ROWS);
+
+      observe(log, REPORT_WINDOW, {
+        historyRows: unscoped,
+        historyAt: historyAt.toISOString(),
+        reportFigure: report.localFleetEmbeddingCalls,
+        window: { since: report.localFleetWindowStart, until: report.localFleetWindowEnd },
+        firstJobAt: firstJob?.at ?? null,
+      });
+
+      await world.stop().catch(() => undefined);
+      await destroyStack(stack);
+    },
+    REPORT_WINDOW_TIMEOUT_MS
   );
 });
