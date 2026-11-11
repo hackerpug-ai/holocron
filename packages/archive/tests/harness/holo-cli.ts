@@ -24,10 +24,11 @@
  * `createLocalArchive()` and `startDoor()` in `./door-harness` (fusion ruling F4).
  */
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readWranglerJsonc } from '../../scripts/wrangler-output.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ARCHIVE_DIR = path.resolve(HERE, '../..');
@@ -70,17 +71,13 @@ interface RawWranglerConfig {
 }
 
 /**
- * `wrangler.jsonc` is JSONC. The package keeps its comments on their own lines
- * and never uses block comments, so dropping `//`-prefixed lines and trailing
- * commas is enough — the `https://` inside a var value survives.
+ * The D1 binding this package's `wrangler.jsonc` declares, read through the one
+ * JSONC reader in `scripts/wrangler-output.mjs` — the same reader the promotion
+ * script and the sprint-06 proofs use.
  */
 function d1Binding(): string {
-  const stripped = readFileSync(WRANGLER_CONFIG, 'utf8')
-    .split('\n')
-    .filter((line) => !line.trimStart().startsWith('//'))
-    .join('\n')
-    .replace(/,(\s*[}\]])/g, '$1');
-  const binding = (JSON.parse(stripped) as RawWranglerConfig).d1_databases?.[0]?.binding;
+  const binding = (readWranglerJsonc(WRANGLER_CONFIG) as RawWranglerConfig).d1_databases?.[0]
+    ?.binding;
   if (binding === undefined || binding === '') {
     throw new Error(`${WRANGLER_CONFIG} must name a D1 binding`);
   }

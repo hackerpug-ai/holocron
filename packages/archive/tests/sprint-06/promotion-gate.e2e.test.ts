@@ -39,7 +39,7 @@
  */
 import { type ChildProcess, spawn, spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import http, { type IncomingMessage } from 'node:http';
 import https from 'node:https';
 import path from 'node:path';
@@ -47,6 +47,7 @@ import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { describe, expect, it } from 'vitest';
+import { both, lineValue, readWranglerJsonc, VERSION_ID } from '../../scripts/wrangler-output.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 /** `packages/archive`, resolved from this file, never from the caller's directory. */
@@ -127,11 +128,6 @@ const ROUTING_STABLE_POLLS = 10;
  */
 const DOOR_SETTLING_MS = 30_000;
 
-/** A 36-character UUID: the only shape a version id may have. */
-const UUID_IN_LINE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/;
-/** ANSI escapes, built without a control character in the source. */
-const ANSI_ESCAPE = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g');
-
 interface RunResult {
   readonly status: number;
   readonly stdout: string;
@@ -160,17 +156,11 @@ interface WranglerConfig {
 }
 
 /**
- * `wrangler.jsonc` is JSONC. This package keeps its comments on their own lines
- * and never uses block comments, so dropping `//`-prefixed lines and trailing
- * commas is enough — the `https://` inside a var value survives untouched.
+ * This checkout's `wrangler.jsonc`, read through the one JSONC reader in
+ * `scripts/wrangler-output.mjs` — the same reader the promotion script uses.
  */
 function readWranglerConfig(): WranglerConfig {
-  const stripped = readFileSync(WRANGLER_CONFIG, 'utf8')
-    .split('\n')
-    .filter((line) => !line.trimStart().startsWith('//'))
-    .join('\n')
-    .replace(/,(\s*[}\]])/g, '$1');
-  return JSON.parse(stripped) as WranglerConfig;
+  return readWranglerJsonc(WRANGLER_CONFIG) as WranglerConfig;
 }
 
 /**
@@ -214,11 +204,6 @@ function ask(
     stdout: result.stdout ?? '',
     stderr: `${result.stderr ?? ''}${result.error?.message ?? ''}`,
   };
-}
-
-/** Both streams, so a grep suits whichever one wrangler wrote to. */
-function both(result: RunResult): string {
-  return `${result.stdout}${result.stderr}`;
 }
 
 /** A secret never reaches a failure message. */
@@ -338,25 +323,15 @@ function versionIds(name: string, config: string): string[] {
 
 /** The first `Worker Version ID:` line's UUID, which is what an upload answers. */
 function uploadedVersionId(output: string): string | null {
-  const plain = output.replace(ANSI_ESCAPE, '');
-  const line = plain
-    .split('\n')
-    .map((candidate) => candidate.trim())
-    .find((candidate) => candidate.startsWith('Worker Version ID:'));
-  if (line === undefined) return null;
-  return UUID_IN_LINE.exec(line)?.[0] ?? null;
+  const line = lineValue(output, 'Worker Version ID:');
+  if (line === null) return null;
+  return VERSION_ID.exec(line)?.[0] ?? null;
 }
 
 /** The `Version Preview URL:` line, which only exists when `preview_urls` is on. */
 function uploadedPreviewUrl(output: string): string | null {
-  const plain = output.replace(ANSI_ESCAPE, '');
-  const line = plain
-    .split('\n')
-    .map((candidate) => candidate.trim())
-    .find((candidate) => candidate.startsWith('Version Preview URL:'));
-  if (line === undefined) return null;
-  const url = line.slice('Version Preview URL:'.length).trim();
-  return url === '' ? null : url;
+  const url = lineValue(output, 'Version Preview URL:');
+  return url === null || url === '' ? null : url;
 }
 
 /**
@@ -1009,7 +984,7 @@ function refusedVersionId(output: string): string | null {
     .map((candidate) => candidate.trim())
     .find((candidate) => candidate.startsWith('PROMOTION REFUSED:'));
   if (line === undefined) return null;
-  return UUID_IN_LINE.exec(line)?.[0] ?? null;
+  return VERSION_ID.exec(line)?.[0] ?? null;
 }
 
 /** The version id a successful promotion names, read from its `PROMOTED` line. */
@@ -1019,7 +994,7 @@ function promotedVersionId(output: string): string | null {
     .map((candidate) => candidate.trim())
     .find((candidate) => candidate.startsWith('PROMOTED '));
   if (line === undefined) return null;
-  return UUID_IN_LINE.exec(line)?.[0] ?? null;
+  return VERSION_ID.exec(line)?.[0] ?? null;
 }
 
 /** The version id a rollback names, read from its `ROLLED BACK to` line. */
@@ -1029,7 +1004,7 @@ function rolledBackVersionId(output: string): string | null {
     .map((candidate) => candidate.trim())
     .find((candidate) => candidate.includes('ROLLED BACK to'));
   if (line === undefined) return null;
-  return UUID_IN_LINE.exec(line)?.[0] ?? null;
+  return VERSION_ID.exec(line)?.[0] ?? null;
 }
 
 /**
