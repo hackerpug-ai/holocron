@@ -22,6 +22,7 @@ Root `bin/` holds operator CLIs; `scripts/` holds install helpers; `tests/` hold
 |---|---|
 | Worker request handling | `packages/archive/src/door/` |
 | Tool implementations | `packages/archive/src/door/tools/<tool>.ts` |
+| Search ranking and query planning (the two channels' weights, the title channel) | `packages/archive/src/search/` |
 | Shared door rules (admission, auth, limits, catalog) | `packages/archive/src/door/*.ts` |
 | DB migrations | `packages/archive/migrations/` |
 | Node-pool integration tests | `packages/archive/tests/sprint-*/` |

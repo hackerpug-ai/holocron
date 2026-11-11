@@ -1,13 +1,23 @@
 # DOOR-023 — the archive door's per-PR lane.
 #
-# Three jobs, one per thing a pull request can break:
+# Five jobs, one per thing a pull request can break:
 #
 #   workerd      — the in-runtime lane. `@cloudflare/vitest-pool-workers` boots
 #                  workerd with the package's own `wrangler.jsonc`, applies
 #                  `migrations/` to local D1 and round-trips local R2. No
 #                  `wrangler dev`, no network, retries pinned to 0.
+#   search-recall — TOOL-003's ranking rules, the pure half of the search suite
+#                  (`tests/sprint-04/search-recall-fusion.test.ts`). No provider,
+#                  no Worker, no network: ~1s. This job exists because those rules
+#                  live in `packages/archive`, which no root lane collects
+#                  (`vitest.workspace.ts` has no archive project and
+#                  `pnpm run test:door` matches sprint-01 only), so without it the
+#                  word plan, the title tier's precedence and the fusion arithmetic
+#                  would be pinned by nothing a pull request runs.
 #   door-contract — the door suite DOOR-016 documents as `test:door`: the real
 #                  MCP client against a real Worker.
+#   cli          — the operator-CLI flows against the real `bin/holo` and a real
+#                  `wrangler dev` Worker (DOOR-017).
 #   bundle       — risk 4. Wrangler's own bundler dry-deploys the Worker, the
 #                  emitted files are gzipped and the total is compared against
 #                  the Workers Paid 10 MiB compressed cap (fail) and a 7 MiB
@@ -59,6 +69,34 @@ jobs:
       - name: Run the in-workerd lane
         working-directory: packages/archive
         run: pnpm exec vitest run -c vitest.workers.config.ts
+
+  # TOOL-003 — the pure search rules, in CI. The cloud-bound half of the suite
+  # (`door-search-recall.e2e.test.ts`) needs a Workers AI binding and the real
+  # Vectorize index, so it cannot run here; what CAN run here is every rule that
+  # decides an answer's order, and it must, because those rules are the fix.
+  search-recall:
+    name: archive search recall lane
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@a7487c7e89a18df4991f7f222e4898a00d66ddda # v4.1.0
+        with:
+          version: 9
+
+      - name: Install root dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run the pure search rules
+        working-directory: packages/archive
+        run: pnpm exec vitest run tests/sprint-04/search-recall-fusion.test.ts
 
   door-contract:
     name: archive door contract
