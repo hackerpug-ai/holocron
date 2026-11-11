@@ -1,0 +1,50 @@
+justinrich@laptop holocron % cd /Users/justinrich/Projects/holocron; cd packages/archive && npx wrangler vectorize info holocron-archive-passages-rehearsal --json; cd ../..; echo "__S17""_DONE__"
+{
+  "dimensions": 1024,
+  "vectorCount": 11935,
+  "processedUpToDatetime": "2026-11-11T19:05:50.214Z",
+  "processedUpToMutation": "a109581d-6255-4adc-b116-db060e87e2fc"
+}
+__S17_DONE__
+justinrich@laptop holocron %
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

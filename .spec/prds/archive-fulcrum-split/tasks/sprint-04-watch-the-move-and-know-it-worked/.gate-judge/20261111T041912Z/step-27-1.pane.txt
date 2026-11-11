@@ -1,0 +1,50 @@
+justinrich@laptop holocron % cd /Users/justinrich/Projects/holocron; ./bin/holo migrate rehearse --dataset snapshot --snapshot ~/holocron-snapshot --env rehearsal; echo "exit=$?"; ./bin/holo migrate parity --snapshot ~/h
+olocron-snapshot --env rehearsal --searches ~/known-answers.json; echo "exit=$?"; echo "__S27""_DONE__"
+export: already complete — nothing changed
+d1-import: already complete — nothing changed
+holo migrate: CF_API_UNAVAILABLE: wrangler r2 object get holocron-files-rehearsal/files/98bf46ddfa302a77094fd8fc48bf6e1d14969b6a6050ec1b7a6eb921ffa76fcc exited 1: - Firewall or VPN blocking the request | - Network proxy
+configuration issues | Please check your network connection and try again. | ✘ [ERROR] fetch failed
+exit=4
+source: snapshot /Users/justinrich/holocron-snapshot (the old system, taken 2026-11-11T05:25:52Z)
+destination: rehearsal archive holocron-archive-rehearsal (door https://holocron-archive-rehearsal.justin-d51.workers.dev/mcp)
+TYPE            SOURCE  DESTINATION  RESULT
+documents       1,895   1,895        same
+sources         1,878   1,878        same
+passages        11,935  11,935       same
+attachments     0       0            same
+file objects    1,155   1,154        differs
+share tokens    74      74           same — 74 of 74 links identical (same token, same document, same live state)
+search vectors  11,935  11,935       same — every id matches a passage
+left on the old system: chat history 137 conversations, 1,171 chat messages; citations 164 — the new archive has no table for them yet; the old system keeps them and every snapshot holds a copy
+creation writer recorded on 0 of 1,895 imported documents
+known-answer searches: not passed — 17 of 25 found their document on the new archive (q02, q03, q08, q09, q15, q16, q24, q25 did not); every search must find its document; only 12 of 25 have the old system's top document
+; at least 20 must; none was found by meaning alone; at least 1 must
+move: not done — file objects differ: source 1155, destination 1154; known-answer searches not passed: 17 of 25 found their document on the new archive; every search must find its document; only 12 of 25 have the old sys
+tem's top document; at least 20 must; none was found by meaning alone; at least 1 must
+exit=1
+__S27_DONE__
+justinrich@laptop holocron %
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

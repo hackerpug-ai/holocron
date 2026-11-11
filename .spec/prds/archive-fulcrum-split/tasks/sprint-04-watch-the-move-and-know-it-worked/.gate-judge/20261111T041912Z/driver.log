@@ -1,0 +1,157 @@
+[05:23:17] STEP 1 start
+captured .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/.gate-judge/20261111T041912Z/step-1-1.pane.txt sha256=8b1748e121f8114097e215f96dddd118226de78533821b4d5fe5fea69529809b
+[05:23:27] STEP 1 done rc=0
+[05:23:27] STEP 2 start
+captured .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/.gate-judge/20261111T041912Z/step-2-1.pane.txt sha256=daa7dec611711fa789f5cf9dc4d5349ce1a065adb763ebbd89c19506c4f28d74
+[05:23:43] STEP 2 done rc=0
+[05:23:43] STEP 3 start
+captured .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/.gate-judge/20261111T041912Z/step-3-1.pane.txt sha256=3d3916ce2ecf7d5de48b7a7f075ddb9a8143efbffe7efa745e61597cf94f7afd
+[05:24:20] STEP 3 done rc=0
+[05:24:23] STEP 4 start
+captured .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/.gate-judge/20261111T041912Z/step-4-1.pane.txt sha256=c75f7199f0d2f53acf1a71759de1fee4730bad2395c2380539cda01018c69daa
+[05:25:02] STEP 4 done rc=0
+[05:25:02] STEP 5 start
+captured .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/.gate-judge/20261111T041912Z/step-5-1.pane.txt sha256=b220b1ba89e8420f97802a9fa680b79643152d7f0f0705181584e0ade1456d5f
+[05:25:06] STEP 5 done rc=0
+[05:25:06] STEP 6 start
+captured .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/.gate-judge/20261111T041912Z/step-6-1.pane.txt sha256=cf10a2647016eeaf784e8c3928c59d3bf523b538567a4b95a2659d4eb671ad0e
+[05:29:46] STEP 6 done rc=0
+[05:29:46] STEP 7 start
+captured .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/.gate-judge/20261111T041912Z/step-7-1.pane.txt sha256=8eff60ae97c017dcb6d58b5586e175bbd40fe7547c84eba2e4690e53e6db21d8
+[05:29:50] STEP 7 done rc=0
+[05:29:50] STEP 8 start
+captured .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/.gate-judge/20261111T041912Z/step-8-1.pane.txt sha256=4dcb52d3914c7dd3679acb895145a245e07ed2118990ddef33a506a5df7d5614
+[05:32:08] STEP 8 done rc=0
+[05:32:08] STEP 9 start
+captured .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/.gate-judge/20261111T041912Z/step-9-1.pane.txt sha256=fa1ded79812348664559361422a135478333e3d192aabbefae22d1a85ef2d5ac
+[05:32:14] STEP 9 done rc=0
+[05:32:14] STEP 10 start
+captured .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/.gate-judge/20261111T041912Z/step-10-1.pane.txt sha256=3afcde0f77f3411e154e88e51ac40afefac90eaaacaf1cc3e8b003d35913e06e
+[05:32:53] STEP 10 done rc=0
+[05:32:53] STEP 11 start
+dyld[93508]: Library not loaded: /opt/homebrew/opt/utf8proc/lib/libutf8proc.3.dylib
+  Referenced from: <1B2D8E7B-BB77-3465-8BAB-73F5BBAFFE49> /opt/homebrew/Cellar/tmux/3.6a/bin/tmux
+  Reason: tried: '/opt/homebrew/opt/utf8proc/lib/libutf8proc.3.dylib' (open() failed with errno=23), '/System/Volumes/Preboot/Cryptexes/OS/opt/homebrew/opt/utf8proc/lib/libutf8proc.3.dylib' (no such file), '/opt/homebrew/opt/utf8proc/lib/libutf8proc.3.dylib' (errno=23)
+/Users/justinrich/.cache/agent-scratch/opencode/gate-s04.sh: line 39: 93508 Abort trap: 6              tmux capture-pane -p -t "$SESS" -S -
+     93509 Killed: 9                  | grep -q -- "^${SENT}$"
+/Users/justinrich/.cache/agent-scratch/opencode/gate-s04.sh: line 32: /bin/date: Too many open files in system
+/Users/justinrich/.cache/agent-scratch/opencode/gate-s04.sh: line 32: [: : integer expected
+/Users/justinrich/.cache/agent-scratch/opencode/gate-s04.sh: line 39: 93673 Killed: 9                  sleep 2
+/Users/justinrich/.cache/agent-scratch/opencode/gate-s04.sh: line 28: /usr/bin/grep: Too many open files in system
+/Users/justinrich/.cache/agent-scratch/opencode/gate-s04.sh: line 28: /opt/homebrew/bin/tmux: Too many open files in system
+/Users/justinrich/.cache/agent-scratch/opencode/gate-s04.sh: line 28: grep: command not found
+/Users/justinrich/.cache/agent-scratch/opencode/gate-s04.sh: line 28: /opt/homebrew/bin/tmux: Too many open files in system
+/Users/justinrich/.cache/agent-scratch/opencode/gate-s04.sh: line 28: grep: command not found
+/Users/justinrich/.cache/agent-scratch/opencode/gate-s04.sh: line 32: date: command not found
+/Users/justinrich/.cache/agent-scratch/opencode/gate-s04.sh: line 32: [: : integer expected
+/Users/justinrich/.cache/agent-scratch/opencode/gate-s04.sh: line 28: /opt/homebrew/bin/tmux: Too many open files in system
+/Users/justinrich/.cache/agent-scratch/opencode/gate-s04.sh: line 28: grep: command not found
+captured .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/.gate-judge/20261111T041912Z/step-11-1.pane.txt sha256=de8722af80a068b5ee5442667aeb16a9eeb6d71190c7057a7711cfbb1f8a7683
+[05:34:53] STEP 11 done rc=0
+[05:34:53] STEP 12 start
+/Users/justinrich/.cache/agent-scratch/opencode/gate-s04.sh: line 28: /opt/homebrew/bin/tmux: Too many open files in system
+/Users/justinrich/.cache/agent-scratch/opencode/gate-s04.sh: line 39: 97132 Exit 126                   tmux capture-pane -p -t "$SESS" -S -
+     97133 Killed: 9                  | grep -q -- "^${SENT}$"
+/Users/justinrich/.cache/agent-scratch/opencode/gate-s04.sh: line 28: /opt/homebrew/bin/tmux: Too many open files in system
+/Users/justinrich/.cache/agent-scratch/opencode/gate-s04.sh: line 28: grep: command not found
+/Users/justinrich/.cache/agent-scratch/opencode/gate-s04.sh: line 28: /opt/homebrew/bin/tmux: Too many open files in system
+dyld[99827]: Library not loaded: /opt/homebrew/opt/utf8proc/lib/libutf8proc.3.dylib
+  Referenced from: <1B2D8E7B-BB77-3465-8BAB-73F5BBAFFE49> /opt/homebrew/Cellar/tmux/3.6a/bin/tmux
+  Reason: tried: '/opt/homebrew/opt/utf8proc/lib/libutf8proc.3.dylib' (errno=23), '/System/Volumes/Preboot/Cryptexes/OS/opt/homebrew/opt/utf8proc/lib/libutf8proc.3.dylib' (no such file), '/opt/homebrew/opt/utf8proc/lib/libutf8proc.3.dylib' (errno=23)
+/Users/justinrich/.cache/agent-scratch/opencode/gate-s04.sh: line 39: 99871 Killed: 9                  sleep 2
+/Users/justinrich/.cache/agent-scratch/opencode/gate-s04.sh: line 28: /opt/homebrew/bin/tmux: Too many open files in system
+/Users/justinrich/.cache/agent-scratch/opencode/gate-s04.sh: line 28: grep: command not found
+/Users/justinrich/.cache/agent-scratch/opencode/gate-s04.sh: line 39:   212 Killed: 9                  sleep 2
+/Users/justinrich/.cache/agent-scratch/opencode/gate-s04.sh: line 28: /opt/homebrew/bin/tmux: Too many open files in system
+/Users/justinrich/.cache/agent-scratch/opencode/gate-s04.sh: line 28: /opt/homebrew/bin/tmux: Too many open files in system
+/Users/justinrich/.cache/agent-scratch/opencode/gate-s04.sh: line 28: /opt/homebrew/bin/tmux: Too many open files in system
+/Users/justinrich/.cache/agent-scratch/opencode/gate-s04.sh: line 28: /usr/bin/grep: Too many open files in system
+/Users/justinrich/.cache/agent-scratch/opencode/gate-s04.sh: line 32: date: command not found
+/Users/justinrich/.cache/agent-scratch/opencode/gate-s04.sh: line 32: [: : integer expected
+/Users/justinrich/.cache/agent-scratch/opencode/gate-s04.sh: line 39:  9951 Killed: 9                  tmux capture-pane -p -t "$SESS" -S -
+      9952 Bus error: 10              | grep -q -- "^${SENT}$"
+/Users/justinrich/.cache/agent-scratch/opencode/gate-s04.sh: line 32: /bin/date: Too many open files in system
+/Users/justinrich/.cache/agent-scratch/opencode/gate-s04.sh: line 32: [: : integer expected
+/Users/justinrich/.cache/agent-scratch/opencode/gate-s04.sh: line 39: 10054 Killed: 9                  sleep 2
+/Users/justinrich/.cache/agent-scratch/opencode/gate-s04.sh: line 28: /opt/homebrew/bin/tmux: Too many open files in system
+/Users/justinrich/.cache/agent-scratch/opencode/gate-s04.sh: line 28: grep: command not found
+/Users/justinrich/.cache/agent-scratch/opencode/gate-s04.sh: line 28: /opt/homebrew/bin/tmux: Too many open files in system
+[16:02:35] STEP 8 start
+captured .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/.gate-judge/20261111T041912Z/step-8-1.pane.txt sha256=cd447ce6ddd53857257756eab721aaf8d88f69a467afb0b40faea2b3596a94ac
+[16:03:09] STEP 8 done rc=0
+[16:03:09] STEP 9 start
+captured .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/.gate-judge/20261111T041912Z/step-9-1.pane.txt sha256=fa1ded79812348664559361422a135478333e3d192aabbefae22d1a85ef2d5ac
+[16:03:12] STEP 9 done rc=0
+[16:03:12] STEP 10 start
+captured .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/.gate-judge/20261111T041912Z/step-10-1.pane.txt sha256=5cac86349b912b3ab9a5f20dc8094c78e4bebb26cb6f6dd00171151c8221e660
+[16:03:36] STEP 10 done rc=0
+[16:03:36] STEP 11 start
+captured .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/.gate-judge/20261111T041912Z/step-11-1.pane.txt sha256=8eb7ef63dbc5e6ab156d6cd7864438e2ef5daafb62a9b899cee7c5d72d3a3d93
+[16:48:20] STEP 11 done rc=0
+[16:48:20] STEP 12 start
+captured .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/.gate-judge/20261111T041912Z/step-12-1.pane.txt sha256=e8fd061cb4b5b387cbb400c775a2feb18546e4499e86c57009f87ee2be43be7d
+[17:48:56] STEP 8 start
+[18:36:16] STEP 11 start
+captured .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/.gate-judge/20261111T041912Z/step-11-1.pane.txt sha256=1b478a4e1da2bbbe776c8c8ffba730d0694c21dead10adb910d42e272213fe0d
+[19:43:59] STEP 11 done rc=0
+[19:43:59] STEP 9 start
+captured .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/.gate-judge/20261111T041912Z/step-9-1.pane.txt sha256=fa1ded79812348664559361422a135478333e3d192aabbefae22d1a85ef2d5ac
+[19:44:04] STEP 9 done rc=0
+[19:44:05] STEP 13 start
+captured .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/.gate-judge/20261111T041912Z/step-13-1.pane.txt sha256=470b176675bdc661c77e2c27d52ffe0f39ffcd7fb583323340a5b52d885b8c3b
+[19:44:12] STEP 13 done rc=0
+[19:44:12] STEP 14 start
+captured .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/.gate-judge/20261111T041912Z/step-14-1.pane.txt sha256=3c0a829cc99f3066d46bd77e739dbba24a38329e7a34dba3e8c68cd6951fdfd1
+[19:44:18] STEP 14 done rc=0
+[19:44:18] STEP 15 start
+captured .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/.gate-judge/20261111T041912Z/step-15-1.pane.txt sha256=46bf94e91cbbad1f4133e3c4891338ea9bc5f240386c028b781e9eb1b9eeab6c
+[19:44:24] STEP 15 done rc=0
+[19:44:24] STEP 16 start
+captured .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/.gate-judge/20261111T041912Z/step-16-1.pane.txt sha256=7bfe5edb905d54a06892f728a16bb6ad24ef6bd94b416471ae675a6e173a2393
+[19:44:31] STEP 16 done rc=0
+[19:44:31] STEP 17 start
+captured .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/.gate-judge/20261111T041912Z/step-17-1.pane.txt sha256=18d01a3c15fe965fa6928913c9bb0282ec3d72bd154806a711e6137b64a64b7d
+[19:44:37] STEP 17 done rc=0
+[19:44:37] STEP 18 start
+captured .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/.gate-judge/20261111T041912Z/step-18-1.pane.txt sha256=d8593ee377aaf0bc12e4651279421668e792b3e1167ee7aaae7b985800dcc090
+[19:44:43] STEP 18 done rc=0
+[19:44:43] STEP 19 start
+captured .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/.gate-judge/20261111T041912Z/step-19-1.pane.txt sha256=c07f4c16c13deeeb79639a39592649b04e91617f7bb7945eaaae92f145df38b2
+[19:47:12] STEP 19 done rc=0
+[19:47:12] STEP 20 start
+captured .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/.gate-judge/20261111T041912Z/step-20-1.pane.txt sha256=58ef668b502db666d20a9a4dacd77fe2d2d50616722a71c3ff6d1dc60d18b534
+[19:47:16] STEP 20 done rc=0
+[19:47:16] STEP 21 start
+captured .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/.gate-judge/20261111T041912Z/step-21-1.pane.txt sha256=0c9ce6fa9b1c925140521fbd8effd19929c0548ba7f758f9a038ceeec80039a4
+[19:48:35] STEP 21 done rc=0
+[19:48:35] STEP 22 start
+captured .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/.gate-judge/20261111T041912Z/step-22-1.pane.txt sha256=7d45212b792d59e82c1a8747392837f4e0a4763c4f1a61ecb8b41cdd5c1f3f5a
+[19:49:49] STEP 22 done rc=0
+[19:49:49] STEP 23 start
+captured .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/.gate-judge/20261111T041912Z/step-23-1.pane.txt sha256=8345875aa0e7980906c53941771290d52c3ceace3590878a43a47bc3077c4a36
+[19:50:01] STEP 23 done rc=0
+[19:50:01] STEP 24 start
+captured .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/.gate-judge/20261111T041912Z/step-24-1.pane.txt sha256=5c9227807873a51ea433a9854c1f72f80786864787e9da584f084a47b141ef61
+[19:50:13] STEP 24 done rc=0
+[19:50:13] STEP 25 start
+captured .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/.gate-judge/20261111T041912Z/step-25-1.pane.txt sha256=0232309e8098502637008cea2e941c6637bf6195ac301fd82e3aafd4be52be37
+[19:52:17] STEP 25 done rc=0
+[19:52:17] STEP 26 start
+captured .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/.gate-judge/20261111T041912Z/step-26-1.pane.txt sha256=ab4a922261703c3d6fd1f26e716f13524130078a933faf98fe1cde653e129789
+[19:54:05] STEP 26 done rc=0
+[19:54:05] STEP 27 start
+captured .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/.gate-judge/20261111T041912Z/step-27-1.pane.txt sha256=e253e4804ba9e60964abd0885164f709f39764ae9e2004d1e310af7b2deace32
+[20:14:19] STEP 27 done rc=0
+[20:14:19] STEP 28 start
+captured .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/.gate-judge/20261111T041912Z/step-28-1.pane.txt sha256=c096815564e1a90e3325992856986fd1f0b5894702a4b91c45c599bdb459c7a4
+[20:14:29] STEP 28 done rc=0
+[20:14:29] STEP 29 start
+captured .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/.gate-judge/20261111T041912Z/step-29-1.pane.txt sha256=69d82efefd255c4e409cbca164955f43d27b8417ba0563b078af57b5518eb396
+[20:14:35] STEP 29 done rc=0
+[20:14:35] STEP 30 start
+captured .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/.gate-judge/20261111T041912Z/step-30-1.pane.txt sha256=194e9c439d15d348a5e5bbfb66414ad84a1b1263af5fee1d005c40336c392460
+[21:04:05] STEP 30 done rc=0
+[21:04:05] STEP 31 start
+captured .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/.gate-judge/20261111T041912Z/step-31-1.pane.txt sha256=3573a59300884682bc852b955d16f9e61da5bfdaf53ebd99e1b4c04ad6d9c9a7
+[21:04:09] STEP 31 done rc=0
+[21:04:09] STEPS 11,9,13-31 COMPLETE

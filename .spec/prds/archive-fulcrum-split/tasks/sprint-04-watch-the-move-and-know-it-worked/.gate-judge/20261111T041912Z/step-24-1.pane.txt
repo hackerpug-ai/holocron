@@ -1,0 +1,50 @@
+justinrich@laptop holocron % cd /Users/justinrich/Projects/holocron; R2="$(./bin/holo clients issue migration-parity-revoked-$RUN --scopes archive:read --env rehearsal | sed -n 's/^secret: //p')"; ./bin/holo clients revo
+ke migration-parity-revoked-$RUN --env rehearsal; HOLO_ARCHIVE_KEY="$R2" ./bin/holo migrate searches --snapshot ~/holocron-snapshot --env rehearsal --searches ~/known-answers.json; echo "exit=$?"; unset R2; echo "__S24""
+_DONE__"
+revoked migration-parity-revoked-124359 2026-11-11 UTC
+holo migrate: the rehearsal door refused the key in HOLO_ARCHIVE_KEY (KEY_REVOKED) — no search was run. Issue a new read key with: holo clients issue <new name> --scopes archive:read --env rehearsal.
+exit=4
+__S24_DONE__
+justinrich@laptop holocron %
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

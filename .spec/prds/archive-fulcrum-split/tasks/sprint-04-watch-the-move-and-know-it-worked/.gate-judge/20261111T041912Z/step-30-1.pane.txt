@@ -1,0 +1,50 @@
+justinrich@laptop holocron % cd /Users/justinrich/Projects/holocron; ./bin/holo migrate delta-time --snapshot ~/holocron-snapshot --env rehearsal --days 7; echo "exit=$?"; ./bin/holo migrate parity --snapshot ~/holocron-
+snapshot --env rehearsal --searches ~/known-answers.json; echo "exit=$?"; echo "__S30""_DONE__"
+removed 11 documents, 52 passages, 0 file objects and their vectors, so the copy has something to carry
+r2-upload: uploaded 1 of 1, re-uploaded 1, already verified 1,154, verified 1,155 of 1,155
+catch-up copy of 11 documents, 52 passages, 0 file objects (the 7 days before the snapshot)
+export 0.4 s
+delta import 2.0 s (documents 8 a second, sources 8 a second, passages 36 a second)
+files 2761.2 s
+vectors 0.4 s
+counts 96.9 s
+total 2861 s (47 min 41 s) — longer than the 10-minute cutover pause by 37 min 41 s
+recorded in /Users/justinrich/holocron-snapshot/delta-timing.json
+exit=0
+source: snapshot /Users/justinrich/holocron-snapshot (the old system, taken 2026-11-11T05:25:52Z)
+destination: rehearsal archive holocron-archive-rehearsal (door https://holocron-archive-rehearsal.justin-d51.workers.dev/mcp)
+TYPE            SOURCE  DESTINATION  RESULT
+documents       1,895   1,895        same
+sources         1,878   1,878        same
+passages        11,935  11,935       same
+attachments     0       0            same
+file objects    1,155   1,155        same
+share tokens    74      74           same — 74 of 74 links identical (same token, same document, same live state)
+search vectors  11,935  11,935       same — every id matches a passage
+left on the old system: chat history 137 conversations, 1,171 chat messages; citations 164 — the new archive has no table for them yet; the old system keeps them and every snapshot holds a copy
+creation writer recorded on 0 of 1,895 imported documents
+known-answer searches: not passed — 17 of 25 found their document on the new archive (q02, q03, q08, q09, q15, q16, q24, q25 did not); every search must find its document; only 12 of 25 have the old system's top document
+; at least 20 must; none was found by meaning alone; at least 1 must
+move: not done — known-answer searches not passed: 17 of 25 found their document on the new archive; every search must find its document; only 12 of 25 have the old system's top document; at least 20 must; none was found
+ by meaning alone; at least 1 must
+exit=1
+__S30_DONE__
+justinrich@laptop holocron %
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,50 @@
+justinrich@laptop holocron % cd /Users/justinrich/Projects/holocron; export RUN=$(date +%H%M%S); OUT="$(./bin/holo clients issue migration-parity-$RUN --scopes archive:read --env rehearsal)"; export HOLO_ARCHIVE_KEY="$(p
+rintf '%s\n' "$OUT" | sed -n 's/^secret: //p')"; export DOOR_R="$(printf '%s\n' "$OUT" | sed -n 's/^door: //p')"; unset OUT; door() { npx -y @modelcontextprotocol/inspector@2.2.0 --cli "$DOOR_R" --transport http --header
+ "Authorization: Bearer $1" --method "${@:2}"; }; test -n "$HOLO_ARCHIVE_KEY" && echo "key-set $DOOR_R"; echo "__S9""_DONE__"
+key-set https://holocron-archive-rehearsal.justin-d51.workers.dev/mcp
+__S9_DONE__
+justinrich@laptop holocron %
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,50 @@
+justinrich@laptop holocron % cd /Users/justinrich/Projects/holocron; (cd packages/archive && npx wrangler d1 execute DB --env rehearsal --remote --json --command "select count(*) as docs, count(writer_client_id) as with_
+writer, count(last_editor_client_id) as with_editor from documents") | grep -E '"(docs|with_writer|with_editor)"'; echo "__S13""_DONE__"
+▲ [WARNING] Processing wrangler.jsonc configuration:
+
+
+    - "env.rehearsal" environment configuration
+      - The following vars exist at the top level, but not on "env.rehearsal.vars".
+        This is probably not what you want, since "vars" configuration is not inherited by environments.
+        Please add these vars to "env.rehearsal.vars":
+        - DOOR_MODE
+
+
+        "docs": 1895,
+        "with_writer": 0,
+        "with_editor": 0
+__S13_DONE__
+justinrich@laptop holocron %
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

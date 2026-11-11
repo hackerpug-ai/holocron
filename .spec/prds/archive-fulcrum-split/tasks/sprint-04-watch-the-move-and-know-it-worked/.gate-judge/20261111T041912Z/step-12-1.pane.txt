@@ -1,0 +1,50 @@
+justinrich@laptop holocron % cd /Users/justinrich/Projects/holocron; ./bin/holo migrate rehearse --dataset snapshot --snapshot ~/holocron-snapshot --env rehearsal; echo "exit=$?"; echo "__S12""_DONE__"
+export: already complete — nothing changed
+d1-import: already complete — nothing changed
+r2-upload: uploaded 353 of 353, already verified 802, verified 1,155 of 1,155
+embedding jobs queued: 1895
+embed-queue: queued 1,895 documents for embedding
+rehearsal copied — vectors are made in the background; holo migrate vectors --env rehearsal says when every passage has one
+exit=0
+__S12_DONE__
+justinrich@laptop holocron %
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

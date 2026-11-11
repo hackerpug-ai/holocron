@@ -1,0 +1,50 @@
+justinrich@laptop holocron % cd /Users/justinrich/Projects/holocron; ssh holocron 'export PATH=/usr/local/bin:$PATH; docker start holocron-production-scheduler-1 && docker ps --filter name=holocron-production-scheduler-1
+ --format "{{.Status}}"'; echo "__S7""_DONE__"
+holocron-production-scheduler-1
+Up Less than a second (health: starting)
+__S7_DONE__
+justinrich@laptop holocron %
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,50 @@
+justinrich@laptop holocron % cd /Users/justinrich/Projects/holocron; grep -n "Do not run this step" .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/SPRINT.md; grep -o "gate step 31 is w
+ithdrawn[^.]*" .spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/SPRINT.md; echo "exit=$?"; echo "__S31""_DONE__"
+86:- [ ] 31. **WITHDRAWN 2026-11-09 (owner ruling: Cloudflare only, no OpenAI). Do not run this step.** Kept for the record only. Original text: Rebuild into a second index as if parity had failed: run `cd packages/archi
+ve && npx wrangler vectorize info holocron-archive-passages-rehearsal --json; cd ../..` and write down `vectorCount` and `processedUpToMutation`. With `OPENAI_API_KEY` set in your shell (owner question), run `./bin/holo
+migrate reembed --env rehearsal --provider openai --force-primary-failure --into holocron-archive-passages-rehearsal-oai; echo "exit=$?"` — prints `rebuilt <P> of <P> passages into holocron-archive-passages-rehearsal-oai
+ (1536 dimensions)` with P the snapshot's passage count, and `missing 0, extra 0`, then `exit=0`. Then run the same `vectorize info` command again — `vectorCount` and `processedUpToMutation` equal the two values you wrot
+e down.   `exercises: LOAD-006, LOAD-005`
+gate step 31 is withdrawn** (it is kept below for the record and must not be run)
+exit=0
+__S31_DONE__
+justinrich@laptop holocron % cd packages/archive && npx wrangler r2 bucket info holocron-files-rehearsal | grep -E 'object_count|bucket_size'; cd ../..; date -u +%H:%M:%S; sleep 120
+object_count:           0
+bucket_size:            0 B
+21:27:58
+justinrich@laptop holocron % cd packages/archive && npx wrangler r2 bucket info holocron-files-rehearsal | grep -E 'object_count|bucket_size'; cd ../..; date -u +%H:%M:%S; sleep 120
+object_count:           0
+bucket_size:            0 B
+21:30:28
+justinrich@laptop holocron % cd packages/archive && npx wrangler r2 bucket info holocron-files-rehearsal | grep -E 'object_count|bucket_size'; cd ../..; date -u +%H:%M:%S; sleep 120
+object_count:           0
+bucket_size:            0 B
+21:33:02
+justinrich@laptop holocron %
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

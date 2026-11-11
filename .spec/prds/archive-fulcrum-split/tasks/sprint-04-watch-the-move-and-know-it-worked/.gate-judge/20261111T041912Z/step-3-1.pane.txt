@@ -1,0 +1,50 @@
+justinrich@laptop holocron % cd /Users/justinrich/Projects/holocron; ./bin/holo migrate writers; echo "exit=$?"; echo "__S3""_DONE__"
+the old system's database is being written right now
+watched 30 seconds: 2196 rows changed in 5 tables
+writer: container holocron-production-scheduler-1 (bun src/queue/scheduler-worker.ts), 6 open sessions
+writer: container holocron-production-zero-cache-1 (zero-cache --app-publications "$ZERO_PUBLICATION" --port "$ZERO_PORT" --num-sync-workers "$ZERO_NUM_SYNC_WORKERS"), 1 open session
+writer: container holocron-production-mastra-1 (bun src/index.ts), 1 open session
+writer: container holocron-production-scheduler-1 (bun src/queue/scheduler-worker.ts), 1 open session
+changed: queue_jobs 732 rows, queue_outbox 732 rows, job_runs 244 rows, queue_effects 244 rows, queue_inbox 244 rows
+jobs seen: toolcall-timeout 72 rows, voice-session-timeout 70 rows, audio-transcript-job-processor 67 rows, agent-plan-timeout 27 rows, task-timeout-worker 2 rows (in 30 seconds)
+exit=3
+__S3_DONE__
+justinrich@laptop holocron %
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

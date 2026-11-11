@@ -1,0 +1,50 @@
+justinrich@laptop holocron % cd /Users/justinrich/Projects/holocron; ./bin/holo migrate vectors --env rehearsal; echo "exit=$?"; echo "__S19""_DONE__"
+archive: rehearsal (holocron-archive-rehearsal)
+index: holocron-archive-passages-rehearsal
+space: cf-bge-large-en-v1.5
+namespace: ns-bf7c74c2-07b7-417d-a665-f1dda93fa280
+vectorCount: 11,935
+embedding jobs: complete 1,895
+vectors: 11935 of 11935 passages, missing 0, extra 0
+embedding window: since 2026-11-11T17:48:27.300Z until 2026-11-11T19:44:45.502Z — the first job this archive queued, to the moment this report read the ledger
+local-fleet embedding calls: 0
+exit=0
+__S19_DONE__
+justinrich@laptop holocron %
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,50 @@
+justinrich@laptop holocron % cd /Users/justinrich/Projects/holocron; ./bin/holo migrate searches --snapshot ~/holocron-snapshot --env rehearsal --searches ~/known-answers.json; echo "exit=$?"; echo "__S21""_DONE__"
+door: https://holocron-archive-rehearsal.justin-d51.workers.dev/mcp
+old system: snapshot /Users/justinrich/holocron-snapshot
+q01  found at 5 of 10   same top document as the old system   "DeepSeek V4.1 Flash direct pricing versus OpenRouter"
+q02  not found in the first 10 — looking for "What's New Analysis — 2026-11-04" (47a7d1bb-422c-4363-9a32-84b0a4b73b30)   "latest AI tooling digest for 2026-11-04"
+q03  not found in the first 10 — looking for "What's New — 2026-11-04" (efcda0a5-cd91-4491-bd85-05d8d21f63c1)   "latest AI tooling digest for 2026-11-04"
+q04  found at 1 of 10   same top document as the old system   "deep dive analysis of reveng (bradheitmann/reveng @ d40f6342)"
+q05  found at 1 of 10   same top document as the old system   "deep dive analysis of rogueone → Rust rebuild blueprint (1bc41ccb)"
+q06  found at 1 of 10   top document differs — new archive: "Assimilation: herdr", old system: "Ship Commander Missions PRD — Part 6: Planning Tools & Events Reference"   "deep dive analysis of herdr"
+q07  found at 1 of 10   top document differs — new archive: "omni-herd open questions — evidence-backed resolution options - Deep Research", old system: "Ship Commander Missions PRD — Part 2: Planning Use Cases (UC-PLAN-
+01 through UC-PLAN-08)"   "omni-herd open questions resolution options"
+q08  not found in the first 10 — looking for "What's New Analysis — 2026-11-02" (f654da85-d922-450f-834f-118dde5d73cf)   "latest AI tooling digest for 2026-11-02"
+q09  not found in the first 10 — looking for "What's New — 2026-11-02" (b063caae-24ba-449a-97e1-1758a0d9b293)   "latest AI tooling digest for 2026-11-02"
+q10  found at 1 of 10   same top document as the old system   "DeepSeek V4.1 Flash direct pricing versus OpenRouter"
+q11  found at 1 of 10   same top document as the old system   "how to pool RAM across the laptop and inference nodes"
+q12  found at 2 of 10   same top document as the old system   "cheaper alternatives to GitHub Actions"
+q13  found at 1 of 10   same top document as the old system   "rex beta first look (drucial video) - quick research"
+q14  found at 1 of 10   same top document as the old system   "organizing software engineering with LLM agents using a control loop"
+q15  not found in the first 10 — looking for "What's New Analysis — 2026-10-30" (680df8f6-a516-4ba6-b0a7-130de789d309)   "latest AI tooling digest for 2026-10-30"
+q16  not found in the first 10 — looking for "What's New — 2026-10-30" (6124e543-137a-4916-9df7-edd4648a5f60)   "latest AI tooling digest for 2026-10-30"
+q17  found at 1 of 10   same top document as the old system   "Don Draper marketing style and creative process frameworks"
+q18  found at 1 of 10   same top document as the old system   "cheaper alternatives to GitHub Actions"
+q19  found at 1 of 10   top document differs — new archive: "Askable Application Questions, Process, and AI Answer Screening - Deep Research", old system: "Trellis"   "details on askable application questions, process, a
+nd ai answer screening"
+q20  found at 1 of 10   top document differs — new archive: "Askable AI Coding Tasks - The Work, The Funnel, The Economics - Deep Research", old system: "Trellis"   "details on askable ai coding tasks - the work, the fun
+nel, the economics"
+q21  found at 1 of 10   same top document as the old system   "accidental placeholder junk document"
+q22  found at 1 of 10   same top document as the old system   "details on askable software engineering roles"
+q23  found at 1 of 10   top document differs — new archive: "Ship Thursday venue: SLC vs Lehi vs Provo - Deep Research", old system: "Vacation destinations where Justin would feel at home and meet locals — Deep Research"
+   "which city is best for the Ship Thursday venue"
+q24  not found in the first 10 — looking for "What's New Analysis — 2026-10-26" (0df33af7-fa5d-4d36-9a8c-5700b0dc2a99)   "latest AI tooling digest for 2026-10-26"
+q25  not found in the first 10 — looking for "What's New — 2026-10-26" (a270a7a3-86c2-414a-83cf-41b53a1c4405)   "latest AI tooling digest for 2026-10-26"
+known-answer searches: not passed — 17 of 25 found their document on the new archive (q02, q03, q08, q09, q15, q16, q24, q25 did not); every search must find its document; only 12 of 25 have the old system's top document
+; at least 20 must; none was found by meaning alone; at least 1 must
+exit=1
+__S21_DONE__
+justinrich@laptop holocron %
+
+
+
+
+
+
+
+
+
+
+
+
+

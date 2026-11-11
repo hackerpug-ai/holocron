@@ -1,0 +1,50 @@
+justinrich@laptop holocron % cd /Users/justinrich/Projects/holocron; cd packages/archive && F=$(npx wrangler d1 execute DB --env rehearsal --remote --json --command "select r2_key from file_objects order by id limit 1" |
+ grep -o '"r2_key": *"[^"]*"' | sed 's/.*: *"//; s/"$//') && npx wrangler r2 object delete "holocron-files-rehearsal/$F" --remote; cd ../..; ./bin/holo migrate parity --snapshot ~/holocron-snapshot --env rehearsal --sear
+ches ~/known-answers.json; echo "exit=$?"; echo "__S26""_DONE__"
+▲ [WARNING] Processing wrangler.jsonc configuration:
+
+
+    - "env.rehearsal" environment configuration
+      - The following vars exist at the top level, but not on "env.rehearsal.vars".
+        This is probably not what you want, since "vars" configuration is not inherited by environments.
+        Please add these vars to "env.rehearsal.vars":
+        - DOOR_MODE
+
+
+
+ ⛅️ wrangler 4.127.1
+────────────────────
+Resource location: remote
+
+Deleting object "files/9c9c35d3e196e15340aaf7b49f4c2589ea5472144b783afe4c3f077c505072a0" from bucket "holocron-files-rehearsal".
+Delete complete.
+source: snapshot /Users/justinrich/holocron-snapshot (the old system, taken 2026-11-11T05:25:52Z)
+destination: rehearsal archive holocron-archive-rehearsal (door https://holocron-archive-rehearsal.justin-d51.workers.dev/mcp)
+TYPE            SOURCE  DESTINATION  RESULT
+documents       1,895   1,895        same
+sources         1,878   1,878        same
+passages        11,935  11,935       same
+attachments     0       0            same
+file objects    1,155   1,154        differs
+share tokens    74      74           same — 74 of 74 links identical (same token, same document, same live state)
+search vectors  11,935  11,935       same — every id matches a passage
+left on the old system: chat history 137 conversations, 1,171 chat messages; citations 164 — the new archive has no table for them yet; the old system keeps them and every snapshot holds a copy
+creation writer recorded on 0 of 1,895 imported documents
+known-answer searches: not passed — 17 of 25 found their document on the new archive (q02, q03, q08, q09, q15, q16, q24, q25 did not); every search must find its document; only 12 of 25 have the old system's top document
+; at least 20 must; none was found by meaning alone; at least 1 must
+move: not done — file objects differ: source 1155, destination 1154; known-answer searches not passed: 17 of 25 found their document on the new archive; every search must find its document; only 12 of 25 have the old sys
+tem's top document; at least 20 must; none was found by meaning alone; at least 1 must
+exit=1
+__S26_DONE__
+justinrich@laptop holocron %
+
+
+
+
+
+
+
+
+
+
+

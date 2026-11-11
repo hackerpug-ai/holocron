@@ -1,0 +1,50 @@
+justinrich@laptop holocron % cd /Users/justinrich/Projects/holocron; door "$HOLO_ARCHIVE_KEY" tools/call --tool-name hybrid_search --tool-arg query="$Q" --tool-arg scope=documents --tool-arg limit=10 | python3 -c 'import
+ json,sys; rows=json.load(sys.stdin)["structuredContent"]["results"]; print(any(r.get("documentId") == sys.argv[1] for r in rows))' "$K"; echo "__S23""_DONE__"
+npm warn Unknown project config "node-linker". This will stop working in the next major version of npm.
+{"error":{"code":"tool_is_error","message":"Tool 'hybrid_search' returned isError:true."}}
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import json,sys; rows=json.load(sys.stdin)["structuredContent"]["results"]; print(any(r.get("documentId") == sys.argv[1] for r in rows))
+                          ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+KeyError: 'structuredContent'
+__S23_DONE__
+justinrich@laptop holocron %
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

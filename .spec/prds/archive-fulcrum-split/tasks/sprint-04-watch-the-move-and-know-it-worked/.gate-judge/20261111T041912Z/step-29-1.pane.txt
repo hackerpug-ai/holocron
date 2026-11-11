@@ -1,0 +1,50 @@
+justinrich@laptop holocron % cd /Users/justinrich/Projects/holocron; (cd packages/archive && npx wrangler d1 execute holocron-archive-rehearsal --env rehearsal --remote --json --command "UPDATE documents SET is_public =
+1 WHERE id = '$D'" | jq '.[0].meta.changes'); echo "__S29""_DONE__"
+▲ [WARNING] Processing wrangler.jsonc configuration:
+
+
+    - "env.rehearsal" environment configuration
+      - The following vars exist at the top level, but not on "env.rehearsal.vars".
+        This is probably not what you want, since "vars" configuration is not inherited by environments.
+        Please add these vars to "env.rehearsal.vars":
+        - DOOR_MODE
+
+
+1
+__S29_DONE__
+justinrich@laptop holocron %
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

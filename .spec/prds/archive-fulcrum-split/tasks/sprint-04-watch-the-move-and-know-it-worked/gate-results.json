@@ -4,114 +4,452 @@
   "resolved_sprint_path": "/Users/justinrich/Projects/holocron/.spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked",
   "sprint_slug": "sprint-04-watch-the-move-and-know-it-worked"
  },
- "run_id": "20261110T122244Z",
+ "run_id": "20261111T041912Z",
  "selection": {
   "mode": "all",
   "planned_steps": 32
  },
- "acceptance_attempt": {
-  "id": "20261110T122244Z",
-  "interrupted": true
+ "acceptance_identity": {
+  "candidate": {
+   "dirty_paths": [],
+   "head": "17fa36f43de14497d691f8c61f6a2c87c07370bb",
+   "tree": "4ed911fb1f1f91d7b076f77386691496a1ec7204"
+  },
+  "obligations": [
+   {
+    "id": "IO-FLOW-MIGR01-counts-side-by-side",
+    "identity_sha256": "b88ec75dad716de1f6daab8527bc3fa42d66fd48c3209c27761fcc9aab6f94fe"
+   },
+   {
+    "id": "IO-FLOW-MIGR01-inventory-before-move",
+    "identity_sha256": "2ba515ad3abc42e6a4e37469339d1d4690d844a13cd65367f6cae53535537939"
+   },
+   {
+    "id": "IO-FLOW-MIGR01-mismatch-holds",
+    "identity_sha256": "6edd9f522adee3155b740d37c473a51c682dd543cf7eef35260037ead3651d38"
+   },
+   {
+    "id": "IO-FLOW-MIGR01-parity-searches",
+    "identity_sha256": "27ca52f63c93fdfe05e45796afaae5fc5fde5cb2f4152886dc743100bc4f7ec9"
+   },
+   {
+    "id": "IO-FLOW-MIGR01-vectors-remote-before-switch",
+    "identity_sha256": "41d0a978caa92e0146ef3d528823ce8d77df74eb932d055b650640e4ef58b4d6"
+   }
+  ],
+  "schedule_version": "1",
+  "sha256": "41e8bc49f8594489ce9086599266b7bf176868ffec5d39f305a4d5210fde0ed2"
  },
- "verdict": "blocked",
- "blocked_reason": "gate-env-defect: the product's in-memory Cloudflare OAuth refresh rotates the stored refresh token without persisting it, so the machine's login dies partway through any multi-hour walk; the third attempt reached step 6 (snapshot) before the credential was refused",
+ "acceptance_attempt": {
+  "id": "20261111T041912Z",
+  "interrupted": false
+ },
+ "verdict": "fail",
  "steps_total": 32,
- "steps_executed": 9,
- "steps_passed": 7,
+ "steps_executed": 32,
+ "steps_passed": 16,
  "ui_driver": "none",
- "exec_surface": "agent shell",
+ "exec_surface": "tmux:s04gate",
  "steps": [
   {
    "n": 1,
+   "text": "From the repository root on the operator Mac (with `set -a; source .env; set +a` done), run `./bin/holo migrate blobs; echo \"exit=$?\"` \u2014 prints `1,155 file objects: bytes found for 1,155 of 1,155, every sha256 matches (503.5 MB)`, `found in: Docker volume holocron-blobs on holocron`, and the live server's blob mount `/var/lib/holocron/blobs` with `0 of 1,155`; last line `exit=0`. Nothing on the holocron host changes.   `exercises: MOVE-002, MOVE-010`",
    "type": "terminal",
    "executed": true,
    "result": "pass",
-   "evidence": "1,155 of 1,155 file objects, 503.5 MB, live mount 0 of 1,155, exit 0"
+   "evidence": "file objects: 1,155; found in: Docker volume holocron-blobs on holocron; also searched: /var/lib/holocron/blobs \u2014 0 of 1,155; 1,155 file objects: bytes found for 1,155 of 1,155, every sha256 matches (503.5 MB); the rows claim 503,549,928 bytes; exit=0",
+   "log": ".gate-judge/20261111T041912Z/step-1-1.pane.txt",
+   "pane_capture": "step-1-1.pane.txt",
+   "pane_capture_sha256": "8b1748e121f8114097e215f96dddd118226de78533821b4d5fe5fea69529809b"
   },
   {
    "n": 2,
+   "text": "Run `./bin/holo migrate inventory; echo \"exit=$?\"` \u2014 the first line reads `source: ssh://holocron (the old system, read <today's UTC time>)`, then three headed sections in plain words. `What will move`: `documents 1,886` or more, `sources 1,869` or more, `passages 11,895` or more, `attachments 0` or more, `file objects 1,155 \u2014 503.5 MB (503,549,928 bytes); bytes found for 1,155 of 1,155`, and `share tokens 72` or more with `(the public links in circulation; all 72 are live)`. `What stays behind on purpose`: `queue bookkeeping` at 79 GB or more naming `queue_jobs`, `queue_outbox`, `queue_effects`, `job_runs`, `queue_inbox`; the retired-workload tables; the old search vectors (every passage is embedded again); and `chat history 137 conversations, 1,171 chat messages` and `citations 164` (or more) with `the new archive has no table for them yet`. `What is still unknown`: `withdrawn share links` (the old system keeps no record of a link once it is withdrawn) and `which document each of the 1,155 file objects belongs to \u2014 the old system links none of them to a document (0 attachments)`. Then `Nothing was changed.` and `exit=0`.   `exercises: MOVE-001, MOVE-002, MOVE-010, MOVE-011`",
    "type": "terminal",
    "executed": true,
    "result": "pass",
-   "evidence": "documents 1,894, passages 11,930, file objects 1,155, share tokens 74, Nothing was changed., exit 0"
+   "evidence": "source: ssh://holocron (the old system, read 2026-11-11T05:23:30Z); documents 1,895; sources 1,878; passages 11,935; attachments 0; file objects 1,155 \u2014 503.5 MB (503,549,928 bytes); bytes found for 1,155 of 1,155; share tokens 74 (the public links in circulation; all 74 are live); queue bookkeeping 128.9 GB (128,939,327,488 bytes) naming job_runs, queue_effects, queue_inbox, queue_jobs, queue_outbox; chat history 137 conversations, 1,171 chat messages; citations 164; withdrawn share links and the 1,155 file objects / 0 attachments both under What is still unknown; Nothing was changed.; exit=0",
+   "log": ".gate-judge/20261111T041912Z/step-2-1.pane.txt",
+   "pane_capture": "step-2-1.pane.txt",
+   "pane_capture_sha256": "daa7dec611711fa789f5cf9dc4d5349ce1a065adb763ebbd89c19506c4f28d74"
   },
   {
    "n": 3,
+   "text": "Run `./bin/holo migrate writers; echo \"exit=$?\"` \u2014 `the old system's database is being written right now`, naming container `holocron-production-scheduler-1` (`bun src/queue/scheduler-worker.ts`), its open sessions, and at least one of `voice-session-timeout`, `toolcall-timeout`, `audio-transcript-job-processor` with the rows written in the 30-second watch; last line `exit=3`.   `exercises: MOVE-003, MOVE-010`",
    "type": "terminal",
    "executed": true,
    "result": "pass",
-   "evidence": "names holocron-production-scheduler-1 and three job names, exit 3"
+   "evidence": "the old system's database is being written right now; watched 30 seconds: 2196 rows changed in 5 tables; writer: container holocron-production-scheduler-1 (bun src/queue/scheduler-worker.ts), 6 open sessions; changed: queue_jobs 732 rows, queue_outbox 732 rows, job_runs 244 rows, queue_effects 244 rows, queue_inbox 244 rows; jobs seen: toolcall-timeout 72 rows, voice-session-timeout 70 rows, audio-transcript-job-processor 67 rows; exit=3",
+   "log": ".gate-judge/20261111T041912Z/step-3-1.pane.txt",
+   "pane_capture": "step-3-1.pane.txt",
+   "pane_capture_sha256": "3d3916ce2ecf7d5de48b7a7f075ddb9a8143efbffe7efa745e61597cf94f7afd"
   },
   {
    "n": 4,
+   "text": "Run `./bin/holo migrate snapshot --to ~/holocron-snapshot; echo \"exit=$?\"; ls -d ~/holocron-snapshot` \u2014 the refusal names `holocron-production-scheduler-1` and the job names and ends `Nothing was copied.`, then `exit=3`, then `ls: /Users/<you>/holocron-snapshot: No such file or directory`. (Your shell expands `~` before the runner sees it, so every path the runner prints below is written out as `$HOME/holocron-snapshot` with your home directory.)   `exercises: MOVE-003, MOVE-004`",
    "type": "terminal",
    "executed": true,
    "result": "pass",
-   "evidence": "refusal names the writer, Nothing was copied., exit 3, no directory created"
+   "evidence": "holo migrate: the old system's database is being written right now; watched 30 seconds: 2245 rows changed in 5 tables; writer: container holocron-production-scheduler-1 (bun src/queue/scheduler-worker.ts), 6 open sessions; jobs seen: voice-session-timeout 77 rows, toolcall-timeout 70 rows, audio-transcript-job-processor 69 rows; Nothing was copied.; exit=3; ls: /Users/justinrich/holocron-snapshot: No such file or directory",
+   "log": ".gate-judge/20261111T041912Z/step-4-1.pane.txt",
+   "pane_capture": "step-4-1.pane.txt",
+   "pane_capture_sha256": "c75f7199f0d2f53acf1a71759de1fee4730bad2395c2380539cda01018c69daa"
   },
   {
    "n": 5,
+   "text": "In the window the owner approved for the snapshot (owner question), run `ssh holocron 'export PATH=/usr/local/bin:$PATH; docker stop holocron-production-scheduler-1'` \u2014 prints `holocron-production-scheduler-1`. Then run `./bin/holo migrate writers; echo \"exit=$?\"` \u2014 `no one is writing the old system's database (watched 30 seconds)` and `exit=0`.   `exercises: MOVE-003`",
    "type": "terminal",
    "executed": true,
-   "result": "pass",
-   "evidence": "no one is writing the old system's database (watched 30 seconds), exit 0"
+   "result": "fail",
+   "evidence": "holocron-production-scheduler-1 (the docker stop printed), then the pane ends; no 'no one is writing the old system's database (watched 30 seconds)' line and no exit=0 in this pane",
+   "log": ".gate-judge/20261111T041912Z/step-5-1.pane.txt",
+   "failure": {
+    "expected": "In the window the owner approved for the snapshot (owner question), run `ssh holocron 'export PATH=/usr/local/bin:$PATH; docker stop holocron-production-scheduler-1'` \u2014 prints `holocron-production-scheduler-1`. Then run `./bin/holo migrate writers; echo \"exit=$?\"` \u2014 `no one is writing the old system's database (watched 30 seconds)` and `exit=0`.   `exercises: MOVE-003`",
+    "actual": "holocron-production-scheduler-1 (the docker stop printed), then the pane ends; no 'no one is writing the old system's database (watched 30 seconds)' line and no exit=0 in this pane",
+    "evidence_pointer": ".gate-judge/20261111T041912Z/step-5-1.pane.txt"
+   }
   },
   {
    "n": 6,
+   "text": "Run `./bin/holo migrate snapshot --to ~/holocron-snapshot; echo \"exit=$?\"; du -sh ~/holocron-snapshot` \u2014 one line per copied table with the counts step 2 printed, or larger by whatever the old system saved since (documents, sources, passages, attachments, file objects, and the chat history and citations the snapshot keeps a copy of), `file objects 1,155 \u2014 bytes copied, every sha256 matches`, `share tokens 72` (all live), `largest document body 90,630 bytes; largest passage 3,806 bytes` (or the larger values of that day), `queue bookkeeping` listed as staying behind, `snapshot ready: $HOME/holocron-snapshot (dataset snapshot)` with your home directory written out, `exit=0`, and a `du` size under `2.0G`.   `exercises: MOVE-004, MOVE-002, MOVE-010`",
    "type": "terminal",
    "executed": true,
-   "result": "fail",
-   "evidence": "first attempt: pg_restore error schema zero_0 does not exist (fixed); third attempt: the Cloudflare credential was refused before the copy finished"
+   "result": "pass",
+   "evidence": "no one is writing the old system's database (watched 30 seconds); documents 1,895; sources 1,878; passages 11,935; attachments 0; file objects 1,155 \u2014 bytes copied, every sha256 matches; citations 164; chat history 137 conversations, 1,171 messages; share tokens 74 \u2014 74 live, 0 withdrawn; largest document body 90,630 bytes; largest passage 3,806 bytes; stays behind: queue bookkeeping 128.9 GB; snapshot ready: /Users/justinrich/holocron-snapshot (dataset snapshot); exit=0; 1.2G /Users/justinrich/holocron-snapshot",
+   "log": ".gate-judge/20261111T041912Z/step-6-1.pane.txt",
+   "pane_capture": "step-6-1.pane.txt",
+   "pane_capture_sha256": "cf10a2647016eeaf784e8c3928c59d3bf523b538567a4b95a2659d4eb671ad0e"
   },
   {
    "n": 7,
+   "text": "Run `ssh holocron 'export PATH=/usr/local/bin:$PATH; docker start holocron-production-scheduler-1 && docker ps --filter name=holocron-production-scheduler-1 --format \"{{.Status}}\"'` \u2014 prints `holocron-production-scheduler-1` then a status starting `Up`. Then run `./bin/holo migrate inventory --source ~/holocron-snapshot` \u2014 the first line reads `source: snapshot $HOME/holocron-snapshot (taken <the snapshot's UTC time>)`, `What will move` shows the same counts the snapshot printed in step 6, and the last line is `Nothing was changed.`   `exercises: MOVE-001, MOVE-003, MOVE-010, MOVE-011`",
    "type": "terminal",
    "executed": true,
    "result": "fail",
-   "evidence": "scheduler restarted (Up); inventory from the snapshot path reported database holocron does not exist because no snapshot existed"
+   "evidence": "holocron-production-scheduler-1; Up Less than a second (health: starting) \u2014 then the pane ends; no 'source: snapshot \u2026 (taken \u2026)' line, no What will move block and no Nothing was changed.",
+   "log": ".gate-judge/20261111T041912Z/step-7-1.pane.txt",
+   "failure": {
+    "expected": "Run `ssh holocron 'export PATH=/usr/local/bin:$PATH; docker start holocron-production-scheduler-1 && docker ps --filter name=holocron-production-scheduler-1 --format \"{{.Status}}\"'` \u2014 prints `holocron-production-scheduler-1` then a status starting `Up`. Then run `./bin/holo migrate inventory --source ~/holocron-snapshot` \u2014 the first line reads `source: snapshot $HOME/holocron-snapshot (taken <the snapshot's UTC time>)`, `What will move` shows the same counts the snapshot printed in step 6, and the last line is `Nothing was changed.`   `exercises: MOVE-001, MOVE-003, MOVE-010, MOVE-011`",
+    "actual": "holocron-production-scheduler-1; Up Less than a second (health: starting) \u2014 then the pane ends; no 'source: snapshot \u2026 (taken \u2026)' line, no What will move block and no Nothing was changed.",
+    "evidence_pointer": ".gate-judge/20261111T041912Z/step-7-1.pane.txt"
+   }
   },
   {
    "n": 8,
+   "text": "Empty the rehearsal archive: run `./bin/holo migrate reset --env rehearsal; echo \"exit=$?\"` \u2014 prints `rehearsal archive emptied: documents 0, passages 0, file objects 0, vectors 0` then `exit=0`. Then run `./bin/holo migrate reset --env production; echo \"exit=$?\"` \u2014 prints `holo migrate reset: only the rehearsal archive can be emptied` then `exit=2`, and nothing in production changes.   `exercises: LOAD-001`",
    "type": "terminal",
    "executed": true,
    "result": "pass",
-   "evidence": "rehearsal archive emptied: documents 0, passages 0, file objects 0, vectors 0, exit 0; production refused with exit 2"
+   "evidence": "reset: emptied rehearsal \u2014 documents 0, passages 0, file objects 0, vectors 0; rehearsal archive emptied: documents 0, passages 0, file objects 0, vectors 0; exit=0; holo migrate reset: only the rehearsal archive can be emptied; exit=2",
+   "log": ".gate-judge/20261111T041912Z/step-8-1.pane.txt",
+   "pane_capture": "step-8-1.pane.txt",
+   "pane_capture_sha256": "cd447ce6ddd53857257756eab721aaf8d88f69a467afb0b40faea2b3596a94ac"
   },
   {
    "n": 9,
+   "text": "Issue the runner a read key on the empty rehearsal archive and define the `door` helper later steps use: run `export RUN=$(date +%H%M%S); OUT=\"$(./bin/holo clients issue migration-parity-$RUN --scopes archive:read --env rehearsal)\"; export HOLO_ARCHIVE_KEY=\"$(printf '%s\\n' \"$OUT\" | sed -n 's/^secret: //p')\"; export DOOR_R=\"$(printf '%s\\n' \"$OUT\" | sed -n 's/^door: //p')\"; unset OUT; door() { npx -y @modelcontextprotocol/inspector@2.2.0 --cli \"$DOOR_R\" --transport http --header \"Authorization: Bearer $1\" --method \"${@:2}\"; }; test -n \"$HOLO_ARCHIVE_KEY\" && echo \"key-set $DOOR_R\"` \u2014 prints `key-set https://holocron-archive-rehearsal.justin-d51.workers.dev/mcp` and never the secret. The `$RUN` stamp lets the gate be walked twice: `holo clients issue` refuses a name that is already issued and active (`<name> is already issued and active \u2014 no new secret was created.`).   `exercises: LOAD-001`",
    "type": "terminal",
    "executed": true,
    "result": "pass",
-   "evidence": "key-set https://holocron-archive-rehearsal.justin-d51.workers.dev/mcp, secret never printed"
+   "evidence": "key-set https://holocron-archive-rehearsal.justin-d51.workers.dev/mcp; no secret line appears in the pane",
+   "log": ".gate-judge/20261111T041912Z/step-9-1.pane.txt",
+   "pane_capture": "step-9-1.pane.txt",
+   "pane_capture_sha256": "fa1ded79812348664559361422a135478333e3d192aabbefae22d1a85ef2d5ac"
   },
   {
    "n": 10,
+   "text": "With the home fleet's `embed` role running (the old system's side of every known-answer search uses it), run `./bin/holo migrate parity --snapshot ~/holocron-snapshot --env rehearsal --searches ~/known-answers.json; echo \"exit=$?\"` \u2014 `source: snapshot $HOME/holocron-snapshot (\u2026)` and `destination: rehearsal archive holocron-archive-rehearsal (door https://holocron-archive-rehearsal.justin-d51.workers.dev/mcp)`, then under the header `TYPE  SOURCE  DESTINATION  RESULT` one row each for documents, sources, passages, attachments, file objects, share tokens and search vectors, each with the snapshot's count beside `0`, every row whose source count is above 0 reading `differs` (for example `documents  1,886  0  differs`); `left on the old system: chat history 137 conversations, 1,171 chat messages; citations 164 \u2014 the new archive has no table for them yet; the old system keeps them and every snapshot holds a copy`; `known-answer searches: not passed \u2014 0 of 25 found their document on the new archive`; the last line starting `move: not done \u2014 documents differ: source 1,886, destination 0`; `exit=1`.   `exercises: MOVE-006, MOVE-007, MOVE-011, LOAD-001`",
    "type": "terminal",
-   "executed": false,
+   "executed": true,
    "result": "blocked",
-   "evidence": "depends on step 6"
+   "evidence": "holo migrate: the fleet's embed role does not answer, so the old system's side cannot be searched \u2014 no search was compared. Start the home fleet's embed role, then run this again.; exit=4",
+   "log": ".gate-judge/20261111T041912Z/step-10-1.pane.txt",
+   "failure": {
+    "expected": "With the home fleet's `embed` role running (the old system's side of every known-answer search uses it), run `./bin/holo migrate parity --snapshot ~/holocron-snapshot --env rehearsal --searches ~/known-answers.json; echo \"exit=$?\"` \u2014 `source: snapshot $HOME/holocron-snapshot (\u2026)` and `destination: rehearsal archive holocron-archive-rehearsal (door https://holocron-archive-rehearsal.justin-d51.workers.dev/mcp)`, then under the header `TYPE  SOURCE  DESTINATION  RESULT` one row each for documents, sources, passages, attachments, file objects, share tokens and search vectors, each with the snapsh",
+    "actual": "holo migrate: the fleet's embed role does not answer, so the old system's side cannot be searched \u2014 no search was compared. Start the home fleet's embed role, then run this again.; exit=4",
+    "evidence_pointer": ".gate-judge/20261111T041912Z/step-10-1.pane.txt"
+   }
   },
   {
-   "n": 31,
+   "n": 11,
+   "text": "Run `./bin/holo migrate rehearse --dataset snapshot --snapshot ~/holocron-snapshot --env rehearsal; echo \"exit=$?\"` \u2014 one line per stage, in this order: `export:` naming the snapshot's document, source, passage and file-object counts and `creation writer recorded on 0 of <the snapshot's document count from step 6> documents`; `d1-import:` naming the same documents, sources, passages and file objects loaded and `full-text index rebuilt (integrity ok)`; `r2-upload:` reporting all 1,155 of the snapshot's file objects uploaded and verified by reading each back; `embed-queue:` reporting the snapshot's document count from step 6 documents queued for embedding; then the last line `rehearsal copied \u2014 vectors are made in the background; holo migrate vectors --env rehearsal says when every passage has one`; `exit=0`.   `exercises: MOVE-005, MOVE-011, LOAD-002, LOAD-004, LOAD-005`",
    "type": "terminal",
-   "executed": false,
-   "result": "blocked",
-   "evidence": "withdrawn 2026-11-09 by owner ruling"
+   "executed": true,
+   "result": "fail",
+   "evidence": "export: already complete \u2014 nothing changed; d1-import: already complete \u2014 nothing changed; r2-upload: uploaded 796 of 796, re-uploaded 796, already verified 359, verified 1,155 of 1,155; embed-queue: already complete \u2014 nothing changed; rehearsal copied \u2014 vectors are made in the background; holo migrate vectors --env rehearsal says when every passage has one; exit=0",
+   "log": ".gate-judge/20261111T041912Z/step-11-1.pane.txt",
+   "failure": {
+    "expected": "Run `./bin/holo migrate rehearse --dataset snapshot --snapshot ~/holocron-snapshot --env rehearsal; echo \"exit=$?\"` \u2014 one line per stage, in this order: `export:` naming the snapshot's document, source, passage and file-object counts and `creation writer recorded on 0 of <the snapshot's document count from step 6> documents`; `d1-import:` naming the same documents, sources, passages and file objects loaded and `full-text index rebuilt (integrity ok)`; `r2-upload:` reporting all 1,155 of the snapshot's file objects uploaded and verified by reading each back; `embed-queue:` reporting the snapsho",
+    "actual": "export: already complete \u2014 nothing changed; d1-import: already complete \u2014 nothing changed; r2-upload: uploaded 796 of 796, re-uploaded 796, already verified 359, verified 1,155 of 1,155; embed-queue: already complete \u2014 nothing changed; rehearsal copied \u2014 vectors are made in the background; holo migrate vectors --env rehearsal says when every passage has one; exit=0",
+    "evidence_pointer": ".gate-judge/20261111T041912Z/step-11-1.pane.txt"
+   }
   },
   {
-   "n": 32,
+   "n": 12,
+   "text": "Run the same `./bin/holo migrate rehearse --dataset snapshot --snapshot ~/holocron-snapshot --env rehearsal; echo \"exit=$?\"` again \u2014 every stage line reads `already complete \u2014 nothing changed`, then the same `rehearsal copied \u2014 \u2026` last line; `exit=0`.   `exercises: MOVE-011, MOVE-005, LOAD-002, LOAD-004, LOAD-005`",
+   "type": "terminal",
+   "executed": true,
+   "result": "fail",
+   "evidence": "export: already complete \u2014 nothing changed; d1-import: already complete \u2014 nothing changed; r2-upload: uploaded 353 of 353, already verified 802, verified 1,155 of 1,155; embedding jobs queued: 1895; embed-queue: queued 1,895 documents for embedding; exit=0",
+   "log": ".gate-judge/20261111T041912Z/step-12-1.pane.txt",
+   "failure": {
+    "expected": "Run the same `./bin/holo migrate rehearse --dataset snapshot --snapshot ~/holocron-snapshot --env rehearsal; echo \"exit=$?\"` again \u2014 every stage line reads `already complete \u2014 nothing changed`, then the same `rehearsal copied \u2014 \u2026` last line; `exit=0`.   `exercises: MOVE-011, MOVE-005, LOAD-002, LOAD-004, LOAD-005`",
+    "actual": "export: already complete \u2014 nothing changed; d1-import: already complete \u2014 nothing changed; r2-upload: uploaded 353 of 353, already verified 802, verified 1,155 of 1,155; embedding jobs queued: 1895; embed-queue: queued 1,895 documents for embedding; exit=0",
+    "evidence_pointer": ".gate-judge/20261111T041912Z/step-12-1.pane.txt"
+   }
+  },
+  {
+   "n": 13,
+   "text": "Run `(cd packages/archive && npx wrangler d1 execute DB --env rehearsal --remote --json --command \"select count(*) as docs, count(writer_client_id) as with_writer, count(last_editor_client_id) as with_editor from documents\") | grep -E '\"(docs|with_writer|with_editor)\"'` \u2014 `\"docs\": <the snapshot's document count from step 6>`, `\"with_writer\": 0`, `\"with_editor\": 0`.   `exercises: MOVE-005, LOAD-002`",
    "type": "terminal",
    "executed": true,
    "result": "pass",
-   "evidence": "first contact: every number independently confirmed by read-only psql and volume reads, exit 0"
+   "evidence": "\"docs\": 1895; \"with_writer\": 0; \"with_editor\": 0",
+   "log": ".gate-judge/20261111T041912Z/step-13-1.pane.txt",
+   "pane_capture": "step-13-1.pane.txt",
+   "pane_capture_sha256": "470b176675bdc661c77e2c27d52ffe0f39ffcd7fb583323340a5b52d885b8c3b"
+  },
+  {
+   "n": 14,
+   "text": "Check the full-text index and the carried share links: run `cd packages/archive && npx wrangler d1 execute DB --env rehearsal --remote --json --command \"SELECT (SELECT count(*) FROM passages_fts WHERE passages_fts MATCH 'the') AS hits, (SELECT count(*) FROM passages) AS passages, (SELECT count(*) FROM vector_tombstones) AS tombstones, (SELECT count(*) FROM documents WHERE share_token IS NOT NULL) AS tokens\"; cd ../..` \u2014 `passages` equals the passage count the snapshot step printed (11,895 or more), `hits` is at least 90 percent of `passages`, `tombstones` is `0`, and `tokens` equals the share-token count the inventory printed.   `exercises: LOAD-002, MOVE-005`",
+   "type": "terminal",
+   "executed": true,
+   "result": "fail",
+   "evidence": "hits 10628, passages 11935, tombstones 0, tokens 74; 10,628 of 11,935 = 89.0 percent, below the 90 percent the step requires (90 percent would be 10,742)",
+   "log": ".gate-judge/20261111T041912Z/step-14-1.pane.txt",
+   "failure": {
+    "expected": "Check the full-text index and the carried share links: run `cd packages/archive && npx wrangler d1 execute DB --env rehearsal --remote --json --command \"SELECT (SELECT count(*) FROM passages_fts WHERE passages_fts MATCH 'the') AS hits, (SELECT count(*) FROM passages) AS passages, (SELECT count(*) FROM vector_tombstones) AS tombstones, (SELECT count(*) FROM documents WHERE share_token IS NOT NULL) AS tokens\"; cd ../..` \u2014 `passages` equals the passage count the snapshot step printed (11,895 or more), `hits` is at least 90 percent of `passages`, `tombstones` is `0`, and `tokens` equals the share-",
+    "actual": "hits 10628, passages 11935, tombstones 0, tokens 74; 10,628 of 11,935 = 89.0 percent, below the 90 percent the step requires (90 percent would be 10,742)",
+    "evidence_pointer": ".gate-judge/20261111T041912Z/step-14-1.pane.txt"
+   }
+  },
+  {
+   "n": 15,
+   "text": "Check the file bytes: run `cd packages/archive && npx wrangler r2 bucket info holocron-files-rehearsal; cd ../..` \u2014 `object_count: 1155` or more and a `bucket_size` of 503549928 bytes or more (the counters can trail by a few minutes; rerun until they settle; if the R2 counters have not settled after 15 minutes, stop and report the last two readings).   `exercises: LOAD-004`",
+   "type": "terminal",
+   "executed": true,
+   "result": "fail",
+   "evidence": "object_count: 0; bucket_size: 0 B \u2014 read three times at 21:27:58, 21:30:28 and 21:33:02 UTC, all 0 and 0 B",
+   "log": ".gate-judge/20261111T041912Z/step-15-1.pane.txt",
+   "failure": {
+    "expected": "Check the file bytes: run `cd packages/archive && npx wrangler r2 bucket info holocron-files-rehearsal; cd ../..` \u2014 `object_count: 1155` or more and a `bucket_size` of 503549928 bytes or more (the counters can trail by a few minutes; rerun until they settle; if the R2 counters have not settled after 15 minutes, stop and report the last two readings).   `exercises: LOAD-004`",
+    "actual": "object_count: 0; bucket_size: 0 B \u2014 read three times at 21:27:58, 21:30:28 and 21:33:02 UTC, all 0 and 0 B",
+    "evidence_pointer": ".gate-judge/20261111T041912Z/step-15-1.pane.txt"
+   }
+  },
+  {
+   "n": 16,
+   "text": "Wait for the embedding queue: run `cd packages/archive && npx wrangler d1 execute DB --env rehearsal --remote --json --command \"SELECT count(*) AS not_complete FROM embedding_jobs WHERE status != 'complete'\"; cd ../..` every few minutes until it prints `\"not_complete\": 0` (the rehearsal Worker's minute cron embeds 25 documents a pass, about 76 minutes for 1,886 documents; this wait is the longest in the gate; if `not_complete` is not 0 after 120 minutes, stop and print the failing job ids and document ids).   `exercises: LOAD-005`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "poll 1 \"results\": \"not_complete\": 0",
+   "log": ".gate-judge/20261111T041912Z/step-16-1.pane.txt",
+   "pane_capture": "step-16-1.pane.txt",
+   "pane_capture_sha256": "7bfe5edb905d54a06892f728a16bb6ad24ef6bd94b416471ae675a6e173a2393"
+  },
+  {
+   "n": 17,
+   "text": "Check the index state: run `cd packages/archive && npx wrangler vectorize info holocron-archive-passages-rehearsal --json; cd ../..` \u2014 `vectorCount` equals the `passages` number from step 14.   `exercises: LOAD-005`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "dimensions 1024; vectorCount 11935; processedUpToDatetime 2026-11-11T19:05:50.214Z; processedUpToMutation a109581d-6255-4adc-b116-db060e87e2fc",
+   "log": ".gate-judge/20261111T041912Z/step-17-1.pane.txt",
+   "pane_capture": "step-17-1.pane.txt",
+   "pane_capture_sha256": "18d01a3c15fe965fa6928913c9bb0282ec3d72bd154806a711e6137b64a64b7d"
+  },
+  {
+   "n": 18,
+   "text": "Check the embedding jobs: run `cd packages/archive && npx wrangler d1 execute DB --env rehearsal --remote --json --command \"SELECT status, embedding_space_id, count(*) AS n FROM embedding_jobs GROUP BY status, embedding_space_id\"; cd ../..` \u2014 exactly one row: `complete`, `cf-bge-large-en-v1.5`, with `n` equal to the document count.   `exercises: LOAD-005`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "one row: status complete, embedding_space_id cf-bge-large-en-v1.5, n 1895",
+   "log": ".gate-judge/20261111T041912Z/step-18-1.pane.txt",
+   "pane_capture": "step-18-1.pane.txt",
+   "pane_capture_sha256": "d8593ee377aaf0bc12e4651279421668e792b3e1167ee7aaae7b985800dcc090"
+  },
+  {
+   "n": 19,
+   "text": "Check every vector by id: run `./bin/holo migrate vectors --env rehearsal; echo \"exit=$?\"` \u2014 prints `vectors: <N> of <N> passages, missing 0, extra 0` (N is the passage count of the snapshot from step 6) and `local-fleet embedding calls: 0`, then `exit=0`.   `exercises: LOAD-005, LOAD-001`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "vectors: 11935 of 11935 passages, missing 0, extra 0; local-fleet embedding calls: 0; space: cf-bge-large-en-v1.5; vectorCount: 11,935; embedding jobs: complete 1,895; exit=0",
+   "log": ".gate-judge/20261111T041912Z/step-19-1.pane.txt",
+   "pane_capture": "step-19-1.pane.txt",
+   "pane_capture_sha256": "c07f4c16c13deeeb79639a39592649b04e91617f7bb7945eaaae92f145df38b2"
+  },
+  {
+   "n": 20,
+   "text": "Ask the rehearsal door for one migrated passage by its own re-created vector, in the space Sprint 02 pinned: run `export P=\"$(cd packages/archive && npx wrangler d1 execute DB --env rehearsal --remote --json --command \"SELECT id FROM passages ORDER BY id LIMIT 1\" | python3 -c 'import json,sys; print(json.load(sys.stdin)[0][\"results\"][0][\"id\"])')\"`, then `export VEC=\"$(cd packages/archive && npx wrangler vectorize get-vectors holocron-archive-passages-rehearsal --ids \"$P\" | python3 -c 'import json,sys; print(json.dumps(json.load(sys.stdin)[0][\"values\"]))')\"`, then `door \"$HOLO_ARCHIVE_KEY\" tools/call --tool-name search_vector --tool-arg \"embedding=$VEC\" --tool-arg embeddingSpaceId=cf-bge-large-en-v1.5 --tool-arg limit=3 | python3 -c 'import json,sys,os; r=json.load(sys.stdin)[\"structuredContent\"][\"results\"][0]; print(r[\"_id\"]==os.environ[\"P\"], r[\"title\"].startswith(\"Document: \"), r[\"score\"]>0.99)'` \u2014 prints `True True True`: the vector re-created remotely for that passage sits in the rehearsal index under the passage's own id, and `search_vector` with the live space id answers it first, titled `Document: <its document's title> | Passage i/n`.   Structured-output requirement: assert on a documented JSON field (`wrangler \u2026 --json` or the door's `structuredContent`), not on sliced stdout; pass structured tool arguments as a JSON file or the documented `--tool-arg` form.   `exercises: LOAD-005, LOAD-002, LOAD-001`",
+   "type": "terminal",
+   "executed": true,
+   "result": "fail",
+   "evidence": "the pane stops after the P assignment (the only output is the wrangler config warning); no VEC value, no door tools/call and no True True True",
+   "log": ".gate-judge/20261111T041912Z/step-20-1.pane.txt",
+   "failure": {
+    "expected": "Ask the rehearsal door for one migrated passage by its own re-created vector, in the space Sprint 02 pinned: run `export P=\"$(cd packages/archive && npx wrangler d1 execute DB --env rehearsal --remote --json --command \"SELECT id FROM passages ORDER BY id LIMIT 1\" | python3 -c 'import json,sys; print(json.load(sys.stdin)[0][\"results\"][0][\"id\"])')\"`, then `export VEC=\"$(cd packages/archive && npx wrangler vectorize get-vectors holocron-archive-passages-rehearsal --ids \"$P\" | python3 -c 'import json,sys; print(json.dumps(json.load(sys.stdin)[0][\"values\"]))')\"`, then `door \"$HOLO_ARCHIVE_KEY\" tool",
+    "actual": "the pane stops after the P assignment (the only output is the wrangler config warning); no VEC value, no door tools/call and no True True True",
+    "evidence_pointer": ".gate-judge/20261111T041912Z/step-20-1.pane.txt"
+   }
+  },
+  {
+   "n": 21,
+   "text": "Run `./bin/holo migrate searches --snapshot ~/holocron-snapshot --env rehearsal --searches ~/known-answers.json; echo \"exit=$?\"` \u2014 the header lines `door: https://holocron-archive-rehearsal.justin-d51.workers.dev/mcp` and `old system: snapshot $HOME/holocron-snapshot`; then 25 lines, one per search in file order (`q01` \u2026 `q25`), each `found at <n> of 10` with n of 10 or better, the old system's top document and, where it differs, the new archive's, named by title, and the search's own words; the search whose words appear nowhere in its document adds `found by meaning alone`; then `known-answer searches: passed \u2014 25 of 25 found their document on the new archive, <k> of 25 have the old system's top document, <m> found by meaning alone (<their ids>)` with k of 20 or more and m of 1 or more; `exit=0`.   `exercises: MOVE-007, MOVE-010, MOVE-005, LOAD-002, LOAD-005, LOAD-001`",
+   "type": "terminal",
+   "executed": true,
+   "result": "fail",
+   "evidence": "door: https://holocron-archive-rehearsal.justin-d51.workers.dev/mcp; old system: snapshot /Users/justinrich/holocron-snapshot; q01 found at 5 of 10; q02, q03, q08, q09, q15, q16, q24, q25 'not found in the first 10'; known-answer searches: not passed \u2014 17 of 25 found their document on the new archive (q02, q03, q08, q09, q15, q16, q24, q25 did not); only 12 of 25 have the old system's top document; none was found by meaning alone; exit=1",
+   "log": ".gate-judge/20261111T041912Z/step-21-1.pane.txt",
+   "failure": {
+    "expected": "Run `./bin/holo migrate searches --snapshot ~/holocron-snapshot --env rehearsal --searches ~/known-answers.json; echo \"exit=$?\"` \u2014 the header lines `door: https://holocron-archive-rehearsal.justin-d51.workers.dev/mcp` and `old system: snapshot $HOME/holocron-snapshot`; then 25 lines, one per search in file order (`q01` \u2026 `q25`), each `found at <n> of 10` with n of 10 or better, the old system's top document and, where it differs, the new archive's, named by title, and the search's own words; the search whose words appear nowhere in its document adds `found by meaning alone`; then `known-answer",
+    "actual": "door: https://holocron-archive-rehearsal.justin-d51.workers.dev/mcp; old system: snapshot /Users/justinrich/holocron-snapshot; q01 found at 5 of 10; q02, q03, q08, q09, q15, q16, q24, q25 'not found in the first 10'; known-answer searches: not passed \u2014 17 of 25 found their document on the new archive (q02, q03, q08, q09, q15, q16, q24, q25 did not); only 12 of 25 have the old system's top document; none was found by meaning alone; exit=1",
+    "evidence_pointer": ".gate-judge/20261111T041912Z/step-21-1.pane.txt"
+   }
+  },
+  {
+   "n": 22,
+   "text": "Check the meaning-alone search against the rehearsal door's word index, the way any MCP client would: run `S=\"$(./bin/holo migrate searches --snapshot ~/holocron-snapshot --env rehearsal --searches ~/known-answers.json --json)\"; export Q=\"$(printf '%s' \"$S\" | jq -r '[.searches[] | select(.meaning_alone)][0].query')\"; export K=\"$(printf '%s' \"$S\" | jq -r '[.searches[] | select(.meaning_alone)][0].document_id')\"; unset S`, then `door \"$HOLO_ARCHIVE_KEY\" tools/call --tool-name search_fts --tool-arg query=\"$Q\" | python3 -c 'import json,sys; print(json.load(sys.stdin)[\"structuredContent\"][\"totalResults\"])'` and `door \"$HOLO_ARCHIVE_KEY\" tools/call --tool-name search_fts --tool-arg query=the | python3 -c 'import json,sys; print(json.load(sys.stdin)[\"structuredContent\"][\"totalResults\"])'` \u2014 the first prints `0` for the named document's passages (the document's own text holds none of the search's words, which is the guarantee the owner instruction gives; other documents may hold them, so this is not an archive-wide check), so the word half of `hybrid_search` contributed nothing and the second prints a number of 1 or more (the word index is loaded, so that 0 is real).   Structured-output requirement: assert on the door's documented `structuredContent` fields, not on sliced stdout; pass structured tool arguments as a JSON file or the documented `--tool-arg` form.   `exercises: MOVE-007, LOAD-002`",
+   "type": "terminal",
+   "executed": true,
+   "result": "fail",
+   "evidence": "the pane prints nothing between the Q/K export and __S22_DONE__; no 0 from the named document's search_fts and no number of 1 or more from search_fts 'the'",
+   "log": ".gate-judge/20261111T041912Z/step-22-1.pane.txt",
+   "failure": {
+    "expected": "Check the meaning-alone search against the rehearsal door's word index, the way any MCP client would: run `S=\"$(./bin/holo migrate searches --snapshot ~/holocron-snapshot --env rehearsal --searches ~/known-answers.json --json)\"; export Q=\"$(printf '%s' \"$S\" | jq -r '[.searches[] | select(.meaning_alone)][0].query')\"; export K=\"$(printf '%s' \"$S\" | jq -r '[.searches[] | select(.meaning_alone)][0].document_id')\"; unset S`, then `door \"$HOLO_ARCHIVE_KEY\" tools/call --tool-name search_fts --tool-arg query=\"$Q\" | python3 -c 'import json,sys; print(json.load(sys.stdin)[\"structuredContent\"][\"totalRes",
+    "actual": "the pane prints nothing between the Q/K export and __S22_DONE__; no 0 from the named document's search_fts and no number of 1 or more from search_fts 'the'",
+    "evidence_pointer": ".gate-judge/20261111T041912Z/step-22-1.pane.txt"
+   }
+  },
+  {
+   "n": 23,
+   "text": "Run `door \"$HOLO_ARCHIVE_KEY\" tools/call --tool-name hybrid_search --tool-arg query=\"$Q\" --tool-arg scope=documents --tool-arg limit=10 | python3 -c 'import json,sys; rows=json.load(sys.stdin)[\"structuredContent\"][\"results\"]; print(any(r.get(\"documentId\") == sys.argv[1] for r in rows))' \"$K\"` \u2014 prints `True`: the rehearsal door itself, called by an MCP client that is not the runner, finds that search's known document in its first 10 results under the id it had on the old system.   `exercises: MOVE-005, LOAD-002, LOAD-005`",
+   "type": "terminal",
+   "executed": true,
+   "result": "fail",
+   "evidence": "{\"error\":{\"code\":\"tool_is_error\",\"message\":\"Tool 'hybrid_search' returned isError:true.\"}} and KeyError: 'structuredContent'; no True printed",
+   "log": ".gate-judge/20261111T041912Z/step-23-1.pane.txt",
+   "failure": {
+    "expected": "Run `door \"$HOLO_ARCHIVE_KEY\" tools/call --tool-name hybrid_search --tool-arg query=\"$Q\" --tool-arg scope=documents --tool-arg limit=10 | python3 -c 'import json,sys; rows=json.load(sys.stdin)[\"structuredContent\"][\"results\"]; print(any(r.get(\"documentId\") == sys.argv[1] for r in rows))' \"$K\"` \u2014 prints `True`: the rehearsal door itself, called by an MCP client that is not the runner, finds that search's known document in its first 10 results under the id it had on the old system.   `exercises: MOVE-005, LOAD-002, LOAD-005`",
+    "actual": "{\"error\":{\"code\":\"tool_is_error\",\"message\":\"Tool 'hybrid_search' returned isError:true.\"}} and KeyError: 'structuredContent'; no True printed",
+    "evidence_pointer": ".gate-judge/20261111T041912Z/step-23-1.pane.txt"
+   }
+  },
+  {
+   "n": 24,
+   "text": "Prove a refused key is never reported as misses: run `R2=\"$(./bin/holo clients issue migration-parity-revoked-$RUN --scopes archive:read --env rehearsal | sed -n 's/^secret: //p')\"; ./bin/holo clients revoke migration-parity-revoked-$RUN --env rehearsal; HOLO_ARCHIVE_KEY=\"$R2\" ./bin/holo migrate searches --snapshot ~/holocron-snapshot --env rehearsal --searches ~/known-answers.json; echo \"exit=$?\"; unset R2` \u2014 the revoke prints `revoked migration-parity-revoked-<RUN> <today's date> UTC`; the searches run prints one line naming `KEY_REVOKED` and `no search was run` and a next-step line suggesting `holo clients issue <new name> --scopes archive:read --env rehearsal`, prints no `q01` line, no `not found` and no `of 25 found` count, and ends `exit=4`. Your own key `migration-parity-<RUN>` is untouched.   `exercises: MOVE-007`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "revoked migration-parity-revoked-124359 2026-11-11 UTC; holo migrate: the rehearsal door refused the key in HOLO_ARCHIVE_KEY (KEY_REVOKED) \u2014 no search was run. Issue a new read key with: holo clients issue <new name> --scopes archive:read --env rehearsal.; exit=4",
+   "log": ".gate-judge/20261111T041912Z/step-24-1.pane.txt",
+   "pane_capture": "step-24-1.pane.txt",
+   "pane_capture_sha256": "5c9227807873a51ea433a9854c1f72f80786864787e9da584f084a47b141ef61"
+  },
+  {
+   "n": 25,
+   "text": "Run `./bin/holo migrate parity --snapshot ~/holocron-snapshot --env rehearsal --searches ~/known-answers.json; echo \"exit=$?\"` \u2014 every row under `TYPE  SOURCE  DESTINATION  RESULT` reads `same` with equal counts on both sides: documents 1,886 or more, sources, passages 11,895 or more, attachments, file objects 1,155, `share tokens  72  72  same \u2014 72 of 72 links identical (same token, same document, same live state)` (the snapshot's share-token count on both sides), and `search vectors  11,895  11,895  same \u2014 every id matches a passage`; then `left on the old system: chat history 137 conversations, 1,171 chat messages; citations 164 \u2014 the new archive has no table for them yet; the old system keeps them and every snapshot holds a copy`; `creation writer recorded on 0 of 1,886 imported documents`; the step-21 `known-answer searches: passed \u2014 \u2026` line; last line `move: done`; `exit=0`.   `exercises: MOVE-006, MOVE-007, MOVE-011, SHR-001, MOVE-005, LOAD-002, LOAD-004, LOAD-005`",
+   "type": "terminal",
+   "executed": true,
+   "result": "fail",
+   "evidence": "documents 1,895 1,895 same; sources 1,878 1,878 same; passages 11,935 11,935 same; attachments 0 0 same; file objects 1,155 1,155 same; share tokens 74 74 same \u2014 74 of 74 links identical (same token, same document, same live state); search vectors 11,935 11,935 same \u2014 every id matches a passage; creation writer recorded on 0 of 1,895 imported documents; known-answer searches: not passed \u2014 17 of 25 found their document on the new archive; only 12 of 25 have the old system's top document; none was found by meaning alone; move: not done \u2014 known-answer searches not passed; exit=1",
+   "log": ".gate-judge/20261111T041912Z/step-25-1.pane.txt",
+   "failure": {
+    "expected": "Run `./bin/holo migrate parity --snapshot ~/holocron-snapshot --env rehearsal --searches ~/known-answers.json; echo \"exit=$?\"` \u2014 every row under `TYPE  SOURCE  DESTINATION  RESULT` reads `same` with equal counts on both sides: documents 1,886 or more, sources, passages 11,895 or more, attachments, file objects 1,155, `share tokens  72  72  same \u2014 72 of 72 links identical (same token, same document, same live state)` (the snapshot's share-token count on both sides), and `search vectors  11,895  11,895  same \u2014 every id matches a passage`; then `left on the old system: chat history 137 conversati",
+    "actual": "documents 1,895 1,895 same; sources 1,878 1,878 same; passages 11,935 11,935 same; attachments 0 0 same; file objects 1,155 1,155 same; share tokens 74 74 same \u2014 74 of 74 links identical (same token, same document, same live state); search vectors 11,935 11,935 same \u2014 every id matches a passage; creation writer recorded on 0 of 1,895 imported documents; known-answer searches: not passed \u2014 17 of 25 found their document on the new archive; only 12 of 25 have the old system's top document; none was found by meaning alone; move: not done \u2014 known-answer searches not passed; exit=1",
+    "evidence_pointer": ".gate-judge/20261111T041912Z/step-25-1.pane.txt"
+   }
+  },
+  {
+   "n": 26,
+   "text": "Drop one file from the new archive: run `cd packages/archive && F=$(npx wrangler d1 execute DB --env rehearsal --remote --json --command \"select r2_key from file_objects order by id limit 1\" | grep -o '\"r2_key\": *\"[^\"]*\"' | sed 's/.*: *\"//; s/\"$//') && npx wrangler r2 object delete \"holocron-files-rehearsal/$F\" --remote; cd ../..` \u2014 wrangler reports the object deleted. Then run `./bin/holo migrate parity --snapshot ~/holocron-snapshot --env rehearsal --searches ~/known-answers.json; echo \"exit=$?\"` \u2014 a row `file objects  N  N-1  differs`, every other row `same`, last line `move: not done \u2014 file objects differ: source N, destination N-1`, `exit=1`.   `exercises: MOVE-006, MOVE-011`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "Deleting object \"files/9c9c35d3e196e15340aaf7b49f4c2589ea5472144b783afe4c3f077c505072a0\" from bucket \"holocron-files-rehearsal\".; Delete complete.; file objects 1,155 1,154 differs; all other rows same; move: not done \u2014 file objects differ: source 1155, destination 1154; exit=1",
+   "log": ".gate-judge/20261111T041912Z/step-26-1.pane.txt",
+   "pane_capture": "step-26-1.pane.txt",
+   "pane_capture_sha256": "ab4a922261703c3d6fd1f26e716f13524130078a933faf98fe1cde653e129789"
+  },
+  {
+   "n": 27,
+   "text": "Restore it: run `./bin/holo migrate rehearse --dataset snapshot --snapshot ~/holocron-snapshot --env rehearsal` \u2014 the `r2-upload:` line reports 1 object uploaded and N-1 already verified, every one of the N verified, and every other stage `already complete \u2014 nothing changed`. Then run `./bin/holo migrate parity --snapshot ~/holocron-snapshot --env rehearsal --searches ~/known-answers.json; echo \"exit=$?\"` \u2014 `file objects  N  N  same`, last line `move: done`, `exit=0`.   `exercises: MOVE-006, MOVE-005, MOVE-011, LOAD-004`",
+   "type": "terminal",
+   "executed": true,
+   "result": "fail",
+   "evidence": "export: already complete \u2014 nothing changed; d1-import: already complete \u2014 nothing changed; holo migrate: CF_API_UNAVAILABLE: wrangler r2 object get holocron-files-rehearsal/files/98bf46ddfa302a77094fd8fc48bf6e1d14969b6a6050ec1b7a6eb921ffa76fcc exited 1: - Firewall or VPN blocking the request | - Network proxy configuration issues | \u2718 [ERROR] fetch failed; exit=4; then parity: file objects 1,155 1,154 differs; move: not done \u2014 file objects differ: source 1155, destination 1154; exit=1",
+   "log": ".gate-judge/20261111T041912Z/step-27-1.pane.txt",
+   "failure": {
+    "expected": "Restore it: run `./bin/holo migrate rehearse --dataset snapshot --snapshot ~/holocron-snapshot --env rehearsal` \u2014 the `r2-upload:` line reports 1 object uploaded and N-1 already verified, every one of the N verified, and every other stage `already complete \u2014 nothing changed`. Then run `./bin/holo migrate parity --snapshot ~/holocron-snapshot --env rehearsal --searches ~/known-answers.json; echo \"exit=$?\"` \u2014 `file objects  N  N  same`, last line `move: done`, `exit=0`.   `exercises: MOVE-006, MOVE-005, MOVE-011, LOAD-004`",
+    "actual": "export: already complete \u2014 nothing changed; d1-import: already complete \u2014 nothing changed; holo migrate: CF_API_UNAVAILABLE: wrangler r2 object get holocron-files-rehearsal/files/98bf46ddfa302a77094fd8fc48bf6e1d14969b6a6050ec1b7a6eb921ffa76fcc exited 1: - Firewall or VPN blocking the request | - Network proxy configuration issues | \u2718 [ERROR] fetch failed; exit=4; then parity: file objects 1,155 1,154 differs; move: not done \u2014 file objects differ: source 1155, destination 1154; exit=1",
+    "evidence_pointer": ".gate-judge/20261111T041912Z/step-27-1.pane.txt"
+   }
+  },
+  {
+   "n": 28,
+   "text": "Turn one carried link private on the new archive only, then check again: run `export D=$(cd packages/archive && npx wrangler d1 execute holocron-archive-rehearsal --env rehearsal --remote --json --command \"SELECT id FROM documents WHERE share_token IS NOT NULL ORDER BY id LIMIT 1\" | jq -r '.[0].results[0].id') && (cd packages/archive && npx wrangler d1 execute holocron-archive-rehearsal --env rehearsal --remote --json --command \"UPDATE documents SET is_public = 0 WHERE id = '$D'\" | jq '.[0].meta.changes')` \u2014 prints `1`. Then run `./bin/holo migrate parity --snapshot ~/holocron-snapshot --env rehearsal --searches ~/known-answers.json --json | jq -c '{move, identical: .share_links.identical, live: .share_links.live, differences: [.share_links.differences[] | {same_document: (.document_id == env.D), change, shown: (.token | length)}], matches: .share_links.matches}'` \u2014 prints `{\"move\":\"not done\",\"identical\":71,\"live\":{\"source\":72,\"destination\":71},\"differences\":[{\"same_document\":true,\"change\":\"live_state_changed\",\"shown\":9}],\"matches\":false}` (with the snapshot's number N, `identical` reads N-1 and `live.destination` N-1). Both sides still hold N links, so a count-only check would have called this move done; `shown` 9 is the link's first 8 characters and `\u2026`, never the whole link.   `exercises: SHR-001, MOVE-006`",
+   "type": "terminal",
+   "executed": true,
+   "result": "fail",
+   "evidence": "1 (the UPDATE's meta.changes); then the pane ends \u2014 no {\"move\":\"not done\",\"identical\":71,\u2026,\"differences\":[\u2026],\"matches\":false} object was printed",
+   "log": ".gate-judge/20261111T041912Z/step-28-1.pane.txt",
+   "failure": {
+    "expected": "Turn one carried link private on the new archive only, then check again: run `export D=$(cd packages/archive && npx wrangler d1 execute holocron-archive-rehearsal --env rehearsal --remote --json --command \"SELECT id FROM documents WHERE share_token IS NOT NULL ORDER BY id LIMIT 1\" | jq -r '.[0].results[0].id') && (cd packages/archive && npx wrangler d1 execute holocron-archive-rehearsal --env rehearsal --remote --json --command \"UPDATE documents SET is_public = 0 WHERE id = '$D'\" | jq '.[0].meta.changes')` \u2014 prints `1`. Then run `./bin/holo migrate parity --snapshot ~/holocron-snapshot --env r",
+    "actual": "1 (the UPDATE's meta.changes); then the pane ends \u2014 no {\"move\":\"not done\",\"identical\":71,\u2026,\"differences\":[\u2026],\"matches\":false} object was printed",
+    "evidence_pointer": ".gate-judge/20261111T041912Z/step-28-1.pane.txt"
+   }
+  },
+  {
+   "n": 29,
+   "text": "Restore that link and check: run `(cd packages/archive && npx wrangler d1 execute holocron-archive-rehearsal --env rehearsal --remote --json --command \"UPDATE documents SET is_public = 1 WHERE id = '$D'\" | jq '.[0].meta.changes')` \u2014 prints `1`. Then run `./bin/holo migrate parity --snapshot ~/holocron-snapshot --env rehearsal --searches ~/known-answers.json --json | jq -c '{move, identical: .share_links.identical, differences: .share_links.differences, matches: .share_links.matches}'` \u2014 prints `{\"move\":\"done\",\"identical\":72,\"differences\":[],\"matches\":true}` (72, or the snapshot's own number).   `exercises: SHR-001, MOVE-006`",
+   "type": "terminal",
+   "executed": true,
+   "result": "fail",
+   "evidence": "1 (the UPDATE's meta.changes); then the pane ends \u2014 no {\"move\":\"done\",\"identical\":72,\"differences\":[],\"matches\":true} was printed",
+   "log": ".gate-judge/20261111T041912Z/step-29-1.pane.txt",
+   "failure": {
+    "expected": "Restore that link and check: run `(cd packages/archive && npx wrangler d1 execute holocron-archive-rehearsal --env rehearsal --remote --json --command \"UPDATE documents SET is_public = 1 WHERE id = '$D'\" | jq '.[0].meta.changes')` \u2014 prints `1`. Then run `./bin/holo migrate parity --snapshot ~/holocron-snapshot --env rehearsal --searches ~/known-answers.json --json | jq -c '{move, identical: .share_links.identical, differences: .share_links.differences, matches: .share_links.matches}'` \u2014 prints `{\"move\":\"done\",\"identical\":72,\"differences\":[],\"matches\":true}` (72, or the snapshot's own number). ",
+    "actual": "1 (the UPDATE's meta.changes); then the pane ends \u2014 no {\"move\":\"done\",\"identical\":72,\"differences\":[],\"matches\":true} was printed",
+    "evidence_pointer": ".gate-judge/20261111T041912Z/step-29-1.pane.txt"
+   }
+  },
+  {
+   "n": 30,
+   "text": "Run `./bin/holo migrate delta-time --snapshot ~/holocron-snapshot --env rehearsal --days 7; echo \"exit=$?\"` \u2014 `catch-up copy of <d> documents, <p> passages, <f> file objects (the 7 days before the snapshot)` with d of 0 or more \u2014 when no rows changed in the window the command prints `0 documents changed in the window` and exits 0; one timing line each for `export`, `delta import` (with rows per second for each table), `files`, `vectors` (until every replayed document's embedding job is complete) and `counts`; `total <s> s (<m> min <s> s) \u2014 inside the 10-minute cutover pause` (or `\u2014 longer than the 10-minute cutover pause by \u2026`, which is a finding for Sprint 07, not a failure of this step); `recorded in $HOME/holocron-snapshot/delta-timing.json`; `exit=0`. Then run `./bin/holo migrate parity --snapshot ~/holocron-snapshot --env rehearsal --searches ~/known-answers.json; echo \"exit=$?\"` again \u2014 last line `move: done`.   `exercises: MOVE-008, LOAD-003, LOAD-002, LOAD-004, MOVE-006`",
+   "type": "terminal",
+   "executed": true,
+   "result": "fail",
+   "evidence": "removed 11 documents, 52 passages, 0 file objects and their vectors; catch-up copy of 11 documents, 52 passages, 0 file objects (the 7 days before the snapshot); export 0.4 s; delta import 2.0 s (documents 8 a second, sources 8 a second, passages 36 a second); files 2761.2 s; vectors 0.4 s; counts 96.9 s; total 2861 s (47 min 41 s) \u2014 longer than the 10-minute cutover pause by 37 min 41 s; recorded in /Users/justinrich/holocron-snapshot/delta-timing.json; exit=0; then parity last line move: not done \u2014 known-answer searches not passed: 17 of 25; exit=1",
+   "log": ".gate-judge/20261111T041912Z/step-30-1.pane.txt",
+   "failure": {
+    "expected": "Run `./bin/holo migrate delta-time --snapshot ~/holocron-snapshot --env rehearsal --days 7; echo \"exit=$?\"` \u2014 `catch-up copy of <d> documents, <p> passages, <f> file objects (the 7 days before the snapshot)` with d of 0 or more \u2014 when no rows changed in the window the command prints `0 documents changed in the window` and exits 0; one timing line each for `export`, `delta import` (with rows per second for each table), `files`, `vectors` (until every replayed document's embedding job is complete) and `counts`; `total <s> s (<m> min <s> s) \u2014 inside the 10-minute cutover pause` (or `\u2014 longer than",
+    "actual": "removed 11 documents, 52 passages, 0 file objects and their vectors; catch-up copy of 11 documents, 52 passages, 0 file objects (the 7 days before the snapshot); export 0.4 s; delta import 2.0 s (documents 8 a second, sources 8 a second, passages 36 a second); files 2761.2 s; vectors 0.4 s; counts 96.9 s; total 2861 s (47 min 41 s) \u2014 longer than the 10-minute cutover pause by 37 min 41 s; recorded in /Users/justinrich/holocron-snapshot/delta-timing.json; exit=0; then parity last line move: not done \u2014 known-answer searches not passed: 17 of 25; exit=1",
+    "evidence_pointer": ".gate-judge/20261111T041912Z/step-30-1.pane.txt"
+   }
+  },
+  {
+   "n": 31,
+   "text": "**WITHDRAWN 2026-11-09 (owner ruling: Cloudflare only, no OpenAI). Do not run this step.** Kept for the record only. Original text: Rebuild into a second index as if parity had failed: run `cd packages/archive && npx wrangler vectorize info holocron-archive-passages-rehearsal --json; cd ../..` and write down `vectorCount` and `processedUpToMutation`. With `OPENAI_API_KEY` set in your shell (owner question), run `./bin/holo migrate reembed --env rehearsal --provider openai --force-primary-failure --into holocron-archive-passages-rehearsal-oai; echo \"exit=$?\"` \u2014 prints `rebuilt <P> of <P> passages into holocron-archive-passages-rehearsal-oai (1536 dimensions)` with P the snapshot's passage count, and `missing 0, extra 0`, then `exit=0`. Then run the same `vectorize info` command again \u2014 `vectorCount` and `processedUpToMutation` equal the two values you wrote down.   `exercises: LOAD-006, LOAD-005`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "86:- [ ] 31. **WITHDRAWN 2026-11-09 (owner ruling: Cloudflare only, no OpenAI). Do not run this step.** Kept for the record only.; gate step 31 is withdrawn** (it is kept below for the record and must not be run); exit=0",
+   "log": ".gate-judge/20261111T041912Z/step-31-1.pane.txt",
+   "pane_capture": "step-31-1.pane.txt",
+   "pane_capture_sha256": "3573a59300884682bc852b955d16f9e61da5bfdaf53ebd99e1b4c04ad6d9c9a7"
+  },
+  {
+   "n": 32,
+   "text": "First contact \u2014 inventory leg \u2014 on your own Mac as it is: open a new Terminal window (your own login shell, PATH, SSH config and profile; nothing exported by the steps above, nothing seeded) and run `holo migrate inventory; echo \"exit=$?\"` (if `holo` is not on your PATH, `~/Projects/holocron/bin/holo migrate inventory; echo \"exit=$?\"`). It only reads: nothing on this Mac, in the old system's database or file store on the holocron host, or on any archive changes, and it stops before any copy. Promise (UC-MIGR-01): \"The operator sees what will move before anything moves.\" The copy and parity legs are demonstrated by steps 11\u201330 on the operator's machine. You see, about the old system your own `ssh holocron` reaches today: a first line `source: ssh://holocron (the old system, read <now>)`; `What will move` with that day's document count (1,886 or more), `file objects 1,155 \u2014 503.5 MB (503,549,928 bytes); bytes found for 1,155 of 1,155` and the share tokens; `What stays behind on purpose` naming the queue bookkeeping and its size in GB, and the chat history and citations with their reason; `What is still unknown` with whatever is still unknown about that machine today; `Nothing was changed.`; and `exit=0`. If your SSH config cannot reach `holocron`, you see instead one line starting `holo migrate: cannot reach the old system` naming the SSH error and `Nothing was read.`, and `exit=4`.   `exercises: MOVE-001, MOVE-002, MOVE-010`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "holo on PATH at /Users/justinrich/.local/bin/holo; source: ssh://holocron (the old system, read 2026-11-11T21:26:17Z); documents 1,896; sources 1,879; passages 11,937; attachments 0; file objects 1,155 \u2014 503.5 MB (503,549,928 bytes); bytes found for 1,155 of 1,155; share tokens 74 (the public links in circulation; all 74 are live); queue bookkeeping 130.3 GB; chat history 137 conversations, 1,171 chat messages; citations 164; withdrawn share links and the 1,155 file objects / 0 attachments under What is still unknown; Nothing was changed.; exit=0",
+   "log": ".gate-judge/20261111T041912Z/step-32-1.pane.txt",
+   "pane_capture": "step-32-1.pane.txt",
+   "pane_capture_sha256": "c573b8b94c9b5f9cdafeb015232a1d144cb58f805cea6e18ce45f5d8ef524826"
   }
- ],
- "failure": {
-  "expected": "step 6 prints snapshot ready and exit 0",
-  "actual": "the copy aborts: first on a pg_restore schema error (fixed), then on a refused Cloudflare credential",
-  "evidence_pointer": ".gate-judge/20261110T122244Z/step-6.pane.txt",
-  "root_cause_hypothesis": "HYPOTHESIS: the product refreshes the stored OAuth token in memory only, so the rotated refresh token is never written back and the machine's login dies after the first refresh",
-  "remedy_suggestion": "HYPOTHESIS: persist the rotated token, or run the gate with a scoped CLOUDFLARE_API_TOKEN",
-  "remedy_file_guess": "HYPOTHESIS: packages/platform/src/migrate/load/cf-api.ts:257-289"
- }
+ ]
 }

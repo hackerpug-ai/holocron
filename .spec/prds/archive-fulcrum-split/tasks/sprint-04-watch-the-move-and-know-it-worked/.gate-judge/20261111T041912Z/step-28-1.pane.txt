@@ -1,0 +1,50 @@
+justinrich@laptop holocron % cd /Users/justinrich/Projects/holocron; export D=$(cd packages/archive && npx wrangler d1 execute holocron-archive-rehearsal --env rehearsal --remote --json --command "SELECT id FROM document
+s WHERE share_token IS NOT NULL ORDER BY id LIMIT 1" | jq -r '.[0].results[0].id') && (cd packages/archive && npx wrangler d1 execute holocron-archive-rehearsal --env rehearsal --remote --json --command "UPDATE documents
+ SET is_public = 0 WHERE id = '$D'" | jq '.[0].meta.changes'); echo "__S28""_DONE__"
+▲ [WARNING] Processing wrangler.jsonc configuration:
+
+
+    - "env.rehearsal" environment configuration
+      - The following vars exist at the top level, but not on "env.rehearsal.vars".
+        This is probably not what you want, since "vars" configuration is not inherited by environments.
+        Please add these vars to "env.rehearsal.vars":
+        - DOOR_MODE
+
+
+▲ [WARNING] Processing wrangler.jsonc configuration:
+
+
+    - "env.rehearsal" environment configuration
+      - The following vars exist at the top level, but not on "env.rehearsal.vars".
+        This is probably not what you want, since "vars" configuration is not inherited by environments.
+        Please add these vars to "env.rehearsal.vars":
+        - DOOR_MODE
+
+
+1
+__S28_DONE__
+justinrich@laptop holocron %
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

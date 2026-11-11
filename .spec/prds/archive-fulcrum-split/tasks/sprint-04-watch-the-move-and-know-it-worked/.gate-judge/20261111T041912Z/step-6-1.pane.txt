@@ -1,0 +1,50 @@
+justinrich@laptop holocron % cd /Users/justinrich/Projects/holocron; ./bin/holo migrate snapshot --to ~/holocron-snapshot; echo "exit=$?"; du -sh ~/holocron-snapshot; echo "__S6""_DONE__"
+no one is writing the old system's database (watched 30 seconds)
+documents 1,895
+sources 1,878
+passages 11,935
+attachments 0
+file objects 1,155 — bytes copied, every sha256 matches
+citations 164
+chat history 137 conversations, 1,171 messages
+share tokens 74 — 74 live, 0 withdrawn
+largest document body 90,630 bytes; largest passage 3,806 bytes
+stays behind: queue bookkeeping 128.9 GB — records of background jobs the old system ran; the new archive runs none of them (job_runs, queue_effects, queue_inbox, queue_jobs, queue_outbox)
+stays behind: 136 other tables 97.8 MB — not a content table; the snapshot copies content tables only
+snapshot ready: /Users/justinrich/holocron-snapshot (dataset snapshot)
+exit=0
+1.2G	/Users/justinrich/holocron-snapshot
+__S6_DONE__
+justinrich@laptop holocron %
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

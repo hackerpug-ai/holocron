@@ -1,0 +1,50 @@
+justinrich@laptop holocron % cd /Users/justinrich/Projects/holocron; ./bin/holo migrate snapshot --to ~/holocron-snapshot; echo "exit=$?"; ls -d ~/holocron-snapshot; echo "__S4""_DONE__"
+holo migrate: the old system's database is being written right now
+watched 30 seconds: 2245 rows changed in 5 tables
+writer: container holocron-production-scheduler-1 (bun src/queue/scheduler-worker.ts), 6 open sessions
+writer: container holocron-production-zero-cache-1 (zero-cache --app-publications "$ZERO_PUBLICATION" --port "$ZERO_PORT" --num-sync-workers "$ZERO_NUM_SYNC_WORKERS"), 1 open session
+writer: container holocron-production-mastra-1 (bun src/index.ts), 1 open session
+writer: container holocron-production-scheduler-1 (bun src/queue/scheduler-worker.ts), 1 open session
+changed: queue_outbox 750 rows, queue_jobs 745 rows, job_runs 250 rows, queue_effects 250 rows, queue_inbox 250 rows
+jobs seen: voice-session-timeout 77 rows, toolcall-timeout 70 rows, audio-transcript-job-processor 69 rows, agent-plan-timeout 27 rows (in 30 seconds)
+Nothing was copied.
+exit=3
+ls: /Users/justinrich/holocron-snapshot: No such file or directory
+__S4_DONE__
+justinrich@laptop holocron %
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
