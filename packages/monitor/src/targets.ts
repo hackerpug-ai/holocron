@@ -25,7 +25,8 @@ import type { DoorProbeInput } from './door-probe';
 // DPRB-001's module: one verdict, classified and scrubbed. Imported, never
 // re-implemented — a second door check would be a second door contract.
 import { probeDoor } from './door-probe';
-import { hostOf, type ProbeResult, probePages, reasonOf, speakable } from './probe';
+import { type ProbeResult, probePages } from './probe';
+import { hostOf, reasonOf, speakable } from './text';
 
 /** The vars and secrets the two targets read. */
 export interface TargetEnv {
@@ -66,7 +67,7 @@ export const TARGETS: readonly ProbedTarget[] = [
 ];
 
 /** The host an alert names, or an honest label when the deploy has no address. */
-export function hostLabel(address: string | undefined): string {
+function hostLabel(address: string | undefined): string {
   return hostOf(address) ?? 'unconfigured target';
 }
 
@@ -79,10 +80,7 @@ export function hostLabel(address: string | undefined): string {
  * its scrubbed `detail` so the message body carries `DOOR_HTTP …` or
  * `DOOR_KEY_REFUSED …` whole.
  */
-export async function probeDoorTarget(
-  env: TargetEnv,
-  now: () => number = Date.now
-): Promise<ProbeResult> {
+async function probeDoorTarget(env: TargetEnv, now: () => number = Date.now): Promise<ProbeResult> {
   const url = speakable(env.DOOR_PROBE_URL);
   const key = speakable(env.DOOR_PROBE_KEY);
 

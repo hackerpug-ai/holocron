@@ -29,7 +29,8 @@
  * here logs it.
  */
 import { type AlertMessage, type DeliveryOutcome, sendAlert } from './alert';
-import type { MonitorDatabase } from './incident';
+import type { MonitorDatabase } from './db';
+import { FAILURE_CLASSES } from './probe';
 
 /** The title the operator reads, and the one the sprint's gates grep for. */
 export const HEARTBEAT_TITLE = 'holocron-monitor alive';
@@ -38,13 +39,10 @@ export const HEARTBEAT_TITLE = 'holocron-monitor alive';
 export const DEFAULT_HEARTBEAT_EVERY_MINUTES = 1440;
 
 /** How long a heartbeat row is kept. Fourteen days, in milliseconds. */
-export const HEARTBEAT_RETENTION_MS = 14 * 24 * 60 * 60 * 1000;
+const HEARTBEAT_RETENTION_MS = 14 * 24 * 60 * 60 * 1000;
 
 /** The window the counts are taken over: the last day. */
 const COUNT_WINDOW_MS = 24 * 60 * 60 * 1000;
-
-/** The classes that mean "a probe failed". `unconfigured` is a setup gap, not a failure. */
-const FAILURE_CLASSES = ['down', 'wrong_content', 'door'] as const;
 
 /** Everything one heartbeat run needs, decided by the entry point. */
 export interface HeartbeatContext {
@@ -86,7 +84,7 @@ interface CountRow {
  * explains the sentence the message is standing in for, so a message that arrives
  * at 3am does not need the source to be read.
  */
-export function heartbeatMessage(facts: {
+function heartbeatMessage(facts: {
   readonly probes24h: number;
   readonly failed24h: number;
   readonly expectedEveryS: number;
@@ -146,7 +144,7 @@ export async function runHeartbeat(context: HeartbeatContext): Promise<Heartbeat
  * deploy names nothing usable. A zero or negative interval would make every
  * heartbeat instantly overdue, so it is refused rather than stored.
  */
-export function expectedEverySeconds(everyMinutes: number): number {
+function expectedEverySeconds(everyMinutes: number): number {
   const minutes =
     Number.isFinite(everyMinutes) && everyMinutes > 0
       ? everyMinutes

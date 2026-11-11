@@ -16,7 +16,7 @@
  * observed.
  */
 import { describe, expect, it } from 'vitest';
-import { hostOf, reasonOf, scrubAddresses, speakable } from '../../src/probe';
+import { hostOf, reasonOf, scrubAddresses, speakable } from '../../src/text';
 
 describe('the monitor text helpers', () => {
   it('TEXT-SPEAKABLE-TRIMS', () => {

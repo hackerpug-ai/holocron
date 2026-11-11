@@ -21,10 +21,12 @@
  * target is still probed, because a broken door must not stop the page watch.
  * Nothing logged names a probed address, a webhook or a key.
  */
+import type { MonitorDatabase } from './db';
 import { DEFAULT_HEARTBEAT_EVERY_MINUTES, runHeartbeat } from './heartbeat';
-import { applyIncidentRule, type IncidentOutcome, type MonitorDatabase } from './incident';
-import { type ProbeResult, reasonOf, speakable } from './probe';
+import { applyIncidentRule, type IncidentOutcome } from './incident';
+import type { ProbeResult } from './probe';
 import { TARGETS, type TargetEnv } from './targets';
+import { reasonOf, speakable } from './text';
 
 /** The cron expression that means "the probe minute". MON-004 owns the other. */
 const PROBE_CRON = '* * * * *';
@@ -102,17 +104,17 @@ export default {
 /**
  * One heartbeat: the counts, the row, the prune and the message.
  *
- * `waitUntil` for the same reason the probe minute uses it: the invocation's
- * lifetime has to cover the D1 writes and the POST after this function returns.
- * The rejection is caught here, so a heartbeat that could not run is a line in
- * `wrangler tail` and the next scheduled run tries again.
+ * The caller wraps this in `ctx.waitUntil` so the invocation's lifetime covers
+ * the D1 writes and the POST after this function returns, and catches the
+ * rejection there: a heartbeat that could not run is a line in `wrangler tail`
+ * and the next scheduled run tries again.
  */
-async function runHeartbeatMinute(env: Env, clock: () => number = Date.now): Promise<void> {
+async function runHeartbeatMinute(env: Env): Promise<void> {
   const outcome = await runHeartbeat({
     db: databaseOf(env),
     webhookUrl: speakable(env.ALERT_WEBHOOK_URL),
     everyMinutes: everyMinutesOf(env),
-    now: clock(),
+    now: Date.now(),
   });
 
   // Counts, the interval and the delivery outcome only: a heartbeat body is the
@@ -132,17 +134,16 @@ function everyMinutesOf(env: Env): number {
 /**
  * One probe minute: probe every target, record it, evaluate its incident.
  *
- * `clock` is injectable so the whole minute can be reasoned about against one
- * reading, and so a test inside workerd could pin it if one ever needs to; the
- * deployed Worker always uses the wall clock.
+ * Every stamp in the minute is read from the wall clock here, and the probe is
+ * handed that reader so one probe's row and the rule that reads it agree.
  */
-async function runMinute(env: Env, clock: () => number = Date.now): Promise<void> {
+async function runMinute(env: Env): Promise<void> {
   const db = databaseOf(env);
   const webhookUrl = speakable(env.ALERT_WEBHOOK_URL);
 
   for (const target of TARGETS) {
     try {
-      const probe = await target.probe(env, clock);
+      const probe = await target.probe(env, Date.now);
       // Exactly one row per probe — written before anything is decided about it,
       // so a probe that itself failed is still on the record.
       await recordProbe(db, probe);
@@ -153,7 +154,7 @@ async function runMinute(env: Env, clock: () => number = Date.now): Promise<void
           target: target.id,
           host: target.host(env),
           webhookUrl,
-          now: clock(),
+          now: Date.now(),
         },
         probe
       );
