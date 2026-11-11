@@ -1,6 +1,6 @@
 ---
 title: Holocron Archive / Fulcrum Split
-version: 2.1.1
+version: 2.1.2
 scope_posture: full
 pr_sequencing: true
 base_branches: []
@@ -26,7 +26,7 @@ Full convention: [`~/Projects/brain/docs/PR-SEQUENCING.md`](~/Projects/brain/doc
 
 | Field | Value |
 |-------|-------|
-| Version | 2.1.1 |
+| Version | 2.1.2 |
 | Scope Posture | Full feature (default) |
 | PR Sequencing | Enabled |
 | Base Branches | None (lands on trunk) |
@@ -75,10 +75,11 @@ Component count is the non-header rows in the two tables in `02-system-component
 | 2.0.1 | 2026-11-02 | Inference-host details the sprint replan settled: `local` and `host_not_set`, stop holds through a reboot, three roles only, bytes in Postgres, secrets move with the host, risks 24–26, 29, 30 corrected, risks 32 and 33 added. | Delta replan findings |
 | 2.1.0 | 2026-11-03 | Holdouts made safe for the default-on holdout packs: 45 scenario bodies rewritten so each traces to an approved promise and fails on a fake, 8 holdouts and 6 journeys added or rewritten. New UC-CLIENT-01 AC-6 (a client name is unique), a 10-minute cutover write pause, UC-MIGR-04 AC-4 matched to Planning defaults, T-RETR-004 allows additive fields, and T-HIVE-021–023 cover three v2.0.1 promises. A new AC, so MINOR. | Owner decisions + holdout review |
 | 2.1.1 | 2026-11-03 | J-RESEARCH-DELIVER also covers UC-RSCH-01 and UC-RSCH-02, matching its v2.1.0 body, so it schedules into the sprint where every leg exists. | Sprint replan finding |
+| 2.1.2 | 2026-11-11 | `kamino` is not part of this project and is never Fulcrum's host; `inference1` stays the host, as v2.0.0 set. The hive's Postgres is a separate native cluster on the host, never the leftover one, with no container runtime. Risk 25 re-read; risks 34 (the hive runs on `kamino` today) and 35 (no container runtime on `inference1`) added. A constraint and technical detail, no scope line or use case, so PATCH. | Owner decision |
 
 ## Next Steps
 
 - `/kb-sprint-plan` - Build implementation plan. **Every sprint's human testing gate draws [human-gate] criteria from [`12-e2e-testing-criteria.md`](./12-e2e-testing-criteria.md).** Do not start that plan until blob discovery, scheduler identification, deployed size limits, and the real-service gates in the ledger are treated as open prerequisites.
-> ⚠️ FEATURE_SPEC changed in v2.1.0 and v2.1.1. Re-run /kb-sprint-plan --delta-replan
+> ⚠️ FEATURE_SPEC changed in v2.1.0, v2.1.1 and v2.1.2 (`kamino` is not a host; the hive comes up on `inference1`). Re-run /kb-sprint-plan --delta-replan
 
 - Runtime acceptance of v2.1.0 is pending. The published v1.0.0 review is unchanged and does not cover the v2.0.0, v2.0.1, or v2.1.0 changes.

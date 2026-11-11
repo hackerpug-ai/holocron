@@ -1,7 +1,7 @@
 ---
 stability: FEATURE_SPEC
-last_validated: 2026-11-02
-prd_version: 2.0.0
+last_validated: 2026-11-11
+prd_version: 2.1.2
 scope_posture: full
 ---
 
@@ -92,7 +92,8 @@ same way any other authorized client does. Goals G1-G4 as listed there.
 - Single operator: one person builds, runs, and uses both products; keyboard-first, terminal-led.
 - Existing public addresses are frozen: no share URL in circulation may change, and the public hostname stays put.
 - Research inference never leaves the owner's machines; no cloud fallback for research.
-- Fulcrum's host is `inference1` for now (owner decision 2026-11-02). The name lives in configuration, not code.
+- Fulcrum's host is `inference1` for now (owner decision 2026-11-02, restated 2026-11-11). The name lives in configuration, not code.
+- `kamino` is not part of this project: Fulcrum never runs on it, and nothing in this work names it as a host (owner, 2026-11-11). Bringing the hive up on `inference1` reaches its first host; it is not the host move left out of scope above.
 - The repo currently blocks branch pushes; all work lands on `main`.
 - The phone app is deprecated at cutover; the phone browser is the only phone reading surface this work may build for.
 - Hosting is decided (Cloudflare Workers + D1 + R2 with Mastra on Cloudflare); this PRD verifies inside that decision, it does not revisit it.

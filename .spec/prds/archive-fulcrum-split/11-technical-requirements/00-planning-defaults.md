@@ -1,7 +1,7 @@
 ---
 stability: CONSTITUTION
-last_validated: 2026-11-03
-prd_version: 2.1.0
+last_validated: 2026-11-11
+prd_version: 2.1.2
 ---
 
 # Planning defaults (v2.1.0)
@@ -40,7 +40,12 @@ Owner decision, 2026-11-02. The archive never calls the local fleet. A research
 request reaches the fleet only when Fulcrum collects it.
 
 - **Host:** Fulcrum's host is `inference1`. The hive process, its Postgres, and
-  its model router run there together.
+  its model router run there together. `kamino` is not part of this project and is
+  never a host (owner, 2026-11-11).
+- **The hive's Postgres:** a separate native Postgres 18 cluster with pgvector on the
+  host, with its own data directory and its own port, listening on loopback only and
+  started at boot by its own launch job. It is never the leftover `holocron-postgres`
+  cluster on that machine, and the host needs no container runtime (owner, 2026-11-11).
 - **Router:** the router listens on loopback only, on the port the fleet document
   gives that machine, and requires its master key. The hive dials loopback. This
   is the rule in Fulcrum ADR-007. No router gets a network address for this work.
@@ -76,7 +81,7 @@ the pool's `node_set`, sync the document, and restart the router. Holocron does
 not change.
 
 **Move the host:** prepare the new machine once if it has never been a host
-(Postgres, pgvector, Bun, and a boot-time login). Stop the hive, copy its database
+(a native Postgres cluster with pgvector, Bun, and a boot-time login). Stop the hive, copy its database
 and its secrets to the new machine, change `HOLO_HIVE_HOST`, and start the hive
 there. Waiting deliveries move with the database. The `fulcrum` key moves as a
 secret, and no second key is issued, so the writer stays `fulcrum`. Only one hive

@@ -183,3 +183,21 @@ So each holdout must trace to an approved promise, and must fail on an empty or 
 - Three v2.0.1 Planning-defaults promises gained criteria: a stop holds through a reboot
   (T-HIVE-021), an unreachable host prints no counts (T-HIVE-022), and an unset host answers
   `host_not_set` (T-HIVE-023).
+
+## v2.1.2 owner decisions (2026-11-11)
+
+This revision is a targeted update from the owner's instruction, not a specialist consultation. No
+lens reviewed it. The sprint replan that follows it consults the planning specialists separately.
+
+- **`kamino` is not part of this project.** A 2026-11-04 roadmap re-plan recorded the hive's host
+  as `kamino`, and the Fulcrum work since then was built and gated there. That was wrong. The host
+  stays `inference1`, as v2.0.0 set, and no plan, test or gate names `kamino` as a host.
+- **The hive's Postgres is a separate native cluster on the host.** `inference1` has no container
+  runtime, and the owner chose a native Postgres 18 + pgvector cluster with its own data directory,
+  port and launch job over installing one. It is never the leftover `holocron-postgres`.
+- **The hive on `kamino` is stopped, not cleaned up.** It is stopped and disabled before a hive
+  starts on `inference1`. Its data stays on `kamino` for the owner to remove outside this work, and
+  its one waiting gate-test delivery is not carried over.
+- **Where the move is planned (binds the sprint roadmap).** A new Sprint 06 brings the hive up on
+  `inference1`; the sprints numbered 06 to 18 become 07 to 19. Sprints 04 and 05 do not touch the
+  hive and are unchanged.
