@@ -3,8 +3,8 @@ roadmap: 1
 project: Holocron Archive / Fulcrum Split
 generated: 2026-11-05T03:27:03Z
 prd: .spec/prds/archive-fulcrum-split/README.md
-sprint_count: 18
-replanned: 2026-11-03
+sprint_count: 19
+replanned: 2026-11-11
 commit_horizon: 1
 pr_sequencing: true
 ---
@@ -13,17 +13,17 @@ pr_sequencing: true
 
 ## Overview
 
-**Sprints:** 18  (5 committed · 13 provisional)
-**Total Tasks:** 78  (committed sprints only; provisional sprints carry a size band)
-**Provisional band:** ~420–675 pts across sprints 05 and 07–18
-**Current Sprint:** Sprint 02 (next to start); Sprint 01 is ✅ Completed — see the landing record at the foot of this file.
-**PRD version:** 2.1.1 · **Timeline:** the PRD sets no calendar, so each sprint's phase is its sequence position.
+**Sprints:** 19  (6 committed · 13 provisional)
+**Total Tasks:** 98  (committed sprints only, counting the pending HUPD-002; provisional sprints carry a size band)
+**Provisional band:** ~410–665 pts across the 13 provisional sprints with a size line
+**State:** sprint order, dependencies and status are in the PRD's state.json — `prd_state.py show --prd .spec/prds/archive-fulcrum-split --text`
+**PRD version:** 2.1.2 · **Timeline:** the PRD sets no calendar, so each sprint's phase is its sequence position.
 
 **Planning specialists (all 7 DELIVERED):** `mastra-planner` · `cloudflare-workers-planner` · `mcp-planner` · `nextjs-planner` · `trpc-planner` · `shadcn-ai-elements-planner` · `frontend-designer`. Their proposals, the fusion replies and the delivery ledger are staged verbatim in `.tmp/kb-sprint-plan/archive-fulcrum-split/`. The 2026-11-02 replan for PRD v2.0.0 consulted the same seven (all DELIVERED); its proposals, fusion answer and delivery ledger are in `.tmp/kb-sprint-plan/archive-fulcrum-split/delta-2026-11-02/`. The 2026-11-03 replan for PRD v2.1.0 and v2.1.1 consulted the same seven (all DELIVERED, plus one fusion round with the five leads) and brought every unstarted sprint to the current template: shape, proves (ACs), first integrated demonstration, owner questions, and a public holdout promise map whose every quote matches the PRD at `3c37a9bc8`. Its proposals, fusion replies, ledger and checks are in `.tmp/kb-sprint-plan/archive-fulcrum-split/delta-2026-11-03/`.
 
 **Not consulted:** `aisdk-planner` (PRD names no AI SDK work; the cockpit chat agent becomes a Mastra agent inside the archive Worker (mastra-planner lens)); `betterauth-planner` (PRD states sign-in and the auth D1 are untouched); `react-native-ui-planner` (mobile is deprecated; PRD puts all app work out of scope).
 
-**How the sequence was set.** Sprints follow the dependency edges the cluster leads stated. Sprint 01 is the leads' vote: Sprint 01 (4), Sprint 03 (1). Sprint 08 follows Sprint 07 directly because both of their leads asked for that. Other ties go to the sprint that unblocks the most later sprints. Sprint 18, added 2026-11-02, took the next free number so that committed task files citing later sprints stay correct. It runs after Sprint 11, and may land before or after Sprint 17.
+**How the sequence was set.** Sprints follow the dependency edges the cluster leads stated. Sprint 01 is the leads' vote: Sprint 01 (4), Sprint 03 (1). Sprint 09 follows Sprint 08 directly because both of their leads asked for that. Other ties go to the sprint that unblocks the most later sprints. Sprint 19, added 2026-11-02, took the next free number so that committed task files citing later sprints stay correct. It runs after Sprint 12, and may land before or after Sprint 18.
 
 > **PR sequencing enabled.** Lifecycle: 🔵 Planned → 🟠 In flight → 🟣 In review → ✅ Completed → 🔴 Blocked. PR cell required for Completed status. See [`~/Projects/brain/docs/PR-SEQUENCING.md`](~/Projects/brain/docs/PR-SEQUENCING.md) for the full convention.
 
@@ -40,15 +40,15 @@ In the Proposal and Reason columns, a lower-case name such as `sprint-01`, `my s
 | Sprint | Raised by | Proposal | Reason |
 |---|---|---|---|
 | Sprint 04 | `cloudflare-workers-planner` | folding my sprint-02 and sprint-03 into UC-MIGR-01 | inventory, copy with counts and the not-done hold, FTS5, remote vectors, Vectorize, hybrid search and the parity gate together exceed one honest sprint (my bands were 13-21, 34-55 and 21-34). I fold them in as items, but the lead should narrow the verdict to keep the gate to one outcome, for example by hoisting the inventory report and the copy-with-counts items to land first as supporting work, or by moving the D1/R2 copy into the preview-stack work that Sprint 01 already needs. |
-| Sprint 14 | `cloudflare-workers-planner` | mcp-planner suggests fusing it with the decommission sprint | UC-RETR-03 AC-1 says the sync service shuts down at cutover, which is a different moment from the 30-day finish line in Sprint 17. I keep Sprint 14 as its own small sprint; if the roadmap wants fewer sprints it can ride Sprint 17 only if Sprint 17's gate drops the 30-day wait from its sentence. |
-| Sprint 06 | `cloudflare-workers-planner` | my staged sprint-01 outage-alert as a stand-alone first sprint | it demonstrates no UC on its own, so it is folded into Sprint 06 as designed. The cost is that the monitor now waits for Sprint 03 and Sprint 01, so the six-day-outage class stays open until then. If the roadmap wants the monitor earlier, the pages-only items (staged CFW-001 to CFW-005) can be hoisted into Sprint 03 as supporting work, but Sprint 03's gate would not exercise them and they would be dark. |
+| Sprint 15 | `cloudflare-workers-planner` | mcp-planner suggests fusing it with the decommission sprint | UC-RETR-03 AC-1 says the sync service shuts down at cutover, which is a different moment from the 30-day finish line in Sprint 18. I keep Sprint 15 as its own small sprint; if the roadmap wants fewer sprints it can ride Sprint 18 only if Sprint 18's gate drops the 30-day wait from its sentence. |
+| Sprint 07 | `cloudflare-workers-planner` | my staged sprint-01 outage-alert as a stand-alone first sprint | it demonstrates no UC on its own, so it is folded into Sprint 07 as designed. The cost is that the monitor now waits for Sprint 03 and Sprint 01, so the six-day-outage class stays open until then. If the roadmap wants the monitor earlier, the pages-only items (staged CFW-001 to CFW-005) can be hoisted into Sprint 03 as supporting work, but Sprint 03's gate would not exercise them and they would be dark. |
 | Sprint 04 | `mastra-planner` | Keep UC-MIGR-01 as one sprint, but expect it to be the largest on the roadmap (60 to 100 points). | The UC's five criteria span three proofs: inventory, matching counts, meaning-search parity. cloudflare-workers-planner cut them into three sprints, two of which demonstrate no UC, and the roadmap rule forbids that. The three hoists remove what does not serve the UC. If promotion finds it too heavy there is no honest narrower verdict that still claims the UC; the alternative is an owner decision to allow one no-UC sprint for the inventory and open prerequisites. |
-| Sprint 13 | `mastra-planner` | Keep UC-RSCH-01 as one sprint (68 to 110 points) unless the owner rules that web-client sprint 15 lands the chat transport first. | shadcn-ai-elements-planner expects a split into a terminal path and a Chats path, but AC-1 names both, so neither half could claim the UC. If chat send, the transcript and the chat agent land earlier under the web-client roadmap, about a third of this sprint leaves with them. |
-| Sprint 17 | `mastra-planner` | Keep the UC-MIGR-04 claim on Sprint 17, with Sprint 07 carrying the pre-switch proofs through the hoist above. | UC-MIGR-04 straddles the switch by construction: AC-1 and AC-2 can only be proven before the flip, AC-3 at the end of the move, and AC-4 thirty days later. No single position proves all four fresh. The alternative is to claim the UC in Sprint 07 and make the shutdown a dated follow-up, but then Sprint 17 would demonstrate no UC. |
-| Sprint 08 | `mcp-planner` | Keep UC-ARCH-03 as its own gate, but schedule Sprint 08 on the switch day directly after Sprint 07. If the roadmap cannot guarantee that, fold UC-ARCH-03 into Sprint 07. | Between the web flip and the door's hostname move the operator's agents cannot save: the old door refuses writes and the new door is not at their configured address. cloudflare-workers-planner and mastra-planner already place the hostname move and the shared-key revocation inside the switch. |
-| Sprint 07 | `nextjs-planner` | cloudflare-workers-planner sprint-06-the-way-back (folded in) | Sprint 07's honest size is 80 to 125 points. It cannot be split along its two use cases: a separate UC-ARCH-01 sprint after the switch would start already green. The separable body is the way back (journal, adapters, reconcile, restored-snapshot rehearsal, 25 to 40 points). It must be green before the flip and has its own operator-run observable, but it proves no use case until the finish line in Sprint 17. Either the owner allows that one sprint to stand before the switch without a use case, as cloudflare proposed, or the switch sprint stays this large. |
-| Sprint 09 | `nextjs-planner` | frontend-designer sprint-01 and shadcn-ai-elements-planner sprint-01 (folded in); trpc-planner sprint-01 | Sprint 09 is a sprint only if the cockpit's new wording lands after the flip. If it ships earlier, as those three proposals prefer, Sprint 09 has nothing red at its start and UC-ARCH-02 and UC-ARCH-04 must be demonstrated by Sprint 07, making the switch a four-use-case sprint (frontend-designer sized that at 55 to 110 before the way back). I kept Sprint 09 separate; the cost is one sprint in which a failing archive in the operator's own cockpit still says the device is asleep. |
-| Sprint 06 | `nextjs-planner` | cloudflare-workers-planner sprint-01-outage-alert (folded in) | Folding the health watch into Sprint 06 puts it after the switch, because UC-ARCH-05 needs the split and the delivery work. cloudflare's own switch proposal depends on the watch, and the PRD's suggested sequencing has it live in the first phase. The page-probe half needs a home before Sprint 07; I did not pull it into Sprint 07 because it would add about 30 points to the largest sprint. |
+| Sprint 14 | `mastra-planner` | Keep UC-RSCH-01 as one sprint (68 to 110 points) unless the owner rules that web-client sprint 15 lands the chat transport first. | shadcn-ai-elements-planner expects a split into a terminal path and a Chats path, but AC-1 names both, so neither half could claim the UC. If chat send, the transcript and the chat agent land earlier under the web-client roadmap, about a third of this sprint leaves with them. |
+| Sprint 18 | `mastra-planner` | Keep the UC-MIGR-04 claim on Sprint 18, with Sprint 08 carrying the pre-switch proofs through the hoist above. | UC-MIGR-04 straddles the switch by construction: AC-1 and AC-2 can only be proven before the flip, AC-3 at the end of the move, and AC-4 thirty days later. No single position proves all four fresh. The alternative is to claim the UC in Sprint 08 and make the shutdown a dated follow-up, but then Sprint 18 would demonstrate no UC. |
+| Sprint 09 | `mcp-planner` | Keep UC-ARCH-03 as its own gate, but schedule Sprint 09 on the switch day directly after Sprint 08. If the roadmap cannot guarantee that, fold UC-ARCH-03 into Sprint 08. | Between the web flip and the door's hostname move the operator's agents cannot save: the old door refuses writes and the new door is not at their configured address. cloudflare-workers-planner and mastra-planner already place the hostname move and the shared-key revocation inside the switch. |
+| Sprint 08 | `nextjs-planner` | cloudflare-workers-planner sprint-06-the-way-back (folded in) | Sprint 08's honest size is 80 to 125 points. It cannot be split along its two use cases: a separate UC-ARCH-01 sprint after the switch would start already green. The separable body is the way back (journal, adapters, reconcile, restored-snapshot rehearsal, 25 to 40 points). It must be green before the flip and has its own operator-run observable, but it proves no use case until the finish line in Sprint 18. Either the owner allows that one sprint to stand before the switch without a use case, as cloudflare proposed, or the switch sprint stays this large. |
+| Sprint 10 | `nextjs-planner` | frontend-designer sprint-01 and shadcn-ai-elements-planner sprint-01 (folded in); trpc-planner sprint-01 | Sprint 10 is a sprint only if the cockpit's new wording lands after the flip. If it ships earlier, as those three proposals prefer, Sprint 10 has nothing red at its start and UC-ARCH-02 and UC-ARCH-04 must be demonstrated by Sprint 08, making the switch a four-use-case sprint (frontend-designer sized that at 55 to 110 before the way back). I kept Sprint 10 separate; the cost is one sprint in which a failing archive in the operator's own cockpit still says the device is asleep. |
+| Sprint 07 | `nextjs-planner` | cloudflare-workers-planner sprint-01-outage-alert (folded in) | Folding the health watch into Sprint 07 puts it after the switch, because UC-ARCH-05 needs the split and the delivery work. cloudflare's own switch proposal depends on the watch, and the PRD's suggested sequencing has it live in the first phase. The page-probe half needs a home before Sprint 08; I did not pull it into Sprint 08 because it would add about 30 points to the largest sprint. |
 
 ### Carried from the 2026-11-02 replan
 
@@ -57,15 +57,27 @@ Points raised in the replan for PRD v2.0.0 and not settled by a gate. Each is qu
 | Sprint | Raised by | Proposal | Reason |
 |---|---|---|---|
 | Sprint 03 | `mastra-planner` | the clean split is the host items as an earlier sprint whose gate is `holo hive status --json` listing each role as served after an untouched reboot | Sprint 03 now matches the largest sprints on the roadmap. The owner kept it as one sprint on 2026-11-02; the split stays available when it is committed. |
-| Sprint 03 | `mastra-planner` | `synthesis` calls `divergent`; `judge` calls `convergent`; the `rerank` call goes | Fulcrum ADR-008 forbids `judge`, `reviewer` is laptop-only, and no reranker model exists. This changes the entailment model, and the entailment decoy check will show whether quality holds. Sprint 13 inherits this. |
+| Sprint 03 | `mastra-planner` | `synthesis` calls `divergent`; `judge` calls `convergent`; the `rerank` call goes | Fulcrum ADR-008 forbids `judge`, `reviewer` is laptop-only, and no reranker model exists. This changes the entailment model, and the entailment decoy check will show whether quality holds. Sprint 14 inherits this. |
 | Sprint 04 | `frontend-designer` | the inventory should print the measured number | T-MIGR-001 still quotes `about 79 GB` while Planning defaults record the database at 112 GB. |
-| Sprint 06 | `cloudflare-workers-planner` | Sprint 06 should state that the monitor must never probe the Fulcrum host | the monitor probes only the reader and the door, which keeps the connection one-way. |
-| Sprint 07 | `mastra-planner` | If Sprint 07 is further away than that, the janitors need stopping earlier than the switch | PRD risk 33: the device's database grows about 1.6 GB a day, with 156 GB free. That is roughly three months of room. |
-| Sprint 11 | `mastra-planner` | a run's figures are images taken from its own sources | no file under `fulcrum/`, `mission/` or `research/` uses the word figure, so the gate had nothing to produce its 2 figures. The owner can overrule this, and only that one item changes. |
-| Sprint 12 | `trpc-planner` | Deploy the archive and cockpit, read `never connected` on production, and only then update the hive | Once a check-in lands, that production state cannot be read again. This changes the order of steps, not the gate. |
-| Sprint 14 | `mcp-planner` | Whoever next edits Sprint 14 should say the delivery uses the `fulcrum` key | terminal keys lack `research:operate`, so the door would refuse it with `KEY_SCOPE_MISSING`. Not caused by this change. |
-| Sprint 16 | `shadcn-ai-elements-planner` | Whoever commits that sprint should measure it first, using the full-run measurement risk 28 assigns to the first hive sprint | a run can fail on a memory refusal before Cancel is pressed. That changes how the drill is staged, not the gate. |
-| Sprint 17 | `cloudflare-workers-planner` · `mastra-planner` | Stop the service and leave the data files on disk; the finish record states their path and size | Deleting them, or switching the device off, is the owner's own later act. |
+| Sprint 07 | `cloudflare-workers-planner` | Sprint 07 should state that the monitor must never probe the Fulcrum host | the monitor probes only the reader and the door, which keeps the connection one-way. |
+| Sprint 08 | `mastra-planner` | If Sprint 08 is further away than that, the janitors need stopping earlier than the switch | PRD risk 33: the device's database grows about 1.6 GB a day, with 156 GB free. That is roughly three months of room. |
+| Sprint 12 | `mastra-planner` | a run's figures are images taken from its own sources | no file under `fulcrum/`, `mission/` or `research/` uses the word figure, so the gate had nothing to produce its 2 figures. The owner can overrule this, and only that one item changes. |
+| Sprint 13 | `trpc-planner` | Deploy the archive and cockpit, read `never connected` on production, and only then update the hive | Once a check-in lands, that production state cannot be read again. This changes the order of steps, not the gate. |
+| Sprint 15 | `mcp-planner` | Whoever next edits Sprint 15 should say the delivery uses the `fulcrum` key | terminal keys lack `research:operate`, so the door would refuse it with `KEY_SCOPE_MISSING`. Not caused by this change. |
+| Sprint 17 | `shadcn-ai-elements-planner` | Whoever commits that sprint should measure it first, using the full-run measurement risk 28 assigns to the first hive sprint | a run can fail on a memory refusal before Cancel is pressed. That changes how the drill is staged, not the gate. |
+| Sprint 18 | `cloudflare-workers-planner` · `mastra-planner` | Stop the service and leave the data files on disk; the finish record states their path and size | Deleting them, or switching the device off, is the owner's own later act. |
+
+### Carried from the 2026-11-11 replan
+
+Points raised in the replan for PRD v2.1.2 (kamino is not a host; the hive comes up on `inference1`). Each is quoted from the specialist's staged reply, with the owner's 2026-11-11 answers where he gave one.
+
+| Sprint | Raised by | Proposal | Reason |
+|---|---|---|---|
+| Sprint 07 | `cloudflare-workers-planner` (fusion) | A. Beside the real hive: the private world gets its own launch job and its own database in the hive's cluster, the production hive stays up, and the production launch job must end the run in the state it began in. | Owner chose this on 2026-11-11. A. It matches what Sprint 06 is said to provide, and Sprint 03 did the same on its host. The cost is memory: mastra's risk 28 note says inference1 had about 162 MB unused with the model server loaded on 2026-11-11, so Sprint 06's gate must show headroom first. If it does not, the owner should choose B or give the pool's chat roles to inference2 for the run. The owner's decision belongs with the drill-window question, since both disturb the same machine. |
+| Sprint 19 | `mastra-planner` (fusion) | Drop all three at Sprint 19's promotion: the hive calls only `divergent`, `convergent` and `embed`, and the PRD keeps the laptop's own router serving its coding tools (out of scope), so they serve no requirement here. | Owner chose to drop them on 2026-11-11. Drop them. They are leftovers of Sprint 03's original plan, from before ADR-008 cut the hive to three roles. If the owner wants the fleet tidied, that belongs to the `~/models` project, not this PRD. |
+| Sprint 17 | `shadcn-ai-elements-planner` | Whoever commits this sprint reads Sprint 06's risk-28 full-run measurement first and stages the at-capacity cancel drill around it. This supersedes the carried row that pointed at 'the full-run measurement risk 28 assigns to the first hive sprint'; that sprint is now Sprint 06. | A run can fail on a memory refusal before Cancel is pressed. That changes how the drill is staged, not the gate. |
+| Sprint 06 | `mastra-planner` | Where inference1's router launch job lives: in `~/models`' fleet tooling (risk 29 says the foreground launch form is `~/models` work) or in Holocron's `scripts/hive-host-prepare.sh`, as Sprint 03 did. Either way there is one router per host on the fleet document's port, and `fleet start --only router` must not start a second one on 4546. | It is a cross-repo ownership call for devops-engineer at promotion; both paths meet the gate. |
+| Sprint 13 | `trpc-planner` (overruled in fusion by `mastra-planner`) | HIVE-008 AC-6 (the first real cut of the host) moves to Sprint 06 | Fusion decision: Stays on Sprint 13. trpc's move rejected; its Herdr-version finding is folded in (item 9). T-HIVE-022 proves UC-HIVE-04 AC-4, which Sprint 13 demonstrates and Sprint 06 does not; its setup is "two finished runs waiting", Sprint 13's own world; Sprint 13 must cut the host anyway, so a cut here adds a second owner disruption and a second gate outcome; and the contrast the operator reads (CLI refusing with no counts beside the cockpit's last report) only exists in Sprint 13 (frontend-designer, shadcn). trpc's point that the window can be shared is kept: Sprint 13's question now offers Sprint 06's window. |
 
 ## Sprint Sequence
 
@@ -76,19 +88,20 @@ Points raised in the replan for PRD v2.0.0 and not settled by a gate. Each is qu
 | 3 | — | [Sprint 03: Fulcrum runs on its own](#sprint-03-fulcrum-runs-on-its-own) | With `HOLO_HIVE_HOST=kamino` and the archive door address dead at `http://127.0.0.1:9/mcp`, one Fulcrum research run finishing on the host's survivor-only database shows in `holo hive deliveries --json` on the operator's machine as `"waiting": 1` with reason `ARCHIVE_UNREACHABLE`, `"host": "kamino"` and a `served_by` list naming only `inference1` or `inference2`, and that same waiting delivery, under the same `deliveryId`, survives a `holo hive stop`, a release and a `holo hive start` while the hive process holds no listening socket and the host's own router keeps answering its three roles. | 10 | ~1.9 d · fits |
 | 4 | — | [Sprint 04: Watch the move and know it worked](#sprint-04-watch-the-move-and-know-it-worked) | On the rehearsal archive loaded from a restored production snapshot, the migration runner reports `move: done` only once every content type's source count equals its destination count (documents 1,886 or more on both sides, sources 1,869 or more, attachments 0 or more, file objects 1,155 or more — 503.5 MB (503,549,928 bytes), share tokens — the same number on both sides, taken from the snapshot (72 on 2026-11-04; the count from step 6 governs), passages 11,895 or more) and each of the operator's 25 known-answer meaning searches finds its known document, at least 20 with the same top document as the old system and one by a query whose words appear nowhere in the text. | 17 | ~1.25 d · fits |
 | 5 | — | [Sprint 05: Every circulating link opens on the new archive before readers are sent there](#sprint-05-every-circulating-link-opens-on-the-new-archive) | With the 67 circulating share tokens loaded into the new archive by the snapshot rehearsal, the operator runs `holo reader:verify-circulating-tokens` against the staging reader and reads `"matched": 67, "mismatched": 0` — every live link serving its own document and figure bytes at `/d/<token>` from the cloud archive, every withdrawn link the withdrawn page. | — | ~40–60 pts (provisional) |
-| 6 | — | [Sprint 06: Ship Updates Without Readers Noticing, And Hear About Trouble](#sprint-06-ship-updates-and-hear-about-trouble) | Done means the operator can change either product without a reader failing once and is told within five minutes when the pages or the door break, proven by one drill: a … | 13 | ~1 d · fits |
-| 7 | — | [Sprint 07: A share link never stops opening through the switch](#sprint-07-a-share-link-never-stops-opening-through-the-switch) | A reader polling the pre-split link `https://docs.holocrnlib.com/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328` once a second, from before the operator starts the switch until after every home machine is switched off, gets `200` and the heading `The Factory as One Harness Runtime — Wrapping the DeepSeek Harness into a Governed Software Factory` on every sample. | — | ~83–130 pts (provisional) |
-| 8 | — | [Sprint 08: The terminal agent repoints once and works with home machines off](#sprint-08-the-terminal-agent-repoints-once-and-works-with-home-machines-off) | With every home machine switched off, the operator's own terminal agent, after one change of address to `https://mcp.holocrnlib.com/mcp` and of key to its own named key, saves a note, finds it with a query that shares no word with it, reads it and shares it, and the returned `https://docs.holocrnlib.com/d/<token>` link opens to that note. | — | ~17–31 pts (provisional) |
-| 9 | — | [Sprint 09: The cockpit works with every home machine off, on desktop and on a phone](#sprint-09-the-cockpit-works-with-every-home-machine-off) | With every home machine switched off, the operator's cockpit session at `https://docs.holocrnlib.com` — sign in from signed out, search `prove that unsharing takes … | — | ~34–55 pts (provisional) |
-| 10 | — | [Sprint 10: The Library names the client that wrote each document](#sprint-10-the-library-names-the-client-that-wrote-each-document) | On the rehearsal cockpit, whose archive holds the fixture's pre-split documents plus 1 document saved through the agent door as `claude-code` and 2 delivered under the `fulcrum` key, the signed-in operator opens `/library?writer=fulcrum` and sees exactly those 2 rows, each naming `fulcrum` as its writer, while a pre-split document still reads `writer not recorded (before the split)` on its row and in its header after a second client edits it. | — | ~23–37 pts (provisional) |
-| 11 | — | [Sprint 11: Fulcrum delivers finished research exactly once](#sprint-11-fulcrum-delivers-finished-research-exactly-once) | A Fulcrum run with 3 sources and 2 figures that finished on the hive's host `inference1` while the archive was unreachable, with `holo hive deliveries --json` on the operator machine showing `"waiting": 1`, appears at `/library?writer=fulcrum` as exactly 1 row whose document shows all 3 sources and both figures once the archive is reachable again, even when the first confirmation is dropped and the delivery retried, after which `holo hive deliveries --json` shows `"waiting": 0` and names the archived document. | — | ~38–62 pts (provisional) |
-| 12 | — | [Sprint 12: The cockpit says when the hive was last heard from](#sprint-12-the-cockpit-says-when-the-hive-was-last-heard-from) | With a hive that checked in once reporting 0 waiting deliveries and then finished 2 runs while it could not reach the archive, an operator reads `Fulcrum · disconnected · last heard from <the time of that check-in>` with `0 waiting as of that report` in the cockpit's status slot while `holo hive deliveries --json` on his machine prints `"waiting": 2`, and the slot reads `2 waiting` only after the hive's next accepted check-in. | — | ~22–36 pts (provisional) |
-| 13 | — | [Sprint 13: A research request left at the archive is collected by the hive](#sprint-13-a-research-request-left-at-the-archive-is-collected-by-the-hive) | With the hive stopped by `holo hive stop` and its host rebooted since, an operator who asks for deep research on one named topic in `/chats` reads within 10 seconds a research card saying `waiting for Fulcrum · last heard from <time>`, and after `holo hive start` alone that same card is replaced by the delivered document's Library row, the run having finished on the local fleet. | — | ~71–114 pts (provisional) |
-| 14 | — | [Sprint 14: Mobile Sync Is Retired](#sprint-14-mobile-sync-retired) | With the sync service stopped and recorded on the cutover checklist, replaying `HOLO_KEY_RN` at mcp.holocrnlib.com is refused `KEY_UNKNOWN` naming the mobile key and its deprecation date, while a search, a share and an agent-door save under a terminal-agent key and a Fulcrum delivery under the hive's own `fulcrum` key all succeed with zero-cache and the zero_pub path switched off. | — | ~8–13 pts (provisional) |
-| 15 | — | [Sprint 15: Dead workloads retired, not ported](#sprint-15-dead-workloads-retired-not-ported) | With the hive on `HOLO_HIVE_HOST`, whose `holo hive status --json` lists seven mission templates and 16 registered jobs when this sprint begins, the same command on the operator's machine lists `evidence-research` as the only mission template and none of the nine retired workloads or the jobs `voice-session-timeout`, `toolcall-timeout` and `audio-transcript-job-processor` among its registered jobs, beside a non-zero 24-hour run count for `research-embedding-backfill`. | — | ~12–21 pts (provisional) |
-| 16 | — | [Sprint 16: Check a run's progress and cancel it](#sprint-16-check-a-runs-progress-and-cancel-it) | With two research requests left from `/chats` — one still queued, one being run by a hive at capacity — pressing Cancel on each card turns the queued card to `cancelled` at once and holds the running card at `cancel requested` until the hive acknowledges stopping, after which it reads `cancelled` and `holo hive status --json` shows no active claim. | — | ~40–64 pts (provisional) |
-| 17 | — | [Sprint 17: The old system is switched off on purpose](#sprint-17-the-old-system-is-switched-off-on-purpose) | After the keep-until date printed at the finish line has passed, the operator runs the migration runner's finish command and finds `https://origin-docs.holocrnlib.com` answering nothing while a share link sent before the split still returns `200` with its document's own heading at the same `https://docs.holocrnlib.com/d/<token>` address, the runner's finish record naming the old services and scheduled jobs as stopped on purpose and the device's database as switched off whole, and stating the path and size of its data files, which are still on disk. | — | ~19–31 pts (provisional) |
-| 18 | — | [Sprint 18: Fulcrum moves to another machine by changing one setting](#sprint-18-fulcrum-moves-to-another-machine-by-changing-one-setting) | A delivery with 2 figures left waiting on `inference1` while the archive is unreachable, after `holo hive stop`, a copy of the hive's database and secrets to … | — | ~13–21 pts (provisional) |
+| 6 | — | [Sprint 06: Fulcrum runs on inference1](#sprint-06-fulcrum-runs-on-inference1) | With the hive on `kamino` stopped and disabled by `HOLO_HIVE_HOST=kamino holo hive stop`, `HOLO_HIVE_HOST=inference1` and the archive door address dead at `http://127.0.0.1:9/mcp`, one Fulcrum research run … | — | ~30–50 pts (provisional) |
+| 7 | — | [Sprint 07: Ship Updates Without Readers Noticing, And Hear About Trouble](#sprint-07-ship-updates-and-hear-about-trouble) | Done means the operator can change either product without a reader failing once and is told within five minutes when the pages or the door break, proven by one drill: a 10-second poll of a live share link … | 15 | ~3 d · fits |
+| 8 | — | [Sprint 08: A share link never stops opening through the switch](#sprint-08-a-share-link-never-stops-opening-through-the-switch) | A reader polling the pre-split link `https://docs.holocrnlib.com/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328` once a second, from before the operator starts the switch until after every home machine is switched off, gets `200` and the heading `The Factory as One Harness Runtime — Wrapping the DeepSeek Harness into a Governed Software Factory` on every sample. | — | ~83–130 pts (provisional) |
+| 9 | — | [Sprint 09: The terminal agent repoints once and works with home machines off](#sprint-09-the-terminal-agent-repoints-once-and-works-with-home-machines-off) | With every home machine switched off, the operator's own terminal agent, after one change of address to `https://mcp.holocrnlib.com/mcp` and of key to its own named key, saves a note, finds it with a query that shares no word with it, reads it and shares it, and the returned `https://docs.holocrnlib.com/d/<token>` link opens to that note. | — | ~17–31 pts (provisional) |
+| 10 | — | [Sprint 10: The cockpit works with every home machine off, on desktop and on a phone](#sprint-10-the-cockpit-works-with-every-home-machine-off) | With every home machine switched off, the operator's cockpit session at `https://docs.holocrnlib.com` — sign in from signed out, search `prove that unsharing takes … | — | ~34–55 pts (provisional) |
+| 11 | — | [Sprint 11: The Library names the client that wrote each document](#sprint-11-the-library-names-the-client-that-wrote-each-document) | On the rehearsal cockpit, whose archive holds the fixture's pre-split documents plus 1 document saved through the agent door as `claude-code` and 2 delivered under the `fulcrum` key, the signed-in operator opens `/library?writer=fulcrum` and sees exactly those 2 rows, each naming `fulcrum` as its writer, while a pre-split document still reads `writer not recorded (before the split)` on its row and in its header after a second client edits it. | — | ~23–37 pts (provisional) |
+| 12 | — | [Sprint 12: Fulcrum delivers finished research exactly once](#sprint-12-fulcrum-delivers-finished-research-exactly-once) | A Fulcrum run with 3 sources and 2 figures that finished on the hive's host `inference1` while the archive was unreachable, with `holo hive deliveries --json` on the operator machine showing `"waiting": 1`, appears at `/library?writer=fulcrum` as exactly 1 row whose document shows all 3 sources and both figures once the archive is reachable again, even when the first confirmation is dropped and the delivery retried, after which `holo hive deliveries --json` shows `"waiting": 0` and names the archived document. | — | ~38–62 pts (provisional) |
+| 13 | — | [Sprint 13: The cockpit says when the hive was last heard from](#sprint-13-the-cockpit-says-when-the-hive-was-last-heard-from) | With a hive that checked in once reporting 0 waiting deliveries and then finished 2 runs while it could not reach the archive, an operator reads `Fulcrum · disconnected · last heard from <the time of that check-in>` with `0 waiting as of that report` in the cockpit's status slot while `holo hive deliveries --json` on his machine prints `"waiting": 2`, and the slot reads `2 waiting` only after the hive's next accepted check-in. | — | ~22–36 pts (provisional) |
+| 14 | — | [Sprint 14: A research request left at the archive is collected by the hive](#sprint-14-a-research-request-left-at-the-archive-is-collected-by-the-hive) | With the hive stopped by `holo hive stop` and its host rebooted since, an operator who asks for deep research on one named topic in `/chats` reads within 10 seconds a research card saying `waiting for Fulcrum · last heard from <time>`, and after `holo hive start` alone that same card is replaced by the delivered document's Library row, the run having finished on the local fleet. | — | ~71–114 pts (provisional) |
+| 15 | — | [Sprint 15: Mobile Sync Is Retired](#sprint-15-mobile-sync-retired) | With the sync service stopped and recorded on the cutover checklist, replaying `HOLO_KEY_RN` at mcp.holocrnlib.com is refused `KEY_UNKNOWN` naming the mobile key and its deprecation date, while a search, a share and an agent-door save under a terminal-agent key and a Fulcrum delivery under the hive's own `fulcrum` key all succeed with zero-cache and the zero_pub path switched off. | — | ~8–13 pts (provisional) |
+| 16 | — | [Sprint 16: Dead workloads retired, not ported](#sprint-16-dead-workloads-retired-not-ported) | With the hive on `HOLO_HIVE_HOST`, whose `holo hive status --json` lists seven mission templates and 16 registered jobs when this sprint begins, the same command on the operator's machine lists `evidence-research` as the only mission template and none of the nine retired workloads or the jobs `voice-session-timeout`, `toolcall-timeout` and `audio-transcript-job-processor` among its registered jobs, beside a non-zero 24-hour run count for `research-embedding-backfill`. | — | ~12–21 pts (provisional) |
+| 17 | — | [Sprint 17: Check a run's progress and cancel it](#sprint-17-check-a-runs-progress-and-cancel-it) | With two research requests left from `/chats` — one still queued, one being run by a hive at capacity — pressing Cancel on each card turns the queued card to `cancelled` at once and holds the running card at `cancel requested` until the hive acknowledges stopping, after which it reads `cancelled` and `holo hive status --json` shows no active claim. | — | ~40–64 pts (provisional) |
+| 18 | — | [Sprint 18: The old system is switched off on purpose](#sprint-18-the-old-system-is-switched-off-on-purpose) | After the keep-until date printed at the finish line has passed, the operator runs the migration runner's finish command and finds `https://origin-docs.holocrnlib.com` answering nothing while a share link sent before the split still returns `200` with its document's own heading at the same `https://docs.holocrnlib.com/d/<token>` address, the runner's finish record naming the old services and scheduled jobs as stopped on purpose and the device's database as switched off whole, and stating the path and size of its data files, which are still on disk. | — | ~19–31 pts (provisional) |
+| 19 | — | [Sprint 19: Fulcrum moves to another machine by changing one setting](#sprint-19-fulcrum-moves-to-another-machine-by-changing-one-setting) | A delivery with 2 figures left waiting on `inference1` while the archive is unreachable, after `holo hive stop`, a copy of the hive's database and secrets to … | — | ~13–21 pts (provisional) |
 
 The `Milestone` cell links to the GitHub Milestone whose title is `sprint-{NN}`. No sprint is on GitHub yet, so every cell is `—`.
 
@@ -99,9 +112,9 @@ The `Milestone` cell links to the GitHub Milestone whose title is `sprint-{NN}`.
 One row per use case proven across a span of sprints. Derived from each sprint's proves (ACs); a UC closes at the sprint whose gate passes its last AC. A UC proven whole by one sprint needs no row.
 
 ```
-UC-CLIENT-01 · AC-1 ↦ sprint-01 · AC-2 ↦ sprint-01 · AC-3 ↦ sprint-01 · AC-4 ↦ sprint-01 · AC-5 ↦ sprint-01 · AC-6 ↦ sprint-10 · closes at sprint-10
-UC-HIVE-01 · AC-1 ↦ sprint-03 · AC-2 ↦ sprint-03, sprint-13 · AC-3 ↦ sprint-03, sprint-13 · AC-4 ↦ sprint-03 · AC-5 ↦ sprint-18 · AC-6 ↦ sprint-18 · closes at sprint-18
-UC-MIGR-04 · AC-1 ↦ sprint-07 · AC-2 ↦ sprint-07 · AC-3 ↦ sprint-17 · AC-4 ↦ sprint-17 · closes at sprint-17
+UC-CLIENT-01 · AC-1 ↦ sprint-01 · AC-2 ↦ sprint-01 · AC-3 ↦ sprint-01 · AC-4 ↦ sprint-01 · AC-5 ↦ sprint-01 · AC-6 ↦ sprint-11 · closes at sprint-11
+UC-HIVE-01 · AC-1 ↦ sprint-03, sprint-06 · AC-2 ↦ sprint-03, sprint-06, sprint-14 · AC-3 ↦ sprint-03, sprint-06, sprint-14 · AC-4 ↦ sprint-03, sprint-06 · AC-5 ↦ sprint-19 · AC-6 ↦ sprint-19 · closes at sprint-19
+UC-MIGR-04 · AC-1 ↦ sprint-08 · AC-2 ↦ sprint-08 · AC-3 ↦ sprint-18 · AC-4 ↦ sprint-18 · closes at sprint-18
 ```
 
 ---
@@ -247,7 +260,7 @@ Existing DOOR-006 receives only a proposed denial-only reserved protocol request
 #### Open Prerequisites
 
 - Deployed size limits: open until this sprint measures the D1 row boundary and the Worker request-body ceiling on the preview stack. The Mastra bundle check waits for the sprint that first puts Mastra in the Worker.
-- Real-service gates: every door write here runs on real D1 and R2 on the deployed preview stack. The full storage failure/fleet drill program stays open until Sprint 11; owner-allocated autonomous failed/interrupted staging cleanup and its preservation proof now belong to DOOR-014 in this sprint.
+- Real-service gates: every door write here runs on real D1 and R2 on the deployed preview stack. The full storage failure/fleet drill program stays open until Sprint 12; owner-allocated autonomous failed/interrupted staging cleanup and its preservation proof now belong to DOOR-014 in this sprint.
 - Blob discovery and scheduler identification are not needed here and are not assumed closed.
 
 #### PRD Coverage
@@ -416,7 +429,7 @@ Generated by /kb-sprint-tasks-plan on 2026-11-02
 
 #### Capability Coverage
 
-- CAP-EMBD-01: save to findable on the preview stack: intent committed with content, retry worker owns completion, a stale revision cannot replace current vectors, search_vector refuses a foreign or missing space by name; the production proof is Sprint 08 and the bulk re-embed is Sprint 04
+- CAP-EMBD-01: save to findable on the preview stack: intent committed with content, retry worker owns completion, a stale revision cannot replace current vectors, search_vector refuses a foreign or missing space by name; the production proof is Sprint 09 and the bulk re-embed is Sprint 04
 
 ---
 
@@ -478,11 +491,11 @@ Generated by /kb-sprint-tasks-plan on 2026-11-02
 
 | Inherited item | From | Named inheritor | Why that sprint |
 |---|---|---|---|
-| HIVE-008 AC-2 — a stop holds through a reboot of the host | OBL-HIVE01-4/1 | **Sprint 15** | It already asks *"When may `inference1` be rebooted twice for the decommission journey, once after `holo hive stop` and once with the hive running?"*, and J-DECOMMISSION proves exactly this pair. A real reboot needs a password this sprint was refused. |
-| HIVE-008 AC-3 — a reboot brings a running hive back by itself with its waiting delivery | OBL-HIVE01-4/1 | **Sprint 15** | Same two reboots as above. This sprint proves only the crash half (AC-1, AC-4) plus a stop whose unit is left disabled. |
-| HIVE-008 AC-6 — an unreachable host is named, the commands fail, and no counts are shown | OBL-HIVE04-1/1 | **Sprint 12** | Sprint 12 owns J-HIVE-STATUS and its owner question already asks for the host cut off from the laptop for a short window, offering to reuse Sprint 03's arrangement. This sprint builds and reviews the naming and the failure table; the real cut is Sprint 12's. |
-| HIVE-003 — retire the leftover Holocron stack on `inference1` | CAP-HOST-01 (host readiness) | **Sprint 15** (only if it returns to the hive's path) | Its one capability — nothing but the host's own router answers a hive call — holds by construction on `kamino`: zero `holocron-*` jobs and nothing listening on 4111, 5432, 5433, 4545 or 4546. Nothing is deleted anywhere. |
-| FLEET-001, ROLE-001, ROLE-003, ROLE-004 (31 pts) | OBL-HIVE01-5/1, OBL-HIVE01-7/1 | **Sprint 18** | It owns add-a-machine-by-configuration and the host move, and its own owner question already asks for the fleet window these four need. Moved, not dropped. |
+| HIVE-008 AC-2 — a stop holds through a reboot of the host | OBL-HIVE01-4/1 | **Sprint 06** (re-pointed 2026-11-11: the hive's first sprint on `inference1`, where its launch job is written; Sprint 16's J-DECOMMISSION replays it) | It already asks *"When may `inference1` be rebooted twice for the decommission journey, once after `holo hive stop` and once with the hive running?"*, and J-DECOMMISSION proves exactly this pair. A real reboot needs a password this sprint was refused. |
+| HIVE-008 AC-3 — a reboot brings a running hive back by itself with its waiting delivery | OBL-HIVE01-4/1 | **Sprint 06** (re-pointed 2026-11-11) | Same two reboots as above. This sprint proves only the crash half (AC-1, AC-4) plus a stop whose unit is left disabled. |
+| HIVE-008 AC-6 — an unreachable host is named, the commands fail, and no counts are shown | OBL-HIVE04-1/1 | **Sprint 13** | Sprint 13 owns J-HIVE-STATUS and its owner question already asks for the host cut off from the laptop for a short window, offering to reuse Sprint 03's arrangement. This sprint builds and reviews the naming and the failure table; the real cut is Sprint 13's. |
+| HIVE-003 — retire the leftover Holocron stack on `inference1` | CAP-HOST-01 (host readiness) | **Sprint 06** (it returned to the hive's path on 2026-11-11, when the owner put the hive back on `inference1`; PRD risk 25) | Its one capability — nothing but the host's own router answers a hive call — holds by construction on `kamino`: zero `holocron-*` jobs and nothing listening on 4111, 5432, 5433, 4545 or 4546. Nothing is deleted anywhere. |
+| FLEET-001, ROLE-001, ROLE-003, ROLE-004 (31 pts) | OBL-HIVE01-5/1, OBL-HIVE01-7/1 | **Sprint 06** for FLEET-001 and ROLE-003's slice that makes the pool serve the hive's three roles; ROLE-001, ROLE-004 and the rest of ROLE-003 **dropped from this PRD** by the owner on 2026-11-11 | It owns add-a-machine-by-configuration and the host move, and its own owner question already asks for the fleet window these four need. Moved, not dropped. |
 
 #### Holdout Promise Map
 
@@ -491,9 +504,9 @@ Generated by /kb-sprint-tasks-plan on 2026-11-02
 | OBL-HIVE01-1/1 | `3c37a9bc8:06-uc-hive.md`: "Fulcrum can complete a research run with the archive unreachable, needing the archive only for the final delivery" | The operator, whose research must keep going when the cloud archive is down | A research run finishes on the owner's machines while the archive cannot be reached, and its result waits there for delivery. | An archive outage costs the research itself: the run fails, or its finished result is lost. | With the archive unreachable, a run fails, or finishes with no waiting delivery visible from the operator's command line, or loses that delivery across a hive restart. | integrated | The finished result and its delivery entry survive hive restarts; one delivery identity per finished run, kept across retries | candidate |
 | OBL-HIVE01-2/1 | `3c37a9bc8:06-uc-hive.md`: "Fulcrum can initiate every exchange itself, with the archive never reaching into the owner's machines" | The owner, whose home machines stay closed to the cloud | The hive dials out for everything; nothing on the host listens for the archive. | The owner's machines become reachable from the internet, so a compromised archive can reach into them. | The archive opens a connection into the host during a run, or the hive needs an inbound port to work. | integrated | Outbound delivery retries keep working | candidate |
 | OBL-HIVE01-3/1 | `3c37a9bc8:06-uc-hive.md`: "Operator can start, stop, and update Fulcrum without changing anything in the archive" | The operator, maintaining the hive without touching the archive readers use | Starting, stopping, and updating the hive needs no archive deploy, setting, or key change. | Routine hive maintenance forces an archive change, which risks breaking reading and sharing for everyone. | Stopping, updating, or starting the hive requires an archive deploy, a setting change, or a key change. | integrated | Waiting deliveries stay waiting across the stop and start; the archive is untouched by every step | candidate |
-| OBL-HIVE01-4/1 | `3c37a9bc8:12-e2e-testing-criteria.md`: "Operator stops Fulcrum with `holo hive stop`, and it stays stopped through a reboot of its host until `holo hive start`." | The operator, who stops the hive on purpose for maintenance or a move | A stop lasts until the operator starts the hive again, even through a crash or a reboot of the host. | A hive the operator stopped comes back on its own after a power cut and runs or delivers when he meant it off. | After a stop and a reboot of the host, a hive process runs without the operator starting it. | integrated | Without a stop, a crash still brings the hive back with no person starting it; the router keeps answering whether or not the hive was stopped | partial — crash half proved here (HIVE-008 AC-1, AC-4); reboot half **deferred to Sprint 15** |
+| OBL-HIVE01-4/1 | `3c37a9bc8:12-e2e-testing-criteria.md`: "Operator stops Fulcrum with `holo hive stop`, and it stays stopped through a reboot of its host until `holo hive start`." | The operator, who stops the hive on purpose for maintenance or a move | A stop lasts until the operator starts the hive again, even through a crash or a reboot of the host. | A hive the operator stopped comes back on its own after a power cut and runs or delivers when he meant it off. | After a stop and a reboot of the host, a hive process runs without the operator starting it. | integrated | Without a stop, a crash still brings the hive back with no person starting it; the router keeps answering whether or not the hive was stopped | partial — crash half proved here (HIVE-008 AC-1, AC-4); reboot half **deferred to Sprint 06** |
 | OBL-HIVE01-5/1 | `3c37a9bc8:06-uc-hive.md`: "Fulcrum can complete a research run with the laptop and the holocron device out of its path, using only the router on its host and the machines in that router's pool" | The owner, who closes his laptop and retires the old device | Every model call a run makes is served by a machine in the host router's pool, never by the laptop, the device, or another program on the host. | Research silently depends on the laptop or the device, or a different role answers in place of a missing one. | A model call during a run is served by the laptop, the device, or a process that is not the host's router. | integrated | The serving machine is still recorded for every call; failure wording names the role, never a router address | candidate |
-| OBL-HIVE04-1/1 | `3c37a9bc8:12-e2e-testing-criteria.md`: "Operator asks the command line for the hive's state while its host is unreachable and reads the host named, with no counts." | The operator, checking on finished research from his own machine | When the host cannot be reached, the command line says so, names the host, and fails instead of reporting counts. | A silent host reads as an idle hive with nothing waiting, so the operator stops looking for research that is stuck on it. | With the host unreachable, a hive command succeeds, prints any waiting or failed count, or does not name the host. | task | Once the host answers again, the same commands report the real waiting count | built and reviewed here; cut-host proof **deferred to Sprint 12** |
+| OBL-HIVE04-1/1 | `3c37a9bc8:12-e2e-testing-criteria.md`: "Operator asks the command line for the hive's state while its host is unreachable and reads the host named, with no counts." | The operator, checking on finished research from his own machine | When the host cannot be reached, the command line says so, names the host, and fails instead of reporting counts. | A silent host reads as an idle hive with nothing waiting, so the operator stops looking for research that is stuck on it. | With the host unreachable, a hive command succeeds, prints any waiting or failed count, or does not name the host. | task | Once the host answers again, the same commands report the real waiting count | built and reviewed here; cut-host proof **deferred to Sprint 13** |
 | OBL-HIVE04-2/1 | `3c37a9bc8:12-e2e-testing-criteria.md`: "Operator runs the hive commands with no host configured and reads `host_not_set`." | The operator, on a machine where the hive's host has not been set | With no host configured, every hive command refuses by name and acts on no machine. | An unset setting quietly acts on the machine the command runs on. | With no host configured, a hive command prints counts, acts on a default machine, or starts or stops a hive. | task | The explicit local setting still acts on this machine | candidate |
 
 #### Tasks
@@ -533,16 +546,16 @@ Generated by /kb-sprint-tasks-plan on 2026-11-02
 
 #### PRD Coverage
 
-- `06-uc-hive.md` · `UC-HIVE-01` · `T-HIVE-001` · `T-HIVE-002` · `T-HIVE-003` · `T-HIVE-018` · `T-HIVE-021` (hive half) · `T-HIVE-023` (built and proven here) · `T-HIVE-022` (built here; its cut-host proof is Sprint 12's)
+- `06-uc-hive.md` · `UC-HIVE-01` · `T-HIVE-001` · `T-HIVE-002` · `T-HIVE-003` · `T-HIVE-018` · `T-HIVE-021` (hive half) · `T-HIVE-023` (built and proven here) · `T-HIVE-022` (built here; its cut-host proof is Sprint 13's)
 - `00-planning-defaults.md` · `01-architecture-posture.md` · `02-system-components.md` · `03-data-schema.md` · `06-external-dependencies.md` · `08-technical-risks.md` (risk 26, risk 32) · `11-e2e-testing.md` · `remediation-ledger.md` (CHG-007, CHG-014, CHG-017)
-- Moved out of this sprint's coverage: `J-DECOMMISSION`'s two reboots and the leftover-stack retirement → Sprint 15; `J-HIVE-STATUS`'s cut-host leg → Sprint 12; the fleet-role live measurement and the router's start-at-boot job → Sprint 18.
+- Moved out of this sprint's coverage: `J-DECOMMISSION`'s two reboots (first proven in Sprint 06, replayed in the whole journey in Sprint 16) and the leftover-stack retirement → Sprint 06; `J-HIVE-STATUS`'s cut-host leg → Sprint 13; the router's start-at-boot job and the live measurement of the hive's three roles → Sprint 06; the rest of the fleet-role live measurement was dropped from this PRD by the owner on 2026-11-11.
 
 #### Capability Coverage
 
-- **CAP-HOST-01** (run half): `HOLO_HIVE_HOST` over Herdr, the host's own keyed loopback router, the port from the host's fleet document, the role check on `/model/info`, a call into the pool, and the serving machine recorded from response headers; supervision through systemd user units; failure modes including host not set (T-HIVE-023) and host unreachable (T-HIVE-022). Moving the host and adding a machine belong to Sprint 18.
+- **CAP-HOST-01** (run half): `HOLO_HIVE_HOST` over Herdr, the host's own keyed loopback router, the port from the host's fleet document, the role check on `/model/info`, a call into the pool, and the serving machine recorded from response headers; supervision through systemd user units; failure modes including host not set (T-HIVE-023) and host unreachable (T-HIVE-022). Moving the host and adding a machine belong to Sprint 19.
 - **CAP-DELIV-01** (hive side, first hop and first failure mode): a finished run commits locally with its outbox entry; an unreachable archive leaves it waiting and retried under the same `deliveryId` on the owner's schedule; an HTTP redirect reads as `ARCHIVE_UNREACHABLE`, never as a delivery.
 - **CAP-CUT-01**: the survivor proof that switching off the device database waits on — real offline research and restart recovery on the host's fresh database.
-- Not claimed here: the fleet's live role measurement and the router's start-at-boot job (CAP-HOST-01 pool half) → Sprint 18.
+- Not claimed here: the router's start-at-boot job (CAP-HOST-01 pool half) and the live measurement of the hive's three roles → Sprint 06; measuring every other fleet role was dropped from this PRD by the owner on 2026-11-11.
 
 ---
 
@@ -638,7 +651,7 @@ Generated by /kb-sprint-tasks-plan on 2026-11-02
 27. Restore it: run `./bin/holo migrate rehearse --dataset snapshot --snapshot ~/holocron-snapshot --env rehearsal` — the `r2-upload:` line reports 1 object uploaded and 1,154 already verified, every one of the 1,155 verified, and every other stage `already complete — nothing changed`. Then run `./bin/holo migrate parity --snapshot ~/holocron-snapshot --env rehearsal --searches ~/known-answers.json; echo "exit=$?"` — `file objects  1,155  1,155  same`, last line `move: done`, `exit=0`.   `exercises: MOVE-006, MOVE-005, MOVE-011, LOAD-004`
 28. Turn one carried link private on the new archive only, then check again: run `export D=$(cd packages/archive && npx wrangler d1 execute holocron-archive-rehearsal --env rehearsal --remote --json --command "SELECT id FROM documents WHERE share_token IS NOT NULL ORDER BY id LIMIT 1" | jq -r '.[0].results[0].id') && (cd packages/archive && npx wrangler d1 execute holocron-archive-rehearsal --env rehearsal --remote --json --command "UPDATE documents SET is_public = 0 WHERE id = '$D'" | jq '.[0].meta.changes')` — prints `1`. Then run `./bin/holo migrate parity --snapshot ~/holocron-snapshot --env rehearsal --searches ~/known-answers.json --json | jq -c '{move, identical: .share_links.identical, live: .share_links.live, differences: [.share_links.differences[] | {same_document: (.document_id == env.D), change, shown: (.token | length)}], matches: .share_links.matches}'` — prints `{"move":"not done","identical":71,"live":{"source":72,"destination":71},"differences":[{"same_document":true,"change":"live_state_changed","shown":9}],"matches":false}` (with the snapshot's number N, `identical` reads N-1 and `live.destination` N-1). Both sides still hold N links, so a count-only check would have called this move done; `shown` 9 is the link's first 8 characters and `…`, never the whole link.   `exercises: SHR-001, MOVE-006`
 29. Restore that link and check: run `(cd packages/archive && npx wrangler d1 execute holocron-archive-rehearsal --env rehearsal --remote --json --command "UPDATE documents SET is_public = 1 WHERE id = '$D'" | jq '.[0].meta.changes')` — prints `1`. Then run `./bin/holo migrate parity --snapshot ~/holocron-snapshot --env rehearsal --searches ~/known-answers.json --json | jq -c '{move, identical: .share_links.identical, differences: .share_links.differences, matches: .share_links.matches}'` — prints `{"move":"done","identical":72,"differences":[],"matches":true}` (72, or the snapshot's own number).   `exercises: SHR-001, MOVE-006`
-30. Run `./bin/holo migrate delta-time --snapshot ~/holocron-snapshot --env rehearsal --days 7; echo "exit=$?"` — `catch-up copy of <d> documents, <p> passages, <f> file objects (the 7 days before the snapshot)` with d of 1 or more; one timing line each for `export`, `delta import` (with rows per second for each table), `files`, `vectors` (until every replayed document's embedding job is complete) and `counts`; `total <s> s (<m> min <s> s) — inside the 10-minute cutover pause` (or `— longer than the 10-minute cutover pause by …`, which is a finding for Sprint 07, not a failure of this step); `recorded in $HOME/holocron-snapshot/delta-timing.json`; `exit=0`. Then run `./bin/holo migrate parity --snapshot ~/holocron-snapshot --env rehearsal --searches ~/known-answers.json; echo "exit=$?"` again — last line `move: done`.   `exercises: MOVE-008, LOAD-003, LOAD-002, LOAD-004, MOVE-006`
+30. Run `./bin/holo migrate delta-time --snapshot ~/holocron-snapshot --env rehearsal --days 7; echo "exit=$?"` — `catch-up copy of <d> documents, <p> passages, <f> file objects (the 7 days before the snapshot)` with d of 1 or more; one timing line each for `export`, `delta import` (with rows per second for each table), `files`, `vectors` (until every replayed document's embedding job is complete) and `counts`; `total <s> s (<m> min <s> s) — inside the 10-minute cutover pause` (or `— longer than the 10-minute cutover pause by …`, which is a finding for Sprint 08, not a failure of this step); `recorded in $HOME/holocron-snapshot/delta-timing.json`; `exit=0`. Then run `./bin/holo migrate parity --snapshot ~/holocron-snapshot --env rehearsal --searches ~/known-answers.json; echo "exit=$?"` again — last line `move: done`.   `exercises: MOVE-008, LOAD-003, LOAD-002, LOAD-004, MOVE-006`
 31. **WITHDRAWN 2026-11-09 (owner ruling: Cloudflare only).** Do not run. Kept for the record. Original: Rebuild into a second index as if parity had failed: run `cd packages/archive && npx wrangler vectorize info holocron-archive-passages-rehearsal --json; cd ../..` and write down `vectorCount` and `processedUpToMutation`. With `OPENAI_API_KEY` set in your shell (owner question), run `./bin/holo migrate reembed --env rehearsal --provider openai --force-primary-failure --into holocron-archive-passages-rehearsal-oai; echo "exit=$?"` — prints `rebuilt <P> of <P> passages into holocron-archive-passages-rehearsal-oai (1536 dimensions)` with P the snapshot's passage count, and `missing 0, extra 0`, then `exit=0`. Then run the same `vectorize info` command again — `vectorCount` and `processedUpToMutation` equal the two values you wrote down.   `exercises: LOAD-006, LOAD-005`
 32. First contact — on your own Mac as it is: open a new Terminal window (your own login shell, PATH, SSH config and profile; nothing exported by the steps above, nothing seeded) and run `holo migrate inventory; echo "exit=$?"` (if `holo` is not on your PATH, `~/Projects/holocron/bin/holo migrate inventory; echo "exit=$?"`). It only reads: nothing on this Mac, in the old system's database or file store on the holocron host, or on any archive changes, and it stops before any copy. Promise (UC-MIGR-01): "The operator sees what will move before anything moves, watches counts match after the copy, and gates the switch on meaning-search parity with vectors re-created remotely beforehand. Covers FR-21, FR-22, FR-24." You see, about the old system your own `ssh holocron` reaches today: a first line `source: ssh://holocron (the old system, read <now>)`; `What will move` with that day's document count (1,886 or more), `file objects 1,155 — 503.5 MB (503,549,928 bytes); bytes found for 1,155 of 1,155` and the share tokens; `What stays behind on purpose` naming the queue bookkeeping and its size in GB, and the chat history and citations with their reason; `What is still unknown` with whatever is still unknown about that machine today; `Nothing was changed.`; and `exit=0`. If your SSH config cannot reach `holocron`, you see instead one line starting `holo migrate: cannot reach the old system` naming the SSH error and `Nothing was read.`, and `exit=4`.   `exercises: MOVE-001, MOVE-002, MOVE-010`
 
@@ -662,7 +675,7 @@ Generated by /kb-sprint-tasks-plan on 2026-11-02
 | LOAD-003 | Apply a later change set to the rehearsal archive, queue only the changed documents for re-embedding, and report how long it took | cloudflare-workers-implementer | 3 | D |
 | LOAD-005 | Re-create every passage vector through the remote embedding service before the switch and prove the index holds exactly the migrated passages | cloudflare-workers-implementer | 5 | D |
 | LOAD-006 | When parity fails, rebuild the whole corpus into a new index with a second provider and leave the first index untouched | cloudflare-workers-implementer | 5 | E |
-| MOVE-008 | `holo migrate delta-time` measures how long the cutover's catch-up copy takes against a full-size rehearsal archive, for Sprint 07's 10-minute pause | mastra-implementer | 5 | E |
+| MOVE-008 | `holo migrate delta-time` measures how long the cutover's catch-up copy takes against a full-size rehearsal archive, for Sprint 08's 10-minute pause | mastra-implementer | 5 | E |
 
 **Waves:** A(3) → B(5) → C(5) → D(2) → E(2) — 5 waves over 17 tasks (≈3.4 at once)
 
@@ -711,7 +724,7 @@ Generated by /kb-sprint-tasks-plan on 2026-11-05
 - CAP-MIGR-01
 - CAP-EMBD-01
 - CAP-SHAR-01
-- 11-technical-requirements/00-planning-defaults.md (Proof that does not close acceptance; Embedding identity; Cutover write pause: the delta import is timed here so Sprint 07 has a measured number against the bound; Authority: imported rows carry no creation writer)
+- 11-technical-requirements/00-planning-defaults.md (Proof that does not close acceptance; Embedding identity; Cutover write pause: the delta import is timed here so Sprint 08 has a measured number against the bound; Authority: imported rows carry no creation writer)
 - 11-technical-requirements/01-architecture-posture.md (stance 7)
 - 11-technical-requirements/02-system-components.md
 - 11-technical-requirements/03-data-schema.md
@@ -719,12 +732,12 @@ Generated by /kb-sprint-tasks-plan on 2026-11-05
 - 11-technical-requirements/08-technical-risks.md (risks 1, 3, 5, 13, 15, 18, 21)
 - 11-technical-requirements/11-e2e-testing.md (reference flow 5, migration rehearsal gates)
 - 10-team-contributions.md
-- J-MIGRATION-WATCH (inventory, count and parity legs; the whole journey runs in Sprint 17)
+- J-MIGRATION-WATCH (inventory, count and parity legs; the whole journey runs in Sprint 18)
 - remediation-ledger.md (CHG-004, CHG-015)
 
 #### Capability Coverage
 
-- CAP-MIGR-01: the whole chain up to the verification report: precondition gate, snapshot, export, transform, checkpointed D1 import, FTS5 rebuild after load, R2 upload with full sha256 verify, remote re-embed, Vectorize upsert, and the refusal to export against a live scheduler. Imported documents keep `writer_client_id` null, never the importer's own client, so 'writer not recorded (before the split)' stays true. The delta import is timed at corpus scale for Sprint 07's pause bound. The read exercises that close the chain are Sprint 05's.
+- CAP-MIGR-01: the whole chain up to the verification report: precondition gate, snapshot, export, transform, checkpointed D1 import, FTS5 rebuild after load, R2 upload with full sha256 verify, remote re-embed, Vectorize upsert, and the refusal to export against a live scheduler. Imported documents keep `writer_client_id` null, never the importer's own client, so 'writer not recorded (before the split)' stays true. The delta import is timed at corpus scale for Sprint 08's pause bound. The read exercises that close the chain are Sprint 05's.
 - CAP-EMBD-01: backfill trigger only: every migrated passage embedded into the space Sprint 02 pinned, so `search_vector` with the live space id keeps answering; completeness on count and exact ids; a parity failure rebuilds the whole corpus into a new index before promotion. The pin, the index, the retry worker and the search assembly are Sprint 02's.
 - CAP-SHAR-01: the `share_token` column and withdrawn state carried verbatim through the move.
 
@@ -810,36 +823,157 @@ Generated by /kb-sprint-tasks-plan on 2026-11-05
 
 - CAP-MIGR-01: last hop: read exercises on the rehearsed stack — the web reference flow in archive mode and the share-token parity gate (67 of 67, withdrawn stays withdrawn, figures from R2)
 - CAP-SHAR-01: migration-gate proof over all 67 tokens; figure bytes reachable only through the token-gated route; a never-minted token answers the same withdrawn page as a withdrawn one, with the same status, body and cache headers, from the archive and from every edge cache in front of it; no separate not-found page exists; the reworded error shell still answers 502 + no-store and is never cached as a document
-- CAP-CUT-01: supplies the origin resolver and the origin attribution that the flip deploy and its verify hop use; the flip itself is Sprint 07
+- CAP-CUT-01: supplies the origin resolver and the origin attribution that the flip deploy and its verify hop use; the flip itself is Sprint 08
 
 ---
 
-### Sprint 06: Ship Updates Without Readers Noticing, And Hear About Trouble
-<a id="sprint-06-ship-updates-and-hear-about-trouble"></a>
+### Sprint 06: Fulcrum runs on inference1
+<a id="sprint-06-fulcrum-runs-on-inference1"></a>
 
 **Sequence:** 6
 **Timeline:** Phase 6
-**Fidelity:** committed
-**Proposed by:** `cloudflare-workers-planner` · `mcp-planner` · `nextjs-planner` · `mastra-planner` · `ghactions-planner` (consulted; no task)
+**Fidelity:** provisional
+**Proposed by:** `mastra-planner` · `mcp-planner` · `cloudflare-workers-planner` · `trpc-planner` · `nextjs-planner` · `shadcn-ai-elements-planner` · `frontend-designer` (added by the 2026-11-11 delta replan; fused by `mastra-planner`)
 **Milestone:** —
-**Branch:** `—`
-**PR:** —
 
 #### Human Testing Gate
 
-**Gate:** Done means the operator can change either product without a reader failing once and is told within five minutes when the pages or the door break, proven by one drill: a 10-second poll of a live share link shows zero failed opens across a deliberately broken archive upload (rejected by the promotion gate, previous version still serving) and a `holo hive stop` then `holo hive start`, after which editing the production canary page to answer HTTP 200 without its marker raises exactly one `holocron: WRONG CONTENT` message and breaking only the archive door raises exactly one `holocron: DOOR` message, each in the alert channel within 5 minutes.
-**Entrypoint:** Public reader `/d/<token>` poll (PRD surface 1), operator CLI `holo hive stop|start` (surface 4), agent door called by a real MCP client (surface 3), and the `holocron-monitor` alert the operator receives (surface 5).
-**Before:** No monitor exists (`packages/monitor` is absent, so editing a shared page leaves the alert channel empty). Archive deploys have no promotion gate: only holocron-web deploys, with `vinext build && wrangler deploy`, and nothing probes a candidate version URL. `holo hive` is not a command, and an MCP-only failure is invisible because nothing probes the door.
+**Gate:** With the hive on `kamino` stopped and disabled by `HOLO_HIVE_HOST=kamino holo hive stop`, `HOLO_HIVE_HOST=inference1` and the archive door address dead at `http://127.0.0.1:9/mcp`, one Fulcrum research run that finishes on `inference1`'s own native Postgres cluster, whose outbox held 0 deliveries before the run, shows in `holo hive deliveries --json` on the operator's machine as `"waiting": 1` with reason `ARCHIVE_UNREACHABLE`, `"host": "inference1"` and a `served_by` list naming only `inference1` or `inference2`, and that same `deliveryId` is still the one waiting after a `holo hive stop`, a release, a `holo hive start` and two reboots of `inference1`, the router coming back by itself after both and the hive only after the one that found it running.
+**Entrypoint:** Operator CLI `holo` on the operator's Mac (PRD product surface 4): `holo hive start`, `holo hive stop`, `holo hive status --json`, `holo hive deliveries --json`, `holo hive run`, each acting on the one machine `HOLO_HIVE_HOST` names through Herdr; here `inference1`. `HOLO_HIVE_HOST=kamino` appears once, only for the stop that disables the hive there. A circulating share link at the public reader `https://docs.holocrnlib.com/d/<token>` (surface 1) is polled through the bring-up as the reader-side observation (T-HIVE-003). The one host-side action is each reboot of `inference1`.
+**Shape:** product
+**Before:** Observed 2026-11-11 at holocron `a6c93a134`, read-only. On the operator's Mac, `HOLO_HIVE_HOST=inference1 holo hive status --json` and `holo hive deliveries --json` each print `{"error": "hive_not_installed", "host": "inference1", "home": "~/fulcrum"}` with the stderr line `holo hive: hive_not_installed: no hive release is installed at ~/fulcrum on inference1. Ship one with scripts/hive-release.sh.` and exit 1. `hc machine ls` lists `inference1` connected on Herdr 0.1.16 (the others run 0.1.18). The only hive runs on `kamino`, the machine this sprint stops and disables (`state: idle`, pid 1891, version `f064fcaf2-u1`, one waiting test delivery from Sprint 03's gate). Production `holo clients list` shows no `fulcrum` client. On `inference1` (macOS 26.4.1 arm64, 64 GB, 29 GB of 460 GB disk free, auto-login set, `sudo` asks for a password): no `~/fulcrum`; eight `holocron-*` launch jobs loaded, with `holocron-mastra` on `*:4111` and `holocron-postgres` on `127.0.0.1:5432` from Homebrew's default data directory, and no Cloudflare tunnel or Tailscale serve exposing them; `rogueone.local-loop-fleet-proxy` on `127.0.0.1:4545`; the router on `127.0.0.1:4546` is a LiteLLM process started by hand (parent pid 1, no launch job) from a July config whose keyed `/model/info` lists only `implementer` and `orchestrator`; both minis' model servers advertise only `Qwen3.6-35B-A3B-MLX-8bit` and `Qwen3-Embedding-0.6B-4bit-DWQ`, and the fleet document assigns them neither `divergent` nor `convergent`; nothing listens on `127.0.0.1:9` or `:5433`; Homebrew `postgresql@18` and `pgvector` are installed, with no `docker`, `psql` or `uv` on the non-login PATH and Bun 1.2.19 at `~/.bun/bin/bun`. In the code, `holo hive` reads its supervisor with `systemctl --user` (`packages/platform/src/cli/commands/hive.ts:234`, `hive-lifecycle.ts`), `scripts/hive-host-prepare.sh` creates the database with `docker run` and the router as a systemd unit, `scripts/hive-survivor-copy.sh` uses `docker exec`, and two tests hard-code a machine name as the host.
+**Demonstrates:** UC-HIVE-01
+**Proves (ACs):** UC-HIVE-01: AC-1, AC-2, AC-3, AC-4
+**Learns:** Does Fulcrum run on inference1 on its own — its own native database, the host's supervised router, the leftover stack off and the old hive stopped — and keep a finished run's delivery waiting through a stop, a release, a start and two reboots of that machine?
+**Moves goals:** G2
+**Upgrades:** Sprint 03 proved the hive's own-product checks on a machine outside this project, with a Docker-run database, systemd user units and a router the hive installed for itself. This sprint upgrades them to the PRD's host `inference1`: a native Postgres 18 + pgvector cluster, launchd jobs that start at boot, the host's own fleet router supervised, and the pool serving the hive's three roles.
+
+**First integrated demonstration:** Real start: the hive on kamino stopped and disabled; on `inference1` the leftover `holocron-*` jobs unloaded, the hive's own cluster on its own loopback port under its own launch job, the host's router under its launch job serving `divergent`, `convergent` and `embed` from both minis, and the survivor copy loaded. Action: `HOLO_HIVE_HOST=inference1 holo hive start`, then one research topic with the door address dead. Observed: one `ARCHIVE_UNREACHABLE` delivery waiting on `inference1`, served only by the minis, still waiting after a stop, a release, a start and two reboots, while a 10-second poll of a circulating link reads 200 with its heading throughout. Needs Herdr to `inference1`, both minis' model servers, the fleet document and the owner's window. Smallest prerequisite group: items 3, 5, 7 and 8 (cluster, launchd supervisor, router launch job, pool roles). Proof and repair: mastra-implementer for the hive and `holo hive`; devops-engineer for the host, the router job and the fleet document; mcp-implementer for the retry leg; nextjs-implementer for the reader poll; review mastra-reviewer.
+
+**Owner questions (answer before the sprint starts):**
+
+- May the leftover Holocron system on `inference1` be switched off? Eight `holocron-*` launch jobs still run there from an August copy of the code: the old archive server on port 4111 (it listens on every network address), its Postgres on port 5432, the scheduler, zero-cache, the backup and WAL-archive jobs, a backup-alert sweep and a Docker disk guard. Nothing outside reaches them: no Cloudflare tunnel or Tailscale serve points at that machine. The plan prints what they hold, then stops and unloads all eight and moves their launch files into a dated folder; `rogueone.local-loop-fleet-proxy` and the oMLX model server keep running, and nothing is deleted. Two separate choices: (a) may its data be deleted to free disk — a Postgres data directory of about 50 GB (a 41 GB `holocron` database with 19 documents and 2 mission runs, `holocron_nonprod`, old test databases) and the 19 GB August checkout? If not, it stays on disk; the hive fits in the 29 GB free. (b) That checkout's `.env` holds a Cloudflare API token, R2 keys and model-provider keys, on the machine where Fulcrum's own archive key will live from Sprint 12. May it stay as it is, or should those keys be moved off or revoked? *Why:* PRD risk 25 makes the switch-off a blocking precondition that needs your word that nothing there is needed; only you know whether those 19 documents and those keys matter. *Waits on it:* item 2 (HIVE-003), item 3 (the native cluster, for disk)
+- When may `inference1` be rebooted twice, in one window of about 30 minutes — once with the hive running, to show it and the router come back by themselves with the waiting delivery, and once after `holo hive stop`, to show the hive stays stopped while the router comes back? Other agent loops lose `implementer` on `inference1` while it restarts and reloads its models; the router's one restart under its new launch job (question 3) can use the same window. Who presses restart: `sudo` there asks for your password, so either you run `sudo shutdown -r now` on `inference1` when the step says so, or you allow the plan to use macOS's own Restart (`osascript -e 'tell application "System Events" to restart'`), which needs no password but can be held up by an app that asks to save. If you cannot give a window in this sprint, say so: the reboot proofs then move to the first reboot you allow, and this sprint's gate drops its reboot clause. *Why:* The reboot proofs (HIVE-008 AC-2 and AC-3, PRD risk 29) need a real reboot; it interrupts other work on that machine, and it needs your password or your permission. *Waits on it:* item 5 (launchd supervisor), item 7 (router launch job), item 14 (gate run)
+- May the fleet document make both Mac minis serve Fulcrum's two chat models — `divergent` (a 28 GB model) and `convergent` (17 GB) — beside `implementer` (35 GB), and may the router on `inference1` be restarted once under a launch job so it comes back by itself after a reboot? Today that router (port 4546) was started by hand, nothing restarts it, and it serves only `implementer` and `orchestrator`, so Fulcrum cannot make a single call. The trade-off: during a Fulcrum run a mini's model server swaps models inside its 64 GB, so your other agent loops using `implementer` on that mini slow down or wait; the restart cuts that router off for under a minute, and afterwards it serves `implementer` and `orchestrator` as before plus Fulcrum's three roles. *Why:* The PRD (risk 24) decides these roles move to the pool, but the minis and that router are shared with your other agent loops, so only you can accept the slowdown and pick when the restart happens. *Waits on it:* item 7 (router launch job), item 8 (pool roles and the memory measurement)
+
+**Sizing (provisional):** ~14 items · ~30–50 pts — Fourteen items on one machine. Sprint 03's hive code, CLI and outbox carry over. The weight is launchd in place of systemd inside `holo hive` (the widest unknown), a native cluster in place of Docker in three scripts, the macOS private world, the router's launch job and the pool roles, and two reboots. The other lenses' lower bands (21–42) left out the router's launch job and the pool roles, without which the gate cannot run. Sprint 03 was 63 points from nothing.
+
+**Draft items** (from the size sketch; the task table is authored at promotion):
+
+1. Stop and disable the hive on `kamino` with today's `HOLO_HIVE_HOST=kamino holo hive stop` and read it stopped, before anything starts on `inference1` and before item 5 removes the systemd path; kamino's database, container and files stay as they are, and its waiting test delivery is not carried over (risk 34) — `mastra-implementer`
+2. HIVE-003 — inventory the leftover Holocron stack on `inference1` and print it; after the owner's yes, stop and unload its eight `holocron-*` launch jobs and move their launch files into a dated folder, keeping `rogueone.local-loop-fleet-proxy` and oMLX running; delete data, or move the old checkout's `.env` keys, only on the owner's separate answers (risk 25) — `devops-engineer`
+3. The hive's own native Postgres 18 + pgvector cluster on `inference1`: its own data directory under the hive home, its own loopback port, its own boot-time launch job; created with Homebrew's `initdb`/`pg_ctl`, never `docker` and never Homebrew's default data directory (risk 35) — `mastra-implementer`
+4. `scripts/hive-host-prepare.sh`, `scripts/hive-survivor-copy.sh` and `survivor-source.ts` reach that cluster with `psql` on its own port instead of `docker exec`; prepare writes `~/fulcrum/hive.env` mode 0600 and changes only the lines it owns (the database address), so it never drops a door address or key a later sprint adds; the door address stays dead at `http://127.0.0.1:9/mcp` and no archive key is written; the host's `fulcrum` database is loaded once from a host-built `hive_source` with one `hive_survivor_copy` watermark row (risk 35; CAP-CUT-01) — `mastra-implementer`
+5. `holo hive start|stop|status` act on a launchd agent on a macOS host instead of `systemctl --user`: KeepAlive restarts a crash, `stop` disables the job so it holds through a reboot, a reboot brings a running hive back, and the router's job is left alone. The three lifecycle lines stay word for word with the host substituted (`started hive on <host> (pid <N>, version <V>)`, `stopped hive on <host>; the unit is disabled until holo hive start`, `hive already stopped on <host>; nothing changed`); every failure code and JSON key stays (`hive_unit_unreadable` and its `unit` field hold the launchd label); only the six sentences that name `systemctl` or "the user manager" (hive-lifecycle.ts:332,375,383,390,421; hive.ts:350-352) are rewritten to name launchd and a fix that runs there (HIVE-008 on launchd, with AC-2/AC-3) — `mastra-implementer`
+6. HIVE-004's private hive world on a macOS host: per test, a private home, a private launch agent and a private database in the hive's own cluster (as Sprint 03 used a private database in its container), a dead door address and no key, and nothing of it left after SIGINT to the process group, within a per-run disk budget (29 GB free) — `mastra-implementer`
+7. The host's router (`inference1`, port 4546 from the fleet document) runs under its own boot-time launch job, rendered from the host's fleet document with the existing LiteLLM install (pipx; `uv` is absent); prepare never overwrites that document; the hand-started process is replaced once; it keeps serving `implementer` and `orchestrator` to other agent loops; one router per host, so `fleet start --only router` must not start a second (FLEET-001, from Sprint 19; risk 29) — `devops-engineer`
+8. The fleet document has both minis serve `divergent`, `convergent` and the embedder, their model servers advertise those weights, and the router's keyed `/model/info` lists the hive's three roles; one full hive run is measured beside `implementer`, recording peak memory on `inference1` and whether any call ended `FULCRUM_MODEL_MEMORY_REFUSED`, where Sprint 17's committer can read it (risk 24 — the hive's three-role slice of ROLE-003, from Sprint 19; risk 28) — `devops-engineer`
+9. `scripts/hive-release.sh` and prepare's pnpm store ship a release to a darwin-arm64 host with the host's own Bun (`~/.bun/bin/bun`, not on the non-login PATH), prepare's checks use `shasum` where `sha256sum` is absent, and Herdr on `inference1` (0.1.16; the other machines run 0.1.18) is brought to the fleet's version if its `hc file` calls answer `needs_update`, which `holo hive` would otherwise read as `host_unreachable` — `mastra-implementer`
+10. Sprint 03's hive tests (`fleet-router`, `host-prepare`, `models-from-pool`, `run-refusals`, `mission-manifest-identity`) read the host from `HOLO_HIVE_HOST` and name no machine, and `check-role-only` fails the build on a machine name in the hive test lane; the lane is `packages/platform/tests/integration/hive/`, never `packages/archive/tests/sprint-06/` (risk 34) — `mastra-implementer`
+11. On the self-serving host, `served_by` reads `inference1` and/or `inference2` and never `127.0.0.1`, `localhost`, `local` or null (fleet-router.ts:317 runs for real for the first time); router failure sentences stay word for word and contain no `127.0.0.1`, `:4545` or `:4546` (risk 26) — `mastra-implementer`
+12. The delivery-retry leg proven again on the real host: `ARCHIVE_UNREACHABLE` on the 30/60/120/300/900/1800-second clock, no key sent, no content leaving the host, and kamino's delivery `23ead760-082a-48f9-93a0-afdc0807dcbf` absent from `inference1`'s list — `mcp-implementer`
+13. A circulating share link polled every 10 seconds with its heading stays 200 across the leftover-stack retirement and the hive's stop, release, start and reboots (T-HIVE-003; RDR-002's landed poller; a gate step, no new code) — `nextjs-implementer`
+14. Gate run on `inference1`: Sprint 03's own-product checks (router roles, a run from an outbox at 0 with the door dead, no listening socket, stop/release/start, crash restart, `host_not_set`), then both reboots in the owner's window — `mastra-implementer`
+
+**Takes over from other sprints:**
+
+- HIVE-003: Owned here (all five lenses agree). PRD risk 25 puts it back on the hive's path. Sprint 16 drops it.
+- HIVE-008 AC-2/AC-3: Owned here, in the owner's reboot window (question 2). The launchd supervisor is new code in this sprint, risk 29 asks for a real reboot "in the first hive sprint", and Sprint 14's gate reboots `inference1` before Sprint 16 runs. Sprint 16's J-DECOMMISSION replays both. Fallback if the owner gives no window here: the gate drops its reboot clause, both proofs move to the first reboot he allows (at the latest Sprint 14's), and that sprint gains them.
+- HIVE-008 AC-6: Stays on Sprint 13 (see settled).
+- FLEET-001 and ROLE-003's three-role slice: Taken from Sprint 19: without them the hive cannot make one call on `inference1`, and the router cannot survive a reboot.
+
+**What Sprint 07 consumes from this sprint:**
+
+- the HIVE-004 private hive world on a macOS host (item 6): private home, launch agent and database in the hive's cluster, reached with `psql`
+- the launchd lifecycle lines word for word (item 5): `started hive on inference1 (pid <N>, version <V>)`, `stopped hive on inference1; the unit is disabled until holo hive start`, `hive already stopped on inference1; nothing changed`
+- the production hive on `inference1` under its launch job, and `scripts/hive-release.sh` releasing to it (items 5 and 9)
+
+**Test lane:** packages/platform/tests/integration/hive/ (the hive lane Sprint 03 used); nothing for this sprint goes under packages/archive/tests/sprint-06/
+
+#### Holdout Promise Map
+
+| Obligation/version | Approved source and exact quote | Beneficiary | Promise | Failure cost | Public falsifier | Boundary | Purpose/encounter | Preserve | Coverage |
+|---|---|---|---|---|---|---|---|---|---|
+| OBL-HOST01-1/1 | `a6c93a134:01-scope.md`: "`kamino` is not part of this project: Fulcrum never runs on it, and nothing in this work names it as a host (owner, 2026-11-11)." | The owner, who decides which machines this project runs on | Fulcrum runs on the host the PRD names, and no gate, test or setting treats any other machine as its host. | Work proven on a machine outside the project passes for proof on the real host, which then fails when the owner relies on it. | After this sprint a hive process runs on kamino, or a hive test or gate step resolves its host to a machine other than the one `HOLO_HIVE_HOST` names. | integrated | The owner reads `holo hive status --json` and the host is the one he chose. | kamino's database, container and files are left untouched | candidate |
+| OBL-HOST01-2/1 | `a6c93a134:11-technical-requirements/00-planning-defaults.md`: "Only one hive runs at a time." | The owner, whose deliveries must never come from two hives | Before a hive starts on `inference1`, the hive elsewhere is stopped and its launch job disabled. | Two hives run and later deliver or collect under one identity, so research is duplicated and the cockpit's last report mixes two machines. | At any moment after the start on `inference1`, a second product hive runs on another machine. | integrated | Each host's own supervisor, read from the operator's Mac. | The stopped hive's data is left alone; Private test worlds, which hold no key and a dead door address, may run beside the hive | candidate |
+| OBL-HOST01-3/1 | `a6c93a134:11-technical-requirements/00-planning-defaults.md`: "a separate native Postgres 18 cluster with pgvector on the host, with its own data directory and its own port, listening on loopback only and started at boot by its own launch job. It is never the leftover `holocron-postgres` cluster on that machine, and the host needs no container runtime" | The owner, whose research trail must not live inside a system he is retiring | The hive's data lives in its own cluster that starts at boot, apart from the leftover Holocron database, with no container runtime. | Retiring the old Holocron system takes the hive's data with it, or the hive cannot start because a container runtime is missing. | The hive's tables are on port 5432 or in Homebrew's default data directory, the hive needs `docker`, or after a reboot its database does not answer until a person starts it. | integrated | The host's launch jobs and the hive's own `psql` port, read during the gate. | The leftover database is never written by the hive; The cluster listens on loopback only | candidate |
+| OBL-HOST01-4/1 | `a6c93a134:11-technical-requirements/00-planning-defaults.md`: "the router and the hive start at boot and restart after a crash on the host. A person never has to start them after a reboot." | The operator, who should never have to log in to a mini to bring research back | The host's router and a running hive come back by themselves after a crash or a reboot; a stopped hive stays stopped. | A power cut silently ends research until someone notices; today the router on `inference1` has no launch job at all. | After a reboot of `inference1`, the router does not answer its role check, or a hive that was running is not, until a person starts it. | integrated | The router's keyed `/model/info` and `holo hive status --json` after two real reboots. | A stopped hive stays stopped through the reboot; The router keeps serving the fleet's other roles | candidate |
+| OBL-HOST01-5/1 | `a6c93a134:11-technical-requirements/08-technical-risks.md`: "inventory it, confirm with the owner that nothing there is needed, retire the jobs, then free the disk. Never reuse that database or clone for the hive. Keep `rogueone.local-loop-fleet-proxy`, which belongs to another system. Look before deleting." | The owner, whose old system on `inference1` may hold something he wants, and whose other systems share that machine | The leftover Holocron jobs stop on purpose after the owner confirms them, nothing of another system is touched, and nothing is deleted without his yes. | The old system keeps using the memory and disk the hive needs, or an agent deletes data the owner wanted, or stops another system's proxy. | At gate time a `holocron-*` launch job is still loaded, `rogueone.local-loop-fleet-proxy` or oMLX is not running, or data was deleted without the owner's recorded yes. | task | The host's launch-job list and the printed inventory. | rogueone.local-loop-fleet-proxy keeps running; oMLX keeps running; The leftover data stays on disk unless the owner said delete | candidate |
+
+Guidance alternatives:
+
+- OBL-HOST01-1 · GUIDE-HOST01-1: Read the host only from the one host setting. → Make every hive test and script read `HOLO_HIVE_HOST`. → Every hive check passes with `HOLO_HIVE_HOST=inference1`, and no hive test names another host.
+- OBL-HOST01-2 · GUIDE-HOST01-2: Stop and disable the old hive first. → Read the other host's status before `holo hive start` on `inference1`. → The other host reads stopped while `inference1` reads idle.
+- OBL-HOST01-3 · GUIDE-HOST01-3: Give the hive its own data directory, port and launch job. → Check which cluster and port the hive's tables are in. → The hive's tables answer only on the hive's own port, and that cluster is back after a reboot.
+- OBL-HOST01-4 · GUIDE-HOST01-4: Run the router and the hive under launch jobs that start at boot and restart on exit. → Check what starts each process after a reboot. → After each reboot the router answers its three roles, and the hive is back only if it was running.
+- OBL-HOST01-5 · GUIDE-HOST01-5: Print the inventory before touching anything. → Unload the jobs and move their launch files aside rather than deleting them. → No `holocron-*` job is loaded and the two other systems still answer.
+
+Carried from Sprint 03's map: OBL-HIVE01-1/1, OBL-HIVE01-2/1, OBL-HIVE01-3/1, OBL-HIVE01-4/1, OBL-HIVE01-5/1, OBL-HIVE04-2/1. Carry these rows from Sprint 03's Holdout Promise Map verbatim, with the encounter re-pointed to the hive on `inference1`. OBL-HIVE01-4/1 is coverage `candidate` for both halves here (crash and reboot). OBL-HIVE04-1/1 is not carried: its first real cut stays with Sprint 13.
+
+> Test steps and the task table are authored when this sprint becomes next
+> (`/kb-sprint-tasks-plan`), against the codebase as it is then. See
+> [`~/Projects/brain/docs/COMMIT-HORIZON.md`](~/Projects/brain/docs/COMMIT-HORIZON.md).
+
+#### PRD Coverage
+
+- 06-uc-hive.md
+- UC-HIVE-01
+- T-HIVE-001
+- T-HIVE-002
+- T-HIVE-003
+- T-HIVE-018
+- T-HIVE-021 (hive half: a stop holds through a reboot of `inference1` while its router answers; Sprint 14 closes it from the cockpit)
+- T-HIVE-023 (proven again on `inference1`)
+- 01-scope.md (Constraints: the host is `inference1`; `kamino` is not part of this project)
+- 11-technical-requirements/00-planning-defaults.md (Inference host: Host, The hive's Postgres, Router, Pool, Host setting, Machine names, Supervision; Fulcrum survivor)
+- 11-technical-requirements/02-system-components.md (Fulcrum local Postgres; fleet router on the host)
+- 11-technical-requirements/08-technical-risks.md (risks 24, 25, 26, 28, 29, 32, 34, 35)
+- 11-technical-requirements/09-capability-chains.md (CAP-HOST-01, CAP-DELIV-01, CAP-CUT-01)
+- J-DECOMMISSION (its two reboot legs, first proven here)
+
+#### Capability Coverage
+
+- CAP-HOST-01: run half on `inference1` plus supervision — the host setting over Herdr, the native cluster, the host's keyed loopback router with the port from the fleet document and its launch job, the role check, pool calls with the serving machine recorded, launchd for the hive, two real reboots, `host_not_set`, one hive at a time. Not the unreachable-host proof (Sprint 13) and not the configuration half (Sprint 19).
+- CAP-DELIV-01: hive side, first hop and first failure mode re-proven on `inference1`.
+- CAP-CUT-01: the survivor proof on `inference1`'s fresh database, with its watermark, that Sprint 18's switch-off waits on.
+
+---
+
+### Sprint 07: Ship Updates Without Readers Noticing, And Hear About Trouble
+<a id="sprint-07-ship-updates-and-hear-about-trouble"></a>
+
+**Sequence:** 7
+**Timeline:** Phase 7
+**Fidelity:** committed
+**Proposed by:** `cloudflare-workers-planner` · `mcp-planner` · `nextjs-planner` · `mastra-planner` · `ghactions-planner` (consulted; no task) — re-planned by the 2026-11-11 delta (fused by `cloudflare-workers-planner`)
+**Milestone:** —
+
+#### Human Testing Gate
+
+**Gate:** Done means the operator can change either product without a reader failing once and is told within five minutes when the pages or the door break, proven by one drill: a 10-second poll of a live share link shows zero failed opens through the hive update on `inference1` and the website promotions (steps 15–32 and 41), while steps 18–20 prove the promotion gate rejects a deliberately broken archive upload (previous version still serving), after which editing the production canary page to answer HTTP 200 without its marker raises exactly one `holocron: WRONG CONTENT` message and breaking only the archive door raises exactly one `holocron: DOOR` message, each in the alert channel within 5 minutes.
+**Entrypoint:** Public reader `/d/<token>` poll (PRD surface 1), operator CLI `holo hive stop|start` acting on the hive's host `inference1` through `HOLO_HIVE_HOST` (surface 4), agent door called by a real MCP client (surface 3), and the `holocron-monitor` alert the operator receives (surface 5).
+**Before:** Observed 2026-11-04 at holocron fcf04b190 (the pack named 8d5ae5f56; main moved). `test -d packages/monitor` fails: there is no monitor. packages/archive/package.json has `"deploy": "wrangler deploy"` and no promote, versions-upload or rollback script; AGENTS.md § Archive Worker tells the operator to run `npx wrangler deploy --env preview` then `npx wrangler deploy`, with no check in between. `wrangler deployments status` shows production holocron-archive at (100%) 39f674f2-b523-4ade-8be3-00f7043ac442 and holocron-archive-preview at (100%) 3b458124-d1bc-4638-8a85-1ade6ccc5563 (the preview one moves as Sprint 02 deploys). packages/web deploys with `vinext build && wrangler deploy`. `./bin/holo hive status` prints `unknown command: hive`. .github/workflows holds archive-door.yml (on push and pull_request) and no workflow that deploys to production or watches production. `https://docs.holocrnlib.com/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328` answers 200 with the title `The Factory as One Harness Runtime — Wrapping the DeepSeek Harness into a Governed Software Factory`; `https://holocron-archive.justin-d51.workers.dev/mcp` answers 401 to an unkeyed call. `packages/web/scripts/poll-circulating-token.sh` sleeps a fixed 1 second and discards the body (`curl -s -o /dev/null`), so it records only the status and cannot honour a 10-second interval or catch a 200 with the wrong content. Nothing probes either address, so a break of either raises no message anywhere. Re-observed 2026-11-11 at holocron a6c93a134, after the 14 tasks landed: (a) hive legs — `HOLO_HIVE_HOST=inference1 ./bin/holo hive status --json` prints `{"error": "hive_not_installed", "host": "inference1", "home": "~/fulcrum"}` and exits 1, so steps 1 and 28–30 cannot pass until Sprint 06 lands; (b) the production monitor from MON-001 is already deployed with `ALERT_WEBHOOK_URL`, `CANARY_URL` and `DOOR_PROBE_KEY` set, `pnpm -C packages/monitor run status` prints `pages ok`, `door ok`, `last probe 45s ago`, a heartbeat line and `monitor alive`, and the `monitor` client was last used minutes ago (a revoked `monitor-s06` row also exists), so steps 6–8 check what exists and no longer create it; (c) no `promotion` client exists yet, so step 13 still starts red.
 **Demonstrates:** UC-ARCH-05
 **Shape:** product
-**Proves (ACs):** UC-ARCH-05: AC-1, AC-2, AC-3, AC-4
-**Forecast:** 4 waves × 0.25 d/wave = ~1 d · horizon 3 d · fits
+**Proves (ACs):** UC-ARCH-05: AC-1, UC-ARCH-05: AC-2, UC-ARCH-05: AC-3, UC-ARCH-05: AC-4
+**Learns:** Can the operator ship an archive, website or Fulcrum update without a reader's link failing once, with Fulcrum on its real host `inference1`, and does the outside watch name the pages or the door within five minutes when either breaks?
+**Moves goals:** G1
+**Forecast:** 5 waves × 0.6 d/wave = ~3 d (measured) · horizon 3 d · fits
 **Plan approval:** owner-delegated on 2026-11-04 (the owner answered \"just do your job\"; the planning session approved \"Commit this sprint?\" and \"Write task files?\" on the owner's behalf). The owner questions below stay open.
 
-**First integrated demonstration:** Real start: the Sprint 01 preview stack (real D1 and R2) with the `holocron-monitor` Worker deployed on its cron and `HOLO_HIVE_HOST` set on the operator's machine; product action: poll a live share link every 10 seconds while a deliberately broken archive version is uploaded and refused promotion, then run `holo hive stop` and `holo hive start`, then edit the production canary page to answer 200 without its marker, then break only the agent door; observed: zero failed opens and exactly one `holocron: WRONG CONTENT` and one `holocron: DOOR` message in the alert channel inside the receipt bound. Needs: Cloudflare account through wrangler, the `monitor` client key from Sprint 01, an alert receiver, and a Sprint 03 hive on the host. Smallest prerequisite group: Sprint 01 door plus the `monitor` key, and Sprint 03 `holo hive` commands. Proof and repair owned by cloudflare-workers-implementer, reviewed by cloudflare-workers-reviewer.
+**NAMES:** The hive's host is `inference1`, read from `HOLO_HIVE_HOST` (PRD 01-scope Constraints; Planning defaults § Inference host). Sprint 06 brought the hive up there, and the private hive world the rehearsal and HUPD-001's flow use is Sprint 06's harness on that host (a launchd job plus its own database in the hive's native cluster). No step, test or task names another machine as the hive's host.
 
-**Owner questions (answer before START):** Where should the monitor send its alerts? Name the receiver (for example an ntfy topic, or another webhook) and say who keeps its secret address. Also say whether one channel is enough, or whether a second should be added in case the first is down. — needed by MON-003, MON-004, MON-005; May the drill, in one window of about 60 minutes, do all of these to production: (1) edit the canary page so it answers 200 without its marker for about 6 minutes, then restore it; (2) break the production archive door for about 6 minutes by deploying a version with a blank public address past the promotion check, then roll it back with one command; (3) promote one good archive version to full traffic in steps and roll it back; (4) upload a broken website version to the live site (it takes no readers and is removed) and then promote one good, rebuilt website version; (5) stop, update and start Fulcrum on kamino for about 3 minutes, which may cut off a research run in progress? If yes, when? — needed by SHIP-001, MON-003, MON-004, RDR-001, RDR-003, HUPD-001, DPRB-002; May the plan create one new public document titled `Holocron health canary` in your production library through today's agent door, share it at a link only the health watch uses, and let the drill edit it? It holds no private text. Note it adds one row to your library and one share link, so the counts `67` in the later migration sprints read `68` if this sprint runs first. — needed by RDR-001, MON-003; May the plan add two read-only clients to the production agent door? `monitor` is used by the health watch, with its secret stored only inside the monitor Worker. `promotion` is used by the check that runs on your laptop before an archive update goes live, with its secret kept in the repo's ignored `.env` as `HOLO_KEY_PROMOTION` (or in your password manager if you prefer). Both can only read, and each can be revoked alone with `holo clients revoke <name>`. — needed by DPRB-001, DPRB-002, MON-003, SHIP-001; Should an update to the website itself (the holocron-web Worker behind docs.holocrnlib.com) follow the same rule as an archive update: tried first on the canary page, and refused if it breaks it? If yes, this sprint uploads trial versions of the live website that take no readers, and switches the live site once to a rebuilt copy of today's code. — needed by RDR-003; Should the pages-down alert also be proven on production, by stopping the device's public origin for about 4 minutes so every share link fails for that time? The plan's default is NO: the pages-down alert is proven on a throwaway copy of the pages with a real monitor, a real cron and a real receiver, and production is only broken in the ways that harm no reader (the canary content and the door). — needed by MON-003; Apart from the one drill window in question 2, may two of this sprint's checks touch production each time they run while the work is built and reviewed (a few runs each)? The canary check changes the canary page so it answers without its marker for up to 2 minutes, then changes it back. The website check uploads a broken trial version of the live website (it takes no readers and is removed), then switches the live website to a rebuilt copy of the code under review. — needed by RDR-001, RDR-003
+**First integrated demonstration:** Real start: the Sprint 01 preview stack (real D1 and R2) with the `holocron-monitor` Worker deployed on its cron and `HOLO_HIVE_HOST=inference1` set on the operator's machine; product action: poll a live share link every 10 seconds while a deliberately broken archive version is uploaded and refused promotion, then run `holo hive stop`, `scripts/hive-release.sh` and `holo hive start` against the Sprint 06 hive on `inference1`, then edit the production canary page to answer 200 without its marker, then break only the agent door; observed: zero failed opens and exactly one `holocron: WRONG CONTENT` and one `holocron: DOOR` message in the alert channel inside the receipt bound. Needs: Cloudflare account through wrangler, the `monitor` client key from Sprint 01, an alert receiver, and the Sprint 06 hive on `inference1`. Smallest prerequisite group: Sprint 01 door plus the `monitor` key, Sprint 03 `holo hive` commands, and the Sprint 06 hive on `inference1`. Proof and repair owned by cloudflare-workers-implementer, reviewed by cloudflare-workers-reviewer.
 
+**Owner questions (answer before START):**
+
+- Where should the monitor send its alerts? Name the receiver (for example an ntfy topic, or another webhook) and say who keeps its secret address. Also say whether one channel is enough, or whether a second should be added in case the first is down. — needed by MON-003, MON-004, MON-005
+- May the drill, in one window of about 60 minutes, do all of these to production: (1) edit the canary page so it answers 200 without its marker for about 6 minutes, then restore it; (2) break the production archive door for about 6 minutes by deploying a version with a blank public address past the promotion check, then roll it back with one command; (3) promote one good archive version to full traffic in steps and roll it back; (4) upload a broken website version to the live site (it takes no readers and is removed) and then promote one good, rebuilt website version; (5) stop, update and start Fulcrum on its host `inference1` for about 3 minutes, which may cut off a research run in progress? If yes, when? Only the Fulcrum hive stops: the model router and the model servers on `inference1` keep running, so other agent loops are not interrupted. *Why:* Item (5) changed on 2026-11-11: the hive's host is `inference1`, not the machine the earlier text named. Stopping the hive there is the real operator action the gate proves, and it is the one item that can cut off a live research run. — needed by SHIP-001, MON-003, MON-004, RDR-001, RDR-003, HUPD-001, DPRB-002
+- May the plan create one new public document titled `Holocron health canary` in your production library through today's agent door, share it at a link only the health watch uses, and let the drill edit it? It holds no private text. Note it adds one row to your library and one share link, so the counts `67` in the later migration sprints read `68` if this sprint runs first. — needed by RDR-001, MON-003
+- May the plan add two read-only clients to the production agent door? `monitor` is used by the health watch, with its secret stored only inside the monitor Worker. `promotion` is used by the check that runs on your laptop before an archive update goes live, with its secret kept in the repo's ignored `.env` as `HOLO_KEY_PROMOTION` (or in your password manager if you prefer). Both can only read, and each can be revoked alone with `holo clients revoke <name>`. — needed by DPRB-001, DPRB-002, MON-003, SHIP-001
+- Should an update to the website itself (the holocron-web Worker behind docs.holocrnlib.com) follow the same rule as an archive update: tried first on the canary page, and refused if it breaks it? If yes, this sprint uploads trial versions of the live website that take no readers, and switches the live site once to a rebuilt copy of today's code. — needed by RDR-003
+- Should the pages-down alert also be proven on production, by stopping the device's public origin for about 4 minutes so every share link fails for that time? The plan's default is NO: the pages-down alert is proven on a throwaway copy of the pages with a real monitor, a real cron and a real receiver, and production is only broken in the ways that harm no reader (the canary content and the door). — needed by MON-003
+- Apart from the one drill window in question 2, may two of this sprint's checks touch production each time they run while the work is built and reviewed (a few runs each)? The canary check changes the canary page so it answers without its marker for up to 2 minutes, then changes it back. The website check uploads a broken trial version of the live website (it takes no readers and is removed), then switches the live website to a rebuilt copy of the code under review. — needed by RDR-001, RDR-003
 
 #### Holdout Promise Map
 
@@ -864,22 +998,21 @@ Generated by /kb-sprint-tasks-plan on 2026-11-05
 #### Test Steps
 
 **Test Steps:** *(43 — each runnable by a stranger verbatim; step 43 is first contact)*
-
-1. In one terminal on the operator Mac run `cd ~/Projects/holocron && export HOLO_HIVE_HOST=kamino READER_TOKEN=mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328 && hs() { HOLO_HIVE_HOST=kamino ./bin/holo hive status --json | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["host"], d["state"], "pid=%s" % d["pid"], d["router"]["state"], sorted(k for k,v in d["router"]["roles"].items() if v))'; }; dep() { for p in archive web; do (cd ~/Projects/holocron/packages/$p && npx wrangler deployments list --json 2>/dev/null | python3 -c "import json,sys; d=json.load(sys.stdin)[-1]; print('$p', d['id'], ' '.join(sorted(v['version_id'] for v in d['versions'])))"); done; }; hs` — `kamino idle pid=<N> ready ['convergent', 'divergent', 'embed']`. Every later step runs in this terminal. The research product runs on its host `kamino`, and the reader link is a real circulating share token.   `exercises: none`
-2. Run `export ALERT_POLL_URL='<the read address of the alert channel the owner named, ending in ?poll=1; for ntfy: https://ntfy.sh/<topic>/json?poll=1>'; alerts() { curl -s "${ALERT_POLL_URL}&since=$1" | python3 -c 'import json,sys; [print(m["time"], m.get("title","")) for m in map(json.loads, filter(str.strip, sys.stdin)) if m.get("event")=="message"]'; }; alerts 15m | grep -c 'holocron: '` — `0`. The alert channel holds no `holocron: ` message from the last 15 minutes, so every count below starts from a quiet channel.   `exercises: none`
+1. In one terminal on the operator Mac run `cd ~/Projects/holocron && set -a && . ./.env && set +a && export HIVE_HOST=inference1 HOLO_HIVE_HOST="$HIVE_HOST" READER_TOKEN=mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328 && test -n "$HOLO_KEY_MCP" && test "$HIVE_HOST" = inference1 && hs() { HOLO_HIVE_HOST="$HIVE_HOST" ./bin/holo hive status --json | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["host"], d["state"], "pid=%s" % d["pid"], d["router"]["state"], sorted(k for k,v in d["router"]["roles"].items() if v))'; }; dep() { for p in archive web; do (cd ~/Projects/holocron/packages/$p && npx wrangler deployments list --json 2>/dev/null | python3 -c "import json,sys; d=json.load(sys.stdin)[-1]; print('$p', d['id'], ' '.join(sorted(v['version_id'] for v in d['versions'])))"); done; }; hs` — `inference1 idle pid=<N> ready ['convergent', 'divergent', 'embed']`. Every later step runs in this terminal. The research product runs on its host `$HIVE_HOST`, `inference1`, where Sprint 06 brought it up, and the reader link is a real circulating share token. The same terminal loads the ignored `.env` without echoing it, so the archive key is exported as `HOLO_KEY_MCP` for the canary commands in steps 3, 33, 36 and 38.   `exercises: —`
+2. Run `export ALERT_POLL_URL='<the read address of the alert channel the owner named, ending in ?poll=1; for ntfy: https://ntfy.sh/<topic>/json?poll=1>'; alerts() { curl -s "${ALERT_POLL_URL}&since=$1" | python3 -c 'import json,sys; [print(m["time"], m.get("title","")) for m in map(json.loads, filter(str.strip, sys.stdin)) if m.get("event")=="message"]'; }; alerts 15m | grep -c 'holocron: '` — `0`. The alert channel holds no `holocron: ` message from the last 15 minutes, so every count below starts from a quiet channel.   `exercises: —`
 3. With `CANARY_TOKEN` exported (the value `node packages/web/scripts/canary-page.mjs create` printed once when RDR-001 landed, recorded in its `## Handoff`) run `export CANARY_TOKEN; node packages/web/scripts/canary-page.mjs status` — `canary https://docs.holocrnlib.com/d/<CANARY_TOKEN>: 200, marker holocron-canary-serving present`, exit 0. The dedicated canary page exists on the production reader, is not one of the circulating links, and carries its marker.   `exercises: RDR-001`
 4. Open `https://docs.holocrnlib.com/d/$CANARY_TOKEN` in a private browser window and take a screenshot — the heading reads `Holocron health canary` and a paragraph reads exactly `holocron-canary-serving`.   `exercises: RDR-001`
-5. Run `pnpm -C packages/monitor run deploy` — the output lists `schedule: * * * * *` and `schedule: 0 15 * * *` and ends with a line naming `holocron-monitor` as deployed. The monitor ships from its own folder with its own database, and nothing in the output names `holocron-archive`.   `exercises: MON-001`
-6. Run `sleep 90; pnpm -C packages/monitor run status; echo "exit=$?"` — a line `monitor UNCONFIGURED (missing: ALERT_WEBHOOK_URL, CANARY_URL, DOOR_PROBE_KEY)` and then `exit=1`. A monitor that has no secrets says so by name and does not look healthy.   `exercises: MON-004, MON-003`
-7. Put the monitor's door key straight into its secret store without showing it: run `K=$(bin/holo clients issue monitor --scopes archive:read | sed -n 's/^secret: //p') && test -n "$K" && printf %s "$K" | pnpm -C packages/monitor exec wrangler secret put DOOR_PROBE_KEY; unset K` — wrangler prints `Success! Uploaded secret DOOR_PROBE_KEY`, and no line containing `holo_` appears on screen. This is the only place the `monitor` client is created.   `exercises: DPRB-001, MON-001`
-8. Run `printf %s "https://docs.holocrnlib.com/d/$CANARY_TOKEN" | pnpm -C packages/monitor exec wrangler secret put CANARY_URL; pnpm -C packages/monitor exec wrangler secret put ALERT_WEBHOOK_URL` (paste the alert channel's publish address when asked), then `pnpm -C packages/monitor exec wrangler secret list | python3 -c 'import json,sys; print(sorted(s["name"] for s in json.load(sys.stdin)))'` — `['ALERT_WEBHOOK_URL', 'CANARY_URL', 'DOOR_PROBE_KEY']`. The three secrets are set by name and no value was printed.   `exercises: MON-001`
-9. Run `sleep 150; pnpm -C packages/monitor run status; echo "exit=$?"` — the lines `pages ok` and `door ok`, a line `last probe <N>s ago` with N at most 120, a line `heartbeat none yet (first at 15:00 UTC)`, and `exit=0`. The monitor probes the canary page and the production door on its own cron.   `exercises: MON-003, MON-004, DPRB-001`
+5. Run `pnpm -C packages/monitor run deploy` — the deploy succeeds. The monitor ships from its own folder with its own database, and nothing in the output names `holocron-archive`.   `exercises: MON-001`
+6. Run `pnpm -C packages/monitor run status; echo "exit=$?"` — the lines `pages ok` and `door ok`, a line `last probe <N>s ago` with N at most 120, a line `heartbeat none yet` or a line `heartbeat <UTC time> (<H> h ago)`, a line `monitor alive`, and `exit=0`. The monitor deployed in the previous step is already configured and probing: it was set up when MON-001 and MON-004 landed, so this step checks it and does not create it. A monitor with no secrets reports `monitor UNCONFIGURED (missing: ...)` and exit 1; that case is proven on a throwaway monitor by MON-004's own test, never by emptying the production monitor's secrets.   `exercises: MON-004, MON-003`
+7. Run `bin/holo clients list | grep '^monitor '` — exactly one row, reading `monitor`, MAY `read`, a LAST USED UTC time within the last 2 minutes of `date -u` and no REVOKED date. The monitor's own door key already exists and is in use; this step issues no key. (A revoked `monitor-s06` row, if listed, is not matched by this grep.)   `exercises: DPRB-001, MON-001`
+8. Run `pnpm -C packages/monitor exec wrangler secret list | python3 -c 'import json,sys; print(sorted(s["name"] for s in json.load(sys.stdin)))'` — `['ALERT_WEBHOOK_URL', 'CANARY_URL', 'DOOR_PROBE_KEY']`. The three secrets are set by name and no value is shown.   `exercises: MON-001`
+9. Run `sleep 150; pnpm -C packages/monitor run status; echo "exit=$?"` — the lines `pages ok` and `door ok`, a line `last probe <N>s ago` with N at most 120, a line `heartbeat none yet` or a heartbeat line, and `exit=0`. The monitor probes the canary page and the production door on its own cron.   `exercises: MON-003, MON-004, DPRB-001`
 10. Run `bin/holo clients list | grep '^monitor '; sleep 120; bin/holo clients list | grep '^monitor '` — two lines, each reading `monitor`, MAY `read`, a LAST USED UTC time and no REVOKED date; the second LAST USED is at least 1 minute later than the first. The deployed monitor opens the production door with its own key every minute.   `exercises: DPRB-001`
 11. Run `timeout 100 pnpm -C packages/monitor exec wrangler tail --format json | grep -m1 -o '"cron":"[^"]*"'` — `"cron":"* * * * *"`. A real scheduled invocation of the monitor was seen in production at its declared cadence, which closes the open question of what fires the cron.   `exercises: MON-003`
-12. Run `rm -rf /tmp/s6-mon && pnpm -C packages/monitor exec wrangler deploy --dry-run --outdir /tmp/s6-mon >/dev/null 2>&1; grep -c -E 'inference1|inference2|kamino|tail011a51|HOLO_HIVE_HOST' /tmp/s6-mon/index.js` — `0`. The monitor bundle names no Fulcrum host, so it cannot probe the research product.   `exercises: MON-003`
+12. Run `rm -rf /tmp/s6-mon && pnpm -C packages/monitor exec wrangler deploy --dry-run --outdir /tmp/s6-mon >/dev/null 2>&1; grep -c -E 'inference1|inference2|tail011a51|HOLO_HIVE_HOST' /tmp/s6-mon/index.js` — `0`. The monitor bundle names no Fulcrum host, so it cannot probe the research product.   `exercises: MON-003`
 13. Put the pre-promotion check's key into the ignored `.env` without showing it: run `K=$(bin/holo clients issue promotion --scopes archive:read | sed -n 's/^secret: //p') && test -n "$K" && printf 'HOLO_KEY_PROMOTION=%s\n' "$K" >> .env; unset K; grep -c '^HOLO_KEY_PROMOTION=holo_' .env` — `1`, no secret on screen. `bin/holo clients list | grep -E '^(monitor|promotion) '` prints two rows, both MAY `read`.   `exercises: DPRB-002`
-14. Rehearse the whole drill on throwaway Workers first: run `pnpm -C packages/archive exec vitest run tests/sprint-06/j-operate.e2e.test.ts -t J-OPERATE` — the run takes about 25 minutes and ends with `1 passed`; its log shows `poll: 0 failed of <N>`, `promotion: refused`, `hive: stopped then started`, one `holocron: WRONG CONTENT` and one `holocron: DOOR` message each inside 300 seconds. Nothing in production was touched.   `exercises: MON-005, MON-002, MON-003, SHIP-001, HUPD-001`
-15. Run `mkdir -p .tmp/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble && (POLL_INTERVAL_SECONDS=10 POLL_EXPECT='The Factory as One Harness Runtime' POLL_MAX_SECONDS=7200 bash packages/web/scripts/poll-circulating-token.sh "$READER_TOKEN" docs.holocrnlib.com > .tmp/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/drill-poll.log 2>&1 &); sleep 25; tail -2 .tmp/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/drill-poll.log` — two lines, each `<UTC time> 200`. A live share link is now opened every 10 seconds, and a sample that answers 200 without its expected text would end `content-mismatch` instead. It runs to the last-but-one step.   `exercises: RDR-002, HUPD-001`
+14. Rehearse the whole drill on throwaway Workers first: run `pnpm -C packages/archive exec vitest run tests/sprint-06/j-operate.e2e.test.ts -t J-OPERATE` — the run takes about 25 minutes and ends with `1 passed`; its log shows `poll: 0 failed of <N>`, `promotion: refused`, `hive: stopped then started`, one `holocron: WRONG CONTENT` and one `holocron: DOOR` message each inside 300 seconds. Nothing in production was touched. The rehearsal's private hive world is built on the host `HOLO_HIVE_HOST` names (`inference1`, exported in step 1) with its own launch job and its own database in the hive's Postgres cluster, and is removed when the run ends.   `exercises: MON-005, MON-002, MON-003, SHIP-001, HUPD-001, HUPD-002, FIX-GATE-06-1`
+15. Run `mkdir -p .tmp/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble && (POLL_INTERVAL_SECONDS=10 POLL_EXPECT='The Factory as One Harness Runtime' POLL_MAX_SECONDS=7200 bash packages/web/scripts/poll-circulating-token.sh "$READER_TOKEN" docs.holocrnlib.com > .tmp/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/drill-poll.log 2>&1 &); sleep 25; tail -2 .tmp/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/drill-poll.log` — two lines, each `<UTC time> 200`. A live share link is now opened every 10 seconds, and a sample that answers 200 without its expected text would end `content-mismatch` instead. It runs to the last-but-one step. RDR-002 supplies `POLL_INTERVAL_SECONDS` and `POLL_EXPECT`; without it today's script sleeps 1 second and records only the status.   `exercises: RDR-002, HUPD-001`
 16. Run `dep | tee /tmp/s06-deploys-before.txt; PREV=$(awk '$1=="archive"{print $3}' /tmp/s06-deploys-before.txt); echo "PREV=$PREV"` — two lines `archive <deployment id> <version id>` and `web <deployment id> <version id>`, then `PREV=<the archive version id>`. These are the versions serving before the bad upload.   `exercises: SHIP-001`
 17. Run `node packages/archive/scripts/check-forward-only-migrations.mjs; echo "exit=$?"; rm -rf /tmp/s6-mig && cp -R packages/archive/migrations /tmp/s6-mig && echo 'ALTER TABLE documents DROP COLUMN title;' > /tmp/s6-mig/0099_drop_title.sql && node packages/archive/scripts/check-forward-only-migrations.mjs --dir /tmp/s6-mig; echo "exit=$?"` — first `forward-only ok: <N> migrations` and `exit=0`, then `FORWARD-ONLY REFUSED 0099_drop_title.sql: DROP COLUMN` and `exit=1`. The real migrations only add, and a migration that drops a column is refused.   `exercises: SHIP-002`
 18. Run `pnpm -C packages/archive run promote -- --var 'PUBLIC_DOCS_ORIGIN: '; echo "exit=$?"` — the output names the uploaded candidate version id and its Version Preview URL, then `default deny: FAIL expected HTTP 401 KEY_UNKNOWN, got HTTP 500`, `handshake: FAIL DOOR_HTTP HTTP 500`, `candidate door: FAIL`, `PROMOTION REFUSED: <candidate id> was not deployed`, and `exit=1`. A deliberately broken archive version (its public address variable is blank, so the door answers 500) was uploaded, judged on its own address and refused.   `exercises: SHIP-001, DPRB-002`
@@ -892,16 +1025,16 @@ Generated by /kb-sprint-tasks-plan on 2026-11-05
 25. Run `set -a; source .env; set +a; pnpm -C packages/archive run promote; echo "exit=$?"` — `candidate door: PASS`, then `10%: candidate door: PASS`, `50%: candidate door: PASS`, `100%: candidate door: PASS`, a line `PROMOTED <new version id>`, and `exit=0`. A good candidate passes its own-address check and then moves to full traffic in steps, checked after each.   `exercises: SHIP-001, DPRB-002`
 26. Run `pnpm -C packages/archive exec wrangler rollback "$PREV" --message 'sprint-06 drill: back to the previous version'; pnpm -C packages/archive exec wrangler deployments status 2>/dev/null | grep -c "(100%) $PREV"` — `1`. One command put the previous production archive version back at 100%.   `exercises: SHIP-001`
 27. Run `pnpm -C packages/monitor run status -- --since 30m; echo "exit=$?"` — a line `probes since 30m: <N> (failed 0)` with N at least 25, `pages ok`, `door ok`, and `exit=0`. The monitor, deployed apart from the archive and the website, kept probing every minute through the refused upload, the promotions and the rollback.   `exercises: SHIP-001, MON-004`
-28. Run `dep > /tmp/s06-deploys-hive.txt; HOLO_HIVE_HOST=kamino ./bin/holo hive stop && hs` — `stopped hive on kamino; the unit is disabled until holo hive start`, then `kamino stopped pid=None ready ['convergent', 'divergent', 'embed']`.   `exercises: HUPD-001`
-29. Run `HOLO_HIVE_HOST=kamino bash scripts/hive-release.sh --id "$(git rev-parse --short HEAD)-s06"` — `released <short sha>-s06 to kamino`. A new version of Fulcrum reached its host and nothing started.   `exercises: HUPD-001`
-30. Run `HOLO_HIVE_HOST=kamino ./bin/holo hive start && hs` — `started hive on kamino (pid <N>, version <short sha>-s06)`, then `kamino idle pid=<N> ready ['convergent', 'divergent', 'embed']`.   `exercises: HUPD-001`
-31. Run `dep | diff - /tmp/s06-deploys-hive.txt && echo same` — `same`. Stopping, updating and starting Fulcrum created no deployment of the archive Worker or of the public pages' Worker.   `exercises: HUPD-001`
+28. Run `dep > /tmp/s06-deploys-hive.txt; HOLO_HIVE_HOST="$HIVE_HOST" ./bin/holo hive stop && hs` — `stopped hive on inference1; the unit is disabled until holo hive start`, then `inference1 stopped pid=None ready ['convergent', 'divergent', 'embed']`.   `exercises: HUPD-001`
+29. Run `HOLO_HIVE_HOST="$HIVE_HOST" bash scripts/hive-release.sh --id "$(git rev-parse --short HEAD)-s06"` — `released <short sha>-s06 to inference1`. A new version of Fulcrum reached its host and nothing started.   `exercises: HUPD-001`
+30. Run `HOLO_HIVE_HOST="$HIVE_HOST" ./bin/holo hive start && hs` — `started hive on inference1 (pid <N>, version <short sha>-s06)`, then `inference1 idle pid=<N> ready ['convergent', 'divergent', 'embed']`.   `exercises: HUPD-001`
+31. Run `dep | diff - /tmp/s06-deploys-hive.txt && echo same` — `same`. Stopping, updating and starting Fulcrum on `inference1` created no deployment of the archive Worker or of the public pages' Worker.   `exercises: HUPD-001, HUPD-002`
 32. Run `grep -cv ' 200$' .tmp/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/drill-poll.log` — `0`. Across the refused archive upload, both website and archive promotions, the rollback, and the Fulcrum stop, update and start, the share link failed zero times and never showed different content.   `exercises: HUPD-001, RDR-002, RDR-003, SHIP-001`
-33. Run `T_WC=$(date +%s); node packages/web/scripts/canary-page.mjs break` (with `HOLO_KEY_MCP` and `CANARY_DOCUMENT_ID` exported) — `canary edited: marker removed`, then within 120 seconds `canary https://docs.holocrnlib.com/d/<CANARY_TOKEN>: 200, marker holocron-canary-serving absent`, exit 0. The production canary page now answers HTTP 200 without its marker.   `exercises: RDR-001, MON-003`
+33. Run `export HOLO_KEY_MCP='<the MCP key in .env or your password manager>' CANARY_DOCUMENT_ID='<the document id canary-page.mjs create printed when RDR-001 landed>'; T_WC=$(date +%s); node packages/web/scripts/canary-page.mjs break` — `canary edited: marker removed`, then within 120 seconds `canary https://docs.holocrnlib.com/d/<CANARY_TOKEN>: 200, marker holocron-canary-serving absent`, exit 0. The production canary page now answers HTTP 200 without its marker. Where to get them: `HOLO_KEY_MCP` is in the ignored `.env` or your password manager; `CANARY_DOCUMENT_ID` is the value `canary-page.mjs create` printed once when RDR-001 landed.   `exercises: RDR-001, MON-003`
 34. Reload the private window from the canary screenshot step and take a screenshot — the heading still reads `Holocron health canary`, the paragraph reads `Canary drill in progress: the health marker is removed on purpose.`, and `holocron-canary-serving` appears nowhere on the page.   `exercises: RDR-001`
 35. Run `sleep 330; alerts $T_WC | awk -v t=$T_WC '/holocron: WRONG CONTENT/ {n++; if ($1-t<=300) ok++} END {print n+0, ok+0}'; alerts $T_WC | grep -c 'holocron: PAGES'` — `1 1` (exactly one `holocron: WRONG CONTENT` message, delivered within 300 seconds of the edit) and then `0` (no message that says the pages are down).   `exercises: MON-003`
 36. Run `node packages/web/scripts/canary-page.mjs restore; sleep 210; alerts $T_WC | grep -c 'holocron: RECOVERED'` — `canary edited: marker restored`, then within 120 seconds `canary https://docs.holocrnlib.com/d/<CANARY_TOKEN>: 200, marker holocron-canary-serving present`, then `1`. Restoring the marker ends the incident with one recovery message.   `exercises: RDR-001, MON-003`
-37. Run `pnpm -C packages/monitor exec vitest run tests/integration/page-alerts.test.ts -t FLOW-ARCH05-health-alert-pages` — about 6 minutes, ending `1 passed`; its log shows `target page stopped (503)`, one `holocron: PAGES` message received `<N>`s after the first failed probe with N at most 300, and `single failed probe: 0 messages`. Here the pages that stop are a throwaway target page on its own Worker, watched by a throwaway copy of the monitor on its real cron with a real receiver; the production reader is NOT stopped, because the only way to fail it for real is to take every reader's link down (see the owner's choice in the plan).   `exercises: MON-003, MON-002`
+37. Run `pnpm -C packages/monitor exec vitest run tests/integration/page-alerts.test.ts -t FLOW-ARCH05-health-alert-pages` — about 6 minutes, ending `1 passed`; its log shows `target page stopped (503)`, one `holocron: PAGES` message received `<N>`s after the first failed probe with N at most 300, and `single failed probe: 0 messages`. Here the pages that stop are a throwaway target page on its own Worker, watched by a throwaway copy of the monitor on its real cron with a real receiver; the production reader is NOT stopped, because the only way to fail it for real is to take every reader's link down (see the owner's choice in the plan).   `exercises: MON-003, MON-002, FIX-GATE-06-1`
 38. Run `T_DR=$(date +%s); BROKEN=$(pnpm -C packages/archive exec wrangler versions upload --var 'PUBLIC_DOCS_ORIGIN: ' 2>&1 | sed -n 's/^Worker Version ID: *//p'); pnpm -C packages/archive exec wrangler versions deploy "$BROKEN@100" -y >/dev/null 2>&1; set -a; source .env; set +a; DOOR_TARGET_KEY=$HOLO_KEY_PROMOTION pnpm -C packages/archive run check:candidate-door https://holocron-archive.justin-d51.workers.dev/mcp | grep -E '^(handshake|candidate door)'; node packages/web/scripts/canary-page.mjs status` — `handshake: FAIL DOOR_HTTP HTTP 500` and `candidate door: FAIL`, then `canary https://docs.holocrnlib.com/d/<CANARY_TOKEN>: 200, marker holocron-canary-serving present`. The production door alone is now broken, by hand and past the promotion gate on purpose, while the pages still answer 200.   `exercises: DPRB-002, SHIP-001, RDR-001`
 39. Run `sleep 330; alerts $T_DR | awk -v t=$T_DR '/holocron: DOOR/ {n++; if ($1-t<=300) ok++} END {print n+0, ok+0}'; alerts $T_DR | grep -c -E 'holocron: (PAGES|WRONG CONTENT)'` — `1 1` (exactly one `holocron: DOOR` message within 300 seconds) and then `0` (the pages were not reported).   `exercises: MON-003, DPRB-001`
 40. Run `pnpm -C packages/archive exec wrangler rollback "$PREV" --message 'sprint-06 drill: door restored'; sleep 150; alerts $T_DR | grep -c 'holocron: RECOVERED'; pnpm -C packages/monitor run status | grep '^door'` — `1` and then `door ok`. One command restored the door and the incident ended with one recovery message.   `exercises: SHIP-001, MON-003, DPRB-001`
@@ -909,10 +1042,12 @@ Generated by /kb-sprint-tasks-plan on 2026-11-05
 42. Run `alerts 3h | awk '{ $1=""; print }' | grep '^ holocron: ' | sort | uniq -c` — `1  holocron: DOOR`, `2  holocron: RECOVERED`, `1  holocron: WRONG CONTENT`. The drill raised exactly one message per production break and one recovery per break, and nothing else.   `exercises: MON-003, DPRB-001`
 43. First contact — on your own Mac as it is (your real home folder and your real Cloudflare login, nothing seeded), the day after the previous step and after 15:00 UTC, run `cd ~/Projects/holocron && pnpm -C packages/monitor run status` and then open the alert app you chose on your phone. Promise (UC-ARCH-05): "Each product updates on its own with the previous version kept serving, and a health watch probes from outside so trouble is minutes old, not days. Covers FR-30 and FR-31." You should see `monitor alive`, `pages ok`, `door ok`, a line `last probe <N>s ago` with N at most 120, and a line `heartbeat <UTC time> (<H> h ago)` with H below 26; the phone shows a message titled `holocron-monitor alive` from today. Stop here: run no `canary-page`, `promote`, `deploy` or `hive` command, because the point is to see that the watch has been running on its own, unattended, since the drill.   `exercises: MON-004`
 
+**Dark tasks:** none
+
 #### Tasks
 
 | ID | Title | Agent | Points | Wave |
-| ---- | ------- | ------- | -------- | ------ |
+|----|-------|-------|--------|------|
 | DPRB-002 | An archive candidate's door is judged on its own version URL by a real MCP client before it may take traffic | mcp-implementer | 5 | A |
 | HUPD-001 | Fulcrum updates on its host while a share link keeps opening with the same bytes | mastra-implementer | 3 | A |
 | MON-001 | holocron-monitor exists as its own deploy unit with its own database, cron schedules and deploy command | cloudflare-workers-implementer | 3 | A |
@@ -926,10 +1061,10 @@ Generated by /kb-sprint-tasks-plan on 2026-11-05
 | SHIP-001 | A broken archive version is refused at the promotion gate, the previous version keeps serving, and a good one moves to full traffic in steps | cloudflare-workers-implementer | 8 | B |
 | MON-003 | A page that stops serving, serves the wrong thing, or a door that stops answering reaches the operator as one named message within five minutes | cloudflare-workers-implementer | 8 | C |
 | MON-004 | The monitor sends its own daily sign of life, and a silent or unconfigured monitor says so | cloudflare-workers-implementer | 3 | D |
+| FIX-GATE-06-1 | The two gate steps' quoted drill lines exist, printed from what the runs observed, and the J-OPERATE poll carries the page's expected text | cloudflare-workers-implementer | 2 | D |
+| HUPD-002 | The two Sprint 07 tests that drive the hive act on the host `HOLO_HIVE_HOST` names, in Sprint 06's private hive world, and name no machine | mastra-implementer | 3 | E |
 
-**Waves:** A(7) → B(4) → C(1) → D(1) — 4 waves over 13 tasks (≈3.2 at once)
-
-**Dark tasks:** none
+**Waves:** A(7) → B(4) → C(1) → D(2) → E(1) — 5 waves over 15 tasks (≈3.0 at once)
 
 #### Next Sprint Tasks
 
@@ -948,7 +1083,8 @@ Generated by /kb-sprint-tasks-plan on 2026-11-05
 - TASK-SHIP-001.md
 - TASK-MON-003.md
 - TASK-MON-004.md
-
+- TASK-FIX-GATE-06-1.md
+- TASK-HUPD-002.md (pending — written by /kb-sprint-tasks-plan for the 2026-11-11 delta)
 
 #### Open Prerequisites
 
@@ -958,30 +1094,36 @@ Generated by /kb-sprint-tasks-plan on 2026-11-05
 - mcp.holocrnlib.com stays behind Cloudflare Access until Sprint 08, so the door probe targets the Worker's own workers.dev address; Sprint 08 must repoint `DOOR_PROBE_URL`.
 - Real-service gate: the promotion check needs the Sprint 01 preview stack with real D1 and R2 bindings on the candidate version.
 - The heartbeat check in first contact needs the monitor to have run for a day.
+- the Sprint 06 hive running on inference1 under its own launch job, and Sprint 06's private-world harness.
+- Sprint 06's launchd backend must print the same words Sprint 03 printed for stop, release and start (`stopped hive on inference1; the unit is disabled until holo hive start`, `released <id> to inference1`, `started hive on inference1 (pid <N>, version <id>)`), or steps 28-30 must be re-sealed.
 
 #### PRD Coverage
 
-- 02-system-components.md (holocron-monitor row)
-- 01-architecture-posture.md (stance 9)
-- 00-planning-defaults.md (Five-minute receipt bound)
-- 09-capability-chains.md (CAP-DEPL-01)
-- 08-technical-risks.md (risk 20, Still open: scheduler identification)
-- 11-e2e-testing.md (CI lanes: per-PR, pre-promotion, nightly)
-- remediation-ledger.md (CHG-008)
+- 04-uc-arch.md
 - UC-ARCH-05
 - T-ARCH-019
 - T-ARCH-020
 - T-ARCH-021
 - T-ARCH-022
+- CAP-DEPL-01
+- 00-planning-defaults.md (Five-minute receipt bound; Inference host)
+- 01-scope.md (Constraints: kamino is not part of this project)
+- 01-architecture-posture.md (stance 9)
+- 02-system-components.md (holocron-monitor row)
+- 08-technical-risks.md (risk 20; risk 34; scheduler identification)
+- 09-capability-chains.md (CAP-DEPL-01; CAP-HOST-01)
+- 11-e2e-testing.md (CI lanes)
+- remediation-ledger.md (CHG-008)
+- J-OPERATE
 
 #### Capability Coverage
 
-- CAP-DEPL-01: Whole chain: separate monitor Worker, per-minute probe, alert after two consecutive failures inside the five-minute receipt bound, daily heartbeat, door and wrong-content alerts; `wrangler versions upload` preview, door contract suite and monitor probe on the version URL, gradual promotion, `wrangler rollback`, forward-only schema.
+- CAP-DEPL-01: Whole chain, unchanged: separate monitor Worker, per-minute probe, alert after two consecutive failures inside the five-minute receipt bound, daily heartbeat, door and wrong-content alerts; `wrangler versions upload` preview, door contract suite and monitor probe on the version URL, gradual promotion, `wrangler rollback`, forward-only schema.
+- CAP-HOST-01: consumer. The drill stops, releases and starts the hive on `inference1`; Sprint 06 owns the host, the launch jobs and the harness.
 
 ---
-
-### Sprint 07: A share link never stops opening through the switch
-<a id="sprint-07-a-share-link-never-stops-opening-through-the-switch"></a>
+### Sprint 08: A share link never stops opening through the switch
+<a id="sprint-08-a-share-link-never-stops-opening-through-the-switch"></a>
 
 **Sequence:** 7
 **Timeline:** Phase 7
@@ -1007,7 +1149,7 @@ Generated by /kb-sprint-tasks-plan on 2026-11-05
 - Which day and time will you give for the switch? From the first refused write until the new archive accepts writes again takes at most 10 minutes, and during it every save, research request, share and withdraw at every door, your agents' and the cockpit's included, is refused with a 'moving' message. The gate ends with you switching off every home machine. *Why:* The pause stops your own agents and the cockpit from saving, asking for research or sharing for those minutes, and the switch-off at the end also stops anything else running on the home machines, so only you can choose when that is acceptable. *Waits on it:* The production switch, the reader poll that spans it, and the switch-off that closes the gate
 - Before the switch day, will you open the circulating link in a fresh iMessage conversation on your phone and keep that conversation, so the preview card from before the move can be compared with the card after it? *Why:* UC-ARCH-01 AC-2 compares the card before and after the move, and only your phone and Apple account can produce the real iMessage card. Once the switch has happened, the before-card can never be captured. *Waits on it:* The preview-card step, which must run before the flip
 
-**Sizing (provisional):** ~22 items · ~83–130 pts — Was 80-125. The 10-minute bound adds the pause clock with its lift-on-overrun path, a timed rehearsal, the upload-before-promote flip and the old door's after-pause message, about 3-5 points; refusing `deep_research` rides the existing door-pause item. A yes to Sprint 08's hostname question adds about 3-5 more. The band is still a sizing verdict, see the roadmap's regroup objections. The item list is staged in `.tmp/kb-sprint-plan/archive-fulcrum-split/delta-2026-11-03/proposals/nextjs-planner.json`.
+**Sizing (provisional):** ~22 items · ~83–130 pts — Was 80-125. The 10-minute bound adds the pause clock with its lift-on-overrun path, a timed rehearsal, the upload-before-promote flip and the old door's after-pause message, about 3-5 points; refusing `deep_research` rides the existing door-pause item. A yes to Sprint 09's hostname question adds about 3-5 more. The band is still a sizing verdict, see the roadmap's regroup objections. The item list is staged in `.tmp/kb-sprint-plan/archive-fulcrum-split/delta-2026-11-03/proposals/nextjs-planner.json`.
 
 #### Holdout Promise Map
 
@@ -1049,12 +1191,12 @@ Generated by /kb-sprint-tasks-plan on 2026-11-05
 
 - Restored-snapshot rollback rehearsal must be green before the flip (real-service gate); it is an item of this sprint.
 - The write pause must be rehearsed and timed on the restored snapshot before the production switch is scheduled, delta export, import and remote re-embed included; a rehearsed pause that does not end inside the 10-minute bound keeps the switch off the calendar. The delta import time Sprint 04 measures must fit inside it.
-- Sprint 08's owner question on whether `mcp.holocrnlib.com` moves inside the pause is answered at roadmap approval; a yes moves the hostname cutover and its door-without-Access security review into this sprint.
+- Sprint 09's owner question on whether `mcp.holocrnlib.com` moves inside the pause is answered at roadmap approval; a yes moves the hostname cutover and its door-without-Access security review into this sprint.
 - iMessage preview: the pre-migration card must be captured before the flip or UC-ARCH-01 AC-2 can never be proven (real-service gate); it is a step of this sprint.
 - Scheduler identification must be closed (Sprint 04) and the source frozen before the export; the runner refuses to export against a live scheduler.
 - Blob discovery closed (Sprint 04) and Sprint 05's dated all-green link check in hand.
 - The creation writer must already be stamped at the cloud door (Sprint 01) before the first post-switch save, or a new document would read as written before the split.
-- A health watch on the public page should be live before the flip; Sprint 06 builds it and lands first.
+- A health watch on the public page should be live before the flip; Sprint 07 builds it and lands first.
 - The old-origin write-block is a production device deploy; it ships from the release tree, not the host clone, with a host probe before and after.
 
 #### PRD Coverage
@@ -1063,7 +1205,7 @@ Generated by /kb-sprint-tasks-plan on 2026-11-05
 - 04-uc-arch.md
 - UC-MIGR-03
 - UC-ARCH-01
-- UC-MIGR-04 (AC-1 and AC-2 only; Sprint 17 closes the use case)
+- UC-MIGR-04 (AC-1 and AC-2 only; Sprint 18 closes the use case)
 - T-MIGR-010
 - T-MIGR-011
 - T-MIGR-012
@@ -1099,11 +1241,11 @@ Generated by /kb-sprint-tasks-plan on 2026-11-05
 
 ---
 
-### Sprint 08: The terminal agent repoints once and works with home machines off
-<a id="sprint-08-the-terminal-agent-repoints-once-and-works-with-home-machines-off"></a>
+### Sprint 09: The terminal agent repoints once and works with home machines off
+<a id="sprint-09-the-terminal-agent-repoints-once-and-works-with-home-machines-off"></a>
 
-**Sequence:** 8
-**Timeline:** Phase 8
+**Sequence:** 9
+**Timeline:** Phase 9
 **Fidelity:** provisional
 **Proposed by:** `mcp-planner` · `cloudflare-workers-planner` · `mastra-planner`
 **Milestone:** —
@@ -1119,16 +1261,16 @@ Generated by /kb-sprint-tasks-plan on 2026-11-05
 **Shape:** product
 **Proves (ACs):** UC-ARCH-03: AC-1, AC-2, AC-3, AC-4
 
-**First integrated demonstration:** Real start: Sprint 07 has made the cloud archive the truth, the holocron device and both Mac minis are switched off, and the operator's terminal agent is still set to the loopback proxy under the shared key -> product action: the operator issues that agent its own key with `holo clients issue`, sets its address to `https://mcp.holocrnlib.com/mcp` with the new key, and asks it to save a note and then find it with a query that shares no word with it -> observed result: the agent returns that note and its share link opens on `docs.holocrnlib.com`; needs the production archive Worker on the moved hostname with D1, R2, Workers AI and the production Vectorize index, driven by the operator's own MCP client; smallest prerequisite group: the hostname move plus one named key (the shared-key revocation and the drills extend this path); proof and repair: mcp-implementer, with devops-engineer for the hostname step, reviewed by mcp-reviewer and security-reviewer; revalidate at promotion.
+**First integrated demonstration:** Real start: Sprint 08 has made the cloud archive the truth, the holocron device and both Mac minis are switched off, and the operator's terminal agent is still set to the loopback proxy under the shared key -> product action: the operator issues that agent its own key with `holo clients issue`, sets its address to `https://mcp.holocrnlib.com/mcp` with the new key, and asks it to save a note and then find it with a query that shares no word with it -> observed result: the agent returns that note and its share link opens on `docs.holocrnlib.com`; needs the production archive Worker on the moved hostname with D1, R2, Workers AI and the production Vectorize index, driven by the operator's own MCP client; smallest prerequisite group: the hostname move plus one named key (the shared-key revocation and the drills extend this path); proof and repair: mcp-implementer, with devops-engineer for the hostname step, reviewed by mcp-reviewer and security-reviewer; revalidate at promotion.
 
 **Owner questions (answer before the sprint starts):**
 
-- When the switch ends, must your terminal agents be able to save again within the same 10-minute write pause? Today they reach the archive through `mcp.holocrnlib.com` (your laptop's local proxy forwards there too), and that name keeps pointing at the old, write-blocked device until this sprint moves it. If yes, the name moves inside the switch (Sprint 07), your agents can save again straight after the pause on the shared key, and this sprint only gives each agent its own key. If no, the 10 minutes covers only the archive itself, and your agents cannot save from the start of the switch until you finish this sprint the same day. Recommended: yes, because the agent door is one of the product's surfaces and you bounded the pause to keep writes short. *Why:* Planning defaults now cap the write pause at 10 minutes but do not say whether the agent door's own address counts, and the current plan leaves your agents unable to save for longer than that. *Waits on it:* Which sprint carries the hostname move and the security review of the door without the Access login (Sprint 07 or this one), and therefore both sprints' size.
+- When the switch ends, must your terminal agents be able to save again within the same 10-minute write pause? Today they reach the archive through `mcp.holocrnlib.com` (your laptop's local proxy forwards there too), and that name keeps pointing at the old, write-blocked device until this sprint moves it. If yes, the name moves inside the switch (Sprint 08), your agents can save again straight after the pause on the shared key, and this sprint only gives each agent its own key. If no, the 10 minutes covers only the archive itself, and your agents cannot save from the start of the switch until you finish this sprint the same day. Recommended: yes, because the agent door is one of the product's surfaces and you bounded the pause to keep writes short. *Why:* Planning defaults now cap the write pause at 10 minutes but do not say whether the agent door's own address counts, and the current plan leaves your agents unable to save for longer than that. *Waits on it:* Which sprint carries the hostname move and the security review of the door without the Access login (Sprint 08 or this one), and therefore both sprints' size.
 - Which terminal agents, on which machines, use the shared archive key today, and what name should each one's own key carry? Each name can be held by only one client, and it is the writer name the Library shows on that agent's documents. *Why:* This sprint issues one key per agent and then revokes the shared key; any agent or script left off the list stops working at its next call. *Waits on it:* The named-key item and the shared-key revocation.
 - Moving `mcp.holocrnlib.com` to the cloud archive means deleting the Cloudflare Access login in front of it and the DNS record that points it at the device tunnel. The Wrangler login on your laptop can deploy Workers but cannot edit DNS or Access. Will you make those two changes yourself in the Cloudflare dashboard at the agreed moment, or issue a token that can? *Why:* Without one of the two, the hostname step stops halfway on switch day, with the name still behind the Access login. *Waits on it:* The hostname move, and every gate step that calls the door at `mcp.holocrnlib.com`.
-- When can the holocron device and both Mac minis be switched off together, straight after the switch, while you sit at your own terminal? The gate needs every home machine off; the minis also run other agent loops, and only you can switch them off and change your agents' settings. *Why:* The gate is proved with the home machines off and with your own agent, so it cannot run without you and that window. *Waits on it:* The gate run, scheduled directly after Sprint 07.
+- When can the holocron device and both Mac minis be switched off together, straight after the switch, while you sit at your own terminal? The gate needs every home machine off; the minis also run other agent loops, and only you can switch them off and change your agents' settings. *Why:* The gate is proved with the home machines off and with your own agent, so it cannot run without you and that window. *Waits on it:* The gate run, scheduled directly after Sprint 08.
 
-**Sizing (provisional):** ~11 items · ~17–31 pts — The earlier ten items (16-29 points) plus one small door item, a runnable action on the revoked shared key (1-2 points, since Sprint 01 already built the revoked answer). If the owner moves the hostname into the switch, that item (about 2-3 points) and the security review leave for Sprint 07. The item list is staged in `.tmp/kb-sprint-plan/archive-fulcrum-split/delta-2026-11-03/proposals/mcp-planner.json`.
+**Sizing (provisional):** ~11 items · ~17–31 pts — The earlier ten items (16-29 points) plus one small door item, a runnable action on the revoked shared key (1-2 points, since Sprint 01 already built the revoked answer). If the owner moves the hostname into the switch, that item (about 2-3 points) and the security review leave for Sprint 08. The item list is staged in `.tmp/kb-sprint-plan/archive-fulcrum-split/delta-2026-11-03/proposals/mcp-planner.json`.
 
 #### Holdout Promise Map
 
@@ -1157,8 +1299,8 @@ Generated by /kb-sprint-tasks-plan on 2026-11-05
 #### Open Prerequisites
 
 - Real-service gate: the embedding provider on the production index, inside the readiness bound in Planning defaults.
-- Schedule: run on the switch day, directly after Sprint 07. Until this sprint's hostname step, `mcp.holocrnlib.com` still reaches the device, so the operator's agents (including those on the loopback proxy, which forwards to that hostname) read stale device data and their saves are refused. The 10-minute write pause ends in Sprint 07 when the new archive accepts writes; whether the agent door's hostname must move inside those 10 minutes is this sprint's first owner question.
-- The old door's write refusal must stop saying the archive is moving once the pause ends and say where the door went. That wording ships in Sprint 07's one device write-block deploy (from the release tree, with a host probe before and after); this sprint proves it from an agent not yet repointed.
+- Schedule: run on the switch day, directly after Sprint 08. Until this sprint's hostname step, `mcp.holocrnlib.com` still reaches the device, so the operator's agents (including those on the loopback proxy, which forwards to that hostname) read stale device data and their saves are refused. The 10-minute write pause ends in Sprint 08 when the new archive accepts writes; whether the agent door's hostname must move inside those 10 minutes is this sprint's first owner question.
+- The old door's write refusal must stop saying the archive is moving once the pause ends and say where the door went. That wording ships in Sprint 08's one device write-block deploy (from the release tree, with a host probe before and after); this sprint proves it from an agent not yet repointed.
 - Cloudflare rights: the Wrangler login on the operator's laptop can deploy Workers and edit Worker routes but has no DNS-edit or Access-edit scope (read 2026-11-03), so removing the Access application and the tunnel DNS record for `mcp.holocrnlib.com` needs the owner or a token he issues.
 - The harness configs live outside the repository; the operator makes the one change of address and key himself.
 
@@ -1186,15 +1328,15 @@ Generated by /kb-sprint-tasks-plan on 2026-11-05
 - CAP-KEY-01: one named key per terminal agent; the shared legacy key revoked with a checkable end state: its replay is KEY_REVOKED with an action the operator can run
 - CAP-EMBD-01: proof: a save during real provider failure survives a Worker replacement and is found by meaning inside the readiness bound; a wrong-id index of the same count fails
 - CAP-DEPL-01: door contract suite run against the candidate version before promotion
-- CAP-CUT-01: consumer only: after the pause ends, the old door's refusal says where the door went; the wording ships with Sprint 07's write-block
+- CAP-CUT-01: consumer only: after the pause ends, the old door's refusal says where the door went; the wording ships with Sprint 08's write-block
 
 ---
 
-### Sprint 09: The cockpit works with every home machine off, on desktop and on a phone
-<a id="sprint-09-the-cockpit-works-with-every-home-machine-off"></a>
+### Sprint 10: The cockpit works with every home machine off, on desktop and on a phone
+<a id="sprint-10-the-cockpit-works-with-every-home-machine-off"></a>
 
-**Sequence:** 9
-**Timeline:** Phase 9
+**Sequence:** 10
+**Timeline:** Phase 10
 **Fidelity:** provisional
 **Proposed by:** `nextjs-planner` · `trpc-planner` · `frontend-designer` · `shadcn-ai-elements-planner` · `mcp-planner` · `cloudflare-workers-planner`
 **Milestone:** —
@@ -1205,12 +1347,12 @@ Generated by /kb-sprint-tasks-plan on 2026-11-05
 
 **Gate:** With every home machine switched off, the operator's cockpit session at `https://docs.holocrnlib.com` — sign in from signed out, search `prove that unsharing takes effect`, open the result `Holocron revocation canary (safe to ignore)`, share it, withdraw it — runs on a desktop browser and on a phone browser on cell data without one screen naming a device.
 **Entrypoint:** Web cockpit `/sign-in`, `/library`, `/library/<documentId>` and `/chats` on `https://docs.holocrnlib.com`, on desktop and in a phone browser at 390 px (PRD surface 2). The same build is held locally in archive-origin mode for the states that must not be induced in production: a failing archive, a revoked web key and an empty archive.
-**Before:** After Sprint 07 the six actions succeed with the home machines off, but the cockpit still speaks of a device, all of it readable in the code today: the rail prints the hardcoded `holocron-01 · online` (`getShellData` in `app/(app)/layout.tsx`); an archive failure reads `your holocron is asleep` above `Everything here needs the device. Nothing has been lost.`; the `/deep-research` line in the slash menu reads `Multi-round run on the device. Dispatched, then reported on a card.` (`components/molecules/CommandPalette.tsx:32`), which is false now that Fulcrum leaves the device; the banner and the screens still carry a `Sign in again` branch for a refused credential, and the document page wires Retry for only one of its two failure states; a session that expires while the Library is open raises the failure banner instead of sign-in; the empty Library reads `Dispatch a run and it will land here.` with a `Start a run` button; Retry is 28 px tall, under the 44 px phone target.
+**Before:** After Sprint 08 the six actions succeed with the home machines off, but the cockpit still speaks of a device, all of it readable in the code today: the rail prints the hardcoded `holocron-01 · online` (`getShellData` in `app/(app)/layout.tsx`); an archive failure reads `your holocron is asleep` above `Everything here needs the device. Nothing has been lost.`; the `/deep-research` line in the slash menu reads `Multi-round run on the device. Dispatched, then reported on a card.` (`components/molecules/CommandPalette.tsx:32`), which is false now that Fulcrum leaves the device; the banner and the screens still carry a `Sign in again` branch for a refused credential, and the document page wires Retry for only one of its two failure states; a session that expires while the Library is open raises the failure banner instead of sign-in; the empty Library reads `Dispatch a run and it will land here.` with a `Start a run` button; Retry is 28 px tall, under the 44 px phone target.
 **Demonstrates:** UC-ARCH-02, UC-ARCH-04
 **Shape:** product
 **Proves (ACs):** UC-ARCH-02: AC-1, AC-2, AC-3, AC-4, AC-5, AC-6; UC-ARCH-04: AC-1, AC-2, AC-3, AC-4
 
-**First integrated demonstration:** Real start: a local cockpit build in archive-origin mode bound to the preview archive that holds the canary document `Holocron revocation canary (safe to ignore)`, with no device origin configured; product action: from signed out, sign in at `/sign-in`, search `prove that unsharing takes effect` in `/library`, open the result, share it and withdraw it, at desktop width and at phone width; observed result: every screen loads with no device name, sleep wording or device time, and the withdrawn link then serves the withdrawn page; the induced states (a failing archive, a web key revoked with `holo clients revoke` on that locally held archive only, an empty archive) run on the same held build and never touch a production key; needs the preview archive Worker with D1 and R2, the Better Auth database and a real browser; smallest prerequisite group: replacing the hard-coded device rail with a slot that claims no hive state (Sprint 12 owns its wording; if this sprint's phone pass mounts `MobileHeader`, Sprint 12's first-mount item leaves) and removing the device wording from the failure, empty and slash-menu states; proof and repair: nextjs-implementer owns the integrated path, frontend-designer the copy and phone layout, trpc-implementer the archive-failure mapping; the same session is then repeated on production with the home machines off.
+**First integrated demonstration:** Real start: a local cockpit build in archive-origin mode bound to the preview archive that holds the canary document `Holocron revocation canary (safe to ignore)`, with no device origin configured; product action: from signed out, sign in at `/sign-in`, search `prove that unsharing takes effect` in `/library`, open the result, share it and withdraw it, at desktop width and at phone width; observed result: every screen loads with no device name, sleep wording or device time, and the withdrawn link then serves the withdrawn page; the induced states (a failing archive, a web key revoked with `holo clients revoke` on that locally held archive only, an empty archive) run on the same held build and never touch a production key; needs the preview archive Worker with D1 and R2, the Better Auth database and a real browser; smallest prerequisite group: replacing the hard-coded device rail with a slot that claims no hive state (Sprint 13 owns its wording; if this sprint's phone pass mounts `MobileHeader`, Sprint 13's first-mount item leaves) and removing the device wording from the failure, empty and slash-menu states; proof and repair: nextjs-implementer owns the integrated path, frontend-designer the copy and phone layout, trpc-implementer the archive-failure mapping; the same session is then repeated on production with the home machines off.
 
 **Owner questions (answer before the sprint starts):**
 
@@ -1290,11 +1432,11 @@ Generated by /kb-sprint-tasks-plan on 2026-11-05
 
 ---
 
-### Sprint 10: The Library names the client that wrote each document
-<a id="sprint-10-the-library-names-the-client-that-wrote-each-document"></a>
+### Sprint 11: The Library names the client that wrote each document
+<a id="sprint-11-the-library-names-the-client-that-wrote-each-document"></a>
 
-**Sequence:** 10
-**Timeline:** Phase 10
+**Sequence:** 11
+**Timeline:** Phase 11
 **Fidelity:** provisional
 **Proposed by:** `trpc-planner` · `cloudflare-workers-planner` · `frontend-designer` · `mcp-planner` · `nextjs-planner` · `shadcn-ai-elements-planner`
 **Milestone:** —
@@ -1314,7 +1456,7 @@ Generated by /kb-sprint-tasks-plan on 2026-11-05
 
 **Owner questions (answer before the sprint starts):** none
 
-**Sizing (provisional):** ~14 items · ~23–37 pts — Fourteen items. The web half is additive edits to mappers, one schema key, one facet and two component lines; the weight is the archive's filter and facet, the seeded world and the flow lane. v2.1.0 adds about 2 to 3: the duplicate-name proof (the refusal itself landed in Sprint 01) and a gate world on a fresh archive database so unique names do not collide across runs. The cockpit binding, the archive-origin harness, the delivery intake and the fixture import are left out as landed in Sprints 01, 05 and 07. The item list is staged in `.tmp/kb-sprint-plan/archive-fulcrum-split/delta-2026-11-03/proposals/trpc-planner.json`.
+**Sizing (provisional):** ~14 items · ~23–37 pts — Fourteen items. The web half is additive edits to mappers, one schema key, one facet and two component lines; the weight is the archive's filter and facet, the seeded world and the flow lane. v2.1.0 adds about 2 to 3: the duplicate-name proof (the refusal itself landed in Sprint 01) and a gate world on a fresh archive database so unique names do not collide across runs. The cockpit binding, the archive-origin harness, the delivery intake and the fixture import are left out as landed in Sprints 01, 05 and 08. The item list is staged in `.tmp/kb-sprint-plan/archive-fulcrum-split/delta-2026-11-03/proposals/trpc-planner.json`.
 
 #### Holdout Promise Map
 
@@ -1343,7 +1485,7 @@ Generated by /kb-sprint-tasks-plan on 2026-11-05
 #### Open Prerequisites
 
 - Real-service gate (D1): the gate world is written through the real preview door; canned rows do not close it.
-- First contact needs the production cockpit on the archive, so Sprint 07's open items (blob discovery, scheduler identification, the restored-snapshot rollback rehearsal) stand in front of this sprint. None is closed here.
+- First contact needs the production cockpit on the archive, so Sprint 08's open items (blob discovery, scheduler identification, the restored-snapshot rollback rehearsal) stand in front of this sprint. None is closed here.
 - Re-runnable world: client names are unique (UC-CLIENT-01 AC-6) and re-issuing a revoked name keeps the same client, so a second run on the same preview archive can mint no fresh `fulcrum` or `claude-code` and would count the first run's documents under `?writer=fulcrum`. Each run of the gate needs an archive database no earlier run has written to.
 
 #### PRD Coverage
@@ -1379,11 +1521,11 @@ Generated by /kb-sprint-tasks-plan on 2026-11-05
 
 ---
 
-### Sprint 11: Fulcrum delivers finished research exactly once
-<a id="sprint-11-fulcrum-delivers-finished-research-exactly-once"></a>
+### Sprint 12: Fulcrum delivers finished research exactly once
+<a id="sprint-12-fulcrum-delivers-finished-research-exactly-once"></a>
 
-**Sequence:** 11
-**Timeline:** Phase 11
+**Sequence:** 12
+**Timeline:** Phase 12
 **Fidelity:** provisional
 **Proposed by:** `mastra-planner` · `mcp-planner` · `cloudflare-workers-planner`
 **Milestone:** —
@@ -1394,7 +1536,7 @@ Generated by /kb-sprint-tasks-plan on 2026-11-05
 
 **Gate:** A Fulcrum run with 3 sources and 2 figures that finished on the hive's host `inference1` while the archive was unreachable, with `holo hive deliveries --json` on the operator machine showing `"waiting": 1`, appears at `/library?writer=fulcrum` as exactly 1 row whose document shows all 3 sources and both figures once the archive is reachable again, even when the first confirmation is dropped and the delivery retried, after which `holo hive deliveries --json` shows `"waiting": 0` and names the archived document.
 **Entrypoint:** Web cockpit `/library?writer=fulcrum` (PRD product surface 2), with `holo hive deliveries --json` on the operator machine, acting on `HOLO_HIVE_HOST` over SSH (surface 4), as the start and closing observation. The hive on `inference1` dials the deployed door behind that cockpit over HTTPS. The operator-machine lane keeps `wrangler dev` and reaches the router through the `FLEET_URL` tunnel.
-**Before:** Observed 2026-11-02 at 8a9c25e23: `./bin/holo hive deliveries --json` prints `unknown command: hive`. Nothing under `packages/` reads `HOLO_HIVE_HOST`. The door's catalog lists only `store_document` and `get_document`, so `research_deliver` is not served. From `inference1`, an unauthenticated GET to the preview door's `/mcp` answers HTTP 501 and `mcp.holocrnlib.com/mcp` answers 302. No file under `fulcrum/`, `mission/` or `research/` in `packages/platform/src` uses the word figure, so no run can produce one. `/library?writer=fulcrum` ignores `writer` because `FACET_KEYS` is `category, type, status, share`. Observed 2026-10-13: Fulcrum has never run in production (`mission_runs` holds 0 rows). At this sprint's position the intent is: a finished run on the host can only wait with `ARCHIVE_UNREACHABLE` (Sprint 03), and the door's `research_deliver` has only been called by hand (Sprint 01).
+**Before:** Observed 2026-11-02 at 8a9c25e23: `./bin/holo hive deliveries --json` prints `unknown command: hive`. Nothing under `packages/` reads `HOLO_HIVE_HOST`. The door's catalog lists only `store_document` and `get_document`, so `research_deliver` is not served. From `inference1`, an unauthenticated GET to the preview door's `/mcp` answers HTTP 501 and `mcp.holocrnlib.com/mcp` answers 302. No file under `fulcrum/`, `mission/` or `research/` in `packages/platform/src` uses the word figure, so no run can produce one. `/library?writer=fulcrum` ignores `writer` because `FACET_KEYS` is `category, type, status, share`. Observed 2026-10-13: Fulcrum has never run in production (`mission_runs` holds 0 rows). At this sprint's position the intent is: a finished run on `inference1` can only wait with `ARCHIVE_UNREACHABLE` (Sprint 06), and the door's `research_deliver` has only been called by hand (Sprint 01).
 **Demonstrates:** UC-HIVE-02, UC-HIVE-03
 **Shape:** product
 **Proves (ACs):** UC-HIVE-02: AC-1, AC-2, AC-3, AC-4, AC-5; UC-HIVE-03: AC-1, AC-2, AC-3, AC-4
@@ -1404,9 +1546,9 @@ Generated by /kb-sprint-tasks-plan on 2026-11-05
 **Owner questions (answer before the sprint starts):**
 
 - When Fulcrum revises a dossier it already delivered, should the archive receive a second document, or should Fulcrum update the first one? *Why:* Fulcrum's key may push, search and read only, with no update; the delivery contract and the Library's row count depend on your answer. *Waits on it:* the dossier-revision item and the delivery client
-- Does a production `fulcrum` client already exist, and is its secret already in `inference1`'s secrets file? If not, will you revoke it and issue it again under the same name yourself, so the new secret goes straight to the host? *Why:* `holo clients issue` shows a secret only once, and the plan never writes it to the repository or a log. Issuing again under the same name keeps the writer `fulcrum` in the Library. *Waits on it:* the key-on-the-host item, the revocation drill (T-HIVE-012) and the gate run from the host
+- No `fulcrum` client exists yet (production `holo clients list`, 2026-11-11), and no key is on any machine. Will you run `holo clients issue fulcrum` yourself, so the secret it shows once goes straight into `inference1`'s hive secrets file, or may the plan pipe it there without printing it? *Why:* `holo clients issue` shows a secret only once, and the plan never writes it to the repository or a log. Issuing again under the same name keeps the writer `fulcrum` in the Library. *Waits on it:* the key-on-the-host item, the revocation drill (T-HIVE-012) and the gate run from the host
 
-**Sizing (provisional):** ~13 items · ~38–62 pts — Unchanged from 2026-11-02: the journey's request and cancel legs move to Sprints 13 and 16 without removing a delivery item here, and the owner ruling adds no item. The item list is staged in `.tmp/kb-sprint-plan/archive-fulcrum-split/delta-2026-11-03/proposals/mastra-planner.json`.
+**Sizing (provisional):** ~13 items · ~38–62 pts — Unchanged from 2026-11-02: the journey's request and cancel legs move to Sprints 14 and 17 without removing a delivery item here, and the owner ruling adds no item. The item list is staged in `.tmp/kb-sprint-plan/archive-fulcrum-split/delta-2026-11-03/proposals/mastra-planner.json`.
 
 #### Holdout Promise Map
 
@@ -1467,23 +1609,23 @@ Generated by /kb-sprint-tasks-plan on 2026-11-05
 - 11-technical-requirements/03-data-schema.md (fulcrum_deliveries; Research artifacts and files)
 - 11-technical-requirements/00-planning-defaults.md (Delivery and cancellation; Proof that does not close acceptance; Inference host; Local first-contact commands)
 - 11-technical-requirements/11-e2e-testing.md (reference flow 3; FLEET_URL tunnel)
-- J-RESEARCH-DELIVER (delivery legs only: a whole push under Fulcrum's own key, a confirmation naming the document, the Library row with writer Fulcrum findable by meaning, and a lost-confirmation retry returning the same confirmation; the whole journey, which starts from a collected request and ends with a cancel answered 'already delivered', runs in Sprint 16)
+- J-RESEARCH-DELIVER (delivery legs only: a whole push under Fulcrum's own key, a confirmation naming the document, the Library row with writer Fulcrum findable by meaning, and a lost-confirmation retry returning the same confirmation; the whole journey, which starts from a collected request and ends with a cancel answered 'already delivered', runs in Sprint 17)
 - remediation-ledger.md (CHG-001, CHG-010, CHG-018)
 
 #### Capability Coverage
 
-- CAP-DELIV-01: the whole chain for autonomous deliveries and its proof: local commit with outbox, `research_deliver`, invisible R2 staging, one D1 batch, confirmation stored in the outbox, every listed failure mode except the requested-delivery and cancel races (Sprint 13, Sprint 16).
+- CAP-DELIV-01: the whole chain for autonomous deliveries and its proof: local commit with outbox, `research_deliver`, invisible R2 staging, one D1 batch, confirmation stored in the outbox, every listed failure mode except the requested-delivery and cancel races (Sprint 14, Sprint 17).
 - CAP-KEY-01: consumer: the Fulcrum key is resolved per call; its revocation surfaces as `KEY_REVOKED` naming the date while other clients keep working.
 - CAP-EMBD-01: trigger: `research_deliver` commits embedding intent with the document.
-- CAP-HOST-01: consumer only: the delivery client on the host reads its door address and the one `fulcrum` key through the secrets path. The router, launch-job and role-check hops are Sprint 03's, and a delivery landing once after a move is Sprint 18's.
+- CAP-HOST-01: consumer only: the delivery client on the host reads its door address and the one `fulcrum` key through the secrets path. The router, launch-job and role-check hops on `inference1` are Sprint 06's, and a delivery landing once after a move is Sprint 19's.
 
 ---
 
-### Sprint 12: The cockpit says when the hive was last heard from
-<a id="sprint-12-the-cockpit-says-when-the-hive-was-last-heard-from"></a>
+### Sprint 13: The cockpit says when the hive was last heard from
+<a id="sprint-13-the-cockpit-says-when-the-hive-was-last-heard-from"></a>
 
-**Sequence:** 12
-**Timeline:** Phase 12
+**Sequence:** 13
+**Timeline:** Phase 13
 **Fidelity:** provisional
 **Proposed by:** `trpc-planner` · `frontend-designer` · `mastra-planner` · `mcp-planner` · `nextjs-planner` · `shadcn-ai-elements-planner`
 **Milestone:** —
@@ -1493,7 +1635,7 @@ Generated by /kb-sprint-tasks-plan on 2026-11-05
 #### Human Testing Gate
 
 **Gate:** With a hive that checked in once reporting 0 waiting deliveries and then finished 2 runs while it could not reach the archive, an operator reads `Fulcrum · disconnected · last heard from <the time of that check-in>` with `0 waiting as of that report` in the cockpit's status slot while `holo hive deliveries --json` on his machine prints `"waiting": 2`, and the slot reads `2 waiting` only after the hive's next accepted check-in.
-**Entrypoint:** Web cockpit (`holocron-web`) — the shell status slot on `/library` and `/chats`, in the navigation rail on desktop and the mobile header at 390 px, read beside the operator CLI `holo hive status --json` and `holo hive deliveries --json` on the operator's machine. The cut-off leg runs on the hive lane's held world against a rehearsal cockpit. The unreachable-host and unset-host answers (T-HIVE-022, T-HIVE-023) are built and first proven in Sprint 03; here J-HIVE-STATUS replays them from `holo hive` on the operator's machine, beside the cockpit's last report. The never-connected, start and stop legs and first contact run on `https://docs.holocrnlib.com`.
+**Entrypoint:** Web cockpit (`holocron-web`) — the shell status slot on `/library` and `/chats`, in the navigation rail on desktop and the mobile header at 390 px, read beside the operator CLI `holo hive status --json` and `holo hive deliveries --json` on the operator's machine. The cut-off leg runs on the hive lane's held world against a rehearsal cockpit. The unreachable-host and unset-host answers (T-HIVE-022, T-HIVE-023) are built in Sprint 03 (the unset-host answer is proven again on `inference1` in Sprint 06; the unreachable-host answer meets its first real cut of `inference1` here); here J-HIVE-STATUS runs them from `holo hive` on the operator's machine, beside the cockpit's last report. The never-connected, start and stop legs and first contact run on `https://docs.holocrnlib.com`.
 **Before:** Read from HEAD 3c37a9bc8; not run. The cockpit shows no hive state: `appRouter` mounts only `device` and `documents` (`packages/web/server/trpc/routers/_app.ts:11-14`), so there is no `hive.status`. The desktop rail prints a hard-coded `holocron-01 · online` from `getShellData()` (`packages/web/app/(app)/layout.tsx:27-32`), and `MobileHeader` is mounted nowhere, so a 390 px cockpit has no status slot at all. `packages/platform/src/cli/holo.ts` has no `hive` case, so `holo hive status --json` is not a command. The archive has no `hive_check_in` or `hive_status` tool and no `hive_reports` table: migrations 0001 and 0002 hold none, Sprint 01's DOOR-003 leaves the table to the first sprint that uses it, and Sprint 02 plans `deep_research` to answer `hiveLastSeen` null because nothing can check in.
 **Demonstrates:** UC-HIVE-04
 **Shape:** product
@@ -1503,11 +1645,11 @@ Generated by /kb-sprint-tasks-plan on 2026-11-05
 
 **Owner questions (answer before the sprint starts):**
 
-- During Sprint 12's gate, may the hive's host, `inference1`, be cut off from your laptop for a short window you pick, and when? You can also reuse whatever arrangement you approve for Sprint 03. *Why:* The rewritten J-HIVE-STATUS journey checks that `holo hive` names a host it cannot reach and prints no counts, while the cockpit keeps showing the last report. That needs the host truly unreachable from your machine while finished runs wait on it, then reconnected. Other agent loops use that machine's model server, so the cut interrupts them for that window. *Waits on it:* Sprint 12's J-HIVE-STATUS replay (the unreachable-host leg)
+- During Sprint 13's gate, may the hive's host, `inference1`, be cut off from your laptop for a short window you pick, and when? It can share the window you approve for Sprint 06's reboots of `inference1`. *Why:* The rewritten J-HIVE-STATUS journey checks that `holo hive` names a host it cannot reach and prints no counts, while the cockpit keeps showing the last report. That needs the host truly unreachable from your machine while finished runs wait on it, then reconnected. Other agent loops use that machine's model server, so the cut interrupts them for that window. *Waits on it:* Sprint 13's J-HIVE-STATUS replay (the unreachable-host leg)
 
 - **Inherited from Sprint 03 (2026-11-04 re-plan) — HIVE-008 AC-6 / OBL-HIVE04-1/1's proof:** *a silent host is named, the commands fail, and no counts are shown* (`{"error":"host_unreachable","host":"<host>"}`, exit 3, 20 s deadline) — Sprint 03 builds and reviews the naming and the failure table in `holo hive` but cannot cut a host (that permission was withdrawn for this sprint), and this sprint already owns J-HIVE-STATUS and its owner question asks for the host cut off from the laptop for a short window; the step is one real cut of the hive's host for 180 s with `holo hive status --json` and `holo hive deliveries --json` each exiting 3 and printing no count, then the real waiting count once the host answers.
 
-**Sizing (provisional):** ~13 items · ~22–36 pts — Thirteen items. The web side is one read procedure, one query and one reworded slot with a first phone mount; the weight is the check-in contract, the hive loop and a held world that can cut the hive off. v2.1.0 adds about 1 for the J-HIVE-STATUS replay with the host cut off; the unreachable-host and unset-host answers are built and proven in Sprint 03. The `hive_reports` migration adds about 1, because no Sprint 02 task adds it. The standalone hive, its CLI and its lane are left out as landed in Sprint 03. The item list is staged in `.tmp/kb-sprint-plan/archive-fulcrum-split/delta-2026-11-03/proposals/trpc-planner.json`.
+**Sizing (provisional):** ~13 items · ~22–36 pts — Thirteen items. The web side is one read procedure, one query and one reworded slot with a first phone mount; the weight is the check-in contract, the hive loop and a held world that can cut the hive off. v2.1.0 adds about 1 for the J-HIVE-STATUS replay with the host cut off; the unreachable-host and unset-host answers are built in Sprint 03, the unset-host answer is proven again on `inference1` in Sprint 06, and the first real cut of the host is this sprint's. The `hive_reports` migration adds about 1, because no Sprint 02 task adds it. The standalone hive, its CLI and its lane are left out as landed in Sprint 03, and so is bringing them up on `inference1` (Sprint 06), including moving `holo hive start|stop|status` off `systemctl`, which `inference1` does not have. The item list is staged in `.tmp/kb-sprint-plan/archive-fulcrum-split/delta-2026-11-03/proposals/trpc-planner.json`.
 
 #### Holdout Promise Map
 
@@ -1518,8 +1660,8 @@ Generated by /kb-sprint-tasks-plan on 2026-11-05
 | OBL-HIVE-04-3/1 | `3c37a9bc8:06-uc-hive.md`: "The cockpit shows the last hive report and its receipt time, never a live count." | The operator, deciding whether finished research is waiting | Counts in the cockpit are the last accepted report's counts, labelled as such, and change only when the archive accepts a new check-in. | An invented count tells him work is waiting or delivered when the archive has not heard so. | The cockpit shows a count the archive has not received, or changes a count without a new accepted check-in. | integrated | The cockpit's status slot while the hive cannot reach the archive. | The local command line still reports current counts while disconnected (CAP-CTRL-01); A repair here must not make the command line copy the cockpit's last report, or print any count for an unreachable or unset host | candidate |
 | OBL-HIVE-04-4/1 | `3c37a9bc8:06-uc-hive.md`: "Operator can read how long the hive has been disconnected and how much finished work is waiting to be pushed" | The operator, when the hive has gone quiet | While the hive is disconnected, the slot says for how long and how much finished work the last report said was waiting. | He cannot tell a hive that dropped a minute ago from one that has been silent for hours, or how much work is at stake. | A disconnected slot shows no duration, no waiting count, or a waiting count other than the last report's. | integrated | The cockpit's status slot on desktop and phone. | The waiting count stays labelled as of the last report; The slot names no machine | candidate |
 | OBL-HIVE-04-5/1 | `3c37a9bc8:06-uc-hive.md`: "Operator can ask the command line on his own machines for the live state of the hive" | The operator, at his own machine | The hive commands on his machines print the current local activity and waiting count, including work the archive has not received. | While the cockpit can only show the last report, the command line is his only way to learn what is really waiting. | The command line copies the cockpit's last report, or leaves out work the archive has not received. | task | The operator CLI, when the cockpit says disconnected. | The commands keep naming the host (Planning defaults § Inference host, Machine names) | candidate |
-| OBL-HIVE-04-6/1 | `3c37a9bc8:12-e2e-testing-criteria.md`: "Operator asks the command line for the hive's state while its host is unreachable and reads the host named, with no counts." | The operator, when the hive's host has dropped off | When the host cannot be reached, the hive commands name it, fail, and print no counts. | A silent host that reads as nothing waiting hides finished research he would otherwise go and recover. | With the host unreachable, a command prints any count, including zero, succeeds, or does not name the host. | task | The operator CLI, the only live view of the hive. | Once the host is reachable again, the commands report its waiting work; The archive and the cockpit keep working while the host is down (CAP-HOST-01); The cockpit slot keeps its last-report count and its 'as of that report' label, names no machine, and gains no live count; a repair to the command line must not strip or copy either | deferred — Built and first proven in Sprint 03, where the `holo hive` commands land. This sprint only replays it in J-HIVE-STATUS, so a holdout on it belongs to Sprint 03's pack, not to a Sprint 12 task that does not touch it. |
-| OBL-HIVE-04-7/1 | `3c37a9bc8:12-e2e-testing-criteria.md`: "Operator runs the hive commands with no host configured and reads `host_not_set`." | The operator, on a machine where no hive host is configured | With no host configured, every hive command says so and acts on no machine. | A default host would start, stop or report a hive on a machine he never chose. | With no host configured, a command prints a count, picks a host, or starts or stops a hive. | task | The operator CLI on a fresh or misconfigured machine. | `local` still means this machine, for the host itself and for test lanes (Planning defaults § Inference host, Host setting); The cockpit slot keeps its last-report count and label, names no machine, and gains no live count; a repair to the command line must not strip or copy either | deferred — Built and first proven in Sprint 03, where the `holo hive` commands land. This sprint only replays it in J-HIVE-STATUS, so a holdout on it belongs to Sprint 03's pack, not to a Sprint 12 task that does not touch it. |
+| OBL-HIVE-04-6/1 | `3c37a9bc8:12-e2e-testing-criteria.md`: "Operator asks the command line for the hive's state while its host is unreachable and reads the host named, with no counts." | The operator, when the hive's host has dropped off | When the host cannot be reached, the hive commands name it, fail, and print no counts. | A silent host that reads as nothing waiting hides finished research he would otherwise go and recover. | With the host unreachable, a command prints any count, including zero, succeeds, or does not name the host. | task | The operator CLI, the only live view of the hive. | Once the host is reachable again, the commands report its waiting work; The archive and the cockpit keep working while the host is down (CAP-HOST-01); The cockpit slot keeps its last-report count and its 'as of that report' label, names no machine, and gains no live count; a repair to the command line must not strip or copy either | deferred — Built and first proven in Sprint 03, where the `holo hive` commands land. This sprint only replays it in J-HIVE-STATUS, so a holdout on it belongs to Sprint 03's pack, not to a Sprint 13 task that does not touch it. |
+| OBL-HIVE-04-7/1 | `3c37a9bc8:12-e2e-testing-criteria.md`: "Operator runs the hive commands with no host configured and reads `host_not_set`." | The operator, on a machine where no hive host is configured | With no host configured, every hive command says so and acts on no machine. | A default host would start, stop or report a hive on a machine he never chose. | With no host configured, a command prints a count, picks a host, or starts or stops a hive. | task | The operator CLI on a fresh or misconfigured machine. | `local` still means this machine, for the host itself and for test lanes (Planning defaults § Inference host, Host setting); The cockpit slot keeps its last-report count and label, names no machine, and gains no live count; a repair to the command line must not strip or copy either | deferred — Built and first proven in Sprint 03, where the `holo hive` commands land. This sprint only replays it in J-HIVE-STATUS, so a holdout on it belongs to Sprint 03's pack, not to a Sprint 13 task that does not touch it. |
 | OBL-HIVE-04-8/1 | `3c37a9bc8:06-uc-hive.md`: "Operator can keep reading and sharing the archive regardless of the hive's state" | The operator, and everyone his shared links reach | Reading and sharing the archive work in every hive state. | A hive problem would take the archive away from him, though the archive does not need the hive. | Reading or sharing fails, or is disabled, because of the hive's state. | integrated | The cockpit with the hive disconnected or never connected. | The status slot still reports the hive's state honestly while everything else works | candidate |
 
 **Guidance alternatives** (public card field; outcome guidance only, no method):
@@ -1540,8 +1682,8 @@ Generated by /kb-sprint-tasks-plan on 2026-11-05
 #### Open Prerequisites
 
 - Real-service gate (fleet): the 2 finished runs are real fleet runs under the standalone hive. A skipped fleet leaves this gate pending.
-- First contact needs the production cockpit on the archive, so Sprint 07's open items stand in front of this sprint. None is closed here.
-- Host network window: J-HIVE-STATUS's unreachable-host leg needs the hive's host unreachable from the operator machine while finished runs wait on it, then reconnected. Sprint 03 needs the same, so one owner-chosen arrangement may serve both (see owner question).
+- First contact needs the production cockpit on the archive, so Sprint 08's open items stand in front of this sprint. None is closed here.
+- Host network window: J-HIVE-STATUS's unreachable-host leg needs the hive's host unreachable from the operator machine while finished runs wait on it, then reconnected. No earlier sprint cuts the host off, so this is its first real cut; it may share the window the owner approves for Sprint 06's reboots (see owner question).
 
 #### PRD Coverage
 
@@ -1551,9 +1693,9 @@ Generated by /kb-sprint-tasks-plan on 2026-11-05
 - T-HIVE-014
 - T-HIVE-015
 - T-HIVE-016
-- T-HIVE-017 (read, search, save and share legs; the chat leg runs in Sprint 13)
-- T-HIVE-022 (built and first proven in Sprint 03; replayed here in J-HIVE-STATUS)
-- T-HIVE-023 (built and first proven in Sprint 03; replayed here in J-HIVE-STATUS)
+- T-HIVE-017 (read, search, save and share legs; the chat leg runs in Sprint 14)
+- T-HIVE-022 (built in Sprint 03; first proven here, in J-HIVE-STATUS, against a real cut of `inference1`)
+- T-HIVE-023 (built in Sprint 03, proven again on `inference1` in Sprint 06; replayed here in J-HIVE-STATUS)
 - J-HIVE-STATUS
 - FLOW-HIVE04-never-connected
 - FLOW-HIVE04-last-heard-wording
@@ -1571,15 +1713,15 @@ Generated by /kb-sprint-tasks-plan on 2026-11-05
 #### Capability Coverage
 
 - CAP-CTRL-01: boundary contract: check-in interval and the 120-second disconnect threshold; the archive receipt time is the cockpit's clock; cockpit counts are the last report and local CLI counts are current while disconnected
-- CAP-HOST-01: failure mode, replayed beside the cockpit: Sprint 03 builds and proves that an unreachable host is named, exits non-zero and prints no counts, and that an unset `HOLO_HIVE_HOST` answers `host_not_set`; J-HIVE-STATUS replays both here while the slot keeps showing the last report
+- CAP-HOST-01: failure mode, replayed beside the cockpit: Sprint 03 builds the unreachable-host and unset-host answers, Sprint 06 proves the unset one again on `inference1`, and the first real cut of `inference1` is this sprint's; J-HIVE-STATUS replays both here while the slot keeps showing the last report
 
 ---
 
-### Sprint 13: A research request left at the archive is collected by the hive
-<a id="sprint-13-a-research-request-left-at-the-archive-is-collected-by-the-hive"></a>
+### Sprint 14: A research request left at the archive is collected by the hive
+<a id="sprint-14-a-research-request-left-at-the-archive-is-collected-by-the-hive"></a>
 
-**Sequence:** 13
-**Timeline:** Phase 13
+**Sequence:** 14
+**Timeline:** Phase 14
 **Fidelity:** provisional
 **Proposed by:** `mastra-planner` · `mcp-planner` · `cloudflare-workers-planner` · `nextjs-planner` · `trpc-planner` · `shadcn-ai-elements-planner` · `frontend-designer`
 **Milestone:** —
@@ -1590,12 +1732,12 @@ Generated by /kb-sprint-tasks-plan on 2026-11-05
 
 **Gate:** With the hive stopped by `holo hive stop` and its host rebooted since, an operator who asks for deep research on one named topic in `/chats` reads within 10 seconds a research card saying `waiting for Fulcrum · last heard from <time>`, and after `holo hive start` alone that same card is replaced by the delivered document's Library row, the run having finished on the local fleet.
 **Entrypoint:** web cockpit `/chats` (PRD product surface 2); the same request is left by a real MCP client through `deep_research` at the agent door (surface 3), and the hive is stopped with `holo hive stop` before its host reboots and started with `holo hive start` (surface 4)
-**Before:** Typing in `/chats` does nothing: `sendMessage`, `stopStream`, `runSlashCommand` and `cancelResearchRun` are empty `TODO(data-wiring)` Server Actions (`packages/web/app/(app)/chats/actions.ts`), `getConversation` returns no messages, there is no `chat` or `research` router, and `ResearchCardStatus` is `dispatched | stalled | cancelled | finished` with no waiting state. At the device door `deep_research` starts a workflow inside the origin process (`executor.ts` → `kickoffResearch`) and returns no `hiveLastSeen`; no claim tool and no hive claim loop exist. At this sprint's position the intent is: after `holo hive stop` and a reboot the hive stays down (Sprint 03), but a request left at the cloud door is never collected, because no claim loop exists.
+**Before:** Typing in `/chats` does nothing: `sendMessage`, `stopStream`, `runSlashCommand` and `cancelResearchRun` are empty `TODO(data-wiring)` Server Actions (`packages/web/app/(app)/chats/actions.ts`), `getConversation` returns no messages, there is no `chat` or `research` router, and `ResearchCardStatus` is `dispatched | stalled | cancelled | finished` with no waiting state. At the device door `deep_research` starts a workflow inside the origin process (`executor.ts` → `kickoffResearch`) and returns no `hiveLastSeen`; no claim tool and no hive claim loop exist. At this sprint's position the intent is: after `holo hive stop` and a reboot the hive stays down on `inference1` under the launch job Sprint 06 gives it, but a request left at the cloud door is never collected, because no claim loop exists.
 **Demonstrates:** UC-RSCH-01, UC-HIVE-01
 **Shape:** product
 **Proves (ACs):** UC-RSCH-01: AC-1, AC-2, AC-3, AC-4, AC-5; UC-HIVE-01: AC-2, AC-3
 
-**First integrated demonstration:** Real start: the hive stopped with `holo hive stop` and `inference1` rebooted since, the operator signed in to the deployed cockpit -> product action: ask `/chats` for deep research on one named topic, then run `holo hive start` -> observed: within 10 seconds a card reading `waiting for Fulcrum · last heard from <time>`, later replaced by the delivered document's Library row. Needs the real Anthropic provider, the deployed archive Worker with Mastra inside it, Sprint 12's check-in, and the real fleet. Smallest prerequisite group: the request row with its immediate answer, the hive's claim loop, and the chat path through the BFF to the archive's agent. Proof and repair: mastra-implementer for the claim loop and the in-Worker agent; trpc-implementer and nextjs-implementer for the chat path. Revalidated at promotion. Proposed by: mastra-planner
+**First integrated demonstration:** Real start: the hive stopped with `holo hive stop` and `inference1` rebooted since, the operator signed in to the deployed cockpit -> product action: ask `/chats` for deep research on one named topic, then run `holo hive start` -> observed: within 10 seconds a card reading `waiting for Fulcrum · last heard from <time>`, later replaced by the delivered document's Library row. Needs the real Anthropic provider, the deployed archive Worker with Mastra inside it, Sprint 13's check-in, and the real fleet. Smallest prerequisite group: the request row with its immediate answer, the hive's claim loop, and the chat path through the BFF to the archive's agent. Proof and repair: mastra-implementer for the claim loop and the in-Worker agent; trpc-implementer and nextjs-implementer for the chat path. Revalidated at promotion. Proposed by: mastra-planner
 
 **Owner questions (answer before the sprint starts):**
 
@@ -1614,7 +1756,7 @@ Generated by /kb-sprint-tasks-plan on 2026-11-05
 | OBL-RSCH01-3/1 | `3c37a9bc8:07-uc-rsch.md`: "Operator can see a request show as waiting for Fulcrum, with the time the hive was last heard from, when no hive is collecting" | The operator, wondering why research has not started | With no hive collecting, the request reads as waiting for Fulcrum with the last-heard-from time. | A request sits unclaimed with no sign of why, and the operator assumes research is running. | With the hive stopped, the card shows a running or finished state, or no last-heard-from time. | integrated | The research card in Chats while the hive is stopped. | The card names no machine | candidate |
 | OBL-RSCH01-4/1 | `3c37a9bc8:07-uc-rsch.md`: "Fulcrum can collect a queued request when it checks in and run it on the owner's machines" | The operator, who left research to be done at home | The hive collects a waiting request on check-in, runs it at home, and delivers its result. | Requests pile up at the archive and never run. | After the hive starts, a queued request stays queued, runs somewhere other than the owner's machines, or finishes on a canned fleet. | integrated | The hive's claim loop on its host and the Library row it produces. | Autonomous runs and their deliveries keep working | candidate |
 | OBL-RSCH01-5/1 | `3c37a9bc8:07-uc-rsch.md`: "System can keep a pending request across hive restarts and archive updates" | The operator, whose request must not vanish during maintenance | A pending request survives a hive restart and an archive deploy. | A restart or a deploy silently drops research the operator asked for. | After a hive restart or an archive deploy, a pending request is gone or can no longer be collected. | integrated | The archive's request store across deploys, and the hive across restarts. | Collected and delivered requests keep their state | candidate |
-| OBL-HIVE01-4/1 | `3c37a9bc8:12-e2e-testing-criteria.md`: "Operator stops Fulcrum with `holo hive stop`, and it stays stopped through a reboot of its host until `holo hive start`." | The operator, who stops the hive on purpose | A stopped hive stays stopped through a reboot of its host, so requests wait; the start command alone brings it back to collect them. | A hive the operator stopped comes back after a power cut and takes requests he meant to hold, or needs more than the start command to return. | After a stop and a reboot, the hive collects a request before the operator starts it, the cockpit's last-heard-from time moves, or the start command alone does not lead to the request being collected. | integrated | The research card in Chats and the operator CLI's start command, with the host rebooted between the stop and the request. The hive half is built and proven in Sprint 03; this sprint closes the criterion. | The router comes back after a reboot either way; Without a stop, the hive returns by itself after a reboot; The card keeps its waiting wording and the same last-heard-from time through the reboot, never an error state, and names no machine | candidate |
+| OBL-HIVE01-4/1 | `3c37a9bc8:12-e2e-testing-criteria.md`: "Operator stops Fulcrum with `holo hive stop`, and it stays stopped through a reboot of its host until `holo hive start`." | The operator, who stops the hive on purpose | A stopped hive stays stopped through a reboot of its host, so requests wait; the start command alone brings it back to collect them. | A hive the operator stopped comes back after a power cut and takes requests he meant to hold, or needs more than the start command to return. | After a stop and a reboot, the hive collects a request before the operator starts it, the cockpit's last-heard-from time moves, or the start command alone does not lead to the request being collected. | integrated | The research card in Chats and the operator CLI's start command, with the host rebooted between the stop and the request. The stop and start commands are Sprint 03's, and the hive's launch job on `inference1` and its first stop-through-reboot proof are Sprint 06's; this sprint closes the criterion. | The router comes back after a reboot either way; Without a stop, the hive returns by itself after a reboot; The card keeps its waiting wording and the same last-heard-from time through the reboot, never an error state, and names no machine | candidate |
 | OBL-RSCH01-6/1 | `3c37a9bc8:11-technical-requirements/00-planning-defaults.md`: "It rejects a stale generation." | Readers of delivered research | A delivery made under an outdated claim on a request is refused. | Two hives, or one hive after a lost lease, deliver the same request twice or overwrite a newer result. | A delivery under an older claim generation of a request is accepted. | integrated | The door's requested-delivery intake. | A delivery under the current claim lands | candidate |
 
 **Guidance alternatives** (public card field; outcome guidance only, no method):
@@ -1650,7 +1792,7 @@ Generated by /kb-sprint-tasks-plan on 2026-11-05
 - T-RSCH-005
 - T-HIVE-002
 - T-HIVE-017 (chat leg)
-- T-HIVE-021 (closes here: the request stays queued and the last-heard-from time holds after a stop and a reboot, and `holo hive start` alone collects it; the launch-job mechanism is Sprint 03's)
+- T-HIVE-021 (closes here: the request stays queued and the last-heard-from time holds after a stop and a reboot, and `holo hive start` alone collects it; the launch job on `inference1` is Sprint 06's)
 - CAP-DELIV-01
 - CAP-CTRL-01
 - CAP-HOST-01 (consumer: supervision through a reboot)
@@ -1663,22 +1805,22 @@ Generated by /kb-sprint-tasks-plan on 2026-11-05
 - 11-technical-requirements/10-routing.md (chats)
 - J-RESEARCH-START
 - J-COCKPIT-CHAT
-- J-RESEARCH-DELIVER (collect leg: the request's result names the delivered document; the whole journey runs in Sprint 16)
+- J-RESEARCH-DELIVER (collect leg: the request's result names the delivered document; the whole journey runs in Sprint 17)
 - remediation-ledger.md (CHG-001, CHG-014)
 
 #### Capability Coverage
 
 - CAP-DELIV-01: requested form: `requestId` plus claim generation; visibility, confirmation and the request's terminal transition commit together; a stale generation is rejected; a later generation after a terminal request reads already delivered.
-- CAP-CTRL-01: consumer of the check-in loop from Sprint 12: lease renewal on check-in and the busy state at capacity. The card's last-heard-from time and the door's `hiveLastSeen` both come from the archive's receipt time of the last accepted check-in, the same read that serves `hive.status`, so a reboot whose router answers its role check does not move it.
-- CAP-HOST-01: consumer: a stop holds through a reboot of the host and `holo hive start` alone brings the hive back to collect (T-HIVE-021); the launch jobs and the router are Sprint 03's.
+- CAP-CTRL-01: consumer of the check-in loop from Sprint 13: lease renewal on check-in and the busy state at capacity. The card's last-heard-from time and the door's `hiveLastSeen` both come from the archive's receipt time of the last accepted check-in, the same read that serves `hive.status`, so a reboot whose router answers its role check does not move it.
+- CAP-HOST-01: consumer: a stop holds through a reboot of the host and `holo hive start` alone brings the hive back to collect (T-HIVE-021); the hive's and the router's launch jobs on `inference1` are Sprint 06's.
 
 ---
 
-### Sprint 14: Mobile Sync Is Retired
-<a id="sprint-14-mobile-sync-retired"></a>
+### Sprint 15: Mobile Sync Is Retired
+<a id="sprint-15-mobile-sync-retired"></a>
 
-**Sequence:** 14
-**Timeline:** Phase 14
+**Sequence:** 15
+**Timeline:** Phase 15
 **Fidelity:** provisional
 **Proposed by:** `cloudflare-workers-planner` · `mastra-planner` · `mcp-planner`
 **Milestone:** —
@@ -1694,7 +1836,7 @@ Generated by /kb-sprint-tasks-plan on 2026-11-05
 **Shape:** product
 **Proves (ACs):** UC-RETR-03: AC-1, AC-2, AC-3
 
-**First integrated demonstration:** Real start: cutover is done (Sprints 07, 08 and 11 landed), and the sync service and zero-cache still run on the device; product action: the operator stops the sync service, sees the stop on the cutover checklist, then replays `HOLO_KEY_RN` at `https://mcp.holocrnlib.com/mcp`; observed: a `KEY_UNKNOWN` refusal naming the mobile key and a date, followed by a search, a share and an agent-door save under a terminal-agent key and a real Fulcrum delivery under the `fulcrum` key all succeeding with zero-cache and the zero_pub path off. Needs: the production door (Worker, D1, R2, Vectorize), the device where sync runs, a real Fulcrum delivery from the host, one terminal-agent key and the `fulcrum` key on the host. Smallest prerequisite group: Sprints 07 and 08 (door live at the production hostname with named keys) and one real delivery from Sprint 11. Proof and repair owned by mcp-implementer for the refusal and node-implementer for the device-side removal, reviewed by security-reviewer.
+**First integrated demonstration:** Real start: cutover is done (Sprints 08, 09 and 12 landed), and the sync service and zero-cache still run on the device; product action: the operator stops the sync service, sees the stop on the cutover checklist, then replays `HOLO_KEY_RN` at `https://mcp.holocrnlib.com/mcp`; observed: a `KEY_UNKNOWN` refusal naming the mobile key and a date, followed by a search, a share and an agent-door save under a terminal-agent key and a real Fulcrum delivery under the `fulcrum` key all succeeding with zero-cache and the zero_pub path off. Needs: the production door (Worker, D1, R2, Vectorize), the device where sync runs, a real Fulcrum delivery from the host, one terminal-agent key and the `fulcrum` key on the host. Smallest prerequisite group: Sprints 08 and 09 (door live at the production hostname with named keys) and one real delivery from Sprint 12. Proof and repair owned by mcp-implementer for the refusal and node-implementer for the device-side removal, reviewed by security-reviewer.
 
 **Owner questions (answer before the sprint starts):**
 
@@ -1722,7 +1864,7 @@ Generated by /kb-sprint-tasks-plan on 2026-11-05
 
 #### Open Prerequisites
 
-- Real-service gates: the independence run needs a real Fulcrum delivery under the `fulcrum` key, so the fleet and R2/D1 gates from Sprint 11 stay open until they pass.
+- Real-service gates: the independence run needs a real Fulcrum delivery under the `fulcrum` key, so the fleet and R2/D1 gates from Sprint 12 stay open until they pass.
 - Design constraint: the retired mobile key is recognised by its digest in a retired-key list outside `client_keys` and never becomes a client row, so it answers `KEY_UNKNOWN` naming the deprecation date and not `KEY_REVOKED`. The list holds digests only.
 - Owner decision still open: the date the refusal prints (see owner_questions).
 
@@ -1746,11 +1888,11 @@ Generated by /kb-sprint-tasks-plan on 2026-11-05
 
 ---
 
-### Sprint 15: Dead workloads retired, not ported
-<a id="sprint-15-dead-workloads-retired-not-ported"></a>
+### Sprint 16: Dead workloads retired, not ported
+<a id="sprint-16-dead-workloads-retired-not-ported"></a>
 
-**Sequence:** 15
-**Timeline:** Phase 15
+**Sequence:** 16
+**Timeline:** Phase 16
 **Fidelity:** provisional
 **Proposed by:** `mastra-planner` · `mcp-planner` · `frontend-designer`
 **Milestone:** —
@@ -1761,7 +1903,7 @@ Generated by /kb-sprint-tasks-plan on 2026-11-05
 
 **Gate:** With the hive on `HOLO_HIVE_HOST`, whose `holo hive status --json` lists seven mission templates and 16 registered jobs when this sprint begins, the same command on the operator's machine lists `evidence-research` as the only mission template and none of the nine retired workloads or the jobs `voice-session-timeout`, `toolcall-timeout` and `audio-transcript-job-processor` among its registered jobs, beside a non-zero 24-hour run count for `research-embedding-backfill`.
 **Entrypoint:** operator CLI `holo hive status --json`, run on the operator's machine and acting on the host named by `HOLO_HIVE_HOST` (PRD product surface 4). The device's job rate is a test step, read through the migration runner's scheduler check.
-**Before:** Observed 2026-11-02 at HEAD 8a9c25e23: `./bin/holo hive status --json` prints `unknown command: hive` and exits 2. `queue/jobs-registry.ts` names all 16 jobs and `mission/templates/ensure-system.ts` registers seven mission templates, including assimilate, business-report, shop, subscriptions, toolbelt and whatsnew. On the device, five minutes of `job_runs` held `voice-session-timeout` 703, `toolcall-timeout` 702 and `audio-transcript-job-processor` 696, about 8,400 an hour each. At this sprint's position the intent is: the hive on its host fires none of them because of Sprint 03's allowlist, yet `holo hive status --json` lists seven mission templates and 16 registered jobs, because the code still carries them.
+**Before:** Observed 2026-11-02 at HEAD 8a9c25e23: `./bin/holo hive status --json` prints `unknown command: hive` and exits 2. `queue/jobs-registry.ts` names all 16 jobs and `mission/templates/ensure-system.ts` registers seven mission templates, including assimilate, business-report, shop, subscriptions, toolbelt and whatsnew. On the device, five minutes of `job_runs` held `voice-session-timeout` 703, `toolcall-timeout` 702 and `audio-transcript-job-processor` 696, about 8,400 an hour each. At this sprint's position the intent is: the hive on its host fires none of them because of Sprint 03's allowlist, yet `holo hive status --json` lists seven mission templates and 16 registered jobs, because the code still carries them. Re-observed 2026-11-11: the only hive then running already printed `"missionTemplates": ["evidence-research"]` and two registered jobs (`hive.deliver`, `hive.research-run`) from `holo hive status --json`, so the hive half of this intent may already hold; re-observe at promotion and re-anchor the red half if it does.
 **Demonstrates:** UC-RETR-01
 **Shape:** product
 **Proves (ACs):** UC-RETR-01: AC-1, AC-2, AC-3
@@ -1770,11 +1912,11 @@ Generated by /kb-sprint-tasks-plan on 2026-11-05
 
 **Owner questions (answer before the sprint starts):**
 
-- When may `inference1` be rebooted twice for the decommission journey, once after `holo hive stop` and once with the hive running? *Why:* J-DECOMMISSION now proves that a stop holds through a reboot and that, without a stop, the router and hive return by themselves; its whole run lands in this sprint. Other agent loops lose `implementer` on `inference1` while it restarts. *Waits on it:* the J-DECOMMISSION run
+- When may `inference1` be rebooted twice for the decommission journey, once after `holo hive stop` and once with the hive running? *Why:* J-DECOMMISSION now proves that a stop holds through a reboot and that, without a stop, the router and hive return by themselves; its whole run lands in this sprint. Sprint 06 first proves both reboots; this run needs them again unless the hive's and the router's launch jobs and the stop and start code are unchanged since that proof, so it can be reused (decided at promotion). Other agent loops lose `implementer` on `inference1` while it restarts. *Waits on it:* the J-DECOMMISSION run
 
-- **Inherited from Sprint 03 (2026-11-04 re-plan) — HIVE-008 AC-2, AC-3 and HIVE-003:** *a stop holds through a reboot of the host* (OBL-HIVE01-4/1's reboot half), *a reboot brings a running hive back by itself with its waiting delivery*, and *retire the leftover Holocron stack on `inference1`* — the first two need a real host reboot and a sudo rule, both withdrawn from Sprint 03 (no reboot, no sudo, no network cut), and this sprint already asks for exactly two reboots of `inference1` for J-DECOMMISSION, once after `holo hive stop` and once with the hive running; HIVE-003's one capability is satisfied by construction on the hive's host (`kamino` has zero `holocron-*` jobs and nothing listening on 4111/5432/5433/4545/4546), so retiring that stack belongs to UC-RETR-01 if it ever returns to the hive's path — nothing is deleted anywhere, and Sprint 03 proves only the crash half (HIVE-008 AC-1 and AC-4).
+- **Moved 2026-11-11 to Sprint 06:** HIVE-008 AC-2 and AC-3 (a stop holds through a reboot of the host; a reboot brings a running hive back by itself with its waiting delivery) and HIVE-003 (retire the leftover Holocron stack on `inference1`), which this sprint had inherited from Sprint 03's 2026-11-04 re-plan. Sprint 06 first proves both reboots on `inference1`; this sprint's J-DECOMMISSION run replays them.
 
-**Sizing (provisional):** ~6 items · ~12–21 pts — Was 10-18, mostly deletion plus one read-only counter; the whole-journey run adds two reboots and a replay of Sprint 14's mobile refusal, about 2-3. The item list is staged in `.tmp/kb-sprint-plan/archive-fulcrum-split/delta-2026-11-03/proposals/mastra-planner.json`.
+**Sizing (provisional):** ~6 items · ~12–21 pts — Was 10-18, mostly deletion plus one read-only counter; the whole-journey run adds two reboots and a replay of Sprint 15's mobile refusal, about 2-3. The item list is staged in `.tmp/kb-sprint-plan/archive-fulcrum-split/delta-2026-11-03/proposals/mastra-planner.json`.
 
 #### Holdout Promise Map
 
@@ -1797,7 +1939,7 @@ Generated by /kb-sprint-tasks-plan on 2026-11-05
 #### Open Prerequisites
 
 - scheduler identification must already be closed (it is an item of Sprint 04)
-- Sprint 14 landed before this gate runs: J-DECOMMISSION's mobile legs (sync service off, mobile key refused by name with its deprecation date) are Sprint 14's
+- Sprint 15 landed before this gate runs: J-DECOMMISSION's mobile legs (sync service off, mobile key refused by name with its deprecation date) are Sprint 15's
 - owner-chosen window: J-DECOMMISSION's supervision legs reboot `inference1` twice (once after `holo hive stop`, once with the hive running), while other agent loops use `implementer` there
 
 #### PRD Coverage
@@ -1811,19 +1953,19 @@ Generated by /kb-sprint-tasks-plan on 2026-11-05
 - 11-technical-requirements/02-system-components.md (the cut line)
 - 11-technical-requirements/03-data-schema.md (retired tables)
 - 11-technical-requirements/08-technical-risks.md (risk 15)
-- J-DECOMMISSION (whole journey: Sprint 03's start, stop and both reboot legs, Sprint 14's mobile legs, and this sprint's nine workloads and janitor storm)
+- J-DECOMMISSION (whole journey: the start, stop and both reboot legs, built in Sprint 03 and first proven on `inference1` in Sprint 06, Sprint 15's mobile legs, and this sprint's nine workloads and janitor storm)
 
 #### Capability Coverage
 
-- None: this sprint owns no capability-chain segment. Its journey run reads CAP-HOST-01's supervision as built in Sprint 03.
+- None: this sprint owns no capability-chain segment. Its journey run reads CAP-HOST-01's supervision as built and first proven on `inference1` in Sprint 06.
 
 ---
 
-### Sprint 16: Check a run's progress and cancel it
-<a id="sprint-16-check-a-runs-progress-and-cancel-it"></a>
+### Sprint 17: Check a run's progress and cancel it
+<a id="sprint-17-check-a-runs-progress-and-cancel-it"></a>
 
-**Sequence:** 16
-**Timeline:** Phase 16
+**Sequence:** 17
+**Timeline:** Phase 17
 **Fidelity:** provisional
 **Proposed by:** `mastra-planner` · `mcp-planner` · `cloudflare-workers-planner` · `nextjs-planner` · `trpc-planner` · `shadcn-ai-elements-planner` · `frontend-designer`
 **Milestone:** —
@@ -1839,7 +1981,7 @@ Generated by /kb-sprint-tasks-plan on 2026-11-05
 **Shape:** product
 **Proves (ACs):** UC-RSCH-02: AC-1, AC-2, AC-3, AC-4
 
-**First integrated demonstration:** Real start: two requests left from `/chats`, one queued and one being run by the hive at full capacity on the real fleet -> product action: press Cancel on each card -> observed: the queued card reads `cancelled` at once; the running card holds `cancel requested` until the hive acknowledges, then reads `cancelled`, and `holo hive status --json` shows no active claim. Needs the real fleet at capacity, the deployed archive and cockpit, Sprint 12's check-in, and Sprint 13's claim loop. Smallest prerequisite group: the cancel rows, the check-in returning pending controls, and the hive's stop-and-acknowledge. Proof and repair: mastra-implementer for the hive side; cloudflare-workers-implementer and trpc-implementer for the rows and the procedure. Revalidated at promotion. Proposed by: mastra-planner
+**First integrated demonstration:** Real start: two requests left from `/chats`, one queued and one being run by the hive at full capacity on the real fleet -> product action: press Cancel on each card -> observed: the queued card reads `cancelled` at once; the running card holds `cancel requested` until the hive acknowledges, then reads `cancelled`, and `holo hive status --json` shows no active claim. Needs the real fleet at capacity, the deployed archive and cockpit, Sprint 13's check-in, and Sprint 14's claim loop. Smallest prerequisite group: the cancel rows, the check-in returning pending controls, and the hive's stop-and-acknowledge. Proof and repair: mastra-implementer for the hive side; cloudflare-workers-implementer and trpc-implementer for the rows and the procedure. Revalidated at promotion. Proposed by: mastra-planner
 
 **Owner questions (answer before the sprint starts):**
 
@@ -1870,7 +2012,7 @@ Generated by /kb-sprint-tasks-plan on 2026-11-05
 #### Open Prerequisites
 
 - real-service gate: fleet. The proof is a real standalone Fulcrum at full capacity, then the same cancel with the test archive endpoint down.
-- J-RESEARCH-DELIVER's whole run needs real figures from a run (Sprint 11) and the requested-delivery form (Sprint 13) landed
+- J-RESEARCH-DELIVER's whole run needs real figures from a run (Sprint 12) and the requested-delivery form (Sprint 14) landed
 
 #### PRD Coverage
 
@@ -1888,7 +2030,7 @@ Generated by /kb-sprint-tasks-plan on 2026-11-05
 - 11-technical-requirements/07-ui-infrastructure.md (ResearchCard)
 - 11-technical-requirements/08-technical-risks.md (risks 24 and 28, failure wording only)
 - J-RESEARCH-START
-- J-RESEARCH-DELIVER (whole journey: Sprint 13's collected request, Sprint 11's whole delivery and lost-confirmation retry, and this sprint's cancel answered 'already delivered')
+- J-RESEARCH-DELIVER (whole journey: Sprint 14's collected request, Sprint 12's whole delivery and lost-confirmation retry, and this sprint's cancel answered 'already delivered')
 - remediation-ledger.md (CHG-002)
 
 #### Capability Coverage
@@ -1899,11 +2041,11 @@ Generated by /kb-sprint-tasks-plan on 2026-11-05
 
 ---
 
-### Sprint 17: The old system is switched off on purpose
-<a id="sprint-17-the-old-system-is-switched-off-on-purpose"></a>
+### Sprint 18: The old system is switched off on purpose
+<a id="sprint-18-the-old-system-is-switched-off-on-purpose"></a>
 
-**Sequence:** 17
-**Timeline:** Phase 17
+**Sequence:** 18
+**Timeline:** Phase 18
 **Fidelity:** provisional
 **Proposed by:** `mastra-planner` · `cloudflare-workers-planner` · `nextjs-planner` · `trpc-planner` · `frontend-designer`
 **Milestone:** —
@@ -1946,18 +2088,18 @@ Generated by /kb-sprint-tasks-plan on 2026-11-05
 
 #### Open Prerequisites
 
-- real-service gate: the restored-snapshot rollback rehearsal must be green before the switch (hoisted to Sprint 07)
-- the Fulcrum survivor proof from Sprint 03, on the host's fresh database, must be green before the device's database is switched off
-- a backup of the hive's database must exist and have restored before the device's database is switched off, because the host then holds the only live copy of the research trail (risk 27; Sprint 03 builds it)
-- the device's survivor tables must hold no row newer than the watermark Sprint 03 recorded, or those rows must be copied first
+- real-service gate: the restored-snapshot rollback rehearsal must be green before the switch (hoisted to Sprint 08)
+- the Fulcrum survivor proof from Sprint 06, on `inference1`'s fresh database, must be green before the device's database is switched off
+- a backup of the hive's database must exist and have restored before the device's database is switched off, because the host then holds the only live copy of the research trail (risk 27; no earlier sprint builds it, so this sprint does, on `inference1`)
+- the device's survivor tables must hold no row newer than the watermark Sprint 06 recorded on `inference1`, or those rows must be copied first
 - calendar: the keep-until date, 30 days after the finish line
 
 #### PRD Coverage
 
 - 08-uc-migr.md
 - UC-MIGR-04
-- T-MIGR-014 (proven in Sprint 07 before the flip; its green rehearsal is a prerequisite here)
-- T-MIGR-015 (proven in Sprint 07; a prerequisite here)
+- T-MIGR-014 (proven in Sprint 08 before the flip; its green rehearsal is a prerequisite here)
+- T-MIGR-015 (proven in Sprint 08; a prerequisite here)
 - T-MIGR-016
 - T-MIGR-017
 - FLOW-MIGR04-old-system-off
@@ -1976,16 +2118,16 @@ Generated by /kb-sprint-tasks-plan on 2026-11-05
 
 #### Capability Coverage
 
-- CAP-CUT-01: end of the 30-day rollback window: the fallback is retired only after the window, and the device's database is switched off whole, not shrunk, its data files left on disk with their path and size in the finish record, only after the survivor proof and a restored host backup. The journal, pause, reconcile and authority-change hops are hoisted to Sprint 07.
+- CAP-CUT-01: end of the 30-day rollback window: the fallback is retired only after the window, and the device's database is switched off whole, not shrunk, its data files left on disk with their path and size in the finish record, only after the survivor proof and a restored host backup. The journal, pause, reconcile and authority-change hops are hoisted to Sprint 08.
 - CAP-MIGR-01: the finish line: the one-shot runner and the migration ETL are deleted after the move ends.
 
 ---
 
-### Sprint 18: Fulcrum moves to another machine by changing one setting
-<a id="sprint-18-fulcrum-moves-to-another-machine-by-changing-one-setting"></a>
+### Sprint 19: Fulcrum moves to another machine by changing one setting
+<a id="sprint-19-fulcrum-moves-to-another-machine-by-changing-one-setting"></a>
 
-**Sequence:** 18
-**Timeline:** Phase 18
+**Sequence:** 19
+**Timeline:** Phase 19
 **Fidelity:** provisional
 **Proposed by:** `mastra-planner` · `mcp-planner`
 **Milestone:** —
@@ -2001,16 +2143,16 @@ Generated by /kb-sprint-tasks-plan on 2026-11-05
 **Shape:** product
 **Proves (ACs):** UC-HIVE-01: AC-5, AC-6
 
-**First integrated demonstration:** Real start: one delivery with 2 figures waiting on `inference1` behind a loopback-proxy outage, and `inference2` prepared once -> product action: `holo hive stop`, copy the hive's database and secrets, change `HOLO_HIVE_HOST` to `inference2`, `holo hive start`, then end the outage -> observed: `/library?writer=fulcrum` shows exactly one row with both figures, `holo hive deliveries --json` reads `"host": "inference2"`, zero waiting and the original delivery id, and no Holocron file changed. Needs both minis, the real fleet, the deployed door, and Sprint 11's delivery client. Smallest prerequisite group: `inference2` preparation and the move steps. Proof and repair: mastra-implementer, with devops-engineer for the machine preparation. Revalidated at promotion. Proposed by: mastra-planner
+**First integrated demonstration:** Real start: one delivery with 2 figures waiting on `inference1` behind a loopback-proxy outage, and `inference2` prepared once -> product action: `holo hive stop`, copy the hive's database and secrets, change `HOLO_HIVE_HOST` to `inference2`, `holo hive start`, then end the outage -> observed: `/library?writer=fulcrum` shows exactly one row with both figures, `holo hive deliveries --json` reads `"host": "inference2"`, zero waiting and the original delivery id, and no Holocron file changed. Needs both minis, the real fleet, the deployed door, and Sprint 12's delivery client. Smallest prerequisite group: `inference2` preparation and the move steps. Proof and repair: mastra-implementer, with devops-engineer for the machine preparation. Revalidated at promotion. Proposed by: mastra-planner
 
 **Owner questions (answer before the sprint starts):**
 
-- May `inference2` be prepared as a hive host: Postgres 18, pgvector, Bun, and an automatic login at boot? *Why:* Automatic login lowers that Mac's physical security, and the launch jobs need it to start after a reboot. The move rule names this preparation, but only you can accept it on that machine. *Waits on it:* the machine-preparation item
+- May `inference2` be prepared as a hive host: a native Postgres 18 cluster with pgvector (no container runtime), Bun, the router's and the hive's launch jobs, and an automatic login at boot? *Why:* Automatic login lowers that Mac's physical security, and the launch jobs need it to start after a reboot. The move rule names this preparation, but only you can accept it on that machine. *Waits on it:* the machine-preparation item
 - When may the hive be stopped, moved to `inference2`, and moved back to `inference1`? *Why:* The hive is down during each move, and the add-machine proof restarts a router on a spare port; other agent loops on the minis feel both. *Waits on it:* the move drill, the add-machine proof, and the move back
 
-- **Inherited from Sprint 03 (2026-11-04 re-plan) — FLEET-001, ROLE-001, ROLE-003, ROLE-004 (31 of Sprint 03's original 92 points):** the host router's start-at-boot job and its crash restart (FLEET-001, 8), every fleet role measured live from the pool beside `implementer` (ROLE-001, 8), the fleet document that moves every role off the laptop (ROLE-003, 13), and the reviewer/verifier weights on a mini (ROLE-004, 2) — all need the fleet window this sprint's own owner question already asks for ("the add-machine proof restarts a router on a spare port; other agent loops on the minis feel both"), and they are the same measurements OBL-HIVE01-7 (add a machine by configuration alone) and OBL-HIVE01-6 (move the host by changing one setting) require; they move, they are not dropped, and Sprint 03 records the hand-off and the points. Their task files are written when this sprint is planned.
+- **Inherited from Sprint 03 (2026-11-04 re-plan), now resolved:** FLEET-001 (the host router's start-at-boot job and crash restart) and the slice of ROLE-003 that makes the pool serve the hive's three roles moved to Sprint 06 on 2026-11-11. ROLE-001 (every fleet role measured live beside `implementer`), the rest of ROLE-003 (moving every other role off the laptop) and ROLE-004 (reviewer and verifier weights on a mini) were dropped from this PRD by the owner on 2026-11-11: the hive calls only `divergent`, `convergent` and `embed`, and the laptop's own router keeps serving its coding tools (out of scope). Nothing is inherited here any more.
 
-**Sizing (provisional):** ~5 items · ~13–21 pts — Five small items. Sprint 03 already made the code role-only, so the weight is preparing one machine and two proofs on real machines, including the landing proof that would otherwise sit in Sprint 11. The item list is staged in `.tmp/kb-sprint-plan/archive-fulcrum-split/delta-2026-11-02/proposals/fusion.mastra-planner.json`.
+**Sizing (provisional):** ~5 items · ~13–21 pts — Five small items; the band never counted the inherited items, so it stays: FLEET-001 and the hive's three-role slice of ROLE-003 moved to Sprint 06, and ROLE-001, the rest of ROLE-003 and ROLE-004 were dropped by the owner on 2026-11-11. Sprint 03 already made the code role-only, so the weight is preparing one machine and two proofs on real machines, including the landing proof that would otherwise sit in Sprint 12. The item list is staged in `.tmp/kb-sprint-plan/archive-fulcrum-split/delta-2026-11-02/proposals/fusion.mastra-planner.json`.
 
 #### Holdout Promise Map
 
@@ -2031,10 +2173,10 @@ Generated by /kb-sprint-tasks-plan on 2026-11-05
 #### Open Prerequisites
 
 - real-service gate: fleet. T-HIVE-019 and T-HIVE-020 run on the real minis, and a skipped fleet leaves them pending.
-- `inference2` must be prepared once with Postgres 18, pgvector, Bun and a boot-time login. The move rule names no preparation step, so this plan counts it as machine preparation, not Holocron configuration.
+- `inference2` must be prepared once with a native Postgres 18 cluster with pgvector (no container runtime), Bun, the router's and the hive's launch jobs from Sprint 06, and a boot-time login. The move rule names no preparation step, so this plan counts it as machine preparation, not Holocron configuration.
 - the new host also needs the `fulcrum` key and the door address. Default: copy them with the database as secrets and never issue a second key, so `writer` stays `fulcrum`.
 - scope: the owner placed actually moving hosts and adding machines outside this initiative, so these are proofs. The hive returns to `inference1`, and the add-machine proof uses a scratch fleet document and a spare router port so other agent loops keep their pool.
-- the outage comes from a loopback proxy on each host, the kind Sprint 11 already uses, so the door address setting never changes; restoring a dead address on `inference2` would be a second configuration change and T-HIVE-019 would fail on its own drill (mcp-planner).
+- the outage comes from a loopback proxy on each host, the kind Sprint 12 already uses, so the door address setting never changes; restoring a dead address on `inference2` would be a second configuration change and T-HIVE-019 would fail on its own drill (mcp-planner).
 
 #### PRD Coverage
 

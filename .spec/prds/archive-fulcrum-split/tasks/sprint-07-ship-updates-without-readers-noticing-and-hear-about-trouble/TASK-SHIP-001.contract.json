@@ -3,7 +3,7 @@
  "provenance": {
   "planner": "cloudflare-workers-planner",
   "proposed_by": "cloudflare-workers-planner",
-  "proposal_path": "/Users/justinrich/Projects/holocron/.tmp/kb-sprint-tasks-plan/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble-round/repair/cloudflare-workers-planner.part1.json",
+  "proposal_path": "/Users/justinrich/Projects/holocron/.tmp/kb-sprint-tasks-plan/sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble-round/repair/cloudflare-workers-planner.part1.json",
   "proposal_sha256": "2ec8c7c76fecf14b439cd2e2c2ae7c05e815fd6d176c9384524ef03973a8770b"
  },
  "planner_json": {
@@ -820,7 +820,7 @@
   "verification_gates": [
    {
     "gate": "RED FLOW-ARCH05-broken-deploy-previous-serves",
-    "command": "python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir .spec/prds/archive-fulcrum-split/tasks/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble --flow FLOW-ARCH05-broken-deploy-previous-serves --expect red",
+    "command": "python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir .spec/prds/archive-fulcrum-split/tasks/sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble --flow FLOW-ARCH05-broken-deploy-previous-serves --expect red",
     "expected": "exit non-zero: today `pnpm -C packages/archive run promote` is not a script: pnpm prints `Missing script: \"promote\"` and a broken version can only be deployed or not by hand",
     "positive_example": "the monitor tree as it stands before this task's code, with the test written"
    },

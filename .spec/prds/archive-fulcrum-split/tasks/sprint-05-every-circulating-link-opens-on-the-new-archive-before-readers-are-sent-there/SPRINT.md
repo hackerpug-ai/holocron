@@ -81,8 +81,8 @@ integration_schedule:
 
 ## Blocks
 
-- Sprint 07 (the switch) waits on this sprint's dated all-green link check.
-- Sprint 10 (the Library names the writer) reads the same archive-mode reader path.
+- Sprint 08 (the switch) waits on this sprint's dated all-green link check.
+- Sprint 11 (the Library names the writer) reads the same archive-mode reader path.
 - No sprint may send readers to the new archive until this gate passes.
 
 ## Task Detail Files

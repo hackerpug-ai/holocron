@@ -1,6 +1,6 @@
 # HUPD-001 — Fulcrum updates on its host while a share link keeps opening with the same bytes
 
-> Sprint: [`sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble`](./SPRINT.md) · Wave: A
+> Sprint: [`sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble`](./SPRINT.md) · Wave: A
 > AGENT: planner=mastra-planner | implementer=mastra-implementer | reviewer=mastra-reviewer
 > POINTS: 3 · TYPE: FEATURE · PRIORITY: P1
 > PROPOSED-BY: mastra-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
@@ -25,7 +25,7 @@ Proposed By: mastra-planner
 - MUST: Poll `https://docs.holocrnlib.com/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328` and `https://docs.holocrnlib.com/d/mcp-00000000-0000-4000-8000-000000000000` every 10 seconds from 30 seconds before the stop until 60 seconds after the start, recording each sample as `{t, url, status, sha256}`; a fetch that throws or takes longer than 8 seconds is recorded as status `000`.
 - MUST: Keep the hive stopped until at least 2 samples have landed, then run the release.
 - MUST: Read the latest deployment of `holocron-archive` and `holocron-web` with `pnpm -C packages/archive exec wrangler deployments list --json` and `pnpm -C packages/web exec wrangler deployments list --json` before the stop and after the start, and compare the deployment id and the sorted version ids.
-- MUST: Write `.tmp/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/e2e-evidence/FLOW-ARCH05-fulcrum-update-link-live.json` with every sample, the stop, release and start output lines and both Workers' deployment ids, on a pass and on a failure.
+- MUST: Write `.tmp/sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble/e2e-evidence/FLOW-ARCH05-fulcrum-update-link-live.json` with every sample, the stop, release and start output lines and both Workers' deployment ids, on a pass and on a failure.
 - MUST: Fail closed when `PLATFORM_IT` is not `1` (throw, never skip), set the case's own timeout to 30 minutes, and call the private world's `close()` on every exit path.
 - NEVER: Deploy, upload a version of, promote or roll back any Worker: the test only lists deployments.
 - NEVER: Mock or stub `fetch`, the CLI or Herdr, serve the reader from a local port, or drop a failed fetch from the record.
@@ -78,8 +78,8 @@ Proposed By: mastra-planner
 | Surface policy | `.spec/e2e-policy/hive-update-reader-surface.json` |
 | Cold-boot policy | `.spec/e2e-policy/hive-coldboot.json` |
 | Verify | `PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/update-link-live.test.ts -t "FLOW-ARCH05-fulcrum-update-link-live"` |
-| Artifact | `.tmp/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/e2e-evidence/FLOW-ARCH05-fulcrum-update-link-live.json` |
-| RED proof | `.tmp/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/e2e-evidence/FLOW-ARCH05-fulcrum-update-link-live.red.log` |
+| Artifact | `.tmp/sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble/e2e-evidence/FLOW-ARCH05-fulcrum-update-link-live.json` |
+| RED proof | `.tmp/sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble/e2e-evidence/FLOW-ARCH05-fulcrum-update-link-live.red.log` |
 | Gate steps | 15, 28, 29, 30, 31, 32, 41 |
 | Positive example | with the private hive on `kamino` stopped, shipped as `<run>-b` and started, all 14 samples of `/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328` answer `200` with one SHA-256 (observed baseline prefix `508247ab1b500b63`), all 14 samples of the never-minted address answer `404` with one SHA-256 (`8d8e0af0fd62a30a`), status reads `idle` and `<run>-b`, and `holocron-archive` stays on deployment `b8b5a1a3-036b-40b2-970c-fa96ff5d8ff3` and `holocron-web` on `8ecc1e25-0a67-4e5a-af81-93db867ade74` (or whatever the run read before the stop) |
 | RED input | today, at holocron 8d5ae5f56, `bin/holo hive stop` prints `unknown command: hive` and exits 2, so the test fails at its first product action. Once Sprint 03 lands this flow is expected green on its first run, so the RED is captured in a detached worktree at the last trunk commit on which `HOLO_HIVE_HOST=kamino bin/holo hive stop` does not exit 0 (Sprint 03's HIVE-004 private world and HIVE-007 dispatcher merged, HIVE-008's systemd verbs not yet), with this test file copied in: `python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir <sprint 06 folder> --root <worktree> --flow FLOW-ARCH05-fulcrum-update-link-live --expect red`, failing at the stop. If no such commit exists, report the RED as not capturable; never hand-write one |
@@ -147,7 +147,7 @@ The complete scenario lives in the REQUIREMENT-CONTRACT block at the end of this
 
 - **touches**: CAP-HOST-01
 - **prd**: 04-uc-arch.md UC-ARCH-05 AC-1, 12-e2e-testing-criteria.md T-ARCH-019, 11-technical-requirements/01-architecture-posture.md stance 1 and stance 3, 11-technical-requirements/00-planning-defaults.md Supervision
-- **provide**: .tmp/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/e2e-evidence/FLOW-ARCH05-fulcrum-update-link-live.json: every 10-second sample of the live and the never-minted link across one hive stop, release and start, with both Workers' latest deployment ids before and after
+- **provide**: .tmp/sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble/e2e-evidence/FLOW-ARCH05-fulcrum-update-link-live.json: every 10-second sample of the live and the never-minted link across one hive stop, release and start, with both Workers' latest deployment ids before and after
 - **consume**: HOLO_HIVE_HOST=kamino holo hive start|stop|status --json through Herdr (sprint-03 HIVE-007, HIVE-008)
 - **consume**: scripts/hive-release.sh --id, with the private-home form HIVE-004 uses (sprint-03 HIVE-002)
 - **consume**: the private hive world on kamino and its holoHive-style CLI helper (sprint-03 HIVE-004)
@@ -205,9 +205,9 @@ Read the Sprint 03 handoffs for HIVE-002, HIVE-004, HIVE-007 and HIVE-008 first,
 
 | Gate | Command | Expected | Positive example |
 |---|---|---|---|
-| RED FLOW-ARCH05-fulcrum-update-link-live | `python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir .spec/prds/archive-fulcrum-split/tasks/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble --root "$RED_WORKTREE" --flow FLOW-ARCH05-fulcrum-update-link-live --expect red` | exit non-zero, the run failing at the stop; the capture is saved as the flow's red_proof (setup: `RED_WORKTREE` is a detached worktree at the last trunk commit on which `HOLO_HIVE_HOST=kamino bin/holo hive stop` does not exit 0 (Sprint 03's HIVE-004 world and HIVE-007 dispatcher merged, HIVE-008 not yet), with this task's test file copied in) | at that commit `bin/holo hive stop` exits non-zero, so the case fails at its first product action and run_flow saves the capture |
+| RED FLOW-ARCH05-fulcrum-update-link-live | `python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir .spec/prds/archive-fulcrum-split/tasks/sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble --root "$RED_WORKTREE" --flow FLOW-ARCH05-fulcrum-update-link-live --expect red` | exit non-zero, the run failing at the stop; the capture is saved as the flow's red_proof (setup: `RED_WORKTREE` is a detached worktree at the last trunk commit on which `HOLO_HIVE_HOST=kamino bin/holo hive stop` does not exit 0 (Sprint 03's HIVE-004 world and HIVE-007 dispatcher merged, HIVE-008 not yet), with this task's test file copied in) | at that commit `bin/holo hive stop` exits non-zero, so the case fails at its first product action and run_flow saves the capture |
 | GREEN FLOW-ARCH05-fulcrum-update-link-live | `PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/update-link-live.test.ts -t "FLOW-ARCH05-fulcrum-update-link-live"` | exit 0 once Sprint 03 has landed | with the private hive on `kamino` stopped, shipped as `<run>-b` and started, all 14 samples of `/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328` answer `200` with one SHA-256 (observed baseline prefix `508247ab1b500b63`), all 14 samples of the never-minted address answer `404` with one SHA-256 (`8d8e0af0fd62a30a`), status reads `idle` and `<run>-b`, and `holocron-archive` stays on deployment `b8b5a1a3-036b-40b2-970c-fa96ff5d8ff3` and `holocron-web` on `8ecc1e25-0a67-4e5a-af81-93db867ade74` (or whatever the run read before the stop) |
-| PLAY run_flow | `python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir .spec/prds/archive-fulcrum-split/tasks/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble --flow FLOW-ARCH05-fulcrum-update-link-live` | exit 0 and `.tmp/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/e2e-evidence/FLOW-ARCH05-fulcrum-update-link-live.json` written by this play | run_flow prints PASS for the flow and the artifact lists at least 12 samples per address and both Workers' deployment ids |
+| PLAY run_flow | `python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir .spec/prds/archive-fulcrum-split/tasks/sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble --flow FLOW-ARCH05-fulcrum-update-link-live` | exit 0 and `.tmp/sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble/e2e-evidence/FLOW-ARCH05-fulcrum-update-link-live.json` written by this play | run_flow prints PASS for the flow and the artifact lists at least 12 samples per address and both Workers' deployment ids |
 | lint (root) | `pnpm biome check --write --no-errors-on-unmatched --diagnostic-level=error packages/platform/tests/integration/hive/update-link-live.test.ts` | exit 0 | the test file with no error-level diagnostic |
 | typecheck (root) | `pnpm typecheck` | exit 0 | a tree where the test file compiles against Sprint 03's harness |
 | boundaries (root) | `pnpm fallow:boundaries` | exit 0 | a tree where the test imports only the platform test harness and node built-ins |
@@ -221,7 +221,7 @@ Read the Sprint 03 handoffs for HIVE-002, HIVE-004, HIVE-007 and HIVE-008 first,
 ## EVIDENCE GATES
 
 - RED and GREEN logs under `.tmp/HUPD-001/cycle-N/`, plus the run_flow red capture and green play
-- `.tmp/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/e2e-evidence/FLOW-ARCH05-fulcrum-update-link-live.json` written by the green play, holding every sample and both Workers' deployment ids
+- `.tmp/sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble/e2e-evidence/FLOW-ARCH05-fulcrum-update-link-live.json` written by the green play, holding every sample and both Workers' deployment ids
 - the logs and the artifact hold no key, token or webhook address beyond the two public reader addresses
 - no stub, no mock, no skipped test and no fake success anywhere in the diff
 
@@ -345,7 +345,7 @@ NO PRODUCT CODE: Sprint 03 builds the behaviour. If this proof goes red after Sp
       "file_artifact"
      ],
      "examples": [
-      ".tmp/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/e2e-evidence/FLOW-ARCH05-fulcrum-update-link-live.json listing every sample as {t, url, status, sha256}, the stop, release and start stdout lines, and both Workers' deployment ids before and after"
+      ".tmp/sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble/e2e-evidence/FLOW-ARCH05-fulcrum-update-link-live.json listing every sample as {t, url, status, sha256}, the stop, release and start stdout lines, and both Workers' deployment ids before and after"
      ],
      "required_capture": true
     },
@@ -551,7 +551,7 @@ NO PRODUCT CODE: Sprint 03 builds the behaviour. If this proof goes red after Sp
   ],
   "findings": [
     "AC verify at HEAD: 24 samples per address (>=12 required), stoppedWindow 15 live + 15 never samples, one SHA-256 per address equal to its baseline, all live 200 and all never 404 with `This document is no longer shared.` and no `reading-title`, status idle on <run>-b, both deployments unchanged, production MainPID 2283956 unchanged.",
-    "run_flow PASS line: 'FLOW-ARCH05-fulcrum-update-link-live (steps 15,28,29,30,31,32,41): exit=0 artifact_fresh=True surface_ok=True coldboot_ok=True red_proof_ok=True -> PASS'; play artifact at .tmp/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/e2e-evidence/FLOW-ARCH05-fulcrum-update-link-live.json reports exit_code 0, head 49ea31a9…, dirty false.",
+    "run_flow PASS line: 'FLOW-ARCH05-fulcrum-update-link-live (steps 15,28,29,30,31,32,41): exit=0 artifact_fresh=True surface_ok=True coldboot_ok=True red_proof_ok=True -> PASS'; play artifact at .tmp/sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble/e2e-evidence/FLOW-ARCH05-fulcrum-update-link-live.json reports exit_code 0, head 49ea31a9…, dirty false.",
     "The test file (1061 lines) contains no .skip/.todo/xit/vi.mock/jest.mock/nock and 28 expect() assertions; it fails closed on PLATFORM_IT!=1, refuses any host but kamino, sets a 30-minute case timeout, and closes its world on every exit path including afterAll.",
     "The dead OAuth grant explains the earlier 'wrangler-session-expired' attempt label: that attempt actually failed on Cloudflare's 10429 rate limit, which the file now retries with backoff (WRANGLER_RETRY_MS) — the retry path was exercised successfully in these runs.",
     "Two private-world leftovers from other seats (r3c82ba62ebb5, rdbcfb0b73de, rf22ad5f38fcb) sit on kamino; my two worlds closed clean, so the harness's own cleanup is working."

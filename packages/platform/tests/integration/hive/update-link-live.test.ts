@@ -37,7 +37,7 @@
  * failure whose world is removed, not a SIGKILL that leaves one behind.
  *
  * The case writes its flow's declared artifact
- * (`.tmp/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/e2e-evidence/FLOW-ARCH05-fulcrum-update-link-live.json`)
+ * (`.tmp/sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble/e2e-evidence/FLOW-ARCH05-fulcrum-update-link-live.json`)
  * — every sample, the stop, release and start output lines and both Workers'
  * deployment ids — on a pass and on a failure, because `run_flow.py` fingerprints
  * exactly that path and a case that only printed would be green and unprovable.
@@ -154,7 +154,7 @@ const READER_TITLE = /<h1[^>]*class="[^"]*reading-title[^"]*"[^>]*>([\s\S]*?)<\/
  */
 const ARTIFACT = resolve(
   REPO_ROOT,
-  '.tmp/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/e2e-evidence',
+  '.tmp/sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble/e2e-evidence',
   `${FLOW}.json`
 );
 /** The same record beside the play's own evidence file; see `writeArtifact()`. */

@@ -57,7 +57,7 @@ const PROMOTE = path.join(WEB_DIR, 'scripts/promote-web-version.mjs');
 const POLLER = path.join(WEB_DIR, 'scripts/poll-circulating-token.sh');
 
 /** This sprint's evidence root; never committed. */
-const SPRINT_DIR = 'sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble';
+const SPRINT_DIR = 'sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble';
 
 /**
  * The primary checkout, so a lane that runs in a linked worktree still writes its

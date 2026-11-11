@@ -3,7 +3,7 @@
  "provenance": {
   "planner": "cloudflare-workers-planner",
   "proposed_by": "cloudflare-workers-planner",
-  "proposal_path": "/Users/justinrich/Projects/holocron/.tmp/kb-sprint-tasks-plan/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble-round/fusion/cloudflare-workers-planner.part1.json",
+  "proposal_path": "/Users/justinrich/Projects/holocron/.tmp/kb-sprint-tasks-plan/sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble-round/fusion/cloudflare-workers-planner.part1.json",
   "proposal_sha256": "611e2a0f3a4cc265b21e1303c26b3a22c149bd47a771fb8acb0d40e8685d7207"
  },
  "planner_json": {
@@ -494,15 +494,15 @@
     "command": "pnpm -C packages/archive exec vitest run tests/sprint-06/j-operate.e2e.test.ts -t J-OPERATE",
     "expected": "the poll file holds 0 samples with a status other than 200, and the sink holds one `holocron: WRONG CONTENT`, one `holocron: DOOR` and two `holocron: RECOVERED` messages and none titled `holocron: PAGES`",
     "evidence_artifacts": [
-     ".tmp/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/e2e-evidence/J-OPERATE.json"
+     ".tmp/sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble/e2e-evidence/J-OPERATE.json"
     ],
-    "completion_boundary": "before Sprint 06 is called done and before Sprint 07 starts"
+    "completion_boundary": "before Sprint 07 is called done and before Sprint 08 starts"
    }
   ],
   "verification_gates": [
    {
     "gate": "RED J-OPERATE",
-    "command": "python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir .spec/prds/archive-fulcrum-split/tasks/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble --flow J-OPERATE --expect red",
+    "command": "python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir .spec/prds/archive-fulcrum-split/tasks/sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble --flow J-OPERATE --expect red",
     "expected": "exit non-zero: today there is no monitor, no promote command and no `holo hive`",
     "positive_example": "the trunk before the pieces the journey needs have landed, with the test written"
    },
@@ -558,7 +558,7 @@
    "pattern_source": "packages/archive/tests/sprint-01/door018-reference-flow.e2e.test.ts lines 1-60; packages/web/scripts/poll-circulating-token.sh",
    "anti_pattern": "A journey that seeds the sink with the expected messages; a poll that never records a status; a drill that breaks production."
   },
-  "agent_instructions": "Read the other Sprint 06 tasks' handoffs first. Write `j-operate.e2e.test.ts` with the control case first and capture its RED. Then capture the journey's RED with `run_flow.py --expect red` once the pieces it needs exist, and turn both GREEN with the locked commands. Never replace a missing piece with a stand-in: report the task blocked with the failing leg instead.",
+  "agent_instructions": "Read the other Sprint 07 tasks' handoffs first. Write `j-operate.e2e.test.ts` with the control case first and capture its RED. Then capture the journey's RED with `run_flow.py --expect red` once the pieces it needs exist, and turn both GREEN with the locked commands. Never replace a missing piece with a stand-in: report the task blocked with the failing leg instead.",
   "evidence_gates": [
    "RED and GREEN logs under `.tmp/MON-005/cycle-N/`",
    "the GREEN logs hold the observations the scenarios name and hold no key, webhook address or token",

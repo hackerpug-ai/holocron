@@ -3,7 +3,7 @@
  "provenance": {
   "planner": "mastra-planner",
   "proposed_by": "mastra-planner",
-  "proposal_path": "/Users/justinrich/Projects/holocron/.tmp/kb-sprint-tasks-plan/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble-round/fusion/mastra-planner.part1.json",
+  "proposal_path": "/Users/justinrich/Projects/holocron/.tmp/kb-sprint-tasks-plan/sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble-round/fusion/mastra-planner.part1.json",
   "proposal_sha256": "b63c3bf40fd4278f6840db40312a27b5ce66fccf3d59887b48aa1c8b729abcd2"
  },
  "planner_json": {
@@ -38,7 +38,7 @@
    "CAP-HOST-01"
   ],
   "provides": [
-   ".tmp/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/e2e-evidence/FLOW-ARCH05-fulcrum-update-link-live.json: every 10-second sample of the live and the never-minted link across one hive stop, release and start, with both Workers' latest deployment ids before and after"
+   ".tmp/sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble/e2e-evidence/FLOW-ARCH05-fulcrum-update-link-live.json: every 10-second sample of the live and the never-minted link across one hive stop, release and start, with both Workers' latest deployment ids before and after"
   ],
   "consumes": [
    "HOLO_HIVE_HOST=kamino holo hive start|stop|status --json through Herdr (sprint-03 HIVE-007, HIVE-008)",
@@ -57,7 +57,7 @@
     "Poll `https://docs.holocrnlib.com/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328` and `https://docs.holocrnlib.com/d/mcp-00000000-0000-4000-8000-000000000000` every 10 seconds from 30 seconds before the stop until 60 seconds after the start, recording each sample as `{t, url, status, sha256}`; a fetch that throws or takes longer than 8 seconds is recorded as status `000`.",
     "Keep the hive stopped until at least 2 samples have landed, then run the release.",
     "Read the latest deployment of `holocron-archive` and `holocron-web` with `pnpm -C packages/archive exec wrangler deployments list --json` and `pnpm -C packages/web exec wrangler deployments list --json` before the stop and after the start, and compare the deployment id and the sorted version ids.",
-    "Write `.tmp/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/e2e-evidence/FLOW-ARCH05-fulcrum-update-link-live.json` with every sample, the stop, release and start output lines and both Workers' deployment ids, on a pass and on a failure.",
+    "Write `.tmp/sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble/e2e-evidence/FLOW-ARCH05-fulcrum-update-link-live.json` with every sample, the stop, release and start output lines and both Workers' deployment ids, on a pass and on a failure.",
     "Fail closed when `PLATFORM_IT` is not `1` (throw, never skip), set the case's own timeout to 30 minutes, and call the private world's `close()` on every exit path."
    ],
    "never": [
@@ -156,7 +156,7 @@
        "file_artifact"
       ],
       "examples": [
-       ".tmp/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/e2e-evidence/FLOW-ARCH05-fulcrum-update-link-live.json listing every sample as {t, url, status, sha256}, the stop, release and start stdout lines, and both Workers' deployment ids before and after"
+       ".tmp/sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble/e2e-evidence/FLOW-ARCH05-fulcrum-update-link-live.json listing every sample as {t, url, status, sha256}, the stop, release and start stdout lines, and both Workers' deployment ids before and after"
       ],
       "required_capture": true
      },
@@ -330,7 +330,7 @@
        "file_artifact"
       ],
       "examples": [
-       ".tmp/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/e2e-evidence/FLOW-ARCH05-fulcrum-update-link-live.json listing every sample as {t, url, status, sha256}, the stop, release and start stdout lines, and both Workers' deployment ids before and after"
+       ".tmp/sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble/e2e-evidence/FLOW-ARCH05-fulcrum-update-link-live.json listing every sample as {t, url, status, sha256}, the stop, release and start stdout lines, and both Workers' deployment ids before and after"
       ],
       "required_capture": true
      },
@@ -599,7 +599,7 @@
   "verification_gates": [
    {
     "gate": "RED FLOW-ARCH05-fulcrum-update-link-live",
-    "command": "python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir .spec/prds/archive-fulcrum-split/tasks/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble --root \"$RED_WORKTREE\" --flow FLOW-ARCH05-fulcrum-update-link-live --expect red",
+    "command": "python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir .spec/prds/archive-fulcrum-split/tasks/sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble --root \"$RED_WORKTREE\" --flow FLOW-ARCH05-fulcrum-update-link-live --expect red",
     "setup": "`RED_WORKTREE` is a detached worktree at the last trunk commit on which `HOLO_HIVE_HOST=kamino bin/holo hive stop` does not exit 0 (Sprint 03's HIVE-004 world and HIVE-007 dispatcher merged, HIVE-008 not yet), with this task's test file copied in",
     "expected": "exit non-zero, the run failing at the stop; the capture is saved as the flow's red_proof",
     "positive_example": "at that commit `bin/holo hive stop` exits non-zero, so the case fails at its first product action and run_flow saves the capture"
@@ -612,8 +612,8 @@
    },
    {
     "gate": "PLAY run_flow",
-    "command": "python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir .spec/prds/archive-fulcrum-split/tasks/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble --flow FLOW-ARCH05-fulcrum-update-link-live",
-    "expected": "exit 0 and `.tmp/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/e2e-evidence/FLOW-ARCH05-fulcrum-update-link-live.json` written by this play",
+    "command": "python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir .spec/prds/archive-fulcrum-split/tasks/sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble --flow FLOW-ARCH05-fulcrum-update-link-live",
+    "expected": "exit 0 and `.tmp/sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble/e2e-evidence/FLOW-ARCH05-fulcrum-update-link-live.json` written by this play",
     "positive_example": "run_flow prints PASS for the flow and the artifact lists at least 12 samples per address and both Workers' deployment ids"
    },
    {
@@ -664,7 +664,7 @@
   "agent_instructions": "Read the Sprint 03 handoffs for HIVE-002, HIVE-004, HIVE-007 and HIVE-008 first, and take the private world's and the release script's real names from them. Write the one case, capture its RED with the `RED` gate in a worktree at the last commit where the stop verb fails, then run the locked command on the trunk and play the flow with run_flow. Never replace a missing Sprint 03 piece with a stand-in: report the task blocked with the failing step instead.",
   "evidence_gates": [
    "RED and GREEN logs under `.tmp/HUPD-001/cycle-N/`, plus the run_flow red capture and green play",
-   "`.tmp/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/e2e-evidence/FLOW-ARCH05-fulcrum-update-link-live.json` written by the green play, holding every sample and both Workers' deployment ids",
+   "`.tmp/sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble/e2e-evidence/FLOW-ARCH05-fulcrum-update-link-live.json` written by the green play, holding every sample and both Workers' deployment ids",
    "the logs and the artifact hold no key, token or webhook address beyond the two public reader addresses",
    "no stub, no mock, no skipped test and no fake success anywhere in the diff"
   ],

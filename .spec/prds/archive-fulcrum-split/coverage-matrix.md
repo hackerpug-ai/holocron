@@ -35,6 +35,6 @@ Additions in v2.0.0, for the host and fleet criteria. Visible: `FLOW-HIVE01-mode
 
 Holdout review in v2.1.0 (2026-11-03), so each holdout traces to an approved promise and would catch a fake: 45 scenario bodies rewritten, 8 holdouts added, 6 journeys rewritten. Added: `FLOW-ARCH01-outage-not-withdrawal`, `FLOW-ARCH02-tampered-session-no-hop`, `FLOW-ARCH04-phone-outage-retry`, `FLOW-ARCH05-door-breaking-version-not-served`, `FLOW-HIVE01-stop-holds-through-reboot`, `FLOW-HIVE03-revoked-key-run-kept`, `FLOW-HIVE04-silent-host-no-counts`, `FLOW-RSCH01-request-scope-enforced`. Visible counts are unchanged. 79 + 93 = 172. Sources and every dropped clause are staged in `.tmp/kb-prd-plan/archive-fulcrum-split/update-2026-11-03/`.
 
-J-RESEARCH-DELIVER covers UC-RSCH-01 and UC-RSCH-02 as well since v2.1.1: its rewritten body starts from a collected request and ends with a cancel answered "already delivered", so the first sprint where every leg exists (Sprint 16) owns it.
+J-RESEARCH-DELIVER covers UC-RSCH-01 and UC-RSCH-02 as well since v2.1.1: its rewritten body starts from a collected request and ends with a cancel answered "already delivered", so the first sprint where every leg exists (Sprint 17) owns it.
 
 Per-UC scenarios live in `.spec/scenarios/uc-{prefix}-{nn}/`; journeys in `.spec/scenarios/journeys/J-*.scenario.md`.

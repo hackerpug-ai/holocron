@@ -9,7 +9,7 @@
  "planner_json": {
   "task_id": "MOVE-008",
   "repo": "holocron",
-  "title": "`holo migrate delta-time` measures how long the cutover's catch-up copy takes against a full-size rehearsal archive, for Sprint 07's 10-minute pause",
+  "title": "`holo migrate delta-time` measures how long the cutover's catch-up copy takes against a full-size rehearsal archive, for Sprint 08's 10-minute pause",
   "wave": "E",
   "task_type": "FEATURE",
   "tdd_mode": "red_first",
@@ -31,7 +31,7 @@
   "sprint_id": "sprint-04",
   "prd_refs": [
    "00-planning-defaults.md Cutover write pause (10 minutes)",
-   "CAP-MIGR-01 (the delta import is timed at corpus scale for Sprint 07's pause bound)",
+   "CAP-MIGR-01 (the delta import is timed at corpus scale for Sprint 08's pause bound)",
    "CAP-CUT-01 (delta sync, re-embed delta)"
   ],
   "touches_capabilities": [
@@ -51,7 +51,7 @@
   "boundary_contracts": [
    "writes only to the named rehearsal environment",
    "leaves every count equal",
-   "the measurement is a number with its bound, never a pass claim for Sprint 07"
+   "the measurement is a number with its bound, never a pass claim for Sprint 08"
   ],
   "critical_constraints": {
    "must": [
@@ -59,7 +59,7 @@
     "Time the vectors until every replayed document's embedding job is `complete` (the rehearsal Worker's cron makes them), and then the parity counts.",
     "Remove only the window's rows from the named rehearsal environment — their D1 rows through LOAD-001's D1 REST client, their R2 objects with `wrangler r2 object delete --remote`, their vectors with `wrangler vectorize delete-vectors` — and refuse the top-level production configuration and any environment the wrangler file does not name.",
     "Leave the archive as it found it: every count equal after the run; a run that cannot restore a row exits 1 naming it.",
-    "State the bound beside the measurement in seconds and in minutes: `total 252 s (4 min 12 s) — inside the 10-minute cutover pause` or `total 723 s (12 min 3 s) — longer than the 10-minute cutover pause by 2 min 3 s`; both exit 0, because this is a measurement for Sprint 07, not a verdict (00-planning-defaults.md Cutover write pause)."
+    "State the bound beside the measurement in seconds and in minutes: `total 252 s (4 min 12 s) — inside the 10-minute cutover pause` or `total 723 s (12 min 3 s) — longer than the 10-minute cutover pause by 2 min 3 s`; both exit 0, because this is a measurement for Sprint 08, not a verdict (00-planning-defaults.md Cutover write pause)."
    ],
    "never": [],
    "strictly": [
@@ -73,8 +73,8 @@
    "success_state": "On the snapshot rehearsal with `--days 7` it prints the rows replayed (documents 1 or more), one timing line per stage, `total <s> s (<m> min <s> s) — inside the 10-minute cutover pause` (or `— longer than the 10-minute cutover pause by …`), writes `<dir>/delta-timing.json`, and leaves every count equal so the next `holo migrate parity` ends `move: done`."
   },
   "background": {
-   "problem": "Sprint 07's cutover pauses writes for at most 10 minutes (00-planning-defaults.md, Cutover write pause) while a catch-up copy carries the rows the old system wrote since the snapshot, and nobody has measured how long that copy takes against a full-size archive.",
-   "why": "CAP-MIGR-01 times the delta import at corpus scale so Sprint 07 holds a measured number against its bound, and without this task LOAD-003's `applyDelta` is exercised by no gate step. The gate's snapshot is minutes old and has no delta of its own, so the run replays the real rows of the days before it.",
+   "problem": "Sprint 08's cutover pauses writes for at most 10 minutes (00-planning-defaults.md, Cutover write pause) while a catch-up copy carries the rows the old system wrote since the snapshot, and nobody has measured how long that copy takes against a full-size archive.",
+   "why": "CAP-MIGR-01 times the delta import at corpus scale so Sprint 08 holds a measured number against its bound, and without this task LOAD-003's `applyDelta` is exercised by no gate step. The gate's snapshot is minutes old and has no delta of its own, so the run replays the real rows of the days before it.",
    "current": "`bin/holo migrate delta-time` prints `unknown command: migrate`. LOAD-003's `applyDelta(dir, target)` writes only changed or new rows, queues one embedding job per changed or new document and returns per-table rows per second; the rehearsal Worker's minute cron embeds 25 documents a pass and drains 100 vector tombstones a pass before it embeds (packages/archive/src/embedding/worker.ts:71-74, 423-443).",
    "desired": "`holo migrate delta-time` removes exactly the window's rows from the rehearsal archive, copies them back through the real paths, times each leg and the total against the 10-minute bound, records the timing beside the snapshot, and leaves every count equal."
   },
@@ -110,7 +110,7 @@
     "test_function": "MOVE-DELTA-TIME",
     "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/delta-time.test.ts -t \"MOVE-DELTA-TIME\"",
     "positive_example": "on the rehearsed fixture: `catch-up copy of 200 documents ... (the 7 days before the snapshot)`, one timing line each for `export`, `delta import`, `files`, `vectors` and `counts`, `total <s> s (<m> min <s> s) — inside the 10-minute cutover pause`, `<run>/snap/delta-timing.json` written, then `bin/holo migrate parity ...` ends `move: done`",
-    "red_input": "today `bin/holo migrate delta-time --snapshot <run>/snap --env rehearsal --days 7` prints `unknown command: migrate` and exits 2; Sprint 07 has no measured number to hold against its 10-minute pause",
+    "red_input": "today `bin/holo migrate delta-time --snapshot <run>/snap --env rehearsal --days 7` prints `unknown command: migrate` and exits 2; Sprint 08 has no measured number to hold against its 10-minute pause",
     "test_tier": "e2e",
     "verification_service": "the real `bin/holo` CLI, the fixture snapshot's restored Postgres, and the rehearsal stack's real D1, R2 bucket, Vectorize index and Workers AI on Cloudflare",
     "unit_test_justified": null,
@@ -341,7 +341,7 @@
    ],
    "pattern": "// packages/platform/src/migrate/delta-time.ts\nconst t = (leg: string) => { const start = performance.now(); return () => legs.push({ leg, seconds: (performance.now() - start) / 1000 }); };\nlet done = t('export'); const windowDir = await exportWindow(snapshot, since, watermark); done();\nawait removeWindow(env, windowDir);                 // D1 rows + their tombstones, R2 objects, vectors\ndone = t('delta import'); const summary = await applyDelta(windowDir, target); done();\ndone = t('files'); await runStages(ctx, ['r2-upload']); done();\ndone = t('vectors'); await waitForJobs(env, replayedDocumentIds); done();\ndone = t('counts'); await waitForEqualCounts({ snapshot, env }); done();",
    "pattern_source": "packages/platform/src/db/schema/documents.ts:48-58 (`updated_at` and `created_at`); packages/archive/src/embedding/worker.ts:224-249, 423-443 (tombstone drain before embedding)",
-   "anti_pattern": "Timing the process instead of each leg; a second copy path in place of `applyDelta` or the `r2-upload` stage; stopping the `vectors` timer on old completed jobs; leaving the window's tombstones for the Worker to drain after the new vectors exist; reporting a pass or fail for Sprint 07; reading or writing production or preview."
+   "anti_pattern": "Timing the process instead of each leg; a second copy path in place of `applyDelta` or the `r2-upload` stage; stopping the `vectors` timer on old completed jobs; leaving the window's tombstones for the Worker to drain after the new vectors exist; reporting a pass or fail for Sprint 08; reading or writing production or preview."
   },
   "agent_instructions": "Write the failing `MOVE-DELTA-TIME` case FIRST and capture RED under `.tmp/MOVE-008/cycle-1/red/` (`unknown command: migrate`, exit 2), then build `delta-time.ts`, register `delta-time`, and run until GREEN under `.tmp/MOVE-008/cycle-1/green/`. The test empties and refills the shared rehearsal archive (`cf:holocron-archive-rehearsal`) and takes about 20 minutes: never run it while the human gate is being walked on that archive, and stop and report if a removed row cannot be restored.",
   "evidence_gates": [
@@ -354,7 +354,7 @@
    "the rows removed are exactly the window bundle's ids, and they are copied back through `applyDelta` and the registered `r2-upload` stage",
    "the window's tombstone rows are removed with its passages, and the `vectors` timer waits on the jobs `applyDelta` queued",
    "every count is equal after the run, proven by parity's `move: done` in the test",
-   "the output states the measurement beside the 10-minute bound in seconds and in minutes, and claims no pass for Sprint 07",
+   "the output states the measurement beside the 10-minute bound in seconds and in minutes, and claims no pass for Sprint 08",
    "no `--env`, `--env preview` and an unnamed env are refused before any network call",
    "git diff --name-only is a subset of WRITE-ALLOWED"
   ],
@@ -383,7 +383,7 @@
   },
   "notes": [
    "Open owner question this task waits on (open; the run asks it before START): question 8, whether the `CLOUDFLARE_API_TOKEN` on the machine that runs the rehearsal carries Edit permission for D1, R2 and Vectorize on account `d5110b1895ee190e145c0c8756f49879`; removing and restoring the window's rows, objects and vectors needs it.",
-   "Gate step that exercises this task: 30 (`holo migrate delta-time --snapshot ~/holocron-snapshot --env rehearsal --days 7`, then `holo migrate parity` again ending `move: done`). On the production snapshot `d` is 1 or more; a total over 600 seconds is a finding for Sprint 07, not a failure of the step.",
+   "Gate step that exercises this task: 30 (`holo migrate delta-time --snapshot ~/holocron-snapshot --env rehearsal --days 7`, then `holo migrate parity` again ending `move: done`). On the production snapshot `d` is 1 or more; a total over 600 seconds is a finding for Sprint 08, not a failure of the step.",
    "Exclusive resource `cf:holocron-archive-rehearsal`: MOVE-006 and MOVE-007 claim it too, so their tests never run at the same time as this one.",
    "Step 31 (the OpenAI rebuild) notes the index's `vectorCount` and `processedUpToMutation` itself just before it runs, because this task's delete and re-upsert move the index's mutation counter (lead's ask of the cloudflare-workers lens at fusion)."
   ],
@@ -398,7 +398,7 @@
     "test_function": "MOVE-DELTA-TIME",
     "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/delta-time.test.ts -t \"MOVE-DELTA-TIME\"",
     "positive_example": "on the rehearsed fixture: `catch-up copy of 200 documents ... (the 7 days before the snapshot)`, one timing line each for `export`, `delta import`, `files`, `vectors` and `counts`, `total <s> s (<m> min <s> s) — inside the 10-minute cutover pause`, `<run>/snap/delta-timing.json` written, then `bin/holo migrate parity ...` ends `move: done`",
-    "red_input": "today `bin/holo migrate delta-time --snapshot <run>/snap --env rehearsal --days 7` prints `unknown command: migrate` and exits 2; Sprint 07 has no measured number to hold against its 10-minute pause",
+    "red_input": "today `bin/holo migrate delta-time --snapshot <run>/snap --env rehearsal --days 7` prints `unknown command: migrate` and exits 2; Sprint 08 has no measured number to hold against its 10-minute pause",
     "test_tier": "e2e",
     "verification_service": "the real `bin/holo` CLI, the fixture snapshot's restored Postgres, and the rehearsal stack's real D1, R2 bucket, Vectorize index and Workers AI on Cloudflare",
     "unit_test_justified": null,

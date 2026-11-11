@@ -1,6 +1,6 @@
 # RDR-001 — The production canary page shows its content marker, and the operator can remove and restore it
 
-> Sprint: [`sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble`](./SPRINT.md) · Sequence: 6 · Wave: A
+> Sprint: [`sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble`](./SPRINT.md) · Sequence: 6 · Wave: A
 > AGENT: planner=nextjs-planner | implementer=nextjs-implementer | reviewer=nextjs-reviewer
 > POINTS: 3 · TYPE: FEATURE · PRIORITY: P0
 > PROPOSED-BY: nextjs-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
@@ -44,7 +44,7 @@ Proposed By: nextjs-planner
 
 ## FIXTURES (shared seed data — scenarios reference these by `start_ref`)
 
-- **production_canary** (cli): One document titled `Holocron health canary` in the production archive. Before the Sprint 07 switch that archive is the device platform, reached at `https://holocron.tail011a51.ts.net:44111/mcp` with the bearer `HOLO_KEY_MCP`. It was stored and shared once by `node packages/web/scripts/canary-page.mjs create` through the real `store_document` and `share_document` tools. Its body holds the line `holocron-canary-serving`, and `https://docs.holocrnlib.com/d/<CANARY_TOKEN>` answers 200 with that line. `CANARY_DOCUMENT_ID` and `CANARY_TOKEN` hold the two values `create` printed.
+- **production_canary** (cli): One document titled `Holocron health canary` in the production archive. Before the Sprint 08 switch that archive is the device platform, reached at `https://holocron.tail011a51.ts.net:44111/mcp` with the bearer `HOLO_KEY_MCP`. It was stored and shared once by `node packages/web/scripts/canary-page.mjs create` through the real `store_document` and `share_document` tools. Its body holds the line `holocron-canary-serving`, and `https://docs.holocrnlib.com/d/<CANARY_TOKEN>` answers 200 with that line. `CANARY_DOCUMENT_ID` and `CANARY_TOKEN` hold the two values `create` printed.
   - 1 shared document titled `Holocron health canary` with `is_public` true and a share token of the form `mcp-<uuid>`
   - `GET https://docs.holocrnlib.com/d/<CANARY_TOKEN>` answers 200 and its body contains `holocron-canary-serving`
 - **live_presplit_link** (recorded_external): The operator's circulating pre-split share link `https://docs.holocrnlib.com/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328`, observed on 2026-11-04 at HEAD 8d5ae5f56 answering HTTP 200 with `<h1 class="reading-title">The Factory as One Harness Runtime — Wrapping the DeepSeek Harness into a Governed Software Factory`. Its body does not contain `holocron-canary-serving`. It is read only; nothing writes to it.
@@ -151,7 +151,7 @@ The complete scenarios live in the REQUIREMENT-CONTRACT block at the end of this
 - **provide**: `node packages/web/scripts/canary-page.mjs create|break|restore|status`: the reversible wrong-content edit the gate drill makes
 - **provide**: `packages/web/scripts/lib/canary.mjs`: `CANARY_MARKER` (`holocron-canary-serving`) and `readCanary(origin, token)` returning `{status, markerPresent}`
 - **provide**: the canary the monitor watches: MON-001 copies `holocron-canary-serving` into its `CANARY_MARKER` var, and gate step 8 stores `https://docs.holocrnlib.com/d/$CANARY_TOKEN` as the monitor's secret `CANARY_URL`
-- **consume**: the production archive's write door (before the Sprint 07 switch, the device platform at `https://holocron.tail011a51.ts.net:44111/mcp` with `HOLO_KEY_MCP`)
+- **consume**: the production archive's write door (before the Sprint 08 switch, the device platform at `https://holocron.tail011a51.ts.net:44111/mcp` with `HOLO_KEY_MCP`)
 - **consume**: the public reader `/d/<token>` on holocron-web (existing)
 - **boundary_contract**: CANARY: `GET https://docs.holocrnlib.com/d/$CANARY_TOKEN` answers 200 with a body containing `holocron-canary-serving` while healthy; after `canary-page.mjs break` it answers 200 without it on the same token, never 404; the marker appears nowhere else on that page
 - **boundary_contract**: The reader's 60-second edge entry is the longest delay between an edit and what a reader or probe sees; with two one-minute probes it fits inside the five-minute receipt bound
@@ -170,7 +170,7 @@ The complete scenarios live in the REQUIREMENT-CONTRACT block at the end of this
 - RENDER: the page's `<h1>` is the document title and the body is the markdown (packages/web/app/(public)/d/[token]/page.tsx lines 55-80). Keep the marker on a line of its own, in plain words and hyphens only, so markdown renders it as the exact paragraph text `holocron-canary-serving`. The unfurl description is derived from the body, so the marker may also appear in the page's head; after `break` it disappears from both.
 - HEALTHY BODY: `This page exists so the holocron health watch can check the public pages by their content.`, a blank line, `holocron-canary-serving`, a blank line, `Change it only with node packages/web/scripts/canary-page.mjs break or restore.`
 - DRILL BODY: `Canary drill in progress: the health marker is removed on purpose.`, a blank line, `Put it back with node packages/web/scripts/canary-page.mjs restore.`
-- DOOR ADDRESS: `ORIGIN_MCP_URL` defaults to `https://holocron.tail011a51.ts.net:44111`, the same default `mint-e2e-share-link.mjs` uses (lines 237-256). After the Sprint 07 switch the same tool names answer at the cloud door (Sprint 02), so repointing is a change of `ORIGIN_MCP_URL` and key, not of this script.
+- DOOR ADDRESS: `ORIGIN_MCP_URL` defaults to `https://holocron.tail011a51.ts.net:44111`, the same default `mint-e2e-share-link.mjs` uses (lines 237-256). After the Sprint 08 switch the same tool names answer at the cloud door (Sprint 02), so repointing is a change of `ORIGIN_MCP_URL` and key, not of this script.
 - SHARE: `share_document` on a document with an `mcp-` token returns that same token (packages/platform/src/mcp/executor.ts lines 1952-1964), so `create` shares once and every later run keeps the link.
 
 **Pattern:**
@@ -252,7 +252,7 @@ Write packages/archive/tests/sprint-06/rdr-001-canary-page.e2e.test.ts first, wi
 - FUSION F3: this task owns the one canary: one command (`node packages/web/scripts/canary-page.mjs create|break|restore|status`), one marker (`holocron-canary-serving`). MON-001 copies that literal into the monitor's `CANARY_MARKER` var, MON-002's throwaway target page uses it, and gate step 8 stores the canary address as the monitor's secret `CANARY_URL`.
 - FUSION F4: the canary is never withdrawn. The pages-down alert is proven on throwaway Workers (MON-003), not by withdrawing this page.
 - ALERTS: once the monitor is live, a run of this task's proof that keeps the marker away for two probes can raise one `holocron: WRONG CONTENT` message, then one `holocron: RECOVERED`.
-- AFTER THE SWITCH: Sprint 07's copy must carry the canary's share token, and Sprint 07 or 08 must repoint `ORIGIN_MCP_URL` to the cloud door with a key that can write.
+- AFTER THE SWITCH: Sprint 08's copy must carry the canary's share token, and Sprint 08 or 08 must repoint `ORIGIN_MCP_URL` to the cloud door with a key that can write.
 - COUNTS: the canary adds one public share token. If it is created before Sprint 04's production snapshot, those sprints' literal `67` reads `68`.
 - SECURITY: the standing reviewer security-reviewer covers this task, because it handles `HOLO_KEY_MCP` and publishes a share token. The task's reviewer stays nextjs-reviewer.
 
@@ -269,7 +269,7 @@ Write packages/archive/tests/sprint-06/rdr-001-canary-page.e2e.test.ts first, wi
  },
  "fixtures": {
   "production_canary": {
-   "description": "One document titled `Holocron health canary` in the production archive. Before the Sprint 07 switch that archive is the device platform, reached at `https://holocron.tail011a51.ts.net:44111/mcp` with the bearer `HOLO_KEY_MCP`. It was stored and shared once by `node packages/web/scripts/canary-page.mjs create` through the real `store_document` and `share_document` tools. Its body holds the line `holocron-canary-serving`, and `https://docs.holocrnlib.com/d/<CANARY_TOKEN>` answers 200 with that line. `CANARY_DOCUMENT_ID` and `CANARY_TOKEN` hold the two values `create` printed.",
+   "description": "One document titled `Holocron health canary` in the production archive. Before the Sprint 08 switch that archive is the device platform, reached at `https://holocron.tail011a51.ts.net:44111/mcp` with the bearer `HOLO_KEY_MCP`. It was stored and shared once by `node packages/web/scripts/canary-page.mjs create` through the real `store_document` and `share_document` tools. Its body holds the line `holocron-canary-serving`, and `https://docs.holocrnlib.com/d/<CANARY_TOKEN>` answers 200 with that line. `CANARY_DOCUMENT_ID` and `CANARY_TOKEN` hold the two values `create` printed.",
    "seed_method": "cli",
    "records": [
     "1 shared document titled `Holocron health canary` with `is_public` true and a share token of the form `mcp-<uuid>`",

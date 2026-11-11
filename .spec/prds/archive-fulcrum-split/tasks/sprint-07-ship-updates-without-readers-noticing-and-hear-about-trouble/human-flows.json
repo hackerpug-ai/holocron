@@ -15,7 +15,7 @@
  },
  "flows": [
   {
-   "artifact": ".tmp/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/e2e-evidence/FLOW-ARCH05-broken-deploy-previous-serves.json",
+   "artifact": ".tmp/sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble/e2e-evidence/FLOW-ARCH05-broken-deploy-previous-serves.json",
    "coldboot_policy": ".spec/e2e-policy/operator-cli-coldboot.json",
    "desc": "A candidate archive version that boots but whose door answers HTTP 500 (blank public address) is uploaded as an undeployed version and judged on its own Version Preview URL by the candidate-door check. The promotion command exits 1 with `PROMOTION REFUSED`, the previous version is still the only deployed version at 100%, and a real MCP client opening the Worker every second sees zero failures. What this proves is that agents using the archive door are protected from a bad archive version; the circulating share pages are polled alongside as context, because today they do not read through this Worker.",
    "gate_steps": [
@@ -29,7 +29,7 @@
    ],
    "id": "FLOW-ARCH05-broken-deploy-previous-serves",
    "manual_physical": false,
-   "red_proof": ".tmp/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/e2e-evidence/FLOW-ARCH05-broken-deploy-previous-serves.red.log",
+   "red_proof": ".tmp/sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble/e2e-evidence/FLOW-ARCH05-broken-deploy-previous-serves.red.log",
    "run_cmd": "pnpm -C packages/archive exec vitest run tests/sprint-06/promotion-gate.e2e.test.ts -t FLOW-ARCH05-broken-deploy-previous-serves",
    "scope": "task",
    "surface_policy": ".spec/e2e-policy/archive-promotion-surface.json",
@@ -38,7 +38,7 @@
    "uc_ref": "UC-ARCH-05"
   },
   {
-   "artifact": ".tmp/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/e2e-evidence/FLOW-ARCH05-fulcrum-update-link-live.json",
+   "artifact": ".tmp/sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble/e2e-evidence/FLOW-ARCH05-fulcrum-update-link-live.json",
    "coldboot_policy": ".spec/e2e-policy/hive-coldboot.json",
    "desc": "While the operator Mac polls the production share link `/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328` and the never-minted address `/d/mcp-00000000-0000-4000-8000-000000000000` every 10 seconds, a private hive on `kamino` running release `<run>-a` is stopped with `HOLO_HIVE_HOST=kamino holo hive stop`, shipped release `<run>-b` with `scripts/hive-release.sh`, and started with `holo hive start`. Every live sample before, during and after answers 200 with the same bytes as before the stop; every never-minted sample keeps the same 404 withdrawn page; status reads the new version; and the latest deployment of `holocron-archive` and of `holocron-web` is the same after as before, so nothing in the hive's update path touched the public pages or the archive deploy. At the gate the same leg runs on the production hive on `kamino` (steps 28 to 31) inside the drill's single 10-second poll (steps 15, 32 and 41).",
    "gate_steps": [
@@ -52,7 +52,7 @@
    ],
    "id": "FLOW-ARCH05-fulcrum-update-link-live",
    "manual_physical": false,
-   "red_proof": ".tmp/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/e2e-evidence/FLOW-ARCH05-fulcrum-update-link-live.red.log",
+   "red_proof": ".tmp/sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble/e2e-evidence/FLOW-ARCH05-fulcrum-update-link-live.red.log",
    "timeout_min": 45,
    "run_cmd": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/update-link-live.test.ts -t \"FLOW-ARCH05-fulcrum-update-link-live\"",
    "scope": "task",
@@ -62,7 +62,7 @@
    "uc_ref": "UC-ARCH-05"
   },
   {
-   "artifact": ".tmp/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/e2e-evidence/FLOW-ARCH05-health-alert-pages.json",
+   "artifact": ".tmp/sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble/e2e-evidence/FLOW-ARCH05-health-alert-pages.json",
    "coldboot_policy": ".spec/e2e-policy/monitor-alert-coldboot.json",
    "desc": "On a run-scoped monitor stack, after a successful scheduled probe the target page stops answering (HTTP 503). The monitor's own cron probes every minute; after two consecutive failures the sink receives exactly one message titled `holocron: PAGES` that names the probed host, within 300 seconds, with no cron fired by hand. One failed probe followed by an ok probe raises nothing.",
    "gate_steps": [
@@ -70,7 +70,7 @@
    ],
    "id": "FLOW-ARCH05-health-alert-pages",
    "manual_physical": false,
-   "red_proof": ".tmp/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/e2e-evidence/FLOW-ARCH05-health-alert-pages.red.log",
+   "red_proof": ".tmp/sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble/e2e-evidence/FLOW-ARCH05-health-alert-pages.red.log",
    "run_cmd": "pnpm -C packages/monitor exec vitest run tests/integration/page-alerts.test.ts -t FLOW-ARCH05-health-alert-pages",
    "scope": "task",
    "surface_policy": ".spec/e2e-policy/monitor-alert-surface.json",
@@ -79,7 +79,7 @@
    "uc_ref": "UC-ARCH-05"
   },
   {
-   "artifact": ".tmp/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/e2e-evidence/FLOW-ARCH05-wrong-content-alert.json",
+   "artifact": ".tmp/sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble/e2e-evidence/FLOW-ARCH05-wrong-content-alert.json",
    "coldboot_policy": ".spec/e2e-policy/monitor-alert-coldboot.json",
    "desc": "On the same stack, after a successful scheduled probe the target keeps answering HTTP 200 but its body loses the marker `holocron-canary-serving`. After two consecutive failures the sink receives exactly one message titled `holocron: WRONG CONTENT` within 300 seconds, not the pages-down title. A page with the marker raises nothing.",
    "gate_steps": [
@@ -90,7 +90,7 @@
    ],
    "id": "FLOW-ARCH05-wrong-content-alert",
    "manual_physical": false,
-   "red_proof": ".tmp/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/e2e-evidence/FLOW-ARCH05-wrong-content-alert.red.log",
+   "red_proof": ".tmp/sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble/e2e-evidence/FLOW-ARCH05-wrong-content-alert.red.log",
    "run_cmd": "pnpm -C packages/monitor exec vitest run tests/integration/page-alerts.test.ts -t FLOW-ARCH05-wrong-content-alert",
    "scope": "task",
    "surface_policy": ".spec/e2e-policy/monitor-alert-surface.json",
@@ -99,7 +99,7 @@
    "uc_ref": "UC-ARCH-05"
   },
   {
-   "artifact": ".tmp/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/e2e-evidence/J-OPERATE.json",
+   "artifact": ".tmp/sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble/e2e-evidence/J-OPERATE.json",
    "coldboot_policy": ".spec/e2e-policy/monitor-alert-coldboot.json",
    "desc": "One operator, one drill: a live page is opened every 10 seconds while a broken archive version is uploaded and refused, the research product is stopped, updated and started, the page then answers 200 without its marker and the door alone is broken. The page never fails once, and each break raises exactly one correctly named message inside five minutes, with one recovery message each.",
    "gate_steps": [
@@ -135,7 +135,7 @@
    ],
    "id": "J-OPERATE",
    "manual_physical": false,
-   "red_proof": ".tmp/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/e2e-evidence/J-OPERATE.red.log",
+   "red_proof": ".tmp/sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble/e2e-evidence/J-OPERATE.red.log",
    "run_cmd": "pnpm -C packages/archive exec vitest run tests/sprint-06/j-operate.e2e.test.ts -t J-OPERATE",
    "timeout_min": 45,
    "scope": "journey",

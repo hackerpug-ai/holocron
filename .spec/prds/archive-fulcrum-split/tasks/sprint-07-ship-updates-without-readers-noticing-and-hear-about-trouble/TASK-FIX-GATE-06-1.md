@@ -1,6 +1,6 @@
 # FIX-GATE-06-1 — The J-OPERATE poll carries the page's own expected text, and both drill logs print the lines their gate steps quote
 
-> Sprint: [`sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble`](./SPRINT.md) · Sequence: 2 · Wave: D (remediation)
+> Sprint: [`sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble`](./SPRINT.md) · Sequence: 2 · Wave: D (remediation)
 > Repo: holocron
 > AGENT: planner=cloudflare-workers-planner | implementer=cloudflare-workers-implementer | reviewer=cloudflare-workers-reviewer
 > POINTS: 2 · TYPE: FIX · PRIORITY: P1
@@ -181,7 +181,7 @@ SCENARIO_SUMMARY: The monitor case prints the two observation lines gate step 37
 
 - packages/archive/tests/sprint-06/j-operate.e2e.test.ts (MODIFY — the expectation, the two-sided sample parse and the summary block; no assertion changes)
 - packages/monitor/tests/integration/page-alerts.test.ts (MODIFY — two print lines inside `FLOW-ARCH05-health-alert-pages`; no assertion changes)
-- .spec/prds/archive-fulcrum-split/tasks/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/TASK-FIX-GATE-06-1.md (NEW — this file)
+- .spec/prds/archive-fulcrum-split/tasks/sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble/TASK-FIX-GATE-06-1.md (NEW — this file)
 
 **WRITE-PROHIBITED**
 
@@ -342,11 +342,11 @@ SECOND LAYER OF F-020, FOUND WHILE IMPLEMENTING: the archive lane's default repo
   "write_allowed": [
    "packages/archive/tests/sprint-06/j-operate.e2e.test.ts (the expectation, the two-sided sample parse and the summary block; no assertion changes)",
    "packages/monitor/tests/integration/page-alerts.test.ts (two print lines inside FLOW-ARCH05-health-alert-pages; no assertion changes)",
-   ".spec/prds/archive-fulcrum-split/tasks/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/TASK-FIX-GATE-06-1.md (this file)"
+   ".spec/prds/archive-fulcrum-split/tasks/sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble/TASK-FIX-GATE-06-1.md (this file)"
   ],
   "write_prohibited": [
-   ".spec/prds/archive-fulcrum-split/tasks/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/SPRINT.md",
-   ".spec/prds/archive-fulcrum-split/tasks/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/human-flows.json",
+   ".spec/prds/archive-fulcrum-split/tasks/sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble/SPRINT.md",
+   ".spec/prds/archive-fulcrum-split/tasks/sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble/human-flows.json",
    "packages/web/scripts/poll-circulating-token.sh",
    "packages/monitor/tests/integration/harness",
    "packages/monitor/src",

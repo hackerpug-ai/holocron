@@ -85,7 +85,7 @@ const ARCHIVE_DIR = path.resolve(HERE, '../..');
 const REPO_ROOT = path.resolve(ARCHIVE_DIR, '../..');
 
 /** The sprint this flow belongs to: names the run's own output directory. */
-const SPRINT_ID = 'sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble';
+const SPRINT_ID = 'sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble';
 
 /** The flow's declared artifact (`.spec/…/human-flows.json` → `artifact`). */
 const ARTIFACT_PATH = path.join(REPO_ROOT, '.tmp', SPRINT_ID, 'e2e-evidence', 'J-OPERATE.json');

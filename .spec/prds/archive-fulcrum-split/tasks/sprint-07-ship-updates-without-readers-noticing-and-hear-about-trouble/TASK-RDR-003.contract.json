@@ -3,7 +3,7 @@
  "provenance": {
   "planner": "nextjs-planner",
   "proposed_by": "nextjs-planner",
-  "proposal_path": "/Users/justinrich/Projects/holocron/.tmp/kb-sprint-tasks-plan/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble-round/fusion/nextjs-planner.part1.json",
+  "proposal_path": "/Users/justinrich/Projects/holocron/.tmp/kb-sprint-tasks-plan/sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble-round/fusion/nextjs-planner.part1.json",
   "proposal_sha256": "574b170c4762dc6ce9cbd76ab16ed0cff5d2e7ab580272e86e15c26f5228d2c7"
  },
  "planner_json": {
@@ -65,7 +65,7 @@
    "never": [
     "give a candidate reader traffic before its probe passes: upload with `wrangler versions upload`, add it with `wrangler versions deploy <previous>@100 <candidate>@0`, and probe only with the `Cloudflare-Workers-Version-Overrides` header. If Cloudflare refuses a 0% entry, STOP and report the task blocked; NEVER fall back to 1% or more.",
     "enable `workers_dev` or `preview_urls` on holocron-web: EDGE-007 turned workers.dev off on purpose (wrangler.jsonc lines 18-32), and a version URL would publish the reader on a second host.",
-    "change `deploy:preview`: the web-client PRD's landed Sprint 06 tests (`packages/web/e2e/sprint-06/edge-006-provisioning.test.mjs`, `fix-edge-006-1-self-fetch.test.mjs`) spawn it.",
+    "change `deploy:preview`: the web-client PRD's landed Sprint 07 tests (`packages/web/e2e/sprint-06/edge-006-provisioning.test.mjs`, `fix-edge-006-1-self-fetch.test.mjs`) spawn it.",
     "print a key, a Cloudflare token or a secret value, including in wrangler output copied to logs.",
     "name or open any scenario file other than the five visible UC-ARCH-05 flow and journey files."
    ],
@@ -86,7 +86,7 @@
   },
   "fixtures": {
    "production_canary": {
-    "description": "One document titled `Holocron health canary` in the production archive. Before the Sprint 07 switch that archive is the device platform, reached at `https://holocron.tail011a51.ts.net:44111/mcp` with the bearer `HOLO_KEY_MCP`. It was stored and shared once by `node packages/web/scripts/canary-page.mjs create` through the real `store_document` and `share_document` tools. Its body holds the line `holocron-canary-serving`, and `https://docs.holocrnlib.com/d/<CANARY_TOKEN>` answers 200 with that line. `CANARY_DOCUMENT_ID` and `CANARY_TOKEN` hold the two values `create` printed.",
+    "description": "One document titled `Holocron health canary` in the production archive. Before the Sprint 08 switch that archive is the device platform, reached at `https://holocron.tail011a51.ts.net:44111/mcp` with the bearer `HOLO_KEY_MCP`. It was stored and shared once by `node packages/web/scripts/canary-page.mjs create` through the real `store_document` and `share_document` tools. Its body holds the line `holocron-canary-serving`, and `https://docs.holocrnlib.com/d/<CANARY_TOKEN>` answers 200 with that line. `CANARY_DOCUMENT_ID` and `CANARY_TOKEN` hold the two values `create` printed.",
     "seed_method": "cli",
     "records": [
      "1 shared document titled `Holocron health canary` with `is_public` true and a share token of the form `mcp-<uuid>`",

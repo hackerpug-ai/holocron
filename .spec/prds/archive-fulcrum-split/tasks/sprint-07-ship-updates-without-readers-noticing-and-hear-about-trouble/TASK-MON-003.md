@@ -1,6 +1,6 @@
 # MON-003 — A page that stops serving, serves the wrong thing, or a door that stops answering reaches the operator as one named message within five minutes
 
-> Sprint: [`sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble`](./SPRINT.md) · Wave: C
+> Sprint: [`sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble`](./SPRINT.md) · Wave: C
 > AGENT: planner=cloudflare-workers-planner | implementer=cloudflare-workers-implementer | reviewer=cloudflare-workers-reviewer
 > POINTS: 8 · TYPE: FEATURE · PRIORITY: P0
 > PROPOSED-BY: cloudflare-workers-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
@@ -35,7 +35,7 @@ Proposed By: cloudflare-workers-planner
 - NEVER: A call to `client.listTools()` in a Worker: it throws `EvalError` in workerd. The door probe is DPRB-001's module.
 - STRICTLY: Name the cases `FLOW-ARCH05-health-alert-pages`, `FLOW-ARCH05-wrong-content-alert`, `MON-RECOVERED-ONCE`, `MON-WEBHOOK-RETRY`, `MON-NO-FULCRUM-HOST`, `MON-TITLES-NAMED-PER-CLASS` and `MON-DOOR-ONLY-ALERT` at the start of their `it()` titles, in `page-alerts.test.ts`.
 - STRICTLY: The flows run on throwaway Workers from MON-002 and wait for the monitor's real cron. Never fire the cron by hand and never write a `probe_results` row from the test.
-- STRICTLY: `DOOR_PROBE_URL` is the archive Worker's own `workers.dev` address (set by MON-001); Sprint 08 repoints this one var.
+- STRICTLY: `DOOR_PROBE_URL` is the archive Worker's own `workers.dev` address (set by MON-001); Sprint 09 repoints this one var.
 
 ## SPECIFICATION
 
@@ -284,7 +284,7 @@ The complete scenarios live in the REQUIREMENT-CONTRACT block at the end of this
 - **boundary_contract**: an incident is marked notified only after the webhook answers 2xx; a refused POST is retried on the next minute and never dropped
 - **boundary_contract**: the webhook address, the canary address and the door key are Worker secrets: never in vars, logs, error text or source
 - **boundary_contract**: the monitor probes the canary page and the door only: no Fulcrum host, no service binding, no tunnel (the hive link stays one way)
-- **boundary_contract**: DOOR_PROBE_URL is the archive Worker's own workers.dev address, https://holocron-archive.justin-d51.workers.dev/mcp, because mcp.holocrnlib.com stays behind Cloudflare Access until Sprint 08; Sprint 08 repoints this one var
+- **boundary_contract**: DOOR_PROBE_URL is the archive Worker's own workers.dev address, https://holocron-archive.justin-d51.workers.dev/mcp, because mcp.holocrnlib.com stays behind Cloudflare Access until Sprint 09; Sprint 09 repoints this one var
 - **boundary_contract**: a door verdict never feeds `holocron: PAGES` or `holocron: WRONG CONTENT`, and a page verdict never feeds `holocron: DOOR`; two consecutive `ok:false` door verdicts raise one `holocron: DOOR` message carrying the verdict's `reason` and `detail`; a refused key (DOOR_KEY_REFUSED) is a door alert
 - **boundary_contract**: probe_results.target is `pages` or `door`; the canary marker is the var CANARY_MARKER = holocron-canary-serving
 
@@ -325,8 +325,8 @@ Read MON-002's harness and DPRB-001's `probeDoor`. Write `page-alerts.test.ts` f
 
 | Gate | Command | Expected | Positive example |
 |---|---|---|---|
-| RED FLOW-ARCH05-health-alert-pages | `python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir .spec/prds/archive-fulcrum-split/tasks/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble --flow FLOW-ARCH05-health-alert-pages --expect red` | exit non-zero at base `18145b9`, at `deploying hm-e2e-<run>-monitor`, because the behavior is absent there: `packages/monitor/wrangler.jsonc` declares `main` `src/index.ts` and that file does not exist at that commit, so the monitor is never deployed and no probe, row, message or incident exists | a worktree at `18145b910337ab5af38094ecd379554e434ef425` holding this task's test file and none of the five new `src/` files, with the run_flow receipt's head `18145b9` |
-| RED FLOW-ARCH05-wrong-content-alert | `python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir .spec/prds/archive-fulcrum-split/tasks/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble --flow FLOW-ARCH05-wrong-content-alert --expect red` | exit non-zero at base `18145b9`, at `deploying hm-e2e-<run>-monitor`, because the behavior is absent there: the monitor's entry point `packages/monitor/src/index.ts` does not exist at that commit, so a 200 without the marker can raise nothing anywhere | the same base-commit worktree, with this task's test file written and none of the five new `src/` files, and the run_flow receipt's head `18145b9` |
+| RED FLOW-ARCH05-health-alert-pages | `python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir .spec/prds/archive-fulcrum-split/tasks/sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble --flow FLOW-ARCH05-health-alert-pages --expect red` | exit non-zero at base `18145b9`, at `deploying hm-e2e-<run>-monitor`, because the behavior is absent there: `packages/monitor/wrangler.jsonc` declares `main` `src/index.ts` and that file does not exist at that commit, so the monitor is never deployed and no probe, row, message or incident exists | a worktree at `18145b910337ab5af38094ecd379554e434ef425` holding this task's test file and none of the five new `src/` files, with the run_flow receipt's head `18145b9` |
+| RED FLOW-ARCH05-wrong-content-alert | `python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir .spec/prds/archive-fulcrum-split/tasks/sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble --flow FLOW-ARCH05-wrong-content-alert --expect red` | exit non-zero at base `18145b9`, at `deploying hm-e2e-<run>-monitor`, because the behavior is absent there: the monitor's entry point `packages/monitor/src/index.ts` does not exist at that commit, so a 200 without the marker can raise nothing anywhere | the same base-commit worktree, with this task's test file written and none of the five new `src/` files, and the run_flow receipt's head `18145b9` |
 | GREEN AC-1 | `pnpm -C packages/monitor exec vitest run tests/integration/page-alerts.test.ts -t FLOW-ARCH05-health-alert-pages` | exit 0 | with the target answering 503 for two consecutive scheduled probes, the sink holds one message titled `holocron: PAGES` within 300 seconds |
 | GREEN AC-2 | `pnpm -C packages/monitor exec vitest run tests/integration/page-alerts.test.ts -t FLOW-ARCH05-wrong-content-alert` | exit 0 | with the target answering 200 without the marker for two consecutive scheduled probes, the sink holds one message titled `holocron: WRONG CONTENT` and none titled `holocron: PAGES` |
 | GREEN AC-3 | `pnpm -C packages/monitor exec vitest run tests/integration/page-alerts.test.ts -t MON-RECOVERED-ONCE` | exit 0 | after 2 `down` probes and one `holocron: PAGES` message, setting the target back to `ok` produces exactly 1 message titled `holocron: RECOVERED` and no second one |

@@ -58,7 +58,7 @@ const ARCHIVE_DIR = path.join(REPO_ROOT, 'packages', 'archive');
 const MONITOR_CONFIG_PATH = path.join(PACKAGE_DIR, 'wrangler.jsonc');
 
 /** The sprint whose locked flows this package owns. */
-const SPRINT_ID = 'sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble';
+const SPRINT_ID = 'sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble';
 
 /**
  * Where this sprint's locked flows declare their artifact:

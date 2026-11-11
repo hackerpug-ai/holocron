@@ -14,7 +14,7 @@ Proposed By: cloudflare-workers-planner
 
 ## BACKGROUND
 
-**Problem.** Sprint 07 pauses writes on the old system while a catch-up copy runs, and the PRD bounds that pause at 10 minutes. The bound can only be checked if the copy of a later change set is timed at corpus scale, on the real destination, and writes only what changed.
+**Problem.** Sprint 08 pauses writes on the old system while a catch-up copy runs, and the PRD bounds that pause at 10 minutes. The bound can only be checked if the copy of a later change set is timed at corpus scale, on the real destination, and writes only what changed.
 
 **Why it matters.** Gate step 30 runs `holo migrate delta-time` (MOVE-008), which replays the real rows of the 7 days before the snapshot through this function and prints its per-table rows per second. Without this task that step times a second, untested copy path.
 
@@ -98,7 +98,7 @@ SCENARIO_SUMMARY: Edited and new documents are written and queued; the 35 untouc
 | Surface policy | `None` |
 | Verify | `PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-d1-delta.test.ts -t "LOAD-DELTA-TIMING"` |
 | Positive example | the delta run prints a JSON summary with `seconds`, and for each of documents, sources, passages a `rows` and `rowsPerSecond` above 0, and a re-run with no change prints `delta: 0 documents changed, 0 documents new` with no write statement sent |
-| RED input | a delta that prints no timing, or prints one total with no per-table rows per second, so Sprint 07 cannot extrapolate against its 10-minute pause bound |
+| RED input | a delta that prints no timing, or prints one total with no per-table rows per second, so Sprint 08 cannot extrapolate against its 10-minute pause bound |
 
 SCENARIO_SUMMARY: A no-change run sends nothing, and a real change is timed per table from statements sent.
 
@@ -142,7 +142,7 @@ The complete scenarios live in the REQUIREMENT-CONTRACT block at the end of this
 ## CAPABILITY CHAIN
 
 - **touches**: CAP-MIGR-01
-- **prd**: UC-MIGR-01 AC-2, CAP-MIGR-01, planning-defaults: Cutover write pause (delta import timed so Sprint 07 has a measured number), risk 15
+- **prd**: UC-MIGR-01 AC-2, CAP-MIGR-01, planning-defaults: Cutover write pause (delta import timed so Sprint 08 has a measured number), risk 15
 - **provide**: `applyDelta(dir, target)`: compares each exported row's id and `updated_at` with the destination, writes only changed or new rows, retires a changed document's old passages and bumps its revision, queues one pending job per changed or new document, and returns the per-table timing summary
 - **consume**: `importExport`'s chunked writer from LOAD-002
 - **consume**: the embedding job insert shape of `INSERT_UPDATE_JOB_SQL`
@@ -155,7 +155,7 @@ The complete scenarios live in the REQUIREMENT-CONTRACT block at the end of this
 - Reference: packages/archive/migrations/0003_embedding_and_research.sql (documents.revision, embedding_jobs key, vector_tombstones trigger)
 - Reference: .spec/prds/archive-fulcrum-split/11-technical-requirements/00-planning-defaults.md (Cutover write pause)
 - REVISION: a content change bumps `documents.revision`; a job at the old revision closes `SUPERSEDED_BY_REVISION` in the worker and makes no provider call.
-- TIMING: the number Sprint 07 needs is rows per second against a full-size archive; MOVE-008 prints it from this summary.
+- TIMING: the number Sprint 08 needs is rows per second against a full-size archive; MOVE-008 prints it from this summary.
 - The fixture writes its exports through `bundle.ts` like LOAD-002; the second export is the first with 3 paragraphs appended, 2 further files and 35 files untouched.
 
 ## AGENT INSTRUCTIONS (TDD Flow)
@@ -349,7 +349,7 @@ Sprint 01 and Sprint 02 tests this task changes: none.
    "test_function": "LOAD-DELTA-TIMING",
    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-d1-delta.test.ts -t \"LOAD-DELTA-TIMING\"",
    "positive_example": "the delta run prints a JSON summary with `seconds`, and for each of documents, sources, passages a `rows` and `rowsPerSecond` above 0, and a re-run with no change prints `delta: 0 documents changed, 0 documents new` with no write statement sent",
-   "red_input": "a delta that prints no timing, or prints one total with no per-table rows per second, so Sprint 07 cannot extrapolate against its 10-minute pause bound",
+   "red_input": "a delta that prints no timing, or prints one total with no per-table rows per second, so Sprint 08 cannot extrapolate against its 10-minute pause bound",
    "test_tier": "integration",
    "verification_service": "the real Cloudflare D1 REST API against a private D1 from the LOAD-001 factory",
    "unit_test_justified": null,

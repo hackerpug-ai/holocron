@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "sprint": "sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble",
+  "sprint": "sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble",
   "prd": "archive-fulcrum-split",
   "qid": "q-06-09",
   "asked": "May I write the door-probe task's closing note myself, since the session that wrote that code can no longer be reopened?",
@@ -11,6 +11,6 @@
   "answer": "Yes: I write the note from the two reports on record",
   "authorized_by": "owner (t11b), answering q-06-09 on the owner-question channel",
   "grants": "substitute-author handoff for DPRB-001, filed from the implementer and remediation reports already saved on disk",
-  "recorded_by": "kb-run-prd run session for sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble",
+  "recorded_by": "kb-run-prd run session for sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble",
   "recorded_at": "2026-11-08"
 }

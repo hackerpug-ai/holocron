@@ -15,7 +15,7 @@
           "CIR-001", "CIR-002", "CIR-003", "CIR-004", "CIR-005", "CIR-006",
           "CIR-007", "CIR-008", "CIR-009", "CIR-010", "CIR-011"
         ],
-        "sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble": ["MON-004", "MON-005"]
+        "sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble": ["MON-004", "MON-005"]
       },
       "constraints": [
         "Keep each task's objective, requirement IDs, assertions, real-service requirements and gate flow.",

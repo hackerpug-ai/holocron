@@ -1,6 +1,6 @@
 # MON-001 — holocron-monitor exists as its own deploy unit with its own database, cron schedules and deploy command
 
-> Sprint: [`sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble`](./SPRINT.md) · Wave: A
+> Sprint: [`sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble`](./SPRINT.md) · Wave: A
 > AGENT: planner=cloudflare-workers-planner | implementer=cloudflare-workers-implementer | reviewer=cloudflare-workers-reviewer
 > POINTS: 3 · TYPE: INFRA · PRIORITY: P0
 > PROPOSED-BY: cloudflare-workers-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
@@ -49,7 +49,7 @@ FLOW-ARCH05-health-alert-pages, FLOW-ARCH05-wrong-content-alert and the heartbea
 ## IMPLEMENTATION STEPS
 
 1. Create packages/monitor as a pnpm workspace member `@holocron/monitor` (the packages/* glob already matches) with dependencies @modelcontextprotocol/sdk 1.30.0 and zod 4.4.3 (the archive's exact pins), devDependencies wrangler 4.127.1 (the archive pin), vitest ^4.1.0, @cloudflare/vitest-pool-workers 0.23.0 and typescript, a vitest.config.ts that includes tests/integration/**/*.test.ts, excludes tests/integration/workerd/**, pins retry 0 and fileParallelism false, a vitest.workers.config.ts that includes tests/integration/workerd/**/*.test.ts, and sets testTimeout 600000 and hookTimeout 300000 (the flows wait on real cron).
-2. Write wrangler.jsonc: name holocron-monitor; main src/index.ts; compatibility_date 2026-07-22; compatibility_flags ["global_fetch_strictly_public"] so probes reach docs.holocrnlib.com by the public path and never meet error 1042; the account_id copied verbatim from packages/archive/wrangler.jsonc; workers_dev false; no routes, no services, no kv; triggers.crons ["* * * * *", "0 15 * * *"]; vars DOOR_PROBE_URL = https://holocron-archive.justin-d51.workers.dev/mcp (the archive Worker's own address, because mcp.holocrnlib.com stays behind Cloudflare Access until Sprint 08, which repoints this var) and CANARY_MARKER = "holocron-canary-serving" and HEARTBEAT_CRON = "0 15 * * *" and HEARTBEAT_EVERY_MINUTES = "1440"; a D1 binding DB to a new database `holocron-monitor` created with `wrangler d1 create holocron-monitor`.
+2. Write wrangler.jsonc: name holocron-monitor; main src/index.ts; compatibility_date 2026-07-22; compatibility_flags ["global_fetch_strictly_public"] so probes reach docs.holocrnlib.com by the public path and never meet error 1042; the account_id copied verbatim from packages/archive/wrangler.jsonc; workers_dev false; no routes, no services, no kv; triggers.crons ["* * * * *", "0 15 * * *"]; vars DOOR_PROBE_URL = https://holocron-archive.justin-d51.workers.dev/mcp (the archive Worker's own address, because mcp.holocrnlib.com stays behind Cloudflare Access until Sprint 09, which repoints this var) and CANARY_MARKER = "holocron-canary-serving" and HEARTBEAT_CRON = "0 15 * * *" and HEARTBEAT_EVERY_MINUTES = "1440"; a D1 binding DB to a new database `holocron-monitor` created with `wrangler d1 create holocron-monitor`.
 3. Write migrations/0001_probe_state.sql: probe_results(id, at, target, class, http_status, detail), incidents(id, target, class, opened_at, notified_at, closed_at) and heartbeats(id, at, expected_every_s, probes_24h, failed_24h), each with an index on at.
 4. Write package.json with every script this sprint uses declared up front so no later task rewrites it: `deploy` = `wrangler d1 migrations apply DB --remote && wrangler deploy`; `status` = `node scripts/status.mjs`; `test:e2e` = `vitest run`; `test:workerd` = `vitest run -c vitest.workers.config.ts`. The deploy script names no archive path.
 5. Write tsconfig.json extending nothing outside packages/monitor and run `pnpm install` so pnpm-lock.yaml gains the new member only.
@@ -146,7 +146,7 @@ The complete scenarios live in the REQUIREMENT-CONTRACT block at the end of this
 
 - ACCOUNT: copy `account_id` from `packages/archive/wrangler.jsonc` line 12 verbatim, never re-derive it.
 - ERROR 1042: `packages/web/wrangler.jsonc` lines 28-40 record that a same-zone `fetch` is refused with `error code: 1042`. The monitor's two targets are `docs.holocrnlib.com` (custom domain in the account's zone) and a `workers.dev` address; the flag keeps both on the public path. Never reach the reader through a service binding: the probe would stop coming from outside.
-- ADDRESS OF THE DOOR: `mcp.holocrnlib.com` stays behind Cloudflare Access until Sprint 08, so `DOOR_PROBE_URL` is the archive Worker's own `workers.dev` address. Sprint 08 repoints this one var.
+- ADDRESS OF THE DOOR: `mcp.holocrnlib.com` stays behind Cloudflare Access until Sprint 09, so `DOOR_PROBE_URL` is the archive Worker's own `workers.dev` address. Sprint 09 repoints this one var.
 - SECRETS: `ALERT_WEBHOOK_URL`, `CANARY_URL` and `DOOR_PROBE_KEY` are set with `wrangler secret put` and never appear in the config.
 
 **Pattern:**

@@ -689,6 +689,19 @@
           "status": "in_progress",
           "at": "2026-11-08T05:12:08Z",
           "by": "sprint_handoff register-implementer"
+        },
+        {
+          "status": "parked",
+          "at": "2026-11-11T18:20:02Z",
+          "by": "owner",
+          "reason": "owner paused 2026-11-11 11:05: gate driver stopped at step 8 of the current pass; rehearsal queue 754/1895 embedded; candidate 17fa36f4 frozen and resumable; replan from sprint 06 pending",
+          "previous": "in_progress"
+        },
+        {
+          "status": "in_progress",
+          "at": "2026-11-11T18:35:05Z",
+          "by": "owner",
+          "basis": "unpark"
         }
       ],
       "branch": null,
@@ -1073,15 +1086,30 @@
       }
     },
     {
-      "id": "sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble",
+      "id": "sprint-06-fulcrum-runs-on-inference1",
       "number": 6,
-      "title": "Ship Updates Without Readers Noticing, And Hear About Trouble",
-      "dir": "tasks/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble",
+      "title": "Fulcrum runs on inference1",
+      "dir": "tasks/sprint-06-fulcrum-runs-on-inference1",
       "depends_on": [
-        "sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone",
         "sprint-03-fulcrum-runs-on-its-own"
       ],
-      "status": "in_progress",
+      "status": "not_started",
+      "history": [],
+      "branch": null,
+      "pr": null,
+      "tasks": {}
+    },
+    {
+      "id": "sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble",
+      "number": 7,
+      "title": "Ship Updates Without Readers Noticing, And Hear About Trouble",
+      "dir": "tasks/sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble",
+      "depends_on": [
+        "sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone",
+        "sprint-03-fulcrum-runs-on-its-own",
+        "sprint-06-fulcrum-runs-on-inference1"
+      ],
+      "status": "parked",
       "history": [
         {
           "status": "planned",
@@ -1092,6 +1120,13 @@
           "status": "in_progress",
           "at": "2026-11-08T20:11:31Z",
           "by": "sprint_handoff register-implementer"
+        },
+        {
+          "status": "parked",
+          "at": "2026-11-11T17:14:01Z",
+          "by": "owner",
+          "reason": "owner paused 2026-11-11 10:25: production drill window stopped before it began (no production change made); open question over using the kamino box as the hive host; resume with unpark",
+          "previous": "in_progress"
         }
       ],
       "branch": null,
@@ -1353,7 +1388,7 @@
       "questions": [
         {
           "qid": "q-06-01",
-          "sprint": "sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble",
+          "sprint": "sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble",
           "task": null,
           "role": "run",
           "status": "answered",
@@ -1367,7 +1402,7 @@
           "resolution": {
             "option": null,
             "text_sha256": "db756bb6014ebd306241368545e205f9b1b8128d27004ea3caa30c2c623c2b27",
-            "ref": "sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/questions/answered/q-06-01.json",
+            "ref": "sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble/questions/answered/q-06-01.json",
             "reason": null,
             "overturned": false,
             "kind": "owner",
@@ -1389,7 +1424,7 @@
         },
         {
           "qid": "q-06-02",
-          "sprint": "sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble",
+          "sprint": "sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble",
           "task": null,
           "role": "run",
           "status": "answered",
@@ -1403,7 +1438,7 @@
           "resolution": {
             "option": "1",
             "text_sha256": "f0bc1b59a26f649d8e844f649c22a4f1e140092347b38682346f568b6d68682e",
-            "ref": "sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/questions/answered/q-06-02.json",
+            "ref": "sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble/questions/answered/q-06-02.json",
             "reason": null,
             "overturned": false,
             "kind": "owner",
@@ -1426,7 +1461,7 @@
         },
         {
           "qid": "q-06-03",
-          "sprint": "sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble",
+          "sprint": "sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble",
           "task": null,
           "role": "run",
           "status": "answered",
@@ -1440,7 +1475,7 @@
           "resolution": {
             "option": "1",
             "text_sha256": "d64c2eba26fcca0c9de0d5286c2a3922de67c6db305d991e5ca1ed197c65b8be",
-            "ref": "sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/questions/answered/q-06-03.json",
+            "ref": "sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble/questions/answered/q-06-03.json",
             "reason": null,
             "overturned": false,
             "kind": "owner",
@@ -1461,7 +1496,7 @@
         },
         {
           "qid": "q-06-04",
-          "sprint": "sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble",
+          "sprint": "sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble",
           "task": null,
           "role": "run",
           "status": "answered",
@@ -1475,7 +1510,7 @@
           "resolution": {
             "option": "1",
             "text_sha256": "10248e10f65df9cdea336174a06ab0b2276a5db21482f0af5f88fcef56736ea9",
-            "ref": "sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/questions/answered/q-06-04.json",
+            "ref": "sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble/questions/answered/q-06-04.json",
             "reason": null,
             "overturned": false,
             "kind": "owner",
@@ -1496,7 +1531,7 @@
         },
         {
           "qid": "q-06-05",
-          "sprint": "sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble",
+          "sprint": "sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble",
           "task": null,
           "role": "run",
           "status": "triaged",
@@ -1510,7 +1545,7 @@
           "resolution": {
             "option": "1",
             "text_sha256": "5bbbec00e5cd7b352819ba9e7367cd66dcd71d18a8c99bca3dd1bec0fff5bc73",
-            "ref": "sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/questions/q-06-05.verdict.json",
+            "ref": "sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble/questions/q-06-05.verdict.json",
             "reason": null,
             "overturned": false,
             "kind": "reader",
@@ -1521,7 +1556,7 @@
         },
         {
           "qid": "q-06-06",
-          "sprint": "sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble",
+          "sprint": "sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble",
           "task": null,
           "role": "run",
           "status": "withdrawn",
@@ -1535,7 +1570,7 @@
           "resolution": {
             "option": null,
             "text_sha256": null,
-            "ref": "sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/questions/q-06-06.json",
+            "ref": "sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble/questions/q-06-06.json",
             "reason": "cold-read verdict decided it: the plan proves the pages-down alert on throwaway copies and never stops production; the question reached the owner only through a forged triage, so it needs no owner answer",
             "overturned": false,
             "kind": "withdrawn",
@@ -1552,7 +1587,7 @@
         },
         {
           "qid": "q-06-07",
-          "sprint": "sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble",
+          "sprint": "sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble",
           "task": null,
           "role": "run",
           "status": "answered",
@@ -1566,7 +1601,7 @@
           "resolution": {
             "option": "2",
             "text_sha256": "7e0fc01984fee1992b2b60c23b6654fdc262814f5abf616bc2cda4516b8f3416",
-            "ref": "sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/questions/answered/q-06-07.json",
+            "ref": "sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble/questions/answered/q-06-07.json",
             "reason": null,
             "overturned": false,
             "kind": "owner",
@@ -1587,7 +1622,7 @@
         },
         {
           "qid": "q-06-08",
-          "sprint": "sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble",
+          "sprint": "sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble",
           "task": null,
           "role": "run",
           "status": "answered",
@@ -1601,7 +1636,7 @@
           "resolution": {
             "option": null,
             "text_sha256": "b1985f2daba8fa3efee1621a6e8621c1eb95e6000e0bdc5a8ebe78d5f6b02f08",
-            "ref": "sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/questions/answered/q-06-08.json",
+            "ref": "sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble/questions/answered/q-06-08.json",
             "reason": null,
             "overturned": false,
             "kind": "owner",
@@ -1621,7 +1656,7 @@
         },
         {
           "qid": "q-06-09",
-          "sprint": "sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble",
+          "sprint": "sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble",
           "task": null,
           "role": "run",
           "status": "answered",
@@ -1635,7 +1670,7 @@
           "resolution": {
             "option": "1",
             "text_sha256": "560638fae74716a5ac37a9d8b0ec74651564ba0672c7f47637c199d128e2f25d",
-            "ref": "sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/questions/answered/q-06-09.json",
+            "ref": "sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble/questions/answered/q-06-09.json",
             "reason": null,
             "overturned": false,
             "kind": "owner",
@@ -1655,7 +1690,7 @@
         },
         {
           "qid": "q-06-10",
-          "sprint": "sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble",
+          "sprint": "sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble",
           "task": "MON-004",
           "role": "run",
           "status": "withdrawn",
@@ -1669,7 +1704,7 @@
           "resolution": {
             "option": null,
             "text_sha256": null,
-            "ref": "sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/questions/q-06-10.json",
+            "ref": "sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble/questions/q-06-10.json",
             "reason": "proceeding under the active PRD standing instruction sid-002 (substitute_author_handoff) instead of asking the owner",
             "overturned": false,
             "kind": "withdrawn",
@@ -1680,7 +1715,7 @@
         },
         {
           "qid": "q-06-11",
-          "sprint": "sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble",
+          "sprint": "sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble",
           "task": "MON-004",
           "role": "run",
           "status": "withdrawn",
@@ -1694,7 +1729,7 @@
           "resolution": {
             "option": null,
             "text_sha256": null,
-            "ref": "sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/questions/q-06-11.json",
+            "ref": "sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble/questions/q-06-11.json",
             "reason": "duplicate of q-06-10, asked 29 s later; both withdrawn because sid-002 already covers this category",
             "overturned": false,
             "kind": "withdrawn",
@@ -1705,7 +1740,7 @@
         },
         {
           "qid": "q-06-12",
-          "sprint": "sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble",
+          "sprint": "sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble",
           "task": null,
           "role": "run",
           "status": "withdrawn",
@@ -1719,7 +1754,7 @@
           "resolution": {
             "option": null,
             "text_sha256": null,
-            "ref": "sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/questions/q-06-12.json",
+            "ref": "sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble/questions/q-06-12.json",
             "reason": "premise expired without an answer: the holocron Mac came back on its own at 2026-11-11 03:37 UTC (ssh answers as MacBookPro.lan, uptime 'up 2 mins', Tailscale direct via 192.168.1.130:41641). No power-cycle was needed; the owner had nothing to do. Its Docker daemon is not up yet, so the share links are still down and the sprint has been told to retry rather than hold.",
             "overturned": false,
             "kind": "withdrawn",
@@ -1741,15 +1776,15 @@
       ]
     },
     {
-      "id": "sprint-07-a-share-link-never-stops-opening-through-the-switch",
-      "number": 7,
+      "id": "sprint-08-a-share-link-never-stops-opening-through-the-switch",
+      "number": 8,
       "title": "A share link never stops opening through the switch",
-      "dir": "tasks/sprint-07-a-share-link-never-stops-opening-through-the-switch",
+      "dir": "tasks/sprint-08-a-share-link-never-stops-opening-through-the-switch",
       "depends_on": [
         "sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone",
         "sprint-04-watch-the-move-and-know-it-worked",
         "sprint-05-every-circulating-link-opens-on-the-new-archive-before-readers-are-sent-there",
-        "sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble"
+        "sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble"
       ],
       "status": "not_started",
       "history": [],
@@ -1758,13 +1793,13 @@
       "tasks": {}
     },
     {
-      "id": "sprint-08-the-terminal-agent-repoints-once-and-works-with-home-machines-off",
-      "number": 8,
+      "id": "sprint-09-the-terminal-agent-repoints-once-and-works-with-home-machines-off",
+      "number": 9,
       "title": "The terminal agent repoints once and works with home machines off",
-      "dir": "tasks/sprint-08-the-terminal-agent-repoints-once-and-works-with-home-machines-off",
+      "dir": "tasks/sprint-09-the-terminal-agent-repoints-once-and-works-with-home-machines-off",
       "depends_on": [
         "sprint-02-every-tool-name-an-agent-knew-still-answers-at-the-cloud-door",
-        "sprint-07-a-share-link-never-stops-opening-through-the-switch"
+        "sprint-08-a-share-link-never-stops-opening-through-the-switch"
       ],
       "status": "not_started",
       "history": [],
@@ -1773,13 +1808,13 @@
       "tasks": {}
     },
     {
-      "id": "sprint-09-the-cockpit-works-with-every-home-machine-off-on-desktop-and-on-a-phone",
-      "number": 9,
+      "id": "sprint-10-the-cockpit-works-with-every-home-machine-off-on-desktop-and-on-a-phone",
+      "number": 10,
       "title": "The cockpit works with every home machine off, on desktop and on a phone",
-      "dir": "tasks/sprint-09-the-cockpit-works-with-every-home-machine-off-on-desktop-and-on-a-phone",
+      "dir": "tasks/sprint-10-the-cockpit-works-with-every-home-machine-off-on-desktop-and-on-a-phone",
       "depends_on": [
         "sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone",
-        "sprint-07-a-share-link-never-stops-opening-through-the-switch"
+        "sprint-08-a-share-link-never-stops-opening-through-the-switch"
       ],
       "status": "not_started",
       "history": [],
@@ -1788,16 +1823,16 @@
       "tasks": {}
     },
     {
-      "id": "sprint-10-the-library-names-the-client-that-wrote-each-document",
-      "number": 10,
+      "id": "sprint-11-the-library-names-the-client-that-wrote-each-document",
+      "number": 11,
       "title": "The Library names the client that wrote each document",
-      "dir": "tasks/sprint-10-the-library-names-the-client-that-wrote-each-document",
+      "dir": "tasks/sprint-11-the-library-names-the-client-that-wrote-each-document",
       "depends_on": [
         "sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone",
         "sprint-02-every-tool-name-an-agent-knew-still-answers-at-the-cloud-door",
         "sprint-05-every-circulating-link-opens-on-the-new-archive-before-readers-are-sent-there",
-        "sprint-07-a-share-link-never-stops-opening-through-the-switch",
-        "sprint-09-the-cockpit-works-with-every-home-machine-off-on-desktop-and-on-a-phone"
+        "sprint-08-a-share-link-never-stops-opening-through-the-switch",
+        "sprint-10-the-cockpit-works-with-every-home-machine-off-on-desktop-and-on-a-phone"
       ],
       "status": "not_started",
       "history": [],
@@ -1806,33 +1841,16 @@
       "tasks": {}
     },
     {
-      "id": "sprint-11-fulcrum-delivers-finished-research-exactly-once",
-      "number": 11,
-      "title": "Fulcrum delivers finished research exactly once",
-      "dir": "tasks/sprint-11-fulcrum-delivers-finished-research-exactly-once",
-      "depends_on": [
-        "sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone",
-        "sprint-02-every-tool-name-an-agent-knew-still-answers-at-the-cloud-door",
-        "sprint-03-fulcrum-runs-on-its-own",
-        "sprint-10-the-library-names-the-client-that-wrote-each-document"
-      ],
-      "status": "not_started",
-      "history": [],
-      "branch": null,
-      "pr": null,
-      "tasks": {}
-    },
-    {
-      "id": "sprint-12-the-cockpit-says-when-the-hive-was-last-heard-from",
+      "id": "sprint-12-fulcrum-delivers-finished-research-exactly-once",
       "number": 12,
-      "title": "The cockpit says when the hive was last heard from",
-      "dir": "tasks/sprint-12-the-cockpit-says-when-the-hive-was-last-heard-from",
+      "title": "Fulcrum delivers finished research exactly once",
+      "dir": "tasks/sprint-12-fulcrum-delivers-finished-research-exactly-once",
       "depends_on": [
         "sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone",
         "sprint-02-every-tool-name-an-agent-knew-still-answers-at-the-cloud-door",
         "sprint-03-fulcrum-runs-on-its-own",
-        "sprint-07-a-share-link-never-stops-opening-through-the-switch",
-        "sprint-09-the-cockpit-works-with-every-home-machine-off-on-desktop-and-on-a-phone"
+        "sprint-11-the-library-names-the-client-that-wrote-each-document",
+        "sprint-06-fulcrum-runs-on-inference1"
       ],
       "status": "not_started",
       "history": [],
@@ -1841,14 +1859,18 @@
       "tasks": {}
     },
     {
-      "id": "sprint-13-a-research-request-left-at-the-archive-is-collected-by-the-hive",
+      "id": "sprint-13-the-cockpit-says-when-the-hive-was-last-heard-from",
       "number": 13,
-      "title": "A research request left at the archive is collected by the hive",
-      "dir": "tasks/sprint-13-a-research-request-left-at-the-archive-is-collected-by-the-hive",
+      "title": "The cockpit says when the hive was last heard from",
+      "dir": "tasks/sprint-13-the-cockpit-says-when-the-hive-was-last-heard-from",
       "depends_on": [
+        "sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone",
         "sprint-02-every-tool-name-an-agent-knew-still-answers-at-the-cloud-door",
-        "sprint-11-fulcrum-delivers-finished-research-exactly-once",
-        "sprint-12-the-cockpit-says-when-the-hive-was-last-heard-from"
+        "sprint-03-fulcrum-runs-on-its-own",
+        "sprint-08-a-share-link-never-stops-opening-through-the-switch",
+        "sprint-10-the-cockpit-works-with-every-home-machine-off-on-desktop-and-on-a-phone",
+        "sprint-06-fulcrum-runs-on-inference1",
+        "sprint-12-fulcrum-delivers-finished-research-exactly-once"
       ],
       "status": "not_started",
       "history": [],
@@ -1857,14 +1879,15 @@
       "tasks": {}
     },
     {
-      "id": "sprint-14-mobile-sync-is-retired",
+      "id": "sprint-14-a-research-request-left-at-the-archive-is-collected-by-the-hive",
       "number": 14,
-      "title": "Mobile Sync Is Retired",
-      "dir": "tasks/sprint-14-mobile-sync-is-retired",
+      "title": "A research request left at the archive is collected by the hive",
+      "dir": "tasks/sprint-14-a-research-request-left-at-the-archive-is-collected-by-the-hive",
       "depends_on": [
-        "sprint-07-a-share-link-never-stops-opening-through-the-switch",
-        "sprint-08-the-terminal-agent-repoints-once-and-works-with-home-machines-off",
-        "sprint-11-fulcrum-delivers-finished-research-exactly-once"
+        "sprint-02-every-tool-name-an-agent-knew-still-answers-at-the-cloud-door",
+        "sprint-12-fulcrum-delivers-finished-research-exactly-once",
+        "sprint-13-the-cockpit-says-when-the-hive-was-last-heard-from",
+        "sprint-06-fulcrum-runs-on-inference1"
       ],
       "status": "not_started",
       "history": [],
@@ -1873,15 +1896,33 @@
       "tasks": {}
     },
     {
-      "id": "sprint-15-dead-workloads-retired-not-ported",
+      "id": "sprint-15-mobile-sync-is-retired",
       "number": 15,
+      "title": "Mobile Sync Is Retired",
+      "dir": "tasks/sprint-15-mobile-sync-is-retired",
+      "depends_on": [
+        "sprint-08-a-share-link-never-stops-opening-through-the-switch",
+        "sprint-09-the-terminal-agent-repoints-once-and-works-with-home-machines-off",
+        "sprint-12-fulcrum-delivers-finished-research-exactly-once",
+        "sprint-06-fulcrum-runs-on-inference1"
+      ],
+      "status": "not_started",
+      "history": [],
+      "branch": null,
+      "pr": null,
+      "tasks": {}
+    },
+    {
+      "id": "sprint-16-dead-workloads-retired-not-ported",
+      "number": 16,
       "title": "Dead workloads retired, not ported",
-      "dir": "tasks/sprint-15-dead-workloads-retired-not-ported",
+      "dir": "tasks/sprint-16-dead-workloads-retired-not-ported",
       "depends_on": [
         "sprint-02-every-tool-name-an-agent-knew-still-answers-at-the-cloud-door",
         "sprint-03-fulcrum-runs-on-its-own",
-        "sprint-07-a-share-link-never-stops-opening-through-the-switch",
-        "sprint-14-mobile-sync-is-retired"
+        "sprint-08-a-share-link-never-stops-opening-through-the-switch",
+        "sprint-15-mobile-sync-is-retired",
+        "sprint-06-fulcrum-runs-on-inference1"
       ],
       "status": "not_started",
       "history": [],
@@ -1890,29 +1931,13 @@
       "tasks": {}
     },
     {
-      "id": "sprint-16-check-a-run-s-progress-and-cancel-it",
-      "number": 16,
-      "title": "Check a run's progress and cancel it",
-      "dir": "tasks/sprint-16-check-a-run-s-progress-and-cancel-it",
-      "depends_on": [
-        "sprint-13-a-research-request-left-at-the-archive-is-collected-by-the-hive"
-      ],
-      "status": "not_started",
-      "history": [],
-      "branch": null,
-      "pr": null,
-      "tasks": {}
-    },
-    {
-      "id": "sprint-17-the-old-system-is-switched-off-on-purpose",
+      "id": "sprint-17-check-a-run-s-progress-and-cancel-it",
       "number": 17,
-      "title": "The old system is switched off on purpose",
-      "dir": "tasks/sprint-17-the-old-system-is-switched-off-on-purpose",
+      "title": "Check a run's progress and cancel it",
+      "dir": "tasks/sprint-17-check-a-run-s-progress-and-cancel-it",
       "depends_on": [
-        "sprint-03-fulcrum-runs-on-its-own",
-        "sprint-07-a-share-link-never-stops-opening-through-the-switch",
-        "sprint-14-mobile-sync-is-retired",
-        "sprint-15-dead-workloads-retired-not-ported"
+        "sprint-14-a-research-request-left-at-the-archive-is-collected-by-the-hive",
+        "sprint-06-fulcrum-runs-on-inference1"
       ],
       "status": "not_started",
       "history": [],
@@ -1921,13 +1946,32 @@
       "tasks": {}
     },
     {
-      "id": "sprint-18-fulcrum-moves-to-another-machine-by-changing-one-setting",
+      "id": "sprint-18-the-old-system-is-switched-off-on-purpose",
       "number": 18,
-      "title": "Fulcrum moves to another machine by changing one setting",
-      "dir": "tasks/sprint-18-fulcrum-moves-to-another-machine-by-changing-one-setting",
+      "title": "The old system is switched off on purpose",
+      "dir": "tasks/sprint-18-the-old-system-is-switched-off-on-purpose",
       "depends_on": [
         "sprint-03-fulcrum-runs-on-its-own",
-        "sprint-11-fulcrum-delivers-finished-research-exactly-once"
+        "sprint-08-a-share-link-never-stops-opening-through-the-switch",
+        "sprint-15-mobile-sync-is-retired",
+        "sprint-16-dead-workloads-retired-not-ported",
+        "sprint-06-fulcrum-runs-on-inference1"
+      ],
+      "status": "not_started",
+      "history": [],
+      "branch": null,
+      "pr": null,
+      "tasks": {}
+    },
+    {
+      "id": "sprint-19-fulcrum-moves-to-another-machine-by-changing-one-setting",
+      "number": 19,
+      "title": "Fulcrum moves to another machine by changing one setting",
+      "dir": "tasks/sprint-19-fulcrum-moves-to-another-machine-by-changing-one-setting",
+      "depends_on": [
+        "sprint-03-fulcrum-runs-on-its-own",
+        "sprint-12-fulcrum-delivers-finished-research-exactly-once",
+        "sprint-06-fulcrum-runs-on-inference1"
       ],
       "status": "not_started",
       "history": [],
@@ -1960,7 +2004,7 @@
       "option": "1",
       "given_at": "2026-11-08T23:48:40Z",
       "given_via": {
-        "sprint": "sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble",
+        "sprint": "sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble",
         "qid": "q-06-09",
         "pane": "t14r",
         "parent": "t11b"
@@ -1979,7 +2023,7 @@
       "option": "1",
       "given_at": "2026-11-08T23:49:28Z",
       "given_via": {
-        "sprint": "sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble",
+        "sprint": "sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble",
         "qid": null,
         "pane": "t11b",
         "parent": null

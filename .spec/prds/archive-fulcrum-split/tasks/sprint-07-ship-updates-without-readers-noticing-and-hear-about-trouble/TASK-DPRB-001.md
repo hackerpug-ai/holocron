@@ -1,6 +1,6 @@
 # DPRB-001 — The monitor's door probe opens the archive door as a real MCP client with its own key and names every way the door can fail
 
-> Sprint: [`sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble`](./SPRINT.md) · Sequence: 6 · Wave: B
+> Sprint: [`sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble`](./SPRINT.md) · Sequence: 6 · Wave: B
 > AGENT: planner=mcp-planner | implementer=mcp-implementer | reviewer=mcp-reviewer
 > POINTS: 3 · TYPE: FEATURE · PRIORITY: P0
 > PROPOSED-BY: mcp-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
@@ -32,7 +32,7 @@ Proposed By: mcp-planner
 - STRICTLY: Classify by phase. During `connect` (initialize): `StreamableHTTPError` with `code` 401 is `DOOR_KEY_REFUSED`, with detail `<code> <message>` read from the door's JSON body inside the error message. Any other `StreamableHTTPError` `code` (3xx, 404, 5xx, Cloudflare 1042) is `DOOR_HTTP`, with detail `HTTP <status>` then up to 80 body characters. A `TypeError`, `AbortError`, `TimeoutError`, or `McpError` with `ErrorCode.RequestTimeout` (walk `cause` as packages/web/server/device/mcp.ts lines 238-260 do) is `DOOR_UNREACHABLE`. Anything else, and a serverInfo name other than `holocron-archive`, is `DOOR_NOT_MCP`. During `tools/list`, any failure, or 0 tools, is `DOOR_NO_TOOLS`, with detail `tools/list: <cause>`.
 - STRICTLY: Node proofs spawn `bin/holo` from an argv array with the repository found from `import.meta.url`, read the one `secret: holo_…` line into memory, and revoke the client before the case ends, on every exit path. A raw `tools/list` POST sends `accept: application/json, text/event-stream` and reads the SSE `data:` line.
 - STRICTLY: The workerd proof gets its key and count only through `inject`, from `tests/integration/workerd/door-key.setup.ts` registered as `globalSetup` in `vitest.workers.config.ts`. vitest-pool-workers 0.23.0 forwards the provided context into the worker (dist/pool/index.mjs spreads `message.context.providedContext`). The setup revokes the client in its teardown. Declare `dprbDoorKey: string` and `dprbToolCount: number` on vitest's `ProvidedContext` in the setup file.
-- STRICTLY: The production address is MON-001's `DOOR_PROBE_URL` var, `https://holocron-archive.justin-d51.workers.dev/mcp`, because `https://mcp.holocrnlib.com/mcp` answers 302 to the Cloudflare Access login until Sprint 08 (observed 2026-11-04). Sprint 08 repoints the var. AC-3's 302 case is what such an early repoint would read.
+- STRICTLY: The production address is MON-001's `DOOR_PROBE_URL` var, `https://holocron-archive.justin-d51.workers.dev/mcp`, because `https://mcp.holocrnlib.com/mcp` answers 302 to the Cloudflare Access login until Sprint 09 (observed 2026-11-04). Sprint 09 repoints the var. AC-3's 302 case is what such an early repoint would read.
 
 ## SPECIFICATION
 
@@ -50,7 +50,7 @@ Proposed By: mcp-planner
 | `DOOR_NOT_MCP` | a 2xx answer that is not a valid MCP initialize result, an unsupported protocol version, or a serverInfo name other than `holocron-archive`; detail names what was seen, for example `server DeepWiki` |
 | `DOOR_NO_TOOLS` | `tools/list` failed after a good initialize, or answered 0 tools |
 
-**Address:** The monitor probes `https://holocron-archive.justin-d51.workers.dev/mcp`, the archive Worker's own workers.dev address, through its `DOOR_PROBE_URL` var, because `https://mcp.holocrnlib.com/mcp` stays behind Cloudflare Access until Sprint 08 (observed 2026-11-04: POST answers 302 to the Access login). Sprint 08 must repoint `DOOR_PROBE_URL`. A probe pointed there before Access is lifted reads `DOOR_HTTP` `HTTP 302`, never a pass.
+**Address:** The monitor probes `https://holocron-archive.justin-d51.workers.dev/mcp`, the archive Worker's own workers.dev address, through its `DOOR_PROBE_URL` var, because `https://mcp.holocrnlib.com/mcp` stays behind Cloudflare Access until Sprint 09 (observed 2026-11-04: POST answers 302 to the Access login). Sprint 09 must repoint `DOOR_PROBE_URL`. A probe pointed there before Access is lifted reads `DOOR_HTTP` `HTTP 302`, never a pass.
 
 **Signature:**
 
@@ -70,7 +70,7 @@ export function probeDoor(input: { readonly url: string; readonly key: string; r
 - **preview_door_refused_keys** (cli): the deployed preview door, plus one client `dprb-r-<run>` issued with `bin/holo clients issue dprb-r-<run> --scopes archive:read --env preview` and then revoked with `bin/holo clients revoke dprb-r-<run> --env preview`, plus the literal bearer `holo_not_a_real_key` that matches no client row
   - `bin/holo clients list --env preview` shows `dprb-r-<run>` with today's UTC date under REVOKED
   - a keyless POST to the preview door answers HTTP 401 `KEY_UNKNOWN`
-- **doors_not_serving** (public_api): four real addresses that do not serve the archive door correctly, observed 2026-11-04: `https://holocron-archive.justin-d51.workers.dev/` (the production archive Worker, a path it does not route), `https://mcp.holocrnlib.com/mcp` (behind Cloudflare Access until Sprint 08), `http://127.0.0.1:9/mcp` (nothing listens), and `https://mcp.deepwiki.com/mcp` (another vendor's MCP server). Every case sends the literal bearer `holo_not_a_real_key`, never a real key
+- **doors_not_serving** (public_api): four real addresses that do not serve the archive door correctly, observed 2026-11-04: `https://holocron-archive.justin-d51.workers.dev/` (the production archive Worker, a path it does not route), `https://mcp.holocrnlib.com/mcp` (behind Cloudflare Access until Sprint 09), `http://127.0.0.1:9/mcp` (nothing listens), and `https://mcp.deepwiki.com/mcp` (another vendor's MCP server). Every case sends the literal bearer `holo_not_a_real_key`, never a real key
   - POST to the archive root answers HTTP `404` with body `not_found`
   - POST to `https://mcp.holocrnlib.com/mcp` answers HTTP `302` to `hackerpug.cloudflareaccess.com`
   - a connect to `127.0.0.1:9` is refused
@@ -228,7 +228,7 @@ The complete scenarios live in the REQUIREMENT-CONTRACT block at the end of this
 - **consume**: Sprint 01 door admission (packages/archive/src/door/auth.ts): 401 JSON `{code, message, action}` with `WWW-Authenticate: Bearer`. A contract, not an edge
 - **consume**: Sprint 01 `bin/holo clients issue|revoke|list` with `--env preview` (DOOR-007, DOOR-008, CLI-101) and the deployed preview door (DOOR-021)
 - **boundary_contract**: Door verdict (DPRB-001 to MON-003): MON-003 calls `probeDoor({ url: env.DOOR_PROBE_URL, key: env.DOOR_PROBE_KEY })` once per cron tick and counts door verdicts apart from page verdicts. Two consecutive `ok:false` door verdicts raise exactly one `holocron: DOOR` message carrying `reason` and `detail`. No door verdict raises `holocron: PAGES` or `holocron: WRONG CONTENT`, and no page verdict raises `holocron: DOOR`. `DOOR_KEY_REFUSED` is a door alert: it means the monitor can no longer see the door. The door-only alert proof is MON-003's MON-DOOR-ONLY-ALERT. DPRB-001 owns no alert proof and writes no alert, incident or targets file.
-- **boundary_contract**: Address: `DOOR_PROBE_URL` = `https://holocron-archive.justin-d51.workers.dev/mcp`, a var of the monitor Worker, until Sprint 08 repoints it to `https://mcp.holocrnlib.com/mcp` after Access is lifted. The probe goes out over the public internet, never through a service binding, so it sees what an outside agent sees.
+- **boundary_contract**: Address: `DOOR_PROBE_URL` = `https://holocron-archive.justin-d51.workers.dev/mcp`, a var of the monitor Worker, until Sprint 09 repoints it to `https://mcp.holocrnlib.com/mcp` after Access is lifted. The probe goes out over the public internet, never through a service binding, so it sees what an outside agent sees.
 - **boundary_contract**: Key: production client `monitor` with scope `archive:read` only. `tools/list` is not filtered by scope (endpoint.ts lines 267-279), so no write or share scope is needed. The secret exists only in the monitor Worker's secret `DOOR_PROBE_KEY`; nobody holds a copy. To replace it, run `holo clients revoke monitor`, then run the issue-and-pipe step again.
 - **boundary_contract**: D1 sanity: each admitted request reads `client_keys` and writes `last_used_at` (auth.ts lines 210-221). A healthy minute therefore advances the `monitor` row's LAST USED, and a D1 failure surfaces as `DOOR_HTTP` `HTTP 500`.
 - **boundary_contract**: Runtime: the module imports only web-standard APIs and the SDK, so it runs in Node (these lanes, any caller on the laptop) and in workerd (the monitor). MON-001 sets the monitor's `compatibility_flags: ["global_fetch_strictly_public"]`. Cloudflare's error table says that without it a fetch from one Worker to another on the same zone answers error 1042. The probe would then read `DOOR_HTTP` `HTTP 404 error code: 1042` while the door is healthy, which merged step 9's `door ok` would expose.
@@ -377,7 +377,7 @@ AGENTS.md: add `DOOR_PROBE_KEY` (the monitor Worker's secret holding the `monito
    ]
   },
   "doors_not_serving": {
-   "description": "four real addresses that do not serve the archive door correctly, observed 2026-11-04: `https://holocron-archive.justin-d51.workers.dev/` (the production archive Worker, a path it does not route), `https://mcp.holocrnlib.com/mcp` (behind Cloudflare Access until Sprint 08), `http://127.0.0.1:9/mcp` (nothing listens), and `https://mcp.deepwiki.com/mcp` (another vendor's MCP server). Every case sends the literal bearer `holo_not_a_real_key`, never a real key",
+   "description": "four real addresses that do not serve the archive door correctly, observed 2026-11-04: `https://holocron-archive.justin-d51.workers.dev/` (the production archive Worker, a path it does not route), `https://mcp.holocrnlib.com/mcp` (behind Cloudflare Access until Sprint 09), `http://127.0.0.1:9/mcp` (nothing listens), and `https://mcp.deepwiki.com/mcp` (another vendor's MCP server). Every case sends the literal bearer `holo_not_a_real_key`, never a real key",
    "seed_method": "public_api",
    "records": [
     "POST to the archive root answers HTTP `404` with body `not_found`",

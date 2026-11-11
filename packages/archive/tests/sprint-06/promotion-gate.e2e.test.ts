@@ -67,7 +67,7 @@ const SHIP_PREFIX = 'hm-ship-';
 const SHARE_PAGE = 'https://docs.holocrnlib.com/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328';
 
 /** The sprint whose locked flows this package owns. */
-const SPRINT_ID = 'sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble';
+const SPRINT_ID = 'sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble';
 /**
  * Where this sprint's locked flows declare their artifact:
  * `.tmp/<sprint-id>/e2e-evidence/<flow-id>.json`, resolved against this checkout's

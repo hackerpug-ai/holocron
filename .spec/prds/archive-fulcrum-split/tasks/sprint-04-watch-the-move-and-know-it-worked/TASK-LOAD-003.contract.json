@@ -31,7 +31,7 @@
   "prd_refs": [
    "UC-MIGR-01 AC-2",
    "CAP-MIGR-01",
-   "planning-defaults: Cutover write pause (delta import timed so Sprint 07 has a measured number)",
+   "planning-defaults: Cutover write pause (delta import timed so Sprint 08 has a measured number)",
    "risk 15"
   ],
   "touches_capabilities": [
@@ -191,7 +191,7 @@
     "test_function": "LOAD-DELTA-TIMING",
     "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-d1-delta.test.ts -t \"LOAD-DELTA-TIMING\"",
     "positive_example": "the delta run prints a JSON summary with `seconds`, and for each of documents, sources, passages a `rows` and `rowsPerSecond` above 0, and a re-run with no change prints `delta: 0 documents changed, 0 documents new` with no write statement sent",
-    "red_input": "a delta that prints no timing, or prints one total with no per-table rows per second, so Sprint 07 cannot extrapolate against its 10-minute pause bound",
+    "red_input": "a delta that prints no timing, or prints one total with no per-table rows per second, so Sprint 08 cannot extrapolate against its 10-minute pause bound",
     "test_tier": "integration",
     "verification_service": "the real Cloudflare D1 REST API against a private D1 from the LOAD-001 factory",
     "unit_test_justified": null,
@@ -424,7 +424,7 @@
     "test_function": "LOAD-DELTA-TIMING",
     "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-d1-delta.test.ts -t \"LOAD-DELTA-TIMING\"",
     "positive_example": "the delta run prints a JSON summary with `seconds`, and for each of documents, sources, passages a `rows` and `rowsPerSecond` above 0, and a re-run with no change prints `delta: 0 documents changed, 0 documents new` with no write statement sent",
-    "red_input": "a delta that prints no timing, or prints one total with no per-table rows per second, so Sprint 07 cannot extrapolate against its 10-minute pause bound",
+    "red_input": "a delta that prints no timing, or prints one total with no per-table rows per second, so Sprint 08 cannot extrapolate against its 10-minute pause bound",
     "test_tier": "integration",
     "verification_service": "the real Cloudflare D1 REST API against a private D1 from the LOAD-001 factory",
     "unit_test_justified": null,
@@ -651,7 +651,7 @@
    ],
    "interaction_notes": [
     "REVISION: a content change bumps `documents.revision`; a job at the old revision closes `SUPERSEDED_BY_REVISION` in the worker and makes no provider call.",
-    "TIMING: the number Sprint 07 needs is rows per second against a full-size archive; MOVE-008 prints it from this summary.",
+    "TIMING: the number Sprint 08 needs is rows per second against a full-size archive; MOVE-008 prints it from this summary.",
     "The fixture writes its exports through `bundle.ts` like LOAD-002; the second export is the first with 3 paragraphs appended, 2 further files and 35 files untouched."
    ]
   },

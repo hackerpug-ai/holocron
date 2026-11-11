@@ -3,7 +3,7 @@
  "provenance": {
   "planner": "cloudflare-workers-planner",
   "proposed_by": "cloudflare-workers-planner",
-  "proposal_path": "/Users/justinrich/Projects/holocron/.tmp/kb-sprint-tasks-plan/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble-round/fusion/cloudflare-workers-planner.part1.json",
+  "proposal_path": "/Users/justinrich/Projects/holocron/.tmp/kb-sprint-tasks-plan/sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble-round/fusion/cloudflare-workers-planner.part1.json",
   "proposal_sha256": "611e2a0f3a4cc265b21e1303c26b3a22c149bd47a771fb8acb0d40e8685d7207"
  },
  "planner_json": {
@@ -61,7 +61,7 @@
    "an incident is marked notified only after the webhook answers 2xx; a refused POST is retried on the next minute and never dropped",
    "the webhook address, the canary address and the door key are Worker secrets: never in vars, logs, error text or source",
    "the monitor probes the canary page and the door only: no Fulcrum host, no service binding, no tunnel (the hive link stays one way)",
-   "DOOR_PROBE_URL is the archive Worker's own workers.dev address, https://holocron-archive.justin-d51.workers.dev/mcp, because mcp.holocrnlib.com stays behind Cloudflare Access until Sprint 08; Sprint 08 repoints this one var",
+   "DOOR_PROBE_URL is the archive Worker's own workers.dev address, https://holocron-archive.justin-d51.workers.dev/mcp, because mcp.holocrnlib.com stays behind Cloudflare Access until Sprint 09; Sprint 09 repoints this one var",
    "a door verdict never feeds `holocron: PAGES` or `holocron: WRONG CONTENT`, and a page verdict never feeds `holocron: DOOR`; two consecutive `ok:false` door verdicts raise one `holocron: DOOR` message carrying the verdict's `reason` and `detail`; a refused key (DOOR_KEY_REFUSED) is a door alert",
    "probe_results.target is `pages` or `door`; the canary marker is the var CANARY_MARKER = holocron-canary-serving"
   ],
@@ -84,7 +84,7 @@
    "strictly": [
     "Name the cases `FLOW-ARCH05-health-alert-pages`, `FLOW-ARCH05-wrong-content-alert`, `MON-RECOVERED-ONCE`, `MON-WEBHOOK-RETRY`, `MON-NO-FULCRUM-HOST`, `MON-TITLES-NAMED-PER-CLASS` and `MON-DOOR-ONLY-ALERT` at the start of their `it()` titles, in `page-alerts.test.ts`.",
     "The flows run on throwaway Workers from MON-002 and wait for the monitor's real cron. Never fire the cron by hand and never write a `probe_results` row from the test.",
-    "`DOOR_PROBE_URL` is the archive Worker's own `workers.dev` address (set by MON-001); Sprint 08 repoints this one var."
+    "`DOOR_PROBE_URL` is the archive Worker's own `workers.dev` address (set by MON-001); Sprint 09 repoints this one var."
    ]
   },
   "specification": {
@@ -1783,13 +1783,13 @@
   "verification_gates": [
    {
     "gate": "RED FLOW-ARCH05-health-alert-pages",
-    "command": "python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir .spec/prds/archive-fulcrum-split/tasks/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble --flow FLOW-ARCH05-health-alert-pages --expect red",
+    "command": "python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir .spec/prds/archive-fulcrum-split/tasks/sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble --flow FLOW-ARCH05-health-alert-pages --expect red",
     "expected": "exit non-zero: today packages/monitor does not exist: `pnpm -C packages/monitor exec vitest run tests/integration/page-alerts.test.ts` finds no package, and no Worker is probing anything",
     "positive_example": "the monitor tree as it stands before this task's code, with the test written"
    },
    {
     "gate": "RED FLOW-ARCH05-wrong-content-alert",
-    "command": "python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir .spec/prds/archive-fulcrum-split/tasks/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble --flow FLOW-ARCH05-wrong-content-alert --expect red",
+    "command": "python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir .spec/prds/archive-fulcrum-split/tasks/sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble --flow FLOW-ARCH05-wrong-content-alert --expect red",
     "expected": "exit non-zero: today no monitor exists, and a page that answers 200 without its marker raises nothing anywhere",
     "positive_example": "the monitor tree as it stands before this task's code, with the test written"
    },

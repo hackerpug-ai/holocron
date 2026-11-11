@@ -3,7 +3,7 @@
  "provenance": {
   "planner": "cloudflare-workers-planner",
   "proposed_by": "cloudflare-workers-planner",
-  "proposal_path": "/Users/justinrich/Projects/holocron/.tmp/kb-sprint-tasks-plan/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble-round/fusion/cloudflare-workers-planner.part1.json",
+  "proposal_path": "/Users/justinrich/Projects/holocron/.tmp/kb-sprint-tasks-plan/sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble-round/fusion/cloudflare-workers-planner.part1.json",
   "proposal_sha256": "611e2a0f3a4cc265b21e1303c26b3a22c149bd47a771fb8acb0d40e8685d7207"
  },
  "planner_json": {

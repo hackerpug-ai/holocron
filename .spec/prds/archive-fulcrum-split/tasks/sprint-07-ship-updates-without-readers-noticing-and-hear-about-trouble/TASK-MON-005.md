@@ -1,6 +1,6 @@
 # MON-005 — One scripted rehearsal proves a refused archive upload, a hive stop and start, a wrong-content page and a door-only break against real throwaway Workers
 
-> Sprint: [`sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble`](./SPRINT.md) · Wave: A
+> Sprint: [`sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble`](./SPRINT.md) · Wave: A
 > AGENT: planner=cloudflare-workers-planner | implementer=cloudflare-workers-implementer | reviewer=cloudflare-workers-reviewer
 > POINTS: 5 · TYPE: FEATURE · PRIORITY: P1
 > PROPOSED-BY: cloudflare-workers-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
@@ -168,13 +168,13 @@ const lines = await poll.stop();
 
 ## AGENT INSTRUCTIONS (TDD Flow)
 
-Read the other Sprint 06 tasks' handoffs first. Write `j-operate.e2e.test.ts` with the control case first and capture its RED. Then capture the journey's RED with `run_flow.py --expect red` once the pieces it needs exist, and turn both GREEN with the locked commands. Never replace a missing piece with a stand-in: report the task blocked with the failing leg instead.
+Read the other Sprint 07 tasks' handoffs first. Write `j-operate.e2e.test.ts` with the control case first and capture its RED. Then capture the journey's RED with `run_flow.py --expect red` once the pieces it needs exist, and turn both GREEN with the locked commands. Never replace a missing piece with a stand-in: report the task blocked with the failing leg instead.
 
 ## ORCHESTRATOR VERIFICATION PROTOCOL (evidence gates)
 
 | Gate | Command | Expected | Positive example |
 |---|---|---|---|
-| RED J-OPERATE | `python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir .spec/prds/archive-fulcrum-split/tasks/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble --flow J-OPERATE --expect red` | exit non-zero: today there is no monitor, no promote command and no `holo hive` | the trunk before the pieces the journey needs have landed, with the test written |
+| RED J-OPERATE | `python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir .spec/prds/archive-fulcrum-split/tasks/sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble --flow J-OPERATE --expect red` | exit non-zero: today there is no monitor, no promote command and no `holo hive` | the trunk before the pieces the journey needs have landed, with the test written |
 | GREEN AC-1 | `pnpm -C packages/archive exec vitest run tests/sprint-06/j-operate.e2e.test.ts -t OPERATE-POLLER-NEGATIVE-CONTROL` | exit 0 | with the target set to mode `down` for 30 seconds the drill's poll records at least 2 lines with status 503, so a zero-failure result can only mean the page answered |
 | GREEN J-OPERATE | `pnpm -C packages/archive exec vitest run tests/sprint-06/j-operate.e2e.test.ts -t J-OPERATE` | exit 0 once every task in available_after has landed | the poll file holds 0 non-200 lines and the sink holds one WRONG CONTENT, one DOOR and two RECOVERED messages |
 | lint (root) | `pnpm biome check --write --no-errors-on-unmatched --diagnostic-level=error packages/archive/tests/sprint-06/j-operate.e2e.test.ts` | exit 0 | the task's files with no error-level diagnostic |
@@ -431,9 +431,9 @@ What did NOT change: the objective and success state, AC-1 and AC-2 with TC-1 to
    "command": "pnpm -C packages/archive exec vitest run tests/sprint-06/j-operate.e2e.test.ts -t J-OPERATE",
    "expected": "the poll file holds 0 samples with a status other than 200, and the sink holds one `holocron: WRONG CONTENT`, one `holocron: DOOR` and two `holocron: RECOVERED` messages and none titled `holocron: PAGES`",
    "evidence_artifacts": [
-    ".tmp/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/e2e-evidence/J-OPERATE.json"
+    ".tmp/sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble/e2e-evidence/J-OPERATE.json"
    ],
-   "completion_boundary": "before Sprint 06 is called done and before Sprint 07 starts"
+   "completion_boundary": "before Sprint 07 is called done and before Sprint 08 starts"
   }
  ]
 }
