@@ -47,7 +47,7 @@
  * Exit: 0 = the reader shows what this command claims; 1 = a named failure.
  */
 
-import { CANARY_MARKER, readCanary } from "./lib/canary.mjs";
+import { CANARY_MARKER, publicOrigin, readCanary } from "./lib/canary.mjs";
 import { die, keyFingerprint, mcpCallTool } from "./lib/platform-mcp-call.mjs";
 
 /** The document title, rendered by the reader as `<h1 class="reading-title">`. */
@@ -79,9 +79,6 @@ const DRILL_BODY = [
 /** The device platform's door, the same default `mint-e2e-share-link.mjs` uses. */
 const DEFAULT_MCP_ORIGIN = "https://holocron.tail011a51.ts.net:44111";
 
-/** The live public reader every claim is confirmed against. */
-const DEFAULT_PUBLIC_ORIGIN = "https://docs.holocrnlib.com";
-
 /** The longest a reader's 60-second edge entry can trail one edit, doubled. */
 const READER_SETTLE_MS = 120_000;
 
@@ -100,9 +97,7 @@ const ORIGIN_MCP_URL = (
   process.env.ORIGIN_MCP_URL?.trim() || DEFAULT_MCP_ORIGIN
 ).replace(/\/+$/, "");
 
-const PUBLIC_DOCS_ORIGIN = (
-  process.env.PUBLIC_DOCS_ORIGIN?.trim() || DEFAULT_PUBLIC_ORIGIN
-).replace(/\/+$/, "");
+const PUBLIC_DOCS_ORIGIN = publicOrigin(process.env);
 
 /**
  * The bearer, read once. Fails closed before any HTTP: a canary command with no

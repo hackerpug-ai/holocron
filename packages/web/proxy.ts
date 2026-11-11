@@ -101,8 +101,12 @@ export const CACHE_STATE_HEADER = "x-holocron-cache";
  *
  * Derived per response from the `CF_VERSION_METADATA` binding, never from the
  * request, and absent where the binding is absent (bindings-less dev stacks).
+ *
+ * Private to this file: the reader's copy of the literal lives in
+ * `scripts/lib/canary.mjs`, where `readCanary` reads the header back, so an
+ * `export` here would name a second, non-shared owner of the wire literal.
  */
-export const VERSION_HEADER = "x-holocron-version";
+const VERSION_HEADER = "x-holocron-version";
 
 /**
  * Cloudflare's version-override request header (a Dictionary Structured Header
