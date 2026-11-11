@@ -18,7 +18,10 @@
  * - a `status` that prints a remembered or hard-coded value: the drill case
  *   reads the page itself and requires the drill paragraph with no marker;
  * - a script that prints the bearer: the run's stdout and stderr are searched
- *   for the key's value and must not contain it.
+ *   for the key's value and must not contain it;
+ * - a `break` that edits whatever `CANARY_DOCUMENT_ID` names: the id is proved
+ *   to be the canary document the token addresses before the first write, so an
+ *   id that is not a uuid is refused locally and nothing is sent anywhere.
  *
  * The canary is restored on every exit path — a failed proof never leaves
  * production without its marker.
@@ -358,4 +361,38 @@ describe('RDR-001 — the canary page shows its marker and one command removes a
     ).toBe(1);
     checkpoint('status --token <never minted>', missing, mcpKey);
   }, 120_000);
+
+  it('RDR-001-AC3', () => {
+    // The one case in this file that proves a REFUSAL, so it is also the one
+    // case that must make no request at all: the id is checked before the first
+    // call, and the door is pointed at a port nothing listens on, so a script
+    // that skipped the check would fail with a connection error instead of this
+    // case's named refusal. Nothing is written and no production page is read.
+    const mcpKey = requireEnv('HOLO_KEY_MCP');
+    const refused = runCanary(['break'], {
+      ...process.env,
+      HOLO_KEY_MCP: mcpKey,
+      CANARY_DOCUMENT_ID: 'not-a-document-uuid',
+      CANARY_TOKEN: PRESPLIT_TOKEN,
+      // A dead port: reaching the door would be this case's own failure.
+      ORIGIN_MCP_URL: 'http://127.0.0.1:9',
+    });
+
+    // 3. TC-6 — an id that is not a uuid is refused by name, before any write.
+    expect(
+      refused.status,
+      `\`break\` exited ${String(refused.status)} on a CANARY_DOCUMENT_ID that is not a uuid: ${refused.stderr}`
+    ).toBe(1);
+    expect(
+      refused.stderr,
+      'the refusal names CANARY_DOCUMENT_ID as the value that disagrees'
+    ).toContain('CANARY_DOCUMENT_ID');
+    expect(refused.stderr, 'the refusal says that nothing was written').toContain(
+      'nothing was written'
+    );
+    expect(refused.lines, 'a refused edit prints neither the edit line nor a status line').toEqual(
+      []
+    );
+    checkpoint('break with a non-uuid CANARY_DOCUMENT_ID', refused, mcpKey);
+  });
 });

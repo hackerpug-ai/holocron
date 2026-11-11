@@ -26,6 +26,12 @@
  * here touches `~/fulcrum`, the database `fulcrum`, the shared non-production
  * database, the unit `fulcrum-hive.service`, the host's router, the
  * `fulcrum-hive-pg` container's settings or the host's pnpm store.
+ *
+ * A world a killed run left behind is reaped before a new one is built
+ * (`reapStaleWorlds`): a flow killed at its own timeout never runs `close()`, so
+ * its directory, unit and database used to survive it. The reaper only removes a
+ * world whose unit is inactive and whose directory is over two hours old, so it
+ * can never take one that is still in use.
  */
 import { type SpawnSyncReturns, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
@@ -53,6 +59,13 @@ const WORLDS_DIR = 'fulcrum-it';
 const DEAD_ARCHIVE_URL = 'http://127.0.0.1:9/mcp';
 /** `r` plus twelve lowercase hex characters: valid in a database, a home and a unit. */
 const RUN_ID_PATTERN = /^r[0-9a-f]{12}$/;
+
+/** A world no run has touched for this long is a world a killed run left behind. */
+const STALE_WORLD_AGE_MINUTES = 120;
+/** What the reap script prints when the host's user manager does not answer. */
+const REAP_UNAVAILABLE = 'systemd-unavailable';
+/** The prefix on the line the reap script prints for each world it removed. */
+const REAPED_PREFIX = 'reaped ';
 
 /** Herdr ends a call, and everything it started, after this many seconds. */
 const HERDR_MAX_TIMEOUT_S = 600;
@@ -209,6 +222,10 @@ export function openPrivateHive(options: OpenPrivateHiveOptions = {}): PrivateHi
       `PRIVATE_HIVE_UNAVAILABLE: ${PG_CONTAINER} did not answer pg_isready -U ${PG_USER} on ${host}: ${text(ready)}`
     );
   }
+
+  // Before a new world is made: remove what a killed run left behind, so a host
+  // that lost a flow to its timeout does not accumulate worlds.
+  reapStaleWorlds(host);
 
   const runId = pickRunId(host);
   const databaseName = `fulcrum_it_${runId}`;
@@ -617,6 +634,83 @@ function pickRunId(host: string): string {
 }
 
 // ── removal ─────────────────────────────────────────────────────────────────
+
+/**
+ * Removes the worlds a killed run left behind.
+ *
+ * A flow killed by its runner never runs `close()`, so its home, its unit and its
+ * database outlive the test that made them; two enabled units and three databases
+ * were found on the host that way. Every world build therefore starts by reaping
+ * what an earlier death left, under three rules that keep the reaper off live work:
+ *
+ * - only a home older than `STALE_WORLD_AGE_MINUTES` is considered, so a world
+ *   that is being provisioned right now is never touched;
+ * - a world whose unit is anything but `inactive` or `failed` is skipped, so a
+ *   world that is running is never touched;
+ * - nothing is judged at all when the host's user manager does not answer, since
+ *   an unreachable systemd reports every unit as unknown, active ones included.
+ *
+ * A reap that cannot run is reported on stderr and does not stop the world being
+ * built: it is hygiene, and it is not this world's work.
+ */
+function reapStaleWorlds(host: string): void {
+  const reaped = runHost(host, reapScript(), { timeoutS: CLOSE_TIMEOUT_S });
+  if (reaped.status !== 0) {
+    process.stderr.write(`PRIVATE_HIVE reap skipped on ${host}: ${text(reaped)}\n`);
+    return;
+  }
+  for (const line of reaped.stdout.split('\n')) {
+    const trimmed = line.trim();
+    if (trimmed === REAP_UNAVAILABLE) {
+      process.stderr.write(
+        `PRIVATE_HIVE reap skipped on ${host}: its user manager did not answer, so no world was judged\n`
+      );
+      continue;
+    }
+    if (trimmed.startsWith(REAPED_PREFIX)) {
+      process.stdout.write(
+        `PRIVATE_HIVE reaped ${trimmed.slice(REAPED_PREFIX.length)} on ${host}\n`
+      );
+    }
+  }
+}
+
+/**
+ * The host script `reapStaleWorlds` runs. One world is removed exactly as
+ * `removeWorld` removes it — unit stopped and disarmed, unit file deleted, database
+ * dropped, home deleted — because the same four things are what a killed `close()`
+ * left behind.
+ */
+function reapScript(): string {
+  return [
+    `root="$HOME/${WORLDS_DIR}"`,
+    '[ -d "$root" ] || exit 0',
+    '# No answer from the user manager means no unit can be proved inactive.',
+    'if ! systemctl --user list-unit-files --no-legend >/dev/null 2>&1; then',
+    `  echo ${REAP_UNAVAILABLE}`,
+    '  exit 0',
+    'fi',
+    'for dir in "$root"/*; do',
+    '  [ -d "$dir" ] || continue',
+    '  id=$(basename "$dir")',
+    `  printf '%s' "$id" | grep -Eq '^r[0-9a-f]{12}$' || continue`,
+    `  [ -n "$(find "$dir" -maxdepth 0 -mmin +${STALE_WORLD_AGE_MINUTES} 2>/dev/null)" ] || continue`,
+    '  unit="fulcrum-hive.$id.service"',
+    '  state=$(systemctl --user show -p ActiveState --value "$unit" 2>/dev/null || true)',
+    '  case "$state" in',
+    '    inactive|failed) ;;',
+    '    "") if [ -e "$HOME/.config/systemd/user/$unit" ]; then continue; fi ;;',
+    '    *) continue ;;',
+    '  esac',
+    '  systemctl --user disable --now "$unit" >/dev/null 2>&1 || systemctl --user stop "$unit" >/dev/null 2>&1 || true',
+    '  rm -f "$HOME/.config/systemd/user/$unit"',
+    `  docker exec ${PG_CONTAINER} dropdb -U ${PG_USER} --if-exists --force fulcrum_it_$id >/dev/null 2>&1 || true`,
+    '  rm -rf "$dir"',
+    `  echo "${REAPED_PREFIX}$id"`,
+    'done',
+    'systemctl --user daemon-reload >/dev/null 2>&1 || true',
+  ].join('\n');
+}
 
 /**
  * Stops and removes every unit whose name holds the run id, drops the database and

@@ -16,7 +16,9 @@
  * `share_document` and `update_document` over POST `{ORIGIN_MCP_URL}/mcp` with
  * `Bearer HOLO_KEY_MCP`, through the shared `lib/platform-mcp-call.mjs` helper
  * (the same envelope handling, timeout and failure discipline the other web
- * drivers use). No database is ever written directly.
+ * drivers use). `break` and `restore` read the document back with `get_document`
+ * first, so an edit is only ever made to the document this file created. No
+ * database is ever written directly.
  *
  * `unshare_document` is deliberately absent: on the device it sets
  * `share_token = null`, so a withdrawn canary cannot come back on the same link
@@ -37,6 +39,14 @@
  * Honesty contract:
  *   - Fails closed BEFORE any HTTP when `HOLO_KEY_MCP` is unset, and names both
  *     variables it needs from `create` when they are missing.
+ *   - `break` and `restore` edit nothing until `CANARY_DOCUMENT_ID` and
+ *     `CANARY_TOKEN` are proved to name the same canary document: the id must be
+ *     a uuid, the document it names must carry this file's own title, and its
+ *     share token must be the one `status` reads. Each edit is then a
+ *     compare-and-swap: `break` only from the healthy body, `restore` only from
+ *     the drill body. A disagreement exits 1 naming the variable at fault and
+ *     writes nothing, so neither command can rewrite a document `create` did not
+ *     make.
  *   - Confirms every edit on the LIVE public reader before exiting 0, waiting at
  *     most 120 seconds (the reader caches each page for 60 seconds). A timeout
  *     exits 1 naming the last observation instead of claiming success.
@@ -185,6 +195,67 @@ function parseToolResult(text, tool) {
   }
 }
 
+/** A body string as a name, for a failure that states both sides of a mismatch. */
+function bodyName(content) {
+  if (content === HEALTHY_BODY) return "the healthy body";
+  if (content === DRILL_BODY) return "the drill body";
+  return "a body this command did not write";
+}
+
+/**
+ * Read the canary back, and refuse unless the id and the token name the same
+ * document `create` made.
+ *
+ * `update_document` replaces the whole body of whatever id it is given, while
+ * the success check after it reads whatever page the token addresses. If those
+ * two values name different documents, an edit would rewrite a real circulating
+ * document and then report success from an unrelated page. Before the first
+ * write, therefore: the id is a uuid, the document it names carries this file's
+ * own title, and its share token is the token the reader is read at. Every
+ * refusal names which of the two variables disagrees.
+ *
+ * Returns the document's current body, which the caller compares against the
+ * one state it may edit.
+ */
+async function requireOwnCanary(mcpKey, documentId, token) {
+  if (!UUID_RE.test(documentId)) {
+    die(
+      `CANARY_DOCUMENT_ID ${JSON.stringify(documentId)} is not a document uuid, so nothing was written — export the value \`node packages/web/scripts/canary-page.mjs create\` printed once`,
+    );
+  }
+
+  const read = await mcpCallTool({
+    originUrl: ORIGIN_MCP_URL,
+    mcpKey,
+    name: "get_document",
+    args: { documentId },
+    throwOnError: true,
+  });
+  const document = parseToolResult(read.text, "get_document");
+  if (document === null || typeof document !== "object") {
+    die(
+      `CANARY_DOCUMENT_ID ${documentId} names no document at ${ORIGIN_MCP_URL}, so nothing was written — it is not the id \`create\` printed`,
+    );
+  }
+
+  const title = typeof document.title === "string" ? document.title : "";
+  if (title !== CANARY_TITLE) {
+    die(
+      `CANARY_DOCUMENT_ID ${documentId} names the document titled ${JSON.stringify(title)}, not the canary ${JSON.stringify(CANARY_TITLE)}, so nothing was written — it is not the id \`create\` printed`,
+    );
+  }
+
+  const shareToken =
+    typeof document.shareToken === "string" ? document.shareToken : "";
+  if (shareToken !== token) {
+    die(
+      `CANARY_TOKEN does not address the document CANARY_DOCUMENT_ID ${documentId} names (its share token is not the one exported), so nothing was written — export the token \`create\` printed for that id`,
+    );
+  }
+
+  return typeof document.content === "string" ? document.content : "";
+}
+
 /** `status` — one read, one line, and 0 only when the page is healthy. */
 async function status(token) {
   const observation = await observe(token);
@@ -195,6 +266,11 @@ async function status(token) {
 /**
  * Edit the canary's body through the real door, then wait for the live reader.
  *
+ * `expectedCurrent` is the one body this edit may replace, which makes the edit a
+ * compare-and-swap: `break` only proceeds from the healthy body and `restore` only
+ * from the drill body, so a command that disagrees with the page's state refuses
+ * instead of writing over whatever is there.
+ *
  * `healthyAfter` is what the page must look like once the edit lands: `false`
  * after `break` (200 without the marker), `true` after `restore`. Anything else
  * after the bound is a failure that names the last observation.
@@ -203,10 +279,18 @@ async function editBody(
   mcpKey,
   documentId,
   token,
+  expectedCurrent,
   content,
   editedLine,
   healthyAfter,
 ) {
+  const current = await requireOwnCanary(mcpKey, documentId, token);
+  if (current !== expectedCurrent) {
+    die(
+      `CANARY_DOCUMENT_ID ${documentId} holds ${bodyName(current)}, but this command only edits ${bodyName(expectedCurrent)}, so nothing was written — run it only on ${bodyName(expectedCurrent)}`,
+    );
+  }
+
   await mcpCallTool({
     originUrl: ORIGIN_MCP_URL,
     mcpKey,
@@ -336,6 +420,8 @@ switch (command) {
       mcpKey,
       requireDocumentId(),
       requireToken(tokenOverride),
+      // Compare-and-swap: `break` only replaces the healthy body.
+      HEALTHY_BODY,
       DRILL_BODY,
       "canary edited: marker removed",
       false,
@@ -346,6 +432,8 @@ switch (command) {
       mcpKey,
       requireDocumentId(),
       requireToken(tokenOverride),
+      // Compare-and-swap: `restore` only replaces the drill body.
+      DRILL_BODY,
       HEALTHY_BODY,
       "canary edited: marker restored",
       true,

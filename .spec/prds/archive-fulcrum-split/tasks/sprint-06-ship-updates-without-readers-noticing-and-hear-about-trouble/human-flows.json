@@ -53,6 +53,7 @@
    "id": "FLOW-ARCH05-fulcrum-update-link-live",
    "manual_physical": false,
    "red_proof": ".tmp/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/e2e-evidence/FLOW-ARCH05-fulcrum-update-link-live.red.log",
+   "timeout_min": 45,
    "run_cmd": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/hive/update-link-live.test.ts -t \"FLOW-ARCH05-fulcrum-update-link-live\"",
    "scope": "task",
    "surface_policy": ".spec/e2e-policy/hive-update-reader-surface.json",
