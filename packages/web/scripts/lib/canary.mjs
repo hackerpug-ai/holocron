@@ -18,6 +18,26 @@
 /** The single literal that means "this page is serving its content". */
 export const CANARY_MARKER = "holocron-canary-serving";
 
+/** The live public reader, the one origin every canary driver judges a page on. */
+export const DEFAULT_PUBLIC_ORIGIN = "https://docs.holocrnlib.com";
+
+/**
+ * The public reader's origin, normalised once.
+ *
+ * `PUBLIC_DOCS_ORIGIN` is an operator override, so it is trimmed and a blank
+ * value falls back to `DEFAULT_PUBLIC_ORIGIN`. Trailing slashes are stripped so
+ * every page URL is `${origin}/d/${token}` and never `${origin}//d/${token}`.
+ *
+ * @param {Record<string, string | undefined>} [env] where to read the override from
+ * @returns {string} the origin, without a trailing slash
+ */
+export function publicOrigin(env = process.env) {
+  return (env.PUBLIC_DOCS_ORIGIN?.trim() || DEFAULT_PUBLIC_ORIGIN).replace(
+    /\/+$/,
+    "",
+  );
+}
+
 /** One reader round trip is a slow page, not a hung probe. */
 const READ_TIMEOUT_MS = 10_000;
 

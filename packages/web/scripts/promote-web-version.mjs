@@ -67,7 +67,7 @@ import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { CANARY_MARKER, readCanary } from "./lib/canary.mjs";
+import { CANARY_MARKER, publicOrigin, readCanary } from "./lib/canary.mjs";
 
 /** `packages/web`, resolved from this file, never from the caller's directory. */
 const WEB_DIR = path.resolve(
@@ -77,9 +77,6 @@ const WEB_DIR = path.resolve(
 
 /** The Worker's name, as the version-override dictionary keys it. */
 const WORKER_NAME = "holocron-web";
-
-/** The live public reader the canary is judged on. */
-const DEFAULT_PUBLIC_ORIGIN = "https://docs.holocrnlib.com";
 
 /**
  * How long a candidate may take to answer as itself.
@@ -270,9 +267,7 @@ if (!token) {
   );
 }
 
-const origin = (
-  process.env.PUBLIC_DOCS_ORIGIN?.trim() || DEFAULT_PUBLIC_ORIGIN
-).replace(/\/+$/, "");
+const origin = publicOrigin(process.env);
 
 // ── Build, upload, enter at 0%, judge. ───────────────────────────────────────
 
