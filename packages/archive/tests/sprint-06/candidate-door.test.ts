@@ -31,6 +31,7 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { lineValue } from '../../scripts/wrangler-output.mjs';
 import { catalog } from '../../src/door/catalog';
 import { dispositions } from '../../src/door/dispositions';
 import { holo } from '../harness/holo-cli';
@@ -61,9 +62,6 @@ const PREVIEW_WORKER_HOST =
 
 /** A 36-character UUID: the only shape a version id has. */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-
-/** ANSI escapes, built without a control character in the source. */
-const ANSI_ESCAPE = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g');
 
 /** A `holo_` secret: no log line this file reads may hold one. */
 const SECRET_SHAPE = /holo_[A-Za-z0-9_-]{8,}/;
@@ -157,16 +155,6 @@ function activePreviewVersion(): string {
   if (active === undefined) throw new Error('unreachable: the active version was undefined');
   expect(active).toMatch(UUID);
   return active;
-}
-
-/** The value that follows `prefix` on its own line, stripped of ANSI escapes. */
-function lineValue(output: string, prefix: string): string | null {
-  const plain = output.replace(ANSI_ESCAPE, '');
-  const line = plain
-    .split('\n')
-    .map((candidate) => candidate.trim())
-    .find((candidate) => candidate.startsWith(prefix));
-  return line === undefined ? null : line.slice(prefix.length).trim();
 }
 
 /**
