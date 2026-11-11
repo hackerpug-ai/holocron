@@ -31,9 +31,10 @@
  *   node scripts/status.mjs --since 30m           # plus a window count
  *   node scripts/status.mjs --database <name> --worker <name>   # a run-scoped one
  *
- * The verdict itself is `verdictOf`, exported so a test can pin it without
- * spawning wrangler. Importing this module runs nothing: the command only runs
- * when this file is the entry point.
+ * The two rules behind the verdict — `configurationOf` (is the monitor set up at
+ * all?) and `verdictOf` (alive, silent, or unconfigured?) — are exported so a test
+ * can pin them without spawning wrangler. Importing this module runs nothing: the
+ * command only runs when this file is the entry point.
  */
 
 import { spawnSync } from 'node:child_process';
@@ -231,6 +232,42 @@ function missingFromDetails(rows) {
   return REQUIRED_SECRETS.filter((name) => named.has(name));
 }
 
+/**
+ * The setup question, from the Worker's secret names and the newest probe row per
+ * target: is the monitor unconfigured, and which required names are absent?
+ *
+ * A monitor is unconfigured when it cannot watch the reader's page: a blocking
+ * secret is absent, the pages probe recorded `unconfigured`, or every target did.
+ * A door-only gap is not that — the pages are still watched, and the
+ * `door unconfigured` line says so.
+ *
+ * `secretNames` is `null` when the Worker's own secret list could not be read; the
+ * names then come from the probe rows' own `… is not installed` details instead,
+ * so an unreadable secret list costs a name, never the verdict.
+ */
+export function configurationOf({ secretNames, rows }) {
+  const latest = rows ?? [];
+  const missing =
+    secretNames === null ? null : REQUIRED_SECRETS.filter((name) => !secretNames.includes(name));
+  const blocking =
+    missing === null ? [] : missing.filter((name) => BLOCKING_SECRETS.includes(name));
+  // The last row for the target wins, exactly as the `byTarget` map the printed
+  // `pages` line reads does. The query returns one row per target, so this only
+  // decides what happens if that ever stops being true.
+  const pages = latest.filter((row) => String(row.target ?? '') === 'pages').at(-1);
+  const pagesUnconfigured = String(pages?.class ?? '') === 'unconfigured';
+  const allUnconfigured =
+    latest.length > 0 && latest.every((row) => String(row.class ?? '') === 'unconfigured');
+
+  return {
+    unconfigured: blocking.length > 0 || pagesUnconfigured || allUnconfigured,
+    missing:
+      missing !== null
+        ? missing
+        : missingFromDetails(latest.filter((row) => String(row.class ?? '') === 'unconfigured')),
+  };
+}
+
 function main() {
   const argv = process.argv.slice(2);
   const options = { database: DEFAULT_DATABASE, worker: DEFAULT_WORKER, since: null };
@@ -269,8 +306,6 @@ function main() {
 
   const now = Date.now();
   const secretNames = readSecretNames(options.worker);
-  const missing =
-    secretNames === null ? null : REQUIRED_SECRETS.filter((name) => !secretNames.includes(name));
 
   let latest;
   let lastHeartbeat;
@@ -321,7 +356,6 @@ function main() {
     const at = Number(row.at);
     return Number.isFinite(at) ? Math.max(newest, at) : newest;
   }, Number.NEGATIVE_INFINITY);
-  const unconfiguredRows = latest.filter((row) => String(row.class ?? '') === 'unconfigured');
 
   console.log(`pages ${pages === undefined ? 'none yet' : String(pages.class ?? 'unknown')}`);
   console.log(`door ${door === undefined ? 'none yet' : String(door.class ?? 'unknown')}`);
@@ -345,18 +379,11 @@ function main() {
   // secret is absent, the pages probe recorded `unconfigured`, or every target
   // did. A door-only gap is not that — the pages are still watched, and the
   // `door unconfigured` line above says so.
-  const blocking =
-    missing === null ? [] : missing.filter((name) => BLOCKING_SECRETS.includes(name));
-  const pagesUnconfigured = String(pages?.class ?? '') === 'unconfigured';
-  const allUnconfigured =
-    latest.length > 0 && latest.every((row) => String(row.class ?? '') === 'unconfigured');
-  const unconfigured = blocking.length > 0 || pagesUnconfigured || allUnconfigured;
+  const { unconfigured, missing } = configurationOf({ secretNames, rows: latest });
 
   const verdict = verdictOf({
     unconfigured,
-    // The names come from the Worker's own secret list when it can be read, and
-    // from the probe rows' own `… is not installed` details when it cannot.
-    missing: missing !== null ? missing : missingFromDetails(unconfiguredRows),
+    missing,
     lastProbeAt,
     lastHeartbeat,
     now,
@@ -384,7 +411,8 @@ function main() {
 
 /**
  * Only run the command when this file is the entry point: a test imports
- * `verdictOf`, and importing it must not spawn wrangler, print or exit.
+ * `configurationOf` and `verdictOf`, and importing them must not spawn wrangler,
+ * print or exit.
  */
 const invokedAsEntryPoint =
   process.argv[1] !== undefined && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
