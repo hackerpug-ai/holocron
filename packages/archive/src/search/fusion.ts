@@ -1,6 +1,6 @@
 /**
  * TOOL-003's ranking half: how a query's words reach the index, how a query's
- * literal tokens reach the titles, and how those ranks become one order.
+ * literal tokens reach the titles, and how those signals become one order.
  *
  * `hybrid.ts` passed the whole question to FTS5, where adjacent terms are ANDed,
  * so a natural-language question answered nothing from the word half unless one
@@ -12,94 +12,88 @@
  * | query                                     | `search_fts` | target rank among the first 100 |
  * |-------------------------------------------|--------------|---------------------------------|
  * | `latest AI tooling digest for 2026-11-04`  | 0            | absent                          |
- * | `2026-11-04`                               | 4            | 8th of 10                       |
- * | `What's New Analysis 2026-11-04`           | 1            | 2nd of 10                       |
+ * | `2026-11-04`                               | 4 documents  | 8th of 10                       |
+ * | `What's New Analysis 2026-11-04`           | 1 document   | 2nd of 10                       |
  *
  * The date was never in the word half's reach — `passages_fts` indexes a
- * passage's text and situating header, never its document's title, and the title
- * is where a digest carries the date a reader types — and when the word half
- * answered nothing the meaning half alone decided, which put the right digest
- * behind 100 documents that read almost exactly like it.
+ * passage's text and situating header and no JOINed column — and when the word
+ * half answered nothing the meaning half alone decided, which put the right
+ * digest behind 100 documents that read almost exactly like it.
  *
- * This module adds the three rules that measurement asks for, and nothing else:
+ * This module owns the three decisions that measurement asks for, as pure
+ * functions, so each is pinned by a test that fails if it is deleted:
  *
- * 1. **A relaxed word query.** The ANDed query stays the first attempt, because
- *    a query whose words all appear in one passage is answered best by exactly
- *    that passage. When it answers NOTHING **and the meaning half has no score to
- *    offer either**, the word half asks again with the significant terms ORed
- *    (`toRelaxedFtsQuery` in `search.ts`), so a natural-language question is
- *    answered by the passages that hold the most of it instead of by none. FTS5's
- *    own `rank` is bm25, whose inverse document frequency is what makes the RARE
- *    terms decide that order — the "drop to the rarest terms" reading of the same
- *    rule, computed by the index rather than guessed here.
- *
- *    The gate on the meaning half is measured, not cautious. `1/(60+rank)` cannot
- *    say how good a match was, so one shared ordinary word carries the same weight
- *    as a document the vector index put first: on `TOOL-003-FILTERED-CORPUS`,
+ * 1. **Whether the word half asks a second, relaxed question** (`wordPlan`). The
+ *    ANDed query stays the first attempt, because a query whose words all appear
+ *    in one passage is answered best by exactly that passage. A relaxed ORed
+ *    attempt is worth making only when the ANDed query answered nothing AND the
+ *    meaning half has no score to offer. The second half of that condition is
+ *    measured: `1/(60+rank)` cannot say how good a match was, so at fusion weight
+ *    one shared ordinary word carries the same weight as a document the vector
+ *    index put first. On `TOOL-003-FILTERED-CORPUS`,
  *    `signalling across long distances with reflected sunlight` shares `across`
- *    with 64 filler passages, and an ORed fallback at fusion weight lifted them
- *    over the heliograph the index ranked first. Words are therefore the recall
- *    floor for an archive the meaning half cannot see (no vector read, a fresh
- *    archive, a read that came back empty), and never a second ranker over
- *    documents it did read — and when they ARE that floor they carry
- *    `FALLBACK_WORD_WEIGHT`, because the ranks they compete with there are
- *    passage-id order.
- * 2. **A title channel.** A document whose TITLE carries a literal token of the
- *    query — a calendar date, an id — is read from `documents.title` and joins
- *    the fusion with a weight that dominates both other channels. Document titles
- *    are not in any FTS5 index and a migration is not needed to search them: the
- *    archive holds one row per document, and the literal is matched as a
- *    substring of the lowercased title, which is exactly how a typed date
- *    (`2026-11-04`, hyphens included) differs from the tokenized `2026 11 04`
- *    that FTS5 would compare.
- * 3. **Identity first.** A query that IS a document id, or IS a document title,
- *    names one document; that document is read by identity and carries a weight
- *    above every title-literal hit, so it still answers first.
+ *    with 64 filler passages and the fallback lifted them over the heliograph the
+ *    index ranked first. When the fallback does speak, every rank it competes with
+ *    is passage-id order (a passage whose vector could not be read still holds a
+ *    rank), so it carries `FALLBACK_WORD_WEIGHT`.
+ * 2. **How a title match orders the answer** (`compareRank`, `rankCandidates`). A
+ *    document whose title carries a literal token of the query — a date, an id —
+ *    is promoted to a tier ABOVE every document without one, and a document the
+ *    caller NAMED (its whole title) sits above that. The tier is an ORDER rather
+ *    than an added bonus, and that is deliberate: an additive weight can always be
+ *    outbid by arithmetic it does not know about, and this one was — with the word
+ *    fallback active a non-title document reached `3/61 + 1/61`, above a literal
+ *    tier's `3/61`. Ordering by tier first cannot be outbid by anything the two
+ *    channels score, and a fused `score` stays exactly what the channels measured,
+ *    which is what the wire's `score` field has always meant.
+ * 3. **When a title match is the `exact` tier** (`titleTier` in `title-leg.ts`). A
+ *    query that IS a document's whole title names that document — but only when
+ *    the name is specific enough to be a name. `Overview` is one term in eight
+ *    characters and must not outrank a document both channels ranked first, so the
+ *    top tier needs two terms or a title of at least
+ *    `EXACT_TITLE_MIN_LENGTH`; below that the document falls to the literal tier
+ *    (if the token is literal-shaped) or to no tier at all, and the two channels
+ *    decide.
  *
- * The arithmetic that makes the title channel dominate, and worth stating
- * because it is the whole fix for the measured ranking defect:
- *
- * - both existing channels together score at most `2/(RRF_K+1)` (rank 0 on each)
- *   whenever the word channel runs at fusion weight — which is every state but the
- *   fallback's, and the fallback is reachable only when the meaning channel scored
- *   nothing at all;
- * - a literal title hit scores `LITERAL_TITLE_WEIGHT/(RRF_K+1)`, above that sum;
- * - an identity hit scores `EXACT_TITLE_WEIGHT/(RRF_K+1)`, above a literal hit
- *   that also took rank 0 on both other channels.
- *
- * So no document without the typed date in its title can outrank one that has it,
- * however close the meaning half thinks the other documents are — and among the
- * documents that do carry it, the two real channels still decide, because the
- * title tier is FLAT: a date cannot say which of two digests from that date the
- * reader meant, so an arbitrary intra-tier order (title length, id order) must not
- * be allowed to overrule what the passage and the vector index measured.
+ * Within one tier the two real channels decide, because a date cannot say which of
+ * two digests from that day the reader meant, so an arbitrary intra-tier order
+ * (title length, id order) must not overrule what the passage index and the vector
+ * index measured.
  *
  * Nothing here reads a database, a provider or the Workers runtime: the fusion is
  * arithmetic over ids this package already has, and the text rules are pure, so
- * `tests/sprint-04/search-recall-fusion.test.ts` pins them without infrastructure.
+ * `tests/sprint-04/search-recall-fusion.test.ts` pins them without infrastructure —
+ * and that lane runs in CI (`.github/workflows/archive-door.yml`, the
+ * `search-recall` job), not only on a machine with a Cloudflare account.
  */
-import type { TitleTier } from './title-leg';
 
-/** The device's fusion constant: one channel's contribution is `1/(K+rank)`. */
+/** The device's fusion constant: one channel's contribution is `weight/(K+rank)`. */
 export const RRF_K = 60;
 
 /**
- * The weight a document whose title carries a literal token of the query earns.
+ * How a document joined the title channel.
  *
- * It is a WEIGHT on a channel, not a new scheme: `1/(K+rank)` is still the only
- * shape a rank takes, and this is what that channel's rank-0 hit is worth. Three
- * is the smallest integer that dominates both other channels at once
- * (`3/(K+1) > 2/(K+1)`), with a whole unit of headroom so a later change to the
- * two channels' own weights cannot silently demote a title hit.
+ * `exact` — the query is that document's id, or its whole (specific) title.
+ * `literal` — the document's title contains a literal token of the query.
+ * `none` — it did not join.
  */
-export const LITERAL_TITLE_WEIGHT = 3;
+export type TitleTier = 'none' | 'exact' | 'literal';
 
 /**
- * The weight a document the caller named by identity (its id, or its whole
- * title) earns. Above a literal hit that also took rank 0 on both other
- * channels: `6/(K+1) > (3+1+1)/(K+1)`.
+ * The weight the RELAXED word channel earns when it is the only evidence left.
+ *
+ * The relaxed channel is reachable only when the ANDed query answered nothing AND
+ * the meaning half scored nothing (`wordPlan`), and in that state the meaning
+ * channel's own ranks are not evidence: `readMeaningCandidates` appends a passage
+ * whose vector it could not read at score 0, and that passage still takes a rank in
+ * the channel, in passage-id order. A word channel at weight one would tie with
+ * that noise instead of ordering it — measured on the `TOOL-003-RELAXED-FLOOR`
+ * fixture, where two documents holding different words of one question scored
+ * identically because each collected one word rank and one id-order rank. Above
+ * one, the words decide, and there is nothing scored to displace because the gate
+ * already established that nothing was.
  */
-export const EXACT_TITLE_WEIGHT = 6;
+export const FALLBACK_WORD_WEIGHT = 3;
 
 /** The words an ORed fallback drops, because they summon every document. */
 export const STOPWORDS: ReadonlySet<string> = new Set([
@@ -218,12 +212,12 @@ export function significantTerms(text: string): string[] {
  * True when `token` is a literal a reader types to name ONE thing: a calendar
  * date, a document id, or a commit-ish hex id.
  *
- * These are the tokens worth dominating the fusion for, and the test is about the
+ * These are the tokens worth promoting a title for, and the test is about the
  * token's SHAPE rather than about a word list, because a token's shape is what
  * makes it discriminative: `2026-11-04` names one day, `d40f6342` names one
  * commit, while `analysis` names a genre. A capitalised word is deliberately NOT
  * in this set — `AI`, `New` and `Analysis` are capitalised in the very titles this
- * fix has to rank, and dominating on those would hand the tier to a genre instead
+ * fix has to rank, and promoting on those would hand the tier to a genre instead
  * of to the day the reader asked for.
  */
 export function isLiteralToken(token: string): boolean {
@@ -245,39 +239,100 @@ export function literalTokens(text: string): string[] {
   return literals;
 }
 
+/** What the word half should do for one query. */
+export type WordPlan = {
+  /** True when the relaxed ORed question should be asked. */
+  readonly relaxed: boolean;
+  /**
+   * The word channel's weight. 1 when the plan keeps the ANDed query (whether or
+   * not it answered), `FALLBACK_WORD_WEIGHT` when the relaxed question is asked.
+   */
+  readonly weight: number;
+};
+
 /**
- * The score one title tier adds to a passage's fused score.
+ * The word half's decision, in one place, so deleting any part of it fails a test.
  *
- * `none` is exactly zero, so a query whose titles match nothing is scored by the
- * two channels alone — the arithmetic this module replaced is unchanged for it.
+ * - The ANDed query answered and the meaning half scored: keep the ANDed answer at
+ *   fusion weight. This is the shape every existing answer has, and it must not
+ *   move.
+ * - The ANDed query answered and the meaning half scored NOTHING: keep it at fusion
+ *   weight too. The words are the only evidence there, and they always were.
+ * - The ANDed query answered nothing and the meaning half scored: do NOT relax.
+ *   Measured, twice: a word channel at fusion weight lets one shared ordinary word
+ *   tie or beat a document the vector index read (`across` in 64 filler passages
+ *   against the heliograph on `TOOL-003-FILTERED-CORPUS`), and a natural-language
+ *   question is then answered by a mundane word rather than by its meaning. The
+ *   question is not unanswered in this state — the meaning half answered it.
+ * - The ANDed query answered nothing and nothing was scored: relax, and let the
+ *   words carry `FALLBACK_WORD_WEIGHT`, because the ranks they are up against are
+ *   passage-id order rather than evidence.
  */
-export function titleWeight(tier: TitleTier): number {
-  if (tier === 'exact') return EXACT_TITLE_WEIGHT / (RRF_K + 1);
-  if (tier === 'literal') return LITERAL_TITLE_WEIGHT / (RRF_K + 1);
+export function wordPlan(input: {
+  readonly andedAnswered: boolean;
+  readonly meaningScored: boolean;
+}): WordPlan {
+  if (input.meaningScored) return { relaxed: false, weight: 1 };
+  return input.andedAnswered
+    ? { relaxed: false, weight: 1 }
+    : { relaxed: true, weight: FALLBACK_WORD_WEIGHT };
+}
+
+/** A candidate's place in the answer: the title tier first, then the fused score. */
+export function tierRank(tier: TitleTier): number {
+  if (tier === 'exact') return 2;
+  if (tier === 'literal') return 1;
+  return 0;
+}
+
+/** One candidate as the ranking reads it. */
+export type RankableCandidate = {
+  /** The document (or source) id, and the last tie-break. */
+  readonly key: string;
+  readonly tier: TitleTier;
+  /** The fused score, exactly what the two channels measured. */
+  readonly score: number;
+};
+
+/**
+ * Which candidate ranks first, without the key tie-break.
+ *
+ * Negative when `left` ranks before `right`. The title tier decides before any
+ * score does — that is the whole promotion rule, and ordering is what makes it
+ * un-outbiddable: a candidate with `tier: 'literal'` and a fused score of 0 ranks
+ * above one with `tier: 'none'` that took rank 0 on both channels (`2/(K+1)`),
+ * however large the latter's number is.
+ */
+export function compareRank(
+  left: { readonly tier: TitleTier; readonly score: number },
+  right: { readonly tier: TitleTier; readonly score: number }
+): number {
+  const byTier = tierRank(right.tier) - tierRank(left.tier);
+  if (byTier !== 0) return byTier;
+  if (right.score !== left.score) return right.score - left.score;
   return 0;
 }
 
 /**
- * The weight the RELAXED word channel earns when it is the only evidence left.
- *
- * The relaxed channel is reachable only when the ANDed query answered nothing AND
- * the meaning half scored nothing (`hybrid.ts` decides that gate), and in that
- * state the meaning channel's own ranks are not evidence: `readMeaningCandidates`
- * appends a passage whose vector it could not read at score 0, and that passage
- * still takes a rank in the channel, in passage-id order. A word channel at weight
- * one would tie with that noise instead of ordering it — measured on the
- * `TOOL-003-RELAXED-FLOOR` fixture, where two documents holding different words of
- * one question scored identically because each collected one word rank and one
- * id-order rank. Above one, the words decide, and there is nothing scored to
- * displace because the gate already established that nothing was.
+ * The answer's order: tier, then fused score, then the id — a total order, so two
+ * identical calls never answer differently.
  */
-export const FALLBACK_WORD_WEIGHT = 3;
+export function compareCandidates(left: RankableCandidate, right: RankableCandidate): number {
+  const rank = compareRank(left, right);
+  if (rank !== 0) return rank;
+  return left.key < right.key ? -1 : left.key > right.key ? 1 : 0;
+}
+
+/** Sorts candidates into the answer's order, without mutating the input. */
+export function rankCandidates<T extends RankableCandidate>(candidates: readonly T[]): T[] {
+  return [...candidates].sort(compareCandidates);
+}
 
 /** One candidate's fused score: `weight/(K+rank)` per channel, a missing channel scoring 0. */
 export function fusePassages(channels: {
   readonly vectorIds: readonly string[];
   readonly lexicalIds: readonly string[];
-  /** The word channel's weight. 1 for the ANDed query, `FALLBACK_WORD_WEIGHT` for the relaxed one. */
+  /** The word channel's weight, from `wordPlan`. */
   readonly lexicalWeight?: number;
 }): Map<string, number> {
   const fused = new Map<string, number>();

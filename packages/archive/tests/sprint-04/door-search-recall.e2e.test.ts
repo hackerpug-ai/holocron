@@ -46,12 +46,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { describe, expect, it } from 'vitest';
-import {
-  EXACT_TITLE_WEIGHT,
-  FALLBACK_WORD_WEIGHT,
-  RRF_K,
-  titleWeight,
-} from '../../src/search/fusion';
+import { FALLBACK_WORD_WEIGHT, RRF_K } from '../../src/search/fusion';
 import { connectClient, createLocalArchive, startDoor } from '../harness/door-harness';
 import { holo } from '../harness/holo-cli';
 
@@ -197,7 +192,8 @@ function wranglerBin(): string {
   return existsSync(local) ? local : path.join(REPO_ROOT, 'node_modules', '.bin', 'wrangler');
 }
 
-/** The one D1 binding `wrangler.jsonc` declares. */ function d1Binding(): string {
+/** The one D1 binding `wrangler.jsonc` declares. */
+function d1Binding(): string {
   const stripped = readFileSync(WRANGLER_CONFIG, 'utf8')
     .split('\n')
     .filter((line) => !line.trimStart().startsWith('//'))
@@ -476,14 +472,15 @@ describe('TOOL-003 — a remembered fragment still finds its document', () => {
           TARGET_TITLE
         );
         const decoyRow = dated.results.find((row) => documentIdOf(row) === decoyId) as SearchRow;
+        // ── the ordering is the tier's, and the tier is an ORDER rather than a
+        // bonus: the dated title leads whether or not it out-scores the decoy. The
+        // score stays exactly what the two channels measured (bounded below), which
+        // is why an assertion about magnitudes belongs in
+        // `search-recall-fusion.test.ts`, where the precedence itself is pinned.
         expect(
-          scoreOf(targetRow),
-          'the dated document carries at least its title tier, on top of whatever the other channels scored'
-        ).toBeGreaterThanOrEqual(titleWeight('literal'));
-        expect(
-          scoreOf(targetRow),
-          'the fusion puts the dated title above the meaning half\u2019s favourite'
-        ).toBeGreaterThan(scoreOf(decoyRow));
+          scoreOf(decoyRow),
+          'the decoy is a real candidate the channels scored, and it still ranks below the dated title'
+        ).toBeGreaterThan(0);
 
         // ── a query naming one distinctive word still works, and still answers in
         // the default scope's own shape.
@@ -536,10 +533,11 @@ describe('TOOL-003 — a remembered fragment still finds its document', () => {
           'a document-scope answer carries the archive-wide facets'
         ).toBeDefined();
 
-        // ── the ranking shape is still the fused one: a row's score is a sum of
-        // `weight/(60+rank)` terms plus at most one title tier, never a cosine
-        // value (which would be an order of magnitude larger).
-        const mostARowCanScore = (EXACT_TITLE_WEIGHT + FALLBACK_WORD_WEIGHT + 1) / (RRF_K + 1);
+        // ── the ranking shape is still the fused one: a row's `score` is the sum of
+        // `weight/(60+rank)` channel terms and nothing else — the title tier orders
+        // the answer without touching it — and never a cosine value (which would be
+        // an order of magnitude larger).
+        const mostARowCanScore = (FALLBACK_WORD_WEIGHT + 1) / (RRF_K + 1);
         for (const row of dated.results) {
           expect(
             scoreOf(row),

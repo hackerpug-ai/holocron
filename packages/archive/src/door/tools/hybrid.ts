@@ -16,33 +16,35 @@
  *   document (document scope) or source (default scope) keeps its BEST passage's
  *   score, never a sum, so a document with many mediocre passages cannot outrank
  *   one strong match.
- * - The word half asks TWICE. The ANDed query (`toFtsQuery`) is the first question
- *   and stays the only question when it answers, because a query whose every word
- *   sits in one passage is best answered by exactly that passage. When it answers
- *   nothing AND the meaning half has no score to offer, the question is asked again
- *   with the significant terms ORed (`toRelaxedFtsQuery`): a natural-language
- *   question spreads its words over a document, ANDing them answers none of it, and
- *   measured on the live rehearsal archive `latest AI tooling digest for 2026-11-04`
- *   answered 0 rows that way while its document sat in the archive, fully embedded.
- *   The "no score to offer" half of that condition is measured too: at fusion weight
- *   one shared ordinary word outranks the document the vector index ranks first
- *   (64 passages of filler carrying `across` beat the heliograph on
- *   `TOOL-003-FILTERED-CORPUS`), so the relaxed words are a recall floor for an
- *   archive the meaning half cannot see, never a second ranker over documents it
- *   read.
+ * - The word half asks TWICE, and `wordPlan` (`src/search/fusion.ts`) decides when.
+ *   The ANDed query (`toFtsQuery`) is the first question and stays the only question
+ *   when it answers, because a query whose every word sits in one passage is best
+ *   answered by exactly that passage. When it answers nothing AND the meaning half
+ *   has no score to offer, the question is asked again with the significant terms
+ *   ORed (`toRelaxedFtsQuery`): a natural-language question spreads its words over a
+ *   document, ANDing them answers none of it, and measured on the live rehearsal
+ *   archive `latest AI tooling digest for 2026-11-04` answered 0 rows that way while
+ *   its document sat in the archive, fully embedded. The "no score to offer" half of
+ *   that condition is measured too: at fusion weight one shared ordinary word
+ *   outranks the document the vector index ranks first (64 passages of filler
+ *   carrying `across` beat the heliograph on `TOOL-003-FILTERED-CORPUS`), so the
+ *   relaxed words are a recall floor for an archive the meaning half cannot see,
+ *   never a second ranker over documents it read.
  * - A document whose TITLE carries a literal token of the query — a date, an id —
- *   joins the fusion with a weight that dominates both legs, and a document the
- *   caller NAMED (its id, or its whole title) dominates a literal hit in turn. The
- *   weights, the arithmetic that makes them dominate and why the tier is flat are
- *   `src/search/fusion.ts`; the reads are `src/search/title-leg.ts`. Titles are not
- *   in `passages_fts` (external-content over `passages` cannot carry a joined
- *   column) and the archive needs no migration for this: the title is read from
- *   `documents` and the literal is compared as a substring of the lowercased
- *   title, which is the only comparison that sees a typed `2026-11-04` as one
- *   token instead of FTS5's `2026 11 04`.
+ *   is promoted to a tier the ORDER reads before any score, and a document the
+ *   caller NAMED (its id, or a specific whole title) sits in the tier above it. The
+ *   tier is an order rather than a bonus because an added weight can be outbid by
+ *   arithmetic it does not know about, and this one was; `src/search/fusion.ts`
+ *   states the rule and why. Titles are not in `passages_fts` (external-content over
+ *   `passages` cannot carry a joined column) and the archive needs no migration for
+ *   this: the title is read from `documents` and the literal is compared as a
+ *   substring of the lowercased title, which is the only comparison that sees a
+ *   typed `2026-11-04` as one token instead of FTS5's `2026 11 04`. Which tier a
+ *   match earns is `title-leg.ts`'s `titleTier`, including the guard that keeps a
+ *   one-word query off the `exact` tier.
  * - The title channel can only ADD candidates. A query with no literal token, no
- *   document id and no whole-title match promotes nothing, so such a query is
- *   scored exactly as it was before this channel existed.
+ *   document id and no specific whole-title match promotes nothing, so such a query
+ *   is ordered exactly as it was before this channel existed.
  * - Fuse over the ARCHIVE, not over one page of vectors. Vectorize answers at
  *   most 100 ids per query and cannot page, so a page is not the corpus: a page
  *   can be filled by vectors whose passages are gone (an archive whose D1 was
@@ -127,11 +129,13 @@ import {
   type VectorizeBinding,
 } from '../../embedding/space';
 import {
-  FALLBACK_WORD_WEIGHT,
+  compareRank,
   fusePassages,
   literalTokens,
   RRF_K,
-  titleWeight,
+  rankCandidates,
+  type TitleTier,
+  wordPlan,
 } from '../../search/fusion';
 import { readTitleCandidates, type TitleDatabase } from '../../search/title-leg';
 import { refusal, toolFailure } from '../errors';
@@ -267,7 +271,7 @@ type PassageRow = {
   readonly researchType: unknown;
 };
 
-/** One candidate passage with its fused score. */
+/** One candidate passage with its fused score and its document's title tier. */
 type RankedPassage = {
   readonly passageId: string;
   readonly sourceId: string | null;
@@ -280,6 +284,8 @@ type RankedPassage = {
   readonly category: string | null;
   readonly researchType: string | null;
   readonly score: number;
+  /** How the candidate's DOCUMENT joined the title channel. Decides the order. */
+  readonly tier: TitleTier;
 };
 
 /** One UNION-ALL facet row: the vocabulary name and its distinct value. */
@@ -687,7 +693,7 @@ async function readMeaningCandidates(
       dead += 1;
       continue;
     }
-    if (!matchesFilters(asRankedPassage(row, hit.score), admittedFilters)) continue;
+    if (!matchesFilters(asRankedPassage(row, hit.score, 'none'), admittedFilters)) continue;
     ranked.push({ hit, order: ranked.length });
     covered.add(documentIdOf(row));
   }
@@ -763,8 +769,8 @@ async function readMeaningCandidates(
   return { hits: rescored.map(({ hit }) => hit), rows: pageRows };
 }
 
-/** One candidate row in the shape the fusion and the filters read. */
-function asRankedPassage(row: PassageRow, score: number): RankedPassage {
+/** One candidate row in the shape the fusion, the ranking and the filters read. */
+function asRankedPassage(row: PassageRow, score: number, tier: TitleTier): RankedPassage {
   return {
     passageId: passageIdOf(row),
     sourceId: textOrNull(row.sourceId),
@@ -777,6 +783,7 @@ function asRankedPassage(row: PassageRow, score: number): RankedPassage {
     category: textOrNull(row.category),
     researchType: textOrNull(row.researchType),
     score,
+    tier,
   };
 }
 
@@ -916,32 +923,23 @@ export const hybridSearch: DoorToolHandler = async (
 
   // The lexical leg. The caller's text is bound, never spliced into SQL.
   //
-  // The ANDed query is the first question and stays the only question when it
-  // answers: a query whose every word sits in one passage is best answered by
-  // exactly that passage. When it answers NOTHING, and the meaning half has no
-  // score to offer either, the question is asked again with the significant terms
-  // ORed (`toRelaxedFtsQuery`).
-  //
-  // The second half of that condition is not a detail — it is measured. A word
-  // channel at fusion weight lets ONE shared word outrank a document the meaning
-  // half actually read, because the fused score is `1/(60+rank)` no matter how
-  // good the match was: on the `TOOL-003-FILTERED-CORPUS` fixture, the question
-  // `signalling across long distances with reflected sunlight` shares the ordinary
-  // word `across` with 64 passages of public filler, and an ORed fallback carried
-  // those passages over the heliograph the vector index ranks first. So the words
-  // speak as the recall floor they are meant to be — when the meaning half has
-  // nothing to say — and never as a second ranker over documents it did read.
+  // The ANDed query is the first question: a query whose every word sits in one
+  // passage is best answered by exactly that passage. `wordPlan` decides the rest —
+  // whether a relaxed ORed question is worth asking at all, and what weight the word
+  // channel carries — because that decision is measured and must be pinned by a
+  // test rather than inlined here (see `src/search/fusion.ts`).
   const match = toFtsQuery(query);
   const meaningScored = vectorHits.some((hit) => hit.score !== 0);
   let lexicalIds: string[];
-  let relaxedWords = false;
+  let wordWeight = 1;
   try {
     lexicalIds = match === '' ? [] : await readLexicalIds(ctx, match, pool, filters);
-    if (lexicalIds.length === 0 && !meaningScored) {
+    const plan = wordPlan({ andedAnswered: lexicalIds.length > 0, meaningScored });
+    wordWeight = plan.weight;
+    if (plan.relaxed) {
       const relaxed = toRelaxedFtsQuery(query);
       if (relaxed !== '' && relaxed !== match) {
         lexicalIds = await readLexicalIds(ctx, relaxed, pool, filters);
-        relaxedWords = lexicalIds.length > 0;
       }
     }
   } catch {
@@ -965,16 +963,14 @@ export const hybridSearch: DoorToolHandler = async (
     return readRefusal('the documents table');
   }
 
-  // The fusion: 1/(60+rank) per channel, a missing channel scoring 0. The title
-  // channel is not a rank — it is a tier, added to every passage of the document
-  // it promoted, because within one tier the two real channels must decide. The
-  // relaxed word channel carries `FALLBACK_WORD_WEIGHT` because it is reachable
-  // only when the meaning half scored nothing, and the ranks it competes with there
-  // are passage-id order, not evidence.
+  // The fusion: `weight/(60+rank)` per channel, a missing channel scoring 0. The
+  // title channel adds nothing here — it is an ORDER applied after the fusion, and
+  // `src/search/fusion.ts` says why an order cannot be outbid the way an added
+  // weight can.
   const fused = fusePassages({
     vectorIds: vectorHits.map((hit) => hit.id),
     lexicalIds,
-    lexicalWeight: relaxedWords ? FALLBACK_WORD_WEIGHT : 1,
+    lexicalWeight: wordWeight,
   });
 
   const passageIds = [...new Set([...fused.keys(), ...title.passageIds])];
@@ -995,32 +991,33 @@ export const hybridSearch: DoorToolHandler = async (
   }
 
   // One row per document (document scope) or per source (default scope), keeping
-  // the best passage's score rather than a sum. A passage of a promoted document
-  // carries its document's title tier on top of its fused score.
+  // the best passage rather than a sum. A passage carries its DOCUMENT's title tier,
+  // and the tier ranks before the fused score — `compareRank` is the whole promotion
+  // rule, and it is pure so a test can fail when it is removed.
   const best = new Map<string, RankedPassage>();
   for (const row of rows) {
-    const tier = title.tiers.get(documentIdOf(row)) ?? 'none';
-    const score = (fused.get(passageIdOf(row)) ?? 0) + titleWeight(tier);
-    const candidate = asRankedPassage(row, score);
+    const candidate = asRankedPassage(
+      row,
+      fused.get(passageIdOf(row)) ?? 0,
+      title.tiers.get(documentIdOf(row)) ?? 'none'
+    );
     const key =
       scope === 'documents'
         ? candidate.documentId
         : (candidate.sourceId ?? candidate.documentId ?? candidate.passageId);
     const current = best.get(key);
-    if (current === undefined || candidate.score > current.score) best.set(key, candidate);
+    if (current === undefined || compareRank(candidate, current) < 0) best.set(key, candidate);
   }
 
-  const ranked = [...best.entries()]
-    .filter(([, row]) => matchesFilters(row, filters))
-    .sort((left, right) => {
-      if (right[1].score !== left[1].score) return right[1].score - left[1].score;
-      // A stable tie-break, so two equal scores never answer in a different
-      // order between two identical calls.
-      return left[0] < right[0] ? -1 : left[0] > right[0] ? 1 : 0;
-    })
-    .slice(0, limit);
+  const ranked = rankCandidates(
+    [...best.entries()]
+      .filter(([, row]) => matchesFilters(row, filters))
+      .map(([key, row]) => ({ key, tier: row.tier, score: row.score, row }))
+  )
+    .slice(0, limit)
+    .map(({ row }) => row);
 
-  const results = ranked.map(([, row]) =>
+  const results = ranked.map((row) =>
     scope === 'documents' ? asDocumentRow(row) : asSourceRow(row)
   );
 
