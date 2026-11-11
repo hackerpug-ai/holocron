@@ -1344,6 +1344,10 @@
               "by": "sprint_handoff register-implementer"
             }
           ]
+        },
+        "FIX-GATE-06-1": {
+          "status": "completed",
+          "merge_sha": "f4d994c45"
         }
       },
       "questions": [
@@ -1697,6 +1701,41 @@
             "by": "t183"
           },
           "holds": null,
+          "delivered": null
+        },
+        {
+          "qid": "q-06-12",
+          "sprint": "sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble",
+          "task": null,
+          "role": "run",
+          "status": "withdrawn",
+          "asked_at": "2026-11-10T20:31:16-07:00",
+          "cold_read": true,
+          "triage_failures": 0,
+          "forwarded_at": "2026-11-10T20:33:47-07:00",
+          "parked_at": null,
+          "resolved_at": "2026-11-10T20:38:39-07:00",
+          "category": "reboot_or_reinstall",
+          "resolution": {
+            "option": null,
+            "text_sha256": null,
+            "ref": "sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/questions/q-06-12.json",
+            "reason": "premise expired without an answer: the holocron Mac came back on its own at 2026-11-11 03:37 UTC (ssh answers as MacBookPro.lan, uptime 'up 2 mins', Tailscale direct via 192.168.1.130:41641). No power-cycle was needed; the owner had nothing to do. Its Docker daemon is not up yet, so the share links are still down and the sprint has been told to retry rather than hold.",
+            "overturned": false,
+            "kind": "withdrawn",
+            "by": "t1b7"
+          },
+          "holds": {
+            "use_case": "Update one product without breaking the other, and hear about it fast: Independent updates with the previous version kept serving, and an outside-in health watch.",
+            "gate_steps": [
+              "two lines, each `<UTC time> 200`. A live share link is now opened every 10 seconds, and a sample that answers 200 without its expected text would end `content-mismatch` instead.",
+              "`0`. The share link has not failed once since the poll began.",
+              "`0`. Across the refused archive upload, both website and archive promotions, the rollback, and the Fulcrum stop, update and start, the share link failed zero times and never showed different content.",
+              "`0`, then a count of at least 150. The share link opened on every 10-second poll through the whole drill, with its expected content: a sample that answered anything but 200, or 200 without its heading, would have been counted.",
+              "`monitor alive`, `pages ok`, `door ok`, a line `last probe <N>s ago` with N at most 120, and a line `heartbeat <UTC time> (<H> h ago)` with H below 26; the phone shows a message titled `holocron-monitor alive` from today."
+            ],
+            "no_gate_step_why": null
+          },
           "delivered": null
         }
       ]
