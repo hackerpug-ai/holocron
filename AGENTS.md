@@ -15,7 +15,7 @@ orchestrator only.
 | `packages/platform` | Mastra + Hono + Postgres backend. **Fulcrum** is in-process here (`holo.ts` instantiation `fulcrum`), not a separate package |
 | `packages/mcp` | Unified MCP server (`@holocron/mcp-unified`) |
 | `packages/docs-reader` | Cloudflare public document reader (`holocron-docs-reader`) |
-| `packages/web` | Placeholder for a future web client (`@holocron/web`) — no product app code yet |
+| `packages/web` | Next.js on Cloudflare (`@holocron/web`, deployed as `holocron-web`) — the public reader at `docs.holocrnlib.com`, its BFF and UI |
 | `packages/archive` | Cloudflare Worker archive door (`@holocron/archive`, deployed as `holocron-archive`) — the MCP surface at `/mcp` that writes document metadata to D1 and bytes to R2 |
 | `packages/monitor` | Cloudflare Worker health watch (`@holocron/monitor`, deployed as `holocron-monitor`) — its own Worker, its own D1 and its own cron: probes the canary page and the archive door every minute from outside, alerts on two consecutive failures, and posts its own daily sign of life. `pnpm -C packages/monitor run status` reads it |
 
@@ -114,15 +114,9 @@ issue-and-pipe step again. Its run-scoped counterparts in this package's lanes a
 clients minted and revoked by the tests themselves; they are never issued outside the preview
 environment.
 
-Deploy and read it from the package: `pnpm -C packages/monitor run deploy` applies the D1
-migration and then `wrangler deploy` (the Worker has no HTTP surface — `workers_dev` is off and it
-declares no routes — so its cron triggers are the only way in). `pnpm -C packages/monitor run
-status` reads the deployed monitor and prints `pages <class>`, `door <class>`, `last probe <N>s
-ago`, a `heartbeat <UTC time> (<H> h ago)` line (or `heartbeat none yet (first at 15:00 UTC)`), and
-one verdict: `monitor alive` (exit 0), `monitor SILENT` with the last heartbeat it managed (exit 1),
-or `monitor UNCONFIGURED (missing: <names>)` (exit 1). `--since 30m` adds `probes since 30m: <N>
-(failed <N>)`. Silence is computed from the last `heartbeats` row and the `expected_every_s` stored
-beside it, so a stopped cron is visible without a second watcher.
+Deploy and read it through the monitor's entry in § Deploy Policy, which carries the deploy command
+and the status verdict names. It is a separate Worker with its own D1 and its own crons, so no
+archive deploy can stop the watch.
 
 ---
 
@@ -337,11 +331,13 @@ write a shared database, or deploy from a repeated check.
 
 ## When to Deploy
 
-Three deploy surfaces. Identify which your change touches **before reporting any work complete**.
+Four deploy surfaces for product code — the platform, the archive Worker, the web Worker and the
+mobile client — plus the monitor Worker, which deploys on its own. Identify which your change
+touches **before reporting any work complete**.
 
 ### Server (platform) changes — deploy is MANDATORY and agent-owned
 
-Any change to the running holocron services — `services/platform/**`, `holocron-mcp/**`, `services/platform/deploy/**`, the edge worker — is **NOT done until it is rebuilt, deployed on the holocron host, and verified live**. Committed ≠ done. Merged ≠ done. A platform fix that is not deployed is a fix that does not exist.
+Any change to the running holocron services — `packages/platform/**`, `packages/platform/deploy/**`, `packages/mcp/**`, the edge worker — is **NOT done until it is rebuilt, deployed on the holocron host, and verified live**. Committed ≠ done. Merged ≠ done. A platform fix that is not deployed is a fix that does not exist.
 
 *Incident of record (2026-08-27): `store_document`'s declared output schema drifted from the actual async-embedding return payload. The code fix was trivial, but every MCP client kept failing until the image was rebuilt and redeployed — because the running server kept serving the stale schema. The agent's job includes the redeploy.*
 
@@ -362,14 +358,14 @@ scripts/stage-holocron-release.sh \
   --out ".tmp/DEPLOY-<slug>/stage-$(git rev-parse --short HEAD)" \
   --previous-image "$(docker inspect holocron-production-mastra-1 --format '{{.Config.Image}}')"
 # 2. Apply (volume-preserving cold recreate of the 12 services, ~1 min blip; NEVER `down -v`):
-export HOLO_SECRET_STORE_ROOT="$HOME/Projects/holocron/services/platform/config"
-bun services/platform/src/cli/holo.ts deploy:apply --authorize \
+export HOLO_SECRET_STORE_ROOT="$HOME/Projects/holocron/packages/platform/config"
+bun packages/platform/src/cli/holo.ts deploy:apply --authorize \
   --release <staged>/image-lock.json \
   --base-url "https://holocron.tail011a51.ts.net:44111" \
   --target holocron --json
 # 3. Verify LIVE before claiming done: observe the changed behavior on the running server
 #    (e.g. tools/list shows the new outputSchema), then:
-#      bun services/platform/src/cli/holo.ts deploy:verify --portable --json
+#      bun packages/platform/src/cli/holo.ts deploy:verify --portable --json
 # 4. Publish the host line back to GitHub from a laptop (the host cannot push):
 #      git fetch holocron && git push origin holocron/main:main
 ```
@@ -462,12 +458,52 @@ A local `wrangler dev` response is not this check, and neither is an upload: onl
 on a real address answers it. The agent making the change owns this deploy end-to-end and must not
 report completion before the live Worker exhibits the fix.
 
+### Web Worker changes — holocrón-web
+
+Any change to the web Worker (`packages/web/**`, its `wrangler.jsonc`, or the public reader at
+`docs.holocrnlib.com`) is **NOT done until the promoted version serves the canary page**. It deploys
+as `holocron-web`, and `packages/web/wrangler.jsonc` claims `docs.holocrnlib.com` as a custom domain
+with `workers_dev` off. One command is the whole deploy:
+
+```bash
+pnpm -C packages/web run deploy
+```
+
+That command builds, uploads a version that takes no reader traffic, enters it at 0%, judges it by
+reading the canary page through a version override, and only then moves readers to it. It fails closed
+before uploading anything when `CANARY_TOKEN` is unset, so a run with no canary to judge promotes
+nothing. A refusal takes the candidate back out of the deployment and leaves readers on the previous
+version. The printed record — which lines mean `refused`, which mean `promoted`, and the rollback
+command — is documented at the top of `packages/web/scripts/promote-web-version.mjs`; read it instead
+of inferring the outcome from the exit code alone.
+
+A GitHub Release does not deploy the web Worker: no workflow under `.github/workflows/` triggers on a
+release, and none of them deploys this Worker.
+
+### Monitor Worker — deployed and read on its own
+
+The monitor is a separate Worker from the archive (see `packages/monitor/wrangler.jsonc`): its own
+database, its own crons, so no archive deploy can stop the watch and no monitor deploy can stop the
+door. Deploy and read it from the package: `pnpm -C packages/monitor run deploy` applies the D1
+migration and then `wrangler deploy` (the Worker has no HTTP surface — `workers_dev` is off and it
+declares no routes — so its cron triggers are the only way in). `pnpm -C packages/monitor run
+status` reads the deployed monitor and prints `pages <class>`, `door <class>`, `last probe <N>s
+ago`, a `heartbeat <UTC time> (<H> h ago)` line (or `heartbeat none yet (first at 15:00 UTC)`), and
+one verdict: `monitor alive` (exit 0), `monitor SILENT` with the last heartbeat it managed (exit 1),
+or `monitor UNCONFIGURED (missing: <names>)` (exit 1). `--since 30m` adds `probes since 30m: <N>
+(failed <N>)`. Silence is computed from the last `heartbeats` row and the `expected_every_s` stored
+beside it, so a stopped cron is visible without a second watcher. The status read is
+`packages/monitor/scripts/status.mjs`.
+
 ### Client code changes — EAS release
 
-When an orchestrator completes a plan or series of tasks that includes **client code changes** (files in `app/`, `components/`, `hooks/`, `screens/`, `lib/`, or `assets/`), it MUST trigger the client deploy below before reporting completion.
+When an orchestrator completes a plan or series of tasks that includes **client code changes** (files under `packages/mobile/`), it MUST trigger the client deploy below before reporting completion.
 
 ## How to Deploy (client — EAS)
-Deploying creates a GitHub Release, which triggers the EAS Deploy workflow (`.github/workflows/eas-deploy.yml`). The workflow runs quality gates (typecheck + tests), then builds iOS (with App Store submit) and Android in parallel on EAS.
+The build is two package scripts, and nothing else: `pnpm -C packages/mobile run eas:ios` (the
+`production` profile, `--auto-submit` to the App Store) and `pnpm -C packages/mobile run eas:android`
+(the same profile, no submit). A GitHub Release no longer builds the app — no workflow under
+`.github/workflows/` triggers on one. The release records which version shipped:
 
 ```bash
 # 1. Make sure all changes are committed and pushed to main
@@ -486,7 +522,7 @@ gh release create v{X.Y.Z} --generate-notes --title "v{X.Y.Z}"
 - **Major** (`v2.0.0`): Breaking changes, major redesigns
 
 **Do NOT:**
-- Ship a client EAS release for backend-only changes (`services/platform/**` follows the server pipeline above instead)
+- Ship a client EAS release for backend-only changes (`packages/platform/**` follows the server pipeline above instead)
 - Deploy if quality gates (typecheck, tests) are failing locally
 - Skip pushing to `main` before creating the release
 
