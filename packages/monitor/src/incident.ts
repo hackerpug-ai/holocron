@@ -35,29 +35,8 @@ import {
   recoveryMessage,
   sendAlert,
 } from './alert';
-import type { ProbeClass, ProbeResult, TargetId } from './probe';
-
-/** A row as D1 hands it back. */
-export type Row = Record<string, unknown>;
-
-/**
- * The D1 surface this module needs, written structurally.
- *
- * Declared here rather than imported from `@cloudflare/workers-types` so the
- * monitor's own code — and every file the repository's root typecheck reads —
- * stays free of a second, conflicting set of Workers globals.
- */
-export interface D1Statement {
-  bind(...values: readonly (string | number | null)[]): D1Statement;
-  first<T = Row>(): Promise<T | null>;
-  all<T = Row>(): Promise<{ readonly results?: readonly T[] }>;
-  run(): Promise<{ readonly success?: boolean }>;
-}
-
-/** The one binding the rule writes through. */
-export interface MonitorDatabase {
-  prepare(query: string): D1Statement;
-}
+import type { MonitorDatabase } from './db';
+import { FAILURE_CLASSES, type ProbeClass, type ProbeResult, type TargetId } from './probe';
 
 /** Everything one target's evaluation needs, decided by the caller. */
 export interface IncidentContext {
@@ -79,9 +58,6 @@ export interface IncidentOutcome {
   /** How the delivery came out, when a delivery was attempted. */
   readonly delivery?: DeliveryOutcome;
 }
-
-/** The classes that mean "the target is not doing its job". */
-const FAILURE_CLASSES: readonly ProbeClass[] = ['down', 'wrong_content', 'door'];
 
 /** Two consecutive failures, per the receipt bound the sprint sets. */
 const FAILURE_THRESHOLD = 2;
@@ -319,7 +295,9 @@ function rowClass(row: RecentProbe): ProbeClass {
 }
 
 function isFailure(probeClass: ProbeClass): boolean {
-  return FAILURE_CLASSES.includes(probeClass);
+  // The failed set is `probe.ts`'s: one list, so a class that means "the target
+  // is not doing its job" is a failure here and in the heartbeat's count alike.
+  return FAILURE_CLASSES.some((failureClass) => failureClass === probeClass);
 }
 
 /** The class the message is titled for: the probe's own, never a shared one. */

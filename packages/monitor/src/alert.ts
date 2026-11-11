@@ -18,7 +18,7 @@
  * door key. A body names the probed HOST (the operator needs to know which page)
  * and the failure; it never names a path, a query, a token or a key.
  */
-import type { ProbeClass, TargetId } from './probe';
+import { FAILURE_CLASSES, type ProbeClass, type TargetId } from './probe';
 
 /** The classes that get their own title. `unconfigured` deliberately has none. */
 export type AlertClass = 'down' | 'wrong_content' | 'door' | 'recovered';
@@ -49,9 +49,9 @@ export function titleFor(alertClass: ProbeClass | AlertClass | string): string {
 
 /** Which class a failing target raises. `recovered` is never a probe's class. */
 export function alertClassFor(probeClass: ProbeClass): AlertClass | null {
-  return probeClass === 'down' || probeClass === 'wrong_content' || probeClass === 'door'
-    ? probeClass
-    : null;
+  // Membership in `probe.ts`'s one failed set, not a second copy of it: a class
+  // added there raises an alert here without this lookup being edited.
+  return FAILURE_CLASSES.find((failureClass) => failureClass === probeClass) ?? null;
 }
 
 /** One message, ready to POST. */
@@ -131,7 +131,7 @@ export function recoveryMessage(facts: RecoveryFacts): AlertMessage {
 }
 
 /** What a delivery attempt came to. */
-export type DeliveryOutcome = 'sent' | 'refused' | 'unconfigured' | 'no_body';
+export type DeliveryOutcome = 'sent' | 'refused' | 'unconfigured';
 
 /** One alert POST's whole budget. The receiver is one HTTP call. */
 const SEND_TIMEOUT_MS = 10_000;

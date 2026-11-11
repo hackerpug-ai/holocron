@@ -30,15 +30,14 @@ import {
 } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import type { FetchLike } from '@modelcontextprotocol/sdk/shared/transport.js';
 import { ErrorCode, ListToolsResultSchema, McpError } from '@modelcontextprotocol/sdk/types.js';
+import { sealDetail } from './probe';
+import { oneLine } from './text';
 
 /** The `serverInfo.name` the archive door answers. Any other name is not this door. */
 const DOOR_SERVER_NAME = 'holocron-archive';
 
 /** The probe's own budget when the caller names none: one minute's watch, ten seconds of wait. */
 const DEFAULT_TIMEOUT_MS = 10_000;
-
-/** A verdict's `detail` is quoted in an alert and stored in D1, so it is cut here. */
-const DETAIL_LIMIT = 200;
 
 /** How much of an HTTP failure's body survives: enough for `error code: 1042`. */
 const BODY_LIMIT = 80;
@@ -311,20 +310,15 @@ function textOf(error: unknown): string {
   return oneLine(String(error));
 }
 
-/** Collapses every whitespace run to one space: a detail is one line in an alert. */
-function oneLine(text: string): string {
-  return text.replace(/\s+/g, ' ').trim();
-}
-
 /**
- * Scrubs and cuts a detail before it leaves the probe.
+ * Scrubs a detail before it leaves the probe, then hands it to the monitor's one
+ * detail rule.
  *
  * The order is the contract's: first every occurrence of the key becomes
- * `[key]`, then the text is cut to `DETAIL_LIMIT` characters. An empty key is
- * left alone — replacing `''` would insert the marker between every character.
+ * `[key]`, then `sealDetail` flattens the text onto one line and cuts it to
+ * `DETAIL_LIMIT` characters. An empty key is left alone — replacing `''` would
+ * insert the marker between every character.
  */
 function seal(detail: string, key: string): string {
-  const flattened = oneLine(detail);
-  const scrubbed = key === '' ? flattened : flattened.split(key).join('[key]');
-  return scrubbed.length > DETAIL_LIMIT ? scrubbed.slice(0, DETAIL_LIMIT) : scrubbed;
+  return sealDetail(key === '' ? detail : detail.split(key).join('[key]'));
 }

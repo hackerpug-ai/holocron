@@ -24,6 +24,7 @@
  *    address before it leaves, because a detail is stored in D1 and quoted in an
  *    alert, and the canary address is a secret.
  */
+import { oneLine, reasonOf, speakable } from './text';
 
 /** The two things the monitor watches. `probe_results.target` carries one of these. */
 export type TargetId = 'pages' | 'door';
@@ -36,6 +37,14 @@ export type TargetId = 'pages' | 'door';
  * so a half-configured monitor cannot page the operator about its own setup.
  */
 export type ProbeClass = 'ok' | 'down' | 'wrong_content' | 'door' | 'unconfigured';
+
+/**
+ * The single answer to "which classes mean a probe failed".
+ *
+ * `unconfigured` is deliberately absent: a target whose address or key the deploy
+ * did not install is a setup gap, not an outage.
+ */
+export const FAILURE_CLASSES = ['down', 'wrong_content', 'door'] as const;
 
 /** One probe's answer, and the row it becomes. */
 export interface ProbeResult {
@@ -69,7 +78,7 @@ const BODY_READ_LIMIT_BYTES = 64 * 1024;
 const DEFAULT_MARKER = 'holocron-canary-serving';
 
 /** A detail is stored and quoted, so it is cut here. */
-const DETAIL_LIMIT = 200;
+export const DETAIL_LIMIT = 200;
 
 /**
  * Probes the canary page and resolves exactly one result. Never rejects.
@@ -137,7 +146,7 @@ function result(
     target: 'pages',
     class: probeClass,
     httpStatus,
-    detail: seal(detail),
+    detail: sealDetail(detail),
     at: now(),
   };
 }
@@ -194,59 +203,13 @@ async function discard(response: Response): Promise<void> {
 }
 
 /**
- * A thrown value as one harmless phrase.
+ * One flattened, cut line: a detail is a single line in a row and in an alert.
  *
- * The address is scrubbed out of whatever the runtime said, because a fetch
- * failure names the endpoint it failed on in some runtimes and that endpoint is
- * a Worker secret. A timeout is named by its own classification rather than by
- * a message, so it reads the same in workerd and in Node.
+ * The one detail rule both probes use: `door-probe.ts` scrubs its key out first
+ * and hands the result here, so a detail is flattened and cut in exactly one
+ * place and the length it may reach is `DETAIL_LIMIT` wherever it came from.
  */
-export function reasonOf(error: unknown, address?: string, timeoutMs?: number): string {
-  const name = error instanceof Error ? error.name : '';
-  if (name === 'TimeoutError' || name === 'AbortError') {
-    return timeoutMs === undefined ? 'timeout' : `timeout after ${timeoutMs} ms`;
-  }
-  const message = error instanceof Error ? error.message : String(error);
-  const flat = message === '' ? 'no answer' : message;
-  return scrubAddresses(flat, address);
-}
-
-/**
- * Removes every address from a line of text.
- *
- * Two passes, because a message may carry either shape: the exact address the
- * caller knows about, and any URL the runtime printed of its own accord. What
- * survives is the part that helps — `connect ECONNREFUSED` — and never a host.
- */
-export function scrubAddresses(text: string, address?: string): string {
-  let scrubbed = text;
-  if (address !== undefined && address !== '') {
-    scrubbed = scrubbed.split(address).join('[target]');
-    const host = hostOf(address);
-    if (host !== null) scrubbed = scrubbed.split(host).join('[target]');
-  }
-  return scrubbed.replace(/https?:\/\/\S+/g, '[target]');
-}
-
-/** A URL's host, or null when it is not a URL. Never throws. */
-export function hostOf(address: string | undefined): string | null {
-  if (address === undefined || address === '') return null;
-  try {
-    return new URL(address).host;
-  } catch {
-    return null;
-  }
-}
-
-/** One flattened, cut line: a detail is a single line in a row and in an alert. */
-function seal(detail: string): string {
-  const flattened = detail.replace(/\s+/g, ' ').trim();
+export function sealDetail(detail: string): string {
+  const flattened = oneLine(detail);
   return flattened.length > DETAIL_LIMIT ? flattened.slice(0, DETAIL_LIMIT) : flattened;
-}
-
-/** A trimmed string, or null when the value is absent or blank. */
-export function speakable(value: string | undefined): string | null {
-  if (typeof value !== 'string') return null;
-  const trimmed = value.trim();
-  return trimmed === '' ? null : trimmed;
 }
