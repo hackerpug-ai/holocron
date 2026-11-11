@@ -94,6 +94,7 @@ integration_schedule:
 | SHIP-001 | A broken archive version is refused at the promotion gate, the previous version keeps serving, and a good one moves to full traffic in steps | cloudflare-workers-implementer | FEATURE | 8 | B — BLOCKED |
 | MON-003 | A page that stops serving, serves the wrong thing, or a door that stops answering reaches the operator as one named message within five minutes | cloudflare-workers-implementer | FEATURE | 8 | C — BLOCKED |
 | MON-004 | The monitor sends its own daily sign of life, and a silent or unconfigured monitor says so | cloudflare-workers-implementer | FEATURE | 3 | D — BLOCKED |
+| FIX-GATE-06-1 | The two gate steps' quoted drill lines exist, printed from what the runs observed, and the J-OPERATE poll carries the page's expected text | cloudflare-workers-implementer | FIX | 2 | D — REMEDIATION |
 
 **Waves:** A(7) → B(4) → C(1) → D(1) — 4 waves over 13 tasks (≈3.2 at once). **Blocked by unanswered owner questions (do not dispatch until the owner answers):** DPRB-002, HUPD-001, MON-003, MON-004, MON-005, RDR-001, RDR-003, SHIP-001. **Can land without the answers:** SHIP-002, MON-001, RDR-002, DPRB-001; MON-002 has no owner question but needs MON-001's stack.
 
