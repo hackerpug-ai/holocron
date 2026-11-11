@@ -1,6 +1,6 @@
 # Code-quality roadmap — holocron
 
-Last run: 2026-11-09 — `clean-code-plan sprint sprint-04-watch-the-move-and-know-it-worked --go` (start `aaef9b5b0`, end `b721a2ac4`).
+Last run: 2026-11-10 — `clean-code-plan sprint sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble --go` (start `8b424f18f`, end `a541d2825`).
 
 Previous run: 2026-11-08 — `clean-code-plan sprint sprint-03-fulcrum-runs-on-its-own --go` (start `ef9791ce2`, end `8897dd1cf`); before that, sprint-02 (`32d20afcd`..`9e19367a9`), then 2026-11-06 (`23b656152`..`28f6c45d6`).
 
