@@ -16,6 +16,33 @@
  *   document (document scope) or source (default scope) keeps its BEST passage's
  *   score, never a sum, so a document with many mediocre passages cannot outrank
  *   one strong match.
+ * - The word half asks TWICE. The ANDed query (`toFtsQuery`) is the first question
+ *   and stays the only question when it answers, because a query whose every word
+ *   sits in one passage is best answered by exactly that passage. When it answers
+ *   nothing AND the meaning half has no score to offer, the question is asked again
+ *   with the significant terms ORed (`toRelaxedFtsQuery`): a natural-language
+ *   question spreads its words over a document, ANDing them answers none of it, and
+ *   measured on the live rehearsal archive `latest AI tooling digest for 2026-11-04`
+ *   answered 0 rows that way while its document sat in the archive, fully embedded.
+ *   The "no score to offer" half of that condition is measured too: at fusion weight
+ *   one shared ordinary word outranks the document the vector index ranks first
+ *   (64 passages of filler carrying `across` beat the heliograph on
+ *   `TOOL-003-FILTERED-CORPUS`), so the relaxed words are a recall floor for an
+ *   archive the meaning half cannot see, never a second ranker over documents it
+ *   read.
+ * - A document whose TITLE carries a literal token of the query — a date, an id —
+ *   joins the fusion with a weight that dominates both legs, and a document the
+ *   caller NAMED (its id, or its whole title) dominates a literal hit in turn. The
+ *   weights, the arithmetic that makes them dominate and why the tier is flat are
+ *   `src/search/fusion.ts`; the reads are `src/search/title-leg.ts`. Titles are not
+ *   in `passages_fts` (external-content over `passages` cannot carry a joined
+ *   column) and the archive needs no migration for this: the title is read from
+ *   `documents` and the literal is compared as a substring of the lowercased
+ *   title, which is the only comparison that sees a typed `2026-11-04` as one
+ *   token instead of FTS5's `2026 11 04`.
+ * - The title channel can only ADD candidates. A query with no literal token, no
+ *   document id and no whole-title match promotes nothing, so such a query is
+ *   scored exactly as it was before this channel existed.
  * - Fuse over the ARCHIVE, not over one page of vectors. Vectorize answers at
  *   most 100 ids per query and cannot page, so a page is not the corpus: a page
  *   can be filled by vectors whose passages are gone (an archive whose D1 was
@@ -63,7 +90,8 @@
  *   a delivered document carries its citations there, and a title-only update
  *   would have to chase it.
  * - The caller's text reaches FTS5 only as a bound parameter, through DOOR-011's
- *   `toFtsQuery`. `filters` with no scope is refused `INVALID_INPUT`, never
+ *   `toFtsQuery` and its relaxed sibling, and reaches the title read only as a
+ *   bound parameter too. `filters` with no scope is refused `INVALID_INPUT`, never
  *   silently stripped. `category`, `researchType` and `status` go to
  *   `queryVectors` as a metadata pre-filter AND are re-checked in D1, so a stale
  *   vector-side value costs a miss and never a wrong hit. `isPublic` runs only in
@@ -98,9 +126,17 @@ import {
   ROLE_UNAVAILABLE,
   type VectorizeBinding,
 } from '../../embedding/space';
+import {
+  FALLBACK_WORD_WEIGHT,
+  fusePassages,
+  literalTokens,
+  RRF_K,
+  titleWeight,
+} from '../../search/fusion';
+import { readTitleCandidates, type TitleDatabase } from '../../search/title-leg';
 import { refusal, toolFailure } from '../errors';
 import type { DoorToolContext, DoorToolHandler } from './documents';
-import { toFtsQuery } from './search';
+import { toFtsQuery, toRelaxedFtsQuery } from './search';
 
 /** The `limit` a search without one runs, as the device answered. */
 export const DEFAULT_HYBRID_LIMIT = 20;
@@ -109,7 +145,7 @@ export const DEFAULT_HYBRID_LIMIT = 20;
 export const MAX_HYBRID_LIMIT = 100;
 
 /** The device's fusion constant. `1/(60+rank)` per leg. */
-export const RRF_K = 60;
+export { RRF_K };
 
 /** Each leg's pool is at least this many candidates. */
 export const MIN_CANDIDATE_POOL = 50;
@@ -879,24 +915,69 @@ export const hybridSearch: DoorToolHandler = async (
   const vectorHits = meaning.hits;
 
   // The lexical leg. The caller's text is bound, never spliced into SQL.
+  //
+  // The ANDed query is the first question and stays the only question when it
+  // answers: a query whose every word sits in one passage is best answered by
+  // exactly that passage. When it answers NOTHING, and the meaning half has no
+  // score to offer either, the question is asked again with the significant terms
+  // ORed (`toRelaxedFtsQuery`).
+  //
+  // The second half of that condition is not a detail — it is measured. A word
+  // channel at fusion weight lets ONE shared word outrank a document the meaning
+  // half actually read, because the fused score is `1/(60+rank)` no matter how
+  // good the match was: on the `TOOL-003-FILTERED-CORPUS` fixture, the question
+  // `signalling across long distances with reflected sunlight` shares the ordinary
+  // word `across` with 64 passages of public filler, and an ORed fallback carried
+  // those passages over the heliograph the vector index ranks first. So the words
+  // speak as the recall floor they are meant to be — when the meaning half has
+  // nothing to say — and never as a second ranker over documents it did read.
   const match = toFtsQuery(query);
+  const meaningScored = vectorHits.some((hit) => hit.score !== 0);
   let lexicalIds: string[];
+  let relaxedWords = false;
   try {
     lexicalIds = match === '' ? [] : await readLexicalIds(ctx, match, pool, filters);
+    if (lexicalIds.length === 0 && !meaningScored) {
+      const relaxed = toRelaxedFtsQuery(query);
+      if (relaxed !== '' && relaxed !== match) {
+        lexicalIds = await readLexicalIds(ctx, relaxed, pool, filters);
+        relaxedWords = lexicalIds.length > 0;
+      }
+    }
   } catch {
     return readRefusal('the passage index');
   }
 
-  // The fusion: 1/(60+rank) per leg, a missing leg scoring 0.
-  const fused = new Map<string, number>();
-  vectorHits.forEach((hit, index) => {
-    fused.set(hit.id, (fused.get(hit.id) ?? 0) + 1 / (RRF_K + index + 1));
-  });
-  lexicalIds.forEach((id, index) => {
-    fused.set(id, (fused.get(id) ?? 0) + 1 / (RRF_K + index + 1));
+  // The title channel: the documents the caller named, and the documents whose
+  // titles carry a literal token of the query. `passages_fts` holds no title, and
+  // a digest's title is where the date lives — so this is the only half that can
+  // put `What's New Analysis — 2026-11-04` in front of 187 digests that read like
+  // it. `src/search/fusion.ts` states the weights and why they dominate.
+  let title: Awaited<ReturnType<typeof readTitleCandidates>>;
+  try {
+    title = await readTitleCandidates(
+      databaseOf(ctx) as unknown as TitleDatabase,
+      query,
+      literalTokens(query),
+      filters
+    );
+  } catch {
+    return readRefusal('the documents table');
+  }
+
+  // The fusion: 1/(60+rank) per channel, a missing channel scoring 0. The title
+  // channel is not a rank — it is a tier, added to every passage of the document
+  // it promoted, because within one tier the two real channels must decide. The
+  // relaxed word channel carries `FALLBACK_WORD_WEIGHT` because it is reachable
+  // only when the meaning half scored nothing, and the ranks it competes with there
+  // are passage-id order, not evidence.
+  const fused = fusePassages({
+    vectorIds: vectorHits.map((hit) => hit.id),
+    lexicalIds,
+    lexicalWeight: relaxedWords ? FALLBACK_WORD_WEIGHT : 1,
   });
 
-  const passageIds = [...fused.keys()];
+  const passageIds = [...new Set([...fused.keys(), ...title.passageIds])];
   if (passageIds.length === 0) return emptyAnswer(scope, ctx);
 
   // The rows of the page's candidates were read while the leg checked which of
@@ -914,10 +995,13 @@ export const hybridSearch: DoorToolHandler = async (
   }
 
   // One row per document (document scope) or per source (default scope), keeping
-  // the best passage's score rather than a sum.
+  // the best passage's score rather than a sum. A passage of a promoted document
+  // carries its document's title tier on top of its fused score.
   const best = new Map<string, RankedPassage>();
   for (const row of rows) {
-    const candidate = asRankedPassage(row, fused.get(passageIdOf(row)) ?? 0);
+    const tier = title.tiers.get(documentIdOf(row)) ?? 'none';
+    const score = (fused.get(passageIdOf(row)) ?? 0) + titleWeight(tier);
+    const candidate = asRankedPassage(row, score);
     const key =
       scope === 'documents'
         ? candidate.documentId

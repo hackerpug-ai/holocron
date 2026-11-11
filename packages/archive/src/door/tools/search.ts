@@ -32,6 +32,7 @@
  *   text.
  */
 import { z } from 'zod';
+import { significantTerms } from '../../search/fusion';
 import { refusal, toolFailure } from '../errors';
 import type { DoorToolContext, DoorToolHandler } from './documents';
 
@@ -94,6 +95,38 @@ export function toFtsQuery(text: string): string {
     .filter((term) => term.length > 0)
     .map((term) => `"${term}"`)
     .join(' ');
+}
+
+/**
+ * The same text as a RELAXED FTS5 query: the significant terms, each quoted, joined
+ * by `OR`.
+ *
+ * Adjacent quoted terms are ANDed, so `toFtsQuery` answers only a query whose every
+ * word sits in ONE passage — which is the right first question, and the wrong only
+ * question. A natural-language question spreads its words across a document, so the
+ * ANDed query answers NOTHING for it, and "no passage holds every word" is a recall
+ * failure rather than an empty archive. `hybrid_search` therefore asks with
+ * `toFtsQuery` first and asks with this only when that answered nothing AND the
+ * meaning half has no score to offer — because a word channel at fusion weight lets
+ * one shared ordinary word outrank a document the vector index read (the measured
+ * `TOOL-003-FILTERED-CORPUS` answer), and the words are a recall floor, not a
+ * second ranker. `hybrid.ts` states that condition where it decides it.
+ *
+ * Function words are dropped (`significantTerms`, `src/search/fusion.ts`) because
+ * ORing `for` or `the` would summon every passage; FTS5's own bm25 `rank` then does
+ * the rest of the work, because its inverse document frequency weights a term by how
+ * few rows hold it — the "drop to the rarest terms" rule, computed by the index. A
+ * query made only of function words keeps its own words, so the fallback never
+ * answers nothing for a reason the caller cannot see.
+ *
+ * Quoting is the promise, exactly as in `toFtsQuery`: the terms come from
+ * `significantTerms`, which already removed every double quote, so the result is
+ * always a legal FTS5 expression.
+ */
+export function toRelaxedFtsQuery(text: string): string {
+  return significantTerms(text)
+    .map((term) => `"${term}"`)
+    .join(' OR ');
 }
 
 /**
