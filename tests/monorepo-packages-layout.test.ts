@@ -103,9 +103,12 @@ describe('monorepo packages/ layout (PKG-05)', () => {
     const deployPolicy = agents.slice(policyIdx, policyEnd);
     expect(deployPolicy).toMatch(/^### .*Workers.*$/m);
 
-    // Preview deploys first, production second.
-    const previewIdx = deployPolicy.indexOf('wrangler deploy --env preview');
-    const productionMatch = /^npx wrangler deploy$/m.exec(deployPolicy);
+    // Preview promotes first, production second. SHIP-001 replaced the manual
+    // `npx wrangler deploy` pair with one promotion command that uploads a version,
+    // judges it on its own URL and only then moves traffic, so the preview step is
+    // still the one that must appear before the production step.
+    const previewIdx = deployPolicy.indexOf('pnpm run promote -- --env preview');
+    const productionMatch = /^pnpm run promote$/m.exec(deployPolicy);
     expect(previewIdx).toBeGreaterThan(-1);
     expect(productionMatch).not.toBeNull();
     expect(previewIdx).toBeLessThan(productionMatch?.index ?? -1);

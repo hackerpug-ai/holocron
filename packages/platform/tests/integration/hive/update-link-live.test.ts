@@ -32,7 +32,9 @@
  *
  * No mock, no stub of `fetch`, the CLI or Herdr, no reader served from a local port,
  * no skipped case, and no deleted sample. The suite fails closed when `PLATFORM_IT`
- * is not `1`, and refuses to run against any host but `kamino`.
+ * is not `1`, and refuses to run against any host but `kamino`. The case also stops
+ * itself before its runner would (`CASE_DEADLINE_MS`), so a slow host costs a named
+ * failure whose world is removed, not a SIGKILL that leaves one behind.
  *
  * The case writes its flow's declared artifact
  * (`.tmp/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/e2e-evidence/FLOW-ARCH05-fulcrum-update-link-live.json`)
@@ -101,8 +103,20 @@ const STOPPED_WINDOW_DEADLINE_MS = 180_000;
 /** The success state's floor: at least 12 samples per address. */
 const SAMPLES_MINIMUM = 12;
 
-/** The case's own budget: provisioning, the releases and the poll. */
-const CASE_TIMEOUT_MS = 30 * 60_000;
+/**
+ * The case's own deadline, checked between its steps.
+ *
+ * `human-flows.json` gives this flow `timeout_min: 45`, so its runner kills the
+ * process at 60 × 45 + 300 = 3000 s — and a killed process never runs `close()`.
+ * That is how two enabled units and three databases were found still on the host.
+ * The case therefore stops itself at 40 minutes: a named failure that says how far
+ * it had got, thrown while `finally` still has ten minutes to remove the private
+ * world and write the artifact before anything kills it. Ten minutes is ten times
+ * the longest measured run of this flow (368–414 s).
+ */
+const CASE_DEADLINE_MS = 40 * 60_000;
+/** Vitest's own ceiling: above the case's deadline, below the runner's 3000 s. */
+const CASE_TIMEOUT_MS = 45 * 60_000;
 /** Shipping one release over Herdr; the script's own calls stay under 600 s. */
 const SHIP_TIMEOUT_MS = 30 * 60_000;
 /** A hive verb's own budget, plus room for the host's migration. */
@@ -564,10 +578,10 @@ function runAsync(
 }
 
 /** Ships this worktree to `<home>/releases/<id>` with the real release script. */
-function releaseTo(home: string, id: string): Promise<Receipt> {
+function releaseTo(home: string, id: string, timeoutMs: number): Promise<Receipt> {
   return runAsync('bash', [RELEASE_SCRIPT, '--id', id, '--worktree', REPO_ROOT], {
     env: shippingEnv(home),
-    timeoutMs: SHIP_TIMEOUT_MS,
+    timeoutMs,
   });
 }
 
@@ -697,6 +711,35 @@ describe('FLOW-ARCH05 — a share link keeps opening while Fulcrum updates', () 
       };
       const failures = record.failures;
 
+      /**
+       * The case's own deadline, as a claim between steps: `CASE_DEADLINE_MS` after
+       * the case starts, every long step below asks first and throws `FLOW-ARCH05
+       * DEADLINE` rather than letting the runner kill the process with the world
+       * still on the host.
+       */
+      const startedAtMs = Date.now();
+      const deadlineAtMs = startedAtMs + CASE_DEADLINE_MS;
+      const claim = (step: string): void => {
+        if (Date.now() < deadlineAtMs) return;
+        throw new Error(
+          `FLOW-ARCH05 DEADLINE: the case spent its ${String(
+            Math.round((Date.now() - startedAtMs) / 1000)
+          )} s before '${step}', so it stops here and removes the private world instead of being killed with it`
+        );
+      };
+      /** Sleeps `ms`, ending at the deadline rather than past it. */
+      const wait = async (ms: number, step: string): Promise<void> => {
+        const capped = Math.min(ms, Math.max(0, deadlineAtMs - Date.now()));
+        if (capped > 0) await sleep(capped);
+        claim(step);
+      };
+      /**
+       * One subprocess's budget: never longer than the case has left, so a release
+       * or a hive verb cannot outlive the case's own deadline.
+       */
+      const budget = (ms: number): number =>
+        Math.max(30_000, Math.min(ms, deadlineAtMs - Date.now()));
+
       let world: PrivateHive | null = null;
       let deploymentsBefore: Deployment[] | null = null;
       let deploymentsAfter: Deployment[] | null = null;
@@ -719,7 +762,11 @@ describe('FLOW-ARCH05 — a share link keeps opening while Fulcrum updates', () 
 
         // Release `<run>-a` is already installed by the world; `start` is what an
         // operator runs, and it is what makes the hive idle on that release.
-        const startOnA = holoHive(['start'], { home: world.home, timeoutMs: HIVE_VERB_TIMEOUT_MS });
+        claim('starting the hive on the first release');
+        const startOnA = holoHive(['start'], {
+          home: world.home,
+          timeoutMs: budget(HIVE_VERB_TIMEOUT_MS),
+        });
         record.lifecycle.startOnA = callReceipt(startOnA, Date.now());
         observe('start-a', { status: startOnA.status, line: startOnA.stdout.trim() });
         expect(
@@ -731,6 +778,7 @@ describe('FLOW-ARCH05 — a share link keeps opening while Fulcrum updates', () 
         );
         expect(startOnA.stdout, 'the start names release `<run>-a`').toContain(`${world.runId}-a`);
 
+        claim('reading the first release from the hive status');
         const idleOnA = await statusUntil(world, `${world.runId}-a`);
         record.hiveStatus.before = { facts: idleOnA.facts, reads: idleOnA.reads };
         expect(
@@ -746,6 +794,7 @@ describe('FLOW-ARCH05 — a share link keeps opening while Fulcrum updates', () 
         );
 
         // Both Workers' latest deployment, before the stop.
+        claim('reading both Worker deployments before the stop');
         deploymentsBefore = await latestDeployments();
         record.deployments = { before: deploymentsBefore, after: null };
         observe('deployments-before', {
@@ -760,6 +809,7 @@ describe('FLOW-ARCH05 — a share link keeps opening while Fulcrum updates', () 
         const poll = new ReaderPoll();
         activePoll = poll;
         poll.start();
+        claim('collecting the samples before the stop');
         await poll.waitForTicks(TICKS_BEFORE_STOP, TICKS_BEFORE_STOP * TICK_MS * 3);
 
         const liveBaseline = poll.firstOf(LIVE_URL);
@@ -787,10 +837,11 @@ describe('FLOW-ARCH05 — a share link keeps opening while Fulcrum updates', () 
         ).toEqual(['404', true, false]);
 
         // The stop: the operator's own verb, for this private home only.
+        claim('stopping the hive');
         const stopAt = Date.now();
         const stopCall = holoHive(['stop'], {
           home: world.home,
-          timeoutMs: HIVE_VERB_TIMEOUT_MS,
+          timeoutMs: budget(HIVE_VERB_TIMEOUT_MS),
         });
         const stopExitedAt = Date.now();
         record.lifecycle.stop = {
@@ -831,7 +882,8 @@ describe('FLOW-ARCH05 — a share link keeps opening while Fulcrum updates', () 
 
         // The release: the real script, shipping `<run>-b` to this private home.
         const releaseId = `${world.runId}-b`;
-        const releaseB = await releaseTo(world.home, releaseId);
+        claim(`shipping ${releaseId}`);
+        const releaseB = await releaseTo(world.home, releaseId, budget(SHIP_TIMEOUT_MS));
         record.lifecycle.releaseB = { id: releaseId, ...releaseB };
         observe('release-b', {
           id: releaseId,
@@ -846,7 +898,11 @@ describe('FLOW-ARCH05 — a share link keeps opening while Fulcrum updates', () 
         ).toContain(`released ${releaseId} to ${HIVE_HOST}`);
 
         // The start: the same verb, now on `<run>-b`.
-        const startOnB = holoHive(['start'], { home: world.home, timeoutMs: HIVE_VERB_TIMEOUT_MS });
+        claim(`starting the hive on ${releaseId}`);
+        const startOnB = holoHive(['start'], {
+          home: world.home,
+          timeoutMs: budget(HIVE_VERB_TIMEOUT_MS),
+        });
         const startExitedAt = Date.now();
         record.lifecycle.startOnB = {
           ...callReceipt(startOnB, startExitedAt),
@@ -862,6 +918,7 @@ describe('FLOW-ARCH05 — a share link keeps opening while Fulcrum updates', () 
         );
         expect(startOnB.stdout, 'the hive comes back on release `<run>-b`').toContain(releaseId);
 
+        claim('reading the new release from the hive status');
         const idleOnB = await statusUntil(world, releaseId);
         record.hiveStatus.after = { facts: idleOnB.facts, reads: idleOnB.reads };
         observe('status', {
@@ -876,7 +933,7 @@ describe('FLOW-ARCH05 — a share link keeps opening while Fulcrum updates', () 
         ).toEqual([HIVE_HOST, 'idle', releaseId]);
 
         // 60 seconds after the start, then the poll ends.
-        await sleep(WAIT_AFTER_START_MS);
+        await wait(WAIT_AFTER_START_MS, 'the samples after the start');
         const samples = await poll.stop();
         activePoll = null;
 
@@ -919,6 +976,7 @@ describe('FLOW-ARCH05 — a share link keeps opening while Fulcrum updates', () 
         }
 
         // Both Workers' latest deployment, after the start.
+        claim('reading both Worker deployments after the start');
         deploymentsAfter = await latestDeployments();
         record.deployments = { before: deploymentsBefore, after: deploymentsAfter };
         observe('deployments-after', {
