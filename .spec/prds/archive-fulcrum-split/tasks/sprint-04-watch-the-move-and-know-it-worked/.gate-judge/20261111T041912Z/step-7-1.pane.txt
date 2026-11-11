@@ -1,22 +1,32 @@
 justinrich@laptop holocron % cd /Users/justinrich/Projects/holocron; ssh holocron 'export PATH=/usr/local/bin:$PATH; docker start holocron-production-scheduler-1 && docker ps --filter name=holocron-production-scheduler-1
- --format "{{.Status}}"'; echo "__S7""_DONE__"
+ --format "{{.Status}}"'; echo "exit=$?"; ./bin/holo migrate inventory --source ~/holocron-snapshot; echo "exit=$?"; echo "__S7""_DONE__"
 holocron-production-scheduler-1
 Up Less than a second (health: starting)
+exit=0
+source: snapshot /Users/justinrich/holocron-snapshot (taken 2026-11-11T05:25:52.156Z)
+
+What will move
+  documents 1,895
+  sources 1,878 (where each document came from)
+  passages 11,935 (the searchable pieces each document is cut into)
+  attachments 0 (links from a document to one of its files)
+  file objects 1,155 — 503.5 MB (503,549,928 bytes); bytes found for 1,155 of 1,155
+  share tokens 74 (the public links in circulation; all 74 are live)
+
+What stays behind on purpose
+  retired workloads 270.3 KB (270,336 bytes) — tables for features the new archive does not carry (inference_telemetry)
+  old search vectors 11,935 — the new archive makes a fresh one for every passage, so none are copied
+  chat history 137 conversations, 1,171 chat messages — the new archive has no table for them yet; the old system keeps them and every snapshot holds a copy
+  citations 164 — the new archive has no table for them yet; the old system keeps them and every snapshot holds a copy
+
+What is still unknown
+  withdrawn share links — the old system keeps no record of a link once it is withdrawn, so how many were withdrawn before today cannot be counted
+  which document each of the 1,155 file objects belongs to — the old system links none of them to a document (0 attachments)
+
+Nothing was changed.
+exit=0
 __S7_DONE__
 justinrich@laptop holocron %
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 

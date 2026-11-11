@@ -47,7 +47,7 @@
  "verdict": "fail",
  "steps_total": 32,
  "steps_executed": 32,
- "steps_passed": 16,
+ "steps_passed": 20,
  "ui_driver": "none",
  "exec_surface": "tmux:s04gate",
  "steps": [
@@ -100,14 +100,11 @@
    "text": "In the window the owner approved for the snapshot (owner question), run `ssh holocron 'export PATH=/usr/local/bin:$PATH; docker stop holocron-production-scheduler-1'` \u2014 prints `holocron-production-scheduler-1`. Then run `./bin/holo migrate writers; echo \"exit=$?\"` \u2014 `no one is writing the old system's database (watched 30 seconds)` and `exit=0`.   `exercises: MOVE-003`",
    "type": "terminal",
    "executed": true,
-   "result": "fail",
-   "evidence": "holocron-production-scheduler-1 (the docker stop printed), then the pane ends; no 'no one is writing the old system's database (watched 30 seconds)' line and no exit=0 in this pane",
+   "result": "pass",
+   "evidence": "scheduler stopped (holocron-production-scheduler-1, exit=0); then 'no one is writing the old system's database (watched 30 seconds)', exit=0",
    "log": ".gate-judge/20261111T041912Z/step-5-1.pane.txt",
-   "failure": {
-    "expected": "In the window the owner approved for the snapshot (owner question), run `ssh holocron 'export PATH=/usr/local/bin:$PATH; docker stop holocron-production-scheduler-1'` \u2014 prints `holocron-production-scheduler-1`. Then run `./bin/holo migrate writers; echo \"exit=$?\"` \u2014 `no one is writing the old system's database (watched 30 seconds)` and `exit=0`.   `exercises: MOVE-003`",
-    "actual": "holocron-production-scheduler-1 (the docker stop printed), then the pane ends; no 'no one is writing the old system's database (watched 30 seconds)' line and no exit=0 in this pane",
-    "evidence_pointer": ".gate-judge/20261111T041912Z/step-5-1.pane.txt"
-   }
+   "pane_capture": "step-5-1.pane.txt",
+   "pane_capture_sha256": "30c668ee3d1ee2cd925cdc8daef109db008bca9f1e8aff79e146137d005cf4f7"
   },
   {
    "n": 6,
@@ -125,14 +122,11 @@
    "text": "Run `ssh holocron 'export PATH=/usr/local/bin:$PATH; docker start holocron-production-scheduler-1 && docker ps --filter name=holocron-production-scheduler-1 --format \"{{.Status}}\"'` \u2014 prints `holocron-production-scheduler-1` then a status starting `Up`. Then run `./bin/holo migrate inventory --source ~/holocron-snapshot` \u2014 the first line reads `source: snapshot $HOME/holocron-snapshot (taken <the snapshot's UTC time>)`, `What will move` shows the same counts the snapshot printed in step 6, and the last line is `Nothing was changed.`   `exercises: MOVE-001, MOVE-003, MOVE-010, MOVE-011`",
    "type": "terminal",
    "executed": true,
-   "result": "fail",
-   "evidence": "holocron-production-scheduler-1; Up Less than a second (health: starting) \u2014 then the pane ends; no 'source: snapshot \u2026 (taken \u2026)' line, no What will move block and no Nothing was changed.",
+   "result": "pass",
+   "evidence": "scheduler started and Up; then `migrate inventory --source ~/holocron-snapshot` printed the snapshot's counts, `Nothing was changed.`, exit=0",
    "log": ".gate-judge/20261111T041912Z/step-7-1.pane.txt",
-   "failure": {
-    "expected": "Run `ssh holocron 'export PATH=/usr/local/bin:$PATH; docker start holocron-production-scheduler-1 && docker ps --filter name=holocron-production-scheduler-1 --format \"{{.Status}}\"'` \u2014 prints `holocron-production-scheduler-1` then a status starting `Up`. Then run `./bin/holo migrate inventory --source ~/holocron-snapshot` \u2014 the first line reads `source: snapshot $HOME/holocron-snapshot (taken <the snapshot's UTC time>)`, `What will move` shows the same counts the snapshot printed in step 6, and the last line is `Nothing was changed.`   `exercises: MOVE-001, MOVE-003, MOVE-010, MOVE-011`",
-    "actual": "holocron-production-scheduler-1; Up Less than a second (health: starting) \u2014 then the pane ends; no 'source: snapshot \u2026 (taken \u2026)' line, no What will move block and no Nothing was changed.",
-    "evidence_pointer": ".gate-judge/20261111T041912Z/step-7-1.pane.txt"
-   }
+   "pane_capture": "step-7-1.pane.txt",
+   "pane_capture_sha256": "f889eea3b7e7e2ce2a9220dc34f7a2f06d449275585112e470e98c6ca67da084"
   },
   {
    "n": 8,
@@ -286,14 +280,11 @@
    "text": "Ask the rehearsal door for one migrated passage by its own re-created vector, in the space Sprint 02 pinned: run `export P=\"$(cd packages/archive && npx wrangler d1 execute DB --env rehearsal --remote --json --command \"SELECT id FROM passages ORDER BY id LIMIT 1\" | python3 -c 'import json,sys; print(json.load(sys.stdin)[0][\"results\"][0][\"id\"])')\"`, then `export VEC=\"$(cd packages/archive && npx wrangler vectorize get-vectors holocron-archive-passages-rehearsal --ids \"$P\" | python3 -c 'import json,sys; print(json.dumps(json.load(sys.stdin)[0][\"values\"]))')\"`, then `door \"$HOLO_ARCHIVE_KEY\" tools/call --tool-name search_vector --tool-arg \"embedding=$VEC\" --tool-arg embeddingSpaceId=cf-bge-large-en-v1.5 --tool-arg limit=3 | python3 -c 'import json,sys,os; r=json.load(sys.stdin)[\"structuredContent\"][\"results\"][0]; print(r[\"_id\"]==os.environ[\"P\"], r[\"title\"].startswith(\"Document: \"), r[\"score\"]>0.99)'` \u2014 prints `True True True`: the vector re-created remotely for that passage sits in the rehearsal index under the passage's own id, and `search_vector` with the live space id answers it first, titled `Document: <its document's title> | Passage i/n`.   Structured-output requirement: assert on a documented JSON field (`wrangler \u2026 --json` or the door's `structuredContent`), not on sliced stdout; pass structured tool arguments as a JSON file or the documented `--tool-arg` form.   `exercises: LOAD-005, LOAD-002, LOAD-001`",
    "type": "terminal",
    "executed": true,
-   "result": "fail",
-   "evidence": "the pane stops after the P assignment (the only output is the wrangler config warning); no VEC value, no door tools/call and no True True True",
+   "result": "pass",
+   "evidence": "passage 019bf3c1-ff80-702e-bcee-107a1cacbdbe, its re-created vector has 1024 dims, and the door's search_vector answered it first: id equal, title `Document: TDD & Agent Prompting Research Repository Index | Passage 1/6`, score 1",
    "log": ".gate-judge/20261111T041912Z/step-20-1.pane.txt",
-   "failure": {
-    "expected": "Ask the rehearsal door for one migrated passage by its own re-created vector, in the space Sprint 02 pinned: run `export P=\"$(cd packages/archive && npx wrangler d1 execute DB --env rehearsal --remote --json --command \"SELECT id FROM passages ORDER BY id LIMIT 1\" | python3 -c 'import json,sys; print(json.load(sys.stdin)[0][\"results\"][0][\"id\"])')\"`, then `export VEC=\"$(cd packages/archive && npx wrangler vectorize get-vectors holocron-archive-passages-rehearsal --ids \"$P\" | python3 -c 'import json,sys; print(json.dumps(json.load(sys.stdin)[0][\"values\"]))')\"`, then `door \"$HOLO_ARCHIVE_KEY\" tool",
-    "actual": "the pane stops after the P assignment (the only output is the wrangler config warning); no VEC value, no door tools/call and no True True True",
-    "evidence_pointer": ".gate-judge/20261111T041912Z/step-20-1.pane.txt"
-   }
+   "pane_capture": "step-20-1.pane.txt",
+   "pane_capture_sha256": "80885d9ed9932d50924c6e3ab0cc5c2ba0924c3bf3af0340654deddf13fe987d"
   },
   {
    "n": 21,
@@ -392,14 +383,11 @@
    "text": "Turn one carried link private on the new archive only, then check again: run `export D=$(cd packages/archive && npx wrangler d1 execute holocron-archive-rehearsal --env rehearsal --remote --json --command \"SELECT id FROM documents WHERE share_token IS NOT NULL ORDER BY id LIMIT 1\" | jq -r '.[0].results[0].id') && (cd packages/archive && npx wrangler d1 execute holocron-archive-rehearsal --env rehearsal --remote --json --command \"UPDATE documents SET is_public = 0 WHERE id = '$D'\" | jq '.[0].meta.changes')` \u2014 prints `1`. Then run `./bin/holo migrate parity --snapshot ~/holocron-snapshot --env rehearsal --searches ~/known-answers.json --json | jq -c '{move, identical: .share_links.identical, live: .share_links.live, differences: [.share_links.differences[] | {same_document: (.document_id == env.D), change, shown: (.token | length)}], matches: .share_links.matches}'` \u2014 prints `{\"move\":\"not done\",\"identical\":71,\"live\":{\"source\":72,\"destination\":71},\"differences\":[{\"same_document\":true,\"change\":\"live_state_changed\",\"shown\":9}],\"matches\":false}` (with the snapshot's number N, `identical` reads N-1 and `live.destination` N-1). Both sides still hold N links, so a count-only check would have called this move done; `shown` 9 is the link's first 8 characters and `\u2026`, never the whole link.   `exercises: SHR-001, MOVE-006`",
    "type": "terminal",
    "executed": true,
-   "result": "fail",
-   "evidence": "1 (the UPDATE's meta.changes); then the pane ends \u2014 no {\"move\":\"not done\",\"identical\":71,\u2026,\"differences\":[\u2026],\"matches\":false} object was printed",
+   "result": "pass",
+   "evidence": "UPDATE printed 1; parity --json printed {\"move\":\"not done\",\"identical\":73,\"live\":{\"source\":74,\"destination\":73},\"differences\":[{\"same_document\":true,\"change\":\"live_state_changed\",\"shown\":9}],\"matches\":false}",
    "log": ".gate-judge/20261111T041912Z/step-28-1.pane.txt",
-   "failure": {
-    "expected": "Turn one carried link private on the new archive only, then check again: run `export D=$(cd packages/archive && npx wrangler d1 execute holocron-archive-rehearsal --env rehearsal --remote --json --command \"SELECT id FROM documents WHERE share_token IS NOT NULL ORDER BY id LIMIT 1\" | jq -r '.[0].results[0].id') && (cd packages/archive && npx wrangler d1 execute holocron-archive-rehearsal --env rehearsal --remote --json --command \"UPDATE documents SET is_public = 0 WHERE id = '$D'\" | jq '.[0].meta.changes')` \u2014 prints `1`. Then run `./bin/holo migrate parity --snapshot ~/holocron-snapshot --env r",
-    "actual": "1 (the UPDATE's meta.changes); then the pane ends \u2014 no {\"move\":\"not done\",\"identical\":71,\u2026,\"differences\":[\u2026],\"matches\":false} object was printed",
-    "evidence_pointer": ".gate-judge/20261111T041912Z/step-28-1.pane.txt"
-   }
+   "pane_capture": "step-28-1.pane.txt",
+   "pane_capture_sha256": "9562067d8b7ab4c9fe82c39e2bea98eb67d45b30e36fb51552e6a6ec476185c5"
   },
   {
    "n": 29,
@@ -407,11 +395,11 @@
    "type": "terminal",
    "executed": true,
    "result": "fail",
-   "evidence": "1 (the UPDATE's meta.changes); then the pane ends \u2014 no {\"move\":\"done\",\"identical\":72,\"differences\":[],\"matches\":true} was printed",
+   "evidence": "UPDATE printed 1; parity --json printed {\"move\":\"not done\",\"identical\":74,\"differences\":[],\"matches\":true} \u2014 the link half is right (74 identical, no differences, matches true) but the step's last line must read `move: done`, and it reads `not done` because the known-answer clauses are still unmet",
    "log": ".gate-judge/20261111T041912Z/step-29-1.pane.txt",
    "failure": {
     "expected": "Restore that link and check: run `(cd packages/archive && npx wrangler d1 execute holocron-archive-rehearsal --env rehearsal --remote --json --command \"UPDATE documents SET is_public = 1 WHERE id = '$D'\" | jq '.[0].meta.changes')` \u2014 prints `1`. Then run `./bin/holo migrate parity --snapshot ~/holocron-snapshot --env rehearsal --searches ~/known-answers.json --json | jq -c '{move, identical: .share_links.identical, differences: .share_links.differences, matches: .share_links.matches}'` \u2014 prints `{\"move\":\"done\",\"identical\":72,\"differences\":[],\"matches\":true}` (72, or the snapshot's own number). ",
-    "actual": "1 (the UPDATE's meta.changes); then the pane ends \u2014 no {\"move\":\"done\",\"identical\":72,\"differences\":[],\"matches\":true} was printed",
+    "actual": "UPDATE printed 1; parity --json printed {\"move\":\"not done\",\"identical\":74,\"differences\":[],\"matches\":true} \u2014 the link half is right (74 identical, no differences, matches true) but the step's last line must read `move: done`, and it reads `not done` because the known-answer clauses are still unmet",
     "evidence_pointer": ".gate-judge/20261111T041912Z/step-29-1.pane.txt"
    }
   },

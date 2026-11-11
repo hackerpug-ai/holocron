@@ -1,5 +1,5 @@
-justinrich@laptop holocron % cd /Users/justinrich/Projects/holocron; export P="$(cd packages/archive && npx wrangler d1 execute DB --env rehearsal --remote --json --command "SELECT id FROM passages ORDER BY id LIMIT 1" |
- python3 -c 'import json,sys; print(json.load(sys.stdin)[0]["results"][0]["id"])')"; echo "__S20""_DONE__"
+justinrich@laptop holocron % cd /Users/justinrich/Projects/holocron; (cd packages/archive && npx wrangler d1 execute holocron-archive-rehearsal --env rehearsal --remote --json --command "UPDATE documents SET is_public =
+1 WHERE id = '$D'" | jq '.[0].meta.changes'); echo "__S29""_DONE__"
 ▲ [WARNING] Processing wrangler.jsonc configuration:
 
 
@@ -10,8 +10,40 @@ justinrich@laptop holocron % cd /Users/justinrich/Projects/holocron; export P="$
         - DOOR_MODE
 
 
-__S20_DONE__
+1
+__S29_DONE__
+justinrich@laptop holocron % clear; bash /Users/justinrich/.cache/agent-scratch/opencode/step20.sh; echo "__S20B_DONE__"
+passage=019bf3c1-ff80-702e-bcee-107a1cacbdbe
+jq: parse error: Invalid numeric literal at line 2, column 8
+vector_dims=
+npm warn Unknown project config "node-linker". This will stop working in the next major version of npm.
+{"error":{"code":"error","message":"Invalid parameter format: embedding=. Use key=value format."}}
+__S20B_DONE__
+justinrich@laptop holocron % clear; bash /Users/justinrich/.cache/agent-scratch/opencode/step20.sh; echo "__S20B_DONE__"
+passage=019bf3c1-ff80-702e-bcee-107a1cacbdbe
+vector_dims=1024
+npm warn Unknown project config "node-linker". This will stop working in the next major version of npm.
+{"first":{"id":"019bf3c1-ff80-702e-bcee-107a1cacbdbe","title":"Document: TDD & Agent Prompting Research Repository Index | Passage 1/6","score":1}}
+__S20B_DONE__
 justinrich@laptop holocron %
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

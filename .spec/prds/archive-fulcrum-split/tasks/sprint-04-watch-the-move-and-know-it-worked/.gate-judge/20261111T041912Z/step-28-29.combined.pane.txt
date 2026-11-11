@@ -1,0 +1,88 @@
+justinrich@laptop holocron % cd /Users/justinrich/Projects/holocron; (cd packages/archive && npx wrangler d1 execute holocron-archive-rehearsal --env rehearsal --remote --json --command "UPDATE documents SET is_public =
+1 WHERE id = '$D'" | jq '.[0].meta.changes'); echo "__S29""_DONE__"
+▲ [WARNING] Processing wrangler.jsonc configuration:
+
+
+    - "env.rehearsal" environment configuration
+      - The following vars exist at the top level, but not on "env.rehearsal.vars".
+        This is probably not what you want, since "vars" configuration is not inherited by environments.
+        Please add these vars to "env.rehearsal.vars":
+        - DOOR_MODE
+
+
+1
+__S29_DONE__
+justinrich@laptop holocron % clear; bash /Users/justinrich/.cache/agent-scratch/opencode/step20.sh; echo "__S20B_DONE__"
+passage=019bf3c1-ff80-702e-bcee-107a1cacbdbe
+jq: parse error: Invalid numeric literal at line 2, column 8
+vector_dims=
+npm warn Unknown project config "node-linker". This will stop working in the next major version of npm.
+{"error":{"code":"error","message":"Invalid parameter format: embedding=. Use key=value format."}}
+__S20B_DONE__
+justinrich@laptop holocron % clear; bash /Users/justinrich/.cache/agent-scratch/opencode/step20.sh; echo "__S20B_DONE__"
+passage=019bf3c1-ff80-702e-bcee-107a1cacbdbe
+vector_dims=1024
+npm warn Unknown project config "node-linker". This will stop working in the next major version of npm.
+{"first":{"id":"019bf3c1-ff80-702e-bcee-107a1cacbdbe","title":"Document: TDD & Agent Prompting Research Repository Index | Passage 1/6","score":1}}
+__S20B_DONE__
+justinrich@laptop holocron % clear; bash /Users/justinrich/.cache/agent-scratch/opencode/step2829.sh; echo "__S2829_DONE__"
+document=019cd456-720d-7e7e-9f35-b46d8d013e57
+--- step 28: turn this carried link private, then check ---
+1
+{"move":"not done","identical":73,"live":{"source":74,"destination":73},"differences":[{"same_document":true,"change":"live_state_changed","shown":9}],"matches":false}
+--- step 29: restore that link, then check ---
+1
+{"move":"not done","identical":74,"differences":[],"matches":true}
+__S2829_DONE__
+justinrich@laptop holocron %
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
