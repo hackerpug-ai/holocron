@@ -2,7 +2,7 @@
   "schema": "kb-outcome-state/v1",
   "project": "holocron",
   "home_branch": "main",
-  "revision": 5,
+  "revision": 6,
   "outcomes": [
     {
       "id": "oc-key-opens-door",
@@ -3830,10 +3830,6 @@
           {
             "action": "Run `holo clients issue tablet-reader --scopes archive:read` when a client named `tablet-reader` already exists",
             "expect": "The issue is refused with a plain reason naming the existing client, no secret is printed, and the existing client's scopes and key are untouched."
-          },
-          {
-            "action": "As the `fulcrum` client, revise the document it already delivered \u2014 a second `research_deliver` whose document replaces the earlier one (owner answer #22: a revision goes through the same delivery tool and may replace only a document Fulcrum itself delivered) \u2014 then open `/library?writer=fulcrum` again and read the row and the document header",
-            "expect": "The same Library row is still listed (exactly 2 rows for `fulcrum`), its `writer` still reads `fulcrum` \u2014 the creation writer is preserved through later edits \u2014 and the document header shows the newest revision's text with the same `fulcrum` writer. A document the owner or another agent wrote cannot be replaced by this key: the door's delivery rule (who delivered the document) refuses it."
           }
         ],
         "first_contact": {
@@ -3861,6 +3857,11 @@
           "functionality": "A per-tool writer name on a Library row (e.g. which of Claude Code, Codex, OpenCode, Grok or Pi on one machine saved it)",
           "why": "The owner ruled (2026-11-12, answer 11) \"One key per machine\": one key for each computer (laptop, inference1, inference2), shared by every tool on it; \"the Library shows the machine\". A tool-level name would need one key per tool, which the owner did not pick. mcp-planner's oc-agent-repoints now names the same client keys `laptop`, `inference1`, `inference2`, so both outcomes use identical words and no per-tool writer name exists to contradict.",
           "moved_to": null
+        },
+        {
+          "functionality": "A Fulcrum revision that replaces a document it already delivered (a second research_deliver that supersedes the earlier one), and the door's who-delivered refusal (a key cannot replace a document another client delivered)",
+          "why": "That revision path and the who-delivered rule are in the in_scope of oc-hive-delivers-once (its gate steps 7 and 8), which DEPENDS ON this outcome; no code for them exists here and no planner in this outcome planned them. Step 5 of the pre-correction gate named both and could never pass here.",
+          "moved_to": "oc-hive-delivers-once"
         }
       ],
       "proposed_by": [
@@ -5328,6 +5329,14 @@
       "reason": "planned 2 tasks for oc-move-known-worked",
       "revision": 5,
       "changed": ["oc-move-known-worked"]
+    },
+    {
+      "at": "2026-11-12T14:23:00-07:00",
+      "by": "kb-outcome-plan",
+      "kind": "replan",
+      "revision": 6,
+      "reason": "Correction found during task planning, approved by the owner on 2026-11-12 ('Approve the fix'): gate step 5 of oc-library-writer, added in revision 2, proved a Fulcrum revision through research_deliver and the door's who-delivered refusal. Both are in scope of oc-hive-delivers-once (its gate steps 7 and 8), which depends on oc-library-writer, so the step could never pass. nextjs-planner, who wrote the step, removed it and recorded the functionality in out_of_scope; no requirement text changed. Also recorded: the owner answered mcp-planner's question about the laptop's local MCP bridge ('Retire it, go direct': after the agent repoint, agents talk to the cloud door directly); oc-agent-repoints already says so and needs no change.",
+      "changed": ["oc-library-writer"]
     }
   ],
   "x-migrated-standing": {
