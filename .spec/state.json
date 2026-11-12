@@ -2,7 +2,7 @@
   "schema": "kb-outcome-state/v1",
   "project": "holocron",
   "home_branch": "main",
-  "revision": 8,
+  "revision": 9,
   "outcomes": [
     {
       "id": "oc-key-opens-door",
@@ -4832,29 +4832,30 @@
             "list_documents with filters.writer narrows rows to that client's documents",
             "list_documents facets.writer lists the archive-wide writer vocabulary",
             "A pre-split document reads 'writer not recorded (before the split)' in list_documents rows",
-            "pnpm vitest run --project workers packages/archive/tests/oc-library-writer/door-list-writer.test.ts passes",
+            "pnpm -C packages/archive exec vitest run packages/archive/tests/oc-library-writer/door-list-writer.test.ts -t \"DOOR-LIST-WRITER-ROW\" passes",
+            "pnpm -C packages/archive exec vitest run packages/archive/tests/oc-library-writer/door-list-writer.test.ts -t \"DOOR-LIST-WRITER-FILTER\" passes",
             "Only write_allowed files modified (git diff --name-only)"
           ],
           "acceptance_criteria": [
             {
               "id": "AC-1",
               "name": "list_documents returns writer on each row",
-              "primary": true,
               "given": "A D1 documents table holding a document saved by client 'fulcrum' and a pre-split document (null writer_client_id)",
               "when": "list_documents is called with no filters",
               "then": "Each row carries a writer field: the client key name or 'writer not recorded (before the split)'",
               "scenario_summary": "A document saved by fulcrum shows writer 'fulcrum'; a pre-split document shows 'writer not recorded (before the split)'.",
-              "tdd_state": "none"
+              "tdd_state": "none",
+              "primary": true
             },
             {
               "id": "AC-2",
               "name": "list_documents accepts a writer filter and emits a writer facet",
-              "primary": true,
               "given": "A D1 documents table holding documents saved by clients 'fulcrum' and 'laptop', and a pre-split document (null writer_client_id)",
               "when": "list_documents is called with filters.writer = 'fulcrum'",
               "then": "Only the fulcrum document is listed; its row shows writer 'fulcrum'; facets.writer lists 'fulcrum' and 'laptop'",
               "scenario_summary": "The writer filter narrows rows to documents written by 'fulcrum', excluding laptop and pre-split documents; facets.writer lists the archive-wide writer vocabulary.",
-              "tdd_state": "none"
+              "tdd_state": "none",
+              "primary": true
             }
           ],
           "write_allowed": [
@@ -4869,6 +4870,10 @@
             {
               "path": "packages/archive/tests/oc-library-writer/door-list-writer.test.ts",
               "change": "NEW"
+            },
+            {
+              "path": "packages/archive/vitest.config.ts",
+              "change": "MODIFY"
             }
           ],
           "write_prohibited": [
@@ -4910,6 +4915,11 @@
               "path": "packages/archive/tests/oc-library-writer/door-list-writer.test.ts",
               "change": "NEW",
               "contributes": "The test proves the writer field, filter and facet."
+            },
+            {
+              "path": "packages/archive/vitest.config.ts",
+              "change": "MODIFY",
+              "contributes": "The archive node-pool lane's include gains 'tests/oc-library-writer/**/*.test.ts', 'tests/oc-hive-on-inference1/**/*.test.ts', (add it only when it is absent), so tests under tests/oc-library-writer/ are collected. WRT-001 owns this line; WRT-002 adds it only if it is still absent."
             }
           ],
           "reading_list": [
@@ -4945,8 +4955,8 @@
             "The cockpit's display of the writer (nextjs-planner's task)."
           ],
           "context": {
-            "current_state": "list_documents returns id, title, content, status, isPublic, date, category, researchType, createdAt on each row, with filters {category, researchType, status, isPublic} and facets {category, researchType, status}. No writer field, writer filter or writer facet exists.",
-            "gap": "The cockpit's Library needs the writer on each row, a writer filter to narrow rows by writer, and a writer facet for the filter vocabulary. list_documents must return writer (the client key name or 'writer not recorded (before the split)'), accept filters.writer, and emit facets.writer."
+            "current_state": "list_documents returns id, title, content, status, isPublic, date, category, researchType, createdAt on each row, with filters {category, researchType, status, isPublic} and facets {category, researchType, status}. No writer field, writer filter or writer facet exists. The archive node-pool lane collects no test under tests/oc-library-writer/ today (its include line 20 names only sprint-* and the harness self-test).",
+            "gap": "The cockpit's Library needs the writer on each row, a writer filter to narrow rows by writer, and a writer facet for the filter vocabulary. list_documents must return writer (the client key name or 'writer not recorded (before the split)'), accept filters.writer, and emit facets.writer \u2014 and the lane must collect the test that proves it."
           },
           "review": {
             "must_pass": [
@@ -4959,13 +4969,14 @@
             "should_verify": [
               "The LEFT JOIN client_keys does not introduce duplicate rows (clientId is unique).",
               "The keyset placeholder renumbering is correct (binds match placeholders).",
-              "The WRITER_NOT_RECORDED constant is reused from documents.ts, not duplicated."
+              "The WRITER_NOT_RECORDED constant is reused from documents.ts, not duplicated.",
+              "The lane include line is added once, only when absent, and nothing else in the config changes."
             ]
           },
           "depends_on": [],
           "covers": ["UC-CLIENT-02/AC-1", "UC-CLIENT-02/AC-2", "UC-CLIENT-02/AC-3"],
           "runtime_commands": {
-            "test": "pnpm vitest run --project workers packages/archive/tests/oc-library-writer/door-list-writer.test.ts",
+            "test": "pnpm -C packages/archive exec vitest run packages/archive/tests/oc-library-writer/door-list-writer.test.ts -t \"DOOR-LIST-WRITER-ROW\"",
             "typecheck": "pnpm typecheck",
             "lint": "pnpm biome check --write --no-errors-on-unmatched --diagnostic-level=error packages/archive/src/door/tools/list.ts packages/archive/src/door/catalog.ts packages/archive/tests/oc-library-writer/door-list-writer.test.ts"
           },
@@ -4988,6 +4999,19 @@
                 ]
               }
             },
+            "guardrails": {
+              "write_allowed": [
+                "packages/archive/src/door/tools/list.ts",
+                "packages/archive/src/door/catalog.ts",
+                "packages/archive/tests/oc-library-writer/door-list-writer.test.ts",
+                "packages/archive/vitest.config.ts"
+              ],
+              "write_prohibited": [
+                "packages/archive/src/door/tools/documents.ts",
+                "packages/archive/migrations/**",
+                "packages/platform/**"
+              ]
+            },
             "requirements": [
               {
                 "id": "AC-1",
@@ -4997,7 +5021,7 @@
                 "flow_ref": null,
                 "test_file": "packages/archive/tests/oc-library-writer/door-list-writer.test.ts",
                 "test_function": "DOOR-LIST-WRITER-ROW",
-                "verify": "pnpm vitest run --project workers packages/archive/tests/oc-library-writer/door-list-writer.test.ts -t \"DOOR-LIST-WRITER-ROW\"",
+                "verify": "pnpm -C packages/archive exec vitest run packages/archive/tests/oc-library-writer/door-list-writer.test.ts -t \"DOOR-LIST-WRITER-ROW\"",
                 "test_tier": "e2e",
                 "verification_service": "the real archive Worker (wrangler dev) and real D1",
                 "surface_policy": ".spec/e2e-policy/archive-door-surface.json",
@@ -5055,7 +5079,7 @@
                 "flow_ref": null,
                 "test_file": "packages/archive/tests/oc-library-writer/door-list-writer.test.ts",
                 "test_function": "DOOR-LIST-WRITER-FILTER",
-                "verify": "pnpm vitest run --project workers packages/archive/tests/oc-library-writer/door-list-writer.test.ts -t \"DOOR-LIST-WRITER-FILTER\"",
+                "verify": "pnpm -C packages/archive exec vitest run packages/archive/tests/oc-library-writer/door-list-writer.test.ts -t \"DOOR-LIST-WRITER-FILTER\"",
                 "test_tier": "e2e",
                 "verification_service": "the real archive Worker (wrangler dev) and real D1",
                 "surface_policy": ".spec/e2e-policy/archive-door-surface.json",
@@ -5110,7 +5134,7 @@
                 "id": "TC-1",
                 "type": "test_criterion",
                 "description": "A document saved by client 'fulcrum' shows writer: 'fulcrum' in list_documents rows.",
-                "verify": "pnpm vitest run --project workers packages/archive/tests/oc-library-writer/door-list-writer.test.ts -t \"DOOR-LIST-WRITER-ROW\"",
+                "verify": "pnpm -C packages/archive exec vitest run packages/archive/tests/oc-library-writer/door-list-writer.test.ts -t \"DOOR-LIST-WRITER-ROW\"",
                 "maps_to_ac": "AC-1",
                 "positive_example": "the fulcrum document's row answers `writer` exactly `fulcrum`"
               },
@@ -5118,7 +5142,7 @@
                 "id": "TC-2",
                 "type": "test_criterion",
                 "description": "A pre-split document (null writer_client_id) shows writer: 'writer not recorded (before the split)' in list_documents rows.",
-                "verify": "pnpm vitest run --project workers packages/archive/tests/oc-library-writer/door-list-writer.test.ts -t \"DOOR-LIST-WRITER-ROW\"",
+                "verify": "pnpm -C packages/archive exec vitest run packages/archive/tests/oc-library-writer/door-list-writer.test.ts -t \"DOOR-LIST-WRITER-ROW\"",
                 "maps_to_ac": "AC-1",
                 "positive_example": "the pre-split document's row answers `writer` exactly `writer not recorded (before the split)`"
               },
@@ -5126,7 +5150,7 @@
                 "id": "TC-3",
                 "type": "test_criterion",
                 "description": "list_documents with filters.writer = 'fulcrum' returns only documents written by 'fulcrum', excludes pre-split documents, and facets.writer lists the archive-wide writer vocabulary.",
-                "verify": "pnpm vitest run --project workers packages/archive/tests/oc-library-writer/door-list-writer.test.ts -t \"DOOR-LIST-WRITER-FILTER\"",
+                "verify": "pnpm -C packages/archive exec vitest run packages/archive/tests/oc-library-writer/door-list-writer.test.ts -t \"DOOR-LIST-WRITER-FILTER\"",
                 "maps_to_ac": "AC-2",
                 "positive_example": "the filtered answer holds only the `fulcrum` row and `facets.writer` lists `fulcrum` and `laptop`"
               }
@@ -5138,6 +5162,7 @@
             "work_type": "change-existing",
             "taxonomy_version": 1
           },
+          "x-lane-note": "The test file stays in tests/oc-library-writer/ (the outcome's own folder, which the plan checker requires). It is collected by the archive node-pool lane (packages/archive/vitest.config.ts) once its include holds 'tests/oc-library-writer/**/*.test.ts', 'tests/oc-hive-on-inference1/**/*.test.ts'. WRT-001 OWNS that line and is the only task of oc-library-writer allowed to write packages/archive/vitest.config.ts; WRT-002 (and mcp-planner's WRT-003) depend on WRT-001 for it, so two tasks of one outcome never write the same file in separate worktrees. The run form is `pnpm -C packages/archive exec vitest run <the file> -t \"<the test function>\"`. The old `pnpm vitest run --project workers \u2026` form is retired: no root vitest project is named `workers` (vitest.workspace.ts declares unit, integration, live), and no lane included the folder.",
           "status": "pending",
           "merge_sha": null
         },
@@ -5170,19 +5195,19 @@
             "The refusal message names the existing client.",
             "No 'secret:' line is printed on a refusal.",
             "The existing client's key_hash and scopes are unchanged after the refused issue.",
-            "pnpm vitest run --project workers packages/archive/tests/oc-library-writer/cli-issue-name-collision.test.ts -t \"FLOW-CLIENT01-issue-refuses-duplicate-name\" passes",
+            "pnpm -C packages/archive exec vitest run packages/archive/tests/oc-library-writer/cli-issue-name-collision.test.ts -t \"FLOW-CLIENT01-issue-refuses-duplicate-name\" passes",
             "Only write_allowed files modified (git diff --name-only)"
           ],
           "acceptance_criteria": [
             {
               "id": "AC-1",
               "name": "issue refuses a duplicate name naming the existing client",
-              "primary": true,
               "given": "A D1 client_keys table holding an active client named 'tablet-reader'",
               "when": "holo clients issue tablet-reader --scopes archive:read is run",
               "then": "The refusal names 'tablet-reader', no secret is printed, and the existing client's key_hash and scopes are unchanged",
               "scenario_summary": "The issue is refused with a plain reason naming the existing client, no secret is printed, and the existing client is untouched.",
-              "tdd_state": "none"
+              "tdd_state": "none",
+              "primary": true
             }
           ],
           "write_allowed": [
@@ -5249,8 +5274,8 @@
             "The revoke command (covered by oc-key-opens-door)."
           ],
           "context": {
-            "current_state": "holo clients issue refuses an active name with '${name} is already issued and active \u2014 no new secret was created. Revoke it first to re-issue.' The behavior (no secret, existing client untouched) is correct but the message is bare.",
-            "gap": "UC-CLIENT-01 AC-6 requires a plain reason naming the existing client. The message must explicitly name the existing client and confirm it is untouched."
+            "current_state": "holo clients issue refuses an active name with '${name} is already issued and active \u2014 no new secret was created. Revoke it first to re-issue.' The behavior (no secret, existing client untouched) is correct but the message is bare. No lane collects tests/oc-library-writer/ today.",
+            "gap": "UC-CLIENT-01 AC-6 requires a plain reason naming the existing client. The message must explicitly name the existing client and confirm it is untouched \u2014 and the archive node-pool lane must collect the test that proves it."
           },
           "review": {
             "must_pass": [
@@ -5263,13 +5288,14 @@
             "should_verify": [
               "The refusal message is plain English (no SQL or stack traces).",
               "The test reads the existing client's row before and after the refused issue.",
-              "The ON CONFLICT ... WHERE clause prevents the UPDATE for active names."
+              "The ON CONFLICT ... WHERE clause prevents the UPDATE for active names.",
+              "WRT-002 writes no lane config: WRT-001 owns packages/archive/vitest.config.ts and this task depends on it."
             ]
           },
-          "depends_on": [],
+          "depends_on": ["WRT-001"],
           "covers": ["UC-CLIENT-01/AC-6"],
           "runtime_commands": {
-            "test": "pnpm vitest run --project workers packages/archive/tests/oc-library-writer/cli-issue-name-collision.test.ts -t \"FLOW-CLIENT01-issue-refuses-duplicate-name\"",
+            "test": "pnpm -C packages/archive exec vitest run packages/archive/tests/oc-library-writer/cli-issue-name-collision.test.ts -t \"FLOW-CLIENT01-issue-refuses-duplicate-name\"",
             "typecheck": "pnpm typecheck",
             "lint": "pnpm biome check --write --no-errors-on-unmatched --diagnostic-level=error packages/platform/src/cli/commands/clients.ts packages/archive/tests/oc-library-writer/cli-issue-name-collision.test.ts"
           },
@@ -5290,6 +5316,13 @@
                 ]
               }
             },
+            "guardrails": {
+              "write_allowed": [
+                "packages/platform/src/cli/commands/clients.ts",
+                "packages/archive/tests/oc-library-writer/cli-issue-name-collision.test.ts"
+              ],
+              "write_prohibited": ["packages/archive/src/**", "packages/archive/migrations/**"]
+            },
             "requirements": [
               {
                 "id": "AC-1",
@@ -5299,7 +5332,7 @@
                 "flow_ref": "FLOW-CLIENT01-issue-refuses-duplicate-name",
                 "test_file": "packages/archive/tests/oc-library-writer/cli-issue-name-collision.test.ts",
                 "test_function": "FLOW-CLIENT01-issue-refuses-duplicate-name",
-                "verify": "pnpm vitest run --project workers packages/archive/tests/oc-library-writer/cli-issue-name-collision.test.ts -t \"FLOW-CLIENT01-issue-refuses-duplicate-name\"",
+                "verify": "pnpm -C packages/archive exec vitest run packages/archive/tests/oc-library-writer/cli-issue-name-collision.test.ts -t \"FLOW-CLIENT01-issue-refuses-duplicate-name\"",
                 "test_tier": "integration",
                 "verification_service": "the real holo CLI and real D1",
                 "surface_policy": ".spec/e2e-policy/operator-cli-surface.json",
@@ -5360,7 +5393,7 @@
                 "id": "TC-1",
                 "type": "test_criterion",
                 "description": "The refusal message names the existing client 'tablet-reader'.",
-                "verify": "pnpm vitest run --project workers packages/archive/tests/oc-library-writer/cli-issue-name-collision.test.ts -t \"FLOW-CLIENT01-issue-refuses-duplicate-name\"",
+                "verify": "pnpm -C packages/archive exec vitest run packages/archive/tests/oc-library-writer/cli-issue-name-collision.test.ts -t \"FLOW-CLIENT01-issue-refuses-duplicate-name\"",
                 "maps_to_ac": "AC-1",
                 "positive_example": "stdout contains `tablet-reader` in the refusal line"
               },
@@ -5368,7 +5401,7 @@
                 "id": "TC-2",
                 "type": "test_criterion",
                 "description": "No 'secret:' line is printed on the refusal.",
-                "verify": "pnpm vitest run --project workers packages/archive/tests/oc-library-writer/cli-issue-name-collision.test.ts -t \"FLOW-CLIENT01-issue-refuses-duplicate-name\"",
+                "verify": "pnpm -C packages/archive exec vitest run packages/archive/tests/oc-library-writer/cli-issue-name-collision.test.ts -t \"FLOW-CLIENT01-issue-refuses-duplicate-name\"",
                 "maps_to_ac": "AC-1",
                 "positive_example": "stdout holds no `secret:` line"
               },
@@ -5376,7 +5409,7 @@
                 "id": "TC-3",
                 "type": "test_criterion",
                 "description": "The existing client's key_hash and scopes are unchanged after the refused issue.",
-                "verify": "pnpm vitest run --project workers packages/archive/tests/oc-library-writer/cli-issue-name-collision.test.ts -t \"FLOW-CLIENT01-issue-refuses-duplicate-name\"",
+                "verify": "pnpm -C packages/archive exec vitest run packages/archive/tests/oc-library-writer/cli-issue-name-collision.test.ts -t \"FLOW-CLIENT01-issue-refuses-duplicate-name\"",
                 "maps_to_ac": "AC-1",
                 "positive_example": "a db_query of `client_keys` for `tablet-reader` reads the same `key_hash` and `scopes` before and after"
               }
@@ -5389,7 +5422,7 @@
               "flow_ref": "FLOW-CLIENT01-issue-refuses-duplicate-name",
               "phase": "post-integration",
               "mandatory": true,
-              "completion_rule": "The obligation passes when `pnpm vitest run --project workers packages/archive/tests/oc-library-writer/cli-issue-name-collision.test.ts -t \"FLOW-CLIENT01-issue-refuses-duplicate-name\"` exits 0 on the trunk, with an active `tablet-reader` client refused by name, no `secret:` line printed, and the existing client's `key_hash` and `scopes` unchanged.",
+              "completion_rule": "The obligation passes when `pnpm -C packages/archive exec vitest run packages/archive/tests/oc-library-writer/cli-issue-name-collision.test.ts -t \"FLOW-CLIENT01-issue-refuses-duplicate-name\"` exits 0 on the trunk, with an active `tablet-reader` client refused by name, no `secret:` line printed, and the existing client's `key_hash` and `scopes` unchanged.",
               "available_after": ["WRT-002"],
               "required_by": [],
               "recheck_on": ["WRT-002"],
@@ -5406,7 +5439,7 @@
                 {
                   "owner_task_id": "WRT-002",
                   "flow_ref": "FLOW-CLIENT01-issue-refuses-duplicate-name",
-                  "command": "pnpm vitest run --project workers packages/archive/tests/oc-library-writer/cli-issue-name-collision.test.ts -t \"FLOW-CLIENT01-issue-refuses-duplicate-name\""
+                  "command": "pnpm -C packages/archive exec vitest run packages/archive/tests/oc-library-writer/cli-issue-name-collision.test.ts -t \"FLOW-CLIENT01-issue-refuses-duplicate-name\""
                 }
               ]
             }
@@ -5417,6 +5450,7 @@
             "work_type": "change-existing",
             "taxonomy_version": 1
           },
+          "x-lane-note": "The test file stays in tests/oc-library-writer/ (the outcome's own folder, which the plan checker requires). It is collected by the archive node-pool lane (packages/archive/vitest.config.ts) once that lane's include holds 'tests/oc-library-writer/**/*.test.ts', 'tests/oc-hive-on-inference1/**/*.test.ts'. WRT-001 owns that line and the config file: WRT-002 depends on WRT-001 and never writes packages/archive/vitest.config.ts itself, so two tasks of one outcome cannot collide on the file in separate worktrees. The run form is `pnpm -C packages/archive exec vitest run <the file> -t \"<the test function>\"`. The old `pnpm vitest run --project workers \u2026` form is retired: no root vitest project is named `workers` (vitest.workspace.ts declares unit, integration, live), and no lane included the folder.",
           "status": "pending",
           "merge_sha": null
         },
@@ -5558,12 +5592,12 @@
               "The flow complements DOOR-010-SAVE-READ-WRITER and TOOL-002-UPDATE-KEEPS-WRITER without duplicating their assertions - its distinct value is the `laptop` machine-key name and the spoofed-writer negative case"
             ]
           },
-          "depends_on": [],
+          "depends_on": ["WRT-001"],
           "covers": ["UC-CLIENT-02/AC-4", "UC-CLIENT-02/AC-3"],
           "runtime_commands": {
-            "test": "PLATFORM_IT=1 pnpm -C packages/archive exec vitest run tests/oc-library-writer/agent-read-writer.test.ts -t FLOW-CLIENT02-agent-own-name",
+            "test": "pnpm -C packages/archive exec vitest run packages/archive/tests/oc-library-writer/agent-read-writer.test.ts -t \"FLOW-CLIENT02-agent-own-name\"",
             "typecheck": "pnpm -C packages/archive exec tsc --noEmit",
-            "verify": "PLATFORM_IT=1 pnpm -C packages/archive exec vitest run tests/oc-library-writer/agent-read-writer.test.ts -t FLOW-CLIENT02-agent-own-name"
+            "verify": "pnpm -C packages/archive exec vitest run packages/archive/tests/oc-library-writer/agent-read-writer.test.ts -t \"FLOW-CLIENT02-agent-own-name\""
           },
           "requirement_contract": {
             "version": "1",
@@ -5587,7 +5621,7 @@
                 "flow_ref": "FLOW-CLIENT02-agent-own-name",
                 "test_file": "packages/archive/tests/oc-library-writer/agent-read-writer.test.ts",
                 "test_function": "FLOW-CLIENT02-agent-own-name",
-                "verify": "PLATFORM_IT=1 pnpm -C packages/archive exec vitest run tests/oc-library-writer/agent-read-writer.test.ts -t FLOW-CLIENT02-agent-own-name",
+                "verify": "pnpm -C packages/archive exec vitest run packages/archive/tests/oc-library-writer/agent-read-writer.test.ts -t \"FLOW-CLIENT02-agent-own-name\"",
                 "test_tier": "e2e",
                 "verification_service": "the real archive Worker (wrangler dev) over real HTTP with its run-scoped D1, the real operator CLI issuing the key, and the official MCP SDK client",
                 "surface_policy": ".spec/e2e-policy/archive-door-surface.json",
@@ -5655,7 +5689,7 @@
                 "flow_ref": null,
                 "test_file": "packages/archive/tests/oc-library-writer/agent-read-writer.test.ts",
                 "test_function": "WRT-003-SPOOFED-WRITER",
-                "verify": "PLATFORM_IT=1 pnpm -C packages/archive exec vitest run tests/oc-library-writer/agent-read-writer.test.ts -t WRT-003-SPOOFED-WRITER",
+                "verify": "pnpm -C packages/archive exec vitest run packages/archive/tests/oc-library-writer/agent-read-writer.test.ts -t \"WRT-003-SPOOFED-WRITER\"",
                 "test_tier": "e2e",
                 "verification_service": "the real archive Worker (wrangler dev) over real HTTP with its run-scoped D1, the real operator CLI issuing the key, and the official MCP SDK client",
                 "surface_policy": ".spec/e2e-policy/archive-door-surface.json",
@@ -5715,7 +5749,7 @@
                 "flow_ref": null,
                 "test_file": "packages/archive/tests/oc-library-writer/agent-read-writer.test.ts",
                 "test_function": "WRT-003-EDIT-PRESERVES-WRITER",
-                "verify": "PLATFORM_IT=1 pnpm -C packages/archive exec vitest run tests/oc-library-writer/agent-read-writer.test.ts -t WRT-003-EDIT-PRESERVES-WRITER",
+                "verify": "pnpm -C packages/archive exec vitest run packages/archive/tests/oc-library-writer/agent-read-writer.test.ts -t \"WRT-003-EDIT-PRESERVES-WRITER\"",
                 "test_tier": "e2e",
                 "verification_service": "the real archive Worker (wrangler dev) over real HTTP with its run-scoped D1, the real operator CLI issuing the key, and the official MCP SDK client",
                 "surface_policy": ".spec/e2e-policy/archive-door-surface.json",
@@ -5772,7 +5806,7 @@
                 "id": "TC-1",
                 "type": "test_criterion",
                 "description": "The stored documents.writer_client_id equals the authenticated saving client's clientId after every save in the flow",
-                "verify": "PLATFORM_IT=1 pnpm -C packages/archive exec vitest run tests/oc-library-writer/agent-read-writer.test.ts -t WRT-003-SPOOFED-WRITER",
+                "verify": "pnpm -C packages/archive exec vitest run packages/archive/tests/oc-library-writer/agent-read-writer.test.ts -t \"WRT-003-SPOOFED-WRITER\"",
                 "maps_to_ac": "AC-1",
                 "positive_example": "the same seeded `laptop` save / spoofed-metadata save whose observed value the bound assertion reads; the select form is recorded in the flow's evidence artifact as structuredContent and the d1Rows result"
               },
@@ -5780,7 +5814,7 @@
                 "id": "TC-2",
                 "type": "test_criterion",
                 "description": "The get_document answer carries every pre-split key the capture records plus the additive `writer`, with no renamed or removed key",
-                "verify": "PLATFORM_IT=1 pnpm -C packages/archive exec vitest run tests/oc-library-writer/agent-read-writer.test.ts -t FLOW-CLIENT02-agent-own-name",
+                "verify": "pnpm -C packages/archive exec vitest run packages/archive/tests/oc-library-writer/agent-read-writer.test.ts -t \"FLOW-CLIENT02-agent-own-name\"",
                 "maps_to_ac": "AC-1",
                 "positive_example": "the same seeded `laptop` save / spoofed-metadata save whose observed value the bound assertion reads; the select form is recorded in the flow's evidence artifact as structuredContent and the d1Rows result"
               }
@@ -5793,7 +5827,7 @@
               "flow_ref": "FLOW-CLIENT02-agent-own-name",
               "phase": "post-integration",
               "mandatory": true,
-              "completion_rule": "Passes when `PLATFORM_IT=1 pnpm -C packages/archive exec vitest run tests/oc-library-writer/agent-read-writer.test.ts -t FLOW-CLIENT02-agent-own-name` exits 0 on the trunk, with the run's evidence artifact holding the observed writer strings (`laptop`, `writer not recorded (before the split)`) captured from the real door's answers and the d1Rows reads.",
+              "completion_rule": "Passes when `pnpm -C packages/archive exec vitest run packages/archive/tests/oc-library-writer/agent-read-writer.test.ts -t \"FLOW-CLIENT02-agent-own-name\"` exits 0 on the trunk, with the run's evidence artifact holding the observed writer strings (`laptop`, `writer not recorded (before the split)`) captured from the real door's answers and the d1Rows reads.",
               "available_after": ["LIBW-001", "WRT-003"],
               "required_by": [],
               "recheck_on": ["WRT-001"],
@@ -5811,7 +5845,7 @@
                 {
                   "owner_task_id": "WRT-003",
                   "flow_ref": "FLOW-CLIENT02-agent-own-name",
-                  "command": "PLATFORM_IT=1 pnpm -C packages/archive exec vitest run tests/oc-library-writer/agent-read-writer.test.ts -t FLOW-CLIENT02-agent-own-name"
+                  "command": "pnpm -C packages/archive exec vitest run packages/archive/tests/oc-library-writer/agent-read-writer.test.ts -t \"FLOW-CLIENT02-agent-own-name\""
                 }
               ]
             }
@@ -7354,6 +7388,14 @@
       "kind": "tasks",
       "reason": "planned 5 tasks for oc-library-writer",
       "revision": 8,
+      "changed": ["oc-library-writer"]
+    },
+    {
+      "at": "2026-11-12T23:26:26Z",
+      "by": "kb-outcome-tasks-plan",
+      "kind": "tasks",
+      "reason": "planned 5 tasks for oc-library-writer",
+      "revision": 9,
       "changed": ["oc-library-writer"]
     }
   ],
