@@ -13,7 +13,7 @@
       "manual_physical": false,
       "gate_steps": [1],
       "test": "packages/web/e2e/oc-library-writer/writer-on-row-and-header.spec.ts",
-      "run_cmd": "cd packages/web && pnpm exec playwright test e2e/oc-library-writer/writer-on-row-and-header.spec.ts --grep FLOW-CLIENT02-writer-on-row-and-header --project=chromium",
+      "run_cmd": "pnpm -C packages/web exec playwright test e2e/oc-library-writer/writer-on-row-and-header.spec.ts --grep FLOW-CLIENT02-writer-on-row-and-header",
       "surface_policy": ".spec/e2e-policy/operator-shell-surface.json",
       "coldboot_policy": ".spec/e2e-policy/coldboot.json",
       "red_proof": ".tmp/oc-library-writer/e2e-evidence/FLOW-CLIENT02-writer-on-row-and-header.red.log",
@@ -28,7 +28,7 @@
       "manual_physical": false,
       "gate_steps": [2],
       "test": "packages/web/e2e/oc-library-writer/pre-split-honest.spec.ts",
-      "run_cmd": "cd packages/web && pnpm exec playwright test e2e/oc-library-writer/pre-split-honest.spec.ts --grep FLOW-CLIENT02-pre-split-honest --project=chromium",
+      "run_cmd": "pnpm -C packages/web exec playwright test e2e/oc-library-writer/pre-split-honest.spec.ts --grep FLOW-CLIENT02-pre-split-honest",
       "surface_policy": ".spec/e2e-policy/operator-shell-surface.json",
       "coldboot_policy": ".spec/e2e-policy/coldboot.json",
       "red_proof": ".tmp/oc-library-writer/e2e-evidence/FLOW-CLIENT02-pre-split-honest.red.log",
@@ -43,7 +43,7 @@
       "manual_physical": false,
       "gate_steps": [1],
       "test": "packages/web/e2e/oc-library-writer/writer-filter.spec.ts",
-      "run_cmd": "cd packages/web && pnpm exec playwright test e2e/oc-library-writer/writer-filter.spec.ts --grep FLOW-CLIENT02-filter-by-fulcrum --project=chromium",
+      "run_cmd": "pnpm -C packages/web exec playwright test e2e/oc-library-writer/writer-filter.spec.ts --grep FLOW-CLIENT02-filter-by-fulcrum",
       "surface_policy": ".spec/e2e-policy/operator-shell-surface.json",
       "coldboot_policy": ".spec/e2e-policy/coldboot.json",
       "red_proof": ".tmp/oc-library-writer/e2e-evidence/FLOW-CLIENT02-filter-by-fulcrum.red.log",
@@ -63,7 +63,7 @@
       "coldboot_policy": ".spec/e2e-policy/archive-door-coldboot.json",
       "red_proof": ".tmp/oc-library-writer/e2e-evidence/FLOW-CLIENT02-agent-own-name.red.log",
       "artifact": ".tmp/oc-library-writer/e2e-evidence/FLOW-CLIENT02-agent-own-name.json",
-      "desc": "A terminal agent on the laptop, holding the `laptop` client key, saves a document through the agent door and reads it back through `get_document`; the read answers `writer: \"laptop\"` — its machine's own key name (owner answer 11), the same name the cockpit's Library row shows. OWNED BY cloudflare-workers-planner's WRT-003 (final owner; formerly mcp-planner's OCT-MCP-101), using WRT-003's flow_owner_bindings test_file, test_function and run_cmd."
+      "desc": "A terminal agent on the laptop, holding the `laptop` client key, saves a document through the agent door and reads it back through `get_document`; the read answers `writer: \"laptop\"` — its machine's own key name (owner answer 11), the same name the cockpit's Library row shows. OWNED BY cloudflare-workers-planner's WRT-003."
     },
     {
       "id": "FLOW-CLIENT01-issue-refuses-duplicate-name",
@@ -72,13 +72,13 @@
       "uc_ref": "UC-CLIENT-01",
       "manual_physical": false,
       "gate_steps": [4],
-      "test": "packages/archive/tests/sprint-11/cli-issue-name-collision.test.ts",
-      "run_cmd": "pnpm vitest run --project workers packages/archive/tests/sprint-11/cli-issue-name-collision.test.ts -t \"FLOW-CLIENT01-issue-refuses-duplicate-name\"",
+      "test": "packages/archive/tests/oc-library-writer/cli-issue-name-collision.test.ts",
+      "run_cmd": "pnpm vitest run --project workers packages/archive/tests/oc-library-writer/cli-issue-name-collision.test.ts -t \"FLOW-CLIENT01-issue-refuses-duplicate-name\"",
       "surface_policy": ".spec/e2e-policy/operator-cli-surface.json",
       "coldboot_policy": ".spec/e2e-policy/operator-cli-coldboot.json",
       "red_proof": ".tmp/oc-library-writer/e2e-evidence/FLOW-CLIENT01-issue-refuses-duplicate-name.red.log",
       "artifact": ".tmp/oc-library-writer/e2e-evidence/FLOW-CLIENT01-issue-refuses-duplicate-name.json",
-      "desc": "Run `holo clients issue tablet-reader --scopes archive:read` when a client named `tablet-reader` already exists. The issue is refused with a plain reason naming the existing client, prints no secret, and leaves the existing client's scopes and key untouched. OWNED BY cloudflare-workers-planner's WRT-002, using WRT-002's flow_owner_bindings test_file, test_function and run_cmd. The flow id, the gate binding and WRT-002's PRIMARY criterion all name FLOW-CLIENT01-issue-refuses-duplicate-name."
+      "desc": "Run `holo clients issue tablet-reader --scopes archive:read` when a client named `tablet-reader` already exists. The issue is refused with a plain reason naming the existing client, prints no secret, and leaves the existing client's scopes and key untouched. OWNED BY cloudflare-workers-planner's WRT-002."
     }
   ],
   "deferred_journeys": []
