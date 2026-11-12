@@ -1,0 +1,85 @@
+{
+  "derived_from": {
+    "prior_scope": ["UC-CLIENT-01"],
+    "scenarios": ".spec/scenarios",
+    "scope": ["UC-CLIENT-02"]
+  },
+  "flows": [
+    {
+      "id": "FLOW-CLIENT02-writer-on-row-and-header",
+      "scope": "task",
+      "type": "core",
+      "uc_ref": "UC-CLIENT-02",
+      "manual_physical": false,
+      "gate_steps": [1],
+      "test": "packages/web/e2e/oc-library-writer/writer-on-row-and-header.spec.ts",
+      "run_cmd": "cd packages/web && pnpm exec playwright test e2e/oc-library-writer/writer-on-row-and-header.spec.ts --grep FLOW-CLIENT02-writer-on-row-and-header --project=chromium",
+      "surface_policy": ".spec/e2e-policy/operator-shell-surface.json",
+      "coldboot_policy": ".spec/e2e-policy/coldboot.json",
+      "red_proof": ".tmp/oc-library-writer/e2e-evidence/FLOW-CLIENT02-writer-on-row-and-header.red.log",
+      "artifact": ".tmp/oc-library-writer/e2e-evidence/FLOW-CLIENT02-writer-on-row-and-header.json",
+      "desc": "On the rehearsal cockpit (real web worker on the archive binding + real archive door over real D1) whose archive holds one document saved under the `laptop` key and one under the `fulcrum` key, the signed-in operator opens `/library` and sees each Library row name its writing client (`laptop`, `fulcrum`); opening the `fulcrum` document, the document header names `fulcrum`. After the `fulcrum` document is edited (update_document), its row and header still name `fulcrum` (the creation writer survives edits). The public share page `/d/<token>` renders no writer line at all. OWNED BY nextjs-planner's LIBW-001."
+    },
+    {
+      "id": "FLOW-CLIENT02-pre-split-honest",
+      "scope": "task",
+      "type": "core",
+      "uc_ref": "UC-CLIENT-02",
+      "manual_physical": false,
+      "gate_steps": [2],
+      "test": "packages/web/e2e/oc-library-writer/pre-split-honest.spec.ts",
+      "run_cmd": "cd packages/web && pnpm exec playwright test e2e/oc-library-writer/pre-split-honest.spec.ts --grep FLOW-CLIENT02-pre-split-honest --project=chromium",
+      "surface_policy": ".spec/e2e-policy/operator-shell-surface.json",
+      "coldboot_policy": ".spec/e2e-policy/coldboot.json",
+      "red_proof": ".tmp/oc-library-writer/e2e-evidence/FLOW-CLIENT02-pre-split-honest.red.log",
+      "artifact": ".tmp/oc-library-writer/e2e-evidence/FLOW-CLIENT02-pre-split-honest.json",
+      "desc": "A pre-split document (null creation writer) reads `writer not recorded (before the split)` on its Library row and its document header. A second client edits it through the door (update_document). The row and the header STILL read `writer not recorded (before the split)` — never a guess and never the editor's name. OWNED BY nextjs-planner's LIBW-001."
+    },
+    {
+      "id": "FLOW-CLIENT02-filter-by-fulcrum",
+      "scope": "task",
+      "type": "core",
+      "uc_ref": "UC-CLIENT-02",
+      "manual_physical": false,
+      "gate_steps": [1],
+      "test": "packages/web/e2e/oc-library-writer/writer-filter.spec.ts",
+      "run_cmd": "cd packages/web && pnpm exec playwright test e2e/oc-library-writer/writer-filter.spec.ts --grep FLOW-CLIENT02-filter-by-fulcrum --project=chromium",
+      "surface_policy": ".spec/e2e-policy/operator-shell-surface.json",
+      "coldboot_policy": ".spec/e2e-policy/coldboot.json",
+      "red_proof": ".tmp/oc-library-writer/e2e-evidence/FLOW-CLIENT02-filter-by-fulcrum.red.log",
+      "artifact": ".tmp/oc-library-writer/e2e-evidence/FLOW-CLIENT02-filter-by-fulcrum.json",
+      "desc": "On the rehearsal cockpit, `/library?writer=fulcrum` (or the Writer filter chip) lists exactly the 2 documents written under the `fulcrum` key, each naming `fulcrum` as its writer; no `laptop` or pre-split document appears. The Writer filter combines with the category/type/status/share filters and clears in one action. OWNED BY nextjs-planner's LIBW-002."
+    },
+    {
+      "id": "FLOW-CLIENT02-agent-own-name",
+      "scope": "task",
+      "type": "core",
+      "uc_ref": "UC-CLIENT-02",
+      "manual_physical": false,
+      "gate_steps": [3],
+      "test": "packages/archive/tests/oc-library-writer/agent-read-writer.test.ts",
+      "run_cmd": "PLATFORM_IT=1 pnpm -C packages/archive exec vitest run tests/oc-library-writer/agent-read-writer.test.ts -t FLOW-CLIENT02-agent-own-name",
+      "surface_policy": ".spec/e2e-policy/archive-door-surface.json",
+      "coldboot_policy": ".spec/e2e-policy/archive-door-coldboot.json",
+      "red_proof": ".tmp/oc-library-writer/e2e-evidence/FLOW-CLIENT02-agent-own-name.red.log",
+      "artifact": ".tmp/oc-library-writer/e2e-evidence/FLOW-CLIENT02-agent-own-name.json",
+      "desc": "A terminal agent on the laptop, holding the `laptop` client key, saves a document through the agent door and reads it back through `get_document`; the read answers `writer: \"laptop\"` — its machine's own key name (owner answer 11), the same name the cockpit's Library row shows. OWNED BY cloudflare-workers-planner's WRT-003 (final owner; formerly mcp-planner's OCT-MCP-101), using WRT-003's flow_owner_bindings test_file, test_function and run_cmd."
+    },
+    {
+      "id": "FLOW-CLIENT01-issue-refuses-duplicate-name",
+      "scope": "task",
+      "type": "core",
+      "uc_ref": "UC-CLIENT-01",
+      "manual_physical": false,
+      "gate_steps": [4],
+      "test": "packages/archive/tests/sprint-11/cli-issue-name-collision.test.ts",
+      "run_cmd": "pnpm vitest run --project workers packages/archive/tests/sprint-11/cli-issue-name-collision.test.ts -t \"FLOW-CLIENT01-issue-refuses-duplicate-name\"",
+      "surface_policy": ".spec/e2e-policy/operator-cli-surface.json",
+      "coldboot_policy": ".spec/e2e-policy/operator-cli-coldboot.json",
+      "red_proof": ".tmp/oc-library-writer/e2e-evidence/FLOW-CLIENT01-issue-refuses-duplicate-name.red.log",
+      "artifact": ".tmp/oc-library-writer/e2e-evidence/FLOW-CLIENT01-issue-refuses-duplicate-name.json",
+      "desc": "Run `holo clients issue tablet-reader --scopes archive:read` when a client named `tablet-reader` already exists. The issue is refused with a plain reason naming the existing client, prints no secret, and leaves the existing client's scopes and key untouched. OWNED BY cloudflare-workers-planner's WRT-002, using WRT-002's flow_owner_bindings test_file, test_function and run_cmd. The flow id, the gate binding and WRT-002's PRIMARY criterion all name FLOW-CLIENT01-issue-refuses-duplicate-name."
+    }
+  ],
+  "deferred_journeys": []
+}

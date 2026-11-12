@@ -2,7 +2,7 @@
   "schema": "kb-outcome-state/v1",
   "project": "holocron",
   "home_branch": "main",
-  "revision": 6,
+  "revision": 7,
   "outcomes": [
     {
       "id": "oc-key-opens-door",
@@ -3876,8 +3876,1891 @@
           "sprint": "sprint-11-the-library-names-the-client-that-wrote-each-document"
         }
       ],
-      "status": "planned",
-      "tasks": {}
+      "status": "tasked",
+      "tasks": {
+        "LIBW-001": {
+          "title": "Name the writing client on the Library row and the document header, including the honest pre-split label, preserved through later edits",
+          "type": "FEATURE",
+          "priority": "P0",
+          "points": 5,
+          "planner": "nextjs-planner",
+          "implementer": "nextjs-implementer",
+          "reviewer": "nextjs-reviewer",
+          "proposed_by": "nextjs-planner",
+          "outcome": "The cockpit names the client that wrote each document on its Library row and in its document header, reads `writer not recorded (before the split)` for a null pre-split writer, and keeps that creation writer through later edits.",
+          "critical_constraints": [
+            "NEVER render the writer on the public share page or its link preview: ProvenanceHeader is shared with the public reader, so `writer` is an OPTIONAL prop only DocumentScreen passes and PublicReaderScreen never passes (UC-CLIENT-02 is cockpit-only).",
+            "NEVER guess or fill a missing creation writer: a null `writer` renders exactly `writer not recorded (before the split)`, never a blank, never the editor's name, never a default. On search-result rows (hybrid_search, which carries no writer), the writer column renders nothing \u2014 never a guessed writer and never the pre-split label (that would claim a null writer the row does not describe). The document header always names the writer (it reads get_document).",
+            "NEVER derive or replace the writer from anything but the door's own `writer` field: the creation writer is the door's alone to name, and survives every edit.",
+            "STRICTLY: the row mappers pass `writer` through VERBATIM (a named writer string, or the door's pre-split literal) \u2014 never trimmed, rewritten, or re-derived.",
+            "STRICTLY: only the write_allowed paths change; packages/archive/** is the cloudflare-workers-planner's work and stays untouched here."
+          ],
+          "done_when": [
+            "On the rehearsal cockpit's /library (list results from list_documents), a document saved under the `fulcrum` key names `fulcrum` on its Library row and its document header; a document saved under the `laptop` key names `laptop`.",
+            "A pre-split document (null creation writer) reads `writer not recorded (before the split)` on its Library row AND its document header \u2014 never a guess, never a blank.",
+            "After a second client edits the pre-split document through the door, its row and header still read `writer not recorded (before the split)` \u2014 never the editor's name.",
+            "After the `fulcrum` document is edited (update_document), its row and header still name `fulcrum` (creation writer preserved through later edits).",
+            "The public share page /d/<token> renders NO writer line.",
+            "The playwright verify command passes; typecheck and lint are clean.",
+            "Search-result rows (from hybrid_search, which carries no writer) render NO writer line \u2014 never a guessed writer and never the pre-split label; the document header still names the writer because it reads get_document."
+          ],
+          "acceptance_criteria": [
+            {
+              "id": "AC-1",
+              "name": "The Library row and the document header name the writing client",
+              "primary": true,
+              "given": "the rehearsal cockpit whose archive holds a document saved under the `fulcrum` key and one saved under the `laptop` key",
+              "when": "the signed-in operator opens /library, then opens one document",
+              "then": "each Library row on the list names its writing client (`fulcrum`, `laptop`) and the document header names the same writing client; search-result rows (hybrid_search) render no writer line",
+              "scenario_summary": "The door's creation writer is named on both cockpit surfaces for a named writer, and stays named after that document is edited (update_document).",
+              "tdd_state": "none"
+            },
+            {
+              "id": "AC-2",
+              "name": "A pre-split document reads the honest label and keeps it through a second client's edit",
+              "primary": true,
+              "given": "the rehearsal cockpit whose archive holds a pre-split document (null creation writer)",
+              "when": "the operator reads its row and header, then a second client edits it through the door, then the operator reads them again",
+              "then": "both the row and the document header read `writer not recorded (before the split)` before and after the edit \u2014 never a guess, never the editor's name",
+              "scenario_summary": "The null pre-split writer is stated honestly on both surfaces and survives a later edit by another client.",
+              "tdd_state": "none"
+            }
+          ],
+          "write_allowed": [
+            {
+              "path": "packages/web/server/device/mcp.ts",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/web/components/organisms/LibraryRow.tsx",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/web/components/screens/LibraryScreen.tsx",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/web/components/library/LibraryData.tsx",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/web/components/molecules/ProvenanceHeader.tsx",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/web/components/screens/DocumentScreen.tsx",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/web/app/(app)/library/[documentId]/page.tsx",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/web/e2e/oc-library-writer/world.ts",
+              "change": "NEW"
+            },
+            {
+              "path": "packages/web/e2e/oc-library-writer/writer-on-row-and-header.spec.ts",
+              "change": "NEW"
+            },
+            {
+              "path": "packages/web/e2e/oc-library-writer/pre-split-honest.spec.ts",
+              "change": "NEW"
+            }
+          ],
+          "write_prohibited": [
+            {
+              "path": "packages/web/components/screens/PublicReaderScreen.tsx",
+              "why": "the public reader must never carry the writer (cockpit-only); it passes no `writer` to ProvenanceHeader"
+            },
+            {
+              "path": "packages/web/app/(public)/**",
+              "why": "the public share page and its OG card never name the writing client"
+            },
+            {
+              "path": "packages/archive/**",
+              "why": "the door's `writer` on list_documents rows and facets is the cloudflare-workers-planner's work; hybrid_search rows carry no writer by design"
+            }
+          ],
+          "always": [
+            "Every assertion runs against the real rehearsal cockpit (real web worker + real archive door/D1) \u2014 never a mocked row or stubbed mapper.",
+            "Prove the public reader renders no writer before claiming done: the cockpit-only boundary is a safety property.",
+            "Commit with all hooks green; never `--no-verify`."
+          ],
+          "ask_first": [
+            "Before rendering any writer value not taken verbatim from the door's `writer` field \u2014 the creation writer is the door's alone to name."
+          ],
+          "deliverables": [
+            {
+              "path": "packages/web/server/device/mcp.ts",
+              "change": "MODIFY",
+              "contributes": "`DocumentRow` and `DocumentRecord` carry `writer` (string or the pre-split literal), passed through verbatim by the row/record mappers. `DocumentSearchRow` deliberately carries NO `writer` (the door's hybrid_search rows carry none) and renders no writer line."
+            },
+            {
+              "path": "packages/web/components/organisms/LibraryRow.tsx",
+              "change": "MODIFY",
+              "contributes": "an optional `writer` prop rendered on the row"
+            },
+            {
+              "path": "packages/web/components/screens/LibraryScreen.tsx",
+              "change": "MODIFY",
+              "contributes": "passes each row's `writer` to LibraryRow"
+            },
+            {
+              "path": "packages/web/components/library/LibraryData.tsx",
+              "change": "MODIFY",
+              "contributes": "maps the device row's `writer` onto LibraryDocument"
+            },
+            {
+              "path": "packages/web/components/molecules/ProvenanceHeader.tsx",
+              "change": "MODIFY",
+              "contributes": "an OPTIONAL `writer` prop rendered on the band when present \u2014 absent on the public reader"
+            },
+            {
+              "path": "packages/web/components/screens/DocumentScreen.tsx",
+              "change": "MODIFY",
+              "contributes": "passes the document's `writer` to ProvenanceHeader"
+            },
+            {
+              "path": "packages/web/app/(app)/library/[documentId]/page.tsx",
+              "change": "MODIFY",
+              "contributes": "passes `document.writer` to DocumentScreen"
+            },
+            {
+              "path": "packages/web/e2e/oc-library-writer/world.ts",
+              "change": "NEW",
+              "contributes": "the shared rehearsal-cockpit world: real-form sign-in + the seeded writer world check"
+            },
+            {
+              "path": "packages/web/e2e/oc-library-writer/writer-on-row-and-header.spec.ts",
+              "change": "NEW",
+              "contributes": "FLOW-CLIENT02-writer-on-row-and-header"
+            },
+            {
+              "path": "packages/web/e2e/oc-library-writer/pre-split-honest.spec.ts",
+              "change": "NEW",
+              "contributes": "FLOW-CLIENT02-pre-split-honest"
+            }
+          ],
+          "reading_list": [
+            {
+              "path": "packages/web/server/device/mcp.ts",
+              "focus": "DocumentRow and DocumentRecord and their map functions (DocumentSearchRow carries no writer \u2014 hybrid_search rows have none) \u2014 where `writer` is added as an additive, verbatim field (PRIMARY PATTERN)",
+              "primary_pattern": true
+            },
+            {
+              "path": "packages/web/components/molecules/ProvenanceHeader.tsx",
+              "focus": "the band shared with the public reader \u2014 `writer` must be an optional prop only DocumentScreen passes, keeping the public page byte-identical"
+            },
+            {
+              "path": "packages/archive/src/door/tools/documents.ts",
+              "lines": "60-62, 380-384",
+              "focus": "WRITER_NOT_RECORDED and the `get_document` `writer` field \u2014 the exact string the cockpit shows for a null pre-split writer (read-only)"
+            },
+            {
+              "path": "packages/web/e2e/sprint-10/library-world.ts",
+              "focus": "the rehearsal-cockpit world pattern: real-form sign-in + a fail-closed seeded-world check"
+            },
+            {
+              "path": ".spec/e2e-policy/operator-shell-surface.json",
+              "focus": "the governed cockpit surface policy this flow's tests must satisfy"
+            }
+          ],
+          "out_of_scope": [
+            "The writing client on the public share page or its link preview (cockpit-only).",
+            "The door's `writer` on list_documents rows and facets (cloudflare-workers-planner).",
+            "The writer filter on /library (LIBW-002).",
+            "The key-issue duplicate-name refusal (cloudflare-workers-planner) and the terminal agent seeing its own name (mcp-planner)."
+          ],
+          "context": {
+            "current_state": "The door already stamps `writer_client_id` once at creation and answers `writer` on get_document/store_document (oc-key-opens-door, proven): get_document returns `writer` as the client key name or `writer not recorded (before the split)` for a null row (packages/archive/src/door/tools/documents.ts:383). But the cockpit shows no writer: DocumentRow/DocumentSearchRow/DocumentRecord (packages/web/server/device/mcp.ts) carry no `writer`; LibraryRow and ProvenanceHeader have no writer prop. The public reader shares ProvenanceHeader.",
+            "gap": "The cockpit names no writer on the Library row or the document header. The document header works today from get_document's `writer`; the row display also needs the door's list_documents (and get_document) to carry `writer` (cloudflare-workers-planner's task in this outcome)."
+          },
+          "review": {
+            "must_pass": [
+              "The verify command passes against the real rehearsal cockpit (real web worker + real archive door/D1).",
+              "The public share page /d/<token> renders NO writer line.",
+              "A pre-split document renders exactly `writer not recorded (before the split)` \u2014 never a guessed or defaulted name.",
+              "packages/archive/** is untouched; the writer value is passed through verbatim."
+            ],
+            "should_verify": [
+              "The writer is named on BOTH the row and the header and they agree.",
+              "The named writer survives a later edit (row/header show the creation writer, not the editor).",
+              "Security: the writer never appears on the public reader, its OG card, or any share surface."
+            ]
+          },
+          "depends_on": ["WRT-001"],
+          "covers": ["UC-CLIENT-02/AC-1", "UC-CLIENT-02/AC-3"],
+          "runtime_commands": {
+            "test": "cd packages/web && pnpm exec playwright test e2e/oc-library-writer/writer-on-row-and-header.spec.ts e2e/oc-library-writer/pre-split-honest.spec.ts --project=chromium",
+            "typecheck": "pnpm --filter @holocron/web run typecheck",
+            "lint": "pnpm --filter @holocron/web run lint",
+            "build": "pnpm --filter @holocron/web run build:worker",
+            "verify": "cd packages/web && pnpm exec playwright test e2e/oc-library-writer/writer-on-row-and-header.spec.ts --grep FLOW-CLIENT02-writer-on-row-and-header --project=chromium"
+          },
+          "x-task-domain": {
+            "language": "ts-node",
+            "layer": "frontend-ui",
+            "work_type": "change-existing",
+            "taxonomy_version": 1
+          },
+          "effort": 2,
+          "effort_answers": {
+            "blast_radius": false,
+            "compounding": false,
+            "feedback_external": true,
+            "discovery": true,
+            "reach_narrow": false,
+            "shared": true
+          },
+          "effort_why": "feedback_external (the display can only be judged against the real door + real browser) and discovery (the shared ProvenanceHeader and the door's exact writer shape) both hold, so the rule gives 2; the cockpit-only boundary is a review-checked rule, not a data-destroying blast radius.",
+          "requirement_contract": {
+            "version": "1",
+            "task_id": "LIBW-001",
+            "task_type": "FEATURE",
+            "tdd_mode": "red_first",
+            "verification_policy": {
+              "requires_tests": true,
+              "requires_red_evidence": true,
+              "requires_seeded_evidence": true
+            },
+            "fixtures": {
+              "rehearsal_cockpit_writer_world": {
+                "description": "The rehearsal cockpit (real web worker on the archive binding + real archive door/D1) whose archive holds one document saved under the `laptop` key, one under the `fulcrum` key, and one pre-split document with a null creation writer. Built only through the door's own tools under keys from `holo clients issue`, plus the pinned pre-split fixture rows.",
+                "seed_method": "public_api",
+                "records": [
+                  "one document with writer `laptop`",
+                  "one document with writer `fulcrum`",
+                  "one pre-split document with a null creation writer (writer_client_id null)"
+                ]
+              }
+            },
+            "guardrails": {
+              "write_allowed": [
+                "packages/web/server/device/mcp.ts",
+                "packages/web/components/organisms/LibraryRow.tsx",
+                "packages/web/components/screens/LibraryScreen.tsx",
+                "packages/web/components/library/LibraryData.tsx",
+                "packages/web/components/molecules/ProvenanceHeader.tsx",
+                "packages/web/components/screens/DocumentScreen.tsx",
+                "packages/web/app/(app)/library/[documentId]/page.tsx",
+                "packages/web/e2e/oc-library-writer/world.ts",
+                "packages/web/e2e/oc-library-writer/writer-on-row-and-header.spec.ts",
+                "packages/web/e2e/oc-library-writer/pre-split-honest.spec.ts"
+              ],
+              "write_prohibited": [
+                "packages/web/components/screens/PublicReaderScreen.tsx",
+                "packages/web/app/(public)/**",
+                "packages/archive/**"
+              ]
+            },
+            "requirements": [
+              {
+                "id": "AC-1",
+                "type": "acceptance_criterion",
+                "primary": true,
+                "name": "The Library row and the document header name the writing client",
+                "given": "the rehearsal cockpit whose archive holds a document saved under the `fulcrum` key and one saved under the `laptop` key",
+                "when": "the signed-in operator opens /library, then opens one document",
+                "then": "both the row and the document header read `writer not recorded (before the split)` before and after the edit \u2014 never a guess, never the editor's name",
+                "description": "GIVEN the rehearsal cockpit whose archive holds a document saved under the `fulcrum` key and one saved under the `laptop` key WHEN the signed-in operator opens /library, then opens one document THEN both the row and the document header read `writer not recorded (before the split)` before and after the edit \u2014 never a guess, never the editor's name",
+                "scenario_summary": "The door's creation writer is named on both cockpit surfaces for a named writer, and stays named after that document is edited (update_document).",
+                "flow_ref": "FLOW-CLIENT02-writer-on-row-and-header",
+                "test_file": "packages/web/e2e/oc-library-writer/writer-on-row-and-header.spec.ts",
+                "test_function": "FLOW-CLIENT02-writer-on-row-and-header",
+                "verify": "cd packages/web && pnpm exec playwright test e2e/oc-library-writer/writer-on-row-and-header.spec.ts --grep FLOW-CLIENT02-writer-on-row-and-header --project=chromium",
+                "test_tier": "e2e",
+                "verification_service": "the rehearsal cockpit: the real vinext web worker on the archive binding, the real archive door over real D1, and a real browser signing in through the real form",
+                "surface_policy": ".spec/e2e-policy/operator-shell-surface.json",
+                "maps_to_ac": null,
+                "scenario": {
+                  "primary": false,
+                  "tier": "visible",
+                  "test_tier": "e2e",
+                  "verification_service": "the rehearsal cockpit: the real vinext web worker on the archive binding, the real archive door over real D1, and a real browser signing in through the real form",
+                  "topology": "single-node",
+                  "negative_control": {
+                    "would_fail_if": [
+                      "the row mapper drops `writer`, so a row shows no writer",
+                      "the writer is derived from anything but the door's `writer` field (a guessed name)",
+                      "the public reader renders the writer (ProvenanceHeader leaks it)",
+                      "a static shell or a stubbed mapper satisfies the check instead of the real door answer"
+                    ]
+                  },
+                  "evidence": {
+                    "forms": ["screenshot", "stdout"],
+                    "examples": [
+                      "a screenshot of /library whose `fulcrum` row reads `fulcrum` and whose `laptop` row reads `laptop`",
+                      "a screenshot of the document header naming `fulcrum`"
+                    ],
+                    "required_capture": true
+                  },
+                  "build_proof": {
+                    "range": "anything that proves the writer shown on the row and header is the door's own `writer` field for the creating client, read live",
+                    "examples": [
+                      "the row and header read from the real door's `list_documents`/`get_document` `writer`"
+                    ]
+                  },
+                  "cases": [
+                    {
+                      "start_ref": "rehearsal_cockpit_writer_world",
+                      "action": {
+                        "actor": "user",
+                        "steps": [
+                          "sign in through the real form and open /library",
+                          "open the document saved under the `fulcrum` key"
+                        ]
+                      },
+                      "end_state": {
+                        "must_observe": [
+                          "the `fulcrum` document's Library row names `fulcrum` as its writer",
+                          "the `laptop` document's Library row names `laptop`",
+                          "the opened document's header names `fulcrum`"
+                        ],
+                        "must_not_observe": [
+                          "a row with no writer line",
+                          "a guessed writer name",
+                          "the writer line on the public share page"
+                        ]
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "AC-2",
+                "type": "acceptance_criterion",
+                "primary": true,
+                "name": "A pre-split document reads the honest label and keeps it through a second client's edit",
+                "given": "the rehearsal cockpit whose archive holds a pre-split document (null creation writer)",
+                "when": "the operator reads its row and header, then a second client edits it through the door, then the operator reads them again",
+                "then": "both the row and the document header read `writer not recorded (before the split)` before and after the edit \u2014 never a guess, never the editor's name",
+                "description": "GIVEN the rehearsal cockpit whose archive holds a pre-split document (null creation writer) WHEN the operator reads its row and header, then a second client edits it through the door, then the operator reads them again THEN both the row and the document header read `writer not recorded (before the split)` before and after the edit \u2014 never a guess, never the editor's name",
+                "scenario_summary": "The null pre-split writer is stated honestly on both surfaces and survives a later edit by another client.",
+                "flow_ref": "FLOW-CLIENT02-pre-split-honest",
+                "test_file": "packages/web/e2e/oc-library-writer/pre-split-honest.spec.ts",
+                "test_function": "FLOW-CLIENT02-pre-split-honest",
+                "verify": "cd packages/web && pnpm exec playwright test e2e/oc-library-writer/pre-split-honest.spec.ts --grep FLOW-CLIENT02-pre-split-honest --project=chromium",
+                "test_tier": "e2e",
+                "verification_service": "the rehearsal cockpit: the real vinext web worker on the archive binding, the real archive door over real D1, and a real browser signing in through the real form",
+                "surface_policy": ".spec/e2e-policy/operator-shell-surface.json",
+                "maps_to_ac": null,
+                "scenario": {
+                  "primary": false,
+                  "tier": "visible",
+                  "test_tier": "e2e",
+                  "verification_service": "the rehearsal cockpit: the real vinext web worker on the archive binding, the real archive door over real D1, and a real browser signing in through the real form",
+                  "topology": "single-node",
+                  "negative_control": {
+                    "would_fail_if": [
+                      "a null pre-split writer renders a guessed or defaulted name instead of the honest label",
+                      "the second client's edit replaces the creation writer (the editor's name shows)",
+                      "the label is blank instead of the literal `writer not recorded (before the split)`",
+                      "a stubbed row satisfies the check instead of the real door answer"
+                    ]
+                  },
+                  "evidence": {
+                    "forms": ["screenshot", "stdout"],
+                    "examples": [
+                      "a screenshot of the pre-split row and header reading `writer not recorded (before the split)` before and after the edit"
+                    ],
+                    "required_capture": true
+                  },
+                  "build_proof": {
+                    "range": "anything that proves a null creation writer is stated honestly on both surfaces and survives a later edit by another client",
+                    "examples": [
+                      "the row and header read from the real door's `get_document` `writer` (null -> the pre-split literal), after a real `update_document` by a second client"
+                    ]
+                  },
+                  "cases": [
+                    {
+                      "start_ref": "rehearsal_cockpit_writer_world",
+                      "action": {
+                        "actor": "user",
+                        "steps": [
+                          "read the pre-split document's Library row and document header",
+                          "have a second client edit the document through the door (update_document)",
+                          "read the row and header again"
+                        ]
+                      },
+                      "end_state": {
+                        "must_observe": [
+                          "the row reads `writer not recorded (before the split)` before the edit",
+                          "the header reads `writer not recorded (before the split)` before the edit",
+                          "the row and header STILL read `writer not recorded (before the split)` after the edit"
+                        ],
+                        "must_not_observe": [
+                          "the editor's name",
+                          "a guessed client name",
+                          "a blank writer line"
+                        ]
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "TC-1",
+                "type": "test_criterion",
+                "description": "The `fulcrum` document's Library row and document header both read `fulcrum`, and the `laptop` row reads `laptop`.",
+                "verify": "cd packages/web && pnpm exec playwright test e2e/oc-library-writer/writer-on-row-and-header.spec.ts --grep FLOW-CLIENT02-writer-on-row-and-header --project=chromium",
+                "maps_to_ac": "AC-1",
+                "positive_example": "the row and header both name `fulcrum`"
+              },
+              {
+                "id": "TC-2",
+                "type": "test_criterion",
+                "description": "After the `fulcrum` document is edited (update_document), its row and header still read `fulcrum` (creation writer preserved).",
+                "verify": "cd packages/web && pnpm exec playwright test e2e/oc-library-writer/writer-on-row-and-header.spec.ts --grep FLOW-CLIENT02-writer-on-row-and-header --project=chromium",
+                "maps_to_ac": "AC-1",
+                "positive_example": "row and header read `fulcrum` after the edit"
+              },
+              {
+                "id": "TC-3",
+                "type": "test_criterion",
+                "description": "The pre-split row and header read `writer not recorded (before the split)` before and after a second client's edit, never the editor's name.",
+                "verify": "cd packages/web && pnpm exec playwright test e2e/oc-library-writer/pre-split-honest.spec.ts --grep FLOW-CLIENT02-pre-split-honest --project=chromium",
+                "maps_to_ac": "AC-2",
+                "positive_example": "`writer not recorded (before the split)` on row and header, before and after the edit"
+              },
+              {
+                "id": "TC-4",
+                "type": "test_criterion",
+                "description": "The public share page /d/<token> renders no writer line.",
+                "verify": "cd packages/web && pnpm exec playwright test e2e/oc-library-writer/writer-on-row-and-header.spec.ts --grep FLOW-CLIENT02-writer-on-row-and-header --project=chromium",
+                "maps_to_ac": "AC-1",
+                "positive_example": "no writer line on the public reader"
+              }
+            ]
+          },
+          "integration_obligations": [
+            {
+              "id": "IO-LIBW-001-HEADER",
+              "phase": "post-integration",
+              "owner_task_id": "LIBW-001",
+              "available_after": ["LIBW-001", "WRT-001"],
+              "required_by": [],
+              "recheck_on": [],
+              "recheck_paths": [
+                "packages/web/server/device/mcp.ts",
+                "packages/web/components/organisms/LibraryRow.tsx",
+                "packages/web/components/molecules/ProvenanceHeader.tsx"
+              ],
+              "owner_bindings": [
+                {
+                  "flow_ref": "FLOW-CLIENT02-writer-on-row-and-header",
+                  "command": "cd packages/web && pnpm exec playwright test e2e/oc-library-writer/writer-on-row-and-header.spec.ts --grep FLOW-CLIENT02-writer-on-row-and-header --project=chromium"
+                }
+              ]
+            },
+            {
+              "id": "IO-LIBW-001-HONEST",
+              "phase": "post-integration",
+              "owner_task_id": "LIBW-001",
+              "available_after": ["LIBW-001", "WRT-001"],
+              "required_by": [],
+              "recheck_on": [],
+              "recheck_paths": [
+                "packages/web/server/device/mcp.ts",
+                "packages/web/components/organisms/LibraryRow.tsx",
+                "packages/web/components/molecules/ProvenanceHeader.tsx"
+              ],
+              "owner_bindings": [
+                {
+                  "flow_ref": "FLOW-CLIENT02-pre-split-honest",
+                  "command": "cd packages/web && pnpm exec playwright test e2e/oc-library-writer/pre-split-honest.spec.ts --grep FLOW-CLIENT02-pre-split-honest --project=chromium"
+                }
+              ]
+            }
+          ],
+          "status": "pending",
+          "merge_sha": null
+        },
+        "LIBW-002": {
+          "title": "Filter the Library to documents written by a named writer",
+          "type": "FEATURE",
+          "priority": "P0",
+          "points": 3,
+          "planner": "nextjs-planner",
+          "implementer": "nextjs-implementer",
+          "reviewer": "nextjs-reviewer",
+          "proposed_by": "nextjs-planner",
+          "outcome": "The operator can narrow /library to the documents one client wrote via the Writer filter and the `?writer=` parameter, so he can find what Fulcrum (or any client) wrote.",
+          "critical_constraints": [
+            "NEVER invent a writer filter the door does not honour: the `writer` filter reaches the door's list_documents unchanged and is applied there, not re-filtered in the BFF.",
+            "NEVER change the meaning of the existing category/type/status/share filters: the Writer filter is additive and combines with them.",
+            "NEVER derive the writer facet vocabulary in the BFF: `facets.writer` is the door's archive-wide list, passed through verbatim.",
+            "STRICTLY: the documentFiltersSchema `writer` key is a deliberate strict-schema edit \u2014 an unknown filter key stays BAD_REQUEST and never a device hop.",
+            "STRICTLY: only the write_allowed paths change; packages/archive/** is the cloudflare-workers-planner's work."
+          ],
+          "done_when": [
+            "Opening /library?writer=fulcrum on the rehearsal cockpit lists exactly the documents written under the `fulcrum` key (2 in the gate world), each naming `fulcrum`.",
+            "The Writer filter combines with the category/type/status/share filters (a category chip narrows the writer-filtered list further).",
+            "Clearing the Writer chip restores the full list.",
+            "The documentFiltersSchema accepts `writer` and still rejects an unknown filter key as BAD_REQUEST with zero device hops.",
+            "The playwright verify command passes; typecheck and lint are clean."
+          ],
+          "acceptance_criteria": [
+            {
+              "id": "AC-1",
+              "name": "The Writer filter narrows the Library to one writer's documents",
+              "primary": true,
+              "given": "the rehearsal cockpit whose archive holds documents written under `laptop` and `fulcrum` keys",
+              "when": "the operator opens /library?writer=fulcrum (or picks Writer in the filter bar)",
+              "then": "exactly the `fulcrum` documents are listed, each naming `fulcrum`, and the filter combines with and clears like the other chips",
+              "scenario_summary": "The writer filter reaches the door and narrows the Library to exactly one writer's documents, combinable and clearable.",
+              "tdd_state": "none"
+            }
+          ],
+          "write_allowed": [
+            {
+              "path": "packages/web/server/trpc/routers/documents.ts",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/web/server/device/mcp.ts",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/web/components/screens/LibraryScreen.tsx",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/web/components/library/LibraryData.tsx",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/web/app/(app)/library/(list)/page.tsx",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/web/e2e/oc-library-writer/world.ts",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/web/e2e/oc-library-writer/writer-filter.spec.ts",
+              "change": "NEW"
+            }
+          ],
+          "write_prohibited": [
+            {
+              "path": "packages/archive/**",
+              "why": "the door's `writer` filter and `facets.writer` are the cloudflare-workers-planner's work"
+            },
+            {
+              "path": "packages/web/app/(public)/**",
+              "why": "the writer filter is a cockpit-only surface"
+            },
+            {
+              "path": "packages/web/components/molecules/ProvenanceHeader.tsx",
+              "why": "LIBW-001 owns the header writer; this task only filters"
+            }
+          ],
+          "always": [
+            "Every assertion runs against the real rehearsal cockpit (real web worker + real archive door/D1).",
+            "Forward the `writer` filter to the door verbatim \u2014 never re-filter rows in the BFF.",
+            "Commit with all hooks green; never `--no-verify`."
+          ],
+          "ask_first": [
+            "Before filtering on anything but the writer NAME (e.g. a client id) \u2014 confirm the door's filter contract matches what the row shows."
+          ],
+          "deliverables": [
+            {
+              "path": "packages/web/server/trpc/routers/documents.ts",
+              "change": "MODIFY",
+              "contributes": "documentFiltersSchema gains the `writer` key (strict), forwarded to the device"
+            },
+            {
+              "path": "packages/web/server/device/mcp.ts",
+              "change": "MODIFY",
+              "contributes": "DocumentFilters and DocumentFacets carry `writer`, passed through verbatim"
+            },
+            {
+              "path": "packages/web/components/screens/LibraryScreen.tsx",
+              "change": "MODIFY",
+              "contributes": "FACET_KEYS gains `writer`; the writer chip/param narrows the list"
+            },
+            {
+              "path": "packages/web/components/library/LibraryData.tsx",
+              "change": "MODIFY",
+              "contributes": "renders the writer facet group from the door's `facets.writer`"
+            },
+            {
+              "path": "packages/web/app/(app)/library/(list)/page.tsx",
+              "change": "MODIFY",
+              "contributes": "maps the `?writer=` search param onto the list/search filters"
+            },
+            {
+              "path": "packages/web/e2e/oc-library-writer/world.ts",
+              "change": "MODIFY",
+              "contributes": "the writer-filter world check (2 `fulcrum` documents)"
+            },
+            {
+              "path": "packages/web/e2e/oc-library-writer/writer-filter.spec.ts",
+              "change": "NEW",
+              "contributes": "FLOW-CLIENT02-filter-by-fulcrum"
+            }
+          ],
+          "reading_list": [
+            {
+              "path": "packages/web/server/trpc/routers/documents.ts",
+              "focus": "documentFiltersSchema (strict) and how filters are forwarded to the device (PRIMARY PATTERN)"
+            },
+            {
+              "path": "packages/web/components/screens/LibraryScreen.tsx",
+              "focus": "FACET_KEYS and the chip/URL filter wiring the Writer filter joins"
+            },
+            {
+              "path": "packages/web/app/(app)/library/(list)/page.tsx",
+              "focus": "the chip-to-filter mapping (the `?writer=` param becomes a DocumentFilters entry)"
+            },
+            {
+              "path": "packages/web/e2e/oc-library-writer/world.ts",
+              "focus": "the shared rehearsal-cockpit world this filter spec joins (LIBW-001)"
+            },
+            {
+              "path": ".spec/e2e-policy/operator-shell-surface.json",
+              "focus": "the governed cockpit surface policy this flow's test must satisfy"
+            }
+          ],
+          "out_of_scope": [
+            "The writer shown on the Library row and document header (LIBW-001).",
+            "The door's writer filter and facets (cloudflare-workers-planner); hybrid_search rows carry no writer.",
+            "The public reader (cockpit-only)."
+          ],
+          "context": {
+            "current_state": "The BFF's documentFiltersSchema (packages/web/server/trpc/routers/documents.ts) is strict with category/researchType/status/isPublic and no `writer` key, so a `?writer=` filter is BAD_REQUEST. FACET_KEYS is category/type/status/share (packages/web/components/screens/LibraryScreen.tsx:44). The door's list_documents facets carry only category/researchType/status (no writer) \u2014 cloudflare-workers-planner's gap.",
+            "gap": "There is no writer filter on /library and no writer facet, so the operator cannot narrow the Library to one client's documents. The filter needs the door's `filters.writer` and `facets.writer` (cloudflare-workers-planner's task) plus the cockpit's schema/facet/URL wiring (this task)."
+          },
+          "review": {
+            "must_pass": [
+              "The verify command passes against the real rehearsal cockpit.",
+              "?writer=fulcrum lists exactly the `fulcrum` documents, each naming `fulcrum`.",
+              "The documentFiltersSchema still rejects an unknown filter key as BAD_REQUEST with zero device hops.",
+              "packages/archive/** is untouched; the writer filter is forwarded to the door verbatim."
+            ],
+            "should_verify": [
+              "The Writer filter combines with the other chip filters and clears in one action.",
+              "The writer facet vocabulary comes from the door (facets.writer), not derived in the BFF."
+            ]
+          },
+          "depends_on": ["WRT-001", "LIBW-001"],
+          "covers": ["UC-CLIENT-02/AC-2"],
+          "runtime_commands": {
+            "test": "cd packages/web && pnpm exec playwright test e2e/oc-library-writer/writer-filter.spec.ts --project=chromium",
+            "typecheck": "pnpm --filter @holocron/web run typecheck",
+            "lint": "pnpm --filter @holocron/web run lint",
+            "build": "pnpm --filter @holocron/web run build:worker",
+            "verify": "cd packages/web && pnpm exec playwright test e2e/oc-library-writer/writer-filter.spec.ts --grep FLOW-CLIENT02-filter-by-fulcrum --project=chromium"
+          },
+          "x-task-domain": {
+            "language": "ts-node",
+            "layer": "frontend-ui",
+            "work_type": "change-existing",
+            "taxonomy_version": 1
+          },
+          "effort": 2,
+          "effort_answers": {
+            "blast_radius": false,
+            "compounding": false,
+            "feedback_external": true,
+            "discovery": true,
+            "reach_narrow": false,
+            "shared": true
+          },
+          "effort_why": "feedback_external (the filter can only be judged against the real door + real browser) and discovery (the door's writer filter/facet contract) both hold, so the rule gives 2.",
+          "requirement_contract": {
+            "version": "1",
+            "task_id": "LIBW-002",
+            "task_type": "FEATURE",
+            "tdd_mode": "red_first",
+            "verification_policy": {
+              "requires_tests": true,
+              "requires_red_evidence": true,
+              "requires_seeded_evidence": true
+            },
+            "fixtures": {
+              "rehearsal_cockpit_writer_world": {
+                "description": "The rehearsal cockpit whose archive holds documents written under `laptop` and `fulcrum` keys (the same world LIBW-001 seeds), plus a pre-split document. Built through the door's own tools under keys from `holo clients issue`.",
+                "seed_method": "public_api",
+                "records": [
+                  "2 documents with writer `fulcrum`",
+                  "1 document with writer `laptop`",
+                  "1 pre-split document"
+                ]
+              }
+            },
+            "guardrails": {
+              "write_allowed": [
+                "packages/web/server/trpc/routers/documents.ts",
+                "packages/web/server/device/mcp.ts",
+                "packages/web/components/screens/LibraryScreen.tsx",
+                "packages/web/components/library/LibraryData.tsx",
+                "packages/web/app/(app)/library/(list)/page.tsx",
+                "packages/web/e2e/oc-library-writer/world.ts",
+                "packages/web/e2e/oc-library-writer/writer-filter.spec.ts"
+              ],
+              "write_prohibited": [
+                "packages/archive/**",
+                "packages/web/app/(public)/**",
+                "packages/web/components/molecules/ProvenanceHeader.tsx"
+              ]
+            },
+            "requirements": [
+              {
+                "id": "AC-1",
+                "type": "acceptance_criterion",
+                "primary": true,
+                "name": "The Writer filter narrows the Library to one writer's documents",
+                "given": "the rehearsal cockpit whose archive holds documents written under `laptop` and `fulcrum` keys",
+                "when": "the operator opens /library?writer=fulcrum (or picks Writer in the filter bar)",
+                "then": "exactly the `fulcrum` documents are listed, each naming `fulcrum`, and the filter combines with and clears like the other chips",
+                "description": "GIVEN the rehearsal cockpit whose archive holds documents written under `laptop` and `fulcrum` keys WHEN the operator opens /library?writer=fulcrum (or picks Writer in the filter bar) THEN exactly the `fulcrum` documents are listed, each naming `fulcrum`, and the filter combines with and clears like the other chips",
+                "scenario_summary": "The writer filter reaches the door and narrows the Library to exactly one writer's documents, combinable and clearable.",
+                "flow_ref": "FLOW-CLIENT02-filter-by-fulcrum",
+                "test_file": "packages/web/e2e/oc-library-writer/writer-filter.spec.ts",
+                "test_function": "FLOW-CLIENT02-filter-by-fulcrum",
+                "verify": "cd packages/web && pnpm exec playwright test e2e/oc-library-writer/writer-filter.spec.ts --grep FLOW-CLIENT02-filter-by-fulcrum --project=chromium",
+                "test_tier": "e2e",
+                "verification_service": "the rehearsal cockpit: the real vinext web worker on the archive binding, the real archive door over real D1, and a real browser signing in through the real form",
+                "surface_policy": ".spec/e2e-policy/operator-shell-surface.json",
+                "maps_to_ac": null,
+                "scenario": {
+                  "primary": false,
+                  "tier": "visible",
+                  "test_tier": "e2e",
+                  "verification_service": "the rehearsal cockpit: the real vinext web worker on the archive binding, the real archive door over real D1, and a real browser signing in through the real form",
+                  "topology": "single-node",
+                  "negative_control": {
+                    "would_fail_if": [
+                      "the writer filter is ignored (the whole list renders)",
+                      "the filter includes a document another client wrote",
+                      "the filter leaves out a Fulcrum document",
+                      "the filter does not combine with the other chip filters",
+                      "a stubbed facet list satisfies the check instead of the real door answer"
+                    ]
+                  },
+                  "evidence": {
+                    "forms": ["screenshot", "stdout"],
+                    "examples": [
+                      "a screenshot of /library?writer=fulcrum showing exactly the 2 `fulcrum` rows, each naming `fulcrum`",
+                      "the filtered totalCount equal to 2"
+                    ],
+                    "required_capture": true
+                  },
+                  "build_proof": {
+                    "range": "anything that proves the writer filter narrows the Library to exactly the named writer's documents, live against the real door",
+                    "examples": [
+                      "the filter forwarded to the real door's `list_documents`/`hybrid_search` `filters.writer` and the rows read back"
+                    ]
+                  },
+                  "cases": [
+                    {
+                      "start_ref": "rehearsal_cockpit_writer_world",
+                      "action": {
+                        "actor": "user",
+                        "steps": [
+                          "sign in through the real form and open /library?writer=fulcrum",
+                          "then add the category chip to combine, then clear the Writer chip"
+                        ]
+                      },
+                      "end_state": {
+                        "must_observe": [
+                          "exactly the 2 `fulcrum` documents listed under ?writer=fulcrum",
+                          "each listed row names `fulcrum` as its writer",
+                          "the result narrows further when a category chip combines with the writer filter",
+                          "the full list returns when the Writer chip is cleared"
+                        ],
+                        "must_not_observe": [
+                          "a document another client wrote inside the ?writer=fulcrum result",
+                          "the unfiltered whole list under ?writer=fulcrum",
+                          "a `fulcrum` document missing from the result"
+                        ]
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "TC-1",
+                "type": "test_criterion",
+                "description": "/library?writer=fulcrum lists exactly the 2 `fulcrum` documents and no `laptop` or pre-split document.",
+                "verify": "cd packages/web && pnpm exec playwright test e2e/oc-library-writer/writer-filter.spec.ts --grep FLOW-CLIENT02-filter-by-fulcrum --project=chromium",
+                "maps_to_ac": "AC-1",
+                "positive_example": "exactly 2 rows, each naming `fulcrum`"
+              },
+              {
+                "id": "TC-2",
+                "type": "test_criterion",
+                "description": "The Writer filter combines with the category chip (the list narrows further), and clearing Writer restores the full list.",
+                "verify": "cd packages/web && pnpm exec playwright test e2e/oc-library-writer/writer-filter.spec.ts --grep FLOW-CLIENT02-filter-by-fulcrum --project=chromium",
+                "maps_to_ac": "AC-1",
+                "positive_example": "writer+category narrows; clearing Writer restores all rows"
+              },
+              {
+                "id": "TC-3",
+                "type": "test_criterion",
+                "description": "documentFiltersSchema accepts `writer` and still rejects an unknown filter key as BAD_REQUEST with zero device hops.",
+                "verify": "pnpm --filter @holocron/web run typecheck",
+                "maps_to_ac": "AC-1",
+                "positive_example": "`writer` filter accepted; `{tag:'x'}` still BAD_REQUEST"
+              }
+            ]
+          },
+          "integration_obligations": [
+            {
+              "id": "IO-LIBW-002-FULCRUM",
+              "phase": "post-integration",
+              "owner_task_id": "LIBW-002",
+              "available_after": ["LIBW-002", "WRT-001", "LIBW-001"],
+              "required_by": [],
+              "recheck_on": [],
+              "recheck_paths": [
+                "packages/web/server/trpc/routers/documents.ts",
+                "packages/web/server/device/mcp.ts",
+                "packages/web/components/screens/LibraryScreen.tsx"
+              ],
+              "owner_bindings": [
+                {
+                  "flow_ref": "FLOW-CLIENT02-filter-by-fulcrum",
+                  "command": "cd packages/web && pnpm exec playwright test e2e/oc-library-writer/writer-filter.spec.ts --grep FLOW-CLIENT02-filter-by-fulcrum --project=chromium"
+                }
+              ]
+            }
+          ],
+          "status": "pending",
+          "merge_sha": null
+        },
+        "WRT-001": {
+          "title": "Return the writer on every list_documents row, accept a writer filter, and emit a writer facet",
+          "type": "FEATURE",
+          "priority": "P1",
+          "points": 3,
+          "planner": "cloudflare-workers-planner",
+          "implementer": "cloudflare-workers-implementer",
+          "reviewer": "cloudflare-workers-reviewer",
+          "proposed_by": "cloudflare-workers-planner",
+          "effort": 1,
+          "effort_answers": {
+            "blast_radius": false,
+            "compounding": false,
+            "feedback_external": false,
+            "discovery": false,
+            "reach_narrow": true,
+            "shared": true
+          },
+          "effort_why": "One module (list.ts) plus a catalog description/facet schema edit, with tight criteria; the LEFT JOIN, keyset placeholder renumbering and fourth facet UNION-ALL are non-trivial but caught immediately by the integration test.",
+          "outcome": "list_documents returns the writer name (or 'writer not recorded (before the split)') on every row, accepts a filters.writer value that narrows rows to documents written by that client key name, and emits facets.writer listing the archive-wide writer vocabulary.",
+          "critical_constraints": [
+            "The writer comes only from the authenticated client's row in client_keys; a writer value in the caller's input never sets it.",
+            "A pre-split document (null writer_client_id) reads 'writer not recorded (before the split)', never a guess.",
+            "The writer filter matches on client_keys.name (the client key name), not the display text."
+          ],
+          "done_when": [
+            "list_documents returns writer on every row (the client key name or 'writer not recorded (before the split)')",
+            "list_documents with filters.writer narrows rows to that client's documents",
+            "list_documents facets.writer lists the archive-wide writer vocabulary",
+            "A pre-split document reads 'writer not recorded (before the split)' in list_documents rows",
+            "pnpm vitest run --project workers packages/archive/tests/sprint-11/door-list-writer.test.ts passes",
+            "Only write_allowed files modified (git diff --name-only)"
+          ],
+          "acceptance_criteria": [
+            {
+              "id": "AC-1",
+              "name": "list_documents returns writer on each row",
+              "primary": true,
+              "given": "A D1 documents table holding a document saved by client 'fulcrum' and a pre-split document (null writer_client_id)",
+              "when": "list_documents is called with no filters",
+              "then": "Each row carries a writer field: the client key name or 'writer not recorded (before the split)'",
+              "scenario_summary": "A document saved by fulcrum shows writer 'fulcrum'; a pre-split document shows 'writer not recorded (before the split)'.",
+              "tdd_state": "none"
+            },
+            {
+              "id": "AC-2",
+              "name": "list_documents accepts a writer filter and emits a writer facet",
+              "primary": true,
+              "given": "A D1 documents table holding documents saved by clients 'fulcrum' and 'laptop', and a pre-split document (null writer_client_id)",
+              "when": "list_documents is called with filters.writer = 'fulcrum'",
+              "then": "Only the fulcrum document is listed; its row shows writer 'fulcrum'; facets.writer lists 'fulcrum' and 'laptop'",
+              "scenario_summary": "The writer filter narrows rows to documents written by 'fulcrum', excluding laptop and pre-split documents; facets.writer lists the archive-wide writer vocabulary.",
+              "tdd_state": "none"
+            }
+          ],
+          "write_allowed": [
+            {
+              "path": "packages/archive/src/door/tools/list.ts",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/archive/src/door/catalog.ts",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/archive/tests/sprint-11/door-list-writer.test.ts",
+              "change": "NEW"
+            }
+          ],
+          "write_prohibited": [
+            {
+              "path": "packages/archive/src/door/tools/documents.ts",
+              "why": "The writer pattern (WRITER_NOT_RECORDED, LEFT JOIN client_keys) is reused, not edited."
+            },
+            {
+              "path": "packages/archive/migrations/**",
+              "why": "The schema already has writer_client_id; no migration needed."
+            },
+            {
+              "path": "packages/platform/**",
+              "why": "The CLI is WRT-002's domain."
+            }
+          ],
+          "always": [
+            "Read list.ts and documents.ts before changing anything.",
+            "Reuse WRITER_NOT_RECORDED from documents.ts; do not duplicate the constant.",
+            "Keep the one-filter-fragment discipline: page SELECT and count(*) share the same fragment.",
+            "Run the test before and after the change to prove the writer field, filter and facet work."
+          ],
+          "ask_first": [
+            "New npm dependency.",
+            "Changing the list_documents output schema to add required fields (only additive optional fields are allowed)."
+          ],
+          "deliverables": [
+            {
+              "path": "packages/archive/src/door/tools/list.ts",
+              "change": "MODIFY",
+              "contributes": "list_documents returns writer on each row, accepts filters.writer, and emits facets.writer."
+            },
+            {
+              "path": "packages/archive/src/door/catalog.ts",
+              "change": "MODIFY",
+              "contributes": "The catalog description names the writer filter; documentFacetsOutputSchema gains writer."
+            },
+            {
+              "path": "packages/archive/tests/sprint-11/door-list-writer.test.ts",
+              "change": "NEW",
+              "contributes": "The test proves the writer field, filter and facet."
+            }
+          ],
+          "reading_list": [
+            {
+              "path": "packages/archive/src/door/tools/list.ts",
+              "focus": "The list_documents implementation: FILTER_FRAGMENT, SELECT_LIST_PAGE_SQL, SELECT_FACETS_SQL, asListRow, asFacets, the cursor codec.",
+              "primary_pattern": true
+            },
+            {
+              "path": "packages/archive/src/door/tools/documents.ts",
+              "focus": "The writer pattern: WRITER_NOT_RECORDED, the LEFT JOIN client_keys on get_document, the writer field on a save.",
+              "primary_pattern": false
+            },
+            {
+              "path": "packages/archive/src/door/catalog.ts",
+              "focus": "The catalog row for list_documents, its output schema, and documentFacetsOutputSchema.",
+              "primary_pattern": false
+            },
+            {
+              "path": "packages/archive/tests/sprint-01/door-list.test.ts",
+              "focus": "The existing list_documents test pattern (createLocalArchive, startDoor, rawPost).",
+              "primary_pattern": false
+            },
+            {
+              "path": "packages/archive/migrations/0001_door_v1.sql",
+              "focus": "The documents table schema: writer_client_id column, client_keys table.",
+              "primary_pattern": false
+            }
+          ],
+          "out_of_scope": [
+            "Writer on hybrid_search rows (the outcome's in_scope names the Library row and document header only; see R6).",
+            "A writer filter value of 'writer not recorded (before the split)' to filter to pre-split documents (the gate filters by writer key name).",
+            "The cockpit's display of the writer (nextjs-planner's task)."
+          ],
+          "context": {
+            "current_state": "list_documents returns id, title, content, status, isPublic, date, category, researchType, createdAt on each row, with filters {category, researchType, status, isPublic} and facets {category, researchType, status}. No writer field, writer filter or writer facet exists.",
+            "gap": "The cockpit's Library needs the writer on each row, a writer filter to narrow rows by writer, and a writer facet for the filter vocabulary. list_documents must return writer (the client key name or 'writer not recorded (before the split)'), accept filters.writer, and emit facets.writer."
+          },
+          "review": {
+            "must_pass": [
+              "One test per AC; tests verify behavior not implementation.",
+              "RED evidence present in TDD_STATE history.",
+              "The writer comes only from the authenticated client (no spoofing).",
+              "SCOPE respected (git diff --name-only \u2286 writeAllowed).",
+              "The writer filter matches on client_keys.name, not the display text."
+            ],
+            "should_verify": [
+              "The LEFT JOIN client_keys does not introduce duplicate rows (clientId is unique).",
+              "The keyset placeholder renumbering is correct (binds match placeholders).",
+              "The WRITER_NOT_RECORDED constant is reused from documents.ts, not duplicated."
+            ]
+          },
+          "depends_on": [],
+          "covers": ["UC-CLIENT-02/AC-1", "UC-CLIENT-02/AC-2", "UC-CLIENT-02/AC-3"],
+          "runtime_commands": {
+            "test": "pnpm vitest run --project workers packages/archive/tests/sprint-11/door-list-writer.test.ts",
+            "typecheck": "pnpm typecheck",
+            "lint": "pnpm biome check --write --no-errors-on-unmatched --diagnostic-level=error packages/archive/src/door/tools/list.ts packages/archive/src/door/catalog.ts packages/archive/tests/sprint-11/door-list-writer.test.ts"
+          },
+          "requirement_contract": {
+            "version": "1",
+            "task_id": "WRT-001",
+            "verification_policy": {
+              "requires_tests": true,
+              "requires_red_evidence": true,
+              "requires_seeded_evidence": true
+            },
+            "fixtures": {
+              "documents_with_writers": {
+                "description": "A local D1 with the migration applied, holding a document saved by client 'fulcrum', a document saved by client 'laptop', and a pre-split document (null writer_client_id).",
+                "seed_method": "public_api",
+                "records": [
+                  "document by fulcrum (writer_client_id = fulcrum's clientId)",
+                  "document by laptop (writer_client_id = laptop's clientId)",
+                  "pre-split document (writer_client_id = null)"
+                ]
+              }
+            },
+            "requirements": [
+              {
+                "id": "AC-1",
+                "type": "acceptance_criterion",
+                "primary": true,
+                "description": "GIVEN a D1 documents table holding a document saved by client 'fulcrum' and a pre-split document (null writer_client_id) WHEN list_documents is called with no filters THEN each row carries a writer field: the client key name or 'writer not recorded (before the split)'",
+                "flow_ref": null,
+                "test_file": "packages/archive/tests/sprint-11/door-list-writer.test.ts",
+                "test_function": "DOOR-LIST-WRITER-ROW",
+                "verify": "pnpm vitest run --project workers packages/archive/tests/sprint-11/door-list-writer.test.ts -t \"DOOR-LIST-WRITER-ROW\"",
+                "test_tier": "e2e",
+                "verification_service": "the real archive Worker (wrangler dev) and real D1",
+                "surface_policy": null,
+                "maps_to_ac": null,
+                "scenario": {
+                  "primary": true,
+                  "tier": "visible",
+                  "test_tier": "e2e",
+                  "verification_service": "the real archive Worker (wrangler dev) and real D1",
+                  "negative_control": {
+                    "would_fail_if": [
+                      "the writer field is absent from list_documents rows",
+                      "the writer field is always null",
+                      "the writer field shows the caller's name instead of the writer's name"
+                    ]
+                  },
+                  "evidence": {
+                    "forms": ["stdout"],
+                    "examples": [
+                      "the list_documents output showing writer: 'fulcrum' and writer: 'writer not recorded (before the split)'"
+                    ],
+                    "required_capture": true
+                  },
+                  "build_proof": {
+                    "range": "anything that proves list_documents returns the writer name (or WRITER_NOT_RECORDED) on every row",
+                    "examples": ["the list_documents JSON output with writer fields"]
+                  },
+                  "cases": [
+                    {
+                      "start_ref": "documents_with_writers",
+                      "action": {
+                        "actor": "api_client",
+                        "steps": ["call list_documents with no filters"]
+                      },
+                      "end_state": {
+                        "must_observe": [
+                          "the fulcrum document's row shows writer: 'fulcrum'",
+                          "the pre-split document's row shows writer: 'writer not recorded (before the split)'"
+                        ],
+                        "must_not_observe": [
+                          "a row with no writer field",
+                          "a row with writer: null"
+                        ]
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "AC-2",
+                "type": "acceptance_criterion",
+                "primary": true,
+                "description": "GIVEN a D1 documents table holding documents saved by clients 'fulcrum' and 'laptop', and a pre-split document (null writer_client_id) WHEN list_documents is called with filters.writer = 'fulcrum' THEN only the fulcrum document is listed; its row shows writer 'fulcrum'; facets.writer lists 'fulcrum' and 'laptop'",
+                "flow_ref": null,
+                "test_file": "packages/archive/tests/sprint-11/door-list-writer.test.ts",
+                "test_function": "DOOR-LIST-WRITER-FILTER",
+                "verify": "pnpm vitest run --project workers packages/archive/tests/sprint-11/door-list-writer.test.ts -t \"DOOR-LIST-WRITER-FILTER\"",
+                "test_tier": "e2e",
+                "verification_service": "the real archive Worker (wrangler dev) and real D1",
+                "surface_policy": null,
+                "maps_to_ac": null,
+                "scenario": {
+                  "primary": true,
+                  "tier": "visible",
+                  "test_tier": "e2e",
+                  "verification_service": "the real archive Worker (wrangler dev) and real D1",
+                  "negative_control": {
+                    "would_fail_if": [
+                      "the writer filter is ignored",
+                      "the writer filter returns all rows",
+                      "the writer filter matches on display text instead of client key name",
+                      "facets.writer is empty or absent"
+                    ]
+                  },
+                  "evidence": {
+                    "forms": ["stdout"],
+                    "examples": [
+                      "the list_documents output with only the fulcrum document and facets.writer listing 'fulcrum' and 'laptop'"
+                    ],
+                    "required_capture": true
+                  },
+                  "build_proof": {
+                    "range": "anything that proves list_documents with filters.writer narrows rows to that client's documents and facets.writer lists the archive-wide writer vocabulary",
+                    "examples": [
+                      "the list_documents JSON output with only the fulcrum document and facets.writer"
+                    ]
+                  },
+                  "cases": [
+                    {
+                      "start_ref": "documents_with_writers",
+                      "action": {
+                        "actor": "api_client",
+                        "steps": ["call list_documents with filters.writer = 'fulcrum'"]
+                      },
+                      "end_state": {
+                        "must_observe": [
+                          "only the fulcrum document is listed",
+                          "its row shows writer: 'fulcrum'",
+                          "facets.writer lists 'fulcrum' and 'laptop'"
+                        ],
+                        "must_not_observe": ["the laptop document", "the pre-split document"]
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "TC-1",
+                "type": "test_criterion",
+                "description": "A document saved by client 'fulcrum' shows writer: 'fulcrum' in list_documents rows.",
+                "verify": "pnpm vitest run --project workers packages/archive/tests/sprint-11/door-list-writer.test.ts -t \"DOOR-LIST-WRITER-ROW\"",
+                "maps_to_ac": "AC-1"
+              },
+              {
+                "id": "TC-2",
+                "type": "test_criterion",
+                "description": "A pre-split document (null writer_client_id) shows writer: 'writer not recorded (before the split)' in list_documents rows.",
+                "verify": "pnpm vitest run --project workers packages/archive/tests/sprint-11/door-list-writer.test.ts -t \"DOOR-LIST-WRITER-ROW\"",
+                "maps_to_ac": "AC-1"
+              },
+              {
+                "id": "TC-3",
+                "type": "test_criterion",
+                "description": "list_documents with filters.writer = 'fulcrum' returns only documents written by 'fulcrum', excludes pre-split documents, and facets.writer lists the archive-wide writer vocabulary.",
+                "verify": "pnpm vitest run --project workers packages/archive/tests/sprint-11/door-list-writer.test.ts -t \"DOOR-LIST-WRITER-FILTER\"",
+                "maps_to_ac": "AC-2"
+              }
+            ]
+          },
+          "x-task-domain": {
+            "language": "ts-bun",
+            "layer": "backend-service",
+            "work_type": "change-existing",
+            "taxonomy_version": 1
+          },
+          "status": "pending",
+          "merge_sha": null
+        },
+        "WRT-002": {
+          "title": "Refuse a key issue with a plain reason naming the existing client",
+          "type": "FEATURE",
+          "priority": "P1",
+          "points": 1,
+          "planner": "cloudflare-workers-planner",
+          "implementer": "cloudflare-workers-implementer",
+          "reviewer": "cloudflare-workers-reviewer",
+          "proposed_by": "cloudflare-workers-planner",
+          "effort": 0,
+          "effort_answers": {
+            "blast_radius": false,
+            "compounding": false,
+            "feedback_external": false,
+            "discovery": false,
+            "reach_narrow": true,
+            "shared": false
+          },
+          "effort_why": "One command in one module (clients.ts), a message change plus a test that reads the existing row before and after.",
+          "outcome": "holo clients issue with an existing active name refuses with a plain reason naming the existing client, prints no secret, and leaves the existing client's scopes and key untouched.",
+          "critical_constraints": [
+            "The existing client's scopes and key_hash are never changed by a refused issue.",
+            "No secret is printed on a refusal.",
+            "The refusal message names the existing client."
+          ],
+          "done_when": [
+            "The refusal message names the existing client.",
+            "No 'secret:' line is printed on a refusal.",
+            "The existing client's key_hash and scopes are unchanged after the refused issue.",
+            "pnpm vitest run --project workers packages/archive/tests/sprint-11/cli-issue-name-collision.test.ts passes",
+            "Only write_allowed files modified (git diff --name-only)"
+          ],
+          "acceptance_criteria": [
+            {
+              "id": "AC-1",
+              "name": "issue refuses a duplicate name naming the existing client",
+              "primary": true,
+              "given": "A D1 client_keys table holding an active client named 'tablet-reader'",
+              "when": "holo clients issue tablet-reader --scopes archive:read is run",
+              "then": "The refusal names 'tablet-reader', no secret is printed, and the existing client's key_hash and scopes are unchanged",
+              "scenario_summary": "The issue is refused with a plain reason naming the existing client, no secret is printed, and the existing client is untouched.",
+              "tdd_state": "none"
+            }
+          ],
+          "write_allowed": [
+            {
+              "path": "packages/platform/src/cli/commands/clients.ts",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/archive/tests/sprint-11/cli-issue-name-collision.test.ts",
+              "change": "NEW"
+            }
+          ],
+          "write_prohibited": [
+            {
+              "path": "packages/archive/src/**",
+              "why": "The archive Worker is WRT-001's domain."
+            },
+            {
+              "path": "packages/archive/migrations/**",
+              "why": "No schema change needed."
+            }
+          ],
+          "always": [
+            "Read clients.ts before changing anything.",
+            "Prove the existing client is untouched: read its row before and after the refused issue.",
+            "Keep the refusal message plain English (no SQL or stack traces)."
+          ],
+          "ask_first": [
+            "New npm dependency.",
+            "Changing the issue command's behavior (e.g. allowing re-issue of active names)."
+          ],
+          "deliverables": [
+            {
+              "path": "packages/platform/src/cli/commands/clients.ts",
+              "change": "MODIFY",
+              "contributes": "The issue command refuses with a plain reason naming the existing client."
+            },
+            {
+              "path": "packages/archive/tests/sprint-11/cli-issue-name-collision.test.ts",
+              "change": "NEW",
+              "contributes": "The test proves the refusal, no secret, and untouched client."
+            }
+          ],
+          "reading_list": [
+            {
+              "path": "packages/platform/src/cli/commands/clients.ts",
+              "focus": "The issue command: the INSERT ... ON CONFLICT(name) DO UPDATE ... WHERE revoked_at IS NOT NULL statement, the refusal message, the executeSql helper.",
+              "primary_pattern": true
+            },
+            {
+              "path": "packages/archive/tests/sprint-01/cli-list-clients.test.ts",
+              "focus": "The existing CLI test pattern (holo(), createLocalArchive, persistTo).",
+              "primary_pattern": false
+            },
+            {
+              "path": "packages/archive/migrations/0001_door_v1.sql",
+              "focus": "The client_keys table schema: name UNIQUE, key_hash, scopes, revoked_at.",
+              "primary_pattern": false
+            }
+          ],
+          "out_of_scope": [
+            "Changing the issue command's behavior (e.g. allowing re-issue of active names).",
+            "The import-legacy command's name-collision handling (it already uses ON CONFLICT(name) DO NOTHING).",
+            "The revoke command (covered by oc-key-opens-door)."
+          ],
+          "context": {
+            "current_state": "holo clients issue refuses an active name with '${name} is already issued and active \u2014 no new secret was created. Revoke it first to re-issue.' The behavior (no secret, existing client untouched) is correct but the message is bare.",
+            "gap": "UC-CLIENT-01 AC-6 requires a plain reason naming the existing client. The message must explicitly name the existing client and confirm it is untouched."
+          },
+          "review": {
+            "must_pass": [
+              "One test per AC; tests verify behavior not implementation.",
+              "RED evidence present in TDD_STATE history.",
+              "No secret is printed on a refusal.",
+              "The existing client's key_hash and scopes are unchanged.",
+              "SCOPE respected (git diff --name-only \u2286 writeAllowed)."
+            ],
+            "should_verify": [
+              "The refusal message is plain English (no SQL or stack traces).",
+              "The test reads the existing client's row before and after the refused issue.",
+              "The ON CONFLICT ... WHERE clause prevents the UPDATE for active names."
+            ]
+          },
+          "depends_on": [],
+          "covers": ["UC-CLIENT-01/AC-6"],
+          "runtime_commands": {
+            "test": "pnpm vitest run --project workers packages/archive/tests/sprint-11/cli-issue-name-collision.test.ts",
+            "typecheck": "pnpm typecheck",
+            "lint": "pnpm biome check --write --no-errors-on-unmatched --diagnostic-level=error packages/platform/src/cli/commands/clients.ts packages/archive/tests/sprint-11/cli-issue-name-collision.test.ts"
+          },
+          "requirement_contract": {
+            "version": "1",
+            "task_id": "WRT-002",
+            "verification_policy": {
+              "requires_tests": true,
+              "requires_red_evidence": true,
+              "requires_seeded_evidence": true
+            },
+            "fixtures": {
+              "active_client": {
+                "description": "A local D1 with the migration applied, holding an active client named 'tablet-reader' with scopes ['archive:read'].",
+                "seed_method": "public_api",
+                "records": [
+                  "client 'tablet-reader' with scopes ['archive:read'], key_hash and key_hint set, revoked_at null"
+                ]
+              }
+            },
+            "requirements": [
+              {
+                "id": "AC-1",
+                "type": "acceptance_criterion",
+                "primary": true,
+                "description": "GIVEN a D1 client_keys table holding an active client named 'tablet-reader' WHEN holo clients issue tablet-reader --scopes archive:read is run THEN the refusal names 'tablet-reader', no secret is printed, and the existing client's key_hash and scopes are unchanged",
+                "flow_ref": "FLOW-CLIENT01-issue-refuses-duplicate-name",
+                "test_file": "packages/archive/tests/sprint-11/cli-issue-name-collision.test.ts",
+                "test_function": "FLOW-CLIENT01-issue-refuses-duplicate-name",
+                "verify": "pnpm vitest run --project workers packages/archive/tests/sprint-11/cli-issue-name-collision.test.ts -t \"FLOW-CLIENT01-issue-refuses-duplicate-name\"",
+                "test_tier": "integration",
+                "verification_service": "the real holo CLI and real D1",
+                "surface_policy": null,
+                "maps_to_ac": null,
+                "scenario": {
+                  "primary": true,
+                  "tier": "visible",
+                  "test_tier": "integration",
+                  "verification_service": "the real holo CLI and real D1",
+                  "negative_control": {
+                    "would_fail_if": [
+                      "the refusal does not name the existing client",
+                      "a secret is printed",
+                      "the existing client's key_hash or scopes change"
+                    ]
+                  },
+                  "evidence": {
+                    "forms": ["stdout", "db_query"],
+                    "examples": [
+                      "the refusal message naming 'tablet-reader'",
+                      "no 'secret:' line in the output",
+                      "the existing client's key_hash and scopes unchanged"
+                    ],
+                    "required_capture": true
+                  },
+                  "build_proof": {
+                    "range": "anything that proves the refusal names the existing client, prints no secret, and leaves the existing client untouched",
+                    "examples": [
+                      "the CLI output with the refusal message",
+                      "a db_query showing the existing client's key_hash and scopes unchanged"
+                    ]
+                  },
+                  "cases": [
+                    {
+                      "start_ref": "active_client",
+                      "action": {
+                        "actor": "cli_user",
+                        "steps": ["run 'holo clients issue tablet-reader --scopes archive:read'"]
+                      },
+                      "end_state": {
+                        "must_observe": [
+                          "the refusal message names 'tablet-reader'",
+                          "no 'secret:' line in the output",
+                          "the existing client's key_hash and scopes are unchanged"
+                        ],
+                        "must_not_observe": [
+                          "a 'secret:' line",
+                          "the existing client's key_hash changed",
+                          "the existing client's scopes changed"
+                        ]
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "TC-1",
+                "type": "test_criterion",
+                "description": "The refusal message names the existing client 'tablet-reader'.",
+                "verify": "pnpm vitest run --project workers packages/archive/tests/sprint-11/cli-issue-name-collision.test.ts -t \"FLOW-CLIENT01-issue-refuses-duplicate-name\"",
+                "maps_to_ac": "AC-1"
+              },
+              {
+                "id": "TC-2",
+                "type": "test_criterion",
+                "description": "No 'secret:' line is printed on the refusal.",
+                "verify": "pnpm vitest run --project workers packages/archive/tests/sprint-11/cli-issue-name-collision.test.ts -t \"FLOW-CLIENT01-issue-refuses-duplicate-name\"",
+                "maps_to_ac": "AC-1"
+              },
+              {
+                "id": "TC-3",
+                "type": "test_criterion",
+                "description": "The existing client's key_hash and scopes are unchanged after the refused issue.",
+                "verify": "pnpm vitest run --project workers packages/archive/tests/sprint-11/cli-issue-name-collision.test.ts -t \"FLOW-CLIENT01-issue-refuses-duplicate-name\"",
+                "maps_to_ac": "AC-1"
+              }
+            ]
+          },
+          "integration_obligations": [
+            {
+              "id": "IO-CLIENT01-ISSUE-REFUSES-DUPLICATE",
+              "flow_ref": "FLOW-CLIENT01-issue-refuses-duplicate-name",
+              "available_after": ["WRT-002"],
+              "required_by": [],
+              "owner_bindings": [
+                {
+                  "owner_task_id": "WRT-002",
+                  "flow_ref": "FLOW-CLIENT01-issue-refuses-duplicate-name",
+                  "command": "pnpm vitest run --project workers packages/archive/tests/sprint-11/cli-issue-name-collision.test.ts -t \"FLOW-CLIENT01-issue-refuses-duplicate-name\""
+                }
+              ]
+            }
+          ],
+          "x-task-domain": {
+            "language": "ts-bun",
+            "layer": "cli-tui",
+            "work_type": "change-existing",
+            "taxonomy_version": 1
+          },
+          "status": "pending",
+          "merge_sha": null
+        },
+        "WRT-003": {
+          "title": "Prove the terminal agent reads its own machine key name as the writer on the document it just saved",
+          "type": "FEATURE",
+          "priority": "P0",
+          "points": 3,
+          "planner": "mcp-planner",
+          "implementer": "mcp-implementer",
+          "reviewer": "mcp-reviewer",
+          "proposed_by": "mcp-planner",
+          "outcome": "A terminal agent at the agent door, under its machine's client key, reads the document it just saved and sees that key name as the writer, in the pre-split tool shapes \u2014 the behavior that already exists, proven end to end under the outcome's `laptop` key name.",
+          "critical_constraints": [
+            "Never accept a writer identity from the caller: the writer comes only from the authenticated client (documents.ts storeDocument line 332 binds ctx.client.name; the SQL binds ctx.client.clientId), and a `writer` or `writer_client_id` in the caller's metadata is data only.",
+            "Never write writer_client_id on an update: UPDATE_DOCUMENT_TEXT_SQL and UPDATE_DOCUMENT_TITLE_SQL deliberately omit the column, so the creation writer \u2014 including a null pre-split writer \u2014 survives every edit.",
+            "Never answer a guessed writer for a pre-split row: the read answers the exact string `writer not recorded (before the split)` (documents.ts:62 WRITER_NOT_RECORDED) and nothing else.",
+            "Never reshape a pre-split tool: the only addition to the device's tool shapes is the additive `writer` field (plus the already-landed data_plane/source keys); every pre-split key keeps its name and type.",
+            "Never stub the door or the MCP client in the proof: the flow runs the real archive Worker over real HTTP with the official SDK client against a real D1 (the door harness's createLocalArchive + startDoor + connectClient)."
+          ],
+          "done_when": [
+            "A real MCP client under a key named `laptop` saves a document and reads it back with `writer` exactly `laptop` (UC-CLIENT-02 AC-4, gate step 3).",
+            "The same read carries the pre-split key set unchanged plus `writer`, and a caller-supplied writer in metadata reaches neither the stored row nor the answer.",
+            "A second client editing the document leaves the read's `writer` on the creation writer, and a pre-split (null writer) row reads `writer not recorded (before the split)` before and after an edit (UC-CLIENT-02 AC-3, agent read).",
+            "The flow FLOW-CLIENT02-agent-own-name is green at its locked test_file/test_function/run_cmd, its evidence artifact carries the observed writer strings, and the test went red against the empty start state first.",
+            "pnpm -C packages/archive exec vitest run passes and the package typecheck is clean."
+          ],
+          "acceptance_criteria": [
+            {
+              "id": "AC-1",
+              "name": "The terminal agent sees its own key name as writer on its own save",
+              "primary": true,
+              "given": "A fresh local archive (createLocalArchive) holding one client issued by the real CLI as `laptop` with archive:read,archive:write, and the real archive Worker serving the door (startDoor)",
+              "when": "A real official-SDK MCP client authenticating with the `laptop` key calls store_document, then get_document on the returned documentId",
+              "then": "the read's structuredContent carries the pre-split key set plus `writer` exactly `laptop`, and the stored D1 row's writer_client_id is the `laptop` client's id",
+              "scenario_summary": "Seeded fresh archive + `laptop` key -> real SDK client saves and reads through the real Worker -> writer reads `laptop` and D1 agrees.",
+              "tdd_state": "none"
+            },
+            {
+              "id": "AC-2",
+              "name": "A caller cannot claim another writer",
+              "given": "The same archive with a second client issued as `editor`",
+              "when": "the `editor` client saves a document passing metadata {writer: 'laptop', writer_client_id: 'spoofed'} and both clients read both documents",
+              "then": "each read's writer is the saving client's own name and the spoofed values appear in neither the row nor the answer",
+              "scenario_summary": "Forged writer metadata on a save by `editor` -> both reads name their real saving client.",
+              "tdd_state": "none"
+            },
+            {
+              "id": "AC-3",
+              "name": "The creation writer survives an edit by another client, and a pre-split row stays honest",
+              "given": "the `laptop` document from AC-1 and one pre-split document seeded with writer_client_id NULL",
+              "when": "the `editor` client updates both documents' content through update_document and both are read again",
+              "then": "the first read's writer is still `laptop` and the pre-split read's writer is exactly `writer not recorded (before the split)` both times",
+              "scenario_summary": "Second-client edit of a written document and a null-writer document -> creation writers unchanged and the pre-split wording exact.",
+              "tdd_state": "none"
+            }
+          ],
+          "write_allowed": [
+            {
+              "path": "packages/archive/tests/oc-library-writer/agent-read-writer.test.ts",
+              "change": "NEW"
+            }
+          ],
+          "write_prohibited": [
+            {
+              "path": "packages/archive/src/door/tools/documents.ts",
+              "why": "the writer behavior this flow proves is already built there (storeDocument line 332, getDocument line 383, WRITER_NOT_RECORDED line 62); this task is its proof and must not rewrite it"
+            },
+            {
+              "path": "packages/archive/src/door/catalog.ts",
+              "why": "cloudflare-workers-planner's WRT-001 owns the catalog (R4); this task needs no catalog change because the get_document row already declares no output schema and the additive writer is answer-level only"
+            },
+            {
+              "path": "packages/archive/migrations/**",
+              "why": "the writer columns and their rules already landed in 0001_door_v1.sql"
+            },
+            {
+              "path": "packages/archive/tests/harness/pre-split/**",
+              "why": "the committed pre-split capture is the contract oracle and must stay byte-identical"
+            }
+          ],
+          "always": [
+            "Run the proof against the real archive Worker and real D1 through the door harness (createLocalArchive + startDoor + connectClient); never mock the Worker, D1 or the client.",
+            "Keep the door's rule that identity comes only from the authenticated client; read documents.ts's own header comment before touching anything it owns.",
+            "Write the flow's evidence artifact from what the run observed, never from expectation."
+          ],
+          "ask_first": [
+            "Any change to a tool's listed inputSchema or outputSchema beyond the additive `writer` field.",
+            "Any write to packages/archive/src (this task is a proof task; if the behavior is missing, that is a defect to report, not to fix silently here)."
+          ],
+          "deliverables": [
+            {
+              "path": "packages/archive/tests/oc-library-writer/agent-read-writer.test.ts",
+              "change": "NEW",
+              "contributes": "the FLOW-CLIENT02-agent-own-name proof: save-and-read-back under the `laptop` key, the spoofed-writer negative case, and the pre-split honest read through the second-client edit"
+            }
+          ],
+          "reading_list": [
+            {
+              "path": "packages/archive/src/door/tools/documents.ts",
+              "focus": "PRIMARY PATTERN: the writer rules already built \u2014 identity from ctx.client only (line 332), WRITER_NOT_RECORDED wording (line 62, used at line 383), updates that never name writer_client_id",
+              "primary_pattern": true
+            },
+            {
+              "path": "packages/archive/tests/sprint-01/door-documents.test.ts",
+              "focus": "DOOR-010-SAVE-READ-WRITER \u2014 the existing writer assertions this flow must not duplicate or weaken"
+            },
+            {
+              "path": "packages/archive/tests/sprint-02/door-surviving-tools.test.ts",
+              "focus": "the flow-test pattern for the door: issueClient, connectClient, callTool, d1Rows, evidence artifact"
+            },
+            {
+              "path": "packages/archive/tests/harness/door-harness.ts",
+              "focus": "createLocalArchive/startDoor/connectClient: the one place the real Worker boots for a test"
+            }
+          ],
+          "out_of_scope": [
+            "Gate step 5's research_deliver revision path and the who-delivered refusal rule \u2014 oc-hive-delivers-once's in_scope (R1); this outcome plans nothing for them",
+            "Any cockpit surface (Library row, document header, writer filter) \u2014 nextjs-planner's LIBW-001/LIBW-002",
+            "The list_documents writer row and filters.writer key \u2014 cloudflare-workers-planner's WRT-001",
+            "The operator CLI's duplicate-name refusal \u2014 cloudflare-workers-planner's WRT-002",
+            "The stdio MCP bridge's writer passthrough \u2014 see the plan's open question; no gate step of this outcome needs it"
+          ],
+          "context": {
+            "current_state": "The behavior is built. documents.ts storeDocument returns `writer: ctx.client.name` (line 332); getDocument answers `writer: row.writer === null || row.writer === '' ? WRITER_NOT_RECORDED : row.writer` (line 383), the constant at line 62 reading `writer not recorded (before the split)`; no update statement names writer_client_id. Tool shapes are the pre-split shapes plus the documented additive fields (door-reference-flow.e2e.test.ts ADDED_OUTPUT_PROPERTIES: store_document gains `writer`).",
+            "gap": "What is missing is the proof, not the product: no locked flow exercises the terminal-agent readback under the outcome's own machine key name (`laptop`, owner answer 11) with the spoofed-writer negative case and the pre-split honest read in one flow (UC-CLIENT-02 AC-4 and the agent read of AC-3, gate step 3). Per the round-1 rule this task therefore owns exactly one deliverable \u2014 the flow test \u2014 and writes no product code."
+          },
+          "review": {
+            "must_pass": [
+              "One test per AC; the tests exercise the real Worker and real D1, not a mock",
+              "RED evidence present: the flow was watched fail against the empty start state before it went green",
+              "The evidence artifact carries the observed writer strings (`laptop`, the pre-split wording), not just an exit code",
+              "git diff --name-only shows only packages/archive/tests/oc-library-writer/agent-read-writer.test.ts",
+              "The flow's test_file, test_function and run_cmd match the locked flow_owner_bindings exactly"
+            ],
+            "should_verify": [
+              "The spoofed-writer case really stores the authenticated client's id in D1 (d1Rows), not just the response string",
+              "The pre-split fixture row is genuinely writer_client_id NULL, not a fabricated name",
+              "The flow complements DOOR-010-SAVE-READ-WRITER and TOOL-002-UPDATE-KEEPS-WRITER without duplicating their assertions \u2014 its distinct value is the `laptop` machine-key name and the spoofed-writer negative case"
+            ]
+          },
+          "depends_on": [],
+          "covers": ["UC-CLIENT-02/AC-4", "UC-CLIENT-02/AC-3"],
+          "runtime_commands": {
+            "test": "PLATFORM_IT=1 pnpm -C packages/archive exec vitest run tests/oc-library-writer/agent-read-writer.test.ts -t FLOW-CLIENT02-agent-own-name",
+            "typecheck": "pnpm -C packages/archive exec tsc --noEmit",
+            "verify": "PLATFORM_IT=1 pnpm -C packages/archive exec vitest run tests/oc-library-writer/agent-read-writer.test.ts -t FLOW-CLIENT02-agent-own-name"
+          },
+          "requirement_contract": {
+            "version": "1",
+            "task_id": "WRT-003",
+            "requirements": [
+              {
+                "id": "AC-1",
+                "type": "acceptance_criterion",
+                "primary": true,
+                "description": "GIVEN a fresh local archive with a client issued as `laptop` WHEN a real MCP client under that key saves a document and reads it back THEN the read's structuredContent carries the pre-split key set plus `writer` exactly `laptop` and D1's writer_client_id is that client's id",
+                "flow_ref": "FLOW-CLIENT02-agent-own-name",
+                "test_file": "packages/archive/tests/oc-library-writer/agent-read-writer.test.ts",
+                "test_function": "FLOW-CLIENT02-agent-own-name",
+                "verify": "PLATFORM_IT=1 pnpm -C packages/archive exec vitest run tests/oc-library-writer/agent-read-writer.test.ts -t FLOW-CLIENT02-agent-own-name",
+                "test_tier": "e2e",
+                "verification_service": "the real archive Worker (wrangler dev) over real HTTP with its run-scoped D1, the real operator CLI issuing the key, and the official MCP SDK client",
+                "surface_policy": ".spec/e2e-policy/archive-door-surface.json",
+                "maps_to_ac": null,
+                "scenario": {
+                  "primary": true,
+                  "test_tier": "e2e",
+                  "tier": "visible",
+                  "verification_service": "the real archive Worker (wrangler dev) over real HTTP with its run-scoped D1, the real operator CLI issuing the key, and the official MCP SDK client",
+                  "negative_control": {
+                    "would_fail_if": [
+                      "stub",
+                      "mock",
+                      "the writer came from the caller's input instead of the authenticated client",
+                      "empty documents table with no seeded client row"
+                    ]
+                  },
+                  "evidence": {
+                    "forms": ["stdout", "artifact"],
+                    "examples": [
+                      "the run's captured get_document structuredContent showing writer `laptop`",
+                      "the flow's e2e-evidence JSON with the observed writer strings"
+                    ],
+                    "required_capture": true
+                  },
+                  "build_proof": {
+                    "range": "anything that proves the writer on the read is the authenticated saving client's key name and nothing else",
+                    "examples": [
+                      "a store_document then get_document pair answered by the real door",
+                      "a d1Rows read of documents.writer_client_id"
+                    ]
+                  },
+                  "cases": [
+                    {
+                      "start_ref": "fresh_archive_laptop_key",
+                      "action": {
+                        "actor": "api_client",
+                        "steps": [
+                          "issue the client `laptop` with archive:read,archive:write through the real CLI",
+                          "connect the official SDK client under that key",
+                          "call store_document with a titled document",
+                          "call get_document on the returned documentId"
+                        ]
+                      },
+                      "end_state": {
+                        "must_observe": [
+                          "structuredContent.writer is exactly `laptop`",
+                          "documents.writer_client_id in D1 is the `laptop` client's clientId"
+                        ],
+                        "must_not_observe": [
+                          "a missing writer key",
+                          "a writer value that is not `laptop`"
+                        ]
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "AC-2",
+                "type": "acceptance_criterion",
+                "primary": false,
+                "description": "GIVEN a second client `editor` WHEN it saves with metadata {writer: 'laptop', writer_client_id: 'spoofed'} and both documents are read THEN each read's writer is the saving client's own name and the spoofed values appear nowhere",
+                "flow_ref": "FLOW-CLIENT02-agent-own-name",
+                "test_file": "packages/archive/tests/oc-library-writer/agent-read-writer.test.ts",
+                "test_function": "FLOW-CLIENT02-agent-own-name",
+                "verify": "PLATFORM_IT=1 pnpm -C packages/archive exec vitest run tests/oc-library-writer/agent-read-writer.test.ts -t FLOW-CLIENT02-agent-own-name",
+                "test_tier": "e2e",
+                "verification_service": "the real archive Worker (wrangler dev) over real HTTP with its run-scoped D1 and the official MCP SDK client",
+                "surface_policy": ".spec/e2e-policy/archive-door-surface.json",
+                "maps_to_ac": null,
+                "scenario": {
+                  "primary": false,
+                  "test_tier": "e2e",
+                  "tier": "visible",
+                  "verification_service": "the real archive Worker (wrangler dev) over real HTTP with its run-scoped D1 and the official MCP SDK client",
+                  "negative_control": {
+                    "would_fail_if": [
+                      "stub",
+                      "mock",
+                      "the metadata writer was consulted for identity"
+                    ]
+                  },
+                  "evidence": {
+                    "forms": ["stdout", "artifact"],
+                    "examples": ["both reads naming their own saving client"],
+                    "required_capture": true
+                  },
+                  "build_proof": {
+                    "range": "anything that proves a caller-supplied writer cannot reach the row or the answer",
+                    "examples": ["two saves with forged metadata and two reads"]
+                  },
+                  "cases": [
+                    {
+                      "start_ref": "fresh_archive_laptop_key",
+                      "action": {
+                        "actor": "api_client",
+                        "steps": [
+                          "issue a second client `editor`",
+                          "as `editor`, store_document with metadata naming `laptop`",
+                          "read both documents under their own keys"
+                        ]
+                      },
+                      "end_state": {
+                        "must_observe": [
+                          "the editor document's writer is `editor`",
+                          "the laptop document's writer is `laptop`"
+                        ],
+                        "must_not_observe": [
+                          "writer `laptop` on the editor's document",
+                          "the literal `spoofed` anywhere"
+                        ]
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "AC-3",
+                "type": "acceptance_criterion",
+                "primary": false,
+                "description": "GIVEN a `laptop` document and a pre-split document with writer_client_id NULL WHEN the `editor` client updates both and both are read again THEN the first writer is still `laptop` and the pre-split writer is exactly `writer not recorded (before the split)` both times",
+                "flow_ref": "FLOW-CLIENT02-agent-own-name",
+                "test_file": "packages/archive/tests/oc-library-writer/agent-read-writer.test.ts",
+                "test_function": "FLOW-CLIENT02-agent-own-name",
+                "verify": "PLATFORM_IT=1 pnpm -C packages/archive exec vitest run tests/oc-library-writer/agent-read-writer.test.ts -t FLOW-CLIENT02-agent-own-name",
+                "test_tier": "e2e",
+                "verification_service": "the real archive Worker (wrangler dev) over real HTTP with its run-scoped D1 and the official MCP SDK client",
+                "surface_policy": ".spec/e2e-policy/archive-door-surface.json",
+                "maps_to_ac": null,
+                "scenario": {
+                  "primary": false,
+                  "test_tier": "e2e",
+                  "tier": "visible",
+                  "verification_service": "the real archive Worker (wrangler dev) over real HTTP with its run-scoped D1 and the official MCP SDK client",
+                  "negative_control": {
+                    "would_fail_if": [
+                      "stub",
+                      "mock",
+                      "an update that replaced the creation writer",
+                      "a guessed writer name on a null writer"
+                    ]
+                  },
+                  "evidence": {
+                    "forms": ["stdout", "artifact"],
+                    "examples": ["the pre-split read's exact wording before and after the edit"],
+                    "required_capture": true
+                  },
+                  "build_proof": {
+                    "range": "anything that proves the creation writer survives an edit and a null writer is stated, never guessed",
+                    "examples": ["update_document by a second client followed by get_document"]
+                  },
+                  "cases": [
+                    {
+                      "start_ref": "fresh_archive_laptop_key",
+                      "action": {
+                        "actor": "api_client",
+                        "steps": [
+                          "seed one documents row with writer_client_id NULL (the pre-split shape)",
+                          "as `editor`, call update_document on both documents",
+                          "read both again"
+                        ]
+                      },
+                      "end_state": {
+                        "must_observe": [
+                          "writer `laptop` unchanged on the first document",
+                          "writer exactly `writer not recorded (before the split)` on the pre-split document, before and after"
+                        ],
+                        "must_not_observe": [
+                          "writer `editor` on either document",
+                          "an empty or blank writer"
+                        ]
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "TC-1",
+                "type": "test_criterion",
+                "description": "The stored documents.writer_client_id equals the authenticated saving client's clientId after every save in the flow",
+                "verify": "PLATFORM_IT=1 pnpm -C packages/archive exec vitest run tests/oc-library-writer/agent-read-writer.test.ts -t FLOW-CLIENT02-agent-own-name",
+                "maps_to_ac": "AC-1"
+              },
+              {
+                "id": "TC-2",
+                "type": "test_criterion",
+                "description": "The get_document answer carries every pre-split key the capture records plus the additive `writer`, with no renamed or removed key",
+                "verify": "PLATFORM_IT=1 pnpm -C packages/archive exec vitest run tests/oc-library-writer/agent-read-writer.test.ts -t FLOW-CLIENT02-agent-own-name",
+                "maps_to_ac": "AC-1"
+              }
+            ],
+            "integration_obligations": [
+              {
+                "id": "IO-WRT-003-AGENT-OWN-NAME",
+                "phase": "post-integration",
+                "owner_task_id": "WRT-003",
+                "available_after": ["WRT-003"],
+                "required_by": [],
+                "recheck_on": ["WRT-001"],
+                "recheck_paths": [
+                  "packages/archive/tests/oc-library-writer/agent-read-writer.test.ts",
+                  "packages/archive/src/door/tools/documents.ts"
+                ],
+                "owner_bindings": [
+                  {
+                    "flow_ref": "FLOW-CLIENT02-agent-own-name",
+                    "command": "PLATFORM_IT=1 pnpm -C packages/archive exec vitest run tests/oc-library-writer/agent-read-writer.test.ts -t FLOW-CLIENT02-agent-own-name"
+                  }
+                ]
+              }
+            ]
+          },
+          "x-task-domain": {
+            "language": "ts-node",
+            "layer": "backend-service",
+            "work_type": "test-writing",
+            "taxonomy_version": 1
+          },
+          "effort": 2,
+          "effort_answers": {
+            "blast_radius": false,
+            "compounding": false,
+            "feedback_external": true,
+            "discovery": false,
+            "reach_narrow": true,
+            "shared": false
+          },
+          "effort_why": "The proof boots the real archive Worker and D1 through the door harness, so failure diagnosis runs against an external process rather than a fast deterministic check (feedback_external), which rates 2.",
+          "status": "pending",
+          "merge_sha": null
+        }
+      },
+      "proof": {
+        "schema": "kb-outcome-proof/v1",
+        "gate_steps": [
+          {
+            "id": "GS-00-FIRST-CONTACT",
+            "index": 0,
+            "flow_ids": [],
+            "exercises": ["LIBW-001", "LIBW-002"]
+          },
+          {
+            "id": "GS-01",
+            "index": 1,
+            "flow_ids": [
+              "FLOW-CLIENT02-writer-on-row-and-header",
+              "FLOW-CLIENT02-filter-by-fulcrum"
+            ],
+            "exercises": ["LIBW-001", "LIBW-002", "WRT-001"]
+          },
+          {
+            "id": "GS-02",
+            "index": 2,
+            "flow_ids": ["FLOW-CLIENT02-pre-split-honest"],
+            "exercises": ["LIBW-001", "WRT-001"]
+          },
+          {
+            "id": "GS-03",
+            "index": 3,
+            "flow_ids": ["FLOW-CLIENT02-agent-own-name"],
+            "exercises": ["WRT-003", "LIBW-001"]
+          },
+          {
+            "id": "GS-04",
+            "index": 4,
+            "flow_ids": ["FLOW-CLIENT01-issue-refuses-duplicate-name"],
+            "exercises": ["WRT-002"]
+          }
+        ],
+        "human_flows": ".spec/outcomes/oc-library-writer/human-flows.json",
+        "integration_schedule": {
+          "version": "1"
+        },
+        "journey_proofs": [],
+        "blocked_flows": []
+      }
     },
     {
       "id": "oc-hive-delivers-once",
@@ -5336,6 +7219,14 @@
       "kind": "replan",
       "revision": 6,
       "reason": "Correction found during task planning, approved by the owner on 2026-11-12 ('Approve the fix'): gate step 5 of oc-library-writer, added in revision 2, proved a Fulcrum revision through research_deliver and the door's who-delivered refusal. Both are in scope of oc-hive-delivers-once (its gate steps 7 and 8), which depends on oc-library-writer, so the step could never pass. nextjs-planner, who wrote the step, removed it and recorded the functionality in out_of_scope; no requirement text changed. Also recorded: the owner answered mcp-planner's question about the laptop's local MCP bridge ('Retire it, go direct': after the agent repoint, agents talk to the cloud door directly); oc-agent-repoints already says so and needs no change.",
+      "changed": ["oc-library-writer"]
+    },
+    {
+      "at": "2026-11-12T21:23:27Z",
+      "by": "kb-outcome-tasks-plan",
+      "kind": "tasks",
+      "reason": "planned 5 tasks for oc-library-writer",
+      "revision": 7,
       "changed": ["oc-library-writer"]
     }
   ],
