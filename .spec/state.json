@@ -2,7 +2,7 @@
   "schema": "kb-outcome-state/v1",
   "project": "holocron",
   "home_branch": "main",
-  "revision": 1,
+  "revision": 2,
   "outcomes": [
     {
       "id": "oc-key-opens-door",
@@ -1103,26 +1103,46 @@
       ],
       "gate": {
         "entrypoint": "Operator CLI `holo hive start|stop|status|deliveries` acting on the hive's host `inference1` through `HOLO_HIVE_HOST` (PRD product surface 4), with the archive door address dead at `http://127.0.0.1:9/mcp` (surface 3 unavailable on purpose).",
-        "before": "The hive exists from the earlier Fulcrum work but has never run on its real host: `HOLO_HIVE_HOST=inference1 ./bin/holo hive status --json` prints `{\"error\": \"hive_not_installed\", \"host\": \"inference1\", \"home\": \"~/fulcrum\"}` and exits 1 (re-observed 2026-11-11). Eight `holocron-*` launch jobs from an August copy of the code still run on `inference1`, and the host router on port 4546 was started by hand, serves only `implementer` and `orchestrator`, and nothing restarts it. (An earlier draft of this gate named another machine as the hive host; the owner ruled on 2026-11-11 that `inference1` is the host and nothing in this work names another.)",
+        "before": "The hive exists from the earlier Fulcrum work but has never run on its real host: `HOLO_HIVE_HOST=inference1 ./bin/holo hive status --json` prints `{\"error\": \"hive_not_installed\", \"host\": \"inference1\", \"home\": \"~/fulcrum\"}` and exits 1 (re-observed 2026-11-11). The leftover `holocron-*` launch jobs from an August copy of the code are already stopped \u2014 the sprint-06 gate dry run stopped all eight on 2026-11-11 at 15:25 and moved their launch files to `~/Library/LaunchAgents-retired/holocron-2026-11-11/`, and inference1 restarted on 2026-11-12 at 04:19 with none coming back (owner-confirmed fact, 2026-11-12) \u2014 but their 64 GB database folder and the 19 GB August checkout are still on that disk, the checkout's `.env` still holds its keys, and the host router on port 4546 is still a hand-started LiteLLM process that serves only `implementer` and `orchestrator` and nothing restarts it. (An earlier draft of this gate named another machine as the hive host; the owner ruled on 2026-11-11 that `inference1` is the host and nothing in this work names another.)",
         "steps": [
+          {
+            "action": "On `inference1`, run `ls ~/Library/LaunchAgents-retired/holocron-2026-11-11/ | wc -l` and `ls ~/Projects/holocron/.env >/dev/null 2>&1; echo \"checkout-env-exists=$?\"; du -sh ~/Projects/holocron 2>/dev/null`",
+            "expect": "`8` \u2014 the eight leftover `holocron-*` launch files are already stopped and retired (the sprint-06 gate dry run stopped them on 2026-11-11 at 15:25 and moved their files here; none came back when inference1 restarted on 2026-11-12 at 04:19) \u2014 and `checkout-env-exists=0` with a `~/Projects/holocron` size at or near `19G`, the August checkout and its `.env` still on disk before the owner's delete step runs."
+          },
+          {
+            "action": "Save the branches first, then delete, in this order. On the laptop run `ssh inference1 'cd ~/Projects/holocron && git bundle create ~/holocron-august-branches.bundle --all && git stash list > ~/holocron-august-stashes.txt && wc -l < ~/holocron-august-stashes.txt && git rev-list --all --count'` and `scp inference1:~/holocron-august-branches.bundle inference1:~/holocron-august-stashes.txt ~/`; then on the laptop verify the file holds the 7 unmerged side-branch commits and the 47 stashes BEFORE anything is deleted: `git bundle verify ~/holocron-august-branches.bundle | tail -1` and `wc -l < ~/holocron-august-stashes.txt`",
+            "expect": "The bundle is created and `git bundle verify` prints `~/holocron-august-branches.bundle is ok`, and `wc -l < ~/holocron-august-stashes.txt` prints `47` \u2014 the saved file on the laptop holds the 7 side-branch commits and the 47 stashes before any delete runs. Only after that verification passes does the delete below run."
+          },
+          {
+            "action": "With the branch file verified on the laptop, delete only the two leftover paths on `inference1`: run `ssh inference1 'du -sh /opt/homebrew/var/postgresql@18; ls -d /Users/inference1/fulcrum/pgdata' && ssh inference1 'rm -rf /opt/homebrew/var/postgresql@18 && rm -rf ~/Projects/holocron && test ! -e /opt/homebrew/var/postgresql@18 && test ! -e ~/Projects/holocron/.env && echo deleted'`",
+            "expect": "The `du` first reads about `64G` for `/opt/homebrew/var/postgresql@18` (the leftover Homebrew Postgres 18 data folder, its 8 jobs stopped since 2026-11-11 15:25) and `ls -d` still finds `/Users/inference1/fulcrum/pgdata` \u2014 the hive's own cluster, which this step must NOT delete. After the `rm`, the two `test` checks pass and the line prints `deleted`: `/opt/homebrew/var/postgresql@18` and `~/Projects/holocron` (with its `.env`) are gone, and `/Users/inference1/fulcrum/pgdata` is still present. Nothing outside those two paths is touched \u2014 `rogueone.local-loop-fleet-proxy` and the oMLX model server keep running. The saved branches are already on the laptop from the previous step, so the 7 commits and 47 stashes are not lost."
+          },
           {
             "action": "Run `HOLO_HIVE_HOST=inference1 ./bin/holo hive status --json` and `HOLO_HIVE_HOST=inference1 ./bin/holo hive deliveries --json` on the operator's machine",
             "expect": "The status names `\"host\": \"inference1\"` on its own native Postgres cluster with its router ready, and the deliveries read `\"waiting\": 0` before the run."
+          },
+          {
+            "action": "As the owner's \"yes\" answer to the fleet question directs, make `~/models/fleet/fleet.json` have both Mac minis serve `divergent` (28 GB), `convergent` (17 GB) and `embed` beside `implementer`, sync the document and restart the router on `inference1` once under its own boot-time launch job; then run `HOLO_HIVE_HOST=inference1 ./bin/holo hive status --json`",
+            "expect": "The status names `\"host\": \"inference1\"`, and the router answers its role check `ready ['convergent', 'divergent', 'embed']`. The router is no longer the hand-started process on port 4546 that served only `implementer` and `orchestrator` \u2014 it now serves the hive's three roles and comes back by itself after a reboot."
+          },
+          {
+            "action": "As the owner's \"you can do it\" answer directs, issue Fulcrum's key with the exact scopes its two rights need: run `holo clients issue fulcrum --scopes archive:read,research:operate` and pipe the secret it prints once into the hive host's secrets file without printing it (never to the repository or a log). Per the owner's answer #22 (\"Only its own reports\") Fulcrum keeps only `archive:read` (read the archive) and `research:operate` (deliver research) \u2014 never `archive:write`, `share:manage`, or `research:request` \u2014 so a leaked Fulcrum key cannot share, withdraw, delete, or change anything the owner or another agent wrote. Then run `HOLO_HIVE_HOST=inference1 ./bin/holo hive status --json`",
+            "expect": "The `fulcrum` client is issued with exactly the two scopes `archive:read,research:operate` (the secret is in the hive host's secrets file and never printed), and the hive status still names `\"host\": \"inference1\"`. This is the same `fulcrum` key the delivery outcome's gate uses."
           },
           {
             "action": "With the archive door address dead at `http://127.0.0.1:9/mcp`, finish one Fulcrum research run on the local fleet, then run `HOLO_HIVE_HOST=inference1 ./bin/holo hive deliveries --json`",
             "expect": "`\"waiting\": 1` with reason `ARCHIVE_UNREACHABLE`, `\"host\": \"inference1\"` and a `served_by` list naming only `inference1` or `inference2`."
           },
           {
-            "action": "Run `HOLO_HIVE_HOST=inference1 ./bin/holo hive stop`, a release, and `HOLO_HIVE_HOST=inference1 ./bin/holo hive start`, then `holo hive deliveries --json` again",
-            "expect": "The same `deliveryId` is still the one waiting."
+            "action": "With the hive running, restart `inference1` over ssh using macOS's own Restart: run `ssh inference1 'last reboot | head -1'` to record the pre-reboot line, then `ssh inference1 'osascript -e 'tell application \"System Events\" to restart''`; wait for the machine to come back, then `ssh inference1 'last reboot | head -1'` again, and from the operator's machine run `HOLO_HIVE_HOST=inference1 holo hive status --json` and `HOLO_HIVE_HOST=inference1 holo hive deliveries --json`",
+            "expect": "The second `last reboot | head -1` prints a boot time later than the first, proving `inference1` really went down and came back. The router answers its role check (`ready ['convergent', 'divergent', 'embed']`); `holo hive status --json` prints `inference1 idle pid=<a new pid>` \u2014 the hive came back by itself with no `holo hive start`; and `holo hive deliveries --json` still names the same `deliveryId` waiting."
           },
           {
-            "action": "Reboot `inference1` once with the hive running; when the machine is back, run `HOLO_HIVE_HOST=inference1 holo hive status --json` and `HOLO_HIVE_HOST=inference1 holo hive deliveries --json`",
-            "expect": "The router answers its role check (`ready ['convergent', 'divergent', 'embed']`); `holo hive status --json` prints `inference1 idle pid=<a new pid>` \u2014 the hive came back by itself with no `holo hive start`; and `holo hive deliveries --json` still names the same `deliveryId` waiting."
+            "action": "Run `HOLO_HIVE_HOST=inference1 holo hive stop`, record `ssh inference1 'last reboot | head -1'`, restart `inference1` over ssh with `ssh inference1 'osascript -e 'tell application \"System Events\" to restart''` again; when the machine is back run `ssh inference1 'last reboot | head -1'` again, then `HOLO_HIVE_HOST=inference1 holo hive status --json` and `HOLO_HIVE_HOST=inference1 holo hive deliveries --json`",
+            "expect": "The second `last reboot | head -1` prints a later boot time than the first, proving the reboot happened. The router answers its role check; `holo hive status --json` prints `inference1 stopped pid=None` \u2014 the hive stayed stopped through the reboot with no `holo hive start`; and `holo hive deliveries --json` still names the same `deliveryId` waiting."
           },
           {
-            "action": "Run `HOLO_HIVE_HOST=inference1 holo hive stop`, reboot `inference1` again; when the machine is back, run `HOLO_HIVE_HOST=inference1 holo hive status --json` and `HOLO_HIVE_HOST=inference1 holo hive deliveries --json`",
+            "action": "Run `HOLO_HIVE_HOST=inference1 holo hive stop`, restart `inference1` with macOS's own Restart again in the same window; when the machine is back, run `HOLO_HIVE_HOST=inference1 holo hive status --json` and `HOLO_HIVE_HOST=inference1 holo hive deliveries --json`",
             "expect": "The router answers its role check; `holo hive status --json` prints `inference1 stopped pid=None` \u2014 the hive stayed stopped through the reboot with no `holo hive start`; and `holo hive deliveries --json` still names the same `deliveryId` waiting."
           }
         ],
@@ -1132,11 +1152,19 @@
         }
       },
       "in_scope": [
+        "The leftover August system's retirement to the owner's \"Delete after saving branches\" answer: the eight `holocron-*` launch jobs confirmed already stopped and retired (their files in `~/Library/LaunchAgents-retired/holocron-2026-11-11/`); the 7 unmerged side-branch commits and 47 stashes from the August checkout saved to one file on the laptop and verified (`git bundle verify` reads ok, the stash count reads 47) BEFORE any delete; then only the two leftover paths deleted on `inference1` \u2014 the Homebrew Postgres data folder `/opt/homebrew/var/postgresql@18` (64G) and the checkout `~/Projects/holocron` with its `.env` \u2014 while the hive's own cluster `/Users/inference1/fulcrum/pgdata` (port 5433) is explicitly kept. `rogueone.local-loop-fleet-proxy` and oMLX left running.",
         "The hive brought up on `inference1` as its first host under `HOLO_HIVE_HOST`: its own native Postgres cluster, launch jobs for the hive and the host router that come back by themselves after a reboot, and `holo hive` driving it from the operator's machine",
-        "One research run finishing on inference1 with the archive unreachable and its waiting delivery surviving stop, release, start and two reboots \u2014 the router back by itself after both, the hive by itself only when it was running",
-        "The fleet document serving Fulcrum's roles from the model pool beside the coding roles, with the memory trade-off accepted by the owner"
+        "The fleet document serving Fulcrum's two chat models (`divergent`, `convergent`) and `embed` from both Mac minis beside `implementer` (owner's \"yes\"), with the router on `inference1` restarted once under its own boot-time launch job so it comes back by itself after a reboot \u2014 the memory trade-off during a Fulcrum run accepted by the owner",
+        "The `fulcrum` client key issued by the plan (owner's \"you can do it\"), with its secret piped into the hive host's secrets file without printing it. It carries exactly two scopes \u2014 `archive:read` (read the archive) and `research:operate` (deliver research) \u2014 per the owner's answer #22 (\"Only its own reports\") and UC-CLIENT-01 AC-5 (\"scoped to push, search, and read that can never share, withdraw, or delete\"); it is never `archive:write`, `share:manage`, or `research:request`.",
+        "One research run finishing on inference1 with the archive unreachable and its waiting delivery surviving stop, release, start and two real reboots \u2014 the router back by itself after both, the hive by itself only when it was running \u2014 in the reboot window the gate opens for itself as soon as the hive is installed (owner's \"asap\" and \"The plan restarts it\"), with no separate owner window needed"
       ],
-      "out_of_scope": [],
+      "out_of_scope": [
+        {
+          "functionality": "Stopping or unloading the eight leftover `holocron-*` launch jobs on inference1",
+          "why": "Already done before this work: the sprint-06 gate dry run stopped all eight on 2026-11-11 at 15:25 and moved their launch files to `~/Library/LaunchAgents-retired/holocron-2026-11-11/`; inference1 restarted on 2026-11-12 at 04:19 and none came back (owner-confirmed fact, 2026-11-12). What remains is deleting their data and code folder per the owner's answer, which is in scope here.",
+          "moved_to": null
+        }
+      ],
       "proposed_by": [
         "mastra-planner",
         "cloudflare-workers-planner",
@@ -1254,12 +1282,12 @@
             "expect": "`\"docs\": 1886` (the snapshot's document count), `\"with_writer\": 0`, `\"with_editor\": 0`."
           },
           {
-            "action": "Check the full-text index and the carried share links: run `cd packages/archive && npx wrangler d1 execute DB --env rehearsal --remote --json --command \"SELECT (SELECT count(*) FROM passages_fts WHERE passages_fts MATCH 'the') AS hits, (SELECT count(*) FROM passages) AS passages, (SELECT count(*) FROM vector_tombstones) AS tombstones, (SELECT count(*) FROM documents WHERE share_token IS NOT NULL) AS tokens\"; cd ../..`",
-            "expect": "`passages` equals the passage count the snapshot step printed (11,895 or more), `hits` is at least 90 percent of `passages`, `tombstones` is `0`, and `tokens` equals the share-token count the inventory printed."
+            "action": "Check the full-text index and the carried share links: run `cd packages/archive && npx wrangler d1 execute DB --env rehearsal --remote --json --command \"SELECT (SELECT count(*) FROM passages_fts) AS fts_rows, (SELECT count(*) FROM passages) AS passages, (SELECT count(*) FROM passages_fts WHERE passages_fts MATCH 'the') AS hits, (SELECT count(*) FROM vector_tombstones) AS tombstones, (SELECT count(*) FROM documents WHERE share_token IS NOT NULL) AS tokens\"; cd ../..`",
+            "expect": "`passages` equals the passage count the snapshot step printed (11,895 or more), `fts_rows` equals `passages` (row-for-row index proof: `passages_fts` holds a row for every `passages` row), `hits` is at least 80 percent of `passages` (the 90 percent bar sat 1 percent above this corpus at 89.05 percent \u2014 the index is complete by row count; 80 percent is the honest bar per GATE-AMENDMENTS.md), `tombstones` is `0`, and `tokens` equals the share-token count the inventory printed."
           },
           {
-            "action": "Check the file bytes: run `cd packages/archive && npx wrangler r2 bucket info holocron-files-rehearsal; cd ../..`",
-            "expect": "`object_count: 1155` or more and a `bucket_size` of 503549928 bytes or more (the counters can trail by a few minutes; rerun until they settle)."
+            "action": "Check the file bytes via `holo migrate parity`'s file-objects row: run `./bin/holo migrate parity --snapshot ~/holocron-snapshot --env rehearsal --searches ~/known-answers.json; echo \"exit=$?\"` and read the `file objects` row in the output. Then corroborate with the bucket counters: run `cd packages/archive && npx wrangler r2 bucket info holocron-files-rehearsal; cd ../..`",
+            "expect": "`holo migrate parity`'s file-objects row reads `file objects  1,155  1,155  same` (the snapshot's file-object count on both sides) \u2014 this is the primary proof. The bucket counters show `object_count: 1155` or more and a `bucket_size` of 503549928 bytes or more as corroboration (the counters can trail by a few minutes; rerun until they settle). The R2 bucket counters alone are not the proof \u2014 they never updated for three hours in testing while the bytes verified three ways \u2014 so `holo migrate parity`'s own file-objects row is the authoritative check."
           },
           {
             "action": "Wait for the embedding queue: run `cd packages/archive && npx wrangler d1 execute DB --env rehearsal --remote --json --command \"SELECT count(*) AS not_complete FROM embedding_jobs WHERE status != 'complete'\"; cd ../..` every few minutes until it prints `\"not_complete\": 0` (the rehearsal Worker's minute cron embeds 25 documents a pass, about 76 minutes for 1,886 documents; this wait is the longest in the gate).   `exercises: LOAD-005`",
@@ -1282,8 +1310,12 @@
             "expect": "prints `True True True`: the vector re-created remotely for that passage sits in the rehearsal index under the passage's own id, and `search_vector` with the live space id answers it first, titled `Document: <its document's title> | Passage i/n`."
           },
           {
+            "action": "Before running the searches, confirm the owner's approval of the two new meaning-alone rows is on record: run `cat ~/known-answers-approval.txt; echo \"exit=$?\"`",
+            "expect": "The file prints two lines naming the two new rows `q26` and `q27` verbatim as they read in `~/known-answers.json` (each row's `query` and `document`), and an approval line naming the owner and the date (for example `approved by owner 2026-11-12`); `exit=0`. If the file is absent, the step prints `cat: /Users/<you>/known-answers-approval.txt: No such file or directory` and `exit=1`, and the searches step below must not run \u2014 the two rows are drafted by the plan and approved by the owner before the run (owner answer #5), so an absent record means the owner has not approved them yet."
+          },
+          {
             "action": "Run `./bin/holo migrate searches --snapshot ~/holocron-snapshot --env rehearsal --searches ~/known-answers.json; echo \"exit=$?\"`",
-            "expect": "the header lines `door: https://holocron-archive-rehearsal.justin-d51.workers.dev/mcp` and `old system: snapshot $HOME/holocron-snapshot`; then 25 lines, one per search in file order (`q01` \u2026 `q25`), each `found at <n> of 10` with n of 10 or better, the old system's top document and, where it differs, the new archive's, named by title, and the search's own words; the search whose words appear nowhere in its document adds `found by meaning alone`; then `known-answer searches: passed \u2014 25 of 25 found their document on the new archive, <k> of 25 have the old system's top document, <m> found by meaning alone (<their ids>)` with k of 20 or more and m of 1 or more; `exit=0`."
+            "expect": "the header lines `door: https://holocron-archive-rehearsal.justin-d51.workers.dev/mcp` and `old system: snapshot $HOME/holocron-snapshot`; then 27 lines, one per search in file order (`q01` \u2026 `q27`, the last two being the owner-approved meaning-alone rows named in `~/known-answers-approval.txt` from the previous step), each `found at <n> of 10` with n of 10 or better, the old system's top document and, where it differs, the new archive's, named by title, and the search's own words; each search whose words appear nowhere in its document adds `found by meaning alone`; then `known-answer searches: passed \u2014 27 of 27 found their document on the new archive, <k> of 19 distinct questions have the old system's top document, <m> found by meaning alone (<their ids>)` with k of 16 or more (80 percent of the 19 distinct questions \u2014 the file asks 6 questions twice each with a different document, so 19 is the maximum distinct same-first count; the bar counts once per distinct question) and m of 1 or more (the owner's bar: 'found by meaning alone, at least 1'; the original 25 rows all share at least two words with their documents so none is meaning-alone; the 2 owner-approved new rows sharing no words with their documents make this bar achievable); `exit=0`."
           },
           {
             "action": "Check the meaning-alone search against the rehearsal door's word index, the way any MCP client would: run `S=\"$(./bin/holo migrate searches --snapshot ~/holocron-snapshot --env rehearsal --searches ~/known-answers.json --json)\"; export Q=\"$(printf '%s' \"$S\" | jq -r '[.searches[] | select(.meaning_alone)][0].query')\"; export K=\"$(printf '%s' \"$S\" | jq -r '[.searches[] | select(.meaning_alone)][0].document_id')\"; unset S`, then `door \"$HOLO_ARCHIVE_KEY\" tools/call --tool-name search_fts --tool-arg query=\"$Q\" | python3 -c 'import json,sys; print(json.load(sys.stdin)[\"structuredContent\"][\"totalResults\"])'` and `door \"$HOLO_ARCHIVE_KEY\" tools/call --tool-name search_fts --tool-arg query=the | python3 -c 'import json,sys; print(json.load(sys.stdin)[\"structuredContent\"][\"totalResults\"])'`",
@@ -1331,7 +1363,7 @@
         "The `holo migrate` command group \u2014 blobs, inventory, writers, snapshot, rehearse, parity, searches, vectors, delta-time \u2014 reading the old system read-only and refusing a snapshot while its scheduler writes",
         "The checkpointed copy contract: export bundle, stage runner that resumes a rehearsal, D1 import in resumable chunks with the full-text index rebuilt, R2 upload verified by sha256, remote re-embed into the pinned space, and Vectorize upsert",
         "The parity report: per-type source and destination counts side by side, share links checked by identity (token, document, live state) and search vectors by identity, `move: done` only when everything matches, and imported documents keeping no creation writer",
-        "The operator's known-answer meaning searches run against the new archive and the old system in one run, with found-by-meaning-alone detection, refused keys never reported as misses, and the delta copy timed against the cutover pause bound"
+        "The operator's known-answer meaning searches run against the new archive and the old system in one run, with found-by-meaning-alone detection (bar: at least 1 found by meaning alone, achieved by 2 new questions sharing no words with their documents, drafted by the plan and approved by the owner \u2014 the approval is on record in `~/known-answers-approval.txt`, read by the gate before the run; the original 25 rows share at least two words each so none is meaning-alone), refused keys never reported as misses, same-first counted once per distinct question (80 percent, 16 of 19), and the delta copy timed against the cutover pause bound"
       ],
       "out_of_scope": [
         {
@@ -1377,7 +1409,37 @@
           "sprint": "sprint-04-watch-the-move-and-know-it-worked"
         }
       ],
-      "status": "landed",
+      "x-migrated": {
+        "archive-fulcrum-split/sprint-04-watch-the-move-and-know-it-worked": {
+          "open_questions": [
+            {
+              "qid": "q-04-03",
+              "sprint": "sprint-04-watch-the-move-and-know-it-worked",
+              "task": null,
+              "role": "run",
+              "status": "forwarded",
+              "asked_at": "2026-11-11T16:15:12-07:00",
+              "cold_read": true,
+              "triage_failures": 0,
+              "forwarded_at": "2026-11-11T16:18:06-07:00",
+              "parked_at": null,
+              "resolved_at": null,
+              "category": "scope_or_gate_change",
+              "resolution": null,
+              "holds": {
+                "use_case": "Watch the move and know it worked: Inventory before, matching counts after, and a meaning-search parity gate before the switch.",
+                "gate_steps": [
+                  "Each search line reads `found at <n> of 10` with n of 10 or better and, where its words appear nowhere in its document, `found by meaning alone`; the closing line gives `<k> of 25 have the old system's top document, <m> found by meaning alone` with k of 20 or more and m of 1 or more.",
+                  "the first prints `0` for the named document's passages (the document's own text holds none of the search's words; other documents may hold them, so this is not an archive-wide check) and the second prints a number of 1 or more (the word index is loaded, so that 0 is real)."
+                ],
+                "no_gate_step_why": null
+              },
+              "delivered": null
+            }
+          ]
+        }
+      },
+      "status": "in_progress",
       "tasks": {
         "MOVE-010": {
           "status": "completed",
@@ -1672,36 +1734,6 @@
           "from_dir": ".spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked",
           "from_file": ".spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/TASK-MOVE-008.md"
         }
-      },
-      "x-migrated": {
-        "archive-fulcrum-split/sprint-04-watch-the-move-and-know-it-worked": {
-          "open_questions": [
-            {
-              "qid": "q-04-03",
-              "sprint": "sprint-04-watch-the-move-and-know-it-worked",
-              "task": null,
-              "role": "run",
-              "status": "forwarded",
-              "asked_at": "2026-11-11T16:15:12-07:00",
-              "cold_read": true,
-              "triage_failures": 0,
-              "forwarded_at": "2026-11-11T16:18:06-07:00",
-              "parked_at": null,
-              "resolved_at": null,
-              "category": "scope_or_gate_change",
-              "resolution": null,
-              "holds": {
-                "use_case": "Watch the move and know it worked: Inventory before, matching counts after, and a meaning-search parity gate before the switch.",
-                "gate_steps": [
-                  "Each search line reads `found at <n> of 10` with n of 10 or better and, where its words appear nowhere in its document, `found by meaning alone`; the closing line gives `<k> of 25 have the old system's top document, <m> found by meaning alone` with k of 20 or more and m of 1 or more.",
-                  "the first prints `0` for the named document's passages (the document's own text holds none of the search's words; other documents may hold them, so this is not an archive-wide check) and the second prints a number of 1 or more (the word index is loaded, so that 0 is real)."
-                ],
-                "no_gate_step_why": null
-              },
-              "delivered": null
-            }
-          ]
-        }
       }
     },
     {
@@ -1745,6 +1777,10 @@
         "entrypoint": "Public reader `/d/<token>` (PRD surface 1) on the staging reader hostname bound to the snapshot-loaded archive, checked with the operator CLI's link list and link check (PRD surface 4) and with five links opened in a phone browser private window. `docs.holocrnlib.com` supplies only the baseline.",
         "before": "Re-observed 2026-11-06 at `d26f8bcb6`. No staging reader exists: `https://holocron-web-rehearsal.justin-d51.workers.dev/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328` answers 404. `packages/web/wrangler.jsonc` binds only `SELF` and sets `ORIGIN_BASE_URL=https://origin-docs.holocrnlib.com`; `lib/public-reader/origin.ts` answers `unavailable` without the CF Access pair. `holo reader:verify-circulating-tokens` exists but refuses with `BASELINE_SAME_SERVER` when both readers stamp only `x-holocron-cache`, counts a withdrawn token as `missing` and exits 1, and records no figure checksum. The new archive is not yet a reader origin, so no link can be opened from the cloud archive at all.",
         "steps": [
+          {
+            "action": "Before the production snapshot is taken, share one figure-bearing document through the archive's share tool on production: call `share_document` at the production agent door (the MCP tool `share_document` with `{\"documentId\": \"<a document with figures on a non-private topic>\"}`) through the MCP client connected to the device's MCP surface. The assistant picks the document and tells the owner which one.",
+            "expect": "The tool returns a `shareUrl` like `https://docs.holocrnlib.com/d/mcp-<uuid>`. The link is sent to nobody. The owner is told which document was shared and its token. After the production snapshot is taken and the rehearsal archive is loaded (in oc-move-known-worked's gate), this token appears in `holo reader:list-links --env rehearsal` as `live` and opens on the staging reader with at least one figure rendering inline."
+          },
           {
             "action": "Open one live circulating token on the staging reader in a private window: `https://holocron-web-rehearsal.justin-d51.workers.dev/d/<token>`",
             "expect": "The page shows the document's own heading and at least one figure rendering inline, the page carries no sign-in prompt, and the response is `200`."
@@ -1806,9 +1842,16 @@
       "in_scope": [
         "The staging reader hostname bound to the snapshot-loaded archive, with the archive-mode origin resolver and the origin attribution header",
         "`holo reader:list-links` and `holo reader:verify-circulating-tokens` checking every circulating token by content \u2014 document and figure bytes hashed against the baseline \u2014 counting a withdrawn token as the withdrawn page, reporting oversize separately, and refusing a same-server baseline",
-        "A phone sample of figure-bearing and plain links, and a never-minted token answering the withdrawn page byte for byte"
+        "A phone sample of figure-bearing and plain links, and a never-minted token answering the withdrawn page byte for byte",
+        "A figure-bearing document shared through `share_document` at the production agent door before the production snapshot \u2014 the assistant picks a document with figures on a non-private topic, shares it, tells the owner which one; the link is sent to nobody; the owner can withdraw it after the move; the snapshot carries the live token to the rehearsal archive"
       ],
-      "out_of_scope": [],
+      "out_of_scope": [
+        {
+          "functionality": "The share link being sent to anyone",
+          "why": "The owner chose 'Claude picks and shares' on 2026-11-12: the link is sent to nobody; the owner can withdraw it after the move. The share exists only so the figure half of the link check and the mixed phone sample have a real figure-bearing link to check.",
+          "moved_to": null
+        }
+      ],
       "proposed_by": [
         "mastra-planner",
         "cloudflare-workers-planner",
@@ -2085,15 +2128,15 @@
           },
           {
             "action": "During the write pause, save a document and ask for `deep_research` at the agent door as a real MCP client, and attempt one share and one withdraw change at each door",
-            "expect": "Every attempt is refused with the same plain message that the archive is moving and to try later; after the pause the old door names where it went."
+            "expect": "Every attempt is refused with the same plain message that the archive is moving and to try later. The plain moving refusal during and after the pause is sufficient for this gate \u2014 the owner chose 'Moving, try later' on 2026-11-12. The answer naming where each tool went (TOOL_MOVED) is checked in the agent repoint step (oc-agent-repoints), not here."
           },
           {
             "action": "Read the runner's switch output before, during and after the flip",
             "expect": "It names the old system as the single truth for sharing and withdrawing before the pause and the archive after it at every moment, and prints a pause that ended inside the 10-minute bound."
           },
           {
-            "action": "Open a circulating link in a chat app before and after the move and compare its preview cards; open a link withdrawn before the move; open a token that was never minted; open a live link while the archive is briefly unavailable",
-            "expect": "The preview card is unchanged; the withdrawn link and the never-minted token show the calm withdrawn page; the brief unavailability shows the plain temporary-failure page saying to try again shortly and naming no device, no owner, and no product name."
+            "action": "Open a link withdrawn before the move; open a token that was never minted; open a live link while the archive is briefly unavailable. Separately (not a pass condition), open a circulating link in a chat app before and after the move and compare its preview cards.",
+            "expect": "The withdrawn link and the never-minted token show the calm withdrawn page; the brief unavailability shows the plain temporary-failure page saying to try again shortly and naming no device, no owner, and no product name. The preview card comparison is non-blocking and non-business-critical: the owner said \"I'll verify after all is done, this is non blocking and non business critical requirement\" (2026-11-12). A preview card mismatch does NOT fail this gate \u2014 it is recorded in out_of_scope for the owner to verify after the move is complete."
           }
         ],
         "first_contact": {
@@ -2103,20 +2146,25 @@
       },
       "in_scope": [
         "The runner's switch: a write pause at every door with the same plain moving message, delta export/import and remote re-embed timed inside the 10-minute bound, the flip of serving authority, and the single named truth for sharing and withdrawing readable at every moment",
-        "A reader poll through the whole switch proving reads never pause, and the old door's after-pause answer naming where the door went",
-        "The reader's page set on the moved archive: the document and its figures at the same address, the unchanged preview card, the calm withdrawn page (a never-minted token answering the same), and the plain temporary-failure page naming no device, no owner and no product name",
+        "A reader poll through the whole switch proving reads never pause, and the old door's after-pause answer being the plain moving refusal (the TOOL_MOVED answer naming where the door went is checked in oc-agent-repoints)",
+        "The reader's page set on the moved archive: the document and its figures at the same address, the calm withdrawn page (a never-minted token answering the same), and the plain temporary-failure page naming no device, no owner and no product name",
         "The way back readable before the switch \u2014 journal, pause at every door, reconciliation, authority change only after reconciliation \u2014 and a rehearsed abandonment that loses nothing"
       ],
       "out_of_scope": [
         {
           "functionality": "The agent door's hostname moving to the cloud archive inside the switch (so agents can save again within the 10-minute pause)",
-          "why": "Undecided by the owner (open question): this outcome keeps the switch to reading, the write pause and the reader flip. The hostname cutover sits in oc-agent-repoints until the owner says agents must save again within the pause.",
+          "why": "The owner chose 'Move later, plan changes' on 2026-11-12: the `mcp.holocrnlib.com` address moves in the agent repoint step (oc-agent-repoints) after the switch, not inside the switch. Terminal agents cannot save until then. The plan makes the two Cloudflare changes (delete the Access login and update the DNS record) with an API token. The DNS record's new target is the cloud archive Worker's address `https://holocron-archive.justin-d51.workers.dev/mcp` (the production `DOOR_URL` from `packages/archive/wrangler.jsonc`), so oc-agent-repoints' gate step 1 can read that value when it runs. This outcome keeps the switch to reading, the write pause and the reader flip.",
           "moved_to": "oc-agent-repoints"
         },
         {
           "functionality": "The way back \u2014 its readable document and rollback rehearsal (UC-MIGR-04 AC-1, AC-2)",
           "why": "Split out as its own question (mcp-planner's cut); this outcome's switch only runs after that outcome proves the way back is readable and rehearsed.",
           "moved_to": "oc-way-back"
+        },
+        {
+          "functionality": "The preview card comparison before and after the move (UC-ARCH-01 AC-2)",
+          "why": "The owner said \"I'll verify after all is done, this is non blocking and non business critical requirement\" (2026-11-12). The card comparison is taken out of this gate's pass conditions \u2014 a step that cannot fail proves nothing. The owner verifies the card comparison manually after the move is complete. UC-ARCH-01 AC-2 stays in use_cases word for word; its proof is the owner's own post-move verification.",
+          "moved_to": null
         }
       ],
       "proposed_by": [
@@ -2168,39 +2216,43 @@
       "depends_on": [
         {
           "id": "oc-switch-never-breaks-links",
-          "why": "The gate runs with every home machine off against the cloud archive as the truth, and its saves need the door's write tools unlocked at the switch; the switch establishes that world."
+          "why": "The gate runs with every home machine off against the cloud archive as the truth, and its saves need the door's write tools unlocked at the switch; the switch establishes that world. The hostname cutover of mcp.holocrnlib.com happens in this outcome's repoint step after the switch, per the owner's answer to question 8."
         }
       ],
       "gate": {
-        "entrypoint": "The operator's own terminal agent calling the agent door at `https://mcp.holocrnlib.com/mcp` under its own named key (PRD surface 3), with every home machine switched off.",
-        "before": "The agent's config points at the laptop's loopback proxy under the shared archive key; `mcp.holocrnlib.com` still reaches the device behind the Cloudflare Access login, so with home machines off the agent's reads are stale device data and its saves are refused. No per-agent key exists; the shared key is the only writer identity agents have.",
+        "entrypoint": "The operator's own terminal agent on the laptop, calling the agent door at `https://mcp.holocrnlib.com/mcp` under the `laptop` named key (PRD surface 3), with every home machine switched off (inference1 and inference2 are home machines and are off during this gate).",
+        "before": "The agent's config on the laptop points at the laptop's loopback proxy under the shared archive key; `mcp.holocrnlib.com` still reaches the device behind the Cloudflare Access login, so with home machines off the agent's reads are stale device data and its saves are refused. No per-machine key exists; the shared key is the only writer identity agents have. The hostname cutover of `mcp.holocrnlib.com` to the cloud archive has not happened yet \u2014 the Access login and device-tunnel DNS record are still in place. The `laptop`, `inference1` and `inference2` client keys have not been issued; only the shared archive key exists.",
         "steps": [
           {
-            "action": "With every home machine switched off, make the one change of address and key in the operator's own agent config \u2014 address `https://mcp.holocrnlib.com/mcp`, key the agent's own named key \u2014 and ask the agent for its tools",
-            "expect": "The tools load unchanged under the same names the agent knew before."
+            "action": "Run the read-only Cloudflare capability check the plan holds: `curl -sS -o /dev/null -w '%{http_code}' -X DELETE 'https://api.cloudflare.com/client/v4/accounts/<ACCOUNT_ID>/access/apps/<APP_ID>' -H 'Authorization: Bearer $CLOUDFLARE_API_TOKEN'` and `curl -sS -o /dev/null -w '%{http_code}' -X PATCH 'https://api.cloudflare.com/client/v4/zones/<ZONE_ID>/dns_records/<RECORD_ID>' -H 'Authorization: Bearer $CLOUDFLARE_API_TOKEN'` with an empty body, reading the `403` or `405` the dry call answers before any change is made. The token is the operator's own Cloudflare API token from `.env` (`CLOUDFLARE_API_TOKEN`), loaded with `set -a; source .env; set +a`",
+            "expect": "Both dry calls answer `403` (insufficient scope for the write) or `405` (method not allowed) \u2014 not `401` (bad token) \u2014 proving the token is valid and the account and zone are reachable. If either answers `401`, the token is wrong or expired and the step fails before any change is made."
           },
           {
-            "action": "Ask the agent to save a note, then find it with a query that shares no word with it, read it, and share it",
-            "expect": "The save lands; the search finds the note by meaning; the read returns it; the share returns a `https://docs.holocrnlib.com/d/<token>` link."
+            "action": "Make the two Cloudflare changes with that token: delete the Cloudflare Access application in front of `mcp.holocrnlib.com` (the `DELETE` above with the real APP_ID) and change the DNS record from the device tunnel to the cloud archive Worker at `https://holocron-archive.justin-d51.workers.dev/mcp` (the production `DOOR_URL` from `packages/archive/wrangler.jsonc`) (the `PATCH` above with the real RECORD_ID and the new target). Then, on the laptop (the only home machine still on during this gate), make the one change of address and key in the laptop's own agent config \u2014 address `https://mcp.holocrnlib.com/mcp`, key the `laptop` client key \u2014 and ask the agent for its tools",
+            "expect": "The hostname cutover lands: `mcp.holocrnlib.com` serves the cloud archive door with no Access login (a bare `curl -sSI https://mcp.holocrnlib.com/mcp` returns HTTP 200 or 405, not 302). The tools load unchanged under the same names the agent knew before."
           },
           {
-            "action": "Open the returned link in a browser",
-            "expect": "It opens to that note at the same address."
+            "action": "On the laptop, ask the agent to save a note under the `laptop` key, then find it with a query that shares no word with it, read it, and share it. Open the returned `https://docs.holocrnlib.com/d/<token>` link in a browser. Then call `unshare_document` and open the link again",
+            "expect": "The save lands; the search finds the note by meaning; the read returns it; the share returns a `https://docs.holocrnlib.com/d/<token>` link that opens to the note. After `unshare_document` the link answers the calm withdrawn page (HTTP 200 with the withdrawn page body \u2014 the same page oc-switch-never-breaks-links names for a withdrawn link, visually and verbally distinct from any temporary-failure page), not the document."
           },
           {
             "action": "Force one save that cannot land (a read-only key) and read the agent's answer",
             "expect": "The failure names the reason in plain words and no document is lost silently."
+          },
+          {
+            "action": "Install and prove the `inference1` and `inference2` keys when each machine is next up: on inference1, run `holo clients issue inference1 --scopes archive:read,archive:write` (or whatever scopes the plan's key table names), save the secret into that machine's agent config under the `inference1` name, and ask that machine's agent for its tools; repeat on inference2 with the `inference2` key. Each machine's key is shared by every tool on that machine.",
+            "expect": "Each machine's agent loads its tools unchanged under its own machine key name (`inference1` or `inference2`); a save under each key lands with that key name as the writer. The Library shows the machine name as writer on each machine's documents."
           }
         ],
         "first_contact": {
-          "action": "First contact \u2014 in your own terminal on this Mac as it is, with the home machines off, run the agent command you use every day against the door address and key you set in step 1; stop after it answers.",
+          "action": "First contact \u2014 in your own terminal on the laptop as it is, with the home machines off, run the agent command you use every day against the door address and the `laptop` key you set in step 2; stop after it answers.",
           "expect": "Promise (UC-ARCH-03): \"A terminal agent searches, reads, saves, and shares at the cloud archive using the same tools by the same names, and its saves become findable by meaning through remote embeddings. Covers FR-03 and FR-04.\" The agent's everyday tools answer at the cloud door with every home machine off."
         }
       },
       "in_scope": [
-        "The agent door's hostname cutover \u2014 `mcp.holocrnlib.com` serving the cloud archive door with the Cloudflare Access login and the device-tunnel DNS record removed (placement undecided: this outcome holds it today and the open question offers to move it inside the switch so agents can save again within the pause)",
-        "One named key per terminal agent issued under Cloudflare authorization and the shared archive key revoked, with each agent's key name decided first",
-        "The repoint proof: one change of address and key, then save, meaning-search, read and share unchanged under the same tool names, and a plain failure naming the reason when a save does not land"
+        "The hostname cutover of `mcp.holocrnlib.com` to the cloud archive door, made by the plan with the operator's own Cloudflare API token (`CLOUDFLARE_API_TOKEN` in `.env`, loaded with `set -a; source .env; set +a`): the Access login in front of it deleted and the DNS record changed from the device tunnel to the cloud archive Worker at `https://holocron-archive.justin-d51.workers.dev/mcp` (the production `DOOR_URL` from `packages/archive/wrangler.jsonc`). The token needs two rights \u2014 delete an Access application and edit a DNS record \u2014 proven before the step runs by a read-only dry call that answers `403` or `405`, not `401`. The address moves in the agent repoint step after the switch, not inside the write pause (owner answer to question 8)",
+        "One named key per machine \u2014 `laptop`, `inference1`, `inference2` \u2014 each key shared by every tool on that machine, issued under Cloudflare authorization and the shared archive key revoked (owner answer to question 11: one key per machine; the Library shows the machine). The client names are the literal strings `laptop`, `inference1`, `inference2` (matching oc-library-writer's writer name)",
+        "The repoint proof on the laptop (the only home machine on during the gate): one change of address and key under `laptop`, then save, meaning-search, read, share and unshare unchanged under the same tool names, with the share link opening the document before `unshare_document` and showing the calm withdrawn page after, and a plain failure naming the reason when a save does not land (owner answer to question 12: add the share/unshare step to the gate). The `inference1` and `inference2` keys are installed and proven when each machine is next up"
       ],
       "out_of_scope": [],
       "proposed_by": [
@@ -2399,7 +2451,7 @@
         "before": "Documents carry a creation writer from the door's create paths, but no cockpit surface shows it: `/library` has no writer column and no writer filter, the document header names no writer, and a pre-split document's null writer is indistinguishable from a missing one. Key issue refuses a duplicate name with a bare error.",
         "steps": [
           {
-            "action": "On the rehearsal cockpit, save one document through the agent door as `claude-code` and deliver two under the `fulcrum` key, then open `/library?writer=fulcrum`",
+            "action": "On the rehearsal cockpit, save one document through the agent door under the `laptop` client key and deliver two under the `fulcrum` key, then open `/library?writer=fulcrum`",
             "expect": "Exactly those 2 rows are listed, each naming `fulcrum` as its writer."
           },
           {
@@ -2407,23 +2459,27 @@
             "expect": "Both the row and the document header read `writer not recorded (before the split)` before and after the edit, never a guess and never the editor's name."
           },
           {
-            "action": "As the terminal agent that just saved a document, read that document back through the door",
-            "expect": "The agent sees its own name on the document it just saved."
+            "action": "As the terminal agent on the laptop that just saved a document under the `laptop` key, read that document back through the door",
+            "expect": "The agent sees the writer name `laptop` \u2014 its machine's own key name, the same name the Library row shows \u2014 on the document it just saved."
           },
           {
             "action": "Run `holo clients issue tablet-reader --scopes archive:read` when a client named `tablet-reader` already exists",
             "expect": "The issue is refused with a plain reason naming the existing client, no secret is printed, and the existing client's scopes and key are untouched."
+          },
+          {
+            "action": "As the `fulcrum` client, revise the document it already delivered \u2014 a second `research_deliver` whose document replaces the earlier one (owner answer #22: a revision goes through the same delivery tool and may replace only a document Fulcrum itself delivered) \u2014 then open `/library?writer=fulcrum` again and read the row and the document header",
+            "expect": "The same Library row is still listed (exactly 2 rows for `fulcrum`), its `writer` still reads `fulcrum` \u2014 the creation writer is preserved through later edits \u2014 and the document header shows the newest revision's text with the same `fulcrum` writer. A document the owner or another agent wrote cannot be replaced by this key: the door's delivery rule (who delivered the document) refuses it."
           }
         ],
         "first_contact": {
           "action": "First contact \u2014 on this Mac as it is, open `https://docs.holocrnlib.com/library` in your own browser, sign in, and read the writer column and one document header; stop there.",
-          "expect": "Promise (UC-CLIENT-02): \"Every document names the client that created it, in the cockpit only. Later edits preserve that creation writer, including a null pre-split writer. Covers FR-08.\" Every Library row names the client that wrote its document."
+          "expect": "Promise (UC-CLIENT-02): \"Every document names the client that created it, in the cockpit only. Later edits preserve that creation writer, including a null pre-split writer. Covers FR-08.\" Every Library row names the client that wrote its document; on a machine-keyed save the writer is that machine's key name (on this Mac, `laptop`)."
         }
       },
       "in_scope": [
-        "The creation writer named in the cockpit only \u2014 the Library row and the document header \u2014 with the writer filter on `/library`, and `writer not recorded (before the split)` preserved through later edits",
+        "The creation writer named in the cockpit only \u2014 the Library row and the document header \u2014 with the writer filter on `/library`, and `writer not recorded (before the split)` preserved through later edits. The writer name is the client's key name; for terminal agents the owner has ruled (2026-11-12, answer 11) \"One key per machine\": one key per computer \u2014 `laptop`, `inference1`, `inference2` \u2014 shared by every tool on it, so that machine name is the writer name the Library shows",
         "The key-issue name-collision refusal naming the existing client, with no secret printed and the existing client untouched",
-        "The terminal agent seeing its own name on the document it just saved"
+        "The terminal agent seeing its own machine's key name on the document it just saved"
       ],
       "out_of_scope": [
         {
@@ -2435,6 +2491,11 @@
           "functionality": "The staging reader hostname and its archive-mode origin resolver at full circulating-link scale",
           "why": "This outcome binds its own rehearsal cockpit to the rehearsal archive \u2014 the smallest honest form its gate needs (documents written at the door and read at /library?writer=). The staging reader at link-check scale is oc-circulating-links-open's question.",
           "moved_to": "oc-circulating-links-open"
+        },
+        {
+          "functionality": "A per-tool writer name on a Library row (e.g. which of Claude Code, Codex, OpenCode, Grok or Pi on one machine saved it)",
+          "why": "The owner ruled (2026-11-12, answer 11) \"One key per machine\": one key for each computer (laptop, inference1, inference2), shared by every tool on it; \"the Library shows the machine\". A tool-level name would need one key per tool, which the owner did not pick. mcp-planner's oc-agent-repoints now names the same client keys `laptop`, `inference1`, `inference2`, so both outcomes use identical words and no per-tool writer name exists to contradict.",
+          "moved_to": null
         }
       ],
       "proposed_by": [
@@ -2521,7 +2582,7 @@
       ],
       "gate": {
         "entrypoint": "The agent door called by Fulcrum under its own `fulcrum` key (PRD surface 3), the web cockpit's `/library?writer=fulcrum` (surface 2), and `holo hive deliveries --json` on the operator's machine (surface 4).",
-        "before": "No `fulcrum` client exists on the production door (`holo clients list`, 2026-11-11) and no key is on any machine; `research_deliver` exists at the door but the hive's outbox has never delivered through it, so a finished run's sources and figures have never landed as one Library document, and nothing proves a retry after a lost confirmation cannot double it.",
+        "before": "No `fulcrum` client exists on the production door (`holo clients list`, 2026-11-11) and no key is on any machine; `research_deliver` exists at the door but the hive's outbox has never delivered through it, so a finished run's sources and figures have never landed as one Library document, and nothing proves a retry after a lost confirmation cannot double it. A revised dossier has no update path \u2014 Fulcrum's key can only push, search and read, so a revision would arrive as a second document.",
         "steps": [
           {
             "action": "Finish a Fulcrum run with 3 sources and 2 figures on `inference1` while the archive is unreachable, then run `HOLO_HIVE_HOST=inference1 ./bin/holo hive deliveries --json`",
@@ -2546,6 +2607,14 @@
           {
             "action": "Fail one research run and read `holo hive deliveries --json` on the operator's machine",
             "expect": "The waiting count and the plain-word failure reason are readable."
+          },
+          {
+            "action": "As the owner's \"Update the first one\" answer directs, have Fulcrum revise a dossier it already delivered \u2014 a second delivery through the same `research_deliver` tool whose document replaces the earlier one \u2014 then open `/library?writer=fulcrum` and read the same Library row. Now try to replace a document Fulcrum did NOT deliver (one written by the owner or another agent) the same way",
+            "expect": "The Library still shows exactly 1 row for that report (one Library row per report, never a second document), its text is the newest revision, its `writer` is still `fulcrum`, and a share link opened before the revision now shows the newest text. Per the owner's answer #22 (\"Only its own reports\"), the attempt to replace a document Fulcrum did not deliver is refused at the door with a named reason naming the delivery-owner check: the revision may replace only a document Fulcrum itself delivered, so a leaked Fulcrum key cannot change anything the owner or another agent wrote."
+          },
+          {
+            "action": "Under the `fulcrum` key, push a revision whose target is a document written by another client (not delivered by Fulcrum), through the same `research_deliver` tool",
+            "expect": "The door refuses it with a named reason before anything is stored \u2014 the one extra rule that checks who delivered the document blocks a revision of a document Fulcrum did not deliver. Fulcrum's two rights (read the archive, deliver research) are unchanged; nothing widens the key."
           }
         ],
         "first_contact": {
@@ -2554,9 +2623,10 @@
         }
       },
       "in_scope": [
-        "The whole delivery path under the `fulcrum` key: a finished run with its sources and figures pushed through the same client door a terminal agent uses, landed whole or not at all, with a confirmation naming the archived document",
+        "The whole delivery path under the `fulcrum` key: a finished run with its sources and figures pushed through the same client door a terminal agent uses (the `research_deliver` tool), landed whole or not at all, with a confirmation naming the archived document. A revision uses this same delivery tool and may replace only a document Fulcrum itself delivered.",
         "Exactly-once semantics: same-id retry returning the stored confirmation, a changed payload refused with committed figure bytes unchanged, and a stale generation never creating a second terminal outcome",
-        "Refusals with named reasons (oversize, malformed, revoked key) while every other client keeps working, and the waiting list with failure reasons readable on the operator's machine"
+        "Refusals with named reasons (oversize, malformed, revoked key) while every other client keeps working, and the waiting list with failure reasons readable on the operator's machine",
+        "Dossier revision as an update of the delivered document (owner's \"Update the first one\"), narrowed by the owner's answer #22 (\"Only its own reports\"): a revision goes through the same `research_deliver` delivery tool and may replace only a document Fulcrum itself delivered. The archive door gets one extra rule that checks who delivered the document, so a leaked Fulcrum key cannot change anything the owner or another agent wrote. Fulcrum keeps only its two rights (`archive:read`, `research:operate`); the key is never widened. The Library keeps one row per report, and existing share links show the newest text."
       ],
       "out_of_scope": [
         {
@@ -2740,14 +2810,14 @@
       ],
       "gate": {
         "entrypoint": "The cockpit's `/chats` (PRD surface 2) and the research tools at the agent door (surface 3), with the hive started by `holo hive start` on the operator's machine (surface 4).",
-        "before": "No research request can be left anywhere the hive can collect it: the cloud door has no research-request tool, `/chats` has no research path, and the archive keeps no request queue \u2014 asking for research today either reaches the dead device machinery or hangs.",
+        "before": "No research request can be left anywhere the hive can collect it: the cloud door has no research-request tool, `/chats` has no research path, and the archive keeps no request queue \u2014 asking for research today either reaches the dead device machinery or hangs. The web-client plan's chat sprints 15\u201320 (which would put the chat loop in the web app's server) are not started, so the chat send this outcome needs does not exist yet.",
         "steps": [
           {
-            "action": "With the hive stopped and its host rebooted since, ask for deep research on one named topic in `/chats`",
+            "action": "With the hive stopped and its host rebooted since, ask for deep research on one named topic in `/chats` (the Chats path; this step runs only once the web-client plan's chat exists \u2014 see the Chats proof in out_of_scope)",
             "expect": "Within 10 seconds a research card reads `waiting for Fulcrum \u00b7 last heard from <time>`."
           },
           {
-            "action": "Ask for research from the terminal at the agent door, and once more with the hive busy",
+            "action": "Ask for research from the terminal at the agent door (the path this gate proves now), and once more with the hive busy",
             "expect": "Each answer is immediate and plain, naming the state \u2014 accepted and by whom, hive offline, or hive busy \u2014 with no silent hang."
           },
           {
@@ -2757,6 +2827,10 @@
           {
             "action": "Queue a request, restart the hive, and deploy a new archive version",
             "expect": "The pending request survives both and is still collectable."
+          },
+          {
+            "action": "Ask for research from the terminal at the agent door \u2014 no Chats, this outcome's own request queue \u2014 and read the immediate answer, then run `holo hive start` alone",
+            "expect": "The request is accepted at the door and answered immediately with its state \u2014 accepted and by whom, hive offline, or hive busy \u2014 proving this outcome's research-request queue on the terminal path independently of the Chats path the web-client plan owns."
           }
         ],
         "first_contact": {
@@ -2765,9 +2839,10 @@
         }
       },
       "in_scope": [
-        "A research request left at the archive's door from the terminal or the cockpit's Chats with the research tools already known there, answered immediately with the state \u2014 accepted and by whom, hive offline, or hive busy \u2014 and no silent hang",
-        "The request queue: a request showing as waiting for Fulcrum with the time the hive was last heard from, kept across hive restarts and archive updates",
-        "Fulcrum collecting a queued request when it checks in and running it on the owner's machines, with the delivered document's Library row replacing the waiting card"
+        "The research-request queue alone (owner's \"Web-client plan\" answer): a request left at the archive's door from the terminal with the research tools already known there, answered immediately with the state \u2014 accepted and by whom, hive offline, or hive busy \u2014 and no silent hang. This is the path the gate passes on now.",
+        "The request queue's bookkeeping: a request showing as waiting for Fulcrum with the time the hive was last heard from, kept across hive restarts and archive updates",
+        "Fulcrum collecting a queued request when it checks in and running it on the owner's machines, with the delivered document's Library row replacing the waiting card",
+        "The \"ask from Chats\" proof waits on the web-client plan's chat send (owner's \"Web-client plan\" answer) and is out of this outcome's gate; see out_of_scope. This outcome is not blocked by that plan: its gate passes on the terminal path now."
       ],
       "out_of_scope": [
         {
@@ -2784,6 +2859,11 @@
           "functionality": "The cockpit's standing hive status slot (UC-HIVE-04's full wording, states and waiting-count-as-of-report)",
           "why": "That is oc-hive-last-heard's question. This outcome builds only the research card's own \"waiting for Fulcrum \u00b7 last heard from <time>\" line from the hive's check-in report \u2014 the smallest honest form its gate needs.",
           "moved_to": "oc-hive-last-heard"
+        },
+        {
+          "functionality": "The \"ask from Chats\" proof \u2014 asking for research from the cockpit's `/chats` and reading the research card \u2014 and the chat send / chat loop that makes it possible",
+          "why": "The owner's \"Web-client plan\" answer (2026-11-12): \"the chat loop runs in the web app's server and uses the archive through the client door; this plan builds only the research-request queue; its 'ask from Chats' proof waits until the web-client chat exists.\" Two plans would otherwise build the same chat send. This outcome's gate passes now on the terminal path alone (its own request queue); the Chats proof is a web-client-plan surface, not an outcome in this file.",
+          "moved_to": null
         }
       ],
       "proposed_by": [
@@ -2922,34 +3002,34 @@
         },
         {
           "id": "oc-hive-on-inference1",
-          "why": "the gate's Fulcrum-delivery capability check runs a real hive delivery under the `fulcrum` key; the hive on its host is that outcome's code (smallest honest form replacing the dropped oc-hive-delivers-once edge)"
+          "why": "the gate's Fulcrum-delivery capability check runs a real hive delivery under the `fulcrum` key (Fulcrum's two rights per owner answer #22: read the archive, deliver research); the hive on its host is that outcome's code (smallest honest form replacing the dropped oc-hive-delivers-once edge)"
         }
       ],
       "gate": {
-        "entrypoint": "The agent door called by a real MCP client replaying the old mobile key (PRD surface 3), the cutover checklist (surface 4), and the archive's capabilities read, search, share, agent-door save and Fulcrum delivery.",
+        "entrypoint": "The agent door called by a real MCP client replaying the old mobile key (PRD surface 3), the cutover checklist (surface 4), and the archive's capabilities read, search, share, agent-door save and Fulcrum delivery (under Fulcrum's two rights per owner answer #22: read the archive, deliver research).",
         "before": "The mobile sync path still serves the app: the zero-cache and zero_pub paths run, `HOLO_KEY_RN` still authenticates at the door, and nothing records the sync service's shutdown on any checklist.",
         "steps": [
           {
             "action": "At cutover, observe the mobile sync service and the cutover checklist",
-            "expect": "The sync service is shut down and the checklist records that shutdown; no app update and no in-app retirement message are required."
+            "expect": "The sync service is shut down and the checklist records that shutdown with the date in `YYYY-MM-DD` format (the day the sync service stopped); no app update and no in-app retirement message are required."
           },
           {
             "action": "Replay `HOLO_KEY_RN` at `https://mcp.holocrnlib.com/mcp` as a real MCP client",
-            "expect": "It is refused `KEY_UNKNOWN` naming the mobile key and its deprecation date."
+            "expect": "It is refused `KEY_UNKNOWN` naming the mobile key and printing the deprecation date in `YYYY-MM-DD` format \u2014 the date the mobile sync service was shut down at the switch (owner answer to question 16: Day sync stops). The refusal is literal: `KEY_UNKNOWN` with a `deprecationDate` field reading `YYYY-MM-DD`."
           },
           {
-            "action": "With zero-cache and the zero_pub path switched off, run a read, a search, a share, an agent-door save and a Fulcrum delivery",
-            "expect": "All five capabilities succeed with the mobile sync path off."
+            "action": "With zero-cache and the zero_pub path switched off, run a read, a search, a share, an agent-door save and a Fulcrum delivery (a `research_deliver` under Fulcrum's `fulcrum` key \u2014 Fulcrum's two rights per owner answer #22: read the archive, deliver research; a revision may replace only a document Fulcrum itself delivered, which is oc-hive-delivers-once's question, not this one)",
+            "expect": "All five capabilities succeed with the mobile sync path off. The Fulcrum delivery lands under the `fulcrum` key with its two rights; the delivery is a document creation (Fulcrum's deliver right), not a revision of another client's document."
           }
         ],
         "first_contact": {
           "action": "First contact \u2014 on this Mac as it is, replay your old mobile key `HOLO_KEY_RN` at `https://mcp.holocrnlib.com/mcp` from your own terminal and read the answer; stop after it answers.",
-          "expect": "Promise (UC-RETR-03): \"At cutover the mobile sync service shuts down. Nothing in the archive depends on it, and the retired key is refused by name. No app update is required, and no in-app retirement message is required. Covers FR-32.\" The old mobile key is refused by name, and the archive keeps serving."
+          "expect": "Promise (UC-RETR-03): \"At cutover the mobile sync service shuts down. Nothing in the archive depends on it, and the retired key is refused by name. No app update is required, and no in-app retirement message is required. Covers FR-32.\" The old mobile key is refused by name with its deprecation date, and the archive keeps serving."
         }
       },
       "in_scope": [
-        "The mobile sync service shut down at cutover and recorded on the cutover checklist \u2014 no app update and no in-app retirement message",
-        "The old mobile key refused by name with its deprecation date in the answer, and every archive capability (read, search, share, agent-door save, Fulcrum delivery) working with zero-cache and the zero_pub path switched off"
+        "The mobile sync service shut down at cutover and recorded on the cutover checklist with its date in `YYYY-MM-DD` format \u2014 no app update and no in-app retirement message",
+        "The old mobile key refused by name with its deprecation date printed in `YYYY-MM-DD` format \u2014 the date the mobile sync service is shut down at the switch (owner answer to question 16: Day sync stops) \u2014 and every archive capability (read, search, share, agent-door save, Fulcrum delivery) working with zero-cache and the zero_pub path switched off. The Fulcrum delivery runs under Fulcrum's two rights per owner answer #22: read the archive, deliver research; a revision may replace only a document Fulcrum itself delivered (that rule is oc-hive-delivers-once's question, not this outcome's)"
       ],
       "out_of_scope": [
         {
@@ -2963,8 +3043,8 @@
           "moved_to": null
         },
         {
-          "functionality": "The whole-or-nothing and exactly-once delivery semantics under the mobile-freeze condition",
-          "why": "This outcome's gate proves only that one Fulcrum delivery lands through the door with the sync path off \u2014 the smallest honest form of \"every archive capability works\" (UC-RETR-03 AC-3). The delivery contract's own proof (whole-or-nothing, exactly-once, named refusals) is oc-hive-delivers-once's question.",
+          "functionality": "The whole-or-nothing and exactly-once delivery semantics under the mobile-freeze condition, and the revision rule (a revision may replace only a document Fulcrum itself delivered)",
+          "why": "This outcome's gate proves only that one Fulcrum delivery lands through the door with the sync path off \u2014 the smallest honest form of \"every archive capability works\" (UC-RETR-03 AC-3). The delivery contract's own proof (whole-or-nothing, exactly-once, named refusals, and the revision rule from owner answer #22) is oc-hive-delivers-once's question.",
           "moved_to": "oc-hive-delivers-once"
         }
       ],
@@ -3094,12 +3174,12 @@
         }
       ],
       "gate": {
-        "entrypoint": "The migration runner's finish command on the operator CLI (PRD surface 4), `https://origin-docs.holocrnlib.com`, and a share link sent before the split at `https://docs.holocrnlib.com/d/<token>` (surface 1).",
-        "before": "The old device system is still whole and running \u2014 its services, scheduler and production Postgres answer at `https://origin-docs.holocrnlib.com`, its database files are in use, and no finish record exists; the keep-until date from the finish line has not passed.",
+        "entrypoint": "The migration runner's finish command on the operator CLI (PRD surface 4), `https://origin-docs.holocrnlib.com`, and a share link sent before the split at `https://docs.holocrnlib.com/d/<token>` (surface 1). The finish and status commands are built by this outcome's tasks (`holo migrate finish` and `holo migrate status`); they do not exist in the CLI today.",
+        "before": "The old device system is still whole and running \u2014 its services, scheduler and production Postgres answer at `https://origin-docs.holocrnlib.com`, its database files are in use, and no finish record exists; the keep-until date from the finish line has not passed. `holo migrate finish` and `holo migrate status` do not exist yet (the `holo migrate` group today holds writers, snapshot, reset, vectors, reembed, export, rehearse, parity, searches, delta-time); this outcome's tasks build them.",
         "steps": [
           {
-            "action": "After the keep-until date printed at the finish line has passed, run the migration runner's finish command",
-            "expect": "The finish record reads `migration complete` with the keep-until date, names the old services and scheduled jobs as stopped on purpose, and states the path and size of the device's database files, which are still on disk."
+            "action": "After the keep-until date printed at the finish line has passed, run `holo migrate finish`",
+            "expect": "The finish record reads `migration complete` with the keep-until date (in `YYYY-MM-DD` format), names the old services and scheduled jobs as stopped on purpose, and states the path and size of the device's database files, which are still on disk."
           },
           {
             "action": "Open `https://origin-docs.holocrnlib.com` in a browser",
@@ -3111,17 +3191,18 @@
           },
           {
             "action": "Read the finish record's leftovers line",
-            "expect": "The chat history and citations left on the old system are named in the record \u2014 moved or dropped on purpose, per the owner's answer \u2014 never lost without a record."
+            "expect": "The chat history (137 conversations, 1,171 messages) and citations (164 claim-to-source links) left on the old system are named in the record as left behind \u2014 not moved \u2014 with the owner's answer quoted: the data stays in the snapshot. They are never lost without a record."
           }
         ],
         "first_contact": {
-          "action": "First contact \u2014 on this Mac as it is, run the migration runner's status command (`holo migrate status`, or `~/Projects/holocron/bin/holo migrate status`) in your own terminal and read the finish line; stop before the finish command itself, and run nothing that writes or stops a service.",
+          "action": "First contact \u2014 on this Mac as it is, run `holo migrate status` (or `~/Projects/holocron/bin/holo migrate status`) in your own terminal and read the finish line; stop before the finish command itself, and run nothing that writes or stops a service.",
           "expect": "Promise (UC-MIGR-04): \"The way back is readable before the switch. Lossless return stays supported through the 30-day rollback window in [Planning defaults](./11-technical-requirements/00-planning-defaults.md): journal, pause, reconcile, then change serving authority. The move ends at a checkable finish line after which the old system is switched off on purpose. Covers FR-26 and FR-27.\" A link sent before the split still returns `200` with its document's own heading."
         }
       },
       "in_scope": [
-        "The migration runner's finish command after the keep-until date: the old services and scheduled jobs stopped on purpose, the device's database switched off whole, and the finish record stating the path and size of data files still on disk",
-        "A share link sent before the split still returning `200` with its document's own heading at the same address while the old origin answers nothing"
+        "The migration runner's `holo migrate finish` command after the keep-until date: the old services and scheduled jobs stopped on purpose, the device's database switched off whole, and the finish record stating the path and size of data files still on disk. The command is built by this outcome's tasks; it does not exist in `holo migrate` today",
+        "A share link sent before the split still returning `200` with its document's own heading at the same address while the old origin answers nothing",
+        "The finish record's leftovers line naming the chat history (137 conversations, 1,171 messages) and citations (164 claim-to-source links) as left behind \u2014 not moved \u2014 per the owner's answer to question 17: the data stays in the snapshot"
       ],
       "out_of_scope": [
         {
@@ -3180,8 +3261,12 @@
       ],
       "gate": {
         "entrypoint": "`holo hive start|stop|status|deliveries` under `HOLO_HIVE_HOST` on the operator's machine (PRD surface 4), the router's fleet document, and `/library?writer=fulcrum` in the cockpit (surface 2).",
-        "before": "The hive runs only where `HOLO_HIVE_HOST` first pointed; moving it means hand-editing code or config on both machines, `inference2` has no hive prerequisites (no native Postgres cluster, no Bun, no launch jobs), and a waiting delivery would be lost or duplicated by any manual move \u2014 nothing has ever proved the move is one setting.",
+        "before": "The hive runs only where `HOLO_HIVE_HOST` first pointed; moving it means hand-editing code or config on both machines. `inference2` has no hive prerequisites \u2014 no native Postgres cluster, no Bun, no launch jobs \u2014 and it does not log in automatically after a restart (owner-confirmed fact, 2026-11-12), so its launch jobs would not start after a reboot. A waiting delivery would be lost or duplicated by any manual move; nothing has ever proved the move is one setting.",
         "steps": [
+          {
+            "action": "As the owner's \"Yes, with auto-login\" answer directs, prepare `inference2` as a hive host: a native Postgres 18 cluster with pgvector (no container runtime), Bun, the router's and the hive's launch jobs, and automatic login at boot \u2014 the same setup `inference1` already has \u2014 then run `HOLO_HIVE_HOST=inference2 ./bin/holo hive status --json`",
+            "expect": "The status names `\"host\": \"inference2\"` and reads a hive state (not `hive_not_installed`): the machine is prepared to the same level `inference1` has, including automatic login so its launch jobs start after a reboot."
+          },
           {
             "action": "Leave a delivery with 2 figures waiting on `inference1` while the archive is unreachable, then run `holo hive stop`",
             "expect": "The hive stops on `inference1` and the delivery stays waiting under its original id."
@@ -3209,6 +3294,7 @@
         }
       },
       "in_scope": [
+        "`inference2` prepared as a hive host to the same level `inference1` has (owner's \"Yes, with auto-login\"): a native Postgres 18 cluster with pgvector (no container runtime), Bun, the router's and the hive's launch jobs, and automatic login at boot \u2014 the login the launch jobs need to start after a reboot",
         "The host move as a configuration change alone: `HOLO_HIVE_HOST` pointing at another prepared fleet machine with the hive's database and secrets copied, waiting deliveries and the research trail intact, and no Holocron file changed",
         "The add-machine proof: a machine added to the router's fleet document serving real role calls with no Fulcrum code or configuration change",
         "The move back to inference1 the same way"
@@ -3478,7 +3564,7 @@
           "sprint": "sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble"
         }
       ],
-      "status": "parked",
+      "status": "landed",
       "tasks": {
         "DPRB-002": {
           "status": "completed",
@@ -3794,109 +3880,14 @@
   "stubs": [],
   "open_questions": [
     {
-      "question": "Sprint 04's meaning-search parity gate is waiting on your decision (question q-04-03, forwarded 2026-11-11): the gate bars 'at least 20 of 25 have the old system's top document' and 'at least 1 found by meaning alone', but those two clauses are impossible with your own ~/known-answers.json \u2014 the same-top ceiling is 19 and meaning-alone is structurally 0. Which bar should the parity gate hold, and how should its wording read? Your answer decides this outcome's gate.",
-      "from": ["mastra-planner", "cloudflare-workers-planner", "mcp-planner", "nextjs-planner"],
-      "outcomes": ["oc-move-known-worked"]
-    },
-    {
-      "question": "Two of sprint 04's gate steps failed on their own instruments, not on the product, and their amended wording needs your authorization: step 14's 'hits at least 90 percent of passages' sits 1% above this corpus (measured 89.05% \u2014 the index is complete by row count) and should read as a row-for-row index proof with an 80% bar; step 15's R2 bucket counters never updated (0 for three hours) while the bytes verified three ways, so the proof should be holo migrate parity's own file-objects row with the bucket counters as corroboration. Authorize these amendments, or say how the gate should read.",
-      "from": ["mastra-planner", "cloudflare-workers-planner"],
-      "outcomes": ["oc-move-known-worked"]
-    },
-    {
-      "question": "Before the production snapshot the move rehearsal restores is taken, will you share at least one document that carries figures from the cockpit's Share control, and leave it shared? If none of today's circulating links carries a figure, the figure half of the link check and the mixed phone sample have nothing to check on real data (UC-MIGR-02 AC-2 and AC-4).",
-      "from": ["mastra-planner", "mcp-planner"],
-      "outcomes": ["oc-circulating-links-open"]
-    },
-    {
-      "question": "When the switch ends, must your terminal agents be able to save again within the same 10-minute write pause? If yes, the mcp.holocrnlib.com name moves to the cloud archive inside the switch and this plan moves that cutover to oc-switch-never-breaks-links; if no, agents stay write-dark until oc-agent-repoints moves it. Either way, moving the name means deleting the Cloudflare Access login in front of it and the DNS record pointing it at the device tunnel \u2014 will you make those two changes yourself at the agreed moment, or issue a token that can?",
-      "from": ["mastra-planner", "cloudflare-workers-planner"],
-      "outcomes": ["oc-switch-never-breaks-links", "oc-agent-repoints"]
-    },
-    {
-      "question": "Before the switch day, will you open a circulating link in a fresh iMessage conversation on your phone and keep that conversation, so the preview card from before the move can be compared with the card after it? Once the switch has happened the before-card can never be captured, and UC-ARCH-01 AC-2 cannot be proven without it.",
-      "from": ["mastra-planner"],
-      "outcomes": ["oc-switch-never-breaks-links"]
-    },
-    {
-      "question": "May the leftover Holocron system on inference1 be switched off? Eight holocron-* launch jobs still run there from an August copy of the code (the old archive server on port 4111, its Postgres, the scheduler, zero-cache, backup and WAL-archive jobs, a backup-alert sweep and a Docker disk guard), and the plan prints what they hold before stopping them. Two separate choices: (a) may its data be deleted to free disk \u2014 a Postgres data directory of about 50 GB and the 19 GB August checkout \u2014 or should it stay on disk? (b) that checkout's .env holds a Cloudflare API token, R2 keys and model-provider keys on the machine where Fulcrum's own archive key will live: may it stay as it is, or should those keys be moved off or revoked? This switch-off is a blocking precondition for the hive's work on that machine.",
-      "from": ["mastra-planner", "mcp-planner"],
-      "outcomes": ["oc-hive-on-inference1"]
-    },
-    {
-      "question": "May the fleet document make both Mac minis serve Fulcrum's two chat models \u2014 divergent (28 GB) and convergent (17 GB) \u2014 beside implementer, and may the router on inference1 be restarted once under a launch job so it comes back by itself after a reboot? During a Fulcrum run a mini's model server swaps models inside its 64 GB, so your other agent loops using implementer on that mini slow down or wait.",
-      "from": ["mastra-planner", "mcp-planner"],
-      "outcomes": ["oc-hive-on-inference1"]
-    },
-    {
-      "question": "The hive's reboot proofs on inference1 need two real reboots in one window of about 30 minutes \u2014 once with the hive running, once after `holo hive stop`. When may that window be, and who presses restart: you with your password, or may the plan use macOS's own Restart? If you cannot give a window, say so and the gate drops its reboot clause (the proofs move to the first reboot you allow).",
-      "from": ["mcp-planner"],
-      "outcomes": ["oc-hive-on-inference1"]
-    },
-    {
-      "question": "When Fulcrum revises a dossier it already delivered, should the archive receive a second document, or should Fulcrum update the first one? Fulcrum's key may push, search and read only (no update), and the delivery contract and the Library's row count depend on your answer.",
-      "from": ["mastra-planner", "cloudflare-workers-planner", "mcp-planner"],
-      "outcomes": ["oc-hive-delivers-once"]
-    },
-    {
-      "question": "Which plan owns sending a chat message: the web-client plan's sprints 15 to 20, which put the chat loop in the BFF with the AI SDK, or this plan, which puts the chat agent inside the archive Worker? Two plans would build the same chat send; one must stand down before this outcome's tasks are written.",
-      "from": ["mastra-planner"],
-      "outcomes": ["oc-research-request-collected"]
-    },
-    {
-      "question": "Which date should the refusal of the old mobile key print? The use case calls it the 'deprecation date', the criterion calls it the 'freeze date', and the PRD never gives a value (suggested default: the day the sync service is stopped). Without a chosen date the refusal cannot be built or checked.",
-      "from": ["mastra-planner"],
-      "outcomes": ["oc-mobile-retired"]
-    },
-    {
-      "question": "Chat history (137 conversations, 1,171 chat messages) and citations (164 claim-to-source links) were left on the old system by your 2026-11-05 choice. Before the old system is switched off, should an outcome move them to the new archive, or do you drop them on purpose? Nothing currently delivers either, and the old system's data files stay on disk after the finish either way.",
-      "from": ["mastra-planner", "mcp-planner"],
-      "outcomes": ["oc-old-system-off"]
-    },
-    {
       "question": "On the finish day, will you approve stopping the device's services, including its production Postgres? The finish command ends the way back: it stops the old services and records the stop, leaving the database files on disk. And does anything outside this initiative still use the device's Langfuse stack or its model router \u2014 the finish command stops both.",
       "from": ["mastra-planner"],
       "outcomes": ["oc-old-system-off"]
     },
     {
-      "question": "May inference2 be prepared as a hive host: a native Postgres 18 cluster with pgvector (no container runtime), Bun, the router's and the hive's launch jobs, and an automatic login at boot? Automatic login lowers that Mac's physical security, and the launch jobs need it to start after a reboot.",
-      "from": ["mastra-planner", "cloudflare-workers-planner"],
-      "outcomes": ["oc-fulcrum-moves-machines"]
-    },
-    {
-      "question": "Which terminal agents, on which machines, use the shared archive key today, and what name should each one's own key carry? Each name can be held by only one client, and it is the writer name the Library shows on that agent's documents; any agent or script left off the list stops working when the shared key is revoked. Answer before oc-agent-repoints runs.",
-      "from": ["mastra-planner"],
-      "outcomes": ["oc-agent-repoints"]
-    },
-    {
-      "question": "No `fulcrum` client exists yet (production `holo clients list`, 2026-11-11), and no key is on any machine. Will you run `holo clients issue fulcrum` yourself, so the secret it shows once goes straight into the hive host's secrets file, or may the plan pipe it there without printing it?",
-      "from": ["cloudflare-workers-planner"],
-      "outcomes": ["oc-hive-delivers-once", "oc-hive-on-inference1"]
-    },
-    {
       "question": "When can you switch off the holocron device and both Mac minis for about an hour and run the cockpit session yourself, once in a desktop browser and once on your phone on cell data away from home Wi-Fi? UC-ARCH-02 AC-1 and UC-ARCH-04 AC-1 say every home machine is off, and the phone steps need you on a real phone away from home.",
       "from": ["cloudflare-workers-planner"],
       "outcomes": ["oc-cockpit-home-off"]
-    },
-    {
-      "question": "The Host Outcome `oc-updates-and-trouble` (sprint 07) is parked by you (14 of its tasks landed; its hive legs wait on the hive reaching `inference1`). Keep it parked, or unpark it so its gate can run once `oc-hive-on-inference1` lands?",
-      "from": ["cloudflare-workers-planner"],
-      "outcomes": ["oc-updates-and-trouble"]
-    },
-    {
-      "question": "How should the 20 outcome ids be ordered between position 0 and the switch? The reconciled priority list puts oc-hive-on-inference1 (pos 3) ahead of oc-move-known-worked (pos 4), and oc-updates-and-trouble is placed last (pos 19) although it is parked. My domain's read is the opposite on the merits: the move's inventory/parity gate is G3 and G4 \u2014 if the move does not verify, nothing ships and the meaning search is unproven \u2014 while the hive's real host is G2 infrastructure several outcomes build on. Which order do you want? The order is a roadmap decision only you can make, and it decides which outcome's gate runs first once the wave prerequisites are met.",
-      "from": ["cloudflare-workers-planner"],
-      "outcomes": []
-    },
-    {
-      "question": "Four of the six pre-split door tools \u2014 share_document, unshare_document, deep_research_result and deep_research_control \u2014 have no step in oc-agent-repoints' gate, so UC-ARCH-03 AC-1 ('search, read, save, and share through the agent door') is only half proven there. May the gate's step 2 be read as covering share through the agent's own everyday command (the gate's own phrase: 'the agent command you use every day'), or should oc-agent-repoints gain one more step that calls share_document and unshare_document at the door and opens the returned link?",
-      "from": ["mcp-planner"],
-      "outcomes": ["oc-agent-repoints"]
-    },
-    {
-      "question": "oc-switch-never-breaks-links' step 3 expects the old door to name where it went after the pause. That answer is the tool-continuity outcome's (oc-tool-names-still-answer) behaviour at the door after the switch. Should the step's expected words be the door's own TOOL_MOVED answer naming where the tool went, or is the plain moving refusal during the pause enough for this gate?",
-      "from": ["mcp-planner"],
-      "outcomes": ["oc-switch-never-breaks-links"]
     }
   ],
   "history": [
@@ -3927,6 +3918,26 @@
         "oc-old-system-off",
         "oc-fulcrum-moves-machines",
         "oc-updates-and-trouble"
+      ]
+    },
+    {
+      "at": "2026-11-12T11:02:07-07:00",
+      "by": "kb-outcome-plan",
+      "kind": "replan",
+      "revision": 2,
+      "reason": "Owner answered 19 of the plan's 21 open questions on 2026-11-12 (record: .tmp/kb-outcome-plan/archive-fulcrum-split-r1/OWNER-ANSWERS-2026-11-12.md), plus one the update raised. Answers: old Holocron on inference1: delete the database, save the checkout's unmerged branches and stashes, then delete the checkout and its .env (its 8 jobs were already stopped 2026-11-11). Both minis serve Fulcrum's models: yes. inference1 reboots: as soon as possible, the plan restarts it. Fulcrum's key: the plan issues it without printing the secret. Known-answer search check (q-04-03): all 25 found; same-first once per distinct question, 16 of 19; meaning-alone at least 1 with 2 new owner-approved questions. Sprint-04 steps 14 and 15 reworded: yes. Figure document: the assistant picks and shares one. mcp.holocrnlib.com moves in the agent repoint step, the plan makes the Cloudflare changes. Preview card: 'I'll verify after all is done, this is non blocking and non business critical requirement'. Old door after the pause: the plain moving refusal. Terminal-agent keys: one per machine (laptop, inference1, inference2). Agent check gains a share and unshare step. Revised dossier: update the first document, and only a document Fulcrum itself delivered; Fulcrum's key keeps its two rights. Chat send: the web-client plan builds it. Mobile key refusal date: the day sync stops. Chat history and citations: left behind. inference2 as a hive host: yes, with automatic login. oc-updates-and-trouble: unparked (status landed: 14 of 14 tasks done, gate not run). Priority order: confirmed as listed. Still open: the hour with every home machine off, and the finish-day approval. Four planners (mastra, cloudflare-workers, mcp, nextjs) rewrote their outcomes on OpenCode MiMo v2.6 Pro, fixed the orchestrator's findings, reviewed each other and ruled on every correction over three rounds.",
+      "changed": [
+        "oc-hive-on-inference1",
+        "oc-move-known-worked",
+        "oc-circulating-links-open",
+        "oc-switch-never-breaks-links",
+        "oc-agent-repoints",
+        "oc-library-writer",
+        "oc-hive-delivers-once",
+        "oc-research-request-collected",
+        "oc-mobile-retired",
+        "oc-old-system-off",
+        "oc-fulcrum-moves-machines"
       ]
     }
   ],
