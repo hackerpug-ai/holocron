@@ -2,7 +2,7 @@
   "schema": "kb-outcome-state/v1",
   "project": "holocron",
   "home_branch": "main",
-  "revision": 4,
+  "revision": 5,
   "outcomes": [
     {
       "id": "oc-key-opens-door",
@@ -2828,12 +2828,26 @@
               "phase": "post-integration",
               "mandatory": true,
               "completion_rule": "The obligation passes when the FLOW-MIGR01-parity-searches lane exits 0 on the trunk, with the rehearsed fixture reading `passed \u2014 7 of 7 found their document on the new archive, 4 of 4 distinct questions have the old system's top document, 2 found by meaning alone (q01, q03)` and a missing approval record exiting 2 before any door call.",
-              "available_after": ["MOVE-012", "MOVE-013"],
+              "available_after": [
+                "LOAD-001",
+                "LOAD-002",
+                "LOAD-004",
+                "LOAD-005",
+                "MOVE-005",
+                "MOVE-006",
+                "MOVE-007",
+                "MOVE-010",
+                "MOVE-011",
+                "MOVE-012",
+                "MOVE-013",
+                "SHR-001"
+              ],
               "required_by": [],
               "recheck_on": [],
               "recheck_paths": [
                 "packages/platform/src/cli/commands/migrate.ts",
                 "packages/platform/src/migrate/known-answers.ts",
+                "packages/platform/src/migrate/search-rows.ts",
                 "packages/platform/tests/integration/migrate/counts.test.ts",
                 "packages/platform/tests/integration/migrate/known-answers.test.ts"
               ],
@@ -5305,6 +5319,14 @@
       "kind": "tasks",
       "reason": "planned 2 tasks for oc-move-known-worked",
       "revision": 4,
+      "changed": ["oc-move-known-worked"]
+    },
+    {
+      "at": "2026-11-12T19:26:57Z",
+      "by": "kb-outcome-tasks-plan",
+      "kind": "tasks",
+      "reason": "planned 2 tasks for oc-move-known-worked",
+      "revision": 5,
       "changed": ["oc-move-known-worked"]
     }
   ],
