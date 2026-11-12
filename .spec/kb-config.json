@@ -1,0 +1,939 @@
+{
+  "schema": "kb-config/v2",
+  "runner": {
+    "max_concurrency": 4
+  },
+  "agents": {
+    "mastra-planner": {
+      "role": "planner",
+      "system_prompt": "~/Projects/brain/agents/mastra-planner/agent.md",
+      "knowledge_graph": "~/Projects/brain/.rosetta/docs/mastra/fact-graph.json",
+      "models": [
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "effort": "max"
+        },
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "effort": "max"
+        },
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "effort": "thinking"
+        },
+        {
+          "harness": "codex",
+          "provider": "openai",
+          "model": "gpt-6.1-sol",
+          "effort": "xhigh"
+        }
+      ]
+    },
+    "cloudflare-workers-planner": {
+      "role": "planner",
+      "system_prompt": "~/Projects/brain/agents/cloudflare-workers-planner/agent.md",
+      "knowledge_graph": "~/Projects/brain/.rosetta/docs/cloudflare-workers/fact-graph.json",
+      "models": [
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "effort": "max"
+        },
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "effort": "max"
+        },
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "effort": "thinking"
+        },
+        {
+          "harness": "codex",
+          "provider": "openai",
+          "model": "gpt-6.1-sol",
+          "effort": "xhigh"
+        }
+      ]
+    },
+    "mcp-planner": {
+      "role": "planner",
+      "system_prompt": "~/Projects/brain/agents/mcp-planner/agent.md",
+      "models": [
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "effort": "max"
+        },
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "effort": "max"
+        },
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "effort": "thinking"
+        },
+        {
+          "harness": "codex",
+          "provider": "openai",
+          "model": "gpt-6.1-sol",
+          "effort": "xhigh"
+        }
+      ]
+    },
+    "nextjs-planner": {
+      "role": "planner",
+      "system_prompt": "~/Projects/brain/agents/nextjs-planner/agent.md",
+      "knowledge_graph": "~/Projects/brain/.rosetta/docs/nextjs/fact-graph.json",
+      "models": [
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "effort": "max"
+        },
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "effort": "max"
+        },
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "effort": "thinking"
+        },
+        {
+          "harness": "codex",
+          "provider": "openai",
+          "model": "gpt-6.1-sol",
+          "effort": "xhigh"
+        }
+      ]
+    },
+    "trpc-planner": {
+      "role": "planner",
+      "system_prompt": "~/Projects/brain/agents/trpc-planner/agent.md",
+      "knowledge_graph": "~/Projects/brain/.rosetta/docs/trpc/fact-graph.json",
+      "models": [
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "effort": "max"
+        },
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "effort": "max"
+        },
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "effort": "thinking"
+        },
+        {
+          "harness": "codex",
+          "provider": "openai",
+          "model": "gpt-6.1-sol",
+          "effort": "xhigh"
+        }
+      ]
+    },
+    "aisdk-planner": {
+      "role": "planner",
+      "system_prompt": "~/Projects/brain/agents/aisdk-planner/agent.md",
+      "knowledge_graph": "~/Projects/brain/.rosetta/docs/ai-sdk/fact-graph.json",
+      "models": [
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "effort": "max"
+        },
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "effort": "max"
+        },
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "effort": "thinking"
+        },
+        {
+          "harness": "codex",
+          "provider": "openai",
+          "model": "gpt-6.1-sol",
+          "effort": "xhigh"
+        }
+      ]
+    },
+    "betterauth-planner": {
+      "role": "planner",
+      "system_prompt": "~/Projects/brain/agents/betterauth-planner/agent.md",
+      "knowledge_graph": "~/Projects/brain/.rosetta/docs/betterauth/fact-graph.json",
+      "models": [
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "effort": "max"
+        },
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "effort": "max"
+        },
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "effort": "thinking"
+        },
+        {
+          "harness": "codex",
+          "provider": "openai",
+          "model": "gpt-6.1-sol",
+          "effort": "xhigh"
+        }
+      ]
+    },
+    "shadcn-ai-elements-planner": {
+      "role": "planner",
+      "system_prompt": "~/Projects/brain/agents/shadcn-ai-elements-planner/agent.md",
+      "knowledge_graph": "~/Projects/brain/.rosetta/docs/shadcn-ai-elements/fact-graph.json",
+      "models": [
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "effort": "max"
+        },
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "effort": "max"
+        },
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "effort": "thinking"
+        },
+        {
+          "harness": "codex",
+          "provider": "openai",
+          "model": "gpt-6.1-sol",
+          "effort": "xhigh"
+        }
+      ]
+    },
+    "react-native-ui-planner": {
+      "role": "planner",
+      "system_prompt": "~/Projects/brain/agents/react-native-ui-planner/agent.md",
+      "models": [
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "effort": "max"
+        },
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "effort": "max"
+        },
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "effort": "thinking"
+        },
+        {
+          "harness": "codex",
+          "provider": "openai",
+          "model": "gpt-6.1-sol",
+          "effort": "xhigh"
+        }
+      ]
+    },
+    "mastra-implementer": {
+      "role": "implementer",
+      "system_prompt": "~/Projects/brain/agents/mastra-implementer/agent.md",
+      "knowledge_graph": "~/Projects/brain/.rosetta/docs/mastra/fact-graph.json",
+      "models": [
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "effort": "max"
+        },
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "effort": "max"
+        },
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "effort": "thinking"
+        },
+        {
+          "harness": "codex",
+          "provider": "openai",
+          "model": "gpt-6.1-sol",
+          "effort": "xhigh"
+        }
+      ]
+    },
+    "mastra-evals-implementer": {
+      "role": "implementer",
+      "system_prompt": "~/Projects/brain/agents/mastra-evals-implementer/agent.md",
+      "knowledge_graph": "~/Projects/brain/.rosetta/docs/mastra/fact-graph.json",
+      "models": [
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "effort": "max"
+        },
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "effort": "max"
+        },
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "effort": "thinking"
+        },
+        {
+          "harness": "codex",
+          "provider": "openai",
+          "model": "gpt-6.1-sol",
+          "effort": "xhigh"
+        }
+      ]
+    },
+    "cloudflare-workers-implementer": {
+      "role": "implementer",
+      "system_prompt": "~/Projects/brain/agents/cloudflare-workers-implementer/agent.md",
+      "knowledge_graph": "~/Projects/brain/.rosetta/docs/cloudflare-workers/fact-graph.json",
+      "models": [
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "effort": "max"
+        },
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "effort": "max"
+        },
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "effort": "thinking"
+        },
+        {
+          "harness": "codex",
+          "provider": "openai",
+          "model": "gpt-6.1-sol",
+          "effort": "xhigh"
+        }
+      ]
+    },
+    "mcp-implementer": {
+      "role": "implementer",
+      "system_prompt": "~/Projects/brain/agents/mcp-implementer/agent.md",
+      "models": [
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "effort": "max"
+        },
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "effort": "max"
+        },
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "effort": "thinking"
+        },
+        {
+          "harness": "codex",
+          "provider": "openai",
+          "model": "gpt-6.1-sol",
+          "effort": "xhigh"
+        }
+      ]
+    },
+    "nextjs-implementer": {
+      "role": "implementer",
+      "system_prompt": "~/Projects/brain/agents/nextjs-implementer/agent.md",
+      "knowledge_graph": "~/Projects/brain/.rosetta/docs/nextjs/fact-graph.json",
+      "models": [
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "effort": "max"
+        },
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "effort": "max"
+        },
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "effort": "thinking"
+        },
+        {
+          "harness": "codex",
+          "provider": "openai",
+          "model": "gpt-6.1-sol",
+          "effort": "xhigh"
+        }
+      ]
+    },
+    "trpc-implementer": {
+      "role": "implementer",
+      "system_prompt": "~/Projects/brain/agents/trpc-implementer/agent.md",
+      "knowledge_graph": "~/Projects/brain/.rosetta/docs/trpc/fact-graph.json",
+      "models": [
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "effort": "max"
+        },
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "effort": "max"
+        },
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "effort": "thinking"
+        },
+        {
+          "harness": "codex",
+          "provider": "openai",
+          "model": "gpt-6.1-sol",
+          "effort": "xhigh"
+        }
+      ]
+    },
+    "aisdk-implementer": {
+      "role": "implementer",
+      "system_prompt": "~/Projects/brain/agents/aisdk-implementer/agent.md",
+      "knowledge_graph": "~/Projects/brain/.rosetta/docs/ai-sdk/fact-graph.json",
+      "models": [
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "effort": "max"
+        },
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "effort": "max"
+        },
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "effort": "thinking"
+        },
+        {
+          "harness": "codex",
+          "provider": "openai",
+          "model": "gpt-6.1-sol",
+          "effort": "xhigh"
+        }
+      ]
+    },
+    "betterauth-implementer": {
+      "role": "implementer",
+      "system_prompt": "~/Projects/brain/agents/betterauth-implementer/agent.md",
+      "knowledge_graph": "~/Projects/brain/.rosetta/docs/betterauth/fact-graph.json",
+      "models": [
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "effort": "max"
+        },
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "effort": "max"
+        },
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "effort": "thinking"
+        },
+        {
+          "harness": "codex",
+          "provider": "openai",
+          "model": "gpt-6.1-sol",
+          "effort": "xhigh"
+        }
+      ]
+    },
+    "shadcn-ai-elements-implementer": {
+      "role": "implementer",
+      "system_prompt": "~/Projects/brain/agents/shadcn-ai-elements-implementer/agent.md",
+      "knowledge_graph": "~/Projects/brain/.rosetta/docs/shadcn-ai-elements/fact-graph.json",
+      "models": [
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "effort": "max"
+        },
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "effort": "max"
+        },
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "effort": "thinking"
+        },
+        {
+          "harness": "codex",
+          "provider": "openai",
+          "model": "gpt-6.1-sol",
+          "effort": "xhigh"
+        }
+      ]
+    },
+    "react-native-ui-implementer": {
+      "role": "implementer",
+      "system_prompt": "~/Projects/brain/agents/react-native-ui-implementer/agent.md",
+      "models": [
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "effort": "max"
+        },
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "effort": "max"
+        },
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "effort": "thinking"
+        },
+        {
+          "harness": "codex",
+          "provider": "openai",
+          "model": "gpt-6.1-sol",
+          "effort": "xhigh"
+        }
+      ]
+    },
+    "frontend-designer": {
+      "role": "implementer",
+      "system_prompt": "~/Projects/brain/agents/frontend-designer/agent.md",
+      "models": [
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "effort": "max"
+        },
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "effort": "max"
+        },
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "effort": "thinking"
+        },
+        {
+          "harness": "codex",
+          "provider": "openai",
+          "model": "gpt-6.1-sol",
+          "effort": "xhigh"
+        }
+      ]
+    },
+    "mastra-reviewer": {
+      "role": "reviewer",
+      "system_prompt": "~/Projects/brain/agents/mastra-reviewer/agent.md",
+      "knowledge_graph": "~/Projects/brain/.rosetta/docs/mastra/fact-graph.json",
+      "models": [
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "effort": "thinking"
+        },
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "effort": "thinking"
+        },
+        {
+          "harness": "codex",
+          "provider": "openai",
+          "model": "gpt-6.1-sol",
+          "effort": "xhigh"
+        },
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "effort": "max"
+        }
+      ]
+    },
+    "cloudflare-workers-reviewer": {
+      "role": "reviewer",
+      "system_prompt": "~/Projects/brain/agents/cloudflare-workers-reviewer/agent.md",
+      "knowledge_graph": "~/Projects/brain/.rosetta/docs/cloudflare-workers/fact-graph.json",
+      "models": [
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "effort": "thinking"
+        },
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "effort": "thinking"
+        },
+        {
+          "harness": "codex",
+          "provider": "openai",
+          "model": "gpt-6.1-sol",
+          "effort": "xhigh"
+        },
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "effort": "max"
+        }
+      ]
+    },
+    "mcp-reviewer": {
+      "role": "reviewer",
+      "system_prompt": "~/Projects/brain/agents/mcp-reviewer/agent.md",
+      "models": [
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "effort": "thinking"
+        },
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "effort": "thinking"
+        },
+        {
+          "harness": "codex",
+          "provider": "openai",
+          "model": "gpt-6.1-sol",
+          "effort": "xhigh"
+        },
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "effort": "max"
+        }
+      ]
+    },
+    "nextjs-reviewer": {
+      "role": "reviewer",
+      "system_prompt": "~/Projects/brain/agents/nextjs-reviewer/agent.md",
+      "knowledge_graph": "~/Projects/brain/.rosetta/docs/nextjs/fact-graph.json",
+      "models": [
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "effort": "thinking"
+        },
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "effort": "thinking"
+        },
+        {
+          "harness": "codex",
+          "provider": "openai",
+          "model": "gpt-6.1-sol",
+          "effort": "xhigh"
+        },
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "effort": "max"
+        }
+      ]
+    },
+    "trpc-reviewer": {
+      "role": "reviewer",
+      "system_prompt": "~/Projects/brain/agents/trpc-reviewer/agent.md",
+      "knowledge_graph": "~/Projects/brain/.rosetta/docs/trpc/fact-graph.json",
+      "models": [
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "effort": "thinking"
+        },
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "effort": "thinking"
+        },
+        {
+          "harness": "codex",
+          "provider": "openai",
+          "model": "gpt-6.1-sol",
+          "effort": "xhigh"
+        },
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "effort": "max"
+        }
+      ]
+    },
+    "aisdk-reviewer": {
+      "role": "reviewer",
+      "system_prompt": "~/Projects/brain/agents/aisdk-reviewer/agent.md",
+      "knowledge_graph": "~/Projects/brain/.rosetta/docs/ai-sdk/fact-graph.json",
+      "models": [
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "effort": "thinking"
+        },
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "effort": "thinking"
+        },
+        {
+          "harness": "codex",
+          "provider": "openai",
+          "model": "gpt-6.1-sol",
+          "effort": "xhigh"
+        },
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "effort": "max"
+        }
+      ]
+    },
+    "betterauth-reviewer": {
+      "role": "reviewer",
+      "system_prompt": "~/Projects/brain/agents/betterauth-reviewer/agent.md",
+      "knowledge_graph": "~/Projects/brain/.rosetta/docs/betterauth/fact-graph.json",
+      "models": [
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "effort": "thinking"
+        },
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "effort": "thinking"
+        },
+        {
+          "harness": "codex",
+          "provider": "openai",
+          "model": "gpt-6.1-sol",
+          "effort": "xhigh"
+        },
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "effort": "max"
+        }
+      ]
+    },
+    "shadcn-ai-elements-reviewer": {
+      "role": "reviewer",
+      "system_prompt": "~/Projects/brain/agents/shadcn-ai-elements-reviewer/agent.md",
+      "knowledge_graph": "~/Projects/brain/.rosetta/docs/shadcn-ai-elements/fact-graph.json",
+      "models": [
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "effort": "thinking"
+        },
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "effort": "thinking"
+        },
+        {
+          "harness": "codex",
+          "provider": "openai",
+          "model": "gpt-6.1-sol",
+          "effort": "xhigh"
+        },
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "effort": "max"
+        }
+      ]
+    },
+    "react-native-ui-reviewer": {
+      "role": "reviewer",
+      "system_prompt": "~/Projects/brain/agents/react-native-ui-reviewer/agent.md",
+      "models": [
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "effort": "thinking"
+        },
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "effort": "thinking"
+        },
+        {
+          "harness": "codex",
+          "provider": "openai",
+          "model": "gpt-6.1-sol",
+          "effort": "xhigh"
+        },
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "effort": "max"
+        }
+      ]
+    },
+    "security-reviewer": {
+      "role": "reviewer",
+      "system_prompt": "~/Projects/brain/agents/security-reviewer/agent.md",
+      "models": [
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "effort": "thinking"
+        },
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "effort": "thinking"
+        },
+        {
+          "harness": "codex",
+          "provider": "openai",
+          "model": "gpt-6.1-sol",
+          "effort": "xhigh"
+        },
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "effort": "max"
+        }
+      ]
+    }
+  },
+  "model_families": {
+    "openrouter": {
+      "deepseek/deepseek-v4.1-flash-1017": "deepseek",
+      "xiaomi/mimo-v2.6-pro": "xiaomi"
+    },
+    "openai": {
+      "gpt-6.1-sol": "openai"
+    }
+  }
+}
