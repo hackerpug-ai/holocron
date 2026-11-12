@@ -2,7 +2,7 @@
   "schema": "kb-outcome-state/v1",
   "project": "holocron",
   "home_branch": "main",
-  "revision": 3,
+  "revision": 4,
   "outcomes": [
     {
       "id": "oc-key-opens-door",
@@ -3084,16 +3084,6 @@
         },
         "journey_proofs": [],
         "blocked_flows": [],
-        "repos": [
-          {
-            "repo": "holocron",
-            "path": ".",
-            "home": true,
-            "gate": ".spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/human-flows.json",
-            "base_branch": "main",
-            "remote": "origin"
-          }
-        ],
         "redhat_threshold": ["MEDIUM"]
       }
     },
@@ -5307,6 +5297,14 @@
       "kind": "tasks",
       "reason": "planned 2 tasks for oc-move-known-worked, linked 9 finished tasks to criteria",
       "revision": 3,
+      "changed": ["oc-move-known-worked"]
+    },
+    {
+      "at": "2026-11-12T19:06:00Z",
+      "by": "kb-outcome-tasks-plan",
+      "kind": "tasks",
+      "reason": "planned 2 tasks for oc-move-known-worked",
+      "revision": 4,
       "changed": ["oc-move-known-worked"]
     }
   ],
