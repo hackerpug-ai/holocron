@@ -1,0 +1,100 @@
+{
+  "derived_from": {
+    "prior_scope": ["UC-HIVE-01"],
+    "scenarios": ".spec/scenarios",
+    "scope": ["UC-HIVE-01"]
+  },
+  "flows": [
+    {
+      "id": "FLOW-HIVE01-retire-leftover",
+      "scope": "task",
+      "type": "core",
+      "uc_ref": "UC-HIVE-01",
+      "manual_physical": false,
+      "gate_steps": [1, 2, 3],
+      "test": "packages/platform/tests/integration/oc-hive-on-inference1/retire-leftover.test.ts",
+      "run_cmd": "PLATFORM_IT=1 pnpm -C packages/platform exec vitest run --project integration tests/integration/oc-hive-on-inference1/retire-leftover.test.ts -t FLOW-HIVE01-retire-leftover",
+      "surface_policy": ".spec/e2e-policy/host-housekeeping-surface.json",
+      "coldboot_policy": ".spec/e2e-policy/hive-coldboot.json",
+      "red_proof": ".tmp/oc-hive-on-inference1/e2e-evidence/FLOW-HIVE01-retire-leftover.red.log",
+      "artifact": ".tmp/oc-hive-on-inference1/e2e-evidence/FLOW-HIVE01-retire-leftover.json",
+      "desc": "OWNED BY mcp-planner's OPS-001 (its final flow values, copied verbatim). The leftover August system's retirement on inference1: confirm the eight holocron-* launch jobs are already stopped and retired, read the old checkout's leftover state (gate step 1), save its 7 unmerged side-branch commits and 47 stashes into one file on the laptop and verify it (git bundle verify reads is ok, stash count 47) BEFORE any delete (step 2), then delete exactly /opt/homebrew/var/postgresql@18 and ~/Projects/holocron (with its .env) while keeping the hive's own cluster /Users/inference1/fulcrum/pgdata (step 3)."
+    },
+    {
+      "id": "FLOW-HIVE01-reboot-proof",
+      "scope": "task",
+      "type": "core",
+      "uc_ref": "UC-HIVE-01",
+      "manual_physical": false,
+      "gate_steps": [8, 9, 10],
+      "test": "packages/platform/tests/integration/oc-hive-on-inference1/reboot-proof.test.ts",
+      "run_cmd": "PLATFORM_IT=1 pnpm -C packages/platform exec vitest run --project integration tests/integration/oc-hive-on-inference1/reboot-proof.test.ts -t FLOW-HIVE01-reboot-proof",
+      "surface_policy": ".spec/e2e-policy/host-reboot-surface.json",
+      "coldboot_policy": ".spec/e2e-policy/hive-coldboot.json",
+      "red_proof": ".tmp/oc-hive-on-inference1/e2e-evidence/FLOW-HIVE01-reboot-proof.red.log",
+      "artifact": ".tmp/oc-hive-on-inference1/e2e-evidence/FLOW-HIVE01-reboot-proof.json",
+      "desc": "OWNED BY mcp-planner's OPS-002 (its final flow values, copied verbatim). The reading that proves each restart of inference1 really happened (a later boot-identity than before) and relays holo hive status --json and holo hive deliveries --json readback after each of the two real reboots, showing the same waiting deliveryId."
+    },
+    {
+      "id": "FLOW-HIVE01-fulcrum-key-on-host",
+      "scope": "task",
+      "type": "core",
+      "uc_ref": "UC-HIVE-01",
+      "manual_physical": false,
+      "gate_steps": [6],
+      "test": "packages/archive/tests/oc-hive-on-inference1/fulcrum-key-on-host.test.ts",
+      "run_cmd": "pnpm -C packages/archive exec vitest run packages/archive/tests/oc-hive-on-inference1/fulcrum-key-on-host.test.ts -t \"FLOW-HIVE01-fulcrum-key-on-host\"",
+      "surface_policy": ".spec/e2e-policy/operator-cli-surface.json",
+      "coldboot_policy": ".spec/e2e-policy/hive-coldboot.json",
+      "red_proof": ".tmp/oc-hive-on-inference1/e2e-evidence/FLOW-HIVE01-fulcrum-key-on-host.red.log",
+      "artifact": ".tmp/oc-hive-on-inference1/e2e-evidence/FLOW-HIVE01-fulcrum-key-on-host.json",
+      "desc": "OWNED BY cloudflare-workers-planner's CFW-101 (its final flow values, copied verbatim). The `fulcrum` client key issued with exactly archive:read and research:operate and piped, without printing, into the hive host's ~/fulcrum/hive.env as FULCRUM_ARCHIVE_KEY."
+    },
+    {
+      "id": "FLOW-HIVE01-host-launchd-lifecycle",
+      "scope": "task",
+      "type": "core",
+      "uc_ref": "UC-HIVE-01",
+      "manual_physical": false,
+      "gate_steps": [4, 8, 9, 10],
+      "test": "packages/platform/tests/integration/oc-hive-on-inference1/hive-on-host.test.ts",
+      "run_cmd": "PLATFORM_IT=1 HOLO_HIVE_HOST=inference1 pnpm -C packages/platform exec vitest run --project integration tests/integration/oc-hive-on-inference1/hive-on-host.test.ts -t FLOW-HIVE01-host-launchd-lifecycle",
+      "surface_policy": ".spec/e2e-policy/hive-surface.json",
+      "coldboot_policy": ".spec/e2e-policy/hive-coldboot.json",
+      "red_proof": ".tmp/oc-hive-on-inference1/e2e-evidence/FLOW-HIVE01-host-launchd-lifecycle.red.log",
+      "artifact": ".tmp/oc-hive-on-inference1/e2e-evidence/FLOW-HIVE01-host-launchd-lifecycle.json",
+      "desc": "OWNED BY mastra-planner's HIVH-001. On the real host inference1 (macOS, launchd) the Fulcrum hive runs under its own LaunchAgent against a NATIVE Postgres 18 cluster with pgvector at ~/fulcrum/pgdata on loopback port 5433. holo hive status --json names host inference1 on its native cluster with router ready roles [convergent, divergent, embed] and waiting 0; holo hive start prints a pid and version; holo hive stop prints the stopped line (the agent disabled, never deleted). No systemctl/systemd and no Docker container is involved."
+    },
+    {
+      "id": "FLOW-HIVE01-router-roles-both-minis",
+      "scope": "task",
+      "type": "core",
+      "uc_ref": "UC-HIVE-01",
+      "manual_physical": false,
+      "gate_steps": [5, 8, 9, 10],
+      "test": "packages/platform/tests/integration/oc-hive-on-inference1/host-router-roles.test.ts",
+      "run_cmd": "PLATFORM_IT=1 HOLO_HIVE_HOST=inference1 pnpm -C packages/platform exec vitest run --project integration tests/integration/oc-hive-on-inference1/host-router-roles.test.ts -t FLOW-HIVE01-router-roles-both-minis",
+      "surface_policy": ".spec/e2e-policy/hive-surface.json",
+      "coldboot_policy": ".spec/e2e-policy/hive-coldboot.json",
+      "red_proof": ".tmp/oc-hive-on-inference1/e2e-evidence/FLOW-HIVE01-router-roles-both-minis.red.log",
+      "artifact": ".tmp/oc-hive-on-inference1/e2e-evidence/FLOW-HIVE01-router-roles-both-minis.json",
+      "desc": "OWNED BY mastra-planner's HIVH-002. The host's own LiteLLM router on inference1, under its boot-time LaunchJob, reads the real ~/models/fleet/fleet.json whose pool is inference1 and inference2. Its keyed /model/info lists exactly the hive's three roles divergent, convergent and embed, each with an inference1:8003 and an inference2:8003 deployment and no laptop deployment. A chat call on divergent answers 200 with x-litellm-model-api-base naming inference1 or inference2. The router's launch job is loaded and enabled."
+    },
+    {
+      "id": "FLOW-HIVE01-offline-run-survives-restarts",
+      "scope": "task",
+      "type": "core",
+      "uc_ref": "UC-HIVE-01",
+      "manual_physical": false,
+      "gate_steps": [7, 8, 9, 10],
+      "test": "packages/platform/tests/integration/oc-hive-on-inference1/offline-run-delivery-survives.test.ts",
+      "run_cmd": "PLATFORM_IT=1 HOLO_HIVE_HOST=inference1 pnpm -C packages/platform exec vitest run --project integration tests/integration/oc-hive-on-inference1/offline-run-delivery-survives.test.ts -t FLOW-HIVE01-offline-run-survives-restarts",
+      "surface_policy": ".spec/e2e-policy/hive-surface.json",
+      "coldboot_policy": ".spec/e2e-policy/hive-coldboot.json",
+      "red_proof": ".tmp/oc-hive-on-inference1/e2e-evidence/FLOW-HIVE01-offline-run-survives-restarts.red.log",
+      "artifact": ".tmp/oc-hive-on-inference1/e2e-evidence/FLOW-HIVE01-offline-run-survives-restarts.json",
+      "desc": "OWNED BY mastra-planner's HIVH-003. A running hive on inference1 with its archive door address dead at http://127.0.0.1:9/mcp runs one research topic to completion. holo hive deliveries --json shows waiting=1 with reason ARCHIVE_UNREACHABLE and a served_by list naming only inference1 or inference2, under one 36-character deliveryId. That deliveryId stays waiting across holo hive stop, a release, holo hive start and the reboots, with the outbox attempts/backoff row intact and no delivery field holding a host path."
+    }
+  ],
+  "deferred_journeys": []
+}
