@@ -678,7 +678,7 @@
         "sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone",
         "sprint-02-every-tool-name-an-agent-knew-still-answers-at-the-cloud-door"
       ],
-      "status": "in_progress",
+      "status": "parked",
       "history": [
         {
           "status": "planned",
@@ -702,6 +702,13 @@
           "at": "2026-11-11T18:35:05Z",
           "by": "owner",
           "basis": "unpark"
+        },
+        {
+          "status": "parked",
+          "at": "2026-11-12T15:20:42Z",
+          "by": "kb-outcome-plan",
+          "reason": "migrated to outcomes",
+          "previous": "in_progress"
         }
       ],
       "branch": null,
@@ -1016,6 +1023,30 @@
             "no_gate_step_why": null
           },
           "delivered": "sent"
+        },
+        {
+          "qid": "q-04-03",
+          "sprint": "sprint-04-watch-the-move-and-know-it-worked",
+          "task": null,
+          "role": "run",
+          "status": "forwarded",
+          "asked_at": "2026-11-11T16:15:12-07:00",
+          "cold_read": true,
+          "triage_failures": 0,
+          "forwarded_at": "2026-11-11T16:18:06-07:00",
+          "parked_at": null,
+          "resolved_at": null,
+          "category": "scope_or_gate_change",
+          "resolution": null,
+          "holds": {
+            "use_case": "Watch the move and know it worked: Inventory before, matching counts after, and a meaning-search parity gate before the switch.",
+            "gate_steps": [
+              "Each search line reads `found at <n> of 10` with n of 10 or better and, where its words appear nowhere in its document, `found by meaning alone`; the closing line gives `<k> of 25 have the old system's top document, <m> found by meaning alone` with k of 20 or more and m of 1 or more.",
+              "the first prints `0` for the named document's passages (the document's own text holds none of the search's words; other documents may hold them, so this is not an archive-wide check) and the second prints a number of 1 or more (the word index is loaded, so that 0 is real)."
+            ],
+            "no_gate_step_why": null
+          },
+          "delivered": null
         }
       ]
     },
@@ -1028,12 +1059,19 @@
         "sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone",
         "sprint-04-watch-the-move-and-know-it-worked"
       ],
-      "status": "planned",
+      "status": "parked",
       "history": [
         {
           "status": "planned",
           "at": "2026-11-06T02:35:49Z",
           "by": "agent"
+        },
+        {
+          "status": "parked",
+          "at": "2026-11-12T15:20:43Z",
+          "by": "kb-outcome-plan",
+          "reason": "migrated to outcomes",
+          "previous": "planned"
         }
       ],
       "branch": null,
@@ -1093,8 +1131,16 @@
       "depends_on": [
         "sprint-03-fulcrum-runs-on-its-own"
       ],
-      "status": "not_started",
-      "history": [],
+      "status": "parked",
+      "history": [
+        {
+          "status": "parked",
+          "at": "2026-11-12T15:20:43Z",
+          "by": "kb-outcome-plan",
+          "reason": "migrated to outcomes",
+          "previous": "not_started"
+        }
+      ],
       "branch": null,
       "pr": null,
       "tasks": {}
@@ -1786,8 +1832,16 @@
         "sprint-05-every-circulating-link-opens-on-the-new-archive-before-readers-are-sent-there",
         "sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble"
       ],
-      "status": "not_started",
-      "history": [],
+      "status": "parked",
+      "history": [
+        {
+          "status": "parked",
+          "at": "2026-11-12T15:20:43Z",
+          "by": "kb-outcome-plan",
+          "reason": "migrated to outcomes",
+          "previous": "not_started"
+        }
+      ],
       "branch": null,
       "pr": null,
       "tasks": {}
@@ -1801,8 +1855,16 @@
         "sprint-02-every-tool-name-an-agent-knew-still-answers-at-the-cloud-door",
         "sprint-08-a-share-link-never-stops-opening-through-the-switch"
       ],
-      "status": "not_started",
-      "history": [],
+      "status": "parked",
+      "history": [
+        {
+          "status": "parked",
+          "at": "2026-11-12T15:20:43Z",
+          "by": "kb-outcome-plan",
+          "reason": "migrated to outcomes",
+          "previous": "not_started"
+        }
+      ],
       "branch": null,
       "pr": null,
       "tasks": {}
@@ -1816,8 +1878,16 @@
         "sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone",
         "sprint-08-a-share-link-never-stops-opening-through-the-switch"
       ],
-      "status": "not_started",
-      "history": [],
+      "status": "parked",
+      "history": [
+        {
+          "status": "parked",
+          "at": "2026-11-12T15:20:44Z",
+          "by": "kb-outcome-plan",
+          "reason": "migrated to outcomes",
+          "previous": "not_started"
+        }
+      ],
       "branch": null,
       "pr": null,
       "tasks": {}
@@ -1834,8 +1904,16 @@
         "sprint-08-a-share-link-never-stops-opening-through-the-switch",
         "sprint-10-the-cockpit-works-with-every-home-machine-off-on-desktop-and-on-a-phone"
       ],
-      "status": "not_started",
-      "history": [],
+      "status": "parked",
+      "history": [
+        {
+          "status": "parked",
+          "at": "2026-11-12T15:20:44Z",
+          "by": "kb-outcome-plan",
+          "reason": "migrated to outcomes",
+          "previous": "not_started"
+        }
+      ],
       "branch": null,
       "pr": null,
       "tasks": {}
@@ -1852,8 +1930,16 @@
         "sprint-11-the-library-names-the-client-that-wrote-each-document",
         "sprint-06-fulcrum-runs-on-inference1"
       ],
-      "status": "not_started",
-      "history": [],
+      "status": "parked",
+      "history": [
+        {
+          "status": "parked",
+          "at": "2026-11-12T15:20:44Z",
+          "by": "kb-outcome-plan",
+          "reason": "migrated to outcomes",
+          "previous": "not_started"
+        }
+      ],
       "branch": null,
       "pr": null,
       "tasks": {}
@@ -1872,8 +1958,16 @@
         "sprint-06-fulcrum-runs-on-inference1",
         "sprint-12-fulcrum-delivers-finished-research-exactly-once"
       ],
-      "status": "not_started",
-      "history": [],
+      "status": "parked",
+      "history": [
+        {
+          "status": "parked",
+          "at": "2026-11-12T15:20:44Z",
+          "by": "kb-outcome-plan",
+          "reason": "migrated to outcomes",
+          "previous": "not_started"
+        }
+      ],
       "branch": null,
       "pr": null,
       "tasks": {}
@@ -1889,8 +1983,16 @@
         "sprint-13-the-cockpit-says-when-the-hive-was-last-heard-from",
         "sprint-06-fulcrum-runs-on-inference1"
       ],
-      "status": "not_started",
-      "history": [],
+      "status": "parked",
+      "history": [
+        {
+          "status": "parked",
+          "at": "2026-11-12T15:20:45Z",
+          "by": "kb-outcome-plan",
+          "reason": "migrated to outcomes",
+          "previous": "not_started"
+        }
+      ],
       "branch": null,
       "pr": null,
       "tasks": {}
@@ -1906,8 +2008,16 @@
         "sprint-12-fulcrum-delivers-finished-research-exactly-once",
         "sprint-06-fulcrum-runs-on-inference1"
       ],
-      "status": "not_started",
-      "history": [],
+      "status": "parked",
+      "history": [
+        {
+          "status": "parked",
+          "at": "2026-11-12T15:20:45Z",
+          "by": "kb-outcome-plan",
+          "reason": "migrated to outcomes",
+          "previous": "not_started"
+        }
+      ],
       "branch": null,
       "pr": null,
       "tasks": {}
@@ -1924,8 +2034,16 @@
         "sprint-15-mobile-sync-is-retired",
         "sprint-06-fulcrum-runs-on-inference1"
       ],
-      "status": "not_started",
-      "history": [],
+      "status": "parked",
+      "history": [
+        {
+          "status": "parked",
+          "at": "2026-11-12T15:20:45Z",
+          "by": "kb-outcome-plan",
+          "reason": "migrated to outcomes",
+          "previous": "not_started"
+        }
+      ],
       "branch": null,
       "pr": null,
       "tasks": {}
@@ -1939,8 +2057,16 @@
         "sprint-14-a-research-request-left-at-the-archive-is-collected-by-the-hive",
         "sprint-06-fulcrum-runs-on-inference1"
       ],
-      "status": "not_started",
-      "history": [],
+      "status": "parked",
+      "history": [
+        {
+          "status": "parked",
+          "at": "2026-11-12T15:20:45Z",
+          "by": "kb-outcome-plan",
+          "reason": "migrated to outcomes",
+          "previous": "not_started"
+        }
+      ],
       "branch": null,
       "pr": null,
       "tasks": {}
@@ -1957,8 +2083,16 @@
         "sprint-16-dead-workloads-retired-not-ported",
         "sprint-06-fulcrum-runs-on-inference1"
       ],
-      "status": "not_started",
-      "history": [],
+      "status": "parked",
+      "history": [
+        {
+          "status": "parked",
+          "at": "2026-11-12T15:20:46Z",
+          "by": "kb-outcome-plan",
+          "reason": "migrated to outcomes",
+          "previous": "not_started"
+        }
+      ],
       "branch": null,
       "pr": null,
       "tasks": {}
@@ -1973,8 +2107,16 @@
         "sprint-12-fulcrum-delivers-finished-research-exactly-once",
         "sprint-06-fulcrum-runs-on-inference1"
       ],
-      "status": "not_started",
-      "history": [],
+      "status": "parked",
+      "history": [
+        {
+          "status": "parked",
+          "at": "2026-11-12T15:20:46Z",
+          "by": "kb-outcome-plan",
+          "reason": "migrated to outcomes",
+          "previous": "not_started"
+        }
+      ],
       "branch": null,
       "pr": null,
       "tasks": {}
