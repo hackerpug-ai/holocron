@@ -2,7 +2,7 @@
   "schema": "kb-outcome-state/v1",
   "project": "holocron",
   "home_branch": "main",
-  "revision": 2,
+  "revision": 3,
   "outcomes": [
     {
       "id": "oc-key-opens-door",
@@ -1487,7 +1487,8 @@
           "from_prd": "archive-fulcrum-split",
           "from_sprint": "sprint-04-watch-the-move-and-know-it-worked",
           "from_dir": ".spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked",
-          "from_file": ".spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/TASK-SHR-001.md"
+          "from_file": ".spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/TASK-SHR-001.md",
+          "covers": ["UC-MIGR-01/AC-2", "UC-MIGR-01/AC-3"]
         },
         "LOAD-001": {
           "status": "completed",
@@ -1495,7 +1496,8 @@
           "from_prd": "archive-fulcrum-split",
           "from_sprint": "sprint-04-watch-the-move-and-know-it-worked",
           "from_dir": ".spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked",
-          "from_file": ".spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/TASK-LOAD-001.md"
+          "from_file": ".spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/TASK-LOAD-001.md",
+          "covers": ["UC-MIGR-01/AC-2"]
         },
         "MOVE-002": {
           "status": "completed",
@@ -1549,7 +1551,8 @@
           "from_prd": "archive-fulcrum-split",
           "from_sprint": "sprint-04-watch-the-move-and-know-it-worked",
           "from_dir": ".spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked",
-          "from_file": ".spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/TASK-MOVE-007.md"
+          "from_file": ".spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/TASK-MOVE-007.md",
+          "covers": ["UC-MIGR-01/AC-4"]
         },
         "LOAD-002": {
           "status": "completed",
@@ -1565,7 +1568,8 @@
           "from_prd": "archive-fulcrum-split",
           "from_sprint": "sprint-04-watch-the-move-and-know-it-worked",
           "from_dir": ".spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked",
-          "from_file": ".spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/TASK-LOAD-002.md"
+          "from_file": ".spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/TASK-LOAD-002.md",
+          "covers": ["UC-MIGR-01/AC-2"]
         },
         "LOAD-004": {
           "status": "completed",
@@ -1581,7 +1585,8 @@
           "from_prd": "archive-fulcrum-split",
           "from_sprint": "sprint-04-watch-the-move-and-know-it-worked",
           "from_dir": ".spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked",
-          "from_file": ".spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/TASK-LOAD-004.md"
+          "from_file": ".spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/TASK-LOAD-004.md",
+          "covers": ["UC-MIGR-01/AC-2"]
         },
         "MOVE-001": {
           "status": "completed",
@@ -1603,7 +1608,8 @@
           "from_prd": "archive-fulcrum-split",
           "from_sprint": "sprint-04-watch-the-move-and-know-it-worked",
           "from_dir": ".spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked",
-          "from_file": ".spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/TASK-MOVE-001.md"
+          "from_file": ".spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/TASK-MOVE-001.md",
+          "covers": ["UC-MIGR-01/AC-1"]
         },
         "MOVE-004": {
           "status": "completed",
@@ -1635,7 +1641,8 @@
           "from_prd": "archive-fulcrum-split",
           "from_sprint": "sprint-04-watch-the-move-and-know-it-worked",
           "from_dir": ".spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked",
-          "from_file": ".spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/TASK-MOVE-006.md"
+          "from_file": ".spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/TASK-MOVE-006.md",
+          "covers": ["UC-MIGR-01/AC-2", "UC-MIGR-01/AC-3"]
         },
         "LOAD-003": {
           "status": "completed",
@@ -1663,7 +1670,8 @@
           "from_prd": "archive-fulcrum-split",
           "from_sprint": "sprint-04-watch-the-move-and-know-it-worked",
           "from_dir": ".spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked",
-          "from_file": ".spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/TASK-LOAD-003.md"
+          "from_file": ".spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/TASK-LOAD-003.md",
+          "covers": ["UC-MIGR-01/AC-2"]
         },
         "LOAD-005": {
           "status": "completed",
@@ -1691,7 +1699,8 @@
           "from_prd": "archive-fulcrum-split",
           "from_sprint": "sprint-04-watch-the-move-and-know-it-worked",
           "from_dir": ".spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked",
-          "from_file": ".spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/TASK-LOAD-005.md"
+          "from_file": ".spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/TASK-LOAD-005.md",
+          "covers": ["UC-MIGR-01/AC-5"]
         },
         "LOAD-006": {
           "status": "completed",
@@ -1733,7 +1742,1359 @@
           "from_sprint": "sprint-04-watch-the-move-and-know-it-worked",
           "from_dir": ".spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked",
           "from_file": ".spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/TASK-MOVE-008.md"
+        },
+        "MOVE-012": {
+          "title": "The two new meaning-alone known-answer rows are drafted with the owner's file in hand and their approval is read from record before any search runs",
+          "type": "FEATURE",
+          "priority": "P0",
+          "points": 3,
+          "planner": "mastra-planner",
+          "implementer": "mastra-implementer",
+          "reviewer": "mastra-reviewer",
+          "proposed_by": "mastra-planner",
+          "outcome": "`holo migrate search-rows` reads the operator's known-answer file, drafts the two owner-approved meaning-alone rows `q26` and `q27`, and reads the owner's approval of them from `~/known-answers-approval.txt`, so gate step 21 can pass and the searches run may start.",
+          "critical_constraints": [
+            "NEVER write `~/known-answers-approval.txt` or any approval text from the tool: the owner writes the record by hand (gate step 21 reads it as `cat ~/known-answers-approval.txt`), and a tool-written approval is a fabricated authorization. The tool reads and matches it; it never creates it.",
+            "NEVER print a document's text, a whole share token or any key: the report names rows by `qNN`, query and document title/id only.",
+            "MUST measure meaning-alone exactly as MOVE-007 does \u2014 `queryWords` then `sharedWordsIn` over the document's real title and text \u2014 never a re-implementation and never a word list typed into the test.",
+            "MUST draft only rows whose query is 1 to 512 characters, whose document resolves to exactly one old-system document, and whose words appear nowhere in that document; a draft that cannot find such a document stops with the reason and writes no row.",
+            "STRICTLY: `--check-approval` exits 0 only when the record names both new rows verbatim (each row's `query` and `document`) and carries an approval line naming the owner and a date; anything else exits 2 naming what differs."
+          ],
+          "done_when": [
+            "`packages/platform/src/migrate/search-rows.ts` exports the reader, the meaning-alone measurement and the approval check; its test passes against the real snapshot's restored cluster.",
+            "The 25-row file reads `known-answer file: 25 rows, 19 distinct questions, 6 asked twice`, `meaning-alone rows: 0 of 25` and the missing-approval line.",
+            "The draft appends exactly `q26` and `q27`, each sharing no word with its real document measured by `sharedWordsIn`, and names both rows plus the ask-the-owner line.",
+            "`--check-approval` exits 0 for the owner's verbatim record and 2 naming what is missing or different otherwise.",
+            "The `search-rows` subcommand registration is added by MOVE-013, which owns `packages/platform/src/cli/commands/migrate.ts`."
+          ],
+          "write_allowed": [
+            {
+              "path": "packages/platform/src/migrate/search-rows.ts",
+              "change": "NEW"
+            },
+            {
+              "path": "packages/platform/tests/integration/migrate/search-rows.test.ts",
+              "change": "NEW"
+            }
+          ],
+          "write_prohibited": [
+            {
+              "path": "packages/platform/src/migrate/known-answers.ts",
+              "why": "MOVE-007's rule code; this task calls `queryWords`/`sharedWordsIn` from it and never re-implements or edits the verdict"
+            },
+            {
+              "path": "packages/platform/src/migrate/parity.ts",
+              "why": "MOVE-006's report; the parity summary line is MOVE-013's to change"
+            },
+            {
+              "path": "~/known-answers-approval.txt",
+              "why": "the owner's own record; the tool reads it and never writes it"
+            },
+            {
+              "path": "packages/archive/**",
+              "why": "no archive behavior changes; this task reads the old system's snapshot only"
+            }
+          ],
+          "always": [
+            "Every assertion runs against the real snapshot's restored Postgres cluster \u2014 never a row list typed into the test.",
+            "Commit with all hooks green; never `--no-verify`."
+          ],
+          "ask_first": [
+            "Before writing any text into `~/known-answers.json` beyond appending `q26`/`q27`, stop and ask: the file is the owner's."
+          ],
+          "deliverables": [
+            {
+              "path": "packages/platform/src/migrate/search-rows.ts",
+              "change": "NEW",
+              "contributes": "readKnownAnswerFile reuse, meaning-alone measurement through MOVE-007's `queryWords`/`sharedWordsIn`, the draft of q26/q27, and the approval-record reader"
+            },
+            {
+              "path": "packages/platform/tests/integration/migrate/search-rows.test.ts",
+              "change": "NEW",
+              "contributes": "the three acceptance criteria run against the real snapshot's restored cluster"
+            }
+          ],
+          "reading_list": [
+            {
+              "path": "packages/platform/src/migrate/known-answers.ts",
+              "focus": "`queryWords`, `sharedWordsIn`, `readKnownAnswerFile` and `searchName` \u2014 the rules this task must reuse, never copy",
+              "primary_pattern": true
+            },
+            {
+              "path": "packages/platform/src/migrate/known-answers.ts",
+              "lines": "254-283",
+              "focus": "the substring shared-word test and why it is stricter than a token test"
+            },
+            {
+              "path": ".tmp/kb-outcome-tasks-plan/ref/OWNER-ANSWERS-2026-11-12.md",
+              "focus": "answer #5: the two new rows are drafted by the plan and approved by the owner before the run; the approval lives in `~/known-answers-approval.txt`"
+            }
+          ],
+          "out_of_scope": [
+            "Running any search: the searches run is MOVE-013's.",
+            "Changing the same-first or meaning-alone bars: those are MOVE-013's rule change.",
+            "Any change to `packages/archive/**` or to a deployed Worker."
+          ],
+          "context": {
+            "current_state": "`~/known-answers.json` holds 25 rows with keys `query` and `document` (read 2026-11-12): 19 distinct queries, 6 asked twice with a different document, and every row shares at least two words with its document, so none is meaning-alone. `~/known-answers-approval.txt` does not exist. No command in the repo drafts or checks these rows: `packages/platform/src/migrate/` has no `search-rows.ts`, and the migrate group registers no `search-rows` subcommand.",
+            "gap": "Gate step 21 requires the owner's recorded approval of two new meaning-alone rows named `q26` and `q27`, read from `~/known-answers-approval.txt`, and gate step 22 counts 27 searches. Nothing drafts those two rows against the real document texts, and nothing reads or checks the approval record. The `search-rows` CLI registration is MOVE-013's, which already owns `packages/platform/src/cli/commands/migrate.ts`; this task delivers the module and its test so the two tasks share no write path. The owner's approval file is an owner action, not code: the implementer and the gate runner read it at gate step 21, and the tool never writes it."
+          },
+          "review": {
+            "must_pass": [
+              "The verify command exits 0 against the real snapshot's restored Postgres cluster.",
+              "`~/known-answers-approval.txt` is never written by any code in this task.",
+              "`known-answers.ts` is untouched: the task calls its exports."
+            ],
+            "should_verify": [
+              "The drafted queries share no substring with their documents, matching the corpus rule ('shares none of the query words as words OR SUBSTRINGS').",
+              "The approval check refuses a record whose row text differs from the file's, by name."
+            ]
+          },
+          "depends_on": [],
+          "covers": ["UC-MIGR-01/AC-4"],
+          "runtime_commands": {
+            "test": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/known-answers.test.ts -t \"FLOW-MIGR01-parity-searches\"",
+            "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/search-rows.test.ts -t \"MOVE-012-SEARCH-ROWS\"",
+            "typecheck": "pnpm typecheck",
+            "lint": "pnpm exec biome check packages/platform/src/migrate/search-rows.ts packages/platform/tests/integration/migrate/search-rows.test.ts"
+          },
+          "x-task-domain": {
+            "language": "ts-bun",
+            "layer": "cli-tui",
+            "work_type": "greenfield",
+            "taxonomy_version": 1
+          },
+          "effort": 2,
+          "effort_answers": {
+            "blast_radius": false,
+            "compounding": true,
+            "feedback_external": false,
+            "discovery": false,
+            "reach_narrow": false,
+            "shared": true
+          },
+          "effort_why": "Compounding holds \u2014 a wrong drafted row poisons MOVE-013's 27-row run and its 16-of-19 bar \u2014 so the rule gives 2; feedback_external is no because the shared-word measurement (`sharedWordsIn`) and the draft shape are pure functions of fixed strings that a deterministic fixture check proves without the real door or the real snapshot (R2).",
+          "requirement_contract": {
+            "version": "1",
+            "task_id": "MOVE-012",
+            "task_type": "FEATURE",
+            "tdd_mode": "red_first",
+            "verification_policy": {
+              "requires_tests": true,
+              "requires_red_evidence": true,
+              "requires_seeded_evidence": true
+            },
+            "fixtures": {
+              "operator_known_answers_25": {
+                "description": "`~/known-answers.json` holding the operator's own 25 rows with keys `query` and `document` (read 2026-11-12): 19 distinct queries, 6 of them asked twice with a different document, and every row sharing at least two words with its document, so no row is meaning-alone. No `~/known-answers-approval.txt` exists yet.",
+                "seed_method": "cli",
+                "records": [
+                  "25 rows, keys `query` and `document`",
+                  "19 distinct queries; 6 queries asked twice with a different document",
+                  "0 rows share no words with their document"
+                ]
+              },
+              "operator_known_answers_27_unapproved": {
+                "description": "The 25 rows plus the two drafted meaning-alone rows `q26` and `q27` appended by `bin/holo migrate search-rows --draft`, with no `~/known-answers-approval.txt` on the machine.",
+                "seed_method": "cli",
+                "records": [
+                  "27 rows",
+                  "exactly 2 rows (q26, q27) sharing no word with their document",
+                  "no approval record"
+                ]
+              },
+              "operator_known_answers_27_approved": {
+                "description": "The same 27 rows with `~/known-answers-approval.txt` written by the owner: two lines naming `q26` and `q27` verbatim as they read in `~/known-answers.json` (each row's `query` and `document`) and one approval line naming the owner and the date, exactly the file gate step 21 reads.",
+                "seed_method": "cli",
+                "records": [
+                  "27 rows",
+                  "the approval record naming q26 and q27 verbatim plus an owner-and-date approval line"
+                ]
+              }
+            },
+            "guardrails": {
+              "write_allowed": [
+                "packages/platform/src/migrate/search-rows.ts",
+                "packages/platform/src/cli/commands/migrate.ts",
+                "packages/platform/tests/integration/migrate/search-rows.test.ts"
+              ],
+              "write_prohibited": [
+                "packages/platform/src/migrate/known-answers.ts",
+                "packages/platform/src/migrate/parity.ts",
+                "~/known-answers-approval.txt",
+                "packages/archive/**"
+              ]
+            },
+            "requirements": [
+              {
+                "id": "AC-1",
+                "type": "acceptance_criterion",
+                "primary": true,
+                "name": "The operator's file is read and its meaning-alone state and approval state are named before anything is drafted",
+                "given": "a machine holding `~/known-answers.json` with the operator's 25 rows and no `~/known-answers-approval.txt`",
+                "when": "the operator runs `./bin/holo migrate search-rows`",
+                "then": "the command reports `known-answer file: 25 rows, 19 distinct questions, 6 asked twice`, `meaning-alone rows: 0 of 25 \u2014 every row shares at least two words with its document`, and `approval record: ~/known-answers-approval.txt is missing \u2014 the two meaning-alone rows are not approved yet`, exit 0",
+                "scenario_summary": "The 25-row owner file is read and reported as holding no meaning-alone row and no approval record; nothing is written.",
+                "flow_ref": null,
+                "test_file": "packages/platform/tests/integration/migrate/search-rows.test.ts",
+                "test_function": "MOVE-012-SEARCH-ROWS",
+                "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/search-rows.test.ts -t \"MOVE-012-SEARCH-ROWS\"",
+                "test_tier": "e2e",
+                "verification_service": "the real `bin/holo` CLI reading the snapshot's restored Postgres 18 cluster (the old system's own document rows) and the operator's real `~/known-answers.json`; no search runs and no archive is touched",
+                "surface_policy": ".spec/e2e-policy/migration-runner-surface.json",
+                "maps_to_ac": null,
+                "scenario": {
+                  "tier": "visible",
+                  "test_tier": "e2e",
+                  "verification_service": "the real `bin/holo` CLI reading the snapshot's restored Postgres 18 cluster (the old system's own document rows) and the operator's real `~/known-answers.json`; no search runs and no archive is touched",
+                  "topology": "single-node",
+                  "negative_control": {
+                    "would_fail_if": [
+                      "the row counts are read from a hard-coded 25 instead of the file, so a 26-row file still reads 25",
+                      "the meaning-alone count is taken from the query text alone, so a row sharing two words with its document reads meaning-alone",
+                      "the command writes `~/known-answers-approval.txt`, fabricating the owner's approval",
+                      "the check is satisfied by a static shell or a stubbed runner instead of the real product"
+                    ]
+                  },
+                  "evidence": {
+                    "forms": ["stdout"],
+                    "examples": [
+                      "`known-answer file: 25 rows, 19 distinct questions, 6 asked twice`",
+                      "`meaning-alone rows: 0 of 25`"
+                    ],
+                    "required_capture": true
+                  },
+                  "build_proof": {
+                    "range": "anything that proves the counts and the meaning-alone measurement come from the real file and the real document rows",
+                    "examples": [
+                      "the report built from `readKnownAnswerFile` plus `queryWords`/`sharedWordsIn` over the snapshot's documents"
+                    ]
+                  },
+                  "cases": [
+                    {
+                      "start_ref": "operator_known_answers_25",
+                      "action": {
+                        "actor": "cli_user",
+                        "steps": [
+                          "run `bin/holo migrate search-rows` with `~/known-answers.json` holding the operator's 25 rows and no approval file"
+                        ]
+                      },
+                      "end_state": {
+                        "must_observe": [
+                          "`known-answer file: 25 rows, 19 distinct questions, 6 asked twice`",
+                          "`meaning-alone rows: 0 of 25 \u2014 every row shares at least two words with its document`",
+                          "the line `approval record: ~/known-answers-approval.txt is missing \u2014 the two meaning-alone rows are not approved yet`",
+                          "exit code 0"
+                        ],
+                        "must_not_observe": [
+                          "exit code 2",
+                          "`meaning-alone rows: 2 of 27`",
+                          "any change to `~/known-answers.json`",
+                          "the empty/start state: no row is counted (0), nothing is found, or the run reports an empty result"
+                        ]
+                      }
+                    }
+                  ],
+                  "primary": true
+                },
+                "positive_example": "`known-answer file: 25 rows, 19 distinct questions, 6 asked twice` and `meaning-alone rows: 0 of 25`, exit 0",
+                "description": "GIVEN a machine holding `~/known-answers.json` with the operator's 25 rows and no `~/known-answers-approval.txt` WHEN the operator runs `./bin/holo migrate search-rows` THEN the command reports `known-answer file: 25 rows, 19 distinct questions, 6 asked twice`, `meaning-alone rows: 0 of 25 \u2014 every row shares at least two words with its document`, and `approval record: ~/known-answers-approval.txt is missing \u2014 the two meaning-alone rows are not approved yet`, exit 0"
+              },
+              {
+                "id": "AC-2",
+                "type": "acceptance_criterion",
+                "primary": false,
+                "name": "The two meaning-alone rows are drafted against the real documents and named for the owner's approval",
+                "given": "the same 25-row file, no approval record, and the snapshot's restored cluster as the old system",
+                "when": "the operator runs `./bin/holo migrate search-rows --draft` and then `./bin/holo migrate search-rows` again",
+                "then": "the draft appends exactly `q26` and `q27` to `~/known-answers.json`, each with keys `query` and `document`, each query sharing no word with its document measured by `sharedWordsIn`, and names both rows plus `ask the owner to approve these two rows in ~/known-answers-approval.txt (gate step 21) before the searches run`; the re-read reports `known-answer file: 27 rows, 21 distinct questions, 6 asked twice` and `meaning-alone rows: 2 of 27 (q26, q27)`, exit 0",
+                "scenario_summary": "Two real meaning-alone rows are drafted and the owner is told to record their approval; the tool never writes the approval itself.",
+                "flow_ref": null,
+                "test_file": "packages/platform/tests/integration/migrate/search-rows.test.ts",
+                "test_function": "MOVE-012-SEARCH-ROWS",
+                "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/search-rows.test.ts -t \"MOVE-012-SEARCH-ROWS\"",
+                "test_tier": "e2e",
+                "verification_service": "the real `bin/holo` CLI reading the snapshot's restored Postgres 18 cluster (the old system's own document rows) and the operator's real `~/known-answers.json`; no search runs and no archive is touched",
+                "surface_policy": ".spec/e2e-policy/migration-runner-surface.json",
+                "maps_to_ac": null,
+                "scenario": {
+                  "tier": "visible",
+                  "test_tier": "e2e",
+                  "verification_service": "the real `bin/holo` CLI reading the snapshot's restored Postgres 18 cluster (the old system's own document rows) and the operator's real `~/known-answers.json`; no search runs and no archive is touched",
+                  "topology": "single-node",
+                  "negative_control": {
+                    "would_fail_if": [
+                      "the drafted query shares a word with its document, so the row is not meaning-alone",
+                      "the tool writes `~/known-answers-approval.txt` instead of asking the owner",
+                      "a third row is appended, or the original 25 rows are altered",
+                      "the check is satisfied by a static shell or a stubbed runner instead of the real product"
+                    ]
+                  },
+                  "evidence": {
+                    "forms": ["stdout", "db_query"],
+                    "examples": [
+                      "`meaning-alone rows: 2 of 27 (q26, q27)`",
+                      "`ask the owner to approve these two rows`"
+                    ],
+                    "required_capture": true
+                  },
+                  "build_proof": {
+                    "range": "anything that proves the drafted rows share no word with their real documents and the file gained exactly two rows",
+                    "examples": [
+                      "the draft measured with `sharedWordsIn` over the snapshot's document title and text"
+                    ]
+                  },
+                  "cases": [
+                    {
+                      "start_ref": "operator_known_answers_25",
+                      "action": {
+                        "actor": "cli_user",
+                        "steps": [
+                          "run `bin/holo migrate search-rows --draft` with the snapshot's restored cluster as the old system",
+                          "run `bin/holo migrate search-rows` again"
+                        ]
+                      },
+                      "end_state": {
+                        "must_observe": [
+                          "two new rows in `~/known-answers.json` named `q26` and `q27`, each a plain object with exactly the keys `query` and `document`",
+                          "each new query shares no word with its document's title or text when measured by `sharedWordsIn` over the snapshot's real document",
+                          "`ask the owner to approve these two rows in ~/known-answers-approval.txt (gate step 21) before the searches run`",
+                          "the re-read line `known-answer file: 27 rows, 21 distinct questions, 6 asked twice`",
+                          "`meaning-alone rows: 2 of 27 (q26, q27)`",
+                          "exit code 0 on both runs"
+                        ],
+                        "must_not_observe": [
+                          "any row besides `q26` and `q27` added",
+                          "a query sharing a word with its document",
+                          "an approval record being written by the command",
+                          "exit code 2",
+                          "the empty/start state: no row is counted (0), nothing is found, or the run reports an empty result"
+                        ]
+                      }
+                    },
+                    {
+                      "start_ref": "operator_known_answers_25",
+                      "action": {
+                        "actor": "cli_user",
+                        "steps": [
+                          "run `bin/holo migrate search-rows --draft` against a snapshot where a drafted query shares a word with its chosen document"
+                        ]
+                      },
+                      "end_state": {
+                        "must_observe": [
+                          "the command prints `no row was written: the drafted query shares the word \"<word>\" with its document` naming the offending word",
+                          "the file's original 25 rows byte-identical apart from the two accepted new rows"
+                        ],
+                        "must_not_observe": [
+                          "a row whose query shares a word with its document written to the file",
+                          "the empty/start state: no row is counted (0), nothing is found, or the run reports an empty result"
+                        ]
+                      }
+                    }
+                  ],
+                  "primary": false
+                },
+                "positive_example": "`meaning-alone rows: 2 of 27 (q26, q27)` and the ask-the-owner line, exit 0",
+                "description": "GIVEN the same 25-row file, no approval record, and the snapshot's restored cluster as the old system WHEN the operator runs `./bin/holo migrate search-rows --draft` and then `./bin/holo migrate search-rows` again THEN the draft appends exactly `q26` and `q27` to `~/known-answers.json`, each with keys `query` and `document`, each query sharing no word with its document measured by `sharedWordsIn`, and names both rows plus `ask the owner to approve these two rows in ~/known-answers-approval.txt (gate step 21) before the searches run`; the re-read reports `known-answer file: 27 rows, 21 distinct questions, 6 asked twice` and `meaning-alone rows: 2 of 27 (q26, q27)`, exit 0"
+              },
+              {
+                "id": "AC-3",
+                "type": "acceptance_criterion",
+                "primary": false,
+                "name": "The owner's recorded approval is read and matched against the file before any search may run",
+                "given": "the 27-row file and `~/known-answers-approval.txt` naming `q26` and `q27` verbatim plus an owner-and-date approval line",
+                "when": "the operator runs `./bin/holo migrate search-rows --check-approval ~/known-answers-approval.txt`, then with the file absent, then with a record that disagrees with the file",
+                "then": "the matching record prints `approved: 2 meaning-alone rows (q26, q27) match the record` and exit 0; a missing record prints `approval record missing: <path>` and exit 2; a disagreeing record prints `approval record does not match <id>: <what differs>` and exit 2",
+                "scenario_summary": "The approval record is matched verbatim; a missing or mismatched record is refused by name with exit 2.",
+                "flow_ref": null,
+                "test_file": "packages/platform/tests/integration/migrate/search-rows.test.ts",
+                "test_function": "MOVE-012-SEARCH-ROWS",
+                "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/search-rows.test.ts -t \"MOVE-012-SEARCH-ROWS\"",
+                "test_tier": "e2e",
+                "verification_service": "the real `bin/holo` CLI reading the snapshot's restored Postgres 18 cluster (the old system's own document rows) and the operator's real `~/known-answers.json`; no search runs and no archive is touched",
+                "surface_policy": ".spec/e2e-policy/migration-runner-surface.json",
+                "maps_to_ac": null,
+                "scenario": {
+                  "tier": "visible",
+                  "test_tier": "e2e",
+                  "verification_service": "the real `bin/holo` CLI reading the snapshot's restored Postgres 18 cluster (the old system's own document rows) and the operator's real `~/known-answers.json`; no search runs and no archive is touched",
+                  "topology": "single-node",
+                  "negative_control": {
+                    "would_fail_if": [
+                      "any record is accepted, so an unapproved row set runs",
+                      "the record's text is compared loosely, so a changed query still matches",
+                      "the check prints document text or a key",
+                      "the check is satisfied by a static shell or a stubbed runner instead of the real product"
+                    ]
+                  },
+                  "evidence": {
+                    "forms": ["stdout"],
+                    "examples": [
+                      "`approved: 2 meaning-alone rows (q26, q27) match the record`",
+                      "`approval record does not match q26`"
+                    ],
+                    "required_capture": true
+                  },
+                  "build_proof": {
+                    "range": "anything that proves the record is matched verbatim and refused by name",
+                    "examples": ["the reader comparing each record line with the file's row text"]
+                  },
+                  "cases": [
+                    {
+                      "start_ref": "operator_known_answers_27_approved",
+                      "action": {
+                        "actor": "cli_user",
+                        "steps": [
+                          "run `bin/holo migrate search-rows --check-approval ~/known-answers-approval.txt`"
+                        ]
+                      },
+                      "end_state": {
+                        "must_observe": [
+                          "`approved: 2 meaning-alone rows (q26, q27) match the record`",
+                          "exit code 0"
+                        ],
+                        "must_not_observe": [
+                          "exit code 2",
+                          "document text",
+                          "any secret or key",
+                          "the empty/start state: no row is counted (0), nothing is found, or the run reports an empty result"
+                        ]
+                      }
+                    },
+                    {
+                      "start_ref": "operator_known_answers_27_unapproved",
+                      "action": {
+                        "actor": "cli_user",
+                        "steps": [
+                          "run `bin/holo migrate search-rows --check-approval ~/known-answers-approval.txt` with no file present",
+                          "then with a record whose `q26` query differs from the file's"
+                        ]
+                      },
+                      "end_state": {
+                        "must_observe": [
+                          "`approval record missing: <path>` and exit 2 when the file is absent",
+                          "`approval record does not match q26: <what differs>` and exit 2 when the record disagrees with the file"
+                        ],
+                        "must_not_observe": ["exit code 0", "`approved:`"]
+                      }
+                    }
+                  ],
+                  "primary": false
+                },
+                "positive_example": "`approved: 2 meaning-alone rows (q26, q27) match the record`, exit 0",
+                "description": "GIVEN the 27-row file and `~/known-answers-approval.txt` naming `q26` and `q27` verbatim plus an owner-and-date approval line WHEN the operator runs `./bin/holo migrate search-rows --check-approval ~/known-answers-approval.txt`, then with the file absent, then with a record that disagrees with the file THEN the matching record prints `approved: 2 meaning-alone rows (q26, q27) match the record` and exit 0; a missing record prints `approval record missing: <path>` and exit 2; a disagreeing record prints `approval record does not match <id>: <what differs>` and exit 2"
+              },
+              {
+                "id": "TC-1",
+                "type": "test_criterion",
+                "description": "`bin/holo migrate search-rows` prints the 25-row, 19-distinct-question counts and the 0-of-25 meaning-alone line.",
+                "maps_to_ac": "AC-1",
+                "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/search-rows.test.ts -t \"MOVE-012-SEARCH-ROWS\"",
+                "positive_example": "`known-answer file: 25 rows, 19 distinct questions, 6 asked twice`"
+              },
+              {
+                "id": "TC-2",
+                "type": "test_criterion",
+                "description": "`bin/holo migrate search-rows` names the missing approval record and exits 0 on the 25-row file.",
+                "maps_to_ac": "AC-1",
+                "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/search-rows.test.ts -t \"MOVE-012-SEARCH-ROWS\"",
+                "positive_example": "`approval record: ~/known-answers-approval.txt is missing \u2014 the two meaning-alone rows are not approved yet`"
+              },
+              {
+                "id": "TC-3",
+                "type": "test_criterion",
+                "description": "`bin/holo migrate search-rows --draft` appends exactly two rows named `q26` and `q27`, each with only `query` and `document`.",
+                "maps_to_ac": "AC-2",
+                "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/search-rows.test.ts -t \"MOVE-012-SEARCH-ROWS\"",
+                "positive_example": "the file's last two rows are `q26` and `q27` objects with exactly those two keys"
+              },
+              {
+                "id": "TC-4",
+                "type": "test_criterion",
+                "description": "Each drafted query shares no word with its document's title or text.",
+                "maps_to_ac": "AC-2",
+                "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/search-rows.test.ts -t \"MOVE-012-SEARCH-ROWS\"",
+                "positive_example": "`meaning-alone rows: 2 of 27 (q26, q27)` with both rows measured `sharedWordsIn` == []"
+              },
+              {
+                "id": "TC-5",
+                "type": "test_criterion",
+                "description": "`bin/holo migrate search-rows --check-approval` exits 0 for the owner's record and 2 for a missing or mismatched one.",
+                "maps_to_ac": "AC-3",
+                "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/search-rows.test.ts -t \"MOVE-012-SEARCH-ROWS\"",
+                "positive_example": "`approved: 2 meaning-alone rows (q26, q27) match the record` then `approval record missing: <path>` with exit 2"
+              }
+            ]
+          },
+          "acceptance_criteria": [
+            {
+              "id": "AC-1",
+              "name": "The operator's file is read and its meaning-alone state and approval state are named before anything is drafted",
+              "primary": true,
+              "given": "a machine holding `~/known-answers.json` with the operator's 25 rows and no `~/known-answers-approval.txt`",
+              "when": "the operator runs `./bin/holo migrate search-rows`",
+              "then": "the command reports `known-answer file: 25 rows, 19 distinct questions, 6 asked twice`, `meaning-alone rows: 0 of 25 \u2014 every row shares at least two words with its document`, and `approval record: ~/known-answers-approval.txt is missing \u2014 the two meaning-alone rows are not approved yet`, exit 0",
+              "scenario_summary": "The 25-row owner file is read and reported as holding no meaning-alone row and no approval record; nothing is written.",
+              "tdd_state": "none"
+            },
+            {
+              "id": "AC-2",
+              "name": "The two meaning-alone rows are drafted against the real documents and named for the owner's approval",
+              "primary": false,
+              "given": "the same 25-row file, no approval record, and the snapshot's restored cluster as the old system",
+              "when": "the operator runs `./bin/holo migrate search-rows --draft` and then `./bin/holo migrate search-rows` again",
+              "then": "the draft appends exactly `q26` and `q27` to `~/known-answers.json`, each with keys `query` and `document`, each query sharing no word with its document measured by `sharedWordsIn`, and names both rows plus `ask the owner to approve these two rows in ~/known-answers-approval.txt (gate step 21) before the searches run`; the re-read reports `known-answer file: 27 rows, 21 distinct questions, 6 asked twice` and `meaning-alone rows: 2 of 27 (q26, q27)`, exit 0",
+              "scenario_summary": "Two real meaning-alone rows are drafted and the owner is told to record their approval; the tool never writes the approval itself.",
+              "tdd_state": "none"
+            },
+            {
+              "id": "AC-3",
+              "name": "The owner's recorded approval is read and matched against the file before any search may run",
+              "primary": false,
+              "given": "the 27-row file and `~/known-answers-approval.txt` naming `q26` and `q27` verbatim plus an owner-and-date approval line",
+              "when": "the operator runs `./bin/holo migrate search-rows --check-approval ~/known-answers-approval.txt`, then with the file absent, then with a record that disagrees with the file",
+              "then": "the matching record prints `approved: 2 meaning-alone rows (q26, q27) match the record` and exit 0; a missing record prints `approval record missing: <path>` and exit 2; a disagreeing record prints `approval record does not match <id>: <what differs>` and exit 2",
+              "scenario_summary": "The approval record is matched verbatim; a missing or mismatched record is refused by name with exit 2.",
+              "tdd_state": "none"
+            }
+          ],
+          "status": "pending",
+          "merge_sha": null
+        },
+        "MOVE-013": {
+          "title": "`holo migrate searches` counts the same-first bar once per distinct question over the owner-approved 27 rows, gates the run on the owner's recorded approval, and judges meaning-alone by the known document's own words",
+          "type": "FEATURE",
+          "priority": "P0",
+          "points": 5,
+          "planner": "mastra-planner",
+          "implementer": "mastra-implementer",
+          "reviewer": "mastra-reviewer",
+          "proposed_by": "mastra-planner",
+          "outcome": "`holo migrate searches` runs the owner's 27 known-answer rows (25 plus the two approved meaning-alone rows), counts same-first once per distinct question against a 16-of-19 bar, reports the `found by meaning alone` rows, and refuses to run at all while the owner's approval of those rows is not on record \u2014 so gate steps 21 to 26 can pass.",
+          "critical_constraints": [
+            "NEVER run a search while `~/known-answers-approval.txt` is absent or does not name the file's meaning-alone rows verbatim: the run exits 2 before any door call (gate step 21's own rule: an absent record means the owner has not approved them yet).",
+            "NEVER count a refused key as a miss and never relay the door's own action text: a refusal is one line naming the stable code, `no search was run`, the next-step line, and exit 4 (unchanged MOVE-007 behavior).",
+            "MUST judge `found by meaning alone` only from the known document's own title and text (`sharedWordsIn`) \u2014 never from an archive-wide `search_fts` count, which is what gate step 23 measures separately.",
+            "MUST count the same-first bar once per distinct query text (80 percent of the distinct questions, rounded up) and print the denominator as the distinct-question count; a file that asks one question twice can never score two same-first points.",
+            "STRICTLY: the summary line reads `known-answer searches: passed \u2014 <n> of <n> found their document on the new archive, <k> of <d> distinct questions have the old system's top document, <m> found by meaning alone (<their ids>)` with the bar `<ceil(d x 0.8)> of <d>`, and `--json` carries `distinct_questions`, `same_top_distinct` and `same_top_bar` beside the unchanged per-search keys. The denominator is the file's own distinct-question count, never a hard-coded 19: when the count is not 19 the line reads `<k> of <d> distinct questions` with `<d>` the real count (gate step 22's `19` is the owner's file as read on 2026-11-12)."
+          ],
+          "done_when": [
+            "On the rehearsed fixture the seven-search file reads `passed \u2014 7 of 7 \u2026, <k> of 4 distinct questions \u2026` with k at least 4 and m at least 2, exit 0.",
+            "The same file with one search's document moved outside the door's first 10 reads `not passed \u2014 6 of 7` and exit 1.",
+            "A revoked key reads one line naming `KEY_REVOKED` and `no search was run`, no count, exit 4.",
+            "Removing the meaning-alone rows reads `none was found by meaning alone; at least 1 must` and exit 1.",
+            "A missing approval record prints the missing-record line and `the owner's approval of the meaning-alone rows is not on record` with no `qNN` line and no count, exit 2; an approval record naming a row the file does not hold prints `approval record does not match the searches file`, exit 2.",
+            "A search whose words appear in another document but not in its own still reads `meaning_alone: true` with `lexical_matches` above 0."
+          ],
+          "write_allowed": [
+            {
+              "path": "packages/platform/src/migrate/known-answers.ts",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/platform/src/cli/commands/migrate.ts",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/platform/tests/integration/migrate/known-answers.test.ts",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/platform/tests/integration/migrate/counts.test.ts",
+              "change": "MODIFY"
+            }
+          ],
+          "write_prohibited": [
+            {
+              "path": "packages/platform/src/migrate/parity.ts",
+              "why": "MOVE-006's report composes this run's verdict unchanged; the wording of its own lines is MOVE-014's"
+            },
+            {
+              "path": "packages/platform/src/migrate/search-rows.ts",
+              "why": "MOVE-012's row drafting and approval reader are called, never re-implemented"
+            },
+            {
+              "path": "packages/archive/**",
+              "why": "the new archive side goes only through the deployed door; this task changes no archive code"
+            }
+          ],
+          "always": [
+            "Every assertion runs against the real rehearsal door and the real snapshot's restored cluster \u2014 never a mock, a stub or a canned response.",
+            "Commit with all hooks green; never `--no-verify`."
+          ],
+          "ask_first": [
+            "If the owner's `~/known-answers.json` on the gate machine does not hold 27 rows when the gate runs, stop and ask before changing any counting rule."
+          ],
+          "deliverables": [
+            {
+              "path": "packages/platform/src/migrate/known-answers.ts",
+              "change": "MODIFY",
+              "contributes": "distinct-question grouping, the 80-percent same-first bar over distinct questions, the approval-record gate before any door call, and the meaning-alone rule kept on `sharedWordsIn`"
+            },
+            {
+              "path": "packages/platform/src/cli/commands/migrate.ts",
+              "change": "MODIFY",
+              "contributes": "the `--searches` run passing the approval record path through and exit 2 on a missing or mismatched record"
+            },
+            {
+              "path": "packages/platform/tests/integration/migrate/known-answers.test.ts",
+              "change": "MODIFY",
+              "contributes": "the acceptance criteria run against the real rehearsal door and the real snapshot"
+            },
+            {
+              "path": "packages/platform/tests/integration/migrate/counts.test.ts",
+              "change": "MODIFY",
+              "contributes": "the parity flow's expected known-answer summary updated to the distinct-question wording"
+            },
+            {
+              "path": "packages/platform/src/cli/commands/migrate.ts",
+              "change": "MODIFY",
+              "contributes": "the `search-rows` subcommand registration (MOVE-012 delivers the module) and the `--searches` approval-record pass-through"
+            }
+          ],
+          "reading_list": [
+            {
+              "path": "packages/platform/src/migrate/known-answers.ts",
+              "focus": "`judgeRun`, `sameTopBar`, `summaryLine`, `verdictOf` \u2014 the exact code this task changes, and `sharedWordsIn` which it must keep",
+              "primary_pattern": true
+            },
+            {
+              "path": "packages/platform/src/migrate/known-answers.ts",
+              "lines": "745-825",
+              "focus": "the five rules and their clause wording"
+            },
+            {
+              "path": ".tmp/kb-outcome-tasks-plan/ref/OWNER-ANSWERS-2026-11-12.md",
+              "focus": "answer #5: keep 'all 25 found', count same-first once per distinct question at 16 of 19, keep 'found by meaning alone, at least 1' plus 2 new owner-approved rows"
+            }
+          ],
+          "out_of_scope": [
+            "Drafting the two rows or reading the approval record's bytes: MOVE-012 owns both; this task calls them.",
+            "The parity report's own line wording: MOVE-014's.",
+            "Any archive or Worker change."
+          ],
+          "context": {
+            "current_state": "`known-answers.ts` judges the same-top rule as `ceil(rows x 0.8)` over every row (`sameTopBar`, line 749) and prints `<sameTop> of <total> have the old system's top document` (line 990); it has no notion of distinct questions and no approval gate. The 25-row owner file has 19 distinct queries, so the old 20-of-25 bar was unreachable and 16 of 19 is the owner's replacement.",
+            "gap": "Gate step 22 reads `27 of 27 found \u2026, <k> of 19 distinct questions have the old system's top document, <m> found by meaning alone` with k of 16 or more and m of 1 or more, and gate step 21 must hold the run until the owner's approval is on record. Today the run counts rows, prints a 25-row denominator, and starts with no approval check. Run precondition: the home fleet's `embed` role must answer, or the run exits 4 naming it \u2014 prove it is up with `bun packages/platform/src/inference/resolve-model.ts`'s role check, or simply run `bin/holo migrate searches` and read the exit-4 sentence naming the role when it is down. Run precondition: the home fleet's `embed` role answers (the old system's side of every known-answer search uses it); if it does not, the run exits 4 naming the role \u2014 `bin/holo migrate searches --snapshot <dir> --env rehearsal --searches <file>` is the proof it is up."
+          },
+          "review": {
+            "must_pass": [
+              "The verify command exits 0 against the real rehearsal door and the real snapshot's restored cluster.",
+              "No search runs when the approval record is missing or mismatched: the run exits 2 before any door call.",
+              "`sharedWordsIn` still decides meaning-alone; the archive-wide `search_fts` count never does."
+            ],
+            "should_verify": [
+              "The bar is `ceil(distinct x 0.8)` and the printed denominator is the distinct-question count.",
+              "`--json` gains `distinct_questions`, `same_top_distinct` and `same_top_bar` without renaming any existing key."
+            ]
+          },
+          "depends_on": ["MOVE-012"],
+          "covers": ["UC-MIGR-01/AC-4"],
+          "runtime_commands": {
+            "test": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/known-answers.test.ts -t \"FLOW-MIGR01-parity-searches\"",
+            "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/known-answers.test.ts -t \"FLOW-MIGR01-parity-searches\"",
+            "typecheck": "pnpm typecheck",
+            "lint": "pnpm exec biome check packages/platform/src/migrate/known-answers.ts packages/platform/src/cli/commands/migrate.ts"
+          },
+          "x-task-domain": {
+            "language": "ts-bun",
+            "layer": "cli-tui",
+            "work_type": "change-existing",
+            "taxonomy_version": 1
+          },
+          "effort": 3,
+          "effort_answers": {
+            "blast_radius": false,
+            "compounding": true,
+            "feedback_external": true,
+            "discovery": false,
+            "reach_narrow": false,
+            "shared": true
+          },
+          "effort_why": "Compounding AND feedback_external both hold, so the rule gives 3. feedback_external is kept because the verdict's per-row answers (`found_at`, `new_top`, `old_top`, `lexical_matches`) come only from the real door and the real old-system search over the snapshot \u2014 a deterministic fixture can prove the grouping and the bar arithmetic but not whether a real query finds its document (R2). Compounding holds because a wrong distinct-question grouping poisons every later parity verdict.",
+          "requirement_contract": {
+            "version": "1",
+            "task_id": "MOVE-013",
+            "task_type": "FEATURE",
+            "tdd_mode": "red_first",
+            "verification_policy": {
+              "requires_tests": true,
+              "requires_red_evidence": true,
+              "requires_seeded_evidence": true
+            },
+            "fixtures": {
+              "empty_rehearsal_with_snapshot": {
+                "description": "The fixture snapshot `<run>/snap` (made by the real runner) beside an empty rehearsal archive: the rehearsal stack right after `bin/holo migrate reset --env rehearsal` (LOAD-001), before `holo migrate rehearse` has run; a read key issued on it by `bin/holo clients issue migrate-<run> --scopes archive:read --env rehearsal` (reset keeps client keys).",
+                "seed_method": "cli",
+                "records": [
+                  "rehearsal D1 documents count 0",
+                  "rehearsal bucket 0 objects",
+                  "rehearsal Vectorize index 0 vectors for this archive"
+                ]
+              },
+              "rehearsed_fixture": {
+                "description": "The fixture snapshot copied onto the rehearsal archive by the real runner: `bin/holo migrate rehearse --dataset fixture --snapshot <run>/snap --env rehearsal` ran every registered stage to its last line `rehearsal copied \u2014 vectors are made in the background; \u2026`, and the test polled `bin/holo migrate vectors --env rehearsal` until it printed `missing 0, extra 0` (the rehearsal Worker's minute cron embeds through Workers AI into `cf-bge-large-en-v1.5`); a read key exists and is revoked in afterAll. `~/known-answers-approval.txt` names the file's two meaning-alone rows verbatim and an owner-and-date line.",
+                "seed_method": "cli",
+                "records": [
+                  "the rehearsal D1 holds 200 documents and the rehearsal bucket holds 3 objects named by `file_objects.r2_key`",
+                  "the rehearsal Vectorize index holds one vector per migrated passage id"
+                ]
+              },
+              "rehearsed_fixture_no_approval": {
+                "description": "The rehearsed fixture exactly as above, with `~/known-answers-approval.txt` absent.",
+                "seed_method": "cli",
+                "records": ["the same rehearsed archive", "no approval record on the machine"]
+              },
+              "rehearsed_fixture_bad_approval": {
+                "description": "The rehearsed fixture with `~/known-answers-approval.txt` present but naming a row the searches file does not hold (its `query` or `document` differs from any row in the file).",
+                "seed_method": "cli",
+                "records": [
+                  "the same rehearsed archive",
+                  "an approval record that does not match the file"
+                ]
+              },
+              "known_answers_fixture": {
+                "description": "`<run>/known-answers.json` written by the test with 7 rows, named q01\u2026q07 by file order: three queries asked twice each with a different document (q01/q02 same query, q03/q04 same query, q05/q06 same query) plus one single query (q07), so 4 distinct questions across 7 rows; q01 and q03 are meaning-alone rows whose words appear nowhere in their documents; q07 is the archive-wide-lexical case whose words appear in another document but not in its own. The documents are real fixture documents of the world, and the three repeated queries name a different document each time.",
+                "seed_method": "cli",
+                "records": [
+                  "7 searches over 4 distinct queries",
+                  "exactly 2 searches (q01, q03) whose words appear nowhere in their document"
+                ]
+              },
+              "revoked_key": {
+                "description": "A read key on the rehearsal archive issued by `bin/holo clients issue migrate-revoked-<run> --scopes archive:read --env rehearsal` and revoked by `bin/holo clients revoke migrate-revoked-<run> --env rehearsal`; its secret is held only in the test's memory.",
+                "seed_method": "cli",
+                "records": ["1 client row with `revoked_at` set on the rehearsal D1"]
+              }
+            },
+            "guardrails": {
+              "write_allowed": [
+                "packages/platform/src/migrate/known-answers.ts",
+                "packages/platform/src/cli/commands/migrate.ts",
+                "packages/platform/tests/integration/migrate/known-answers.test.ts",
+                "packages/platform/tests/integration/migrate/counts.test.ts"
+              ],
+              "write_prohibited": [
+                "packages/platform/src/migrate/parity.ts",
+                "packages/platform/src/migrate/search-rows.ts",
+                "packages/archive/**"
+              ]
+            },
+            "requirements": [
+              {
+                "id": "AC-1",
+                "type": "acceptance_criterion",
+                "primary": true,
+                "name": "Each known-answer search is judged through the door and on the old system, with same-first counted once per distinct question and the run gated on the owner's approval",
+                "given": "the fixture snapshot, the seven-search file (7 rows over 4 distinct queries, three queries asked twice with a different document), a read key in `HOLO_ARCHIVE_KEY`, `~/known-answers-approval.txt` naming the file's two meaning-alone rows, and the rehearsal archive first empty and then rehearsed with its vectors made",
+                "when": "the operator runs `bin/holo migrate searches --snapshot <run>/snap --env rehearsal --searches <run>/known-answers.json` on the empty archive and the rehearsed one (also `--json`), then with one search's document moved outside the door's first 10, then with a revoked key, then with the meaning-alone rows removed, then with no approval record, then with an approval record naming a row the file does not hold",
+                "then": "the empty archive reads `not passed \u2014 0 of 7 found` (exit 1); the rehearsed archive reads `passed \u2014 7 of 7 found their document on the new archive, <k> of 4 distinct questions have the old system's top document, <m> found by meaning alone (<their ids>)` with k of 4 or more and m of 2 or more (exit 0); the moved document reads `not found in the first 10` and `not passed \u2014 6 of 7` (exit 1); the revoked key reads one line naming `KEY_REVOKED` and `no search was run`, exit 4; the file without the meaning-alone rows reads `none was found by meaning alone; at least 1 must` (exit 1); a missing approval record reads the missing-record line and `the owner's approval of the meaning-alone rows are not on record`, exit 2; a mismatched record reads `approval record does not match the searches file`, exit 2",
+                "scenario_summary": "Seven searches over four distinct questions are judged on both systems, the same-first bar counts once per distinct question, and the run refuses to start without the owner's recorded approval.",
+                "flow_ref": "FLOW-MIGR01-parity-searches",
+                "test_file": "packages/platform/tests/integration/migrate/known-answers.test.ts",
+                "test_function": "FLOW-MIGR01-parity-searches",
+                "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/known-answers.test.ts -t \"FLOW-MIGR01-parity-searches\"",
+                "test_tier": "e2e",
+                "verification_service": "the real `bin/holo` CLI; the new archive is the rehearsal stack's deployed door answering `hybrid_search` and `search_fts` over its real D1, real Vectorize index and real Workers AI `@cf/baai/bge-large-en-v1.5`, reached by the official MCP SDK client with a real read key issued and revoked by `bin/holo clients`; the old system is the old search code (`rrfHybridDocumentSearch`) over the snapshot's restored Postgres with the fleet's real Qwen3 1024-dimension `embed` role",
+                "surface_policy": ".spec/e2e-policy/migration-runner-surface.json",
+                "maps_to_ac": null,
+                "scenario": {
+                  "tier": "visible",
+                  "test_tier": "e2e",
+                  "verification_service": "the real `bin/holo` CLI; the new archive is the rehearsal stack's deployed door answering `hybrid_search` and `search_fts` over its real D1, real Vectorize index and real Workers AI `@cf/baai/bge-large-en-v1.5`, reached by the official MCP SDK client with a real read key issued and revoked by `bin/holo clients`; the old system is the old search code (`rrfHybridDocumentSearch`) over the snapshot's restored Postgres with the fleet's real Qwen3 1024-dimension `embed` role",
+                  "topology": "single-node",
+                  "negative_control": {
+                    "would_fail_if": [
+                      "the same-first bar is counted per row, so a file asking one question twice scores two same-first points",
+                      "the run starts with no approval record, so unapproved rows are searched",
+                      "a refused key is counted as misses, so a bad key reads `0 of 7 found`",
+                      "meaning-alone is judged from an archive-wide `search_fts` count, so a query whose words appear in another document is not meaning-alone",
+                      "the denominator is the row count, so 7 rows read as `of 7` instead of `of 4 distinct questions`",
+                      "the check is satisfied by a static shell or a stubbed runner instead of the real product"
+                    ]
+                  },
+                  "evidence": {
+                    "forms": ["stdout", "api_response"],
+                    "examples": [
+                      "`known-answer searches: passed \u2014 7 of 7 found their document on the new archive, 4 of 4 distinct questions have the old system's top document, 2 found by meaning alone (q01, q03)`"
+                    ],
+                    "required_capture": true
+                  },
+                  "build_proof": {
+                    "range": "anything that proves the run reaches the real door and the real old-system search, groups by distinct question, and stops on a missing approval record",
+                    "examples": [
+                      "an MCP SDK client calling the rehearsal door's `hybrid_search` and `search_fts` plus `rrfHybridDocumentSearch` over the snapshot"
+                    ]
+                  },
+                  "cases": [
+                    {
+                      "start_ref": "empty_rehearsal_with_snapshot",
+                      "action": {
+                        "actor": "cli_user",
+                        "steps": [
+                          "run `bin/holo migrate searches --snapshot <run>/snap --env rehearsal --searches <run>/known-answers.json` with the seven-search file and `~/known-answers-approval.txt` naming its two meaning-alone rows"
+                        ]
+                      },
+                      "end_state": {
+                        "must_observe": [
+                          "exit code 1",
+                          "`known-answer searches: not passed \u2014 0 of 7 found their document on the new archive`",
+                          "each of the seven searches named with `not found in the first 10`"
+                        ],
+                        "must_not_observe": [
+                          "`7 of 7 found`",
+                          "exit code 0",
+                          "`distinct questions` counted as 7"
+                        ]
+                      }
+                    },
+                    {
+                      "start_ref": "rehearsed_fixture",
+                      "action": {
+                        "actor": "cli_user",
+                        "steps": [
+                          "run `bin/holo migrate searches --snapshot <run>/snap --env rehearsal --searches <run>/known-answers.json`",
+                          "run the same command with `--json`"
+                        ]
+                      },
+                      "end_state": {
+                        "must_observe": [
+                          "exit code 0",
+                          "`known-answer searches: passed \u2014 7 of 7 found their document on the new archive, <k> of 4 distinct questions have the old system's top document, <m> found by meaning alone (<their ids>)`",
+                          "the bar read as 4 x 0.8 rounded up (4 distinct questions, not 7 rows)",
+                          "at least 2 searches with `found by meaning alone` and at least 4 of 4 distinct questions sharing the old system's top document",
+                          "in the JSON, each meaning-alone search has `meaning_alone: true` and `lexical_matches: 0`, and at least one other search has `lexical_matches` of 1 or more"
+                        ],
+                        "must_not_observe": [
+                          "`0 of 7 found`",
+                          "a same-first count out of 7 instead of the distinct-question denominator"
+                        ]
+                      }
+                    },
+                    {
+                      "start_ref": "rehearsed_fixture",
+                      "action": {
+                        "actor": "cli_user",
+                        "steps": [
+                          "ask the rehearsal door (`hybrid_search`, `scope: documents`, `limit: 10`) for one search's query and pick a fixture document id absent from those 10 rows",
+                          "rewrite that search's `document` to that id and run the same command"
+                        ]
+                      },
+                      "end_state": {
+                        "must_observe": [
+                          "the moved search reads `not found in the first 10`",
+                          "`known-answer searches: not passed \u2014 6 of 7 found their document on the new archive (<id> did not)`",
+                          "exit code 1"
+                        ],
+                        "must_not_observe": [
+                          "`7 of 7 found`",
+                          "exit code 0",
+                          "the empty/start state: no row is counted (0), nothing is found, or the run reports an empty result"
+                        ]
+                      }
+                    },
+                    {
+                      "start_ref": "rehearsed_fixture",
+                      "action": {
+                        "actor": "cli_user",
+                        "steps": [
+                          "`bin/holo clients issue migrate-revoked-<run> --scopes archive:read --env rehearsal`, then `bin/holo clients revoke migrate-revoked-<run> --env rehearsal`",
+                          "run the same command with `HOLO_ARCHIVE_KEY` set to that revoked key's secret"
+                        ]
+                      },
+                      "end_state": {
+                        "must_observe": [
+                          "exit code 4",
+                          "one line naming `KEY_REVOKED` and `no search was run`"
+                        ],
+                        "must_not_observe": [
+                          "a `qNN` line",
+                          "`not found`",
+                          "any found-count",
+                          "the empty/start state: no row is counted (0), nothing is found, or the run reports an empty result"
+                        ]
+                      }
+                    },
+                    {
+                      "start_ref": "rehearsed_fixture",
+                      "action": {
+                        "actor": "cli_user",
+                        "steps": [
+                          "remove the two meaning-alone rows from the file and run the same command with the remaining five"
+                        ]
+                      },
+                      "end_state": {
+                        "must_observe": [
+                          "`known-answer searches: not passed \u2014 5 of 5 found their document on the new archive; none was found by meaning alone; at least 1 must`",
+                          "exit code 1"
+                        ],
+                        "must_not_observe": [
+                          "`found by meaning alone (`",
+                          "exit code 0",
+                          "the empty/start state: no row is counted (0), nothing is found, or the run reports an empty result"
+                        ]
+                      }
+                    },
+                    {
+                      "start_ref": "rehearsed_fixture_no_approval",
+                      "action": {
+                        "actor": "cli_user",
+                        "steps": ["run the same command with `~/known-answers-approval.txt` absent"]
+                      },
+                      "end_state": {
+                        "must_observe": [
+                          "one line naming the missing `~/known-answers-approval.txt` and `the owner's approval of the meaning-alone rows is not on record`",
+                          "exit code 2"
+                        ],
+                        "must_not_observe": [
+                          "a `qNN` line",
+                          "a found-count",
+                          "exit code 0",
+                          "exit code 1"
+                        ]
+                      }
+                    },
+                    {
+                      "start_ref": "rehearsed_fixture_bad_approval",
+                      "action": {
+                        "actor": "cli_user",
+                        "steps": [
+                          "run the same command with an approval record naming a row the searches file does not hold"
+                        ]
+                      },
+                      "end_state": {
+                        "must_observe": [
+                          "`approval record does not match the searches file`",
+                          "exit code 2"
+                        ],
+                        "must_not_observe": [
+                          "a `qNN` line",
+                          "exit code 0",
+                          "the empty/start state: no row is counted (0), nothing is found, or the run reports an empty result"
+                        ]
+                      }
+                    }
+                  ],
+                  "primary": true
+                },
+                "positive_example": "`known-answer searches: passed \u2014 7 of 7 found their document on the new archive, 4 of 4 distinct questions have the old system's top document, 2 found by meaning alone (q01, q03)`, exit 0",
+                "description": "GIVEN the fixture snapshot, the seven-search file (7 rows over 4 distinct queries, three queries asked twice with a different document), a read key in `HOLO_ARCHIVE_KEY`, `~/known-answers-approval.txt` naming the file's two meaning-alone rows, and the rehearsal archive first empty and then rehearsed with its vectors made WHEN the operator runs `bin/holo migrate searches --snapshot <run>/snap --env rehearsal --searches <run>/known-answers.json` on the empty archive and the rehearsed one (also `--json`), then with one search's document moved outside the door's first 10, then with a revoked key, then with the meaning-alone rows removed, then with no approval record, then with an approval record naming a row the file does not hold THEN the empty archive reads `not passed \u2014 0 of 7 found` (exit 1); the rehearsed archive reads `passed \u2014 7 of 7 found their document on the new archive, <k> of 4 distinct questions have the old system's top document, <m> found by meaning alone (<their ids>)` with k of 4 or more and m of 2 or more (exit 0); the moved document reads `not found in the first 10` and `not passed \u2014 6 of 7` (exit 1); the revoked key reads one line naming `KEY_REVOKED` and `no search was run`, exit 4; the file without the meaning-alone rows reads `none was found by meaning alone; at least 1 must` (exit 1); a missing approval record reads the missing-record line and `the owner's approval of the meaning-alone rows are not on record`, exit 2; a mismatched record reads `approval record does not match the searches file`, exit 2"
+              },
+              {
+                "id": "AC-2",
+                "type": "acceptance_criterion",
+                "primary": false,
+                "name": "A search found by meaning is not disqualified by an archive-wide word match elsewhere",
+                "given": "a search whose words appear in another archive document but nowhere in its own known document",
+                "when": "the operator runs the same command with `--json` and reads that search's row",
+                "then": "the row reads `meaning_alone: true` and `lexical_matches` of 1 or more, and the human line still adds `found by meaning alone`",
+                "scenario_summary": "Meaning-alone is judged on the known document's own words; a word match in another document does not disqualify it.",
+                "flow_ref": null,
+                "test_file": "packages/platform/tests/integration/migrate/known-answers.test.ts",
+                "test_function": "FLOW-MIGR01-parity-searches",
+                "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/known-answers.test.ts -t \"FLOW-MIGR01-parity-searches\"",
+                "test_tier": "e2e",
+                "verification_service": "the real `bin/holo` CLI; the new archive is the rehearsal stack's deployed door answering `hybrid_search` and `search_fts` over its real D1, real Vectorize index and real Workers AI `@cf/baai/bge-large-en-v1.5`, reached by the official MCP SDK client with a real read key issued and revoked by `bin/holo clients`; the old system is the old search code (`rrfHybridDocumentSearch`) over the snapshot's restored Postgres with the fleet's real Qwen3 1024-dimension `embed` role",
+                "surface_policy": ".spec/e2e-policy/migration-runner-surface.json",
+                "maps_to_ac": null,
+                "scenario": {
+                  "tier": "visible",
+                  "test_tier": "e2e",
+                  "verification_service": "the real `bin/holo` CLI; the new archive is the rehearsal stack's deployed door answering `hybrid_search` and `search_fts` over its real D1, real Vectorize index and real Workers AI `@cf/baai/bge-large-en-v1.5`, reached by the official MCP SDK client with a real read key issued and revoked by `bin/holo clients`; the old system is the old search code (`rrfHybridDocumentSearch`) over the snapshot's restored Postgres with the fleet's real Qwen3 1024-dimension `embed` role",
+                  "topology": "single-node",
+                  "negative_control": {
+                    "would_fail_if": [
+                      "the rule reads `lexical_matches` and drops the row, so a real meaning-alone search is lost",
+                      "the check is satisfied by a static shell or a stubbed runner instead of the real product"
+                    ]
+                  },
+                  "evidence": {
+                    "forms": ["stdout", "api_response"],
+                    "examples": [
+                      "`\"meaning_alone\": true` with `\"lexical_matches\": 3` on the same row"
+                    ],
+                    "required_capture": true
+                  },
+                  "build_proof": {
+                    "range": "anything that proves the rule reads `sharedWordsIn` on the known document and not the archive-wide count",
+                    "examples": [
+                      "the verdict built with `verdictOf` over `sharedWordsIn` and the door's own `search_fts` answer"
+                    ]
+                  },
+                  "cases": [
+                    {
+                      "start_ref": "rehearsed_fixture",
+                      "action": {
+                        "actor": "cli_user",
+                        "steps": [
+                          "choose a search whose words appear in another archive document but nowhere in its own known document",
+                          "run the same command with `--json` and read that search's row"
+                        ]
+                      },
+                      "end_state": {
+                        "must_observe": [
+                          "the row has `meaning_alone: true` and `lexical_matches` of 1 or more",
+                          "the human line adds `found by meaning alone`"
+                        ],
+                        "must_not_observe": [
+                          "the row read as not meaning-alone because `lexical_matches` is nonzero",
+                          "the empty/start state: no row is counted (0), nothing is found, or the run reports an empty result"
+                        ]
+                      }
+                    }
+                  ],
+                  "primary": false
+                },
+                "positive_example": "a row with `\"meaning_alone\": true` and `\"lexical_matches\": 3`",
+                "description": "GIVEN a search whose words appear in another archive document but nowhere in its own known document WHEN the operator runs the same command with `--json` and reads that search's row THEN the row reads `meaning_alone: true` and `lexical_matches` of 1 or more, and the human line still adds `found by meaning alone`"
+              },
+              {
+                "id": "TC-1",
+                "type": "test_criterion",
+                "description": "`bin/holo migrate searches` reports `not passed \u2014 0 of 7 found` when the rehearsal archive is empty.",
+                "maps_to_ac": "AC-1",
+                "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/known-answers.test.ts -t \"FLOW-MIGR01-parity-searches\"",
+                "positive_example": "`known-answer searches: not passed \u2014 0 of 7 found their document on the new archive`"
+              },
+              {
+                "id": "TC-2",
+                "type": "test_criterion",
+                "description": "The same file on the rehearsed fixture reports `passed \u2014 7 of 7` with the bar over 4 distinct questions.",
+                "maps_to_ac": "AC-1",
+                "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/known-answers.test.ts -t \"FLOW-MIGR01-parity-searches\"",
+                "positive_example": "`passed \u2014 7 of 7 found their document on the new archive, 4 of 4 distinct questions \u2026`"
+              },
+              {
+                "id": "TC-3",
+                "type": "test_criterion",
+                "description": "A search whose known document is outside the door's first 10 reads `not found in the first 10` and `6 of 7`.",
+                "maps_to_ac": "AC-1",
+                "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/known-answers.test.ts -t \"FLOW-MIGR01-parity-searches\"",
+                "positive_example": "`qNN  not found in the first 10` and `not passed \u2014 6 of 7`"
+              },
+              {
+                "id": "TC-4",
+                "type": "test_criterion",
+                "description": "A revoked key exits 4 naming `KEY_REVOKED` and `no search was run`, with no count.",
+                "maps_to_ac": "AC-1",
+                "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/known-answers.test.ts -t \"FLOW-MIGR01-parity-searches\"",
+                "positive_example": "one stderr line naming `KEY_REVOKED`, no `qNN` line, exit 4"
+              },
+              {
+                "id": "TC-5",
+                "type": "test_criterion",
+                "description": "Removing the meaning-alone rows reads `none was found by meaning alone; at least 1 must`.",
+                "maps_to_ac": "AC-1",
+                "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/known-answers.test.ts -t \"FLOW-MIGR01-parity-searches\"",
+                "positive_example": "`none was found by meaning alone; at least 1 must`, exit 1"
+              },
+              {
+                "id": "TC-6",
+                "type": "test_criterion",
+                "description": "A missing or mismatched approval record exits 2 before any door call.",
+                "maps_to_ac": "AC-1",
+                "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/known-answers.test.ts -t \"FLOW-MIGR01-parity-searches\"",
+                "positive_example": "`the owner's approval of the meaning-alone rows is not on record`, exit 2"
+              }
+            ]
+          },
+          "acceptance_criteria": [
+            {
+              "id": "AC-1",
+              "name": "Each known-answer search is judged through the door and on the old system, with same-first counted once per distinct question and the run gated on the owner's approval",
+              "primary": true,
+              "given": "the fixture snapshot, the seven-search file (7 rows over 4 distinct queries, three queries asked twice with a different document), a read key in `HOLO_ARCHIVE_KEY`, `~/known-answers-approval.txt` naming the file's two meaning-alone rows, and the rehearsal archive first empty and then rehearsed with its vectors made",
+              "when": "the operator runs `bin/holo migrate searches --snapshot <run>/snap --env rehearsal --searches <run>/known-answers.json` on the empty archive and the rehearsed one (also `--json`), then with one search's document moved outside the door's first 10, then with a revoked key, then with the meaning-alone rows removed, then with no approval record, then with an approval record naming a row the file does not hold",
+              "then": "the empty archive reads `not passed \u2014 0 of 7 found` (exit 1); the rehearsed archive reads `passed \u2014 7 of 7 found their document on the new archive, <k> of 4 distinct questions have the old system's top document, <m> found by meaning alone (<their ids>)` with k of 4 or more and m of 2 or more (exit 0); the moved document reads `not found in the first 10` and `not passed \u2014 6 of 7` (exit 1); the revoked key reads one line naming `KEY_REVOKED` and `no search was run`, exit 4; the file without the meaning-alone rows reads `none was found by meaning alone; at least 1 must` (exit 1); a missing approval record reads the missing-record line and `the owner's approval of the meaning-alone rows are not on record`, exit 2; a mismatched record reads `approval record does not match the searches file`, exit 2",
+              "scenario_summary": "Seven searches over four distinct questions are judged on both systems, the same-first bar counts once per distinct question, and the run refuses to start without the owner's recorded approval.",
+              "tdd_state": "none"
+            },
+            {
+              "id": "AC-2",
+              "name": "A search found by meaning is not disqualified by an archive-wide word match elsewhere",
+              "primary": false,
+              "given": "a search whose words appear in another archive document but nowhere in its own known document",
+              "when": "the operator runs the same command with `--json` and reads that search's row",
+              "then": "the row reads `meaning_alone: true` and `lexical_matches` of 1 or more, and the human line still adds `found by meaning alone`",
+              "scenario_summary": "Meaning-alone is judged on the known document's own words; a word match in another document does not disqualify it.",
+              "tdd_state": "none"
+            }
+          ],
+          "integration_obligations": [
+            {
+              "id": "IO-FLOW-MIGR01-parity-searches",
+              "owner_task_id": "MOVE-013",
+              "flow_ref": "FLOW-MIGR01-parity-searches",
+              "phase": "post-integration",
+              "mandatory": true,
+              "completion_rule": "The obligation passes when the FLOW-MIGR01-parity-searches lane exits 0 on the trunk, with the rehearsed fixture reading `passed \u2014 7 of 7 found their document on the new archive, 4 of 4 distinct questions have the old system's top document, 2 found by meaning alone (q01, q03)` and a missing approval record exiting 2 before any door call.",
+              "available_after": ["MOVE-012", "MOVE-013"],
+              "required_by": [],
+              "recheck_on": [],
+              "recheck_paths": [
+                "packages/platform/src/cli/commands/migrate.ts",
+                "packages/platform/src/migrate/known-answers.ts",
+                "packages/platform/tests/integration/migrate/counts.test.ts",
+                "packages/platform/tests/integration/migrate/known-answers.test.ts"
+              ],
+              "build_identity": {
+                "kind": "interpreted-source"
+              },
+              "verification_gates": [],
+              "requirements": [],
+              "owner_bindings": [
+                {
+                  "owner_task_id": "MOVE-013",
+                  "flow_ref": "FLOW-MIGR01-parity-searches",
+                  "command": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/known-answers.test.ts -t \"FLOW-MIGR01-parity-searches\""
+                }
+              ]
+            }
+          ],
+          "supersedes": [
+            "packages/platform/tests/integration/migrate/known-answers.test.ts",
+            "packages/platform/tests/integration/migrate/counts.test.ts"
+          ],
+          "status": "pending",
+          "merge_sha": null
         }
+      },
+      "proof": {
+        "schema": "kb-outcome-proof/v1",
+        "gate_steps": [
+          {
+            "id": "GS-00-FIRST-CONTACT",
+            "index": 0,
+            "flow_ids": [],
+            "exercises": ["MOVE-001", "MOVE-002", "MOVE-010"]
+          },
+          {
+            "id": "GS-01",
+            "index": 1,
+            "flow_ids": ["FLOW-MIGR01-inventory-before-move"],
+            "exercises": ["MOVE-002", "MOVE-010"]
+          },
+          {
+            "id": "GS-02",
+            "index": 2,
+            "flow_ids": ["FLOW-MIGR01-inventory-before-move"],
+            "exercises": ["MOVE-001", "MOVE-002", "MOVE-010", "MOVE-011"]
+          },
+          {
+            "id": "GS-03",
+            "index": 3,
+            "flow_ids": ["FLOW-MIGR01-inventory-before-move"],
+            "exercises": ["MOVE-003", "MOVE-010"]
+          },
+          {
+            "id": "GS-04",
+            "index": 4,
+            "flow_ids": ["FLOW-MIGR01-inventory-before-move"],
+            "exercises": ["MOVE-003", "MOVE-004"]
+          },
+          {
+            "id": "GS-05",
+            "index": 5,
+            "flow_ids": ["FLOW-MIGR01-inventory-before-move"],
+            "exercises": ["MOVE-003"]
+          },
+          {
+            "id": "GS-06",
+            "index": 6,
+            "flow_ids": ["FLOW-MIGR01-inventory-before-move"],
+            "exercises": ["MOVE-002", "MOVE-004", "MOVE-010"]
+          },
+          {
+            "id": "GS-07",
+            "index": 7,
+            "flow_ids": ["FLOW-MIGR01-inventory-before-move"],
+            "exercises": ["MOVE-001", "MOVE-003", "MOVE-010", "MOVE-011"]
+          },
+          {
+            "id": "GS-08",
+            "index": 8,
+            "flow_ids": ["FLOW-MIGR01-vectors-remote-before-switch"],
+            "exercises": ["LOAD-001"]
+          },
+          {
+            "id": "GS-09",
+            "index": 9,
+            "flow_ids": ["FLOW-MIGR01-vectors-remote-before-switch"],
+            "exercises": ["LOAD-001"]
+          },
+          {
+            "id": "GS-10",
+            "index": 10,
+            "flow_ids": ["FLOW-MIGR01-counts-side-by-side", "FLOW-MIGR01-parity-searches"],
+            "exercises": ["LOAD-001", "MOVE-006", "MOVE-007", "MOVE-011"]
+          },
+          {
+            "id": "GS-11",
+            "index": 11,
+            "flow_ids": ["FLOW-MIGR01-vectors-remote-before-switch"],
+            "exercises": ["LOAD-002", "LOAD-004", "LOAD-005", "MOVE-005", "MOVE-011"]
+          },
+          {
+            "id": "GS-12",
+            "index": 12,
+            "flow_ids": ["FLOW-MIGR01-vectors-remote-before-switch"],
+            "exercises": ["LOAD-002", "LOAD-004", "LOAD-005", "MOVE-005", "MOVE-011"]
+          },
+          {
+            "id": "GS-13",
+            "index": 13,
+            "flow_ids": ["FLOW-MIGR01-vectors-remote-before-switch"],
+            "exercises": ["LOAD-002", "MOVE-005"]
+          },
+          {
+            "id": "GS-14",
+            "index": 14,
+            "flow_ids": ["FLOW-MIGR01-vectors-remote-before-switch"],
+            "exercises": ["LOAD-002", "MOVE-005"]
+          },
+          {
+            "id": "GS-15",
+            "index": 15,
+            "flow_ids": ["FLOW-MIGR01-vectors-remote-before-switch"],
+            "exercises": ["LOAD-004"]
+          },
+          {
+            "id": "GS-16",
+            "index": 16,
+            "flow_ids": ["FLOW-MIGR01-vectors-remote-before-switch"],
+            "exercises": ["LOAD-005"]
+          },
+          {
+            "id": "GS-17",
+            "index": 17,
+            "flow_ids": ["FLOW-MIGR01-vectors-remote-before-switch"],
+            "exercises": ["LOAD-005"]
+          },
+          {
+            "id": "GS-18",
+            "index": 18,
+            "flow_ids": ["FLOW-MIGR01-vectors-remote-before-switch"],
+            "exercises": ["LOAD-005"]
+          },
+          {
+            "id": "GS-19",
+            "index": 19,
+            "flow_ids": ["FLOW-MIGR01-vectors-remote-before-switch"],
+            "exercises": ["LOAD-001", "LOAD-005"]
+          },
+          {
+            "id": "GS-20",
+            "index": 20,
+            "flow_ids": ["FLOW-MIGR01-vectors-remote-before-switch"],
+            "exercises": ["LOAD-001", "LOAD-002", "LOAD-005"]
+          },
+          {
+            "id": "GS-21",
+            "index": 21,
+            "flow_ids": ["FLOW-MIGR01-parity-searches"],
+            "exercises": ["MOVE-012"]
+          },
+          {
+            "id": "GS-22",
+            "index": 22,
+            "flow_ids": ["FLOW-MIGR01-parity-searches"],
+            "exercises": [
+              "LOAD-001",
+              "LOAD-002",
+              "LOAD-005",
+              "MOVE-005",
+              "MOVE-007",
+              "MOVE-010",
+              "MOVE-012",
+              "MOVE-013"
+            ]
+          },
+          {
+            "id": "GS-23",
+            "index": 23,
+            "flow_ids": ["FLOW-MIGR01-parity-searches"],
+            "exercises": ["LOAD-002", "MOVE-007", "MOVE-013"]
+          },
+          {
+            "id": "GS-24",
+            "index": 24,
+            "flow_ids": ["FLOW-MIGR01-parity-searches"],
+            "exercises": ["LOAD-002", "LOAD-005", "MOVE-005"]
+          },
+          {
+            "id": "GS-25",
+            "index": 25,
+            "flow_ids": ["FLOW-MIGR01-parity-searches"],
+            "exercises": ["MOVE-007", "MOVE-013"]
+          },
+          {
+            "id": "GS-26",
+            "index": 26,
+            "flow_ids": [
+              "FLOW-MIGR01-counts-side-by-side",
+              "FLOW-MIGR01-parity-searches",
+              "FLOW-MIGR01-share-links-carried"
+            ],
+            "exercises": [
+              "LOAD-002",
+              "LOAD-004",
+              "LOAD-005",
+              "MOVE-005",
+              "MOVE-006",
+              "MOVE-007",
+              "MOVE-011",
+              "MOVE-013",
+              "SHR-001"
+            ]
+          },
+          {
+            "id": "GS-27",
+            "index": 27,
+            "flow_ids": ["FLOW-MIGR01-mismatch-holds"],
+            "exercises": ["MOVE-006", "MOVE-011"]
+          },
+          {
+            "id": "GS-28",
+            "index": 28,
+            "flow_ids": ["FLOW-MIGR01-mismatch-holds"],
+            "exercises": ["LOAD-004", "MOVE-005", "MOVE-006", "MOVE-011"]
+          },
+          {
+            "id": "GS-29",
+            "index": 29,
+            "flow_ids": ["FLOW-MIGR01-counts-side-by-side", "FLOW-MIGR01-share-links-carried"],
+            "exercises": ["MOVE-006", "SHR-001"]
+          },
+          {
+            "id": "GS-30",
+            "index": 30,
+            "flow_ids": ["FLOW-MIGR01-counts-side-by-side", "FLOW-MIGR01-share-links-carried"],
+            "exercises": ["MOVE-006", "SHR-001"]
+          },
+          {
+            "id": "GS-31",
+            "index": 31,
+            "flow_ids": ["FLOW-MIGR01-counts-side-by-side"],
+            "exercises": ["LOAD-002", "LOAD-003", "LOAD-004", "MOVE-006", "MOVE-008"]
+          }
+        ],
+        "human_flows": ".spec/outcomes/oc-move-known-worked/human-flows.json",
+        "integration_schedule": {
+          "version": "1"
+        },
+        "journey_proofs": [],
+        "blocked_flows": [],
+        "repos": [
+          {
+            "repo": "holocron",
+            "path": ".",
+            "home": true,
+            "gate": ".spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/human-flows.json",
+            "base_branch": "main",
+            "remote": "origin"
+          }
+        ],
+        "redhat_threshold": ["MEDIUM"]
       }
     },
     {
@@ -3939,6 +5300,14 @@
         "oc-old-system-off",
         "oc-fulcrum-moves-machines"
       ]
+    },
+    {
+      "at": "2026-11-12T19:03:07Z",
+      "by": "kb-outcome-tasks-plan",
+      "kind": "tasks",
+      "reason": "planned 2 tasks for oc-move-known-worked, linked 9 finished tasks to criteria",
+      "revision": 3,
+      "changed": ["oc-move-known-worked"]
     }
   ],
   "x-migrated-standing": {

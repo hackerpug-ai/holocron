@@ -1,0 +1,106 @@
+{
+  "derived_from": {
+    "prior_scope": ["UC-CLIENT-01", "UC-HIVE-01", "UC-RETR-02"],
+    "scenarios": ".spec/scenarios",
+    "scope": ["UC-MIGR-01"]
+  },
+  "flows": [
+    {
+      "artifact": ".tmp/oc-move-known-worked/e2e-evidence/FLOW-MIGR01-inventory-before-move.json",
+      "coldboot_policy": ".spec/e2e-policy/migration-runner-coldboot.json",
+      "desc": "Against the fixture world (a throwaway old-system database filled by the old system's own seed CLI) whose blob store is missing one of its three file objects' bytes, `bin/holo migrate inventory --source <fixture url> --blobs <run>/blobs` prints a first line `source: postgres://<user>@127.0.0.1:<port>/holocron_test_migrate_<run> (read <UTC time>)` with no password, then three headed sections in plain words: `What will move` with `documents 200`, the world's own sources, passages, attachments and share-token counts, and `file objects 3 — <MB> (<bytes> bytes); bytes found for 2 of 3`; `What stays behind on purpose` naming the queue bookkeeping tables and the retired-workload tables with their sizes and a reason, the old search vectors, and the chat history and citations with `the new archive has no table for them yet`; `What is still unknown` naming the file object whose bytes were not found, by id and file name, and `withdrawn share links`; and `Nothing was changed.` The fixture database's documents checksum and the blob directory listing are identical before and after. With the bytes put back, the same command reports `bytes found for 3 of 3` and that unknown line is gone.",
+      "gate_steps": [1, 2, 3, 4, 5, 6, 7],
+      "id": "FLOW-MIGR01-inventory-before-move",
+      "manual_physical": false,
+      "red_proof": ".tmp/oc-move-known-worked/e2e-evidence/FLOW-MIGR01-inventory-before-move.red.log",
+      "run_cmd": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/inventory.test.ts -t \"FLOW-MIGR01-inventory-before-move\"",
+      "scope": "task",
+      "surface_policy": ".spec/e2e-policy/migration-runner-surface.json",
+      "test": "packages/platform/tests/integration/migrate/inventory.test.ts",
+      "type": "core",
+      "uc_ref": "UC-MIGR-01"
+    },
+    {
+      "artifact": ".tmp/oc-move-known-worked/e2e-evidence/FLOW-MIGR01-vectors-remote-before-switch.json",
+      "coldboot_policy": ".spec/e2e-policy/migrate-load-coldboot.json",
+      "desc": "The imported corpus sits in the rehearsal D1 with no vector. The runner queues one embedding job per document, the rehearsal Worker's own every-minute cron embeds each passage through Workers AI into the pinned space `cf-bge-large-en-v1.5`, and the runner then reports vectors against passages by count and by exact passage id, polling until Vectorize has caught up. The report also reads how many embedding calls the local fleet received while this ran: 0. A vector count that equals the passage count with one id missing and one id extra reads `not complete`. The runner reaches this through stage `embed-queue` (queues one job per document; it does not wait for the embedding) and the command `holo migrate vectors --env rehearsal`, which prints the report and exits 1 on any missing or extra id.",
+      "gate_steps": [8, 9, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
+      "id": "FLOW-MIGR01-vectors-remote-before-switch",
+      "manual_physical": false,
+      "red_proof": ".tmp/oc-move-known-worked/e2e-evidence/FLOW-MIGR01-vectors-remote-before-switch.red.log",
+      "run_cmd": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-reembed.test.ts -t \"FLOW-MIGR01-vectors-remote-before-switch\"",
+      "scope": "task",
+      "surface_policy": ".spec/e2e-policy/migrate-load-surface.json",
+      "test": "packages/platform/tests/integration/migrate/load-reembed.test.ts",
+      "type": "core",
+      "uc_ref": "UC-MIGR-01"
+    },
+    {
+      "artifact": ".tmp/oc-move-known-worked/e2e-evidence/FLOW-MIGR01-parity-searches.json",
+      "coldboot_policy": ".spec/e2e-policy/migration-runner-coldboot.json",
+      "desc": "With the fixture snapshot beside an empty rehearsal archive, `bin/holo migrate searches --snapshot <run>/snap --env rehearsal --searches <run>/known-answers.json` (five searches; q01 `cost per token across providers` → document 20, whose text holds none of those words) prints `door: <the rehearsal DOOR_URL>`, reports each search `not found in the first 10` and `known-answer searches: not passed — 0 of 5 found their document on the new archive`, exit 1. After the real `holo migrate rehearse` copies the fixture and the rehearsal Worker makes its vectors, the same command reports each search's place on the new archive through the door's `hybrid_search` (an MCP SDK client with the key from `HOLO_ARCHIVE_KEY`), the old system's top document from the old search code over the snapshot, and whether they agree; q01 adds `found by meaning alone` (no word of it is in document 20 and the door's `search_fts` finds 0 passages); it ends `known-answer searches: passed — 5 of 5 found their document on the new archive, <k> of 5 have the old system's top document, 1 found by meaning alone (q01)`, k at least 4, exit 0. Found is judged by document id: a search whose named document is a real fixture document absent from the door's first 10 reads `not found`. A revoked key stops the run before any search, names `KEY_REVOKED` and exits 4, never reporting misses. A file with no search found by meaning alone does not pass.",
+      "gate_steps": [10, 21, 22, 23, 24, 25, 26],
+      "id": "FLOW-MIGR01-parity-searches",
+      "manual_physical": false,
+      "red_proof": ".tmp/oc-move-known-worked/e2e-evidence/FLOW-MIGR01-parity-searches.red.log",
+      "run_cmd": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/known-answers.test.ts -t \"FLOW-MIGR01-parity-searches\"",
+      "scope": "task",
+      "surface_policy": ".spec/e2e-policy/migration-runner-surface.json",
+      "test": "packages/platform/tests/integration/migrate/known-answers.test.ts",
+      "type": "core",
+      "uc_ref": "UC-MIGR-01"
+    },
+    {
+      "artifact": ".tmp/oc-move-known-worked/e2e-evidence/FLOW-MIGR01-counts-side-by-side.json",
+      "coldboot_policy": ".spec/e2e-policy/migration-runner-coldboot.json",
+      "desc": "With the fixture snapshot beside the rehearsal archive, `bin/holo migrate parity --snapshot <run>/snap --env rehearsal --searches <run>/known-answers.json` prints `source:` and `destination:` lines, then a padded table under the header `TYPE  SOURCE  DESTINATION  RESULT` with one row per moving type — documents, sources, passages, attachments, file objects (D1 rows whose R2 object exists with the row's size), share tokens (SHR-001's `compareShareLinks()`: same token, same document, same live state), search vectors (vector ids equal to passage ids) — the source count read from the snapshot's restored Postgres beside the destination count read from the rehearsal D1, R2 bucket and Vectorize index; then the `left on the old system:` line for chat history and citations, `creation writer recorded on <a> of <n> imported documents`, the known-answer summary, and the verdict last. On the empty archive every row with a source count above 0 differs and the last line starts `move: not done`. After the real `holo migrate rehearse`, every row reads `same` (`documents  200  200  same`, `file objects  3  3  same`), and the last line is `move: done`, exit 0. Without `--searches` the move stays not done and says why. With one carried link turned private on the new archive only, every count still matches but the share-token row differs, the changed link is named by its first 8 characters, and the move is not done until the link is restored.",
+      "gate_steps": [10, 26, 29, 30, 31],
+      "id": "FLOW-MIGR01-counts-side-by-side",
+      "manual_physical": false,
+      "red_proof": ".tmp/oc-move-known-worked/e2e-evidence/FLOW-MIGR01-counts-side-by-side.red.log",
+      "run_cmd": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/counts.test.ts -t \"FLOW-MIGR01-counts-side-by-side\"",
+      "scope": "task",
+      "surface_policy": ".spec/e2e-policy/migration-runner-surface.json",
+      "test": "packages/platform/tests/integration/migrate/counts.test.ts",
+      "type": "core",
+      "uc_ref": "UC-MIGR-01"
+    },
+    {
+      "artifact": ".tmp/oc-move-known-worked/e2e-evidence/FLOW-MIGR01-mismatch-holds.json",
+      "coldboot_policy": ".spec/e2e-policy/migration-runner-coldboot.json",
+      "desc": "On the rehearsed fixture, the test reads one file object's `r2_key` from the rehearsal D1 and deletes that object from the rehearsal bucket with `wrangler r2 object delete --remote`. `bin/holo migrate parity --snapshot <run>/snap --env rehearsal --searches <run>/known-answers.json` prints `file objects  3  2  differs` and ends `move: not done — file objects differ: source 3, destination 2`, exit 1. After `bin/holo migrate rehearse --dataset fixture --snapshot <run>/snap --env rehearsal` uploads the one missing object again (the `r2-upload` stage's verify sees the gap; every other stage prints `already complete — nothing changed`), the same parity command prints `file objects  3  3  same` and `move: done`, exit 0.",
+      "gate_steps": [27, 28],
+      "id": "FLOW-MIGR01-mismatch-holds",
+      "manual_physical": false,
+      "red_proof": ".tmp/oc-move-known-worked/e2e-evidence/FLOW-MIGR01-mismatch-holds.red.log",
+      "run_cmd": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/counts.test.ts -t \"FLOW-MIGR01-mismatch-holds\"",
+      "scope": "task",
+      "surface_policy": ".spec/e2e-policy/migration-runner-surface.json",
+      "test": "packages/platform/tests/integration/migrate/counts.test.ts",
+      "type": "edge",
+      "uc_ref": "UC-MIGR-01"
+    },
+    {
+      "artifact": ".tmp/oc-move-known-worked/e2e-evidence/FLOW-MIGR01-share-links-carried.json",
+      "coldboot_policy": ".spec/e2e-policy/migration-runner-coldboot.json",
+      "desc": "Two real stores are read side by side: the source is a run-scoped scratch database on sprint 04's private Postgres 18 cluster, built by the platform's own `applyMigrations`, and the destination is a run-scoped local D1 built by the archive's own migrations and written only through the pinned `wrangler d1 execute --local`. Five links are in circulation, four of them live. A carried link is called identical only when its token bytes, its document id and its live state all match, so the five read `source 5, destination 5, identical 5, live 4/4, differences []` and `matches: true` even though Postgres hands back a boolean and D1 an integer. Then each way a link can go wrong is made on the new archive only and named by document id and change code: a re-minted token (`token_changed`), a live link made private (`live_state_changed`, live 4/3), a token that opens a different document (`other_document`), a link the archive does not hold (`missing`), and a token no source row holds (`not_on_source`). Every difference carries the token's first 8 characters and `…`, nine characters in all, and no seeded token is ever printed in full. A link turned private on the new archive only reads `matches: false` — the comparison the parity verdict turns into `move: not done` — until it is written back, and once every change is restored all five read identical again.",
+      "gate_steps": [26, 29, 30],
+      "id": "FLOW-MIGR01-share-links-carried",
+      "manual_physical": false,
+      "red_proof": ".tmp/oc-move-known-worked/e2e-evidence/FLOW-MIGR01-share-links-carried.red.log",
+      "run_cmd": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/share-links.test.ts -t \"SHR-001-CARRY\"",
+      "scope": "task",
+      "surface_policy": ".spec/e2e-policy/migration-runner-surface.json",
+      "test": "packages/platform/tests/integration/migrate/share-links.test.ts",
+      "type": "core",
+      "uc_ref": "UC-MIGR-01"
+    }
+  ],
+  "deferred_journeys": [
+    {
+      "id": "J-MIGRATION-WATCH",
+      "covers_ucs": ["UC-MIGR-01", "UC-MIGR-04"],
+      "outstanding_ucs": ["UC-MIGR-04"]
+    }
+  ]
+}
