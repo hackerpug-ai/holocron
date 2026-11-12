@@ -2,7 +2,7 @@
   "schema": "kb-outcome-state/v1",
   "project": "holocron",
   "home_branch": "main",
-  "revision": 9,
+  "revision": 10,
   "outcomes": [
     {
       "id": "oc-key-opens-door",
@@ -4423,7 +4423,7 @@
                 {
                   "owner_task_id": "WRT-003",
                   "flow_ref": "FLOW-CLIENT02-agent-own-name",
-                  "command": "PLATFORM_IT=1 pnpm -C packages/archive exec vitest run tests/oc-library-writer/agent-read-writer.test.ts -t FLOW-CLIENT02-agent-own-name"
+                  "command": "pnpm -C packages/archive exec vitest run packages/archive/tests/oc-library-writer/agent-read-writer.test.ts -t \"FLOW-CLIENT02-agent-own-name\""
                 }
               ]
             }
@@ -7396,6 +7396,14 @@
       "kind": "tasks",
       "reason": "planned 5 tasks for oc-library-writer",
       "revision": 9,
+      "changed": ["oc-library-writer"]
+    },
+    {
+      "at": "2026-11-12T23:26:50Z",
+      "by": "kb-outcome-tasks-plan",
+      "kind": "tasks",
+      "reason": "planned 5 tasks for oc-library-writer",
+      "revision": 10,
       "changed": ["oc-library-writer"]
     }
   ],
