@@ -641,6 +641,12 @@
           "provider": "openai",
           "model": "gpt-6.1-sol",
           "effort": "xhigh"
+        },
+        {
+          "harness": "claude",
+          "provider": "anthropic",
+          "model": "claude-opus-5-5",
+          "effort": "xhigh"
         }
       ]
     },
@@ -666,6 +672,12 @@
           "provider": "openai",
           "model": "gpt-6.1-sol",
           "effort": "xhigh"
+        },
+        {
+          "harness": "claude",
+          "provider": "anthropic",
+          "model": "claude-opus-5-5",
+          "effort": "xhigh"
         }
       ]
     },
@@ -689,6 +701,12 @@
           "harness": "codex",
           "provider": "openai",
           "model": "gpt-6.1-sol",
+          "effort": "xhigh"
+        },
+        {
+          "harness": "claude",
+          "provider": "anthropic",
+          "model": "claude-opus-5-5",
           "effort": "xhigh"
         }
       ]
@@ -715,6 +733,12 @@
           "provider": "openai",
           "model": "gpt-6.1-sol",
           "effort": "xhigh"
+        },
+        {
+          "harness": "claude",
+          "provider": "anthropic",
+          "model": "claude-opus-5-5",
+          "effort": "xhigh"
         }
       ]
     },
@@ -739,6 +763,12 @@
           "harness": "codex",
           "provider": "openai",
           "model": "gpt-6.1-sol",
+          "effort": "xhigh"
+        },
+        {
+          "harness": "claude",
+          "provider": "anthropic",
+          "model": "claude-opus-5-5",
           "effort": "xhigh"
         }
       ]
@@ -765,6 +795,12 @@
           "provider": "openai",
           "model": "gpt-6.1-sol",
           "effort": "xhigh"
+        },
+        {
+          "harness": "claude",
+          "provider": "anthropic",
+          "model": "claude-opus-5-5",
+          "effort": "xhigh"
         }
       ]
     },
@@ -789,6 +825,12 @@
           "harness": "codex",
           "provider": "openai",
           "model": "gpt-6.1-sol",
+          "effort": "xhigh"
+        },
+        {
+          "harness": "claude",
+          "provider": "anthropic",
+          "model": "claude-opus-5-5",
           "effort": "xhigh"
         }
       ]
@@ -815,6 +857,12 @@
           "provider": "openai",
           "model": "gpt-6.1-sol",
           "effort": "xhigh"
+        },
+        {
+          "harness": "claude",
+          "provider": "anthropic",
+          "model": "claude-opus-5-5",
+          "effort": "xhigh"
         }
       ]
     },
@@ -838,6 +886,12 @@
           "harness": "codex",
           "provider": "openai",
           "model": "gpt-6.1-sol",
+          "effort": "xhigh"
+        },
+        {
+          "harness": "claude",
+          "provider": "anthropic",
+          "model": "claude-opus-5-5",
           "effort": "xhigh"
         }
       ]
@@ -863,6 +917,12 @@
           "provider": "openai",
           "model": "gpt-6.1-sol",
           "effort": "xhigh"
+        },
+        {
+          "harness": "claude",
+          "provider": "anthropic",
+          "model": "claude-opus-5-5",
+          "effort": "xhigh"
         }
       ]
     }
@@ -875,6 +935,9 @@
     "openai": {
       "gpt-6.1-sol": "openai",
       "gpt-6-astra": "openai"
+    },
+    "anthropic": {
+      "claude-opus-5-5": "anthropic"
     }
   }
 }
