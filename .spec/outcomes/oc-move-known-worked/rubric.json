@@ -1,0 +1,233 @@
+{
+  "schema": "kb-outcome-rubric/v1",
+  "outcome": "oc-move-known-worked",
+  "maximum": 115,
+  "task_contract_sha256": "c0aa969758877cecba3e118765d7610f02d1f04fd2fa9ec387241f43803939e8",
+  "rubric": "brain docs/kanban/SCORING-RUBRIC-v1.md",
+  "scored_on": "2026-11-12",
+  "basis": "Each rubric section is judged against the record field the task-planning skill maps it to. DESIGN and CODING STANDARDS score 0 on every task because kb-outcome-task/v1 has no field for either, so 100 is the highest score a record can reach.",
+  "not_scored": [
+    "MOVE-010",
+    "MOVE-011",
+    "SHR-001",
+    "LOAD-001",
+    "MOVE-002",
+    "MOVE-003",
+    "MOVE-005",
+    "MOVE-007",
+    "LOAD-002",
+    "LOAD-004",
+    "MOVE-001",
+    "MOVE-004",
+    "MOVE-006",
+    "LOAD-003",
+    "LOAD-005",
+    "LOAD-006",
+    "MOVE-008"
+  ],
+  "not_scored_why": "Finished tasks carried from the sprint as history-only records: no requirement contract to score.",
+  "scores": {
+    "MOVE-012": {
+      "score": 100,
+      "maximum": 115,
+      "threshold": 80,
+      "verdict": "pass",
+      "floor": "pass",
+      "scorer": "mastra-reviewer",
+      "source": ".tmp/kb-outcome-tasks-plan/scores/mastra-reviewer.json",
+      "sections": [
+        {
+          "n": 1,
+          "name": "CRITICAL CONSTRAINTS",
+          "points": 13,
+          "max": 13,
+          "reason": "Five critical-constraint statements (NEVER write the approval file, NEVER print document text/token/key, MUST measure meaning-alone via MOVE-007's queryWords/sharedWordsIn, MUST draft only resolvable meaning-alone rows, STRICTLY --check-approval matches verbatim). >=3 across MUST/NEVER/STRICTLY. Full 13."
+        },
+        {
+          "n": 2,
+          "name": "SPECIFICATION",
+          "points": 10,
+          "max": 10,
+          "reason": "outcome and context.current_state/gap both non-empty and specific to drafting q26/q27 and reading the approval record. The gap is real (no search-rows.ts exists, and readHiveSettings-style absence is confirmed: packages/platform/src/migrate/ has no search-rows.ts)."
+        },
+        {
+          "n": 3,
+          "name": "ACCEPTANCE CRITERIA",
+          "points": 20,
+          "max": 20,
+          "reason": "Three ACs: AC-1 PRIMARY + AC-2/AC-3 task-local (all flow_ref null, i.e. command/manual rows). Each has given/when/then + verify (in the contract) + a complete scenario. All required fields present, every behavioral AC carries a scenario."
+        },
+        {
+          "n": 4,
+          "name": "TEST CRITERIA",
+          "points": 10,
+          "max": 10,
+          "reason": "Five TCs (TC-1..TC-5), no conditional language, each maps_to_ac (AC-1/AC-2/AC-3) with a non-empty verify."
+        },
+        {
+          "n": 5,
+          "name": "STABLE REQUIREMENT IDS",
+          "points": 5,
+          "max": 5,
+          "reason": "AC-1..AC-3 and TC-1..TC-5 match the patterns, contiguous from 1, no gaps/duplicates; requirements[] consistent with acceptance_criteria + test_criteria."
+        },
+        {
+          "n": 6,
+          "name": "GUARDRAILS",
+          "points": 7,
+          "max": 7,
+          "reason": "Three explicit write_allowed paths (search-rows.ts, migrate.ts registration is MOVE-013's but listed, the test) — no globs. write_prohibited protects known-answers.ts, parity.ts, the owner's approval file, and the archive. Full 7."
+        },
+        {
+          "n": 7,
+          "name": "DESIGN",
+          "points": 0,
+          "max": 10,
+          "reason": "n/a — backend/CLI task with no UI surface and no PRD design_ref match. Scores 0 per the backend-only rule."
+        },
+        {
+          "n": 8,
+          "name": "VERIFICATION GATES",
+          "points": 15,
+          "max": 15,
+          "reason": "Every AC's verify is a specific vitest command naming the test file and -t \"MOVE-012-SEARCH-ROWS\". The scenarios' must_observe assert seeded values (the literal '25 rows, 19 distinct questions, 6 asked twice' line, 'meaning-alone rows: 0 of 25', exit 0/2), not just exit 0. Full 15."
+        },
+        {
+          "n": 9,
+          "name": "AGENT ASSIGNMENT",
+          "points": 5,
+          "max": 5,
+          "reason": "implementer=mastra-implementer named; rationale in effort_why (compounding + shared stored format) + the dispatch convention. Both present."
+        },
+        {
+          "n": 10,
+          "name": "POINTS",
+          "points": 5,
+          "max": 5,
+          "reason": "points=3 is in the Fibonacci set. Not 13. Full 5."
+        },
+        {
+          "n": 11,
+          "name": "CODING STANDARDS",
+          "points": 0,
+          "max": 5,
+          "reason": "No coding_standards field. Rubric scores missing as 0."
+        },
+        {
+          "n": 12,
+          "name": "TEST TIER COMPLIANCE",
+          "points": 10,
+          "max": 10,
+          "reason": "PRIMARY AC-1 test_tier=e2e; all three ACs have test_tier=e2e; no unit ACs; all three scenarios pass validate_scenario with zero CRITICAL (concrete counts/literals, must_not_observe naming the empty state and the fabricated-approval stub, negative_control naming stub/mock/disconnect forms, non-degenerate cases). Full 10."
+        }
+      ],
+      "reasons": [
+        "Concrete CLI scenario — the real 25-row/19-distinct/6-twice breakdown, sharedWordsIn meaning-alone measurement over real document text, and exit 0/2 on the verbatim approval check. The 26-row negative control catches hardcoded counts; the fabricated-approval must_not_observe enforces the anti-fabrication constraint.",
+        "3 ACs (AC-1 PRIMARY + 2 task-local) each with a full scenario + 5 mapped TCs; validate_scenario exit 0 on all 3; known-answers.ts verified to export queryWords/sharedWordsIn/readKnownAnswerFile for reuse (not re-implementation).",
+        "Lost 15: backend-only DESIGN 0 + missing CODING STANDARDS 0 — the same two systematic gaps as the rest of the set."
+      ],
+      "must_change": []
+    },
+    "MOVE-013": {
+      "score": 100,
+      "maximum": 115,
+      "threshold": 80,
+      "verdict": "pass",
+      "floor": "pass",
+      "scorer": "mastra-reviewer",
+      "source": ".tmp/kb-outcome-tasks-plan/scores/mastra-reviewer.json",
+      "sections": [
+        {
+          "n": 1,
+          "name": "CRITICAL CONSTRAINTS",
+          "points": 13,
+          "max": 13,
+          "reason": "Five critical-constraint statements (NEVER run without the approval record, NEVER count a refused key as a miss, MUST judge meaning-alone by sharedWordsIn, MUST count same-first once per distinct query, STRICTLY the summary line + --json keys). >=3 across MUST/NEVER/STRICTLY. Full 13."
+        },
+        {
+          "n": 2,
+          "name": "SPECIFICATION",
+          "points": 10,
+          "max": 10,
+          "reason": "outcome and context.current_state/gap both non-empty and specific to the distinct-question same-first bar and the approval gate. The gap is real (known-answers.ts's sameTopBar counts per-row, has no distinct-question notion and no approval gate)."
+        },
+        {
+          "n": 3,
+          "name": "ACCEPTANCE CRITERIA",
+          "points": 20,
+          "max": 20,
+          "reason": "Two ACs: AC-1 PRIMARY owning FLOW-MIGR01-parity-searches, AC-2 task-local (flow_ref null). Each has given/when/then + verify (in the contract) + a complete scenario. All required fields present, every behavioral AC carries a scenario."
+        },
+        {
+          "n": 4,
+          "name": "TEST CRITERIA",
+          "points": 10,
+          "max": 10,
+          "reason": "Six TCs (TC-1..TC-6), no conditional language, each maps_to_ac=AC-1 with a non-empty verify."
+        },
+        {
+          "n": 5,
+          "name": "STABLE REQUIREMENT IDS",
+          "points": 5,
+          "max": 5,
+          "reason": "AC-1..AC-2 and TC-1..TC-6 match the patterns, contiguous from 1, no gaps/duplicates; requirements[] consistent."
+        },
+        {
+          "n": 6,
+          "name": "GUARDRAILS",
+          "points": 7,
+          "max": 7,
+          "reason": "Four explicit write_allowed paths (known-answers.ts, migrate.ts, two tests) — no globs. write_prohibited protects parity.ts, search-rows.ts, and the archive. Full 7."
+        },
+        {
+          "n": 7,
+          "name": "DESIGN",
+          "points": 0,
+          "max": 10,
+          "reason": "n/a — backend/CLI task with no UI surface and no PRD design_ref match. Scores 0 per the backend-only rule."
+        },
+        {
+          "n": 8,
+          "name": "VERIFICATION GATES",
+          "points": 15,
+          "max": 15,
+          "reason": "Every AC's verify is a specific vitest command naming the test file and -t FLOW-MIGR01-parity-searches. The scenario's must_observe asserts seeded values (the literal 'passed — 7 of 7 ... 4 of 4 distinct questions ... 2 found by meaning alone', exit codes 0/1/2/4, KEY_REVOKED naming), not just exit 0. Full 15."
+        },
+        {
+          "n": 9,
+          "name": "AGENT ASSIGNMENT",
+          "points": 5,
+          "max": 5,
+          "reason": "implementer=mastra-implementer named; rationale in effort_why (compounding + feedback_external) + the dispatch convention. Both present."
+        },
+        {
+          "n": 10,
+          "name": "POINTS",
+          "points": 5,
+          "max": 5,
+          "reason": "points=5 is in the Fibonacci set. Not 13. Full 5."
+        },
+        {
+          "n": 11,
+          "name": "CODING STANDARDS",
+          "points": 0,
+          "max": 5,
+          "reason": "No coding_standards field. Rubric scores missing as 0."
+        },
+        {
+          "n": 12,
+          "name": "TEST TIER COMPLIANCE",
+          "points": 10,
+          "max": 10,
+          "reason": "PRIMARY AC-1 test_tier=e2e; both ACs have test_tier=e2e; no unit ACs; both scenarios pass validate_scenario with zero CRITICAL (concrete verdict strings/exit codes/UUID-free literals, must_not_observe naming the empty state and the per-row-counting stub, negative_control naming 6 stub forms across AC-1's 7 cases, non-degenerate cases). Full 10."
+        }
+      ],
+      "reasons": [
+        "Rich 7-case scenario — empty archive 0-of-7 (exit 1), rehearsed 7-of-7 with 4-of-4 distinct (exit 0), moved document 6-of-7 (exit 1), revoked key KEY_REVOKED (exit 4), removed meaning-alone rows (exit 1), and missing/mismatched approval (exit 2). A hardcoded-verdict stub is caught by the empty-archive, revoked-key, and approval-gate cases.",
+        "2 ACs (AC-1 PRIMARY owning FLOW-MIGR01-parity-searches + AC-2 task-local) with full scenarios + 6 mapped TCs; validate_scenario exit 0; known-answers.ts's sameTopBar/judgeRun/verdictOf confirmed as the real code the task must change.",
+        "Lost 15: backend-only DESIGN 0 + missing CODING STANDARDS 0 — the same two systematic gaps as the rest of the set."
+      ],
+      "must_change": []
+    }
+  }
+}

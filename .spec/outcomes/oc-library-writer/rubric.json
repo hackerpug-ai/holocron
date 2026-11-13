@@ -1,0 +1,525 @@
+{
+  "schema": "kb-outcome-rubric/v1",
+  "outcome": "oc-library-writer",
+  "maximum": 115,
+  "task_contract_sha256": "54542e2fec7ca49e6b9bf5b8ebdc599f6e05e91376ee5a2e3df19f2a92bef1c6",
+  "rubric": "brain docs/kanban/SCORING-RUBRIC-v1.md",
+  "scored_on": "2026-11-12",
+  "basis": "Each rubric section is judged against the record field the task-planning skill maps it to. DESIGN and CODING STANDARDS score 0 on every task because kb-outcome-task/v1 has no field for either, so 100 is the highest score a record can reach.",
+  "not_scored": [],
+  "not_scored_why": null,
+  "scores": {
+    "WRT-003": {
+      "score": 100,
+      "maximum": 115,
+      "threshold": 80,
+      "verdict": "pass",
+      "floor": "pass",
+      "scorer": "mcp-reviewer",
+      "source": ".tmp/kb-outcome-tasks-plan/scores/mcp-reviewer.round2.json",
+      "sections": [
+        {
+          "n": 1,
+          "name": "CRITICAL CONSTRAINTS",
+          "points": 13,
+          "max": 13,
+          "reason": "10 statements across the tiers (5 NEVER in critical_constraints, 3 MUST in always, 2 STRICTLY in ask_first) — far above the >=3 bar. The identity-only-from-authenticated-client rule, the no-writer-on-update rule, and the never-stub-the-door rule are all explicit."
+        },
+        {
+          "n": 2,
+          "name": "SPECIFICATION",
+          "points": 10,
+          "max": 10,
+          "reason": "`outcome` is a non-empty end-state sentence (a real MCP client under its machine key reads its own key name as writer, proven end to end) and `done_when` is a non-empty machine-checkable success state (writer exactly `laptop`, spoofed values in neither row nor answer, flow green at its locked command, red-against-start first)."
+        },
+        {
+          "n": 3,
+          "name": "ACCEPTANCE CRITERIA",
+          "points": 20,
+          "max": 20,
+          "reason": "AC-1 is the [PRIMARY] proof owner of the one flow the task owns (flow_ref FLOW-CLIENT02-agent-own-name resolves exactly to the locked human flow; verify is byte-identical to its run_cmd); AC-2/AC-3 are the same verification's bound edge cases (spoofed-writer negative, edit-survival + pre-split honesty). Every AC has given/when/then (record) with verify/test_file/test_function (contract projection, the schema's designated home for proof fields) and every behavioral AC carries a full scenario. The round-2 contract edit left requirements[] byte-identical, so the proof shape is unchanged."
+        },
+        {
+          "n": 4,
+          "name": "TEST CRITERIA",
+          "points": 10,
+          "max": 10,
+          "reason": "2 TCs, no conditional language (should/could/would/might absent), both map to existing AC-1, both carry exact vitest verify commands."
+        },
+        {
+          "n": 5,
+          "name": "STABLE REQUIREMENT IDS",
+          "points": 5,
+          "max": 5,
+          "reason": "AC-1..AC-3 and TC-1..TC-2 are well-formed (^AC-[1-9]\\d*$ / ^TC-[1-9]\\d*$), contiguous, no dupes; requirement_contract requirements[] (5 rows) is a consistent flattened projection of the 3 acceptance criteria + 2 test criteria, and the contract now also carries the required task_type/tdd_mode/verification_policy/guardrails keys."
+        },
+        {
+          "n": 6,
+          "name": "GUARDRAILS",
+          "points": 7,
+          "max": 7,
+          "reason": "write_allowed has 1 explicit repo-relative path (the NEW flow test), no globs; write_prohibited names 4 paths with reasons, now mirrored in the contract's guardrails block exactly as the top-level record."
+        },
+        {
+          "n": 7,
+          "name": "DESIGN",
+          "points": 0,
+          "max": 10,
+          "reason": "Backend-only proof task (archive door MCP readback; cockpit surfaces explicitly out_of_scope) with no PRD design_ref match — the rubric scores 0 here and keeps the 115 denominator. No `design` object exists in the record to thread anyway."
+        },
+        {
+          "n": 8,
+          "name": "VERIFICATION GATES",
+          "points": 15,
+          "max": 15,
+          "reason": "Every AC has an exact executable command (pnpm -C packages/archive exec vitest run ... -t <test_function>, byte-identical to the locked run_cmd) and each gate asserts seeded observables — writer exactly `laptop`, the literal `spoofed` absent, the exact pre-split wording — plus D1 row agreement, never an exit code."
+        },
+        {
+          "n": 9,
+          "name": "AGENT ASSIGNMENT",
+          "points": 5,
+          "max": 5,
+          "reason": "AGENT metadata is complete: planner mcp-planner / implementer mcp-implementer / reviewer mcp-reviewer (never the implementer) with proposed_by and an effort_why/context rationale for the routing."
+        },
+        {
+          "n": 10,
+          "name": "POINTS",
+          "points": 5,
+          "max": 5,
+          "reason": "3 is in the Fibonacci set {1,2,3,5,8,13}; not 13, so no sizing_rationale required."
+        },
+        {
+          "n": 11,
+          "name": "CODING STANDARDS",
+          "points": 0,
+          "max": 5,
+          "reason": "No `coding_standards` field is present (the kb-outcome-task/v1 schema cannot express one); the reading_list is the template's READING LIST section, not standards paths. Lost all 5."
+        },
+        {
+          "n": 12,
+          "name": "TEST TIER COMPLIANCE",
+          "points": 10,
+          "max": 10,
+          "reason": "PRIMARY AC-1 is e2e, all three ACs carry test_tier (e2e) in the contract, no unit tiers to justify, and all three scenarios pass validate_scenario.py with exit 0 / zero violations again in round 2 (real cli seed, concrete literals, empty-start signature in must_not_observe, named negative controls, non-degenerate cases)."
+        }
+      ],
+      "reasons": [
+        "The proof is production-grade and unchanged by the correction: real CLI-issued `laptop`/`editor` keys, the real archive Worker and D1 through createLocalArchive/startDoor/connectClient, dual oracles (answer string AND d1Rows writer_client_id), and negatives a stub cannot pass. The claims checked out in the checkout (documents.ts:332/383/62 exactly as stated).",
+        "Correction #1 is carried as asked: the requirement_contract now holds task_type FEATURE, tdd_mode, verification_policy and guardrails (mirroring the record's write lists), and requirements[] is byte-identical — nothing else in the task moved.",
+        "Judgment on tdd_mode `none` with no RED evidence: RIGHT in substance and free under the rubric — the behavior is already built (documents.ts is write_prohibited; the gap is the proof, not the product), so a classic TDD RED phase cannot honestly exist and demanding `red_first` would force a fabricated RED log. What must NOT be waived is the Gate-8 RED-against-start watch, and the record keeps it: done_when[3] and review.must_pass both demand `the test went red against the empty start state first`. The planner's written rationale (green run + negative control only) is weaker than the record and must not be read as dropping that watch; and `none` is not a documented contract enum member (the format shows `red_first` and `skipped`), so the enum needs publishing."
+      ],
+      "must_change": [
+        "verification_policy.requires_red_evidence (false) vs done_when[3] + review.must_pass: state explicitly that the flag waives only the TDD RED phase while the Gate-8 RED-against-start watch (`the test went red against the empty start state first`) is still collected — or flip the flag to true with exactly that meaning. The planner's rationale sentence (green run plus the scenario's negative control) currently implies dropping the watch; done_when still demands it, and that watch is the anti-stub teeth for a proof-of-built-behavior task.",
+        "tdd_mode `none`: make the value legal in the contract format — REQUIREMENT-CONTRACT-V1.md's enum comment documents only `red_first` and `skipped`, and `skipped` is semantically wrong here (it is the INFRA read-only default paired with requires_seeded_evidence: false). Publish `none` as a member for proof-of-built-behavior FEATURE tasks, or use a documented value."
+      ]
+    },
+    "LIBW-002": {
+      "score": 100,
+      "maximum": 115,
+      "threshold": 80,
+      "verdict": "pass",
+      "floor": "pass",
+      "scorer": "nextjs-reviewer",
+      "source": ".tmp/kb-outcome-tasks-plan/scores/nextjs-reviewer.round2.json",
+      "sections": [
+        {
+          "n": 1,
+          "name": "CRITICAL CONSTRAINTS",
+          "points": 13,
+          "max": 13,
+          "reason": "5 statements across NEVER (3) and STRICTLY (2) — above the >=3 bar. The no-invented-filter, no-derivation, and strict-schema rules are all explicit."
+        },
+        {
+          "n": 2,
+          "name": "SPECIFICATION",
+          "points": 10,
+          "max": 10,
+          "reason": "`outcome` names the observable success (the writer filter + ?writer= narrows /library to one client's documents); `done_when` is non-empty and machine-checkable with concrete counts."
+        },
+        {
+          "n": 3,
+          "name": "ACCEPTANCE CRITERIA",
+          "points": 20,
+          "max": 20,
+          "reason": "AC-1 has non-empty given/when/then and a verify command (in the requirement_contract projection under the same AC id), and carries a scenario object. FEATURE field-complete + proof bar met."
+        },
+        {
+          "n": 4,
+          "name": "TEST CRITERIA",
+          "points": 10,
+          "max": 10,
+          "reason": "3 TCs, no conditional language, every TC maps to AC-1 and carries a verify command."
+        },
+        {
+          "n": 5,
+          "name": "STABLE REQUIREMENT IDS",
+          "points": 5,
+          "max": 5,
+          "reason": "AC-1 and TC-1..TC-3 are well-formed and contiguous; requirement_contract requirements[] is a complete flattened projection of the acceptance_criteria + test_criteria. All rules satisfied."
+        },
+        {
+          "n": 6,
+          "name": "GUARDRAILS",
+          "points": 7,
+          "max": 7,
+          "reason": "7 explicit repo-relative paths in write_allowed, no globs; write_prohibited names 3 paths with reasons."
+        },
+        {
+          "n": 7,
+          "name": "DESIGN",
+          "points": 0,
+          "max": 10,
+          "reason": "No credit possible: the closed task schema has no `design` property and additionalProperties:false, so this rubric row is structurally unfilfillable in this record shape. The substantive design intent (the FACET_KEYS/FilterBar chip pattern the writer filter joins) IS documented where the schema permits — reading_list (PRIMARY PATTERN on packages/web/server/trpc/routers/documents.ts, the LibraryScreen FACET_KEYS focus line) and critical_constraints/deliverables prose — but the rubric's required design.references/pattern/pattern_source fields cannot be expressed. 0/10."
+        },
+        {
+          "n": 8,
+          "name": "VERIFICATION GATES",
+          "points": 15,
+          "max": 15,
+          "reason": "Every AC has an exact Playwright verify command asserting a concrete seeded observable (result counts `2 documents`/`1 document`/`4 documents`, the literal `fulcrum`), not an exit code."
+        },
+        {
+          "n": 9,
+          "name": "AGENT ASSIGNMENT",
+          "points": 5,
+          "max": 5,
+          "reason": "planner/implementer/reviewer named with proposed_by and effort_why rationale."
+        },
+        {
+          "n": 10,
+          "name": "POINTS",
+          "points": 5,
+          "max": 5,
+          "reason": "`points: 3` is in the Fibonacci set; no sizing_rationale required."
+        },
+        {
+          "n": 11,
+          "name": "CODING STANDARDS",
+          "points": 0,
+          "max": 5,
+          "reason": "No credit possible: the closed task schema has no `coding_standards` property and additionalProperties:false, so this rubric row is structurally unfilfillable in this record shape. Equivalent guidance lives outside the task record in brain/docs/REACT-RULES.md and the project AGENTS.md, but the rubric's required per-task coding_standards array cannot be expressed. 0/5."
+        },
+        {
+          "n": 12,
+          "name": "TEST TIER COMPLIANCE",
+          "points": 10,
+          "max": 10,
+          "reason": "PRIMARY AC is test_tier e2e, every AC has a test_tier (requirement_contract projection), no unit-tier ACs, and its scenario passes validate_scenario with zero CRITICAL (public_api seed, concrete counts/literals, non-empty must_not_observe, negative_control, non-degenerate). 10/10."
+        }
+      ],
+      "reasons": [
+        "Same two structural zeros as LIBW-001: DESIGN (0/10) and CODING STANDARDS (0/5) are unfilfillable in this record shape — the closed task schema has no `design` and no `coding_standards` property and disallows additional properties, so a planner cannot add either.",
+        "Everything the schema CAN express is strong: 13/13 constraints, 20/20 AC shape, 10/10 test criteria, 5/5 stable IDs, 7/7 explicit write_allowed paths, 15/15 verification gates with concrete result-count oracles (2/1/4 documents) against the real seeded world, 5/5 agent assignment, 5/5 points, 10/10 test-tier compliance.",
+        "The behavioral proof is production-grade — a real 4-document seeded world, the writer filter reaching the door's list_documents unchanged, a strict-schema BAD_REQUEST check for an unknown filter key, and a negative_control naming the stub/disconnected failure modes."
+      ],
+      "must_change": [
+        "Nothing that the closed task schema (kb-outcome-task-v1.schema.json) permits would move either zero row: there is no `design` and no `coding_standards` property and additionalProperties is false, so a planner cannot add them to the record. The only in-schema lever for DESIGN is reading_list, which is already populated (PRIMARY PATTERN on packages/web/server/trpc/routers/documents.ts and the LibraryScreen FACET_KEYS focus line) and would not change the rubric's structural 0. Leave the record as it is, or widen the schema to admit `design` and `coding_standards` if these rows are meant to be filfillable."
+      ]
+    },
+    "WRT-001": {
+      "score": 100,
+      "maximum": 115,
+      "threshold": 80,
+      "verdict": "pass",
+      "floor": "pass",
+      "scorer": "cloudflare-workers-reviewer",
+      "source": ".tmp/kb-outcome-tasks-plan/scores/cloudflare-workers-reviewer.round2.json",
+      "sections": [
+        {
+          "n": 1,
+          "name": "CRITICAL CONSTRAINTS",
+          "points": 13,
+          "max": 13,
+          "reason": "`critical_constraints` holds 3 distinct never-tier rules (the writer comes only from the authenticated client's `client_keys` row and a caller-supplied writer value never sets it; a pre-split null writer reads the fixed `WRITER_NOT_RECORDED` string and never a guess; the writer filter matches `client_keys.name`, not display text). Exactly meets the ≥3 floor with real, non-overlapping constraints."
+        },
+        {
+          "n": 2,
+          "name": "SPECIFICATION",
+          "points": 10,
+          "max": 10,
+          "reason": "`outcome` is non-empty and specific: list_documents returns the writer name (or the exact `writer not recorded (before the split)` string) on every row, accepts `filters.writer` narrowing rows to that client key name, and emits `facets.writer` listing the archive-wide writer vocabulary. It names the exact behaviour, the exact filter, and the exact facet — not vague."
+        },
+        {
+          "n": 3,
+          "name": "ACCEPTANCE CRITERIA",
+          "points": 20,
+          "max": 20,
+          "reason": "Two [PRIMARY] ACs (AC-1 row writer, AC-2 filter+facet), each owning its own distinct bounded behaviour of the same list_documents use case — the FEATURE shape of one verification with its edge variation. Both rows carry non-empty `given`/`when`/`then` and both behavioral ACs carry a complete `scenario` in the contract (seeded 3-row fixture: fulcrum, laptop, pre-split). Full marks."
+        },
+        {
+          "n": 4,
+          "name": "TEST CRITERIA",
+          "points": 10,
+          "max": 10,
+          "reason": "TC-1..TC-3 in `requirement_contract.requirements` are the task's test criteria: all boolean statements with no conditional language, each `maps_to_ac` (AC-1, AC-1, AC-2), each `verify` naming the exact test file and test function (`DOOR-LIST-WRITER-ROW` / `DOOR-LIST-WRITER-FILTER`). All rules satisfied."
+        },
+        {
+          "n": 5,
+          "name": "STABLE REQUIREMENT IDS",
+          "points": 5,
+          "max": 5,
+          "reason": "AC IDs `AC-1..AC-2` and TC IDs `TC-1..TC-3` match the patterns, are contiguous from 1 with no gaps or duplicates, and `requirement_contract.requirements` is consistent with the `acceptance_criteria` rows and the mapped test criteria. Full marks."
+        },
+        {
+          "n": 6,
+          "name": "GUARDRAILS",
+          "points": 7,
+          "max": 7,
+          "reason": "`write_allowed` lists 4 explicit paths (list.ts, catalog.ts, the new test, vitest.config.ts) with `change` verbs and no globs; `write_prohibited` names 3 explicit protected paths each with a `why`. Full marks."
+        },
+        {
+          "n": 7,
+          "name": "DESIGN",
+          "points": 0,
+          "max": 10,
+          "reason": "No field in the record (schema has no `design` property; skill maps no home for it). Backend-only archive-Worker work with no UI surface and no PRD design_ref to thread; the rubric's backend-only rule lands at 0/10 with the 10 kept in the denominator."
+        },
+        {
+          "n": 8,
+          "name": "VERIFICATION GATES",
+          "points": 15,
+          "max": 15,
+          "reason": "Every AC's `verify` is an exact executable command naming the test file and a specific test function — not generic `run tests`, not exit-code-only. Each gate's `must_observe` asserts seeded literals: exactly 3 rows with writer exactly `fulcrum`/`laptop`/`writer not recorded (before the split)`, exactly 1 row after `filters.writer='fulcrum'`, and `facets.writer` exactly `['fulcrum','laptop']`. Full marks."
+        },
+        {
+          "n": 9,
+          "name": "AGENT ASSIGNMENT",
+          "points": 5,
+          "max": 5,
+          "reason": "planner/implementer/reviewer all named (cloudflare-workers triad) with `proposed_by`; reviewer is not the implementer. Full marks."
+        },
+        {
+          "n": 10,
+          "name": "POINTS",
+          "points": 5,
+          "max": 5,
+          "reason": "`points: 3` is in the closed Fibonacci set. Not a 13, no `sizing_rationale` required."
+        },
+        {
+          "n": 11,
+          "name": "CODING STANDARDS",
+          "points": 0,
+          "max": 5,
+          "reason": "No field in the record (schema has no `coding_standards` property). Scored 0 per the rule for a section the record has no field for."
+        },
+        {
+          "n": 12,
+          "name": "TEST TIER COMPLIANCE",
+          "points": 10,
+          "max": 10,
+          "reason": "Both PRIMARY ACs are `test_tier: e2e` (legal); no `unit` ACs, so no justification needed. Both scenarios pass `validate_scenario.py` clean (2 scenarios, 0 violations), each with `seed_method: public_api`, concrete non-degenerate `must_observe` counts/literals, non-empty `must_not_observe`, a `negative_control` naming 'writer field always null' and 'filter ignored' stub modes, and `evidence` + `build_proof` blocks. Full marks."
+        }
+      ],
+      "reasons": [
+        "On the record's field map the task is strong: `outcome` is specific, both ACs carry complete scenarios that pass the project's validator, and every gate asserts a concrete seeded value (the exact writer strings, the exact row counts, the exact facets.writer array) rather than an exit code.",
+        "The only zeros are DESIGN and CODING STANDARDS — sections the closed schema has no field for, scored 0 per the instruction, not for any quality shortfall in what the planner wrote.",
+        "STABLE REQUIREMENT IDS now scores full marks because the contract's `requirements` array (ACs + TCs, contiguous, correctly mapped) is the record's home for the flattened test-criteria/ID consistency check — this content was present all along and simply lives under `requirement_contract`, not a top-level `test_criteria` key."
+      ],
+      "must_change": []
+    },
+    "WRT-002": {
+      "score": 100,
+      "maximum": 115,
+      "threshold": 80,
+      "verdict": "pass",
+      "floor": "pass",
+      "scorer": "cloudflare-workers-reviewer",
+      "source": ".tmp/kb-outcome-tasks-plan/scores/cloudflare-workers-reviewer.round2.json",
+      "sections": [
+        {
+          "n": 1,
+          "name": "CRITICAL CONSTRAINTS",
+          "points": 13,
+          "max": 13,
+          "reason": "`critical_constraints` holds 3 distinct never-tier rules (the existing client's scopes and `key_hash` are never changed by a refused issue; no secret is printed on a refusal; the refusal message names the existing client). Meets the ≥3 floor exactly."
+        },
+        {
+          "n": 2,
+          "name": "SPECIFICATION",
+          "points": 10,
+          "max": 10,
+          "reason": "`outcome` is non-empty and specific: `holo clients issue` with an existing active name refuses with a plain reason naming the existing client, prints no secret, and leaves the existing client's scopes and key untouched. Names the exact command, the exact refusal content, and the exact untouchable state."
+        },
+        {
+          "n": 3,
+          "name": "ACCEPTANCE CRITERIA",
+          "points": 20,
+          "max": 20,
+          "reason": "One [PRIMARY] AC (AC-1) owning the task's single locked flow `FLOW-CLIENT01-issue-refuses-duplicate-name`, with non-empty `given`/`when`/`then` and a complete `scenario` in the contract (seeded one-active-`tablet-reader` fixture, concrete `must_observe`/`must_not_observe`). The FEATURE shape is met for a one-flow task."
+        },
+        {
+          "n": 4,
+          "name": "TEST CRITERIA",
+          "points": 10,
+          "max": 10,
+          "reason": "TC-1..TC-3 in the contract are the task's test criteria: boolean statements, no conditional language, each `maps_to_ac` AC-1, each `verify` naming the exact test file and test function. All rules satisfied. (Round 1 lost 2 points here on the assumption that the TCs needed to live in a separate top-level `test_criteria` array; on the record's map they live in `requirement_contract` and are complete.)"
+        },
+        {
+          "n": 5,
+          "name": "STABLE REQUIREMENT IDS",
+          "points": 5,
+          "max": 5,
+          "reason": "AC-1 and TC-1..TC-3 match the patterns, are contiguous with no gaps or duplicates, and `requirement_contract.requirements` is consistent with the `acceptance_criteria` row and the mapped test criteria. Full marks."
+        },
+        {
+          "n": 6,
+          "name": "GUARDRAILS",
+          "points": 7,
+          "max": 7,
+          "reason": "`write_allowed` lists 2 explicit paths with `change` verbs, no globs; `write_prohibited` names 2 explicit protected paths each with a `why`. Full marks."
+        },
+        {
+          "n": 7,
+          "name": "DESIGN",
+          "points": 0,
+          "max": 10,
+          "reason": "No field in the record (schema has no `design` property). Backend-only CLI refusal-message work, no UI surface, no PRD design_ref to thread; rubric's backend-only rule lands at 0/10 with the 10 kept in the denominator."
+        },
+        {
+          "n": 8,
+          "name": "VERIFICATION GATES",
+          "points": 15,
+          "max": 15,
+          "reason": "The AC's `verify` is an exact executable command naming the test file and test function, and the gate asserts seeded observables, not an exit code: the refusal line names `tablet-reader`, 0 `secret:` lines, and a db_query reads exactly 1 `tablet-reader` row whose `key_hash` and `scopes` equal their pre-run values with no second row created. Full marks."
+        },
+        {
+          "n": 9,
+          "name": "AGENT ASSIGNMENT",
+          "points": 5,
+          "max": 5,
+          "reason": "planner/implementer/reviewer all named with `proposed_by`; reviewer is not the implementer. Full marks."
+        },
+        {
+          "n": 10,
+          "name": "POINTS",
+          "points": 5,
+          "max": 5,
+          "reason": "`points: 1` is in the closed Fibonacci set. Not a 13, no `sizing_rationale` required."
+        },
+        {
+          "n": 11,
+          "name": "CODING STANDARDS",
+          "points": 0,
+          "max": 5,
+          "reason": "No field in the record (schema has no `coding_standards` property). Scored 0 per the rule for a section the record has no field for."
+        },
+        {
+          "n": 12,
+          "name": "TEST TIER COMPLIANCE",
+          "points": 10,
+          "max": 10,
+          "reason": "PRIMARY AC-1 is `test_tier: integration` (legal), so no `unit` tier and no justification needed. Its scenario passes `validate_scenario.py` clean (1 scenario, 0 violations) with `seed_method`, concrete `must_observe` (refusal names `tablet-reader`, 0 `secret:` lines, `key_hash`/`scopes` unchanged, no second row), non-empty `must_not_observe`, and a `negative_control`. The tier is carried in `requirement_contract` under the same AC id, which is the record's designated home for 'each criterion's proof: test file, command, tier, scenario' — the content the row scores is present and correct. (Round 1's partial mark here treated the proof fields as needing to be duplicated onto the `acceptance_criteria` row itself; the schema forbids that, so the correct read is that they are present in their one home.)"
+        }
+      ],
+      "reasons": [
+        "WRT-002 is the cleanest of the three: one flow, one PRIMARY AC, a tight refusal scenario, and every gate asserts a seeded literal (the refusal names `tablet-reader`, `key_hash`/`scopes` provably byte-identical before and after, no `secret:` line) rather than an exit code.",
+        "Re-scored on the record's field map, all four sections that round 1 deducted for missing fields (SPECIFICATION, TEST CRITERIA, STABLE REQUIREMENT IDS, and the VERIFY/TEST-TIER half of ACCEPTANCE CRITERIA + TEST TIER COMPLIANCE) resolve to content that is present and good in `outcome` and `requirement_contract` — so those deductions were wrong and are gone.",
+        "The only zeros are DESIGN and CODING STANDARDS, sections the closed schema has no field for."
+      ],
+      "must_change": []
+    },
+    "LIBW-001": {
+      "score": 100,
+      "maximum": 115,
+      "threshold": 80,
+      "verdict": "pass",
+      "floor": "pass",
+      "scorer": "nextjs-reviewer",
+      "source": ".tmp/kb-outcome-tasks-plan/scores/nextjs-reviewer.round2.json",
+      "sections": [
+        {
+          "n": 1,
+          "name": "CRITICAL CONSTRAINTS",
+          "points": 13,
+          "max": 13,
+          "reason": "5 statements across NEVER (3) and STRICTLY (2) — well above the >=3 bar. The cockpit-only boundary, verbatim-pass-through rule, and no-guess rule are all stated."
+        },
+        {
+          "n": 2,
+          "name": "SPECIFICATION",
+          "points": 10,
+          "max": 10,
+          "reason": "`outcome` is a non-empty end-state sentence naming what is true when done (the cockpit names the writer, reads the pre-split literal, keeps it through edits); `done_when` is non-empty and machine-checkable."
+        },
+        {
+          "n": 3,
+          "name": "ACCEPTANCE CRITERIA",
+          "points": 20,
+          "max": 20,
+          "reason": "AC-1 and AC-2 each have non-empty given/when/then and a verify command (in the requirement_contract projection under the same AC id, which the schema designates as where proof fields live), and every behavioral AC carries a scenario object. FEATURE field-complete + proof bar met."
+        },
+        {
+          "n": 4,
+          "name": "TEST CRITERIA",
+          "points": 10,
+          "max": 10,
+          "reason": "4 TCs, no conditional language (should/could/would/might), every TC has maps_to_ac matching AC-1/AC-2 and a verify command."
+        },
+        {
+          "n": 5,
+          "name": "STABLE REQUIREMENT IDS",
+          "points": 5,
+          "max": 5,
+          "reason": "AC IDs AC-1..AC-2 and TC IDs TC-1..TC-4 are contiguous and well-formed; the requirement_contract requirements[] is a complete flattened projection of the acceptance_criteria + test_criteria (same IDs, tiers, verify). All rules satisfied."
+        },
+        {
+          "n": 6,
+          "name": "GUARDRAILS",
+          "points": 7,
+          "max": 7,
+          "reason": "10 explicit repo-relative paths in write_allowed, no globs. write_prohibited is populated with 3 named paths and reasons."
+        },
+        {
+          "n": 7,
+          "name": "DESIGN",
+          "points": 0,
+          "max": 10,
+          "reason": "No credit possible: the closed task schema (kb-outcome-task-v1.schema.json) has no `design` property and additionalProperties:false, so this rubric row is structurally unfilfillable in this record shape. The substantive design intent (the ProvenanceHeader shared-with-public-reader pattern) IS documented where the schema permits it — reading_list (PRIMARY PATTERN entry on packages/web/server/device/mcp.ts plus the ProvenanceHeader focus line) and the critical_constraints/deliverables prose — but the rubric's required design.references/pattern/pattern_source fields cannot be expressed. 0/10."
+        },
+        {
+          "n": 8,
+          "name": "VERIFICATION GATES",
+          "points": 15,
+          "max": 15,
+          "reason": "Every AC has an exact, executable Playwright command in its verify field, and each asserts a concrete seeded observable (the literal `writer not recorded (before the split)`, the names `fulcrum`/`laptop`) rather than an exit code. No `Exit 0`-only gates."
+        },
+        {
+          "n": 9,
+          "name": "AGENT ASSIGNMENT",
+          "points": 5,
+          "max": 5,
+          "reason": "planner/implementer/reviewer all named (nextjs-planner / nextjs-implementer / nextjs-reviewer) with `proposed_by` and `effort_why` rationale."
+        },
+        {
+          "n": 10,
+          "name": "POINTS",
+          "points": 5,
+          "max": 5,
+          "reason": "`points: 5` is in the Fibonacci set {1,2,3,5,8,13}; no sizing_rationale needed since 5 != 13."
+        },
+        {
+          "n": 11,
+          "name": "CODING STANDARDS",
+          "points": 0,
+          "max": 5,
+          "reason": "No credit possible: the closed task schema has no `coding_standards` property and additionalProperties:false, so this rubric row is structurally unfilfillable in this record shape. Equivalent guidance (the repo's React/Next.js/theme rules) lives outside the task record in brain/docs/REACT-RULES.md and the project AGENTS.md, which any implementer reads by default, but the rubric's required per-task coding_standards array cannot be expressed. 0/5."
+        },
+        {
+          "n": 12,
+          "name": "TEST TIER COMPLIANCE",
+          "points": 10,
+          "max": 10,
+          "reason": "PRIMARY AC (AC-1) is test_tier e2e (integration/e2e satisfied), every AC has a test_tier in the requirement_contract projection (where the schema places proof fields), no unit-tier ACs to justify, and every behavioral AC scenario passes validate_scenario with zero CRITICAL (public_api seed, concrete literals, non-empty must_not_observe, negative_control, non-degenerate). 10/10."
+        }
+      ],
+      "reasons": [
+        "The only losses are DESIGN (0/10) and CODING STANDARDS (0/5) — 15 points — and both are structurally unfilfillable in this record shape: the closed task schema has no `design` and no `coding_standards` property and disallows additional properties, so a planner cannot add either.",
+        "Everything the schema CAN express is strong: 13/13 constraints, 20/20 AC shape (GWT + scenario), 10/10 test criteria, 5/5 stable IDs, 7/7 explicit write_allowed paths, 15/15 verification gates asserting concrete seeded values against the real door, 5/5 agent assignment, 5/5 points, 10/10 test-tier compliance (e2e PRIMARY, scenarios pass validate_scenario).",
+        "The behavioral proof is production-grade — real-form sign-in to the real rehearsal cockpit, the door's own `writer` field read live, the exact pre-split literal asserted before AND after a second client's edit, and a negative_control naming the stub/disconnected failure modes."
+      ],
+      "must_change": [
+        "Nothing that the closed task schema (kb-outcome-task-v1.schema.json) permits would move either zero row: there is no `design` and no `coding_standards` property and additionalProperties is false, so a planner cannot add them to the record. The only in-schema lever for DESIGN is reading_list, which is already populated (PRIMARY PATTERN on packages/web/server/device/mcp.ts and the ProvenanceHeader focus line) and would not change the rubric's structural 0. Leave the record as it is, or widen the schema to admit `design` and `coding_standards` if these rows are meant to be filfillable."
+      ]
+    }
+  }
+}

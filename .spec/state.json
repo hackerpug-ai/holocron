@@ -2,7 +2,7 @@
   "schema": "kb-outcome-state/v1",
   "project": "holocron",
   "home_branch": "main",
-  "revision": 17,
+  "revision": 20,
   "outcomes": [
     {
       "id": "oc-key-opens-door",
@@ -4308,7 +4308,13 @@
             "gate": false,
             "base_branch": "main"
           }
-        ]
+        ],
+        "planning": {
+          "rubric": {
+            "path": ".spec/outcomes/oc-hive-on-inference1/rubric.json",
+            "sha256": "5c6dc2065e8da8f12c5ad62023abddaf3ef4632d205bf93b2b2a3943dc28c92b"
+          }
+        }
       }
     },
     {
@@ -6229,7 +6235,13 @@
         },
         "journey_proofs": [],
         "blocked_flows": [],
-        "redhat_threshold": ["MEDIUM"]
+        "redhat_threshold": ["MEDIUM"],
+        "planning": {
+          "rubric": {
+            "path": ".spec/outcomes/oc-move-known-worked/rubric.json",
+            "sha256": "6f2872887093d93f0ab1949fc0ed939548b5e4c7d0a63804d1ff526656648d15"
+          }
+        }
       }
     },
     {
@@ -9079,7 +9091,13 @@
           "version": "1"
         },
         "journey_proofs": [],
-        "blocked_flows": []
+        "blocked_flows": [],
+        "planning": {
+          "rubric": {
+            "path": ".spec/outcomes/oc-library-writer/rubric.json",
+            "sha256": "f4074c6628266a6e6242d22638ca54a0cc6207fc544e457e27cfa450b4d2654e"
+          }
+        }
       }
     },
     {
@@ -10627,6 +10645,30 @@
       "kind": "tasks",
       "reason": "planned 7 tasks for oc-hive-on-inference1",
       "revision": 17,
+      "changed": ["oc-hive-on-inference1"]
+    },
+    {
+      "at": "2026-11-13T02:33:43Z",
+      "by": "kb-outcome-tasks-plan",
+      "kind": "tasks",
+      "reason": "planned 2 tasks for oc-move-known-worked",
+      "revision": 18,
+      "changed": ["oc-move-known-worked"]
+    },
+    {
+      "at": "2026-11-13T02:33:44Z",
+      "by": "kb-outcome-tasks-plan",
+      "kind": "tasks",
+      "reason": "planned 5 tasks for oc-library-writer",
+      "revision": 19,
+      "changed": ["oc-library-writer"]
+    },
+    {
+      "at": "2026-11-13T02:33:44Z",
+      "by": "kb-outcome-tasks-plan",
+      "kind": "tasks",
+      "reason": "planned 7 tasks for oc-hive-on-inference1",
+      "revision": 20,
       "changed": ["oc-hive-on-inference1"]
     }
   ],

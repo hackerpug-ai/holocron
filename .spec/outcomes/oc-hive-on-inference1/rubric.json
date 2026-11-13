@@ -1,0 +1,720 @@
+{
+  "schema": "kb-outcome-rubric/v1",
+  "outcome": "oc-hive-on-inference1",
+  "maximum": 115,
+  "task_contract_sha256": "c9ed6e76e8eab0beb1be6bcae57e2e57fe61a4e0397b8400ad7baa0b52351c2c",
+  "rubric": "brain docs/kanban/SCORING-RUBRIC-v1.md",
+  "scored_on": "2026-11-12",
+  "basis": "Each rubric section is judged against the record field the task-planning skill maps it to. DESIGN and CODING STANDARDS score 0 on every task because kb-outcome-task/v1 has no field for either, so 100 is the highest score a record can reach.",
+  "not_scored": [],
+  "not_scored_why": null,
+  "scores": {
+    "OPS-001": {
+      "score": 100,
+      "maximum": 115,
+      "threshold": 80,
+      "verdict": "pass",
+      "floor": "pass",
+      "scorer": "mcp-reviewer",
+      "source": ".tmp/kb-outcome-tasks-plan/scores/mcp-reviewer.round2.json",
+      "sections": [
+        {
+          "n": 1,
+          "name": "CRITICAL CONSTRAINTS",
+          "points": 13,
+          "max": 13,
+          "reason": "9 statements across the tiers (5 in critical_constraints mixing NEVER/STRICTLY, 3 MUST in always, 1 STRICTLY ask_first) — above the >=3 bar. The never-delete-before-verified-save rule, the exact two-path delete scope with the hive cluster kept, and the never-print-.env-secrets rule are stated first and concretely."
+        },
+        {
+          "n": 2,
+          "name": "SPECIFICATION",
+          "points": 10,
+          "max": 10,
+          "reason": "`outcome` is a non-empty end-state sentence (7 commits + 47 stashes saved and proven complete before exactly the two named paths are deleted, cluster kept) and `done_when` is a non-empty machine-checkable success state (`git bundle verify ... is ok`, stash count 47, `deleted`, `refused`) whose test line now names the real locked flow FLOW-HIVE01-retire-leftover."
+        },
+        {
+          "n": 3,
+          "name": "ACCEPTANCE CRITERIA",
+          "points": 20,
+          "max": 20,
+          "reason": "AC-1 is the [PRIMARY] owner of the one owned flow (flow_ref FLOW-HIVE01-retire-leftover resolves exactly to the locked human flow; verify byte-identical to its run_cmd); AC-2 (delete scope) and AC-3 (refuse unverified) are the same verification's bounding edges. All ACs have given/when/then with verify/test_file/test_function in the contract projection, and every behavioral AC carries a full scenario."
+        },
+        {
+          "n": 4,
+          "name": "TEST CRITERIA",
+          "points": 10,
+          "max": 10,
+          "reason": "4 TCs, no conditional language anywhere, every TC maps to an existing AC (AC-1, AC-1, AC-2, AC-3) and carries an exact verify command."
+        },
+        {
+          "n": 5,
+          "name": "STABLE REQUIREMENT IDS",
+          "points": 5,
+          "max": 5,
+          "reason": "AC-1..AC-3, TC-1..TC-4 well-formed, contiguous, no dupes; the 7-row requirements[] is consistent with the acceptance criteria and test criteria."
+        },
+        {
+          "n": 6,
+          "name": "GUARDRAILS",
+          "points": 7,
+          "max": 7,
+          "reason": "3 explicit repo-relative write_allowed paths (top-level and mirrored in contract guardrails), no globs; write_prohibited names 2 paths with reasons."
+        },
+        {
+          "n": 7,
+          "name": "DESIGN",
+          "points": 0,
+          "max": 10,
+          "reason": "Backend/host-housekeeping tooling (a TS core and an ssh/hc-exec shell wrapper), no UI surface and no PRD design_ref — rubric scores 0 here and keeps the 115 denominator."
+        },
+        {
+          "n": 8,
+          "name": "VERIFICATION GATES",
+          "points": 15,
+          "max": 15,
+          "reason": "Every AC has an exact command (PLATFORM_IT=1 pnpm -C packages/platform exec vitest run --project integration ... -t <test_function>, byte-identical to the locked run_cmd) asserting seeded observables — `git bundle verify` reading `is ok`, a stash count of exactly 47, `deleted` with the cluster folder still present, `refused` with every path untouched — never a bare exit code."
+        },
+        {
+          "n": 9,
+          "name": "AGENT ASSIGNMENT",
+          "points": 5,
+          "max": 5,
+          "reason": "planner mcp-planner / implementer mcp-implementer / reviewer mcp-reviewer with proposed_by and an effort_why rationale that names blast_radius (irreversible delete) as the driver."
+        },
+        {
+          "n": 10,
+          "name": "POINTS",
+          "points": 5,
+          "max": 5,
+          "reason": "5 is in the Fibonacci set; not 13, so no sizing_rationale required."
+        },
+        {
+          "n": 11,
+          "name": "CODING STANDARDS",
+          "points": 0,
+          "max": 5,
+          "reason": "No `coding_standards` field present (not expressible in kb-outcome-task/v1); reading_list paths are implementation references, not standards docs. Lost all 5."
+        },
+        {
+          "n": 12,
+          "name": "TEST TIER COMPLIANCE",
+          "points": 10,
+          "max": 10,
+          "reason": "PRIMARY AC-1 is integration, all ACs carry test_tier (integration), no unit tiers, and all three scenarios pass validate_scenario.py with exit 0 / zero violations again in round 2 (real cli seed of a 7-commit/47-stash git world, concrete counts and literals, negative controls naming delete-before-verify, over-broad rm and always-ok stubs)."
+        }
+      ],
+      "reasons": [
+        "The safety property is properly bounded: the irreversible delete is gated behind a proven save with concrete oracles (bundle `is ok` + stash count 47 + before/after existence checks), the fixture world is seeded by the real `git` binary, and tests are forbidden from rehearsing on real inference1 paths.",
+        "Correction #2 is carried as asked: done_when[3] now reads `The retire test (FLOW-HIVE01-retire-leftover, OPS-001-DELETE-SCOPE, OPS-001-REFUSE-UNVERIFIED)` and IO-OPS-001-RETIRE's completion_rule now names `the locked command for FLOW-HIVE01-retire-leftover` — both match the locked flow id and test function exactly, so the round-1 naming drift is gone.",
+        "Nothing else moved and no rubric row changes: the two structural rows (DESIGN 0 backend-only, CODING STANDARDS 0 absent) remain the only losses — effective 100/105 against the 80/105 backend bar."
+      ],
+      "must_change": []
+    },
+    "OPS-002": {
+      "score": 100,
+      "maximum": 115,
+      "threshold": 80,
+      "verdict": "pass",
+      "floor": "pass",
+      "scorer": "mcp-reviewer",
+      "source": ".tmp/kb-outcome-tasks-plan/scores/mcp-reviewer.round2.json",
+      "sections": [
+        {
+          "n": 1,
+          "name": "CRITICAL CONSTRAINTS",
+          "points": 13,
+          "max": 13,
+          "reason": "9 statements across the tiers (5 in critical_constraints mixing NEVER/MUST/STRICTLY, 3 MUST in always, 1 STRICTLY ask_first) — above the >=3 bar. The never-restart-from-a-test rule, the reboot-proven-by-advanced-boot-identity rule, and the never-rewrite-hive-read-answer rule are all explicit."
+        },
+        {
+          "n": 2,
+          "name": "SPECIFICATION",
+          "points": 10,
+          "max": 10,
+          "reason": "`outcome` is a non-empty end-state sentence (across a real restart the reboot is proven by an advanced boot identity and holo hive status|deliveries are relayed naming the same waiting deliveryId) and `done_when` is a non-empty machine-checkable success state whose test line now names the real locked flow FLOW-HIVE01-reboot-proof."
+        },
+        {
+          "n": 3,
+          "name": "ACCEPTANCE CRITERIA",
+          "points": 20,
+          "max": 20,
+          "reason": "AC-1 is the [PRIMARY] owner of the one owned flow (flow_ref FLOW-HIVE01-reboot-proof resolves exactly to the locked human flow; verify byte-identical to its run_cmd); AC-2 (fail-closed no-reboot) and AC-3 (verbatim relay) are the same verification's bounding edges. All ACs have given/when/then with verify/test_file/test_function in the contract projection and every behavioral AC carries a full scenario."
+        },
+        {
+          "n": 4,
+          "name": "TEST CRITERIA",
+          "points": 10,
+          "max": 10,
+          "reason": "4 TCs, no conditional language, every TC maps to an existing AC (AC-1, AC-1, AC-2, AC-3) with a non-empty verify command."
+        },
+        {
+          "n": 5,
+          "name": "STABLE REQUIREMENT IDS",
+          "points": 5,
+          "max": 5,
+          "reason": "AC-1..AC-3, TC-1..TC-4 well-formed, contiguous, no dupes; requirements[] is a consistent flattened projection of the ACs and TCs."
+        },
+        {
+          "n": 6,
+          "name": "GUARDRAILS",
+          "points": 7,
+          "max": 7,
+          "reason": "3 explicit repo-relative write_allowed paths (mirrored in contract guardrails), no globs; write_prohibited names 2 paths with reasons (packages/archive, and hive-read.ts whose answer shape must be relayed, not rewritten)."
+        },
+        {
+          "n": 7,
+          "name": "DESIGN",
+          "points": 0,
+          "max": 10,
+          "reason": "Backend/host-ops tooling (reboot-reading core + operator shell wrapper), no UI surface and no PRD design_ref — rubric scores 0 here and keeps the 115 denominator."
+        },
+        {
+          "n": 8,
+          "name": "VERIFICATION GATES",
+          "points": 15,
+          "max": 15,
+          "reason": "Every AC has an exact command (PLATFORM_IT=1 ... vitest run --project integration ... -t <test_function>, byte-identical to the locked run_cmd) asserting seeded observables — after > before boot time, the same deliveryId still `waiting`, `did not reboot` on identical boot times, relayed state/pid or the named refusal `hive_not_installed` — never a bare exit code."
+        },
+        {
+          "n": 9,
+          "name": "AGENT ASSIGNMENT",
+          "points": 5,
+          "max": 5,
+          "reason": "planner mcp-planner / implementer mcp-implementer / reviewer mcp-reviewer with proposed_by and an effort_why rationale that argues the safety-property blast radius (a false reboot certification) explicitly."
+        },
+        {
+          "n": 10,
+          "name": "POINTS",
+          "points": 5,
+          "max": 5,
+          "reason": "5 is in the Fibonacci set; not 13, so no sizing_rationale required."
+        },
+        {
+          "n": 11,
+          "name": "CODING STANDARDS",
+          "points": 0,
+          "max": 5,
+          "reason": "No `coding_standards` field present (not expressible in kb-outcome-task/v1); reading_list paths are implementation references, not standards docs. Lost all 5."
+        },
+        {
+          "n": 12,
+          "name": "TEST TIER COMPLIANCE",
+          "points": 10,
+          "max": 10,
+          "reason": "PRIMARY AC-1 is integration, all ACs carry test_tier (integration), no unit tiers, and all three scenarios pass validate_scenario.py with exit 0 / zero violations again in round 2 (real recorded_external seed of real-format boot records and real holo hive answers, concrete comparisons after > before / before == after, negative controls naming hardcoded verdicts and stubbed status)."
+        }
+      ],
+      "reasons": [
+        "The fail-closed design is exactly right for this surface: a reboot is only claimed on an advanced boot identity, an unchanged identity must report `did not reboot`, and the readback is a byte-faithful relay of the real `holo hive status|deliveries` answer — the three cases bound each other against false claims and dead relays.",
+        "Correction #2 is carried as asked: done_when[3] now reads `The reboot test (FLOW-HIVE01-reboot-proof, OPS-002-NO-REBOOT-DETECTED, OPS-002-RELAY-HIVE-STATE)` and IO-OPS-002-REBOOT's completion_rule now names `the locked command for FLOW-HIVE01-reboot-proof` — both match the locked flow id and test function exactly.",
+        "Nothing else moved and no rubric row changes: the two structural rows (DESIGN 0 backend-only, CODING STANDARDS 0 absent) remain the only losses — effective 100/105 against the 80/105 backend bar."
+      ],
+      "must_change": []
+    },
+    "CFW-101": {
+      "score": 100,
+      "maximum": 115,
+      "threshold": 80,
+      "verdict": "pass",
+      "floor": "pass",
+      "scorer": "cloudflare-workers-reviewer",
+      "source": ".tmp/kb-outcome-tasks-plan/scores/cloudflare-workers-reviewer.round2.json",
+      "sections": [
+        {
+          "n": 1,
+          "name": "CRITICAL CONSTRAINTS",
+          "points": 13,
+          "max": 13,
+          "reason": "`critical_constraints` holds 5 explicit never-tier rules (the secret is printed exactly once and never reaches stdout/stderr/log/shell history/any checkout file; it is stored only in the host's `~/fulcrum/hive.env` at mode 0600 and never in `.env` or `secrets.yaml`; the client carries exactly `archive:read,research:operate` and never `archive:write`/`share:manage`/`research:request`; a second run never rotates a live key; the provisioner never touches `pgdata` or any path outside `hive.env`). Well past the 3-statement floor, all concrete and ordered irreversible-first."
+        },
+        {
+          "n": 2,
+          "name": "SPECIFICATION",
+          "points": 10,
+          "max": 10,
+          "reason": "`outcome` (the field the skill maps the template's objective/success-state to) is non-empty, specific and states both the objective and the end state in one sentence: one `fulcrum` client with exactly two scopes, its secret only in `~/fulcrum/hive.env` and never in captured output, and the key admitting exactly its two rights at the door. Not vague — it names the concrete scope string, the concrete file, and the concrete admission behaviour."
+        },
+        {
+          "n": 3,
+          "name": "ACCEPTANCE CRITERIA",
+          "points": 20,
+          "max": 20,
+          "reason": "One [PRIMARY] AC (AC-1) owns the task's single locked flow `FLOW-HIVE01-fulcrum-key-on-host`, plus three bound task-local ACs (AC-2 second-run refusal, AC-3 door scope admission, AC-4 no-leak) — exactly the FEATURE shape of one happy path plus the same use case's bounding/negating edge flows. Every AC row has non-empty `given`/`when`/`then`, and every behavioral AC carries a complete `scenario` in `requirement_contract` under the same id (proof, not claim). Full marks."
+        },
+        {
+          "n": 4,
+          "name": "TEST CRITERIA",
+          "points": 10,
+          "max": 10,
+          "reason": "The contract's `requirements` rows of `type: test_criterion` (TC-1..TC-5) are the task's test criteria. All five are boolean statements with no `should`/`could`/`would`/`might`, each `maps_to_ac` an existing AC (AC-1, AC-1, AC-1, AC-2, AC-3), and each carries a non-empty `verify` naming the exact test file and test function. All four rules satisfied."
+        },
+        {
+          "n": 5,
+          "name": "STABLE REQUIREMENT IDS",
+          "points": 5,
+          "max": 5,
+          "reason": "AC IDs `AC-1..AC-4` and TC IDs `TC-1..TC-5` both match the required patterns, are contiguous from 1 with no gaps or duplicates, and the `requirement_contract.requirements` array is consistent with the `acceptance_criteria` rows (same AC ids, same order) and the test criteria (same TC ids, correctly mapped). Full marks."
+        },
+        {
+          "n": 6,
+          "name": "GUARDRAILS",
+          "points": 7,
+          "max": 7,
+          "reason": "`write_allowed` lists 5 explicit repo-relative paths with a `change` verb each and no globs; `write_prohibited` names 5 explicit protected paths each with a `why`. No wildcard, no bare-glob-without-rationale."
+        },
+        {
+          "n": 7,
+          "name": "DESIGN",
+          "points": 0,
+          "max": 10,
+          "reason": "No field in the record. The closed schema has no `design` property and the skill names no home for the template's design references. Per the rubric this backend-only CLI/provisioner task scores 0 here while the 10 stays in the denominator; no PRD `> **Design reference:**` block exists to thread, so no threading penalty applies."
+        },
+        {
+          "n": 8,
+          "name": "VERIFICATION GATES",
+          "points": 15,
+          "max": 15,
+          "reason": "Every AC's `verify` in `requirement_contract` is an exact, executable command naming the test file and a specific test function (`FLOW-HIVE01-fulcrum-key-on-host`, `CFW101-second-run-refuses-and-never-rotates`, `CFW101-host-key-scopes-at-the-door`, `CFW101-secret-never-reaches-output-or-checkout`) — not a bare `run tests`, and not exit-code-only. Each gate's scenario `must_observe` asserts a seeded observable: 0 captured lines holding the secret, exactly one `fulcrum` row with MAY exactly `read, deliver research`, exactly one `FULCRUM_ARCHIVE_KEY=` line at mode 600, `key_hash`/`key_hint` byte-identical before and after the second run, and `KEY_SCOPE_MISSING` naming `archive:write`/`share:manage` and `fulcrum`. Full marks."
+        },
+        {
+          "n": 9,
+          "name": "AGENT ASSIGNMENT",
+          "points": 5,
+          "max": 5,
+          "reason": "The record carries the planner/implementer/reviewer split (cloudflare-workers-planner / cloudflare-workers-implementer / cloudflare-workers-reviewer) plus `proposed_by`, which is the record's home for the template's AGENT field. All non-empty and the reviewer is not the implementer. Full marks."
+        },
+        {
+          "n": 10,
+          "name": "POINTS",
+          "points": 5,
+          "max": 5,
+          "reason": "`points: 5` is in the closed Fibonacci set {1,2,3,5,8,13}; not a 13, so no `sizing_rationale` is required. The `effort` field (0–3 model-routing index) is a different scale and is not what this row scores."
+        },
+        {
+          "n": 11,
+          "name": "CODING STANDARDS",
+          "points": 0,
+          "max": 5,
+          "reason": "No field in the record. The closed schema has no `coding_standards` property and the skill names no home for it. Scored 0 per the instruction's rule for a section the record has no field for."
+        },
+        {
+          "n": 12,
+          "name": "TEST TIER COMPLIANCE",
+          "points": 10,
+          "max": 10,
+          "reason": "PRIMARY AC-1 is `test_tier: integration` (legal); AC-2..AC-4 are all `integration` too, so no `unit` tier and no `unit_test_justified` needed. Every behavioral AC's `scenario` passes `validate_scenario.py` with zero CRITICAL (verified: 4 scenarios, 0 violations) — each has `seed_method: cli` via the `run_scoped_archive_and_hive_host` fixture, concrete `must_observe` values (not degenerate 0/empty-only), non-empty `must_not_observe`, a `negative_control` naming stub/echo/rotate failure modes, and `evidence` + `build_proof` blocks. Full marks."
+        }
+      ],
+      "reasons": [
+        "Re-scored on the record's actual field map: `outcome` stands in for specification, `requirement_contract.requirements` rows of type test_criterion stand in for the test-criteria array and carry each AC's proof (`verify`, `test_file`, `test_function`, `test_tier`, `scenario`), and `write_allowed`/`write_prohibited`/`reading_list`/`review` carry guardrails and standards. With content judged there, the task clears 80 comfortably.",
+        "The two remaining zeros (DESIGN, CODING STANDARDS) are structural: the closed schema has no `design` or `coding_standards` property, so there is no field in the record — the rubric's own backend-only rule for DESIGN also lands at 0/10 here.",
+        "What earned the marks on quality, not just presence: every gate asserts a seeded literal (the exact MAY string `read, deliver research`, exactly one `FULCRUM_ARCHIVE_KEY=` line at mode 600, byte-identical `key_hash`/`key_hint` after a second run, `KEY_SCOPE_MISSING` naming both the scope and `fulcrum`), and the scenarios pass `validate_scenario.py` clean."
+      ],
+      "must_change": []
+    },
+    "HIVH-001": {
+      "score": 100,
+      "maximum": 115,
+      "threshold": 80,
+      "verdict": "pass",
+      "floor": "pass",
+      "scorer": "mastra-reviewer",
+      "source": ".tmp/kb-outcome-tasks-plan/scores/mastra-reviewer.json",
+      "sections": [
+        {
+          "n": 1,
+          "name": "CRITICAL CONSTRAINTS",
+          "points": 13,
+          "max": 13,
+          "reason": "Five critical-constraint statements (NEVER systemctl on macOS, NEVER Docker Postgres, NEVER delete the OPS-001 paths, the settings reader MUST read FULCRUM_ARCHIVE_KEY without printing, STRICTLY write_allowed only) — >=3 across MUST/NEVER/STRICTLY. Full 13."
+        },
+        {
+          "n": 2,
+          "name": "SPECIFICATION",
+          "points": 10,
+          "max": 10,
+          "reason": "outcome (success_state) and context.current_state/gap (objective) both non-empty and specific to the inference1 launchd + native-Postgres bring-up. Verified readHiveSettings currently does NOT read FULCRUM_ARCHIVE_KEY and hive-lifecycle.ts still calls systemctl, so the stated gap is real."
+        },
+        {
+          "n": 3,
+          "name": "ACCEPTANCE CRITERIA",
+          "points": 20,
+          "max": 20,
+          "reason": "One PRIMARY AC-1 owns the single flow FLOW-HIVE01-host-launchd-lifecycle (the task's one verification: host lifecycle happy path + reboot edge). The contract's AC carries given/when/then + verify + a complete scenario. All required fields present."
+        },
+        {
+          "n": 4,
+          "name": "TEST CRITERIA",
+          "points": 10,
+          "max": 10,
+          "reason": "Five TCs (TC-1..TC-5) in the contract; no conditional language (should/could/would/might) in any statement; every TC maps_to_ac=AC-1 and carries a non-empty verify command."
+        },
+        {
+          "n": 5,
+          "name": "STABLE REQUIREMENT IDS",
+          "points": 5,
+          "max": 5,
+          "reason": "AC-1 and TC-1..TC-5 match ^AC-[1-9]\\d*$ / ^TC-[1-9]\\d*$, contiguous from 1 with no gaps or duplicates; requirements[] flattened and consistent with the ACs and TCs."
+        },
+        {
+          "n": 6,
+          "name": "GUARDRAILS",
+          "points": 7,
+          "max": 7,
+          "reason": "Seven explicit write_allowed paths (hive-lifecycle.ts, hive.ts, hive/main.ts, two new launchd plists, hive-host-prepare.sh, the test) — no globs. write_prohibited names the OPS-001 leftovers and packages/archive/**. Full 7."
+        },
+        {
+          "n": 7,
+          "name": "DESIGN",
+          "points": 0,
+          "max": 10,
+          "reason": "n/a — backend/CLI/infra task with no UI surface and no matching PRD design_ref. Per the rubric's backend-only rule this scores 0 but stays in the 115 denominator (80/105 effective). Not a task defect."
+        },
+        {
+          "n": 8,
+          "name": "VERIFICATION GATES",
+          "points": 15,
+          "max": 15,
+          "reason": "Every AC's verify is a specific vitest command naming the test file and -t FLOW-HIVE01-host-launchd-lifecycle (not a generic 'run tests'). The scenario's must_observe asserts seeded values (pid equality, semver version, 'idle'/'stopped', 3 ready roles) rather than a bare exit code. Full 15."
+        },
+        {
+          "n": 9,
+          "name": "AGENT ASSIGNMENT",
+          "points": 5,
+          "max": 5,
+          "reason": "implementer=mastra-implementer is named (proposed_by=mastra-planner, reviewer=mastra-reviewer). Rationale is carried by effort_why + the mastra-* domain-expert dispatch convention for backend/agent-platform work. No dedicated agent_rationale field, but the assignment and its justification are both present in substance."
+        },
+        {
+          "n": 10,
+          "name": "POINTS",
+          "points": 5,
+          "max": 5,
+          "reason": "points=5 is in the closed Fibonacci set {1,2,3,5,8,13}. Not 13, so no sizing_rationale required. Full 5."
+        },
+        {
+          "n": 11,
+          "name": "CODING STANDARDS",
+          "points": 0,
+          "max": 5,
+          "reason": "No coding_standards field — no repo-relative standards-doc path listed (e.g. brain/docs/COMPOSITION-PATTERNS.md). Rubric scores missing/empty as 0."
+        },
+        {
+          "n": 12,
+          "name": "TEST TIER COMPLIANCE",
+          "points": 10,
+          "max": 10,
+          "reason": "PRIMARY AC-1 test_tier=e2e; the single behavioral AC has a test_tier; no unit ACs; the AC's scenario passes validate_scenario with zero CRITICAL (seed_method public_api, concrete must_observe, must_not_observe naming the empty/Docker/systemd states, negative_control naming 5 stub forms). Full 10."
+        }
+      ],
+      "reasons": [
+        "Real-host scenario (launchd LaunchAgent + native Postgres 18 + real reboot over ssh) with seeded must_observe values — pid equality, semver, 'idle'/'stopped', 3 ready roles. A hardcoded-stub status is caught by the pid check and the 'no systemctl / no Docker' must_not_observe.",
+        "All AC/TC fields complete: 1 PRIMARY AC owning FLOW-HIVE01-host-launchd-lifecycle + 5 mapped TCs; validate_scenario exit 0; context gap verified real against the code (systemctl still present, FULCRUM_ARCHIVE_KEY not yet read).",
+        "Lost 15: DESIGN 0 (backend-only, no PRD design_ref) and CODING STANDARDS 0 (field missing) — the only gaps, both systematic across the set rather than task-specific defects."
+      ],
+      "must_change": []
+    },
+    "HIVH-002": {
+      "score": 100,
+      "maximum": 115,
+      "threshold": 80,
+      "verdict": "pass",
+      "floor": "pass",
+      "scorer": "mastra-reviewer",
+      "source": ".tmp/kb-outcome-tasks-plan/scores/mastra-reviewer.json",
+      "sections": [
+        {
+          "n": 1,
+          "name": "CRITICAL CONSTRAINTS",
+          "points": 13,
+          "max": 13,
+          "reason": "Four critical-constraint statements (NEVER hardcode a machine/port/model, NEVER give the router a network address, the task writes only holocron files, the router serves EXACTLY the three roles and never a router address). >=3 carry a MUST/NEVER/STRICTLY marker. Full 13."
+        },
+        {
+          "n": 2,
+          "name": "SPECIFICATION",
+          "points": 10,
+          "max": 10,
+          "reason": "outcome and context.current_state/gap both non-empty and specific to the router boot launch job and the three-role/both-minis serving. The gap is real (the router is a hand-started process on 4546 with no boot job)."
+        },
+        {
+          "n": 3,
+          "name": "ACCEPTANCE CRITERIA",
+          "points": 20,
+          "max": 20,
+          "reason": "One PRIMARY AC-1 owns the single flow FLOW-HIVE01-router-roles-both-minis. Contract AC carries given/when/then + verify + complete scenario. All required fields present."
+        },
+        {
+          "n": 4,
+          "name": "TEST CRITERIA",
+          "points": 10,
+          "max": 10,
+          "reason": "Four TCs (TC-1..TC-4), no conditional language, each maps_to_ac=AC-1 with a non-empty verify."
+        },
+        {
+          "n": 5,
+          "name": "STABLE REQUIREMENT IDS",
+          "points": 5,
+          "max": 5,
+          "reason": "AC-1 and TC-1..TC-4 contiguous from 1, no gaps/duplicates; requirements[] consistent."
+        },
+        {
+          "n": 6,
+          "name": "GUARDRAILS",
+          "points": 7,
+          "max": 7,
+          "reason": "Three explicit write_allowed paths (the router plist, hive-router-prepare.sh, the test) — no globs. write_prohibited protects hive-host-prepare.sh, the fleet document, and check-role-only. Full 7."
+        },
+        {
+          "n": 7,
+          "name": "DESIGN",
+          "points": 0,
+          "max": 10,
+          "reason": "n/a — backend/infra task with no UI surface and no PRD design_ref match. Scores 0 per the backend-only rule, stays in the 115 denominator."
+        },
+        {
+          "n": 8,
+          "name": "VERIFICATION GATES",
+          "points": 15,
+          "max": 15,
+          "reason": "Verify is a specific vitest command naming the test file and -t FLOW-HIVE01-router-roles-both-minis. The scenario's must_observe asserts seeded values (6 deployment rows, HTTP 200 + x-litellm-model-api-base header, launchctl 'state = running'/'enabled = true'), not just exit 0. Full 15."
+        },
+        {
+          "n": 9,
+          "name": "AGENT ASSIGNMENT",
+          "points": 5,
+          "max": 5,
+          "reason": "implementer=mastra-implementer named; rationale carried by effort_why + the mastra-* backend dispatch convention. Assignment and justification both present."
+        },
+        {
+          "n": 10,
+          "name": "POINTS",
+          "points": 5,
+          "max": 5,
+          "reason": "points=3 is in the Fibonacci set. Not 13. Full 5."
+        },
+        {
+          "n": 11,
+          "name": "CODING STANDARDS",
+          "points": 0,
+          "max": 5,
+          "reason": "No coding_standards field. Rubric scores missing as 0."
+        },
+        {
+          "n": 12,
+          "name": "TEST TIER COMPLIANCE",
+          "points": 10,
+          "max": 10,
+          "reason": "PRIMARY AC-1 test_tier=e2e; the single AC has a test_tier; no unit ACs; scenario passes validate_scenario with zero CRITICAL (concrete counts/api_base patterns, must_not_observe naming the empty model list and non-loopback listener, negative_control naming 5 stub forms). Full 10."
+        }
+      ],
+      "reasons": [
+        "Concrete router scenario (6 /model/info deployment rows across 2 minis, a 200 divergent chat call with x-litellm-model-api-base naming a mini, launchctl print after a real reboot) — a hardcoded /model/info stub is caught by the header and reboot checks.",
+        "1 PRIMARY AC owning FLOW-HIVE01-router-roles-both-minis + 4 mapped TCs; 3 explicit write_allowed paths; the renderer's real code (scripts/hive-router-config.ts) verified to exist and refuse a role served by no pool machine.",
+        "Lost 15: backend-only DESIGN 0 + missing CODING STANDARDS 0 — the same two systematic gaps as the rest of the set."
+      ],
+      "must_change": []
+    },
+    "HIVH-003": {
+      "score": 100,
+      "maximum": 115,
+      "threshold": 80,
+      "verdict": "pass",
+      "floor": "pass",
+      "scorer": "mastra-reviewer",
+      "source": ".tmp/kb-outcome-tasks-plan/scores/mastra-reviewer.json",
+      "sections": [
+        {
+          "n": 1,
+          "name": "CRITICAL CONSTRAINTS",
+          "points": 13,
+          "max": 13,
+          "reason": "Four critical-constraint statements (NEVER let the run reach the archive, NEVER change the deliveryId, NEVER write a run/delivery row by SQL, STRICTLY served_by names only pool machines). >=3 across MUST/NEVER/STRICTLY. Full 13."
+        },
+        {
+          "n": 2,
+          "name": "SPECIFICATION",
+          "points": 10,
+          "max": 10,
+          "reason": "outcome and context.current_state/gap both non-empty and specific to the offline run + delivery durability across restarts. The gap is real (commit-run.ts and deliver.ts exist but have never run on the real host)."
+        },
+        {
+          "n": 3,
+          "name": "ACCEPTANCE CRITERIA",
+          "points": 20,
+          "max": 20,
+          "reason": "One PRIMARY AC-1 owns the single flow FLOW-HIVE01-offline-run-survives-restarts. Contract AC carries given/when/then + verify + complete scenario. All required fields present."
+        },
+        {
+          "n": 4,
+          "name": "TEST CRITERIA",
+          "points": 10,
+          "max": 10,
+          "reason": "Four TCs (TC-1..TC-4), no conditional language, each maps_to_ac=AC-1 with a non-empty verify."
+        },
+        {
+          "n": 5,
+          "name": "STABLE REQUIREMENT IDS",
+          "points": 5,
+          "max": 5,
+          "reason": "AC-1 and TC-1..TC-4 contiguous from 1, no gaps/duplicates; requirements[] consistent."
+        },
+        {
+          "n": 6,
+          "name": "GUARDRAILS",
+          "points": 7,
+          "max": 7,
+          "reason": "Two explicit write_allowed paths (the test + its offline-run-corpus harness) — no globs. write_prohibited protects deliver.ts, commit-run.ts, the archive, and the OPS-001 leftover DB. Full 7."
+        },
+        {
+          "n": 7,
+          "name": "DESIGN",
+          "points": 0,
+          "max": 10,
+          "reason": "n/a — backend/test task with no UI surface and no PRD design_ref match. Scores 0 per the backend-only rule."
+        },
+        {
+          "n": 8,
+          "name": "VERIFICATION GATES",
+          "points": 15,
+          "max": 15,
+          "reason": "Verify is a specific vitest command naming the test file and -t FLOW-HIVE01-offline-run-survives-restarts. The scenario's must_observe asserts seeded values (waiting=1, reason ARCHIVE_UNREACHABLE, deliveryId UUID regex, attempts/backoff row intact), not just exit 0. Full 15."
+        },
+        {
+          "n": 9,
+          "name": "AGENT ASSIGNMENT",
+          "points": 5,
+          "max": 5,
+          "reason": "implementer=mastra-implementer named; rationale in effort_why + the mastra-* backend dispatch convention. Both present."
+        },
+        {
+          "n": 10,
+          "name": "POINTS",
+          "points": 5,
+          "max": 5,
+          "reason": "points=5 is in the Fibonacci set. Not 13. Full 5."
+        },
+        {
+          "n": 11,
+          "name": "CODING STANDARDS",
+          "points": 0,
+          "max": 5,
+          "reason": "No coding_standards field. Rubric scores missing as 0."
+        },
+        {
+          "n": 12,
+          "name": "TEST TIER COMPLIANCE",
+          "points": 10,
+          "max": 10,
+          "reason": "PRIMARY AC-1 test_tier=e2e; the single AC has a test_tier; no unit ACs; scenario passes validate_scenario with zero CRITICAL (UUID regex, attempts>=0 + backoff_until, must_not_observe naming the empty delivery set and the unstable-UUID/SQL-row stubs). Full 10."
+        }
+      ],
+      "reasons": [
+        "Stable-deliveryId scenario — a real run commits a real outbox entry whose deliveryId (UUID regex) survives a stop, a release, a start and two real reboots with attempts/backoff intact. A stub cannot fake UUID stability across real reboots, and SQL-written rows are explicitly excluded.",
+        "1 PRIMARY AC owning FLOW-HIVE01-offline-run-survives-restarts + 4 mapped TCs; 5 negative-control stub forms named; deliver.ts/commit-run.ts verified to exist as the observed-not-rewritten durability code.",
+        "Lost 15: backend-only DESIGN 0 + missing CODING STANDARDS 0 — the same two systematic gaps as the rest of the set."
+      ],
+      "must_change": []
+    },
+    "HIVH-004": {
+      "score": 100,
+      "maximum": 115,
+      "threshold": 80,
+      "verdict": "pass",
+      "floor": "pass",
+      "scorer": "mastra-reviewer",
+      "source": ".tmp/kb-outcome-tasks-plan/scores/mastra-reviewer.json",
+      "sections": [
+        {
+          "n": 1,
+          "name": "CRITICAL CONSTRAINTS",
+          "points": 13,
+          "max": 13,
+          "reason": "Four critical-constraint statements (STRICTLY writes only the models repo, NEVER remove an existing role/machine, the role MUST be named exactly embed, the document stays renderable). >=3 carry MUST/NEVER/STRICTLY markers. Full 13."
+        },
+        {
+          "n": 2,
+          "name": "SPECIFICATION",
+          "points": 10,
+          "max": 10,
+          "reason": "outcome and context.current_state/gap both non-empty and specific to the fleet document serving the three roles from both minis. The gap is real (the current fleet.json serves those roles only from the laptop, and the embedding role is named qwen3-embedding not embed)."
+        },
+        {
+          "n": 3,
+          "name": "ACCEPTANCE CRITERIA",
+          "points": 20,
+          "max": 20,
+          "reason": "One PRIMARY AC-1 (a command/manual verification row, flow_ref null) with given/when/then + verify + a complete scenario. All required fields present. The GWT + scenario shape is FEATURE-like, which is why this CONFIGURATION task is scored on the 115 scale (see notes)."
+        },
+        {
+          "n": 4,
+          "name": "TEST CRITERIA",
+          "points": 10,
+          "max": 10,
+          "reason": "Four TCs (TC-1..TC-4), no conditional language, each maps_to_ac=AC-1 with a non-empty verify."
+        },
+        {
+          "n": 5,
+          "name": "STABLE REQUIREMENT IDS",
+          "points": 5,
+          "max": 5,
+          "reason": "AC-1 and TC-1..TC-4 contiguous from 1, no gaps/duplicates; requirements[] consistent."
+        },
+        {
+          "n": 6,
+          "name": "GUARDRAILS",
+          "points": 7,
+          "max": 7,
+          "reason": "Two explicit write_allowed paths (fleet/fleet.json, the pytest) — no globs. write_prohibited protects packages/platform/** and packages/archive/**. Full 7."
+        },
+        {
+          "n": 7,
+          "name": "DESIGN",
+          "points": 0,
+          "max": 10,
+          "reason": "n/a — configuration/document task with no UI surface and no PRD design_ref match. Scores 0 per the backend-only rule."
+        },
+        {
+          "n": 8,
+          "name": "VERIFICATION GATES",
+          "points": 15,
+          "max": 15,
+          "reason": "Verify is a specific pytest command naming the test file and -k test_fleet_serves_three_roles_from_both_minis. The scenario's must_observe asserts seeded values (role keys + kind 'embedding', serves maps length>=3, renderer output 3 roles/6 deployments, a deliberate no-pool-machine role causing a non-zero exit), not just exit 0. Full 15."
+        },
+        {
+          "n": 9,
+          "name": "AGENT ASSIGNMENT",
+          "points": 5,
+          "max": 5,
+          "reason": "implementer=mastra-implementer named (with repo=models); rationale in effort_why + the dispatch convention. Both present."
+        },
+        {
+          "n": 10,
+          "name": "POINTS",
+          "points": 5,
+          "max": 5,
+          "reason": "points=2 is in the Fibonacci set. Not 13. Full 5."
+        },
+        {
+          "n": 11,
+          "name": "CODING STANDARDS",
+          "points": 0,
+          "max": 5,
+          "reason": "No coding_standards field. Rubric scores missing as 0."
+        },
+        {
+          "n": 12,
+          "name": "TEST TIER COMPLIANCE",
+          "points": 10,
+          "max": 10,
+          "reason": "PRIMARY AC-1 test_tier=integration (fitting a config-document change exercised through the real loader + renderer); the single AC has a test_tier; no unit ACs; scenario passes validate_scenario with zero CRITICAL (concrete role keys/serves counts, must_not_observe naming the empty serves map and the hand-edited-fixture mock, negative_control naming 5 stub forms). Full 10."
+        }
+      ],
+      "reasons": [
+        "Real fleet.json scenario — loaded by the models repo's real loader and rendered by holocron's real renderer, with concrete role keys ('embed' kind embedding), serves-map counts, and 3 roles/6 deployments. must_not_observe explicitly excludes a hand-edited fixture, so a stub JSON cannot pass.",
+        "1 PRIMARY AC + 4 mapped TCs; PRIMARY test_tier=integration fits the config-document change; validate_scenario exit 0.",
+        "Lost 15: backend-only DESIGN 0 + missing CODING STANDARDS 0. Note task_type=CONFIGURATION does not map cleanly to the rubric's FEATURE/INFRA dichotomy; scored FEATURE-shaped at 115 because the ACs are GWT + scenario (see notes)."
+      ],
+      "must_change": []
+    }
+  }
+}
