@@ -2,7 +2,7 @@
   "schema": "kb-outcome-state/v1",
   "project": "holocron",
   "home_branch": "main",
-  "revision": 12,
+  "revision": 13,
   "outcomes": [
     {
       "id": "oc-key-opens-door",
@@ -1563,7 +1563,7 @@
                 "holocron:HIVH-003",
                 "holocron:OPS-002"
               ],
-              "required_by": ["holocron:HIVH-003"],
+              "required_by": [],
               "recheck_on": ["holocron:OPS-002"],
               "recheck_paths": [
                 "packages/platform/src/cli/commands/hive-lifecycle.ts",
@@ -1916,7 +1916,7 @@
                 "models:HIVH-004",
                 "holocron:OPS-002"
               ],
-              "required_by": ["holocron:HIVH-001", "holocron:HIVH-003"],
+              "required_by": [],
               "recheck_on": ["holocron:OPS-002"],
               "recheck_paths": [
                 "packages/platform/deploy/launchd/fulcrum-hive-router.plist",
@@ -10738,6 +10738,14 @@
       "kind": "tasks",
       "reason": "planned 7 tasks for oc-hive-on-inference1",
       "revision": 12,
+      "changed": ["oc-hive-on-inference1"]
+    },
+    {
+      "at": "2026-11-13T00:51:04Z",
+      "by": "kb-outcome-tasks-plan",
+      "kind": "tasks",
+      "reason": "planned 7 tasks for oc-hive-on-inference1",
+      "revision": 13,
       "changed": ["oc-hive-on-inference1"]
     }
   ],
