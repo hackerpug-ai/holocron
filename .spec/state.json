@@ -2,7 +2,7 @@
   "schema": "kb-outcome-state/v1",
   "project": "holocron",
   "home_branch": "main",
-  "revision": 11,
+  "revision": 12,
   "outcomes": [
     {
       "id": "oc-key-opens-door",
@@ -1179,626 +1179,6 @@
       ],
       "status": "tasked",
       "tasks": {
-        "HIVH-004": {
-          "title": "Serve the hive's three roles from both Mac minis in the fleet document",
-          "type": "CONFIGURATION",
-          "priority": "P0",
-          "points": 2,
-          "planner": "mastra-planner",
-          "implementer": "mastra-implementer",
-          "reviewer": "mastra-reviewer",
-          "proposed_by": "mastra-planner",
-          "runtime_commands": {
-            "test": "python3 -m pytest tests/oc-hive-on-inference1/fleet-roles.test.py -k test_fleet_serves_three_roles_from_both_minis",
-            "verify": "python3 -m pytest tests/oc-hive-on-inference1/fleet-roles.test.py -k test_fleet_serves_three_roles_from_both_minis"
-          },
-          "outcome": "The fleet document ~/models/fleet/fleet.json defines the roles divergent, convergent and embed and has both Mac minis (inference1, inference2) serve each of them in their main server's serves map, so the host router can render the hive's three roles from both minis.",
-          "critical_constraints": [
-            "STRICTLY: this task writes only the models repository (the fleet document and its test). It changes no holocron code and no archive code.",
-            "NEVER remove a role or a machine the fleet already carries beyond adding the hive's three roles to the two minis; `implementer` and the other roles stay served as they are.",
-            "The role must be named exactly `embed` (kind embedding), not `qwen3-embedding`, because the hive's checkHiveRoles reads the literal name `embed`.",
-            "The document stays renderable by holocron's scripts/hive-router-config.ts: every one of the three roles is served by at least one pool machine."
-          ],
-          "done_when": [
-            "The document defines roles divergent, convergent and embed (embed kind embedding).",
-            "inference1's and inference2's main servers each serve divergent, convergent and embed in their serves map.",
-            "bun scripts/hive-router-config.ts --roles < fleet.json prints `convergent divergent embed`.",
-            "The models loader accepts the document and the renderer refuses a role served by no pool machine."
-          ],
-          "acceptance_criteria": [
-            {
-              "id": "AC-1",
-              "name": "The fleet document serves divergent, convergent and embed from both Mac minis",
-              "given": "the real ~/models/fleet/fleet.json in the models repository",
-              "when": "the operator (or CI) loads the document and asserts the roles and the two minis' serves maps, then renders it with holocron's router-config renderer",
-              "then": "the document defines the roles divergent, convergent and embed (embed kind embedding), each served by inference1 and inference2 in their main server's serves map, and the renderer lists the three roles and six deployments",
-              "scenario_summary": "The fleet document is the single source of truth for which machine serves which role; edited so both minis serve the hive's three roles, it is what the host router (HIVH-002) renders.",
-              "tdd_state": "none",
-              "primary": true
-            }
-          ],
-          "write_allowed": [
-            {
-              "path": "fleet/fleet.json",
-              "change": "MODIFY"
-            },
-            {
-              "path": "tests/oc-hive-on-inference1/fleet-roles.test.py",
-              "change": "NEW"
-            }
-          ],
-          "write_prohibited": [
-            {
-              "path": "packages/platform/**",
-              "why": "holocron code is the other tasks'; this task writes only the models repo"
-            },
-            {
-              "path": "packages/archive/**",
-              "why": "no archive change in the fleet document work"
-            }
-          ],
-          "always": [
-            "Every assertion runs against the real ~/models/fleet/fleet.json and the real renderer \u2014 never a hand-edited fixture document.",
-            "Keep the role name exactly `embed` (kind embedding); the hive reads that literal name.",
-            "Commit with all hooks green; never `--no-verify`."
-          ],
-          "ask_first": [
-            "Before removing a role or a machine the fleet already carries, or before changing a role's weights/size."
-          ],
-          "deliverables": [
-            {
-              "path": "fleet/fleet.json",
-              "change": "MODIFY",
-              "contributes": "both Mac minis (inference1, inference2) serve divergent, convergent and embed in their main server's serves map beside implementer; a role named `embed` (kind embedding) is defined so the hive's role check reads it."
-            },
-            {
-              "path": "tests/oc-hive-on-inference1/fleet-roles.test.py",
-              "change": "NEW",
-              "contributes": "a pytest that loads the real fleet document and asserts the three roles are served by both minis and renderable."
-            }
-          ],
-          "reading_list": [
-            {
-              "path": "fleet/fleet.json",
-              "focus": "the roles map and nodes[inference1|inference2].servers.main.serves maps \u2014 where divergent, convergent and embed are added for both minis (PRIMARY PATTERN)",
-              "primary_pattern": true
-            },
-            {
-              "path": "fleet/config/loader.py",
-              "focus": "how the models repo loads and validates a fleet document (the pytest uses this)"
-            },
-            {
-              "path": "fleet/config/roles.py",
-              "focus": "the role record shape (weights, kind chat|embedding, size_gb)"
-            }
-          ],
-          "out_of_scope": [
-            "Adding or removing a machine from the pool beyond serving the three roles.",
-            "The router's launch job (HIVH-002) and the hive bring-up (HIVH-001).",
-            "Any holocron or archive code."
-          ],
-          "context": {
-            "current_state": "The real ~/models/fleet/fleet.json defines roles divergent and convergent but only the laptop node serves them; the embedding role is named qwen3-embedding (with embed as an alias), not `embed`. The inference1/inference2 nodes serve only implementer, orchestrator and qwen3-embedding. holocron's scripts/hive-router-config.ts renders this document and checkHiveRoles reads exactly divergent, convergent, embed.",
-            "gap": "The fleet document does not serve the hive's three roles (divergent, convergent, embed) from both minis. Without that, the host router (HIVH-002) cannot serve them and holo hive status cannot read router ready roles [convergent, divergent, embed]."
-          },
-          "review": {
-            "must_pass": [
-              "The real fleet.json defines divergent, convergent and embed, and both minis serve each of them.",
-              "bun scripts/hive-router-config.ts --roles < fleet.json prints `convergent divergent embed`.",
-              "The role `embed` is kind embedding; the laptop is not the sole server of any of the three roles.",
-              "Only models-repo files change; holocron and archive are untouched."
-            ],
-            "should_verify": [
-              "The renderer refuses a role served by no pool machine.",
-              "The existing roles (implementer, etc.) are unchanged.",
-              "The pytest loads the document through the models loader, not a raw json parse."
-            ]
-          },
-          "depends_on": [],
-          "covers": ["UC-HIVE-01/AC-4"],
-          "repo": "models",
-          "x-task-domain": {
-            "language": "python",
-            "layer": "infra-ci",
-            "work_type": "change-existing",
-            "taxonomy_version": 1
-          },
-          "effort": 1,
-          "effort_answers": {
-            "blast_radius": false,
-            "compounding": false,
-            "feedback_external": false,
-            "discovery": false,
-            "reach_narrow": true,
-            "shared": true
-          },
-          "effort_why": "reach_narrow (one JSON document, three named roles, two named nodes, tight criteria) and no blast_radius/compounding/feedback_external/discovery, so the rule gives 0; raised to 1 because it changes a shared stored format other tasks read.",
-          "requirement_contract": {
-            "version": "1",
-            "task_id": "HIVH-004",
-            "task_type": "CONFIGURATION",
-            "tdd_mode": "red_first",
-            "verification_policy": {
-              "requires_tests": true,
-              "requires_red_evidence": true,
-              "requires_seeded_evidence": true
-            },
-            "fixtures": {
-              "the_real_fleet_document": {
-                "description": "The real ~/models/fleet/fleet.json in the models repository, loaded by the models repo's fleet/config/loader.py and rendered by holocron's scripts/hive-router-config.ts as a subprocess. No fixture document; the real file is the input.",
-                "seed_method": "public_api",
-                "records": [
-                  "the real fleet.json with divergent, convergent, embed served by both minis"
-                ]
-              }
-            },
-            "guardrails": {
-              "write_allowed": [
-                "fleet/fleet.json",
-                "tests/oc-hive-on-inference1/fleet-roles.test.py"
-              ],
-              "write_prohibited": ["packages/platform/**", "packages/archive/**"]
-            },
-            "requirements": [
-              {
-                "id": "AC-1",
-                "type": "acceptance_criterion",
-                "primary": true,
-                "name": "The fleet document serves divergent, convergent and embed from both Mac minis",
-                "given": "the real ~/models/fleet/fleet.json in the models repository",
-                "when": "the operator (or CI) loads the document and asserts the roles and the two minis' serves maps, then renders it with holocron's router-config renderer",
-                "then": "the document defines the roles divergent, convergent and embed (embed kind embedding), each served by inference1 and inference2 in their main server's serves map, and the renderer lists the three roles and six deployments",
-                "description": "GIVEN the real ~/models/fleet/fleet.json in the models repository WHEN the operator (or CI) loads the document and asserts the roles and the two minis' serves maps, then renders it with holocron's router-config renderer THEN the document defines the roles divergent, convergent and embed (embed kind embedding), each served by inference1 and inference2 in their main server's serves map, and the renderer lists the three roles and six deployments",
-                "scenario_summary": "The fleet document is the single source of truth for which machine serves which role; edited so both minis serve the hive's three roles, it is what the host router (HIVH-002) renders.",
-                "flow_ref": null,
-                "test_file": "tests/oc-hive-on-inference1/fleet-roles.test.py",
-                "test_function": "test_fleet_serves_three_roles_from_both_minis",
-                "verify": "python3 -m pytest tests/oc-hive-on-inference1/fleet-roles.test.py -k test_fleet_serves_three_roles_from_both_minis",
-                "test_tier": "integration",
-                "verification_service": "the real ~/models/fleet/fleet.json in the models repository, loaded and validated by the models repo's own fleet loader (fleet/config/loader.py) and rendered by holocron's scripts/hive-router-config.ts as a subprocess",
-                "surface_policy": ".spec/e2e-policy/hive-surface.json",
-                "maps_to_ac": null,
-                "scenario": {
-                  "primary": true,
-                  "tier": "visible",
-                  "test_tier": "integration",
-                  "verification_service": "the real ~/models/fleet/fleet.json in the models repository, loaded and validated by the models repo's own fleet loader (fleet/config/loader.py) and rendered by holocron's scripts/hive-router-config.ts as a subprocess",
-                  "topology": "single-node",
-                  "negative_control": {
-                    "would_fail_if": [
-                      "the fleet document still serves divergent/convergent only from the laptop",
-                      "there is no role literally named `embed` (only qwen3-embedding), so the hive's role check reads embed as missing",
-                      "a mini's serves map omits divergent, convergent or embed",
-                      "a role is served by no machine in the pool, so the renderer refuses the document",
-                      "a hand-edited fixture document satisfies the check instead of the real fleet.json"
-                    ]
-                  },
-                  "evidence": {
-                    "forms": ["stdout"],
-                    "examples": [
-                      "the roles list containing divergent, convergent and embed",
-                      "inference1.serves and inference2.serves each containing divergent, convergent and embed",
-                      "the renderer output listing six deployment rows (three roles x two minis)"
-                    ],
-                    "required_capture": true
-                  },
-                  "build_proof": {
-                    "range": "anything that proves the real fleet document names the three roles served by both minis",
-                    "examples": [
-                      "python3 -c loading fleet.json asserts divergent/convergent/embed in both minis' serves",
-                      "bun scripts/hive-router-config.ts --roles < fleet.json prints `convergent divergent embed`"
-                    ]
-                  },
-                  "cases": [
-                    {
-                      "start_ref": "the_real_fleet_document",
-                      "action": {
-                        "actor": "user",
-                        "steps": [
-                          "load ~/models/fleet/fleet.json with the models loader",
-                          "assert the roles divergent, convergent and embed exist and each is served by inference1 and inference2",
-                          "render the document with holocron's renderer and read the role list and deployments"
-                        ]
-                      },
-                      "end_state": {
-                        "must_observe": [
-                          "the roles include divergent, convergent and embed (embed kind embedding)",
-                          "inference1.serves and inference2.serves each include divergent, convergent and embed",
-                          "the renderer lists the three roles and refuses a role served by no pool machine"
-                        ],
-                        "must_not_observe": [
-                          "divergent/convergent served only by the laptop",
-                          "a missing `embed` role",
-                          "a mini missing one of the three roles"
-                        ]
-                      }
-                    }
-                  ]
-                },
-                "positive_example": "the real fleet.json whose two minis each serve divergent, convergent and embed; the loader and the renderer both accept it"
-              },
-              {
-                "id": "TC-1",
-                "type": "test_criterion",
-                "description": "The document defines roles divergent, convergent and embed (embed kind embedding).",
-                "verify": "python3 -m pytest tests/oc-hive-on-inference1/fleet-roles.test.py -k test_fleet_serves_three_roles_from_both_minis",
-                "maps_to_ac": "AC-1",
-                "positive_example": "the three roles present in fleet.roles",
-                "test_file": "tests/oc-hive-on-inference1/fleet-roles.test.py",
-                "test_function": "test_fleet_serves_three_roles_from_both_minis"
-              },
-              {
-                "id": "TC-2",
-                "type": "test_criterion",
-                "description": "inference1's and inference2's main servers each serve divergent, convergent and embed.",
-                "verify": "python3 -m pytest tests/oc-hive-on-inference1/fleet-roles.test.py -k test_fleet_serves_three_roles_from_both_minis",
-                "maps_to_ac": "AC-1",
-                "positive_example": "both minis' serves maps include the three roles",
-                "test_file": "tests/oc-hive-on-inference1/fleet-roles.test.py",
-                "test_function": "test_fleet_serves_three_roles_from_both_minis"
-              },
-              {
-                "id": "TC-3",
-                "type": "test_criterion",
-                "description": "bun scripts/hive-router-config.ts --roles < fleet.json prints `convergent divergent embed`.",
-                "verify": "python3 -m pytest tests/oc-hive-on-inference1/fleet-roles.test.py -k test_fleet_serves_three_roles_from_both_minis",
-                "maps_to_ac": "AC-1",
-                "positive_example": "the renderer's role list contains the three roles",
-                "test_file": "tests/oc-hive-on-inference1/fleet-roles.test.py",
-                "test_function": "test_fleet_serves_three_roles_from_both_minis"
-              },
-              {
-                "id": "TC-4",
-                "type": "test_criterion",
-                "description": "The renderer refuses a role served by no pool machine (fleet_document_invalid) and the laptop is not the sole server of any of the three roles.",
-                "verify": "python3 -m pytest tests/oc-hive-on-inference1/fleet-roles.test.py -k test_fleet_serves_three_roles_from_both_minis",
-                "maps_to_ac": "AC-1",
-                "positive_example": "the renderer refusal and no laptop-only role",
-                "test_file": "tests/oc-hive-on-inference1/fleet-roles.test.py",
-                "test_function": "test_fleet_serves_three_roles_from_both_minis"
-              }
-            ]
-          },
-          "status": "pending",
-          "merge_sha": null
-        },
-        "HIVH-002": {
-          "title": "Install the host router's boot launch job so it serves the hive's three roles from both Mac minis",
-          "type": "CONFIGURATION",
-          "priority": "P0",
-          "points": 3,
-          "planner": "mastra-planner",
-          "implementer": "mastra-implementer",
-          "reviewer": "mastra-reviewer",
-          "proposed_by": "mastra-planner",
-          "runtime_commands": {
-            "test": "PLATFORM_IT=1 HOLO_HIVE_HOST=inference1 pnpm -C packages/platform exec vitest run --project integration tests/integration/oc-hive-on-inference1/host-router-roles.test.ts -t FLOW-HIVE01-router-roles-both-minis",
-            "verify": "PLATFORM_IT=1 HOLO_HIVE_HOST=inference1 pnpm -C packages/platform exec vitest run --project integration tests/integration/oc-hive-on-inference1/host-router-roles.test.ts -t FLOW-HIVE01-router-roles-both-minis"
-          },
-          "outcome": "The host's router on inference1 runs under its own boot-time launchd LaunchJob (loopback only, master key required) and serves exactly the hive's three roles divergent, convergent and embed, each from both Mac minis, returning by itself after a reboot.",
-          "critical_constraints": [
-            "NEVER hardcode a machine name, a fleet port or a fleet model in any hive module or CLI command the hive loads: the fleet document alone decides which machine serves which role; check-role-only stays green.",
-            "NEVER give the router a network address: it listens on loopback only on the port the fleet document gives inference1, and requires its master key (Fulcrum ADR-007).",
-            "This task writes only holocron files (the router launch job + its test) and reads the fleet document; the fleet document change is HIVH-004 (repo models), not here.",
-            "The router serves EXACTLY the hive's three roles divergent, convergent and embed for the hive's check; a missing role fails loudly naming the role, never a router address."
-          ],
-          "done_when": [
-            "The keyed /model/info from the host router lists exactly divergent, convergent and embed, each with an inference1:8003 and an inference2:8003 deployment and no laptop deployment.",
-            "A chat call on divergent answers 200 with x-litellm-model-api-base naming inference1 or inference2.",
-            "The router's launch job is loaded and enabled under launchd and the router answers its role check after a real reboot.",
-            "The router listens on loopback only with its master key; check-role-only stays green and typecheck is clean."
-          ],
-          "acceptance_criteria": [
-            {
-              "id": "AC-1",
-              "name": "The host router serves divergent, convergent and embed from both Mac minis under its boot launch job",
-              "given": "the synced fleet document whose three roles are served by both minis (HIVH-004) and the host router installed under its launchd LaunchJob on loopback",
-              "when": "the operator reads the keyed /model/info from the host router, makes one chat call on divergent, and reads the router's launch job state after a reboot",
-              "then": "/model/info lists exactly divergent, convergent and embed, each deployed to inference1:8003 and inference2:8003 and none to the laptop; the divergent call answers 200 with x-litellm-model-api-base naming inference1 or inference2; the router's launch job is loaded and enabled so it returns after a reboot",
-              "scenario_summary": "The host router renders its model list from the fleet document and serves each of the hive's three roles from both minis, under a boot-time launch job that survives a reboot.",
-              "tdd_state": "none",
-              "primary": true
-            }
-          ],
-          "write_allowed": [
-            {
-              "path": "packages/platform/deploy/launchd/fulcrum-hive-router.plist",
-              "change": "NEW"
-            },
-            {
-              "path": "scripts/hive-router-prepare.sh",
-              "change": "NEW"
-            },
-            {
-              "path": "packages/platform/tests/integration/oc-hive-on-inference1/host-router-roles.test.ts",
-              "change": "NEW"
-            }
-          ],
-          "write_prohibited": [
-            {
-              "path": "scripts/hive-host-prepare.sh",
-              "why": "that host-prep script is HIVH-001's (native Postgres + hive agent); the router's config render and launch job live in this task's own scripts/hive-router-prepare.sh, so the two never share a file"
-            },
-            {
-              "path": "/Users/justinrich/models/fleet/fleet.json",
-              "why": "the fleet document is HIVH-004's (repo models); this task reads it but never writes it"
-            },
-            {
-              "path": "packages/platform/src/hive/**",
-              "why": "the hive names roles, never machines or models; the fleet document and the router config carry those"
-            },
-            {
-              "path": "packages/platform/src/hive/check-role-only.ts",
-              "why": "the role-only guard is not weakened"
-            }
-          ],
-          "always": [
-            "Every assertion runs against the real host router on inference1 reading the real fleet document and dialing the real minis \u2014 never a mocked /model/info.",
-            "Prove the router returns after a real reboot before claiming done: its boot launch job is the safety property.",
-            "Commit with all hooks green; never `--no-verify`. check-role-only stays green."
-          ],
-          "ask_first": [
-            "Before giving the router any non-loopback address or dropping its master key."
-          ],
-          "deliverables": [
-            {
-              "path": "packages/platform/deploy/launchd/fulcrum-hive-router.plist",
-              "change": "NEW",
-              "contributes": "the host router's boot-time LaunchJob (litellm --config ~/.config/fleet/hive-router.json --host 127.0.0.1 --port <port>, RunAtLoad, KeepAlive)."
-            },
-            {
-              "path": "scripts/hive-router-prepare.sh",
-              "change": "NEW",
-              "contributes": "renders the router config from the fleet document (via scripts/hive-router-config.ts) and installs the router's launchd LaunchJob; loopback only, master key from ~/.config/fleet/router.env."
-            },
-            {
-              "path": "packages/platform/tests/integration/oc-hive-on-inference1/host-router-roles.test.ts",
-              "change": "NEW",
-              "contributes": "FLOW-HIVE01-router-roles-both-minis"
-            }
-          ],
-          "reading_list": [
-            {
-              "path": "scripts/hive-router-config.ts",
-              "focus": "how the renderer turns fleet.roles + nodes[node].router.node_set + servers[].serves into the LiteLLM model list; a role served by no pool machine is refused (PRIMARY PATTERN)",
-              "primary_pattern": true
-            },
-            {
-              "path": "packages/platform/src/hive/fleet-router.ts",
-              "focus": "checkHiveRoles \u2014 the hive reads exactly divergent, convergent, embed from the keyed /model/info"
-            },
-            {
-              "path": "scripts/hive-host-prepare.sh",
-              "focus": "the router config render and key-file install today (read-only reference; this task's own script mirrors the router parts)"
-            },
-            {
-              "path": "packages/platform/deploy/launchd/holocron-mastra.plist",
-              "focus": "the existing boot-time LaunchJob pattern (RunAtLoad, KeepAlive, EnvironmentVariables) to model the router's job"
-            },
-            {
-              "path": "/Users/justinrich/models/fleet/fleet.json",
-              "focus": "the fleet document this router reads (read-only; HIVH-004 writes it)"
-            }
-          ],
-          "out_of_scope": [
-            "Changing the fleet document's roles or serves maps (HIVH-004, repo models).",
-            "Issuing the fulcrum key (CFW-101) or changing the archive.",
-            "The hive lifecycle and native Postgres (HIVH-001); the research run (HIVH-003)."
-          ],
-          "context": {
-            "current_state": "The host router on inference1 is a hand-started LiteLLM process on 4546 serving only implementer and orchestrator, and nothing restarts it at boot. scripts/hive-router-config.ts (the renderer) and the hive's checkHiveRoles (which reads exactly divergent, convergent, embed) already exist. The fleet document does not yet serve those three roles from both minis (that is HIVH-004).",
-            "gap": "The host router has no boot launch job and its systemd install (in hive-host-prepare.sh) does not run on macOS. This task installs the router's launchd LaunchJob (in its own scripts/hive-router-prepare.sh) so the router serves the three roles from both minis and returns after a reboot. It reads the fleet document HIVH-004 produces."
-          },
-          "review": {
-            "must_pass": [
-              "The keyed /model/info lists exactly divergent, convergent, embed, each from inference1:8003 and inference2:8003, none from the laptop.",
-              "A divergent chat call answers 200 with x-litellm-model-api-base naming a mini.",
-              "The router's launch job is loaded/enabled and the router answers after a real reboot.",
-              "check-role-only stays green; the router is loopback-only with a master key; this task does not write the fleet document or hive-host-prepare.sh."
-            ],
-            "should_verify": [
-              "The renderer refuses a role served by no pool machine (fleet_document_invalid).",
-              "The role `embed` is kind embedding and answers /v1/embeddings.",
-              "The router's own script (scripts/hive-router-prepare.sh) is idempotent (a rerun prints already-present)."
-            ]
-          },
-          "depends_on": ["HIVH-004"],
-          "covers": ["UC-HIVE-01/AC-4"],
-          "x-task-domain": {
-            "language": "ts-bun",
-            "layer": "infra-ci",
-            "work_type": "change-existing",
-            "taxonomy_version": 1
-          },
-          "effort": 2,
-          "effort_answers": {
-            "blast_radius": false,
-            "compounding": false,
-            "feedback_external": true,
-            "discovery": true,
-            "reach_narrow": false,
-            "shared": true
-          },
-          "effort_why": "feedback_external (the role list and served_by can only be read from the real router and real minis) and discovery (the renderer's serves/node_set shape and the loopback/master-key install) both hold, giving 2; no data-destroying blast radius.",
-          "requirement_contract": {
-            "version": "1",
-            "task_id": "HIVH-002",
-            "task_type": "CONFIGURATION",
-            "tdd_mode": "red_first",
-            "verification_policy": {
-              "requires_tests": true,
-              "requires_red_evidence": true,
-              "requires_seeded_evidence": true
-            },
-            "fixtures": {
-              "a_synced_fleet_document": {
-                "description": "The real host router on inference1 reading the real ~/models/fleet/fleet.json (produced by HIVH-004) whose pool is inference1 and inference2 and whose roles divergent, convergent and embed are each served by both minis' model servers on port 8003, plus the two real model servers running on the minis.",
-                "seed_method": "public_api",
-                "records": [
-                  "a fleet document whose three roles are served by both minis",
-                  "the router's launch job loaded and enabled",
-                  "the two minis' model servers answering on 8003"
-                ]
-              }
-            },
-            "guardrails": {
-              "write_allowed": [
-                "packages/platform/deploy/launchd/fulcrum-hive-router.plist",
-                "scripts/hive-router-prepare.sh",
-                "packages/platform/tests/integration/oc-hive-on-inference1/host-router-roles.test.ts"
-              ],
-              "write_prohibited": [
-                "scripts/hive-host-prepare.sh",
-                "/Users/justinrich/models/fleet/fleet.json",
-                "packages/platform/src/hive/**",
-                "packages/platform/src/hive/check-role-only.ts"
-              ]
-            },
-            "requirements": [
-              {
-                "id": "AC-1",
-                "type": "acceptance_criterion",
-                "primary": true,
-                "name": "The host router serves divergent, convergent and embed from both Mac minis under its boot launch job",
-                "given": "the synced fleet document ~/models/fleet/fleet.json whose pool is inference1 and inference2 and whose roles divergent, convergent and embed are each served by both minis' model servers on port 8003 (HIVH-004's change), and the host router installed under its own launchd LaunchJob on loopback",
-                "when": "the operator reads the keyed /model/info from the host router, makes one chat call on divergent, and reads the router's launch job state after a reboot",
-                "then": "/model/info lists exactly divergent, convergent and embed, each deployed to inference1:8003 and inference2:8003 and none to the laptop; the divergent call answers 200 with x-litellm-model-api-base naming inference1 or inference2; the router's launch job is loaded and enabled so it returns after a reboot",
-                "description": "GIVEN the synced fleet document ~/models/fleet/fleet.json whose pool is inference1 and inference2 and whose roles divergent, convergent and embed are each served by both minis' model servers on port 8003 (HIVH-004's change), and the host router installed under its own launchd LaunchJob on loopback WHEN the operator reads the keyed /model/info from the host router, makes one chat call on divergent, and reads the router's launch job state after a reboot THEN /model/info lists exactly divergent, convergent and embed, each deployed to inference1:8003 and inference2:8003 and none to the laptop; the divergent call answers 200 with x-litellm-model-api-base naming inference1 or inference2; the router's launch job is loaded and enabled so it returns after a reboot",
-                "scenario_summary": "The host router renders its model list from the fleet document and serves each of the hive's three roles from both minis, under a boot-time launch job that survives a reboot.",
-                "flow_ref": "FLOW-HIVE01-router-roles-both-minis",
-                "test_file": "packages/platform/tests/integration/oc-hive-on-inference1/host-router-roles.test.ts",
-                "test_function": "FLOW-HIVE01-router-roles-both-minis",
-                "verify": "PLATFORM_IT=1 HOLO_HIVE_HOST=inference1 pnpm -C packages/platform exec vitest run --project integration tests/integration/oc-hive-on-inference1/host-router-roles.test.ts -t FLOW-HIVE01-router-roles-both-minis",
-                "test_tier": "e2e",
-                "verification_service": "the real host inference1's LiteLLM router on loopback under its own launchd LaunchJob, reading the real ~/models/fleet/fleet.json and dialing the real model servers on inference1:8003 and inference2:8003",
-                "surface_policy": ".spec/e2e-policy/hive-surface.json",
-                "maps_to_ac": null,
-                "scenario": {
-                  "primary": true,
-                  "tier": "visible",
-                  "test_tier": "e2e",
-                  "verification_service": "the real host inference1's LiteLLM router on loopback under its own launchd LaunchJob, reading the real ~/models/fleet/fleet.json and dialing the real model servers on inference1:8003 and inference2:8003",
-                  "topology": "single-node",
-                  "negative_control": {
-                    "would_fail_if": [
-                      "the router is still the hand-started process on 4546 serving only implementer/orchestrator and nothing restarts it at boot",
-                      "the router serves a role by no machine in the pool, so the renderer refuses the document",
-                      "a chat call on divergent does not answer 200 with x-litellm-model-api-base naming inference1 or inference2",
-                      "the router listens on a non-loopback address or takes no master key",
-                      "a stubbed /model/info or a fake served_by satisfies the check instead of the real router answer"
-                    ]
-                  },
-                  "evidence": {
-                    "forms": ["stdout"],
-                    "examples": [
-                      "the keyed /model/info model list with six deployment rows: convergent/divergent/embed each x inference1:8003 and inference2:8003",
-                      "the chat response headers `HTTP/1.1 200 OK` and `x-litellm-model-api-base: http://inference1...:8003/v1` (or inference2)"
-                    ],
-                    "required_capture": true
-                  },
-                  "build_proof": {
-                    "range": "anything that proves the router serves the fleet document's three roles from both minis under its boot launch job",
-                    "examples": [
-                      "launchctl print gui/$(id -u)/<router-label> shows the loaded and enabled job",
-                      "the router answers its role check after a reboot"
-                    ]
-                  },
-                  "cases": [
-                    {
-                      "start_ref": "a_synced_fleet_document",
-                      "action": {
-                        "actor": "user",
-                        "steps": [
-                          "read the keyed /model/info from the host router",
-                          "make one chat call on the divergent role and read its x-litellm-model-api-base header",
-                          "read the router's launch job state after a reboot"
-                        ]
-                      },
-                      "end_state": {
-                        "must_observe": [
-                          "/model/info lists exactly divergent, convergent, embed, each from inference1:8003 and inference2:8003 and none from the laptop",
-                          "the divergent call answers 200 with x-litellm-model-api-base naming inference1 or inference2",
-                          "the router's launch job is loaded and enabled and the router answers after a reboot"
-                        ],
-                        "must_not_observe": [
-                          "a role served only by the laptop",
-                          "a hand-started router nothing restarts at boot",
-                          "a router on a non-loopback address"
-                        ]
-                      }
-                    }
-                  ]
-                },
-                "positive_example": "a synced fleet document whose three roles are served by both minis; /model/info lists the six deployments and a divergent call returns 200 naming a mini"
-              },
-              {
-                "id": "TC-1",
-                "type": "test_criterion",
-                "description": "The keyed /model/info lists exactly divergent, convergent and embed, each with an inference1:8003 and an inference2:8003 deployment and no laptop deployment.",
-                "verify": "PLATFORM_IT=1 HOLO_HIVE_HOST=inference1 pnpm -C packages/platform exec vitest run --project integration tests/integration/oc-hive-on-inference1/host-router-roles.test.ts -t FLOW-HIVE01-router-roles-both-minis",
-                "maps_to_ac": "AC-1",
-                "positive_example": "the six deployment rows in /model/info",
-                "test_file": "packages/platform/tests/integration/oc-hive-on-inference1/host-router-roles.test.ts",
-                "test_function": "FLOW-HIVE01-router-roles-both-minis"
-              },
-              {
-                "id": "TC-2",
-                "type": "test_criterion",
-                "description": "A chat call on divergent answers HTTP 200 with x-litellm-model-api-base naming inference1 or inference2 (a pool machine).",
-                "verify": "PLATFORM_IT=1 HOLO_HIVE_HOST=inference1 pnpm -C packages/platform exec vitest run --project integration tests/integration/oc-hive-on-inference1/host-router-roles.test.ts -t FLOW-HIVE01-router-roles-both-minis",
-                "maps_to_ac": "AC-1",
-                "positive_example": "the 200 response and the mini's api-base header",
-                "test_file": "packages/platform/tests/integration/oc-hive-on-inference1/host-router-roles.test.ts",
-                "test_function": "FLOW-HIVE01-router-roles-both-minis"
-              },
-              {
-                "id": "TC-3",
-                "type": "test_criterion",
-                "description": "The router's launch job is loaded and enabled under launchd, and the router answers its role check after a real reboot.",
-                "verify": "PLATFORM_IT=1 HOLO_HIVE_HOST=inference1 pnpm -C packages/platform exec vitest run --project integration tests/integration/oc-hive-on-inference1/host-router-roles.test.ts -t FLOW-HIVE01-router-roles-both-minis",
-                "maps_to_ac": "AC-1",
-                "positive_example": "the router answers ready ['convergent','divergent','embed'] after a reboot",
-                "test_file": "packages/platform/tests/integration/oc-hive-on-inference1/host-router-roles.test.ts",
-                "test_function": "FLOW-HIVE01-router-roles-both-minis"
-              },
-              {
-                "id": "TC-4",
-                "type": "test_criterion",
-                "description": "The router listens on loopback only and requires its master key; a role served by no pool machine is refused as fleet_document_invalid.",
-                "verify": "PLATFORM_IT=1 HOLO_HIVE_HOST=inference1 pnpm -C packages/platform exec vitest run --project integration tests/integration/oc-hive-on-inference1/host-router-roles.test.ts -t FLOW-HIVE01-router-roles-both-minis",
-                "maps_to_ac": "AC-1",
-                "positive_example": "the loopback-only listener and the renderer refusal",
-                "test_file": "packages/platform/tests/integration/oc-hive-on-inference1/host-router-roles.test.ts",
-                "test_function": "FLOW-HIVE01-router-roles-both-minis"
-              }
-            ]
-          },
-          "integration_obligations": [
-            {
-              "obligation_id": "IO-HIVE01-ROUTER-ROLES-BOTH-MINIS",
-              "phase": "post-integration",
-              "owner_task_id": "HIVH-002",
-              "owner_bindings": [
-                {
-                  "owner_task_id": "HIVH-002",
-                  "flow_ref": "FLOW-HIVE01-router-roles-both-minis",
-                  "command": "PLATFORM_IT=1 HOLO_HIVE_HOST=inference1 pnpm -C packages/platform exec vitest run --project integration tests/integration/oc-hive-on-inference1/host-router-roles.test.ts -t FLOW-HIVE01-router-roles-both-minis"
-                }
-              ],
-              "completion_rule": "The locked flow FLOW-HIVE01-router-roles-both-minis passes at the exact candidate on its real services and its run_flow evidence is recorded at the candidate commit; a DEFERRED flow blocks gate certification until this passes.",
-              "available_after": ["holocron:HIVH-002", "models:HIVH-004"],
-              "required_by": ["holocron:HIVH-001", "holocron:HIVH-003"],
-              "recheck_on": ["holocron:OPS-002"],
-              "recheck_paths": [
-                "packages/platform/deploy/launchd/fulcrum-hive-router.plist",
-                "scripts/hive-router-prepare.sh",
-                "scripts/hive-router-config.ts"
-              ]
-            }
-          ],
-          "status": "pending",
-          "merge_sha": null
-        },
         "HIVH-001": {
           "title": "Bring the Fulcrum hive up on inference1 under its own launch agent and native Postgres cluster",
           "type": "FEATURE",
@@ -2171,18 +1551,18 @@
           },
           "integration_obligations": [
             {
-              "obligation_id": "IO-HIVE01-HOST-LAUNCHD-LIFECYCLE",
-              "phase": "post-integration",
+              "id": "IO-HIVE01-HOST-LAUNCHD-LIFECYCLE",
               "owner_task_id": "HIVH-001",
-              "owner_bindings": [
-                {
-                  "owner_task_id": "HIVH-001",
-                  "flow_ref": "FLOW-HIVE01-host-launchd-lifecycle",
-                  "command": "PLATFORM_IT=1 HOLO_HIVE_HOST=inference1 pnpm -C packages/platform exec vitest run --project integration tests/integration/oc-hive-on-inference1/hive-on-host.test.ts -t FLOW-HIVE01-host-launchd-lifecycle"
-                }
-              ],
+              "flow_ref": "FLOW-HIVE01-host-launchd-lifecycle",
+              "phase": "post-integration",
+              "mandatory": true,
               "completion_rule": "The locked flow FLOW-HIVE01-host-launchd-lifecycle passes at the exact candidate on its real services and its run_flow evidence is recorded at the candidate commit; a DEFERRED flow blocks gate certification until this passes.",
-              "available_after": ["holocron:HIVH-001", "holocron:HIVH-002", "models:HIVH-004"],
+              "available_after": [
+                "holocron:HIVH-001",
+                "holocron:HIVH-002",
+                "holocron:HIVH-003",
+                "holocron:OPS-002"
+              ],
               "required_by": ["holocron:HIVH-003"],
               "recheck_on": ["holocron:OPS-002"],
               "recheck_paths": [
@@ -2191,9 +1571,373 @@
                 "packages/platform/src/hive/main.ts",
                 "packages/platform/deploy/launchd/fulcrum-hive.plist",
                 "packages/platform/deploy/launchd/fulcrum-hive-postgres.plist"
+              ],
+              "build_identity": {
+                "kind": "interpreted-source"
+              },
+              "verification_gates": [],
+              "requirements": [],
+              "owner_bindings": [
+                {
+                  "owner_task_id": "HIVH-001",
+                  "flow_ref": "FLOW-HIVE01-host-launchd-lifecycle",
+                  "command": "PLATFORM_IT=1 HOLO_HIVE_HOST=inference1 pnpm -C packages/platform exec vitest run --project integration tests/integration/oc-hive-on-inference1/hive-on-host.test.ts -t FLOW-HIVE01-host-launchd-lifecycle"
+                }
               ]
             }
           ],
+          "repo": "holocron",
+          "status": "pending",
+          "merge_sha": null
+        },
+        "HIVH-002": {
+          "title": "Install the host router's boot launch job so it serves the hive's three roles from both Mac minis",
+          "type": "FEATURE",
+          "priority": "P0",
+          "points": 3,
+          "planner": "mastra-planner",
+          "implementer": "mastra-implementer",
+          "reviewer": "mastra-reviewer",
+          "proposed_by": "mastra-planner",
+          "runtime_commands": {
+            "test": "PLATFORM_IT=1 HOLO_HIVE_HOST=inference1 pnpm -C packages/platform exec vitest run --project integration tests/integration/oc-hive-on-inference1/host-router-roles.test.ts -t FLOW-HIVE01-router-roles-both-minis",
+            "verify": "PLATFORM_IT=1 HOLO_HIVE_HOST=inference1 pnpm -C packages/platform exec vitest run --project integration tests/integration/oc-hive-on-inference1/host-router-roles.test.ts -t FLOW-HIVE01-router-roles-both-minis"
+          },
+          "outcome": "The host's router on inference1 runs under its own boot-time launchd LaunchJob (loopback only, master key required) and serves exactly the hive's three roles divergent, convergent and embed, each from both Mac minis, returning by itself after a reboot.",
+          "critical_constraints": [
+            "NEVER hardcode a machine name, a fleet port or a fleet model in any hive module or CLI command the hive loads: the fleet document alone decides which machine serves which role; check-role-only stays green.",
+            "NEVER give the router a network address: it listens on loopback only on the port the fleet document gives inference1, and requires its master key (Fulcrum ADR-007).",
+            "This task writes only holocron files (the router launch job + its test) and reads the fleet document; the fleet document change is HIVH-004 (repo models), not here.",
+            "The router serves EXACTLY the hive's three roles divergent, convergent and embed for the hive's check; a missing role fails loudly naming the role, never a router address."
+          ],
+          "done_when": [
+            "The keyed /model/info from the host router lists exactly divergent, convergent and embed, each with an inference1:8003 and an inference2:8003 deployment and no laptop deployment.",
+            "A chat call on divergent answers 200 with x-litellm-model-api-base naming inference1 or inference2.",
+            "The router's launch job is loaded and enabled under launchd and the router answers its role check after a real reboot.",
+            "The router listens on loopback only with its master key; check-role-only stays green and typecheck is clean."
+          ],
+          "acceptance_criteria": [
+            {
+              "id": "AC-1",
+              "name": "The host router serves divergent, convergent and embed from both Mac minis under its boot launch job",
+              "given": "the synced fleet document whose three roles are served by both minis (HIVH-004) and the host router installed under its launchd LaunchJob on loopback",
+              "when": "the operator reads the keyed /model/info from the host router, makes one chat call on divergent, and reads the router's launch job state after a reboot",
+              "then": "/model/info lists exactly divergent, convergent and embed, each deployed to inference1:8003 and inference2:8003 and none to the laptop; the divergent call answers 200 with x-litellm-model-api-base naming inference1 or inference2; the router's launch job is loaded and enabled so it returns after a reboot",
+              "scenario_summary": "The host router renders its model list from the fleet document and serves each of the hive's three roles from both minis, under a boot-time launch job that survives a reboot.",
+              "tdd_state": "none",
+              "primary": true
+            }
+          ],
+          "write_allowed": [
+            {
+              "path": "packages/platform/deploy/launchd/fulcrum-hive-router.plist",
+              "change": "NEW"
+            },
+            {
+              "path": "scripts/hive-router-prepare.sh",
+              "change": "NEW"
+            },
+            {
+              "path": "packages/platform/tests/integration/oc-hive-on-inference1/host-router-roles.test.ts",
+              "change": "NEW"
+            }
+          ],
+          "write_prohibited": [
+            {
+              "path": "scripts/hive-host-prepare.sh",
+              "why": "that host-prep script is HIVH-001's (native Postgres + hive agent); the router's config render and launch job live in this task's own scripts/hive-router-prepare.sh, so the two never share a file"
+            },
+            {
+              "path": "/Users/justinrich/models/fleet/fleet.json",
+              "why": "the fleet document is HIVH-004's (repo models); this task reads it but never writes it"
+            },
+            {
+              "path": "packages/platform/src/hive/**",
+              "why": "the hive names roles, never machines or models; the fleet document and the router config carry those"
+            },
+            {
+              "path": "packages/platform/src/hive/check-role-only.ts",
+              "why": "the role-only guard is not weakened"
+            }
+          ],
+          "always": [
+            "Every assertion runs against the real host router on inference1 reading the real fleet document and dialing the real minis \u2014 never a mocked /model/info.",
+            "Prove the router returns after a real reboot before claiming done: its boot launch job is the safety property.",
+            "Commit with all hooks green; never `--no-verify`. check-role-only stays green."
+          ],
+          "ask_first": [
+            "Before giving the router any non-loopback address or dropping its master key."
+          ],
+          "deliverables": [
+            {
+              "path": "packages/platform/deploy/launchd/fulcrum-hive-router.plist",
+              "change": "NEW",
+              "contributes": "the host router's boot-time LaunchJob (litellm --config ~/.config/fleet/hive-router.json --host 127.0.0.1 --port <port>, RunAtLoad, KeepAlive)."
+            },
+            {
+              "path": "scripts/hive-router-prepare.sh",
+              "change": "NEW",
+              "contributes": "renders the router config from the fleet document (via scripts/hive-router-config.ts) and installs the router's launchd LaunchJob; loopback only, master key from ~/.config/fleet/router.env."
+            },
+            {
+              "path": "packages/platform/tests/integration/oc-hive-on-inference1/host-router-roles.test.ts",
+              "change": "NEW",
+              "contributes": "FLOW-HIVE01-router-roles-both-minis"
+            }
+          ],
+          "reading_list": [
+            {
+              "path": "scripts/hive-router-config.ts",
+              "focus": "how the renderer turns fleet.roles + nodes[node].router.node_set + servers[].serves into the LiteLLM model list; a role served by no pool machine is refused (PRIMARY PATTERN)",
+              "primary_pattern": true
+            },
+            {
+              "path": "packages/platform/src/hive/fleet-router.ts",
+              "focus": "checkHiveRoles \u2014 the hive reads exactly divergent, convergent, embed from the keyed /model/info"
+            },
+            {
+              "path": "scripts/hive-host-prepare.sh",
+              "focus": "the router config render and key-file install today (read-only reference; this task's own script mirrors the router parts)"
+            },
+            {
+              "path": "packages/platform/deploy/launchd/holocron-mastra.plist",
+              "focus": "the existing boot-time LaunchJob pattern (RunAtLoad, KeepAlive, EnvironmentVariables) to model the router's job"
+            },
+            {
+              "path": "/Users/justinrich/models/fleet/fleet.json",
+              "focus": "the fleet document this router reads (read-only; HIVH-004 writes it)"
+            }
+          ],
+          "out_of_scope": [
+            "Changing the fleet document's roles or serves maps (HIVH-004, repo models).",
+            "Issuing the fulcrum key (CFW-101) or changing the archive.",
+            "The hive lifecycle and native Postgres (HIVH-001); the research run (HIVH-003)."
+          ],
+          "context": {
+            "current_state": "The host router on inference1 is a hand-started LiteLLM process on 4546 serving only implementer and orchestrator, and nothing restarts it at boot. scripts/hive-router-config.ts (the renderer) and the hive's checkHiveRoles (which reads exactly divergent, convergent, embed) already exist. The fleet document does not yet serve those three roles from both minis (that is HIVH-004).",
+            "gap": "The host router has no boot launch job and its systemd install (in hive-host-prepare.sh) does not run on macOS. This task installs the router's launchd LaunchJob (in its own scripts/hive-router-prepare.sh) so the router serves the three roles from both minis and returns after a reboot. It reads the fleet document HIVH-004 produces."
+          },
+          "review": {
+            "must_pass": [
+              "The keyed /model/info lists exactly divergent, convergent, embed, each from inference1:8003 and inference2:8003, none from the laptop.",
+              "A divergent chat call answers 200 with x-litellm-model-api-base naming a mini.",
+              "The router's launch job is loaded/enabled and the router answers after a real reboot.",
+              "check-role-only stays green; the router is loopback-only with a master key; this task does not write the fleet document or hive-host-prepare.sh."
+            ],
+            "should_verify": [
+              "The renderer refuses a role served by no pool machine (fleet_document_invalid).",
+              "The role `embed` is kind embedding and answers /v1/embeddings.",
+              "The router's own script (scripts/hive-router-prepare.sh) is idempotent (a rerun prints already-present)."
+            ]
+          },
+          "depends_on": ["HIVH-004"],
+          "covers": ["UC-HIVE-01/AC-4"],
+          "x-task-domain": {
+            "language": "ts-bun",
+            "layer": "infra-ci",
+            "work_type": "change-existing",
+            "taxonomy_version": 1
+          },
+          "effort": 2,
+          "effort_answers": {
+            "blast_radius": false,
+            "compounding": false,
+            "feedback_external": true,
+            "discovery": true,
+            "reach_narrow": false,
+            "shared": true
+          },
+          "effort_why": "feedback_external (the role list and served_by can only be read from the real router and real minis) and discovery (the renderer's serves/node_set shape and the loopback/master-key install) both hold, giving 2; no data-destroying blast radius.",
+          "requirement_contract": {
+            "version": "1",
+            "task_id": "HIVH-002",
+            "task_type": "FEATURE",
+            "tdd_mode": "red_first",
+            "verification_policy": {
+              "requires_tests": true,
+              "requires_red_evidence": true,
+              "requires_seeded_evidence": true
+            },
+            "fixtures": {
+              "a_synced_fleet_document": {
+                "description": "The real host router on inference1 reading the real ~/models/fleet/fleet.json (produced by HIVH-004) whose pool is inference1 and inference2 and whose roles divergent, convergent and embed are each served by both minis' model servers on port 8003, plus the two real model servers running on the minis.",
+                "seed_method": "public_api",
+                "records": [
+                  "a fleet document whose three roles are served by both minis",
+                  "the router's launch job loaded and enabled",
+                  "the two minis' model servers answering on 8003"
+                ]
+              }
+            },
+            "guardrails": {
+              "write_allowed": [
+                "packages/platform/deploy/launchd/fulcrum-hive-router.plist",
+                "scripts/hive-router-prepare.sh",
+                "packages/platform/tests/integration/oc-hive-on-inference1/host-router-roles.test.ts"
+              ],
+              "write_prohibited": [
+                "scripts/hive-host-prepare.sh",
+                "/Users/justinrich/models/fleet/fleet.json",
+                "packages/platform/src/hive/**",
+                "packages/platform/src/hive/check-role-only.ts"
+              ]
+            },
+            "requirements": [
+              {
+                "id": "AC-1",
+                "type": "acceptance_criterion",
+                "primary": true,
+                "name": "The host router serves divergent, convergent and embed from both Mac minis under its boot launch job",
+                "given": "the synced fleet document ~/models/fleet/fleet.json whose pool is inference1 and inference2 and whose roles divergent, convergent and embed are each served by both minis' model servers on port 8003 (HIVH-004's change), and the host router installed under its own launchd LaunchJob on loopback",
+                "when": "the operator reads the keyed /model/info from the host router, makes one chat call on divergent, and reads the router's launch job state after a reboot",
+                "then": "/model/info lists exactly divergent, convergent and embed, each deployed to inference1:8003 and inference2:8003 and none to the laptop; the divergent call answers 200 with x-litellm-model-api-base naming inference1 or inference2; the router's launch job is loaded and enabled so it returns after a reboot",
+                "description": "GIVEN the synced fleet document ~/models/fleet/fleet.json whose pool is inference1 and inference2 and whose roles divergent, convergent and embed are each served by both minis' model servers on port 8003 (HIVH-004's change), and the host router installed under its own launchd LaunchJob on loopback WHEN the operator reads the keyed /model/info from the host router, makes one chat call on divergent, and reads the router's launch job state after a reboot THEN /model/info lists exactly divergent, convergent and embed, each deployed to inference1:8003 and inference2:8003 and none to the laptop; the divergent call answers 200 with x-litellm-model-api-base naming inference1 or inference2; the router's launch job is loaded and enabled so it returns after a reboot",
+                "scenario_summary": "The host router renders its model list from the fleet document and serves each of the hive's three roles from both minis, under a boot-time launch job that survives a reboot.",
+                "flow_ref": "FLOW-HIVE01-router-roles-both-minis",
+                "test_file": "packages/platform/tests/integration/oc-hive-on-inference1/host-router-roles.test.ts",
+                "test_function": "FLOW-HIVE01-router-roles-both-minis",
+                "verify": "PLATFORM_IT=1 HOLO_HIVE_HOST=inference1 pnpm -C packages/platform exec vitest run --project integration tests/integration/oc-hive-on-inference1/host-router-roles.test.ts -t FLOW-HIVE01-router-roles-both-minis",
+                "test_tier": "e2e",
+                "verification_service": "the real host inference1's LiteLLM router on loopback under its own launchd LaunchJob, reading the real ~/models/fleet/fleet.json and dialing the real model servers on inference1:8003 and inference2:8003",
+                "surface_policy": ".spec/e2e-policy/hive-surface.json",
+                "maps_to_ac": null,
+                "scenario": {
+                  "primary": true,
+                  "tier": "visible",
+                  "test_tier": "e2e",
+                  "verification_service": "the real host inference1's LiteLLM router on loopback under its own launchd LaunchJob, reading the real ~/models/fleet/fleet.json and dialing the real model servers on inference1:8003 and inference2:8003",
+                  "topology": "single-node",
+                  "negative_control": {
+                    "would_fail_if": [
+                      "the router is still the hand-started process on 4546 serving only implementer/orchestrator and nothing restarts it at boot",
+                      "the router serves a role by no machine in the pool, so the renderer refuses the document",
+                      "a chat call on divergent does not answer 200 with x-litellm-model-api-base naming inference1 or inference2",
+                      "the router listens on a non-loopback address or takes no master key",
+                      "a stubbed /model/info or a fake served_by satisfies the check instead of the real router answer"
+                    ]
+                  },
+                  "evidence": {
+                    "forms": ["stdout"],
+                    "examples": [
+                      "the keyed /model/info model list with six deployment rows: convergent/divergent/embed each x inference1:8003 and inference2:8003",
+                      "the chat response headers `HTTP/1.1 200 OK` and `x-litellm-model-api-base: http://inference1...:8003/v1` (or inference2)"
+                    ],
+                    "required_capture": true
+                  },
+                  "build_proof": {
+                    "range": "anything that proves the router serves the fleet document's three roles from both minis under its boot launch job",
+                    "examples": [
+                      "launchctl print gui/$(id -u)/<router-label> shows the loaded and enabled job",
+                      "the router answers its role check after a reboot"
+                    ]
+                  },
+                  "cases": [
+                    {
+                      "start_ref": "a_synced_fleet_document",
+                      "action": {
+                        "actor": "user",
+                        "steps": [
+                          "read the keyed /model/info from the host router",
+                          "make one chat call on the divergent role and read its x-litellm-model-api-base header",
+                          "read the router's launch job state after a reboot"
+                        ]
+                      },
+                      "end_state": {
+                        "must_observe": [
+                          "/model/info lists exactly divergent, convergent, embed, each from inference1:8003 and inference2:8003 and none from the laptop",
+                          "the divergent call answers 200 with x-litellm-model-api-base naming inference1 or inference2",
+                          "the router's launch job is loaded and enabled and the router answers after a reboot"
+                        ],
+                        "must_not_observe": [
+                          "a role served only by the laptop",
+                          "a hand-started router nothing restarts at boot",
+                          "a router on a non-loopback address"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                "positive_example": "a synced fleet document whose three roles are served by both minis; /model/info lists the six deployments and a divergent call returns 200 naming a mini"
+              },
+              {
+                "id": "TC-1",
+                "type": "test_criterion",
+                "description": "The keyed /model/info lists exactly divergent, convergent and embed, each with an inference1:8003 and an inference2:8003 deployment and no laptop deployment.",
+                "verify": "PLATFORM_IT=1 HOLO_HIVE_HOST=inference1 pnpm -C packages/platform exec vitest run --project integration tests/integration/oc-hive-on-inference1/host-router-roles.test.ts -t FLOW-HIVE01-router-roles-both-minis",
+                "maps_to_ac": "AC-1",
+                "positive_example": "the six deployment rows in /model/info",
+                "test_file": "packages/platform/tests/integration/oc-hive-on-inference1/host-router-roles.test.ts",
+                "test_function": "FLOW-HIVE01-router-roles-both-minis"
+              },
+              {
+                "id": "TC-2",
+                "type": "test_criterion",
+                "description": "A chat call on divergent answers HTTP 200 with x-litellm-model-api-base naming inference1 or inference2 (a pool machine).",
+                "verify": "PLATFORM_IT=1 HOLO_HIVE_HOST=inference1 pnpm -C packages/platform exec vitest run --project integration tests/integration/oc-hive-on-inference1/host-router-roles.test.ts -t FLOW-HIVE01-router-roles-both-minis",
+                "maps_to_ac": "AC-1",
+                "positive_example": "the 200 response and the mini's api-base header",
+                "test_file": "packages/platform/tests/integration/oc-hive-on-inference1/host-router-roles.test.ts",
+                "test_function": "FLOW-HIVE01-router-roles-both-minis"
+              },
+              {
+                "id": "TC-3",
+                "type": "test_criterion",
+                "description": "The router's launch job is loaded and enabled under launchd, and the router answers its role check after a real reboot.",
+                "verify": "PLATFORM_IT=1 HOLO_HIVE_HOST=inference1 pnpm -C packages/platform exec vitest run --project integration tests/integration/oc-hive-on-inference1/host-router-roles.test.ts -t FLOW-HIVE01-router-roles-both-minis",
+                "maps_to_ac": "AC-1",
+                "positive_example": "the router answers ready ['convergent','divergent','embed'] after a reboot",
+                "test_file": "packages/platform/tests/integration/oc-hive-on-inference1/host-router-roles.test.ts",
+                "test_function": "FLOW-HIVE01-router-roles-both-minis"
+              },
+              {
+                "id": "TC-4",
+                "type": "test_criterion",
+                "description": "The router listens on loopback only and requires its master key; a role served by no pool machine is refused as fleet_document_invalid.",
+                "verify": "PLATFORM_IT=1 HOLO_HIVE_HOST=inference1 pnpm -C packages/platform exec vitest run --project integration tests/integration/oc-hive-on-inference1/host-router-roles.test.ts -t FLOW-HIVE01-router-roles-both-minis",
+                "maps_to_ac": "AC-1",
+                "positive_example": "the loopback-only listener and the renderer refusal",
+                "test_file": "packages/platform/tests/integration/oc-hive-on-inference1/host-router-roles.test.ts",
+                "test_function": "FLOW-HIVE01-router-roles-both-minis"
+              }
+            ]
+          },
+          "integration_obligations": [
+            {
+              "id": "IO-HIVE01-ROUTER-ROLES-BOTH-MINIS",
+              "owner_task_id": "HIVH-002",
+              "flow_ref": "FLOW-HIVE01-router-roles-both-minis",
+              "phase": "post-integration",
+              "mandatory": true,
+              "completion_rule": "The locked flow FLOW-HIVE01-router-roles-both-minis passes at the exact candidate on its real services and its run_flow evidence is recorded at the candidate commit; a DEFERRED flow blocks gate certification until this passes.",
+              "available_after": [
+                "holocron:HIVH-001",
+                "holocron:HIVH-002",
+                "holocron:HIVH-003",
+                "models:HIVH-004",
+                "holocron:OPS-002"
+              ],
+              "required_by": ["holocron:HIVH-001", "holocron:HIVH-003"],
+              "recheck_on": ["holocron:OPS-002"],
+              "recheck_paths": [
+                "packages/platform/deploy/launchd/fulcrum-hive-router.plist",
+                "scripts/hive-router-prepare.sh",
+                "scripts/hive-router-config.ts"
+              ],
+              "build_identity": {
+                "kind": "interpreted-source"
+              },
+              "verification_gates": [],
+              "requirements": [],
+              "owner_bindings": [
+                {
+                  "owner_task_id": "HIVH-002",
+                  "flow_ref": "FLOW-HIVE01-router-roles-both-minis",
+                  "command": "PLATFORM_IT=1 HOLO_HIVE_HOST=inference1 pnpm -C packages/platform exec vitest run --project integration tests/integration/oc-hive-on-inference1/host-router-roles.test.ts -t FLOW-HIVE01-router-roles-both-minis"
+                }
+              ]
+            }
+          ],
+          "repo": "holocron",
           "status": "pending",
           "merge_sha": null
         },
@@ -2501,22 +2245,17 @@
           },
           "integration_obligations": [
             {
-              "obligation_id": "IO-HIVE01-OFFLINE-RUN-SURVIVES-RESTARTS",
-              "phase": "post-integration",
+              "id": "IO-HIVE01-OFFLINE-RUN-SURVIVES-RESTARTS",
               "owner_task_id": "HIVH-003",
-              "owner_bindings": [
-                {
-                  "owner_task_id": "HIVH-003",
-                  "flow_ref": "FLOW-HIVE01-offline-run-survives-restarts",
-                  "command": "PLATFORM_IT=1 HOLO_HIVE_HOST=inference1 pnpm -C packages/platform exec vitest run --project integration tests/integration/oc-hive-on-inference1/offline-run-delivery-survives.test.ts -t FLOW-HIVE01-offline-run-survives-restarts"
-                }
-              ],
+              "flow_ref": "FLOW-HIVE01-offline-run-survives-restarts",
+              "phase": "post-integration",
+              "mandatory": true,
               "completion_rule": "The locked flow FLOW-HIVE01-offline-run-survives-restarts passes at the exact candidate on its real services and its run_flow evidence is recorded at the candidate commit; a DEFERRED flow blocks gate certification until this passes.",
               "available_after": [
-                "holocron:HIVH-003",
                 "holocron:HIVH-001",
                 "holocron:HIVH-002",
-                "models:HIVH-004"
+                "holocron:HIVH-003",
+                "holocron:OPS-002"
               ],
               "required_by": [],
               "recheck_on": ["holocron:OPS-002"],
@@ -2525,9 +2264,305 @@
                 "packages/platform/src/hive/commit-run.ts",
                 "packages/platform/src/cli/commands/hive-run.ts",
                 "packages/platform/tests/integration/oc-hive-on-inference1/offline-run-delivery-survives.test.ts"
+              ],
+              "build_identity": {
+                "kind": "interpreted-source"
+              },
+              "verification_gates": [],
+              "requirements": [],
+              "owner_bindings": [
+                {
+                  "owner_task_id": "HIVH-003",
+                  "flow_ref": "FLOW-HIVE01-offline-run-survives-restarts",
+                  "command": "PLATFORM_IT=1 HOLO_HIVE_HOST=inference1 pnpm -C packages/platform exec vitest run --project integration tests/integration/oc-hive-on-inference1/offline-run-delivery-survives.test.ts -t FLOW-HIVE01-offline-run-survives-restarts"
+                }
               ]
             }
           ],
+          "repo": "holocron",
+          "status": "pending",
+          "merge_sha": null
+        },
+        "HIVH-004": {
+          "title": "Serve the hive's three roles from both Mac minis in the fleet document",
+          "type": "CONFIGURATION",
+          "priority": "P0",
+          "points": 2,
+          "planner": "mastra-planner",
+          "implementer": "mastra-implementer",
+          "reviewer": "mastra-reviewer",
+          "proposed_by": "mastra-planner",
+          "runtime_commands": {
+            "test": "python3 -m pytest tests/oc-hive-on-inference1/fleet-roles.test.py -k test_fleet_serves_three_roles_from_both_minis",
+            "verify": "python3 -m pytest tests/oc-hive-on-inference1/fleet-roles.test.py -k test_fleet_serves_three_roles_from_both_minis"
+          },
+          "outcome": "The fleet document ~/models/fleet/fleet.json defines the roles divergent, convergent and embed and has both Mac minis (inference1, inference2) serve each of them in their main server's serves map, so the host router can render the hive's three roles from both minis.",
+          "critical_constraints": [
+            "STRICTLY: this task writes only the models repository (the fleet document and its test). It changes no holocron code and no archive code.",
+            "NEVER remove a role or a machine the fleet already carries beyond adding the hive's three roles to the two minis; `implementer` and the other roles stay served as they are.",
+            "The role must be named exactly `embed` (kind embedding), not `qwen3-embedding`, because the hive's checkHiveRoles reads the literal name `embed`.",
+            "The document stays renderable by holocron's scripts/hive-router-config.ts: every one of the three roles is served by at least one pool machine."
+          ],
+          "done_when": [
+            "The document defines roles divergent, convergent and embed (embed kind embedding).",
+            "inference1's and inference2's main servers each serve divergent, convergent and embed in their serves map.",
+            "bun scripts/hive-router-config.ts --roles < fleet.json prints `convergent divergent embed`.",
+            "The models loader accepts the document and the renderer refuses a role served by no pool machine."
+          ],
+          "acceptance_criteria": [
+            {
+              "id": "AC-1",
+              "name": "The fleet document serves divergent, convergent and embed from both Mac minis",
+              "given": "the real ~/models/fleet/fleet.json in the models repository",
+              "when": "the operator (or CI) loads the document and asserts the roles and the two minis' serves maps, then renders it with holocron's router-config renderer",
+              "then": "the document defines the roles divergent, convergent and embed (embed kind embedding), each served by inference1 and inference2 in their main server's serves map, and the renderer lists the three roles and six deployments",
+              "scenario_summary": "The fleet document is the single source of truth for which machine serves which role; edited so both minis serve the hive's three roles, it is what the host router (HIVH-002) renders.",
+              "tdd_state": "none",
+              "primary": true
+            }
+          ],
+          "write_allowed": [
+            {
+              "path": "fleet/fleet.json",
+              "change": "MODIFY"
+            },
+            {
+              "path": "tests/oc-hive-on-inference1/fleet-roles.test.py",
+              "change": "NEW"
+            }
+          ],
+          "write_prohibited": [
+            {
+              "path": "packages/platform/**",
+              "why": "holocron code is the other tasks'; this task writes only the models repo"
+            },
+            {
+              "path": "packages/archive/**",
+              "why": "no archive change in the fleet document work"
+            }
+          ],
+          "always": [
+            "Every assertion runs against the real ~/models/fleet/fleet.json and the real renderer \u2014 never a hand-edited fixture document.",
+            "Keep the role name exactly `embed` (kind embedding); the hive reads that literal name.",
+            "Commit with all hooks green; never `--no-verify`."
+          ],
+          "ask_first": [
+            "Before removing a role or a machine the fleet already carries, or before changing a role's weights/size."
+          ],
+          "deliverables": [
+            {
+              "path": "fleet/fleet.json",
+              "change": "MODIFY",
+              "contributes": "both Mac minis (inference1, inference2) serve divergent, convergent and embed in their main server's serves map beside implementer; a role named `embed` (kind embedding) is defined so the hive's role check reads it."
+            },
+            {
+              "path": "tests/oc-hive-on-inference1/fleet-roles.test.py",
+              "change": "NEW",
+              "contributes": "a pytest that loads the real fleet document and asserts the three roles are served by both minis and renderable."
+            }
+          ],
+          "reading_list": [
+            {
+              "path": "fleet/fleet.json",
+              "focus": "the roles map and nodes[inference1|inference2].servers.main.serves maps \u2014 where divergent, convergent and embed are added for both minis (PRIMARY PATTERN)",
+              "primary_pattern": true
+            },
+            {
+              "path": "fleet/config/loader.py",
+              "focus": "how the models repo loads and validates a fleet document (the pytest uses this)"
+            },
+            {
+              "path": "fleet/config/roles.py",
+              "focus": "the role record shape (weights, kind chat|embedding, size_gb)"
+            }
+          ],
+          "out_of_scope": [
+            "Adding or removing a machine from the pool beyond serving the three roles.",
+            "The router's launch job (HIVH-002) and the hive bring-up (HIVH-001).",
+            "Any holocron or archive code."
+          ],
+          "context": {
+            "current_state": "The real ~/models/fleet/fleet.json defines roles divergent and convergent but only the laptop node serves them; the embedding role is named qwen3-embedding (with embed as an alias), not `embed`. The inference1/inference2 nodes serve only implementer, orchestrator and qwen3-embedding. holocron's scripts/hive-router-config.ts renders this document and checkHiveRoles reads exactly divergent, convergent, embed.",
+            "gap": "The fleet document does not serve the hive's three roles (divergent, convergent, embed) from both minis. Without that, the host router (HIVH-002) cannot serve them and holo hive status cannot read router ready roles [convergent, divergent, embed]."
+          },
+          "review": {
+            "must_pass": [
+              "The real fleet.json defines divergent, convergent and embed, and both minis serve each of them.",
+              "bun scripts/hive-router-config.ts --roles < fleet.json prints `convergent divergent embed`.",
+              "The role `embed` is kind embedding; the laptop is not the sole server of any of the three roles.",
+              "Only models-repo files change; holocron and archive are untouched."
+            ],
+            "should_verify": [
+              "The renderer refuses a role served by no pool machine.",
+              "The existing roles (implementer, etc.) are unchanged.",
+              "The pytest loads the document through the models loader, not a raw json parse."
+            ]
+          },
+          "depends_on": [],
+          "covers": ["UC-HIVE-01/AC-4"],
+          "repo": "models",
+          "x-task-domain": {
+            "language": "python",
+            "layer": "infra-ci",
+            "work_type": "change-existing",
+            "taxonomy_version": 1
+          },
+          "effort": 1,
+          "effort_answers": {
+            "blast_radius": false,
+            "compounding": false,
+            "feedback_external": false,
+            "discovery": false,
+            "reach_narrow": true,
+            "shared": true
+          },
+          "effort_why": "reach_narrow (one JSON document, three named roles, two named nodes, tight criteria) and no blast_radius/compounding/feedback_external/discovery, so the rule gives 0; raised to 1 because it changes a shared stored format other tasks read.",
+          "requirement_contract": {
+            "version": "1",
+            "task_id": "HIVH-004",
+            "task_type": "CONFIGURATION",
+            "tdd_mode": "red_first",
+            "verification_policy": {
+              "requires_tests": true,
+              "requires_red_evidence": true,
+              "requires_seeded_evidence": true
+            },
+            "fixtures": {
+              "the_real_fleet_document": {
+                "description": "The real ~/models/fleet/fleet.json in the models repository, loaded by the models repo's fleet/config/loader.py and rendered by holocron's scripts/hive-router-config.ts as a subprocess. No fixture document; the real file is the input.",
+                "seed_method": "public_api",
+                "records": [
+                  "the real fleet.json with divergent, convergent, embed served by both minis"
+                ]
+              }
+            },
+            "guardrails": {
+              "write_allowed": [
+                "fleet/fleet.json",
+                "tests/oc-hive-on-inference1/fleet-roles.test.py"
+              ],
+              "write_prohibited": ["packages/platform/**", "packages/archive/**"]
+            },
+            "requirements": [
+              {
+                "id": "AC-1",
+                "type": "acceptance_criterion",
+                "primary": true,
+                "name": "The fleet document serves divergent, convergent and embed from both Mac minis",
+                "given": "the real ~/models/fleet/fleet.json in the models repository",
+                "when": "the operator (or CI) loads the document and asserts the roles and the two minis' serves maps, then renders it with holocron's router-config renderer",
+                "then": "the document defines the roles divergent, convergent and embed (embed kind embedding), each served by inference1 and inference2 in their main server's serves map, and the renderer lists the three roles and six deployments",
+                "description": "GIVEN the real ~/models/fleet/fleet.json in the models repository WHEN the operator (or CI) loads the document and asserts the roles and the two minis' serves maps, then renders it with holocron's router-config renderer THEN the document defines the roles divergent, convergent and embed (embed kind embedding), each served by inference1 and inference2 in their main server's serves map, and the renderer lists the three roles and six deployments",
+                "scenario_summary": "The fleet document is the single source of truth for which machine serves which role; edited so both minis serve the hive's three roles, it is what the host router (HIVH-002) renders.",
+                "flow_ref": null,
+                "test_file": "tests/oc-hive-on-inference1/fleet-roles.test.py",
+                "test_function": "test_fleet_serves_three_roles_from_both_minis",
+                "verify": "python3 -m pytest tests/oc-hive-on-inference1/fleet-roles.test.py -k test_fleet_serves_three_roles_from_both_minis",
+                "test_tier": "integration",
+                "verification_service": "the real ~/models/fleet/fleet.json in the models repository, loaded and validated by the models repo's own fleet loader (fleet/config/loader.py) and rendered by holocron's scripts/hive-router-config.ts as a subprocess",
+                "surface_policy": ".spec/e2e-policy/hive-surface.json",
+                "maps_to_ac": null,
+                "scenario": {
+                  "primary": true,
+                  "tier": "visible",
+                  "test_tier": "integration",
+                  "verification_service": "the real ~/models/fleet/fleet.json in the models repository, loaded and validated by the models repo's own fleet loader (fleet/config/loader.py) and rendered by holocron's scripts/hive-router-config.ts as a subprocess",
+                  "topology": "single-node",
+                  "negative_control": {
+                    "would_fail_if": [
+                      "the fleet document still serves divergent/convergent only from the laptop",
+                      "there is no role literally named `embed` (only qwen3-embedding), so the hive's role check reads embed as missing",
+                      "a mini's serves map omits divergent, convergent or embed",
+                      "a role is served by no machine in the pool, so the renderer refuses the document",
+                      "a hand-edited fixture document satisfies the check instead of the real fleet.json"
+                    ]
+                  },
+                  "evidence": {
+                    "forms": ["stdout"],
+                    "examples": [
+                      "the roles list containing divergent, convergent and embed",
+                      "inference1.serves and inference2.serves each containing divergent, convergent and embed",
+                      "the renderer output listing six deployment rows (three roles x two minis)"
+                    ],
+                    "required_capture": true
+                  },
+                  "build_proof": {
+                    "range": "anything that proves the real fleet document names the three roles served by both minis",
+                    "examples": [
+                      "python3 -c loading fleet.json asserts divergent/convergent/embed in both minis' serves",
+                      "bun scripts/hive-router-config.ts --roles < fleet.json prints `convergent divergent embed`"
+                    ]
+                  },
+                  "cases": [
+                    {
+                      "start_ref": "the_real_fleet_document",
+                      "action": {
+                        "actor": "user",
+                        "steps": [
+                          "load ~/models/fleet/fleet.json with the models loader",
+                          "assert the roles divergent, convergent and embed exist and each is served by inference1 and inference2",
+                          "render the document with holocron's renderer and read the role list and deployments"
+                        ]
+                      },
+                      "end_state": {
+                        "must_observe": [
+                          "the roles include divergent, convergent and embed (embed kind embedding)",
+                          "inference1.serves and inference2.serves each include divergent, convergent and embed",
+                          "the renderer lists the three roles and refuses a role served by no pool machine"
+                        ],
+                        "must_not_observe": [
+                          "divergent/convergent served only by the laptop",
+                          "a missing `embed` role",
+                          "a mini missing one of the three roles"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                "positive_example": "the real fleet.json whose two minis each serve divergent, convergent and embed; the loader and the renderer both accept it"
+              },
+              {
+                "id": "TC-1",
+                "type": "test_criterion",
+                "description": "The document defines roles divergent, convergent and embed (embed kind embedding).",
+                "verify": "python3 -m pytest tests/oc-hive-on-inference1/fleet-roles.test.py -k test_fleet_serves_three_roles_from_both_minis",
+                "maps_to_ac": "AC-1",
+                "positive_example": "the three roles present in fleet.roles",
+                "test_file": "tests/oc-hive-on-inference1/fleet-roles.test.py",
+                "test_function": "test_fleet_serves_three_roles_from_both_minis"
+              },
+              {
+                "id": "TC-2",
+                "type": "test_criterion",
+                "description": "inference1's and inference2's main servers each serve divergent, convergent and embed.",
+                "verify": "python3 -m pytest tests/oc-hive-on-inference1/fleet-roles.test.py -k test_fleet_serves_three_roles_from_both_minis",
+                "maps_to_ac": "AC-1",
+                "positive_example": "both minis' serves maps include the three roles",
+                "test_file": "tests/oc-hive-on-inference1/fleet-roles.test.py",
+                "test_function": "test_fleet_serves_three_roles_from_both_minis"
+              },
+              {
+                "id": "TC-3",
+                "type": "test_criterion",
+                "description": "bun scripts/hive-router-config.ts --roles < fleet.json prints `convergent divergent embed`.",
+                "verify": "python3 -m pytest tests/oc-hive-on-inference1/fleet-roles.test.py -k test_fleet_serves_three_roles_from_both_minis",
+                "maps_to_ac": "AC-1",
+                "positive_example": "the renderer's role list contains the three roles",
+                "test_file": "tests/oc-hive-on-inference1/fleet-roles.test.py",
+                "test_function": "test_fleet_serves_three_roles_from_both_minis"
+              },
+              {
+                "id": "TC-4",
+                "type": "test_criterion",
+                "description": "The renderer refuses a role served by no pool machine (fleet_document_invalid) and the laptop is not the sole server of any of the three roles.",
+                "verify": "python3 -m pytest tests/oc-hive-on-inference1/fleet-roles.test.py -k test_fleet_serves_three_roles_from_both_minis",
+                "maps_to_ac": "AC-1",
+                "positive_example": "the renderer refusal and no laptop-only role",
+                "test_file": "tests/oc-hive-on-inference1/fleet-roles.test.py",
+                "test_function": "test_fleet_serves_three_roles_from_both_minis"
+              }
+            ]
+          },
           "status": "pending",
           "merge_sha": null
         },
@@ -3007,9 +3042,9 @@
               "phase": "post-integration",
               "mandatory": true,
               "completion_rule": "The obligation passes when the locked command for FLOW-OPS-retire-leftover exits 0 and its artifact shows the bundle verified ok holding the 7 side-branch commits, the stash file holding 47, and after that verified save the two named paths deleted while the hive's cluster folder remains.",
-              "available_after": ["OPS-001"],
+              "available_after": ["holocron:OPS-001"],
               "required_by": [],
-              "recheck_on": ["OPS-002"],
+              "recheck_on": ["holocron:OPS-002"],
               "recheck_paths": [
                 "packages/platform/src/hive/host-retire.ts",
                 "packages/platform/tests/integration/oc-hive-on-inference1/retire-leftover.test.ts",
@@ -3029,6 +3064,7 @@
               ]
             }
           ],
+          "repo": "holocron",
           "status": "pending",
           "merge_sha": null
         },
@@ -3500,9 +3536,14 @@
               "phase": "post-integration",
               "mandatory": true,
               "completion_rule": "The obligation passes when the locked command for FLOW-OPS-reboot-proof exits 0 and its artifact shows an advanced boot identity proving the reboot and the relayed `holo hive status|deliveries` naming the host and the same waiting deliveryId.",
-              "available_after": ["OPS-002"],
+              "available_after": [
+                "holocron:HIVH-001",
+                "holocron:HIVH-002",
+                "holocron:HIVH-003",
+                "holocron:OPS-002"
+              ],
               "required_by": [],
-              "recheck_on": ["OPS-001"],
+              "recheck_on": ["holocron:OPS-001"],
               "recheck_paths": [
                 "packages/platform/src/hive/host-reboot.ts",
                 "packages/platform/tests/integration/oc-hive-on-inference1/reboot-proof.test.ts",
@@ -3522,6 +3563,7 @@
               ]
             }
           ],
+          "repo": "holocron",
           "status": "pending",
           "merge_sha": null
         },
@@ -4311,9 +4353,9 @@
               "phase": "post-integration",
               "mandatory": true,
               "completion_rule": "The obligation passes when pnpm -C packages/archive exec vitest run packages/archive/tests/oc-hive-on-inference1/fulcrum-key-on-host.test.ts -t \"FLOW-HIVE01-fulcrum-key-on-host\" exits 0 on the trunk, with one `fulcrum` client whose MAY reads `read, deliver research`, the host's `~/fulcrum/hive.env` holding exactly one `FULCRUM_ARCHIVE_KEY=` line, 0 captured output lines holding the secret, and the host's key admitting `get_document` and `research_deliver` while refusing the other three by named scope.",
-              "available_after": ["CFW-101"],
+              "available_after": ["holocron:CFW-101"],
               "required_by": [],
-              "recheck_on": ["CFW-101"],
+              "recheck_on": ["holocron:CFW-101"],
               "recheck_paths": [
                 "packages/platform/src/cli/commands/fulcrum-key-provision.ts",
                 "packages/archive/tests/oc-hive-on-inference1/fulcrum-key-on-host.test.ts",
@@ -4342,6 +4384,7 @@
             "taxonomy_version": 1
           },
           "x-lane-note": "The archive node-pool lane (packages/archive/vitest.config.ts, include line 20) collects only `tests/sprint-*/**/*.test.ts` and `tests/harness/harness-boot.test.ts`; it collects nothing under tests/oc-hive-on-inference1/. CFW-101 adds 'tests/oc-library-writer/**/*.test.ts', 'tests/oc-hive-on-inference1/**/*.test.ts', to that include (one line, listed in write_allowed) so its own test file is collected. If the line is already present \u2014 added by WRT-001 for the Library outcome \u2014 CFW-101 changes nothing and runs the verify command as written. Tasks of different outcomes cannot depend on each other, so this task says 'add the line if it is absent' rather than depending on WRT-001.",
+          "repo": "holocron",
           "status": "pending",
           "merge_sha": null
         }
@@ -10687,6 +10730,14 @@
       "kind": "tasks",
       "reason": "planned 7 tasks for oc-hive-on-inference1",
       "revision": 11,
+      "changed": ["oc-hive-on-inference1"]
+    },
+    {
+      "at": "2026-11-13T00:43:57Z",
+      "by": "kb-outcome-tasks-plan",
+      "kind": "tasks",
+      "reason": "planned 7 tasks for oc-hive-on-inference1",
+      "revision": 12,
       "changed": ["oc-hive-on-inference1"]
     }
   ],

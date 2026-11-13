@@ -1,0 +1,23 @@
+{
+  "$comment": "Governed surface policy for the host reboot-proof flow of UC-HIVE-01 (FLOW-HIVE01-reboot-proof): prove the hive's host really rebooted from an advanced boot identity and read back the hive's state and its waiting delivery. require_any proves the test drives the real reboot-reading tool (captureBootIdentity / proveReboot / readHiveState) rather than asserting a reboot in prose. require_product_target_any names text only the product prints or stores. banned_patterns list the fakes open on this surface: framework mocks, skipped tests, and any real machine restart or real osascript/reboot/shutdown call in the test (the restart is gate-performed; the test only proves the reading against real-format boot records).",
+  "require_any": [
+    "proveReboot[(]",
+    "captureBootIdentity[(]",
+    "readHiveState[(]",
+    "reboot-hive-host"
+  ],
+  "require_product_target_any": ["did not reboot", "waiting", "deliveryId", "booted"],
+  "banned_success_oracles": ["body", "html", "main", "document", "*"],
+  "banned_patterns": [
+    "vi[.]mock[(]",
+    "[.]skip[(]",
+    "[.]skipIf[(]",
+    "[.]fixme[(]",
+    "[.]todo[(]",
+    "osascript",
+    "launchctl[ ]+reboot",
+    "shutdown",
+    "(?i)reboot[ ]+-r"
+  ],
+  "allowlist": []
+}
