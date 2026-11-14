@@ -2,7 +2,7 @@
   "schema": "kb-outcome-state/v1",
   "project": "holocron",
   "home_branch": "main",
-  "revision": 31,
+  "revision": 36,
   "outcomes": [
     {
       "id": "oc-key-opens-door",
@@ -4147,7 +4147,7 @@
                         "must_not_observe": [
                           "the fleet.json \"roles\" object missing the key \"embed\" (only \"qwen3-embedding\" or no embedding role at all)",
                           "any \"serves\" map for \"inference1\" or \"inference2\" with length 0 (empty) or missing one of the three role names",
-                          "any \"serves\" map for a laptop machine containing \"divergent\" or \"convergent\"",
+                          "the laptop being the sole server of \"divergent\", \"convergent\" or \"embed\" (the pre-change start state, where divergent and convergent are served only by the laptop node and no mini's \"serves\" map carries any of the three)",
                           "the renderer output with 0 roles or 0 deployment rows (the empty/start state)"
                         ]
                       }
@@ -10801,6 +10801,46 @@
       "reason": "planned 2 tasks for oc-move-known-worked",
       "revision": 31,
       "changed": ["oc-move-known-worked"]
+    },
+    {
+      "at": "2026-11-14T18:33:34.599570+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution reserve",
+      "revision": 32,
+      "changed": []
+    },
+    {
+      "at": "2026-11-14T18:33:41.703858+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution start",
+      "revision": 33,
+      "changed": []
+    },
+    {
+      "at": "2026-11-14T18:41:47.287939+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution result",
+      "revision": 34,
+      "changed": []
+    },
+    {
+      "at": "2026-11-14T18:41:48.511822+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution end-job",
+      "revision": 35,
+      "changed": []
+    },
+    {
+      "at": "2026-11-14T18:42:00Z",
+      "by": "kb-outcome-tasks-plan",
+      "kind": "tasks",
+      "reason": "planned 7 tasks for oc-hive-on-inference1",
+      "revision": 36,
+      "changed": ["oc-hive-on-inference1"]
     }
   ],
   "x-migrated-standing": {
@@ -11248,6 +11288,210 @@
             "end": {
               "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-tasks-1114-aeaee8/lifecycle/hivh004-mastra-be42560aa4/end.json",
               "sha256": "c5e7477087683aa79db4ad461d2f0831c5dc9e3fa963731fd58f3b541dba093d"
+            }
+          },
+          "hivh004s-mastra-f16cc04496": {
+            "phase": "ended",
+            "dispatch": {
+              "agent": "mastra-planner",
+              "attempt": 1,
+              "dispatch_id": "hivh004s-mastra-f16cc04496",
+              "kind": "proposal",
+              "outcome_id": "oc-hive-on-inference1",
+              "parent": "t1fr",
+              "role": "planner",
+              "run_id": "plan-tasks-1114-aeaee8",
+              "task_id": null,
+              "route": {
+                "effort": "thinking",
+                "harness": "opencode",
+                "model": "xiaomi/mimo-v2.6-pro",
+                "provider": "openrouter"
+              },
+              "worktree": "/Users/justinrich/Projects/holocron/.claude/worktrees/outcome-tasks-r2",
+              "attempt_notes": [],
+              "purpose": "planning",
+              "manifest": {
+                "path": "/Users/justinrich/Projects/holocron/.tmp/kb-outcome-tasks-plan/dispatches/hivh004s-mastra-f16cc04496/manifest.json",
+                "sha256": "8a11dd3b1c2d92b83cabb45c63f50b2fdb74f2a878614dbf3404cd34f650ea37"
+              }
+            },
+            "route": {
+              "ok": true,
+              "harness": "opencode",
+              "provider": "openrouter",
+              "model": "xiaomi/mimo-v2.6-pro",
+              "effort": "thinking",
+              "agent": "mastra-planner",
+              "source": "kb-config",
+              "role_guessed": false,
+              "index": 0,
+              "kind": "opencode",
+              "agent_args": [],
+              "system_prompt": {
+                "file": "/Users/justinrich/Projects/brain/agents/mastra-planner/agent.md"
+              },
+              "knowledge_graph": "/Users/justinrich/Projects/brain/.rosetta/docs/mastra/fact-graph.json",
+              "knowledge_graphs": [
+                "/Users/justinrich/Projects/brain/.rosetta/docs/mastra/fact-graph.json"
+              ],
+              "family": "xiaomi",
+              "role": "planner",
+              "base_index": 0,
+              "task_effort": 0,
+              "config_sha256": "98ab9ebd61728c3151033f8d08ece932869a83e2787e604a79704572fad5e922"
+            },
+            "exclusive_resources": [],
+            "reserved_at": "2026-11-14T18:33:34.599373Z",
+            "pane": "t1ss",
+            "identity": {
+              "agent": "mastra-planner",
+              "attempt": 1,
+              "dispatch_id": "hivh004s-mastra-f16cc04496",
+              "kind": "proposal",
+              "outcome_id": "oc-hive-on-inference1",
+              "parent": "t1fr",
+              "role": "planner",
+              "run_id": "plan-tasks-1114-aeaee8",
+              "task_id": null,
+              "dispatch_dir": "/Users/justinrich/Projects/holocron/.tmp/kb-outcome-tasks-plan/dispatches/hivh004s-mastra-f16cc04496",
+              "hc_context": {
+                "core": {
+                  "id": "3cf8ba9589b002b467793460eaea3c23",
+                  "name": "justins-mbp-2"
+                },
+                "session": null,
+                "socket": null
+              },
+              "manifest": "/Users/justinrich/Projects/holocron/.tmp/kb-outcome-tasks-plan/dispatches/hivh004s-mastra-f16cc04496/manifest.json",
+              "manifest_sha256": "8a11dd3b1c2d92b83cabb45c63f50b2fdb74f2a878614dbf3404cd34f650ea37",
+              "pane": "t1ss",
+              "route": {
+                "effort": "thinking",
+                "harness": "opencode",
+                "model": "xiaomi/mimo-v2.6-pro",
+                "provider": "openrouter"
+              }
+            },
+            "manifest": {
+              "path": "/Users/justinrich/Projects/holocron/.tmp/kb-outcome-tasks-plan/dispatches/hivh004s-mastra-f16cc04496/manifest.json",
+              "sha256": "8a11dd3b1c2d92b83cabb45c63f50b2fdb74f2a878614dbf3404cd34f650ea37"
+            },
+            "launch_observation": {
+              "address": "t1ss",
+              "argv": [
+                "/usr/bin/env",
+                "-u",
+                "XDG_CONFIG_HOME",
+                "-u",
+                "XDG_DATA_HOME",
+                "-u",
+                "XDG_STATE_HOME",
+                "-u",
+                "XDG_CACHE_HOME",
+                "-u",
+                "XDG_RUNTIME_DIR",
+                "-u",
+                "OPENCODE_CONFIG",
+                "-u",
+                "OPENCODE_CONFIG_CONTENT",
+                "-u",
+                "OPENCODE_CONFIG_DIR",
+                "-u",
+                "OPENCODE_DB",
+                "-u",
+                "OPENCODE_PASSWORD",
+                "-u",
+                "OPENCODE_SERVER_PASSWORD",
+                "-u",
+                "OPENCODE_SESSION_ID",
+                "-u",
+                "OPENCODE_DISABLE_PROJECT_CONFIG",
+                "-u",
+                "OPENCODE_CONFIG_PROJECT_DISABLE",
+                "-u",
+                "OPENCODE_TEST_HOME",
+                "-u",
+                "OPENCODE_PTY_HANDOFF",
+                "OPENCODE_CLI_CONFIG_CONTENT={\"tabs\":{\"mode\":\"off\"}}",
+                "/Users/justinrich/.opencode/bin/opencode",
+                "--session",
+                "ses_e24a9e488ffe5I0PF5RauQr4iV",
+                "--prompt",
+                "Carry out the frozen outcome dispatch hivh004s-mastra-f16cc04496."
+              ],
+              "cols": 200,
+              "created_ms": 1794681216162,
+              "cwd": "/Users/justinrich/Projects/holocron/.claude/worktrees/outcome-tasks-r2",
+              "die_with_parent": true,
+              "exit_code": null,
+              "finished_ms": null,
+              "foreground": {
+                "argv": [
+                  "/Users/justinrich/.opencode/bin/opencode",
+                  "--session",
+                  "ses_e24a9e488ffe5I0PF5RauQr4iV",
+                  "--prompt",
+                  "Carry out the frozen outcome dispatch hivh004s-mastra-f16cc04496."
+                ],
+                "cwd": "/Users/justinrich/Projects/holocron/.claude/worktrees/outcome-tasks-r2",
+                "name": "opencode",
+                "pid": 26916
+              },
+              "identity": "ghostty",
+              "keep": false,
+              "labels": {
+                "kb_outcome_dispatch_id": "hivh004s-mastra-f16cc04496",
+                "kb_outcome_run_id": "plan-tasks-1114-aeaee8",
+                "where": "holocron / 1"
+              },
+              "name": null,
+              "notify": false,
+              "parent": "t1fr",
+              "pid": 26916,
+              "reason": null,
+              "records": {
+                "ses_e24a9e488ffe5I0PF5RauQr4iV": {
+                  "app": "opencode",
+                  "state": "working",
+                  "title": "Frozen outcome dispatch hivh004s-mastra"
+                }
+              },
+              "reported": true,
+              "rm": false,
+              "rows": 120,
+              "screen": "exact",
+              "signal": null,
+              "state": "live",
+              "status": {
+                "app": "opencode",
+                "state": "working",
+                "title": "Frozen outcome dispatch hivh004s-mastra"
+              },
+              "status_ms": 1794681216729,
+              "template": null,
+              "title": "OC | Frozen outcome dispatch hivh004s-mastra",
+              "turn": 0
+            },
+            "effective_route": {
+              "provider": "openrouter",
+              "model": "xiaomi/mimo-v2.6-pro",
+              "effort": "thinking",
+              "agent": "build",
+              "native_session_id": "ses_e24a9e488ffe5I0PF5RauQr4iV",
+              "session_model": {
+                "id": "xiaomi/mimo-v2.6-pro",
+                "providerID": "openrouter",
+                "variant": "thinking"
+              }
+            },
+            "delivery": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-tasks-1114-aeaee8/deliveries/hivh004s-mastra-f16cc04496/sha256-832a4a779add91ee0684b4b587b283b2cd7c4b446844ef0d5b95d77f92192474/delivery.json",
+              "sha256": "638a472ea7926a1e866f178e97c07186ac989ebe76be25587a207c69b9931b11"
+            },
+            "end": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-tasks-1114-aeaee8/lifecycle/hivh004s-mastra-f16cc04496/end.json",
+              "sha256": "f349fb524882a451fd5baa298e2385774960a5749019722b8d3c0ae588872d91"
             }
           }
         },
