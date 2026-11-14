@@ -4,6 +4,36 @@
     "max_concurrency": 4
   },
   "agents": {
+    "outcome-manager": {
+      "role": "manager",
+      "system_prompt": "~/Projects/brain/agents/outcome-manager/agent.md",
+      "models": [
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "effort": "thinking"
+        },
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "effort": "thinking"
+        },
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "effort": "thinking"
+        },
+        {
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "effort": "thinking"
+        }
+      ]
+    },
     "mastra-planner": {
       "role": "planner",
       "system_prompt": "~/Projects/brain/agents/mastra-planner/agent.md",

@@ -2,7 +2,7 @@
   "schema": "kb-outcome-state/v1",
   "project": "holocron",
   "home_branch": "main",
-  "revision": 51,
+  "revision": 53,
   "outcomes": [
     {
       "id": "oc-key-opens-door",
@@ -1650,7 +1650,7 @@
           "integration_obligations": [
             {
               "id": "IO-OPS-001-RETIRE",
-              "owner_task_id": "OPS-001",
+              "owner_task_id": "holocron:OPS-001",
               "flow_ref": "FLOW-HIVE01-retire-leftover",
               "phase": "post-integration",
               "mandatory": true,
@@ -1670,7 +1670,7 @@
               "requirements": [],
               "owner_bindings": [
                 {
-                  "owner_task_id": "OPS-001",
+                  "owner_task_id": "holocron:OPS-001",
                   "flow_ref": "FLOW-HIVE01-retire-leftover",
                   "command": "PLATFORM_IT=1 pnpm -C packages/platform exec vitest run --project integration tests/integration/oc-hive-on-inference1/retire-leftover.test.ts -t FLOW-HIVE01-retire-leftover"
                 }
@@ -2144,7 +2144,7 @@
           "integration_obligations": [
             {
               "id": "IO-OPS-002-REBOOT",
-              "owner_task_id": "OPS-002",
+              "owner_task_id": "holocron:OPS-002",
               "flow_ref": "FLOW-HIVE01-reboot-proof",
               "phase": "post-integration",
               "mandatory": true,
@@ -2169,7 +2169,7 @@
               "requirements": [],
               "owner_bindings": [
                 {
-                  "owner_task_id": "OPS-002",
+                  "owner_task_id": "holocron:OPS-002",
                   "flow_ref": "FLOW-HIVE01-reboot-proof",
                   "command": "PLATFORM_IT=1 pnpm -C packages/platform exec vitest run --project integration tests/integration/oc-hive-on-inference1/reboot-proof.test.ts -t FLOW-HIVE01-reboot-proof"
                 }
@@ -2768,7 +2768,7 @@
           "integration_obligations": [
             {
               "id": "IO-HIVE01-FULCRUM-KEY-ON-HOST",
-              "owner_task_id": "CFW-101",
+              "owner_task_id": "holocron:CFW-101",
               "flow_ref": "FLOW-HIVE01-fulcrum-key-on-host",
               "phase": "post-integration",
               "mandatory": true,
@@ -2790,7 +2790,7 @@
               "requirements": [],
               "owner_bindings": [
                 {
-                  "owner_task_id": "CFW-101",
+                  "owner_task_id": "holocron:CFW-101",
                   "flow_ref": "FLOW-HIVE01-fulcrum-key-on-host",
                   "command": "pnpm -C packages/archive exec vitest run packages/archive/tests/oc-hive-on-inference1/fulcrum-key-on-host.test.ts -t \"FLOW-HIVE01-fulcrum-key-on-host\""
                 }
@@ -3185,7 +3185,7 @@
           "integration_obligations": [
             {
               "id": "IO-HIVE01-HOST-LAUNCHD-LIFECYCLE",
-              "owner_task_id": "HIVH-001",
+              "owner_task_id": "holocron:HIVH-001",
               "flow_ref": "FLOW-HIVE01-host-launchd-lifecycle",
               "phase": "post-integration",
               "mandatory": true,
@@ -3212,7 +3212,7 @@
               "requirements": [],
               "owner_bindings": [
                 {
-                  "owner_task_id": "HIVH-001",
+                  "owner_task_id": "holocron:HIVH-001",
                   "flow_ref": "FLOW-HIVE01-host-launchd-lifecycle",
                   "command": "PLATFORM_IT=1 HOLO_HIVE_HOST=inference1 pnpm -C packages/platform exec vitest run --project integration tests/integration/oc-hive-on-inference1/hive-on-host.test.ts -t FLOW-HIVE01-host-launchd-lifecycle"
                 }
@@ -3539,7 +3539,7 @@
           "integration_obligations": [
             {
               "id": "IO-HIVE01-ROUTER-ROLES-BOTH-MINIS",
-              "owner_task_id": "HIVH-002",
+              "owner_task_id": "holocron:HIVH-002",
               "flow_ref": "FLOW-HIVE01-router-roles-both-minis",
               "phase": "post-integration",
               "mandatory": true,
@@ -3566,7 +3566,7 @@
               "requirements": [],
               "owner_bindings": [
                 {
-                  "owner_task_id": "HIVH-002",
+                  "owner_task_id": "holocron:HIVH-002",
                   "flow_ref": "FLOW-HIVE01-router-roles-both-minis",
                   "command": "PLATFORM_IT=1 HOLO_HIVE_HOST=inference1 pnpm -C packages/platform exec vitest run --project integration tests/integration/oc-hive-on-inference1/host-router-roles.test.ts -t FLOW-HIVE01-router-roles-both-minis"
                 }
@@ -3884,7 +3884,7 @@
           "integration_obligations": [
             {
               "id": "IO-HIVE01-OFFLINE-RUN-SURVIVES-RESTARTS",
-              "owner_task_id": "HIVH-003",
+              "owner_task_id": "holocron:HIVH-003",
               "flow_ref": "FLOW-HIVE01-offline-run-survives-restarts",
               "phase": "post-integration",
               "mandatory": true,
@@ -3910,7 +3910,7 @@
               "requirements": [],
               "owner_bindings": [
                 {
-                  "owner_task_id": "HIVH-003",
+                  "owner_task_id": "holocron:HIVH-003",
                   "flow_ref": "FLOW-HIVE01-offline-run-survives-restarts",
                   "command": "PLATFORM_IT=1 HOLO_HIVE_HOST=inference1 pnpm -C packages/platform exec vitest run --project integration tests/integration/oc-hive-on-inference1/offline-run-delivery-survives.test.ts -t FLOW-HIVE01-offline-run-survives-restarts"
                 }
@@ -11437,6 +11437,22 @@
       "reason": "planned 8 tasks for oc-hive-on-inference1",
       "revision": 51,
       "changed": ["oc-hive-on-inference1"]
+    },
+    {
+      "at": "2026-11-14T19:53:12.809429+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution reserve",
+      "revision": 52,
+      "changed": []
+    },
+    {
+      "at": "2026-11-14T19:53:33.703195+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution start",
+      "revision": 53,
+      "changed": []
     }
   ],
   "x-migrated-standing": {
@@ -12756,6 +12772,200 @@
             "end": {
               "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-tasks-1114-aeaee8/lifecycle/hiverender2-mastra-c999295921/end.json",
               "sha256": "c67ad392a9d0f8798ed995cf90e51f042460331147e046d6549f6b0234b2ad05"
+            }
+          },
+          "hivejudge-mcp-679575798e": {
+            "phase": "running",
+            "dispatch": {
+              "agent": "mcp-planner",
+              "attempt": 1,
+              "dispatch_id": "hivejudge-mcp-679575798e",
+              "kind": "rubric-judgment",
+              "outcome_id": "oc-hive-on-inference1",
+              "parent": "t1fr",
+              "role": "planner",
+              "run_id": "plan-tasks-1114-aeaee8",
+              "task_id": null,
+              "route": {
+                "effort": "thinking",
+                "harness": "opencode",
+                "model": "xiaomi/mimo-v2.6-pro",
+                "provider": "openrouter"
+              },
+              "worktree": "/Users/justinrich/Projects/holocron/.claude/worktrees/outcome-tasks-r2",
+              "attempt_notes": [],
+              "purpose": "planning",
+              "manifest": {
+                "path": "/Users/justinrich/Projects/holocron/.tmp/kb-outcome-tasks-plan/dispatches/hivejudge-mcp-679575798e/manifest.json",
+                "sha256": "1cf5b90110f1b21e18b6d804e96540d1a5c050a969085771602f86b7c6ca5053"
+              }
+            },
+            "route": {
+              "ok": true,
+              "harness": "opencode",
+              "provider": "openrouter",
+              "model": "xiaomi/mimo-v2.6-pro",
+              "effort": "thinking",
+              "agent": "mcp-planner",
+              "source": "kb-config",
+              "role_guessed": false,
+              "index": 0,
+              "kind": "opencode",
+              "agent_args": [],
+              "system_prompt": {
+                "file": "/Users/justinrich/Projects/brain/agents/mcp-planner/agent.md"
+              },
+              "knowledge_graph": null,
+              "knowledge_graphs": [],
+              "family": "xiaomi",
+              "role": "planner",
+              "base_index": 0,
+              "task_effort": 0,
+              "config_sha256": "98ab9ebd61728c3151033f8d08ece932869a83e2787e604a79704572fad5e922"
+            },
+            "exclusive_resources": [],
+            "reserved_at": "2026-11-14T19:53:12.808275Z",
+            "pane": "t1t6",
+            "identity": {
+              "agent": "mcp-planner",
+              "attempt": 1,
+              "dispatch_id": "hivejudge-mcp-679575798e",
+              "kind": "rubric-judgment",
+              "outcome_id": "oc-hive-on-inference1",
+              "parent": "t1fr",
+              "role": "planner",
+              "run_id": "plan-tasks-1114-aeaee8",
+              "task_id": null,
+              "dispatch_dir": "/Users/justinrich/Projects/holocron/.tmp/kb-outcome-tasks-plan/dispatches/hivejudge-mcp-679575798e",
+              "hc_context": {
+                "core": {
+                  "id": "3cf8ba9589b002b467793460eaea3c23",
+                  "name": "justins-mbp-2"
+                },
+                "session": null,
+                "socket": null
+              },
+              "manifest": "/Users/justinrich/Projects/holocron/.tmp/kb-outcome-tasks-plan/dispatches/hivejudge-mcp-679575798e/manifest.json",
+              "manifest_sha256": "1cf5b90110f1b21e18b6d804e96540d1a5c050a969085771602f86b7c6ca5053",
+              "pane": "t1t6",
+              "route": {
+                "effort": "thinking",
+                "harness": "opencode",
+                "model": "xiaomi/mimo-v2.6-pro",
+                "provider": "openrouter"
+              }
+            },
+            "manifest": {
+              "path": "/Users/justinrich/Projects/holocron/.tmp/kb-outcome-tasks-plan/dispatches/hivejudge-mcp-679575798e/manifest.json",
+              "sha256": "1cf5b90110f1b21e18b6d804e96540d1a5c050a969085771602f86b7c6ca5053"
+            },
+            "launch_observation": {
+              "address": "t1t6",
+              "argv": [
+                "/usr/bin/env",
+                "-u",
+                "XDG_CONFIG_HOME",
+                "-u",
+                "XDG_DATA_HOME",
+                "-u",
+                "XDG_STATE_HOME",
+                "-u",
+                "XDG_CACHE_HOME",
+                "-u",
+                "XDG_RUNTIME_DIR",
+                "-u",
+                "OPENCODE_CONFIG",
+                "-u",
+                "OPENCODE_CONFIG_CONTENT",
+                "-u",
+                "OPENCODE_CONFIG_DIR",
+                "-u",
+                "OPENCODE_DB",
+                "-u",
+                "OPENCODE_PASSWORD",
+                "-u",
+                "OPENCODE_SERVER_PASSWORD",
+                "-u",
+                "OPENCODE_SESSION_ID",
+                "-u",
+                "OPENCODE_DISABLE_PROJECT_CONFIG",
+                "-u",
+                "OPENCODE_CONFIG_PROJECT_DISABLE",
+                "-u",
+                "OPENCODE_TEST_HOME",
+                "-u",
+                "OPENCODE_PTY_HANDOFF",
+                "OPENCODE_CLI_CONFIG_CONTENT={\"tabs\":{\"mode\":\"off\"}}",
+                "/Users/justinrich/.opencode/bin/opencode",
+                "--session",
+                "ses_e2460f86affe1jg7q0Urina85w",
+                "--prompt",
+                "Carry out the frozen outcome dispatch hivejudge-mcp-679575798e."
+              ],
+              "cols": 200,
+              "created_ms": 1794685995414,
+              "cwd": "/Users/justinrich/Projects/holocron/.claude/worktrees/outcome-tasks-r2",
+              "die_with_parent": true,
+              "exit_code": null,
+              "finished_ms": null,
+              "foreground": {
+                "argv": [
+                  "/Users/justinrich/.opencode/bin/opencode",
+                  "--session",
+                  "ses_e2460f86affe1jg7q0Urina85w",
+                  "--prompt",
+                  "Carry out the frozen outcome dispatch hivejudge-mcp-679575798e."
+                ],
+                "cwd": "/Users/justinrich/Projects/holocron/.claude/worktrees/outcome-tasks-r2",
+                "name": "opencode",
+                "pid": 34344
+              },
+              "identity": "ghostty",
+              "keep": false,
+              "labels": {
+                "kb_outcome_dispatch_id": "hivejudge-mcp-679575798e",
+                "kb_outcome_run_id": "plan-tasks-1114-aeaee8",
+                "where": "holocron / 1"
+              },
+              "name": "mcp-plan-tasks",
+              "notify": false,
+              "parent": "t1fr",
+              "pid": 34344,
+              "reason": null,
+              "records": {
+                "ses_e2460f86affe1jg7q0Urina85w": {
+                  "app": "opencode",
+                  "state": "working",
+                  "title": "Frozen outcome dispatch execution"
+                }
+              },
+              "reported": true,
+              "rm": false,
+              "rows": 120,
+              "screen": "exact",
+              "signal": null,
+              "state": "live",
+              "status": {
+                "app": "opencode",
+                "state": "working",
+                "title": "Frozen outcome dispatch execution"
+              },
+              "status_ms": 1794685996415,
+              "template": null,
+              "title": "OC | Frozen outcome dispatch execution",
+              "turn": 0
+            },
+            "effective_route": {
+              "provider": "openrouter",
+              "model": "xiaomi/mimo-v2.6-pro",
+              "effort": "thinking",
+              "agent": "build",
+              "native_session_id": "ses_e2460f86affe1jg7q0Urina85w",
+              "session_model": {
+                "id": "xiaomi/mimo-v2.6-pro",
+                "providerID": "openrouter",
+                "variant": "thinking"
+              }
             }
           }
         },
