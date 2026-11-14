@@ -1,7 +1,7 @@
 {
   "schema": "kb-config/v2",
   "runner": {
-    "max_concurrency": 4
+    "max_concurrency": 8
   },
   "agents": {
     "outcome-manager": {
