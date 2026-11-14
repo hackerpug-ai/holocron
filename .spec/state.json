@@ -2,7 +2,7 @@
   "schema": "kb-outcome-state/v1",
   "project": "holocron",
   "home_branch": "main",
-  "revision": 119,
+  "revision": 123,
   "outcomes": [
     {
       "id": "oc-key-opens-door",
@@ -9822,8 +9822,8 @@
             "qid": "q-libw-surface-policy-insert",
             "sprint": "oc-library-writer",
             "status": "open",
-            "question": "The governed e2e surface policy .spec/e2e-policy/archive-door-surface.json bans the SQL pattern (INSERT INTO documents...) in a governed test, but WRT-001's pre-split fixture requires exactly one such INSERT to create a row with writer_client_id NULL \u2014 no product path can produce a null writer (every save binds the authenticated client). The policy also requires one of TOOL_RETIRED/TOOL_MOVED/EMBEDDING_*/hybrid_search/searchMethod/update_document/deep_research to be asserted, none of which a writer-only list proof can honestly assert. Amend the policy to allow the documented pre-split fixture INSERT (and a writer-only proof), or choose another fixture path?",
-            "from": ["cloudflare-workers-implementer"],
+            "question": "D2 (planner-wrt001-plan-5a4a0c5773): Amend .spec/e2e-policy/archive-door-surface.json with a fixture allowance and a complete product-target vocabulary, or record a written exception. Two policy rules fight this proof: (a) banned_patterns bans INSERT-INTO over documents, but the pre-split fixture row (writer_client_id NULL) cannot be produced by any product path \u2014 every create path binds the authenticated client \u2014 so the one honest seed is a real `wrangler d1 execute --local` INSERT into the run-scoped local D1 (the door003-migration.test.ts precedent); (b) require_product_target_any lists only TOOL_RETIRED/TOOL_MOVED/EMBEDDING_*/hybrid_search/searchMethod/update_document/deep_research \u2014 a writer-only list proof cannot truthfully assert any. The planner's proposed amendment: (1) add 'list_documents' and 'store_document' to require_product_target_any (the vocabulary's own comment already covers 'the surviving tool names asserted against a real tools/list or result' \u2014 this proof asserts tools/list names list_documents and drives store_document and list_documents answers from the real door); (2) add a narrow fixture allowance scoped to packages/archive/tests/oc-library-writer/door-list-writer.test.ts for the single pre-split INSERT (the statement that sets writer_client_id to NULL), keeping the ban everywhere else. Fallback: a written orchestrator exception for this test file and this outcome. Note: the same pre-split fixture is needed by FLOW-CLIENT02-pre-split-honest (nextjs-planner LIBW-001) under operator-shell-surface.json \u2014 a policy fixture allowance solves both, an exception must then be granted twice.",
+            "from": ["cloudflare-workers-planner"],
             "outcomes": ["oc-library-writer"],
             "task": "WRT-001",
             "role": "run",
@@ -9842,8 +9842,8 @@
             "qid": "q-libw-existing-test-conflict",
             "sprint": "oc-library-writer",
             "status": "open",
-            "question": "WRT-001's additive `writer` field on list_documents rows breaks three assertions in packages/archive/tests/sprint-01/door-list.test.ts, which is outside WRT-001's write_allowed: (1) the inputSchema deep-equals the pre-split capture (now includes filters.writer), (2) the description equals the capture sentence (now names the writer), (3) row keys equal exactly SAMPLE_ROW_KEYS (now include writer). Authorize amending that test to assert arrayContaining(SAMPLE_ROW_KEYS) plus writer assertions and to compare the input schema ignoring the additive writer member, or open a follow-up task for the amendment?",
-            "from": ["cloudflare-workers-implementer"],
+            "question": "D1 (planner-wrt001-plan-5a4a0c5773): Authorize the minimal repair of packages/archive/tests/sprint-01/door-list.test.ts (outside WRT-001's write_allowed), or file a follow-up task. The additive `writer` breaks three assertions: inputSchema deep-equal (~line 228, now includes filters.writer), description equality (~line 232, now names the writer), and Object.keys(row).sort() equals SAMPLE_ROW_KEYS (~lines 272-274, now includes writer). The planner's proposed repair: (1) inputSchema \u2014 strip the additive filters.properties.writer from the listed schema and deep-equal the remainder to the capture's inputSchema, then assert the stripped member is exactly {minLength: 1, type: 'string'}; (2) description \u2014 replace byte equality with: the listed description equals the capture sentence with exactly the documented additive edits (writer added to the filter set and the facet list, plus the per-row writer sentence); (3) row keys \u2014 assert Object.keys(row).sort() equals [...SAMPLE_ROW_KEYS, 'writer'].sort(). Every behavior assertion in that file stays. The repair only tells the additive writer apart from a reshape. Until this lands, the suite cannot be fully green and commit discipline forbids landing over a known red test.",
+            "from": ["cloudflare-workers-planner"],
             "outcomes": ["oc-library-writer"],
             "task": "WRT-001",
             "role": "run",
@@ -12222,6 +12222,38 @@
       "kind": "status",
       "reason": "Execution start",
       "revision": 119,
+      "changed": []
+    },
+    {
+      "at": "2026-11-14T23:10:58.406942+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution owner-channel",
+      "revision": 120,
+      "changed": ["oc-library-writer"]
+    },
+    {
+      "at": "2026-11-14T23:11:19.699545+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution owner-channel",
+      "revision": 121,
+      "changed": ["oc-library-writer"]
+    },
+    {
+      "at": "2026-11-14T23:13:21.967216+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution result",
+      "revision": 122,
+      "changed": []
+    },
+    {
+      "at": "2026-11-14T23:13:55.392762+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution end-job",
+      "revision": 123,
       "changed": []
     }
   ],
@@ -15918,7 +15950,7 @@
             }
           },
           "wrt001-plan-5a4a0c5773": {
-            "phase": "running",
+            "phase": "ended",
             "dispatch": {
               "agent": "cloudflare-workers-planner",
               "attempt": 1,
@@ -16123,6 +16155,14 @@
                 "providerID": "openrouter",
                 "variant": "thinking"
               }
+            },
+            "delivery": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1114/deliveries/wrt001-plan-5a4a0c5773/sha256-8fcc98dc1534d64666d8d0968668cf63cda7d563bbf0b860f343fd33e76ff1c8/delivery.json",
+              "sha256": "c1444950590470b1c239e76e0848664956a64b6c7970e3306caac4f27a3738ef"
+            },
+            "end": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1114/lifecycle/wrt001-plan-5a4a0c5773/end.json",
+              "sha256": "f590bb7be891a5d6c0417e76722edb0126d78f0d73e896e8704e31828de9d686"
             }
           }
         },
