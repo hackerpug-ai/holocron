@@ -78,7 +78,7 @@
       "coldboot_policy": ".spec/e2e-policy/hive-coldboot.json",
       "red_proof": ".tmp/oc-hive-on-inference1/e2e-evidence/FLOW-HIVE01-router-roles-both-minis.red.log",
       "artifact": ".tmp/oc-hive-on-inference1/e2e-evidence/FLOW-HIVE01-router-roles-both-minis.json",
-      "desc": "OWNED BY mastra-planner's HIVH-002. The host's own LiteLLM router on inference1, under its boot-time LaunchJob, reads the real ~/models/fleet/fleet.json whose pool is inference1 and inference2. Its keyed /model/info lists exactly the hive's three roles divergent, convergent and embed, each with an inference1:8003 and an inference2:8003 deployment and no laptop deployment. A chat call on divergent answers 200 with x-litellm-model-api-base naming inference1 or inference2. The router's launch job is loaded and enabled."
+      "desc": "OWNED BY mastra-planner's HIVH-002. The host's own LiteLLM router on inference1, under its boot-time LaunchJob, reads the real per-node fleet document ~/models/fleet/fleet.inference1.json (the same shared bytes as ~/.fleet/config.json on inference1) whose pool is inference1 and inference2. Its keyed /model/info lists exactly the hive's three roles divergent, convergent and embed (the render's named subset), each with one deployment at http://inference1.tail011a51.ts.net:8003/v1 and one at http://inference2.tail011a51.ts.net:8003/v1, and no laptop deployment. A chat call on divergent answers 200 with x-litellm-model-api-base naming inference1 or inference2. The router's launch job is loaded and enabled."
     },
     {
       "id": "FLOW-HIVE01-offline-run-survives-restarts",
