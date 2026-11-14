@@ -7615,6 +7615,7 @@
             "reach_narrow": true,
             "shared": true
           },
+          "repo": "holocron",
           "effort_why": "The six-question rule computes 0 (read-only, no compounding, fast deterministic fixture, narrow surface); rated 1 up because the task wires a new CLI group entry to the wrangler D1 path and builds the fixture world both suites share, and shared is set because CIR-002 imports the share-state module and the gate reads this command's output shape.",
           "requirement_contract": {
             "version": "1",
@@ -8198,6 +8199,7 @@
             "reach_narrow": false,
             "shared": true
           },
+          "repo": "holocron",
           "effort_why": "The six-question rule computes 1 (no blast radius, no compounding, fast deterministic fixture, several modules but named seams); rated 2 up because the task folds CIR-011's oversize classification and a legacy-file-mode compatibility carve-out onto one comparator whose renderer-invariance seam \u2014 normalized prose across two shells \u2014 is judgment the fixture pins but the real reader pair can still surprise, so one reviewer step up is cheaper than a gate-time rediscovery.",
           "requirement_contract": {
             "version": "1",
@@ -9574,6 +9576,7 @@
             "typecheck": "pnpm -C packages/web run typecheck",
             "lint": "pnpm -C packages/web run lint"
           },
+          "repo": "holocron",
           "requirement_contract": {
             "version": "1",
             "task_id": "CIR-004",
@@ -10198,6 +10201,7 @@
             "typecheck": "pnpm -C packages/web run typecheck",
             "lint": "pnpm -C packages/web run lint"
           },
+          "repo": "holocron",
           "requirement_contract": {
             "version": "1",
             "task_id": "CIR-005",
@@ -10634,6 +10638,7 @@
             "typecheck": "pnpm -C packages/web run typecheck",
             "lint": "pnpm -C packages/web run lint"
           },
+          "repo": "holocron",
           "requirement_contract": {
             "version": "1",
             "task_id": "CIR-006",
@@ -10986,6 +10991,7 @@
             "typecheck": "pnpm -C packages/web run typecheck",
             "lint": "pnpm -C packages/web run lint"
           },
+          "repo": "holocron",
           "requirement_contract": {
             "version": "1",
             "task_id": "CIR-007",
@@ -11878,6 +11884,7 @@
             "typecheck": "pnpm -C packages/web run typecheck",
             "lint": "pnpm -C packages/web run lint"
           },
+          "repo": "holocron",
           "requirement_contract": {
             "version": "1",
             "task_id": "CIR-010",
@@ -12798,6 +12805,7 @@
             "shared": true
           },
           "effort_why": "blast_radius holds \u2014 sharing the wrong document would publish private material through a live link, and a share that misses the pre-snapshot window is a one-way door that strands the gate's figure checks on data the rehearsal never carried \u2014 so the first hit gives 3; the work itself is a tight enumerated procedure (reach_narrow true) whose proof needs the real door and reader (feedback_external true), and the public link state it creates is what the other CIR tasks' checks consume (shared true).",
+          "repo": "holocron",
           "status": "pending",
           "merge_sha": null
         }
