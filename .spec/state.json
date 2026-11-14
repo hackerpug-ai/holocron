@@ -2,7 +2,7 @@
   "schema": "kb-outcome-state/v1",
   "project": "holocron",
   "home_branch": "main",
-  "revision": 53,
+  "revision": 119,
   "outcomes": [
     {
       "id": "oc-key-opens-door",
@@ -4718,7 +4718,75 @@
             ]
           },
           "status": "pending",
-          "merge_sha": null
+          "merge_sha": null,
+          "execution": {
+            "ladder": {
+              "round": 0,
+              "base_index": 2,
+              "index": 2,
+              "failures": {},
+              "counted_reviews": [],
+              "replan_required": false,
+              "models": [
+                {
+                  "harness": "opencode",
+                  "provider": "openrouter",
+                  "model": "deepseek/deepseek-v4.1-flash-1017",
+                  "effort": "max"
+                },
+                {
+                  "harness": "opencode",
+                  "provider": "openrouter",
+                  "model": "deepseek/deepseek-v4.1-flash-1017",
+                  "effort": "max"
+                },
+                {
+                  "harness": "opencode",
+                  "provider": "openrouter",
+                  "model": "xiaomi/mimo-v2.6-pro",
+                  "effort": "thinking"
+                },
+                {
+                  "harness": "codex",
+                  "provider": "openai",
+                  "model": "gpt-6.1-sol",
+                  "effort": "xhigh"
+                }
+              ],
+              "models_sha256": "135327c432234eee2b62366a99380550f50337ebacd8ed3f6cd21cdbc743a025",
+              "history": []
+            },
+            "attempt_state_version": 1,
+            "current_attempt": 3,
+            "attempt_notes": [
+              {
+                "driver_notes": [
+                  "Attempt 1 (dispatch hi7564bba79e067602) was a phantom reservation created while discovering the outcome dispatch contract; it launched no HC worker and wrote no product code (cancelled, see cancel.json). No prior implementation exists. This attempt is the first real implementation: follow the task's implementation_steps and verification_checklist exactly, TDD red-first against the real scripts/hive-router-config.ts subprocess, and keep the refusal text byte-stable: 'fleet_document_invalid: fleet.roles.<name> is served by no machine in the pool'."
+                ],
+                "sources": [
+                  {
+                    "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-hive-1114/lifecycle/hi7564bba79e067602/cancel.json",
+                    "sha256": "b0f7fb5b8f98b27b1f049a8a1aab858c76a1a4f4a40e08db6d66e997a790613f"
+                  }
+                ]
+              },
+              {
+                "driver_notes": [
+                  "Attempts 1 and 2 (dispatches hi7564bba79e067602, hi77ad1aa15aefae1a) were phantom reservations created while discovering the outcome dispatch contract; neither launched an HC worker nor wrote product code (both cancelled). No prior implementation exists. This is the first real implementation: follow the task's implementation_steps and verification_checklist exactly, TDD red-first against the real scripts/hive-router-config.ts subprocess over the declared fixture, and keep the refusal text byte-stable: 'fleet_document_invalid: fleet.roles.<name> is served by no machine in the pool'."
+                ],
+                "sources": [
+                  {
+                    "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-hive-1114/lifecycle/hi7564bba79e067602/cancel.json",
+                    "sha256": "b0f7fb5b8f98b27b1f049a8a1aab858c76a1a4f4a40e08db6d66e997a790613f"
+                  },
+                  {
+                    "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-hive-1114/lifecycle/hi77ad1aa15aefae1a/cancel.json",
+                    "sha256": "92a8c2569ac977415f703866547b61a193a3582d9f59c45e42ffe1d3f59fadee"
+                  }
+                ]
+              }
+            ]
+          }
         }
       },
       "proof": {
@@ -4834,6 +4902,45 @@
             "sha256": "5c6dc2065e8da8f12c5ad62023abddaf3ef4632d205bf93b2b2a3943dc28c92b"
           }
         }
+      },
+      "execution": {
+        "landing": {
+          "holocron": {
+            "branch": "outcome/oc-hive-on-inference1",
+            "worktree": "/Users/justinrich/Projects/holocron/.kb-run-outcome/worktrees/holocron/oc-hive-on-inference1/_outcome",
+            "forked_from": "4ece78f54556c71892e02f34f27b22a509b42d76",
+            "synced_trunk": "4ece78f54556c71892e02f34f27b22a509b42d76"
+          },
+          "models": {
+            "branch": "outcome/oc-hive-on-inference1",
+            "worktree": "/Users/justinrich/models/.kb-run-outcome/worktrees/models/oc-hive-on-inference1/_outcome",
+            "forked_from": "cb096c2fcef64eca56e3efc1b22cd056623c7812",
+            "synced_trunk": "cb096c2fcef64eca56e3efc1b22cd056623c7812"
+          }
+        }
+      },
+      "x-owner-channel": {
+        "questions": [
+          {
+            "qid": "q-oc-hive-on-inference1-route-blocked",
+            "question": "oc-hive-on-inference1 cannot dispatch 5 of its 8 tasks: the configured implementer routes for mastra-implementer (HIVH-001, HIVH-002, HIVH-003, HIVH-005) and cloudflare-workers-implementer (CFW-101) use the opencode harness, and the opencode session API rejects them at launch with OPENCODE_RULES_TOO_LARGE: the frozen mastra-implementer system instructions expand to 12,618 rules / 2,927,883 bytes against a 524,288-byte session limit, so 'Nothing was created.' The mcp-implementer route (OPS-001, OPS-002) is small enough to launch and is not affected. This is a route configuration incompatibility I must not fix by changing models myself. Decision needed: edit .spec/kb-config.json to route the mastra and cloudflare-workers implementer/planner/reviewer agents on a harness that accepts large system prompts (e.g. codex or claude), or shrink/restructure their knowledge-graph injection so the opencode rule payload fits under 524,288 bytes? Separately, finish will still need the owner's human gate and cold first contact, and the gate's real-machine reboots/deletes on inference1.",
+            "status": "open",
+            "role": "run",
+            "from": ["outcome-manager"],
+            "sprint": "oc-hive-on-inference1",
+            "asked_at": "2026-11-14T22:47:59.174881Z",
+            "task": null,
+            "forwarded_at": null,
+            "parked_at": null,
+            "resolved_at": null,
+            "category": null,
+            "resolution": null,
+            "holds": null,
+            "delivered": null,
+            "cold_read": true,
+            "triage_failures": 0
+          }
+        ]
       }
     },
     {
@@ -6761,6 +6868,29 @@
             "sha256": "6f2872887093d93f0ab1949fc0ed939548b5e4c7d0a63804d1ff526656648d15"
           }
         }
+      },
+      "x-owner-channel": {
+        "questions": [
+          {
+            "qid": "q-oc-move-known-worked-shared-run",
+            "question": "oc-move-known-worked cannot execute its two remaining tasks (MOVE-012, then MOVE-013): the shared planning run plan-tasks-1114-aeaee8 now owns and is driven by the sibling outcome manager t1tm (oc-hive-on-inference1) and holds both oc-move-known-worked's claim and its collected-but-unapplied proof-repair job mvproof-mastra. I cannot take the run over (t1tm is live) and acting on it concurrently risks collision with t1tm. To proceed, oc-move-known-worked's proof-repair must be applied and the shared run released so my execution run can claim the outcome. Decision needed: should the move manager handle the shared run's move side (apply mvproof-mastra and coordinate release), should t1tm finish and release it, or should a planning driver be re-dispatched? Separately, finish will need the owner's human gate and cold first contact.",
+            "status": "open",
+            "role": "run",
+            "from": ["outcome-manager"],
+            "sprint": "oc-move-known-worked",
+            "asked_at": "2026-11-14T21:13:32.476019Z",
+            "task": null,
+            "forwarded_at": null,
+            "parked_at": null,
+            "resolved_at": null,
+            "category": null,
+            "resolution": null,
+            "holds": null,
+            "delivered": null,
+            "cold_read": true,
+            "triage_failures": 0
+          }
+        ]
       }
     },
     {
@@ -7538,7 +7668,7 @@
           "sprint": "sprint-11-the-library-names-the-client-that-wrote-each-document"
         }
       ],
-      "status": "tasked",
+      "status": "in_progress",
       "tasks": {
         "WRT-003": {
           "title": "Prove the terminal agent reads its own machine key name as the writer on the document it just saved",
@@ -8720,7 +8850,65 @@
           },
           "x-lane-note": "The test file stays in tests/oc-library-writer/ (the outcome's own folder, which the plan checker requires). It is collected by the archive node-pool lane (packages/archive/vitest.config.ts) once its include holds 'tests/oc-library-writer/**/*.test.ts', 'tests/oc-hive-on-inference1/**/*.test.ts'. WRT-001 OWNS that line and is the only task of oc-library-writer allowed to write packages/archive/vitest.config.ts; WRT-002 (and mcp-planner's WRT-003) depend on WRT-001 for it, so two tasks of one outcome never write the same file in separate worktrees. The run form is `pnpm -C packages/archive exec vitest run <the file> -t \"<the test function>\"`. The old `pnpm vitest run --project workers \u2026` form is retired: no root vitest project is named `workers` (vitest.workspace.ts declares unit, integration, live), and no lane included the folder.",
           "status": "pending",
-          "merge_sha": null
+          "merge_sha": null,
+          "execution": {
+            "ladder": {
+              "round": 0,
+              "base_index": 1,
+              "index": 1,
+              "failures": {},
+              "counted_reviews": [],
+              "replan_required": false,
+              "models": [
+                {
+                  "harness": "opencode",
+                  "provider": "openrouter",
+                  "model": "deepseek/deepseek-v4.1-flash-1017",
+                  "effort": "max"
+                },
+                {
+                  "harness": "opencode",
+                  "provider": "openrouter",
+                  "model": "deepseek/deepseek-v4.1-flash-1017",
+                  "effort": "max"
+                },
+                {
+                  "harness": "opencode",
+                  "provider": "openrouter",
+                  "model": "xiaomi/mimo-v2.6-pro",
+                  "effort": "thinking"
+                },
+                {
+                  "harness": "codex",
+                  "provider": "openai",
+                  "model": "gpt-6.1-sol",
+                  "effort": "xhigh"
+                }
+              ],
+              "models_sha256": "135327c432234eee2b62366a99380550f50337ebacd8ed3f6cd21cdbc743a025",
+              "history": []
+            },
+            "attempt_state_version": 1,
+            "current_attempt": 1,
+            "withdrawals": [
+              {
+                "dispatch_id": "wrt001-impl-c7a35929e4",
+                "evidence": {
+                  "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1114/lifecycle/wrt001-impl-c7a35929e4/withdraw.json",
+                  "sha256": "e2996a3b0bfec47204bd46c616ec4079ebc8c29ccda978ba2142e36c67a5ee5f"
+                }
+              }
+            ],
+            "attempt_notes": [
+              {
+                "result": "withdrawn",
+                "evidence": {
+                  "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1114/lifecycle/wrt001-impl-c7a35929e4/withdraw.json",
+                  "sha256": "e2996a3b0bfec47204bd46c616ec4079ebc8c29ccda978ba2142e36c67a5ee5f"
+                }
+              }
+            ]
+          }
         },
         "WRT-002": {
           "title": "Refuse a key issue with a plain reason naming the existing client",
@@ -9617,6 +9805,60 @@
             "sha256": "f4074c6628266a6e6242d22638ca54a0cc6207fc544e457e27cfa450b4d2654e"
           }
         }
+      },
+      "execution": {
+        "landing": {
+          "holocron": {
+            "branch": "outcome/oc-library-writer",
+            "worktree": "/Users/justinrich/Projects/holocron/.kb-run-outcome/worktrees/holocron/oc-library-writer/_outcome",
+            "forked_from": "4ece78f54556c71892e02f34f27b22a509b42d76",
+            "synced_trunk": "4ece78f54556c71892e02f34f27b22a509b42d76"
+          }
+        }
+      },
+      "x-owner-channel": {
+        "questions": [
+          {
+            "qid": "q-libw-surface-policy-insert",
+            "sprint": "oc-library-writer",
+            "status": "open",
+            "question": "The governed e2e surface policy .spec/e2e-policy/archive-door-surface.json bans the SQL pattern (INSERT INTO documents...) in a governed test, but WRT-001's pre-split fixture requires exactly one such INSERT to create a row with writer_client_id NULL \u2014 no product path can produce a null writer (every save binds the authenticated client). The policy also requires one of TOOL_RETIRED/TOOL_MOVED/EMBEDDING_*/hybrid_search/searchMethod/update_document/deep_research to be asserted, none of which a writer-only list proof can honestly assert. Amend the policy to allow the documented pre-split fixture INSERT (and a writer-only proof), or choose another fixture path?",
+            "from": ["cloudflare-workers-implementer"],
+            "outcomes": ["oc-library-writer"],
+            "task": "WRT-001",
+            "role": "run",
+            "asked_at": "2026-11-14T21:30:00Z",
+            "cold_read": true,
+            "triage_failures": 0,
+            "forwarded_at": null,
+            "parked_at": null,
+            "resolved_at": null,
+            "category": null,
+            "resolution": null,
+            "holds": null,
+            "delivered": null
+          },
+          {
+            "qid": "q-libw-existing-test-conflict",
+            "sprint": "oc-library-writer",
+            "status": "open",
+            "question": "WRT-001's additive `writer` field on list_documents rows breaks three assertions in packages/archive/tests/sprint-01/door-list.test.ts, which is outside WRT-001's write_allowed: (1) the inputSchema deep-equals the pre-split capture (now includes filters.writer), (2) the description equals the capture sentence (now names the writer), (3) row keys equal exactly SAMPLE_ROW_KEYS (now include writer). Authorize amending that test to assert arrayContaining(SAMPLE_ROW_KEYS) plus writer assertions and to compare the input schema ignoring the additive writer member, or open a follow-up task for the amendment?",
+            "from": ["cloudflare-workers-implementer"],
+            "outcomes": ["oc-library-writer"],
+            "task": "WRT-001",
+            "role": "run",
+            "asked_at": "2026-11-14T21:30:00Z",
+            "cold_read": true,
+            "triage_failures": 0,
+            "forwarded_at": null,
+            "parked_at": null,
+            "resolved_at": null,
+            "category": null,
+            "resolution": null,
+            "holds": null,
+            "delivered": null
+          }
+        ]
       }
     },
     {
@@ -11453,6 +11695,534 @@
       "reason": "Execution start",
       "revision": 53,
       "changed": []
+    },
+    {
+      "at": "2026-11-14T20:51:38.464891+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution run-settings",
+      "revision": 54,
+      "changed": []
+    },
+    {
+      "at": "2026-11-14T20:59:23.167429+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution reserve",
+      "revision": 55,
+      "changed": []
+    },
+    {
+      "at": "2026-11-14T20:59:45.974351+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution availability",
+      "revision": 56,
+      "changed": []
+    },
+    {
+      "at": "2026-11-14T21:01:03.223362+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution handoff",
+      "revision": 57,
+      "changed": []
+    },
+    {
+      "at": "2026-11-14T21:03:02.517257+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution withdraw",
+      "revision": 58,
+      "changed": []
+    },
+    {
+      "at": "2026-11-14T21:03:03.803117+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution availability",
+      "revision": 59,
+      "changed": []
+    },
+    {
+      "at": "2026-11-14T21:03:19.000510+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution withdraw",
+      "revision": 60,
+      "changed": []
+    },
+    {
+      "at": "2026-11-14T21:03:25.798203+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution run-settings",
+      "revision": 61,
+      "changed": []
+    },
+    {
+      "at": "2026-11-14T21:03:56.389770+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution reserve",
+      "revision": 62,
+      "changed": []
+    },
+    {
+      "at": "2026-11-14T21:04:23.645708+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution run-settings",
+      "revision": 63,
+      "changed": []
+    },
+    {
+      "at": "2026-11-14T21:04:44.972986+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution availability",
+      "revision": 64,
+      "changed": []
+    },
+    {
+      "at": "2026-11-14T21:05:31.557995+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution start",
+      "revision": 65,
+      "changed": []
+    },
+    {
+      "at": "2026-11-14T21:07:15.384861+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution availability",
+      "revision": 66,
+      "changed": []
+    },
+    {
+      "at": "2026-11-14T21:07:35.098089+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution reserve",
+      "revision": 67,
+      "changed": []
+    },
+    {
+      "at": "2026-11-14T21:08:22.977634+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution start",
+      "revision": 68,
+      "changed": []
+    },
+    {
+      "at": "2026-11-14T21:08:23.778203+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution reserve",
+      "revision": 69,
+      "changed": []
+    },
+    {
+      "at": "2026-11-14T21:09:00.773959+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution start",
+      "revision": 70,
+      "changed": []
+    },
+    {
+      "at": "2026-11-14T21:11:53.752795+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution outcome-branch",
+      "revision": 71,
+      "changed": ["oc-hive-on-inference1"]
+    },
+    {
+      "at": "2026-11-14T21:13:32.476513+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution owner-channel",
+      "revision": 72,
+      "changed": ["oc-move-known-worked"]
+    },
+    {
+      "at": "2026-11-14T21:17:33.314031+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution end-job",
+      "revision": 73,
+      "changed": []
+    },
+    {
+      "at": "2026-11-14T21:18:10.728001+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution reserve",
+      "revision": 74,
+      "changed": []
+    },
+    {
+      "at": "2026-11-14T21:18:19.435215+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution outcome-branch",
+      "revision": 75,
+      "changed": ["oc-hive-on-inference1"]
+    },
+    {
+      "at": "2026-11-14T21:36:41.292681+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution start",
+      "revision": 76,
+      "changed": []
+    },
+    {
+      "at": "2026-11-14T21:48:13.181111+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution result",
+      "revision": 77,
+      "changed": []
+    },
+    {
+      "at": "2026-11-14T21:48:27.485622+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution end-job",
+      "revision": 78,
+      "changed": []
+    },
+    {
+      "at": "2026-11-14T21:48:29.028095+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution result",
+      "revision": 79,
+      "changed": []
+    },
+    {
+      "at": "2026-11-14T21:48:43.484107+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution end-job",
+      "revision": 80,
+      "changed": []
+    },
+    {
+      "at": "2026-11-14T21:53:13.990221+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution result",
+      "revision": 81,
+      "changed": []
+    },
+    {
+      "at": "2026-11-14T21:53:28.157640+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution end-job",
+      "revision": 82,
+      "changed": []
+    },
+    {
+      "at": "2026-11-14T22:04:47.422186+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution reserve",
+      "revision": 83,
+      "changed": []
+    },
+    {
+      "at": "2026-11-14T22:05:20.149475+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution start",
+      "revision": 84,
+      "changed": []
+    },
+    {
+      "at": "2026-11-14T22:07:22.442524+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution handoff",
+      "revision": 85,
+      "changed": ["oc-hive-on-inference1"]
+    },
+    {
+      "at": "2026-11-14T22:10:37.650820+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution run-settings",
+      "revision": 86,
+      "changed": []
+    },
+    {
+      "at": "2026-11-14T22:11:39.621254+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution outcome-branch",
+      "revision": 87,
+      "changed": ["oc-library-writer"]
+    },
+    {
+      "at": "2026-11-14T22:13:02.912210+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution result",
+      "revision": 88,
+      "changed": []
+    },
+    {
+      "at": "2026-11-14T22:13:15.894927+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution end-job",
+      "revision": 89,
+      "changed": []
+    },
+    {
+      "at": "2026-11-14T22:13:48.961303+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution result",
+      "revision": 90,
+      "changed": []
+    },
+    {
+      "at": "2026-11-14T22:14:03.784555+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution end-job",
+      "revision": 91,
+      "changed": []
+    },
+    {
+      "at": "2026-11-14T22:16:31.913049+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution reserve",
+      "revision": 92,
+      "changed": []
+    },
+    {
+      "at": "2026-11-14T22:16:42.194971+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution reserve",
+      "revision": 93,
+      "changed": []
+    },
+    {
+      "at": "2026-11-14T22:17:08.943615+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution availability",
+      "revision": 94,
+      "changed": []
+    },
+    {
+      "at": "2026-11-14T22:17:31.737206+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution availability",
+      "revision": 95,
+      "changed": []
+    },
+    {
+      "at": "2026-11-14T22:18:25.804863+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution start",
+      "revision": 96,
+      "changed": []
+    },
+    {
+      "at": "2026-11-14T22:20:01.894966+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution reserve",
+      "revision": 97,
+      "changed": []
+    },
+    {
+      "at": "2026-11-14T22:23:55.577996+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution withdraw",
+      "revision": 98,
+      "changed": []
+    },
+    {
+      "at": "2026-11-14T22:24:05.633191+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution availability",
+      "revision": 99,
+      "changed": []
+    },
+    {
+      "at": "2026-11-14T22:25:54.191412+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution withdraw",
+      "revision": 100,
+      "changed": []
+    },
+    {
+      "at": "2026-11-14T22:27:20.670906+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution reserve",
+      "revision": 101,
+      "changed": []
+    },
+    {
+      "at": "2026-11-14T22:27:53.010201+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution start",
+      "revision": 102,
+      "changed": []
+    },
+    {
+      "at": "2026-11-14T22:28:44.019860+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution attempt-notes",
+      "revision": 103,
+      "changed": ["oc-hive-on-inference1"]
+    },
+    {
+      "at": "2026-11-14T22:29:21.332817+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution reserve",
+      "revision": 104,
+      "changed": []
+    },
+    {
+      "at": "2026-11-14T22:31:34.865835+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution withdraw",
+      "revision": 105,
+      "changed": []
+    },
+    {
+      "at": "2026-11-14T22:31:46.428050+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution attempt-notes",
+      "revision": 106,
+      "changed": ["oc-hive-on-inference1"]
+    },
+    {
+      "at": "2026-11-14T22:32:45.831362+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution reserve",
+      "revision": 107,
+      "changed": []
+    },
+    {
+      "at": "2026-11-14T22:39:55.592651+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution withdraw",
+      "revision": 108,
+      "changed": []
+    },
+    {
+      "at": "2026-11-14T22:41:03.784443+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution owner-channel",
+      "revision": 109,
+      "changed": ["oc-library-writer"]
+    },
+    {
+      "at": "2026-11-14T22:41:25.323031+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution owner-channel",
+      "revision": 110,
+      "changed": ["oc-library-writer"]
+    },
+    {
+      "at": "2026-11-14T22:43:40.227033+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution availability",
+      "revision": 111,
+      "changed": []
+    },
+    {
+      "at": "2026-11-14T22:43:54.875327+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution reserve",
+      "revision": 112,
+      "changed": []
+    },
+    {
+      "at": "2026-11-14T22:44:28.116332+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution start",
+      "revision": 113,
+      "changed": []
+    },
+    {
+      "at": "2026-11-14T22:45:38.809230+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution result",
+      "revision": 114,
+      "changed": []
+    },
+    {
+      "at": "2026-11-14T22:45:52.660412+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution end-job",
+      "revision": 115,
+      "changed": []
+    },
+    {
+      "at": "2026-11-14T22:47:11.284444+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution withdraw",
+      "revision": 116,
+      "changed": []
+    },
+    {
+      "at": "2026-11-14T22:47:43.756693+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution reserve",
+      "revision": 117,
+      "changed": []
+    },
+    {
+      "at": "2026-11-14T22:47:59.944862+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution owner-channel",
+      "revision": 118,
+      "changed": ["oc-hive-on-inference1"]
+    },
+    {
+      "at": "2026-11-14T22:48:15.768972+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution start",
+      "revision": 119,
+      "changed": []
     }
   ],
   "x-migrated-standing": {
@@ -11496,10 +12266,10 @@
   "execution": {
     "runs": {
       "plan-tasks-1114-aeaee8": {
-        "owner": "t1fr",
+        "owner": "t1tm",
         "jobs": {
           "mvproof-mastra-dd84af4199": {
-            "phase": "collected",
+            "phase": "ended",
             "dispatch": {
               "agent": "mastra-planner",
               "attempt": 1,
@@ -11696,6 +12466,10 @@
             "delivery": {
               "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-tasks-1114-aeaee8/deliveries/mvproof-mastra-dd84af4199/sha256-7f6ed65e81b9473b53e9248d951cfb4bce66c55f1e89a6104de0e5c47fe62bdb/delivery.json",
               "sha256": "cec88dd927064ea81be206483915c0fe05b6d5dee75e8797f23b4f9a6a0ef40e"
+            },
+            "end": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-tasks-1114-aeaee8/lifecycle/mvproof-mastra-dd84af4199/end.json",
+              "sha256": "c4973df9ff735c78d5749527e37bae2f67690ec791b656cbaeb96a9abbecf885"
             }
           },
           "hivh004-mastra-be42560aa4": {
@@ -12775,7 +13549,7 @@
             }
           },
           "hivejudge-mcp-679575798e": {
-            "phase": "running",
+            "phase": "ended",
             "dispatch": {
               "agent": "mcp-planner",
               "attempt": 1,
@@ -12966,20 +13740,2407 @@
                 "providerID": "openrouter",
                 "variant": "thinking"
               }
+            },
+            "withdrawal": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-tasks-1114-aeaee8/lifecycle/hivejudge-mcp-679575798e/withdraw.json",
+              "sha256": "a373e8a86a04d5db1dcffc39fa9c002ea70a5365dd28311852234b389d15d7a5"
             }
           }
         },
         "availability": null,
         "created_at": "2026-11-14T17:26:14.736216Z",
-        "scope": ["oc-hive-on-inference1", "oc-move-known-worked"],
+        "scope": ["oc-move-known-worked"],
+        "concurrency": {
+          "limit": 4,
+          "source": "runner.max_concurrency"
+        },
+        "config_limit": 4,
+        "planning": true,
+        "handoffs": [
+          {
+            "at": "2026-11-14T21:01:03.222808Z",
+            "from": "t1fr",
+            "to": "t1tm"
+          }
+        ]
+      },
+      "plan-tasks-1114-d89d48": {
+        "owner": "t1tp",
+        "jobs": {
+          "circ-mastra-72999f3059": {
+            "phase": "ended",
+            "dispatch": {
+              "agent": "mastra-planner",
+              "attempt": 1,
+              "dispatch_id": "circ-mastra-72999f3059",
+              "kind": "proposal",
+              "outcome_id": "oc-circulating-links-open",
+              "parent": "t1tp",
+              "role": "planner",
+              "run_id": "plan-tasks-1114-d89d48",
+              "task_id": null,
+              "route": {
+                "effort": "thinking",
+                "harness": "opencode",
+                "model": "xiaomi/mimo-v2.6-pro",
+                "provider": "openrouter"
+              },
+              "worktree": "/Users/justinrich/Projects/holocron/.claude/worktrees/circ-tasks-r1",
+              "attempt_notes": [],
+              "purpose": "planning",
+              "manifest": {
+                "path": "/Users/justinrich/Projects/holocron/.tmp/kb-outcome-tasks-plan/dispatches/circ-mastra-72999f3059/manifest.json",
+                "sha256": "4ef24477935f95454b0831a5582b6d9216bcdc860643eb84b600118cf5af812c"
+              }
+            },
+            "route": {
+              "ok": true,
+              "harness": "opencode",
+              "provider": "openrouter",
+              "model": "xiaomi/mimo-v2.6-pro",
+              "effort": "thinking",
+              "agent": "mastra-planner",
+              "source": "kb-config",
+              "role_guessed": false,
+              "index": 0,
+              "kind": "opencode",
+              "agent_args": [],
+              "system_prompt": {
+                "file": "/Users/justinrich/Projects/brain/agents/mastra-planner/agent.md"
+              },
+              "knowledge_graph": "/Users/justinrich/Projects/brain/.rosetta/docs/mastra/fact-graph.json",
+              "knowledge_graphs": [
+                "/Users/justinrich/Projects/brain/.rosetta/docs/mastra/fact-graph.json"
+              ],
+              "family": "xiaomi",
+              "role": "planner",
+              "base_index": 0,
+              "task_effort": 0,
+              "config_sha256": "c7868e920d855d5f2add1ab603ec37caabbd7c8aefa9d8c91a03024d50769046"
+            },
+            "exclusive_resources": [],
+            "reserved_at": "2026-11-14T20:59:23.165980Z",
+            "launch_error": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-tasks-1114-d89d48/errors/circ-mastra-72999f3059.json",
+              "sha256": "865614a4afcf0e2b476473ae71c15ab3f8c233d585d6206ea55c8878cd3a38d3"
+            },
+            "withdrawal": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-tasks-1114-d89d48/lifecycle/circ-mastra-72999f3059/cancel.json",
+              "sha256": "4d133c201590628bcb35b0220bbb0afd78269e4639057d9dbae59949a633bc5f"
+            }
+          },
+          "circ-mastra-71f4ad5354": {
+            "phase": "ended",
+            "dispatch": {
+              "agent": "mastra-planner",
+              "attempt": 1,
+              "dispatch_id": "circ-mastra-71f4ad5354",
+              "kind": "proposal",
+              "outcome_id": "oc-circulating-links-open",
+              "parent": "t1tp",
+              "role": "planner",
+              "run_id": "plan-tasks-1114-d89d48",
+              "task_id": null,
+              "route": {
+                "effort": "thinking",
+                "harness": "opencode",
+                "model": "xiaomi/mimo-v2.6-pro",
+                "provider": "openrouter"
+              },
+              "worktree": "/Users/justinrich/Projects/holocron/.claude/worktrees/circ-tasks-r1",
+              "attempt_notes": [],
+              "purpose": "planning",
+              "manifest": {
+                "path": "/Users/justinrich/Projects/holocron/.tmp/kb-outcome-tasks-plan/dispatches/circ-mastra-71f4ad5354/manifest.json",
+                "sha256": "e0ba4c055a6ea55645356b3057c00c0475b1ba468bee806cc5e96827cdedfff3"
+              }
+            },
+            "route": {
+              "ok": true,
+              "harness": "opencode",
+              "provider": "openrouter",
+              "model": "xiaomi/mimo-v2.6-pro",
+              "effort": "thinking",
+              "agent": "mastra-planner",
+              "source": "kb-config",
+              "role_guessed": false,
+              "index": 0,
+              "kind": "opencode",
+              "agent_args": [],
+              "system_prompt": {
+                "file": "/Users/justinrich/Projects/brain/agents/mastra-planner/agent.md"
+              },
+              "knowledge_graph": "/Users/justinrich/Projects/brain/.rosetta/docs/mastra/fact-graph.json",
+              "knowledge_graphs": [
+                "/Users/justinrich/Projects/brain/.rosetta/docs/mastra/fact-graph.json"
+              ],
+              "family": "xiaomi",
+              "role": "planner",
+              "base_index": 0,
+              "task_effort": 0,
+              "config_sha256": "c7868e920d855d5f2add1ab603ec37caabbd7c8aefa9d8c91a03024d50769046"
+            },
+            "exclusive_resources": [],
+            "reserved_at": "2026-11-14T21:03:56.389248Z",
+            "launch_error": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-tasks-1114-d89d48/errors/circ-mastra-71f4ad5354.json",
+              "sha256": "32d28d56babaabd0f8061cccbfd50a08367962471ccc0da80964b3cb8d294da7"
+            },
+            "pane": "t1tx",
+            "identity": {
+              "agent": "mastra-planner",
+              "attempt": 1,
+              "dispatch_id": "circ-mastra-71f4ad5354",
+              "kind": "proposal",
+              "outcome_id": "oc-circulating-links-open",
+              "parent": "t1tp",
+              "role": "planner",
+              "run_id": "plan-tasks-1114-d89d48",
+              "task_id": null,
+              "dispatch_dir": "/Users/justinrich/Projects/holocron/.tmp/kb-outcome-tasks-plan/dispatches/circ-mastra-71f4ad5354",
+              "hc_context": {
+                "core": {
+                  "id": "3cf8ba9589b002b467793460eaea3c23",
+                  "name": "justins-mbp-2"
+                },
+                "session": null,
+                "socket": null
+              },
+              "manifest": "/Users/justinrich/Projects/holocron/.tmp/kb-outcome-tasks-plan/dispatches/circ-mastra-71f4ad5354/manifest.json",
+              "manifest_sha256": "e0ba4c055a6ea55645356b3057c00c0475b1ba468bee806cc5e96827cdedfff3",
+              "pane": "t1tx",
+              "route": {
+                "effort": "thinking",
+                "harness": "opencode",
+                "model": "xiaomi/mimo-v2.6-pro",
+                "provider": "openrouter"
+              }
+            },
+            "manifest": {
+              "path": "/Users/justinrich/Projects/holocron/.tmp/kb-outcome-tasks-plan/dispatches/circ-mastra-71f4ad5354/manifest.json",
+              "sha256": "e0ba4c055a6ea55645356b3057c00c0475b1ba468bee806cc5e96827cdedfff3"
+            },
+            "launch_observation": {
+              "address": "t1tx",
+              "argv": [
+                "/usr/bin/env",
+                "-u",
+                "XDG_CONFIG_HOME",
+                "-u",
+                "XDG_DATA_HOME",
+                "-u",
+                "XDG_STATE_HOME",
+                "-u",
+                "XDG_CACHE_HOME",
+                "-u",
+                "XDG_RUNTIME_DIR",
+                "-u",
+                "OPENCODE_CONFIG",
+                "-u",
+                "OPENCODE_CONFIG_CONTENT",
+                "-u",
+                "OPENCODE_CONFIG_DIR",
+                "-u",
+                "OPENCODE_DB",
+                "-u",
+                "OPENCODE_PASSWORD",
+                "-u",
+                "OPENCODE_SERVER_PASSWORD",
+                "-u",
+                "OPENCODE_SESSION_ID",
+                "-u",
+                "OPENCODE_DISABLE_PROJECT_CONFIG",
+                "-u",
+                "OPENCODE_CONFIG_PROJECT_DISABLE",
+                "-u",
+                "OPENCODE_TEST_HOME",
+                "-u",
+                "OPENCODE_PTY_HANDOFF",
+                "OPENCODE_CLI_CONFIG_CONTENT={\"tabs\":{\"mode\":\"off\"}}",
+                "/Users/justinrich/.opencode/bin/opencode",
+                "--session",
+                "ses_e242015edffeTBeQi66QBIT7kf",
+                "--prompt",
+                "Carry out the frozen outcome dispatch circ-mastra-71f4ad5354."
+              ],
+              "cols": 200,
+              "created_ms": 1794690262449,
+              "cwd": "/Users/justinrich/Projects/holocron/.claude/worktrees/circ-tasks-r1",
+              "die_with_parent": true,
+              "exit_code": null,
+              "finished_ms": null,
+              "foreground": {
+                "argv": [
+                  "/Users/justinrich/.opencode/bin/opencode",
+                  "--session",
+                  "ses_e242015edffeTBeQi66QBIT7kf",
+                  "--prompt",
+                  "Carry out the frozen outcome dispatch circ-mastra-71f4ad5354."
+                ],
+                "cwd": "/Users/justinrich/Projects/holocron/.claude/worktrees/circ-tasks-r1",
+                "name": "opencode",
+                "pid": 83110
+              },
+              "identity": "ghostty",
+              "keep": false,
+              "labels": {
+                "kb_outcome_dispatch_id": "circ-mastra-71f4ad5354",
+                "kb_outcome_run_id": "plan-tasks-1114-d89d48",
+                "where": "holocron / 1"
+              },
+              "name": "mastra-plan-tasks",
+              "notify": false,
+              "parent": "t1tp",
+              "pid": 83110,
+              "reason": null,
+              "records": {
+                "ses_e242015edffeTBeQi66QBIT7kf": {
+                  "app": "opencode",
+                  "state": "working",
+                  "title": "Frozen outcome dispatch circ-mastra-71f4ad5354"
+                }
+              },
+              "reported": true,
+              "rm": false,
+              "rows": 120,
+              "screen": "exact",
+              "signal": null,
+              "state": "live",
+              "status": {
+                "app": "opencode",
+                "state": "working",
+                "title": "Frozen outcome dispatch circ-mastra-71f4ad5354"
+              },
+              "status_ms": 1794690262801,
+              "template": null,
+              "title": "OC | Frozen outcome dispatch circ-mastra-7\u2026",
+              "turn": 0
+            },
+            "effective_route": {
+              "provider": "openrouter",
+              "model": "xiaomi/mimo-v2.6-pro",
+              "effort": "thinking",
+              "agent": "build",
+              "native_session_id": "ses_e242015edffeTBeQi66QBIT7kf",
+              "session_model": {
+                "id": "xiaomi/mimo-v2.6-pro",
+                "providerID": "openrouter",
+                "variant": "thinking"
+              }
+            },
+            "delivery": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-tasks-1114-d89d48/deliveries/circ-mastra-71f4ad5354/sha256-ed35d5cb15683adc496519e1b42fb668c936189c237e6348fa5691d4a640ec0b/delivery.json",
+              "sha256": "7f6c0be194ebbc1c7734593dbffb7bf728589ead17326c6d3dcd34dc84438c82"
+            },
+            "end": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-tasks-1114-d89d48/lifecycle/circ-mastra-71f4ad5354/end.json",
+              "sha256": "c1016afcba1d9543b8426fa8093ce639036fcc766a2ae0085c8001d83d38088b"
+            }
+          },
+          "circ-nextjs-2b4079e173": {
+            "phase": "ended",
+            "dispatch": {
+              "agent": "nextjs-planner",
+              "attempt": 1,
+              "dispatch_id": "circ-nextjs-2b4079e173",
+              "kind": "proposal",
+              "outcome_id": "oc-circulating-links-open",
+              "parent": "t1tp",
+              "role": "planner",
+              "run_id": "plan-tasks-1114-d89d48",
+              "task_id": null,
+              "route": {
+                "effort": "thinking",
+                "harness": "opencode",
+                "model": "xiaomi/mimo-v2.6-pro",
+                "provider": "openrouter"
+              },
+              "worktree": "/Users/justinrich/Projects/holocron/.claude/worktrees/circ-tasks-r1",
+              "attempt_notes": [],
+              "purpose": "planning",
+              "manifest": {
+                "path": "/Users/justinrich/Projects/holocron/.tmp/kb-outcome-tasks-plan/dispatches/circ-nextjs-2b4079e173/manifest.json",
+                "sha256": "1fd8e11bc3ad1c62eb416b2d055600a80777f1ccfbc7a3e2cbcae07d1cfb589d"
+              }
+            },
+            "route": {
+              "ok": true,
+              "harness": "opencode",
+              "provider": "openrouter",
+              "model": "xiaomi/mimo-v2.6-pro",
+              "effort": "thinking",
+              "agent": "nextjs-planner",
+              "source": "kb-config",
+              "role_guessed": false,
+              "index": 0,
+              "kind": "opencode",
+              "agent_args": [],
+              "system_prompt": {
+                "file": "/Users/justinrich/Projects/brain/agents/nextjs-planner/agent.md"
+              },
+              "knowledge_graph": "/Users/justinrich/Projects/brain/.rosetta/docs/nextjs/fact-graph.json",
+              "knowledge_graphs": [
+                "/Users/justinrich/Projects/brain/.rosetta/docs/nextjs/fact-graph.json"
+              ],
+              "family": "xiaomi",
+              "role": "planner",
+              "base_index": 0,
+              "task_effort": 0,
+              "config_sha256": "c7868e920d855d5f2add1ab603ec37caabbd7c8aefa9d8c91a03024d50769046"
+            },
+            "exclusive_resources": [],
+            "reserved_at": "2026-11-14T21:07:35.096615Z",
+            "pane": "t1v0",
+            "identity": {
+              "agent": "nextjs-planner",
+              "attempt": 1,
+              "dispatch_id": "circ-nextjs-2b4079e173",
+              "kind": "proposal",
+              "outcome_id": "oc-circulating-links-open",
+              "parent": "t1tp",
+              "role": "planner",
+              "run_id": "plan-tasks-1114-d89d48",
+              "task_id": null,
+              "dispatch_dir": "/Users/justinrich/Projects/holocron/.tmp/kb-outcome-tasks-plan/dispatches/circ-nextjs-2b4079e173",
+              "hc_context": {
+                "core": {
+                  "id": "3cf8ba9589b002b467793460eaea3c23",
+                  "name": "justins-mbp-2"
+                },
+                "session": null,
+                "socket": null
+              },
+              "manifest": "/Users/justinrich/Projects/holocron/.tmp/kb-outcome-tasks-plan/dispatches/circ-nextjs-2b4079e173/manifest.json",
+              "manifest_sha256": "1fd8e11bc3ad1c62eb416b2d055600a80777f1ccfbc7a3e2cbcae07d1cfb589d",
+              "pane": "t1v0",
+              "route": {
+                "effort": "thinking",
+                "harness": "opencode",
+                "model": "xiaomi/mimo-v2.6-pro",
+                "provider": "openrouter"
+              }
+            },
+            "manifest": {
+              "path": "/Users/justinrich/Projects/holocron/.tmp/kb-outcome-tasks-plan/dispatches/circ-nextjs-2b4079e173/manifest.json",
+              "sha256": "1fd8e11bc3ad1c62eb416b2d055600a80777f1ccfbc7a3e2cbcae07d1cfb589d"
+            },
+            "launch_observation": {
+              "address": "t1v0",
+              "argv": [
+                "/usr/bin/env",
+                "-u",
+                "XDG_CONFIG_HOME",
+                "-u",
+                "XDG_DATA_HOME",
+                "-u",
+                "XDG_STATE_HOME",
+                "-u",
+                "XDG_CACHE_HOME",
+                "-u",
+                "XDG_RUNTIME_DIR",
+                "-u",
+                "OPENCODE_CONFIG",
+                "-u",
+                "OPENCODE_CONFIG_CONTENT",
+                "-u",
+                "OPENCODE_CONFIG_DIR",
+                "-u",
+                "OPENCODE_DB",
+                "-u",
+                "OPENCODE_PASSWORD",
+                "-u",
+                "OPENCODE_SERVER_PASSWORD",
+                "-u",
+                "OPENCODE_SESSION_ID",
+                "-u",
+                "OPENCODE_DISABLE_PROJECT_CONFIG",
+                "-u",
+                "OPENCODE_CONFIG_PROJECT_DISABLE",
+                "-u",
+                "OPENCODE_TEST_HOME",
+                "-u",
+                "OPENCODE_PTY_HANDOFF",
+                "OPENCODE_CLI_CONFIG_CONTENT={\"tabs\":{\"mode\":\"off\"}}",
+                "/Users/justinrich/.opencode/bin/opencode",
+                "--session",
+                "ses_e241cba3affenMaoD268IbxF3J",
+                "--prompt",
+                "Carry out the frozen outcome dispatch circ-nextjs-2b4079e173."
+              ],
+              "cols": 200,
+              "created_ms": 1794690491986,
+              "cwd": "/Users/justinrich/Projects/holocron/.claude/worktrees/circ-tasks-r1",
+              "die_with_parent": true,
+              "exit_code": null,
+              "finished_ms": null,
+              "foreground": {
+                "argv": [
+                  "/Users/justinrich/.opencode/bin/opencode",
+                  "--session",
+                  "ses_e241cba3affenMaoD268IbxF3J",
+                  "--prompt",
+                  "Carry out the frozen outcome dispatch circ-nextjs-2b4079e173."
+                ],
+                "cwd": "/Users/justinrich/Projects/holocron/.claude/worktrees/circ-tasks-r1",
+                "name": "opencode",
+                "pid": 19565
+              },
+              "identity": "ghostty",
+              "keep": false,
+              "labels": {
+                "kb_outcome_dispatch_id": "circ-nextjs-2b4079e173",
+                "kb_outcome_run_id": "plan-tasks-1114-d89d48",
+                "where": "holocron / 1"
+              },
+              "name": "nextjs-plan-tasks",
+              "notify": false,
+              "parent": "t1tp",
+              "pid": 19565,
+              "reason": null,
+              "records": {
+                "ses_e241cba3affenMaoD268IbxF3J": {
+                  "app": "opencode",
+                  "state": "working",
+                  "title": "Frozen outcome dispatch circ-nextjs-2b4079e173"
+                }
+              },
+              "reported": true,
+              "rm": false,
+              "rows": 120,
+              "screen": "exact",
+              "signal": null,
+              "state": "live",
+              "status": {
+                "app": "opencode",
+                "state": "working",
+                "title": "Frozen outcome dispatch circ-nextjs-2b4079e173"
+              },
+              "status_ms": 1794690492381,
+              "template": null,
+              "title": "OC | Frozen outcome dispatch circ-nextjs-2\u2026",
+              "turn": 0
+            },
+            "effective_route": {
+              "provider": "openrouter",
+              "model": "xiaomi/mimo-v2.6-pro",
+              "effort": "thinking",
+              "agent": "build",
+              "native_session_id": "ses_e241cba3affenMaoD268IbxF3J",
+              "session_model": {
+                "id": "xiaomi/mimo-v2.6-pro",
+                "providerID": "openrouter",
+                "variant": "thinking"
+              }
+            },
+            "delivery": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-tasks-1114-d89d48/deliveries/circ-nextjs-2b4079e173/sha256-5b10a561cbbdef4729ca9dbd11ef6777c7e8a307200f2ac9656405bff64eecd0/delivery.json",
+              "sha256": "34a757962eeecd7117d43cb2e22c4fd118deef255b41d0d0d7b54d5246451b84"
+            },
+            "end": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-tasks-1114-d89d48/lifecycle/circ-nextjs-2b4079e173/end.json",
+              "sha256": "fdc1efbc80f31b7b80be332f7a492f60af78232049fd2adddc02231cad6bd385"
+            }
+          },
+          "circ-workers-66cbc3cd5a": {
+            "phase": "ended",
+            "dispatch": {
+              "agent": "cloudflare-workers-planner",
+              "attempt": 1,
+              "dispatch_id": "circ-workers-66cbc3cd5a",
+              "kind": "proposal",
+              "outcome_id": "oc-circulating-links-open",
+              "parent": "t1tp",
+              "role": "planner",
+              "run_id": "plan-tasks-1114-d89d48",
+              "task_id": null,
+              "route": {
+                "effort": "thinking",
+                "harness": "opencode",
+                "model": "xiaomi/mimo-v2.6-pro",
+                "provider": "openrouter"
+              },
+              "worktree": "/Users/justinrich/Projects/holocron/.claude/worktrees/circ-tasks-r1",
+              "attempt_notes": [],
+              "purpose": "planning",
+              "manifest": {
+                "path": "/Users/justinrich/Projects/holocron/.tmp/kb-outcome-tasks-plan/dispatches/circ-workers-66cbc3cd5a/manifest.json",
+                "sha256": "1b166744e3ef26c49485e97585d3c7ad377f8fff95b49548a43a721922f48e24"
+              }
+            },
+            "route": {
+              "ok": true,
+              "harness": "opencode",
+              "provider": "openrouter",
+              "model": "xiaomi/mimo-v2.6-pro",
+              "effort": "thinking",
+              "agent": "cloudflare-workers-planner",
+              "source": "kb-config",
+              "role_guessed": false,
+              "index": 0,
+              "kind": "opencode",
+              "agent_args": [],
+              "system_prompt": {
+                "file": "/Users/justinrich/Projects/brain/agents/cloudflare-workers-planner/agent.md"
+              },
+              "knowledge_graph": "/Users/justinrich/Projects/brain/.rosetta/docs/cloudflare-workers/fact-graph.json",
+              "knowledge_graphs": [
+                "/Users/justinrich/Projects/brain/.rosetta/docs/cloudflare-workers/fact-graph.json"
+              ],
+              "family": "xiaomi",
+              "role": "planner",
+              "base_index": 0,
+              "task_effort": 0,
+              "config_sha256": "c7868e920d855d5f2add1ab603ec37caabbd7c8aefa9d8c91a03024d50769046"
+            },
+            "exclusive_resources": [],
+            "reserved_at": "2026-11-14T21:08:23.777014Z",
+            "pane": "t1v1",
+            "identity": {
+              "agent": "cloudflare-workers-planner",
+              "attempt": 1,
+              "dispatch_id": "circ-workers-66cbc3cd5a",
+              "kind": "proposal",
+              "outcome_id": "oc-circulating-links-open",
+              "parent": "t1tp",
+              "role": "planner",
+              "run_id": "plan-tasks-1114-d89d48",
+              "task_id": null,
+              "dispatch_dir": "/Users/justinrich/Projects/holocron/.tmp/kb-outcome-tasks-plan/dispatches/circ-workers-66cbc3cd5a",
+              "hc_context": {
+                "core": {
+                  "id": "3cf8ba9589b002b467793460eaea3c23",
+                  "name": "justins-mbp-2"
+                },
+                "session": null,
+                "socket": null
+              },
+              "manifest": "/Users/justinrich/Projects/holocron/.tmp/kb-outcome-tasks-plan/dispatches/circ-workers-66cbc3cd5a/manifest.json",
+              "manifest_sha256": "1b166744e3ef26c49485e97585d3c7ad377f8fff95b49548a43a721922f48e24",
+              "pane": "t1v1",
+              "route": {
+                "effort": "thinking",
+                "harness": "opencode",
+                "model": "xiaomi/mimo-v2.6-pro",
+                "provider": "openrouter"
+              }
+            },
+            "manifest": {
+              "path": "/Users/justinrich/Projects/holocron/.tmp/kb-outcome-tasks-plan/dispatches/circ-workers-66cbc3cd5a/manifest.json",
+              "sha256": "1b166744e3ef26c49485e97585d3c7ad377f8fff95b49548a43a721922f48e24"
+            },
+            "launch_observation": {
+              "address": "t1v1",
+              "argv": [
+                "/usr/bin/env",
+                "-u",
+                "XDG_CONFIG_HOME",
+                "-u",
+                "XDG_DATA_HOME",
+                "-u",
+                "XDG_STATE_HOME",
+                "-u",
+                "XDG_CACHE_HOME",
+                "-u",
+                "XDG_RUNTIME_DIR",
+                "-u",
+                "OPENCODE_CONFIG",
+                "-u",
+                "OPENCODE_CONFIG_CONTENT",
+                "-u",
+                "OPENCODE_CONFIG_DIR",
+                "-u",
+                "OPENCODE_DB",
+                "-u",
+                "OPENCODE_PASSWORD",
+                "-u",
+                "OPENCODE_SERVER_PASSWORD",
+                "-u",
+                "OPENCODE_SESSION_ID",
+                "-u",
+                "OPENCODE_DISABLE_PROJECT_CONFIG",
+                "-u",
+                "OPENCODE_CONFIG_PROJECT_DISABLE",
+                "-u",
+                "OPENCODE_TEST_HOME",
+                "-u",
+                "OPENCODE_PTY_HANDOFF",
+                "OPENCODE_CLI_CONFIG_CONTENT={\"tabs\":{\"mode\":\"off\"}}",
+                "/Users/justinrich/.opencode/bin/opencode",
+                "--session",
+                "ses_e241bfc21ffe0BLlXbG6nzStDV",
+                "--prompt",
+                "Carry out the frozen outcome dispatch circ-workers-66cbc3cd5a."
+              ],
+              "cols": 200,
+              "created_ms": 1794690531813,
+              "cwd": "/Users/justinrich/Projects/holocron/.claude/worktrees/circ-tasks-r1",
+              "die_with_parent": true,
+              "exit_code": null,
+              "finished_ms": null,
+              "foreground": {
+                "argv": [
+                  "/Users/justinrich/.opencode/bin/opencode",
+                  "--session",
+                  "ses_e241bfc21ffe0BLlXbG6nzStDV",
+                  "--prompt",
+                  "Carry out the frozen outcome dispatch circ-workers-66cbc3cd5a."
+                ],
+                "cwd": "/Users/justinrich/Projects/holocron/.claude/worktrees/circ-tasks-r1",
+                "name": "opencode",
+                "pid": 24009
+              },
+              "identity": "ghostty",
+              "keep": false,
+              "labels": {
+                "kb_outcome_dispatch_id": "circ-workers-66cbc3cd5a",
+                "kb_outcome_run_id": "plan-tasks-1114-d89d48",
+                "where": "holocron / 1"
+              },
+              "name": "cloudflare-plan-tasks-2",
+              "notify": false,
+              "parent": "t1tp",
+              "pid": 24009,
+              "reason": null,
+              "records": {
+                "ses_e241bfc21ffe0BLlXbG6nzStDV": {
+                  "app": "opencode",
+                  "state": "working",
+                  "title": "Frozen outcome dispatch circ-workers-66cbc3cd5a"
+                }
+              },
+              "reported": true,
+              "rm": false,
+              "rows": 120,
+              "screen": "exact",
+              "signal": null,
+              "state": "live",
+              "status": {
+                "app": "opencode",
+                "state": "working",
+                "title": "Frozen outcome dispatch circ-workers-66cbc3cd5a"
+              },
+              "status_ms": 1794690534659,
+              "template": null,
+              "title": "OC | Frozen outcome dispatch circ-workers-\u2026",
+              "turn": 0
+            },
+            "effective_route": {
+              "provider": "openrouter",
+              "model": "xiaomi/mimo-v2.6-pro",
+              "effort": "thinking",
+              "agent": "build",
+              "native_session_id": "ses_e241bfc21ffe0BLlXbG6nzStDV",
+              "session_model": {
+                "id": "xiaomi/mimo-v2.6-pro",
+                "providerID": "openrouter",
+                "variant": "thinking"
+              }
+            },
+            "delivery": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-tasks-1114-d89d48/deliveries/circ-workers-66cbc3cd5a/sha256-ef13fe5f6d31440754b03759709d8bb5489705b4b36a8fec6e673c9996172c25/delivery.json",
+              "sha256": "50115f6c857d7a1b1bd772a442dda0e1c1397816a3e94e601cd283afb8987d1a"
+            },
+            "end": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-tasks-1114-d89d48/lifecycle/circ-workers-66cbc3cd5a/end.json",
+              "sha256": "6fb2333a040b5d859fc2474a902cf67feb12c4546a67ada06e6df7d0d673b4e1"
+            }
+          },
+          "circ-mcp-986de9e31c": {
+            "phase": "ended",
+            "dispatch": {
+              "agent": "mcp-planner",
+              "attempt": 1,
+              "dispatch_id": "circ-mcp-986de9e31c",
+              "kind": "proposal",
+              "outcome_id": "oc-circulating-links-open",
+              "parent": "t1tp",
+              "role": "planner",
+              "run_id": "plan-tasks-1114-d89d48",
+              "task_id": null,
+              "route": {
+                "effort": "thinking",
+                "harness": "opencode",
+                "model": "xiaomi/mimo-v2.6-pro",
+                "provider": "openrouter"
+              },
+              "worktree": "/Users/justinrich/Projects/holocron/.claude/worktrees/circ-tasks-r1",
+              "attempt_notes": [],
+              "purpose": "planning",
+              "manifest": {
+                "path": "/Users/justinrich/Projects/holocron/.tmp/kb-outcome-tasks-plan/dispatches/circ-mcp-986de9e31c/manifest.json",
+                "sha256": "6e08435b7fa2b7d61c76155dd857887de6713775152d23780a6bb942cb2d70b3"
+              }
+            },
+            "route": {
+              "ok": true,
+              "harness": "opencode",
+              "provider": "openrouter",
+              "model": "xiaomi/mimo-v2.6-pro",
+              "effort": "thinking",
+              "agent": "mcp-planner",
+              "source": "kb-config",
+              "role_guessed": false,
+              "index": 0,
+              "kind": "opencode",
+              "agent_args": [],
+              "system_prompt": {
+                "file": "/Users/justinrich/Projects/brain/agents/mcp-planner/agent.md"
+              },
+              "knowledge_graph": null,
+              "knowledge_graphs": [],
+              "family": "xiaomi",
+              "role": "planner",
+              "base_index": 0,
+              "task_effort": 0,
+              "config_sha256": "c7868e920d855d5f2add1ab603ec37caabbd7c8aefa9d8c91a03024d50769046"
+            },
+            "exclusive_resources": [],
+            "reserved_at": "2026-11-14T21:18:10.727549Z",
+            "pane": "t1v3",
+            "identity": {
+              "agent": "mcp-planner",
+              "attempt": 1,
+              "dispatch_id": "circ-mcp-986de9e31c",
+              "kind": "proposal",
+              "outcome_id": "oc-circulating-links-open",
+              "parent": "t1tp",
+              "role": "planner",
+              "run_id": "plan-tasks-1114-d89d48",
+              "task_id": null,
+              "dispatch_dir": "/Users/justinrich/Projects/holocron/.tmp/kb-outcome-tasks-plan/dispatches/circ-mcp-986de9e31c",
+              "hc_context": {
+                "core": {
+                  "id": "3cf8ba9589b002b467793460eaea3c23",
+                  "name": "justins-mbp-2"
+                },
+                "session": null,
+                "socket": null
+              },
+              "manifest": "/Users/justinrich/Projects/holocron/.tmp/kb-outcome-tasks-plan/dispatches/circ-mcp-986de9e31c/manifest.json",
+              "manifest_sha256": "6e08435b7fa2b7d61c76155dd857887de6713775152d23780a6bb942cb2d70b3",
+              "pane": "t1v3",
+              "route": {
+                "effort": "thinking",
+                "harness": "opencode",
+                "model": "xiaomi/mimo-v2.6-pro",
+                "provider": "openrouter"
+              }
+            },
+            "manifest": {
+              "path": "/Users/justinrich/Projects/holocron/.tmp/kb-outcome-tasks-plan/dispatches/circ-mcp-986de9e31c/manifest.json",
+              "sha256": "6e08435b7fa2b7d61c76155dd857887de6713775152d23780a6bb942cb2d70b3"
+            },
+            "launch_observation": {
+              "address": "t1v3",
+              "argv": [
+                "/usr/bin/env",
+                "-u",
+                "XDG_CONFIG_HOME",
+                "-u",
+                "XDG_DATA_HOME",
+                "-u",
+                "XDG_STATE_HOME",
+                "-u",
+                "XDG_CACHE_HOME",
+                "-u",
+                "XDG_RUNTIME_DIR",
+                "-u",
+                "OPENCODE_CONFIG",
+                "-u",
+                "OPENCODE_CONFIG_CONTENT",
+                "-u",
+                "OPENCODE_CONFIG_DIR",
+                "-u",
+                "OPENCODE_DB",
+                "-u",
+                "OPENCODE_PASSWORD",
+                "-u",
+                "OPENCODE_SERVER_PASSWORD",
+                "-u",
+                "OPENCODE_SESSION_ID",
+                "-u",
+                "OPENCODE_DISABLE_PROJECT_CONFIG",
+                "-u",
+                "OPENCODE_CONFIG_PROJECT_DISABLE",
+                "-u",
+                "OPENCODE_TEST_HOME",
+                "-u",
+                "OPENCODE_PTY_HANDOFF",
+                "OPENCODE_CLI_CONFIG_CONTENT={\"tabs\":{\"mode\":\"off\"}}",
+                "/Users/justinrich/.opencode/bin/opencode",
+                "--session",
+                "ses_e24130afcffeB2vguL3L7P9RtV",
+                "--prompt",
+                "Carry out the frozen outcome dispatch circ-mcp-986de9e31c."
+              ],
+              "cols": 200,
+              "created_ms": 1794691117502,
+              "cwd": "/Users/justinrich/Projects/holocron/.claude/worktrees/circ-tasks-r1",
+              "die_with_parent": true,
+              "exit_code": null,
+              "finished_ms": null,
+              "foreground": {
+                "argv": [
+                  "/Users/justinrich/.opencode/bin/opencode",
+                  "--session",
+                  "ses_e24130afcffeB2vguL3L7P9RtV",
+                  "--prompt",
+                  "Carry out the frozen outcome dispatch circ-mcp-986de9e31c."
+                ],
+                "cwd": "/Users/justinrich/Projects/holocron/.claude/worktrees/circ-tasks-r1",
+                "name": "opencode",
+                "pid": 13450
+              },
+              "identity": "ghostty",
+              "keep": false,
+              "labels": {
+                "kb_outcome_dispatch_id": "circ-mcp-986de9e31c",
+                "kb_outcome_run_id": "plan-tasks-1114-d89d48",
+                "where": "holocron / 1"
+              },
+              "name": "mcp-plan-tasks",
+              "notify": false,
+              "parent": "t1tp",
+              "pid": 13450,
+              "reason": null,
+              "records": {
+                "ses_e24130afcffeB2vguL3L7P9RtV": {
+                  "app": "opencode",
+                  "state": "working",
+                  "title": "Frozen outcome dispatch circ-mcp-986de9e31c"
+                }
+              },
+              "reported": true,
+              "rm": false,
+              "rows": 120,
+              "screen": "exact",
+              "signal": null,
+              "state": "live",
+              "status": {
+                "app": "opencode",
+                "state": "working",
+                "title": "Frozen outcome dispatch circ-mcp-986de9e31c"
+              },
+              "status_ms": 1794691119036,
+              "template": null,
+              "title": "OC | Frozen outcome dispatch circ-mcp-986d\u2026",
+              "turn": 0
+            },
+            "effective_route": {
+              "provider": "openrouter",
+              "model": "xiaomi/mimo-v2.6-pro",
+              "effort": "thinking",
+              "agent": "build",
+              "native_session_id": "ses_e24130afcffeB2vguL3L7P9RtV",
+              "session_model": {
+                "id": "xiaomi/mimo-v2.6-pro",
+                "providerID": "openrouter",
+                "variant": "thinking"
+              }
+            },
+            "delivery": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-tasks-1114-d89d48/deliveries/circ-mcp-986de9e31c/sha256-8ed295a0ea1bc2f176457c7076cefa52d1d0d509bc0f68873f0d43f887c638e0/delivery.json",
+              "sha256": "a59dfce4cfebb5f62137a2bcd008cccba4edaa10fce818cd9313808a996032d4"
+            },
+            "end": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-tasks-1114-d89d48/lifecycle/circ-mcp-986de9e31c/end.json",
+              "sha256": "69c9377a5fe8e242fd3f341fe9ac7a0ed25df1278a1e05ce04b5c7516f2ee679"
+            }
+          },
+          "circ-mcp-r2-e44227f395": {
+            "phase": "ended",
+            "dispatch": {
+              "agent": "mcp-planner",
+              "attempt": 1,
+              "dispatch_id": "circ-mcp-r2-e44227f395",
+              "kind": "proposal",
+              "outcome_id": "oc-circulating-links-open",
+              "parent": "t1tp",
+              "role": "planner",
+              "run_id": "plan-tasks-1114-d89d48",
+              "task_id": null,
+              "route": {
+                "effort": "thinking",
+                "harness": "opencode",
+                "model": "xiaomi/mimo-v2.6-pro",
+                "provider": "openrouter"
+              },
+              "worktree": "/Users/justinrich/Projects/holocron/.claude/worktrees/circ-tasks-r1",
+              "attempt_notes": [],
+              "purpose": "planning",
+              "manifest": {
+                "path": "/Users/justinrich/Projects/holocron/.tmp/kb-outcome-tasks-plan/dispatches/circ-mcp-r2-e44227f395/manifest.json",
+                "sha256": "8ea622a65b692b4e6dbfb10f8195f56f7bf1505df5b23cf504d60f6c9b11127c"
+              }
+            },
+            "route": {
+              "ok": true,
+              "harness": "opencode",
+              "provider": "openrouter",
+              "model": "xiaomi/mimo-v2.6-pro",
+              "effort": "thinking",
+              "agent": "mcp-planner",
+              "source": "kb-config",
+              "role_guessed": false,
+              "index": 0,
+              "kind": "opencode",
+              "agent_args": [],
+              "system_prompt": {
+                "file": "/Users/justinrich/Projects/brain/agents/mcp-planner/agent.md"
+              },
+              "knowledge_graph": null,
+              "knowledge_graphs": [],
+              "family": "xiaomi",
+              "role": "planner",
+              "base_index": 0,
+              "task_effort": 0,
+              "config_sha256": "c7868e920d855d5f2add1ab603ec37caabbd7c8aefa9d8c91a03024d50769046"
+            },
+            "exclusive_resources": [],
+            "reserved_at": "2026-11-14T22:04:47.421835Z",
+            "pane": "t1vf",
+            "identity": {
+              "agent": "mcp-planner",
+              "attempt": 1,
+              "dispatch_id": "circ-mcp-r2-e44227f395",
+              "kind": "proposal",
+              "outcome_id": "oc-circulating-links-open",
+              "parent": "t1tp",
+              "role": "planner",
+              "run_id": "plan-tasks-1114-d89d48",
+              "task_id": null,
+              "dispatch_dir": "/Users/justinrich/Projects/holocron/.tmp/kb-outcome-tasks-plan/dispatches/circ-mcp-r2-e44227f395",
+              "hc_context": {
+                "core": {
+                  "id": "3cf8ba9589b002b467793460eaea3c23",
+                  "name": "justins-mbp-2"
+                },
+                "session": null,
+                "socket": null
+              },
+              "manifest": "/Users/justinrich/Projects/holocron/.tmp/kb-outcome-tasks-plan/dispatches/circ-mcp-r2-e44227f395/manifest.json",
+              "manifest_sha256": "8ea622a65b692b4e6dbfb10f8195f56f7bf1505df5b23cf504d60f6c9b11127c",
+              "pane": "t1vf",
+              "route": {
+                "effort": "thinking",
+                "harness": "opencode",
+                "model": "xiaomi/mimo-v2.6-pro",
+                "provider": "openrouter"
+              }
+            },
+            "manifest": {
+              "path": "/Users/justinrich/Projects/holocron/.tmp/kb-outcome-tasks-plan/dispatches/circ-mcp-r2-e44227f395/manifest.json",
+              "sha256": "8ea622a65b692b4e6dbfb10f8195f56f7bf1505df5b23cf504d60f6c9b11127c"
+            },
+            "launch_observation": {
+              "address": "t1vf",
+              "argv": [
+                "/usr/bin/env",
+                "-u",
+                "XDG_CONFIG_HOME",
+                "-u",
+                "XDG_DATA_HOME",
+                "-u",
+                "XDG_STATE_HOME",
+                "-u",
+                "XDG_CACHE_HOME",
+                "-u",
+                "XDG_RUNTIME_DIR",
+                "-u",
+                "OPENCODE_CONFIG",
+                "-u",
+                "OPENCODE_CONFIG_CONTENT",
+                "-u",
+                "OPENCODE_CONFIG_DIR",
+                "-u",
+                "OPENCODE_DB",
+                "-u",
+                "OPENCODE_PASSWORD",
+                "-u",
+                "OPENCODE_SERVER_PASSWORD",
+                "-u",
+                "OPENCODE_SESSION_ID",
+                "-u",
+                "OPENCODE_DISABLE_PROJECT_CONFIG",
+                "-u",
+                "OPENCODE_CONFIG_PROJECT_DISABLE",
+                "-u",
+                "OPENCODE_TEST_HOME",
+                "-u",
+                "OPENCODE_PTY_HANDOFF",
+                "OPENCODE_CLI_CONFIG_CONTENT={\"tabs\":{\"mode\":\"off\"}}",
+                "/Users/justinrich/.opencode/bin/opencode",
+                "--session",
+                "ses_e23e85bb9ffeKCV1HiwiKwdC4T",
+                "--prompt",
+                "Carry out the frozen outcome dispatch circ-mcp-r2-e44227f395."
+              ],
+              "cols": 200,
+              "created_ms": 1794693914786,
+              "cwd": "/Users/justinrich/Projects/holocron/.claude/worktrees/circ-tasks-r1",
+              "die_with_parent": true,
+              "exit_code": null,
+              "finished_ms": null,
+              "foreground": {
+                "argv": [
+                  "/Users/justinrich/.opencode/bin/opencode",
+                  "--session",
+                  "ses_e23e85bb9ffeKCV1HiwiKwdC4T",
+                  "--prompt",
+                  "Carry out the frozen outcome dispatch circ-mcp-r2-e44227f395."
+                ],
+                "cwd": "/Users/justinrich/Projects/holocron/.claude/worktrees/circ-tasks-r1",
+                "name": "opencode",
+                "pid": 78259
+              },
+              "identity": "ghostty",
+              "keep": false,
+              "labels": {
+                "kb_outcome_dispatch_id": "circ-mcp-r2-e44227f395",
+                "kb_outcome_run_id": "plan-tasks-1114-d89d48",
+                "where": "holocron / 1"
+              },
+              "name": "mcp-plan-tasks",
+              "notify": false,
+              "parent": "t1tp",
+              "pid": 78259,
+              "reason": null,
+              "records": {
+                "ses_e23e85bb9ffeKCV1HiwiKwdC4T": {
+                  "app": "opencode",
+                  "state": "working",
+                  "title": "New session - 2026-11-14T22:04:59.339Z"
+                }
+              },
+              "reported": true,
+              "rm": false,
+              "rows": 120,
+              "screen": "exact",
+              "signal": null,
+              "state": "live",
+              "status": {
+                "app": "opencode",
+                "state": "working",
+                "title": "New session - 2026-11-14T22:04:59.339Z"
+              },
+              "status_ms": 1794693915273,
+              "template": null,
+              "title": "OpenCode",
+              "turn": 0
+            },
+            "effective_route": {
+              "provider": "openrouter",
+              "model": "xiaomi/mimo-v2.6-pro",
+              "effort": "thinking",
+              "agent": "build",
+              "native_session_id": "ses_e23e85bb9ffeKCV1HiwiKwdC4T",
+              "session_model": {
+                "id": "xiaomi/mimo-v2.6-pro",
+                "providerID": "openrouter",
+                "variant": "thinking"
+              }
+            },
+            "delivery": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-tasks-1114-d89d48/deliveries/circ-mcp-r2-e44227f395/sha256-f8c6f64766f62ffe84189889ed34184a30435cb46375a6fa7e7c10cd0424b130/delivery.json",
+              "sha256": "5b0b5fca5e7679c8f5bc035b8f6bc8f50cd582272748994a1cac6ed3d1f407c7"
+            },
+            "end": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-tasks-1114-d89d48/lifecycle/circ-mcp-r2-e44227f395/end.json",
+              "sha256": "db336eb7477e3a8928f834c9166d608a98591891f0ea9a45105e823760515619"
+            }
+          },
+          "circ-workers-r2-c9cf74dfb1": {
+            "phase": "ended",
+            "dispatch": {
+              "agent": "cloudflare-workers-planner",
+              "attempt": 1,
+              "dispatch_id": "circ-workers-r2-c9cf74dfb1",
+              "kind": "proposal",
+              "outcome_id": "oc-circulating-links-open",
+              "parent": "t1tp",
+              "role": "planner",
+              "run_id": "plan-tasks-1114-d89d48",
+              "task_id": null,
+              "route": {
+                "effort": "thinking",
+                "harness": "opencode",
+                "model": "xiaomi/mimo-v2.6-pro",
+                "provider": "openrouter"
+              },
+              "worktree": "/Users/justinrich/Projects/holocron/.claude/worktrees/circ-tasks-r1",
+              "attempt_notes": [],
+              "purpose": "planning",
+              "manifest": {
+                "path": "/Users/justinrich/Projects/holocron/.tmp/kb-outcome-tasks-plan/dispatches/circ-workers-r2-c9cf74dfb1/manifest.json",
+                "sha256": "f0d838e3e7cff1090cf99c2e7578072c941c64ae2bfd35817c6733e616f5c16e"
+              }
+            },
+            "route": {
+              "ok": true,
+              "harness": "opencode",
+              "provider": "openrouter",
+              "model": "xiaomi/mimo-v2.6-pro",
+              "effort": "thinking",
+              "agent": "cloudflare-workers-planner",
+              "source": "kb-config",
+              "role_guessed": false,
+              "index": 0,
+              "kind": "opencode",
+              "agent_args": [],
+              "system_prompt": {
+                "file": "/Users/justinrich/Projects/brain/agents/cloudflare-workers-planner/agent.md"
+              },
+              "knowledge_graph": "/Users/justinrich/Projects/brain/.rosetta/docs/cloudflare-workers/fact-graph.json",
+              "knowledge_graphs": [
+                "/Users/justinrich/Projects/brain/.rosetta/docs/cloudflare-workers/fact-graph.json"
+              ],
+              "family": "xiaomi",
+              "role": "planner",
+              "base_index": 0,
+              "task_effort": 0,
+              "config_sha256": "c7868e920d855d5f2add1ab603ec37caabbd7c8aefa9d8c91a03024d50769046"
+            },
+            "exclusive_resources": [],
+            "reserved_at": "2026-11-14T22:16:42.194764Z",
+            "launch_error": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-tasks-1114-d89d48/errors/circ-workers-r2-c9cf74dfb1.json",
+              "sha256": "6195a2ef09164220202d2168016895f9fddb9842f960c18d7f93f3d7481fdd59"
+            },
+            "withdrawal": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-tasks-1114-d89d48/lifecycle/circ-workers-r2-c9cf74dfb1/cancel.json",
+              "sha256": "37f5dc5f2ea7f03a6c49e90c0822f031f25c31ed6de37e34bb7e87a9d04175c4"
+            }
+          },
+          "circ-workers-r3-edf50b36d7": {
+            "phase": "ended",
+            "dispatch": {
+              "agent": "cloudflare-workers-planner",
+              "attempt": 1,
+              "dispatch_id": "circ-workers-r3-edf50b36d7",
+              "kind": "proposal",
+              "outcome_id": "oc-circulating-links-open",
+              "parent": "t1tp",
+              "role": "planner",
+              "run_id": "plan-tasks-1114-d89d48",
+              "task_id": null,
+              "route": {
+                "effort": "thinking",
+                "harness": "opencode",
+                "model": "xiaomi/mimo-v2.6-pro",
+                "provider": "openrouter"
+              },
+              "worktree": "/Users/justinrich/Projects/holocron/.claude/worktrees/circ-tasks-r1",
+              "attempt_notes": [],
+              "purpose": "planning",
+              "manifest": {
+                "path": "/Users/justinrich/Projects/holocron/.tmp/kb-outcome-tasks-plan/dispatches/circ-workers-r3-edf50b36d7/manifest.json",
+                "sha256": "5c8c6a0682fd8bd74f369693e6701fdf4157f29fc12638c81ddd530402d5d150"
+              }
+            },
+            "route": {
+              "ok": true,
+              "harness": "opencode",
+              "provider": "openrouter",
+              "model": "xiaomi/mimo-v2.6-pro",
+              "effort": "thinking",
+              "agent": "cloudflare-workers-planner",
+              "source": "kb-config",
+              "role_guessed": false,
+              "index": 0,
+              "kind": "opencode",
+              "agent_args": [],
+              "system_prompt": {
+                "file": "/Users/justinrich/Projects/brain/agents/cloudflare-workers-planner/agent.md"
+              },
+              "knowledge_graph": "/Users/justinrich/Projects/brain/.rosetta/docs/cloudflare-workers/fact-graph.json",
+              "knowledge_graphs": [
+                "/Users/justinrich/Projects/brain/.rosetta/docs/cloudflare-workers/fact-graph.json"
+              ],
+              "family": "xiaomi",
+              "role": "planner",
+              "base_index": 0,
+              "task_effort": 0,
+              "config_sha256": "c7868e920d855d5f2add1ab603ec37caabbd7c8aefa9d8c91a03024d50769046"
+            },
+            "exclusive_resources": [],
+            "reserved_at": "2026-11-14T22:27:20.670401Z",
+            "pane": "t1vq",
+            "identity": {
+              "agent": "cloudflare-workers-planner",
+              "attempt": 1,
+              "dispatch_id": "circ-workers-r3-edf50b36d7",
+              "kind": "proposal",
+              "outcome_id": "oc-circulating-links-open",
+              "parent": "t1tp",
+              "role": "planner",
+              "run_id": "plan-tasks-1114-d89d48",
+              "task_id": null,
+              "dispatch_dir": "/Users/justinrich/Projects/holocron/.tmp/kb-outcome-tasks-plan/dispatches/circ-workers-r3-edf50b36d7",
+              "hc_context": {
+                "core": {
+                  "id": "3cf8ba9589b002b467793460eaea3c23",
+                  "name": "justins-mbp-2"
+                },
+                "session": null,
+                "socket": null
+              },
+              "manifest": "/Users/justinrich/Projects/holocron/.tmp/kb-outcome-tasks-plan/dispatches/circ-workers-r3-edf50b36d7/manifest.json",
+              "manifest_sha256": "5c8c6a0682fd8bd74f369693e6701fdf4157f29fc12638c81ddd530402d5d150",
+              "pane": "t1vq",
+              "route": {
+                "effort": "thinking",
+                "harness": "opencode",
+                "model": "xiaomi/mimo-v2.6-pro",
+                "provider": "openrouter"
+              }
+            },
+            "manifest": {
+              "path": "/Users/justinrich/Projects/holocron/.tmp/kb-outcome-tasks-plan/dispatches/circ-workers-r3-edf50b36d7/manifest.json",
+              "sha256": "5c8c6a0682fd8bd74f369693e6701fdf4157f29fc12638c81ddd530402d5d150"
+            },
+            "launch_observation": {
+              "address": "t1vq",
+              "argv": [
+                "/usr/bin/env",
+                "-u",
+                "XDG_CONFIG_HOME",
+                "-u",
+                "XDG_DATA_HOME",
+                "-u",
+                "XDG_STATE_HOME",
+                "-u",
+                "XDG_CACHE_HOME",
+                "-u",
+                "XDG_RUNTIME_DIR",
+                "-u",
+                "OPENCODE_CONFIG",
+                "-u",
+                "OPENCODE_CONFIG_CONTENT",
+                "-u",
+                "OPENCODE_CONFIG_DIR",
+                "-u",
+                "OPENCODE_DB",
+                "-u",
+                "OPENCODE_PASSWORD",
+                "-u",
+                "OPENCODE_SERVER_PASSWORD",
+                "-u",
+                "OPENCODE_SESSION_ID",
+                "-u",
+                "OPENCODE_DISABLE_PROJECT_CONFIG",
+                "-u",
+                "OPENCODE_CONFIG_PROJECT_DISABLE",
+                "-u",
+                "OPENCODE_TEST_HOME",
+                "-u",
+                "OPENCODE_PTY_HANDOFF",
+                "OPENCODE_CLI_CONFIG_CONTENT={\"tabs\":{\"mode\":\"off\"}}",
+                "/Users/justinrich/.opencode/bin/opencode",
+                "--session",
+                "ses_e23d3b55dffe3Zwt7ZWdPY3C27",
+                "--prompt",
+                "Carry out the frozen outcome dispatch circ-workers-r3-edf50b36d7."
+              ],
+              "cols": 200,
+              "created_ms": 1794695268452,
+              "cwd": "/Users/justinrich/Projects/holocron/.claude/worktrees/circ-tasks-r1",
+              "die_with_parent": true,
+              "exit_code": null,
+              "finished_ms": null,
+              "foreground": {
+                "argv": [
+                  "/Users/justinrich/.opencode/bin/opencode",
+                  "--session",
+                  "ses_e23d3b55dffe3Zwt7ZWdPY3C27",
+                  "--prompt",
+                  "Carry out the frozen outcome dispatch circ-workers-r3-edf50b36d7."
+                ],
+                "cwd": "/Users/justinrich/Projects/holocron/.claude/worktrees/circ-tasks-r1",
+                "name": "opencode",
+                "pid": 75738
+              },
+              "identity": "ghostty",
+              "keep": false,
+              "labels": {
+                "kb_outcome_dispatch_id": "circ-workers-r3-edf50b36d7",
+                "kb_outcome_run_id": "plan-tasks-1114-d89d48",
+                "where": "holocron / 1"
+              },
+              "name": "cloudflare-plan-tasks-3",
+              "notify": false,
+              "parent": "t1tp",
+              "pid": 75738,
+              "reason": null,
+              "records": {
+                "ses_e23d3b55dffe3Zwt7ZWdPY3C27": {
+                  "app": "opencode",
+                  "state": "working",
+                  "title": "Frozen outcome dispatch"
+                }
+              },
+              "reported": true,
+              "rm": false,
+              "rows": 120,
+              "screen": "exact",
+              "signal": null,
+              "state": "live",
+              "status": {
+                "app": "opencode",
+                "state": "working",
+                "title": "Frozen outcome dispatch"
+              },
+              "status_ms": 1794695269111,
+              "template": null,
+              "title": "OC | Frozen outcome dispatch",
+              "turn": 0
+            },
+            "effective_route": {
+              "provider": "openrouter",
+              "model": "xiaomi/mimo-v2.6-pro",
+              "effort": "thinking",
+              "agent": "build",
+              "native_session_id": "ses_e23d3b55dffe3Zwt7ZWdPY3C27",
+              "session_model": {
+                "id": "xiaomi/mimo-v2.6-pro",
+                "providerID": "openrouter",
+                "variant": "thinking"
+              }
+            },
+            "delivery": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-tasks-1114-d89d48/deliveries/circ-workers-r3-edf50b36d7/sha256-8d1da6930f96415dfb5f498b37fc8ea1e5c006ea284bc65723378ed6898e79a3/delivery.json",
+              "sha256": "e98ab9fec67bbc146220f722f11be86d17494a20a5205d7c25e9cc70b2c50e25"
+            },
+            "end": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-tasks-1114-d89d48/lifecycle/circ-workers-r3-edf50b36d7/end.json",
+              "sha256": "0362ce20e7bee078e7d5b953e7fc60c62a4d1719628246a8b198c8e964d36762"
+            }
+          },
+          "circ-proof-4d9edf6618": {
+            "phase": "running",
+            "dispatch": {
+              "agent": "mastra-planner",
+              "attempt": 1,
+              "dispatch_id": "circ-proof-4d9edf6618",
+              "kind": "proposal",
+              "outcome_id": "oc-circulating-links-open",
+              "parent": "t1tp",
+              "role": "planner",
+              "run_id": "plan-tasks-1114-d89d48",
+              "task_id": null,
+              "route": {
+                "effort": "thinking",
+                "harness": "opencode",
+                "model": "xiaomi/mimo-v2.6-pro",
+                "provider": "openrouter"
+              },
+              "worktree": "/Users/justinrich/Projects/holocron/.claude/worktrees/circ-tasks-r1",
+              "attempt_notes": [],
+              "purpose": "planning",
+              "manifest": {
+                "path": "/Users/justinrich/Projects/holocron/.tmp/kb-outcome-tasks-plan/dispatches/circ-proof-4d9edf6618/manifest.json",
+                "sha256": "50473e51006ac3d27bf08c8f6b00f98d80ecce92fe82081aa23fa7f10b3829c3"
+              }
+            },
+            "route": {
+              "ok": true,
+              "harness": "opencode",
+              "provider": "openrouter",
+              "model": "xiaomi/mimo-v2.6-pro",
+              "effort": "thinking",
+              "agent": "mastra-planner",
+              "source": "kb-config",
+              "role_guessed": false,
+              "index": 0,
+              "kind": "opencode",
+              "agent_args": [],
+              "system_prompt": {
+                "file": "/Users/justinrich/Projects/brain/agents/mastra-planner/agent.md"
+              },
+              "knowledge_graph": "/Users/justinrich/Projects/brain/.rosetta/docs/mastra/fact-graph.json",
+              "knowledge_graphs": [
+                "/Users/justinrich/Projects/brain/.rosetta/docs/mastra/fact-graph.json"
+              ],
+              "family": "xiaomi",
+              "role": "planner",
+              "base_index": 0,
+              "task_effort": 0,
+              "config_sha256": "02537cbb60e62835449785c9acc0ffb1958e3c38ead3104c6a7c7e25216faef8"
+            },
+            "exclusive_resources": [],
+            "reserved_at": "2026-11-14T22:47:43.755659Z",
+            "pane": "t1vw",
+            "identity": {
+              "agent": "mastra-planner",
+              "attempt": 1,
+              "dispatch_id": "circ-proof-4d9edf6618",
+              "kind": "proposal",
+              "outcome_id": "oc-circulating-links-open",
+              "parent": "t1tp",
+              "role": "planner",
+              "run_id": "plan-tasks-1114-d89d48",
+              "task_id": null,
+              "dispatch_dir": "/Users/justinrich/Projects/holocron/.tmp/kb-outcome-tasks-plan/dispatches/circ-proof-4d9edf6618",
+              "hc_context": {
+                "core": {
+                  "id": "3cf8ba9589b002b467793460eaea3c23",
+                  "name": "justins-mbp-2"
+                },
+                "session": null,
+                "socket": null
+              },
+              "manifest": "/Users/justinrich/Projects/holocron/.tmp/kb-outcome-tasks-plan/dispatches/circ-proof-4d9edf6618/manifest.json",
+              "manifest_sha256": "50473e51006ac3d27bf08c8f6b00f98d80ecce92fe82081aa23fa7f10b3829c3",
+              "pane": "t1vw",
+              "route": {
+                "effort": "thinking",
+                "harness": "opencode",
+                "model": "xiaomi/mimo-v2.6-pro",
+                "provider": "openrouter"
+              }
+            },
+            "manifest": {
+              "path": "/Users/justinrich/Projects/holocron/.tmp/kb-outcome-tasks-plan/dispatches/circ-proof-4d9edf6618/manifest.json",
+              "sha256": "50473e51006ac3d27bf08c8f6b00f98d80ecce92fe82081aa23fa7f10b3829c3"
+            },
+            "launch_observation": {
+              "address": "t1vw",
+              "argv": [
+                "/usr/bin/env",
+                "-u",
+                "XDG_CONFIG_HOME",
+                "-u",
+                "XDG_DATA_HOME",
+                "-u",
+                "XDG_STATE_HOME",
+                "-u",
+                "XDG_CACHE_HOME",
+                "-u",
+                "XDG_RUNTIME_DIR",
+                "-u",
+                "OPENCODE_CONFIG",
+                "-u",
+                "OPENCODE_CONFIG_CONTENT",
+                "-u",
+                "OPENCODE_CONFIG_DIR",
+                "-u",
+                "OPENCODE_DB",
+                "-u",
+                "OPENCODE_PASSWORD",
+                "-u",
+                "OPENCODE_SERVER_PASSWORD",
+                "-u",
+                "OPENCODE_SESSION_ID",
+                "-u",
+                "OPENCODE_DISABLE_PROJECT_CONFIG",
+                "-u",
+                "OPENCODE_CONFIG_PROJECT_DISABLE",
+                "-u",
+                "OPENCODE_TEST_HOME",
+                "-u",
+                "OPENCODE_PTY_HANDOFF",
+                "OPENCODE_CLI_CONFIG_CONTENT={\"tabs\":{\"mode\":\"off\"}}",
+                "/Users/justinrich/.opencode/bin/opencode",
+                "--session",
+                "ses_e23c10f0bffeU3Z5GWHbB019TA",
+                "--prompt",
+                "Carry out the frozen outcome dispatch circ-proof-4d9edf6618."
+              ],
+              "cols": 200,
+              "created_ms": 1794696490367,
+              "cwd": "/Users/justinrich/Projects/holocron/.claude/worktrees/circ-tasks-r1",
+              "die_with_parent": true,
+              "exit_code": null,
+              "finished_ms": null,
+              "foreground": {
+                "argv": [
+                  "/Users/justinrich/.opencode/bin/opencode",
+                  "--session",
+                  "ses_e23c10f0bffeU3Z5GWHbB019TA",
+                  "--prompt",
+                  "Carry out the frozen outcome dispatch circ-proof-4d9edf6618."
+                ],
+                "cwd": "/Users/justinrich/Projects/holocron/.claude/worktrees/circ-tasks-r1",
+                "name": "opencode",
+                "pid": 1512
+              },
+              "identity": "ghostty",
+              "keep": false,
+              "labels": {
+                "kb_outcome_dispatch_id": "circ-proof-4d9edf6618",
+                "kb_outcome_run_id": "plan-tasks-1114-d89d48",
+                "where": "holocron / 1"
+              },
+              "name": "mastra-plan-tasks",
+              "notify": false,
+              "parent": "t1tp",
+              "pid": 1512,
+              "reason": null,
+              "records": {
+                "ses_e23c10f0bffeU3Z5GWHbB019TA": {
+                  "app": "opencode",
+                  "state": "working",
+                  "title": "Frozen outcome dispatch circ-proof-4d9edf6618"
+                }
+              },
+              "reported": true,
+              "rm": false,
+              "rows": 120,
+              "screen": "exact",
+              "signal": null,
+              "state": "live",
+              "status": {
+                "app": "opencode",
+                "state": "working",
+                "title": "Frozen outcome dispatch circ-proof-4d9edf6618"
+              },
+              "status_ms": 1794696491069,
+              "template": null,
+              "title": "OC | Frozen outcome dispatch circ-proof-4d\u2026",
+              "turn": 0
+            },
+            "effective_route": {
+              "provider": "openrouter",
+              "model": "xiaomi/mimo-v2.6-pro",
+              "effort": "thinking",
+              "agent": "build",
+              "native_session_id": "ses_e23c10f0bffeU3Z5GWHbB019TA",
+              "session_model": {
+                "id": "xiaomi/mimo-v2.6-pro",
+                "providerID": "openrouter",
+                "variant": "thinking"
+              }
+            }
+          }
+        },
+        "availability": null,
+        "created_at": "2026-11-14T20:51:38.464498Z",
+        "scope": ["oc-circulating-links-open"],
         "concurrency": {
           "limit": 4,
           "source": "runner.max_concurrency"
         },
         "config_limit": 4,
         "planning": true
+      },
+      "exec-oc-hive-1114": {
+        "owner": "t1vb",
+        "jobs": {
+          "hi7564bba79e067602": {
+            "phase": "ended",
+            "dispatch": {
+              "agent": "mastra-implementer",
+              "attempt": 1,
+              "dispatch_id": "hi7564bba79e067602",
+              "kind": "result",
+              "outcome_id": "oc-hive-on-inference1",
+              "parent": "t1vb",
+              "role": "implementer",
+              "run_id": "exec-oc-hive-1114",
+              "task_id": "HIVH-005",
+              "route": {
+                "effort": "thinking",
+                "harness": "opencode",
+                "model": "xiaomi/mimo-v2.6-pro",
+                "provider": "openrouter"
+              },
+              "worktree": "/Users/justinrich/Projects/holocron/.kb-run-outcome/worktrees/holocron/oc-hive-on-inference1/HIVH-005",
+              "attempt_notes": [],
+              "purpose": "implementation",
+              "manifest": {
+                "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-hive-1114/dispatches/hi7564bba79e067602/manifest.json",
+                "sha256": "05132b4a0409d61cf457bd7225d52bd3fa7d22187179cdaaa3ca6c04b609e7de"
+              },
+              "snapshot": {
+                "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-hive-1114/staging/snapshot-hi7564bba79e067602.json",
+                "sha256": "f32325902dd190cec484f1559953493d5d80485d21084fcb950ab1f41fd54276"
+              },
+              "base_sha": "4ece78f54556c71892e02f34f27b22a509b42d76"
+            },
+            "route": {
+              "ok": true,
+              "harness": "opencode",
+              "provider": "openrouter",
+              "model": "xiaomi/mimo-v2.6-pro",
+              "effort": "thinking",
+              "agent": "mastra-implementer",
+              "source": "kb-config",
+              "role_guessed": false,
+              "index": 2,
+              "kind": "opencode",
+              "agent_args": [],
+              "system_prompt": {
+                "file": "/Users/justinrich/Projects/brain/agents/mastra-implementer/agent.md"
+              },
+              "knowledge_graph": "/Users/justinrich/Projects/brain/.rosetta/docs/mastra/fact-graph.json",
+              "knowledge_graphs": [
+                "/Users/justinrich/Projects/brain/.rosetta/docs/mastra/fact-graph.json"
+              ],
+              "family": "xiaomi",
+              "role": "implementer",
+              "base_index": 2,
+              "task_effort": 2,
+              "config_sha256": "c7868e920d855d5f2add1ab603ec37caabbd7c8aefa9d8c91a03024d50769046",
+              "reviewer": {
+                "ok": true,
+                "harness": "claude",
+                "provider": "anthropic",
+                "model": "claude-opus-5-5",
+                "effort": "xhigh",
+                "agent": "mastra-reviewer",
+                "source": "kb-config",
+                "role_guessed": false,
+                "index": 3,
+                "kind": "claude",
+                "agent_args": [],
+                "system_prompt": {
+                  "file": "/Users/justinrich/Projects/brain/agents/mastra-reviewer/agent.md"
+                },
+                "knowledge_graph": "/Users/justinrich/Projects/brain/.rosetta/docs/mastra/fact-graph.json",
+                "knowledge_graphs": [
+                  "/Users/justinrich/Projects/brain/.rosetta/docs/mastra/fact-graph.json"
+                ],
+                "family": "anthropic",
+                "role": "reviewer",
+                "base_index": 3,
+                "task_effort": 2,
+                "config_sha256": "c7868e920d855d5f2add1ab603ec37caabbd7c8aefa9d8c91a03024d50769046"
+              }
+            },
+            "exclusive_resources": [],
+            "reserved_at": "2026-11-14T22:20:01.893531Z",
+            "attempt_binding": {
+              "attempt": 1,
+              "round": 0,
+              "index": 2,
+              "models_sha256": "135327c432234eee2b62366a99380550f50337ebacd8ed3f6cd21cdbc743a025",
+              "implementer_dispatch_id": "hi7564bba79e067602"
+            },
+            "withdrawal": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-hive-1114/lifecycle/hi7564bba79e067602/cancel.json",
+              "sha256": "b0f7fb5b8f98b27b1f049a8a1aab858c76a1a4f4a40e08db6d66e997a790613f"
+            }
+          },
+          "hi77ad1aa15aefae1a": {
+            "phase": "ended",
+            "dispatch": {
+              "agent": "mastra-implementer",
+              "attempt": 2,
+              "dispatch_id": "hi77ad1aa15aefae1a",
+              "kind": "result",
+              "outcome_id": "oc-hive-on-inference1",
+              "parent": "t1vb",
+              "role": "implementer",
+              "run_id": "exec-oc-hive-1114",
+              "task_id": "HIVH-005",
+              "route": {
+                "effort": "thinking",
+                "harness": "opencode",
+                "model": "xiaomi/mimo-v2.6-pro",
+                "provider": "openrouter"
+              },
+              "worktree": "/Users/justinrich/Projects/holocron/.kb-run-outcome/worktrees/holocron/oc-hive-on-inference1/HIVH-005",
+              "attempt_notes": [
+                {
+                  "driver_notes": [
+                    "Attempt 1 (dispatch hi7564bba79e067602) was a phantom reservation created while discovering the outcome dispatch contract; it launched no HC worker and wrote no product code (cancelled, see cancel.json). No prior implementation exists. This attempt is the first real implementation: follow the task's implementation_steps and verification_checklist exactly, TDD red-first against the real scripts/hive-router-config.ts subprocess, and keep the refusal text byte-stable: 'fleet_document_invalid: fleet.roles.<name> is served by no machine in the pool'."
+                  ],
+                  "sources": [
+                    {
+                      "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-hive-1114/lifecycle/hi7564bba79e067602/cancel.json",
+                      "sha256": "b0f7fb5b8f98b27b1f049a8a1aab858c76a1a4f4a40e08db6d66e997a790613f"
+                    }
+                  ]
+                }
+              ],
+              "purpose": "implementation",
+              "manifest": {
+                "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-hive-1114/dispatches/hi77ad1aa15aefae1a/manifest.json",
+                "sha256": "afdd5f6744815e1738dd208af2998b4f898f9924a0f54392f56cf87629eba41a"
+              },
+              "snapshot": {
+                "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-hive-1114/staging/snapshot-hi77ad1aa15aefae1a.json",
+                "sha256": "d9dc24614e1b8a2bb22f8ea22fa59a8382be96ea5181831ed04e1bfed3915812"
+              },
+              "base_sha": "4ece78f54556c71892e02f34f27b22a509b42d76"
+            },
+            "route": {
+              "ok": true,
+              "harness": "opencode",
+              "provider": "openrouter",
+              "model": "xiaomi/mimo-v2.6-pro",
+              "effort": "thinking",
+              "agent": "mastra-implementer",
+              "source": "kb-config",
+              "role_guessed": false,
+              "index": 2,
+              "kind": "opencode",
+              "agent_args": [],
+              "system_prompt": {
+                "file": "/Users/justinrich/Projects/brain/agents/mastra-implementer/agent.md"
+              },
+              "knowledge_graph": "/Users/justinrich/Projects/brain/.rosetta/docs/mastra/fact-graph.json",
+              "knowledge_graphs": [
+                "/Users/justinrich/Projects/brain/.rosetta/docs/mastra/fact-graph.json"
+              ],
+              "family": "xiaomi",
+              "role": "implementer",
+              "base_index": 2,
+              "task_effort": 2,
+              "config_sha256": "c7868e920d855d5f2add1ab603ec37caabbd7c8aefa9d8c91a03024d50769046",
+              "reviewer": {
+                "ok": true,
+                "harness": "claude",
+                "provider": "anthropic",
+                "model": "claude-opus-5-5",
+                "effort": "xhigh",
+                "agent": "mastra-reviewer",
+                "source": "kb-config",
+                "role_guessed": false,
+                "index": 3,
+                "kind": "claude",
+                "agent_args": [],
+                "system_prompt": {
+                  "file": "/Users/justinrich/Projects/brain/agents/mastra-reviewer/agent.md"
+                },
+                "knowledge_graph": "/Users/justinrich/Projects/brain/.rosetta/docs/mastra/fact-graph.json",
+                "knowledge_graphs": [
+                  "/Users/justinrich/Projects/brain/.rosetta/docs/mastra/fact-graph.json"
+                ],
+                "family": "anthropic",
+                "role": "reviewer",
+                "base_index": 3,
+                "task_effort": 2,
+                "config_sha256": "c7868e920d855d5f2add1ab603ec37caabbd7c8aefa9d8c91a03024d50769046"
+              }
+            },
+            "exclusive_resources": [],
+            "reserved_at": "2026-11-14T22:29:21.330749Z",
+            "attempt_binding": {
+              "attempt": 2,
+              "round": 0,
+              "index": 2,
+              "models_sha256": "135327c432234eee2b62366a99380550f50337ebacd8ed3f6cd21cdbc743a025",
+              "implementer_dispatch_id": "hi77ad1aa15aefae1a"
+            },
+            "withdrawal": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-hive-1114/lifecycle/hi77ad1aa15aefae1a/cancel.json",
+              "sha256": "92a8c2569ac977415f703866547b61a193a3582d9f59c45e42ffe1d3f59fadee"
+            }
+          },
+          "hi4ffe7df8b841ccd4": {
+            "phase": "ended",
+            "dispatch": {
+              "agent": "mastra-implementer",
+              "attempt": 3,
+              "dispatch_id": "hi4ffe7df8b841ccd4",
+              "kind": "result",
+              "outcome_id": "oc-hive-on-inference1",
+              "parent": "t1vb",
+              "role": "implementer",
+              "run_id": "exec-oc-hive-1114",
+              "task_id": "HIVH-005",
+              "route": {
+                "effort": "thinking",
+                "harness": "opencode",
+                "model": "xiaomi/mimo-v2.6-pro",
+                "provider": "openrouter"
+              },
+              "worktree": "/Users/justinrich/Projects/holocron/.kb-run-outcome/worktrees/holocron/oc-hive-on-inference1/HIVH-005",
+              "attempt_notes": [
+                {
+                  "driver_notes": [
+                    "Attempt 1 (dispatch hi7564bba79e067602) was a phantom reservation created while discovering the outcome dispatch contract; it launched no HC worker and wrote no product code (cancelled, see cancel.json). No prior implementation exists. This attempt is the first real implementation: follow the task's implementation_steps and verification_checklist exactly, TDD red-first against the real scripts/hive-router-config.ts subprocess, and keep the refusal text byte-stable: 'fleet_document_invalid: fleet.roles.<name> is served by no machine in the pool'."
+                  ],
+                  "sources": [
+                    {
+                      "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-hive-1114/lifecycle/hi7564bba79e067602/cancel.json",
+                      "sha256": "b0f7fb5b8f98b27b1f049a8a1aab858c76a1a4f4a40e08db6d66e997a790613f"
+                    }
+                  ]
+                },
+                {
+                  "driver_notes": [
+                    "Attempts 1 and 2 (dispatches hi7564bba79e067602, hi77ad1aa15aefae1a) were phantom reservations created while discovering the outcome dispatch contract; neither launched an HC worker nor wrote product code (both cancelled). No prior implementation exists. This is the first real implementation: follow the task's implementation_steps and verification_checklist exactly, TDD red-first against the real scripts/hive-router-config.ts subprocess over the declared fixture, and keep the refusal text byte-stable: 'fleet_document_invalid: fleet.roles.<name> is served by no machine in the pool'."
+                  ],
+                  "sources": [
+                    {
+                      "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-hive-1114/lifecycle/hi7564bba79e067602/cancel.json",
+                      "sha256": "b0f7fb5b8f98b27b1f049a8a1aab858c76a1a4f4a40e08db6d66e997a790613f"
+                    },
+                    {
+                      "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-hive-1114/lifecycle/hi77ad1aa15aefae1a/cancel.json",
+                      "sha256": "92a8c2569ac977415f703866547b61a193a3582d9f59c45e42ffe1d3f59fadee"
+                    }
+                  ]
+                }
+              ],
+              "purpose": "implementation",
+              "manifest": {
+                "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-hive-1114/dispatches/hi4ffe7df8b841ccd4/manifest.json",
+                "sha256": "14c7059b4311d8262ebc988b7758961d8abed5541a8ecb09683b5499cde0a193"
+              },
+              "snapshot": {
+                "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-hive-1114/staging/snapshot-hi4ffe7df8b841ccd4.json",
+                "sha256": "3d007190aaa350c7280047dcddf1fc3458a786a0e222bea46faf448cd354587d"
+              },
+              "base_sha": "4ece78f54556c71892e02f34f27b22a509b42d76"
+            },
+            "route": {
+              "ok": true,
+              "harness": "opencode",
+              "provider": "openrouter",
+              "model": "xiaomi/mimo-v2.6-pro",
+              "effort": "thinking",
+              "agent": "mastra-implementer",
+              "source": "kb-config",
+              "role_guessed": false,
+              "index": 2,
+              "kind": "opencode",
+              "agent_args": [],
+              "system_prompt": {
+                "file": "/Users/justinrich/Projects/brain/agents/mastra-implementer/agent.md"
+              },
+              "knowledge_graph": "/Users/justinrich/Projects/brain/.rosetta/docs/mastra/fact-graph.json",
+              "knowledge_graphs": [
+                "/Users/justinrich/Projects/brain/.rosetta/docs/mastra/fact-graph.json"
+              ],
+              "family": "xiaomi",
+              "role": "implementer",
+              "base_index": 2,
+              "task_effort": 2,
+              "config_sha256": "02537cbb60e62835449785c9acc0ffb1958e3c38ead3104c6a7c7e25216faef8",
+              "reviewer": {
+                "ok": true,
+                "harness": "claude",
+                "provider": "anthropic",
+                "model": "claude-opus-5-5",
+                "effort": "xhigh",
+                "agent": "mastra-reviewer",
+                "source": "kb-config",
+                "role_guessed": false,
+                "index": 3,
+                "kind": "claude",
+                "agent_args": [],
+                "system_prompt": {
+                  "file": "/Users/justinrich/Projects/brain/agents/mastra-reviewer/agent.md"
+                },
+                "knowledge_graph": "/Users/justinrich/Projects/brain/.rosetta/docs/mastra/fact-graph.json",
+                "knowledge_graphs": [
+                  "/Users/justinrich/Projects/brain/.rosetta/docs/mastra/fact-graph.json"
+                ],
+                "family": "anthropic",
+                "role": "reviewer",
+                "base_index": 3,
+                "task_effort": 2,
+                "config_sha256": "02537cbb60e62835449785c9acc0ffb1958e3c38ead3104c6a7c7e25216faef8"
+              }
+            },
+            "exclusive_resources": [],
+            "reserved_at": "2026-11-14T22:32:45.830430Z",
+            "attempt_binding": {
+              "attempt": 3,
+              "round": 0,
+              "index": 2,
+              "models_sha256": "135327c432234eee2b62366a99380550f50337ebacd8ed3f6cd21cdbc743a025",
+              "implementer_dispatch_id": "hi4ffe7df8b841ccd4"
+            },
+            "withdrawal": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-hive-1114/lifecycle/hi4ffe7df8b841ccd4/cancel.json",
+              "sha256": "0af30abe78469f745303a67db9ad7e5c5e137093fda051337cc50563fa79a649"
+            }
+          }
+        },
+        "availability": null,
+        "created_at": "2026-11-14T21:04:23.645499Z",
+        "scope": ["oc-hive-on-inference1"],
+        "concurrency": {
+          "limit": 4,
+          "source": "runner.max_concurrency"
+        },
+        "config_limit": 4,
+        "handoffs": [
+          {
+            "at": "2026-11-14T22:07:22.442238Z",
+            "from": "t1tm",
+            "to": "t1vb"
+          }
+        ]
+      },
+      "exec-oc-library-writer-1114": {
+        "owner": "t1vc",
+        "jobs": {
+          "wrt001-impl-c7a35929e4": {
+            "phase": "ended",
+            "dispatch": {
+              "agent": "cloudflare-workers-implementer",
+              "attempt": 1,
+              "dispatch_id": "wrt001-impl-c7a35929e4",
+              "kind": "implementation",
+              "outcome_id": "oc-library-writer",
+              "parent": "t1vc",
+              "role": "implementer",
+              "run_id": "exec-oc-library-writer-1114",
+              "task_id": "WRT-001",
+              "route": {
+                "effort": "max",
+                "harness": "opencode",
+                "model": "deepseek/deepseek-v4.1-flash-1017",
+                "provider": "openrouter"
+              },
+              "worktree": "/Users/justinrich/Projects/holocron/.kb-run-outcome/worktrees/holocron/oc-library-writer/WRT-001",
+              "attempt_notes": [],
+              "purpose": "implementation",
+              "manifest": {
+                "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1114/dispatches/wrt001-impl-c7a35929e4/manifest.json",
+                "sha256": "1ebe53e897a055a4b928699f24370331ae74353fe7ca8f1ddd256b29fda1499e"
+              },
+              "snapshot": {
+                "path": "/private/var/folders/rt/8_hh9gmj43x4763f7_l_nk3c0000gn/T/opencode/freeze-WRT-001.json",
+                "sha256": "48841c2ce6fbd25be49680f6a32e14bc3002b645f34a7019e1e4bb882c7bc566"
+              },
+              "base_sha": "4ece78f54556c71892e02f34f27b22a509b42d76"
+            },
+            "route": {
+              "ok": true,
+              "harness": "opencode",
+              "provider": "openrouter",
+              "model": "deepseek/deepseek-v4.1-flash-1017",
+              "effort": "max",
+              "agent": "cloudflare-workers-implementer",
+              "source": "kb-config",
+              "role_guessed": false,
+              "index": 1,
+              "kind": "opencode",
+              "agent_args": [],
+              "system_prompt": {
+                "file": "/Users/justinrich/Projects/brain/agents/cloudflare-workers-implementer/agent.md"
+              },
+              "knowledge_graph": "/Users/justinrich/Projects/brain/.rosetta/docs/cloudflare-workers/fact-graph.json",
+              "knowledge_graphs": [
+                "/Users/justinrich/Projects/brain/.rosetta/docs/cloudflare-workers/fact-graph.json"
+              ],
+              "family": "deepseek",
+              "role": "implementer",
+              "base_index": 1,
+              "task_effort": 1,
+              "config_sha256": "c7868e920d855d5f2add1ab603ec37caabbd7c8aefa9d8c91a03024d50769046",
+              "reviewer": {
+                "ok": true,
+                "harness": "codex",
+                "provider": "openai",
+                "model": "gpt-6.1-sol",
+                "effort": "xhigh",
+                "agent": "cloudflare-workers-reviewer",
+                "source": "kb-config",
+                "role_guessed": false,
+                "index": 2,
+                "kind": "codex",
+                "agent_args": [
+                  "-m",
+                  "gpt-6.1-sol",
+                  "-c",
+                  "model_provider=\"openai\"",
+                  "-c",
+                  "model_reasoning_effort=\"xhigh\""
+                ],
+                "system_prompt": {
+                  "file": "/Users/justinrich/Projects/brain/agents/cloudflare-workers-reviewer/agent.md"
+                },
+                "knowledge_graph": "/Users/justinrich/Projects/brain/.rosetta/docs/cloudflare-workers/fact-graph.json",
+                "knowledge_graphs": [
+                  "/Users/justinrich/Projects/brain/.rosetta/docs/cloudflare-workers/fact-graph.json"
+                ],
+                "family": "openai",
+                "role": "reviewer",
+                "base_index": 2,
+                "task_effort": 1,
+                "config_sha256": "c7868e920d855d5f2add1ab603ec37caabbd7c8aefa9d8c91a03024d50769046"
+              }
+            },
+            "exclusive_resources": [],
+            "reserved_at": "2026-11-14T22:16:31.910989Z",
+            "attempt_binding": {
+              "attempt": 1,
+              "round": 0,
+              "index": 1,
+              "models_sha256": "135327c432234eee2b62366a99380550f50337ebacd8ed3f6cd21cdbc743a025",
+              "implementer_dispatch_id": "wrt001-impl-c7a35929e4"
+            },
+            "launch_error": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1114/errors/wrt001-impl-c7a35929e4.json",
+              "sha256": "32d28d56babaabd0f8061cccbfd50a08367962471ccc0da80964b3cb8d294da7"
+            },
+            "pane": "t1vj",
+            "identity": {
+              "agent": "cloudflare-workers-implementer",
+              "attempt": 1,
+              "dispatch_id": "wrt001-impl-c7a35929e4",
+              "kind": "implementation",
+              "outcome_id": "oc-library-writer",
+              "parent": "t1vc",
+              "role": "implementer",
+              "run_id": "exec-oc-library-writer-1114",
+              "task_id": "WRT-001",
+              "dispatch_dir": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1114/dispatches/wrt001-impl-c7a35929e4",
+              "hc_context": {
+                "core": {
+                  "id": "3cf8ba9589b002b467793460eaea3c23",
+                  "name": "justins-mbp-2"
+                },
+                "session": null,
+                "socket": null
+              },
+              "manifest": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1114/dispatches/wrt001-impl-c7a35929e4/manifest.json",
+              "manifest_sha256": "1ebe53e897a055a4b928699f24370331ae74353fe7ca8f1ddd256b29fda1499e",
+              "pane": "t1vj",
+              "route": {
+                "effort": "max",
+                "harness": "opencode",
+                "model": "deepseek/deepseek-v4.1-flash-1017",
+                "provider": "openrouter"
+              }
+            },
+            "manifest": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1114/dispatches/wrt001-impl-c7a35929e4/manifest.json",
+              "sha256": "1ebe53e897a055a4b928699f24370331ae74353fe7ca8f1ddd256b29fda1499e"
+            },
+            "launch_observation": {
+              "address": "t1vj",
+              "argv": [
+                "/usr/bin/env",
+                "-u",
+                "XDG_CONFIG_HOME",
+                "-u",
+                "XDG_DATA_HOME",
+                "-u",
+                "XDG_STATE_HOME",
+                "-u",
+                "XDG_CACHE_HOME",
+                "-u",
+                "XDG_RUNTIME_DIR",
+                "-u",
+                "OPENCODE_CONFIG",
+                "-u",
+                "OPENCODE_CONFIG_CONTENT",
+                "-u",
+                "OPENCODE_CONFIG_DIR",
+                "-u",
+                "OPENCODE_DB",
+                "-u",
+                "OPENCODE_PASSWORD",
+                "-u",
+                "OPENCODE_SERVER_PASSWORD",
+                "-u",
+                "OPENCODE_SESSION_ID",
+                "-u",
+                "OPENCODE_DISABLE_PROJECT_CONFIG",
+                "-u",
+                "OPENCODE_CONFIG_PROJECT_DISABLE",
+                "-u",
+                "OPENCODE_TEST_HOME",
+                "-u",
+                "OPENCODE_PTY_HANDOFF",
+                "OPENCODE_CLI_CONFIG_CONTENT={\"tabs\":{\"mode\":\"off\"}}",
+                "/Users/justinrich/.opencode/bin/opencode",
+                "--session",
+                "ses_e23dd94bdffecwwNbqkp0UMS9W",
+                "--prompt",
+                "Carry out the frozen outcome dispatch wrt001-impl-c7a35929e4."
+              ],
+              "cols": 200,
+              "created_ms": 1794694620992,
+              "cwd": "/Users/justinrich/Projects/holocron/.kb-run-outcome/worktrees/holocron/oc-library-writer/WRT-001",
+              "die_with_parent": true,
+              "exit_code": null,
+              "finished_ms": null,
+              "foreground": {
+                "argv": [
+                  "/Users/justinrich/.opencode/bin/opencode",
+                  "--session",
+                  "ses_e23dd94bdffecwwNbqkp0UMS9W",
+                  "--prompt",
+                  "Carry out the frozen outcome dispatch wrt001-impl-c7a35929e4."
+                ],
+                "cwd": "/Users/justinrich/Projects/holocron/.kb-run-outcome/worktrees/holocron/oc-library-writer/WRT-001",
+                "name": "opencode",
+                "pid": 51951
+              },
+              "identity": "ghostty",
+              "keep": false,
+              "labels": {
+                "kb_outcome_dispatch_id": "wrt001-impl-c7a35929e4",
+                "kb_outcome_run_id": "exec-oc-library-writer-1114",
+                "where": "holocron / 1"
+              },
+              "name": "wrt001-cloudflare-build-return",
+              "notify": false,
+              "parent": "t1vc",
+              "pid": 51951,
+              "reason": null,
+              "records": {
+                "ses_e23dd94bdffecwwNbqkp0UMS9W": {
+                  "app": "opencode",
+                  "state": "working",
+                  "title": "Frozen dispatch for wrt001-impl-c7a35929e4"
+                }
+              },
+              "reported": true,
+              "rm": false,
+              "rows": 120,
+              "screen": "exact",
+              "signal": null,
+              "state": "live",
+              "status": {
+                "app": "opencode",
+                "state": "working",
+                "title": "Frozen dispatch for wrt001-impl-c7a35929e4"
+              },
+              "status_ms": 1794694621533,
+              "template": null,
+              "title": "OC | Frozen dispatch for wrt001-impl-c7a35\u2026",
+              "turn": 0
+            },
+            "effective_route": {
+              "provider": "openrouter",
+              "model": "deepseek/deepseek-v4.1-flash-1017",
+              "effort": "max",
+              "agent": "build",
+              "native_session_id": "ses_e23dd94bdffecwwNbqkp0UMS9W",
+              "session_model": {
+                "id": "deepseek/deepseek-v4.1-flash-1017",
+                "providerID": "openrouter",
+                "variant": "max"
+              }
+            },
+            "withdrawal": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1114/lifecycle/wrt001-impl-c7a35929e4/withdraw.json",
+              "sha256": "e2996a3b0bfec47204bd46c616ec4079ebc8c29ccda978ba2142e36c67a5ee5f"
+            }
+          },
+          "wrt001-plan-5a4a0c5773": {
+            "phase": "running",
+            "dispatch": {
+              "agent": "cloudflare-workers-planner",
+              "attempt": 1,
+              "dispatch_id": "wrt001-plan-5a4a0c5773",
+              "kind": "proposal",
+              "outcome_id": "oc-library-writer",
+              "parent": "t1vc",
+              "role": "planner",
+              "run_id": "exec-oc-library-writer-1114",
+              "task_id": "WRT-001",
+              "route": {
+                "effort": "thinking",
+                "harness": "opencode",
+                "model": "xiaomi/mimo-v2.6-pro",
+                "provider": "openrouter"
+              },
+              "worktree": "/Users/justinrich/Projects/holocron/.kb-run-outcome/worktrees/holocron/oc-library-writer/WRT-001",
+              "attempt_notes": [],
+              "purpose": "planning",
+              "manifest": {
+                "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1114/dispatches/wrt001-plan-5a4a0c5773/manifest.json",
+                "sha256": "7d65ae8f1459e0f81276c3ec321f26e935a1b92d28556b9cf195644d0530a7ff"
+              },
+              "snapshot": {
+                "path": "/private/var/folders/rt/8_hh9gmj43x4763f7_l_nk3c0000gn/T/opencode/freeze-WRT-001.json",
+                "sha256": "48841c2ce6fbd25be49680f6a32e14bc3002b645f34a7019e1e4bb882c7bc566"
+              },
+              "base_sha": "4ece78f54556c71892e02f34f27b22a509b42d76"
+            },
+            "route": {
+              "ok": true,
+              "harness": "opencode",
+              "provider": "openrouter",
+              "model": "xiaomi/mimo-v2.6-pro",
+              "effort": "thinking",
+              "agent": "cloudflare-workers-planner",
+              "source": "kb-config",
+              "role_guessed": false,
+              "index": 1,
+              "kind": "opencode",
+              "agent_args": [],
+              "system_prompt": {
+                "file": "/Users/justinrich/Projects/brain/agents/cloudflare-workers-planner/agent.md"
+              },
+              "knowledge_graph": "/Users/justinrich/Projects/brain/.rosetta/docs/cloudflare-workers/fact-graph.json",
+              "knowledge_graphs": [
+                "/Users/justinrich/Projects/brain/.rosetta/docs/cloudflare-workers/fact-graph.json"
+              ],
+              "family": "xiaomi",
+              "role": "planner",
+              "base_index": 1,
+              "task_effort": 1,
+              "config_sha256": "02537cbb60e62835449785c9acc0ffb1958e3c38ead3104c6a7c7e25216faef8"
+            },
+            "exclusive_resources": [],
+            "reserved_at": "2026-11-14T22:43:54.874096Z",
+            "attempt_binding": {
+              "attempt": 1,
+              "round": 0,
+              "index": 1,
+              "models_sha256": "135327c432234eee2b62366a99380550f50337ebacd8ed3f6cd21cdbc743a025",
+              "implementer_dispatch_id": "wrt001-impl-c7a35929e4"
+            },
+            "pane": "t1vv",
+            "identity": {
+              "agent": "cloudflare-workers-planner",
+              "attempt": 1,
+              "dispatch_id": "wrt001-plan-5a4a0c5773",
+              "kind": "proposal",
+              "outcome_id": "oc-library-writer",
+              "parent": "t1vc",
+              "role": "planner",
+              "run_id": "exec-oc-library-writer-1114",
+              "task_id": "WRT-001",
+              "dispatch_dir": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1114/dispatches/wrt001-plan-5a4a0c5773",
+              "hc_context": {
+                "core": {
+                  "id": "3cf8ba9589b002b467793460eaea3c23",
+                  "name": "justins-mbp-2"
+                },
+                "session": null,
+                "socket": null
+              },
+              "manifest": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1114/dispatches/wrt001-plan-5a4a0c5773/manifest.json",
+              "manifest_sha256": "7d65ae8f1459e0f81276c3ec321f26e935a1b92d28556b9cf195644d0530a7ff",
+              "pane": "t1vv",
+              "route": {
+                "effort": "thinking",
+                "harness": "opencode",
+                "model": "xiaomi/mimo-v2.6-pro",
+                "provider": "openrouter"
+              }
+            },
+            "manifest": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1114/dispatches/wrt001-plan-5a4a0c5773/manifest.json",
+              "sha256": "7d65ae8f1459e0f81276c3ec321f26e935a1b92d28556b9cf195644d0530a7ff"
+            },
+            "launch_observation": {
+              "address": "t1vv",
+              "argv": [
+                "/usr/bin/env",
+                "-u",
+                "XDG_CONFIG_HOME",
+                "-u",
+                "XDG_DATA_HOME",
+                "-u",
+                "XDG_STATE_HOME",
+                "-u",
+                "XDG_CACHE_HOME",
+                "-u",
+                "XDG_RUNTIME_DIR",
+                "-u",
+                "OPENCODE_CONFIG",
+                "-u",
+                "OPENCODE_CONFIG_CONTENT",
+                "-u",
+                "OPENCODE_CONFIG_DIR",
+                "-u",
+                "OPENCODE_DB",
+                "-u",
+                "OPENCODE_PASSWORD",
+                "-u",
+                "OPENCODE_SERVER_PASSWORD",
+                "-u",
+                "OPENCODE_SESSION_ID",
+                "-u",
+                "OPENCODE_DISABLE_PROJECT_CONFIG",
+                "-u",
+                "OPENCODE_CONFIG_PROJECT_DISABLE",
+                "-u",
+                "OPENCODE_TEST_HOME",
+                "-u",
+                "OPENCODE_PTY_HANDOFF",
+                "OPENCODE_CLI_CONFIG_CONTENT={\"tabs\":{\"mode\":\"off\"}}",
+                "/Users/justinrich/.opencode/bin/opencode",
+                "--session",
+                "ses_e23c48b84ffeXbaP4gr0GEZl1x",
+                "--prompt",
+                "Carry out the frozen outcome dispatch wrt001-plan-5a4a0c5773."
+              ],
+              "cols": 200,
+              "created_ms": 1794696261857,
+              "cwd": "/Users/justinrich/Projects/holocron/.kb-run-outcome/worktrees/holocron/oc-library-writer/WRT-001",
+              "die_with_parent": true,
+              "exit_code": null,
+              "finished_ms": null,
+              "foreground": {
+                "argv": [
+                  "/Users/justinrich/.opencode/bin/opencode",
+                  "--session",
+                  "ses_e23c48b84ffeXbaP4gr0GEZl1x",
+                  "--prompt",
+                  "Carry out the frozen outcome dispatch wrt001-plan-5a4a0c5773."
+                ],
+                "cwd": "/Users/justinrich/Projects/holocron/.kb-run-outcome/worktrees/holocron/oc-library-writer/WRT-001",
+                "name": "opencode",
+                "pid": 53589
+              },
+              "identity": "ghostty",
+              "keep": false,
+              "labels": {
+                "kb_outcome_dispatch_id": "wrt001-plan-5a4a0c5773",
+                "kb_outcome_run_id": "exec-oc-library-writer-1114",
+                "where": "holocron / 1"
+              },
+              "name": "wrt001-cloudflare-plan-return",
+              "notify": false,
+              "parent": "t1vc",
+              "pid": 53589,
+              "reason": null,
+              "records": {
+                "ses_e23c48b84ffeXbaP4gr0GEZl1x": {
+                  "app": "opencode",
+                  "state": "working",
+                  "title": "Frozen outcome dispatch wrt001-plan-5a4a0c5773"
+                }
+              },
+              "reported": true,
+              "rm": false,
+              "rows": 120,
+              "screen": "exact",
+              "signal": null,
+              "state": "live",
+              "status": {
+                "app": "opencode",
+                "state": "working",
+                "title": "Frozen outcome dispatch wrt001-plan-5a4a0c5773"
+              },
+              "status_ms": 1794696262580,
+              "template": null,
+              "title": "OC | Frozen outcome dispatch wrt001-plan-5\u2026",
+              "turn": 0
+            },
+            "effective_route": {
+              "provider": "openrouter",
+              "model": "xiaomi/mimo-v2.6-pro",
+              "effort": "thinking",
+              "agent": "build",
+              "native_session_id": "ses_e23c48b84ffeXbaP4gr0GEZl1x",
+              "session_model": {
+                "id": "xiaomi/mimo-v2.6-pro",
+                "providerID": "openrouter",
+                "variant": "thinking"
+              }
+            }
+          }
+        },
+        "availability": null,
+        "created_at": "2026-11-14T22:10:37.650439Z",
+        "scope": ["oc-library-writer"],
+        "concurrency": {
+          "limit": 4,
+          "source": "runner.max_concurrency"
+        },
+        "config_limit": 4
       }
     },
-    "live_runs": ["plan-tasks-1114-aeaee8"]
+    "live_runs": [
+      "plan-tasks-1114-aeaee8",
+      "plan-tasks-1114-d89d48",
+      "exec-oc-hive-1114",
+      "exec-oc-library-writer-1114"
+    ]
   }
 }
