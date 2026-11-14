@@ -2,7 +2,7 @@
   "schema": "kb-outcome-state/v1",
   "project": "holocron",
   "home_branch": "main",
-  "revision": 20,
+  "revision": 31,
   "outcomes": [
     {
       "id": "oc-key-opens-door",
@@ -4198,6 +4198,49 @@
               }
             ]
           },
+          "implementation_steps": [
+            "Record the before-state of the real fleet/fleet.json with a json readback that prints the roles map keys and every node's main-server serves list, and keep that output so the edit is provably additive. Check: python3 -c \"import json; d=json.load(open('fleet/fleet.json')); print(sorted(d['roles'])); [print(m, sorted(d['nodes'][m]['servers']['main']['serves'])) for m in d['nodes']]\" prints the role keys and one serves list per node as the document carries them today.",
+            "Add the role `embed` (kind embedding, with weights and size_gb in the shape fleet/config/roles.py defines) to the document's roles map beside the roles already there; rename nothing and delete nothing. Check: python3 -c \"import json; d=json.load(open('fleet/fleet.json')); print(sorted(d['roles'])); print(d['roles']['embed']['kind'])\" lists divergent, convergent and embed among the role keys and prints `embedding` as embed's kind.",
+            "Add divergent, convergent and embed to nodes[inference1].servers.main.serves and nodes[inference2].servers.main.serves, keeping every entry already there (implementer, orchestrator, qwen3-embedding) and every other node untouched. Check: python3 -c \"import json; d=json.load(open('fleet/fleet.json')); [print(m, sorted(d['nodes'][m]['servers']['main']['serves'])) for m in ('inference1','inference2')]\" prints one serves list per mini, each containing the three role names beside that mini's previous entries, and git -C ~/models diff -- fleet/fleet.json shows additions only (no removed line for a role, a machine or a serves entry the document already carried).",
+            "Render the edited document with holocron's router-config renderer and confirm the three roles and six deployments come out, and that a role served by no pool machine is still refused. Check: bun scripts/hive-router-config.ts --roles < fleet.json prints `convergent divergent embed` and six deployment rows (three roles x two minis), and a role served by no pool machine still makes the renderer exit non-zero.",
+            "Write tests/oc-hive-on-inference1/fleet-roles.test.py so it loads the real document through the models repo's fleet/config/loader.py (never a hand-edited fixture document) and asserts the three roles, both minis' serves maps and the render, then run it. Check: python3 -m pytest tests/oc-hive-on-inference1/fleet-roles.test.py -k test_fleet_serves_three_roles_from_both_minis passes against the real document.",
+            "Commit the fleet document and the test in the models repo with every hook green. Check: git -C ~/models diff --name-only lists only fleet/fleet.json and tests/oc-hive-on-inference1/fleet-roles.test.py."
+          ],
+          "verification_checklist": [
+            {
+              "command": "python3 -c \"import json; d=json.load(open('fleet/fleet.json')); print(sorted(d['roles'])); [print(m, sorted(d['nodes'][m]['servers']['main']['serves'])) for m in d['nodes']]\"",
+              "expect": "Step 1 - prints the document's role keys and one serves list per node as they stand before the edit; keep this output as the before-state the later readbacks and the diff are compared against."
+            },
+            {
+              "command": "python3 -c \"import json; d=json.load(open('fleet/fleet.json')); print(sorted(d['roles'])); print(d['roles']['embed']['kind'])\"",
+              "expect": "Step 2 - the printed role list contains divergent, convergent and embed alongside the roles the document already carried, and the second line prints `embedding` (the role is named exactly embed, not qwen3-embedding)."
+            },
+            {
+              "command": "python3 -c \"import json; d=json.load(open('fleet/fleet.json')); [print(m, sorted(d['nodes'][m]['servers']['main']['serves'])) for m in ('inference1','inference2')]\"",
+              "expect": "Step 3 - two serves lines, one per mini, each listing divergent, convergent and embed beside that mini's previous entries (implementer, orchestrator, qwen3-embedding)."
+            },
+            {
+              "command": "git -C ~/models diff -- fleet/fleet.json",
+              "expect": "Step 3 - the diff is additive only: no removed line for a role, a machine or a serves entry the document already carried, read against the before-state kept from step 1 (NEVER tier)."
+            },
+            {
+              "command": "git -C ~/models diff --name-only",
+              "expect": "Step 6 - only fleet/fleet.json and tests/oc-hive-on-inference1/fleet-roles.test.py are listed; no holocron or archive file appears."
+            },
+            {
+              "command": "bun scripts/hive-router-config.ts --roles < fleet.json",
+              "expect": "Step 4 - prints `convergent divergent embed` as the role list and six deployment rows (three roles x two minis)."
+            },
+            {
+              "command": "python3 -m pytest tests/oc-hive-on-inference1/fleet-roles.test.py -k test_fleet_serves_three_roles_from_both_minis",
+              "expect": "Step 5 - passes against the real document loaded by fleet/config/loader.py (not a raw fixture parse), and its negative case shows a role served by no pool machine is refused by the renderer."
+            }
+          ],
+          "rollback_plan": [
+            "git -C ~/models revert <the task's commit> (or git checkout -- fleet/fleet.json while it is still uncommitted) restores the previous document: the roles map goes back to divergent/convergent plus qwen3-embedding, and the two minis' serves maps go back to the entries they carry today.",
+            "git -C ~/models rm tests/oc-hive-on-inference1/fleet-roles.test.py (or remove it inside the same revert), because the test asserts the new document and fails against the rolled-back one.",
+            "Nothing outside the models repository changes, so no holocron, archive or router rollback is needed; the host router (HIVH-002) renders whatever document it is given."
+          ],
           "status": "pending",
           "merge_sha": null
         }
@@ -10670,6 +10713,94 @@
       "reason": "planned 7 tasks for oc-hive-on-inference1",
       "revision": 20,
       "changed": ["oc-hive-on-inference1"]
+    },
+    {
+      "at": "2026-11-14T17:26:14.736407+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution run-settings",
+      "revision": 21,
+      "changed": []
+    },
+    {
+      "at": "2026-11-14T17:26:30.557682+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution reserve",
+      "revision": 22,
+      "changed": []
+    },
+    {
+      "at": "2026-11-14T17:26:40.090849+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution start",
+      "revision": 23,
+      "changed": []
+    },
+    {
+      "at": "2026-11-14T17:27:06.375456+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution reserve",
+      "revision": 24,
+      "changed": []
+    },
+    {
+      "at": "2026-11-14T17:27:21.941025+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution start",
+      "revision": 25,
+      "changed": []
+    },
+    {
+      "at": "2026-11-14T18:24:58.693098+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution result",
+      "revision": 26,
+      "changed": []
+    },
+    {
+      "at": "2026-11-14T18:24:59.789893+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution result",
+      "revision": 27,
+      "changed": []
+    },
+    {
+      "at": "2026-11-14T18:25:01.081318+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution end-job",
+      "revision": 28,
+      "changed": []
+    },
+    {
+      "at": "2026-11-14T18:27:05Z",
+      "by": "kb-outcome-tasks-plan",
+      "kind": "tasks",
+      "reason": "planned 2 tasks for oc-move-known-worked",
+      "revision": 29,
+      "changed": ["oc-move-known-worked"]
+    },
+    {
+      "at": "2026-11-14T18:27:06Z",
+      "by": "kb-outcome-tasks-plan",
+      "kind": "tasks",
+      "reason": "planned 7 tasks for oc-hive-on-inference1",
+      "revision": 30,
+      "changed": ["oc-hive-on-inference1"]
+    },
+    {
+      "at": "2026-11-14T18:29:20Z",
+      "by": "kb-outcome-tasks-plan",
+      "kind": "tasks",
+      "reason": "planned 2 tasks for oc-move-known-worked",
+      "revision": 31,
+      "changed": ["oc-move-known-worked"]
     }
   ],
   "x-migrated-standing": {
@@ -10709,5 +10840,428 @@
         "revoked_at": null
       }
     ]
+  },
+  "execution": {
+    "runs": {
+      "plan-tasks-1114-aeaee8": {
+        "owner": "t1fr",
+        "jobs": {
+          "mvproof-mastra-dd84af4199": {
+            "phase": "collected",
+            "dispatch": {
+              "agent": "mastra-planner",
+              "attempt": 1,
+              "dispatch_id": "mvproof-mastra-dd84af4199",
+              "kind": "proposal",
+              "outcome_id": "oc-move-known-worked",
+              "parent": "t1fr",
+              "role": "planner",
+              "run_id": "plan-tasks-1114-aeaee8",
+              "task_id": null,
+              "route": {
+                "effort": "thinking",
+                "harness": "opencode",
+                "model": "xiaomi/mimo-v2.6-pro",
+                "provider": "openrouter"
+              },
+              "worktree": "/Users/justinrich/Projects/holocron/.claude/worktrees/outcome-tasks-r2",
+              "attempt_notes": [],
+              "purpose": "planning",
+              "manifest": {
+                "path": "/Users/justinrich/Projects/holocron/.tmp/kb-outcome-tasks-plan/dispatches/mvproof-mastra-dd84af4199/manifest.json",
+                "sha256": "1a132fc3e3b642ce8efa88f081409f4d7a5c024d758b5fec32b8d65ea1da80d4"
+              }
+            },
+            "route": {
+              "ok": true,
+              "harness": "opencode",
+              "provider": "openrouter",
+              "model": "xiaomi/mimo-v2.6-pro",
+              "effort": "thinking",
+              "agent": "mastra-planner",
+              "source": "kb-config",
+              "role_guessed": false,
+              "index": 0,
+              "kind": "opencode",
+              "agent_args": [],
+              "system_prompt": {
+                "file": "/Users/justinrich/Projects/brain/agents/mastra-planner/agent.md"
+              },
+              "knowledge_graph": "/Users/justinrich/Projects/brain/.rosetta/docs/mastra/fact-graph.json",
+              "knowledge_graphs": [
+                "/Users/justinrich/Projects/brain/.rosetta/docs/mastra/fact-graph.json"
+              ],
+              "family": "xiaomi",
+              "role": "planner",
+              "base_index": 0,
+              "task_effort": 0,
+              "config_sha256": "98ab9ebd61728c3151033f8d08ece932869a83e2787e604a79704572fad5e922"
+            },
+            "exclusive_resources": [],
+            "reserved_at": "2026-11-14T17:26:30.557435Z",
+            "pane": "t1rr",
+            "identity": {
+              "agent": "mastra-planner",
+              "attempt": 1,
+              "dispatch_id": "mvproof-mastra-dd84af4199",
+              "kind": "proposal",
+              "outcome_id": "oc-move-known-worked",
+              "parent": "t1fr",
+              "role": "planner",
+              "run_id": "plan-tasks-1114-aeaee8",
+              "task_id": null,
+              "dispatch_dir": "/Users/justinrich/Projects/holocron/.tmp/kb-outcome-tasks-plan/dispatches/mvproof-mastra-dd84af4199",
+              "hc_context": {
+                "core": {
+                  "id": "3cf8ba9589b002b467793460eaea3c23",
+                  "name": "justins-mbp-2"
+                },
+                "session": null,
+                "socket": null
+              },
+              "manifest": "/Users/justinrich/Projects/holocron/.tmp/kb-outcome-tasks-plan/dispatches/mvproof-mastra-dd84af4199/manifest.json",
+              "manifest_sha256": "1a132fc3e3b642ce8efa88f081409f4d7a5c024d758b5fec32b8d65ea1da80d4",
+              "pane": "t1rr",
+              "route": {
+                "effort": "thinking",
+                "harness": "opencode",
+                "model": "xiaomi/mimo-v2.6-pro",
+                "provider": "openrouter"
+              }
+            },
+            "manifest": {
+              "path": "/Users/justinrich/Projects/holocron/.tmp/kb-outcome-tasks-plan/dispatches/mvproof-mastra-dd84af4199/manifest.json",
+              "sha256": "1a132fc3e3b642ce8efa88f081409f4d7a5c024d758b5fec32b8d65ea1da80d4"
+            },
+            "launch_observation": {
+              "address": "t1rr",
+              "argv": [
+                "/usr/bin/env",
+                "-u",
+                "XDG_CONFIG_HOME",
+                "-u",
+                "XDG_DATA_HOME",
+                "-u",
+                "XDG_STATE_HOME",
+                "-u",
+                "XDG_CACHE_HOME",
+                "-u",
+                "XDG_RUNTIME_DIR",
+                "-u",
+                "OPENCODE_CONFIG",
+                "-u",
+                "OPENCODE_CONFIG_CONTENT",
+                "-u",
+                "OPENCODE_CONFIG_DIR",
+                "-u",
+                "OPENCODE_DB",
+                "-u",
+                "OPENCODE_PASSWORD",
+                "-u",
+                "OPENCODE_SERVER_PASSWORD",
+                "-u",
+                "OPENCODE_SESSION_ID",
+                "-u",
+                "OPENCODE_DISABLE_PROJECT_CONFIG",
+                "-u",
+                "OPENCODE_CONFIG_PROJECT_DISABLE",
+                "-u",
+                "OPENCODE_TEST_HOME",
+                "-u",
+                "OPENCODE_PTY_HANDOFF",
+                "OPENCODE_CLI_CONFIG_CONTENT={\"tabs\":{\"mode\":\"off\"}}",
+                "/Users/justinrich/.opencode/bin/opencode",
+                "--session",
+                "ses_e24e749f2ffew4dlb8jImPh5zk",
+                "--prompt",
+                "Carry out the frozen outcome dispatch mvproof-mastra-dd84af4199."
+              ],
+              "cols": 200,
+              "created_ms": 1794677192470,
+              "cwd": "/Users/justinrich/Projects/holocron/.claude/worktrees/outcome-tasks-r2",
+              "die_with_parent": true,
+              "exit_code": null,
+              "finished_ms": null,
+              "foreground": {
+                "argv": [
+                  "/Users/justinrich/.opencode/bin/opencode",
+                  "--session",
+                  "ses_e24e749f2ffew4dlb8jImPh5zk",
+                  "--prompt",
+                  "Carry out the frozen outcome dispatch mvproof-mastra-dd84af4199."
+                ],
+                "cwd": "/Users/justinrich/Projects/holocron/.claude/worktrees/outcome-tasks-r2",
+                "name": "opencode",
+                "pid": 25923
+              },
+              "identity": "ghostty",
+              "keep": false,
+              "labels": {
+                "kb_outcome_dispatch_id": "mvproof-mastra-dd84af4199",
+                "kb_outcome_run_id": "plan-tasks-1114-aeaee8",
+                "where": "holocron / 1"
+              },
+              "name": null,
+              "notify": false,
+              "parent": "t1fr",
+              "pid": 25923,
+              "reason": null,
+              "records": {
+                "ses_e24e749f2ffew4dlb8jImPh5zk": {
+                  "app": "opencode",
+                  "state": "working",
+                  "title": "Frozen outcome dispatch mvproof-mastra-dd84af4199"
+                }
+              },
+              "reported": true,
+              "rm": false,
+              "rows": 120,
+              "screen": "exact",
+              "signal": null,
+              "state": "live",
+              "status": {
+                "app": "opencode",
+                "state": "working",
+                "title": "Frozen outcome dispatch mvproof-mastra-dd84af4199"
+              },
+              "status_ms": 1794677192972,
+              "template": null,
+              "title": "OC | Frozen outcome dispatch mvproof-mastr\u2026",
+              "turn": 0
+            },
+            "effective_route": {
+              "provider": "openrouter",
+              "model": "xiaomi/mimo-v2.6-pro",
+              "effort": "thinking",
+              "agent": "build",
+              "native_session_id": "ses_e24e749f2ffew4dlb8jImPh5zk",
+              "session_model": {
+                "id": "xiaomi/mimo-v2.6-pro",
+                "providerID": "openrouter",
+                "variant": "thinking"
+              }
+            },
+            "delivery": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-tasks-1114-aeaee8/deliveries/mvproof-mastra-dd84af4199/sha256-7f6ed65e81b9473b53e9248d951cfb4bce66c55f1e89a6104de0e5c47fe62bdb/delivery.json",
+              "sha256": "cec88dd927064ea81be206483915c0fe05b6d5dee75e8797f23b4f9a6a0ef40e"
+            }
+          },
+          "hivh004-mastra-be42560aa4": {
+            "phase": "ended",
+            "dispatch": {
+              "agent": "mastra-planner",
+              "attempt": 1,
+              "dispatch_id": "hivh004-mastra-be42560aa4",
+              "kind": "proposal",
+              "outcome_id": "oc-hive-on-inference1",
+              "parent": "t1fr",
+              "role": "planner",
+              "run_id": "plan-tasks-1114-aeaee8",
+              "task_id": null,
+              "route": {
+                "effort": "thinking",
+                "harness": "opencode",
+                "model": "xiaomi/mimo-v2.6-pro",
+                "provider": "openrouter"
+              },
+              "worktree": "/Users/justinrich/Projects/holocron/.claude/worktrees/outcome-tasks-r2",
+              "attempt_notes": [],
+              "purpose": "planning",
+              "manifest": {
+                "path": "/Users/justinrich/Projects/holocron/.tmp/kb-outcome-tasks-plan/dispatches/hivh004-mastra-be42560aa4/manifest.json",
+                "sha256": "349fdf03fdc7587b5ea5e4facdd01b24d619941b9d2c4850bf6eb32c895717be"
+              }
+            },
+            "route": {
+              "ok": true,
+              "harness": "opencode",
+              "provider": "openrouter",
+              "model": "xiaomi/mimo-v2.6-pro",
+              "effort": "thinking",
+              "agent": "mastra-planner",
+              "source": "kb-config",
+              "role_guessed": false,
+              "index": 0,
+              "kind": "opencode",
+              "agent_args": [],
+              "system_prompt": {
+                "file": "/Users/justinrich/Projects/brain/agents/mastra-planner/agent.md"
+              },
+              "knowledge_graph": "/Users/justinrich/Projects/brain/.rosetta/docs/mastra/fact-graph.json",
+              "knowledge_graphs": [
+                "/Users/justinrich/Projects/brain/.rosetta/docs/mastra/fact-graph.json"
+              ],
+              "family": "xiaomi",
+              "role": "planner",
+              "base_index": 0,
+              "task_effort": 0,
+              "config_sha256": "98ab9ebd61728c3151033f8d08ece932869a83e2787e604a79704572fad5e922"
+            },
+            "exclusive_resources": [],
+            "reserved_at": "2026-11-14T17:27:06.375114Z",
+            "pane": "t1rt",
+            "identity": {
+              "agent": "mastra-planner",
+              "attempt": 1,
+              "dispatch_id": "hivh004-mastra-be42560aa4",
+              "kind": "proposal",
+              "outcome_id": "oc-hive-on-inference1",
+              "parent": "t1fr",
+              "role": "planner",
+              "run_id": "plan-tasks-1114-aeaee8",
+              "task_id": null,
+              "dispatch_dir": "/Users/justinrich/Projects/holocron/.tmp/kb-outcome-tasks-plan/dispatches/hivh004-mastra-be42560aa4",
+              "hc_context": {
+                "core": {
+                  "id": "3cf8ba9589b002b467793460eaea3c23",
+                  "name": "justins-mbp-2"
+                },
+                "session": null,
+                "socket": null
+              },
+              "manifest": "/Users/justinrich/Projects/holocron/.tmp/kb-outcome-tasks-plan/dispatches/hivh004-mastra-be42560aa4/manifest.json",
+              "manifest_sha256": "349fdf03fdc7587b5ea5e4facdd01b24d619941b9d2c4850bf6eb32c895717be",
+              "pane": "t1rt",
+              "route": {
+                "effort": "thinking",
+                "harness": "opencode",
+                "model": "xiaomi/mimo-v2.6-pro",
+                "provider": "openrouter"
+              }
+            },
+            "manifest": {
+              "path": "/Users/justinrich/Projects/holocron/.tmp/kb-outcome-tasks-plan/dispatches/hivh004-mastra-be42560aa4/manifest.json",
+              "sha256": "349fdf03fdc7587b5ea5e4facdd01b24d619941b9d2c4850bf6eb32c895717be"
+            },
+            "launch_observation": {
+              "address": "t1rt",
+              "argv": [
+                "/usr/bin/env",
+                "-u",
+                "XDG_CONFIG_HOME",
+                "-u",
+                "XDG_DATA_HOME",
+                "-u",
+                "XDG_STATE_HOME",
+                "-u",
+                "XDG_CACHE_HOME",
+                "-u",
+                "XDG_RUNTIME_DIR",
+                "-u",
+                "OPENCODE_CONFIG",
+                "-u",
+                "OPENCODE_CONFIG_CONTENT",
+                "-u",
+                "OPENCODE_CONFIG_DIR",
+                "-u",
+                "OPENCODE_DB",
+                "-u",
+                "OPENCODE_PASSWORD",
+                "-u",
+                "OPENCODE_SERVER_PASSWORD",
+                "-u",
+                "OPENCODE_SESSION_ID",
+                "-u",
+                "OPENCODE_DISABLE_PROJECT_CONFIG",
+                "-u",
+                "OPENCODE_CONFIG_PROJECT_DISABLE",
+                "-u",
+                "OPENCODE_TEST_HOME",
+                "-u",
+                "OPENCODE_PTY_HANDOFF",
+                "OPENCODE_CLI_CONFIG_CONTENT={\"tabs\":{\"mode\":\"off\"}}",
+                "/Users/justinrich/.opencode/bin/opencode",
+                "--session",
+                "ses_e24e6c0e5ffeLU0q6E6BCjAFYd",
+                "--prompt",
+                "Carry out the frozen outcome dispatch hivh004-mastra-be42560aa4."
+              ],
+              "cols": 200,
+              "created_ms": 1794677227496,
+              "cwd": "/Users/justinrich/Projects/holocron/.claude/worktrees/outcome-tasks-r2",
+              "die_with_parent": true,
+              "exit_code": null,
+              "finished_ms": null,
+              "foreground": {
+                "argv": [
+                  "/Users/justinrich/.opencode/bin/opencode",
+                  "--session",
+                  "ses_e24e6c0e5ffeLU0q6E6BCjAFYd",
+                  "--prompt",
+                  "Carry out the frozen outcome dispatch hivh004-mastra-be42560aa4."
+                ],
+                "cwd": "/Users/justinrich/Projects/holocron/.claude/worktrees/outcome-tasks-r2",
+                "name": "opencode",
+                "pid": 31133
+              },
+              "identity": "ghostty",
+              "keep": false,
+              "labels": {
+                "kb_outcome_dispatch_id": "hivh004-mastra-be42560aa4",
+                "kb_outcome_run_id": "plan-tasks-1114-aeaee8",
+                "where": "holocron / 1"
+              },
+              "name": null,
+              "notify": false,
+              "parent": "t1fr",
+              "pid": 31133,
+              "reason": null,
+              "records": {
+                "ses_e24e6c0e5ffeLU0q6E6BCjAFYd": {
+                  "app": "opencode",
+                  "state": "working",
+                  "title": "Frozen outcome dispatch hivh004-mastra-be42560aa4"
+                }
+              },
+              "reported": true,
+              "rm": false,
+              "rows": 120,
+              "screen": "exact",
+              "signal": null,
+              "state": "live",
+              "status": {
+                "app": "opencode",
+                "state": "working",
+                "title": "Frozen outcome dispatch hivh004-mastra-be42560aa4"
+              },
+              "status_ms": 1794677227843,
+              "template": null,
+              "title": "OC | Frozen outcome dispatch hivh004-mastr\u2026",
+              "turn": 0
+            },
+            "effective_route": {
+              "provider": "openrouter",
+              "model": "xiaomi/mimo-v2.6-pro",
+              "effort": "thinking",
+              "agent": "build",
+              "native_session_id": "ses_e24e6c0e5ffeLU0q6E6BCjAFYd",
+              "session_model": {
+                "id": "xiaomi/mimo-v2.6-pro",
+                "providerID": "openrouter",
+                "variant": "thinking"
+              }
+            },
+            "delivery": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-tasks-1114-aeaee8/deliveries/hivh004-mastra-be42560aa4/sha256-cec8e95ef8dfce981b8ffca22b414eb720d816b64b379186a23d6379e5bcda67/delivery.json",
+              "sha256": "32faa8981d191f5a091eb99a05b1d831b8ca80691df87885dd3a58a804d57d57"
+            },
+            "end": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-tasks-1114-aeaee8/lifecycle/hivh004-mastra-be42560aa4/end.json",
+              "sha256": "c5e7477087683aa79db4ad461d2f0831c5dc9e3fa963731fd58f3b541dba093d"
+            }
+          }
+        },
+        "availability": null,
+        "created_at": "2026-11-14T17:26:14.736216Z",
+        "scope": ["oc-hive-on-inference1", "oc-move-known-worked"],
+        "concurrency": {
+          "limit": 4,
+          "source": "runner.max_concurrency"
+        },
+        "config_limit": 4,
+        "planning": true
+      }
+    },
+    "live_runs": ["plan-tasks-1114-aeaee8"]
   }
 }
