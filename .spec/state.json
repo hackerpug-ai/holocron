@@ -2,7 +2,7 @@
   "schema": "kb-outcome-state/v1",
   "project": "holocron",
   "home_branch": "main",
-  "revision": 234,
+  "revision": 244,
   "outcomes": [
     {
       "id": "oc-key-opens-door",
@@ -7704,6 +7704,7 @@
           "from_sprint": "sprint-05-every-circulating-link-opens-on-the-new-archive-before-readers-are-sent-there",
           "from_dir": ".spec/prds/archive-fulcrum-split/tasks/sprint-05-every-circulating-link-opens-on-the-new-archive-before-readers-are-sent-there",
           "from_file": ".spec/prds/archive-fulcrum-split/tasks/sprint-05-every-circulating-link-opens-on-the-new-archive-before-readers-are-sent-there/TASK-CIR-001.md",
+          "id": "CIR-001",
           "title": "The operator link list: every live and withdrawn token from the archive's own share state",
           "type": "FEATURE",
           "priority": "P0",
@@ -8282,6 +8283,7 @@
           "from_sprint": "sprint-05-every-circulating-link-opens-on-the-new-archive-before-readers-are-sent-there",
           "from_dir": ".spec/prds/archive-fulcrum-split/tasks/sprint-05-every-circulating-link-opens-on-the-new-archive-before-readers-are-sent-there",
           "from_file": ".spec/prds/archive-fulcrum-split/tasks/sprint-05-every-circulating-link-opens-on-the-new-archive-before-readers-are-sent-there/TASK-CIR-002.md",
+          "id": "CIR-002",
           "title": "The circulating-link check: baseline comparison, withdrawn handling, figure checksums, oversize and exit codes",
           "type": "FEATURE",
           "priority": "P0",
@@ -9123,6 +9125,7 @@
           "from_sprint": "sprint-05-every-circulating-link-opens-on-the-new-archive-before-readers-are-sent-there",
           "from_dir": ".spec/prds/archive-fulcrum-split/tasks/sprint-05-every-circulating-link-opens-on-the-new-archive-before-readers-are-sent-there",
           "from_file": ".spec/prds/archive-fulcrum-split/tasks/sprint-05-every-circulating-link-opens-on-the-new-archive-before-readers-are-sent-there/TASK-CIR-003.md",
+          "id": "CIR-003",
           "title": "The staging reader hostname bound to the snapshot-loaded archive",
           "type": "FEATURE",
           "priority": "P0",
@@ -9646,6 +9649,7 @@
           "from_sprint": "sprint-05-every-circulating-link-opens-on-the-new-archive-before-readers-are-sent-there",
           "from_dir": ".spec/prds/archive-fulcrum-split/tasks/sprint-05-every-circulating-link-opens-on-the-new-archive-before-readers-are-sent-there",
           "from_file": ".spec/prds/archive-fulcrum-split/tasks/sprint-05-every-circulating-link-opens-on-the-new-archive-before-readers-are-sent-there/TASK-CIR-004.md",
+          "id": "CIR-004",
           "title": "Serve /d/<token> from the archive store in archive mode and keep the tunnel path unchanged without the binding",
           "type": "FEATURE",
           "priority": "P0",
@@ -10339,6 +10343,7 @@
           "from_sprint": "sprint-05-every-circulating-link-opens-on-the-new-archive-before-readers-are-sent-there",
           "from_dir": ".spec/prds/archive-fulcrum-split/tasks/sprint-05-every-circulating-link-opens-on-the-new-archive-before-readers-are-sent-there",
           "from_file": ".spec/prds/archive-fulcrum-split/tasks/sprint-05-every-circulating-link-opens-on-the-new-archive-before-readers-are-sent-there/TASK-CIR-005.md",
+          "id": "CIR-005",
           "title": "Stamp x-holocron-origin: archive on every archive-mode /d/<token> response and never on the tunnel path",
           "type": "FEATURE",
           "priority": "P0",
@@ -10804,6 +10809,7 @@
           "from_sprint": "sprint-05-every-circulating-link-opens-on-the-new-archive-before-readers-are-sent-there",
           "from_dir": ".spec/prds/archive-fulcrum-split/tasks/sprint-05-every-circulating-link-opens-on-the-new-archive-before-readers-are-sent-there",
           "from_file": ".spec/prds/archive-fulcrum-split/tasks/sprint-05-every-circulating-link-opens-on-the-new-archive-before-readers-are-sent-there/TASK-CIR-006.md",
+          "id": "CIR-006",
           "title": "Serve figure bytes from the archive R2 through the token-gated /d/<token>/assets/<id> route",
           "type": "FEATURE",
           "priority": "P0",
@@ -11155,6 +11161,7 @@
           "from_sprint": "sprint-05-every-circulating-link-opens-on-the-new-archive-before-readers-are-sent-there",
           "from_dir": ".spec/prds/archive-fulcrum-split/tasks/sprint-05-every-circulating-link-opens-on-the-new-archive-before-readers-are-sent-there",
           "from_file": ".spec/prds/archive-fulcrum-split/tasks/sprint-05-every-circulating-link-opens-on-the-new-archive-before-readers-are-sent-there/TASK-CIR-007.md",
+          "id": "CIR-007",
           "title": "Answer a withdrawn token and a never-minted token with the same byte-identical withdrawn page",
           "type": "FEATURE",
           "priority": "P0",
@@ -11514,6 +11521,7 @@
           "from_sprint": "sprint-05-every-circulating-link-opens-on-the-new-archive-before-readers-are-sent-there",
           "from_dir": ".spec/prds/archive-fulcrum-split/tasks/sprint-05-every-circulating-link-opens-on-the-new-archive-before-readers-are-sent-there",
           "from_file": ".spec/prds/archive-fulcrum-split/tasks/sprint-05-every-circulating-link-opens-on-the-new-archive-before-readers-are-sent-there/TASK-CIR-008.md",
+          "id": "CIR-008",
           "title": "Edge-cache correctness: the withdrawn page and the failure shell are never cached as a document",
           "type": "FEATURE",
           "priority": "P0",
@@ -12053,6 +12061,7 @@
           "from_sprint": "sprint-05-every-circulating-link-opens-on-the-new-archive-before-readers-are-sent-there",
           "from_dir": ".spec/prds/archive-fulcrum-split/tasks/sprint-05-every-circulating-link-opens-on-the-new-archive-before-readers-are-sent-there",
           "from_file": ".spec/prds/archive-fulcrum-split/tasks/sprint-05-every-circulating-link-opens-on-the-new-archive-before-readers-are-sent-there/TASK-CIR-010.md",
+          "id": "CIR-010",
           "title": "Open every sampled link on a phone exactly as on a desktop: same document, figures inline, no sign-in",
           "type": "FEATURE",
           "priority": "P0",
@@ -12403,34 +12412,36 @@
           "merge_sha": null
         },
         "CIR-012": {
+          "id": "CIR-012",
           "title": "Share one figure-bearing document at the production agent door before the production snapshot and record its live token for the rehearsal",
-          "type": "ENVIRONMENT",
+          "type": "FEATURE",
           "priority": "P0",
           "points": 3,
           "planner": "mcp-planner",
           "implementer": "mcp-implementer",
           "reviewer": "mcp-reviewer",
           "proposed_by": "mcp-planner",
-          "outcome": "One figure-bearing document on a non-private topic is shared through share_document at the production agent door before the production snapshot; its live token is captured as evidence and told to the owner, sent to nobody, and left live so the snapshot carries it to the rehearsal archive.",
+          "outcome": "One figure-bearing document on a non-private topic is shared through share_document at the production agent door before the production snapshot; its live token is captured as evidence and told to the owner, sent to nobody, and left live so the snapshot carries it to the rehearsal archive. The real share runs ONCE, before oc-move-known-worked's production snapshot, performed through the production agent door's real share_document/get_document tools by a session holding the holocron MCP client (the gate session or the owner's assistant); the evidence-validator test checks the captured evidence in .tmp/CIR-012/ AFTER that capture and never performs a share.",
           "critical_constraints": [
             "MUST run before oc-move-known-worked takes its production snapshot: the token must be live when that snapshot is taken so the rehearsal archive carries it. A share that misses the snapshot window cannot be repaired afterwards and strands this outcome's gate figure checks on data the rehearsal never carried \u2014 the timing is the one-way door here.",
             "NEVER send the link to anyone: the owner chose 'Claude picks and shares' (2026-11-12). The link is sent to nobody, and the owner may withdraw it after the move.",
             "NEVER share a document whose topic might be private: the pick must be a figure-bearing document on a non-private topic, verified before sharing; if no candidate qualifies, stop and report instead of sharing.",
             "NEVER call unshare_document before the production snapshot, and never write the share token into source code or any commit: the token lives only in the .tmp/CIR-012/ evidence artifacts and the owner's message (secret index: no tokens in commits).",
-            "STRICTLY: change no repository file. The only outputs are the production share state and the .tmp/CIR-012/ evidence artifacts (gitignored, never committed)."
+            "STRICTLY: change no repository file except the NEW evidence-validator test tests/oc-circulating-links-open/share-evidence.test.ts and its fixture sets tests/oc-circulating-links-open/fixtures/share-evidence/*.json; every other output is the production share state and the .tmp/CIR-012/ evidence artifacts (gitignored, never committed). The real share runs ONCE, before oc-move-known-worked's production snapshot, performed through the production agent door's real share_document/get_document tools by a session holding the holocron MCP client (the gate session or the owner's assistant); the validator test checks the captured evidence AFTER that capture and never performs a share."
           ],
           "done_when": [
             "The captured share response at the production agent door shows documentId, isPublic `true`, a non-empty shareToken and shareUrl `https://docs.holocrnlib.com/d/<that token>`, and the get_document readback shows the same shareToken (.tmp/CIR-012/share-response.json, .tmp/CIR-012/readback.json).",
             "The shareUrl page carries the document heading and at least one `/d/<token>/assets/` figure reference; the fetched figure answers `200` and its sha256 is recorded (.tmp/CIR-012/page.html, .tmp/CIR-012/figure.bin, .tmp/CIR-012/figure.sha256).",
             "The census record prints the `figure-bearing live links: N` count with each counted token (.tmp/CIR-012/corpus-census.txt) and names the gap for the owner when N is below `2`.",
             "The owner note names the document title and documentId and the token, and states the link was sent to nobody and the owner may withdraw after the move (.tmp/CIR-012/owner-note.md).",
-            "The share is left live (no unshare_document call) until oc-move-known-worked's production snapshot takes it, and the repository is unchanged (nothing committed, no token in any commit)."
+            "The share is left live (no unshare_document call) until oc-move-known-worked's production snapshot takes it, and no share token enters any commit \u2014 only the evidence-validator test tests/oc-circulating-links-open/share-evidence.test.ts and its fixture sets tests/oc-circulating-links-open/fixtures/share-evidence/*.json are written and committed with all hooks green.",
+            "The evidence-validator test passes the complete captured-artifact fixture set, rejects each bad fixture set with its missing or forged field, and validates the real captured .tmp/CIR-012/ bundle against the frozen shape \u2014 share response fields, the get_document readback agreement, the page heading and figure reference, the recorded figure sha256, the census count line, and the owner note naming the document and the no-send promise. The real share runs ONCE, before oc-move-known-worked's production snapshot, through the production agent door's real share_document/get_document tools by a session holding the holocron MCP client (the gate session or the owner's assistant); the validator test checks the evidence AFTER that capture and never performs a share."
           ],
           "acceptance_criteria": [
             {
               "id": "AC-1",
               "name": "The share mints the live link in the frozen shape and the readback agrees",
-              "primary": false,
+              "primary": true,
               "given": "a document with at least one figure on a non-private topic, still unshared at the production agent door (isPublic false, shareToken null), and oc-move-known-worked's production snapshot not yet taken",
               "when": "the assistant calls share_document with that documentId through the MCP client connected to the device's MCP surface and then reads the document back with get_document at the same door",
               "then": "the share response carries documentId, isPublic true, a non-empty shareToken and shareUrl `https://docs.holocrnlib.com/d/<that token>`, and the readback shows isPublic true with the same shareToken",
@@ -12469,14 +12480,20 @@
             }
           ],
           "implementation_steps": [
-            "Pick the document: through the device's MCP surface (list_documents / search_fts / get_document) find a document whose content carries at least one figure reference and whose topic is non-private; capture its get_document response to .tmp/CIR-012/pick-readback.json and record its title, documentId and the topic rationale in .tmp/CIR-012/pick.md. If no candidate qualifies, stop and report \u2014 never share a document that might be private.",
-            "Share it before the production snapshot: call share_document at the production agent door (the MCP client connected to the device's MCP surface) with that documentId, then read the document back with get_document at the same door; capture both responses to .tmp/CIR-012/share-response.json and .tmp/CIR-012/readback.json (gate G-CIR012-SHARE).",
+            "Build the evidence-validator first (red then green): write tests/oc-circulating-links-open/share-evidence.test.ts and its fixture sets tests/oc-circulating-links-open/fixtures/share-evidence/*.json \u2014 one complete captured-artifact set and one bad set per AC (missing shareToken, forged figure sha256, forged census count, owner note without the no-send promise) \u2014 so each test function accepts the complete bundle and rejects its missing/forged-field fixture; commit with all hooks green. The validator only reads captured evidence and never performs a share.",
+            "Pick the document (the capture session \u2014 the gate session or the owner's assistant, holding the holocron MCP client): through the device's MCP surface (list_documents / search_fts / get_document) find a document whose content carries at least one figure reference and whose topic is non-private; capture its get_document response to .tmp/CIR-012/pick-readback.json and record its title, documentId and the topic rationale in .tmp/CIR-012/pick.md. If no candidate qualifies, stop and report \u2014 never share a document that might be private.",
+            "Share it ONCE before the production snapshot: the capture session calls share_document at the production agent door (the MCP client connected to the device's MCP surface) with that documentId exactly once, then reads the document back with get_document at the same door; capture both responses to .tmp/CIR-012/share-response.json and .tmp/CIR-012/readback.json (gate G-CIR012-SHARE).",
             "Prove the figure: fetch https://docs.holocrnlib.com/d/<token> and one /d/<token>/assets/<id> figure URL from it; record .tmp/CIR-012/page.html, .tmp/CIR-012/figure.bin, .tmp/CIR-012/figure-status.txt and .tmp/CIR-012/figure.sha256 (gate G-CIR012-FIGURE).",
             "Census the circulating set: enumerate every shared document's shareToken at the door (list_documents pages until nextCursor is null), probe each live token's page for figure references, and record each counted token plus the `figure-bearing live links: N` count in .tmp/CIR-012/corpus-census.txt (gate G-CIR012-CENSUS). When N is below 2, record the gap `gate step 14 sample needs two figure-bearing links` for the owner.",
             "Tell the owner: write .tmp/CIR-012/owner-note.md naming the shared document (title and documentId), its token and shareUrl, the figure sha256, the census count, that the link was sent to nobody, the owner's right to withdraw after the move with unshare_document, and that the token must stay live until oc-move-known-worked's production snapshot (gate G-CIR012-OWNER).",
-            "Leave the repository unchanged and the share live: no unshare_document call, no commit (the token never enters a commit), and hand the .tmp/CIR-012/ evidence directory to the runner."
+            "Leave the share live and the token out of every commit: no unshare_document call before the production snapshot, only the validator test and its fixtures are committed, and the .tmp/CIR-012/ evidence directory is handed to the runner.",
+            "After the capture, run the evidence-validator over the captured bundle (pnpm vitest run tests/oc-circulating-links-open/share-evidence.test.ts): it checks the evidence AFTER that capture and never performs a share \u2014 the one real share already ran, ONCE, before oc-move-known-worked's production snapshot, through the production agent door's real share_document/get_document tools by a session holding the holocron MCP client (the gate session or the owner's assistant)."
           ],
           "verification_checklist": [
+            {
+              "command": "pnpm vitest run tests/oc-circulating-links-open/share-evidence.test.ts",
+              "expect": "all four test functions pass over the complete captured-artifact fixture set and reject each bad fixture set by name (missing-share-token.json, forged-figure-sha256.json, forged-census-count.json, owner-note-missing-no-send.json); the suite only reads captured evidence \u2014 the real share runs ONCE, before oc-move-known-worked's production snapshot, performed through the production agent door's real share_document/get_document tools by a session holding the holocron MCP client (the gate session or the owner's assistant), and the validator test checks the evidence AFTER that capture and never performs a share"
+            },
             {
               "command": "npx -y @modelcontextprotocol/inspector@2.2.0 --cli \"$MCP_URL\" --transport http --header \"Authorization: Bearer $MCP_KEY\" --method tools/call --tool-name get_document --tool-arg documentId=\"$DOC\" | tee .tmp/CIR-012/pick-readback.json",
               "expect": ".tmp/CIR-012/pick-readback.json holds the candidate's real content carrying at least one figure/image reference (`![` markup or an `/assets/` id), and .tmp/CIR-012/pick.md names its title, documentId and why the topic is non-private"
@@ -12499,14 +12516,27 @@
             },
             {
               "command": "git status --porcelain",
-              "expect": "no output lines: the repository is unchanged and only gitignored .tmp/CIR-012/ evidence exists; the share token appears in no commit"
+              "expect": "no output lines: the repository carries only the committed evidence-validator test and its fixture sets, the only working-tree additions are the gitignored .tmp/CIR-012/ evidence, and the share token appears in no commit"
+            },
+            {
+              "command": "pnpm vitest run tests/oc-circulating-links-open/share-evidence.test.ts",
+              "expect": "with the real captured bundle present, the same suite validates .tmp/CIR-012/ against the frozen shape: the share response carries `documentId`, `isPublic` `true`, a non-empty `shareToken` and `shareUrl` `https://docs.holocrnlib.com/d/` plus that `shareToken`; the get_document readback carries the same `shareToken` with `isPublic` `true`; page.html holds the document heading and at least one `/d/<token>/assets/` figure reference; .tmp/CIR-012/figure.sha256 equals the sha256 of .tmp/CIR-012/figure.bin; .tmp/CIR-012/corpus-census.txt ends with its `figure-bearing live links: N` count line matching the token rows it lists; and .tmp/CIR-012/owner-note.md names the document title and `documentId` and the `sent to nobody` no-send promise"
             }
           ],
-          "write_allowed": [],
+          "write_allowed": [
+            {
+              "path": "tests/oc-circulating-links-open/share-evidence.test.ts",
+              "change": "NEW"
+            },
+            {
+              "path": "tests/oc-circulating-links-open/fixtures/share-evidence/*.json",
+              "change": "NEW"
+            }
+          ],
           "write_prohibited": [
             {
               "path": "**",
-              "why": "this task changes no repository file at all: its deliverable is the production share state plus run evidence under .tmp/CIR-012/, and the share token must never enter a commit (secret index)"
+              "why": "any repository file other than the two write_allowed entries (the evidence-validator test and its fixture sets): the deliverable is the production share state plus run evidence under .tmp/CIR-012/, and the share token must never enter a commit (secret index)"
             },
             {
               "path": "packages/platform/src/public-docs.ts",
@@ -12514,10 +12544,10 @@
             }
           ],
           "always": [
-            "Every step runs against the real production agent door and the real reader at docs.holocrnlib.com \u2014 never a mock, never a test database, never a fixture page.",
+            "Every capture step runs against the real production agent door and the real reader at docs.holocrnlib.com \u2014 never a mock, never a test database, never a fixture page.",
             "Capture the machine-checkable evidence artifact for each step before reporting done; the artifacts ARE the deliverable.",
             "Report to the owner which document was shared (title + documentId) and its token before the task is done.",
-            "Leave the repository unchanged and the share live; hand the .tmp/CIR-012/ evidence directory to the runner."
+            "The validator test runs only after the capture, checks only captured evidence, and never performs a share; leave only the validator test and its fixtures committed (no share token in any commit) and the share live; hand the .tmp/CIR-012/ evidence directory to the runner."
           ],
           "ask_first": [
             "Before sharing any document whose topic might be private \u2014 ask the owner first.",
@@ -12554,6 +12584,16 @@
               "path": ".tmp/CIR-012/owner-note.md",
               "change": "NEW",
               "contributes": "the owner report: which document was shared, its token, that the link was sent to nobody, and the owner's post-move withdrawal right"
+            },
+            {
+              "path": "tests/oc-circulating-links-open/share-evidence.test.ts",
+              "change": "NEW",
+              "contributes": "the evidence-validator test: four test functions (one per AC) checking a captured evidence bundle against the frozen shape \u2014 the share response fields, the get_document readback agreement, the page heading and figure reference, the recorded figure sha256, the census count line, and the owner note naming the document and the no-send promise \u2014 accepting the complete fixture set, rejecting each missing/forged-field set by name, and validating the real .tmp/CIR-012/ bundle after the capture; it never performs a share"
+            },
+            {
+              "path": "tests/oc-circulating-links-open/fixtures/share-evidence/*.json",
+              "change": "NEW",
+              "contributes": "the fixture evidence sets: one complete captured-artifact bundle and one bad bundle per AC (missing shareToken, forged figure sha256, forged census count, owner note without the no-send promise) that the validator must reject"
             }
           ],
           "reading_list": [
@@ -12579,7 +12619,7 @@
             },
             {
               "path": "AGENTS.md",
-              "focus": "the project's operating rules this task follows: the secret index (no tokens in commits), the anti-stub rule, and commit discipline (this task leaves nothing to commit)"
+              "focus": "the project's operating rules this task follows: the secret index (no tokens in commits), the anti-stub rule, and commit discipline (this task commits only the validator test and its fixtures)"
             }
           ],
           "out_of_scope": [
@@ -12594,10 +12634,11 @@
           },
           "review": {
             "must_pass": [
-              "Every verification_checklist entry ran against the real production agent door and the real reader, and its expected observable is captured in .tmp/CIR-012/ \u2014 never a mock, never a test database.",
+              "Every capture entry in verification_checklist ran against the real production agent door and the real reader, and its expected observable is captured in .tmp/CIR-012/ \u2014 never a mock, never a test database.",
+              "The evidence-validator test passes the complete fixture bundle, rejects every bad fixture set with its named missing/forged field, and validates the real captured .tmp/CIR-012/ bundle; it never calls share_document \u2014 the real share ran ONCE before oc-move-known-worked's production snapshot through the production agent door's real share_document/get_document tools by a session holding the holocron MCP client (the gate session or the owner's assistant).",
               "The share happened before oc-move-known-worked's production snapshot and the token was left live (no unshare_document call).",
               "The picked document is figure-bearing (figure bytes fetched and hashed) and its topic is recorded as non-private; the owner note names the document and its token.",
-              "No key or token entered a commit and the repository is unchanged."
+              "No key or token entered a commit; only the validator test and its fixtures are committed, with all hooks green."
             ],
             "should_verify": [
               "The shareUrl is exactly https://docs.holocrnlib.com/d/<the shareToken> (the frozen shape, packages/platform/src/public-docs.ts).",
@@ -12611,138 +12652,81 @@
             "UC-MIGR-02/AC-4"
           ],
           "runtime_commands": {
-            "verify": "npx -y @modelcontextprotocol/inspector@2.2.0 --cli \"$MCP_URL\" --transport http --header \"Authorization: Bearer $MCP_KEY\" --method tools/call --tool-name get_document --tool-arg documentId=\"$DOC\" | tee .tmp/CIR-012/readback.json"
+            "test": "pnpm vitest run tests/oc-circulating-links-open/share-evidence.test.ts -t \"CIR-012-AC-1-share-response-and-readback-agree\"",
+            "typecheck": "pnpm typecheck",
+            "verify": "pnpm vitest run tests/oc-circulating-links-open/share-evidence.test.ts"
           },
           "requirement_contract": {
             "version": "1",
             "task_id": "CIR-012",
-            "task_type": "INFRA",
-            "tdd_mode": "skipped",
+            "task_type": "FEATURE",
+            "tdd_mode": "red_first",
             "verification_policy": {
-              "requires_tests": false,
-              "requires_red_evidence": false,
+              "requires_tests": true,
+              "requires_red_evidence": true,
               "requires_seeded_evidence": true
             },
             "fixtures": {
-              "figure_doc_unshared": {
-                "description": "The production archive behind the device's MCP surface holds at least one document with at least one figure reference in its content on a non-private topic, delivered through the real door with figures and still unshared (isPublic false, shareToken null), beside the share tokens that already circulate from earlier sharing. Seeded through the real entrypoint: documents created at the real door (store_document/research_deliver with a non-empty figures array) and shared over time by the real share_document tool \u2014 never rows typed into a database.",
-                "seed_method": "public_api",
+              "share_evidence_complete": {
+                "description": "The complete captured-artifact set in the exact frozen shape the one-time pre-snapshot production share run writes to .tmp/CIR-012/: share-response.json (documentId `doc-8f2c1a70-3b5d-4e2a-9c11-6d0f2b8a4c3e`, isPublic true, a non-empty shareToken `mcp-00000000-0000-4000-8000-00000000c0de`, shareUrl `https://docs.holocrnlib.com/d/mcp-00000000-0000-4000-8000-00000000c0de`), readback.json (isPublic true and the same shareToken), page.html (the `<h1>` heading `Gate figure document` and one `/d/mcp-00000000-0000-4000-8000-00000000c0de/assets/3f6a9c2e-51b8-4a7d-9e2f-8c4b6d1a0e77` figure reference), figure.bin with figure.sha256 (one 64-hex digest equal to the sha256 of the figure bytes), corpus-census.txt (two counted token rows and the count line `figure-bearing live links: 2`), and owner-note.md (naming `Gate figure document`, its documentId and token, the exact sentence `sent to nobody`, and the post-move `unshare_document` withdrawal right). Recorded external seed: a stand-in copy of the real capture's artifact shapes (the real bundle lands in .tmp/CIR-012/ at gate time).",
+                "seed_method": "recorded_external",
                 "records": [
-                  "a document whose content carries at least one figure reference and whose topic is non-private",
-                  "isPublic false and shareToken null on that document before the share",
-                  "the already-circulating share tokens of earlier sharing (the corpus the census counts)"
+                  "share-response.json: documentId `doc-8f2c1a70-3b5d-4e2a-9c11-6d0f2b8a4c3e`, isPublic `true`, shareToken `mcp-00000000-0000-4000-8000-00000000c0de`, shareUrl `https://docs.holocrnlib.com/d/mcp-00000000-0000-4000-8000-00000000c0de`",
+                  "readback.json: isPublic `true` and the same `shareToken`",
+                  "page.html: `<h1>Gate figure document</h1>` and one `/d/mcp-00000000-0000-4000-8000-00000000c0de/assets/3f6a9c2e-51b8-4a7d-9e2f-8c4b6d1a0e77` figure reference",
+                  "figure.bin with figure.sha256 holding one 64-hex digest equal to the sha256 of figure.bin's bytes",
+                  "corpus-census.txt: 2 counted token rows (`mcp-00000000-0000-4000-8000-00000000c0de`, `mcp-11111111-2222-4333-8444-555555555555`) and the count line `figure-bearing live links: 2`",
+                  "owner-note.md naming `Gate figure document`, `doc-8f2c1a70-3b5d-4e2a-9c11-6d0f2b8a4c3e` and `mcp-00000000-0000-4000-8000-00000000c0de`, the sentence `sent to nobody`, and the post-move `unshare_document` withdrawal right"
                 ]
               },
-              "figure_doc_shared_live": {
-                "description": "The same document after the real share_document call at the door: isPublic true, shareToken minted, shareUrl https://docs.holocrnlib.com/d/<that token>, its figure still attached, and the pre-existing circulating tokens unchanged. Seeded through the real entrypoint: the share_document tool call itself.",
-                "seed_method": "public_api",
+              "share_evidence_missing_share_token": {
+                "description": "The same captured-artifact set with share-response.json's `shareToken` field missing entirely and its shareUrl built from a token that appears nowhere in the bundle \u2014 the missing-field negative set for AC-1.",
+                "seed_method": "recorded_external",
                 "records": [
-                  "isPublic true with a non-empty shareToken on the shared document",
-                  "shareUrl https://docs.holocrnlib.com/d/<that shareToken>",
-                  "at least one figure attached to the document and the pre-existing circulating tokens unchanged"
+                  "share-response.json carries no `shareToken` key and a `shareUrl` not derived from any token in the bundle",
+                  "every other artifact matches share_evidence_complete"
+                ]
+              },
+              "share_evidence_forged_figure_sha256": {
+                "description": "The same captured-artifact set with figure.sha256 holding a 64-hex digest that is NOT the sha256 of figure.bin's bytes \u2014 the forged-field negative set for AC-2.",
+                "seed_method": "recorded_external",
+                "records": [
+                  "figure.sha256 holds one 64-hex digest different from the sha256 of figure.bin's bytes",
+                  "every other artifact matches share_evidence_complete"
+                ]
+              },
+              "share_evidence_forged_census_count": {
+                "description": "The same captured-artifact set with corpus-census.txt listing only its 2 counted token rows while its closing count line reads `figure-bearing live links: 3` \u2014 the forged-field negative set for AC-3.",
+                "seed_method": "recorded_external",
+                "records": [
+                  "corpus-census.txt lists 2 counted token rows but its count line reads `figure-bearing live links: 3`",
+                  "every other artifact matches share_evidence_complete"
+                ]
+              },
+              "share_evidence_owner_note_missing_no_send": {
+                "description": "The same captured-artifact set with owner-note.md naming no document title and carrying no `sent to nobody` sentence \u2014 the missing-field negative set for AC-4.",
+                "seed_method": "recorded_external",
+                "records": [
+                  "owner-note.md names no document title and carries no `sent to nobody` sentence",
+                  "every other artifact matches share_evidence_complete"
                 ]
               }
             },
             "guardrails": {
-              "write_allowed": [],
+              "write_allowed": [
+                "tests/oc-circulating-links-open/share-evidence.test.ts",
+                "tests/oc-circulating-links-open/fixtures/share-evidence/*.json"
+              ],
               "write_prohibited": [
                 "**",
                 "packages/platform/src/public-docs.ts"
               ]
             },
-            "verification_gates": [
-              {
-                "id": "G-CIR012-SHARE",
-                "kind": "runtime_command",
-                "command": "npx -y @modelcontextprotocol/inspector@2.2.0 --cli \"$MCP_URL\" --transport http --header \"Authorization: Bearer $MCP_KEY\" --method tools/call --tool-name share_document --tool-arg documentId=\"$DOC\" | tee .tmp/CIR-012/share-response.json && npx -y @modelcontextprotocol/inspector@2.2.0 --cli \"$MCP_URL\" --transport http --header \"Authorization: Bearer $MCP_KEY\" --method tools/call --tool-name get_document --tool-arg documentId=\"$DOC\" | tee .tmp/CIR-012/readback.json",
-                "setup": [
-                  "export MCP_URL=$(python3 -c 'import json,os;print(json.load(open(os.path.expanduser(\"~/.claude.json\")))[\"mcpServers\"][\"holocron\"][\"url\"])') and export MCP_KEY=$(python3 -c 'import json,os;print(json.load(open(os.path.expanduser(\"~/.claude.json\")))[\"mcpServers\"][\"holocron\"][\"headers\"][\"Authorization\"].split()[1])') \u2014 read from the operator's own MCP client config and never printed",
-                  "export DOC=<the picked figure-bearing document's documentId>; mkdir -p .tmp/CIR-012; run from the repository root"
-                ],
-                "expected": [
-                  "the share response's structuredContent carries `documentId` equal to `$DOC`, `isPublic` `true`, a non-empty `shareToken`, and `shareUrl` `https://docs.holocrnlib.com/d/` plus that `shareToken`",
-                  "the get_document readback's structuredContent carries `isPublic` `true` and the same `shareToken`",
-                  "both artifacts .tmp/CIR-012/share-response.json and .tmp/CIR-012/readback.json hold the captured responses"
-                ],
-                "evidence_artifacts": [
-                  ".tmp/CIR-012/share-response.json",
-                  ".tmp/CIR-012/readback.json"
-                ],
-                "observation_source": "the real share_document and get_document tool responses at the production agent door (the device's MCP surface, packages/mcp), captured to the evidence artifacts",
-                "owner_task_id": "CIR-012",
-                "phase": "post-integration",
-                "positive_example": "a captured response with isPublic true, shareToken mcp-<uuid> and shareUrl https://docs.holocrnlib.com/d/mcp-<uuid>, and a readback carrying the same shareToken"
-              },
-              {
-                "id": "G-CIR012-FIGURE",
-                "kind": "runtime_command",
-                "command": "export TOKEN=$(python3 -c 'import json;print(json.load(open(\".tmp/CIR-012/share-response.json\"))[\"structuredContent\"][\"shareToken\"])'); curl -sS \"https://docs.holocrnlib.com/d/$TOKEN\" -o .tmp/CIR-012/page.html && grep -o \"/d/$TOKEN/assets/[0-9a-f-]*\" .tmp/CIR-012/page.html | head -1 > .tmp/CIR-012/figure-url.txt && curl -sS -w '%{http_code}\\n' \"https://docs.holocrnlib.com$(cat .tmp/CIR-012/figure-url.txt)\" -o .tmp/CIR-012/figure.bin | tee .tmp/CIR-012/figure-status.txt && shasum -a 256 .tmp/CIR-012/figure.bin | tee .tmp/CIR-012/figure.sha256",
-                "setup": [
-                  "the G-CIR012-SHARE gate has run and .tmp/CIR-012/share-response.json holds the shareToken",
-                  "run from the repository root"
-                ],
-                "expected": [
-                  ".tmp/CIR-012/page.html holds the document heading and at least one `/d/<token>/assets/` figure reference",
-                  "the figure fetch writes .tmp/CIR-012/figure.bin and .tmp/CIR-012/figure-status.txt reads `200`",
-                  "one `shasum` line ending in `.tmp/CIR-012/figure.bin` records the figure's sha256 in .tmp/CIR-012/figure.sha256"
-                ],
-                "evidence_artifacts": [
-                  ".tmp/CIR-012/page.html",
-                  ".tmp/CIR-012/figure.bin",
-                  ".tmp/CIR-012/figure.sha256"
-                ],
-                "observation_source": "the real production reader at https://docs.holocrnlib.com serving the device-origin document page and its figure bytes",
-                "owner_task_id": "CIR-012",
-                "phase": "post-integration",
-                "positive_example": "a page carrying the document heading and one /d/<token>/assets/<uuid> reference, and a shasum line whose value is the sha256 of the fetched figure bytes"
-              },
-              {
-                "id": "G-CIR012-CENSUS",
-                "kind": "runtime_command",
-                "command": ": > .tmp/CIR-012/live-ids.txt; CUR=; while :; do PAGE=$(npx -y @modelcontextprotocol/inspector@2.2.0 --cli \"$MCP_URL\" --transport http --header \"Authorization: Bearer $MCP_KEY\" --method tools/call --tool-name list_documents --tool-arg limit=200 ${CUR:+--tool-arg cursor=$CUR}); printf '%s' \"$PAGE\" | python3 -c 'import json,sys;d=json.load(sys.stdin)[\"structuredContent\"];[print(r[\"id\"]) for r in d[\"documents\"] if r.get(\"isPublic\")]' >> .tmp/CIR-012/live-ids.txt; CUR=$(printf '%s' \"$PAGE\" | python3 -c 'import json,sys;print(json.load(sys.stdin)[\"structuredContent\"].get(\"nextCursor\") or \"\")'); test -z \"$CUR\" && break; done; : > .tmp/CIR-012/corpus-census.txt; while read -r id; do TOK=$(npx -y @modelcontextprotocol/inspector@2.2.0 --cli \"$MCP_URL\" --transport http --header \"Authorization: Bearer $MCP_KEY\" --method tools/call --tool-name get_document --tool-arg documentId=$id | python3 -c 'import json,sys;print(json.load(sys.stdin)[\"structuredContent\"].get(\"shareToken\") or \"\")'); test -z \"$TOK\" && continue; N=$(curl -sS \"https://docs.holocrnlib.com/d/$TOK\" | grep -c \"/d/$TOK/assets/\"); test \"$N\" -gt 0 && printf '%s %s\\n' \"$TOK\" \"$N\" >> .tmp/CIR-012/corpus-census.txt; done < .tmp/CIR-012/live-ids.txt; echo \"figure-bearing live links: $(wc -l < .tmp/CIR-012/corpus-census.txt)\" | tee -a .tmp/CIR-012/corpus-census.txt",
-                "setup": [
-                  "the same MCP_URL/MCP_KEY setup as G-CIR012-SHARE, read from ~/.claude.json and never printed",
-                  "run from the repository root; if the door's tools/list names its paging argument differently than `cursor`, follow its inputSchema"
-                ],
-                "expected": [
-                  ".tmp/CIR-012/corpus-census.txt lists each live figure-bearing token with its figure reference count and ends with the count line `figure-bearing live links: N`",
-                  "the enumeration covered every list_documents page (looping until `nextCursor` is null) and probed every shared document's real page at https://docs.holocrnlib.com",
-                  "when N is below `2` the record names the gap `gate step 14 sample needs two figure-bearing links` for the owner"
-                ],
-                "evidence_artifacts": [
-                  ".tmp/CIR-012/corpus-census.txt"
-                ],
-                "observation_source": "the production agent door's real list_documents/get_document share state and every live token's real page at https://docs.holocrnlib.com",
-                "owner_task_id": "CIR-012",
-                "phase": "post-integration",
-                "positive_example": "a census file ending `figure-bearing live links: 2` with two token rows, or a `figure-bearing live links: 1` line followed by the named gap sentence"
-              },
-              {
-                "id": "G-CIR012-OWNER",
-                "kind": "manual_observation",
-                "command": "manual-observation: the assistant writes .tmp/CIR-012/owner-note.md naming the shared document (title and documentId), its shareToken and shareUrl, the figure sha256, the census count, that the link was sent to nobody, the owner's right to withdraw after the move with unshare_document, and that the token stays live until oc-move-known-worked's production snapshot; the owner reads it and confirms the document and its token were told to them",
-                "setup": [
-                  "the G-CIR012-SHARE, G-CIR012-FIGURE and G-CIR012-CENSUS gates have run and their artifacts hold the values the note reports"
-                ],
-                "expected": [
-                  "the note names the document title and `documentId` and the `shareToken` and `shareUrl`",
-                  "the note states the link was `sent to nobody` and the owner may withdraw it after the move with `unshare_document`",
-                  "the owner confirms the shared document's name and its token were told to them"
-                ],
-                "evidence_artifacts": [
-                  ".tmp/CIR-012/owner-note.md"
-                ],
-                "observation_source": "the owner reading .tmp/CIR-012/owner-note.md and confirming the shared document and its token were told to them",
-                "owner_task_id": "CIR-012",
-                "phase": "post-integration",
-                "positive_example": "a note naming `Gate figure document`, its documentId, a shareToken mcp-<uuid>, the figure sha256, `sent to nobody`, and the post-move withdrawal sentence"
-              }
-            ],
             "requirements": [
               {
                 "id": "AC-1",
                 "type": "acceptance_criterion",
-                "primary": false,
+                "primary": true,
                 "name": "The share mints the live link in the frozen shape and the readback agrees",
                 "given": "a document with at least one figure on a non-private topic, still unshared at the production agent door (isPublic false, shareToken null), and oc-move-known-worked's production snapshot not yet taken",
                 "when": "the assistant calls share_document with that documentId through the MCP client connected to the device's MCP surface and then reads the document back with get_document at the same door",
@@ -12750,74 +12734,67 @@
                 "description": "GIVEN a document with at least one figure on a non-private topic, still unshared at the production agent door (isPublic false, shareToken null), and oc-move-known-worked's production snapshot not yet taken WHEN the assistant calls share_document with that documentId through the MCP client connected to the device's MCP surface and then reads the document back with get_document at the same door THEN the share response carries documentId, isPublic true, a non-empty shareToken and shareUrl https://docs.holocrnlib.com/d/<that token>, and the readback shows isPublic true with the same shareToken",
                 "scenario_summary": "An unshared figure-bearing document is shared at the real production door and read back as public with the same token in the frozen /d/<token> URL shape.",
                 "flow_ref": null,
-                "verification_kind": "runtime_command",
-                "checklist_gate_refs": [
-                  "G-CIR012-SHARE"
-                ],
-                "test_file": null,
-                "test_function": null,
-                "verify": "npx -y @modelcontextprotocol/inspector@2.2.0 --cli \"$MCP_URL\" --transport http --header \"Authorization: Bearer $MCP_KEY\" --method tools/call --tool-name share_document --tool-arg documentId=\"$DOC\" | tee .tmp/CIR-012/share-response.json && npx -y @modelcontextprotocol/inspector@2.2.0 --cli \"$MCP_URL\" --transport http --header \"Authorization: Bearer $MCP_KEY\" --method tools/call --tool-name get_document --tool-arg documentId=\"$DOC\" | tee .tmp/CIR-012/readback.json",
-                "test_tier": "e2e",
-                "verification_service": "the production agent door's real share_document and get_document tools through the MCP client connected to the device's MCP surface (packages/mcp), against the production document share state",
+                "test_file": "tests/oc-circulating-links-open/share-evidence.test.ts",
+                "test_function": "CIR-012-AC-1-share-response-and-readback-agree",
+                "verify": "pnpm vitest run tests/oc-circulating-links-open/share-evidence.test.ts -t \"CIR-012-AC-1-share-response-and-readback-agree\"",
+                "test_tier": "integration",
+                "verification_service": "the captured-artifact fixture sets in tests/oc-circulating-links-open/fixtures/share-evidence/ (one complete set and one bad set per AC, recorded_external seed) and the real captured bundle in .tmp/CIR-012/ written by the one-time pre-snapshot production share run, exercised by the real vitest suite over real files",
                 "surface_policy": null,
                 "maps_to_ac": null,
-                "requires_seeded_evidence": true,
-                "seeded_evidence": "seeded real-service evidence: fixture figure_doc_unshared seeded through the real entrypoint (documents created at the real door's store_document/research_deliver with a non-empty figures array and still isPublic false / shareToken null), captured from the real production agent door into .tmp/CIR-012/share-response.json and .tmp/CIR-012/readback.json (gate G-CIR012-SHARE evidence_artifacts)",
-                "positive_example": "a captured response with isPublic true, shareToken mcp-<uuid> and shareUrl https://docs.holocrnlib.com/d/mcp-<uuid>, and a readback carrying the same shareToken",
+                "positive_example": "the complete fixture set passing with `documentId` `doc-8f2c1a70-3b5d-4e2a-9c11-6d0f2b8a4c3e`, `isPublic` `true`, the non-empty `shareToken` `mcp-00000000-0000-4000-8000-00000000c0de` and `shareUrl` `https://docs.holocrnlib.com/d/mcp-00000000-0000-4000-8000-00000000c0de`, the readback carrying `isPublic` `true` and the same `shareToken`, and the `missing-share-token.json` bundle rejected",
+                "red_input": "a validator that only checks field presence passes the missing-share-token bundle; one that takes the token from either side alone passes a bundle whose readback disagrees with the share response; a no-op validator passes both bundles (the fixtures make each of these RED)",
                 "scenario": {
                   "id": "SC-CIR012-1",
                   "use_case_ref": "UC-MIGR-02",
                   "ac_ref": "AC-1",
-                  "primary": false,
-                  "test_tier": "e2e",
+                  "primary": true,
                   "tier": "visible",
-                  "verification_service": "the production agent door's real share_document and get_document tools through the MCP client connected to the device's MCP surface (packages/mcp), against the production document share state",
+                  "test_tier": "integration",
+                  "verification_service": "the captured-artifact fixture sets in tests/oc-circulating-links-open/fixtures/share-evidence/ (one complete set and one bad set per AC, recorded_external seed) and the real captured bundle in .tmp/CIR-012/ written by the one-time pre-snapshot production share run, exercised by the real vitest suite over real files",
                   "topology": "single-node",
                   "negative_control": {
                     "would_fail_if": [
-                      "share_document is a no-op that returns a shareUrl without persisting isPublic and shareToken on the document row",
-                      "the share response is stubbed with a fixed token while the document stays isPublic false",
-                      "the readback is mocked instead of a real get_document at the same door"
+                      "the validator accepts the fixture bundle tests/oc-circulating-links-open/fixtures/share-evidence/missing-share-token.json (shareToken missing) instead of rejecting it",
+                      "the validator accepts a bundle whose get_document readback carries a different shareToken than the share response (the agreement check omitted)",
+                      "the validator is a stub that reports `valid` for every bundle, including the empty bundle (0 artifacts) \u2014 the empty/start signature",
+                      "the checks read their expected values from the bundle itself, so a forged shareUrl built from any present token passes"
                     ]
                   },
                   "evidence": {
                     "forms": [
                       "stdout",
-                      "api_response",
                       "file_artifact"
                     ],
                     "examples": [
-                      "the captured share_document structuredContent and the get_document readback"
+                      "the vitest run passing the complete fixture set and naming its rejection of the missing-share-token bundle"
                     ],
                     "required_capture": true
                   },
                   "build_proof": {
-                    "range": "anything that proves the real share_document call at the real door makes the document public and returns its token in the frozen /d/<token> URL shape",
+                    "range": "anything that proves the captured share response and the get_document readback are checked field by field against the frozen shape \u2014 documentId, isPublic true, a non-empty shareToken, and the shareUrl built from that token \u2014 with the readback required to agree",
                     "examples": [
-                      "the MCP tool response captured at the door",
-                      "a get_document readback carrying the same shareToken"
+                      "the validator's assertions over the captured bundle JSON files"
                     ]
                   },
                   "cases": [
                     {
-                      "start_ref": "figure_doc_unshared",
+                      "start_ref": "share_evidence_complete",
                       "action": {
-                        "actor": "api_client",
+                        "actor": "cli_user",
                         "steps": [
-                          "call the MCP tool share_document with the picked document's id through the MCP client connected to the device's MCP surface",
-                          "call the MCP tool get_document with the same document id at the same door"
+                          "run `pnpm vitest run tests/oc-circulating-links-open/share-evidence.test.ts -t \"CIR-012-AC-1-share-response-and-readback-agree\"` over the captured bundle fixture sets"
                         ]
                       },
                       "end_state": {
                         "must_observe": [
-                          "the share response's `isPublic` is `true` and its `shareToken` is non-empty",
-                          "the `shareUrl` reads `https://docs.holocrnlib.com/d/` followed by that `shareToken`",
-                          "the readback shows `isPublic` `true` and the same `shareToken` value"
+                          "the run passes the complete fixture set and confirms `documentId` `doc-8f2c1a70-3b5d-4e2a-9c11-6d0f2b8a4c3e`, `isPublic` `true`, the non-empty `shareToken` `mcp-00000000-0000-4000-8000-00000000c0de`, and `shareUrl` `https://docs.holocrnlib.com/d/mcp-00000000-0000-4000-8000-00000000c0de`",
+                          "the get_document readback is checked to agree: `isPublic` `true` and the same `shareToken` value as the share response",
+                          "the same run rejects the missing-share-token fixture set by name (missing `shareToken` field)"
                         ],
                         "must_not_observe": [
-                          "an empty `shareToken` on the readback",
-                          "the document still unshared with `isPublic` `false`",
-                          "an empty `shareUrl`"
+                          "the empty/start signature \u2014 a bundle with a missing or empty `shareToken` validating as complete",
+                          "a `shareUrl` not equal to `https://docs.holocrnlib.com/d/` plus the response's own `shareToken` validating",
+                          "the stub signature \u2014 every bundle validating unchanged, including the missing-share-token fixture"
                         ]
                       }
                     }
@@ -12835,34 +12812,30 @@
                 "description": "GIVEN the live shareUrl from AC-1 for the picked document, and the production reader at docs.holocrnlib.com already serving device tokens with figure bytes under /d/<token>/assets/<id> WHEN the assistant fetches the shareUrl page and one figure URL under /d/<token>/assets/ from it, records the figure's sha256, and writes the pick record with the document's title and topic rationale THEN the page carries the document heading and at least one figure reference, the figure fetch returns 200 with its sha256 recorded, and the pick record names a non-private topic for the shared document",
                 "scenario_summary": "The picked document's real page renders a figure whose bytes are fetched and hashed at the production reader, and the pick record names the topic non-private.",
                 "flow_ref": null,
-                "verification_kind": "runtime_command",
-                "checklist_gate_refs": [
-                  "G-CIR012-FIGURE"
-                ],
-                "test_file": null,
-                "test_function": null,
-                "verify": "export TOKEN=$(python3 -c 'import json;print(json.load(open(\".tmp/CIR-012/share-response.json\"))[\"structuredContent\"][\"shareToken\"])'); curl -sS \"https://docs.holocrnlib.com/d/$TOKEN\" -o .tmp/CIR-012/page.html && grep -o \"/d/$TOKEN/assets/[0-9a-f-]*\" .tmp/CIR-012/page.html | head -1 > .tmp/CIR-012/figure-url.txt && curl -sS -w '%{http_code}\\n' \"https://docs.holocrnlib.com$(cat .tmp/CIR-012/figure-url.txt)\" -o .tmp/CIR-012/figure.bin | tee .tmp/CIR-012/figure-status.txt && shasum -a 256 .tmp/CIR-012/figure.bin | tee .tmp/CIR-012/figure.sha256",
-                "test_tier": "e2e",
-                "verification_service": "the real production reader at https://docs.holocrnlib.com serving the device-origin document page and its figure bytes over the /d/<token>/assets route",
+                "test_file": "tests/oc-circulating-links-open/share-evidence.test.ts",
+                "test_function": "CIR-012-AC-2-figure-page-and-figure-sha256",
+                "verify": "pnpm vitest run tests/oc-circulating-links-open/share-evidence.test.ts -t \"CIR-012-AC-2-figure-page-and-figure-sha256\"",
+                "test_tier": "integration",
+                "verification_service": "the captured-artifact fixture sets in tests/oc-circulating-links-open/fixtures/share-evidence/ (one complete set and one bad set per AC, recorded_external seed) and the real captured bundle in .tmp/CIR-012/ written by the one-time pre-snapshot production share run, exercised by the real vitest suite over real files",
                 "surface_policy": null,
                 "maps_to_ac": null,
-                "requires_seeded_evidence": true,
-                "seeded_evidence": "seeded real-service evidence: fixture figure_doc_shared_live seeded by the real share_document call at the production door with its figure attached, captured at the real production reader into .tmp/CIR-012/page.html, .tmp/CIR-012/figure.bin, .tmp/CIR-012/figure.sha256 and .tmp/CIR-012/pick.md (gate G-CIR012-FIGURE evidence_artifacts)",
-                "positive_example": "a page carrying the document heading and one /d/<token>/assets/<uuid> reference, a figure fetch reading 200, and a recorded shasum of the figure bytes",
+                "positive_example": "the fixture page carrying `<h1>Gate figure document</h1>` and one `/d/mcp-00000000-0000-4000-8000-00000000c0de/assets/3f6a9c2e-51b8-4a7d-9e2f-8c4b6d1a0e77` reference, `figure.sha256` holding one 64-hex digest equal to the sha256 of `figure.bin`, the pick line `topic: non-private`, and the `forged-figure-sha256.json` bundle rejected",
+                "red_input": "a validator that trusts the declared digest without recomputing it from the figure bytes passes the forged-figure-sha256 bundle; one that reduces the figure check to page presence passes a page with zero `/assets/` references (the fixtures make each of these RED)",
                 "scenario": {
                   "id": "SC-CIR012-2",
                   "use_case_ref": "UC-MIGR-02",
                   "ac_ref": "AC-2",
                   "primary": false,
-                  "test_tier": "e2e",
                   "tier": "visible",
-                  "verification_service": "the real production reader at https://docs.holocrnlib.com serving the device-origin document page and its figure bytes over the /d/<token>/assets route",
+                  "test_tier": "integration",
+                  "verification_service": "the captured-artifact fixture sets in tests/oc-circulating-links-open/fixtures/share-evidence/ (one complete set and one bad set per AC, recorded_external seed) and the real captured bundle in .tmp/CIR-012/ written by the one-time pre-snapshot production share run, exercised by the real vitest suite over real files",
                   "topology": "single-node",
                   "negative_control": {
                     "would_fail_if": [
-                      "the figure bytes are stubbed so the sha256 is a hardcoded constant",
-                      "the page carries no `/assets/` reference while the check counts the document as figure-bearing",
-                      "the fetch is mocked to `200` with no real bytes"
+                      "the validator accepts the fixture bundle tests/oc-circulating-links-open/fixtures/share-evidence/forged-figure-sha256.json (figure.sha256 not equal to figure.bin's digest) instead of rejecting it",
+                      "the validator counts a page with zero `/d/<token>/assets/` references as figure-bearing (the figure check reduced to the page file's presence)",
+                      "the sha256 is compared against the bundle's own declared value instead of recomputed from the figure bytes (the forged constant passes)",
+                      "the validator is a stub that reports `valid` for a bundle with no page and no figure artifacts at all \u2014 the empty/start signature"
                     ]
                   },
                   "evidence": {
@@ -12871,37 +12844,36 @@
                       "file_artifact"
                     ],
                     "examples": [
-                      "the fetched page html, the figure bytes and their recorded sha256"
+                      "the vitest run passing the complete fixture set and naming its rejection of the forged-figure-sha256 bundle"
                     ],
                     "required_capture": true
                   },
                   "build_proof": {
-                    "range": "anything that proves the shared document really carries a figure whose bytes the reader serves, and that the pick record judged the topic non-private",
+                    "range": "anything that proves the shared document really carries a figure whose bytes are hashed \u2014 the page heading and /d/<token>/assets/ reference checked, the digest recomputed from the figure bytes, and the pick record's topic line read",
                     "examples": [
-                      "the page html with an /assets/ reference and the figure fetch's shasum line",
-                      "the pick record naming the title and topic"
+                      "the validator's heading/reference assertions and its recomputed sha256 over the fixture figure bytes"
                     ]
                   },
                   "cases": [
                     {
-                      "start_ref": "figure_doc_shared_live",
+                      "start_ref": "share_evidence_complete",
                       "action": {
-                        "actor": "api_client",
+                        "actor": "cli_user",
                         "steps": [
-                          "fetch https://docs.holocrnlib.com/d/<the shareToken> and read its body for the document heading and /d/<token>/assets/ figure references",
-                          "fetch one figure URL under /d/<token>/assets/ and record its sha256",
-                          "write the pick record naming the document's title and why its topic is non-private"
+                          "run `pnpm vitest run tests/oc-circulating-links-open/share-evidence.test.ts -t \"CIR-012-AC-2-figure-page-and-figure-sha256\"` over the captured bundle fixture sets"
                         ]
                       },
                       "end_state": {
                         "must_observe": [
-                          "the page body carries the document's heading and at least one `/d/<token>/assets/` reference",
-                          "the figure fetch returns `200` and one `shasum` line records the sha256 of `.tmp/CIR-012/figure.bin`",
-                          "the pick record `.tmp/CIR-012/pick.md` carries the topic-rationale line `topic: non-private` and its `title` line reads the exact non-empty title string the shareUrl page's `<h1>` and the readback's `title` field carry"
+                          "the page body carries the `<h1>` heading `Gate figure document` and at least one `/d/mcp-00000000-0000-4000-8000-00000000c0de/assets/3f6a9c2e-51b8-4a7d-9e2f-8c4b6d1a0e77` figure reference",
+                          "`figure.sha256` holds exactly one 64-hex digest equal to the sha256 recomputed from the bundle's `figure.bin` bytes",
+                          "the pick record's topic-rationale line reads `topic: non-private` and its `title` line reads `Gate figure document`",
+                          "the same run rejects the forged-figure-sha256 fixture set by name (forged digest)"
                         ],
                         "must_not_observe": [
-                          "a page with no figure reference",
-                          "a figure fetch that is not `200`"
+                          "the empty/start signature \u2014 a bundle with no page and no figure bytes validating as figure-bearing",
+                          "a forged digest (figure.sha256 different from figure.bin's sha256) validating \u2014 the stub signature",
+                          "a page with zero `/assets/` references counting as a figure-bearing link"
                         ]
                       }
                     }
@@ -12919,34 +12891,30 @@
                 "description": "GIVEN the production document share state after the share (the pre-existing circulating tokens plus the new live token) WHEN the assistant enumerates every shared document's token at the production agent door and probes each live token's real page for /d/<token>/assets/ figure references THEN the census record prints the `figure-bearing live links: N` count line and lists each counted token, and when N is below 2 the record names the gap `gate step 14 sample needs two figure-bearing links` for the owner",
                 "scenario_summary": "A census over the real circulating set counts the live figure-bearing links by probing every live token's page and names the gap when fewer than two carry figures.",
                 "flow_ref": null,
-                "verification_kind": "runtime_command",
-                "checklist_gate_refs": [
-                  "G-CIR012-CENSUS"
-                ],
-                "test_file": null,
-                "test_function": null,
-                "verify": ": > .tmp/CIR-012/live-ids.txt; CUR=; while :; do PAGE=$(npx -y @modelcontextprotocol/inspector@2.2.0 --cli \"$MCP_URL\" --transport http --header \"Authorization: Bearer $MCP_KEY\" --method tools/call --tool-name list_documents --tool-arg limit=200 ${CUR:+--tool-arg cursor=$CUR}); printf '%s' \"$PAGE\" | python3 -c 'import json,sys;d=json.load(sys.stdin)[\"structuredContent\"];[print(r[\"id\"]) for r in d[\"documents\"] if r.get(\"isPublic\")]' >> .tmp/CIR-012/live-ids.txt; CUR=$(printf '%s' \"$PAGE\" | python3 -c 'import json,sys;print(json.load(sys.stdin)[\"structuredContent\"].get(\"nextCursor\") or \"\")'); test -z \"$CUR\" && break; done; : > .tmp/CIR-012/corpus-census.txt; while read -r id; do TOK=$(npx -y @modelcontextprotocol/inspector@2.2.0 --cli \"$MCP_URL\" --transport http --header \"Authorization: Bearer $MCP_KEY\" --method tools/call --tool-name get_document --tool-arg documentId=$id | python3 -c 'import json,sys;print(json.load(sys.stdin)[\"structuredContent\"].get(\"shareToken\") or \"\")'); test -z \"$TOK\" && continue; N=$(curl -sS \"https://docs.holocrnlib.com/d/$TOK\" | grep -c \"/d/$TOK/assets/\"); test \"$N\" -gt 0 && printf '%s %s\\n' \"$TOK\" \"$N\" >> .tmp/CIR-012/corpus-census.txt; done < .tmp/CIR-012/live-ids.txt; echo \"figure-bearing live links: $(wc -l < .tmp/CIR-012/corpus-census.txt)\" | tee -a .tmp/CIR-012/corpus-census.txt",
-                "test_tier": "e2e",
-                "verification_service": "the production agent door's real list_documents/get_document share state and every live token's real page at https://docs.holocrnlib.com",
+                "test_file": "tests/oc-circulating-links-open/share-evidence.test.ts",
+                "test_function": "CIR-012-AC-3-census-count-matches-its-token-rows",
+                "verify": "pnpm vitest run tests/oc-circulating-links-open/share-evidence.test.ts -t \"CIR-012-AC-3-census-count-matches-its-token-rows\"",
+                "test_tier": "integration",
+                "verification_service": "the captured-artifact fixture sets in tests/oc-circulating-links-open/fixtures/share-evidence/ (one complete set and one bad set per AC, recorded_external seed) and the real captured bundle in .tmp/CIR-012/ written by the one-time pre-snapshot production share run, exercised by the real vitest suite over real files",
                 "surface_policy": null,
                 "maps_to_ac": null,
-                "requires_seeded_evidence": true,
-                "seeded_evidence": "seeded real-service evidence: fixture figure_doc_shared_live plus the already-circulating share tokens of earlier sharing, enumerated through the real list_documents/get_document tools and probed at the real reader, captured into .tmp/CIR-012/corpus-census.txt (gate G-CIR012-CENSUS evidence_artifacts)",
-                "positive_example": "a census file ending `figure-bearing live links: 2` with two token rows, or a `figure-bearing live links: 1` line followed by the named gap sentence",
+                "positive_example": "corpus-census.txt listing its 2 counted token rows `mcp-00000000-0000-4000-8000-00000000c0de` and `mcp-11111111-2222-4333-8444-555555555555` and ending `figure-bearing live links: 2`, and the `forged-census-count.json` bundle rejected",
+                "red_input": "a validator that trusts the count line without matching it to the listed token rows passes the forged-census-count bundle; one that counts every row as figure-bearing passes rows with 0 figure references (the fixtures make each of these RED)",
                 "scenario": {
                   "id": "SC-CIR012-3",
                   "use_case_ref": "UC-MIGR-02",
                   "ac_ref": "AC-3",
                   "primary": false,
-                  "test_tier": "e2e",
                   "tier": "visible",
-                  "verification_service": "the production agent door's real list_documents/get_document share state and every live token's real page at https://docs.holocrnlib.com",
+                  "test_tier": "integration",
+                  "verification_service": "the captured-artifact fixture sets in tests/oc-circulating-links-open/fixtures/share-evidence/ (one complete set and one bad set per AC, recorded_external seed) and the real captured bundle in .tmp/CIR-012/ written by the one-time pre-snapshot production share run, exercised by the real vitest suite over real files",
                   "topology": "single-node",
                   "negative_control": {
                     "would_fail_if": [
-                      "the count is hardcoded while no page was fetched",
-                      "the probe is stubbed to count every link as figure-bearing",
-                      "the census skips the get_document enumeration and reports an empty list"
+                      "the validator accepts the fixture bundle tests/oc-circulating-links-open/fixtures/share-evidence/forged-census-count.json (count line `figure-bearing live links: 3` over 2 listed rows) instead of rejecting it",
+                      "the count line is trusted without matching it to the counted token rows (the hardcoded-count pass)",
+                      "the validator counts a token row with `0` figure references as figure-bearing",
+                      "the validator is a stub that reports `valid` for an empty census file (0 rows) \u2014 the empty/start signature"
                     ]
                   },
                   "evidence": {
@@ -12955,36 +12923,36 @@
                       "file_artifact"
                     ],
                     "examples": [
-                      "the census file with one row per counted token and its closing count line"
+                      "the vitest run passing the complete fixture set and naming its rejection of the forged-census-count bundle"
                     ],
                     "required_capture": true
                   },
                   "build_proof": {
-                    "range": "anything that proves the figure-link count comes from probing the real circulating set's real pages, not from an assumed corpus",
+                    "range": "anything that proves the figure-link count is checked against the token rows actually listed in the census record, with the below-2 gap sentence required when the count is under 2",
                     "examples": [
-                      "the census file's token rows with per-token figure reference counts",
-                      "the closing `figure-bearing live links: N` line"
+                      "the validator's count-line/token-row equality assertion and its gap-sentence check"
                     ]
                   },
                   "cases": [
                     {
-                      "start_ref": "figure_doc_shared_live",
+                      "start_ref": "share_evidence_complete",
                       "action": {
-                        "actor": "api_client",
+                        "actor": "cli_user",
                         "steps": [
-                          "enumerate every shared document's shareToken at the door across all list_documents pages until nextCursor is null",
-                          "fetch each live token's page and count its /d/<token>/assets/ figure references",
-                          "write the census record with each counted token and the count line"
+                          "run `pnpm vitest run tests/oc-circulating-links-open/share-evidence.test.ts -t \"CIR-012-AC-3-census-count-matches-its-token-rows\"` over the captured bundle fixture sets"
                         ]
                       },
                       "end_state": {
                         "must_observe": [
-                          "the census record prints the count line `figure-bearing live links: N` and lists each counted token with its figure reference count",
-                          "when the count is below `2` the record names the gap `gate step 14 sample needs two figure-bearing links`"
+                          "the census record's closing count line reads `figure-bearing live links: 2` and equals the number of counted token rows it lists (2)",
+                          "each counted token row carries its token (`mcp-00000000-0000-4000-8000-00000000c0de`, `mcp-11111111-2222-4333-8444-555555555555`) and a figure reference count above `0`",
+                          "a real captured bundle whose count is below `2` is required to carry the gap line `gate step 14 sample needs two figure-bearing links`",
+                          "the same run rejects the forged-census-count fixture set by name (forged count line)"
                         ],
                         "must_not_observe": [
-                          "a count invented without probing the real pages",
-                          "a census that lists no token and still claims a count"
+                          "the empty/start signature \u2014 an empty census (0 rows) validating with any positive count",
+                          "a count line not equal to the number of listed token rows validating \u2014 the forged-count stub signature",
+                          "a count invented without any token rows"
                         ]
                       }
                     }
@@ -13002,136 +12970,73 @@
                 "description": "GIVEN the shared document and its token from AC-1, the owner expecting the report, and oc-move-known-worked's production snapshot still ahead WHEN the assistant writes the owner note naming the document and its token, sends the link to nobody, and leaves the share live without calling unshare_document THEN the owner note names the document title and documentId and the token, states the link was sent to nobody and the owner may withdraw after the move, and the share is still isPublic true when the production snapshot is taken",
                 "scenario_summary": "The owner receives the share record naming the document and its token while the link reaches nobody and the token remains live through the pre-snapshot window.",
                 "flow_ref": null,
-                "verification_kind": "manual_observation",
-                "checklist_gate_refs": [
-                  "G-CIR012-OWNER"
-                ],
-                "test_file": null,
-                "test_function": null,
-                "verify": "manual-observation:G-CIR012-OWNER",
-                "test_tier": "e2e",
-                "verification_service": "the owner reading .tmp/CIR-012/owner-note.md beside the real share response, and the production share state still live at snapshot time",
+                "test_file": "tests/oc-circulating-links-open/share-evidence.test.ts",
+                "test_function": "CIR-012-AC-4-owner-note-names-document-and-no-send",
+                "verify": "pnpm vitest run tests/oc-circulating-links-open/share-evidence.test.ts -t \"CIR-012-AC-4-owner-note-names-document-and-no-send\"",
+                "test_tier": "integration",
+                "verification_service": "the captured-artifact fixture sets in tests/oc-circulating-links-open/fixtures/share-evidence/ (one complete set and one bad set per AC, recorded_external seed) and the real captured bundle in .tmp/CIR-012/ written by the one-time pre-snapshot production share run, exercised by the real vitest suite over real files",
                 "surface_policy": null,
                 "maps_to_ac": null,
-                "requires_seeded_evidence": true,
-                "seeded_evidence": "seeded real-service evidence: fixture figure_doc_shared_live read back at the real production door, captured into .tmp/CIR-012/owner-note.md beside the real share response and the isPublic-true readback (gate G-CIR012-OWNER evidence_artifacts)",
-                "positive_example": "a note naming the document title and documentId and a shareToken mcp-<uuid>, with `sent to nobody` and the post-move withdrawal sentence, and a readback still showing isPublic true",
+                "positive_example": "owner-note.md naming `Gate figure document`, `doc-8f2c1a70-3b5d-4e2a-9c11-6d0f2b8a4c3e` and `mcp-00000000-0000-4000-8000-00000000c0de`, carrying the sentence `sent to nobody` and the post-move `unshare_document` withdrawal sentence, and the `owner-note-missing-no-send.json` bundle rejected",
+                "red_input": "a validator that loosely matches any send-related word passes the owner-note-missing-no-send bundle; one that does not tie the note's documentId and token to the share response passes a note naming a different document (the fixtures make each of these RED)",
                 "scenario": {
                   "id": "SC-CIR012-4",
                   "use_case_ref": "UC-MIGR-02",
                   "ac_ref": "AC-4",
                   "primary": false,
-                  "test_tier": "e2e",
                   "tier": "visible",
-                  "verification_service": "the owner reading .tmp/CIR-012/owner-note.md beside the real share response, and the production share state still live at snapshot time",
+                  "test_tier": "integration",
+                  "verification_service": "the captured-artifact fixture sets in tests/oc-circulating-links-open/fixtures/share-evidence/ (one complete set and one bad set per AC, recorded_external seed) and the real captured bundle in .tmp/CIR-012/ written by the one-time pre-snapshot production share run, exercised by the real vitest suite over real files",
                   "topology": "single-node",
                   "negative_control": {
                     "would_fail_if": [
-                      "the owner note is fabricated after the fact without the real share response",
-                      "the note is a stub that omits the token so the owner cannot withdraw",
-                      "the share is withdrawn before the snapshot while the note claims it is live"
+                      "the validator accepts the fixture bundle tests/oc-circulating-links-open/fixtures/share-evidence/owner-note-missing-no-send.json (no `sent to nobody` sentence, no document title) instead of rejecting it",
+                      "the no-send promise is matched loosely (any send-related word) instead of the exact `sent to nobody` sentence",
+                      "the note is not required to name the same documentId and token as the share response (a note naming another document passes)",
+                      "the validator is a stub that reports `valid` for a missing owner-note artifact \u2014 the empty/start signature"
                     ]
                   },
                   "evidence": {
                     "forms": [
-                      "file_artifact",
-                      "stdout"
+                      "stdout",
+                      "file_artifact"
                     ],
                     "examples": [
-                      "the owner note naming the document and its token",
-                      "a readback still showing isPublic true"
+                      "the vitest run passing the complete fixture set and naming its rejection of the owner-note-missing-no-send bundle"
                     ],
                     "required_capture": true
                   },
                   "build_proof": {
-                    "range": "anything that proves the owner was told which document and token were shared, that the link reached nobody, and that the share stayed live into the snapshot window",
+                    "range": "anything that proves the owner note names the shared document and its token, carries the exact no-send promise, and names the post-move withdrawal right \u2014 checked against the share response's own documentId and token",
                     "examples": [
-                      "the owner note and the owner's confirmation",
-                      "the unchanged live share state"
+                      "the validator's documentId/token agreement assertion and its exact `sent to nobody` sentence check"
                     ]
                   },
                   "cases": [
                     {
-                      "start_ref": "figure_doc_shared_live",
+                      "start_ref": "share_evidence_complete",
                       "action": {
-                        "actor": "user",
+                        "actor": "cli_user",
                         "steps": [
-                          "write the owner note naming the document title and documentId, its token and shareUrl, the figure sha256 and the census count",
-                          "state in the note that the link was sent to nobody and the owner may withdraw it after the move with unshare_document",
-                          "make no unshare_document call and send the link to nobody before the production snapshot"
+                          "run `pnpm vitest run tests/oc-circulating-links-open/share-evidence.test.ts -t \"CIR-012-AC-4-owner-note-names-document-and-no-send\"` over the captured bundle fixture sets"
                         ]
                       },
                       "end_state": {
                         "must_observe": [
-                          "the owner note names the document title and `documentId` and the share token",
-                          "the note states the link was `sent to nobody` and the owner may withdraw after the move",
-                          "the share is still `isPublic` `true` when the production snapshot is taken"
+                          "the owner note names the title `Gate figure document`, the `documentId` `doc-8f2c1a70-3b5d-4e2a-9c11-6d0f2b8a4c3e` and the token `mcp-00000000-0000-4000-8000-00000000c0de` (the same values as the share response)",
+                          "the note carries the exact sentence `sent to nobody`",
+                          "the note names the owner's right to withdraw after the move with `unshare_document`",
+                          "the same run rejects the owner-note-missing-no-send fixture set by name (missing promise)"
                         ],
                         "must_not_observe": [
-                          "the link sent to anyone",
-                          "no send step anywhere in the evidence",
-                          "an unshare_document call before the snapshot"
+                          "the empty/start signature \u2014 a missing or blank owner-note artifact validating",
+                          "a note with no `sent to nobody` sentence validating \u2014 the no-send stub signature",
+                          "a note naming a different documentId or token than the share response validating"
                         ]
                       }
                     }
                   ]
                 }
-              },
-              {
-                "id": "TC-1",
-                "type": "test_criterion",
-                "description": "The shareUrl equals `https://docs.holocrnlib.com/d/` plus the response's shareToken, and the get_document readback carries the same shareToken with isPublic true.",
-                "verify": "npx -y @modelcontextprotocol/inspector@2.2.0 --cli \"$MCP_URL\" --transport http --header \"Authorization: Bearer $MCP_KEY\" --method tools/call --tool-name share_document --tool-arg documentId=\"$DOC\" | tee .tmp/CIR-012/share-response.json && npx -y @modelcontextprotocol/inspector@2.2.0 --cli \"$MCP_URL\" --transport http --header \"Authorization: Bearer $MCP_KEY\" --method tools/call --tool-name get_document --tool-arg documentId=\"$DOC\" | tee .tmp/CIR-012/readback.json",
-                "maps_to_ac": "AC-1",
-                "positive_example": "a captured share response whose shareUrl reads `https://docs.holocrnlib.com/d/` plus its non-empty `shareToken`, and a get_document readback carrying the same `shareToken` with `isPublic` `true`",
-                "verification_kind": "runtime_command",
-                "checklist_gate_refs": [
-                  "G-CIR012-SHARE"
-                ],
-                "test_file": null,
-                "test_function": null
-              },
-              {
-                "id": "TC-2",
-                "type": "test_criterion",
-                "description": "One figure URL under `/d/<token>/assets/` fetched from the shareUrl page returns `200` and its sha256 is recorded in `.tmp/CIR-012/figure.sha256`.",
-                "verify": "export TOKEN=$(python3 -c 'import json;print(json.load(open(\".tmp/CIR-012/share-response.json\"))[\"structuredContent\"][\"shareToken\"])'); curl -sS \"https://docs.holocrnlib.com/d/$TOKEN\" -o .tmp/CIR-012/page.html && grep -o \"/d/$TOKEN/assets/[0-9a-f-]*\" .tmp/CIR-012/page.html | head -1 > .tmp/CIR-012/figure-url.txt && curl -sS -w '%{http_code}\\n' \"https://docs.holocrnlib.com$(cat .tmp/CIR-012/figure-url.txt)\" -o .tmp/CIR-012/figure.bin | tee .tmp/CIR-012/figure-status.txt && shasum -a 256 .tmp/CIR-012/figure.bin | tee .tmp/CIR-012/figure.sha256",
-                "maps_to_ac": "AC-2",
-                "positive_example": "a page.html holding one `/d/<token>/assets/` reference, a figure fetch whose status file reads `200`, and .tmp/CIR-012/figure.sha256 holding one shasum line for the fetched figure bytes",
-                "verification_kind": "runtime_command",
-                "checklist_gate_refs": [
-                  "G-CIR012-FIGURE"
-                ],
-                "test_file": null,
-                "test_function": null
-              },
-              {
-                "id": "TC-3",
-                "type": "test_criterion",
-                "description": "The census counts the live figure-bearing links by probing every live token's real page and lists each counted token in `.tmp/CIR-012/corpus-census.txt`.",
-                "verify": ": > .tmp/CIR-012/live-ids.txt; CUR=; while :; do PAGE=$(npx -y @modelcontextprotocol/inspector@2.2.0 --cli \"$MCP_URL\" --transport http --header \"Authorization: Bearer $MCP_KEY\" --method tools/call --tool-name list_documents --tool-arg limit=200 ${CUR:+--tool-arg cursor=$CUR}); printf '%s' \"$PAGE\" | python3 -c 'import json,sys;d=json.load(sys.stdin)[\"structuredContent\"];[print(r[\"id\"]) for r in d[\"documents\"] if r.get(\"isPublic\")]' >> .tmp/CIR-012/live-ids.txt; CUR=$(printf '%s' \"$PAGE\" | python3 -c 'import json,sys;print(json.load(sys.stdin)[\"structuredContent\"].get(\"nextCursor\") or \"\")'); test -z \"$CUR\" && break; done; : > .tmp/CIR-012/corpus-census.txt; while read -r id; do TOK=$(npx -y @modelcontextprotocol/inspector@2.2.0 --cli \"$MCP_URL\" --transport http --header \"Authorization: Bearer $MCP_KEY\" --method tools/call --tool-name get_document --tool-arg documentId=$id | python3 -c 'import json,sys;print(json.load(sys.stdin)[\"structuredContent\"].get(\"shareToken\") or \"\")'); test -z \"$TOK\" && continue; N=$(curl -sS \"https://docs.holocrnlib.com/d/$TOK\" | grep -c \"/d/$TOK/assets/\"); test \"$N\" -gt 0 && printf '%s %s\\n' \"$TOK\" \"$N\" >> .tmp/CIR-012/corpus-census.txt; done < .tmp/CIR-012/live-ids.txt; echo \"figure-bearing live links: $(wc -l < .tmp/CIR-012/corpus-census.txt)\" | tee -a .tmp/CIR-012/corpus-census.txt",
-                "maps_to_ac": "AC-3",
-                "positive_example": "a corpus-census.txt listing each counted token with its figure reference count and ending `figure-bearing live links: 2` (or `1` followed by the named gap sentence `gate step 14 sample needs two figure-bearing links`)",
-                "verification_kind": "runtime_command",
-                "checklist_gate_refs": [
-                  "G-CIR012-CENSUS"
-                ],
-                "test_file": null,
-                "test_function": null
-              },
-              {
-                "id": "TC-4",
-                "type": "test_criterion",
-                "description": "The owner note names the document title, documentId and the share token and records that the link was sent to nobody and the owner may withdraw after the move.",
-                "verify": "manual-observation:G-CIR012-OWNER",
-                "maps_to_ac": "AC-4",
-                "positive_example": "an owner-note.md naming the shared document's title and `documentId`, a `shareToken` of the form `mcp-<uuid>`, the sentence `sent to nobody`, and the post-move `unshare_document` withdrawal sentence",
-                "verification_kind": "manual_observation",
-                "checklist_gate_refs": [
-                  "G-CIR012-OWNER"
-                ],
-                "test_file": null,
-                "test_function": null
               }
             ]
           },
@@ -19771,6 +19676,88 @@
       "changed": [
         "oc-circulating-links-open"
       ]
+    },
+    {
+      "at": "2026-11-15T11:39:58.991083+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution availability",
+      "revision": 235,
+      "changed": []
+    },
+    {
+      "at": "2026-11-15T11:39:59.560118+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution reserve",
+      "revision": 236,
+      "changed": []
+    },
+    {
+      "at": "2026-11-15T11:40:30.627100+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution start",
+      "revision": 237,
+      "changed": []
+    },
+    {
+      "at": "2026-11-15T18:31:04.629224+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution withdraw",
+      "revision": 238,
+      "changed": []
+    },
+    {
+      "at": "2026-11-15T18:32:26.118632+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution availability",
+      "revision": 239,
+      "changed": []
+    },
+    {
+      "at": "2026-11-15T18:32:27.582447+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution reserve",
+      "revision": 240,
+      "changed": []
+    },
+    {
+      "at": "2026-11-15T18:33:06.562660+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution start",
+      "revision": 241,
+      "changed": []
+    },
+    {
+      "at": "2026-11-15T18:52:59.406288+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution result",
+      "revision": 242,
+      "changed": []
+    },
+    {
+      "at": "2026-11-15T18:53:14.954106+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution end-job",
+      "revision": 243,
+      "changed": []
+    },
+    {
+      "at": "2026-11-15T18:54:43Z",
+      "by": "kb-outcome-tasks-plan",
+      "kind": "tasks",
+      "reason": "planned 10 tasks for oc-circulating-links-open",
+      "revision": 244,
+      "changed": [
+        "oc-circulating-links-open"
+      ]
     }
   ],
   "x-migrated-standing": {
@@ -24474,6 +24461,406 @@
             "end": {
               "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-tasks-1114-d89d48/lifecycle/circ-mretry-1-0d07dd1124/end.json",
               "sha256": "5289539dd87e8ddbcc261105f22062662c11e1bff8a4cb24960bb3606f38a3d6"
+            }
+          },
+          "circ-mreshape-2ad914316c": {
+            "phase": "ended",
+            "dispatch": {
+              "agent": "mcp-planner",
+              "attempt": 1,
+              "dispatch_id": "circ-mreshape-2ad914316c",
+              "kind": "proposal",
+              "outcome_id": "oc-circulating-links-open",
+              "parent": "t1tp",
+              "role": "planner",
+              "run_id": "plan-tasks-1114-d89d48",
+              "task_id": null,
+              "route": {
+                "effort": "thinking",
+                "harness": "opencode",
+                "model": "xiaomi/mimo-v2.6-pro",
+                "provider": "openrouter"
+              },
+              "worktree": "/Users/justinrich/Projects/holocron/.claude/worktrees/circ-tasks-r1",
+              "attempt_notes": [],
+              "purpose": "planning",
+              "manifest": {
+                "path": "/Users/justinrich/Projects/holocron/.tmp/kb-outcome-tasks-plan/dispatches/circ-mreshape-2ad914316c/manifest.json",
+                "sha256": "85efbd31f9d7a71044b5d0d78de1d2c1bd96b7ad4889804e5ebe3289fd6f14e1"
+              }
+            },
+            "route": {
+              "ok": true,
+              "harness": "opencode",
+              "provider": "openrouter",
+              "model": "xiaomi/mimo-v2.6-pro",
+              "effort": "thinking",
+              "agent": "mcp-planner",
+              "source": "kb-config",
+              "role_guessed": false,
+              "index": 0,
+              "kind": "opencode",
+              "agent_args": [],
+              "system_prompt": {
+                "file": "/Users/justinrich/Projects/brain/agents/mcp-planner/agent.md"
+              },
+              "knowledge_graph": null,
+              "knowledge_graphs": [],
+              "family": "xiaomi",
+              "role": "planner",
+              "base_index": 0,
+              "task_effort": 0,
+              "config_sha256": "02537cbb60e62835449785c9acc0ffb1958e3c38ead3104c6a7c7e25216faef8"
+            },
+            "exclusive_resources": [],
+            "reserved_at": "2026-11-15T11:39:59.559916Z",
+            "pane": "t216",
+            "identity": {
+              "agent": "mcp-planner",
+              "attempt": 1,
+              "dispatch_id": "circ-mreshape-2ad914316c",
+              "kind": "proposal",
+              "outcome_id": "oc-circulating-links-open",
+              "parent": "t1tp",
+              "role": "planner",
+              "run_id": "plan-tasks-1114-d89d48",
+              "task_id": null,
+              "dispatch_dir": "/Users/justinrich/Projects/holocron/.tmp/kb-outcome-tasks-plan/dispatches/circ-mreshape-2ad914316c",
+              "hc_context": {
+                "core": {
+                  "id": "3cf8ba9589b002b467793460eaea3c23",
+                  "name": "justins-mbp-2"
+                },
+                "session": null,
+                "socket": null
+              },
+              "manifest": "/Users/justinrich/Projects/holocron/.tmp/kb-outcome-tasks-plan/dispatches/circ-mreshape-2ad914316c/manifest.json",
+              "manifest_sha256": "85efbd31f9d7a71044b5d0d78de1d2c1bd96b7ad4889804e5ebe3289fd6f14e1",
+              "pane": "t216",
+              "route": {
+                "effort": "thinking",
+                "harness": "opencode",
+                "model": "xiaomi/mimo-v2.6-pro",
+                "provider": "openrouter"
+              }
+            },
+            "manifest": {
+              "path": "/Users/justinrich/Projects/holocron/.tmp/kb-outcome-tasks-plan/dispatches/circ-mreshape-2ad914316c/manifest.json",
+              "sha256": "85efbd31f9d7a71044b5d0d78de1d2c1bd96b7ad4889804e5ebe3289fd6f14e1"
+            },
+            "launch_observation": {
+              "address": "t216",
+              "argv": [
+                "/usr/bin/env",
+                "-u",
+                "XDG_CONFIG_HOME",
+                "-u",
+                "XDG_DATA_HOME",
+                "-u",
+                "XDG_STATE_HOME",
+                "-u",
+                "XDG_CACHE_HOME",
+                "-u",
+                "XDG_RUNTIME_DIR",
+                "-u",
+                "OPENCODE_CONFIG",
+                "-u",
+                "OPENCODE_CONFIG_CONTENT",
+                "-u",
+                "OPENCODE_CONFIG_DIR",
+                "-u",
+                "OPENCODE_DB",
+                "-u",
+                "OPENCODE_PASSWORD",
+                "-u",
+                "OPENCODE_SERVER_PASSWORD",
+                "-u",
+                "OPENCODE_SESSION_ID",
+                "-u",
+                "OPENCODE_DISABLE_PROJECT_CONFIG",
+                "-u",
+                "OPENCODE_CONFIG_PROJECT_DISABLE",
+                "-u",
+                "OPENCODE_TEST_HOME",
+                "-u",
+                "OPENCODE_PTY_HANDOFF",
+                "OPENCODE_CLI_CONFIG_CONTENT={\"tabs\":{\"mode\":\"off\"}}",
+                "/Users/justinrich/.opencode/bin/opencode",
+                "--session",
+                "ses_e20fe07f8ffeGrkVqKGpmDypBa",
+                "--prompt",
+                "Carry out the frozen outcome dispatch circ-mreshape-2ad914316c."
+              ],
+              "cols": 200,
+              "created_ms": 1794742826205,
+              "cwd": "/Users/justinrich/Projects/holocron/.claude/worktrees/circ-tasks-r1",
+              "die_with_parent": true,
+              "exit_code": null,
+              "finished_ms": null,
+              "foreground": {
+                "argv": [
+                  "/Users/justinrich/.opencode/bin/opencode",
+                  "--session",
+                  "ses_e20fe07f8ffeGrkVqKGpmDypBa",
+                  "--prompt",
+                  "Carry out the frozen outcome dispatch circ-mreshape-2ad914316c."
+                ],
+                "cwd": "/Users/justinrich/Projects/holocron/.claude/worktrees/circ-tasks-r1",
+                "name": "opencode",
+                "pid": 78083
+              },
+              "identity": "ghostty",
+              "keep": false,
+              "labels": {
+                "kb_outcome_dispatch_id": "circ-mreshape-2ad914316c",
+                "kb_outcome_run_id": "plan-tasks-1114-d89d48",
+                "where": "holocron / 1"
+              },
+              "name": "mcp-plan-tasks",
+              "notify": false,
+              "parent": "t1tp",
+              "pid": 78083,
+              "reason": null,
+              "records": {
+                "ses_e20fe07f8ffeGrkVqKGpmDypBa": {
+                  "app": "opencode",
+                  "state": "working",
+                  "title": "Frozen outcome dispatch"
+                }
+              },
+              "reported": true,
+              "rm": false,
+              "rows": 120,
+              "screen": "exact",
+              "signal": null,
+              "state": "live",
+              "status": {
+                "app": "opencode",
+                "state": "working",
+                "title": "Frozen outcome dispatch"
+              },
+              "status_ms": 1794742826619,
+              "template": null,
+              "title": "OC | Frozen outcome dispatch",
+              "turn": 0
+            },
+            "effective_route": {
+              "provider": "openrouter",
+              "model": "xiaomi/mimo-v2.6-pro",
+              "effort": "thinking",
+              "agent": "build",
+              "native_session_id": "ses_e20fe07f8ffeGrkVqKGpmDypBa",
+              "session_model": {
+                "id": "xiaomi/mimo-v2.6-pro",
+                "providerID": "openrouter",
+                "variant": "thinking"
+              }
+            },
+            "withdrawal": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-tasks-1114-d89d48/lifecycle/circ-mreshape-2ad914316c/withdraw.json",
+              "sha256": "c6e2b9ca2478636125da80ea6decba57a72593eb439eed90384f861287eda66b"
+            }
+          },
+          "circ-mreshape2-7be6bde9f9": {
+            "phase": "ended",
+            "dispatch": {
+              "agent": "mcp-planner",
+              "attempt": 1,
+              "dispatch_id": "circ-mreshape2-7be6bde9f9",
+              "kind": "proposal",
+              "outcome_id": "oc-circulating-links-open",
+              "parent": "t1tp",
+              "role": "planner",
+              "run_id": "plan-tasks-1114-d89d48",
+              "task_id": null,
+              "route": {
+                "effort": "thinking",
+                "harness": "opencode",
+                "model": "xiaomi/mimo-v2.6-pro",
+                "provider": "openrouter"
+              },
+              "worktree": "/Users/justinrich/Projects/holocron/.claude/worktrees/circ-tasks-r1",
+              "attempt_notes": [],
+              "purpose": "planning",
+              "manifest": {
+                "path": "/Users/justinrich/Projects/holocron/.tmp/kb-outcome-tasks-plan/dispatches/circ-mreshape2-7be6bde9f9/manifest.json",
+                "sha256": "81c30b47385d8caa3d98e8bf521bdb92864a750a32ac8a3cbeda66783c648fd8"
+              }
+            },
+            "route": {
+              "ok": true,
+              "harness": "opencode",
+              "provider": "openrouter",
+              "model": "xiaomi/mimo-v2.6-pro",
+              "effort": "thinking",
+              "agent": "mcp-planner",
+              "source": "kb-config",
+              "role_guessed": false,
+              "index": 0,
+              "kind": "opencode",
+              "agent_args": [],
+              "system_prompt": {
+                "file": "/Users/justinrich/Projects/brain/agents/mcp-planner/agent.md"
+              },
+              "knowledge_graph": null,
+              "knowledge_graphs": [],
+              "family": "xiaomi",
+              "role": "planner",
+              "base_index": 0,
+              "task_effort": 0,
+              "config_sha256": "02537cbb60e62835449785c9acc0ffb1958e3c38ead3104c6a7c7e25216faef8"
+            },
+            "exclusive_resources": [],
+            "reserved_at": "2026-11-15T18:32:27.580891Z",
+            "pane": "t223",
+            "identity": {
+              "agent": "mcp-planner",
+              "attempt": 1,
+              "dispatch_id": "circ-mreshape2-7be6bde9f9",
+              "kind": "proposal",
+              "outcome_id": "oc-circulating-links-open",
+              "parent": "t1tp",
+              "role": "planner",
+              "run_id": "plan-tasks-1114-d89d48",
+              "task_id": null,
+              "dispatch_dir": "/Users/justinrich/Projects/holocron/.tmp/kb-outcome-tasks-plan/dispatches/circ-mreshape2-7be6bde9f9",
+              "hc_context": {
+                "core": {
+                  "id": "3cf8ba9589b002b467793460eaea3c23",
+                  "name": "justins-mbp-2"
+                },
+                "session": null,
+                "socket": null
+              },
+              "manifest": "/Users/justinrich/Projects/holocron/.tmp/kb-outcome-tasks-plan/dispatches/circ-mreshape2-7be6bde9f9/manifest.json",
+              "manifest_sha256": "81c30b47385d8caa3d98e8bf521bdb92864a750a32ac8a3cbeda66783c648fd8",
+              "pane": "t223",
+              "route": {
+                "effort": "thinking",
+                "harness": "opencode",
+                "model": "xiaomi/mimo-v2.6-pro",
+                "provider": "openrouter"
+              }
+            },
+            "manifest": {
+              "path": "/Users/justinrich/Projects/holocron/.tmp/kb-outcome-tasks-plan/dispatches/circ-mreshape2-7be6bde9f9/manifest.json",
+              "sha256": "81c30b47385d8caa3d98e8bf521bdb92864a750a32ac8a3cbeda66783c648fd8"
+            },
+            "launch_observation": {
+              "address": "t223",
+              "argv": [
+                "/usr/bin/env",
+                "-u",
+                "XDG_CONFIG_HOME",
+                "-u",
+                "XDG_DATA_HOME",
+                "-u",
+                "XDG_STATE_HOME",
+                "-u",
+                "XDG_CACHE_HOME",
+                "-u",
+                "XDG_RUNTIME_DIR",
+                "-u",
+                "OPENCODE_CONFIG",
+                "-u",
+                "OPENCODE_CONFIG_CONTENT",
+                "-u",
+                "OPENCODE_CONFIG_DIR",
+                "-u",
+                "OPENCODE_DB",
+                "-u",
+                "OPENCODE_PASSWORD",
+                "-u",
+                "OPENCODE_SERVER_PASSWORD",
+                "-u",
+                "OPENCODE_SESSION_ID",
+                "-u",
+                "OPENCODE_DISABLE_PROJECT_CONFIG",
+                "-u",
+                "OPENCODE_CONFIG_PROJECT_DISABLE",
+                "-u",
+                "OPENCODE_TEST_HOME",
+                "-u",
+                "OPENCODE_PTY_HANDOFF",
+                "OPENCODE_CLI_CONFIG_CONTENT={\"tabs\":{\"mode\":\"off\"}}",
+                "/Users/justinrich/.opencode/bin/opencode",
+                "--session",
+                "ses_e1f845ea0ffeVE0tInIFTf5tI0",
+                "--prompt",
+                "Carry out the frozen outcome dispatch circ-mreshape2-7be6bde9f9."
+              ],
+              "cols": 200,
+              "created_ms": 1794767581757,
+              "cwd": "/Users/justinrich/Projects/holocron/.claude/worktrees/circ-tasks-r1",
+              "die_with_parent": true,
+              "exit_code": null,
+              "finished_ms": null,
+              "foreground": {
+                "argv": [
+                  "/Users/justinrich/.opencode/bin/opencode",
+                  "--session",
+                  "ses_e1f845ea0ffeVE0tInIFTf5tI0",
+                  "--prompt",
+                  "Carry out the frozen outcome dispatch circ-mreshape2-7be6bde9f9."
+                ],
+                "cwd": "/Users/justinrich/Projects/holocron/.claude/worktrees/circ-tasks-r1",
+                "name": "opencode",
+                "pid": 68497
+              },
+              "identity": "ghostty",
+              "keep": false,
+              "labels": {
+                "kb_outcome_dispatch_id": "circ-mreshape2-7be6bde9f9",
+                "kb_outcome_run_id": "plan-tasks-1114-d89d48",
+                "where": "holocron / 1"
+              },
+              "name": "mcp-plan-tasks",
+              "notify": false,
+              "parent": "t1tp",
+              "pid": 68497,
+              "reason": null,
+              "records": {
+                "ses_e1f845ea0ffeVE0tInIFTf5tI0": {
+                  "app": "opencode",
+                  "state": "working",
+                  "title": "New session - 2026-11-15T18:32:41.259Z"
+                }
+              },
+              "reported": true,
+              "rm": false,
+              "rows": 120,
+              "screen": "exact",
+              "signal": null,
+              "state": "live",
+              "status": {
+                "app": "opencode",
+                "state": "working",
+                "title": "New session - 2026-11-15T18:32:41.259Z"
+              },
+              "status_ms": 1794767583751,
+              "template": null,
+              "title": "OpenCode",
+              "turn": 0
+            },
+            "effective_route": {
+              "provider": "openrouter",
+              "model": "xiaomi/mimo-v2.6-pro",
+              "effort": "thinking",
+              "agent": "build",
+              "native_session_id": "ses_e1f845ea0ffeVE0tInIFTf5tI0",
+              "session_model": {
+                "id": "xiaomi/mimo-v2.6-pro",
+                "providerID": "openrouter",
+                "variant": "thinking"
+              }
+            },
+            "delivery": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-tasks-1114-d89d48/deliveries/circ-mreshape2-7be6bde9f9/sha256-9d40dea2b2723d81611b6b312ce1aa918a5479898698e2ea3a6987e1f80b408c/delivery.json",
+              "sha256": "f6673e5bb53c8716df0eced18b1a3b13500ffd6109c6685f1f028cb81030ac90"
+            },
+            "end": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-tasks-1114-d89d48/lifecycle/circ-mreshape2-7be6bde9f9/end.json",
+              "sha256": "ad4a1f3bcae16f59844b9a7131944a280c2e4859a18923ef4350e50f1de97801"
             }
           }
         },
