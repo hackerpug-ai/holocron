@@ -1,0 +1,25 @@
+{
+  "$comment": "Governed surface policy for the hive-state flows of UC-HIVE-04 (oc-hive-last-heard): the archive's own hive check-in write and status derivation on real workerd D1, driven through the Worker's own modules. require_any proves the test drives the product's own write and read entry points (recordHiveCheckIn and readHiveStatus) in the in-workerd lane. require_product_target_any names values only the product stores or derives: the archive receipt stamp receivedAt, the elapsed secondsSinceReceipt, and the four verbatim state words. banned_patterns lists the fakes open on this surface: framework mocks, skipped tests, and hive_reports rows written by SQL instead of by recordHiveCheckIn. Authored by the proof author of oc-hive-last-heard (HRP-001, cloudflare-workers-planner); the two hive-state flows stay bound to this file.",
+  "require_any": ["recordHiveCheckIn[(]", "readHiveStatus[(]"],
+  "require_product_target_any": [
+    "receivedAt",
+    "secondsSinceReceipt",
+    "never connected",
+    "disconnected",
+    "running",
+    "idle"
+  ],
+  "banned_success_oracles": ["body", "html", "main", "document", "*"],
+  "banned_patterns": [
+    "vi[.]mock[(]",
+    "jest[.]mock[(]",
+    "[.]skip[(]",
+    "[.]skipIf[(]",
+    "[.]fixme[(]",
+    "[.]todo[(]",
+    "(?i)insert\\s+into\\s+hive_reports",
+    "(?i)update\\s+hive_reports\\s+set",
+    "(?i)delete\\s+from\\s+hive_reports"
+  ],
+  "allowlist": []
+}

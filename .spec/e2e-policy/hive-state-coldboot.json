@@ -1,0 +1,9 @@
+{
+  "$comment": "Cold-boot policy for the hive-state flows of UC-HIVE-04. A real archive starts with a D1 that holds only what the product wrote, so a flow test may create a report row only through recordHiveCheckIn and may read only through readHiveStatus. Each entry is a way a test could manufacture that state instead: rows written, changed or deleted by SQL, or a ready-made wrangler state directory in place of the run-scoped one the lane migrates. These entries extend coldboot_check.py's built-in guards; they do not replace them. Authored by the proof author of oc-hive-last-heard (HRP-001, cloudflare-workers-planner).",
+  "forbidden_seed_patterns": [
+    "(?i)insert\\s+into\\s+hive_reports",
+    "(?i)update\\s+hive_reports\\s+set",
+    "(?i)delete\\s+from\\s+hive_reports",
+    "[.]wrangler/state"
+  ]
+}
