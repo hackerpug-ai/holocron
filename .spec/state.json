@@ -2,7 +2,7 @@
   "schema": "kb-outcome-state/v1",
   "project": "holocron",
   "home_branch": "main",
-  "revision": 411,
+  "revision": 416,
   "outcomes": [
     {
       "id": "oc-key-opens-door",
@@ -22853,19 +22853,6 @@
         "questions": [
           {
             "qid": "q-hiveonce-revision-criterion",
-            "category": "scope_or_gate_change",
-            "role": "plan",
-            "sprint": "oc-hive-delivers-once",
-            "status": "open",
-            "cold_read": true,
-            "triage_failures": 0,
-            "task": null,
-            "holds": null,
-            "from": [
-              "mcp-planner",
-              "cloudflare-workers-planner",
-              "nextjs-planner"
-            ],
             "question": "The dossier revision (a second delivery through the same research_deliver that replaces the earlier document) and the delivery-owner rule that refuses a revision of a document Fulcrum did not deliver (owner answer #22 'Only its own reports') are in_scope #4 and gate steps 7-8, but the outcome's use cases name NO acceptance criterion for them. MDL-004 proves both through its flows and covers the closest criterion UC-HIVE-02/AC-4. Should a dedicated UC/AC be added for the revision-update and the delivery-owner rule so their coverage is explicit?",
             "context": "Raised independently by three of the four task planners (mcp-planner's MDL-004, cloudflare-workers-planner's ADR-002, nextjs-planner's WLB-002). The three tasks are already planned and their flows prove the revision and the delivery-owner refusal; they bind UC-HIVE-02/AC-4 as the closest existing criterion rather than inventing one. Adding a criterion is an outcome-requirement change (/kb-outcome-plan); keeping the coverage is what the published plan does today.",
             "options": [
@@ -22879,26 +22866,42 @@
               }
             ],
             "recommend": 1,
-            "asked_at": "2026-11-16T17:31:31.495143Z",
-            "forwarded_at": null,
-            "parked_at": null,
-            "resolved_at": null,
-            "resolution": null,
-            "delivered": null
-          },
-          {
-            "qid": "q-hiveonce-share-revision-cache",
+            "from": [
+              "mcp-planner",
+              "cloudflare-workers-planner",
+              "nextjs-planner"
+            ],
             "category": "scope_or_gate_change",
             "role": "plan",
             "sprint": "oc-hive-delivers-once",
-            "status": "open",
-            "cold_read": true,
-            "triage_failures": 0,
+            "status": "triaged",
             "task": null,
             "holds": null,
-            "from": [
-              "nextjs-planner"
-            ],
+            "delivered": null,
+            "cold_read": true,
+            "triage_failures": 0,
+            "resolved_at": "2026-11-16T17:54:22Z",
+            "resolution": {
+              "option": "2",
+              "text_sha256": "c323a9a14f4f5176cd33c248012ee9339ecc1a95d148b0355505d9e0dac188b6",
+              "ref": "reader:plan-3ed47330",
+              "reason": null,
+              "overturned": false,
+              "kind": "standing",
+              "by": "trpc-planner (owner-question reader, dispatch plan-3ed47330)"
+            },
+            "x-answer": "Standing instruction sid-002 settles it: \"Take the recommended option when the choice can be undone. ... Deny-list decisions stay the owner's.\" The choice is undoable and nothing here is deny-list, so the recommended option stands: keep the revision update and the delivery-owner rule bound under UC-HIVE-02/AC-4 exactly as the published plan binds them, replan nothing, and add a dedicated criterion only if the owner later asks for one.",
+            "x-reader-receipt": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-tasks-1116-hiveonce/deliveries/plan-3ed47330/sha256-0f87fce2db32a107028673ca9bcf3ae8a1d176189c09fcd801abc505d254caf4/delivery.json",
+              "sha256": "adbb876515419c82c71539fde3eacec9e511f0a7a8343f461f2c5a17dbbcd782"
+            },
+            "x-reader-session": "plan-3ed47330",
+            "asked_at": "2026-11-16T17:31:31.495143Z",
+            "forwarded_at": null,
+            "parked_at": null
+          },
+          {
+            "qid": "q-hiveonce-share-revision-cache",
             "question": "Gate step 7 says a share link opened before the revision 'now shows the newest text'. The web reader's public cache is the pinned `public, max-age=60, s-maxage=60` pair (sprint-05/06 product behavior), so a link re-opened within 60 seconds of a prior open can serve the just-replaced render. Is 'now shows the newest text' a promise after that documented 60-second cache window, or must a revision be visible immediately at the same URL?",
             "context": "nextjs-planner's WLB-002 proves the text flips at the same URL with no new link and no purge, and records the undoable reading that 'now' means within the pinned 60-second window. If the promise is immediate visibility, that is a reader change against the pinned cache policy and needs its own criterion and task.",
             "options": [
@@ -22912,26 +22915,40 @@
               }
             ],
             "recommend": 0,
-            "asked_at": "2026-11-16T17:31:32.887927Z",
-            "forwarded_at": null,
-            "parked_at": null,
-            "resolved_at": null,
-            "resolution": null,
-            "delivered": null
-          },
-          {
-            "qid": "q-hiveonce-library-row-scope",
+            "from": [
+              "nextjs-planner"
+            ],
             "category": "scope_or_gate_change",
             "role": "plan",
             "sprint": "oc-hive-delivers-once",
-            "status": "open",
-            "cold_read": true,
-            "triage_failures": 0,
+            "status": "triaged",
             "task": null,
             "holds": null,
-            "from": [
-              "mastra-planner"
-            ],
+            "delivered": null,
+            "cold_read": true,
+            "triage_failures": 0,
+            "resolved_at": "2026-11-16T17:54:22Z",
+            "resolution": {
+              "option": "1",
+              "text_sha256": "2ede0676ea8dd4ecfc159b02fc027719fccc4a879aaeef410a33be93836433e5",
+              "ref": "reader:plan-3ed47330",
+              "reason": null,
+              "overturned": false,
+              "kind": "standing",
+              "by": "trpc-planner (owner-question reader, dispatch plan-3ed47330)"
+            },
+            "x-answer": "Standing instruction sid-002 settles it: \"Take the recommended option when the choice can be undone. ... Deny-list decisions stay the owner's.\" The choice is undoable and nothing here is deny-list, so the recommended reading stands: a share link \"now shows the newest text\" after the pinned 60-second cache window, the pinned cache policy is unchanged, and no reader change or new criterion follows; the owner's veto stays open.",
+            "x-reader-receipt": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-tasks-1116-hiveonce/deliveries/plan-3ed47330/sha256-0f87fce2db32a107028673ca9bcf3ae8a1d176189c09fcd801abc505d254caf4/delivery.json",
+              "sha256": "adbb876515419c82c71539fde3eacec9e511f0a7a8343f461f2c5a17dbbcd782"
+            },
+            "x-reader-session": "plan-3ed47330",
+            "asked_at": "2026-11-16T17:31:32.887927Z",
+            "forwarded_at": null,
+            "parked_at": null
+          },
+          {
+            "qid": "q-hiveonce-library-row-scope",
             "question": "The outcome's gate step 2 (`/library?writer=fulcrum`) and step 7 (the revision's Library row) are not exercised by the hive slice's tasks \u2014 they depend on oc-library-writer's code. If the owner wants this outcome to also build or prove the Library row itself, that is a scope expansion and needs an owner decision.",
             "context": "mastra-planner's open question. The outcome's own depends_on already says the writer filter and the row are oc-library-writer's code, and the published plan's WLB-001/WLB-002 verify through that read. Every planner reported the same dependency rather than planning the row here.",
             "options": [
@@ -22945,12 +22962,37 @@
               }
             ],
             "recommend": 0,
+            "from": [
+              "mastra-planner"
+            ],
+            "category": "scope_or_gate_change",
+            "role": "plan",
+            "sprint": "oc-hive-delivers-once",
+            "status": "triaged",
+            "task": null,
+            "holds": null,
+            "delivered": null,
+            "cold_read": true,
+            "triage_failures": 0,
+            "resolved_at": "2026-11-16T17:54:22Z",
+            "resolution": {
+              "option": "1",
+              "text_sha256": "6adc7c81a866fff2ef9884c40747b834d2c456a72b0ebdc92b76c6acd8f1c921",
+              "ref": "reader:plan-3ed47330",
+              "reason": null,
+              "overturned": false,
+              "kind": "standing",
+              "by": "trpc-planner (owner-question reader, dispatch plan-3ed47330)"
+            },
+            "x-answer": "Standing instruction sid-002 settles it: \"Take the recommended option when the choice can be undone. ... Deny-list decisions stay the owner's.\" The choice is undoable and nothing here is deny-list, so the recommended split stands: oc-library-writer keeps the Library row and the writer filter, this outcome verifies through that read as depends_on and the published plan already say, and no scope moves here; the owner's veto stays open.",
+            "x-reader-receipt": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-tasks-1116-hiveonce/deliveries/plan-3ed47330/sha256-0f87fce2db32a107028673ca9bcf3ae8a1d176189c09fcd801abc505d254caf4/delivery.json",
+              "sha256": "adbb876515419c82c71539fde3eacec9e511f0a7a8343f461f2c5a17dbbcd782"
+            },
+            "x-reader-session": "plan-3ed47330",
             "asked_at": "2026-11-16T17:31:33.860907Z",
             "forwarded_at": null,
-            "parked_at": null,
-            "resolved_at": null,
-            "resolution": null,
-            "delivered": null
+            "parked_at": null
           }
         ]
       }
@@ -27706,6 +27748,52 @@
       "reason": "Execution start",
       "revision": 411,
       "changed": []
+    },
+    {
+      "at": "2026-11-16T17:51:17.774894+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution result",
+      "revision": 412,
+      "changed": []
+    },
+    {
+      "at": "2026-11-16T17:51:31.484456+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution end-job",
+      "revision": 413,
+      "changed": []
+    },
+    {
+      "at": "2026-11-16T17:54:23.078851+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution owner-channel",
+      "revision": 414,
+      "changed": [
+        "oc-hive-delivers-once"
+      ]
+    },
+    {
+      "at": "2026-11-16T17:54:23.525751+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution owner-channel",
+      "revision": 415,
+      "changed": [
+        "oc-hive-delivers-once"
+      ]
+    },
+    {
+      "at": "2026-11-16T17:54:23.938776+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution owner-channel",
+      "revision": 416,
+      "changed": [
+        "oc-hive-delivers-once"
+      ]
     }
   ],
   "x-migrated-standing": {
@@ -42007,7 +42095,7 @@
             }
           },
           "plan-3ed47330": {
-            "phase": "running",
+            "phase": "ended",
             "dispatch": {
               "agent": "trpc-planner",
               "attempt": 1,
@@ -42199,6 +42287,15 @@
                 "providerID": "openrouter",
                 "variant": "thinking"
               }
+            },
+            "checkout_changes": [],
+            "delivery": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-tasks-1116-hiveonce/deliveries/plan-3ed47330/sha256-0f87fce2db32a107028673ca9bcf3ae8a1d176189c09fcd801abc505d254caf4/delivery.json",
+              "sha256": "adbb876515419c82c71539fde3eacec9e511f0a7a8343f461f2c5a17dbbcd782"
+            },
+            "end": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-tasks-1116-hiveonce/lifecycle/plan-3ed47330/end.json",
+              "sha256": "0314bab2658aa48aa63be46d0427b716510853541b0c6684e974988fe76858a1"
             }
           }
         },
