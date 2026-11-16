@@ -2,7 +2,7 @@
   "schema": "kb-outcome-state/v1",
   "project": "holocron",
   "home_branch": "main",
-  "revision": 471,
+  "revision": 475,
   "outcomes": [
     {
       "id": "oc-key-opens-door",
@@ -28884,6 +28884,84 @@
         "journey_proofs": [],
         "blocked_flows": [],
         "planning": {}
+      },
+      "x-owner-channel": {
+        "questions": [
+          {
+            "qid": "q-hivelh-silent-host-cut",
+            "category": "world_blocker",
+            "role": "plan",
+            "sprint": "oc-hive-last-heard",
+            "status": "open",
+            "cold_read": true,
+            "triage_failures": 0,
+            "task": null,
+            "holds": null,
+            "from": [
+              "mastra-planner"
+            ],
+            "question": "One locked test flow wants the hive's host cut off the network to prove that the operator's command line names an unreachable host and prints no counts at all. Your standing rule forbids network disruption unless you authorize that exact action. The test as built needs no disruption: it uses a machine name the system does not know, which produces the identical refusal. If the final human gate replay must really cut the host to be honest, that one-off needs your explicit authorization for that run. How should the gate handle it?",
+            "context": "mastra-planner's open question. The automated lane realizes the identical named refusal (same object, same exit code, same absence of counts) with no network touched. The question is only about the final gate replay's fidelity, and the run can ask again when the exact window is known.",
+            "options": [
+              {
+                "label": "Automated lane stands now; ask again at the gate run for that one window",
+                "why": "nothing holds today; the ask comes back with an exact date and duration when the gate is actually run"
+              },
+              {
+                "label": "Authorize one ~180-second host network cut now for the gate replay",
+                "why": "the replay can use the real cut whenever it runs; other agent loops that use that machine's model server pause for the window"
+              },
+              {
+                "label": "The gate's silent-host leg runs only on the automated lane; drop the physical cut",
+                "why": "no disruption ever; the gate trusts the identical-refusal proof"
+              }
+            ],
+            "recommend": 0,
+            "asked_at": "2026-11-16T21:46:57.939994Z",
+            "forwarded_at": null,
+            "parked_at": null,
+            "resolved_at": null,
+            "resolution": null,
+            "delivered": null
+          },
+          {
+            "qid": "q-hivelh-save-leg",
+            "category": "scope_or_gate_change",
+            "role": "plan",
+            "sprint": "oc-hive-last-heard",
+            "status": "open",
+            "cold_read": true,
+            "triage_failures": 0,
+            "task": null,
+            "holds": null,
+            "from": [
+              "nextjs-planner"
+            ],
+            "question": "The gate says that with the hive disconnected, read, search, save and share in the cockpit must all still work. Today's web cockpit has no save action at all (the save verb exists only at the agent door, and the chat backend it would sit behind is a stub the research-request work will build). What should 'save' name in the cockpit, and who builds it?",
+            "context": "nextjs-planner's open question. This outcome's own scope says it mounts only the hive status slot on the cockpit as it stands. Its planned proof covers search, read and share plus the failure-containment; the save and chat legs cannot be demonstrated honestly until those surfaces exist.",
+            "options": [
+              {
+                "label": "Keep the gate words; the save and chat legs are proven when the research-request work builds those surfaces",
+                "why": "no scope change here; this outcome's proof covers search, read, share and containment now, and the gate step is re-checked when save exists"
+              },
+              {
+                "label": "Let 'save' name an action the cockpit already has (for example the share toggle's persistence)",
+                "why": "the gate step becomes demonstrable now; the proof task changes to assert that action"
+              },
+              {
+                "label": "Build a save control in this outcome",
+                "why": "a scope expansion outside the outcome's own out-of-scope words; needs the plan replanned"
+              }
+            ],
+            "recommend": 0,
+            "asked_at": "2026-11-16T21:46:58.378065Z",
+            "forwarded_at": null,
+            "parked_at": null,
+            "resolved_at": null,
+            "resolution": null,
+            "delivered": null
+          }
+        ]
       }
     },
     {
@@ -34029,6 +34107,42 @@
       "changed": [
         "oc-hive-last-heard"
       ]
+    },
+    {
+      "at": "2026-11-16T21:46:57.940113+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution owner-channel",
+      "revision": 472,
+      "changed": [
+        "oc-hive-last-heard"
+      ]
+    },
+    {
+      "at": "2026-11-16T21:46:58.378215+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution owner-channel",
+      "revision": 473,
+      "changed": [
+        "oc-hive-last-heard"
+      ]
+    },
+    {
+      "at": "2026-11-16T21:47:57.041422+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution reserve",
+      "revision": 474,
+      "changed": []
+    },
+    {
+      "at": "2026-11-16T21:48:32.791379+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution start",
+      "revision": 475,
+      "changed": []
     }
   ],
   "x-migrated-standing": {
@@ -52570,6 +52684,202 @@
             "end": {
               "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-tasks-1116-lastheard/lifecycle/plan-19c28b79/end.json",
               "sha256": "d3ed36e3e94f2ea7f3452cf5e541cd7f9d6db001e27a63f513f3083d134b5637"
+            }
+          },
+          "plan-e2e5d478": {
+            "phase": "running",
+            "dispatch": {
+              "agent": "trpc-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-e2e5d478",
+              "kind": "reader",
+              "outcome_id": "oc-hive-last-heard",
+              "parent": "t29w",
+              "role": "planner",
+              "run_id": "plan-tasks-1116-lastheard",
+              "task_id": null,
+              "route": {
+                "effort": "thinking",
+                "harness": "opencode",
+                "model": "xiaomi/mimo-v2.6-pro",
+                "provider": "openrouter"
+              },
+              "worktree": "/Users/justinrich/Projects/holocron",
+              "attempt_notes": [],
+              "purpose": "cold-read-one-question",
+              "manifest": {
+                "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-tasks-1116-lastheard/dispatch/plan-e2e5d478/manifest.json",
+                "sha256": "a1bd16cedbed39b98fce22fcf7ef6478f47802fb5ba107bfd31d0b7485a07c54"
+              }
+            },
+            "route": {
+              "ok": true,
+              "harness": "opencode",
+              "provider": "openrouter",
+              "model": "xiaomi/mimo-v2.6-pro",
+              "effort": "thinking",
+              "agent": "trpc-planner",
+              "source": "kb-config",
+              "role_guessed": false,
+              "index": 0,
+              "kind": "opencode",
+              "agent_args": [],
+              "system_prompt": {
+                "file": "/Users/justinrich/Projects/brain/agents/trpc-planner/agent.md"
+              },
+              "knowledge_graph": "/Users/justinrich/Projects/brain/.rosetta/docs/trpc/fact-graph.json",
+              "knowledge_graphs": [
+                "/Users/justinrich/Projects/brain/.rosetta/docs/trpc/fact-graph.json"
+              ],
+              "family": "xiaomi",
+              "role": "planner",
+              "base_index": 0,
+              "task_effort": 0,
+              "config_sha256": "61abb065a6617c8f37029d00612383f109d68633b715ce0956647438a6feec43"
+            },
+            "exclusive_resources": [],
+            "reserved_at": "2026-11-16T21:47:57.041329Z",
+            "pane": "t2cd",
+            "identity": {
+              "agent": "trpc-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-e2e5d478",
+              "kind": "reader",
+              "outcome_id": "oc-hive-last-heard",
+              "parent": "t29w",
+              "role": "planner",
+              "run_id": "plan-tasks-1116-lastheard",
+              "task_id": null,
+              "dispatch_dir": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-tasks-1116-lastheard/dispatch/plan-e2e5d478",
+              "hc_context": {
+                "core": {
+                  "id": "3cf8ba9589b002b467793460eaea3c23",
+                  "name": "justins-mbp-2"
+                },
+                "session": null,
+                "socket": null
+              },
+              "manifest": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-tasks-1116-lastheard/dispatch/plan-e2e5d478/manifest.json",
+              "manifest_sha256": "a1bd16cedbed39b98fce22fcf7ef6478f47802fb5ba107bfd31d0b7485a07c54",
+              "pane": "t2cd",
+              "route": {
+                "effort": "thinking",
+                "harness": "opencode",
+                "model": "xiaomi/mimo-v2.6-pro",
+                "provider": "openrouter"
+              }
+            },
+            "manifest": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-tasks-1116-lastheard/dispatch/plan-e2e5d478/manifest.json",
+              "sha256": "a1bd16cedbed39b98fce22fcf7ef6478f47802fb5ba107bfd31d0b7485a07c54"
+            },
+            "launch_observation": {
+              "address": "t2cd",
+              "argv": [
+                "/usr/bin/env",
+                "-u",
+                "XDG_CONFIG_HOME",
+                "-u",
+                "XDG_DATA_HOME",
+                "-u",
+                "XDG_STATE_HOME",
+                "-u",
+                "XDG_CACHE_HOME",
+                "-u",
+                "XDG_RUNTIME_DIR",
+                "-u",
+                "OPENCODE_CONFIG",
+                "-u",
+                "OPENCODE_CONFIG_CONTENT",
+                "-u",
+                "OPENCODE_CONFIG_DIR",
+                "-u",
+                "OPENCODE_DB",
+                "-u",
+                "OPENCODE_PASSWORD",
+                "-u",
+                "OPENCODE_SERVER_PASSWORD",
+                "-u",
+                "OPENCODE_SESSION_ID",
+                "-u",
+                "OPENCODE_DISABLE_PROJECT_CONFIG",
+                "-u",
+                "OPENCODE_CONFIG_PROJECT_DISABLE",
+                "-u",
+                "OPENCODE_TEST_HOME",
+                "-u",
+                "OPENCODE_PTY_HANDOFF",
+                "OPENCODE_CLI_CONFIG_CONTENT={\"tabs\":{\"mode\":\"off\"}}",
+                "/Users/justinrich/.opencode/bin/opencode",
+                "--session",
+                "ses_e19ab12c2ffeyALf0ZZXqhjt2C",
+                "--prompt",
+                "Carry out the frozen outcome dispatch plan-e2e5d478."
+              ],
+              "cols": 200,
+              "created_ms": 1794865703457,
+              "cwd": "/Users/justinrich/Projects/holocron",
+              "die_with_parent": false,
+              "exit_code": null,
+              "finished_ms": null,
+              "foreground": {
+                "argv": [
+                  "/Users/justinrich/.opencode/bin/opencode",
+                  "--session",
+                  "ses_e19ab12c2ffeyALf0ZZXqhjt2C",
+                  "--prompt",
+                  "Carry out the frozen outcome dispatch plan-e2e5d478."
+                ],
+                "cwd": "/Users/justinrich/Projects/holocron",
+                "name": "opencode",
+                "pid": 63393
+              },
+              "identity": "ghostty",
+              "keep": false,
+              "labels": {
+                "kb_outcome_dispatch_id": "plan-e2e5d478",
+                "kb_outcome_run_id": "plan-tasks-1116-lastheard",
+                "where": "holocron / 1"
+              },
+              "name": "trpc-plan-tasks",
+              "notify": false,
+              "parent": "t29w",
+              "pid": 63393,
+              "reason": null,
+              "records": {
+                "ses_e19ab12c2ffeyALf0ZZXqhjt2C": {
+                  "app": "opencode",
+                  "state": "working",
+                  "title": "Frozen outcome dispatch plan-e2e5d478"
+                }
+              },
+              "reported": true,
+              "rm": false,
+              "rows": 120,
+              "screen": "exact",
+              "signal": null,
+              "state": "live",
+              "status": {
+                "app": "opencode",
+                "state": "working",
+                "title": "Frozen outcome dispatch plan-e2e5d478"
+              },
+              "status_ms": 1794865704048,
+              "template": null,
+              "title": "OC | Frozen outcome dispatch plan-e2e5d478",
+              "turn": 0
+            },
+            "effective_route": {
+              "provider": "openrouter",
+              "model": "xiaomi/mimo-v2.6-pro",
+              "effort": "thinking",
+              "agent": "build",
+              "native_session_id": "ses_e19ab12c2ffeyALf0ZZXqhjt2C",
+              "session_model": {
+                "id": "xiaomi/mimo-v2.6-pro",
+                "providerID": "openrouter",
+                "variant": "thinking"
+              }
             }
           }
         },

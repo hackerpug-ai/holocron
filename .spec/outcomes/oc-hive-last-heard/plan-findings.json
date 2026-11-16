@@ -1,0 +1,30 @@
+{
+  "schema": "kb-outcome-plan-findings/v1",
+  "outcome_id": "oc-hive-last-heard",
+  "state_revision": 471,
+  "recorded_at": "2026-11-16",
+  "source": "proof.py planning-check on the staged plan, after the one reconciliation round (round 2 fixed 58 of 58 contract findings and resolved all 3 flow-ownership collisions)",
+  "counts_by_category": {
+    "Missing specialist-authored 115-point rubric artifact": 1,
+    "Gate dry run has not been retained": 1
+  },
+  "counts_by_class": {
+    "advisory": 2
+  },
+  "why_the_plan_is_still_safe_to_run": "The state writer accepted the plan with no dropped tasks, no uncovered criteria and no tag reports (publish.json). Every AC of UC-HIVE-04 is covered, every gate step is exercised, and every locked flow has exactly one PRIMARY owner: FLOW-HIVE04-clock-skew and FLOW-HIVE04-state-never-lies to HRP-001 (the archive receipt-stamp enforcement), FLOW-HIVE04-never-connected and FLOW-HIVE04-disconnected-detail to WHS-001 (the cockpit panel's literal words), FLOW-HIVE04-last-heard-wording and FLOW-HIVE04-independent-capabilities to WHS-001/002, FLOW-HIVE04-cli-live-state and FLOW-HIVE04-silent-host-no-counts to HCHK-002. The two remaining findings are pipeline artifacts, not record defects: the 115-point rubric artifact (proof.planning.rubric) is authored by independent reviewers who did not write the tasks, and the gate dry-run ledger is a finish-time artifact.",
+  "required_before_these_proofs_are_believed": [
+    "Bind an independent-reviewer rubric artifact (.spec/outcomes/oc-hive-last-heard/rubric.json, bound to the task plan digest) into proof.planning.rubric — the oc-hive-on-inference1 pattern; a proof-only publication revise carries it.",
+    "Retain the gate dry-run ledger with gate_dry_run.py record before finish."
+  ],
+  "revise_flow": "publication-revise with whole corrected task records; the rubric binding is a proof-only revise (plan.tasks: [])",
+  "cross_slice_seams_on_record": [
+    "mastra-planner's HCHK-001 check-in loop dials mcp-planner's hive_check_in tool writing cloudflare-workers-planner's hive_reports row (intra-outcome; sequence HCHK-001's proof after the door slice deploys where the hive host can reach it)",
+    "mcp-planner's tool contracts call cloudflare-workers-planner's recordHiveCheckIn/readHiveStatus (packages/archive/src/hive/reports.ts seam, both sides named in proof_notes)",
+    "nextjs-planner's hive.status query calls the archive's HiveStatusBinding over a service binding declared in its own wrangler change (cloudflare-workers-planner's read seam, both sides named in proof_notes)"
+  ],
+  "missing_outcome_dependencies_on_record": [
+    "oc-research-request-collected's research_requests_claim/research_requests_report surface writes the hive-local hive_claims rows: until it lands, the check-in body's activeClaims is always [] and the lease-renewal happy path / running-cancel pending control are proven only against declared seeded rows (mastra-planner, mcp-planner).",
+    "oc-hive-on-inference1's hive on inference1 (already this outcome's depends_on): the gate's steps 2-3 and the holdout observations need a real hive checking in and finishing 2 real fleet runs while the archive is unreachable (all four planners).",
+    "the cockpit's chat and save surfaces (the research-request sprint's backend): FLOW-HIVE04-independent-capabilities names chat and save among the capabilities that must keep working; WHS-002 proves the search/read/share legs plus failure-containment and cannot prove those two legs (nextjs-planner; see the owner-channel question q-hivelh-save-leg)."
+  ]
+}
