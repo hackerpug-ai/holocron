@@ -1,7 +1,8 @@
 {
   "schema": "kb-config/v2",
   "runner": {
-    "max_concurrency": 8
+    "max_concurrency": 8,
+    "prepare": ["pnpm", "install", "--frozen-lockfile", "--prefer-offline", "--ignore-scripts"]
   },
   "agents": {
     "outcome-manager": {
