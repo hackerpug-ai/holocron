@@ -2,7 +2,7 @@
   "schema": "kb-outcome-state/v1",
   "project": "holocron",
   "home_branch": "main",
-  "revision": 398,
+  "revision": 411,
   "outcomes": [
     {
       "id": "oc-key-opens-door",
@@ -1985,6 +1985,17 @@
                     },
                     "stdout_tail": "undefined\n\u2009ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL\u2009 Command \"vitest\" not found\n",
                     "stderr_tail": ""
+                  }
+                ]
+              },
+              {
+                "driver_notes": [
+                  "PARKED (not 'waiting on review'): OPS-001's commands are package-relative and live in requirement_contract (replan may not edit, review.py:2595). Only defect = missing deps install in the clean detached probe = checks.py design gap (brain-side prepared-probe change, runner owns). Failed run-checks recorded counted_reviews, so it cannot enter a revise. Await the brain-side fix."
+                ],
+                "sources": [
+                  {
+                    "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-hive-1114/evidence/OPS-001-parked.json",
+                    "sha256": "e7d72fe04f776aa046df76d0453ce6254da6643ce9291eadafda6aaf45ac220a"
                   }
                 ]
               }
@@ -22837,6 +22848,111 @@
         "journey_proofs": [],
         "blocked_flows": [],
         "planning": {}
+      },
+      "x-owner-channel": {
+        "questions": [
+          {
+            "qid": "q-hiveonce-revision-criterion",
+            "category": "scope_or_gate_change",
+            "role": "plan",
+            "sprint": "oc-hive-delivers-once",
+            "status": "open",
+            "cold_read": true,
+            "triage_failures": 0,
+            "task": null,
+            "holds": null,
+            "from": [
+              "mcp-planner",
+              "cloudflare-workers-planner",
+              "nextjs-planner"
+            ],
+            "question": "The dossier revision (a second delivery through the same research_deliver that replaces the earlier document) and the delivery-owner rule that refuses a revision of a document Fulcrum did not deliver (owner answer #22 'Only its own reports') are in_scope #4 and gate steps 7-8, but the outcome's use cases name NO acceptance criterion for them. MDL-004 proves both through its flows and covers the closest criterion UC-HIVE-02/AC-4. Should a dedicated UC/AC be added for the revision-update and the delivery-owner rule so their coverage is explicit?",
+            "context": "Raised independently by three of the four task planners (mcp-planner's MDL-004, cloudflare-workers-planner's ADR-002, nextjs-planner's WLB-002). The three tasks are already planned and their flows prove the revision and the delivery-owner refusal; they bind UC-HIVE-02/AC-4 as the closest existing criterion rather than inventing one. Adding a criterion is an outcome-requirement change (/kb-outcome-plan); keeping the coverage is what the published plan does today.",
+            "options": [
+              {
+                "label": "Add a dedicated UC/AC for the revision and the delivery-owner rule",
+                "why": "coverage becomes explicit and the three tasks can bind it; needs /kb-outcome-plan and a rebinding of the three tasks' covers"
+              },
+              {
+                "label": "Keep the coverage as it is, under UC-HIVE-02/AC-4",
+                "why": "the work is already planned and proven by flows that name the revision and the owner check; no replan"
+              }
+            ],
+            "recommend": 1,
+            "asked_at": "2026-11-16T17:31:31.495143Z",
+            "forwarded_at": null,
+            "parked_at": null,
+            "resolved_at": null,
+            "resolution": null,
+            "delivered": null
+          },
+          {
+            "qid": "q-hiveonce-share-revision-cache",
+            "category": "scope_or_gate_change",
+            "role": "plan",
+            "sprint": "oc-hive-delivers-once",
+            "status": "open",
+            "cold_read": true,
+            "triage_failures": 0,
+            "task": null,
+            "holds": null,
+            "from": [
+              "nextjs-planner"
+            ],
+            "question": "Gate step 7 says a share link opened before the revision 'now shows the newest text'. The web reader's public cache is the pinned `public, max-age=60, s-maxage=60` pair (sprint-05/06 product behavior), so a link re-opened within 60 seconds of a prior open can serve the just-replaced render. Is 'now shows the newest text' a promise after that documented 60-second cache window, or must a revision be visible immediately at the same URL?",
+            "context": "nextjs-planner's WLB-002 proves the text flips at the same URL with no new link and no purge, and records the undoable reading that 'now' means within the pinned 60-second window. If the promise is immediate visibility, that is a reader change against the pinned cache policy and needs its own criterion and task.",
+            "options": [
+              {
+                "label": "'Now' means after the pinned 60-second cache window",
+                "why": "WLB-002 proves the flip as planned; the pinned cache policy stands and no reader change is needed"
+              },
+              {
+                "label": "A revision must be visible immediately at the same URL",
+                "why": "the reader needs cache invalidation on revision; a new criterion and a task change follow"
+              }
+            ],
+            "recommend": 0,
+            "asked_at": "2026-11-16T17:31:32.887927Z",
+            "forwarded_at": null,
+            "parked_at": null,
+            "resolved_at": null,
+            "resolution": null,
+            "delivered": null
+          },
+          {
+            "qid": "q-hiveonce-library-row-scope",
+            "category": "scope_or_gate_change",
+            "role": "plan",
+            "sprint": "oc-hive-delivers-once",
+            "status": "open",
+            "cold_read": true,
+            "triage_failures": 0,
+            "task": null,
+            "holds": null,
+            "from": [
+              "mastra-planner"
+            ],
+            "question": "The outcome's gate step 2 (`/library?writer=fulcrum`) and step 7 (the revision's Library row) are not exercised by the hive slice's tasks \u2014 they depend on oc-library-writer's code. If the owner wants this outcome to also build or prove the Library row itself, that is a scope expansion and needs an owner decision.",
+            "context": "mastra-planner's open question. The outcome's own depends_on already says the writer filter and the row are oc-library-writer's code, and the published plan's WLB-001/WLB-002 verify through that read. Every planner reported the same dependency rather than planning the row here.",
+            "options": [
+              {
+                "label": "Keep the split: oc-library-writer owns the row and filter; this outcome verifies through it",
+                "why": "matches depends_on and the published plan; no scope change"
+              },
+              {
+                "label": "Expand this outcome to build or prove the Library row itself",
+                "why": "a scope change that duplicates oc-library-writer's work"
+              }
+            ],
+            "recommend": 0,
+            "asked_at": "2026-11-16T17:31:33.860907Z",
+            "forwarded_at": null,
+            "parked_at": null,
+            "resolved_at": null,
+            "resolution": null,
+            "delivered": null
+          }
+        ]
       }
     },
     {
@@ -27478,6 +27594,118 @@
       "changed": [
         "oc-hive-delivers-once"
       ]
+    },
+    {
+      "at": "2026-11-16T17:18:56.628785+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution release-run",
+      "revision": 399,
+      "changed": []
+    },
+    {
+      "at": "2026-11-16T17:22:21.789001+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution withdraw",
+      "revision": 400,
+      "changed": []
+    },
+    {
+      "at": "2026-11-16T17:22:22.161026+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution attempt-notes",
+      "revision": 401,
+      "changed": [
+        "oc-hive-on-inference1"
+      ]
+    },
+    {
+      "at": "2026-11-16T17:22:23.328666+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution reserve",
+      "revision": 402,
+      "changed": []
+    },
+    {
+      "at": "2026-11-16T17:22:36.610338+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution reserve",
+      "revision": 403,
+      "changed": []
+    },
+    {
+      "at": "2026-11-16T17:22:53.038132+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution start",
+      "revision": 404,
+      "changed": []
+    },
+    {
+      "at": "2026-11-16T17:23:06.627449+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution start",
+      "revision": 405,
+      "changed": []
+    },
+    {
+      "at": "2026-11-16T17:31:31.496528+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution owner-channel",
+      "revision": 406,
+      "changed": [
+        "oc-hive-delivers-once"
+      ]
+    },
+    {
+      "at": "2026-11-16T17:31:32.889332+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution owner-channel",
+      "revision": 407,
+      "changed": [
+        "oc-hive-delivers-once"
+      ]
+    },
+    {
+      "at": "2026-11-16T17:31:33.861217+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution owner-channel",
+      "revision": 408,
+      "changed": [
+        "oc-hive-delivers-once"
+      ]
+    },
+    {
+      "at": "2026-11-16T17:35:58.969577+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution run-settings",
+      "revision": 409,
+      "changed": []
+    },
+    {
+      "at": "2026-11-16T17:36:22.813247+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution reserve",
+      "revision": 410,
+      "changed": []
+    },
+    {
+      "at": "2026-11-16T17:36:57.878719+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution start",
+      "revision": 411,
+      "changed": []
     }
   ],
   "x-migrated-standing": {
@@ -37605,7 +37833,7 @@
             }
           },
           "plan-aad063c0": {
-            "phase": "running",
+            "phase": "ended",
             "dispatch": {
               "agent": "mcp-planner",
               "attempt": 1,
@@ -37790,6 +38018,203 @@
               "effort": "thinking",
               "agent": "build",
               "native_session_id": "ses_e1aa3c173ffekYMxIYscf1A16b",
+              "session_model": {
+                "id": "xiaomi/mimo-v2.6-pro",
+                "providerID": "openrouter",
+                "variant": "thinking"
+              }
+            },
+            "withdrawal": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-hive-1114/lifecycle/plan-aad063c0/withdraw.json",
+              "sha256": "5e4075d650693dc3057f52c84fd50737979c8f46739f00822f8663c3b5477e7f"
+            }
+          },
+          "plan-43e9594a": {
+            "phase": "running",
+            "dispatch": {
+              "agent": "mcp-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-43e9594a",
+              "kind": "proposal",
+              "outcome_id": "oc-hive-on-inference1",
+              "parent": "t25s",
+              "role": "planner",
+              "run_id": "exec-oc-hive-1114",
+              "task_id": null,
+              "route": {
+                "effort": "thinking",
+                "harness": "opencode",
+                "model": "xiaomi/mimo-v2.6-pro",
+                "provider": "openrouter"
+              },
+              "worktree": "/Users/justinrich/Projects/holocron",
+              "attempt_notes": [],
+              "purpose": "contract-revision",
+              "manifest": {
+                "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-hive-1114/dispatch/plan-43e9594a/manifest.json",
+                "sha256": "6cd8613fca4072b867c31998b8bae65d962983f3b7df078b29fd40300605f840"
+              }
+            },
+            "route": {
+              "ok": true,
+              "harness": "opencode",
+              "provider": "openrouter",
+              "model": "xiaomi/mimo-v2.6-pro",
+              "effort": "thinking",
+              "agent": "mcp-planner",
+              "source": "kb-config",
+              "role_guessed": false,
+              "index": 0,
+              "kind": "opencode",
+              "agent_args": [],
+              "system_prompt": {
+                "file": "/Users/justinrich/Projects/brain/agents/mcp-planner/agent.md"
+              },
+              "knowledge_graph": null,
+              "knowledge_graphs": [],
+              "family": "xiaomi",
+              "role": "planner",
+              "base_index": 0,
+              "task_effort": 0,
+              "config_sha256": "02537cbb60e62835449785c9acc0ffb1958e3c38ead3104c6a7c7e25216faef8"
+            },
+            "exclusive_resources": [],
+            "reserved_at": "2026-11-16T17:22:23.328517Z",
+            "pane": "t28z",
+            "identity": {
+              "agent": "mcp-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-43e9594a",
+              "kind": "proposal",
+              "outcome_id": "oc-hive-on-inference1",
+              "parent": "t25s",
+              "role": "planner",
+              "run_id": "exec-oc-hive-1114",
+              "task_id": null,
+              "dispatch_dir": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-hive-1114/dispatch/plan-43e9594a",
+              "hc_context": {
+                "core": {
+                  "id": "3cf8ba9589b002b467793460eaea3c23",
+                  "name": "justins-mbp-2"
+                },
+                "session": null,
+                "socket": null
+              },
+              "manifest": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-hive-1114/dispatch/plan-43e9594a/manifest.json",
+              "manifest_sha256": "6cd8613fca4072b867c31998b8bae65d962983f3b7df078b29fd40300605f840",
+              "pane": "t28z",
+              "route": {
+                "effort": "thinking",
+                "harness": "opencode",
+                "model": "xiaomi/mimo-v2.6-pro",
+                "provider": "openrouter"
+              }
+            },
+            "manifest": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-hive-1114/dispatch/plan-43e9594a/manifest.json",
+              "sha256": "6cd8613fca4072b867c31998b8bae65d962983f3b7df078b29fd40300605f840"
+            },
+            "launch_observation": {
+              "address": "t28z",
+              "argv": [
+                "/usr/bin/env",
+                "-u",
+                "XDG_CONFIG_HOME",
+                "-u",
+                "XDG_DATA_HOME",
+                "-u",
+                "XDG_STATE_HOME",
+                "-u",
+                "XDG_CACHE_HOME",
+                "-u",
+                "XDG_RUNTIME_DIR",
+                "-u",
+                "OPENCODE_CONFIG",
+                "-u",
+                "OPENCODE_CONFIG_CONTENT",
+                "-u",
+                "OPENCODE_CONFIG_DIR",
+                "-u",
+                "OPENCODE_DB",
+                "-u",
+                "OPENCODE_PASSWORD",
+                "-u",
+                "OPENCODE_SERVER_PASSWORD",
+                "-u",
+                "OPENCODE_SESSION_ID",
+                "-u",
+                "OPENCODE_DISABLE_PROJECT_CONFIG",
+                "-u",
+                "OPENCODE_CONFIG_PROJECT_DISABLE",
+                "-u",
+                "OPENCODE_TEST_HOME",
+                "-u",
+                "OPENCODE_PTY_HANDOFF",
+                "OPENCODE_CLI_CONFIG_CONTENT={\"tabs\":{\"mode\":\"off\"}}",
+                "/Users/justinrich/.opencode/bin/opencode",
+                "--session",
+                "ses_e1a9e36acffe4CUysBYjci2BcT",
+                "--prompt",
+                "Carry out the frozen outcome dispatch plan-43e9594a."
+              ],
+              "cols": 200,
+              "created_ms": 1794849768660,
+              "cwd": "/Users/justinrich/Projects/holocron",
+              "die_with_parent": false,
+              "exit_code": null,
+              "finished_ms": null,
+              "foreground": {
+                "argv": [
+                  "/Users/justinrich/.opencode/bin/opencode",
+                  "--session",
+                  "ses_e1a9e36acffe4CUysBYjci2BcT",
+                  "--prompt",
+                  "Carry out the frozen outcome dispatch plan-43e9594a."
+                ],
+                "cwd": "/Users/justinrich/Projects/holocron",
+                "name": "opencode",
+                "pid": 5634
+              },
+              "identity": "ghostty",
+              "keep": false,
+              "labels": {
+                "kb_outcome_dispatch_id": "plan-43e9594a",
+                "kb_outcome_run_id": "exec-oc-hive-1114"
+              },
+              "name": "mcp-plan-tasks",
+              "notify": false,
+              "parent": "t25s",
+              "pid": 5634,
+              "reason": null,
+              "records": {
+                "ses_e1a9e36acffe4CUysBYjci2BcT": {
+                  "app": "opencode",
+                  "state": "working",
+                  "title": "Frozen outcome dispatch plan-43e9594a"
+                }
+              },
+              "reported": true,
+              "rm": false,
+              "rows": 120,
+              "screen": "exact",
+              "signal": null,
+              "state": "live",
+              "status": {
+                "app": "opencode",
+                "state": "working",
+                "title": "Frozen outcome dispatch plan-43e9594a"
+              },
+              "status_ms": 1794849769002,
+              "template": null,
+              "title": "OC | Frozen outcome dispatch plan-43e9594a",
+              "turn": 0
+            },
+            "effective_route": {
+              "provider": "openrouter",
+              "model": "xiaomi/mimo-v2.6-pro",
+              "effort": "thinking",
+              "agent": "build",
+              "native_session_id": "ses_e1a9e36acffe4CUysBYjci2BcT",
               "session_model": {
                 "id": "xiaomi/mimo-v2.6-pro",
                 "providerID": "openrouter",
@@ -41580,6 +42005,201 @@
               "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-tasks-1116-hiveonce/lifecycle/plan-817c0302/end.json",
               "sha256": "501c7ea3b9afca2879c6427478adbda3f3b9a9fcccc189a323bb447b5deaa94c"
             }
+          },
+          "plan-3ed47330": {
+            "phase": "running",
+            "dispatch": {
+              "agent": "trpc-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-3ed47330",
+              "kind": "reader",
+              "outcome_id": "oc-hive-delivers-once",
+              "parent": "t25v",
+              "role": "planner",
+              "run_id": "plan-tasks-1116-hiveonce",
+              "task_id": null,
+              "route": {
+                "effort": "thinking",
+                "harness": "opencode",
+                "model": "xiaomi/mimo-v2.6-pro",
+                "provider": "openrouter"
+              },
+              "worktree": "/Users/justinrich/Projects/holocron",
+              "attempt_notes": [],
+              "purpose": "cold-read-one-question",
+              "manifest": {
+                "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-tasks-1116-hiveonce/dispatch/plan-3ed47330/manifest.json",
+                "sha256": "be5526f440ad7392a70f51cd0cb9931a4983d524e5633574474abdbb110d6ac5"
+              }
+            },
+            "route": {
+              "ok": true,
+              "harness": "opencode",
+              "provider": "openrouter",
+              "model": "xiaomi/mimo-v2.6-pro",
+              "effort": "thinking",
+              "agent": "trpc-planner",
+              "source": "kb-config",
+              "role_guessed": false,
+              "index": 0,
+              "kind": "opencode",
+              "agent_args": [],
+              "system_prompt": {
+                "file": "/Users/justinrich/Projects/brain/agents/trpc-planner/agent.md"
+              },
+              "knowledge_graph": "/Users/justinrich/Projects/brain/.rosetta/docs/trpc/fact-graph.json",
+              "knowledge_graphs": [
+                "/Users/justinrich/Projects/brain/.rosetta/docs/trpc/fact-graph.json"
+              ],
+              "family": "xiaomi",
+              "role": "planner",
+              "base_index": 0,
+              "task_effort": 0,
+              "config_sha256": "02537cbb60e62835449785c9acc0ffb1958e3c38ead3104c6a7c7e25216faef8"
+            },
+            "exclusive_resources": [],
+            "reserved_at": "2026-11-16T17:36:22.813037Z",
+            "pane": "t299",
+            "identity": {
+              "agent": "trpc-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-3ed47330",
+              "kind": "reader",
+              "outcome_id": "oc-hive-delivers-once",
+              "parent": "t25v",
+              "role": "planner",
+              "run_id": "plan-tasks-1116-hiveonce",
+              "task_id": null,
+              "dispatch_dir": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-tasks-1116-hiveonce/dispatch/plan-3ed47330",
+              "hc_context": {
+                "core": {
+                  "id": "3cf8ba9589b002b467793460eaea3c23",
+                  "name": "justins-mbp-2"
+                },
+                "session": null,
+                "socket": null
+              },
+              "manifest": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-tasks-1116-hiveonce/dispatch/plan-3ed47330/manifest.json",
+              "manifest_sha256": "be5526f440ad7392a70f51cd0cb9931a4983d524e5633574474abdbb110d6ac5",
+              "pane": "t299",
+              "route": {
+                "effort": "thinking",
+                "harness": "opencode",
+                "model": "xiaomi/mimo-v2.6-pro",
+                "provider": "openrouter"
+              }
+            },
+            "manifest": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-tasks-1116-hiveonce/dispatch/plan-3ed47330/manifest.json",
+              "sha256": "be5526f440ad7392a70f51cd0cb9931a4983d524e5633574474abdbb110d6ac5"
+            },
+            "launch_observation": {
+              "address": "t299",
+              "argv": [
+                "/usr/bin/env",
+                "-u",
+                "XDG_CONFIG_HOME",
+                "-u",
+                "XDG_DATA_HOME",
+                "-u",
+                "XDG_STATE_HOME",
+                "-u",
+                "XDG_CACHE_HOME",
+                "-u",
+                "XDG_RUNTIME_DIR",
+                "-u",
+                "OPENCODE_CONFIG",
+                "-u",
+                "OPENCODE_CONFIG_CONTENT",
+                "-u",
+                "OPENCODE_CONFIG_DIR",
+                "-u",
+                "OPENCODE_DB",
+                "-u",
+                "OPENCODE_PASSWORD",
+                "-u",
+                "OPENCODE_SERVER_PASSWORD",
+                "-u",
+                "OPENCODE_SESSION_ID",
+                "-u",
+                "OPENCODE_DISABLE_PROJECT_CONFIG",
+                "-u",
+                "OPENCODE_CONFIG_PROJECT_DISABLE",
+                "-u",
+                "OPENCODE_TEST_HOME",
+                "-u",
+                "OPENCODE_PTY_HANDOFF",
+                "OPENCODE_CLI_CONFIG_CONTENT={\"tabs\":{\"mode\":\"off\"}}",
+                "/Users/justinrich/.opencode/bin/opencode",
+                "--session",
+                "ses_e1a9164c2ffeWOCZgOJsRqc5bk",
+                "--prompt",
+                "Carry out the frozen outcome dispatch plan-3ed47330."
+              ],
+              "cols": 200,
+              "created_ms": 1794850609203,
+              "cwd": "/Users/justinrich/Projects/holocron",
+              "die_with_parent": false,
+              "exit_code": null,
+              "finished_ms": null,
+              "foreground": {
+                "argv": [
+                  "/Users/justinrich/.opencode/bin/opencode",
+                  "--session",
+                  "ses_e1a9164c2ffeWOCZgOJsRqc5bk",
+                  "--prompt",
+                  "Carry out the frozen outcome dispatch plan-3ed47330."
+                ],
+                "cwd": "/Users/justinrich/Projects/holocron",
+                "name": "opencode",
+                "pid": 72748
+              },
+              "identity": "ghostty",
+              "keep": false,
+              "labels": {
+                "kb_outcome_dispatch_id": "plan-3ed47330",
+                "kb_outcome_run_id": "plan-tasks-1116-hiveonce"
+              },
+              "name": "trpc-plan-tasks",
+              "notify": false,
+              "parent": "t25v",
+              "pid": 72748,
+              "reason": null,
+              "records": {
+                "ses_e1a9164c2ffeWOCZgOJsRqc5bk": {
+                  "app": "opencode",
+                  "state": "working",
+                  "title": "Frozen outcome dispatch plan-3ed47330"
+                }
+              },
+              "reported": true,
+              "rm": false,
+              "rows": 120,
+              "screen": "exact",
+              "signal": null,
+              "state": "live",
+              "status": {
+                "app": "opencode",
+                "state": "working",
+                "title": "Frozen outcome dispatch plan-3ed47330"
+              },
+              "status_ms": 1794850610390,
+              "template": null,
+              "title": "OC | Frozen outcome dispatch plan-3ed47330",
+              "turn": 0
+            },
+            "effective_route": {
+              "provider": "openrouter",
+              "model": "xiaomi/mimo-v2.6-pro",
+              "effort": "thinking",
+              "agent": "build",
+              "native_session_id": "ses_e1a9164c2ffeWOCZgOJsRqc5bk",
+              "session_model": {
+                "id": "xiaomi/mimo-v2.6-pro",
+                "providerID": "openrouter",
+                "variant": "thinking"
+              }
+            }
           }
         },
         "availability": null,
@@ -42947,6 +43567,201 @@
               "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/deliveries/impl-wrt-001-12d4c0c0/sha256-7555eaadfd70a65963eac7669c759735a99f2ebb9f7e5e90e45f54e376797c48/delivery.json",
               "sha256": "379f0eb5440a9306be179a61cea1a71e1aacd4769eb4cc1cab367779a5c72365"
             }
+          },
+          "plan-c0f71a53": {
+            "phase": "running",
+            "dispatch": {
+              "agent": "cloudflare-workers-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-c0f71a53",
+              "kind": "proposal",
+              "outcome_id": "oc-library-writer",
+              "parent": "t25t",
+              "role": "planner",
+              "run_id": "exec-oc-library-writer-1116",
+              "task_id": null,
+              "route": {
+                "effort": "thinking",
+                "harness": "opencode",
+                "model": "xiaomi/mimo-v2.6-pro",
+                "provider": "openrouter"
+              },
+              "worktree": "/Users/justinrich/Projects/holocron",
+              "attempt_notes": [],
+              "purpose": "planning",
+              "manifest": {
+                "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/dispatch/plan-c0f71a53/manifest.json",
+                "sha256": "42cf2910e5cb589c54a2de8af6910fabd7d1bfd828aa700bc356fd738c700e2b"
+              }
+            },
+            "route": {
+              "ok": true,
+              "harness": "opencode",
+              "provider": "openrouter",
+              "model": "xiaomi/mimo-v2.6-pro",
+              "effort": "thinking",
+              "agent": "cloudflare-workers-planner",
+              "source": "kb-config",
+              "role_guessed": false,
+              "index": 0,
+              "kind": "opencode",
+              "agent_args": [],
+              "system_prompt": {
+                "file": "/Users/justinrich/Projects/brain/agents/cloudflare-workers-planner/agent.md"
+              },
+              "knowledge_graph": "/Users/justinrich/Projects/brain/.rosetta/docs/cloudflare-workers/fact-graph.json",
+              "knowledge_graphs": [
+                "/Users/justinrich/Projects/brain/.rosetta/docs/cloudflare-workers/fact-graph.json"
+              ],
+              "family": "xiaomi",
+              "role": "planner",
+              "base_index": 0,
+              "task_effort": 0,
+              "config_sha256": "02537cbb60e62835449785c9acc0ffb1958e3c38ead3104c6a7c7e25216faef8"
+            },
+            "exclusive_resources": [],
+            "reserved_at": "2026-11-16T17:22:36.610179Z",
+            "pane": "t290",
+            "identity": {
+              "agent": "cloudflare-workers-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-c0f71a53",
+              "kind": "proposal",
+              "outcome_id": "oc-library-writer",
+              "parent": "t25t",
+              "role": "planner",
+              "run_id": "exec-oc-library-writer-1116",
+              "task_id": null,
+              "dispatch_dir": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/dispatch/plan-c0f71a53",
+              "hc_context": {
+                "core": {
+                  "id": "3cf8ba9589b002b467793460eaea3c23",
+                  "name": "justins-mbp-2"
+                },
+                "session": null,
+                "socket": null
+              },
+              "manifest": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/dispatch/plan-c0f71a53/manifest.json",
+              "manifest_sha256": "42cf2910e5cb589c54a2de8af6910fabd7d1bfd828aa700bc356fd738c700e2b",
+              "pane": "t290",
+              "route": {
+                "effort": "thinking",
+                "harness": "opencode",
+                "model": "xiaomi/mimo-v2.6-pro",
+                "provider": "openrouter"
+              }
+            },
+            "manifest": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/dispatch/plan-c0f71a53/manifest.json",
+              "sha256": "42cf2910e5cb589c54a2de8af6910fabd7d1bfd828aa700bc356fd738c700e2b"
+            },
+            "launch_observation": {
+              "address": "t290",
+              "argv": [
+                "/usr/bin/env",
+                "-u",
+                "XDG_CONFIG_HOME",
+                "-u",
+                "XDG_DATA_HOME",
+                "-u",
+                "XDG_STATE_HOME",
+                "-u",
+                "XDG_CACHE_HOME",
+                "-u",
+                "XDG_RUNTIME_DIR",
+                "-u",
+                "OPENCODE_CONFIG",
+                "-u",
+                "OPENCODE_CONFIG_CONTENT",
+                "-u",
+                "OPENCODE_CONFIG_DIR",
+                "-u",
+                "OPENCODE_DB",
+                "-u",
+                "OPENCODE_PASSWORD",
+                "-u",
+                "OPENCODE_SERVER_PASSWORD",
+                "-u",
+                "OPENCODE_SESSION_ID",
+                "-u",
+                "OPENCODE_DISABLE_PROJECT_CONFIG",
+                "-u",
+                "OPENCODE_CONFIG_PROJECT_DISABLE",
+                "-u",
+                "OPENCODE_TEST_HOME",
+                "-u",
+                "OPENCODE_PTY_HANDOFF",
+                "OPENCODE_CLI_CONFIG_CONTENT={\"tabs\":{\"mode\":\"off\"}}",
+                "/Users/justinrich/.opencode/bin/opencode",
+                "--session",
+                "ses_e1a9e0382ffeTzzUrwSmGHQZWP",
+                "--prompt",
+                "Carry out the frozen outcome dispatch plan-c0f71a53."
+              ],
+              "cols": 200,
+              "created_ms": 1794849781762,
+              "cwd": "/Users/justinrich/Projects/holocron",
+              "die_with_parent": false,
+              "exit_code": null,
+              "finished_ms": null,
+              "foreground": {
+                "argv": [
+                  "/Users/justinrich/.opencode/bin/opencode",
+                  "--session",
+                  "ses_e1a9e0382ffeTzzUrwSmGHQZWP",
+                  "--prompt",
+                  "Carry out the frozen outcome dispatch plan-c0f71a53."
+                ],
+                "cwd": "/Users/justinrich/Projects/holocron",
+                "name": "opencode",
+                "pid": 7644
+              },
+              "identity": "ghostty",
+              "keep": false,
+              "labels": {
+                "kb_outcome_dispatch_id": "plan-c0f71a53",
+                "kb_outcome_run_id": "exec-oc-library-writer-1116"
+              },
+              "name": "cloudflare-plan-tasks-2",
+              "notify": false,
+              "parent": "t25t",
+              "pid": 7644,
+              "reason": null,
+              "records": {
+                "ses_e1a9e0382ffeTzzUrwSmGHQZWP": {
+                  "app": "opencode",
+                  "state": "working",
+                  "title": "Frozen outcome dispatch plan-c0f71a53"
+                }
+              },
+              "reported": true,
+              "rm": false,
+              "rows": 120,
+              "screen": "exact",
+              "signal": null,
+              "state": "live",
+              "status": {
+                "app": "opencode",
+                "state": "working",
+                "title": "Frozen outcome dispatch plan-c0f71a53"
+              },
+              "status_ms": 1794849782083,
+              "template": null,
+              "title": "OC | Frozen outcome dispatch plan-c0f71a53",
+              "turn": 0
+            },
+            "effective_route": {
+              "provider": "openrouter",
+              "model": "xiaomi/mimo-v2.6-pro",
+              "effort": "thinking",
+              "agent": "build",
+              "native_session_id": "ses_e1a9e0382ffeTzzUrwSmGHQZWP",
+              "session_model": {
+                "id": "xiaomi/mimo-v2.6-pro",
+                "providerID": "openrouter",
+                "variant": "thinking"
+              }
+            }
           }
         },
         "availability": null,
@@ -42962,9 +43777,9 @@
       }
     },
     "live_runs": [
-      "plan-tasks-1116-hiveonce",
       "exec-oc-hive-1114",
-      "exec-oc-library-writer-1116"
+      "exec-oc-library-writer-1116",
+      "plan-tasks-1116-hiveonce"
     ]
   },
   "x-owner-channel": {

@@ -1,0 +1,916 @@
+{
+  "schema": "kb-outcome-plan-findings/v1",
+  "outcome_id": "oc-hive-delivers-once",
+  "state_revision": 411,
+  "recorded_at": "2026-11-16",
+  "source": "proof.py planning-check on the staged plan, after the one reconciliation round",
+  "counts_by_category": {
+    "OBLIGATION_COVERAGE_MISSING": 16,
+    "POSITIVE_EXAMPLE_MISSING": 39,
+    "SCENARIO_FLOOR": 61,
+    "FLOW_PROOF_UNOWNED": 15,
+    "SURFACE_POLICY_MISMATCH": 11,
+    "FLOW_PROOF_MISMATCH": 2,
+    "Missing": 1,
+    "Gate": 1
+  },
+  "counts_by_class": {
+    "predecessor": 16,
+    "contract": 128,
+    "advisory": 2
+  },
+  "why_the_plan_is_still_safe_to_run": "The state writer accepted the plan with no dropped tasks, no uncovered criteria and no tag reports: every task's scope, acceptance criteria, covers, depends_on, effort and route are complete and consistent, and all 9 gate steps and 9 criteria are exercised. None of these findings changes what is being built. They are proof-quality defects inside the records (how a test must observe, and which flow owns it) and one missing planning artifact; each travels with its task to its reviewer, who judges it against that task's contract.",
+  "required_before_these_proofs_are_believed": "The 61 SCENARIO_FLOOR rows are the serious class: a scenario a stub could satisfy proves nothing. They must be repaired in the contract before the affected acceptance criteria are treated as proven - the review and finish gates are where an un-repaired one shows up.",
+  "revise_flow": {
+    "route": "publication-revise (outcome_run.py publish-plan, action revise) - the same flow oc-hive-on-inference1 and oc-library-writer are using",
+    "per_category_fix": {
+      "SCENARIO_FLOOR": "Tighten the requirement_contract scenario so a stub cannot satisfy it: a resolvable start_ref or concrete start_state, a seed_method from the allowed list, must_observe anchors with a count/literal/value, a must_not_observe empty signature, and a would_fail_if naming a disconnect/stub/empty/mock/static condition.",
+      "POSITIVE_EXAMPLE_MISSING": "Add positive_example to each requirement's verify: the input that makes it pass.",
+      "FLOW_PROOF_UNOWNED": "Give the flow's primary acceptance-criterion proof the field it lacks (surface_policy), exactly as the locked flow states it.",
+      "FLOW_PROOF_MISMATCH": "Make the acceptance-criterion proof byte-exact with the locked flow it owns (test_file, verify).",
+      "SURFACE_POLICY_MISMATCH": "Point the acceptance-criterion proof at the locked flow's surface_policy file.",
+      "OBLIGATION_COVERAGE_MISSING": "Derive one integration obligation per locked flow: flow_ref the flow, available_after the tasks that exercise it, completion_rule the flow's locked command, owner_bindings its run command. For IO-WLB-001-DELIVERY-READ and IO-WLB-002-REVISION-READ, add the sibling exercising task ids to available_after.",
+      "Missing": "Bind the independent 115-point rubric artifact (scores per task, bound to the plan digest) in proof.planning.rubric.",
+      "Gate": "Retain the gate dry-run ledger (one record per literal gate step plus first contact) in proof.planning.dry_run_dir."
+    },
+    "note": "A revise must carry each corrected task record whole, with its flow bindings; do not edit a record by hand. 144 of 146 rows are contract or predecessor fixes; 2 are advisory artifacts."
+  },
+  "findings": [
+    {
+      "task": null,
+      "category": "OBLIGATION_COVERAGE_MISSING",
+      "class": "predecessor",
+      "finding": "OBLIGATION_COVERAGE_MISSING: locked flow FLOW-HIVE02-delivery-lands-whole is not covered: no integration obligation names it; its exercising tasks are ['ADR-001', 'MDL-001', 'WLB-001'] Repair: derive one integration obligation with flow_ref 'FLOW-HIVE02-delivery-lands-whole', available_after ['ADR-001', 'MDL-001', 'WLB-001'], owner binding = the flow's run_cmd"
+    },
+    {
+      "task": null,
+      "category": "OBLIGATION_COVERAGE_MISSING",
+      "class": "predecessor",
+      "finding": "OBLIGATION_COVERAGE_MISSING: locked flow FLOW-HIVE02-lands-whole is not covered: no integration obligation names it; its exercising tasks are ['ADR-001', 'MDL-001', 'WLB-001'] Repair: derive one integration obligation with flow_ref 'FLOW-HIVE02-lands-whole', available_after ['ADR-001', 'MDL-001', 'WLB-001'], owner binding = the flow's run_cmd"
+    },
+    {
+      "task": null,
+      "category": "OBLIGATION_COVERAGE_MISSING",
+      "class": "predecessor",
+      "finding": "OBLIGATION_COVERAGE_MISSING: locked flow FLOW-HIVE02-named-refusals is not covered: no integration obligation names it; its exercising tasks are ['ADR-004', 'MDL-002'] Repair: derive one integration obligation with flow_ref 'FLOW-HIVE02-named-refusals', available_after ['ADR-004', 'MDL-002'], owner binding = the flow's run_cmd"
+    },
+    {
+      "task": null,
+      "category": "OBLIGATION_COVERAGE_MISSING",
+      "class": "predecessor",
+      "finding": "OBLIGATION_COVERAGE_MISSING: locked flow FLOW-HIVE02-revision-owner is not covered: no integration obligation names it; its exercising tasks are ['ADR-002', 'MDL-004', 'WLB-002'] Repair: derive one integration obligation with flow_ref 'FLOW-HIVE02-revision-owner', available_after ['ADR-002', 'MDL-004', 'WLB-002'], owner binding = the flow's run_cmd"
+    },
+    {
+      "task": null,
+      "category": "OBLIGATION_COVERAGE_MISSING",
+      "class": "predecessor",
+      "finding": "OBLIGATION_COVERAGE_MISSING: locked flow FLOW-HIVE02-revision-owner-check is not covered: no integration obligation names it; its exercising tasks are ['ADR-002', 'MDL-004'] Repair: derive one integration obligation with flow_ref 'FLOW-HIVE02-revision-owner-check', available_after ['ADR-002', 'MDL-004'], owner binding = the flow's run_cmd"
+    },
+    {
+      "task": null,
+      "category": "OBLIGATION_COVERAGE_MISSING",
+      "class": "predecessor",
+      "finding": "OBLIGATION_COVERAGE_MISSING: locked flow FLOW-HIVE02-revision-replaces is not covered: no integration obligation names it; its exercising tasks are ['ADR-002', 'MDL-004', 'WLB-002'] Repair: derive one integration obligation with flow_ref 'FLOW-HIVE02-revision-replaces', available_after ['ADR-002', 'MDL-004', 'WLB-002'], owner binding = the flow's run_cmd"
+    },
+    {
+      "task": null,
+      "category": "OBLIGATION_COVERAGE_MISSING",
+      "class": "predecessor",
+      "finding": "OBLIGATION_COVERAGE_MISSING: locked flow FLOW-HIVE02-wait-offline is not covered: no integration obligation names it; its exercising tasks are ['HOUT-001'] Repair: derive one integration obligation with flow_ref 'FLOW-HIVE02-wait-offline', available_after ['HOUT-001'], owner binding = the flow's run_cmd"
+    },
+    {
+      "task": null,
+      "category": "OBLIGATION_COVERAGE_MISSING",
+      "class": "predecessor",
+      "finding": "OBLIGATION_COVERAGE_MISSING: locked flow FLOW-HIVE02-web-library-read is not covered: obligation 'IO-WLB-001-DELIVERY-READ' lacks ['ADR-001', 'MDL-001'] in available_after; its exercising tasks are ['ADR-001', 'MDL-001', 'WLB-001'] Repair: derive one integration obligation with flow_ref 'FLOW-HIVE02-web-library-read', available_after ['ADR-001', 'MDL-001', 'WLB-001'], owner binding = the flow's run_cmd"
+    },
+    {
+      "task": null,
+      "category": "OBLIGATION_COVERAGE_MISSING",
+      "class": "predecessor",
+      "finding": "OBLIGATION_COVERAGE_MISSING: locked flow FLOW-HIVE02-web-revision-read is not covered: obligation 'IO-WLB-002-REVISION-READ' lacks ['ADR-002', 'MDL-004'] in available_after; its exercising tasks are ['ADR-002', 'MDL-004', 'WLB-002'] Repair: derive one integration obligation with flow_ref 'FLOW-HIVE02-web-revision-read', available_after ['ADR-002', 'MDL-004', 'WLB-002'], owner binding = the flow's run_cmd"
+    },
+    {
+      "task": null,
+      "category": "OBLIGATION_COVERAGE_MISSING",
+      "class": "predecessor",
+      "finding": "OBLIGATION_COVERAGE_MISSING: locked flow FLOW-HIVE03-exactly-once is not covered: no integration obligation names it; its exercising tasks are ['ADR-003', 'HOUT-002', 'MDL-003'] Repair: derive one integration obligation with flow_ref 'FLOW-HIVE03-exactly-once', available_after ['ADR-003', 'HOUT-002', 'MDL-003'], owner binding = the flow's run_cmd"
+    },
+    {
+      "task": null,
+      "category": "OBLIGATION_COVERAGE_MISSING",
+      "class": "predecessor",
+      "finding": "OBLIGATION_COVERAGE_MISSING: locked flow FLOW-HIVE03-exactly-once-retry is not covered: no integration obligation names it; its exercising tasks are ['ADR-003', 'HOUT-002', 'MDL-003'] Repair: derive one integration obligation with flow_ref 'FLOW-HIVE03-exactly-once-retry', available_after ['ADR-003', 'HOUT-002', 'MDL-003'], owner binding = the flow's run_cmd"
+    },
+    {
+      "task": null,
+      "category": "OBLIGATION_COVERAGE_MISSING",
+      "class": "predecessor",
+      "finding": "OBLIGATION_COVERAGE_MISSING: locked flow FLOW-HIVE03-operator-read is not covered: no integration obligation names it; its exercising tasks are ['HOUT-003'] Repair: derive one integration obligation with flow_ref 'FLOW-HIVE03-operator-read', available_after ['HOUT-003'], owner binding = the flow's run_cmd"
+    },
+    {
+      "task": null,
+      "category": "OBLIGATION_COVERAGE_MISSING",
+      "class": "predecessor",
+      "finding": "OBLIGATION_COVERAGE_MISSING: locked flow FLOW-HIVE03-retry-no-double is not covered: no integration obligation names it; its exercising tasks are ['ADR-003', 'HOUT-002', 'MDL-003'] Repair: derive one integration obligation with flow_ref 'FLOW-HIVE03-retry-no-double', available_after ['ADR-003', 'HOUT-002', 'MDL-003'], owner binding = the flow's run_cmd"
+    },
+    {
+      "task": null,
+      "category": "OBLIGATION_COVERAGE_MISSING",
+      "class": "predecessor",
+      "finding": "OBLIGATION_COVERAGE_MISSING: locked flow FLOW-HIVE03-revoked-and-other-client is not covered: no integration obligation names it; its exercising tasks are ['ADR-005', 'HOUT-003', 'MDL-003'] Repair: derive one integration obligation with flow_ref 'FLOW-HIVE03-revoked-and-other-client', available_after ['ADR-005', 'HOUT-003', 'MDL-003'], owner binding = the flow's run_cmd"
+    },
+    {
+      "task": null,
+      "category": "OBLIGATION_COVERAGE_MISSING",
+      "class": "predecessor",
+      "finding": "OBLIGATION_COVERAGE_MISSING: locked flow FLOW-HIVE03-revoked-key is not covered: no integration obligation names it; its exercising tasks are ['ADR-005', 'HOUT-003', 'MDL-003'] Repair: derive one integration obligation with flow_ref 'FLOW-HIVE03-revoked-key', available_after ['ADR-005', 'HOUT-003', 'MDL-003'], owner binding = the flow's run_cmd"
+    },
+    {
+      "task": null,
+      "category": "OBLIGATION_COVERAGE_MISSING",
+      "class": "predecessor",
+      "finding": "OBLIGATION_COVERAGE_MISSING: locked flow FLOW-HIVE03-revoked-readable is not covered: no integration obligation names it; its exercising tasks are ['ADR-005', 'HOUT-003', 'MDL-003'] Repair: derive one integration obligation with flow_ref 'FLOW-HIVE03-revoked-readable', available_after ['ADR-005', 'HOUT-003', 'MDL-003'], owner binding = the flow's run_cmd"
+    },
+    {
+      "task": "HOUT-001",
+      "category": "POSITIVE_EXAMPLE_MISSING",
+      "class": "contract",
+      "finding": "POSITIVE_EXAMPLE_MISSING: HOUT-001/AC-1 verify has no positive_example (the input that makes it pass)"
+    },
+    {
+      "task": "HOUT-001",
+      "category": "POSITIVE_EXAMPLE_MISSING",
+      "class": "contract",
+      "finding": "POSITIVE_EXAMPLE_MISSING: HOUT-001/AC-2 verify has no positive_example (the input that makes it pass)"
+    },
+    {
+      "task": "HOUT-002",
+      "category": "POSITIVE_EXAMPLE_MISSING",
+      "class": "contract",
+      "finding": "POSITIVE_EXAMPLE_MISSING: HOUT-002/AC-1 verify has no positive_example (the input that makes it pass)"
+    },
+    {
+      "task": "HOUT-003",
+      "category": "POSITIVE_EXAMPLE_MISSING",
+      "class": "contract",
+      "finding": "POSITIVE_EXAMPLE_MISSING: HOUT-003/AC-1 verify has no positive_example (the input that makes it pass)"
+    },
+    {
+      "task": "HOUT-003",
+      "category": "POSITIVE_EXAMPLE_MISSING",
+      "class": "contract",
+      "finding": "POSITIVE_EXAMPLE_MISSING: HOUT-003/AC-2 verify has no positive_example (the input that makes it pass)"
+    },
+    {
+      "task": "MDL-001",
+      "category": "POSITIVE_EXAMPLE_MISSING",
+      "class": "contract",
+      "finding": "POSITIVE_EXAMPLE_MISSING: MDL-001/AC-1 verify has no positive_example (the input that makes it pass)"
+    },
+    {
+      "task": "MDL-001",
+      "category": "POSITIVE_EXAMPLE_MISSING",
+      "class": "contract",
+      "finding": "POSITIVE_EXAMPLE_MISSING: MDL-001/AC-2 verify has no positive_example (the input that makes it pass)"
+    },
+    {
+      "task": "MDL-001",
+      "category": "POSITIVE_EXAMPLE_MISSING",
+      "class": "contract",
+      "finding": "POSITIVE_EXAMPLE_MISSING: MDL-001/TC-1 verify has no positive_example (the input that makes it pass)"
+    },
+    {
+      "task": "MDL-001",
+      "category": "POSITIVE_EXAMPLE_MISSING",
+      "class": "contract",
+      "finding": "POSITIVE_EXAMPLE_MISSING: MDL-001/TC-2 verify has no positive_example (the input that makes it pass)"
+    },
+    {
+      "task": "MDL-002",
+      "category": "POSITIVE_EXAMPLE_MISSING",
+      "class": "contract",
+      "finding": "POSITIVE_EXAMPLE_MISSING: MDL-002/AC-1 verify has no positive_example (the input that makes it pass)"
+    },
+    {
+      "task": "MDL-002",
+      "category": "POSITIVE_EXAMPLE_MISSING",
+      "class": "contract",
+      "finding": "POSITIVE_EXAMPLE_MISSING: MDL-002/TC-1 verify has no positive_example (the input that makes it pass)"
+    },
+    {
+      "task": "MDL-002",
+      "category": "POSITIVE_EXAMPLE_MISSING",
+      "class": "contract",
+      "finding": "POSITIVE_EXAMPLE_MISSING: MDL-002/TC-2 verify has no positive_example (the input that makes it pass)"
+    },
+    {
+      "task": "MDL-002",
+      "category": "POSITIVE_EXAMPLE_MISSING",
+      "class": "contract",
+      "finding": "POSITIVE_EXAMPLE_MISSING: MDL-002/TC-3 verify has no positive_example (the input that makes it pass)"
+    },
+    {
+      "task": "MDL-003",
+      "category": "POSITIVE_EXAMPLE_MISSING",
+      "class": "contract",
+      "finding": "POSITIVE_EXAMPLE_MISSING: MDL-003/AC-1 verify has no positive_example (the input that makes it pass)"
+    },
+    {
+      "task": "MDL-003",
+      "category": "POSITIVE_EXAMPLE_MISSING",
+      "class": "contract",
+      "finding": "POSITIVE_EXAMPLE_MISSING: MDL-003/AC-2 verify has no positive_example (the input that makes it pass)"
+    },
+    {
+      "task": "MDL-003",
+      "category": "POSITIVE_EXAMPLE_MISSING",
+      "class": "contract",
+      "finding": "POSITIVE_EXAMPLE_MISSING: MDL-003/AC-3 verify has no positive_example (the input that makes it pass)"
+    },
+    {
+      "task": "MDL-003",
+      "category": "POSITIVE_EXAMPLE_MISSING",
+      "class": "contract",
+      "finding": "POSITIVE_EXAMPLE_MISSING: MDL-003/AC-4 verify has no positive_example (the input that makes it pass)"
+    },
+    {
+      "task": "MDL-003",
+      "category": "POSITIVE_EXAMPLE_MISSING",
+      "class": "contract",
+      "finding": "POSITIVE_EXAMPLE_MISSING: MDL-003/TC-1 verify has no positive_example (the input that makes it pass)"
+    },
+    {
+      "task": "MDL-003",
+      "category": "POSITIVE_EXAMPLE_MISSING",
+      "class": "contract",
+      "finding": "POSITIVE_EXAMPLE_MISSING: MDL-003/TC-2 verify has no positive_example (the input that makes it pass)"
+    },
+    {
+      "task": "MDL-004",
+      "category": "POSITIVE_EXAMPLE_MISSING",
+      "class": "contract",
+      "finding": "POSITIVE_EXAMPLE_MISSING: MDL-004/AC-1 verify has no positive_example (the input that makes it pass)"
+    },
+    {
+      "task": "MDL-004",
+      "category": "POSITIVE_EXAMPLE_MISSING",
+      "class": "contract",
+      "finding": "POSITIVE_EXAMPLE_MISSING: MDL-004/AC-2 verify has no positive_example (the input that makes it pass)"
+    },
+    {
+      "task": "MDL-004",
+      "category": "POSITIVE_EXAMPLE_MISSING",
+      "class": "contract",
+      "finding": "POSITIVE_EXAMPLE_MISSING: MDL-004/TC-1 verify has no positive_example (the input that makes it pass)"
+    },
+    {
+      "task": "MDL-004",
+      "category": "POSITIVE_EXAMPLE_MISSING",
+      "class": "contract",
+      "finding": "POSITIVE_EXAMPLE_MISSING: MDL-004/TC-2 verify has no positive_example (the input that makes it pass)"
+    },
+    {
+      "task": "ADR-001",
+      "category": "POSITIVE_EXAMPLE_MISSING",
+      "class": "contract",
+      "finding": "POSITIVE_EXAMPLE_MISSING: ADR-001/AC-1 verify has no positive_example (the input that makes it pass)"
+    },
+    {
+      "task": "ADR-001",
+      "category": "POSITIVE_EXAMPLE_MISSING",
+      "class": "contract",
+      "finding": "POSITIVE_EXAMPLE_MISSING: ADR-001/AC-2 verify has no positive_example (the input that makes it pass)"
+    },
+    {
+      "task": "ADR-001",
+      "category": "POSITIVE_EXAMPLE_MISSING",
+      "class": "contract",
+      "finding": "POSITIVE_EXAMPLE_MISSING: ADR-001/TC-1 verify has no positive_example (the input that makes it pass)"
+    },
+    {
+      "task": "ADR-002",
+      "category": "POSITIVE_EXAMPLE_MISSING",
+      "class": "contract",
+      "finding": "POSITIVE_EXAMPLE_MISSING: ADR-002/AC-1 verify has no positive_example (the input that makes it pass)"
+    },
+    {
+      "task": "ADR-002",
+      "category": "POSITIVE_EXAMPLE_MISSING",
+      "class": "contract",
+      "finding": "POSITIVE_EXAMPLE_MISSING: ADR-002/AC-2 verify has no positive_example (the input that makes it pass)"
+    },
+    {
+      "task": "ADR-002",
+      "category": "POSITIVE_EXAMPLE_MISSING",
+      "class": "contract",
+      "finding": "POSITIVE_EXAMPLE_MISSING: ADR-002/TC-1 verify has no positive_example (the input that makes it pass)"
+    },
+    {
+      "task": "ADR-003",
+      "category": "POSITIVE_EXAMPLE_MISSING",
+      "class": "contract",
+      "finding": "POSITIVE_EXAMPLE_MISSING: ADR-003/AC-1 verify has no positive_example (the input that makes it pass)"
+    },
+    {
+      "task": "ADR-003",
+      "category": "POSITIVE_EXAMPLE_MISSING",
+      "class": "contract",
+      "finding": "POSITIVE_EXAMPLE_MISSING: ADR-003/AC-2 verify has no positive_example (the input that makes it pass)"
+    },
+    {
+      "task": "ADR-003",
+      "category": "POSITIVE_EXAMPLE_MISSING",
+      "class": "contract",
+      "finding": "POSITIVE_EXAMPLE_MISSING: ADR-003/AC-3 verify has no positive_example (the input that makes it pass)"
+    },
+    {
+      "task": "ADR-003",
+      "category": "POSITIVE_EXAMPLE_MISSING",
+      "class": "contract",
+      "finding": "POSITIVE_EXAMPLE_MISSING: ADR-003/TC-1 verify has no positive_example (the input that makes it pass)"
+    },
+    {
+      "task": "ADR-004",
+      "category": "POSITIVE_EXAMPLE_MISSING",
+      "class": "contract",
+      "finding": "POSITIVE_EXAMPLE_MISSING: ADR-004/AC-1 verify has no positive_example (the input that makes it pass)"
+    },
+    {
+      "task": "ADR-004",
+      "category": "POSITIVE_EXAMPLE_MISSING",
+      "class": "contract",
+      "finding": "POSITIVE_EXAMPLE_MISSING: ADR-004/AC-2 verify has no positive_example (the input that makes it pass)"
+    },
+    {
+      "task": "ADR-004",
+      "category": "POSITIVE_EXAMPLE_MISSING",
+      "class": "contract",
+      "finding": "POSITIVE_EXAMPLE_MISSING: ADR-004/TC-1 verify has no positive_example (the input that makes it pass)"
+    },
+    {
+      "task": "ADR-005",
+      "category": "POSITIVE_EXAMPLE_MISSING",
+      "class": "contract",
+      "finding": "POSITIVE_EXAMPLE_MISSING: ADR-005/AC-1 verify has no positive_example (the input that makes it pass)"
+    },
+    {
+      "task": "ADR-005",
+      "category": "POSITIVE_EXAMPLE_MISSING",
+      "class": "contract",
+      "finding": "POSITIVE_EXAMPLE_MISSING: ADR-005/AC-2 verify has no positive_example (the input that makes it pass)"
+    },
+    {
+      "task": "ADR-005",
+      "category": "POSITIVE_EXAMPLE_MISSING",
+      "class": "contract",
+      "finding": "POSITIVE_EXAMPLE_MISSING: ADR-005/TC-1 verify has no positive_example (the input that makes it pass)"
+    },
+    {
+      "task": "HOUT-001",
+      "category": "SCENARIO_FLOOR",
+      "class": "contract",
+      "finding": "SCENARIO_FLOOR: HOUT-001/AC-1: FIXTURE_UNRESOLVED (HIGH): case[0]: start_ref 'hive_offline_one_topic' not found in the shared fixtures map"
+    },
+    {
+      "task": "HOUT-001",
+      "category": "SCENARIO_FLOOR",
+      "class": "contract",
+      "finding": "SCENARIO_FLOOR: HOUT-001/AC-1: START_STATE_EMPTY (HIGH): case[0]: start_state must describe a concrete pre-state (records/description) or a resolvable start_ref"
+    },
+    {
+      "task": "HOUT-001",
+      "category": "SCENARIO_FLOOR",
+      "class": "contract",
+      "finding": "SCENARIO_FLOOR: HOUT-001/AC-1: SEED_MISSING (HIGH): case[0]: seed_method must be one of ['cli', 'migration_fixture', 'public_api', 'recorded_external', 'ui_flow']"
+    },
+    {
+      "task": "HOUT-001",
+      "category": "SCENARIO_FLOOR",
+      "class": "contract",
+      "finding": "SCENARIO_FLOOR: HOUT-001/AC-1: WEAK_ORACLE (CRITICAL): case[0]: must_observe 'the deliveryId in the deliveries list' has no concrete anchor (count/literal/value); a static shell satisfies it"
+    },
+    {
+      "task": "HOUT-001",
+      "category": "SCENARIO_FLOOR",
+      "class": "contract",
+      "finding": "SCENARIO_FLOOR: HOUT-001/AC-2: NEG_CONTROL_WEAK (HIGH): would_fail_if should name a disconnect/stub/empty/mock/static condition"
+    },
+    {
+      "task": "HOUT-001",
+      "category": "SCENARIO_FLOOR",
+      "class": "contract",
+      "finding": "SCENARIO_FLOOR: HOUT-001/AC-2: FIXTURE_UNRESOLVED (HIGH): case[0]: start_ref 'hive_offline_one_topic' not found in the shared fixtures map"
+    },
+    {
+      "task": "HOUT-001",
+      "category": "SCENARIO_FLOOR",
+      "class": "contract",
+      "finding": "SCENARIO_FLOOR: HOUT-001/AC-2: START_STATE_EMPTY (HIGH): case[0]: start_state must describe a concrete pre-state (records/description) or a resolvable start_ref"
+    },
+    {
+      "task": "HOUT-001",
+      "category": "SCENARIO_FLOOR",
+      "class": "contract",
+      "finding": "SCENARIO_FLOOR: HOUT-001/AC-2: SEED_MISSING (HIGH): case[0]: seed_method must be one of ['cli', 'migration_fixture', 'public_api', 'recorded_external', 'ui_flow']"
+    },
+    {
+      "task": "HOUT-002",
+      "category": "SCENARIO_FLOOR",
+      "class": "contract",
+      "finding": "SCENARIO_FLOOR: HOUT-002/AC-1: FIXTURE_UNRESOLVED (HIGH): case[0]: start_ref 'hive_one_delivery_dropped_confirmation' not found in the shared fixtures map"
+    },
+    {
+      "task": "HOUT-002",
+      "category": "SCENARIO_FLOOR",
+      "class": "contract",
+      "finding": "SCENARIO_FLOOR: HOUT-002/AC-1: START_STATE_EMPTY (HIGH): case[0]: start_state must describe a concrete pre-state (records/description) or a resolvable start_ref"
+    },
+    {
+      "task": "HOUT-002",
+      "category": "SCENARIO_FLOOR",
+      "class": "contract",
+      "finding": "SCENARIO_FLOOR: HOUT-002/AC-1: SEED_MISSING (HIGH): case[0]: seed_method must be one of ['cli', 'migration_fixture', 'public_api', 'recorded_external', 'ui_flow']"
+    },
+    {
+      "task": "HOUT-002",
+      "category": "SCENARIO_FLOOR",
+      "class": "contract",
+      "finding": "SCENARIO_FLOOR: HOUT-002/AC-1: NEG_OBSERVE_WEAK (HIGH): case[0]: must_not_observe should include the empty/start signature (e.g. '(0)', 'empty')"
+    },
+    {
+      "task": "HOUT-003",
+      "category": "SCENARIO_FLOOR",
+      "class": "contract",
+      "finding": "SCENARIO_FLOOR: HOUT-003/AC-1: FIXTURE_UNRESOLVED (HIGH): case[0]: start_ref 'hive_two_deliveries_one_failed_one_unreachable' not found in the shared fixtures map"
+    },
+    {
+      "task": "HOUT-003",
+      "category": "SCENARIO_FLOOR",
+      "class": "contract",
+      "finding": "SCENARIO_FLOOR: HOUT-003/AC-1: START_STATE_EMPTY (HIGH): case[0]: start_state must describe a concrete pre-state (records/description) or a resolvable start_ref"
+    },
+    {
+      "task": "HOUT-003",
+      "category": "SCENARIO_FLOOR",
+      "class": "contract",
+      "finding": "SCENARIO_FLOOR: HOUT-003/AC-1: SEED_MISSING (HIGH): case[0]: seed_method must be one of ['cli', 'migration_fixture', 'public_api', 'recorded_external', 'ui_flow']"
+    },
+    {
+      "task": "HOUT-003",
+      "category": "SCENARIO_FLOOR",
+      "class": "contract",
+      "finding": "SCENARIO_FLOOR: HOUT-003/AC-1: WEAK_ORACLE (CRITICAL): case[0]: must_observe 'two rows each with a non-null reason' has no concrete anchor (count/literal/value); a static shell satisfies it"
+    },
+    {
+      "task": "HOUT-003",
+      "category": "SCENARIO_FLOOR",
+      "class": "contract",
+      "finding": "SCENARIO_FLOOR: HOUT-003/AC-1: WEAK_ORACLE (CRITICAL): case[0]: must_observe \"each reasonDetail equal to one of the classifier's class names\" has no concrete anchor (count/literal/value); a static shell satisfies it"
+    },
+    {
+      "task": "HOUT-003",
+      "category": "SCENARIO_FLOOR",
+      "class": "contract",
+      "finding": "SCENARIO_FLOOR: HOUT-003/AC-2: NEG_CONTROL_WEAK (HIGH): would_fail_if should name a disconnect/stub/empty/mock/static condition"
+    },
+    {
+      "task": "HOUT-003",
+      "category": "SCENARIO_FLOOR",
+      "class": "contract",
+      "finding": "SCENARIO_FLOOR: HOUT-003/AC-2: FIXTURE_UNRESOLVED (HIGH): case[0]: start_ref 'hive_revoked_key_second_client_live' not found in the shared fixtures map"
+    },
+    {
+      "task": "HOUT-003",
+      "category": "SCENARIO_FLOOR",
+      "class": "contract",
+      "finding": "SCENARIO_FLOOR: HOUT-003/AC-2: START_STATE_EMPTY (HIGH): case[0]: start_state must describe a concrete pre-state (records/description) or a resolvable start_ref"
+    },
+    {
+      "task": "HOUT-003",
+      "category": "SCENARIO_FLOOR",
+      "class": "contract",
+      "finding": "SCENARIO_FLOOR: HOUT-003/AC-2: SEED_MISSING (HIGH): case[0]: seed_method must be one of ['cli', 'migration_fixture', 'public_api', 'recorded_external', 'ui_flow']"
+    },
+    {
+      "task": "HOUT-003",
+      "category": "SCENARIO_FLOOR",
+      "class": "contract",
+      "finding": "SCENARIO_FLOOR: HOUT-003/AC-2: WEAK_ORACLE (CRITICAL): case[0]: must_observe 'each reasonDetail is a class name' has no concrete anchor (count/literal/value); a static shell satisfies it"
+    },
+    {
+      "task": "ADR-001",
+      "category": "SCENARIO_FLOOR",
+      "class": "contract",
+      "finding": "SCENARIO_FLOOR: ADR-001/AC-1: NEG_OBSERVE_WEAK (HIGH): case[0]: must_not_observe should include the empty/start signature (e.g. '(0)', 'empty')"
+    },
+    {
+      "task": "ADR-001",
+      "category": "SCENARIO_FLOOR",
+      "class": "contract",
+      "finding": "SCENARIO_FLOOR: ADR-001/AC-2: NEG_CONTROL_WEAK (HIGH): would_fail_if should name a disconnect/stub/empty/mock/static condition"
+    },
+    {
+      "task": "ADR-001",
+      "category": "SCENARIO_FLOOR",
+      "class": "contract",
+      "finding": "SCENARIO_FLOOR: ADR-001/AC-2: WEAK_ORACLE (CRITICAL): case[0]: must_observe 'the response is a named refusal (SAVE_FAILED)' has no concrete anchor (count/literal/value); a static shell satisfies it"
+    },
+    {
+      "task": "ADR-001",
+      "category": "SCENARIO_FLOOR",
+      "class": "contract",
+      "finding": "SCENARIO_FLOOR: ADR-001/AC-2: WEAK_ORACLE (CRITICAL): case[0]: must_observe 'no documents row exists for the attempted delivery' has no concrete anchor (count/literal/value); a static shell satisfies it"
+    },
+    {
+      "task": "ADR-001",
+      "category": "SCENARIO_FLOOR",
+      "class": "contract",
+      "finding": "SCENARIO_FLOOR: ADR-001/AC-2: NEG_OBSERVE_WEAK (HIGH): case[0]: must_not_observe should include the empty/start signature (e.g. '(0)', 'empty')"
+    },
+    {
+      "task": "ADR-002",
+      "category": "SCENARIO_FLOOR",
+      "class": "contract",
+      "finding": "SCENARIO_FLOOR: ADR-002/AC-1: NEG_CONTROL_WEAK (HIGH): would_fail_if should name a disconnect/stub/empty/mock/static condition"
+    },
+    {
+      "task": "ADR-002",
+      "category": "SCENARIO_FLOOR",
+      "class": "contract",
+      "finding": "SCENARIO_FLOOR: ADR-002/AC-1: WEAK_ORACLE (CRITICAL): case[0]: must_observe \"get_document returns the newest content (the revision's text)\" has no concrete anchor (count/literal/value); a static shell satisfies it"
+    },
+    {
+      "task": "ADR-002",
+      "category": "SCENARIO_FLOOR",
+      "class": "contract",
+      "finding": "SCENARIO_FLOOR: ADR-002/AC-1: WEAK_ORACLE (CRITICAL): case[0]: must_observe 'writer is still client-A' has no concrete anchor (count/literal/value); a static shell satisfies it"
+    },
+    {
+      "task": "ADR-002",
+      "category": "SCENARIO_FLOOR",
+      "class": "contract",
+      "finding": "SCENARIO_FLOOR: ADR-002/AC-1: WEAK_ORACLE (CRITICAL): case[0]: must_observe 'revision has incremented' has no concrete anchor (count/literal/value); a static shell satisfies it"
+    },
+    {
+      "task": "ADR-002",
+      "category": "SCENARIO_FLOOR",
+      "class": "contract",
+      "finding": "SCENARIO_FLOOR: ADR-002/AC-1: NEG_OBSERVE_WEAK (HIGH): case[0]: must_not_observe should include the empty/start signature (e.g. '(0)', 'empty')"
+    },
+    {
+      "task": "ADR-002",
+      "category": "SCENARIO_FLOOR",
+      "class": "contract",
+      "finding": "SCENARIO_FLOOR: ADR-002/AC-2: NEG_CONTROL_WEAK (HIGH): would_fail_if should name a disconnect/stub/empty/mock/static condition"
+    },
+    {
+      "task": "ADR-002",
+      "category": "SCENARIO_FLOOR",
+      "class": "contract",
+      "finding": "SCENARIO_FLOOR: ADR-002/AC-2: WEAK_ORACLE (CRITICAL): case[0]: must_observe 'the response is a named refusal (DELIVERY_OWNER_MISMATCH)' has no concrete anchor (count/literal/value); a static shell satisfies it"
+    },
+    {
+      "task": "ADR-002",
+      "category": "SCENARIO_FLOOR",
+      "class": "contract",
+      "finding": "SCENARIO_FLOOR: ADR-002/AC-2: WEAK_ORACLE (CRITICAL): case[0]: must_observe \"client-B's document content is unchanged\" has no concrete anchor (count/literal/value); a static shell satisfies it"
+    },
+    {
+      "task": "ADR-002",
+      "category": "SCENARIO_FLOOR",
+      "class": "contract",
+      "finding": "SCENARIO_FLOOR: ADR-002/AC-2: WEAK_ORACLE (CRITICAL): case[0]: must_observe \"client-B's document revision is unchanged\" has no concrete anchor (count/literal/value); a static shell satisfies it"
+    },
+    {
+      "task": "ADR-002",
+      "category": "SCENARIO_FLOOR",
+      "class": "contract",
+      "finding": "SCENARIO_FLOOR: ADR-002/AC-2: NEG_OBSERVE_WEAK (HIGH): case[0]: must_not_observe should include the empty/start signature (e.g. '(0)', 'empty')"
+    },
+    {
+      "task": "ADR-003",
+      "category": "SCENARIO_FLOOR",
+      "class": "contract",
+      "finding": "SCENARIO_FLOOR: ADR-003/AC-1: NEG_CONTROL_WEAK (HIGH): would_fail_if should name a disconnect/stub/empty/mock/static condition"
+    },
+    {
+      "task": "ADR-003",
+      "category": "SCENARIO_FLOOR",
+      "class": "contract",
+      "finding": "SCENARIO_FLOOR: ADR-003/AC-1: WEAK_ORACLE (CRITICAL): case[0]: must_observe 'the response has the same documentId and deliveredAt as the first call' has no concrete anchor (count/literal/value); a static shell satisfies it"
+    },
+    {
+      "task": "ADR-003",
+      "category": "SCENARIO_FLOOR",
+      "class": "contract",
+      "finding": "SCENARIO_FLOOR: ADR-003/AC-1: NEG_OBSERVE_WEAK (HIGH): case[0]: must_not_observe should include the empty/start signature (e.g. '(0)', 'empty')"
+    },
+    {
+      "task": "ADR-003",
+      "category": "SCENARIO_FLOOR",
+      "class": "contract",
+      "finding": "SCENARIO_FLOOR: ADR-003/AC-2: NEG_CONTROL_WEAK (HIGH): would_fail_if should name a disconnect/stub/empty/mock/static condition"
+    },
+    {
+      "task": "ADR-003",
+      "category": "SCENARIO_FLOOR",
+      "class": "contract",
+      "finding": "SCENARIO_FLOOR: ADR-003/AC-2: WEAK_ORACLE (CRITICAL): case[0]: must_observe 'the response is a named refusal (DELIVERY_ID_CONFLICT)' has no concrete anchor (count/literal/value); a static shell satisfies it"
+    },
+    {
+      "task": "ADR-003",
+      "category": "SCENARIO_FLOOR",
+      "class": "contract",
+      "finding": "SCENARIO_FLOOR: ADR-003/AC-2: NEG_OBSERVE_WEAK (HIGH): case[0]: must_not_observe should include the empty/start signature (e.g. '(0)', 'empty')"
+    },
+    {
+      "task": "ADR-003",
+      "category": "SCENARIO_FLOOR",
+      "class": "contract",
+      "finding": "SCENARIO_FLOOR: ADR-003/AC-3: NEG_CONTROL_WEAK (HIGH): would_fail_if should name a disconnect/stub/empty/mock/static condition"
+    },
+    {
+      "task": "ADR-003",
+      "category": "SCENARIO_FLOOR",
+      "class": "contract",
+      "finding": "SCENARIO_FLOOR: ADR-003/AC-3: WEAK_ORACLE (CRITICAL): case[0]: must_observe 'the response is a named refusal (e.g. STALE_CLAIM_GENERATION)' has no concrete anchor (count/literal/value); a static shell satisfies it"
+    },
+    {
+      "task": "ADR-003",
+      "category": "SCENARIO_FLOOR",
+      "class": "contract",
+      "finding": "SCENARIO_FLOOR: ADR-003/AC-3: WEAK_ORACLE (CRITICAL): case[0]: must_observe 'fulcrum_deliveries count is unchanged (no second terminal row)' has no concrete anchor (count/literal/value); a static shell satisfies it"
+    },
+    {
+      "task": "ADR-003",
+      "category": "SCENARIO_FLOOR",
+      "class": "contract",
+      "finding": "SCENARIO_FLOOR: ADR-003/AC-3: NEG_OBSERVE_WEAK (HIGH): case[0]: must_not_observe should include the empty/start signature (e.g. '(0)', 'empty')"
+    },
+    {
+      "task": "ADR-004",
+      "category": "SCENARIO_FLOOR",
+      "class": "contract",
+      "finding": "SCENARIO_FLOOR: ADR-004/AC-1: NEG_CONTROL_WEAK (HIGH): would_fail_if should name a disconnect/stub/empty/mock/static condition"
+    },
+    {
+      "task": "ADR-004",
+      "category": "SCENARIO_FLOOR",
+      "class": "contract",
+      "finding": "SCENARIO_FLOOR: ADR-004/AC-1: WEAK_ORACLE (CRITICAL): case[0]: must_observe 'the response names PAYLOAD_TOO_LARGE with the byte count' has no concrete anchor (count/literal/value); a static shell satisfies it"
+    },
+    {
+      "task": "ADR-004",
+      "category": "SCENARIO_FLOOR",
+      "class": "contract",
+      "finding": "SCENARIO_FLOOR: ADR-004/AC-1: NEG_OBSERVE_WEAK (HIGH): case[0]: must_not_observe should include the empty/start signature (e.g. '(0)', 'empty')"
+    },
+    {
+      "task": "ADR-004",
+      "category": "SCENARIO_FLOOR",
+      "class": "contract",
+      "finding": "SCENARIO_FLOOR: ADR-004/AC-2: NEG_CONTROL_WEAK (HIGH): would_fail_if should name a disconnect/stub/empty/mock/static condition"
+    },
+    {
+      "task": "ADR-004",
+      "category": "SCENARIO_FLOOR",
+      "class": "contract",
+      "finding": "SCENARIO_FLOOR: ADR-004/AC-2: WEAK_ORACLE (CRITICAL): case[0]: must_observe 'the response names INVALID_FIGURE with the filename' has no concrete anchor (count/literal/value); a static shell satisfies it"
+    },
+    {
+      "task": "ADR-004",
+      "category": "SCENARIO_FLOOR",
+      "class": "contract",
+      "finding": "SCENARIO_FLOOR: ADR-004/AC-2: NEG_OBSERVE_WEAK (HIGH): case[0]: must_not_observe should include the empty/start signature (e.g. '(0)', 'empty')"
+    },
+    {
+      "task": "ADR-005",
+      "category": "SCENARIO_FLOOR",
+      "class": "contract",
+      "finding": "SCENARIO_FLOOR: ADR-005/AC-1: NEG_CONTROL_WEAK (HIGH): would_fail_if should name a disconnect/stub/empty/mock/static condition"
+    },
+    {
+      "task": "ADR-005",
+      "category": "SCENARIO_FLOOR",
+      "class": "contract",
+      "finding": "SCENARIO_FLOOR: ADR-005/AC-1: WEAK_ORACLE (CRITICAL): case[0]: must_observe 'the response names the UTC revocation day' has no concrete anchor (count/literal/value); a static shell satisfies it"
+    },
+    {
+      "task": "ADR-005",
+      "category": "SCENARIO_FLOOR",
+      "class": "contract",
+      "finding": "SCENARIO_FLOOR: ADR-005/AC-1: WEAK_ORACLE (CRITICAL): case[0]: must_observe 'no new documents or fulcrum_deliveries rows' has no concrete anchor (count/literal/value); a static shell satisfies it"
+    },
+    {
+      "task": "ADR-005",
+      "category": "SCENARIO_FLOOR",
+      "class": "contract",
+      "finding": "SCENARIO_FLOOR: ADR-005/AC-1: NEG_OBSERVE_WEAK (HIGH): case[0]: must_not_observe should include the empty/start signature (e.g. '(0)', 'empty')"
+    },
+    {
+      "task": "ADR-005",
+      "category": "SCENARIO_FLOOR",
+      "class": "contract",
+      "finding": "SCENARIO_FLOOR: ADR-005/AC-2: NEG_CONTROL_WEAK (HIGH): would_fail_if should name a disconnect/stub/empty/mock/static condition"
+    },
+    {
+      "task": "ADR-005",
+      "category": "SCENARIO_FLOOR",
+      "class": "contract",
+      "finding": "SCENARIO_FLOOR: ADR-005/AC-2: WEAK_ORACLE (CRITICAL): case[0]: must_observe 'get_document returns the document' has no concrete anchor (count/literal/value); a static shell satisfies it"
+    },
+    {
+      "task": "ADR-005",
+      "category": "SCENARIO_FLOOR",
+      "class": "contract",
+      "finding": "SCENARIO_FLOOR: ADR-005/AC-2: WEAK_ORACLE (CRITICAL): case[0]: must_observe 'search_fts returns results' has no concrete anchor (count/literal/value); a static shell satisfies it"
+    },
+    {
+      "task": "ADR-005",
+      "category": "SCENARIO_FLOOR",
+      "class": "contract",
+      "finding": "SCENARIO_FLOOR: ADR-005/AC-2: NEG_OBSERVE_WEAK (HIGH): case[0]: must_not_observe should include the empty/start signature (e.g. '(0)', 'empty')"
+    },
+    {
+      "task": "ADR-001",
+      "category": "FLOW_PROOF_UNOWNED",
+      "class": "contract",
+      "finding": "FLOW_PROOF_UNOWNED: ADR-001/AC-1 lacks proof fields: ['surface_policy']"
+    },
+    {
+      "task": "ADR-001",
+      "category": "SURFACE_POLICY_MISMATCH",
+      "class": "contract",
+      "finding": "SURFACE_POLICY_MISMATCH: ADR-001/AC-1 does not use the locked surface policy for FLOW-HIVE02-delivery-lands-whole"
+    },
+    {
+      "task": "ADR-001",
+      "category": "FLOW_PROOF_UNOWNED",
+      "class": "contract",
+      "finding": "FLOW_PROOF_UNOWNED: ADR-001/AC-2 lacks proof fields: ['surface_policy']"
+    },
+    {
+      "task": "ADR-001",
+      "category": "SURFACE_POLICY_MISMATCH",
+      "class": "contract",
+      "finding": "SURFACE_POLICY_MISMATCH: ADR-001/AC-2 does not use the locked surface policy for FLOW-HIVE02-delivery-lands-whole"
+    },
+    {
+      "task": "ADR-002",
+      "category": "FLOW_PROOF_UNOWNED",
+      "class": "contract",
+      "finding": "FLOW_PROOF_UNOWNED: ADR-002/AC-1 lacks proof fields: ['surface_policy']"
+    },
+    {
+      "task": "ADR-002",
+      "category": "SURFACE_POLICY_MISMATCH",
+      "class": "contract",
+      "finding": "SURFACE_POLICY_MISMATCH: ADR-002/AC-1 does not use the locked surface policy for FLOW-HIVE02-revision-owner"
+    },
+    {
+      "task": "ADR-002",
+      "category": "FLOW_PROOF_UNOWNED",
+      "class": "contract",
+      "finding": "FLOW_PROOF_UNOWNED: ADR-002/AC-2 lacks proof fields: ['surface_policy']"
+    },
+    {
+      "task": "ADR-002",
+      "category": "SURFACE_POLICY_MISMATCH",
+      "class": "contract",
+      "finding": "SURFACE_POLICY_MISMATCH: ADR-002/AC-2 does not use the locked surface policy for FLOW-HIVE02-revision-owner"
+    },
+    {
+      "task": "ADR-003",
+      "category": "FLOW_PROOF_UNOWNED",
+      "class": "contract",
+      "finding": "FLOW_PROOF_UNOWNED: ADR-003/AC-1 lacks proof fields: ['surface_policy']"
+    },
+    {
+      "task": "ADR-003",
+      "category": "SURFACE_POLICY_MISMATCH",
+      "class": "contract",
+      "finding": "SURFACE_POLICY_MISMATCH: ADR-003/AC-1 does not use the locked surface policy for FLOW-HIVE03-exactly-once"
+    },
+    {
+      "task": "ADR-003",
+      "category": "FLOW_PROOF_UNOWNED",
+      "class": "contract",
+      "finding": "FLOW_PROOF_UNOWNED: ADR-003/AC-2 lacks proof fields: ['surface_policy']"
+    },
+    {
+      "task": "ADR-003",
+      "category": "SURFACE_POLICY_MISMATCH",
+      "class": "contract",
+      "finding": "SURFACE_POLICY_MISMATCH: ADR-003/AC-2 does not use the locked surface policy for FLOW-HIVE03-exactly-once"
+    },
+    {
+      "task": "ADR-003",
+      "category": "FLOW_PROOF_UNOWNED",
+      "class": "contract",
+      "finding": "FLOW_PROOF_UNOWNED: ADR-003/AC-3 lacks proof fields: ['surface_policy']"
+    },
+    {
+      "task": "ADR-003",
+      "category": "SURFACE_POLICY_MISMATCH",
+      "class": "contract",
+      "finding": "SURFACE_POLICY_MISMATCH: ADR-003/AC-3 does not use the locked surface policy for FLOW-HIVE03-exactly-once"
+    },
+    {
+      "task": "ADR-004",
+      "category": "FLOW_PROOF_UNOWNED",
+      "class": "contract",
+      "finding": "FLOW_PROOF_UNOWNED: ADR-004/AC-1 lacks proof fields: ['surface_policy']"
+    },
+    {
+      "task": "ADR-004",
+      "category": "FLOW_PROOF_MISMATCH",
+      "class": "contract",
+      "finding": "FLOW_PROOF_MISMATCH: ADR-004/AC-1 differs from locked flow 'FLOW-HIVE02-named-refusals' in ['test_file', 'verify']"
+    },
+    {
+      "task": "ADR-004",
+      "category": "SURFACE_POLICY_MISMATCH",
+      "class": "contract",
+      "finding": "SURFACE_POLICY_MISMATCH: ADR-004/AC-1 does not use the locked surface policy for FLOW-HIVE02-named-refusals"
+    },
+    {
+      "task": "ADR-004",
+      "category": "FLOW_PROOF_UNOWNED",
+      "class": "contract",
+      "finding": "FLOW_PROOF_UNOWNED: ADR-004/AC-2 lacks proof fields: ['surface_policy']"
+    },
+    {
+      "task": "ADR-004",
+      "category": "FLOW_PROOF_MISMATCH",
+      "class": "contract",
+      "finding": "FLOW_PROOF_MISMATCH: ADR-004/AC-2 differs from locked flow 'FLOW-HIVE02-named-refusals' in ['test_file', 'verify']"
+    },
+    {
+      "task": "ADR-004",
+      "category": "SURFACE_POLICY_MISMATCH",
+      "class": "contract",
+      "finding": "SURFACE_POLICY_MISMATCH: ADR-004/AC-2 does not use the locked surface policy for FLOW-HIVE02-named-refusals"
+    },
+    {
+      "task": "ADR-005",
+      "category": "FLOW_PROOF_UNOWNED",
+      "class": "contract",
+      "finding": "FLOW_PROOF_UNOWNED: ADR-005/AC-1 lacks proof fields: ['surface_policy']"
+    },
+    {
+      "task": "ADR-005",
+      "category": "SURFACE_POLICY_MISMATCH",
+      "class": "contract",
+      "finding": "SURFACE_POLICY_MISMATCH: ADR-005/AC-1 does not use the locked surface policy for FLOW-HIVE03-revoked-key"
+    },
+    {
+      "task": "ADR-005",
+      "category": "FLOW_PROOF_UNOWNED",
+      "class": "contract",
+      "finding": "FLOW_PROOF_UNOWNED: ADR-005/AC-2 lacks proof fields: ['surface_policy']"
+    },
+    {
+      "task": "ADR-005",
+      "category": "SURFACE_POLICY_MISMATCH",
+      "class": "contract",
+      "finding": "SURFACE_POLICY_MISMATCH: ADR-005/AC-2 does not use the locked surface policy for FLOW-HIVE03-revoked-key"
+    },
+    {
+      "task": null,
+      "category": "FLOW_PROOF_UNOWNED",
+      "class": "contract",
+      "finding": "FLOW_PROOF_UNOWNED: task-local flow 'FLOW-HIVE02-delivery-lands-whole' has no valid primary owner Repair: make 'FLOW-HIVE02-delivery-lands-whole''s planned primary acceptance-criterion proof exact (see its own finding), or keep the finished task's committed contract in the plan as a history row so the landed proof owns the flow"
+    },
+    {
+      "task": null,
+      "category": "FLOW_PROOF_UNOWNED",
+      "class": "contract",
+      "finding": "FLOW_PROOF_UNOWNED: task-local flow 'FLOW-HIVE02-revision-owner' has no valid primary owner Repair: make 'FLOW-HIVE02-revision-owner''s planned primary acceptance-criterion proof exact (see its own finding), or keep the finished task's committed contract in the plan as a history row so the landed proof owns the flow"
+    },
+    {
+      "task": null,
+      "category": "FLOW_PROOF_UNOWNED",
+      "class": "contract",
+      "finding": "FLOW_PROOF_UNOWNED: task-local flow 'FLOW-HIVE03-exactly-once' has no valid primary owner Repair: make 'FLOW-HIVE03-exactly-once''s planned primary acceptance-criterion proof exact (see its own finding), or keep the finished task's committed contract in the plan as a history row so the landed proof owns the flow"
+    },
+    {
+      "task": null,
+      "category": "FLOW_PROOF_UNOWNED",
+      "class": "contract",
+      "finding": "FLOW_PROOF_UNOWNED: task-local flow 'FLOW-HIVE03-revoked-key' has no valid primary owner Repair: make 'FLOW-HIVE03-revoked-key''s planned primary acceptance-criterion proof exact (see its own finding), or keep the finished task's committed contract in the plan as a history row so the landed proof owns the flow"
+    },
+    {
+      "task": null,
+      "category": "Missing",
+      "class": "advisory",
+      "finding": "Missing specialist-authored 115-point rubric artifact."
+    },
+    {
+      "task": null,
+      "category": "Gate",
+      "class": "advisory",
+      "finding": "Gate dry run has not been retained."
+    }
+  ]
+}
