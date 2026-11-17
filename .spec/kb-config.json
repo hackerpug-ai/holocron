@@ -78,10 +78,10 @@
           "effort": "thinking"
         },
         {
-          "harness": "opencode",
-          "provider": "openrouter",
-          "model": "xiaomi/mimo-v2.6-pro",
-          "effort": "thinking"
+          "harness": "codex",
+          "provider": "openai",
+          "model": "gpt-6.1-sol",
+          "effort": "xhigh"
         },
         {
           "harness": "codex",
