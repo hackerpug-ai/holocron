@@ -115,7 +115,11 @@ describe('MOVE-012-SEARCH-ROWS', () => {
   const docMap = new Map<string, { title: string; content: string }>();
 
   beforeAll(async () => {
-    runDir = mkdtempSync(join(tmpdir(), 'move-012-'));
+    // A deep TMPDIR puts the fixture cluster's Unix socket over macOS's
+    // 103-byte path limit ('FATAL: could not create any Unix-domain
+    // sockets'), so prefer a short base when the temp root is long.
+    const shortBase = tmpdir().length <= 40 ? tmpdir() : '/tmp';
+    runDir = mkdtempSync(join(shortBase, 'move-012-'));
     world = await buildFixtureWorld(runDir, {
       runId: `move012_${String(process.pid)}`,
     });
