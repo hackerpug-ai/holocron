@@ -46,6 +46,7 @@ import {
   QUERY_MAX_LENGTH,
   QUERY_MIN_LENGTH,
   queryWords,
+  readKnownAnswerFile,
   searchName,
   sharedWordsIn,
 } from './known-answers.ts';
@@ -138,6 +139,19 @@ export function measureMeaningAlone(
     meaningAloneIds: ids,
     minSharedWords: entries.length === 0 ? 0 : minSharedWords,
   };
+}
+
+/** Read the file's measured meaning-alone rows, keeping their file-order ids. */
+export function readMeaningAloneRows(
+  path: string,
+  resolveDoc: (document: string) => ResolvedDoc | null
+): readonly MeaningAloneRow[] {
+  const entries = readKnownAnswerFile(path);
+  const ids = new Set(measureMeaningAlone(entries, resolveDoc).meaningAloneIds);
+  return entries.flatMap((entry, index) => {
+    const id = searchName(index);
+    return ids.has(id) ? [{ id, query: entry.query, document: entry.document }] : [];
+  });
 }
 
 /** Compute the state from the entries and the meaning-alone measurement. */
@@ -454,9 +468,10 @@ function parseRowLine(line: string): { id: string; query: string; document: stri
  * and must equal the file's row exactly — a superstring query, a swapped or
  * wrong id, or a changed document is refused naming the row and the differing
  * field with its expected and found values. One line can never satisfy two
- * rows: each row needs its own line under its own id. The record must also
- * carry exactly one approval line naming the owner and an ISO date. Anything
- * else exits 2 naming what differs. The tool never writes this file.
+ * rows: the file must hold exactly q26 and q27 as meaning-alone rows, and each
+ * needs its own line under its own id. The record must also carry exactly one
+ * approval line naming the owner and an ISO date. Anything else exits 2 naming
+ * what differs. The tool never writes this file.
  */
 export function checkApprovalRecord(options: {
   readonly approvalText: string | null;
@@ -478,6 +493,14 @@ export function checkApprovalRecord(options: {
     report: [`approval record does not match: ${what}`],
     exitCode: MIGRATE_EXIT.refused,
   });
+
+  const expectedIds = new Set(options.meaningAloneRows.map((row) => row.id));
+  if (options.meaningAloneRows.length !== 2 || !expectedIds.has('q26') || !expectedIds.has('q27')) {
+    const ids = options.meaningAloneRows.map((row) => row.id).join(', ');
+    return refuseRecord(
+      `the file holds ${options.meaningAloneRows.length} meaning-alone rows${ids === '' ? '' : ` (${ids})`}, expected q26 and q27`
+    );
+  }
 
   const lines = options.approvalText
     .split('\n')
@@ -507,7 +530,6 @@ export function checkApprovalRecord(options: {
     seen.add(row.id);
   }
 
-  const expectedIds = new Set(options.meaningAloneRows.map((row) => row.id));
   for (const row of rowLines) {
     if (!expectedIds.has(row.id)) {
       return refuseRow(row.id, 'the record names a row the file does not hold');

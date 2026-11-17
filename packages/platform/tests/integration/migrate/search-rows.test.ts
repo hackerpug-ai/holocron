@@ -24,7 +24,9 @@
  *   line naming the owner and a real ISO date), and exits 2 naming the
  *   differing field with expected and found values for a superstring query, a
  *   swapped or wrong id, a changed document, or an approval line without a
- *   date. One line can never satisfy two rows.
+ *   date. The file must hold exactly q26 and q27 as meaning-alone rows; an
+ *   empty, partial or differently numbered set cannot be approved. The rows
+ *   compared with the record are read back from the file, not the draft.
  *
  * Every assertion runs against the real fixture world's Postgres cluster — the
  * document rows the old system's own `seed:e2e --search-corpus` wrote. The
@@ -55,6 +57,7 @@ import {
   checkApprovalRecord,
   type DraftCandidate,
   draftMeaningAloneRows,
+  readMeaningAloneRows,
   reportSearchRows,
 } from '../../../src/migrate/search-rows.ts';
 import { MIGRATE_EXIT, MigrateError } from '../../../src/migrate/source.ts';
@@ -260,6 +263,19 @@ describe('MOVE-012-SEARCH-ROWS', () => {
       approvalDisplayPath: displayApprovalPath,
     });
     expect(reportWithRecord.lines.join('\n')).not.toContain('is missing');
+
+    // An approval line alone cannot approve the file before q26/q27 exist.
+    const beforeDraftRows = readMeaningAloneRows(knownAnswersPath, resolveDoc);
+    expect(beforeDraftRows).toHaveLength(0);
+    const beforeDraftApproval = checkApprovalRecord({
+      approvalText: readFileSync(resolvedApprovalPath, 'utf8'),
+      approvalPath: resolvedApprovalPath,
+      meaningAloneRows: beforeDraftRows,
+    });
+    expect(beforeDraftApproval.exitCode).toBe(MIGRATE_EXIT.refused);
+    expect(beforeDraftApproval.report).toEqual([
+      'approval record does not match: the file holds 0 meaning-alone rows, expected q26 and q27',
+    ]);
     rmSync(resolvedApprovalPath);
 
     // ── Finding 6a: the "two words" clause is measured, not assumed ───────
@@ -444,13 +460,46 @@ describe('MOVE-012-SEARCH-ROWS', () => {
       expect(readFileSync(unsafePath, 'utf8')).toBe(unsafeRaw);
 
       // ── AC-3: the approval record is matched strictly ───────────────────
-      const meaningAloneRows = draft.newRows.map((row, index) => ({
-        id: rowName(index),
-        query: row.query,
-        document: row.document,
-      }));
+      const meaningAloneRows = readMeaningAloneRows(knownAnswersPath, resolveDoc);
+      expect(meaningAloneRows).toEqual(
+        readEntries2.slice(25).map((row, index) => ({ id: rowName(index), ...row }))
+      );
       const rowLine = (id: string, query: string, document: string) =>
         `${id}: ${query} -> ${document}`;
+
+      // Neither a partial set nor two rows under other ids can be approved,
+      // even when the record names every row that the real file holds.
+      for (const invalid of [
+        {
+          name: 'partial',
+          entries: readEntries2.slice(0, 26),
+          ids: ['q26'],
+          message:
+            'approval record does not match: the file holds 1 meaning-alone rows (q26), expected q26 and q27',
+        },
+        {
+          name: 'wrong-ids',
+          entries: readEntries2.slice(25),
+          ids: ['q01', 'q02'],
+          message:
+            'approval record does not match: the file holds 2 meaning-alone rows (q01, q02), expected q26 and q27',
+        },
+      ]) {
+        const path = join(runDir, `known-answers-${invalid.name}.json`);
+        writeFileSync(path, JSON.stringify(invalid.entries));
+        const rows = readMeaningAloneRows(path, resolveDoc);
+        expect(rows.map((row) => row.id)).toEqual(invalid.ids);
+        const checked = checkApprovalRecord({
+          approvalText: [
+            ...rows.map((row) => rowLine(row.id, row.query, row.document)),
+            'approved by owner 2026-11-12',
+          ].join('\n'),
+          approvalPath: resolvedApprovalPath,
+          meaningAloneRows: rows,
+        });
+        expect(checked.exitCode).toBe(MIGRATE_EXIT.refused);
+        expect(checked.report).toEqual([invalid.message]);
+      }
 
       // The owner's verbatim record → exit 0, naming both rows.
       const record = [
@@ -466,6 +515,29 @@ describe('MOVE-012-SEARCH-ROWS', () => {
       expect(matching.exitCode).toBe(MIGRATE_EXIT.ok);
       expect(matching.report[0]).toBe(
         `approved: 2 meaning-alone rows (${meaningAloneRows[0].id}, ${meaningAloneRows[1].id}) match the record`
+      );
+
+      // Read a changed file rather than trusting the earlier draft: the old
+      // record must now disagree with the query actually held in q26.
+      const changedPath = join(runDir, 'known-answers-changed.json');
+      writeFileSync(
+        changedPath,
+        JSON.stringify(
+          readEntries2.map((row, index) =>
+            index === 25 ? { ...row, query: row.query.toUpperCase() } : row
+          )
+        )
+      );
+      const changedRows = readMeaningAloneRows(changedPath, resolveDoc);
+      expect(changedRows[0].query).toBe(readEntries2[25].query.toUpperCase());
+      const changedFileCheck = checkApprovalRecord({
+        approvalText: record,
+        approvalPath: resolvedApprovalPath,
+        meaningAloneRows: changedRows,
+      });
+      expect(changedFileCheck.exitCode).toBe(MIGRATE_EXIT.refused);
+      expect(changedFileCheck.report[0]).toContain(
+        'approval record does not match q26: query differs'
       );
 
       // A missing record → exit 2 naming the path.
