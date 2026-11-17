@@ -1,1 +1,25 @@
-"{\n  \"$comment\": \"Governed surface policy for the reader-CLI flows of UC-MIGR-02 (sprint-05 of the archive/Fulcrum split): the circulating-link list and the circulating-link check (holo reader:list-links and holo reader:verify-circulating-tokens). require_any proves the test drives the real holo binary as a subprocess: the lane helper holo(...) from the reader fixture harness, or bin/holo named directly. require_product_target_any names text only the product prints, copied verbatim from the tasks' own flow values: the live/withdrawn statuses, the 0 links count line, the matched/mismatched verdicts, the oversize class and the BASELINE_SAME_SERVER refusal; tuned with the two values the locked flows also assert (missing and ORIGIN_UNREACHABLE). banned_patterns lists the fakes open on this surface: framework mocks and skipped tests. The fixture seeding runs through the pinned wrangler d1 execute and is legitimate on this surface, so no SQL-write ban applies to the harness helper. Authored by the proof author of oc-circulating-links-open; the five reader-CLI flows stay bound to this file.\",\n  \"require_any\": [\"holo[(]\", \"bin/holo\"],\n  \"require_product_target_any\": [\n    \"live\",\n    \"withdrawn\",\n    \"0 links\",\n    \"matched\",\n    \"mismatched\",\n    \"oversize\",\n    \"BASELINE_SAME_SERVER\",\n    \"missing\",\n    \"ORIGIN_UNREACHABLE\"\n  ],\n  \"banned_success_oracles\": [\"body\", \"html\", \"main\", \"document\", \"*\"],\n  \"banned_patterns\": [\n    \"vi[.]mock[(]\",\n    \"jest[.]mock[(]\",\n    \"[.]skip[(]\",\n    \"[.]skipIf[(]\",\n    \"[.]fixme[(]\",\n    \"[.]todo[(]\"\n  ],\n  \"allowlist\": []\n}"
+{
+  "$comment": "Governed surface policy for the reader-CLI flows of UC-MIGR-02 (sprint-05 of the archive/Fulcrum split): the circulating-link list and the circulating-link check (holo reader:list-links and holo reader:verify-circulating-tokens). require_any proves the test drives the real holo binary as a subprocess: the lane helper holo(...) from the reader fixture harness, or bin/holo named directly. require_product_target_any names text only the product prints, copied verbatim from the tasks' own flow values: the live/withdrawn statuses, the 0 links count line, the matched/mismatched verdicts, the oversize class and the BASELINE_SAME_SERVER refusal; tuned with the two values the locked flows also assert (missing and ORIGIN_UNREACHABLE). banned_patterns lists the fakes open on this surface: framework mocks and skipped tests. The fixture seeding runs through the pinned wrangler d1 execute and is legitimate on this surface, so no SQL-write ban applies to the harness helper. Authored by the proof author of oc-circulating-links-open; the five reader-CLI flows stay bound to this file.",
+  "require_any": ["holo[(]", "bin/holo"],
+  "require_product_target_any": [
+    "live",
+    "withdrawn",
+    "0 links",
+    "matched",
+    "mismatched",
+    "oversize",
+    "BASELINE_SAME_SERVER",
+    "missing",
+    "ORIGIN_UNREACHABLE"
+  ],
+  "banned_success_oracles": ["body", "html", "main", "document", "*"],
+  "banned_patterns": [
+    "vi[.]mock[(]",
+    "jest[.]mock[(]",
+    "[.]skip[(]",
+    "[.]skipIf[(]",
+    "[.]fixme[(]",
+    "[.]todo[(]"
+  ],
+  "allowlist": []
+}
