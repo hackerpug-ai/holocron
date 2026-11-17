@@ -185,11 +185,24 @@ describe('MOVE-012-SEARCH-ROWS', () => {
     // ── AC-2: draft q26/q27 that share no word with their real documents ──
     const draft = draftMeaningAloneRows({ entries: readEntries, candidateDocs: allDocs });
     expect(draft.newRows).toHaveLength(2);
+    expect(new Set([...readEntries, ...draft.newRows].map((row) => row.query)).size).toBe(21);
+
+    // A query already in the file must also be excluded from a later draft.
+    const withExistingDraft = [...readEntries, draft.newRows[0]];
+    const nextDraft = draftMeaningAloneRows({
+      entries: withExistingDraft,
+      candidateDocs: allDocs,
+    });
+    const existingQueries = new Set(withExistingDraft.map((row) => row.query));
+    for (const row of nextDraft.newRows) {
+      expect(existingQueries.has(row.query)).toBe(false);
+    }
+    expect(new Set(nextDraft.newRows.map((row) => row.query)).size).toBe(2);
     expect(draft.report).toContain(
       'ask the owner to approve these two rows in ~/known-answers-approval.txt (gate step 21) before the searches run'
     );
 
-    for (const row of draft.newRows) {
+    for (const row of [...draft.newRows, ...nextDraft.newRows]) {
       const doc = docMap.get(row.document);
       expect(doc, `draft document ${row.document} not found`).toBeDefined();
       if (doc === undefined) continue;

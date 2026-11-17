@@ -120,12 +120,13 @@ export function draftMeaningAloneRows(options: {
 }): { readonly newRows: readonly KnownAnswerEntry[]; readonly report: readonly string[] } {
   const newRows: KnownAnswerEntry[] = [];
   const usedDocs = new Set<string>();
+  const usedQueries = new Set(options.entries.map((entry) => entry.query));
 
   for (const candidate of options.candidateDocs) {
     if (newRows.length >= 2) break;
     if (usedDocs.has(candidate.id)) continue;
 
-    const query = generateMeaningAloneQuery(candidate.title, candidate.content);
+    const query = generateMeaningAloneQuery(candidate.title, candidate.content, usedQueries);
     if (query === null) continue;
     if (query.length < QUERY_MIN_LENGTH || query.length > QUERY_MAX_LENGTH) continue;
 
@@ -140,6 +141,7 @@ export function draftMeaningAloneRows(options: {
 
     newRows.push({ query, document: candidate.id });
     usedDocs.add(candidate.id);
+    usedQueries.add(query);
   }
 
   if (newRows.length < 2) {
@@ -162,10 +164,14 @@ export function draftMeaningAloneRows(options: {
  *
  * The candidate words are common English words unlikely to appear in a
  * technical document. Each is checked against the document with the same
- * substring test `sharedWordsIn` uses, so a word embedded inside a longer word
- * is caught.
+ * `sharedWordsIn` substring test, so a word embedded inside a longer word is
+ * caught. Skip queries already in the file or chosen for this draft.
  */
-function generateMeaningAloneQuery(title: string, content: string): string | null {
+function generateMeaningAloneQuery(
+  title: string,
+  content: string,
+  usedQueries: ReadonlySet<string>
+): string | null {
   const candidates = [
     'purple',
     'elephant',
@@ -188,10 +194,16 @@ function generateMeaningAloneQuery(title: string, content: string): string | nul
     'prism',
     'zephyr',
   ];
-  const haystack = `${title}\n${content}`.toLowerCase();
-  const safeWords = candidates.filter((word) => !haystack.includes(word));
-  if (safeWords.length < 2) return null;
-  return safeWords.slice(0, 2).join(' ');
+  const safeWords = candidates.filter(
+    (word) => sharedWordsIn(queryWords(word), title, content).length === 0
+  );
+  for (let i = 0; i < safeWords.length; i++) {
+    for (let j = i + 1; j < safeWords.length; j++) {
+      const query = `${safeWords[i]} ${safeWords[j]}`;
+      if (!usedQueries.has(query)) return query;
+    }
+  }
+  return null;
 }
 
 /** Append the drafted rows to the known-answer file. */
