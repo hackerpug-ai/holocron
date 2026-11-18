@@ -1,0 +1,99 @@
+{
+  "derived_from": {
+    "prior_scope": [],
+    "scenarios": ".spec/scenarios",
+    "scope": ["UC-RETR-01"]
+  },
+  "flows": [
+    {
+      "id": "FLOW-RETR01-workloads-stopped",
+      "scope": "task",
+      "type": "core",
+      "uc_ref": "UC-RETR-01",
+      "manual_physical": false,
+      "gate_steps": [1, 2, 3],
+      "test": "packages/platform/tests/unit/retired-workloads.test.ts",
+      "run_cmd": "vitest run --project unit packages/platform/tests/unit/retired-workloads.test.ts -t FLOW-RETR01-workloads-stopped",
+      "surface_policy": ".spec/e2e-policy/operator-cli-surface.json",
+      "coldboot_policy": ".spec/e2e-policy/hive-coldboot.json",
+      "red_proof": ".tmp/oc-dead-workloads-retired/e2e-evidence/FLOW-RETR01-workloads-stopped.red.log",
+      "artifact": ".tmp/oc-dead-workloads-retired/e2e-evidence/FLOW-RETR01-workloads-stopped.json",
+      "desc": "None of the nine dead workloads runs in either product. The registry deletion proves the code cannot schedule them; the 24-hour observation proves none executes."
+    },
+    {
+      "id": "FLOW-RETR01-none-in-fulcrum",
+      "scope": "task",
+      "type": "edge",
+      "uc_ref": "UC-RETR-01",
+      "manual_physical": false,
+      "gate_steps": [1, 2],
+      "test": "packages/platform/tests/unit/retired-workloads.test.ts",
+      "run_cmd": "vitest run --project unit packages/platform/tests/unit/retired-workloads.test.ts -t FLOW-RETR01-none-in-fulcrum",
+      "surface_policy": ".spec/e2e-policy/operator-cli-surface.json",
+      "coldboot_policy": ".spec/e2e-policy/hive-coldboot.json",
+      "red_proof": ".tmp/oc-dead-workloads-retired/e2e-evidence/FLOW-RETR01-none-in-fulcrum.red.log",
+      "artifact": ".tmp/oc-dead-workloads-retired/e2e-evidence/FLOW-RETR01-none-in-fulcrum.json",
+      "desc": "No retired workload becomes a Fulcrum workload. Fulcrum's workload registry and mission-template list contain none of the nine retired workloads."
+    },
+    {
+      "id": "FLOW-RETR01-jobs-and-janitors-removed",
+      "scope": "task",
+      "type": "core",
+      "uc_ref": "UC-RETR-01",
+      "manual_physical": false,
+      "gate_steps": [1, 2],
+      "test": "packages/platform/tests/unit/retired-workloads.test.ts",
+      "run_cmd": "vitest run --project unit packages/platform/tests/unit/retired-workloads.test.ts -t FLOW-RETR01-jobs-and-janitors-removed",
+      "surface_policy": ".spec/e2e-policy/operator-cli-surface.json",
+      "coldboot_policy": ".spec/e2e-policy/hive-coldboot.json",
+      "red_proof": ".tmp/oc-dead-workloads-retired/e2e-evidence/FLOW-RETR01-jobs-and-janitors-removed.red.log",
+      "artifact": ".tmp/oc-dead-workloads-retired/e2e-evidence/FLOW-RETR01-jobs-and-janitors-removed.json",
+      "desc": "The scheduled jobs for retired workloads are removed and the misbehaving janitor jobs (about 8,400 fires/hour each since 2026-10-11) are stopped; the job-run rate returns to a sane baseline."
+    },
+    {
+      "id": "FLOW-RETR01-no-new-rows",
+      "scope": "task",
+      "type": "edge",
+      "uc_ref": "UC-RETR-01",
+      "manual_physical": false,
+      "gate_steps": [3],
+      "test": "packages/platform/tests/unit/retired-workloads.test.ts",
+      "run_cmd": "vitest run --project unit packages/platform/tests/unit/retired-workloads.test.ts -t FLOW-RETR01-no-new-rows",
+      "surface_policy": ".spec/e2e-policy/operator-cli-surface.json",
+      "coldboot_policy": ".spec/e2e-policy/hive-coldboot.json",
+      "red_proof": ".tmp/oc-dead-workloads-retired/e2e-evidence/FLOW-RETR01-no-new-rows.red.log",
+      "artifact": ".tmp/oc-dead-workloads-retired/e2e-evidence/FLOW-RETR01-no-new-rows.json",
+      "desc": "Retired tables exist nowhere new and grow nowhere old, while live writes still flow. The code-level regression test proves no surviving handler writes to retired tables; the holdout evaluator proves the full 24-hour zero-growth scenario on real infrastructure."
+    },
+    {
+      "id": "FLOW-RETR01-no-orphan-schedules",
+      "scope": "task",
+      "type": "edge",
+      "uc_ref": "UC-RETR-01",
+      "manual_physical": false,
+      "gate_steps": [1, 2],
+      "test": "packages/platform/tests/unit/retired-workloads.test.ts",
+      "run_cmd": "vitest run --project unit packages/platform/tests/unit/retired-workloads.test.ts -t FLOW-RETR01-no-orphan-schedules",
+      "surface_policy": ".spec/e2e-policy/operator-cli-surface.json",
+      "coldboot_policy": ".spec/e2e-policy/hive-coldboot.json",
+      "red_proof": ".tmp/oc-dead-workloads-retired/e2e-evidence/FLOW-RETR01-no-orphan-schedules.red.log",
+      "artifact": ".tmp/oc-dead-workloads-retired/e2e-evidence/FLOW-RETR01-no-orphan-schedules.json",
+      "desc": "The sweep reads every registry and finds none of the nine retired names. The code-level sweep proves zero matches across all three registries; the holdout evaluator proves the full sweep with negative control on real infrastructure."
+    },
+    {
+      "id": "FLOW-RETR01-restart-no-resurrect",
+      "scope": "task",
+      "type": "edge",
+      "uc_ref": "UC-RETR-01",
+      "manual_physical": false,
+      "gate_steps": [1, 2, 3],
+      "test": "packages/platform/tests/unit/retired-workloads.test.ts",
+      "run_cmd": "vitest run --project unit packages/platform/tests/unit/retired-workloads.test.ts -t FLOW-RETR01-restart-no-resurrect",
+      "surface_policy": ".spec/e2e-policy/operator-cli-surface.json",
+      "coldboot_policy": ".spec/e2e-policy/hive-coldboot.json",
+      "red_proof": ".tmp/oc-dead-workloads-retired/e2e-evidence/FLOW-RETR01-restart-no-resurrect.red.log",
+      "artifact": ".tmp/oc-dead-workloads-retired/e2e-evidence/FLOW-RETR01-restart-no-resurrect.json",
+      "desc": "After a restart only the surviving jobs return, and they still run. The code-level re-import test proves determinism; the holdout evaluator proves the full restart scenario on real infrastructure."
+    }
+  ]
+}
