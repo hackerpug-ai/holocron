@@ -36,8 +36,8 @@
  *     -t "FLOW-MIGR01-parity-searches"
  */
 import { execFile } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
@@ -51,6 +51,7 @@ import {
 import {
   prepareKnownAnswers,
   queryWords,
+  runKnownAnswerSearches,
   sharedWordsIn,
 } from '../../../src/migrate/known-answers.ts';
 import { MIGRATE_EXIT, openSource } from '../../../src/migrate/source.ts';
@@ -412,6 +413,83 @@ function searchLines(stdout: string): string[] {
     .map((line) => line.trimEnd());
 }
 
+describe('FLOW-MIGR01-parity-searches approval boundary', () => {
+  let runDir = '';
+
+  beforeAll(() => {
+    runDir = mkdtempSync(join(tmpdir(), 'move-013-approval-'));
+    writeFileSync(knownAnswersPath(runDir), JSON.stringify(fixtureSearches()), 'utf8');
+  });
+
+  afterAll(() => {
+    if (runDir !== '') rmSync(runDir, { recursive: true, force: true });
+  });
+
+  it('requires a named candidates file before drafting or opening a store', async () => {
+    const result = await runHolo(
+      [
+        'migrate',
+        'search-rows',
+        '--draft',
+        '--snapshot',
+        snapshotPath(runDir),
+        '--searches',
+        knownAnswersPath(runDir),
+      ],
+      { ...process.env }
+    );
+    expect(result.status).toBe(MIGRATE_EXIT.refused);
+    expect(result.stderr).toContain('--draft requires --candidates <file>');
+    expect(result.stderr).not.toContain('unknown subcommand');
+    expect(result.stdout).toBe('');
+    expect(existsSync(snapshotPath(runDir))).toBe(false);
+  });
+
+  it('refuses a missing approval through the real CLI before opening any store', async () => {
+    // HOME belongs to this test. No approval file is created, and the owner's
+    // home file is never changed. Even an absent snapshot must remain unopened.
+    const result = await runHolo(
+      [
+        'migrate',
+        'searches',
+        '--snapshot',
+        snapshotPath(runDir),
+        '--env',
+        ENV,
+        '--searches',
+        knownAnswersPath(runDir),
+        '--json',
+      ],
+      { ...process.env, HOME: runDir }
+    );
+    expect(result.status).toBe(MIGRATE_EXIT.refused);
+    expect(result.stderr).toContain('approval record missing: ~/known-answers-approval.txt');
+    expect(result.stderr).toContain(
+      "the owner's approval of the meaning-alone rows is not on record"
+    );
+    expect(result.stderr).toContain('no search was run');
+    expect(result.stdout).toBe('');
+    expect(existsSync(snapshotPath(runDir))).toBe(false);
+    expect(existsSync(join(runDir, 'known-answers-approval.txt'))).toBe(false);
+  });
+
+  it('also gates direct callers before reading the door configuration or opening a store', async () => {
+    const approvalPath = join(runDir, 'absent-approval.txt');
+    await expect(
+      runKnownAnswerSearches({
+        snapshot: snapshotPath(runDir),
+        env: 'not-a-configured-archive',
+        searches: fixtureSearches(),
+        approvalPath,
+      })
+    ).rejects.toMatchObject({
+      exitCode: MIGRATE_EXIT.refused,
+      message: expect.stringContaining(`approval record missing: ${approvalPath}`),
+    });
+    expect(existsSync(snapshotPath(runDir))).toBe(false);
+  });
+});
+
 describe('FLOW-MIGR01-parity-searches', () => {
   let runDir = '';
   let key = '';
@@ -457,6 +535,35 @@ describe('FLOW-MIGR01-parity-searches', () => {
       if (world === null) throw new Error('the fixture world did not build');
       const searches = fixtureSearches();
       writeFileSync(knownAnswersPath(runDir), `${JSON.stringify(searches, null, 2)}\n`, 'utf8');
+
+      // Observe the real missing-record refusal before resetting a shared
+      // rehearsal archive or opening the snapshot. Do not create an approval
+      // or turn this stop into a passing flow. A present record is still
+      // validated by the searches run.
+      if (!existsSync(join(homedir(), 'known-answers-approval.txt'))) {
+        const approvalPreflight = await runHolo(
+          [
+            'migrate',
+            'searches',
+            '--snapshot',
+            snapshotPath(runDir),
+            '--env',
+            ENV,
+            '--searches',
+            knownAnswersPath(runDir),
+          ],
+          { ...process.env },
+          REHEARSE_TIMEOUT_MS
+        );
+        observation.cases.approval_preflight = {
+          exit: approvalPreflight.status,
+          stdout: redact(approvalPreflight.stdout, [process.env.HOLO_ARCHIVE_KEY ?? '']),
+          stderr: redact(approvalPreflight.stderr, [process.env.HOLO_ARCHIVE_KEY ?? '']),
+        };
+        throw new Error(
+          `FLOW-MIGR01 stopped before reset: searches approval preflight exited ${String(approvalPreflight.status)}: ${approvalPreflight.stderr.trim()} The owner must record approval before this flow can continue; no rehearsal reset was run.`
+        );
+      }
 
       // ── the fixture snapshot, made by the real runner ──────────────────────
       const made = await runHolo(

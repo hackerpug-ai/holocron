@@ -23,12 +23,15 @@
  * - `--json` is the group's own global flag; a subcommand receives it as
  *   `context.json` and writes snake_case keys (lead ruling F2).
  */
+import { homedir } from 'node:os';
+import { join } from 'node:path';
 import { blobsCommand } from '../../migrate/blobs.ts';
 import { runDeltaTimeCommand } from '../../migrate/delta-time.ts';
 import { PRODUCTION_REFUSAL } from '../../migrate/destination.ts';
 import { formatCount, runExportCommand } from '../../migrate/export.ts';
 import { inventoryCommand } from '../../migrate/inventory.ts';
 import {
+  openOldSide,
   readKnownAnswerFile,
   reportLines,
   reportJson as reportSearchesJson,
@@ -46,6 +49,11 @@ import { readEmbeddingSpace, verifyVectorCompleteness } from '../../migrate/load
 import { resetArchive } from '../../migrate/load/reset.ts';
 import { checkParity, parityJson, parityLines } from '../../migrate/parity.ts';
 import { runRehearseCommand } from '../../migrate/rehearse.ts';
+import {
+  appendDraftedRows,
+  draftMeaningAloneRows,
+  reportSearchRows,
+} from '../../migrate/search-rows.ts';
 import { runSnapshotCommand } from '../../migrate/snapshot.ts';
 import { isMigrateFailure, MIGRATE_EXIT, MigrateError, openSource } from '../../migrate/source.ts';
 import {
@@ -78,14 +86,18 @@ const SEARCHES_FLAGS = ['--snapshot', '--env', '--searches'] as const;
 type SearchesFlag = (typeof SEARCHES_FLAGS)[number];
 
 /** One flag's value, or the refusal that names it. */
-function flagValue(argv: readonly string[], flag: SearchesFlag): string {
+function flagValue(
+  argv: readonly string[],
+  flag: SearchesFlag | '--candidates',
+  command = 'searches'
+): string {
   for (let index = 0; index < argv.length; index += 1) {
     const token = argv[index] as string;
     if (token === flag) {
       const value = argv[index + 1];
       if (value === undefined || value.startsWith('--')) {
         throw new MigrateError(
-          `${flag} needs a value — no search was run. Pass ${flag} <value> to holo migrate searches.`,
+          `${flag} needs a value — no search was run. Pass ${flag} <value> to holo migrate ${command}.`,
           MIGRATE_EXIT.refused
         );
       }
@@ -95,7 +107,7 @@ function flagValue(argv: readonly string[], flag: SearchesFlag): string {
       const value = token.slice(flag.length + 1);
       if (value === '') {
         throw new MigrateError(
-          `${flag} needs a value — no search was run. Pass ${flag} <value> to holo migrate searches.`,
+          `${flag} needs a value — no search was run. Pass ${flag} <value> to holo migrate ${command}.`,
           MIGRATE_EXIT.refused
         );
       }
@@ -103,7 +115,7 @@ function flagValue(argv: readonly string[], flag: SearchesFlag): string {
     }
   }
   throw new MigrateError(
-    `${flag} is required — no search was run. Pass ${flag} <value> to holo migrate searches.`,
+    `${flag} is required — no search was run. Pass ${flag} <value> to holo migrate ${command}.`,
     MIGRATE_EXIT.refused
   );
 }
@@ -125,7 +137,12 @@ async function runSearches(context: MigrateContext): Promise<number> {
   const file = flagValue(context.argv, '--searches');
 
   const entries = readKnownAnswerFile(file);
-  const run = await runKnownAnswerSearches({ snapshot, env, searches: entries });
+  const run = await runKnownAnswerSearches({
+    snapshot,
+    env,
+    searches: entries,
+    approvalPath: join(homedir(), 'known-answers-approval.txt'),
+  });
 
   if (context.json) {
     process.stdout.write(`${JSON.stringify(reportSearchesJson(run), null, 2)}\n`);
@@ -134,6 +151,77 @@ async function runSearches(context: MigrateContext): Promise<number> {
   }
 
   return run.passed ? MIGRATE_EXIT.ok : MIGRATE_EXIT.notDone;
+}
+
+/**
+ * MOVE-012's reader and draft, exposed through the operator CLI. Candidates
+ * come from a named planner-authored file; this command invents none and never
+ * writes the owner's approval record.
+ */
+async function runSearchRows(context: MigrateContext): Promise<number> {
+  const draft = context.argv.includes('--draft');
+  const hasCandidates = context.argv.some(
+    (token) => token === '--candidates' || token.startsWith('--candidates=')
+  );
+  if (draft && !hasCandidates) {
+    throw new MigrateError(
+      '--draft requires --candidates <file> naming the planner-drafted queries and documents — no row was written.',
+      MIGRATE_EXIT.refused
+    );
+  }
+  if (hasCandidates && !draft) {
+    throw new MigrateError(
+      '--candidates requires --draft — no row was written.',
+      MIGRATE_EXIT.refused
+    );
+  }
+  const candidatesFile = draft ? flagValue(context.argv, '--candidates', 'search-rows') : null;
+  const snapshot = flagValue(context.argv, '--snapshot', 'search-rows');
+  const file = flagValue(context.argv, '--searches', 'search-rows');
+  let entries = readKnownAnswerFile(file);
+  const candidates = candidatesFile === null ? [] : readKnownAnswerFile(candidatesFile);
+  const side = await openOldSide(snapshot);
+  try {
+    const documents = await side.sql<{ id: string; title: string; content: string }[]>`
+      select id::text as id, coalesce(title, '') as title, coalesce(content, '') as content
+        from public.documents`;
+    let draftLines: readonly string[] = [];
+    if (draft) {
+      const drafted = await draftMeaningAloneRows({
+        entries,
+        candidates,
+        candidateDocs: documents,
+        side,
+      });
+      appendDraftedRows(file, entries, drafted.newRows);
+      entries = [...entries, ...drafted.newRows];
+      draftLines = drafted.report;
+    }
+    const report = reportSearchRows({
+      entries,
+      resolveDoc: (named) => {
+        const matches = documents.filter((doc) => doc.id === named || doc.title === named);
+        if (matches.length > 1) {
+          throw new MigrateError(
+            `document ${named} matches several old-system documents — name its id instead.`,
+            MIGRATE_EXIT.refused
+          );
+        }
+        return matches[0] ?? null;
+      },
+      approvalPath: join(homedir(), 'known-answers-approval.txt'),
+      approvalDisplayPath: '~/known-answers-approval.txt',
+    });
+    const lines = [...report.lines, ...draftLines];
+    if (context.json) {
+      process.stdout.write(`${JSON.stringify({ lines, exit_code: report.exitCode }, null, 2)}\n`);
+    } else {
+      for (const line of lines) process.stdout.write(`${line}\n`);
+    }
+    return report.exitCode;
+  } finally {
+    await side.close();
+  }
 }
 
 /**
@@ -307,6 +395,12 @@ export const MIGRATE_SUBCOMMANDS: MigrateSubcommand[] = [
     summary:
       'print each moving content type’s source and destination counts side by side, and hold the move at not done while anything differs (--env rehearsal only)',
     run: runParity,
+  },
+  {
+    name: 'search-rows',
+    summary:
+      'read the known-answer rows, or draft two meaning-alone rows from --candidates <file> for the owner to approve',
+    run: runSearchRows,
   },
   {
     name: 'searches',

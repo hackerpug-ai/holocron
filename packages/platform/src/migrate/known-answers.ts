@@ -34,6 +34,7 @@
  * written, and never read from argv.
  */
 import { readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import {
@@ -47,6 +48,7 @@ import { RoleUnavailableError } from '../inference/resolve-model.ts';
 import { rrfHybridDocumentSearch } from '../search/rrf.ts';
 import { formatCount } from './export.ts';
 import { startCluster } from './local-cluster.ts';
+import { checkApprovalRecord, type MeaningAloneRow } from './search-rows.ts';
 import { SNAPSHOT_PG_DIR } from './snapshot-layout.ts';
 import { MIGRATE_EXIT, MigrateError, openSource, SNAPSHOT_DATABASE } from './source.ts';
 
@@ -856,6 +858,21 @@ async function titleOf(side: OldSide, documentId: string | null): Promise<string
 
 // ── the whole run ──────────────────────────────────────────────────────────
 
+/** MOVE-012 alone decides whether the owner's record approves these rows. */
+function requireApprovedRows(
+  approvalText: string | null,
+  approvalPath: string,
+  meaningAloneRows: readonly MeaningAloneRow[]
+): void {
+  const approval = checkApprovalRecord({ approvalText, approvalPath, meaningAloneRows });
+  if (approval.exitCode === MIGRATE_EXIT.ok) return;
+  const reason =
+    approvalText === null
+      ? `${approval.report.join('; ')} — the owner's approval of the meaning-alone rows is not on record`
+      : `approval record does not match the searches file — ${approval.report.join('; ')}`;
+  throw new MigrateError(`${reason}; no search was run.`, approval.exitCode);
+}
+
 /** The door an `--env` names, read from the archive's own wrangler config. */
 export function doorFor(env: string): string {
   try {
@@ -873,18 +890,39 @@ export function doorFor(env: string): string {
  * Run every known-answer search on the new archive through its door and on the
  * old system through its own search code, and judge the result.
  *
- * The order is part of the contract: every line is resolved against the old
- * system's documents first (a refusal there runs no search), then ONE door call
- * answers before any old-system search, so a key the door will not accept ends
- * the run as "could not check" instead of as misses.
+ * The approval record is read before any store opens. Its absence refuses the
+ * run immediately. When present, MOVE-012 checks it against the rows measured
+ * on the old system before any search runs. Then ONE door call answers before
+ * any old-system search, so a refused key is never counted as misses.
  */
 export async function runKnownAnswerSearches(options: {
   readonly snapshot: string;
   readonly env: string;
   readonly searches: readonly KnownAnswerEntry[];
+  /** The owner's hand-written record; never created or changed by this run. */
+  readonly approvalPath?: string;
   /** The bearer; defaults to `HOLO_ARCHIVE_KEY`, the only place it may come from. */
   readonly key?: string;
 }): Promise<KnownAnswerRun> {
+  const defaultApprovalPath = join(homedir(), 'known-answers-approval.txt');
+  const approvalPath = options.approvalPath ?? defaultApprovalPath;
+  const approvalDisplayPath =
+    approvalPath === defaultApprovalPath ? '~/known-answers-approval.txt' : approvalPath;
+  let approvalText: string | null;
+  try {
+    approvalText = readFileSync(approvalPath, 'utf8');
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+      const detail = error instanceof Error ? error.message : String(error);
+      throw new MigrateError(
+        `cannot read approval record ${approvalDisplayPath} (${detail}) — no search was run.`,
+        MIGRATE_EXIT.refused
+      );
+    }
+    approvalText = null;
+  }
+  if (approvalText === null) requireApprovedRows(null, approvalDisplayPath, []);
+
   const key = options.key ?? process.env.HOLO_ARCHIVE_KEY ?? '';
   if (key.trim() === '') {
     throw new MigrateError(
@@ -897,6 +935,13 @@ export async function runKnownAnswerSearches(options: {
   const side = await openOldSide(options.snapshot);
   try {
     const answers = await resolveAnswers(options.searches, side);
+    const meaningAloneRows = answers.flatMap((answer, index) => {
+      const entry = options.searches[index];
+      return answer.sharedWords.length === 0 && entry !== undefined
+        ? [{ id: answer.id, query: entry.query, document: entry.document }]
+        : [];
+    });
+    requireApprovedRows(approvalText, approvalDisplayPath, meaningAloneRows);
 
     const doorAnswers = await searchDoor({
       url: door,
