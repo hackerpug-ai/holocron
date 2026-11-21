@@ -84,61 +84,35 @@
       "knowledge_graph": "~/Projects/brain/.rosetta/docs/mastra/fact-graph.json",
       "models": [
         {
-          "harness": "antigravity",
-          "provider": "google",
-          "model": "gemini-4-neon-high",
-          "effort": "high"
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "effort": "max"
         },
         {
-          "harness": "antigravity",
-          "provider": "google",
-          "model": "gemini-4-neon-high",
-          "effort": "high"
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "effort": "max"
         },
         {
-          "harness": "antigravity",
-          "provider": "google",
-          "model": "gemini-4-neon-high",
-          "effort": "high"
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "effort": "thinking"
         },
         {
-          "harness": "antigravity",
-          "provider": "google",
-          "model": "gemini-4-neon-high",
-          "effort": "high"
+          "harness": "codex",
+          "provider": "openai",
+          "model": "gpt-6.1-sol",
+          "effort": "xhigh"
         }
       ]
     },
     "mastra-evals-implementer": {
       "role": "implementer",
       "system_prompt": "~/Projects/brain/agents/mastra-evals-implementer/agent.md",
-      "knowledge_graph": "~/Projects/brain/.rosetta/docs/mastra/fact-graph.json",
-      "models": [
-        {
-          "harness": "antigravity",
-          "provider": "google",
-          "model": "gemini-4-neon-high",
-          "effort": "high"
-        },
-        {
-          "harness": "antigravity",
-          "provider": "google",
-          "model": "gemini-4-neon-high",
-          "effort": "high"
-        },
-        {
-          "harness": "antigravity",
-          "provider": "google",
-          "model": "gemini-4-neon-high",
-          "effort": "high"
-        },
-        {
-          "harness": "antigravity",
-          "provider": "google",
-          "model": "gemini-4-neon-high",
-          "effort": "high"
-        }
-      ]
+      "knowledge_graph": "~/Projects/brain/.rosetta/docs/mastra/fact-graph.json"
     },
     "cloudflare-workers-implementer": {
       "role": "implementer",
@@ -146,28 +120,28 @@
       "knowledge_graph": "~/Projects/brain/.rosetta/docs/cloudflare-workers/fact-graph.json",
       "models": [
         {
-          "harness": "antigravity",
-          "provider": "google",
-          "model": "gemini-4-neon-high",
-          "effort": "high"
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "effort": "max"
         },
         {
-          "harness": "antigravity",
-          "provider": "google",
-          "model": "gemini-4-neon-high",
-          "effort": "high"
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "effort": "max"
         },
         {
-          "harness": "antigravity",
-          "provider": "google",
-          "model": "gemini-4-neon-high",
-          "effort": "high"
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "effort": "thinking"
         },
         {
-          "harness": "antigravity",
-          "provider": "google",
-          "model": "gemini-4-neon-high",
-          "effort": "high"
+          "harness": "codex",
+          "provider": "openai",
+          "model": "gpt-6.1-sol",
+          "effort": "xhigh"
         }
       ]
     },
@@ -176,215 +150,59 @@
       "system_prompt": "~/Projects/brain/agents/mcp-implementer/agent.md",
       "models": [
         {
-          "harness": "antigravity",
-          "provider": "google",
-          "model": "gemini-4-neon-high",
-          "effort": "high"
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "effort": "max"
         },
         {
-          "harness": "antigravity",
-          "provider": "google",
-          "model": "gemini-4-neon-high",
-          "effort": "high"
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "effort": "max"
         },
         {
-          "harness": "antigravity",
-          "provider": "google",
-          "model": "gemini-4-neon-high",
-          "effort": "high"
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "effort": "thinking"
         },
         {
-          "harness": "antigravity",
-          "provider": "google",
-          "model": "gemini-4-neon-high",
-          "effort": "high"
+          "harness": "codex",
+          "provider": "openai",
+          "model": "gpt-6.1-sol",
+          "effort": "xhigh"
         }
       ]
     },
     "nextjs-implementer": {
       "role": "implementer",
       "system_prompt": "~/Projects/brain/agents/nextjs-implementer/agent.md",
-      "knowledge_graph": "~/Projects/brain/.rosetta/docs/nextjs/fact-graph.json",
-      "models": [
-        {
-          "harness": "antigravity",
-          "provider": "google",
-          "model": "gemini-4-neon-high",
-          "effort": "high"
-        },
-        {
-          "harness": "antigravity",
-          "provider": "google",
-          "model": "gemini-4-neon-high",
-          "effort": "high"
-        },
-        {
-          "harness": "antigravity",
-          "provider": "google",
-          "model": "gemini-4-neon-high",
-          "effort": "high"
-        },
-        {
-          "harness": "antigravity",
-          "provider": "google",
-          "model": "gemini-4-neon-high",
-          "effort": "high"
-        }
-      ]
+      "knowledge_graph": "~/Projects/brain/.rosetta/docs/nextjs/fact-graph.json"
     },
     "trpc-implementer": {
       "role": "implementer",
       "system_prompt": "~/Projects/brain/agents/trpc-implementer/agent.md",
-      "knowledge_graph": "~/Projects/brain/.rosetta/docs/trpc/fact-graph.json",
-      "models": [
-        {
-          "harness": "antigravity",
-          "provider": "google",
-          "model": "gemini-4-neon-high",
-          "effort": "high"
-        },
-        {
-          "harness": "antigravity",
-          "provider": "google",
-          "model": "gemini-4-neon-high",
-          "effort": "high"
-        },
-        {
-          "harness": "antigravity",
-          "provider": "google",
-          "model": "gemini-4-neon-high",
-          "effort": "high"
-        },
-        {
-          "harness": "antigravity",
-          "provider": "google",
-          "model": "gemini-4-neon-high",
-          "effort": "high"
-        }
-      ]
+      "knowledge_graph": "~/Projects/brain/.rosetta/docs/trpc/fact-graph.json"
     },
     "aisdk-implementer": {
       "role": "implementer",
       "system_prompt": "~/Projects/brain/agents/aisdk-implementer/agent.md",
-      "knowledge_graph": "~/Projects/brain/.rosetta/docs/ai-sdk/fact-graph.json",
-      "models": [
-        {
-          "harness": "antigravity",
-          "provider": "google",
-          "model": "gemini-4-neon-high",
-          "effort": "high"
-        },
-        {
-          "harness": "antigravity",
-          "provider": "google",
-          "model": "gemini-4-neon-high",
-          "effort": "high"
-        },
-        {
-          "harness": "antigravity",
-          "provider": "google",
-          "model": "gemini-4-neon-high",
-          "effort": "high"
-        },
-        {
-          "harness": "antigravity",
-          "provider": "google",
-          "model": "gemini-4-neon-high",
-          "effort": "high"
-        }
-      ]
+      "knowledge_graph": "~/Projects/brain/.rosetta/docs/ai-sdk/fact-graph.json"
     },
     "betterauth-implementer": {
       "role": "implementer",
       "system_prompt": "~/Projects/brain/agents/betterauth-implementer/agent.md",
-      "knowledge_graph": "~/Projects/brain/.rosetta/docs/betterauth/fact-graph.json",
-      "models": [
-        {
-          "harness": "antigravity",
-          "provider": "google",
-          "model": "gemini-4-neon-high",
-          "effort": "high"
-        },
-        {
-          "harness": "antigravity",
-          "provider": "google",
-          "model": "gemini-4-neon-high",
-          "effort": "high"
-        },
-        {
-          "harness": "antigravity",
-          "provider": "google",
-          "model": "gemini-4-neon-high",
-          "effort": "high"
-        },
-        {
-          "harness": "antigravity",
-          "provider": "google",
-          "model": "gemini-4-neon-high",
-          "effort": "high"
-        }
-      ]
+      "knowledge_graph": "~/Projects/brain/.rosetta/docs/betterauth/fact-graph.json"
     },
     "shadcn-ai-elements-implementer": {
       "role": "implementer",
       "system_prompt": "~/Projects/brain/agents/shadcn-ai-elements-implementer/agent.md",
-      "knowledge_graph": "~/Projects/brain/.rosetta/docs/shadcn-ai-elements/fact-graph.json",
-      "models": [
-        {
-          "harness": "antigravity",
-          "provider": "google",
-          "model": "gemini-4-neon-high",
-          "effort": "high"
-        },
-        {
-          "harness": "antigravity",
-          "provider": "google",
-          "model": "gemini-4-neon-high",
-          "effort": "high"
-        },
-        {
-          "harness": "antigravity",
-          "provider": "google",
-          "model": "gemini-4-neon-high",
-          "effort": "high"
-        },
-        {
-          "harness": "antigravity",
-          "provider": "google",
-          "model": "gemini-4-neon-high",
-          "effort": "high"
-        }
-      ]
+      "knowledge_graph": "~/Projects/brain/.rosetta/docs/shadcn-ai-elements/fact-graph.json"
     },
     "react-native-ui-implementer": {
       "role": "implementer",
-      "system_prompt": "~/Projects/brain/agents/react-native-ui-implementer/agent.md",
-      "models": [
-        {
-          "harness": "antigravity",
-          "provider": "google",
-          "model": "gemini-4-neon-high",
-          "effort": "high"
-        },
-        {
-          "harness": "antigravity",
-          "provider": "google",
-          "model": "gemini-4-neon-high",
-          "effort": "high"
-        },
-        {
-          "harness": "antigravity",
-          "provider": "google",
-          "model": "gemini-4-neon-high",
-          "effort": "high"
-        },
-        {
-          "harness": "antigravity",
-          "provider": "google",
-          "model": "gemini-4-neon-high",
-          "effort": "high"
-        }
-      ]
+      "system_prompt": "~/Projects/brain/agents/react-native-ui-implementer/agent.md"
     },
     "frontend-designer": {
       "role": "implementer",
