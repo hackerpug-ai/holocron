@@ -88,6 +88,24 @@
           "provider": "google",
           "model": "gemini-4-neon-high",
           "effort": "high"
+        },
+        {
+          "harness": "antigravity",
+          "provider": "google",
+          "model": "gemini-4-neon-high",
+          "effort": "high"
+        },
+        {
+          "harness": "antigravity",
+          "provider": "google",
+          "model": "gemini-4-neon-high",
+          "effort": "high"
+        },
+        {
+          "harness": "antigravity",
+          "provider": "google",
+          "model": "gemini-4-neon-high",
+          "effort": "high"
         }
       ]
     },
@@ -96,6 +114,24 @@
       "system_prompt": "~/Projects/brain/agents/mastra-evals-implementer/agent.md",
       "knowledge_graph": "~/Projects/brain/.rosetta/docs/mastra/fact-graph.json",
       "models": [
+        {
+          "harness": "antigravity",
+          "provider": "google",
+          "model": "gemini-4-neon-high",
+          "effort": "high"
+        },
+        {
+          "harness": "antigravity",
+          "provider": "google",
+          "model": "gemini-4-neon-high",
+          "effort": "high"
+        },
+        {
+          "harness": "antigravity",
+          "provider": "google",
+          "model": "gemini-4-neon-high",
+          "effort": "high"
+        },
         {
           "harness": "antigravity",
           "provider": "google",
@@ -114,6 +150,24 @@
           "provider": "google",
           "model": "gemini-4-neon-high",
           "effort": "high"
+        },
+        {
+          "harness": "antigravity",
+          "provider": "google",
+          "model": "gemini-4-neon-high",
+          "effort": "high"
+        },
+        {
+          "harness": "antigravity",
+          "provider": "google",
+          "model": "gemini-4-neon-high",
+          "effort": "high"
+        },
+        {
+          "harness": "antigravity",
+          "provider": "google",
+          "model": "gemini-4-neon-high",
+          "effort": "high"
         }
       ]
     },
@@ -121,6 +175,24 @@
       "role": "implementer",
       "system_prompt": "~/Projects/brain/agents/mcp-implementer/agent.md",
       "models": [
+        {
+          "harness": "antigravity",
+          "provider": "google",
+          "model": "gemini-4-neon-high",
+          "effort": "high"
+        },
+        {
+          "harness": "antigravity",
+          "provider": "google",
+          "model": "gemini-4-neon-high",
+          "effort": "high"
+        },
+        {
+          "harness": "antigravity",
+          "provider": "google",
+          "model": "gemini-4-neon-high",
+          "effort": "high"
+        },
         {
           "harness": "antigravity",
           "provider": "google",
@@ -139,6 +211,24 @@
           "provider": "google",
           "model": "gemini-4-neon-high",
           "effort": "high"
+        },
+        {
+          "harness": "antigravity",
+          "provider": "google",
+          "model": "gemini-4-neon-high",
+          "effort": "high"
+        },
+        {
+          "harness": "antigravity",
+          "provider": "google",
+          "model": "gemini-4-neon-high",
+          "effort": "high"
+        },
+        {
+          "harness": "antigravity",
+          "provider": "google",
+          "model": "gemini-4-neon-high",
+          "effort": "high"
         }
       ]
     },
@@ -147,6 +237,24 @@
       "system_prompt": "~/Projects/brain/agents/trpc-implementer/agent.md",
       "knowledge_graph": "~/Projects/brain/.rosetta/docs/trpc/fact-graph.json",
       "models": [
+        {
+          "harness": "antigravity",
+          "provider": "google",
+          "model": "gemini-4-neon-high",
+          "effort": "high"
+        },
+        {
+          "harness": "antigravity",
+          "provider": "google",
+          "model": "gemini-4-neon-high",
+          "effort": "high"
+        },
+        {
+          "harness": "antigravity",
+          "provider": "google",
+          "model": "gemini-4-neon-high",
+          "effort": "high"
+        },
         {
           "harness": "antigravity",
           "provider": "google",
@@ -165,6 +273,24 @@
           "provider": "google",
           "model": "gemini-4-neon-high",
           "effort": "high"
+        },
+        {
+          "harness": "antigravity",
+          "provider": "google",
+          "model": "gemini-4-neon-high",
+          "effort": "high"
+        },
+        {
+          "harness": "antigravity",
+          "provider": "google",
+          "model": "gemini-4-neon-high",
+          "effort": "high"
+        },
+        {
+          "harness": "antigravity",
+          "provider": "google",
+          "model": "gemini-4-neon-high",
+          "effort": "high"
         }
       ]
     },
@@ -173,6 +299,24 @@
       "system_prompt": "~/Projects/brain/agents/betterauth-implementer/agent.md",
       "knowledge_graph": "~/Projects/brain/.rosetta/docs/betterauth/fact-graph.json",
       "models": [
+        {
+          "harness": "antigravity",
+          "provider": "google",
+          "model": "gemini-4-neon-high",
+          "effort": "high"
+        },
+        {
+          "harness": "antigravity",
+          "provider": "google",
+          "model": "gemini-4-neon-high",
+          "effort": "high"
+        },
+        {
+          "harness": "antigravity",
+          "provider": "google",
+          "model": "gemini-4-neon-high",
+          "effort": "high"
+        },
         {
           "harness": "antigravity",
           "provider": "google",
@@ -191,6 +335,24 @@
           "provider": "google",
           "model": "gemini-4-neon-high",
           "effort": "high"
+        },
+        {
+          "harness": "antigravity",
+          "provider": "google",
+          "model": "gemini-4-neon-high",
+          "effort": "high"
+        },
+        {
+          "harness": "antigravity",
+          "provider": "google",
+          "model": "gemini-4-neon-high",
+          "effort": "high"
+        },
+        {
+          "harness": "antigravity",
+          "provider": "google",
+          "model": "gemini-4-neon-high",
+          "effort": "high"
         }
       ]
     },
@@ -198,6 +360,24 @@
       "role": "implementer",
       "system_prompt": "~/Projects/brain/agents/react-native-ui-implementer/agent.md",
       "models": [
+        {
+          "harness": "antigravity",
+          "provider": "google",
+          "model": "gemini-4-neon-high",
+          "effort": "high"
+        },
+        {
+          "harness": "antigravity",
+          "provider": "google",
+          "model": "gemini-4-neon-high",
+          "effort": "high"
+        },
+        {
+          "harness": "antigravity",
+          "provider": "google",
+          "model": "gemini-4-neon-high",
+          "effort": "high"
+        },
         {
           "harness": "antigravity",
           "provider": "google",
