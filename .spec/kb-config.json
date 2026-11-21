@@ -7,33 +7,7 @@
   "agents": {
     "outcome-manager": {
       "role": "manager",
-      "system_prompt": "~/Projects/brain/agents/outcome-manager/agent.md",
-      "models": [
-        {
-          "harness": "opencode",
-          "provider": "openrouter",
-          "model": "xiaomi/mimo-v2.6-pro",
-          "effort": "thinking"
-        },
-        {
-          "harness": "opencode",
-          "provider": "openrouter",
-          "model": "xiaomi/mimo-v2.6-pro",
-          "effort": "thinking"
-        },
-        {
-          "harness": "opencode",
-          "provider": "openrouter",
-          "model": "xiaomi/mimo-v2.6-pro",
-          "effort": "thinking"
-        },
-        {
-          "harness": "opencode",
-          "provider": "openrouter",
-          "model": "xiaomi/mimo-v2.6-pro",
-          "effort": "thinking"
-        }
-      ]
+      "system_prompt": "~/Projects/brain/agents/outcome-manager/agent.md"
     },
     "mastra-planner": {
       "role": "planner",
@@ -81,33 +55,7 @@
     "mastra-implementer": {
       "role": "implementer",
       "system_prompt": "~/Projects/brain/agents/mastra-implementer/agent.md",
-      "knowledge_graph": "~/Projects/brain/.rosetta/docs/mastra/fact-graph.json",
-      "models": [
-        {
-          "harness": "opencode",
-          "provider": "openrouter",
-          "model": "deepseek/deepseek-v4.1-flash-1017",
-          "effort": "max"
-        },
-        {
-          "harness": "opencode",
-          "provider": "openrouter",
-          "model": "deepseek/deepseek-v4.1-flash-1017",
-          "effort": "max"
-        },
-        {
-          "harness": "opencode",
-          "provider": "openrouter",
-          "model": "xiaomi/mimo-v2.6-pro",
-          "effort": "thinking"
-        },
-        {
-          "harness": "codex",
-          "provider": "openai",
-          "model": "gpt-6.1-sol",
-          "effort": "xhigh"
-        }
-      ]
+      "knowledge_graph": "~/Projects/brain/.rosetta/docs/mastra/fact-graph.json"
     },
     "mastra-evals-implementer": {
       "role": "implementer",
@@ -117,63 +65,11 @@
     "cloudflare-workers-implementer": {
       "role": "implementer",
       "system_prompt": "~/Projects/brain/agents/cloudflare-workers-implementer/agent.md",
-      "knowledge_graph": "~/Projects/brain/.rosetta/docs/cloudflare-workers/fact-graph.json",
-      "models": [
-        {
-          "harness": "opencode",
-          "provider": "openrouter",
-          "model": "deepseek/deepseek-v4.1-flash-1017",
-          "effort": "max"
-        },
-        {
-          "harness": "opencode",
-          "provider": "openrouter",
-          "model": "deepseek/deepseek-v4.1-flash-1017",
-          "effort": "max"
-        },
-        {
-          "harness": "opencode",
-          "provider": "openrouter",
-          "model": "xiaomi/mimo-v2.6-pro",
-          "effort": "thinking"
-        },
-        {
-          "harness": "codex",
-          "provider": "openai",
-          "model": "gpt-6.1-sol",
-          "effort": "xhigh"
-        }
-      ]
+      "knowledge_graph": "~/Projects/brain/.rosetta/docs/cloudflare-workers/fact-graph.json"
     },
     "mcp-implementer": {
       "role": "implementer",
-      "system_prompt": "~/Projects/brain/agents/mcp-implementer/agent.md",
-      "models": [
-        {
-          "harness": "opencode",
-          "provider": "openrouter",
-          "model": "deepseek/deepseek-v4.1-flash-1017",
-          "effort": "max"
-        },
-        {
-          "harness": "opencode",
-          "provider": "openrouter",
-          "model": "deepseek/deepseek-v4.1-flash-1017",
-          "effort": "max"
-        },
-        {
-          "harness": "opencode",
-          "provider": "openrouter",
-          "model": "xiaomi/mimo-v2.6-pro",
-          "effort": "thinking"
-        },
-        {
-          "harness": "codex",
-          "provider": "openai",
-          "model": "gpt-6.1-sol",
-          "effort": "xhigh"
-        }
-      ]
+      "system_prompt": "~/Projects/brain/agents/mcp-implementer/agent.md"
     },
     "nextjs-implementer": {
       "role": "implementer",
@@ -257,10 +153,6 @@
     }
   },
   "model_families": {
-    "openrouter": {
-      "deepseek/deepseek-v4.1-flash-1017": "deepseek",
-      "xiaomi/mimo-v2.6-pro": "xiaomi"
-    },
     "openai": {
       "gpt-6.1-sol": "openai",
       "gpt-6-astra": "openai"
@@ -268,5 +160,6 @@
     "anthropic": {
       "claude-opus-5-5": "anthropic"
     }
-  }
+  },
+  "x-routes": "Owner, 2026-11-21: agents take their role's route from the global kb-config (~/.config/kb/kb-config.json); pins removed. "
 }
