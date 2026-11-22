@@ -393,9 +393,15 @@ if op == "lock":
     fcntl.flock(workspace, fcntl.LOCK_EX | fcntl.LOCK_NB)
 elif op == "location":
     if sys.platform == "darwin":
-        print(os.fsdecode(fcntl.fcntl(stage, 50, bytes(1024)).split(b"\0")[0]))
+        resolved = os.fsdecode(fcntl.fcntl(stage, 50, bytes(1024)).split(b"\0")[0])
     else:
-        print(os.readlink("/proc/self/fd/5"))
+        resolved = os.readlink("/proc/self/fd/5")
+    # The kernel's text is only a location while it still names this open
+    # directory. A stale name, Linux's " (deleted)" marker or a same-name
+    # replacement must all answer unknown, never the old name.
+    if not os.path.samestat(os.lstat(resolved), os.fstat(stage)):
+        sys.exit("the resolved path no longer names the held directory")
+    sys.stdout.buffer.write(os.fsencode(resolved) + b"\0")
 elif op == "publish":
     if not named(parent, ".holocron-snapshot-work", workspace) or not named(workspace, leaf, stage):
         raise ValueError("working directory was moved")
@@ -428,16 +434,22 @@ function dirOp(
 ): string {
   const result = spawnSync('python3', ['-I', '-c', DIRECTORY_OP, op, leaf, dest], {
     stdio: ['ignore', 'pipe', 'pipe', parent, space, stage],
-    encoding: 'utf8',
     timeout: 120_000,
   });
-  if (!result.error && result.status === 0) return result.stdout.trim();
+  if (!result.error && result.status === 0) {
+    // `location` writes the exact path bytes and one NUL terminator, so a live
+    // name keeps any leading or trailing whitespace it really has.
+    const written = Buffer.isBuffer(result.stdout) ? result.stdout : Buffer.alloc(0);
+    const terminator = written.indexOf(0);
+    return (terminator < 0 ? written : written.subarray(0, terminator)).toString('utf8');
+  }
   if (op === 'publish' && result.status === 17) throw occupied(dest);
+  const stderr = Buffer.isBuffer(result.stderr) ? result.stderr.toString('utf8') : '';
   throw new Error(
     'could not ' +
       op +
       ' the private snapshot directory: ' +
-      (result.error?.message ?? result.stderr?.trim().split('\n').at(-1) ?? 'helper failed')
+      (result.error?.message ?? stderr.trim().split('\n').at(-1) ?? 'helper failed')
   );
 }
 
@@ -450,7 +462,11 @@ function acquireSnapshotRoot(paths: SnapshotPaths): SnapshotOwnership {
   const parent = dirname(paths.root);
   mkdirSync(parent, { recursive: true });
   const fds: number[] = [];
-  let staging: string | undefined;
+  /** The leaf this run tried to create: a name, not proof of anything. */
+  let attempted: string | undefined;
+  /** Set only once the held descriptor has passed every check. From then on a
+   * message names the descriptor's own location, never the attempted name. */
+  let validated: SnapshotOwnership | undefined;
   const hold = (path: string): number => {
     const fd = openSync(path, DIRECTORY);
     fds.push(fd);
@@ -484,7 +500,7 @@ function acquireSnapshotRoot(paths: SnapshotPaths): SnapshotOwnership {
     const leaf = SNAPSHOT_STAGING_MARKER + randomBytes(16).toString('hex');
     const path = join(space, leaf);
     mkdirSync(path, { mode: 0o700 });
-    staging = join(parent, WORKSPACE, leaf);
+    attempted = join(parent, WORKSPACE, leaf);
     const stageFd = hold(path);
     const work = directoryReference(stageFd);
     // Prove the directory before the first byte lands in it: a directory, this
@@ -501,34 +517,47 @@ function acquireSnapshotRoot(paths: SnapshotPaths): SnapshotOwnership {
     const entry = lstatSync(path, { throwIfNoEntry: false, bigint: true });
     if (entry === undefined || !sameFile(entry, stage))
       throw new Error('the new staging directory is not the entry that was created');
-    writeNew(join(work, SNAPSHOT_STAGING_OWNER_FILE), leaf);
-    return {
+    const ownership: SnapshotOwnership = {
       root: paths.root,
       parentFd,
       workspaceFd,
       stageFd,
-      staging,
+      staging: attempted,
       work,
     };
+    validated = ownership;
+    writeNew(join(work, SNAPSHOT_STAGING_OWNER_FILE), leaf);
+    return ownership;
   } catch (error) {
+    // While the validated descriptor is still open, ask the kernel where it is
+    // now. A failure before validation names only the attempted path, marked as
+    // unverified: it is never reopened, inspected or removed.
+    const where = validated === undefined ? null : retainedNote(validated);
     for (const fd of fds.reverse()) closeSync(fd);
     throw new MigrateError(
       'cannot acquire a private directory beside ' +
         paths.root +
         ': ' +
         message(error) +
-        (staging ? `. Inspect ${staging}` : '') +
-        '. Nothing was copied.',
+        (where !== null
+          ? ` ${where}`
+          : attempted === undefined
+            ? ''
+            : ` Attempted path ${attempted} is unverified; nothing was reopened or removed.`) +
+        ' Nothing was copied.',
       MIGRATE_EXIT.refused
     );
   }
 }
 
-function retainedAt(o: SnapshotOwnership): string {
+/** The held directory's current name, or null when the kernel cannot resolve
+ * one that still names it. Never falls back to the path this run acquired
+ * under: a move or a same-name replacement can leave that pointing elsewhere. */
+function retainedAt(o: SnapshotOwnership): string | null {
   try {
     return dirOp('location', o.parentFd, o.workspaceFd, o.stageFd, '', '');
   } catch {
-    return `${o.staging} (last known name; current location unknown)`;
+    return null;
   }
 }
 
@@ -558,11 +587,16 @@ function publishSnapshotRoot(o: SnapshotOwnership): void {
 
 /** Every failure after acquisition keeps its copy and says where it is.
  *
- * The name comes from the held descriptor, while it is still open, so it is a
- * name the kernel can resolve now — never the display name this run acquired
- * under, which a move or a same-uid replacement can leave pointing elsewhere. */
+ * The name comes from the held descriptor, while it is still open, and only when
+ * the kernel's answer still names that directory. When it cannot, the note says
+ * the location is unknown and never presents the acquisition name — which a move
+ * or a same-name replacement can leave pointing at something else — as the place
+ * the copy was kept. */
 function retainedNote(o: SnapshotOwnership): string {
-  return `Copy retained at ${retainedAt(o)} (acquired as ${o.staging}).`;
+  const at = retainedAt(o);
+  return at === null
+    ? `Copy retained; current location unknown (acquired as ${o.staging}).`
+    : `Copy retained at ${at} (acquired as ${o.staging}).`;
 }
 
 /** Reserve a kernel-selected loopback port. PostgreSQL still has to bind it. */
@@ -723,10 +757,7 @@ async function launchCluster(
     while (Date.now() < deadline && child.exitCode === null && child.signalCode === null) {
       const status = probePort(port);
       if (status === 'unknown') {
-        throw new MigrateError(
-          `Private postmaster readiness is unknown at ${retainedAt(o)}`,
-          MIGRATE_EXIT.notDone
-        );
+        throw new MigrateError('Private postmaster readiness is unknown', MIGRATE_EXIT.notDone);
       }
       if (status === 'accepting' && identityMatches()) {
         ready = true;
@@ -744,14 +775,19 @@ async function launchCluster(
       }
       await sleep(100);
     }
-    throw new Error(`Private postmaster did not start at ${retainedAt(o)}`);
+    throw new Error('Private postmaster did not start');
   } catch (error) {
+    // A failed stop is a second fact about the same failure: it never replaces
+    // the startup or readiness reason, and it never reclassifies its exit code.
+    let failure = error;
     try {
       if (stop) await stop();
+    } catch (stopError) {
+      failure = withStopWarning(error, stopError);
     } finally {
       detach();
     }
-    throw error;
+    throw failure;
   }
 }
 
@@ -771,6 +807,27 @@ function withRetainedCopy(error: unknown, note: string): unknown {
     );
   }
   return new Error(`${String(error)} ${note}`);
+}
+
+/** Keep the failure that stopped the run, and add an unconfirmed stop as a
+ * second, independent fact. The stop's own exit code never replaces the
+ * original failure's classification. */
+function withStopWarning(error: unknown, stopError: unknown): unknown {
+  const warning = `additionally, private postmaster stop could not be confirmed: ${message(stopError)}`;
+  if (error instanceof MigrateError) {
+    return new MigrateError(`${error.message}; ${warning}`, error.exitCode);
+  }
+  if (error instanceof Error) {
+    const exitCode = (error as { exitCode?: unknown }).exitCode;
+    const code = (error as { code?: unknown }).code;
+    const wrapped = new Error(`${error.message}; ${warning}`, { cause: error });
+    return Object.assign(
+      wrapped,
+      typeof exitCode === 'number' ? { exitCode } : {},
+      typeof code === 'string' ? { code } : {}
+    );
+  }
+  return new Error(`${String(error)}; ${warning}`);
 }
 
 /**
@@ -1416,24 +1473,14 @@ async function copyInto(
     let failure = error;
     // Stop the cluster this call started: a postmaster is this run's, never the
     // source's, and it must exit before anything reports. The copy itself stays
-    // exactly where it is — no failure path traverses or removes it.
+    // exactly where it is — no failure path traverses or removes it. An
+    // unconfirmed stop is reported beside the original failure, never instead of
+    // it, and never reclassifies it.
     if (cluster !== null) {
       try {
         await cluster.stop();
       } catch (stopError) {
-        // Both facts stay in the report: what failed, and that the stop could
-        // not be confirmed.
-        const exitCode = (stopError as { exitCode?: unknown }).exitCode;
-        failure =
-          error instanceof MigrateError
-            ? new MigrateError(
-                `${error.message} The private postmaster also could not be confirmed stopped: ${message(stopError)}`,
-                error.exitCode
-              )
-            : new MigrateError(
-                `${message(stopError)} (while handling: ${message(error)})`,
-                typeof exitCode === 'number' ? exitCode : MIGRATE_EXIT.notDone
-              );
+        failure = withStopWarning(error, stopError);
       }
     }
     throw failure;

@@ -5,12 +5,13 @@
  * every failure path. Pointed at a directory the operator already used — a
  * `note.txt` and some unrelated `pg/` bytes are enough — it refused, then deleted
  * the directory it had refused to write into. The guard this file pins is the
- * other way round: the destination is claimed EXCLUSIVELY (one non-recursive
- * `mkdir`, so `EEXIST` means occupied), the copy is built in a private staging
- * directory this run proves before its first byte lands in it, and NO failure
+ * other way round: the copy is built in a private staging directory that is
+ * proven before its first byte lands in it and published with a kernel no-replace
+ * rename, so an occupied destination of any kind survives untouched. NO failure
  * path removes anything at all — a directory this run created can still gain
  * entries it does not own, so holding the inode never licenses deleting what is
- * inside it.
+ * inside it — and every failure after acquisition says where the copy is, or
+ * says that its current location is unknown.
  *
  * Everything here is real: a private loopback PostgreSQL 18 cluster is migrated by
  * `bin/holo db:migrate` and seeded with content rows, `takeSnapshot` runs its own
@@ -282,6 +283,19 @@ function refusalFrom(
   promise: Promise<unknown>
 ): Promise<{ message: string; exitCode?: number } | null> {
   return refusalOf(() => promise);
+}
+
+/**
+ * Every retained-location sentence in a refusal, read by its own prefix.
+ *
+ * Counting the prefix — not occurrences of a path — is what makes "one note"
+ * mean one note: the canonical path can also appear as the acquisition name, and
+ * a temporary directory may already be canonical.
+ */
+function retainedLocations(message: string): string[] {
+  return [...message.matchAll(/Copy retained at (.*?) \(acquired as /gu)].map((match) =>
+    String(match[1])
+  );
 }
 
 // ── the run-owned local D1 ────────────────────────────────────────────────
@@ -1124,7 +1138,9 @@ describe('FIX-RH-01 AC-2 — a snapshot never writes into, or removes, a path it
       const canonical = realpathSync(retained);
       const note = `Copy retained at ${canonical} (acquired as ${replaced}).`;
       expect(refusal?.message).toContain(note);
-      expect(refusal?.message.split(canonical), 'one retained location').toHaveLength(2);
+      const locations = retainedLocations(refusal?.message ?? '');
+      expect(locations, 'exactly one retained-location note').toHaveLength(1);
+      expect(locations[0], 'the note names the canonical filesystem path').toBe(canonical);
       const { dev, ino } = lstatSync(canonical, { bigint: true });
       expect({ dev, ino }).toEqual(acquiredId);
       expect(readFileSync(replaced, 'utf8')).toBe('reserved');
@@ -1133,6 +1149,61 @@ describe('FIX-RH-01 AC-2 — a snapshot never writes into, or removes, a path it
         DOCUMENTS
       );
       expect(strayPostmasters()).toEqual([]);
+    },
+    TEST_TIMEOUT_MS
+  );
+
+  it(
+    'says the current location is unknown when the working directory is gone',
+    async () => {
+      // The kernel's answer is only used while it still names the held
+      // directory. Here the staging directory is removed and a same-name
+      // replacement is put in its place before the first ownership check: the
+      // refusal must say the location is unknown and must never present the
+      // stale name, or the replacement, as where the copy was retained.
+      const destination = join(runDir, 'vanished-work');
+      const printed = recorder();
+      let acquired = '';
+      const refusal = await refusalOf(() =>
+        takeSnapshot({
+          to: destination,
+          source: databaseUrl,
+          blobs: join(runDir, 'source-blobs'),
+          watchSeconds: WATCH_SECONDS,
+          print: printed.print,
+          observe: (milestone, staging) => {
+            if (milestone !== 'acquired') return;
+            acquired = staging;
+            rmSync(staging, { recursive: true, force: true });
+            mkdirSync(staging, { mode: 0o700 });
+            writeFileSync(join(staging, 'note.txt'), 'not this run’s\n', 'utf8');
+          },
+        })
+      );
+
+      expect(acquired, 'the run reported the staging directory it acquired').not.toBe('');
+      expect(refusal, 'a lost staging directory refuses the copy').not.toBeNull();
+      expect(refusal?.exitCode, 'a refusal is the group’s exit code 2').toBe(2);
+      expect(refusal?.message, 'the refusal says the current location is unknown').toContain(
+        'current location unknown'
+      );
+      expect(
+        refusal?.message,
+        'a stale or replacement path is never presented as the retained copy'
+      ).not.toContain('Copy retained at');
+      expect(
+        refusal?.message.match(/current location unknown/gu) ?? [],
+        'exactly one unknown-location note'
+      ).toHaveLength(1);
+      expect(refusal?.message, 'the acquisition name is still recorded').toContain(
+        `(acquired as ${acquired})`
+      );
+
+      expect(treeDigest(acquired), 'the replacement keeps exactly its own bytes').toEqual({
+        'note.txt': sha256Of(Buffer.from('not this run’s\n', 'utf8')),
+      });
+      expect(existsSync(destination), 'the destination was never created').toBe(false);
+      expect(strayPostmasters(), 'no cluster was started').toEqual([]);
     },
     TEST_TIMEOUT_MS
   );
@@ -1277,11 +1348,29 @@ describe('FIX-RH-01 AC-2 — a snapshot never writes into, or removes, a path it
         expect(kept).not.toBe('');
         expect(launchedPid).toBeGreaterThan(0);
         await waitForPidGone(launchedPid);
-        expect(refused?.message).toContain(kept);
-        expect(refused?.exitCode).toBe(1);
+        expect(refused?.exitCode, 'checked and not done is exit 1').toBe(1);
+        const canonical = realpathSync(kept);
+        const locations = retainedLocations(refused?.message ?? '');
+        expect(locations, 'exactly one retained-location note').toHaveLength(1);
+        expect(locations[0], 'the note names the retained inode’s canonical path').toBe(canonical);
         expect(existsSync(join(kept, 'pg', 'PG_VERSION'))).toBe(true);
         expect(existsSync(to)).toBe(false);
         expect(strayPostmasters()).toEqual([]);
+        if (when === 'postmaster-launched') {
+          // A readiness failure followed by an unconfirmable stop: both reasons
+          // survive, and the startup failure keeps its own exit classification.
+          expect(refused?.message, 'the original readiness reason survives').toContain(
+            'Private postmaster readiness is unknown'
+          );
+          expect(refused?.message, 'the failed stop is reported as well').toContain(
+            'private postmaster stop could not be confirmed'
+          );
+        } else {
+          // The copy completed; the stop itself is the failure.
+          expect(refused?.message, 'the refusal says what could not be confirmed').toContain(
+            'could not be confirmed stopped'
+          );
+        }
       } finally {
         if (before === undefined) delete process.env.PG_BIN;
         else process.env.PG_BIN = before;
@@ -1454,21 +1543,30 @@ describe('FIX-RH-01 AC-2 — a snapshot never writes into, or removes, a path it
         join(runDir, 'no-such-blobs')
       );
 
-      // ── the copy is still there, and so is the unrelated file inside it.
-      expect(existsSync(acquired), 'the acquired staging directory is still there').toBe(true);
-      expect(existsSync(sentinelPath), 'the unrelated nested file survives').toBe(true);
+      // ── the copy is still there, and so is the unrelated file inside it. The
+      // sentinel is asserted FIRST: a cleanup that emptied the staging tree after
+      // launch loses it even if some directory were left behind.
+      expect(existsSync(sentinelPath), 'the unrelated nested file survives after launch').toBe(
+        true
+      );
       expect(readFileSync(sentinelPath), 'and keeps its exact bytes').toEqual(sentinel);
+      expect(existsSync(acquired), 'the acquired staging directory is still there').toBe(true);
       expect(
         filesUnder(join(acquired, 'pg')),
         'nothing under the copy was traversed or removed'
       ).toContain('operator-notes.txt');
 
-      // ── named by its own current path, in the same inode.
+      // ── named by its own current path, in the same inode. The note is
+      // counted by its own prefix, and its location is compared separately, so a
+      // canonical TMPDIR (where the acquisition name equals the path) still
+      // proves exactly one note.
       const canonical = realpathSync(acquired);
-      expect(refusal?.message, 'the refusal names the retained inode’s path').toContain(
-        `Copy retained at ${canonical}`
+      const locations = retainedLocations(refusal?.message ?? '');
+      expect(locations, 'exactly one retained-location note').toHaveLength(1);
+      expect(locations[0], 'the note names the retained inode’s canonical path').toBe(canonical);
+      expect(refusal?.message, 'the acquisition name is recorded beside it').toContain(
+        `(acquired as ${acquired})`
       );
-      expect(refusal?.message.split(canonical), 'one retained location').toHaveLength(2);
       const retainedId = lstatSync(canonical, { bigint: true });
       expect(
         { dev: retainedId.dev, ino: retainedId.ino },
@@ -1484,22 +1582,32 @@ describe('FIX-RH-01 AC-2 — a snapshot never writes into, or removes, a path it
 
       // ── the child this run launched is gone, and its port refuses connections.
       await waitForPidGone(childPid);
-      expect(await portRefuses(childPort), 'the private port refuses connections').toBe(true);
+      const refusedConnection = await portRefuses(childPort);
+      expect(refusedConnection, 'the private port refuses connections').toBe(true);
 
       // ── nothing else moved: not the control, not the source.
       expect(treeDigest(control), 'the occupied control is byte-identical').toEqual(controlBefore);
       const source = await openSource(databaseUrl);
+      let sourceDocuments = -1;
       try {
         const rows = await source.query<{ n: string }>(
           'select count(*)::bigint as n from documents'
         );
-        expect(Number(rows[0]?.n), 'the source cluster this run did not start still answers').toBe(
+        sourceDocuments = Number(rows[0]?.n ?? -1);
+        expect(sourceDocuments, 'the source cluster this run did not start still answers').toBe(
           DOCUMENTS
         );
       } finally {
         await source.close();
       }
       expect(strayPostmasters(), 'no cluster outlived the run that started it').toEqual([]);
+
+      // The scoped retention observations, in one line for the reviewer's packet:
+      // paths and digests only, never a credential, token or document body.
+      // Written to the process stream directly so the line survives a quiet reporter.
+      process.stdout.write(
+        `FIX-RH-01 retained copy: location=${canonical} sentinel_sha256=${sha256Of(sentinel)} pid=${String(childPid)} exited=true port_refused=${String(refusedConnection)} source_documents=${String(sourceDocuments)}\n`
+      );
     },
     TEST_TIMEOUT_MS
   );
