@@ -464,6 +464,33 @@ export async function resolveAnswers(
 }
 
 /**
+ * The one migration-specific old-side ranking: the old system's own search code
+ * over the restored cluster, run for one known-answer query.
+ *
+ * The two production callers read the same ordered list differently — parity
+ * takes its first id and its unfiltered row count, drafting tests membership
+ * anywhere in the first {@link KNOWN_ANSWER_DEPTH} — so the ranking is shared
+ * here and the interpretation stays with each caller. `null` positions and
+ * duplicates are kept exactly as the search returned them.
+ *
+ * The fleet's `embed` role makes the query vector; its telemetry row is written
+ * to the snapshot's restored cluster, never to the live old system. A role that
+ * does not answer is rethrown for each caller to translate into its own refusal.
+ */
+export async function rankOldSystemQuery(
+  side: Pick<OldSide, 'db' | 'sql' | 'databaseUrl'>,
+  query: string
+): Promise<(string | null)[]> {
+  const result = await rrfHybridDocumentSearch(side.db, side.sql, {
+    query,
+    limit: KNOWN_ANSWER_DEPTH,
+    embed: (text: string, mode: EmbedMode) =>
+      fleetEmbed(text, mode, { databaseUrl: side.databaseUrl }),
+  });
+  return result.results.map((row) => row.document_id ?? null);
+}
+
+/**
  * Ask the old system's own search code for every search's answer.
  *
  * The fleet's `embed` role makes the query vectors; its telemetry row is written
@@ -478,16 +505,10 @@ export async function runOldAnswers(
   const out: OldAnswer[] = [];
   for (const answer of answers) {
     try {
-      const result = await rrfHybridDocumentSearch(side.db, side.sql, {
-        query: answer.query,
-        limit: KNOWN_ANSWER_DEPTH,
-        embed: (text: string, mode: EmbedMode) =>
-          fleetEmbed(text, mode, { databaseUrl: side.databaseUrl }),
-      });
-      const top = result.results[0];
+      const ranked = await rankOldSystemQuery(side, answer.query);
       out.push({
-        oldTop: top?.document_id ?? null,
-        oldRows: result.results.length,
+        oldTop: ranked[0] ?? null,
+        oldRows: ranked.length,
       });
     } catch (error) {
       if (error instanceof RoleUnavailableError) {

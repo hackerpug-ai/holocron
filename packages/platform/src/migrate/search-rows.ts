@@ -35,20 +35,27 @@
  *   and a tool-written approval is a fabricated authorization.
  *
  * Every measurement reuses MOVE-007's exports — `queryWords`, `sharedWordsIn`,
- * `readKnownAnswerFile`, `searchName` — and never re-implements them.
+ * `readKnownAnswerFile`, `searchName` — and never re-implements them. The
+ * old-side ranking is MOVE-007's `rankOldSystemQuery`; this module never calls
+ * the search engine or the fleet directly.
+ *
+ * The CLI's `search-rows` handler delegates to {@link withSearchRowsReport}: the
+ * reads, the snapshot's lifetime, document resolution, the draft, the report and
+ * the append all belong to the operation, and the CLI keeps its own grammar,
+ * output and exit mapping.
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import type { Db, Sql } from '../db/client.ts';
-import { type EmbedMode, embed as fleetEmbed } from '../inference/embed.ts';
 import { RoleUnavailableError } from '../inference/resolve-model.ts';
-import { rrfHybridDocumentSearch } from '../search/rrf.ts';
 import {
   KNOWN_ANSWER_DEPTH,
   type KnownAnswerEntry,
   type MeaningAloneRow,
+  openOldSide,
   QUERY_MAX_LENGTH,
   QUERY_MIN_LENGTH,
   queryWords,
+  rankOldSystemQuery,
   readKnownAnswerFile,
   searchName,
   sharedWordsIn,
@@ -102,6 +109,26 @@ export type MeaningSearchSide = {
 export type DraftedRows = {
   readonly newRows: readonly KnownAnswerEntry[];
   readonly report: readonly string[];
+};
+
+/** The parsed request the CLI hands the operation after its own grammar checks. */
+export type SearchRowsRequest = {
+  /** The snapshot directory, a `postgres://` URL, or the refused `ssh://` spec. */
+  readonly snapshot: string;
+  /** The owner's known-answer file, read first. */
+  readonly searchesFile: string;
+  /** The planner-drafted candidates, read second; null means report only. */
+  readonly candidatesFile: string | null;
+  /** The resolved approval record the existence check reads. */
+  readonly approvalPath: string;
+  /** How the report names the record (`~/known-answers-approval.txt`). */
+  readonly approvalDisplayPath?: string;
+};
+
+/** What the operation hands its consumer before the old side closes. */
+export type SearchRowsReport = {
+  readonly lines: readonly string[];
+  readonly exitCode: number;
 };
 
 /**
@@ -307,13 +334,7 @@ export async function draftMeaningAloneRows(options: {
     if (newRows.length >= 2) break;
     let rankedIds: readonly (string | null)[];
     try {
-      const result = await rrfHybridDocumentSearch(options.side.db, options.side.sql, {
-        query: item.query,
-        limit: KNOWN_ANSWER_DEPTH,
-        embed: (text: string, mode: EmbedMode) =>
-          fleetEmbed(text, mode, { databaseUrl: options.side.databaseUrl }),
-      });
-      rankedIds = result.results.map((row) => row.document_id ?? null);
+      rankedIds = await rankOldSystemQuery(options.side, item.query);
     } catch (error) {
       if (error instanceof RoleUnavailableError) {
         throw new MigrateError(
@@ -421,4 +442,62 @@ export function appendDraftedRows(
     .join(', ');
   const addition = parsed.length === 0 ? inserted : `, ${inserted}`;
   writeFileSync(path, `${raw.slice(0, closeIndex)}${addition}${raw.slice(closeIndex)}`, 'utf8');
+}
+
+/**
+ * The complete `search-rows` operation: read the operator's file, read the
+ * optional candidates, open the old side, resolve documents, optionally draft,
+ * report against the combined rows, and append the drafted rows.
+ *
+ * The order is the contract. Both files are read before the snapshot is opened,
+ * so a malformed searches file or an absent candidates file refuses before any
+ * old system is reached; every row is resolved, and the append runs only after
+ * the report has been computed, so a refusal leaves the operator's file exactly
+ * as it was.
+ *
+ * `onReport` is the caller's one output channel. It runs inside the `try`, so
+ * the caller prints (or formats JSON) while the old side is still open, exactly
+ * as the CLI printed before its `finally` closed the side — including when the
+ * close itself then fails. `await side.close()` runs in `finally` on success and
+ * on every error. The consumer's own return value is this function's value, so
+ * the CLI keeps its exit mapping.
+ */
+export async function withSearchRowsReport<T>(
+  request: SearchRowsRequest,
+  onReport: (report: SearchRowsReport) => T
+): Promise<T> {
+  const entries = readKnownAnswerFile(request.searchesFile);
+  const candidates =
+    request.candidatesFile === null ? [] : readKnownAnswerFile(request.candidatesFile);
+  const side = await openOldSide(request.snapshot);
+  try {
+    const documents = await side.sql<{ id: string; title: string; content: string }[]>`
+      select id::text as id, coalesce(title, '') as title, coalesce(content, '') as content
+        from public.documents`;
+    const drafted =
+      request.candidatesFile === null
+        ? null
+        : await draftMeaningAloneRows({ entries, candidates, candidateDocs: documents, side });
+    const report = reportSearchRows({
+      entries: drafted === null ? entries : [...entries, ...drafted.newRows],
+      resolveDoc: (named) => {
+        const matches = documents.filter((doc) => doc.id === named || doc.title === named);
+        if (matches.length > 1) {
+          throw new MigrateError(
+            `document ${named} matches several old-system documents — name its id instead.`,
+            MIGRATE_EXIT.refused
+          );
+        }
+        return matches[0] ?? null;
+      },
+      approvalPath: request.approvalPath,
+      approvalDisplayPath: request.approvalDisplayPath,
+    });
+    // Resolve every row before changing the operator's file.
+    if (drafted !== null) appendDraftedRows(request.searchesFile, entries, drafted.newRows);
+    const lines = [...report.lines, ...(drafted?.report ?? [])];
+    return onReport({ lines, exitCode: report.exitCode });
+  } finally {
+    await side.close();
+  }
 }
