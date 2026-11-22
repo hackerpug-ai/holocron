@@ -15,8 +15,9 @@
  *   emptied or replaced.
  * - **Build privately.** The operator owns a mode-0700 workspace beside the
  *   destination. A directory lock serializes snapshot builders there. Pin the
- *   destination parent, workspace and new staging directory until publication
- *   or cleanup; the staging display name is never the root of a write.
+ *   destination parent, workspace and new staging directory until publication;
+ *   the staging display name is never the root of a write, and a failure keeps
+ *   the directory instead of cleaning it up.
  * - **Publish without replacing.** Only after the child postmaster exits and
  *   its port goes silent, rename the verified source in the locked workspace
  *   to the destination in one kernel no-replace operation.
