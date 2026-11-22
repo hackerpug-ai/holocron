@@ -13,9 +13,8 @@
  *   `search_fts` and `hybrid_search`'s word leg share `toFtsQuery`, so a
  *   `totalResults` of 0 is the word half finding nothing at all.
  * - **meaning alone** — found, the query's words appear NOWHERE in the known
- *   document's title or text, and `lexical_matches` is 0. A stemmed match
- *   (`providers` against `provider`) is caught by the door's own answer, which
- *   is why the local word test never decides this on its own.
+ *   document's title or text, as measured by `sharedWordsIn`. Word matches in
+ *   other documents do not change this known document's verdict.
  *
  * The two sides are reached only the way each one is reachable:
  *
@@ -140,6 +139,9 @@ export type KnownAnswerRun = {
   readonly searches: readonly KnownAnswerVerdict[];
   readonly found: number;
   readonly sameTop: number;
+  readonly distinctQuestions: number;
+  readonly sameTopDistinct: number;
+  readonly sameTopBar: number;
   readonly meaningAlone: number;
   readonly passed: boolean;
   /** One clause per failing rule, each naming its own bar. */
@@ -747,7 +749,7 @@ export async function searchDoor(options: {
 
 // ── the verdict ────────────────────────────────────────────────────────────
 
-/** The least number of searches that must share the old system's top document. */
+/** The least number of distinct questions sharing the old system's top document. */
 export function sameTopBar(total: number): number {
   return Math.ceil(total * SAME_TOP_SHARE);
 }
@@ -756,10 +758,8 @@ export function sameTopBar(total: number): number {
  * Judge one run against the five rules, in the order the summary states them.
  *
  * Every failing rule is a clause naming its own bar, so a `not passed` line is
- * actionable without a second command. The same-top rule is judged over the
- * searches the new archive actually answered: an empty archive cannot disagree
- * about a top document, and a run whose archive answered nothing is already
- * failing the rule above it.
+ * actionable without a second command. Same-top counts once per exact query
+ * text, over the file's own distinct-question count, including unanswered ones.
  */
 export function judgeRun(options: {
   readonly door: string;
@@ -767,11 +767,16 @@ export function judgeRun(options: {
   readonly verdicts: readonly KnownAnswerVerdict[];
 }): KnownAnswerRun {
   const verdicts = options.verdicts;
-  const total = verdicts.length;
   const found = verdicts.filter((verdict) => verdict.foundAt !== null).length;
   const sameTopCount = verdicts.filter((verdict) => verdict.sameTop).length;
+  const distinctQuestions = new Set(verdicts.map((verdict) => verdict.query)).size;
+  // A repeated question contributes at most one point, however many known
+  // documents the file names for it. Keep the old per-row count separately.
+  const sameTopDistinct = new Set(
+    verdicts.filter((verdict) => verdict.sameTop).map((verdict) => verdict.query)
+  ).size;
+  const bar = sameTopBar(distinctQuestions);
   const meaningAlone = verdicts.filter((verdict) => verdict.meaningAlone).length;
-  const answered = verdicts.filter((verdict) => verdict.newTop !== null);
   const overlooked = verdicts.filter(
     (verdict) => verdict.oldTop !== null && verdict.newTop === null
   );
@@ -786,14 +791,10 @@ export function judgeRun(options: {
     reasons.push('every search must find its document');
   }
 
-  // Judged only over the searches the archive answered at all.
-  if (answered.length > 0) {
-    const bar = sameTopBar(answered.length);
-    if (sameTopCount < bar) {
-      reasons.push(
-        `only ${sameTopCount} of ${total} have the old system's top document; at least ${bar} must`
-      );
-    }
+  if (sameTopDistinct < bar) {
+    reasons.push(
+      `only ${sameTopDistinct} of ${distinctQuestions} distinct questions have the old system's top document; at least ${bar} of ${distinctQuestions} must`
+    );
   }
 
   if (overlooked.length > 0) {
@@ -817,6 +818,9 @@ export function judgeRun(options: {
     searches: verdicts,
     found,
     sameTop: sameTopCount,
+    distinctQuestions,
+    sameTopDistinct,
+    sameTopBar: bar,
     meaningAlone,
     passed: reasons.length === 0,
     reasons,
@@ -841,8 +845,7 @@ export function verdictOf(
     oldTop: old.oldTop,
     sameTop,
     lexicalMatches: door.lexicalMatches,
-    meaningAlone:
-      door.foundAt !== null && answer.sharedWords.length === 0 && door.lexicalMatches === 0,
+    meaningAlone: door.foundAt !== null && answer.sharedWords.length === 0,
     newTitle: door.newTitle,
     oldTitle,
   };
@@ -862,9 +865,10 @@ async function titleOf(side: OldSide, documentId: string | null): Promise<string
 function requireApprovedRows(
   approvalText: string | null,
   approvalPath: string,
-  meaningAloneRows: readonly MeaningAloneRow[]
+  meaningAloneRows: readonly MeaningAloneRow[],
+  searches: readonly KnownAnswerEntry[]
 ): void {
-  const approval = checkApprovalRecord({ approvalText, approvalPath, meaningAloneRows });
+  const approval = checkApprovalRecord({ approvalText, approvalPath, meaningAloneRows, searches });
   if (approval.exitCode === MIGRATE_EXIT.ok) return;
   const reason =
     approvalText === null
@@ -921,7 +925,7 @@ export async function runKnownAnswerSearches(options: {
     }
     approvalText = null;
   }
-  if (approvalText === null) requireApprovedRows(null, approvalDisplayPath, []);
+  requireApprovedRows(approvalText, approvalDisplayPath, [], options.searches);
 
   const key = options.key ?? process.env.HOLO_ARCHIVE_KEY ?? '';
   if (key.trim() === '') {
@@ -941,7 +945,7 @@ export async function runKnownAnswerSearches(options: {
         ? [{ id: answer.id, query: entry.query, document: entry.document }]
         : [];
     });
-    requireApprovedRows(approvalText, approvalDisplayPath, meaningAloneRows);
+    requireApprovedRows(approvalText, approvalDisplayPath, meaningAloneRows, options.searches);
 
     const doorAnswers = await searchDoor({
       url: door,
@@ -1032,7 +1036,7 @@ export function summaryLine(run: KnownAnswerRun): string {
       ? `1 found by meaning alone (${names.join(', ')})`
       : `${String(run.meaningAlone)} found by meaning alone (${names.join(', ')})`;
 
-  return `${head}, ${String(run.sameTop)} of ${String(total)} have the old system's top document, ${meaning}`;
+  return `${head}, ${String(run.sameTopDistinct)} of ${String(run.distinctQuestions)} distinct questions have the old system's top document, ${meaning}`;
 }
 
 /** The whole human report: the two addresses, one line per search, the summary. */
@@ -1064,6 +1068,9 @@ export function reportJson(run: KnownAnswerRun): Record<string, unknown> {
     })),
     found: run.found,
     same_top: run.sameTop,
+    distinct_questions: run.distinctQuestions,
+    same_top_distinct: run.sameTopDistinct,
+    same_top_bar: run.sameTopBar,
     meaning_alone: run.meaningAlone,
     passed: run.passed,
     reasons: [...run.reasons],

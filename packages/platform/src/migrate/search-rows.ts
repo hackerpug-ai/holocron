@@ -468,8 +468,9 @@ function parseRowLine(line: string): { id: string; query: string; document: stri
  * and must equal the file's row exactly — a superstring query, a swapped or
  * wrong id, or a changed document is refused naming the row and the differing
  * field with its expected and found values. One line can never satisfy two
- * rows: the file must hold exactly q26 and q27 as meaning-alone rows, and each
- * needs its own line under its own id. The record must also carry exactly one
+ * rows. When the caller supplies the searches file, recorded rows bind to its
+ * file-order ids, and every measured meaning-alone row needs its own line.
+ * Legacy draft callers still require q26 and q27. The record also carries one
  * approval line naming the owner and an ISO date. Anything else exits 2 naming
  * what differs. The tool never writes this file.
  */
@@ -477,6 +478,8 @@ export function checkApprovalRecord(options: {
   readonly approvalText: string | null;
   readonly approvalPath: string;
   readonly meaningAloneRows: readonly MeaningAloneRow[];
+  /** The current file's rows, when checking a searches run rather than a draft. */
+  readonly searches?: readonly KnownAnswerEntry[];
 }): { readonly report: readonly string[]; readonly exitCode: number } {
   if (options.approvalText === null) {
     return {
@@ -494,8 +497,15 @@ export function checkApprovalRecord(options: {
     exitCode: MIGRATE_EXIT.refused,
   });
 
-  const expectedIds = new Set(options.meaningAloneRows.map((row) => row.id));
-  if (options.meaningAloneRows.length !== 2 || !expectedIds.has('q26') || !expectedIds.has('q27')) {
+  const expectedRows =
+    options.searches === undefined
+      ? options.meaningAloneRows
+      : options.searches.map((row, index) => ({ id: searchName(index), ...row }));
+  const expectedIds = new Set(expectedRows.map((row) => row.id));
+  if (
+    options.searches === undefined &&
+    (options.meaningAloneRows.length !== 2 || !expectedIds.has('q26') || !expectedIds.has('q27'))
+  ) {
     const ids = options.meaningAloneRows.map((row) => row.id).join(', ');
     return refuseRecord(
       `the file holds ${options.meaningAloneRows.length} meaning-alone rows${ids === '' ? '' : ` (${ids})`}, expected q26 and q27`
@@ -536,24 +546,31 @@ export function checkApprovalRecord(options: {
     }
   }
 
+  // Bind every recorded id, query and document to the supplied file, including
+  // rows that are not meaning-alone. No recorded line may name an absent row.
+  for (const expected of expectedRows) {
+    const recorded = rowLines.find((row) => row.id === expected.id);
+    if (recorded === undefined) continue;
+    if (recorded.query !== expected.query) {
+      return refuseRow(
+        recorded.id,
+        `query differs — expected "${expected.query}", found "${recorded.query}"`
+      );
+    }
+    if (recorded.document !== expected.document) {
+      return refuseRow(
+        recorded.id,
+        `document differs — expected "${expected.document}", found "${recorded.document}"`
+      );
+    }
+  }
+
   for (const expected of options.meaningAloneRows) {
     const row = rowLines.find((line) => line.id === expected.id);
     if (row === undefined) {
       return refuseRow(
         expected.id,
         `no line names it — expected "${expected.id}: ${expected.query} -> ${expected.document}"`
-      );
-    }
-    if (row.query !== expected.query) {
-      return refuseRow(
-        expected.id,
-        `query differs — expected "${expected.query}", found "${row.query}"`
-      );
-    }
-    if (row.document !== expected.document) {
-      return refuseRow(
-        expected.id,
-        `document differs — expected "${expected.document}", found "${row.document}"`
       );
     }
   }
