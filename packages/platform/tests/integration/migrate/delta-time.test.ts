@@ -1310,7 +1310,8 @@ describe('FIX-RH-03-LOCAL delta fixture isolation', () => {
     }
 
     // A blank export never masks the configured fallback: `.env` supplies the
-    // nonblank token, trimmed, and a blank account is absent rather than "".
+    // nonblank token and account, both trimmed. A blank account with no fallback
+    // is absent rather than "".
     expect(
       cloudflareCredentialFrom(
         { CLOUDFLARE_API_TOKEN: '   ', CLOUDFLARE_ACCOUNT_ID: '  ' },
@@ -1318,6 +1319,21 @@ describe('FIX-RH-03-LOCAL delta fixture isolation', () => {
         'MOVE-DELTA-TIME'
       )
     ).toEqual({ CLOUDFLARE_API_TOKEN: 'scoped-from-dotenv' });
+    expect(
+      cloudflareCredentialFrom(
+        { CLOUDFLARE_API_TOKEN: '   ', CLOUDFLARE_ACCOUNT_ID: '  ' },
+        (name) =>
+          name === 'CLOUDFLARE_API_TOKEN'
+            ? '  scoped-from-dotenv  '
+            : name === 'CLOUDFLARE_ACCOUNT_ID'
+              ? '  account-from-dotenv  '
+              : undefined,
+        'MOVE-DELTA-TIME'
+      )
+    ).toEqual({
+      CLOUDFLARE_API_TOKEN: 'scoped-from-dotenv',
+      CLOUDFLARE_ACCOUNT_ID: 'account-from-dotenv',
+    });
 
     // A nonblank exported token wins over the fallback, trimmed.
     expect(
