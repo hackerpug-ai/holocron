@@ -113,6 +113,24 @@ const REPO_ROOT = resolve(HERE, '../../../../..');
 const PRD_ROOT = join(REPO_ROOT, '.spec', 'prds', 'archive-fulcrum-split');
 /** The operator CLI, run as a process exactly as an operator runs it. */
 const HOLO_BIN = resolve(REPO_ROOT, 'bin/holo');
+/**
+ * The CLI entry this checkout runs, pinned into every spawned `bin/holo`.
+ *
+ * `bin/holo` prefers `$HOLO_CLI` when it is set, so a flow that inherited one from
+ * the surrounding session could drive another checkout's CLI while every assertion
+ * here named the private stack. The entry is pinned explicitly, every inherited
+ * variable that redirects the wrapper is removed from the child's environment, and
+ * the entry's own bytes are hashed so the receipt records which CLI answered.
+ */
+const CLI_ENTRY = join(REPO_ROOT, 'packages', 'platform', 'src', 'cli', 'holo.ts');
+const CLI_ENTRY_SHA256 = createHash('sha256').update(readFileSync(CLI_ENTRY)).digest('hex');
+/** Inherited variables that would redirect `bin/holo` at another checkout. */
+const CLI_OVERRIDE_VARS: readonly string[] = [
+  'HOLO_CLI',
+  'HOLO_PRIMARY_ROOT',
+  'HOLO_TS',
+  'BUN_BIN',
+];
 /** The archive package: its config names the entry, its migrations build a local D1. */
 const ARCHIVE_DIR = join(REPO_ROOT, 'packages', 'archive');
 /** Where each case's own log lives. */
@@ -199,8 +217,15 @@ function observe(
 
 // ── the flow's declared artifact ───────────────────────────────────────────
 
-function flowArtifact(flow: string): string {
-  return join(EVIDENCE_ROOT, `${flow}.json`);
+/** The artifact path for one flow under an evidence root; the default is the declared one. */
+function flowArtifact(flow: string, root: string = EVIDENCE_ROOT): string {
+  return join(root, `${flow}.json`);
+}
+
+/** The receipt fields the writer will not go without. */
+interface FlowReceiptObservation {
+  readonly cli?: { readonly exitCode?: unknown };
+  readonly candidate?: { readonly passes?: unknown };
 }
 
 /**
@@ -208,12 +233,31 @@ function flowArtifact(flow: string): string {
  *
  * The bytes carry the flow's id, the write's own instant and everything the case
  * proved, so the artifact cannot exist without this run and a replay changes its
- * fingerprint. Nothing here may be called before the Worker has made progress and
- * the CLI has answered: the artifact is the record of those observations, not a
- * substitute for them.
+ * fingerprint.
+ *
+ * The writer REFUSES an observation that does not carry the two facts the flow
+ * exists to establish: the candidate Worker actually made scheduled progress
+ * (at least one pass, each pass recorded), and the real CLI exited 0 against the
+ * same archive. That check is here, at the one write site, so a future edit cannot
+ * write the receipt before driving the Worker or before the CLI answers — the
+ * artifact is the record of those observations, never a substitute for them. A
+ * local case exercises this writer (into a run-owned root) to prove the refusal.
  */
-function writeFlowArtifact(flow: string, observation: Record<string, unknown>): void {
-  const path = flowArtifact(flow);
+function writeFlowArtifact(
+  flow: string,
+  observation: Record<string, unknown>,
+  root: string = EVIDENCE_ROOT
+): void {
+  const receipt = observation as FlowReceiptObservation;
+  const passes = Array.isArray(receipt.candidate?.passes) ? receipt.candidate.passes : [];
+  if (receipt.cli?.exitCode !== 0 || passes.length === 0) {
+    throw new Error(
+      `refusing to write ${flow}'s declared artifact before the candidate Worker made scheduled progress and the real CLI exited 0 (cli exit ${String(
+        receipt.cli?.exitCode
+      )}, ${String(passes.length)} scheduled pass(es))`
+    );
+  }
+  const path = flowArtifact(flow, root);
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(
     path,
@@ -558,13 +602,16 @@ async function openLocalArchive(): Promise<{
         `the local D1 at ${archive.persistTo} is not the freshly migrated archive this case built`
       );
     }
+    // Registered the moment the proxy exists, so a failure after this line still
+    // disposes the D1 proxy before `archive.dispose()` removes its directory.
+    const dispose = trackDisposal(`local D1 ${archive.persistTo}`, async () => {
+      await proxy?.dispose().catch(() => undefined);
+      archive.dispose();
+    });
     return {
       db,
       api: localD1Api(db),
-      dispose: async () => {
-        await proxy?.dispose();
-        archive.dispose();
-      },
+      dispose,
     };
   } catch (error) {
     await proxy?.dispose().catch(() => undefined);
@@ -674,7 +721,10 @@ async function openBindings(stack: PrivateStack): Promise<{
     persist: { path: join(stack.scratchDir, 'v3') },
   });
   const bindings = proxy.env as unknown as ReembedBindings;
-  return { bindings, dispose: async () => proxy.dispose() };
+  // Registered here, not by the case: an assertion failure after this line must
+  // still dispose the remote-binding session before teardown deletes the stack.
+  const dispose = trackDisposal(`remote bindings ${stack.databaseName}`, () => proxy.dispose());
+  return { bindings, dispose };
 }
 
 /**
@@ -821,7 +871,7 @@ function runHolo(
   return new Promise((finish, fail) => {
     const child = spawn(HOLO_BIN, [...args], {
       cwd: REPO_ROOT,
-      env: { ...process.env, CI: '1', ...(options.env ?? {}) },
+      env: cliEnv(options.env ?? {}),
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     let stdout = '';
@@ -847,6 +897,20 @@ function runHolo(
       finish({ code, stdout, stderr });
     });
   });
+}
+
+/**
+ * The environment every spawned CLI gets: this checkout's entry, and no inherited
+ * override that could make the wrapper execute a different one.
+ */
+function cliEnv(extra: Record<string, string>): Record<string, string> {
+  const inherited: Record<string, string> = {};
+  for (const [name, value] of Object.entries(process.env)) {
+    if (value === undefined) continue;
+    if (CLI_OVERRIDE_VARS.includes(name)) continue;
+    inherited[name] = value;
+  }
+  return { ...inherited, CI: '1', HOLO_CLI: CLI_ENTRY, ...extra };
 }
 
 /** The real ripgrep over one directory, with its own exit code. */
@@ -897,6 +961,30 @@ function witnessRank(
 const stacks: PrivateStack[] = [];
 const clusters: TelemetryWorld[] = [];
 
+/**
+ * Every live binding session / D1 proxy, registered the moment it opens.
+ *
+ * A case that failed between opening a proxy and its explicit `dispose()` used to
+ * leave the session running while `afterAll` deleted the very stack it was bound
+ * to. The registry runs BEFORE the stack and cluster teardown, and each entry is
+ * idempotent, so an assertion failure anywhere still tears the session down first.
+ */
+const disposers: { readonly label: string; run(): Promise<void> }[] = [];
+
+function trackDisposal(label: string, dispose: () => Promise<void>): () => Promise<void> {
+  const entry = {
+    label,
+    done: false,
+    async run(): Promise<void> {
+      if (entry.done) return;
+      entry.done = true;
+      await dispose();
+    },
+  };
+  disposers.push(entry);
+  return () => entry.run();
+}
+
 async function privateStack(runId: string): Promise<PrivateStack> {
   const stack = await createPrivateStack(runId);
   stacks.push(stack);
@@ -917,6 +1005,13 @@ async function telemetryWorld(runId: string): Promise<TelemetryWorld> {
 
 afterAll(async () => {
   const failures: string[] = [];
+  for (const entry of disposers.splice(0).reverse()) {
+    try {
+      await entry.run();
+    } catch (error) {
+      failures.push(`${entry.label}: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
   for (const stack of stacks.splice(0)) {
     try {
       await stack.destroy();
@@ -1168,6 +1263,9 @@ describe('LOAD-005 — the vectors the new archive makes for itself', () => {
       log.line(
         `cli (human): exit ${String(settledRun.code)}; stdout:\n${settledRun.stdout}stderr: ${settledRun.stderr.trim()}`
       );
+      log.line(
+        `cli entry: ${CLI_ENTRY} sha256=${CLI_ENTRY_SHA256} (pinned into HOLO_CLI; inherited overrides removed)`
+      );
 
       const passageRows = await api.rows<{ id: string }>(
         stack.databaseId,
@@ -1195,6 +1293,14 @@ describe('LOAD-005 — the vectors the new archive makes for itself', () => {
       const reportLine =
         settledRun.stdout.split('\n').find((line) => line.startsWith('vectors:')) ?? null;
       expect(reportLine).not.toBeNull();
+      // Exactly one copy of the summary: the human CLI used to emit every line
+      // twice — a `print` callback inside the verifier plus the returned report's
+      // own lines. One report, one output site, one copy.
+      expect(
+        settledRun.stdout.split(
+          `vectors: ${String(passageRows.length)} of ${String(passageRows.length)} passages, missing 0, extra 0`
+        )
+      ).toHaveLength(2);
 
       // ── the command refuses production and preview before any request ──
       const production = await runHolo(['migrate', 'vectors', '--env', 'production']);
@@ -1400,6 +1506,8 @@ describe('LOAD-005 — the vectors the new archive makes for itself', () => {
           archive: 'rehearsal',
           database: stack.databaseName,
           index: stack.indexName,
+          entry: CLI_ENTRY,
+          sourceSha256: CLI_ENTRY_SHA256,
           exitCode: settledRun.code,
           localFleet: 0,
         },
@@ -1434,6 +1542,13 @@ describe('LOAD-005 — the vectors the new archive makes for itself', () => {
       const receipt = readFlowArtifact(FLOW);
       expect(receipt.flow).toBe(FLOW);
       expect(receipt.vectorCount).toBe(passageRows.length);
+      const receiptCli = receipt.cli as
+        | { readonly entry?: unknown; readonly sourceSha256?: unknown }
+        | undefined;
+      // The receipt names the CLI this checkout handed the wrapper, so a future
+      // reader can tell which binary answered the same-archive run.
+      expect(receiptCli?.entry).toBe(CLI_ENTRY);
+      expect(receiptCli?.sourceSha256).toBe(CLI_ENTRY_SHA256);
 
       await opened.dispose();
       await destroyStack(stack);
@@ -1657,6 +1772,29 @@ describe('LOAD-005 — the vectors the new archive makes for itself', () => {
       expect(future?.message ?? '').toMatch(/after this check/);
       expect(future?.exitCode).toBe(4);
 
+      // ── an ISO-shaped day the calendar does not have refuses too ───────
+      //
+      // `Date.parse` normalizes 30 February to 2 March, and SQLite's `julianday`
+      // does the same, so a shape-only check would open the window on a day
+      // nobody queued anything. The row is a REAL queued D1 row: the calendar
+      // round trip is what refuses it, before the ledger is read.
+      await api.batch(target.databaseId, [
+        { sql: 'UPDATE embedding_jobs SET createdAt = ?', params: ['2026-02-30T00:00:00.000Z'] },
+      ]);
+      const impossible = await localFleetFigure(api, target.databaseId, {
+        databaseUrl: world.databaseUrl,
+        now: () => checkedAt,
+      }).then(
+        () => null,
+        (error: unknown) => error as { message?: string; exitCode?: unknown }
+      );
+      log.line(`impossible first job: ${impossible?.message ?? '(it did not refuse)'}`);
+      expect(impossible, 'a day the calendar does not have must refuse').not.toBeNull();
+      expect(impossible?.message ?? '').toContain(
+        'carries no usable instant (2026-02-30T00:00:00.000Z)'
+      );
+      expect(impossible?.exitCode).toBe(4);
+
       observe(log, LOCAL, {
         firstQueuedAt,
         firstWindow: { since: figure.since, until: figure.until, calls: figure.calls },
@@ -1665,6 +1803,7 @@ describe('LOAD-005 — the vectors the new archive makes for itself', () => {
         historyAt: historyAt.toISOString(),
         malformedRefused: malformed !== null,
         futureRefused: future !== null,
+        impossibleDateRefused: impossible !== null,
       });
 
       await archive.dispose();
@@ -1672,6 +1811,159 @@ describe('LOAD-005 — the vectors the new archive makes for itself', () => {
     },
     LOCAL_TIMEOUT_MS
   );
+
+  it(`${LOCAL} keeps the index's own rank and the declared artifact path`, () => {
+    const log = openCaseLog(`${LOCAL}-rank`);
+    const caseDir = join(LOG_ROOT, `${LOCAL}-rank`);
+    rmSync(caseDir, { recursive: true, force: true });
+    mkdirSync(caseDir, { recursive: true });
+
+    // A known witness at position 2 of the INDEX's own order. The rows below
+    // are hydrated by id and may arrive in any order SQL likes; the rank is the
+    // position in `hitIds`, never the row order.
+    const hitIds = ['hit-a', 'hit-b', 'hit-c'];
+    const rows: HitPassageRow[] = [
+      { id: 'hit-a', document_id: 'doc-a' },
+      { id: 'hit-b', document_id: 'doc-witness' },
+      { id: 'hit-c', document_id: 'doc-c' },
+    ];
+    const paths = new Map<string, string | null>([
+      ['doc-a', 'a.md'],
+      ['doc-witness', 'witness.md'],
+      ['doc-c', 'c.md'],
+    ]);
+    const ranked = witnessRank(hitIds, rows, paths, 'witness.md');
+    expect(ranked).toEqual({ rank: 2, passage: 'hit-b' });
+
+    // Reversing the SQL rows cannot move the rank: it comes from `hitIds`.
+    const reversed = witnessRank(hitIds, [...rows].reverse(), paths, 'witness.md');
+    expect(reversed).toEqual(ranked);
+
+    // A duplicated hydration row (the same id twice) cannot move it either.
+    const duplicated = witnessRank(
+      hitIds,
+      [rows[0] as HitPassageRow, ...rows, rows[1] as HitPassageRow],
+      paths,
+      'witness.md'
+    );
+    expect(duplicated).toEqual(ranked);
+
+    // A missing hydration row is not silently the next hit: the witness cannot
+    // be placed, so it has no rank and no passage.
+    const missing = witnessRank(
+      hitIds,
+      [rows[0] as HitPassageRow, rows[2] as HitPassageRow],
+      paths,
+      'witness.md'
+    );
+    expect(missing).toEqual({ rank: 0, passage: null });
+
+    // The artifact builder's resolved destination is the registered one.
+    const declared = relative(REPO_ROOT, flowArtifact(FLOW)).split(sep).join('/');
+    expect(declared).toBe(`.tmp/oc-move-known-worked/e2e-evidence/${FLOW}.json`);
+
+    // The real writer, exercised into a run-owned root — never the declared
+    // one, so a per-task run cannot fake the hosted receipt's freshness.
+    const localRoot = join(caseDir, 'e2e-evidence');
+    const receipt = {
+      cli: { exitCode: 0, entry: CLI_ENTRY, sourceSha256: CLI_ENTRY_SHA256 },
+      candidate: { entry: 'candidate', sourceSha256: 'sha256', passes: [{ pass: 1 }] },
+    };
+    writeFlowArtifact(FLOW, receipt, localRoot);
+    const writtenPath = flowArtifact(FLOW, localRoot);
+    expect(existsSync(writtenPath)).toBe(true);
+    const written = JSON.parse(readFileSync(writtenPath, 'utf8')) as {
+      flow?: unknown;
+      cli?: { exitCode?: unknown; entry?: unknown };
+    };
+    expect(written.flow).toBe(FLOW);
+    expect(written.cli?.entry).toBe(CLI_ENTRY);
+    expect(written.cli?.exitCode).toBe(0);
+
+    // …and it refuses to write before the Worker progressed or the CLI passed.
+    const beforeWorker = join(caseDir, 'before-worker');
+    expect(() =>
+      writeFlowArtifact(FLOW, { ...receipt, candidate: { passes: [] } }, beforeWorker)
+    ).toThrow(/before the candidate Worker made scheduled progress/);
+    expect(existsSync(flowArtifact(FLOW, beforeWorker))).toBe(false);
+
+    const beforeCli = join(caseDir, 'before-cli');
+    expect(() => writeFlowArtifact(FLOW, { ...receipt, cli: { exitCode: 1 } }, beforeCli)).toThrow(
+      /real CLI exited 0/
+    );
+    expect(existsSync(flowArtifact(FLOW, beforeCli))).toBe(false);
+
+    observe(log, `${LOCAL}-rank`, {
+      ranked,
+      reversedRank: reversed.rank,
+      duplicatedRank: duplicated.rank,
+      missingRank: missing.rank,
+      artifact: declared,
+      writerRefusedBeforeWorker: true,
+      writerRefusedBeforeCli: true,
+    });
+  }, 60_000);
+
+  it(`${LOCAL} refuses a mislabeled private-stack override`, async () => {
+    const log = openCaseLog(`${LOCAL}-config`);
+    const caseDir = join(LOG_ROOT, `${LOCAL}-config`);
+    rmSync(caseDir, { recursive: true, force: true });
+    mkdirSync(caseDir, { recursive: true });
+
+    // A copy of the tracked config whose `env.rehearsal` resolves to PREVIEW's
+    // D1, bucket and index: exactly the "block labelled rehearsal" the CLI must
+    // not trust. Building it from the tracked file keeps every other identity
+    // real, so the refusal is about the mislabel, not a made-up config.
+    const trackedRaw = parseJsonc(readFileSync(ARCHIVE_CONFIG_PATH, 'utf8'));
+    const environments = (trackedRaw.env ?? {}) as Record<string, Record<string, unknown>>;
+    const preview = environments.preview;
+    const rehearsal = environments.rehearsal;
+    if (preview === undefined || rehearsal === undefined) {
+      throw new Error(`${ARCHIVE_CONFIG_PATH} no longer declares env.preview and env.rehearsal`);
+    }
+    const first = (value: unknown): Record<string, unknown> => {
+      const block = Array.isArray(value) ? value[0] : undefined;
+      return (block ?? {}) as Record<string, unknown>;
+    };
+    const mislabeled = {
+      ...trackedRaw,
+      env: {
+        ...environments,
+        rehearsal: {
+          ...rehearsal,
+          d1_databases: [{ ...first(rehearsal.d1_databases), ...first(preview.d1_databases) }],
+          r2_buckets: [{ ...first(rehearsal.r2_buckets), ...first(preview.r2_buckets) }],
+          vectorize: [{ ...first(rehearsal.vectorize), ...first(preview.vectorize) }],
+        },
+      },
+    };
+    const configPath = join(caseDir, 'wrangler.mislabeled.jsonc');
+    writeFileSync(configPath, `${JSON.stringify(mislabeled, null, 2)}\n`, 'utf8');
+
+    // DATABASE_URL names a port nothing listens on: if the command read anything
+    // before validating the target, this would be a telemetry error (exit 4),
+    // not the refusal below.
+    const refused = await runHolo(
+      ['migrate', 'vectors', '--env', 'rehearsal', '--config', configPath],
+      { env: { DATABASE_URL: 'postgres://127.0.0.1:1/never-opened' } }
+    );
+    log.line(
+      `mislabeled override: exit ${String(refused.code)}; stdout: ${refused.stdout.trim()}; stderr: ${refused.stderr.trim()}`
+    );
+
+    expect(refused.code).toBe(2);
+    expect(refused.stderr).toContain("reuses the shared preview archive's database_id");
+    expect(refused.stderr).toContain(configPath);
+    // Before any read: no report line, no API error.
+    expect(refused.stdout.trim()).toBe('');
+    expect(refused.stderr).not.toContain('CF_API');
+
+    observe(log, `${LOCAL}-config`, {
+      exitCode: refused.code,
+      refusalNamesPreview: refused.stderr.includes('shared preview archive'),
+      reportLinesEmitted: refused.stdout.trim() === '' ? 0 : 1,
+    });
+  }, 120_000);
 
   it(
     REPORT_WINDOW,

@@ -23,6 +23,7 @@
  * - `--json` is the group's own global flag; a subcommand receives it as
  *   `context.json` and writes snake_case keys (lead ruling F2).
  */
+import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { blobsCommand } from '../../migrate/blobs.ts';
@@ -36,7 +37,12 @@ import {
   reportJson as reportSearchesJson,
   runKnownAnswerSearches,
 } from '../../migrate/known-answers.ts';
-import { archiveTarget, readArchiveConfig } from '../../migrate/load/cf-api.ts';
+import {
+  ARCHIVE_CONFIG_PATH,
+  archiveTarget,
+  parseJsonc,
+  readArchiveConfig,
+} from '../../migrate/load/cf-api.ts';
 import {
   MISSING_KEY_SENTENCE,
   NON_REHEARSAL_SENTENCE,
@@ -540,6 +546,127 @@ function parseVectorsArgs(argv: readonly string[]): {
 }
 
 /**
+ * One resource identity a parsed archive config declares, and who owns it.
+ *
+ * The point of the list is a comparison, not a rendering: a private stack's own
+ * D1 id must not equal anything the tracked file already names, and this is the
+ * shape that makes "anything" answerable without prose.
+ */
+export interface ConfigIdentity {
+  /** The block that declares it: `production` for the top level, else the env's name. */
+  readonly environment: string;
+  /** The binding field that carried it. */
+  readonly kind: 'database_id' | 'database_name' | 'bucket_name' | 'index_name';
+  /** The value itself, printed in a refusal. */
+  readonly value: string;
+}
+
+/** A parsed JSONC object, as `parseJsonc` hands it back. */
+type ConfigObject = Record<string, unknown>;
+
+function configObject(value: unknown): ConfigObject | undefined {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+    ? (value as ConfigObject)
+    : undefined;
+}
+
+function firstConfigObject(value: unknown): ConfigObject | undefined {
+  return Array.isArray(value) ? configObject(value[0]) : undefined;
+}
+
+function configString(block: ConfigObject | undefined, key: string): string | null {
+  const value = block?.[key];
+  return typeof value === 'string' && value !== '' ? value : null;
+}
+
+/**
+ * Every D1 id, D1 name, bucket name and index name a parsed archive config
+ * declares, tagged with the block that owns it.
+ *
+ * The tracked file's production resources live at the TOP LEVEL — wrangler
+ * inherits no binding into an environment, so production restates nothing — and
+ * `readArchiveConfig` drops that block entirely because it only returns
+ * environments carrying a load target. A comparison that used that reader would
+ * therefore let a `--config` point `env.rehearsal` at the production database and
+ * see no shared identity at all. This reads the raw parsed object instead:
+ * the top-level block as `production`, then every named environment.
+ */
+export function configIdentities(config: ConfigObject): ConfigIdentity[] {
+  const identities: ConfigIdentity[] = [];
+  const collect = (environment: string, block: ConfigObject | undefined): void => {
+    if (block === undefined) return;
+    const database = firstConfigObject(block.d1_databases);
+    const bucket = firstConfigObject(block.r2_buckets);
+    const index = firstConfigObject(block.vectorize);
+    const pairs: readonly (readonly [ConfigIdentity['kind'], string | null])[] = [
+      ['database_id', configString(database, 'database_id')],
+      ['database_name', configString(database, 'database_name')],
+      ['bucket_name', configString(bucket, 'bucket_name')],
+      ['index_name', configString(index, 'index_name')],
+    ];
+    for (const [kind, value] of pairs) {
+      if (value !== null) identities.push({ environment, kind, value });
+    }
+  };
+  collect('production', config);
+  for (const [environment, raw] of Object.entries(configObject(config.env) ?? {})) {
+    collect(environment, configObject(raw));
+  }
+  return identities;
+}
+
+/** The four identities a private rehearsal stack has to name for itself. */
+const PRIVATE_STACK_BINDINGS: readonly ConfigIdentity['kind'][] = [
+  'database_id',
+  'database_name',
+  'bucket_name',
+  'index_name',
+];
+
+/**
+ * The refusal for a `--config` that is not a run-owned private stack, or null.
+ *
+ * `--config` exists so a rehearsal can point the CLI at a throwaway stack. It is
+ * NOT a way to re-label the shared archive as private, and a block named
+ * `rehearsal` proves nothing on its own — the defect this closes is exactly a
+ * config that says `rehearsal` and resolves to preview. So the check is over the
+ * resolved identities, before any read: every D1 id, database name, bucket name
+ * and index name under `env.rehearsal` must be absent from every identity the
+ * tracked config already declares — production's top-level block, preview and the
+ * shared rehearsal archive. A missing binding refuses too, because a config that
+ * leaves one out is not naming its own four resources.
+ *
+ * Returns a sentence instead of throwing: the caller turns it into the group's
+ * refused exit (2), before a client is built.
+ */
+export function privateStackRefusal(
+  override: ConfigObject,
+  tracked: ConfigObject,
+  configPath: string
+): string | null {
+  const environments = configObject(override.env) ?? {};
+  if (configObject(environments[VECTORS_ENVIRONMENT]) === undefined) {
+    return `holo migrate vectors: ${configPath} declares no env.rehearsal — --config may only name a private stack this run owns`;
+  }
+  const own = configIdentities(override).filter(
+    (identity) => identity.environment === VECTORS_ENVIRONMENT
+  );
+  for (const kind of PRIVATE_STACK_BINDINGS) {
+    if (!own.some((identity) => identity.kind === kind)) {
+      return `holo migrate vectors: ${configPath}'s env.rehearsal declares no ${kind} — a private stack names its own D1, bucket and index, so this run would fall back to a shared archive`;
+    }
+  }
+  const shared = configIdentities(tracked);
+  for (const identity of own) {
+    const match = shared.find((candidate) => candidate.value === identity.value);
+    if (match !== undefined) {
+      return `holo migrate vectors: ${configPath}'s env.rehearsal reuses the shared ${match.environment} archive's ${identity.kind} (${identity.value}) — --config may only name resources this run created, never production, preview or the shared rehearsal stack`;
+    }
+  }
+  return null;
+}
+
+/**
  * `holo migrate vectors --json` — the report as the group's snake_case keys.
  *
  * Every field the human lines carry is here, and the verdict's own reason token
@@ -586,6 +713,29 @@ export function vectorsReportLines(report: CompletenessReport): readonly string[
 }
 
 /**
+ * The CLI's ONE output site for `holo migrate vectors`.
+ *
+ * Both formats leave through here and nowhere else: the report's own lines in
+ * human mode, the serialized object in JSON mode, one write per line. It used to
+ * write human mode twice — a `print` callback inside `verifyVectorCompleteness`
+ * emitted every line as the report was assembled, and the returned report's lines
+ * were printed again — so the retry advice and the verdict arrived duplicated.
+ * `verifyVectorCompleteness` is still given no `print` here: the report is an
+ * object first, and the operator sees it once.
+ */
+export function emitVectorsReport(
+  report: CompletenessReport,
+  format: { readonly json: boolean },
+  write: (text: string) => void = (text) => process.stdout.write(text)
+): void {
+  if (format.json) {
+    write(`${JSON.stringify(vectorsReportJson(report), null, 2)}\n`);
+    return;
+  }
+  for (const line of vectorsReportLines(report)) write(`${line}\n`);
+}
+
+/**
  * `holo migrate vectors --env <name> [--config <path>]` — the vectors the new
  * archive made for itself (LOAD-005).
  *
@@ -615,19 +765,41 @@ async function runVectors(context: MigrateContext): Promise<number> {
   }
 
   try {
-    const config =
-      options.config === null ? readArchiveConfig() : readArchiveConfig(options.config);
+    const tracked = readArchiveConfig();
+    let config = tracked;
+    if (options.config !== null) {
+      // A `--config` must name a run-owned stack. Check the RESOLVED identities of
+      // its `env.rehearsal` against every identity the tracked file declares before
+      // anything is read: a block labelled rehearsal that points at preview,
+      // production or the shared rehearsal archive is the mislabelled target this
+      // command exists to refuse, not a private stack. The tracked config itself is
+      // still the operator's normal path — this branch only runs when `--config`
+      // was given, so `holo migrate vectors --env rehearsal` is unchanged.
+      let override: ConfigObject;
+      let trackedRaw: ConfigObject;
+      try {
+        override = parseJsonc(readFileSync(options.config, 'utf8'));
+        trackedRaw = parseJsonc(readFileSync(ARCHIVE_CONFIG_PATH, 'utf8'));
+      } catch {
+        process.stderr.write(
+          `holo migrate vectors: ${options.config} is not a readable JSONC archive config — nothing was read. Pass a run-owned copy of packages/archive/wrangler.jsonc.\n`
+        );
+        return MIGRATE_EXIT.refused;
+      }
+      const refusal = privateStackRefusal(override, trackedRaw, options.config);
+      if (refusal !== null) {
+        process.stderr.write(`${refusal}\n`);
+        return MIGRATE_EXIT.refused;
+      }
+      config = readArchiveConfig(options.config);
+    }
     const target = archiveTarget(VECTORS_ENVIRONMENT, config);
     const space = readEmbeddingSpace();
-    const report = await verifyVectorCompleteness(target, {
-      space,
-      print: context.json ? () => {} : (line: string) => process.stdout.write(`${line}\n`),
-    });
-    if (context.json) {
-      process.stdout.write(`${JSON.stringify(vectorsReportJson(report), null, 2)}\n`);
-    } else {
-      for (const line of vectorsReportLines(report)) process.stdout.write(`${line}\n`);
-    }
+    const report = await verifyVectorCompleteness(target, { space });
+    // One output site: the report's own lines, or the same report as JSON. Nothing
+    // inside `verifyVectorCompleteness` prints for this command, so no line — the
+    // retry advice included — can reach the operator twice.
+    emitVectorsReport(report, { json: context.json });
     return report.exitCode;
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);

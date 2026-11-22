@@ -140,6 +140,11 @@ export const LOCAL_FLEET_EMBED_ROLE = 'embed';
  * so anything else is a value this module cannot place in time. A shape this
  * strict refuses a guess: `Date.parse` happily reads `2026` as the first of
  * January, which would widen the window back over the platform's whole ledger.
+ * The capture groups are there because the SHAPE alone is not enough: both
+ * `Date.parse` and SQLite normalize an impossible calendar date (`2026-02-30`
+ * becomes 2 March), so `parsedInstant` round-trips every component through
+ * `Date.UTC` and refuses a stamp the calendar does not have instead of silently
+ * moving it. A window opened by a normalized date would be a window nobody wrote.
  *
  * Two things this shape does NOT buy, both of which the report states rather than
  * hides. (a) The D1 read that selects the first job sorts by the instant SQLite
@@ -151,7 +156,47 @@ export const LOCAL_FLEET_EMBED_ROLE = 'embed';
  * `1970-01-01T00:00:00.000Z` parses, so the content floor below is what refuses
  * it, and a stamp later than the check itself is refused for the same reason.
  */
-const ISO_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
+const ISO_INSTANT =
+  /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d+))?(Z|[+-]\d{2}:\d{2})$/;
+
+/**
+ * The instant one ISO stamp names, or `NaN` when the calendar does not have it.
+ *
+ * `Date.UTC` normalizes an out-of-range component the same way `Date.parse` does,
+ * so the check is a round trip: build the instant from the written components and
+ * ask the resulting `Date` for those same components. February 30 answers March 2
+ * and is refused; so is hour 24, minute 60 and a `-00:00`-free offset that is not
+ * a real zone shape (the regex already pins the shape). Only a stamp whose every
+ * written component survives the round trip is an instant this module will use.
+ */
+function parsedInstant(match: RegExpExecArray): number {
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const hour = Number(match[4]);
+  const minute = Number(match[5]);
+  const second = Number(match[6]);
+  const fraction = match[7];
+  const millis = fraction === undefined ? 0 : Number(fraction.padEnd(3, '0').slice(0, 3));
+  const literal = Date.UTC(year, month - 1, day, hour, minute, second, millis);
+  const probe = new Date(literal);
+  if (
+    probe.getUTCFullYear() !== year ||
+    probe.getUTCMonth() !== month - 1 ||
+    probe.getUTCDate() !== day ||
+    probe.getUTCHours() !== hour ||
+    probe.getUTCMinutes() !== minute ||
+    probe.getUTCSeconds() !== second ||
+    probe.getUTCMilliseconds() !== millis
+  ) {
+    return Number.NaN;
+  }
+  const zone = match[8] ?? 'Z';
+  if (zone === 'Z') return literal;
+  const sign = zone.startsWith('-') ? -1 : 1;
+  const offsetMs = (Number(zone.slice(1, 3)) * 60 + Number(zone.slice(4, 6))) * 60_000;
+  return literal - sign * offsetMs;
+}
 
 /** What this module needs to know from the archive package, read as data. */
 export interface EmbeddingSpaceFacts {
@@ -640,13 +685,15 @@ export interface EmbeddingWindowFacts {
 /** One value read as an ISO instant, or the refusal naming which value it was. */
 function instantOf(value: unknown, what: string): number {
   const text = typeof value === 'string' ? value.trim() : '';
-  if (!ISO_INSTANT.test(text) || !Number.isFinite(Date.parse(text))) {
+  const match = ISO_INSTANT.exec(text);
+  const at = match === null ? Number.NaN : parsedInstant(match);
+  if (!Number.isFinite(at)) {
     throw new MigrateError(
       `holo migrate vectors: ${what} carries no usable instant (${text === '' ? 'empty' : text}), so the local fleet\u2019s calls cannot be scoped to this move`,
       MIGRATE_EXIT.couldNotCheck
     );
   }
-  return Date.parse(text);
+  return at;
 }
 
 /**
@@ -664,7 +711,9 @@ function instantOf(value: unknown, what: string): number {
  * Fails closed, four ways. Zero jobs is not "zero calls": with no window there is
  * nothing to scope the figure to, and this module refuses rather than printing a
  * zero it did not measure. A stamp this module cannot place in time — a blank, a
- * number, a spelling that is not ISO 8601 — refuses for the same reason. A start
+ * number, a spelling that is not ISO 8601, or an ISO-shaped date the calendar does
+ * not have (`2026-02-30`, which both `Date.parse` and SQLite would quietly move to
+ * 2 March) — refuses for the same reason. A start
  * older than the archive's own oldest content refuses, because an archive cannot
  * have queued an embedding before it held anything to embed: that floor is what
  * stops `1970-01-01T00:00:00.000Z`, which parses perfectly, from silently
