@@ -59,7 +59,11 @@ import { PRODUCTION_REFUSAL } from '../../../src/migrate/destination.ts';
 import { refreshStoredToken, storedWranglerToken } from '../../../src/migrate/load/cf-api.ts';
 import { openSource } from '../../../src/migrate/source.ts';
 import { requirePlatformIt } from '../helpers/require-platform-it.ts';
-import { buildFixtureWorld, type FixtureWorld } from './harness/fixture-world.ts';
+import {
+  buildFixtureWorld,
+  type FixtureWorld,
+  fixtureWorldChildEnv,
+} from './harness/fixture-world.ts';
 
 requirePlatformIt('MOVE-006 FLOW-MIGR01-counts-side-by-side + FLOW-MIGR01-mismatch-holds');
 
@@ -302,11 +306,9 @@ function candidateCliEnv(overrides: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = { ...process.env, ...overrides };
   delete env.HOLO_PRIMARY_ROOT;
   delete env.HOLO_REPO_ROOT;
-  delete env.PGHOST;
-  delete env.PGPORT;
-  delete env.PGDATABASE;
-  delete env.PGSERVICE;
-  delete env.PGSERVICEFILE;
+  for (const name of Object.keys(env)) {
+    if (/^PG[A-Z]/.test(name)) delete env[name];
+  }
   env.HOLO_CLI = HOLO_TS;
   return env;
 }
@@ -798,6 +800,7 @@ describe('FLOW-MIGR01-counts-side-by-side', () => {
     // snapshot this flow rehearses is what the old product really writes.
     const built = await buildFixtureWorld(runDir, {
       runId: `move006_flow_${String(process.pid)}`,
+      env: candidateCliEnv(),
     });
     world = built;
     await makeSnapshot(runDir, built);
@@ -1130,6 +1133,7 @@ describe('FLOW-MIGR01-mismatch-holds', () => {
     await requireParitySubcommand();
     const built = await buildFixtureWorld(runDir, {
       runId: `move006_mismatch_${String(process.pid)}`,
+      env: candidateCliEnv(),
     });
     world = built;
     await makeSnapshot(runDir, built);
@@ -1347,6 +1351,53 @@ describe('FIX-RH-04 local CLI pinning', () => {
       expect(refusal.status, `a pre-network refusal exits 2, not 127`).toBe(2);
       expect(refusal.stderr).toContain(PRODUCTION_REFUSAL);
       expect(`${refusal.stdout}${refusal.stderr}`).not.toContain('platform CLI not found');
+
+      // ── the INDIRECT fixture-world launch path pins the same checkout ─────
+      // poison the parent itself, then build the env `buildFixtureWorld` gives
+      // its db:migrate and seed:e2e children, then run the candidate CLI with
+      // it. Exit 2 with the product's own sentence proves this checkout ran; a
+      // stale or missing HOLO_CLI would exit 127 instead.
+      const previous: Record<string, string | undefined> = {};
+      const poisonedParent: Record<string, string> = {
+        HOLO_CLI: '/nonexistent/parent/packages/platform/src/cli/holo.ts',
+        HOLO_PRIMARY_ROOT: '/nonexistent/parent-primary',
+        HOLO_REPO_ROOT: '/nonexistent/parent-repo',
+        PGDATABASE: 'holocron',
+      };
+      const fixtureEnv = (() => {
+        try {
+          for (const [name, value] of Object.entries(poisonedParent)) {
+            previous[name] = process.env[name];
+            process.env[name] = value;
+          }
+          return fixtureWorldChildEnv({
+            databaseUrl: `postgres://postgres@127.0.0.1:1/holocron_test_indirect_${String(process.pid)}`,
+            blobDir: join(tmpdir(), `fixture-world-indirect-${String(process.pid)}`),
+          });
+        } finally {
+          for (const [name, value] of Object.entries(previous)) {
+            if (value === undefined) delete process.env[name];
+            else process.env[name] = value;
+          }
+        }
+      })();
+      expect(fixtureEnv.HOLO_CLI, 'the fixture builder pins the candidate CLI').toBe(HOLO_TS);
+      expect(fixtureEnv.HOLO_PRIMARY_ROOT).toBeUndefined();
+      expect(fixtureEnv.HOLO_REPO_ROOT).toBeUndefined();
+      expect(fixtureEnv.PGDATABASE).toBeUndefined();
+      const indirect = spawnSync(HOLO, ['migrate', 'parity'], {
+        cwd: REPO_ROOT,
+        env: fixtureEnv,
+        encoding: 'utf8',
+        timeout: CLI_TIMEOUT_MS,
+      });
+      const indirectText = `${indirect.stdout ?? ''}${indirect.stderr ?? ''}`;
+      expect(
+        indirect.status,
+        `the indirect launch refused before the network:\n${indirectText}`
+      ).toBe(2);
+      expect(indirectText).toContain(PRODUCTION_REFUSAL);
+      expect(indirectText).not.toContain('platform CLI not found');
     },
     CLI_TIMEOUT_MS + 30_000
   );

@@ -47,6 +47,43 @@ const REPO_ROOT = resolve(HERE, '../../../../../..');
 /** Where the operator CLI lives, run exactly as the operator runs it. */
 const HOLO = join(REPO_ROOT, 'bin', 'holo');
 
+/** The candidate CLI entrypoint; an inherited `HOLO_CLI` must never redirect it. */
+const HOLO_TS = join(REPO_ROOT, 'packages/platform/src/cli/holo.ts');
+
+/** Remove every inherited libpq target variable, so the URL is the real target. */
+function deleteInheritedPgTargets(env: NodeJS.ProcessEnv): void {
+  for (const name of Object.keys(env)) {
+    if (/^PG[A-Z]/.test(name)) delete env[name];
+  }
+}
+
+/**
+ * The exact environment both fixture children receive.
+ *
+ * The pin is applied AFTER the inherited environment and after `extraEnv`, so a
+ * parent `HOLO_CLI`, `HOLO_PRIMARY_ROOT`, `HOLO_REPO_ROOT` or `PG*` value can
+ * never run another checkout's CLI or redirect the connection. `buildFixtureWorld`
+ * passes this same object to `db:migrate` and `seed:e2e`.
+ */
+export function fixtureWorldChildEnv(options: {
+  databaseUrl: string;
+  blobDir: string;
+  extraEnv?: NodeJS.ProcessEnv;
+}): NodeJS.ProcessEnv {
+  const env: NodeJS.ProcessEnv = { ...process.env, ...options.extraEnv };
+  delete env.HOLO_PRIMARY_ROOT;
+  delete env.HOLO_REPO_ROOT;
+  deleteInheritedPgTargets(env);
+  env.HOLO_CLI = HOLO_TS;
+  // The two seed children below are the only processes that get this, and
+  // both point at this run's private loopback cluster.
+  env.HOLO_DANGEROUS_ALLOW_PROD_DB = '1';
+  env.DATABASE_URL = options.databaseUrl;
+  env.DATABASE_URL_OWNER = options.databaseUrl;
+  env.HOLO_BLOB_ROOT = options.blobDir;
+  return env;
+}
+
 /** How long one seed child process may take: 200 documents plus their embeddings. */
 const SEED_TIMEOUT_MS = 900_000;
 
@@ -116,7 +153,14 @@ async function runHolo(
  */
 export async function buildFixtureWorld(
   runDir: string,
-  options: { runId?: string } = {}
+  options: {
+    runId?: string;
+    /**
+     * Extra environment for the two candidate children, applied BEFORE the
+     * checkout pin: `HOLO_CLI`, `DATABASE_URL*` and `HOLO_BLOB_ROOT` always win.
+     */
+    env?: NodeJS.ProcessEnv;
+  } = {}
 ): Promise<FixtureWorld> {
   const root = resolve(runDir);
   const run = runSlug(options.runId ?? `lane_${process.pid}_${Date.now().toString(36)}`);
@@ -136,15 +180,11 @@ export async function buildFixtureWorld(
     }
 
     const databaseUrl = `${cluster.url.slice(0, cluster.url.lastIndexOf('/'))}/${database}`;
-    const env: NodeJS.ProcessEnv = {
-      ...process.env,
-      // The two seed children below are the only processes that get this, and
-      // both point at this run's private loopback cluster.
-      HOLO_DANGEROUS_ALLOW_PROD_DB: '1',
-      DATABASE_URL: databaseUrl,
-      DATABASE_URL_OWNER: databaseUrl,
-      HOLO_BLOB_ROOT: blobDir,
-    };
+    const env = fixtureWorldChildEnv({
+      databaseUrl,
+      blobDir,
+      extraEnv: options.env,
+    });
 
     await runHolo(['db:migrate', '--json'], env, MIGRATE_TIMEOUT_MS);
     const seeded = await runHolo(

@@ -632,8 +632,10 @@ Usage:
                             zero-document world: docs/assets/citations skipped, all
                             other fixtures per v19; --share-links-fixture
                             (FIX-RH-04B) seeds ONLY six documents with five links
-                            (four live, one private) on a loopback holocron_test*
-                            database, refused before any write elsewhere
+                            (four live, one private) on the run-owned private cluster
+                             (HOLO_PRIVATE_PG_DATA_DIR names its data directory) and
+                             a holocron_test* loopback database,
+                            refused before any write elsewhere
   verify:no-convex-client  CAP-CUT-01: fail if convex/react imports remain in app roots
   verify:no-convex          D08-01: composite Convex decommission oracle (repository + iOS + MCP)
   verify:etl-provenance    S31-CX-06: fail closed if a gate record cites absent ETL artifacts

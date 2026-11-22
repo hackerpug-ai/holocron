@@ -62,6 +62,7 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createSql } from '../../../src/db/client.ts';
+import { writeDocumentCorpus } from '../../../src/etl/corpus-write.ts';
 import { type LocalCluster, startCluster } from '../../../src/migrate/local-cluster.ts';
 import { openSource } from '../../../src/migrate/source.ts';
 import { requirePlatformIt } from '../helpers/require-platform-it.ts';
@@ -98,13 +99,6 @@ const HOLO_TS = join(REPO_ROOT, 'packages/platform/src/cli/holo.ts');
 
 /** The locked flow this lane is the playback of (gate steps 2 and 7). */
 const FLOW_ID = 'FLOW-MIGR01-inventory-before-move';
-/**
- * The artifact this flow declares. `run_flow.py` fingerprints this path before
- * and after `run_cmd`, so a playback that writes nothing can never be evidence
- * of a fresh read; once the command exits, the runner replaces the file with its
- * own machine receipt.
- */
-const FLOW_ARTIFACT = join(EVIDENCE_ROOT, `${FLOW_ID}.json`);
 
 /** The one place a flow's registered evidence path is computed. */
 function evidenceArtifact(flow: string): string {
@@ -124,16 +118,169 @@ function candidateCliEnv(overrides: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = { ...process.env, ...overrides };
   delete env.HOLO_PRIMARY_ROOT;
   delete env.HOLO_REPO_ROOT;
-  delete env.PGHOST;
-  delete env.PGPORT;
-  delete env.PGDATABASE;
-  delete env.PGSERVICE;
-  delete env.PGSERVICEFILE;
+  for (const name of Object.keys(env)) {
+    if (/^PG[A-Z]/.test(name)) delete env[name];
+  }
   env.HOLO_CLI = HOLO_TS;
   return env;
 }
 
 const FIGURE_B = 'e2e-figure-b-1200x800.png';
+
+/**
+ * The six labels `What will move` must print. A missing label is a failure, so
+ * a human report can never read as zero because its row is simply absent.
+ *
+ * These helpers are shared by the registered corpus flow and FIX-RH-04-LOCAL:
+ * one oracle, two uses, so the local lane cannot drift from the registered one.
+ */
+const MOVING_LABELS = [
+  'documents',
+  'sources',
+  'passages',
+  'attachments',
+  'file objects',
+  'share tokens',
+] as const;
+type MovingLabel = (typeof MOVING_LABELS)[number];
+
+/** The six labelled lines under `What will move`, trimmed and in order. */
+function movingLines(stdout: string): string[] {
+  const lines = stdout.split('\n');
+  const start = lines.findIndex((line) => line.trim() === 'What will move');
+  if (start < 0) throw new Error('the inventory printed no What will move section');
+  const collected: string[] = [];
+  for (const line of lines.slice(start + 1)) {
+    const trimmed = line.trim();
+    if (
+      trimmed === '' ||
+      trimmed === 'What stays behind on purpose' ||
+      trimmed === 'What is still unknown' ||
+      trimmed === 'Nothing was changed.'
+    ) {
+      if (trimmed === 'What stays behind on purpose' || trimmed === 'What is still unknown') break;
+      continue;
+    }
+    collected.push(trimmed);
+  }
+  return collected;
+}
+
+/**
+ * Every one of the six labels exactly once, with the integer printed
+ * IMMEDIATELY after its label. `documents — 200` or a missing row fails: a
+ * number found somewhere later in the line is not that label's count.
+ */
+function movingCounts(stdout: string): Record<MovingLabel, number> {
+  const found = new Map<MovingLabel, number>();
+  for (const line of movingLines(stdout)) {
+    const label = MOVING_LABELS.find(
+      (candidate) => line === candidate || line.startsWith(`${candidate} `)
+    );
+    if (label === undefined) continue;
+    if (found.has(label)) throw new Error(`What will move printed '${label}' twice`);
+    const match = /^\s+([0-9][0-9,]*)(?=$|[\s—(])/.exec(line.slice(label.length));
+    if (match?.[1] === undefined) {
+      throw new Error(`What will move printed no integer immediately after '${label}': ${line}`);
+    }
+    found.set(label, Number(match[1].replace(/,/g, '')));
+  }
+  for (const label of MOVING_LABELS) {
+    if (!found.has(label)) throw new Error(`What will move printed no '${label}' row`);
+  }
+  expect(found.size, 'every moving label is printed exactly once').toBe(MOVING_LABELS.length);
+  return Object.fromEntries(found) as Record<MovingLabel, number>;
+}
+
+/** The `--json` rows, keyed by label, with the same presence rule. */
+function jsonMovingCounts(stdout: string): Record<MovingLabel, number> {
+  const document = JSON.parse(stdout) as {
+    will_move?: Array<{ label?: string; rows?: number | null }>;
+  };
+  const found = new Map<MovingLabel, number>();
+  for (const entry of document.will_move ?? []) {
+    const label = MOVING_LABELS.find((candidate) => candidate === entry.label);
+    if (label === undefined) continue;
+    if (found.has(label)) throw new Error(`--json printed '${label}' twice`);
+    if (typeof entry.rows !== 'number' || !Number.isInteger(entry.rows)) {
+      throw new Error(`--json printed no integer rows for '${label}'`);
+    }
+    found.set(label, entry.rows);
+  }
+  for (const label of MOVING_LABELS) {
+    if (!found.has(label)) throw new Error(`--json printed no '${label}' row`);
+  }
+  return Object.fromEntries(found) as Record<MovingLabel, number>;
+}
+
+/** Independent SQL: one projection per moving type, never the inventory's own query. */
+async function independentMovingCounts(databaseUrl: string): Promise<Record<MovingLabel, number>> {
+  const reader = await openSource(databaseUrl);
+  try {
+    const one = async (statement: string): Promise<number> => {
+      const rows = await reader.query<{ n: string | number }>(statement);
+      return Number(rows[0]?.n ?? -1);
+    };
+    return {
+      documents: await one('select count(*)::bigint as n from public.documents'),
+      sources: await one('select count(*)::bigint as n from public.sources'),
+      passages: await one('select count(*)::bigint as n from public.passages'),
+      attachments: await one('select count(*)::bigint as n from public.document_assets'),
+      'file objects': await one('select count(*)::bigint as n from public.file_objects'),
+      'share tokens': await one(
+        'select count(*)::bigint as n from public.documents where share_token is not null'
+      ),
+    };
+  } finally {
+    await reader.close();
+  }
+}
+
+/**
+ * One inventory run — human and JSON — compared label by label with independent
+ * SQL. Every caller gets the same oracle: the registered corpus flow and the
+ * local seeded/zero worlds cannot disagree about what "all six counts match"
+ * means.
+ */
+async function assertSixMovingCounts(
+  databaseUrl: string,
+  blobs: string,
+  label: string
+): Promise<{
+  human: Record<MovingLabel, number>;
+  json: Record<MovingLabel, number>;
+  sql: Record<MovingLabel, number>;
+}> {
+  const sql = await independentMovingCounts(databaseUrl);
+  const humanRun = await runHolo([
+    'migrate',
+    'inventory',
+    '--source',
+    databaseUrl,
+    '--blobs',
+    blobs,
+  ]);
+  expect(humanRun.code, `${label}: inventory exits 0\n${humanRun.stderr}`).toBe(0);
+  const human = movingCounts(humanRun.stdout);
+
+  const jsonRun = await runHolo([
+    'migrate',
+    'inventory',
+    '--source',
+    databaseUrl,
+    '--blobs',
+    blobs,
+    '--json',
+  ]);
+  expect(jsonRun.code, `${label}: inventory --json exits 0\n${jsonRun.stderr}`).toBe(0);
+  const json = jsonMovingCounts(jsonRun.stdout);
+
+  for (const movingLabel of MOVING_LABELS) {
+    expect(human[movingLabel], `${label}: human ${movingLabel}`).toBe(sql[movingLabel]);
+    expect(json[movingLabel], `${label}: json ${movingLabel}`).toBe(sql[movingLabel]);
+  }
+  return { human, json, sql };
+}
 
 /** One `file_objects` row as the test reads it. */
 type FileObjectRow = {
@@ -341,7 +488,10 @@ function writeFlowArtifact(observation: FlowObservation): void {
 describe('FLOW-MIGR01-inventory-before-move', () => {
   beforeAll(async () => {
     runDir = mkdtempSync(join(tmpdir(), 'move-001-'));
-    fixture = await buildFixtureWorld(runDir, { runId: `m001_${process.pid.toString(36)}` });
+    fixture = await buildFixtureWorld(runDir, {
+      runId: `m001_${process.pid.toString(36)}`,
+      env: candidateCliEnv(),
+    });
   }, FIXTURE_TIMEOUT_MS);
 
   afterAll(async () => {
@@ -456,6 +606,23 @@ describe('FLOW-MIGR01-inventory-before-move', () => {
       const willMoveDocument = document.will_move as { label: string; rows: number | null }[];
       const documentsEntry = willMoveDocument.find((entry) => entry.label === 'documents');
       expect(documentsEntry?.rows, 'json numbers are plain integers').toBe(200);
+
+      // ── all six moving counts, the same oracle the local lane uses ────────
+      const six = await assertSixMovingCounts(
+        world().databaseUrl,
+        world().blobDir,
+        'registered corpus'
+      );
+      expect(six.sql.documents, 'the registered corpus holds 200 documents').toBe(200);
+      expect(six.sql.sources, 'the corpus really holds sources').toBeGreaterThan(0);
+      expect(six.sql.passages, 'the corpus really holds passages').toBeGreaterThan(0);
+      expect(six.sql['file objects'], 'the corpus holds its three file objects').toBe(3);
+      for (const movingLabel of MOVING_LABELS) {
+        expect(six.human[movingLabel], `registered human ${movingLabel}`).toBe(
+          six.sql[movingLabel]
+        );
+        expect(six.json[movingLabel], `registered json ${movingLabel}`).toBe(six.sql[movingLabel]);
+      }
 
       // ── put figure-b’s bytes back, exactly where the seed put them ─────────
       mkdirSync(dirname(figureBPath), { recursive: true });
@@ -601,17 +768,6 @@ describe('MOVE-INVENTORY-OLD-SYSTEM', () => {
  * three. No hosted service is touched.
  */
 describe('FIX-RH-04-LOCAL inventory counts', () => {
-  /** The six labels `What will move` must print, never guess from absence. */
-  const MOVING_LABELS = [
-    'documents',
-    'sources',
-    'passages',
-    'attachments',
-    'file objects',
-    'share tokens',
-  ] as const;
-  type MovingLabel = (typeof MOVING_LABELS)[number];
-
   const RUN = randomUUID().replace(/-/g, '').slice(0, 10);
   const SOURCE_DB = `holocron_test_fixrh04_${RUN}`;
   const ZERO_DB = `holocron_test_fixrh04zero_${RUN}`;
@@ -655,29 +811,6 @@ describe('FIX-RH-04-LOCAL inventory counts', () => {
     }
   }
 
-  /** Independent SQL: one projection per moving type, never the inventory's own query. */
-  async function independentCounts(databaseUrl: string): Promise<Record<MovingLabel, number>> {
-    const reader = await openSource(databaseUrl);
-    try {
-      const one = async (statement: string): Promise<number> => {
-        const rows = await reader.query<{ n: string | number }>(statement);
-        return Number(rows[0]?.n ?? -1);
-      };
-      return {
-        documents: await one('select count(*)::bigint as n from public.documents'),
-        sources: await one('select count(*)::bigint as n from public.sources'),
-        passages: await one('select count(*)::bigint as n from public.passages'),
-        attachments: await one('select count(*)::bigint as n from public.document_assets'),
-        'file objects': await one('select count(*)::bigint as n from public.file_objects'),
-        'share tokens': await one(
-          'select count(*)::bigint as n from public.documents where share_token is not null'
-        ),
-      };
-    } finally {
-      await reader.close();
-    }
-  }
-
   async function documentsChecksum(databaseUrl: string): Promise<string> {
     const reader = await openSource(databaseUrl);
     try {
@@ -690,109 +823,47 @@ describe('FIX-RH-04-LOCAL inventory counts', () => {
     }
   }
 
-  /** The six labelled lines under `What will move`, trimmed and in order. */
-  function movingLines(stdout: string): string[] {
-    const lines = stdout.split('\n');
-    const start = lines.findIndex((line) => line.trim() === 'What will move');
-    if (start < 0) throw new Error('the inventory printed no What will move section');
-    const collected: string[] = [];
-    for (const line of lines.slice(start + 1)) {
-      const trimmed = line.trim();
-      if (
-        trimmed === '' ||
-        trimmed === 'What stays behind on purpose' ||
-        trimmed === 'What is still unknown' ||
-        trimmed === 'Nothing was changed.'
-      ) {
-        if (trimmed === 'What stays behind on purpose' || trimmed === 'What is still unknown')
-          break;
-        continue;
-      }
-      collected.push(trimmed);
-    }
-    return collected;
-  }
-
-  /** Every one of the six labels exactly once, with its printed integer. */
-  function movingCounts(stdout: string): Record<MovingLabel, number> {
-    const found = new Map<MovingLabel, number>();
-    for (const line of movingLines(stdout)) {
-      const label = MOVING_LABELS.find(
-        (candidate) => line === candidate || line.startsWith(`${candidate} `)
-      );
-      if (label === undefined) continue;
-      if (found.has(label)) throw new Error(`What will move printed '${label}' twice`);
-      const match = /(\d[\d,]*)/.exec(line.slice(label.length));
-      if (match?.[1] === undefined) throw new Error(`'${label}' printed no integer: ${line}`);
-      found.set(label, Number(match[1].replace(/,/g, '')));
-    }
-    for (const label of MOVING_LABELS) {
-      if (!found.has(label)) throw new Error(`What will move printed no '${label}' row`);
-    }
-    expect(found.size, 'every moving label is printed exactly once').toBe(MOVING_LABELS.length);
-    return Object.fromEntries(found) as Record<MovingLabel, number>;
-  }
-
-  /** The `--json` rows, keyed by label, with the same presence rule. */
-  function jsonCounts(stdout: string): Record<MovingLabel, number> {
-    const document = JSON.parse(stdout) as {
-      will_move?: Array<{ label?: string; rows?: number | null }>;
+  /**
+   * The default seed writes documents, not a documents corpus. The product's own
+   * corpus writer — the same one the search-corpus seed calls — creates genuine
+   * sources and passages for one seeded document without the fleet: it records
+   * NULL embeddings and makes no network call. This test writes no SQL itself.
+   */
+  async function seedLocalCorpus(): Promise<{ sources: number; passages: number }> {
+    const reader = await openSource(sourceUrl);
+    let document: {
+      id: string;
+      title: string | null;
+      content: string | null;
+      created_at_ms: string;
     };
-    const found = new Map<MovingLabel, number>();
-    for (const entry of document.will_move ?? []) {
-      const label = MOVING_LABELS.find((candidate) => candidate === entry.label);
-      if (label === undefined) continue;
-      if (found.has(label)) throw new Error(`--json printed '${label}' twice`);
-      if (typeof entry.rows !== 'number') {
-        throw new Error(`--json printed no integer rows for '${label}'`);
-      }
-      found.set(label, entry.rows);
+    try {
+      const rows = await reader.query<typeof document>(
+        `select id::text as id, title, content,
+                (extract(epoch from created_at) * 1000)::bigint::text as created_at_ms
+           from public.documents
+          order by id
+          limit 1`
+      );
+      const first = rows[0];
+      if (first === undefined)
+        throw new Error('the seeded source holds no document for the corpus');
+      document = first;
+    } finally {
+      await reader.close();
     }
-    for (const label of MOVING_LABELS) {
-      if (!found.has(label)) throw new Error(`--json printed no '${label}' row`);
+    const writer = createSql(sourceUrl, { max: 1 });
+    try {
+      const written = await writeDocumentCorpus(writer, {
+        id: document.id,
+        title: document.title,
+        content: document.content,
+        created_at_ms: Number(document.created_at_ms),
+      });
+      return { sources: 1, passages: written.passageCount };
+    } finally {
+      await writer.end({ timeout: 5 }).catch(() => undefined);
     }
-    return Object.fromEntries(found) as Record<MovingLabel, number>;
-  }
-
-  /** One inventory run: human, JSON, and both compared with independent SQL. */
-  async function assertSixCounts(
-    databaseUrl: string,
-    blobs: string,
-    label: string
-  ): Promise<{
-    human: Record<MovingLabel, number>;
-    json: Record<MovingLabel, number>;
-    sql: Record<MovingLabel, number>;
-  }> {
-    const sql = await independentCounts(databaseUrl);
-    const humanRun = await runHolo([
-      'migrate',
-      'inventory',
-      '--source',
-      databaseUrl,
-      '--blobs',
-      blobs,
-    ]);
-    expect(humanRun.code, `${label}: inventory exits 0\n${humanRun.stderr}`).toBe(0);
-    const human = movingCounts(humanRun.stdout);
-
-    const jsonRun = await runHolo([
-      'migrate',
-      'inventory',
-      '--source',
-      databaseUrl,
-      '--blobs',
-      blobs,
-      '--json',
-    ]);
-    expect(jsonRun.code, `${label}: inventory --json exits 0\n${jsonRun.stderr}`).toBe(0);
-    const json = jsonCounts(jsonRun.stdout);
-
-    for (const movingLabel of MOVING_LABELS) {
-      expect(human[movingLabel], `${label}: human ${movingLabel}`).toBe(sql[movingLabel]);
-      expect(json[movingLabel], `${label}: json ${movingLabel}`).toBe(sql[movingLabel]);
-    }
-    return { human, json, sql };
   }
 
   beforeAll(async () => {
@@ -819,6 +890,8 @@ describe('FIX-RH-04-LOCAL inventory counts', () => {
     const seeded = JSON.parse(seed.stdout) as { ok?: boolean; documents?: number };
     expect(seeded.ok, `the default seed refused: ${seed.stdout}`).toBe(true);
     expect(seeded.documents, 'the default seed writes 19 documents').toBe(19);
+    const corpus = await seedLocalCorpus();
+    expect(corpus.passages, 'the product corpus writer really wrote passages').toBeGreaterThan(0);
 
     const zeroEnv = candidateCliEnv({
       DATABASE_URL: zeroUrl,
@@ -852,13 +925,13 @@ describe('FIX-RH-04-LOCAL inventory counts', () => {
   it('FIX-RH-04-LOCAL checks six independent moving counts, an explicit zero and the missing-byte control', async () => {
     const checksumBefore = await documentsChecksum(sourceUrl);
 
-    const baseline = await assertSixCounts(sourceUrl, blobRoot, 'seeded source');
+    const baseline = await assertSixMovingCounts(sourceUrl, blobRoot, 'seeded source');
     expect(baseline.sql.documents).toBe(19);
     expect(baseline.sql.attachments).toBe(6);
     expect(baseline.sql['file objects']).toBe(3);
     expect(baseline.sql['share tokens']).toBe(19);
-    expect(baseline.sql.sources).toBe(0);
-    expect(baseline.sql.passages).toBe(0);
+    expect(baseline.sql.sources, 'the seeded source really holds a source').toBeGreaterThan(0);
+    expect(baseline.sql.passages, 'the seeded source really holds passages').toBeGreaterThan(0);
 
     const baselineHuman = await runHolo([
       'migrate',
@@ -869,6 +942,17 @@ describe('FIX-RH-04-LOCAL inventory counts', () => {
       blobRoot,
     ]);
     expect(baselineHuman.stdout).toContain('bytes found for 3 of 3');
+
+    // ── a missing or malformed human row can never read as zero ───────────
+    expect(() => movingCounts(baselineHuman.stdout.replace(/^\s*attachments .*$/m, ''))).toThrow(
+      /printed no 'attachments' row/
+    );
+    expect(() =>
+      movingCounts(baselineHuman.stdout.replace(/^\s*attachments .*$/m, '  attachments — 0'))
+    ).toThrow(/no integer immediately after 'attachments'/);
+    expect(() =>
+      movingCounts(baselineHuman.stdout.replace(/^\s*documents .*$/m, '  documents — 19'))
+    ).toThrow(/no integer immediately after 'documents'/);
 
     // ── one file object's bytes are gone: 2 of 3, counts unchanged ────────
     const reader = await openSource(sourceUrl);
@@ -894,7 +978,7 @@ describe('FIX-RH-04-LOCAL inventory counts', () => {
     rmSync(figurePath);
     expect(existsSync(figurePath)).toBe(false);
 
-    const missingBytes = await assertSixCounts(sourceUrl, blobRoot, 'one missing byte set');
+    const missingBytes = await assertSixMovingCounts(sourceUrl, blobRoot, 'one missing byte set');
     expect(missingBytes.human['file objects']).toBe(baseline.sql['file objects']);
     const missingHuman = await runHolo([
       'migrate',
@@ -909,7 +993,7 @@ describe('FIX-RH-04-LOCAL inventory counts', () => {
     // ── the bytes go back: 3 of 3, and the source never changed ───────────
     mkdirSync(dirname(figurePath), { recursive: true });
     copyFileSync(FIGURE_B_SOURCE, figurePath);
-    const restored = await assertSixCounts(sourceUrl, blobRoot, 'restored bytes');
+    const restored = await assertSixMovingCounts(sourceUrl, blobRoot, 'restored bytes');
     expect(restored.human).toEqual(baseline.human);
     expect(restored.json).toEqual(baseline.json);
     const restoredHuman = await runHolo([
@@ -925,7 +1009,7 @@ describe('FIX-RH-04-LOCAL inventory counts', () => {
     expect(await documentsChecksum(sourceUrl)).toBe(checksumBefore);
 
     // ── a freshly migrated database answers six explicit zeros ────────────
-    const zero = await assertSixCounts(zeroUrl, zeroBlobRoot, 'zero-row database');
+    const zero = await assertSixMovingCounts(zeroUrl, zeroBlobRoot, 'zero-row database');
     for (const label of MOVING_LABELS) {
       expect(zero.sql[label], `zero SQL ${label}`).toBe(0);
       expect(zero.human[label], `zero human ${label}`).toBe(0);
@@ -948,37 +1032,30 @@ describe('FIX-RH-04-LOCAL inventory counts', () => {
     }
     expect(zeroHuman.stdout).toMatch(/^\s*attachments 0\b/m);
 
-    mkdirSync(dirname(FLOW_ARTIFACT), { recursive: true });
-    writeFileSync(
-      FLOW_ARTIFACT,
-      `${JSON.stringify(
-        {
-          flow: FLOW_ID,
-          task: 'FIX-RH-04B',
-          written_at: new Date().toISOString(),
-          status: 'passed',
-          source: {
-            database: SOURCE_DB,
-            counts: baseline.sql,
-            human: baseline.human,
-            json: baseline.json,
-          },
-          zero: {
-            database: ZERO_DB,
-            counts: zero.sql,
-            human: zero.human,
-            json: zero.json,
-          },
-          controls: {
-            missing_bytes: 'bytes found for 2 of 3, six counts unchanged',
-            restored_bytes: 'bytes found for 3 of 3, documents checksum unchanged',
-            zero_rows: 'all six labels printed with an explicit 0',
-          },
+    // ── the local observation is stdout only, never the registered artifact ─
+    // FLOW-MIGR01-inventory-before-move owns its registered path; this lane must
+    // not overwrite it with a local observation.
+    process.stdout.write(
+      `[FIX-RH-04-LOCAL] inventory counts ${JSON.stringify({
+        source: {
+          database: SOURCE_DB,
+          counts: baseline.sql,
+          human: baseline.human,
+          json: baseline.json,
         },
-        null,
-        2
-      )}\n`,
-      'utf8'
+        zero: {
+          database: ZERO_DB,
+          counts: zero.sql,
+          human: zero.human,
+          json: zero.json,
+        },
+        controls: {
+          missing_bytes: 'bytes found for 2 of 3, six counts unchanged',
+          restored_bytes: 'bytes found for 3 of 3, documents checksum unchanged',
+          zero_rows: 'all six labels printed with an explicit 0',
+          malformed_rows: 'omitted and misplaced-count rows both fail the parser',
+        },
+      })}\n`
     );
   }, 1_200_000);
 });

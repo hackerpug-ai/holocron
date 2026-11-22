@@ -22,7 +22,7 @@
  *
  * Then each way a link can go wrong is made on the destination only — a
  * re-minted token, a live link made private, a token moved to another document,
- * a deleted link, and a token no source row holds — and each is named by
+ * a cleared link, and a token no source row holds — and each is named by
  * document id, change code, and the token's first eight characters plus `…`.
  * A full token is never printed, never put in a thrown error, and never written
  * to the artifact: every captured child stream passes through `redact()`.
@@ -34,9 +34,17 @@
  */
 import { spawnSync } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createLocalArchive } from '../../../../archive/tests/harness/door-harness.ts';
 import { type D1Row, d1Rows } from '../../../../archive/tests/harness/holo-cli.ts';
@@ -116,13 +124,23 @@ function candidateCliEnv(overrides: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = { ...process.env, ...overrides };
   delete env.HOLO_PRIMARY_ROOT;
   delete env.HOLO_REPO_ROOT;
-  delete env.PGHOST;
-  delete env.PGPORT;
-  delete env.PGDATABASE;
-  delete env.PGSERVICE;
-  delete env.PGSERVICEFILE;
+  for (const name of Object.keys(env)) {
+    if (/^PG[A-Z]/.test(name)) delete env[name];
+  }
   env.HOLO_CLI = HOLO_TS;
   return env;
+}
+
+/**
+ * The environment every fixture command gets: the candidate CLI, no inherited
+ * alternate roots, and the run-owned cluster's data directory as the ownership
+ * binding the fixture guard requires.
+ */
+function fixtureTargetEnv(overrides: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv {
+  return candidateCliEnv({
+    HOLO_PRIVATE_PG_DATA_DIR: join(runDir, 'pg'),
+    ...overrides,
+  });
 }
 
 /** The one place a flow's evidence path is computed. */
@@ -137,8 +155,38 @@ const LANE_HOST = '127.0.0.1';
 const ELLIPSIS = '\u2026';
 const TOKEN_PREVIEW = 8;
 
-/** Every seeded token, so no captured stream can leak one in full. */
-const knownTokens: string[] = [];
+/**
+ * Every seeded token, so no captured stream can leak one in full.
+ *
+ * The six deterministic fixture tokens are known before the seed runs, so even
+ * an early seed diagnostic is scrubbed. Minted drift tokens are added as they
+ * are created.
+ */
+const knownTokens: string[] = [
+  'shr001-fixture-link-1',
+  'shr001-fixture-link-2',
+  'shr001-fixture-link-3',
+  'shr001-fixture-link-4',
+  'shr001-fixture-link-private',
+];
+
+/**
+ * Any token-shaped string a scrubbed stream may still carry, and any
+ * credentialed PostgreSQL URL. Both are replaced before text is printed or
+ * thrown, including inside child-process diagnostics.
+ */
+const TOKEN_SHAPE = /shr001-[A-Za-z0-9][A-Za-z0-9-]{6,}/g;
+const CREDENTIALED_URL = /postgres(?:ql)?:\/\/[^\s/@]+(?::[^\s/@]*)?@/gi;
+
+/** Replaces every known token, token-shaped string and credentialed URL. */
+function redact(text: string): string {
+  let out = text;
+  for (const token of knownTokens) {
+    if (token.length > 0) out = out.split(token).join('<share token>');
+  }
+  out = out.replace(TOKEN_SHAPE, '<share token>');
+  return out.replace(CREDENTIALED_URL, 'postgres://<credentials>@');
+}
 
 let runDir = '';
 let cluster: LocalCluster | null = null;
@@ -149,15 +197,6 @@ let disposeArchive: (() => void) | undefined;
 let persistTo = '';
 let snapshotDir = '';
 let bundleDir = '';
-
-/** Replaces every known token with a marker; used on every captured stream. */
-function redact(text: string): string {
-  let out = text;
-  for (const token of knownTokens) {
-    if (token.length > 0) out = out.split(token).join('<share token>');
-  }
-  return out;
-}
 
 /** `sha256(token)` — a comparison that fails without printing the token. */
 function digest(value: string): string {
@@ -231,6 +270,108 @@ async function dropDatabase(name: string): Promise<void> {
     await admin.unsafe(`DROP DATABASE IF EXISTS ${name}`);
   } finally {
     await admin.end({ timeout: 5 }).catch(() => undefined);
+  }
+}
+
+/**
+ * Create the disposable NON-test control database.
+ *
+ * The fixture must refuse this name. The database is real, migrated and seeded
+ * through the candidate default seed, so the refusal can be judged by the rows
+ * and blob files that must still be exactly as they were.
+ */
+async function createRawControlDatabase(name: string): Promise<string> {
+  if (!/^holocron_shr001[a-z0-9_]*$/.test(name)) {
+    throw new Error(`refusing to create control database ${name}`);
+  }
+  const admin = createSql(adminUrl(), { max: 1 });
+  try {
+    await admin.unsafe(`CREATE DATABASE ${name}`);
+  } finally {
+    await admin.end({ timeout: 5 }).catch(() => undefined);
+  }
+  const target = new URL(scratchUrl);
+  target.pathname = `/${name}`;
+  return target.toString();
+}
+
+async function dropRawControlDatabase(name: string): Promise<void> {
+  if (!/^holocron_shr001[a-z0-9_]*$/.test(name)) return;
+  const admin = createSql(adminUrl(), { max: 1 });
+  try {
+    await admin.unsafe(
+      `SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '${name}' AND pid <> pg_backend_pid()`
+    );
+    await admin.unsafe(`DROP DATABASE IF EXISTS ${name}`);
+  } finally {
+    await admin.end({ timeout: 5 }).catch(() => undefined);
+  }
+}
+
+/** One control store's rows, so a refusal can be judged by what did not move. */
+type ControlSnapshot = {
+  readonly documents: number;
+  readonly tokens: number;
+  readonly live: number;
+  readonly checksum: string;
+};
+
+async function controlSnapshot(databaseUrl: string): Promise<ControlSnapshot> {
+  const reader = createSql(databaseUrl, { max: 1 });
+  try {
+    const rows = await reader<
+      { documents: number; tokens: number; live: number; checksum: string | null }[]
+    >`
+      SELECT (SELECT count(*)::int FROM documents) AS documents,
+             (SELECT count(*)::int FROM documents WHERE share_token IS NOT NULL) AS tokens,
+             (SELECT count(*)::int FROM documents WHERE share_token IS NOT NULL AND is_public) AS live,
+             (SELECT md5(string_agg(id::text || share_token, ',' ORDER BY id))
+                FROM documents WHERE share_token IS NOT NULL) AS checksum
+    `;
+    const row = rows[0];
+    if (row === undefined) throw new Error('the control database answered no row');
+    return {
+      documents: row.documents,
+      tokens: row.tokens,
+      live: row.live,
+      checksum: String(row.checksum ?? ''),
+    };
+  } finally {
+    await reader.end({ timeout: 5 }).catch(() => undefined);
+  }
+}
+
+/** The bytes under one blob root, keyed by relative path — a refusal must not touch them. */
+function blobTreeDigest(root: string): string {
+  if (!existsSync(root)) return 'missing';
+  const entries = readdirSync(root, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => relative(root, join(entry.parentPath, entry.name)))
+    .sort();
+  const hash = createHash('sha256');
+  for (const path of entries) {
+    hash.update(path);
+    hash.update('\0');
+    hash.update(readFileSync(join(root, path)));
+    hash.update('\0');
+  }
+  return hash.digest('hex');
+}
+
+/** The source's five tuples as one digest, without ever holding a token in a message. */
+async function sourceTupleDigest(): Promise<string> {
+  const reader = createSql(scratchUrl, { max: 1 });
+  try {
+    const rows = (await reader.unsafe(SOURCE_SHARE_LINKS_SQL)) as unknown as ShareLinkRow[];
+    const lines = rows
+      .map(
+        (row) =>
+          `${row.id}:${digest(row.share_token)}:${row.is_public === true || row.is_public === 1 ? '1' : '0'}`
+      )
+      .sort();
+    return createHash('sha256').update(lines.join('\n')).digest('hex');
+  } finally {
+    await reader.end({ timeout: 5 }).catch(() => undefined);
   }
 }
 
@@ -445,23 +586,49 @@ describe('SHR-001', () => {
   }
 
   async function readSource(): Promise<ShareLinkRow[]> {
-    return (await db().unsafe(SOURCE_SHARE_LINKS_SQL)) as unknown as ShareLinkRow[];
+    try {
+      return (await db().unsafe(SOURCE_SHARE_LINKS_SQL)) as unknown as ShareLinkRow[];
+    } catch (error) {
+      throw new Error(
+        `reading the source share links failed: ${redact(
+          error instanceof Error ? error.message : String(error)
+        )}`
+      );
+    }
   }
 
   async function readDestination(): Promise<ShareLinkRow[]> {
-    return linksFromD1(d1Rows(persistTo, DESTINATION_SHARE_LINKS_SQL));
+    try {
+      return linksFromD1(d1Rows(persistTo, DESTINATION_SHARE_LINKS_SQL));
+    } catch (error) {
+      throw new Error(
+        `reading the destination share links failed: ${redact(
+          error instanceof Error ? error.message : String(error)
+        )}`
+      );
+    }
   }
 
   async function compareNow(label: string): Promise<ShareLinkComparison> {
     const source = await readSource();
     const destination = await readDestination();
     const comparison = compareShareLinks(source, destination);
-    const printed = observe(label, comparison);
-    for (const token of knownTokens) expect(printed).not.toContain(token);
+    const printed = JSON.stringify(comparison);
+    // The leak check runs FIRST: nothing is printed before it passes, and it
+    // throws without echoing the value it found.
+    for (const token of knownTokens) {
+      if (token.length > 0 && printed.includes(token)) {
+        throw new Error(`${label} carried a full share token`);
+      }
+    }
+    if (/postgres(?:ql)?:\/\/[^\s/@]+(?::[^\s/@]*)?@/i.test(printed)) {
+      throw new Error(`${label} carried a credentialed PostgreSQL URL`);
+    }
     for (const difference of comparison.differences) {
       expect(difference.token).toHaveLength(TOKEN_PREVIEW + 1);
       expect(difference.token.endsWith(ELLIPSIS)).toBe(true);
     }
+    observe(label, comparison);
     return comparison;
   }
 
@@ -487,16 +654,26 @@ describe('SHR-001', () => {
     return row;
   }
 
-  /** Every baseline row back to its captured token and live state. */
-  async function restoreDestination(): Promise<void> {
-    const ids = baseline.map((row) => sqlText(row.id)).join(', ');
+  /**
+   * The affected baseline row(s) only, back to their captured token and live
+   * state. Nothing is deleted and the importer is never rerun: a restoration
+   * that replaced the whole destination could hide a lost row.
+   */
+  async function restoreDestination(affectedIds: readonly string[]): Promise<void> {
+    const rows = baseline.filter((row) => affectedIds.includes(row.id));
+    if (rows.length !== affectedIds.length) {
+      throw new Error('a drift named a row that is not in the observed baseline');
+    }
+    // A swapped pair cannot be written back directly: row A would hold row B's
+    // token while row B still does. Clear only these token cells first (a NULL
+    // intermediate), then restore each row from its captured value.
+    const ids = rows.map((row) => sqlText(row.id)).join(', ');
     d1Write(
       persistTo,
       `UPDATE documents SET share_token = NULL WHERE id IN (${ids})`,
-      'clear tokens'
+      'clear the affected token cells before restoring a swap'
     );
-    d1Write(persistTo, `DELETE FROM documents WHERE id NOT IN (${ids})`, 'drop non-baseline rows');
-    for (const row of baseline) {
+    for (const row of rows) {
       d1Write(
         persistTo,
         `UPDATE documents SET share_token = ${
@@ -505,10 +682,6 @@ describe('SHR-001', () => {
         `restore ${row.id}`
       );
     }
-    // A `missing` case deleted a whole row; nothing here re-inserts it. The
-    // production importer does: the one chunk whose rows are not all present is
-    // re-sent, and its ON CONFLICT DO NOTHING restores exactly that row.
-    await importExport(bundleDir, IMPORT_TARGET, { api: localWranglerApi(persistTo) });
   }
 
   /** The two live tokens this run may mint; both are redacted if printed. */
@@ -584,7 +757,7 @@ describe('SHR-001', () => {
 
     const seeded = runHolo(
       ['seed:e2e', '--share-links-fixture', '--json'],
-      candidateCliEnv({
+      fixtureTargetEnv({
         DATABASE_URL: scratchUrl,
         DATABASE_URL_OWNER: scratchUrl,
         HOLO_BLOB_ROOT: blobDir,
@@ -624,7 +797,9 @@ describe('SHR-001', () => {
     assertHoloAnswered(exported, 'bin/holo migrate export');
     bundleDir = join(snapshotDir, 'bundle');
 
-    const snapshotReport = JSON.parse(snapshot.stdout.slice(snapshot.stdout.indexOf('{'))) as {
+    const snapshotReport = JSON.parse(
+      redact(snapshot.stdout.slice(snapshot.stdout.indexOf('{')))
+    ) as {
       tables?: Record<string, number>;
       share_tokens?: { live?: number; withdrawn?: number };
     };
@@ -641,7 +816,7 @@ describe('SHR-001', () => {
         )})`
       );
     }
-    const exportReport = JSON.parse(exported.stdout) as {
+    const exportReport = JSON.parse(redact(exported.stdout)) as {
       tables?: Record<string, number>;
     };
     if (exportReport.tables?.documents !== 6) {
@@ -652,10 +827,20 @@ describe('SHR-001', () => {
       );
     }
 
-    const imported = await importExport(bundleDir, IMPORT_TARGET, {
-      api: localWranglerApi(persistTo),
-      print: (line) => process.stdout.write(`[SHR-001] import ${redact(line)}\n`),
-    });
+    const imported = await (async () => {
+      try {
+        return await importExport(bundleDir, IMPORT_TARGET, {
+          api: localWranglerApi(persistTo),
+          print: (line) => process.stdout.write(`[SHR-001] import ${redact(line)}\n`),
+        });
+      } catch (error) {
+        throw new Error(
+          `the real D1 import failed: ${redact(
+            error instanceof Error ? error.message : String(error)
+          )}`
+        );
+      }
+    })();
     if (
       imported.rows.documents !== 6 ||
       imported.inserted.documents !== 6 ||
@@ -688,7 +873,8 @@ describe('SHR-001', () => {
     disposeArchive?.();
     disposeArchive = undefined;
     if (cluster !== null) {
-      for (const name of [SCRATCH_DB, WRONG_DB, DEFAULT_DB, ZERO_DB]) {
+      await dropRawControlDatabase(WRONG_DB).catch(() => undefined);
+      for (const name of [SCRATCH_DB, DEFAULT_DB, ZERO_DB]) {
         await dropDatabase(name).catch(() => undefined);
       }
       await cluster.stop();
@@ -737,9 +923,10 @@ describe('SHR-001', () => {
 
     const cases: Array<Record<string, unknown>> = [];
 
-    /** Runs one drift case, asserts it, restores, and records the evidence. */
+    /** Runs one drift case on named rows, asserts it, restores them, and records the evidence. */
     async function drift(
       change: string,
+      affectedIds: readonly string[],
       mutate: () => void,
       expectDifference: (comparison: ShareLinkComparison) => void
     ): Promise<void> {
@@ -755,10 +942,18 @@ describe('SHR-001', () => {
         process.stdout.write(`[SHR-001] ${change} parity ${parity.verdict}\n`);
 
         const restored = await (async () => {
-          await restoreDestination();
+          await restoreDestination(affectedIds);
           return compareNow(`${change} restored`);
         })();
         expect(restored).toEqual(baselineComparison);
+        const restoredParity = shareVerdict(restored);
+        expect(
+          restoredParity.reasons.some((reason) => /share link|share token/.test(reason)),
+          `${change}: the share reason clears after restoration`
+        ).toBe(false);
+        expect(restoredParity.verdict).toBe(
+          'move: not done — known-answer searches not run — pass --searches <file>'
+        );
         const restoredDestination = await readDestination();
         expectSameLinks(sourceBefore, restoredDestination);
         const sourceAfter = await readSource();
@@ -793,10 +988,12 @@ describe('SHR-001', () => {
             live: restored.live,
             differences: restored.differences,
             matches: restored.matches,
+            parity_reasons: restoredParity.reasons,
+            verdict: restoredParity.verdict,
           },
         });
       } catch (error) {
-        await restoreDestination();
+        await restoreDestination(affectedIds);
         throw error;
       }
     }
@@ -822,6 +1019,7 @@ describe('SHR-001', () => {
     const changedToken = mintToken('changed');
     await drift(
       'token_changed',
+      [changedRow.id],
       () => {
         d1Write(
           persistTo,
@@ -850,6 +1048,7 @@ describe('SHR-001', () => {
     const privatized = baselineRow(liveRowAt(1).id);
     await drift(
       'live_state_changed',
+      [privatized.id],
       () => {
         d1Write(
           persistTo,
@@ -872,11 +1071,31 @@ describe('SHR-001', () => {
       }
     );
 
+    // ── negative control: without the live-state check this drift passes ────
+    // The same token on the same document with only is_public flipped: the
+    // naive row pair (live on both sides) compares identical, the real pair
+    // does not.
+    const liveRow = {
+      id: privatized.id,
+      share_token: String(privatized.share_token),
+      is_public: true,
+    };
+    const privateRowCopy = { ...liveRow, is_public: false };
+    const naive = compareShareLinks([liveRow], [liveRow]);
+    expect(
+      naive.matches,
+      'a comparison that ignores is_public would call the changed link identical'
+    ).toBe(true);
+    const real = compareShareLinks([liveRow], [privateRowCopy]);
+    expect(real.matches).toBe(false);
+    expect(real.differences.map((difference) => difference.change)).toEqual(['live_state_changed']);
+
     // ③ other_document — two live links swap tokens on the destination only.
     const swappedA = baselineRow(liveRowAt(2).id);
     const swappedB = baselineRow(liveRowAt(3).id);
     await drift(
       'other_document',
+      [swappedA.id, swappedB.id],
       () => {
         d1Write(
           persistTo,
@@ -920,21 +1139,26 @@ describe('SHR-001', () => {
       }
     );
 
-    // ④ missing — one destination link is gone; the source still holds it.
+    // ④ missing — one destination link's token is cleared; the row stays.
     const dropped = baselineRow(liveRowAt(0).id);
     await drift(
       'missing',
+      [dropped.id],
       () => {
         d1Write(
           persistTo,
-          `DELETE FROM documents WHERE id = ${sqlText(dropped.id)}`,
-          'delete one destination link'
+          `UPDATE documents SET share_token = NULL, is_public = 0 WHERE id = ${sqlText(dropped.id)}`,
+          'clear one destination link'
         );
       },
       (comparison) => {
         expect(comparison.identical).toBe(4);
         expect(comparison.destination).toBe(4);
         expect(comparison.live).toEqual({ source: 4, destination: 3 });
+        expect(
+          d1Rows(persistTo, `SELECT id FROM documents WHERE id = ${sqlText(dropped.id)}`),
+          'the imported document row itself still exists; only its token was cleared'
+        ).toHaveLength(1);
         expect(sortedByDocument(comparison.differences)).toEqual(
           sortedByDocument([
             {
@@ -951,6 +1175,7 @@ describe('SHR-001', () => {
     const extraToken = mintToken('extra');
     await drift(
       'not_on_source',
+      [tokenless],
       () => {
         d1Write(
           persistTo,
@@ -981,42 +1206,151 @@ describe('SHR-001', () => {
     expect((await readDestination()).filter((row) => row.is_public === 1)).toHaveLength(4);
 
     // ── refusals happen before any write, even with the general override ──
-    const wrongUrl = new URL(scratchUrl);
-    wrongUrl.pathname = `/${WRONG_DB}`;
-    const wrongTarget = runHolo(
-      ['seed:e2e', '--share-links-fixture', '--json'],
-      candidateCliEnv({
-        DATABASE_URL: wrongUrl.toString(),
-        DATABASE_URL_OWNER: wrongUrl.toString(),
-        HOLO_ALLOW_PROD_SEED: '1',
-      }),
-      60_000
-    );
-    expect(wrongTarget.status, redact(wrongTarget.stderr)).not.toBe(0);
-    expect(`${wrongTarget.stdout}${wrongTarget.stderr}`).toContain(
-      'holocron_test* database on localhost or 127.0.0.1'
-    );
-    expect(`${wrongTarget.stdout}${wrongTarget.stderr}`).not.toContain('ECONNREFUSED');
-    const wrongExists = await db()<{ n: number }[]>`
-      SELECT count(*)::int AS n FROM pg_database WHERE datname = ${WRONG_DB}
-    `;
-    expect(wrongExists[0]?.n).toBe(0);
+    const sourceBeforeRefusals = await sourceTupleDigest();
+    const sourceBlobsBeforeRefusals = blobTreeDigest(blobDir);
 
-    const offLoopback = runHolo(
-      ['seed:e2e', '--share-links-fixture', '--json'],
-      candidateCliEnv({
-        DATABASE_URL: NON_LOOPBACK_URL,
-        DATABASE_URL_OWNER: NON_LOOPBACK_URL,
-        HOLO_ALLOW_PROD_SEED: '1',
-      }),
-      30_000
+    /** Every refusal: non-zero, the target sentence, and no connection attempt. */
+    function expectRefused(label: string, run: HoloRun, phrase: string): void {
+      const text = `${run.stdout}${run.stderr}`;
+      expect(run.status, `${label}: ${redact(text)}`).not.toBe(0);
+      expect(text, label).toContain(phrase);
+      expect(text, `${label}: refused before any network I/O`).not.toMatch(
+        /ECONNREFUSED|ETIMEDOUT|ENOTFOUND|platform CLI not found/
+      );
+    }
+
+    // A real, seeded, NON-test database and its own blob root: the control the
+    // fixture must refuse without touching. The general override is set, so the
+    // refusal cannot come from the shared allowlist.
+    const controlBlobDir = join(runDir, 'control-blobs');
+    mkdirSync(controlBlobDir, { recursive: true });
+    writeFileSync(join(controlBlobDir, 'sentinel.txt'), 'the control blob root is untouched\n');
+    const controlUrl = await createRawControlDatabase(WRONG_DB);
+    const controlEnv = candidateCliEnv({
+      DATABASE_URL: controlUrl,
+      DATABASE_URL_OWNER: controlUrl,
+      HOLO_BLOB_ROOT: controlBlobDir,
+      HOLO_ALLOW_PROD_SEED: '1',
+      HOLO_DANGEROUS_ALLOW_PROD_DB: '1',
+    });
+    assertHoloAnswered(runHolo(['db:migrate', '--json'], controlEnv), 'control db:migrate');
+    assertHoloAnswered(
+      runHolo(['seed:e2e', '--reset', '--json'], controlEnv, 600_000),
+      'control default seed'
     );
-    expect(offLoopback.status, redact(offLoopback.stderr)).not.toBe(0);
-    expect(`${offLoopback.stdout}${offLoopback.stderr}`).toContain(
+    const controlRowsBefore = await controlSnapshot(controlUrl);
+    const controlBlobsBefore = blobTreeDigest(controlBlobDir);
+    expect(controlRowsBefore.documents, 'the control world really holds rows').toBe(19);
+
+    expectRefused(
+      'non-test database',
+      runHolo(
+        ['seed:e2e', '--share-links-fixture', '--json'],
+        fixtureTargetEnv({
+          DATABASE_URL: controlUrl,
+          DATABASE_URL_OWNER: controlUrl,
+          HOLO_BLOB_ROOT: controlBlobDir,
+          HOLO_ALLOW_PROD_SEED: '1',
+          HOLO_DANGEROUS_ALLOW_PROD_DB: '1',
+        }),
+        60_000
+      ),
       'holocron_test* database on localhost or 127.0.0.1'
     );
-    expect(`${offLoopback.stdout}${offLoopback.stderr}`).not.toMatch(
-      /ECONNREFUSED|ETIMEDOUT|ENOTFOUND/
+    expect(await controlSnapshot(controlUrl), 'the control rows are untouched').toEqual(
+      controlRowsBefore
+    );
+    expect(blobTreeDigest(controlBlobDir), 'the control blob root is untouched').toBe(
+      controlBlobsBefore
+    );
+
+    expectRefused(
+      'non-loopback URL',
+      runHolo(
+        ['seed:e2e', '--share-links-fixture', '--json'],
+        fixtureTargetEnv({
+          DATABASE_URL: NON_LOOPBACK_URL,
+          DATABASE_URL_OWNER: NON_LOOPBACK_URL,
+          HOLO_ALLOW_PROD_SEED: '1',
+        }),
+        30_000
+      ),
+      'holocron_test* database on localhost or 127.0.0.1'
+    );
+
+    expectRefused(
+      'loopback database with no private-cluster binding',
+      runHolo(
+        ['seed:e2e', '--share-links-fixture', '--json'],
+        fixtureTargetEnv({
+          DATABASE_URL: scratchUrl,
+          DATABASE_URL_OWNER: scratchUrl,
+          HOLO_PRIVATE_PG_DATA_DIR: '',
+        }),
+        30_000
+      ),
+      'HOLO_PRIVATE_PG_DATA_DIR must name the run-owned private cluster'
+    );
+
+    expectRefused(
+      'a data directory that owns no live postmaster',
+      runHolo(
+        ['seed:e2e', '--share-links-fixture', '--json'],
+        fixtureTargetEnv({
+          DATABASE_URL: scratchUrl,
+          DATABASE_URL_OWNER: scratchUrl,
+          HOLO_PRIVATE_PG_DATA_DIR: join(runDir, 'blobs'),
+        }),
+        30_000
+      ),
+      'is not running (no postmaster.pid)'
+    );
+
+    const ownerMismatch = new URL(scratchUrl);
+    ownerMismatch.port = String(Number(ownerMismatch.port) + 1);
+    expectRefused(
+      'an owner URL on another endpoint',
+      runHolo(
+        ['seed:e2e', '--share-links-fixture', '--json'],
+        fixtureTargetEnv({
+          DATABASE_URL: scratchUrl,
+          DATABASE_URL_OWNER: ownerMismatch.toString(),
+        }),
+        30_000
+      ),
+      'DATABASE_URL_OWNER names'
+    );
+
+    expectRefused(
+      'a URL that redirects through a query setting',
+      runHolo(
+        ['seed:e2e', '--share-links-fixture', '--json'],
+        fixtureTargetEnv({
+          DATABASE_URL: `${scratchUrl}?host=192.0.2.1`,
+          DATABASE_URL_OWNER: `${scratchUrl}?host=192.0.2.1`,
+        }),
+        30_000
+      ),
+      'the URL query'
+    );
+
+    const pgEnv = fixtureTargetEnv({
+      DATABASE_URL: scratchUrl,
+      DATABASE_URL_OWNER: scratchUrl,
+    });
+    pgEnv.PGHOST = '192.0.2.1';
+    expectRefused(
+      'an inherited libpq target',
+      runHolo(['seed:e2e', '--share-links-fixture', '--json'], pgEnv, 30_000),
+      'PGHOST is also set'
+    );
+
+    // The source itself never moved through any of the refusals.
+    expect(await sourceTupleDigest(), 'the source rows are untouched by every refusal').toBe(
+      sourceBeforeRefusals
+    );
+    expect(blobTreeDigest(blobDir), 'the source blob root is untouched by every refusal').toBe(
+      sourceBlobsBeforeRefusals
     );
 
     // ── the default seed is unchanged: 19 live links, no private token ────
@@ -1051,6 +1385,7 @@ describe('SHR-001', () => {
     const evidence = {
       flow: FLOW_ID,
       task: 'FIX-RH-04B',
+      evidence_scope: 'local-transfer',
       written_at: new Date().toISOString(),
       status: 'passed',
       stores: {
@@ -1071,7 +1406,6 @@ describe('SHR-001', () => {
           document_id: row.id,
           live: row.is_public === true,
           token_preview: preview(row.share_token),
-          token_sha256: digest(row.share_token),
         })),
         comparison: baselineComparison,
       },
@@ -1082,10 +1416,19 @@ describe('SHR-001', () => {
         matches: true,
       },
       controls: {
-        non_test_database: 'refused before writes',
+        non_test_database: 'existing seeded control database and blob root untouched',
         non_loopback_target: 'refused before writes',
+        no_private_cluster_binding: 'refused before writes',
+        wrong_private_cluster: 'refused before writes',
+        owner_endpoint_mismatch: 'refused before writes',
+        query_redirect: 'refused before writes',
+        libpq_target: 'refused before writes',
+        live_state_comparison:
+          'a comparison that ignores is_public reports the same-token flipped-state pair identical; compareShareLinks reports live_state_changed',
         default_seed: '19 documents, 19 live share tokens, 0 private',
       },
+      governed_policy_receipts:
+        'runtime_commands.build and runtime_commands.test run e2e_surface_check.py and coldboot_check.py with --governed on this file',
     };
     mkdirSync(dirname(evidenceArtifact(FLOW_ID)), { recursive: true });
     writeFileSync(evidenceArtifact(FLOW_ID), `${JSON.stringify(evidence, null, 2)}\n`, 'utf8');
