@@ -38,7 +38,15 @@
  */
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -50,6 +58,7 @@ import {
   SEARCH_CORPUS_DOCUMENTS,
   SEARCH_CORPUS_PUBLIC_NS,
 } from '../../../src/db/fixtures/search-corpus.ts';
+import { runKnownAnswerSearches } from '../../../src/migrate/known-answers.ts';
 import { MIGRATE_EXIT } from '../../../src/migrate/source.ts';
 import { requirePlatformIt } from '../helpers/require-platform-it.ts';
 import { buildFixtureWorld, type FixtureWorld } from './harness/fixture-world.ts';
@@ -64,6 +73,9 @@ const REPO_ROOT = resolve(HERE, '../../../../..');
 
 /** The operator CLI, run exactly as the operator runs it. */
 const HOLO = join(REPO_ROOT, 'bin/holo');
+
+/** This candidate checkout's own CLI entry point, pinned against inheritance. */
+const HOLO_ENTRY = join(REPO_ROOT, 'packages', 'platform', 'src', 'cli', 'holo.ts');
 
 /** The environment this lane rehearses into, and the only one it may write. */
 const ENV = 'rehearsal';
@@ -211,6 +223,112 @@ async function runHolo(
 }
 
 /**
+ * The one environment every CLI child gets.
+ *
+ * `bin/holo:11` reads its entry point from `HOLO_CLI`, and its node_modules
+ * fallback reads `HOLO_PRIMARY_ROOT`; a lane that inherited either could serve
+ * another checkout. `HOLO_REPO_ROOT` is dropped for the same reason. The entry
+ * is pinned to THIS candidate only after those overrides are removed, and HOME
+ * is always the run's private directory — never the operator's.
+ */
+function cliEnv(home: string, extra: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv {
+  const env: NodeJS.ProcessEnv = { ...process.env };
+  delete env.HOLO_CLI;
+  delete env.HOLO_PRIMARY_ROOT;
+  delete env.HOLO_REPO_ROOT;
+  return { ...env, ...extra, HOME: home, HOLO_CLI: HOLO_ENTRY };
+}
+
+/**
+ * Run `body` with the same pinned environment in this process, so children the
+ * harness spawns indirectly (the old system's own seed) inherit it too.
+ */
+async function withCliEnv<T>(home: string, body: () => Promise<T>): Promise<T> {
+  const saved: NodeJS.ProcessEnv = { ...process.env };
+  process.env.HOME = home;
+  process.env.HOLO_CLI = HOLO_ENTRY;
+  delete process.env.HOLO_PRIMARY_ROOT;
+  delete process.env.HOLO_REPO_ROOT;
+  try {
+    return await body();
+  } finally {
+    for (const name of Object.keys(process.env)) {
+      if (!(name in saved)) delete process.env[name];
+    }
+    Object.assign(process.env, saved);
+  }
+}
+
+/** One controllable clock, so a bounded poll can reach its deadline at once. */
+function fakeClock(start = 0): { now: () => number; sleep: (ms: number) => Promise<void> } {
+  let time = start;
+  return {
+    now: () => time,
+    sleep: async (ms: number) => {
+      time += ms;
+    },
+  };
+}
+
+/** The exact words a clean vectors answer carries; only exit 0 may read them. */
+const VECTORS_CLEAN = /\bmissing 0, extra 0\b/;
+
+/**
+ * Poll the vectors check until one poll both exits 0 and carries the exact
+ * `missing 0, extra 0` line.
+ *
+ * Matching text from a nonzero exit never advances: only a clean process can
+ * say the index is complete. Exit 0 with a different count is still settling,
+ * so the poll asks again; a refusal or an unreadable index (2 or 4) is terminal
+ * because asking again would repeat it. A spent deadline throws with the last
+ * poll's scrubbed exit and streams — a green lane can never stand on a line a
+ * failed run printed.
+ */
+async function pollCleanVectors(options: {
+  readonly run: () => Promise<HoloRun>;
+  readonly deadlineMs: number;
+  readonly pollMs: number;
+  readonly scrub?: (text: string) => string;
+  readonly now?: () => number;
+  readonly sleep?: (ms: number) => Promise<void>;
+}): Promise<string> {
+  const now = options.now ?? (() => Date.now());
+  const sleep =
+    options.sleep ?? ((ms: number) => new Promise<void>((wake) => setTimeout(wake, ms)));
+  const scrub = options.scrub ?? ((text: string) => text);
+  const deadline = now() + options.deadlineMs;
+  const describe = (run: HoloRun): string =>
+    `exit ${String(run.status)}; stdout:\n${scrub(run.stdout)}\nstderr:\n${scrub(run.stderr)}`;
+
+  let last: HoloRun | null = null;
+  let polls = 0;
+  while (now() < deadline) {
+    last = await options.run();
+    polls += 1;
+    if (last.status === MIGRATE_EXIT.ok && VECTORS_CLEAN.test(last.stdout)) {
+      return `${last.stdout}\n${last.stderr}`;
+    }
+    if (last.status !== MIGRATE_EXIT.ok && last.status !== MIGRATE_EXIT.notDone) {
+      throw new Error(
+        `the vectors check stopped at a terminal failure (poll ${String(polls)}): ${describe(last)}`
+      );
+    }
+    await sleep(options.pollMs);
+  }
+
+  if (last === null) {
+    throw new Error(
+      `the vectors check was never polled: its ${String(options.deadlineMs)} ms deadline had already passed`
+    );
+  }
+  throw new Error(
+    `the vectors check never answered \`missing 0, extra 0\` at exit 0 before its deadline; the last poll (of ${String(
+      polls
+    )}) ${describe(last)}`
+  );
+}
+
+/**
  * The environment `holo migrate vectors` needs to read the local fleet's ledger.
  *
  * That command reports how many embedding calls the fleet served, counted from
@@ -222,9 +340,8 @@ async function runHolo(
  * the same connection the platform provisions; it is a read of one count, and no
  * other command this lane runs looks at `DATABASE_URL` at all.
  */
-function vectorsEnv(): NodeJS.ProcessEnv {
+function vectorsExtra(): NodeJS.ProcessEnv {
   return {
-    ...process.env,
     DATABASE_URL: process.env.DATABASE_URL ?? DEFAULT_HOLOCRON_NONPROD_DATABASE_URL,
   };
 }
@@ -259,6 +376,25 @@ function knownAnswersPath(runDir: string): string {
 /** The timing record this task writes beside the snapshot. */
 function timingPath(runDir: string): string {
   return join(snapshotPath(runDir), 'delta-timing.json');
+}
+
+/**
+ * The owner's approval this run writes for itself.
+ *
+ * q01 `frugal tariff math` → document 20 is this fixture's one meaning-alone
+ * row (`sharedWordsIn` finds none of its words in that document), so it is the
+ * only row the record must name. The witness line is the operator's own syntax,
+ * and the approval line is the shape gate step 21 reads — a fixture, never the
+ * operator's `~/known-answers-approval.txt`.
+ */
+function writeDeltaApproval(home: string): void {
+  mkdirSync(home, { recursive: true });
+  const row = fixtureSearches()[0];
+  if (row === undefined) throw new Error('the delta fixture has no q01');
+  writeFileSync(
+    join(home, 'known-answers-approval.txt'),
+    [`q01: ${row.query} -> ${row.document}`, 'approved by owner 2026-11-12', ''].join('\n')
+  );
 }
 
 /**
@@ -304,8 +440,8 @@ function fixtureSearches(): Array<{ query: string; document: string }> {
 }
 
 /** The migrate subcommand names this tree registers, read from the group's own usage. */
-async function registeredSubcommands(): Promise<readonly string[]> {
-  const group = await runHolo(['migrate'], { ...process.env });
+async function registeredSubcommands(home: string): Promise<readonly string[]> {
+  const group = await runHolo(['migrate'], cliEnv(home));
   const names: string[] = [];
   for (const line of group.stderr.split('\n')) {
     const match = /^ {2}([a-z][a-z-]*) — /.exec(line);
@@ -321,8 +457,8 @@ async function registeredSubcommands(): Promise<readonly string[]> {
  * the group does not register it, so nothing about the catch-up copy can be
  * measured. It is a statement about this tree, never a skip.
  */
-async function requireDeltaTime(): Promise<void> {
-  const names = await registeredSubcommands();
+async function requireDeltaTime(home: string): Promise<void> {
+  const names = await registeredSubcommands(home);
   if (names.includes('delta-time')) return;
   throw new Error(
     `MOVE-DELTA-TIME cannot run: the migrate group registers no 'delta-time' subcommand (it has: ${
@@ -463,6 +599,8 @@ const timingSchema = z.object({
   total_seconds: z.number().int().nonnegative(),
   bound_seconds: z.number().int().positive(),
   inside_bound: z.boolean(),
+  over_by_seconds: z.number().int().nonnegative(),
+  removal_seconds: z.number().nonnegative(),
 });
 
 /** The sentence a call with no `--env` must print, before any request is built. */
@@ -471,24 +609,34 @@ const PRODUCTION_SENTENCE =
 
 describe('MOVE-DELTA-TIME', () => {
   let runDir = '';
+  /** The run's private HOME: every child gets this, never the operator's. */
+  let runHome = '';
   let key = '';
   let world: FixtureWorld | null = null;
 
   beforeAll(async () => {
-    // The RED this task starts from: the subcommand does not exist yet.
-    await requireDeltaTime();
     runDir = mkdtempSync(join(tmpdir(), 'move-008-'));
+    runHome = join(runDir, 'home');
+    // The catch-up copy's parity step runs the known-answer searches, so this
+    // run's approval record is the fixture's own — never the operator's home.
+    writeDeltaApproval(runHome);
+    // The RED this task starts from: the subcommand does not exist yet.
+    await requireDeltaTime(runHome);
     // The old system's own data model, filled by the old system's own tools: the
     // source the real snapshot runner copies, so the fixture is the commit corpus
-    // as the old product writes it — never a hand-built one.
-    world = await buildFixtureWorld(runDir, { runId: `move008_flow_${String(process.pid)}` });
+    // as the old product writes it — never a hand-built one. The seed's children
+    // inherit the pinned CLI and this run's HOME.
+    world = await withCliEnv(runHome, () =>
+      buildFixtureWorld(runDir, { runId: `move008_flow_${String(process.pid)}` })
+    );
   }, 1_500_000);
 
   afterAll(async () => {
     if (key !== '') {
-      await runHolo(['clients', 'revoke', `migrate-${String(process.pid)}`, '--env', ENV], {
-        ...process.env,
-      });
+      await runHolo(
+        ['clients', 'revoke', `migrate-${String(process.pid)}`, '--env', ENV],
+        cliEnv(runHome)
+      );
     }
     if (world !== null) await world.stop();
     if (runDir !== '') rmSync(runDir, { recursive: true, force: true });
@@ -512,7 +660,7 @@ describe('MOVE-DELTA-TIME', () => {
         snapshotPath(runDir),
         '--json',
       ],
-      { ...process.env },
+      cliEnv(runHome),
       REHEARSE_TIMEOUT_MS
     );
     if (made.status !== 0) {
@@ -527,13 +675,13 @@ describe('MOVE-DELTA-TIME', () => {
     // reports the drain (not a product result) is answered by a second call.
     const resetFirst = await runHolo(
       ['migrate', 'reset', '--env', ENV],
-      { ...process.env },
+      cliEnv(runHome),
       RESET_TIMEOUT_MS
     );
     const reset =
       resetFirst.status === 0
         ? resetFirst
-        : await runHolo(['migrate', 'reset', '--env', ENV], { ...process.env }, RESET_TIMEOUT_MS);
+        : await runHolo(['migrate', 'reset', '--env', ENV], cliEnv(runHome), RESET_TIMEOUT_MS);
     expect(
       reset.status,
       `holo migrate reset --env ${ENV} exited ${String(resetFirst.status)} then ${String(reset.status)}: ${reset.stderr.trim()}`
@@ -549,7 +697,7 @@ describe('MOVE-DELTA-TIME', () => {
         '--env',
         ENV,
       ],
-      { ...process.env }
+      cliEnv(runHome)
     );
     if (issued.status !== 0) {
       throw new Error(`holo clients issue did not answer: ${issued.stderr.trim()}`);
@@ -567,24 +715,23 @@ describe('MOVE-DELTA-TIME', () => {
         '--env',
         ENV,
       ],
-      { ...process.env },
+      cliEnv(runHome),
       REHEARSE_TIMEOUT_MS
     );
     expect(rehearsed.status, `holo migrate rehearse: ${rehearsed.stderr.trim()}`).toBe(0);
     expect(rehearsed.stdout).toContain('rehearsal copied');
 
-    const vectorsDeadline = Date.now() + VECTORS_TIMEOUT_MS;
-    let vectors = '';
-    while (Date.now() < vectorsDeadline) {
-      const poll = await runHolo(
-        ['migrate', 'vectors', '--env', ENV],
-        vectorsEnv(),
-        CLI_TIMEOUT_MS
-      );
-      vectors = `${poll.stdout}\n${poll.stderr}`;
-      if (poll.status === 0 && vectors.includes('missing 0, extra 0')) break;
-      await new Promise((wake) => setTimeout(wake, VECTORS_POLL_MS));
-    }
+    const vectors = await pollCleanVectors({
+      deadlineMs: VECTORS_TIMEOUT_MS,
+      pollMs: VECTORS_POLL_MS,
+      scrub: (text) => redact(text, [key, process.env.HOLO_ARCHIVE_KEY ?? '']),
+      run: () =>
+        runHolo(
+          ['migrate', 'vectors', '--env', ENV],
+          cliEnv(runHome, vectorsExtra()),
+          CLI_TIMEOUT_MS
+        ),
+    });
     expect(vectors).toContain('missing 0, extra 0');
 
     // ── the full bundle, before the catch-up copy touches anything ──────────
@@ -604,7 +751,7 @@ describe('MOVE-DELTA-TIME', () => {
         '--days',
         String(DAYS),
       ],
-      { ...process.env },
+      cliEnv(runHome),
       DELTA_TIMEOUT_MS
     );
     const deltaWords = redact(
@@ -659,6 +806,33 @@ describe('MOVE-DELTA-TIME', () => {
     for (const leg of Object.values(timing.seconds))
       expect(leg, deltaWords).toBeGreaterThanOrEqual(0);
 
+    // FIX-RH-03: the record's five raw legs produce the one rounded total, and
+    // the printed human lines state the same legs, bound and overage. The
+    // removal is a separate measurement and is never added a second time.
+    const rawLegSum = Object.values(timing.seconds).reduce((sum, leg) => sum + leg, 0);
+    expect(timing.total_seconds, deltaWords).toBe(Math.max(0, Math.round(rawLegSum)));
+    expect(timing.inside_bound, deltaWords).toBe(timing.total_seconds <= 600);
+    expect(timing.over_by_seconds, deltaWords).toBe(
+      Math.max(0, timing.total_seconds - timing.bound_seconds)
+    );
+    expect(timing.removal_seconds, deltaWords).toBeGreaterThanOrEqual(0);
+    for (const [leg, raw] of [
+      ['export', timing.seconds.export],
+      ['delta import', timing.seconds.delta_import],
+      ['files', timing.seconds.files],
+      ['vectors', timing.seconds.vectors],
+      ['counts', timing.seconds.counts],
+    ] as const) {
+      expect(legSeconds(delta.stdout, leg), deltaWords).toBe(Number(raw.toFixed(1)));
+    }
+    expect(total.inside, deltaWords).toBe(timing.inside_bound);
+    if (timing.inside_bound) {
+      expect(total.line, deltaWords).toContain('inside the 10-minute cutover pause');
+    } else {
+      expect(total.line, deltaWords).toContain('longer than the 10-minute cutover pause');
+      expect(total.overMinutes * 60 + total.overSeconds, deltaWords).toBe(timing.over_by_seconds);
+    }
+
     // The export stage's own verify must still pass: the full bundle is untouched.
     expect(treeDigest(bundleDir), deltaWords).toEqual(bundleBefore);
 
@@ -674,7 +848,7 @@ describe('MOVE-DELTA-TIME', () => {
         '--searches',
         knownAnswersPath(runDir),
       ],
-      { ...process.env, HOLO_ARCHIVE_KEY: key },
+      cliEnv(runHome, { HOLO_ARCHIVE_KEY: key }),
       PARITY_TIMEOUT_MS
     );
     const parityWords = redact(
@@ -689,7 +863,7 @@ describe('MOVE-DELTA-TIME', () => {
     // ── TC-3: no `--env` is refused before any request is built ────────────
     const noEnv = await runHolo(
       ['migrate', 'delta-time', '--snapshot', snapshotPath(runDir), '--days', String(DAYS)],
-      { ...process.env }
+      cliEnv(runHome)
     );
     expect(noEnv.status).toBe(MIGRATE_EXIT.refused);
     expect(noEnv.stderr).toContain(PRODUCTION_SENTENCE);
@@ -707,7 +881,7 @@ describe('MOVE-DELTA-TIME', () => {
         '--days',
         String(DAYS),
       ],
-      { ...process.env }
+      cliEnv(runHome)
     );
     expect(preview.status).toBe(MIGRATE_EXIT.refused);
     expect(preview.stdout).not.toContain('catch-up copy of');
@@ -724,10 +898,198 @@ describe('MOVE-DELTA-TIME', () => {
         '--days',
         String(DAYS),
       ],
-      { ...process.env }
+      cliEnv(runHome)
     );
     expect(unnamed.status).toBe(MIGRATE_EXIT.refused);
     expect(unnamed.stdout).not.toContain('catch-up copy of');
     expect(unnamed.stderr).toContain('not-an-archive');
+  });
+});
+
+/**
+ * FIX-RH-03-LOCAL — the delta lane's own pre-network controls.
+ *
+ * These cases need no snapshot cluster, no archive and no network: the private
+ * HOME and its fixture approval are checked against the real CLI and the real
+ * checker, and the vectors poll is driven by a controlled clock. A missing
+ * approval must refuse without reading the operator's home, and matching output
+ * from a nonzero vectors exit must never advance.
+ */
+describe('FIX-RH-03-LOCAL delta fixture isolation', () => {
+  let runDir = '';
+  let approvedHome = '';
+  let emptyHome = '';
+
+  beforeAll(() => {
+    runDir = mkdtempSync(join(tmpdir(), 'fix-rh-03-delta-'));
+    approvedHome = join(runDir, 'approved-home');
+    emptyHome = join(runDir, 'empty-home');
+    mkdirSync(emptyHome, { recursive: true });
+    writeFileSync(knownAnswersPath(runDir), JSON.stringify(fixtureSearches()), 'utf8');
+    writeDeltaApproval(approvedHome);
+  });
+
+  afterAll(() => {
+    if (runDir !== '') rmSync(runDir, { recursive: true, force: true });
+  });
+
+  it('FIX-RH-03-LOCAL binds candidate HOME and rejects failed vector checks', async () => {
+    // The record this run writes is the fixture's own, with q01 in exactly the
+    // owner's witness syntax.
+    const record = readFileSync(join(approvedHome, 'known-answers-approval.txt'), 'utf8');
+    expect(record).toContain(`q01: frugal tariff math -> ${NEIGHBOR_ID}`);
+    expect(record).toContain('approved by owner 2026-11-12');
+    expect(record.trimEnd().split('\n')).toHaveLength(2);
+
+    // A hostile inherited CLI entry point is real: inherited, `bin/holo` exits
+    // 127 before the product runs. The pinned environment drops it and serves
+    // THIS checkout's pre-network refusal instead.
+    const hostileRoot = join(runDir, 'other-checkout');
+    const unpinned = await runHolo(['migrate', 'delta-time', '--env', 'production'], {
+      ...process.env,
+      HOLO_CLI: join(hostileRoot, 'packages', 'platform', 'src', 'cli', 'holo.ts'),
+      HOLO_PRIMARY_ROOT: hostileRoot,
+      HOLO_REPO_ROOT: hostileRoot,
+    });
+    expect(unpinned.status).toBe(127);
+    expect(unpinned.stderr).toContain('platform CLI not found');
+    const pinned = await runHolo(
+      ['migrate', 'delta-time', '--env', 'production'],
+      cliEnv(approvedHome)
+    );
+    expect(pinned.status).toBe(MIGRATE_EXIT.refused);
+    expect(pinned.stderr).toContain(PRODUCTION_SENTENCE);
+    expect(pinned.stderr).not.toContain('platform CLI not found');
+    expect(existsSync(HOLO_ENTRY)).toBe(true);
+
+    // The fixture approval passes the real checker: the run reaches the door
+    // configuration, so it is refused there — never for a missing approval.
+    await expect(
+      runKnownAnswerSearches({
+        snapshot: join(runDir, 'absent-snapshot'),
+        env: 'not-a-configured-archive',
+        searches: fixtureSearches(),
+        approvalPath: join(approvedHome, 'known-answers-approval.txt'),
+        key: 'not-a-real-key',
+      })
+    ).rejects.toMatchObject({
+      exitCode: MIGRATE_EXIT.refused,
+      message: expect.stringContaining('names no archive door'),
+    });
+
+    // A second temp HOME has no approval, and the run must not fall back to the
+    // operator's: the refusal names this HOME's `~/known-answers-approval.txt`
+    // before any store opens.
+    const refused = await runHolo(
+      [
+        'migrate',
+        'searches',
+        '--snapshot',
+        join(runDir, 'absent-snapshot'),
+        '--env',
+        ENV,
+        '--searches',
+        knownAnswersPath(runDir),
+      ],
+      cliEnv(emptyHome, { HOLO_ARCHIVE_KEY: '' })
+    );
+    expect(refused.status).toBe(MIGRATE_EXIT.refused);
+    expect(refused.stderr).toContain('approval record missing: ~/known-answers-approval.txt');
+    expect(refused.stderr).toContain(
+      "the owner's approval of the meaning-alone rows is not on record"
+    );
+    expect(refused.stderr).toContain('no search was run');
+    expect(refused.stdout).toBe('');
+    expect(existsSync(join(emptyHome, 'known-answers-approval.txt'))).toBe(false);
+
+    // Matching stdout from a nonzero vectors exit never advances.
+    const clock = fakeClock();
+    let polls = 0;
+    await expect(
+      pollCleanVectors({
+        ...clock,
+        deadlineMs: 30_000,
+        pollMs: 10_000,
+        run: async () => {
+          polls += 1;
+          return {
+            status: MIGRATE_EXIT.notDone,
+            stdout: 'vectors: 12 of 12 passages, missing 0, extra 0',
+            stderr: '',
+          };
+        },
+      })
+    ).rejects.toThrow(/never answered[\s\S]*exit 1/);
+    expect(polls).toBe(3);
+  });
+
+  it('FIX-RH-03-LOCAL advances only on exit 0 with exactly missing 0 and extra 0', async () => {
+    const unequal = fakeClock();
+    let unequalPolls = 0;
+    await expect(
+      pollCleanVectors({
+        ...unequal,
+        deadlineMs: 30_000,
+        pollMs: 10_000,
+        run: async () => {
+          unequalPolls += 1;
+          return {
+            status: MIGRATE_EXIT.ok,
+            stdout: 'vectors: 12 of 13 passages, missing 1, extra 0',
+            stderr: '',
+          };
+        },
+      })
+    ).rejects.toThrow(/missing 1, extra 0/);
+    expect(unequalPolls).toBe(3);
+
+    const clean = fakeClock();
+    let cleanPolls = 0;
+    const output = await pollCleanVectors({
+      ...clean,
+      deadlineMs: 30_000,
+      pollMs: 10_000,
+      run: async () => {
+        cleanPolls += 1;
+        return cleanPolls === 1
+          ? {
+              status: MIGRATE_EXIT.notDone,
+              stdout: 'vectors: 12 of 13 passages, missing 1, extra 0',
+              stderr: '',
+            }
+          : {
+              status: MIGRATE_EXIT.ok,
+              stdout: 'vectors: 13 of 13 passages, missing 0, extra 0',
+              stderr: '',
+            };
+      },
+    });
+    expect(output).toContain('missing 0, extra 0');
+    expect(cleanPolls).toBe(2);
+
+    // A terminal refusal stops at once, and its last result is scrubbed.
+    const terminal = fakeClock();
+    let terminalPolls = 0;
+    const failure = await pollCleanVectors({
+      ...terminal,
+      deadlineMs: 30_000,
+      pollMs: 10_000,
+      scrub: (text) => text.split('super-secret').join('<the archive key>'),
+      run: async () => {
+        terminalPolls += 1;
+        return {
+          status: MIGRATE_EXIT.couldNotCheck,
+          stdout: '',
+          stderr: 'the index could not be read with super-secret',
+        };
+      },
+    }).catch((error: unknown) => error);
+    expect(failure).toBeInstanceOf(Error);
+    const message = failure instanceof Error ? failure.message : String(failure);
+    expect(message).toContain('terminal failure');
+    expect(message).toContain('exit 4');
+    expect(message).not.toContain('super-secret');
+    expect(message).toContain('<the archive key>');
+    expect(terminalPolls).toBe(1);
   });
 });
