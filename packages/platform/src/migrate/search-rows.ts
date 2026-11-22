@@ -24,7 +24,9 @@
  *   as absent. A draft that cannot confirm two rows stops with the reason and
  *   writes no row. The draft only inserts rows into the raw file text before
  *   its closing bracket, so every byte the owner already wrote is preserved.
- * - **The approval check** reads `~/known-answers-approval.txt` and matches it
+ * - **The approval check** (one checker, defined in `known-answers.ts` and
+ *   re-exported here so this module's callers keep one entry point) reads
+ *   `~/known-answers-approval.txt` and matches it
  *   against the file's meaning-alone rows strictly: each record line is parsed
  *   into `qNN`, query and document and must equal the file's row exactly, and
  *   one approval line must name the owner and an ISO date. Anything else exits
@@ -43,6 +45,7 @@ import { rrfHybridDocumentSearch } from '../search/rrf.ts';
 import {
   KNOWN_ANSWER_DEPTH,
   type KnownAnswerEntry,
+  type MeaningAloneRow,
   QUERY_MAX_LENGTH,
   QUERY_MIN_LENGTH,
   queryWords,
@@ -52,7 +55,7 @@ import {
 } from './known-answers.ts';
 import { MIGRATE_EXIT, MigrateError } from './source.ts';
 
-export { readKnownAnswerFile } from './known-answers.ts';
+export { checkApprovalRecord, type MeaningAloneRow, readKnownAnswerFile } from './known-answers.ts';
 
 /** A resolved document: what the old system holds for one known-answer row. */
 export type ResolvedDoc = {
@@ -99,13 +102,6 @@ export type MeaningSearchSide = {
 export type DraftedRows = {
   readonly newRows: readonly KnownAnswerEntry[];
   readonly report: readonly string[];
-};
-
-/** One meaning-alone row as the approval record must name it. */
-export type MeaningAloneRow = {
-  readonly id: string;
-  readonly query: string;
-  readonly document: string;
 };
 
 /**
@@ -425,163 +421,4 @@ export function appendDraftedRows(
     .join(', ');
   const addition = parsed.length === 0 ? inserted : `, ${inserted}`;
   writeFileSync(path, `${raw.slice(0, closeIndex)}${addition}${raw.slice(closeIndex)}`, 'utf8');
-}
-
-/** The one approval line: an owner name and an ISO date. */
-const APPROVAL_LINE = /^approved by (.+?) (\d{4}-\d{2}-\d{2})$/;
-
-/** True for a real `YYYY-MM-DD` calendar date — not merely digit-shaped. */
-function isIsoDate(text: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return false;
-  const [year, month, day] = text.split('-').map((part) => Number(part));
-  const date = new Date(Date.UTC(year ?? 0, (month ?? 0) - 1, day ?? 0));
-  return (
-    date.getUTCFullYear() === year &&
-    date.getUTCMonth() === (month ?? 0) - 1 &&
-    date.getUTCDate() === day
-  );
-}
-
-/**
- * Parse one record row line — shaped `qNN: <query> -> <document>` — into its
- * id, query and document, or null when the line names no row.
- */
-function parseRowLine(line: string): { id: string; query: string; document: string } | null {
-  const separator = line.indexOf(': ');
-  if (separator === -1) return null;
-  const id = line.slice(0, separator);
-  if (!/^q\d+$/.test(id)) return null;
-  const rest = line.slice(separator + ': '.length);
-  const arrow = rest.indexOf(' -> ');
-  if (arrow === -1) return null;
-  return {
-    id,
-    query: rest.slice(0, arrow),
-    document: rest.slice(arrow + ' -> '.length),
-  };
-}
-
-/**
- * Check the approval record against the meaning-alone rows.
- *
- * The match is strict. Each record line is parsed into id, query and document
- * and must equal the file's row exactly — a superstring query, a swapped or
- * wrong id, or a changed document is refused naming the row and the differing
- * field with its expected and found values. One line can never satisfy two
- * rows: the file must hold exactly q26 and q27 as meaning-alone rows, and each
- * needs its own line under its own id. The record must also carry exactly one
- * approval line naming the owner and an ISO date. Anything else exits 2 naming
- * what differs. The tool never writes this file.
- */
-export function checkApprovalRecord(options: {
-  readonly approvalText: string | null;
-  readonly approvalPath: string;
-  readonly meaningAloneRows: readonly MeaningAloneRow[];
-}): { readonly report: readonly string[]; readonly exitCode: number } {
-  if (options.approvalText === null) {
-    return {
-      report: [`approval record missing: ${options.approvalPath}`],
-      exitCode: MIGRATE_EXIT.refused,
-    };
-  }
-
-  const refuseRow = (id: string, what: string) => ({
-    report: [`approval record does not match ${id}: ${what}`],
-    exitCode: MIGRATE_EXIT.refused,
-  });
-  const refuseRecord = (what: string) => ({
-    report: [`approval record does not match: ${what}`],
-    exitCode: MIGRATE_EXIT.refused,
-  });
-
-  const expectedIds = new Set(options.meaningAloneRows.map((row) => row.id));
-  if (options.meaningAloneRows.length !== 2 || !expectedIds.has('q26') || !expectedIds.has('q27')) {
-    const ids = options.meaningAloneRows.map((row) => row.id).join(', ');
-    return refuseRecord(
-      `the file holds ${options.meaningAloneRows.length} meaning-alone rows${ids === '' ? '' : ` (${ids})`}, expected q26 and q27`
-    );
-  }
-
-  const lines = options.approvalText
-    .split('\n')
-    .map((line) => line.trim())
-    .filter((line) => line.length > 0);
-
-  const rowLines: Array<{ id: string; query: string; document: string }> = [];
-  const approvalLines: string[] = [];
-  for (const line of lines) {
-    const row = parseRowLine(line);
-    if (row !== null) {
-      rowLines.push(row);
-      continue;
-    }
-    if (/^approved by /i.test(line)) {
-      approvalLines.push(line);
-      continue;
-    }
-    return refuseRecord(
-      `the record carries a line that names neither a row nor an approval: "${line}"`
-    );
-  }
-
-  const seen = new Set<string>();
-  for (const row of rowLines) {
-    if (seen.has(row.id)) return refuseRecord(`the record names ${row.id} twice`);
-    seen.add(row.id);
-  }
-
-  for (const row of rowLines) {
-    if (!expectedIds.has(row.id)) {
-      return refuseRow(row.id, 'the record names a row the file does not hold');
-    }
-  }
-
-  for (const expected of options.meaningAloneRows) {
-    const row = rowLines.find((line) => line.id === expected.id);
-    if (row === undefined) {
-      return refuseRow(
-        expected.id,
-        `no line names it — expected "${expected.id}: ${expected.query} -> ${expected.document}"`
-      );
-    }
-    if (row.query !== expected.query) {
-      return refuseRow(
-        expected.id,
-        `query differs — expected "${expected.query}", found "${row.query}"`
-      );
-    }
-    if (row.document !== expected.document) {
-      return refuseRow(
-        expected.id,
-        `document differs — expected "${expected.document}", found "${row.document}"`
-      );
-    }
-  }
-
-  if (approvalLines.length === 0) {
-    return refuseRecord(
-      'the record carries no approval line naming the owner and a date (for example "approved by owner 2026-11-12")'
-    );
-  }
-  if (approvalLines.length > 1) {
-    return refuseRecord(`the record carries ${approvalLines.length} approval lines, expected one`);
-  }
-  const approval = approvalLines[0] ?? '';
-  const approvalMatch = APPROVAL_LINE.exec(approval);
-  const owner = approvalMatch?.[1]?.trim() ?? '';
-  const dated = approvalMatch?.[2] ?? '';
-  if (owner === '' || !isIsoDate(dated)) {
-    return refuseRecord(
-      `the approval line names no owner and ISO date — expected "approved by <owner> <YYYY-MM-DD>", found "${approval}"`
-    );
-  }
-
-  return {
-    report: [
-      `approved: ${options.meaningAloneRows.length} meaning-alone rows (${options.meaningAloneRows
-        .map((row) => row.id)
-        .join(', ')}) match the record`,
-    ],
-    exitCode: MIGRATE_EXIT.ok,
-  };
 }

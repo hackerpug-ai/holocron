@@ -55,6 +55,7 @@ import {
   SEARCH_CORPUS_DOCUMENTS,
   SEARCH_CORPUS_PUBLIC_NS,
 } from '../../../src/db/fixtures/search-corpus.ts';
+import { refreshStoredToken, storedWranglerToken } from '../../../src/migrate/load/cf-api.ts';
 import { openSource } from '../../../src/migrate/source.ts';
 import { requirePlatformIt } from '../helpers/require-platform-it.ts';
 import { buildFixtureWorld, type FixtureWorld } from './harness/fixture-world.ts';
@@ -282,10 +283,25 @@ async function runHolo(
   env: NodeJS.ProcessEnv,
   timeoutMs: number = CLI_TIMEOUT_MS
 ): Promise<HoloRun> {
+  let childEnv = env;
+  if (env.HOME !== process.env.HOME && !env.CLOUDFLARE_API_TOKEN) {
+    // Isolating the approval file must not lose the real login or freeze an
+    // OAuth bearer across this long flow. Use the product's refresh path and
+    // give each child enough lifetime for its own bounded command.
+    const stored = storedWranglerToken();
+    if (stored === null) throw new Error('the parity fixture needs a real Cloudflare login');
+    const token =
+      stored.expiresAt !== undefined && stored.expiresAt - Date.now() < timeoutMs + 60_000
+        ? await refreshStoredToken(stored)
+        : stored;
+    if (token === null)
+      throw new Error('the parity fixture could not refresh its real Cloudflare login');
+    childEnv = { ...env, CLOUDFLARE_API_TOKEN: token.token };
+  }
   try {
     const result = await execFileAsync(HOLO, [...args], {
       cwd: REPO_ROOT,
-      env,
+      env: childEnv,
       timeout: timeoutMs,
       maxBuffer: 64 * 1024 * 1024,
     });
@@ -626,6 +642,24 @@ function knownAnswersPath(runDir: string): string {
   return join(runDir, 'known-answers.json');
 }
 
+/** The parity caller's private approval fixture, never the operator's record. */
+function approvedEnvironment(runDir: string, key: string, databaseUrl: string): NodeJS.ProcessEnv {
+  const home = join(runDir, 'approved-home');
+  mkdirSync(home, { recursive: true });
+  const row = FIXTURE_SEARCHES[0];
+  if (row === undefined) throw new Error('the fixture has no meaning-alone row');
+  writeFileSync(
+    join(home, 'known-answers-approval.txt'),
+    `q01: ${row.query} -> ${row.document}\napproved by owner 2026-11-12\n`
+  );
+  return {
+    ...process.env,
+    HOME: home,
+    HOLO_ARCHIVE_KEY: key,
+    DATABASE_URL: databaseUrl,
+  };
+}
+
 /** Make the fixture snapshot with the real runner, and refuse when it does not answer. */
 async function makeSnapshot(runDir: string, world: FixtureWorld): Promise<void> {
   const made = await runHolo(
@@ -673,7 +707,7 @@ async function emptyArchive(): Promise<void> {
  * the rehearsal Worker to make every vector. No poll, no shortcut: the command's
  * own `missing 0, extra 0` is the only thing that ends the wait.
  */
-async function rehearseFixture(runDir: string): Promise<void> {
+async function rehearseFixture(runDir: string, databaseUrl: string): Promise<void> {
   const rehearsed = await runHolo(
     [
       'migrate',
@@ -700,7 +734,10 @@ async function rehearseFixture(runDir: string): Promise<void> {
   const deadline = Date.now() + VECTORS_TIMEOUT_MS;
   let vectors = '';
   while (Date.now() < deadline) {
-    const poll = await runHolo(['migrate', 'vectors', '--env', ENV], { ...process.env });
+    const poll = await runHolo(['migrate', 'vectors', '--env', ENV], {
+      ...process.env,
+      DATABASE_URL: databaseUrl,
+    });
     vectors = `${poll.stdout}\n${poll.stderr}`;
     if (poll.status === 0 && vectors.includes('missing 0, extra 0')) return;
     await new Promise((wake) => setTimeout(wake, VECTORS_POLL_MS));
@@ -774,7 +811,8 @@ describe('FLOW-MIGR01-counts-side-by-side', () => {
         `${JSON.stringify(fixtureSearches(), null, 2)}\n`,
         'utf8'
       );
-      const withKey = { ...process.env, HOLO_ARCHIVE_KEY: key };
+      if (world === null) throw new Error('the fixture world did not build');
+      const withKey = approvedEnvironment(runDir, key, world.databaseUrl);
       const parityArgs = [
         'migrate',
         'parity',
@@ -812,7 +850,7 @@ describe('FLOW-MIGR01-counts-side-by-side', () => {
       observation.cases.empty_archive = { exit: empty.status, stdout: redact(empty.stdout, [key]) };
 
       // ── the real runner copies the fixture, then its vectors arrive ──────────
-      await rehearseFixture(runDir);
+      await rehearseFixture(runDir, world.databaseUrl);
 
       // ── the rehearsed archive: every row is the same, and the move is done ───
       const rehearsed = await runHolo(parityArgs, withKey, PARITY_TIMEOUT_MS);
@@ -845,6 +883,9 @@ describe('FLOW-MIGR01-counts-side-by-side', () => {
       );
       expect(rehearsed.stdout, doneWords).toContain(
         'known-answer searches: passed — 5 of 5 found their document on the new archive'
+      );
+      expect(rehearsed.stdout, doneWords).toMatch(
+        /, [45] of 5 distinct questions have the old system's top document, 1 found by meaning alone \(q01\)/
       );
       expect(rehearsed.stdout.trimEnd().split('\n').at(-1), doneWords).toBe('move: done');
 
@@ -919,7 +960,7 @@ describe('FLOW-MIGR01-counts-side-by-side', () => {
         withKey,
         PARITY_TIMEOUT_MS
       );
-      expect(withoutSearches.status).toBe(1);
+      expect(withoutSearches.status, withoutSearches.stderr).toBe(1);
       expect(withoutSearches.stdout.trimEnd().split('\n').at(-1)).toBe(
         'move: not done — known-answer searches not run — pass --searches <file>'
       );
@@ -1075,7 +1116,7 @@ describe('FLOW-MIGR01-mismatch-holds', () => {
       `${JSON.stringify(fixtureSearches(), null, 2)}\n`,
       'utf8'
     );
-    await rehearseFixture(runDir);
+    await rehearseFixture(runDir, built.databaseUrl);
   }, REHEARSED_SETUP_TIMEOUT_MS);
 
   afterAll(async () => {
@@ -1104,7 +1145,8 @@ describe('FLOW-MIGR01-mismatch-holds', () => {
     };
 
     try {
-      const withKey = { ...process.env, HOLO_ARCHIVE_KEY: key };
+      if (world === null) throw new Error('the fixture world did not build');
+      const withKey = approvedEnvironment(runDir, key, world.databaseUrl);
       const parityArgs = [
         'migrate',
         'parity',

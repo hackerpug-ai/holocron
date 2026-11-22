@@ -13,9 +13,8 @@
  *   `search_fts` and `hybrid_search`'s word leg share `toFtsQuery`, so a
  *   `totalResults` of 0 is the word half finding nothing at all.
  * - **meaning alone** — found, the query's words appear NOWHERE in the known
- *   document's title or text, and `lexical_matches` is 0. A stemmed match
- *   (`providers` against `provider`) is caught by the door's own answer, which
- *   is why the local word test never decides this on its own.
+ *   document's title or text, as measured by `sharedWordsIn`. Word matches in
+ *   other documents do not change this known document's verdict.
  *
  * The two sides are reached only the way each one is reachable:
  *
@@ -34,6 +33,7 @@
  * written, and never read from argv.
  */
 import { readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import {
@@ -90,6 +90,13 @@ export type KnownAnswerEntry = {
   readonly document: string;
 };
 
+/** One meaning-alone row as the approval record must name it. */
+export type MeaningAloneRow = {
+  readonly id: string;
+  readonly query: string;
+  readonly document: string;
+};
+
 /** One entry as the old system resolved it, before either side is searched. */
 export type ResolvedAnswer = {
   /** `q01` … in file order. */
@@ -138,6 +145,9 @@ export type KnownAnswerRun = {
   readonly searches: readonly KnownAnswerVerdict[];
   readonly found: number;
   readonly sameTop: number;
+  readonly distinctQuestions: number;
+  readonly sameTopDistinct: number;
+  readonly sameTopBar: number;
   readonly meaningAlone: number;
   readonly passed: boolean;
   /** One clause per failing rule, each naming its own bar. */
@@ -745,7 +755,7 @@ export async function searchDoor(options: {
 
 // ── the verdict ────────────────────────────────────────────────────────────
 
-/** The least number of searches that must share the old system's top document. */
+/** The least number of distinct questions sharing the old system's top document. */
 export function sameTopBar(total: number): number {
   return Math.ceil(total * SAME_TOP_SHARE);
 }
@@ -754,10 +764,8 @@ export function sameTopBar(total: number): number {
  * Judge one run against the five rules, in the order the summary states them.
  *
  * Every failing rule is a clause naming its own bar, so a `not passed` line is
- * actionable without a second command. The same-top rule is judged over the
- * searches the new archive actually answered: an empty archive cannot disagree
- * about a top document, and a run whose archive answered nothing is already
- * failing the rule above it.
+ * actionable without a second command. Same-top counts once per exact query
+ * text, over the file's own distinct-question count, including unanswered ones.
  */
 export function judgeRun(options: {
   readonly door: string;
@@ -765,11 +773,16 @@ export function judgeRun(options: {
   readonly verdicts: readonly KnownAnswerVerdict[];
 }): KnownAnswerRun {
   const verdicts = options.verdicts;
-  const total = verdicts.length;
   const found = verdicts.filter((verdict) => verdict.foundAt !== null).length;
   const sameTopCount = verdicts.filter((verdict) => verdict.sameTop).length;
+  const distinctQuestions = new Set(verdicts.map((verdict) => verdict.query)).size;
+  // A repeated question contributes at most one point, however many known
+  // documents the file names for it. Keep the old per-row count separately.
+  const sameTopDistinct = new Set(
+    verdicts.filter((verdict) => verdict.sameTop).map((verdict) => verdict.query)
+  ).size;
+  const bar = sameTopBar(distinctQuestions);
   const meaningAlone = verdicts.filter((verdict) => verdict.meaningAlone).length;
-  const answered = verdicts.filter((verdict) => verdict.newTop !== null);
   const overlooked = verdicts.filter(
     (verdict) => verdict.oldTop !== null && verdict.newTop === null
   );
@@ -784,14 +797,10 @@ export function judgeRun(options: {
     reasons.push('every search must find its document');
   }
 
-  // Judged only over the searches the archive answered at all.
-  if (answered.length > 0) {
-    const bar = sameTopBar(answered.length);
-    if (sameTopCount < bar) {
-      reasons.push(
-        `only ${sameTopCount} of ${total} have the old system's top document; at least ${bar} must`
-      );
-    }
+  if (sameTopDistinct < bar) {
+    reasons.push(
+      `only ${sameTopDistinct} of ${distinctQuestions} distinct questions have the old system's top document; at least ${bar} of ${distinctQuestions} must`
+    );
   }
 
   if (overlooked.length > 0) {
@@ -815,6 +824,9 @@ export function judgeRun(options: {
     searches: verdicts,
     found,
     sameTop: sameTopCount,
+    distinctQuestions,
+    sameTopDistinct,
+    sameTopBar: bar,
     meaningAlone,
     passed: reasons.length === 0,
     reasons,
@@ -839,8 +851,7 @@ export function verdictOf(
     oldTop: old.oldTop,
     sameTop,
     lexicalMatches: door.lexicalMatches,
-    meaningAlone:
-      door.foundAt !== null && answer.sharedWords.length === 0 && door.lexicalMatches === 0,
+    meaningAlone: door.foundAt !== null && answer.sharedWords.length === 0,
     newTitle: door.newTitle,
     oldTitle,
   };
@@ -854,7 +865,205 @@ async function titleOf(side: OldSide, documentId: string | null): Promise<string
   return rows[0]?.title ?? null;
 }
 
+// ── the owner's approval record ────────────────────────────────────────────
+
+/** The one approval line: an owner name and an ISO date. */
+const APPROVAL_LINE = /^approved by (.+?) (\d{4}-\d{2}-\d{2})$/;
+
+/** True for a real `YYYY-MM-DD` calendar date — not merely digit-shaped. */
+function isIsoDate(text: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return false;
+  const [year, month, day] = text.split('-').map((part) => Number(part));
+  const date = new Date(Date.UTC(year ?? 0, (month ?? 0) - 1, day ?? 0));
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === (month ?? 0) - 1 &&
+    date.getUTCDate() === day
+  );
+}
+
+/**
+ * Parse one record row line — shaped `qNN: <query> -> <document>` — into its
+ * id, query and document, or null when the line names no row.
+ */
+function parseRowLine(line: string): { id: string; query: string; document: string } | null {
+  const separator = line.indexOf(': ');
+  if (separator === -1) return null;
+  const id = line.slice(0, separator);
+  if (!/^q\d+$/.test(id)) return null;
+  const rest = line.slice(separator + ': '.length);
+  const arrow = rest.indexOf(' -> ');
+  if (arrow === -1) return null;
+  return {
+    id,
+    query: rest.slice(0, arrow),
+    document: rest.slice(arrow + ' -> '.length),
+  };
+}
+
+/**
+ * Check the approval record against the meaning-alone rows.
+ *
+ * The match is strict. Each record line is parsed into id, query and document
+ * and must equal the file's row exactly — a superstring query, a swapped or
+ * wrong id, or a changed document is refused naming the row and the differing
+ * field with its expected and found values. One line can never satisfy two
+ * rows. When the caller supplies the searches file, recorded rows bind to its
+ * file-order ids, and every measured meaning-alone row needs its own line.
+ * Legacy draft callers still require q26 and q27. The record also carries one
+ * approval line naming the owner and an ISO date. Anything else exits 2 naming
+ * what differs. The tool never writes this file.
+ *
+ * There is exactly one checker: this function. `search-rows.ts` re-exports it
+ * for MOVE-012's callers, and this module calls it here, so neither entry point
+ * bypasses or duplicates the rule.
+ */
+export function checkApprovalRecord(options: {
+  readonly approvalText: string | null;
+  readonly approvalPath: string;
+  readonly meaningAloneRows: readonly MeaningAloneRow[];
+  /** The current file's rows, when checking a searches run rather than a draft. */
+  readonly searches?: readonly KnownAnswerEntry[];
+}): { readonly report: readonly string[]; readonly exitCode: number } {
+  if (options.approvalText === null) {
+    return {
+      report: [`approval record missing: ${options.approvalPath}`],
+      exitCode: MIGRATE_EXIT.refused,
+    };
+  }
+
+  const refuseRow = (id: string, what: string) => ({
+    report: [`approval record does not match ${id}: ${what}`],
+    exitCode: MIGRATE_EXIT.refused,
+  });
+  const refuseRecord = (what: string) => ({
+    report: [`approval record does not match: ${what}`],
+    exitCode: MIGRATE_EXIT.refused,
+  });
+
+  const expectedRows =
+    options.searches === undefined
+      ? options.meaningAloneRows
+      : options.searches.map((row, index) => ({ id: searchName(index), ...row }));
+  const expectedIds = new Set(expectedRows.map((row) => row.id));
+  if (
+    options.searches === undefined &&
+    (options.meaningAloneRows.length !== 2 || !expectedIds.has('q26') || !expectedIds.has('q27'))
+  ) {
+    const ids = options.meaningAloneRows.map((row) => row.id).join(', ');
+    return refuseRecord(
+      `the file holds ${options.meaningAloneRows.length} meaning-alone rows${ids === '' ? '' : ` (${ids})`}, expected q26 and q27`
+    );
+  }
+
+  const lines = options.approvalText
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0);
+
+  const rowLines: Array<{ id: string; query: string; document: string }> = [];
+  const approvalLines: string[] = [];
+  for (const line of lines) {
+    const row = parseRowLine(line);
+    if (row !== null) {
+      rowLines.push(row);
+      continue;
+    }
+    if (/^approved by /i.test(line)) {
+      approvalLines.push(line);
+      continue;
+    }
+    return refuseRecord(
+      `the record carries a line that names neither a row nor an approval: "${line}"`
+    );
+  }
+
+  const seen = new Set<string>();
+  for (const row of rowLines) {
+    if (seen.has(row.id)) return refuseRecord(`the record names ${row.id} twice`);
+    seen.add(row.id);
+  }
+
+  for (const row of rowLines) {
+    if (!expectedIds.has(row.id)) {
+      return refuseRow(row.id, 'the record names a row the file does not hold');
+    }
+  }
+
+  // Bind every recorded id, query and document to the supplied file, including
+  // rows that are not meaning-alone. No recorded line may name an absent row.
+  for (const expected of expectedRows) {
+    const recorded = rowLines.find((row) => row.id === expected.id);
+    if (recorded === undefined) continue;
+    if (recorded.query !== expected.query) {
+      return refuseRow(
+        recorded.id,
+        `query differs — expected "${expected.query}", found "${recorded.query}"`
+      );
+    }
+    if (recorded.document !== expected.document) {
+      return refuseRow(
+        recorded.id,
+        `document differs — expected "${expected.document}", found "${recorded.document}"`
+      );
+    }
+  }
+
+  for (const expected of options.meaningAloneRows) {
+    const row = rowLines.find((line) => line.id === expected.id);
+    if (row === undefined) {
+      return refuseRow(
+        expected.id,
+        `no line names it — expected "${expected.id}: ${expected.query} -> ${expected.document}"`
+      );
+    }
+  }
+
+  if (approvalLines.length === 0) {
+    return refuseRecord(
+      'the record carries no approval line naming the owner and a date (for example "approved by owner 2026-11-12")'
+    );
+  }
+  if (approvalLines.length > 1) {
+    return refuseRecord(`the record carries ${approvalLines.length} approval lines, expected one`);
+  }
+  const approval = approvalLines[0] ?? '';
+  const approvalMatch = APPROVAL_LINE.exec(approval);
+  const owner = approvalMatch?.[1]?.trim() ?? '';
+  const dated = approvalMatch?.[2] ?? '';
+  if (owner === '' || !isIsoDate(dated)) {
+    return refuseRecord(
+      `the approval line names no owner and ISO date — expected "approved by <owner> <YYYY-MM-DD>", found "${approval}"`
+    );
+  }
+
+  return {
+    report: [
+      `approved: ${options.meaningAloneRows.length} meaning-alone rows (${options.meaningAloneRows
+        .map((row) => row.id)
+        .join(', ')}) match the record`,
+    ],
+    exitCode: MIGRATE_EXIT.ok,
+  };
+}
+
 // ── the whole run ──────────────────────────────────────────────────────────
+
+/** The shared approval checker decides whether the owner's record approves these rows. */
+function requireApprovedRows(
+  approvalText: string | null,
+  approvalPath: string,
+  meaningAloneRows: readonly MeaningAloneRow[],
+  searches: readonly KnownAnswerEntry[]
+): void {
+  const approval = checkApprovalRecord({ approvalText, approvalPath, meaningAloneRows, searches });
+  if (approval.exitCode === MIGRATE_EXIT.ok) return;
+  const reason =
+    approvalText === null
+      ? `${approval.report.join('; ')} — the owner's approval of the meaning-alone rows is not on record`
+      : `approval record does not match the searches file — ${approval.report.join('; ')}`;
+  throw new MigrateError(`${reason}; no search was run.`, approval.exitCode);
+}
 
 /** The door an `--env` names, read from the archive's own wrangler config. */
 export function doorFor(env: string): string {
@@ -873,18 +1082,39 @@ export function doorFor(env: string): string {
  * Run every known-answer search on the new archive through its door and on the
  * old system through its own search code, and judge the result.
  *
- * The order is part of the contract: every line is resolved against the old
- * system's documents first (a refusal there runs no search), then ONE door call
- * answers before any old-system search, so a key the door will not accept ends
- * the run as "could not check" instead of as misses.
+ * The approval record is read before any store opens. Its absence refuses the
+ * run immediately. When present, MOVE-012 checks it against the rows measured
+ * on the old system before any search runs. Then ONE door call answers before
+ * any old-system search, so a refused key is never counted as misses.
  */
 export async function runKnownAnswerSearches(options: {
   readonly snapshot: string;
   readonly env: string;
   readonly searches: readonly KnownAnswerEntry[];
+  /** The owner's hand-written record; never created or changed by this run. */
+  readonly approvalPath?: string;
   /** The bearer; defaults to `HOLO_ARCHIVE_KEY`, the only place it may come from. */
   readonly key?: string;
 }): Promise<KnownAnswerRun> {
+  const defaultApprovalPath = join(homedir(), 'known-answers-approval.txt');
+  const approvalPath = options.approvalPath ?? defaultApprovalPath;
+  const approvalDisplayPath =
+    approvalPath === defaultApprovalPath ? '~/known-answers-approval.txt' : approvalPath;
+  let approvalText: string | null;
+  try {
+    approvalText = readFileSync(approvalPath, 'utf8');
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+      const detail = error instanceof Error ? error.message : String(error);
+      throw new MigrateError(
+        `cannot read approval record ${approvalDisplayPath} (${detail}) — no search was run.`,
+        MIGRATE_EXIT.refused
+      );
+    }
+    approvalText = null;
+  }
+  requireApprovedRows(approvalText, approvalDisplayPath, [], options.searches);
+
   const key = options.key ?? process.env.HOLO_ARCHIVE_KEY ?? '';
   if (key.trim() === '') {
     throw new MigrateError(
@@ -897,6 +1127,13 @@ export async function runKnownAnswerSearches(options: {
   const side = await openOldSide(options.snapshot);
   try {
     const answers = await resolveAnswers(options.searches, side);
+    const meaningAloneRows = answers.flatMap((answer, index) => {
+      const entry = options.searches[index];
+      return answer.sharedWords.length === 0 && entry !== undefined
+        ? [{ id: answer.id, query: entry.query, document: entry.document }]
+        : [];
+    });
+    requireApprovedRows(approvalText, approvalDisplayPath, meaningAloneRows, options.searches);
 
     const doorAnswers = await searchDoor({
       url: door,
@@ -987,7 +1224,7 @@ export function summaryLine(run: KnownAnswerRun): string {
       ? `1 found by meaning alone (${names.join(', ')})`
       : `${String(run.meaningAlone)} found by meaning alone (${names.join(', ')})`;
 
-  return `${head}, ${String(run.sameTop)} of ${String(total)} have the old system's top document, ${meaning}`;
+  return `${head}, ${String(run.sameTopDistinct)} of ${String(run.distinctQuestions)} distinct questions have the old system's top document, ${meaning}`;
 }
 
 /** The whole human report: the two addresses, one line per search, the summary. */
@@ -1019,6 +1256,9 @@ export function reportJson(run: KnownAnswerRun): Record<string, unknown> {
     })),
     found: run.found,
     same_top: run.sameTop,
+    distinct_questions: run.distinctQuestions,
+    same_top_distinct: run.sameTopDistinct,
+    same_top_bar: run.sameTopBar,
     meaning_alone: run.meaningAlone,
     passed: run.passed,
     reasons: [...run.reasons],
