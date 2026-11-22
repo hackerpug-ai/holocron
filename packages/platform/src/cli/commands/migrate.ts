@@ -31,7 +31,6 @@ import { PRODUCTION_REFUSAL } from '../../migrate/destination.ts';
 import { formatCount, runExportCommand } from '../../migrate/export.ts';
 import { inventoryCommand } from '../../migrate/inventory.ts';
 import {
-  openOldSide,
   readKnownAnswerFile,
   reportLines,
   reportJson as reportSearchesJson,
@@ -49,11 +48,7 @@ import { readEmbeddingSpace, verifyVectorCompleteness } from '../../migrate/load
 import { resetArchive } from '../../migrate/load/reset.ts';
 import { checkParity, parityJson, parityLines } from '../../migrate/parity.ts';
 import { runRehearseCommand } from '../../migrate/rehearse.ts';
-import {
-  appendDraftedRows,
-  draftMeaningAloneRows,
-  reportSearchRows,
-} from '../../migrate/search-rows.ts';
+import { withSearchRowsReport } from '../../migrate/search-rows.ts';
 import { runSnapshotCommand } from '../../migrate/snapshot.ts';
 import { isMigrateFailure, MIGRATE_EXIT, MigrateError, openSource } from '../../migrate/source.ts';
 import {
@@ -178,43 +173,24 @@ async function runSearchRows(context: MigrateContext): Promise<number> {
   const candidatesFile = draft ? flagValue(context.argv, '--candidates', 'search-rows') : null;
   const snapshot = flagValue(context.argv, '--snapshot', 'search-rows');
   const file = flagValue(context.argv, '--searches', 'search-rows');
-  const entries = readKnownAnswerFile(file);
-  const candidates = candidatesFile === null ? [] : readKnownAnswerFile(candidatesFile);
-  const side = await openOldSide(snapshot);
-  try {
-    const documents = await side.sql<{ id: string; title: string; content: string }[]>`
-      select id::text as id, coalesce(title, '') as title, coalesce(content, '') as content
-        from public.documents`;
-    const drafted = draft
-      ? await draftMeaningAloneRows({ entries, candidates, candidateDocs: documents, side })
-      : null;
-    const report = reportSearchRows({
-      entries: drafted ? [...entries, ...drafted.newRows] : entries,
-      resolveDoc: (named) => {
-        const matches = documents.filter((doc) => doc.id === named || doc.title === named);
-        if (matches.length > 1) {
-          throw new MigrateError(
-            `document ${named} matches several old-system documents — name its id instead.`,
-            MIGRATE_EXIT.refused
-          );
-        }
-        return matches[0] ?? null;
-      },
+
+  return withSearchRowsReport(
+    {
+      snapshot,
+      searchesFile: file,
+      candidatesFile,
       approvalPath: join(homedir(), 'known-answers-approval.txt'),
       approvalDisplayPath: '~/known-answers-approval.txt',
-    });
-    // Resolve every row before changing the operator's file.
-    if (drafted) appendDraftedRows(file, entries, drafted.newRows);
-    const lines = [...report.lines, ...(drafted?.report ?? [])];
-    if (context.json) {
-      process.stdout.write(`${JSON.stringify({ lines, exit_code: report.exitCode }, null, 2)}\n`);
-    } else {
-      for (const line of lines) process.stdout.write(`${line}\n`);
+    },
+    ({ lines, exitCode }) => {
+      if (context.json) {
+        process.stdout.write(`${JSON.stringify({ lines, exit_code: exitCode }, null, 2)}\n`);
+      } else {
+        for (const line of lines) process.stdout.write(`${line}\n`);
+      }
+      return exitCode;
     }
-    return report.exitCode;
-  } finally {
-    await side.close();
-  }
+  );
 }
 
 /**
