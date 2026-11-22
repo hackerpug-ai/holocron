@@ -24,10 +24,13 @@
 import { execFile, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
+  closeSync,
+  constants,
   existsSync,
   lstatSync,
   mkdirSync,
   mkdtempSync,
+  openSync,
   readdirSync,
   readFileSync,
   realpathSync,
@@ -35,6 +38,7 @@ import {
   rmSync,
   symlinkSync,
   writeFileSync,
+  writeSync,
 } from 'node:fs';
 import { createConnection } from 'node:net';
 import { homedir, tmpdir } from 'node:os';
@@ -296,6 +300,18 @@ function retainedLocations(message: string): string[] {
   return [...message.matchAll(/Copy retained at (.*?) \(acquired as /gu)].map((match) =>
     String(match[1])
   );
+}
+
+const nestedNote = Buffer.from('a file this run never wrote\n', 'utf8');
+
+/** Check the file before resolving the directory: even loss of the whole
+ * partial copy must fail on missing bytes, not on a later path lookup. */
+function verifyNestedNote(staging: string): string {
+  const path = join(staging, 'pg', 'operator-notes.txt');
+  expect(existsSync(path), 'the unrelated nested file survives after launch').toBe(true);
+  const bytes = readFileSync(path);
+  expect(bytes, 'the retained file keeps its exact bytes').toEqual(nestedNote);
+  return sha256Of(bytes);
 }
 
 // ── the run-owned local D1 ────────────────────────────────────────────────
@@ -1410,45 +1426,61 @@ describe('FIX-RH-01 AC-2 — a snapshot never writes into, or removes, a path it
     TEST_TIMEOUT_MS
   );
 
-  it(
-    'interrupts an active dump, confirms shutdown and reports the retained copy',
-    async () => {
+  it.each(['dump', 'catalog', 'blob'])(
+    'interrupts a blocked %s read, confirms shutdown and reports the retained copy',
+    async (phase) => {
       const parent = mkdtempSync(join(runDir, 'interrupt-'));
       const to = join(parent, 'destination');
+      const blobs = phase === 'blob' ? join(parent, 'blobs') : join(runDir, 'source-blobs');
+      const fifo = join(blobs, blobPath);
+      if (phase === 'blob') {
+        mkdirSync(dirname(fifo), { recursive: true });
+        await execFileAsync('mkfifo', [fifo]);
+      }
       // A separate process receives the real signal, never Vitest or the source
-      // cluster. Hold a table lock after the writer check so pg_dump must wait.
+      // cluster. Wait for a genuine lock wait or a reader of the fixture FIFO.
       const driver = `
         import postgres from 'postgres';
         import { takeSnapshot } from './packages/platform/src/migrate/snapshot.ts';
         const source = process.env.FIXTURE_SOURCE;
         const locker = postgres(source, { max: 1 });
+        let connection;
         try {
           await takeSnapshot({
             source, to: process.env.FIXTURE_DEST, blobs: process.env.FIXTURE_BLOBS, watchSeconds: 1,
             observe: async phase => {
-              if (phase !== 'postmaster-launched') return;
-              const connection = await locker.reserve();
+              if (phase !== 'postmaster-launched' || process.env.FIXTURE_PHASE === 'blob') return;
+              connection = await locker.reserve();
               await connection.unsafe('BEGIN');
               await connection.unsafe("SET LOCAL idle_in_transaction_session_timeout = '45s'");
-              await connection.unsafe('LOCK TABLE documents IN ACCESS EXCLUSIVE MODE');
+              await connection.unsafe(process.env.FIXTURE_PHASE === 'dump'
+                ? 'LOCK TABLE documents IN ACCESS EXCLUSIVE MODE'
+                : 'LOCK TABLE pg_catalog.pg_extension IN ACCESS EXCLUSIVE MODE');
             }
           });
         } catch (error) {
           process.stderr.write(error.message + '\\n');
           process.exitCode = error.exitCode ?? 1;
         } finally {
+          if (connection) {
+            await connection.unsafe('ROLLBACK').catch(() => {});
+            connection.release();
+          }
           await locker.end({ timeout: 0 });
         }`;
       const running = execFileAsync(
-        process.execPath,
-        ['--experimental-transform-types', '--input-type=module', '-e', driver],
+        phase === 'blob' ? 'bun' : process.execPath,
+        phase === 'blob'
+          ? ['--eval', driver]
+          : ['--experimental-transform-types', '--input-type=module', '-e', driver],
         {
           cwd: REPO_ROOT,
           env: {
             ...process.env,
             FIXTURE_SOURCE: databaseUrl,
             FIXTURE_DEST: to,
-            FIXTURE_BLOBS: join(runDir, 'source-blobs'),
+            FIXTURE_PHASE: phase,
+            FIXTURE_BLOBS: blobs,
           },
           timeout: 90_000,
         }
@@ -1458,20 +1490,32 @@ describe('FIX-RH-01 AC-2 — a snapshot never writes into, or removes, a path it
         (error: { stdout: string; stderr: string; code: number; signal: string | null }) => error
       );
       const monitor = postgres(databaseUrl, { max: 1 });
+      let writer: number | undefined;
       try {
         const deadline = Date.now() + 30_000;
         let waiting = false;
         while (Date.now() < deadline && running.child.exitCode === null) {
-          const [row] = await monitor`select exists(select 1 from pg_stat_activity
-            where datname = current_database() and application_name = 'pg_dump'
-              and wait_event_type = 'Lock') as waiting`;
-          if (row?.waiting === true) {
-            waiting = true;
-            break;
+          if (phase === 'blob') {
+            try {
+              // A nonblocking writer opens only after the real reader opens.
+              // Keep the writer open and supply no bytes until the run exits.
+              writer = openSync(fifo, constants.O_WRONLY | constants.O_NONBLOCK);
+              waiting = true;
+            } catch (error) {
+              if ((error as NodeJS.ErrnoException).code !== 'ENXIO') throw error;
+            }
+          } else {
+            const [row] = await monitor`select exists(select 1 from pg_stat_activity
+            where datname = current_database() and wait_event_type = 'Lock'
+              and pid <> pg_backend_pid() and case when ${phase} = 'dump'
+                then application_name = 'pg_dump'
+                else query ilike '%from pg_extension%' end) as waiting`;
+            waiting = row?.waiting === true;
           }
+          if (waiting) break;
           await new Promise((resolve) => setTimeout(resolve, 50));
         }
-        expect(waiting, 'pg_dump is waiting for the private fixture lock').toBe(true);
+        expect(waiting, `the ${phase} reader is blocked in the private fixture`).toBe(true);
         const space = join(parent, '.holocron-snapshot-work');
         const leaves = readdirSync(space).filter((name) => name.startsWith('.snap-'));
         expect(leaves).toHaveLength(1);
@@ -1486,7 +1530,13 @@ describe('FIX-RH-01 AC-2 — a snapshot never writes into, or removes, a path it
         writeFileSync(sentinel, 'keep this', { flag: 'wx' });
         const sent = Date.now();
         expect(running.child.kill('SIGTERM')).toBe(true);
-        const result = await settled;
+        // Release the FIFO for teardown even if an implementation regresses to
+        // a synchronous read that cannot receive SIGTERM.
+        const release = setTimeout(() => {
+          if (writer !== undefined) closeSync(writer);
+          writer = undefined;
+        }, 18_000);
+        const result = await settled.finally(() => clearTimeout(release));
         expect(Date.now() - sent, 'interrupted without waiting for lock expiry').toBeLessThan(
           15_000
         );
@@ -1508,12 +1558,77 @@ describe('FIX-RH-01 AC-2 — a snapshot never writes into, or removes, a path it
         const [count] = await monitor`select count(*)::int as n from documents`;
         expect(count?.n).toBe(DOCUMENTS);
       } finally {
+        if (writer !== undefined) closeSync(writer);
         if (running.child.exitCode === null && running.child.signalCode === null) {
           running.child.kill('SIGTERM');
         }
         await settled;
         await monitor.end();
       }
+    },
+    TEST_TIMEOUT_MS
+  );
+
+  it(
+    'keeps a missing-blob refusal and an unconfirmed-stop warning across a later SIGTERM',
+    async () => {
+      const parent = mkdtempSync(join(runDir, 'late-interrupt-'));
+      const to = join(parent, 'destination');
+      const driver = `
+        import { once } from 'node:events';
+        import { takeSnapshot } from './packages/platform/src/migrate/snapshot.ts';
+        try {
+          await takeSnapshot({
+            source: process.env.FIXTURE_SOURCE, to: process.env.FIXTURE_DEST,
+            blobs: process.env.FIXTURE_MISSING, watchSeconds: 1,
+            observe: async phase => {
+              if (phase !== 'stopping-after-failure') return;
+              // Only this process loses its readiness executable. The real
+              // postmaster still has to exit, but its stop cannot be certified.
+              process.env.PG_BIN = process.env.FIXTURE_EMPTY_BIN;
+              const delivered = once(process, 'SIGTERM');
+              process.kill(process.pid, 'SIGTERM');
+              await delivered;
+            }
+          });
+        } catch (error) {
+          process.stderr.write(error.message + '\\n');
+          process.exitCode = error.exitCode ?? 1;
+        }`;
+      const emptyBin = join(parent, 'empty-bin');
+      mkdirSync(emptyBin);
+      const missing = join(parent, 'no-such-blobs');
+      const result = await execFileAsync(
+        process.execPath,
+        ['--experimental-transform-types', '--input-type=module', '-e', driver],
+        {
+          cwd: REPO_ROOT,
+          env: {
+            ...process.env,
+            FIXTURE_SOURCE: databaseUrl,
+            FIXTURE_DEST: to,
+            FIXTURE_MISSING: missing,
+            FIXTURE_EMPTY_BIN: emptyBin,
+          },
+          timeout: 60_000,
+        }
+      ).then(
+        (ok) => ({ ...ok, code: 0 }),
+        (err: { code: number; stdout: string; stderr: string }) => err
+      );
+      expect(result.code).toBe(2);
+      expect(result.stderr).toContain(`--blobs ${missing} does not exist`);
+      expect(result.stderr).toMatch(/also arrived during shutdown/i);
+      expect(result.stderr).toContain('SIGTERM');
+      expect(result.stderr).toContain(
+        'additionally, private postmaster stop could not be confirmed'
+      );
+      const workspace = join(parent, '.holocron-snapshot-work');
+      const [leaf] = readdirSync(workspace).filter((name) => name.startsWith('.snap-'));
+      const stage = realpathSync(join(workspace, String(leaf)));
+      expect(retainedLocations(result.stdout + result.stderr)).toEqual([stage]);
+      expect(existsSync(to)).toBe(false);
+      expect(strayPostmasters()).toEqual([]);
     },
     TEST_TIMEOUT_MS
   );
@@ -1636,8 +1751,6 @@ describe('FIX-RH-01 AC-2 — a snapshot never writes into, or removes, a path it
 
       let acquired = '';
       let acquiredId: { dev: bigint; ino: bigint } | undefined;
-      let sentinelPath = '';
-      const sentinel = Buffer.from('a file this run never wrote\n', 'utf8');
       let childPid = 0;
       let childPort = 0;
 
@@ -1664,8 +1777,7 @@ describe('FIX-RH-01 AC-2 — a snapshot never writes into, or removes, a path it
             const lines = readFileSync(pidFile, 'utf8').split('\n');
             childPid = Number(lines[0]);
             childPort = Number(lines[3]);
-            sentinelPath = join(staging, 'pg', 'operator-notes.txt');
-            writeFileSync(sentinelPath, sentinel, { flag: 'wx' });
+            writeFileSync(join(staging, 'pg', 'operator-notes.txt'), nestedNote, { flag: 'wx' });
           },
         })
       );
@@ -1685,10 +1797,7 @@ describe('FIX-RH-01 AC-2 — a snapshot never writes into, or removes, a path it
       // ── the copy is still there, and so is the unrelated file inside it. The
       // sentinel is asserted FIRST: a cleanup that emptied the staging tree after
       // launch loses it even if some directory were left behind.
-      expect(existsSync(sentinelPath), 'the unrelated nested file survives after launch').toBe(
-        true
-      );
-      expect(readFileSync(sentinelPath), 'and keeps its exact bytes').toEqual(sentinel);
+      const sentinelDigest = verifyNestedNote(acquired);
       expect(existsSync(acquired), 'the acquired staging directory is still there').toBe(true);
       expect(
         filesUnder(join(acquired, 'pg')),
@@ -1743,14 +1852,53 @@ describe('FIX-RH-01 AC-2 — a snapshot never writes into, or removes, a path it
 
       // The scoped retention observations, in one line for the reviewer's packet:
       // paths and digests only, never a credential, token or document body.
-      // Written to the process stream directly so the line survives a quiet reporter.
-      process.stdout.write(
-        `FIX-RH-01 retained copy: location=${canonical} sentinel_sha256=${sha256Of(sentinel)} pid=${String(childPid)} exited=true port_refused=${String(refusedConnection)} source_documents=${String(sourceDocuments)}\n`
-      );
+      const observation = {
+        canonical_path: canonical,
+        sentinel_sha256: sentinelDigest,
+        child_pid: childPid,
+        child_exited: true,
+        port_refused: refusedConnection,
+        source_documents: sourceDocuments,
+      };
+      writeSync(1, `FIX_RH_01_RETENTION_OBSERVATION ${JSON.stringify(observation)}\n`);
     },
     TEST_TIMEOUT_MS
   );
 });
+
+it(
+  'detects loss of the nested sentinel if a failed copy is deleted after launch',
+  async () => {
+    const parent = mkdtempSync(join(runDir, 'deletion-control-'));
+    let stage = '';
+    const refusal = await refusalOf(() =>
+      takeSnapshot({
+        source: databaseUrl,
+        to: join(parent, 'destination'),
+        blobs: join(parent, 'absent'),
+        watchSeconds: WATCH_SECONDS,
+        print: recorder().print,
+        observe: (phase, path) => {
+          if (phase !== 'postmaster-launched') return;
+          stage = path;
+          writeFileSync(join(stage, 'pg', 'operator-notes.txt'), nestedNote, { flag: 'wx' });
+        },
+      })
+    );
+    expect(refusal?.exitCode).toBe(2);
+    expect(refusal?.message).toContain(join(parent, 'absent'));
+    expect(dirname(dirname(stage))).toBe(parent);
+    // Reproduce only the old deletion, on this control's stopped, private fixture.
+    // The positive oracle first sees the sentinel, then rejects its actual loss.
+    expect(verifyNestedNote(stage)).toBe(sha256Of(nestedNote));
+    expect(existsSync(join(stage, 'pg', 'postmaster.pid'))).toBe(false);
+    rmSync(stage, { recursive: true });
+    expect(() => verifyNestedNote(stage)).toThrow(
+      /the unrelated nested file survives after launch/
+    );
+  },
+  TEST_TIMEOUT_MS
+);
 
 describe('FIX-RH-01 AC-1 — a real local D1 accepts only the selected bundle', () => {
   it(

@@ -82,8 +82,11 @@ import {
 import { createConnection, createServer } from 'node:net';
 import { basename, dirname, join } from 'node:path';
 import { Readable } from 'node:stream';
+import { json } from 'node:stream/consumers';
 import { pipeline } from 'node:stream/promises';
+import { fileURLToPath } from 'node:url';
 import postgres from 'postgres';
+import { z } from 'zod';
 import { checkBlobs, formatBytes, streamBlobs } from './blobs.ts';
 import { formatCount } from './export.ts';
 import { pgTool, REQUIRED_PG_MAJOR } from './local-cluster.ts';
@@ -94,6 +97,7 @@ import {
   type SnapshotManifest,
   type SnapshotPaths,
   snapshotPaths,
+  snapshotStaysSchema,
 } from './snapshot-layout.ts';
 import {
   MIGRATE_EXIT,
@@ -176,6 +180,7 @@ export type SnapshotMilestone =
   | 'acquired'
   | 'postmaster-launched'
   | 'writing-manifest'
+  | 'stopping-after-failure'
   | 'copy-complete'
   | 'about-to-publish';
 
@@ -658,8 +663,12 @@ type SnapshotCluster = { url: string; stop: () => Promise<void> };
 class SnapshotInterruption {
   private readonly controller = new AbortController();
   readonly signal = this.controller.signal;
+  private received?: NodeJS.Signals;
+  private firstFailure: 'signal' | 'ordinary' | undefined;
   postmaster: 'not launched' | 'unconfirmed' | 'stopped' = 'not launched';
   private readonly interrupt = (name: NodeJS.Signals) => {
+    if (this.signal.aborted) return;
+    this.received = name;
     this.controller.abort(
       new MigrateError(`Snapshot interrupted by ${name}.`, name === 'SIGINT' ? 130 : 143)
     );
@@ -670,15 +679,25 @@ class SnapshotInterruption {
     process.on('SIGTERM', this.interrupt);
   }
 
+  /** Classify the first failure before awaiting cleanup. Later catches carry
+   * that same error, possibly with additional evidence about the stop. */
+  beginRecovery(error: unknown): unknown {
+    if (this.firstFailure) return error;
+    this.firstFailure = this.signal.aborted ? 'signal' : 'ordinary';
+    return this.signal.aborted ? this.signal.reason : error;
+  }
+
   failure(error: unknown): unknown {
-    if (!this.signal.aborted) return error;
-    const reason: MigrateError = this.signal.reason;
+    const failure = this.beginRecovery(error);
+    if (!this.received) return failure;
     const status = {
       'not launched': 'No private postmaster was launched.',
       unconfirmed: 'Private postmaster stop could not be confirmed.',
       stopped: 'Private postmaster stopped; its loopback port is closed.',
     }[this.postmaster];
-    return new MigrateError(`${reason.message} ${status}`, reason.exitCode);
+    const late =
+      this.firstFailure === 'ordinary' ? `${this.received} also arrived during shutdown. ` : '';
+    return withFailureNote(failure, late + status);
   }
 
   dispose(): void {
@@ -848,11 +867,11 @@ async function launchCluster(
   } catch (error) {
     // A failed stop is a second fact about the same failure: it never replaces
     // the startup or readiness reason, and it never reclassifies its exit code.
-    let failure = error;
+    let failure = interruption.beginRecovery(error);
     try {
       if (stop) await stop();
     } catch (stopError) {
-      failure = withStopWarning(error, stopError);
+      failure = withStopWarning(failure, stopError);
     } finally {
       detach();
     }
@@ -860,10 +879,10 @@ async function launchCluster(
   }
 }
 
-/** A failure with a retained copy's location appended, keeping its exit code. */
-function withRetainedCopy(error: unknown, note: string): unknown {
+/** Attach an independent recovery fact without reclassifying the failure. */
+function withFailureNote(error: unknown, note: string): unknown {
   if (error instanceof MigrateError) {
-    return new MigrateError(`${error.message} ${note}`, error.exitCode);
+    return new MigrateError(`${error.message} ${note}`, error.exitCode, error.sqlState);
   }
   if (error instanceof Error) {
     const exitCode = (error as { exitCode?: unknown }).exitCode;
@@ -883,20 +902,7 @@ function withRetainedCopy(error: unknown, note: string): unknown {
  * original failure's classification. */
 function withStopWarning(error: unknown, stopError: unknown): unknown {
   const warning = `additionally, private postmaster stop could not be confirmed: ${message(stopError)}`;
-  if (error instanceof MigrateError) {
-    return new MigrateError(`${error.message}; ${warning}`, error.exitCode);
-  }
-  if (error instanceof Error) {
-    const exitCode = (error as { exitCode?: unknown }).exitCode;
-    const code = (error as { code?: unknown }).code;
-    const wrapped = new Error(`${error.message}; ${warning}`, { cause: error });
-    return Object.assign(
-      wrapped,
-      typeof exitCode === 'number' ? { exitCode } : {},
-      typeof code === 'string' ? { code } : {}
-    );
-  }
-  return new Error(`${String(error)}; ${warning}`);
+  return withFailureNote(error, warning);
 }
 
 /**
@@ -925,11 +931,170 @@ async function readWatermark(source: MigrateSource): Promise<string> {
   const at = rows[0]?.at;
   if (at === undefined || at === null || String(at).length === 0) {
     throw new MigrateError(
-      `cannot read the old system's clock, so the snapshot would carry no watermark: ${source.spec}`,
+      `cannot read the old system's clock, so the snapshot would carry no watermark: ${redactedSpec(source.spec)}`,
       MIGRATE_EXIT.couldNotCheck
     );
   }
   return String(at);
+}
+
+// Cancellation owns a reader, never the database it reads. Some shared MOVE
+// readers block in synchronous file opens/hashes; others wait on an SSH/tar
+// child. A separate process group lets the builder cancel either without
+// abandoning a promise, losing a signal, or closing the operator's database.
+const READ_TIMEOUT_MS = 300_000;
+const READABLE_SOURCE = /^(?:postgres(?:ql)?|ssh):\/\//;
+const readerJob = z.object({
+  source: z.string().regex(READABLE_SOURCE),
+  operation: z.enum(['inventory', 'extensions', 'blob-index', 'tar']),
+  blobs: z.string().optional(),
+  ids: z.array(z.string()).optional(),
+});
+type ReaderJob = z.infer<typeof readerJob>;
+const inventory = z.object({ stays: z.array(snapshotStaysSchema), watermark: z.string().min(1) });
+const blobIndex = z.array(z.object({ id: z.string(), sha256: z.string() }));
+
+function boundedSourceUrl(spec: string): string {
+  if (spec.startsWith('ssh://')) return spec;
+  const url = new URL(spec);
+  // Bound the server's statement as well as the local read. A disconnected
+  // client must not leave a count or a lock wait running on the source.
+  url.searchParams.set('statement_timeout', String(READ_TIMEOUT_MS));
+  url.searchParams.set('client_connection_check_interval', '1000');
+  return url.toString();
+}
+
+async function serveSourceRead(): Promise<void> {
+  const job = readerJob.parse(await json(process.stdin));
+  const spec = boundedSourceUrl(job.source);
+  const source = await openSource(spec, { timeoutMs: READ_TIMEOUT_MS });
+  try {
+    switch (job.operation) {
+      case 'inventory':
+        process.stdout.write(
+          JSON.stringify({
+            stays: await staysBehind(source),
+            watermark: await readWatermark(source),
+          })
+        );
+        break;
+      case 'extensions':
+        process.stdout.write(JSON.stringify(await publicExtensions(source)));
+        break;
+      case 'blob-index':
+        process.stdout.write(JSON.stringify(await checkedBlobIndex(source, job.blobs)));
+        break;
+      case 'tar':
+        if (!job.ids) throw new Error('missing blob IDs for the source tar');
+        await pipeline(
+          Readable.from(streamBlobs(source, job.ids, { blobs: job.blobs })),
+          process.stdout,
+          { end: false }
+        );
+        break;
+    }
+  } finally {
+    await source.close();
+  }
+}
+
+const readerEntry = fileURLToPath(import.meta.url);
+const readerFlag = '--snapshot-source-reader';
+if (process.argv[1] === readerEntry && process.argv[2] === readerFlag) {
+  void serveSourceRead().catch((error: unknown) => {
+    // A failure opening the client itself may leave a socket alive. Once the
+    // diagnostic is flushed, exit this read-only helper, not the builder.
+    const code = error instanceof MigrateError ? error.exitCode : MIGRATE_EXIT.couldNotCheck;
+    process.stderr.write(message(error), () => process.exit(code));
+  });
+}
+
+async function* sourceRead(job: ReaderJob, signal: AbortSignal): AsyncGenerator<Buffer> {
+  signal.throwIfAborted();
+  if (!READABLE_SOURCE.test(job.source)) {
+    throw new MigrateError(
+      'a snapshot source cannot be dumped; --source names ssh://holocron or a postgres:// URL',
+      MIGRATE_EXIT.refused
+    );
+  }
+  const runtime = process.versions.bun
+    ? []
+    : ['--experimental-transform-types', '--disable-warning=ExperimentalWarning'];
+  const child = spawn(process.execPath, [...runtime, readerEntry, readerFlag], {
+    detached: true,
+    stdio: ['pipe', 'pipe', 'pipe'],
+  });
+  let detail = '';
+  child.stderr.setEncoding('utf8').on('data', (chunk: string) => {
+    detail = (detail + chunk).slice(-8192);
+  });
+  // Observe spawn/pipe failures before writing (including a late EPIPE).
+  const closed = new Promise<number | null>((resolve) => {
+    child.once('error', (error) => {
+      detail = error.message;
+    });
+    child.once('close', resolve);
+  });
+  child.stdin.on('error', () => {});
+  const cancelReader = () => {
+    if (child.pid && child.exitCode === null && child.signalCode === null) {
+      try {
+        process.kill(-child.pid, 'SIGKILL');
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'ESRCH') child.kill('SIGKILL');
+      }
+    }
+    child.stdin.destroy();
+    child.stdout.destroy();
+    child.stderr.destroy();
+    child.unref();
+  };
+  const lifetime = AbortSignal.any([signal, AbortSignal.timeout(READ_TIMEOUT_MS)]);
+  let detach = () => {};
+  const aborted = new Promise<null>((resolve) => {
+    detach = onAbort(lifetime, () => {
+      cancelReader();
+      resolve(null);
+    });
+  });
+  try {
+    child.stdin.end(JSON.stringify(job));
+    for await (const chunk of child.stdout) {
+      lifetime.throwIfAborted();
+      yield Buffer.from(chunk);
+    }
+    const code = await Promise.race([closed, aborted]);
+    lifetime.throwIfAborted();
+    if (code !== 0) {
+      throw new MigrateError(
+        detail.replaceAll(boundedSourceUrl(job.source), redactedSpec(job.source)) ||
+          `snapshot ${job.operation} reader failed`,
+        code && code > 0 ? code : MIGRATE_EXIT.couldNotCheck
+      );
+    }
+  } catch (error) {
+    signal.throwIfAborted();
+    if (lifetime.aborted) {
+      throw new MigrateError(
+        `timed out reading snapshot ${job.operation}`,
+        MIGRATE_EXIT.couldNotCheck
+      );
+    }
+    throw error;
+  } finally {
+    detach();
+    // No staging descriptor was passed to this reader. On abort do not
+    // wait for a stuck kernel read or an inherited pipe to finish closing.
+    cancelReader();
+  }
+}
+
+async function readMetadata<T>(
+  job: ReaderJob,
+  signal: AbortSignal,
+  schema: z.ZodType<T>
+): Promise<T> {
+  return schema.parse(await json(Readable.from(sourceRead(job, signal))));
 }
 
 /** One `pg_dump | pg_restore` pass, and what a person should read if it fails. */
@@ -1089,12 +1254,24 @@ function runCopyPass(
   );
 
   return new Promise<void>((finish, fail) => {
-    const cancel = onAbort(signal, () => {
-      for (const entry of streams) entry.child.kill('SIGTERM');
-    });
+    const terminate = () => {
+      for (const { child } of streams) {
+        child.kill('SIGKILL');
+        child.stdin?.destroy();
+        child.stdout?.destroy();
+        child.stderr.destroy();
+        child.unref();
+      }
+    };
     const timer = setTimeout(() => {
-      for (const entry of streams) entry.child.kill('SIGKILL');
+      terminate();
+      fail(new MigrateError(`timed out copying ${pass.what}`, pass.failureExit));
     }, DUMP_TIMEOUT_MS);
+    const cancel = onAbort(signal, () => {
+      clearTimeout(timer);
+      terminate();
+      fail(signal.reason);
+    });
 
     void Promise.all(closed).then(([dumpCode, restoreCode]) => {
       clearTimeout(timer);
@@ -1165,6 +1342,10 @@ with tarfile.open(fileobj=sys.stdin.buffer, mode="r|") as archive:
                 os.close(second)
         finally:
             os.close(first)
+# tar's end marker can arrive before the producer exits. Keep stdin open
+# until EOF so its final status, not an early EPIPE, decides the copy.
+while sys.stdin.buffer.read(1 << 20):
+    pass
 `;
 
 async function extractTar(
@@ -1191,9 +1372,11 @@ async function extractTar(
     ]);
     if (code !== 0) throw new Error('invalid archive member or copied bytes');
     return new Set(Buffer.concat(hashes).toString('ascii').trim().split('\n'));
-  } catch {
+  } catch (error) {
     child.kill('SIGTERM');
     await closed.catch(() => undefined);
+    signal.throwIfAborted();
+    if (error instanceof MigrateError) throw error;
     const last = diagnostic.trim().split('\n').at(-1) ?? '';
     const reason = ['unexpected tar member', 'invalid blob name', 'blob hash mismatch'].includes(
       last
@@ -1280,17 +1463,12 @@ async function dropStaysBehind(targetUrl: string): Promise<string[]> {
   return drop;
 }
 
-/** Copy every checked file object's bytes, then hash every copied file again. */
-async function copyBlobs(
+async function checkedBlobIndex(
   source: MigrateSource,
-  paths: SnapshotPaths,
-  blobs: string | undefined,
-  signal: AbortSignal
-): Promise<{ count: number; hashed: number; ids: readonly string[] }> {
-  signal.throwIfAborted();
+  blobs: string | undefined
+): Promise<z.infer<typeof blobIndex>> {
   const options = blobs === undefined ? {} : { blobs };
   const checked = await checkBlobs(source, options);
-  signal.throwIfAborted();
   const missing = checked.objects.filter((object) => !object.found);
   if (missing.length > 0) {
     const first = missing[0];
@@ -1301,14 +1479,27 @@ async function copyBlobs(
     );
   }
 
-  const ids = checked.objects.map((object) => object.id);
+  return checked.objects.map(({ id, sha256 }) => ({ id, sha256 }));
+}
+
+/** Copy every checked file object's bytes, then hash every copied file again. */
+async function copyBlobs(
+  source: MigrateSource,
+  paths: SnapshotPaths,
+  blobs: string | undefined,
+  signal: AbortSignal
+): Promise<{ count: number; hashed: number; ids: readonly string[] }> {
+  const location = { source: source.spec, blobs };
+  const objects = await readMetadata({ ...location, operation: 'blob-index' }, signal, blobIndex);
+  signal.throwIfAborted();
+  const ids = objects.map((object) => object.id);
   mkdirSync(paths.blobs, { mode: 0o700 });
   const fd = openSync(paths.blobs, DIRECTORY);
   try {
     const hashes = ids.length
-      ? await extractTar(streamBlobs(source, ids, options), fd, signal)
+      ? await extractTar(sourceRead({ ...location, operation: 'tar', ids }, signal), fd, signal)
       : new Set<string>();
-    for (const object of checked.objects) {
+    for (const object of objects) {
       if (!SHA256_HEX.test(object.sha256) || !hashes.has(object.sha256.toLowerCase())) {
         throw new MigrateError(
           `file object ${object.id} did not copy faithfully`,
@@ -1316,9 +1507,7 @@ async function copyBlobs(
         );
       }
     }
-    if (
-      hashes.size !== new Set(checked.objects.map((object) => object.sha256.toLowerCase())).size
-    ) {
+    if (hashes.size !== new Set(objects.map((object) => object.sha256.toLowerCase())).size) {
       throw new MigrateError('the copy contains unexpected file objects', MIGRATE_EXIT.notDone);
     }
     return { count: ids.length, hashed: ids.length, ids };
@@ -1337,7 +1526,7 @@ type RestoredCounts = {
 
 /** Count every copied table on the restored cluster — the numbers a person reads. */
 async function countRestored(targetUrl: string): Promise<RestoredCounts> {
-  const reader = await openSource(targetUrl);
+  const reader = await openSource(boundedSourceUrl(targetUrl));
   try {
     const tables: SnapshotTable[] = [];
     for (const table of SNAPSHOT_TABLES) {
@@ -1506,7 +1695,13 @@ async function copyInto(
     await runCopyPass(
       request.source,
       targetUrl,
-      schemaPass(await publicExtensions(request.source)),
+      schemaPass(
+        await readMetadata(
+          { source: request.source.spec, operation: 'extensions' },
+          signal,
+          z.array(z.string().regex(EXTENSION_NAME))
+        )
+      ),
       signal
     );
     assertStagingOwnership(ownership, 'before copying the content tables');
@@ -1545,7 +1740,12 @@ async function copyInto(
     // first — and confirmed gone, not merely asked to stop.
     const finished = cluster;
     cluster = null;
-    await finished.stop();
+    try {
+      await finished.stop();
+    } catch (stopError) {
+      if (!signal.aborted) throw stopError;
+      throw withStopWarning(interruption.beginRecovery(signal.reason), stopError);
+    }
     if (request.observe !== undefined) {
       await request.observe('about-to-publish', ownership.staging);
     }
@@ -1572,7 +1772,7 @@ async function copyInto(
     for (const line of snapshotLines(report)) request.print(line);
     return report;
   } catch (error) {
-    let failure = error;
+    let failure = interruption.beginRecovery(error);
     // Stop the cluster this call started: a postmaster is this run's, never the
     // source's, and it must exit before anything reports. The copy itself stays
     // exactly where it is — no failure path traverses or removes it. An
@@ -1580,9 +1780,13 @@ async function copyInto(
     // it, and never reclassifies it.
     if (cluster !== null) {
       try {
-        await cluster.stop();
+        try {
+          await request.observe?.('stopping-after-failure', ownership.staging);
+        } finally {
+          await cluster.stop();
+        }
       } catch (stopError) {
-        failure = withStopWarning(error, stopError);
+        failure = withStopWarning(failure, stopError);
       }
     }
     throw failure;
@@ -1628,9 +1832,11 @@ export async function takeSnapshot(options: SnapshotOptions): Promise<SnapshotRe
       }
       const dataset: 'fixture' | 'snapshot' = source.form === 'ssh' ? 'snapshot' : 'fixture';
       interruption.signal.throwIfAborted();
-      const stays = await staysBehind(source);
-      interruption.signal.throwIfAborted();
-      const watermark = await readWatermark(source);
+      const { stays, watermark } = await readMetadata(
+        { source: source.spec, operation: 'inventory' },
+        interruption.signal,
+        inventory
+      );
 
       return await copyInto(
         {
@@ -1653,7 +1859,7 @@ export async function takeSnapshot(options: SnapshotOptions): Promise<SnapshotRe
       const note = retainedNote(ownership);
       // The CLI prints the propagated error. Do not print a second recovery
       // location or re-raise the OS signal before the caller can report it.
-      throw withRetainedCopy(interruption.failure(error), note);
+      throw withFailureNote(interruption.failure(error), note);
     } finally {
       closeSync(ownership.stageFd);
       closeSync(ownership.workspaceFd);
