@@ -455,6 +455,66 @@ type ShareLinksFixtureTarget = {
   readonly database: string;
 };
 
+class ShareFixtureRefusal extends Error {}
+
+/** This mode never provisions, migrates or resets. Its caller must migrate a fresh database first. */
+async function runShareFixture(
+  databaseUrl: string,
+  conflictingMode: boolean
+): Promise<SeedE2eResult> {
+  const result: SeedE2eResult = {
+    ok: false,
+    database: 'private fixture',
+    seed_version: E2E_SEED_VERSION,
+    seed_fingerprint: '',
+    conversations: 0,
+    messages: 0,
+    documents: 0,
+    categories: 0,
+    feed_items: 0,
+    subscription_sources: 0,
+    subscription_content: 0,
+    research_sessions: 0,
+    research_iterations: 0,
+    assimilation_sessions: 0,
+    whats_new_reports: 0,
+    document_assets: 0,
+    passages: 0,
+    embeddedPassages: 0,
+    nullEmbeddingCount: 0,
+    reset: false,
+    messages_log: [],
+    errors: [],
+  };
+  let sql: Sql | undefined;
+  try {
+    if (conflictingMode) {
+      throw new ShareFixtureRefusal('seed:e2e: choose only one fixture mode');
+    }
+    assertShareLinksFixtureTarget(databaseUrl);
+    // Do not resolve "localhost" again after verifying the IPv4 socket.
+    const endpoint = new URL(databaseUrl);
+    endpoint.hostname = '127.0.0.1';
+    sql = createSql(endpoint.href, { max: 1 });
+    const fixture = await seedShareLinksFixture(sql, endpoint);
+    result.ok = true;
+    result.documents = fixture.documents;
+    result.seed_fingerprint = fixture.fingerprint;
+    result.messages_log.push(
+      'seeded 6 share-link fixture documents (5 share tokens: 4 live, 1 private)'
+    );
+  } catch (error) {
+    result.errors.push(
+      error instanceof ShareFixtureRefusal
+        ? error.message
+        : 'seed:e2e --share-links-fixture failed: cluster identity, schema or database operation unavailable'
+    );
+  } finally {
+    await sql?.end({ timeout: 5 }).catch(() => undefined);
+  }
+  return result;
+}
+
 /**
  * Read one target URL and refuse anything that is not unambiguous.
  *
@@ -470,32 +530,34 @@ function parseShareLinksFixtureTarget(
   try {
     parsed = new URL(databaseUrl);
   } catch {
-    throw new Error(`${sentence}; the database URL cannot be read`);
+    throw new ShareFixtureRefusal(`${sentence}; the database URL cannot be read`);
   }
   if (parsed.protocol !== 'postgres:' && parsed.protocol !== 'postgresql:') {
-    throw new Error(`${sentence}; '${parsed.protocol}' is not a PostgreSQL URL`);
+    throw new ShareFixtureRefusal(`${sentence}; a PostgreSQL URL is required`);
   }
   if (parsed.search !== '') {
     // VALUE-FREE: the query itself may name a host, a service or a credential,
     // and this message is printed to the operator and captured in test output.
-    throw new Error(
+    throw new ShareFixtureRefusal(
       `${sentence}; the URL must not carry a query setting — a query can redirect the connection`
     );
   }
   if (parsed.hash !== '') {
-    throw new Error(`${sentence}; the URL must not carry a fragment`);
+    throw new ShareFixtureRefusal(`${sentence}; the URL must not carry a fragment`);
   }
   const host = parsed.hostname.trim().toLowerCase();
   if (!SHARE_LINKS_FIXTURE_LOOPBACK_HOSTS.has(host)) {
-    throw new Error(`${sentence}; the URL host must be localhost or 127.0.0.1`);
+    throw new ShareFixtureRefusal(`${sentence}; the URL host must be localhost or 127.0.0.1`);
   }
   const port = parsed.port;
   if (!/^\d+$/.test(port) || Number(port) < 1 || Number(port) > 65_535) {
-    throw new Error(`${sentence}; the URL must name the private cluster's port explicitly`);
+    throw new ShareFixtureRefusal(
+      `${sentence}; the URL must name the private cluster's port explicitly`
+    );
   }
   const database = databaseNameFromUrl(databaseUrl);
   if (!/^holocron_test[a-z0-9_]*$/.test(database)) {
-    throw new Error(`${sentence}; the database name must start with holocron_test`);
+    throw new ShareFixtureRefusal(`${sentence}; the database name must start with holocron_test`);
   }
   return { protocol: parsed.protocol, host, port, database };
 }
@@ -548,13 +610,10 @@ function shareLinksFixtureProcessListensOn(pid: number, port: string): boolean {
   try {
     const answer = execFileSync(
       'lsof',
-      ['-nP', '-a', '-p', String(pid), `-iTCP:${port}`, '-sTCP:LISTEN'],
+      ['-nP', '-a', '-p', String(pid), `-i4TCP:${port}`, '-sTCP:LISTEN', '-Fn'],
       { encoding: 'utf8', timeout: 5_000 }
     );
-    return answer
-      .split('\n')
-      .slice(1)
-      .some((line) => line.trim() !== '');
+    return answer.split('\n').includes(`n127.0.0.1:${port}`);
   } catch {
     return false;
   }
@@ -576,23 +635,12 @@ function shareLinksFixtureSameDirectory(left: string, right: string): boolean {
   return a !== null && b !== null && a === b;
 }
 
-/**
- * The provenance check: the cluster must live inside this run's ephemeral
- * temporary directory, never under an operator's persistent data path.
- *
- * A cluster under `/tmp` (or the platform temp root) is a cluster a test run
- * created and will delete. Together with the PID, command-line and listener
- * checks below, that is what makes the data directory the run's own.
- */
+/** Refuse persistent directories; the run-specific marker is checked separately. */
 function assertShareLinksFixtureEphemeral(dataDir: string, sentence: string): void {
   const root = shareLinksFixtureCanonical(tmpdir());
   const canonical = shareLinksFixtureCanonical(dataDir);
-  if (
-    root === null ||
-    canonical === null ||
-    (canonical !== root && !canonical.startsWith(`${root}${sep}`))
-  ) {
-    throw new Error(
+  if (root === null || canonical === null || !canonical.startsWith(`${root}${sep}`)) {
+    throw new ShareFixtureRefusal(
       `${sentence}; the cluster's data directory must live under this run's ephemeral temp directory`
     );
   }
@@ -619,26 +667,28 @@ function assertShareLinksFixtureOwnership(
 ): void {
   const raw = env.HOLO_PRIVATE_PG_DATA_DIR;
   if (raw === undefined || raw.trim() === '') {
-    throw new Error(
+    throw new ShareFixtureRefusal(
       `${sentence}; HOLO_PRIVATE_PG_DATA_DIR must name the run-owned private cluster's data directory, so the target cannot be some other loopback cluster`
     );
   }
   const dataDir = resolve(raw.trim());
   if (!existsSync(dataDir) || !statSync(dataDir).isDirectory()) {
-    throw new Error(`${sentence}; the HOLO_PRIVATE_PG_DATA_DIR directory does not exist`);
+    throw new ShareFixtureRefusal(
+      `${sentence}; the HOLO_PRIVATE_PG_DATA_DIR directory does not exist`
+    );
   }
   assertShareLinksFixtureEphemeral(dataDir, sentence);
 
   const versionFile = join(dataDir, 'PG_VERSION');
   if (!existsSync(versionFile) || readFileSync(versionFile, 'utf8').trim() !== '18') {
-    throw new Error(
+    throw new ShareFixtureRefusal(
       `${sentence}; the HOLO_PRIVATE_PG_DATA_DIR directory is not a PostgreSQL 18 cluster`
     );
   }
 
   const pidFile = join(dataDir, 'postmaster.pid');
   if (!existsSync(pidFile)) {
-    throw new Error(
+    throw new ShareFixtureRefusal(
       `${sentence}; the cluster named by HOLO_PRIVATE_PG_DATA_DIR is not running (no postmaster.pid), so it cannot own the URL's port`
     );
   }
@@ -647,20 +697,20 @@ function assertShareLinksFixtureOwnership(
   const pidDataDir = (lines[1] ?? '').trim();
   const pidPort = (lines[3] ?? '').trim();
   if (!Number.isInteger(pid) || pid <= 0) {
-    throw new Error(`${sentence}; postmaster.pid names no valid process id`);
+    throw new ShareFixtureRefusal(`${sentence}; postmaster.pid names no valid process id`);
   }
   if (!shareLinksFixturePidAlive(pid)) {
-    throw new Error(
+    throw new ShareFixtureRefusal(
       `${sentence}; the cluster named by HOLO_PRIVATE_PG_DATA_DIR has a stale postmaster.pid (its process is not running)`
     );
   }
   if (pidDataDir === '' || !shareLinksFixtureSameDirectory(pidDataDir, dataDir)) {
-    throw new Error(`${sentence}; postmaster.pid names a different data directory`);
+    throw new ShareFixtureRefusal(`${sentence}; postmaster.pid names a different data directory`);
   }
 
   const command = shareLinksFixtureProcessCommand(pid);
   if (command === null) {
-    throw new Error(
+    throw new ShareFixtureRefusal(
       `${sentence}; the process named by postmaster.pid cannot be read, so its ownership cannot be proven`
     );
   }
@@ -674,18 +724,31 @@ function assertShareLinksFixtureOwnership(
       ? shareLinksFixtureSameDirectory(commandDataDir, dataDir)
       : commandCwd !== null && shareLinksFixtureSameDirectory(commandCwd, dataDir);
   if (program !== 'postgres' || !bindsThisDirectory) {
-    throw new Error(
+    throw new ShareFixtureRefusal(
       `${sentence}; the process named by postmaster.pid is not a PostgreSQL 18 postmaster bound to this data directory`
     );
   }
-  if (pidPort !== target.port) {
-    throw new Error(
-      `${sentence}; the cluster named by HOLO_PRIVATE_PG_DATA_DIR listens on a different port`
+  if (!shareLinksFixtureProcessListensOn(pid, target.port) || pidPort !== target.port) {
+    throw new ShareFixtureRefusal(
+      `${sentence}; the process named by postmaster.pid does not own the requested IPv4 listener`
     );
   }
-  if (!shareLinksFixtureProcessListensOn(pid, target.port)) {
-    throw new Error(
-      `${sentence}; the process named by postmaster.pid does not own a TCP listener on the URL's port`
+  // The fixture creator writes this exclusive marker into the newly initialized
+  // cluster, not into a shared temp directory. A marker cannot authorize a
+  // different parent process, database or postmaster incarnation.
+  const nonce = env.HOLO_SHARE_FIXTURE_NONCE;
+  const marker = JSON.parse(readFileSync(join(dataDir, 'share-fixture-owner.json'), 'utf8'));
+  if (
+    !nonce ||
+    !/^[0-9a-f-]{36}$/.test(nonce) ||
+    marker.nonce !== nonce ||
+    marker.parent !== process.ppid ||
+    marker.database !== target.database ||
+    marker.postmaster !== lines[0] ||
+    marker.started !== lines[2]
+  ) {
+    throw new ShareFixtureRefusal(
+      `${sentence}; cluster is not bound to this fixture run and database`
     );
   }
 }
@@ -709,8 +772,8 @@ export function assertShareLinksFixtureTarget(
   for (const name of Object.keys(env)) {
     const value = env[name];
     if (SHARE_LINKS_FIXTURE_PG_VAR.test(name) && value !== undefined && value !== '') {
-      throw new Error(
-        `${sentence}; ${name} is also set, so the connection target would be ambiguous — pass the target as DATABASE_URL only`
+      throw new ShareFixtureRefusal(
+        `${sentence}; a libpq variable is also set, so the connection target would be ambiguous — pass the target as DATABASE_URL only`
       );
     }
   }
@@ -723,7 +786,7 @@ export function assertShareLinksFixtureTarget(
       owner.port !== target.port ||
       owner.database !== target.database
     ) {
-      throw new Error(
+      throw new ShareFixtureRefusal(
         `${sentence}; DATABASE_URL_OWNER names a different full endpoint than DATABASE_URL`
       );
     }
@@ -733,12 +796,15 @@ export function assertShareLinksFixtureTarget(
 
 /**
  * The share-link fixture's own write: exactly six documents, five of them
- * holding a token and four of those live. The reset and every insert run in ONE
- * transaction, so a failed insert leaves no partial fixture. The expected
+ * holding a token and four of those live. There is no reset. The emptiness check
+ * and the inserts share one transaction, so a refusal changes no rows. The expected
  * columns are verified before the first write: a database whose schema is not
  * migrated refuses without changing a row.
  */
-async function seedShareLinksFixture(sql: Sql): Promise<{
+async function seedShareLinksFixture(
+  sql: Sql,
+  endpoint: URL
+): Promise<{
   documents: number;
   fingerprint: string;
 }> {
@@ -759,7 +825,44 @@ async function seedShareLinksFixture(sql: Sql): Promise<{
         'seed:e2e --share-links-fixture refused: the documents schema is not migrated on this database — run bin/holo db:migrate first'
       );
     }
-    await tx.unsafe('TRUNCATE TABLE documents RESTART IDENTITY CASCADE');
+    const [server] = await tx<{ directory: string; correct: boolean }[]>`
+      SELECT current_setting('data_directory') AS directory,
+             current_setting('server_version_num')::int / 10000 = 18
+             AND current_database() = ${endpoint.pathname.slice(1)}
+             AND inet_server_addr() = '127.0.0.1'::inet
+             AND inet_server_port() = ${Number(endpoint.port)} AS correct
+    `;
+    if (
+      !server?.correct ||
+      !shareLinksFixtureSameDirectory(server.directory, process.env.HOLO_PRIVATE_PG_DATA_DIR ?? '')
+    ) {
+      throw new ShareFixtureRefusal(
+        'seed:e2e --share-links-fixture refused: cluster identity changed'
+      );
+    }
+
+    // Lock first, then inspect on the same transaction so a second seeder
+    // cannot pass the empty check concurrently. Migrations install three
+    // control rows; only their original migration transactions are exempt.
+    const tables = await tx<{ tablename: string }[]>`
+      SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename
+    `;
+    for (const { tablename } of tables) {
+      await tx`LOCK TABLE public.${tx(tablename)} IN SHARE ROW EXCLUSIVE MODE NOWAIT`;
+    }
+    for (const { tablename } of tables) {
+      if (tablename === 'drizzle_migrations') continue;
+      const bootstrap = ['budget_ceiling', 'queue_backend_meta', 'degraded_mode'].includes(
+        tablename
+      );
+      const rows = await tx`SELECT 1 FROM public.${tx(tablename)} AS t
+        WHERE NOT (${bootstrap} AND t.xmin IN (SELECT xmin FROM public.drizzle_migrations)) LIMIT 1`;
+      if (rows.length) {
+        throw new ShareFixtureRefusal(
+          'seed:e2e --share-links-fixture refused: target already contains application rows'
+        );
+      }
+    }
     for (const doc of SHARE_LINKS_FIXTURE_DOCUMENTS) {
       await tx.unsafe(
         `INSERT INTO documents (id, title, content, category, status, is_public, share_token, created_at)
@@ -1508,25 +1611,9 @@ export async function seedE2eDatabase(options?: {
   const messages_log: string[] = [];
   const errors: string[] = [];
 
-  try {
-    // ── FIX-RH-04B — share-link fixture guards (before ANY side effect) ──
-    // Its own validator, not the general seed allowlist: holocron_nonprod and
-    // HOLO_ALLOW_PROD_SEED must not widen this mode, and a libpq variable must
-    // not redirect the connection behind the URL this check read.
-    if (shareLinksFixture) {
-      if (noDocuments) {
-        throw new Error(
-          'seed:e2e: --share-links-fixture and --no-documents are mutually exclusive'
-        );
-      }
-      if (searchCorpus) {
-        throw new Error(
-          'seed:e2e: --share-links-fixture and --search-corpus are mutually exclusive'
-        );
-      }
-      assertShareLinksFixtureTarget(databaseUrl);
-    }
+  if (shareLinksFixture) return runShareFixture(databaseUrl, noDocuments || searchCorpus);
 
+  try {
     assertSeedTargetAllowed(databaseUrl);
 
     // ── LIB09-002 — search-corpus mode guards (before ANY database work) ──
@@ -1614,38 +1701,6 @@ export async function seedE2eDatabase(options?: {
     const mig = await applyMigrations({ databaseUrl });
     messages_log.push(...mig.messages);
     if (!mig.ok) {
-      // FIX-RH-04B: the share-link fixture must never truncate or insert after
-      // a failed migration. The same schema check inside its transaction is the
-      // second line of defence; this is the first.
-      if (shareLinksFixture) {
-        return {
-          ok: false,
-          database: databaseNameFromUrl(databaseUrl),
-          seed_version: E2E_SEED_VERSION,
-          seed_fingerprint: '',
-          conversations: 0,
-          messages: 0,
-          documents: 0,
-          categories: 0,
-          feed_items: 0,
-          subscription_sources: 0,
-          subscription_content: 0,
-          research_sessions: 0,
-          research_iterations: 0,
-          assimilation_sessions: 0,
-          whats_new_reports: 0,
-          document_assets: 0,
-          passages: 0,
-          embeddedPassages: 0,
-          nullEmbeddingCount: 0,
-          reset,
-          messages_log,
-          errors: [
-            'seed:e2e --share-links-fixture refused: the schema migration failed before any fixture write',
-            ...mig.errors,
-          ],
-        };
-      }
       errors.push(...mig.errors);
     }
   }
@@ -1659,39 +1714,6 @@ export async function seedE2eDatabase(options?: {
   // delete only these — and only when no file_objects row references them.
   let priorFigureBlobHashes: string[] = [];
   try {
-    // FIX-RH-04B — the share-link transfer fixture stops here: no document
-    // world, no blob write, no conversations. Its own seeds are the whole write.
-    if (shareLinksFixture) {
-      const fixture = await seedShareLinksFixture(sql);
-      messages_log.push(
-        `seeded ${fixture.documents} share-link fixture documents (5 share tokens: 4 live, 1 private, 1 document without a token)`
-      );
-      return {
-        ok: true,
-        database: databaseNameFromUrl(databaseUrl),
-        seed_version: E2E_SEED_VERSION,
-        seed_fingerprint: fixture.fingerprint,
-        conversations: 0,
-        messages: 0,
-        documents: fixture.documents,
-        categories: 0,
-        feed_items: 0,
-        subscription_sources: 0,
-        subscription_content: 0,
-        research_sessions: 0,
-        research_iterations: 0,
-        assimilation_sessions: 0,
-        whats_new_reports: 0,
-        document_assets: 0,
-        passages: 0,
-        embeddedPassages: 0,
-        nullEmbeddingCount: 0,
-        reset,
-        messages_log,
-        errors: [],
-      };
-    }
-
     if (reset) {
       // PLAT-002: blob cleanup may delete only blobs previously linked to the
       // deterministic E2E figures document — capture those hashes BEFORE the

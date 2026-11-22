@@ -5106,7 +5106,9 @@ async function main(): Promise<void> {
         // One line. A space after each colon keeps `"ok": true` on `tail -1`.
         console.log(JSON.stringify(payload).replace(/":/g, '": '));
       } else {
-        console.log('holo seed:e2e --reset');
+        console.log(
+          args.shareLinksFixture ? 'holo seed:e2e --share-links-fixture' : 'holo seed:e2e --reset'
+        );
         for (const m of result.messages_log) console.log(`  ${m}`);
         console.log(`  database: ${result.database}`);
         console.log(`  seed_fingerprint: ${result.seed_fingerprint}`);

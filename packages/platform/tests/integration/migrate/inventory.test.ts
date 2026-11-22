@@ -304,7 +304,8 @@ let fixture: FixtureWorld | null = null;
 /** Run `bin/holo …` with the pinned candidate environment and capture both streams. */
 async function runHolo(
   args: readonly string[],
-  env: NodeJS.ProcessEnv = candidateCliEnv()
+  env: NodeJS.ProcessEnv = candidateCliEnv(),
+  timeout = TEST_TIMEOUT_MS
 ): Promise<{
   code: number;
   stdout: string;
@@ -315,7 +316,7 @@ async function runHolo(
       cwd: REPO_ROOT,
       env,
       maxBuffer: 64 * 1024 * 1024,
-      timeout: TEST_TIMEOUT_MS,
+      timeout,
     });
     return { code: 0, stdout: result.stdout, stderr: result.stderr };
   } catch (error) {
@@ -851,7 +852,7 @@ describe('FIX-RH-04-LOCAL inventory counts', () => {
         `select id::text as id, title, content,
                 (extract(epoch from created_at) * 1000)::bigint::text as created_at_ms
            from public.documents
-          order by id
+          order by length(content) desc nulls last, id
           limit 1`
       );
       const first = rows[0];
@@ -940,7 +941,9 @@ describe('FIX-RH-04-LOCAL inventory counts', () => {
     expect(baseline.sql['file objects']).toBe(3);
     expect(baseline.sql['share tokens']).toBe(19);
     expect(baseline.sql.sources, 'the seeded source really holds a source').toBeGreaterThan(0);
-    expect(baseline.sql.passages, 'the seeded source really holds passages').toBeGreaterThan(0);
+    expect(baseline.sql.passages, 'one source spans multiple passages').toBeGreaterThan(
+      baseline.sql.sources
+    );
 
     const baselineHuman = await runHolo([
       'migrate',

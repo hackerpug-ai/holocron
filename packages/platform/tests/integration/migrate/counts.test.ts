@@ -356,11 +356,57 @@ async function runHolo(
   }
 }
 
+/** Read every protected token from the isolated source, before running parity even once. */
+async function paritySecrets(sourceUrl: string, key: string): Promise<string[]> {
+  const reader = await openSource(sourceUrl);
+  try {
+    const rows = await reader.query<{ share_token: string }>(
+      'select share_token from public.documents where share_token is not null'
+    );
+    if (!key || !rows.length || rows.some((row) => !row.share_token)) {
+      throw new Error('parity fixture has no complete set of protected values');
+    }
+    return [key, ...rows.map((row) => row.share_token)];
+  } finally {
+    await reader.close();
+  }
+}
+
+function requireSafeParityText(text: string, secrets: readonly string[]): void {
+  if (secrets.some((value) => text.includes(value)) || /\w+:\/\/[^\s/@]+@/.test(text)) {
+    throw new Error('parity output contains a protected value');
+  }
+}
+
+/** Never pass an unchecked stream or decoded JSON field to Vitest or the evidence writer. */
+function checkedParity(run: HoloRun, secrets: readonly string[], json: boolean) {
+  requireSafeParityText(run.stdout, secrets);
+  requireSafeParityText(run.stderr, secrets);
+  let payload: unknown;
+  if (json) {
+    try {
+      payload = JSON.parse(run.stdout);
+    } catch {
+      throw new Error('parity returned invalid JSON');
+    }
+    requireSafeParityText(JSON.stringify(payload), secrets);
+  }
+  return { ...run, payload };
+}
+
+async function runCheckedParity(args: string[], env: NodeJS.ProcessEnv, secrets: string[]) {
+  return checkedParity(
+    await runHolo(args, env, PARITY_TIMEOUT_MS),
+    secrets,
+    args.includes('--json')
+  );
+}
+
 /** The secret `holo clients issue` prints, and nothing else, from its stdout. */
 function secretOf(stdout: string): string {
   const match = /^secret: (.+)$/m.exec(stdout);
   const secret = match?.[1]?.trim() ?? '';
-  if (secret === '') throw new Error(`holo clients issue printed no secret:\n${stdout}`);
+  if (secret === '') throw new Error('holo clients issue printed no secret');
   return secret;
 }
 
@@ -670,7 +716,12 @@ function writeArtifact(flow: string, observation: FlowObservation): void {
  * therefore enough for a reviewer to check a printed count against the store's
  * own `count(*)` without re-running anything.
  */
-function recordObservation(flow: string, observation: FlowObservation): void {
+function recordObservation(
+  flow: string,
+  observation: FlowObservation,
+  secrets: readonly string[]
+): void {
+  requireSafeParityText(JSON.stringify(observation), secrets);
   writeArtifact(flow, observation);
   process.stdout.write(`[${flow}] observed:\n${JSON.stringify(observation, null, 2)}\n`);
 }
@@ -839,6 +890,7 @@ describe('FLOW-MIGR01-counts-side-by-side', () => {
   it('FLOW-MIGR01-counts-side-by-side', async () => {
     if (stack === null) throw new Error('the rehearsal stack did not resolve');
     if (world === null) throw new Error('the fixture world did not build');
+    const secrets = await paritySecrets(world.databaseUrl, key);
     const runs = stack;
     const observation: FlowObservation = {
       flow: FLOW_COUNTS,
@@ -855,7 +907,6 @@ describe('FLOW-MIGR01-counts-side-by-side', () => {
         `${JSON.stringify(fixtureSearches(), null, 2)}\n`,
         'utf8'
       );
-      if (world === null) throw new Error('the fixture world did not build');
       const withKey = approvedEnvironment(runDir, key, world.databaseUrl);
       const parityArgs = [
         'migrate',
@@ -869,8 +920,8 @@ describe('FLOW-MIGR01-counts-side-by-side', () => {
       ];
 
       // ── the empty archive: every destination count is 0 and the move is not done ──
-      const empty = await runHolo(parityArgs, withKey, PARITY_TIMEOUT_MS);
-      const emptyWords = `holo migrate parity exited ${String(empty.status)}; stderr:\n${empty.stderr}`;
+      const empty = await runCheckedParity(parityArgs, withKey, secrets);
+      const emptyWords = 'parity: empty stage';
       expect(empty.status, emptyWords).toBe(1);
       expect(empty.stdout, emptyWords).toMatch(/^TYPE\s{2,}SOURCE\s{2,}DESTINATION\s{2,}RESULT$/m);
       const emptyRows = tableRows(empty.stdout);
@@ -897,10 +948,8 @@ describe('FLOW-MIGR01-counts-side-by-side', () => {
       await rehearseFixture(runDir, world.databaseUrl);
 
       // ── the rehearsed archive: every row is the same, and the move is done ───
-      const rehearsed = await runHolo(parityArgs, withKey, PARITY_TIMEOUT_MS);
-      const doneWords = `holo migrate parity exited ${String(
-        rehearsed.status
-      )}; stdout:\n${rehearsed.stdout}\nstderr:\n${rehearsed.stderr}`;
+      const rehearsed = await runCheckedParity(parityArgs, withKey, secrets);
+      const doneWords = 'parity: done stage';
       expect(rehearsed.status, doneWords).toBe(0);
       expect(rehearsed.stdout, doneWords).toContain(`source: snapshot ${snapshotPath(runDir)}`);
       expect(rehearsed.stdout, doneWords).toContain(`destination: ${ENV} archive ${runs.database}`);
@@ -949,9 +998,9 @@ describe('FLOW-MIGR01-counts-side-by-side', () => {
       expect(destination.documents).toBe(200);
       expect(destination.file_objects).toBe(3);
 
-      const json = await runHolo([...parityArgs, '--json'], withKey, PARITY_TIMEOUT_MS);
-      expect(json.status, `holo migrate parity --json stderr:\n${json.stderr}`).toBe(0);
-      const document = JSON.parse(json.stdout) as {
+      const json = await runCheckedParity([...parityArgs, '--json'], withKey, secrets);
+      expect(json.status, 'rehearsed parity JSON').toBe(0);
+      const document = json.payload as {
         move: string;
         reasons: string[];
         source: { snapshot: string; taken_at: string };
@@ -999,12 +1048,12 @@ describe('FLOW-MIGR01-counts-side-by-side', () => {
       };
 
       // ── without --searches the known-answer check is the one thing missing ──
-      const withoutSearches = await runHolo(
+      const withoutSearches = await runCheckedParity(
         ['migrate', 'parity', '--snapshot', snapshotPath(runDir), '--env', ENV],
         withKey,
-        PARITY_TIMEOUT_MS
+        secrets
       );
-      expect(withoutSearches.status, withoutSearches.stderr).toBe(1);
+      expect(withoutSearches.status, 'parity without searches').toBe(1);
       expect(withoutSearches.stdout.trimEnd().split('\n').at(-1)).toBe(
         'move: not done — known-answer searches not run — pass --searches <file>'
       );
@@ -1036,6 +1085,7 @@ describe('FLOW-MIGR01-counts-side-by-side', () => {
       expect(token.length, `the rehearsal row for ${shared} holds no share token`).toBeGreaterThan(
         8
       );
+      expect(secrets.includes(token), 'destination token belongs to the fixture').toBe(true);
       const preview = `${token.slice(0, 8)}\u2026`;
       expect(before[0]?.is_public).toBe(1);
 
@@ -1055,19 +1105,11 @@ describe('FLOW-MIGR01-counts-side-by-side', () => {
       );
 
       try {
-        const privJson = await runHolo([...parityArgs, '--json'], withKey, PARITY_TIMEOUT_MS);
+        const privJson = await runCheckedParity([...parityArgs, '--json'], withKey, secrets);
         // VALUE-FREE leak gate: a leak is reported as a boolean failure BEFORE any
         // captured stream is parsed, printed, serialized or placed in a message.
-        const jsonStdoutLeaked = privJson.stdout.includes(token);
-        const jsonStderrLeaked = privJson.stderr.includes(token);
-        expect(jsonStdoutLeaked, 'full share token leaked in parity JSON output').toBe(false);
-        expect(jsonStderrLeaked, 'full share token leaked in parity JSON stderr').toBe(false);
         expect(privJson.status, 'holo migrate parity --json must exit 1').toBe(1);
-        const privDocument = JSON.parse(privJson.stdout) as typeof document;
-        const parsedJsonLeaked = JSON.stringify(privDocument).includes(token);
-        expect(parsedJsonLeaked, 'full share token leaked in the parsed parity payload').toBe(
-          false
-        );
+        const privDocument = privJson.payload as typeof document;
         expect(privDocument.move).toBe('not done');
         expect(privDocument.share_links.matches).toBe(false);
         expect(privDocument.share_links.differences).toHaveLength(1);
@@ -1078,12 +1120,8 @@ describe('FLOW-MIGR01-counts-side-by-side', () => {
         const privCounts = privDocument.counts.find((entry) => entry.type === 'documents');
         expect(privCounts).toMatchObject({ source: 200, destination: 200, same: true });
 
-        const priv = await runHolo(parityArgs, withKey, PARITY_TIMEOUT_MS);
-        const stdoutLeaked = priv.stdout.includes(token);
-        const stderrLeaked = priv.stderr.includes(token);
-        expect(stdoutLeaked, 'full share token leaked in parity output').toBe(false);
-        expect(stderrLeaked, 'full share token leaked in parity stderr').toBe(false);
-        const privWords = `holo migrate parity exited ${String(priv.status)}; stderr:\n${priv.stderr}`;
+        const priv = await runCheckedParity(parityArgs, withKey, secrets);
+        const privWords = 'parity: priv stage';
         expect(priv.status, privWords).toBe(1);
         expect(priv.stdout, privWords).toMatch(/^share tokens\s{2,}(\d+)\s{2,}\1\s{2,}differs/m);
         const changed = priv.stdout
@@ -1120,19 +1158,19 @@ describe('FLOW-MIGR01-counts-side-by-side', () => {
         ).toBe(0);
       }
 
-      const back = await runHolo(parityArgs, withKey, PARITY_TIMEOUT_MS);
-      expect(back.status, `holo migrate parity stderr:\n${back.stderr}`).toBe(0);
+      const back = await runCheckedParity(parityArgs, withKey, secrets);
+      expect(back.status, 'restored parity').toBe(0);
       expect(back.stdout.trimEnd().split('\n').at(-1)).toBe('move: done');
       observation.cases.restored = { exit: back.status, stdout: redact(back.stdout, [key]) };
 
       observation.status = 'passed';
-    } catch (error) {
+    } catch {
       observation.status = 'failed';
-      observation.failure = redact(error instanceof Error ? error.message : String(error), [key]);
-      throw error;
+      observation.failure = 'parity flow failed its checks';
+      throw new Error(observation.failure);
     } finally {
       observation.observed_at = new Date().toISOString();
-      recordObservation(FLOW_COUNTS, observation);
+      recordObservation(FLOW_COUNTS, observation, secrets);
     }
   }, 3_600_000);
 });
@@ -1190,6 +1228,8 @@ describe('FLOW-MIGR01-mismatch-holds', () => {
 
   it('FLOW-MIGR01-mismatch-holds', async () => {
     if (stack === null) throw new Error('the rehearsal stack did not resolve');
+    if (world === null) throw new Error('the fixture world did not build');
+    const secrets = await paritySecrets(world.databaseUrl, key);
     const runs = stack;
     const observation: FlowObservation = {
       flow: FLOW_MISMATCH,
@@ -1201,7 +1241,6 @@ describe('FLOW-MIGR01-mismatch-holds', () => {
     };
 
     try {
-      if (world === null) throw new Error('the fixture world did not build');
       const withKey = approvedEnvironment(runDir, key, world.databaseUrl);
       const parityArgs = [
         'migrate',
@@ -1214,11 +1253,8 @@ describe('FLOW-MIGR01-mismatch-holds', () => {
         knownAnswersPath(runDir),
       ];
 
-      const green = await runHolo(parityArgs, withKey, PARITY_TIMEOUT_MS);
-      expect(
-        green.status,
-        `the rehearsed archive must read move: done first: ${green.stderr}`
-      ).toBe(0);
+      const green = await runCheckedParity(parityArgs, withKey, secrets);
+      expect(green.status, 'the rehearsed archive must read move: done first').toBe(0);
       expect(green.stdout.trimEnd().split('\n').at(-1)).toBe('move: done');
 
       // ── one object deleted from the rehearsal bucket, by hand ────────────────
@@ -1237,10 +1273,8 @@ describe('FLOW-MIGR01-mismatch-holds', () => {
       expect(r2ObjectBytes(runs.bucket, k)).toBeNull();
 
       try {
-        const held = await runHolo(parityArgs, withKey, PARITY_TIMEOUT_MS);
-        const heldWords = `holo migrate parity exited ${String(held.status)}; stdout:\n${
-          held.stdout
-        }\nstderr:\n${held.stderr}`;
+        const held = await runCheckedParity(parityArgs, withKey, secrets);
+        const heldWords = 'parity: held stage';
         expect(held.status, heldWords).toBe(1);
         expect(held.stdout, heldWords).toMatch(/^file objects\s{2,}3\s{2,}2\s{2,}differs$/m);
         const heldRows = tableRows(held.stdout);
@@ -1263,7 +1297,7 @@ describe('FLOW-MIGR01-mismatch-holds', () => {
         };
       } finally {
         // The real runner rebuilds exactly what was deleted; nothing is restored by hand.
-        const again = await runHolo(
+        const repair = await runHolo(
           [
             'migrate',
             'rehearse',
@@ -1277,9 +1311,8 @@ describe('FLOW-MIGR01-mismatch-holds', () => {
           candidateCliEnv(),
           REHEARSE_TIMEOUT_MS
         );
-        const againWords = `holo migrate rehearse exited ${String(
-          again.status
-        )}; stdout:\n${again.stdout}\nstderr:\n${again.stderr}`;
+        const again = checkedParity(repair, secrets, false);
+        const againWords = 'rehearse after object deletion';
         expect(again.status, againWords).toBe(0);
         expect(again.stdout, againWords).toMatch(
           /^r2-upload: .*uploaded 1 of 1.*already verified 2/m
@@ -1292,10 +1325,8 @@ describe('FLOW-MIGR01-mismatch-holds', () => {
         };
       }
 
-      const restored = await runHolo(parityArgs, withKey, PARITY_TIMEOUT_MS);
-      const restoredWords = `holo migrate parity exited ${String(
-        restored.status
-      )}; stdout:\n${restored.stdout}\nstderr:\n${restored.stderr}`;
+      const restored = await runCheckedParity(parityArgs, withKey, secrets);
+      const restoredWords = 'parity: restored stage';
       expect(restored.status, restoredWords).toBe(0);
       expect(restored.stdout, restoredWords).toMatch(/^file objects\s{2,}3\s{2,}3\s{2,}same$/m);
       expect(restored.stdout.trimEnd().split('\n').at(-1), restoredWords).toBe('move: done');
@@ -1306,18 +1337,31 @@ describe('FLOW-MIGR01-mismatch-holds', () => {
       };
 
       observation.status = 'passed';
-    } catch (error) {
+    } catch {
       observation.status = 'failed';
-      observation.failure = redact(error instanceof Error ? error.message : String(error), [key]);
-      throw error;
+      observation.failure = 'parity flow failed its checks';
+      throw new Error(observation.failure);
     } finally {
       observation.observed_at = new Date().toISOString();
-      recordObservation(FLOW_MISMATCH, observation);
+      recordObservation(FLOW_MISMATCH, observation, secrets);
     }
   }, 2_400_000);
 });
 
 describe('FIX-RH-04 local CLI pinning', () => {
+  it('FIX-RH-04-LOCAL rejects leaks in either stream and in decoded JSON', () => {
+    const secrets = ['first-canary', 'second-canary'];
+    for (const [stdout, stderr, json] of [
+      ['second-canary', '', false],
+      ['', 'first-canary', false],
+      ['{"nested":"second-\\u0063anary"}', '', true],
+    ] as const) {
+      expect(() => checkedParity({ status: 0, stdout, stderr }, secrets, json)).toThrow(
+        /^parity output contains a protected value$/
+      );
+    }
+  });
+
   /**
    * FIX-RH-04-LOCAL — no hosted service is touched.
    *

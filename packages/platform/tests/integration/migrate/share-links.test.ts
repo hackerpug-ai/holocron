@@ -55,7 +55,7 @@ import { createSql, type Sql } from '../../../src/db/client.ts';
 import type { CountSides } from '../../../src/migrate/counts.ts';
 import type { CfApi, D1Statement } from '../../../src/migrate/load/cf-api.ts';
 import { type ImportTarget, importExport } from '../../../src/migrate/load/d1-import.ts';
-import { type LocalCluster, startCluster } from '../../../src/migrate/local-cluster.ts';
+import { type LocalCluster, pgTool, startCluster } from '../../../src/migrate/local-cluster.ts';
 import { parityReasons, verdictLine } from '../../../src/migrate/parity.ts';
 import {
   compareShareLinks,
@@ -96,6 +96,7 @@ const IMPORT_TIMEOUT_MS = 120_000;
 
 /** Run-scoped, so two runs never collide on one cluster or one database. */
 const RUN = randomUUID().replace(/-/g, '').slice(0, 10);
+const fixtureNonce = randomUUID();
 const SCRATCH_DB = `holocron_test_shr001_${RUN}`;
 const WRONG_DB = `holocron_shr001_${RUN}`;
 const DEFAULT_DB = `holocron_test_shr001default_${RUN}`;
@@ -145,6 +146,7 @@ function candidateCliEnv(overrides: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv {
 function fixtureTargetEnv(overrides: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv {
   return candidateCliEnv({
     HOLO_PRIVATE_PG_DATA_DIR: join(runDir, 'pg'),
+    HOLO_SHARE_FIXTURE_NONCE: fixtureNonce,
     ...overrides,
   });
 }
@@ -168,30 +170,40 @@ const TOKEN_PREVIEW = 8;
  * an early seed diagnostic is scrubbed. Minted drift tokens are added as they
  * are created.
  */
-const knownTokens: string[] = [
+const knownTokens = new Set([
   'shr001-fixture-link-1',
   'shr001-fixture-link-2',
   'shr001-fixture-link-3',
   'shr001-fixture-link-4',
   'shr001-fixture-link-private',
-];
+]);
 
 /**
  * Any token-shaped string a scrubbed stream may still carry, and any
- * credentialed PostgreSQL URL. Both are replaced before text is printed or
+ * credentialed URL. Both are replaced before text is printed or
  * thrown, including inside child-process diagnostics.
  */
 const TOKEN_SHAPE = /shr001-[A-Za-z0-9][A-Za-z0-9-]{6,}/g;
-const CREDENTIALED_URL = /postgres(?:ql)?:\/\/[^\s/@]+(?::[^\s/@]*)?@/gi;
+const CREDENTIALED_URL = /[a-z][a-z\d+.-]*:\/\/[^\s/"'<>@]+@[^\s"'<>]*/gi;
 
 /** Replaces every known token, token-shaped string and credentialed URL. */
 function redact(text: string): string {
-  let out = text;
+  let out = text.replace(CREDENTIALED_URL, '<credentialed URL removed>');
   for (const token of knownTokens) {
     if (token.length > 0) out = out.split(token).join('<share token>');
   }
   out = out.replace(TOKEN_SHAPE, '<share token>');
-  return out.replace(CREDENTIALED_URL, 'postgres://<credentials>@');
+  requireSafeCapture(out);
+  return out;
+}
+
+function requireSafeCapture(serialized: string): void {
+  if (
+    [...knownTokens].some((token) => token.length > 0 && serialized.includes(token)) ||
+    serialized.search(CREDENTIALED_URL) !== -1
+  ) {
+    throw new Error('share-link capture contains a protected value');
+  }
 }
 
 /**
@@ -627,6 +639,7 @@ function linksFromD1(rows: readonly D1Row[]): ShareLinkRow[] {
  */
 function observe(label: string, payload: unknown): string {
   const line = JSON.stringify(payload);
+  requireSafeCapture(line);
   process.stdout.write(`[SHR-001] ${label} ${line}\n`);
   return line;
 }
@@ -762,18 +775,12 @@ describe('SHR-001', () => {
   async function compareNow(label: string): Promise<ShareLinkComparison> {
     const source = await readSource();
     const destination = await readDestination();
+    for (const row of [...source, ...destination]) knownTokens.add(row.share_token);
     const comparison = compareShareLinks(source, destination);
     const printed = JSON.stringify(comparison);
     // The leak check runs FIRST: nothing is printed before it passes, and it
     // throws without echoing the value it found.
-    for (const token of knownTokens) {
-      if (token.length > 0 && printed.includes(token)) {
-        throw new Error(`${label} carried a full share token`);
-      }
-    }
-    if (/postgres(?:ql)?:\/\/[^\s/@]+(?::[^\s/@]*)?@/i.test(printed)) {
-      throw new Error(`${label} carried a credentialed PostgreSQL URL`);
-    }
+    requireSafeCapture(printed);
     for (const difference of comparison.differences) {
       expect(difference.token).toHaveLength(TOKEN_PREVIEW + 1);
       expect(difference.token.endsWith(ELLIPSIS)).toBe(true);
@@ -837,7 +844,7 @@ describe('SHR-001', () => {
   /** The two live tokens this run may mint; both are redacted if printed. */
   function mintToken(label: string): string {
     const token = `shr001-${label}-${randomUUID()}`;
-    knownTokens.push(token);
+    knownTokens.add(token);
     return token;
   }
 
@@ -897,6 +904,18 @@ describe('SHR-001', () => {
       admin.host
     }/${SCRATCH_DB}`;
     await createDatabase(SCRATCH_DB);
+    const lock = readFileSync(join(cluster.dataDir, 'postmaster.pid'), 'utf8').split('\n');
+    writeFileSync(
+      join(cluster.dataDir, 'share-fixture-owner.json'),
+      JSON.stringify({
+        nonce: fixtureNonce,
+        parent: process.pid,
+        database: SCRATCH_DB,
+        postmaster: lock[0],
+        started: lock[2],
+      }),
+      { flag: 'wx', mode: 0o600 }
+    );
 
     const ownerEnv = candidateCliEnv({
       DATABASE_URL: scratchUrl,
@@ -917,7 +936,7 @@ describe('SHR-001', () => {
 
     sql = createSql(scratchUrl, { max: 4 });
     const source = await readSource();
-    for (const row of source) knownTokens.push(row.share_token);
+    for (const row of source) knownTokens.add(row.share_token);
 
     const archive = await createLocalArchive();
     persistTo = archive.persistTo;
@@ -1044,6 +1063,52 @@ describe('SHR-001', () => {
       'token rows'
     );
     expect(tokenRows.length).toBe(5);
+
+    // Inspect the actual streams before the test's diagnostic redactor.
+    function assertPublicRefusal(url: string, json: boolean, reason: string, canaries: string[]) {
+      const args = ['seed:e2e', '--share-links-fixture', ...(json ? ['--json'] : [])];
+      const result = spawnSync(HOLO, args, {
+        cwd: REPO_ROOT,
+        env: fixtureTargetEnv({ DATABASE_URL: url, DATABASE_URL_OWNER: url }),
+        encoding: 'utf8',
+        timeout: CLI_TIMEOUT_MS,
+      });
+      const output = `${result.stdout ?? ''}${result.stderr ?? ''}`;
+      requireSafeCapture(output);
+      expect(result.status, 'the fixture CLI refused').toBe(1);
+      expect(
+        canaries.some((value) => output.includes(value)),
+        'public refusal leaked input'
+      ).toBe(false);
+      expect(output.includes(reason), 'the CLI reported the expected refusal').toBe(true);
+      if (json) expect(JSON.parse(result.stdout).ok).toBe(false);
+    }
+
+    const rejected = new URL(scratchUrl);
+    rejected.pathname = '/db-canary';
+    rejected.username = 'user-canary';
+    rejected.password = 'password-canary';
+    rejected.search = 'query-canary';
+    rejected.hash = 'fragment-canary';
+    // This URL passes the ownership gate, then PostgreSQL rejects its missing
+    // role. Neither output mode may forward the driver's role/database detail.
+    const missingRole = new URL(scratchUrl);
+    missingRole.username = 'role_canary_nonexistent';
+    const beforeRepeat = await controlSnapshot(scratchUrl);
+    for (const json of [true, false]) {
+      assertPublicRefusal(rejected.href, json, 'must not carry a query setting', ['canary']);
+      assertPublicRefusal('canary-protocol://localhost', json, 'a PostgreSQL URL is required', [
+        'canary',
+      ]);
+      assertPublicRefusal(missingRole.href, json, 'database operation unavailable', [
+        'role_canary',
+        SCRATCH_DB,
+      ]);
+      assertPublicRefusal(scratchUrl, json, 'target already contains application rows', [
+        SCRATCH_DB,
+      ]);
+    }
+    expect(await controlSnapshot(scratchUrl)).toEqual(beforeRepeat);
 
     // ── baseline: the imported bundle reads identical, live 4/4 ───────────
     const destination = await readDestination();
@@ -1530,7 +1595,7 @@ describe('SHR-001', () => {
     expectRefused(
       'an inherited libpq target',
       runHolo(['seed:e2e', '--share-links-fixture', '--json'], pgEnv, 30_000),
-      'PGHOST is also set'
+      'a libpq variable is also set'
     );
 
     // A lockfile whose PID is dead: two lines of text are not a live cluster.
@@ -1584,6 +1649,34 @@ describe('SHR-001', () => {
       );
     });
 
+    const other = await startCluster(join(runDir, 'second-pg'));
+    try {
+      const address = new URL(scratchUrl);
+      address.port = String(other.port);
+      expectRefused(
+        'real postmaster bound to another endpoint',
+        runHolo(
+          ['seed:e2e', '--share-links-fixture'],
+          fixtureTargetEnv({ DATABASE_URL: address.href, DATABASE_URL_OWNER: address.href })
+        ),
+        'does not own the requested IPv4 listener'
+      );
+    } finally {
+      await other.stop();
+    }
+    expectRefused(
+      'another run’s nonce',
+      runHolo(
+        ['seed:e2e', '--share-links-fixture'],
+        fixtureTargetEnv({
+          DATABASE_URL: scratchUrl,
+          DATABASE_URL_OWNER: scratchUrl,
+          HOLO_SHARE_FIXTURE_NONCE: randomUUID(),
+        })
+      ),
+      'cluster is not bound to this fixture run and database'
+    );
+
     // The source itself never moved through any of the refusals.
     expect(await sourceTupleDigest(), 'the source rows are untouched by every refusal').toBe(
       sourceBeforeRefusals
@@ -1595,7 +1688,8 @@ describe('SHR-001', () => {
     // ── deliberate diagnostic failures disclose no token and no credential ──
     // A rejected `::uuid` statement echoes its input in Postgres's own error;
     // sanitizing that error must remove the token before anyone sees it.
-    const diagnosticToken = String(sourceBefore[0]?.share_token ?? knownTokens[0]);
+    const diagnosticToken = sourceBefore[0]?.share_token;
+    if (!diagnosticToken) throw new Error('the source has no token for the diagnostic control');
     let rawQueryFailure = '';
     try {
       await db().unsafe(`SELECT '${diagnosticToken}'::uuid`);
@@ -1617,19 +1711,18 @@ describe('SHR-001', () => {
       'the query diagnostic carries no credentialed URL'
     ).toBe(false);
 
-    // A real child CLI pointed at a credentialed URL on a closed port: its
-    // diagnostics must be sanitized too, not just a successful run's.
-    const credentialUrl = `postgres://${diagnosticToken}:secret@127.0.0.1:1/holocron_test_diag_${RUN}`;
-    const failedChild = spawnSync(HOLO, ['migrate', 'inventory', '--source', credentialUrl], {
-      cwd: REPO_ROOT,
-      env: fixtureTargetEnv(),
+    // PostgreSQL includes its rejected input in this real diagnostic. Pass the
+    // disposable URL on stdin, never in an argument or an assertion diff.
+    const credentialUrl = `postgres://${diagnosticToken}:canary@127.0.0.1:1/example`;
+    const child = spawnSync(pgTool('psql'), ['-X', '-v', 'ON_ERROR_STOP=1', scratchUrl], {
+      input: `SELECT '${credentialUrl}'::uuid;\n`,
       encoding: 'utf8',
       timeout: 30_000,
     });
-    expect(failedChild.status === 0, 'the deliberate child failure really failed').toBe(false);
-    const childDiagnostic = redact(
-      `${failedChild.stdout ?? ''}${failedChild.stderr ?? ''}${failedChild.error?.message ?? ''}`
-    );
+    expect(child.status).toBe(3);
+    const raw = `${child.stdout ?? ''}${child.stderr ?? ''}`;
+    expect(raw.includes(credentialUrl), 'raw diagnostic contained the credentialed URL').toBe(true);
+    const childDiagnostic = redact(raw);
     expect(
       childDiagnostic.includes(diagnosticToken),
       'the child diagnostic carries no full share token'
@@ -1705,7 +1798,11 @@ describe('SHR-001', () => {
         non_test_database: 'existing seeded control database and blob root untouched',
         non_loopback_target: 'refused before writes',
         no_private_cluster_binding: 'refused before writes',
-        wrong_private_cluster: 'refused before writes',
+        wrong_private_cluster:
+          'different live PostgreSQL listener and mismatched run nonce refused',
+        existing_rows: 'both CLI modes refused a repeat seed without changing the target',
+        public_errors:
+          'both modes withheld input and database details on rejected and admitted targets',
         stale_lockfile:
           'dead postmaster.pid refused before writes; source rows and blobs unchanged',
         wrong_listener:
@@ -1721,18 +1818,14 @@ describe('SHR-001', () => {
       governed_policy_receipts:
         'runtime_commands.build and runtime_commands.test run e2e_surface_check.py and coldboot_check.py with --governed on this file',
     };
+    const serialized = `${JSON.stringify(evidence, null, 2)}\n`;
+    requireSafeCapture(serialized);
     mkdirSync(dirname(evidenceArtifact(FLOW_ID)), { recursive: true });
-    writeFileSync(evidenceArtifact(FLOW_ID), `${JSON.stringify(evidence, null, 2)}\n`, 'utf8');
+    writeFileSync(evidenceArtifact(FLOW_ID), serialized, 'utf8');
     process.stdout.write(`[SHR-001] evidence → ${evidenceArtifact(FLOW_ID)}\n`);
     const artifactText = readFileSync(evidenceArtifact(FLOW_ID), 'utf8');
-    expect(
-      artifactText.includes(diagnosticToken),
-      'the written evidence carries no full share token'
-    ).toBe(false);
-    expect(
-      /postgres(?:ql)?:\/\/[^\s/@]+(?::[^\s/@]*)?@/i.test(artifactText),
-      'the written evidence carries no credentialed URL'
-    ).toBe(false);
+    requireSafeCapture(artifactText);
+    expect(artifactText === serialized).toBe(true);
     expect(JSON.parse(artifactText) as { flow: string }).toMatchObject({
       flow: FLOW_ID,
       status: 'passed',
