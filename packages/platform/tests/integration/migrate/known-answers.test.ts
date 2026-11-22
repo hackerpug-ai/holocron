@@ -1253,9 +1253,12 @@ describe('FLOW-MIGR01-parity-searches', () => {
       // the title it prints is the fixture's own title for that id. The snapshot's
       // documents table is the authority — it is what the runner copied — so a
       // line that named another document, or that borrowed the requested
-      // document's title, cannot pass. The fixture requires all seven rows to
-      // agree, so the divergence branch is exercised by the unit lane's row
-      // mapping control instead of being pretended reachable here.
+      // document's title, cannot pass. Two ids are not proof of two titles (the
+      // corpus carries one title on more than one document), so the requested
+      // document's title is only required absent when the fixture titles actually
+      // differ. The fixture requires all seven rows to agree, so the divergence
+      // branch is exercised by the unit lane's row mapping control instead of
+      // being pretended reachable here.
       const titleById = new Map<string, string>();
       {
         const titled = await openSource(snapshotPath(runDir));
@@ -1286,8 +1289,14 @@ describe('FLOW-MIGR01-parity-searches', () => {
         expect(agreement, leaderWords).not.toBeNull();
         expect(agreement?.[1], leaderWords).toBe(leaderTitle);
         if (search.document_id !== search.new_top) {
-          expect(agreement?.[1], leaderWords).not.toBe(search.document_title);
-          expect(line, leaderWords).not.toContain(`new archive: "${search.document_title}"`);
+          // Only a target title that really differs can prove the line did not
+          // borrow it. When the fixture carries the same title on both documents,
+          // the agreement is correct and must not be failed by its wording.
+          const targetTitle = authoritativeTitle(search.document_id);
+          if (targetTitle !== leaderTitle) {
+            expect(agreement?.[1], leaderWords).not.toBe(targetTitle);
+            expect(line, leaderWords).not.toContain(`new archive: "${targetTitle}"`);
+          }
         }
       }
 

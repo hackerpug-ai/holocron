@@ -53,7 +53,6 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { DEFAULT_HOLOCRON_NONPROD_DATABASE_URL } from '../../../src/db/connection.ts';
 import {
   SEARCH_CORPUS_DOCUMENTS,
   SEARCH_CORPUS_PUBLIC_NS,
@@ -303,8 +302,8 @@ async function withCliEnv<T>(
  * Run `body` with a poisoned parent environment, then restore every name.
  *
  * The positive controls run INSIDE this: an environment builder that forgot to
- * strip an inherited override or a Wrangler/XDG root is caught by the same
- * values the unpinned negative control proves are hostile.
+ * strip an inherited override, a Wrangler/XDG root or a database name is caught
+ * by the same values the unpinned negative control proves are hostile.
  */
 async function withHostileParent<T>(hostileRoot: string, body: () => Promise<T>): Promise<T> {
   const saved: NodeJS.ProcessEnv = { ...process.env };
@@ -318,6 +317,15 @@ async function withHostileParent<T>(hostileRoot: string, body: () => Promise<T>)
   process.env.WRANGLER_HOME = join(hostileRoot, 'wrangler-home');
   process.env.WRANGLER_CONFIG = join(hostileRoot, 'wrangler.toml');
   process.env.WRANGLER_CONFIG_PATH = join(hostileRoot, 'wrangler.toml');
+  // Database names are poisoned too: a child that inherited one of these would
+  // read a database this run does not own instead of the fixture cluster.
+  process.env.DATABASE_URL = 'postgres://operator@127.0.0.1:5432/holocron';
+  process.env.DATABASE_URL_OWNER = 'postgres://operator@127.0.0.1:5432/holocron';
+  process.env.PGHOST = '127.0.0.1';
+  process.env.PGPORT = '5432';
+  process.env.PGDATABASE = 'holocron';
+  process.env.PGUSER = 'operator';
+  process.env.PGOPTIONS = '-c search_path=public';
   try {
     return await body();
   } finally {
@@ -564,21 +572,30 @@ async function pollCleanVectors(options: {
 }
 
 /**
- * The environment `holo migrate vectors` needs to read the local fleet's ledger.
+ * The database one `holo migrate vectors` child reads its telemetry from.
  *
- * That command reports how many embedding calls the fleet served, counted from
- * `inference_telemetry` in the operator's nonprod database. Its resolver falls
- * back to the legacy `holocron` database name when `DATABASE_URL` is unset, and
- * that database carries no `inference_telemetry` relation, so the prerequisite
- * refuses with exit 4 on a shell that never exported the variable and the poll
- * below would never see its line. Naming the platform's own nonprod database is
- * the same connection the platform provisions; it is a read of one count, and no
- * other command this lane runs looks at `DATABASE_URL` at all.
+ * That command counts the local fleet's embedding calls from `inference_telemetry`
+ * through `resolveDatabaseUrl`, which prefers `DATABASE_URL` and otherwise falls
+ * back to a machine-wide nonprod default. Neither is this run's database: the
+ * fixture world built its own throwaway Postgres cluster, the seed wrote the
+ * telemetry there, and the snapshot under test was made from it. The poll is
+ * therefore bound to the run-owned fixture URL — the same binding the known-answer
+ * lane uses — and `DATABASE_URL_OWNER` is bound with it.
+ *
+ * Every `PG*` name is dropped first: libpq reads `PGHOST`, `PGPORT`, `PGDATABASE`
+ * and their neighbours beside a URL, so an inherited one could still point a child
+ * at a database this run does not own. The fixture URL is written last, so no
+ * inherited value can survive, and a blank pair is replaced rather than allowed to
+ * fall through to the machine-wide default.
  */
-function vectorsExtra(): NodeJS.ProcessEnv {
-  return {
-    DATABASE_URL: process.env.DATABASE_URL ?? DEFAULT_HOLOCRON_NONPROD_DATABASE_URL,
-  };
+function bindFixtureDatabase(base: NodeJS.ProcessEnv, databaseUrl: string): NodeJS.ProcessEnv {
+  const env: NodeJS.ProcessEnv = { ...base };
+  for (const name of Object.keys(env)) {
+    if (name.startsWith('PG')) delete env[name];
+  }
+  env.DATABASE_URL = databaseUrl;
+  env.DATABASE_URL_OWNER = databaseUrl;
+  return env;
 }
 
 /** The secret `holo clients issue` prints, and nothing else. */
@@ -725,23 +742,31 @@ function treeDigest(dir: string): Record<string, string> {
 /**
  * The one timing line a leg prints: `export 1.2 s`, `vectors 412.0 s`.
  *
- * Exactly one. A second, contradictory line is a broken transcript, not a
- * measurement to take the first of: the record and the human output must agree
- * on one line, or the run cannot be reconciled.
+ * Exactly one. The line is found by the leg's PREFIX first and only then
+ * validated against the measurement's whole-line shape: a valid line followed by
+ * a malformed contradictory line with the same prefix is a broken transcript, not
+ * a measurement to take the first of. Counting only well-shaped lines would let
+ * such a duplicate pass, and so would tolerating a single line that states no
+ * number or carries words after the measurement — the record and the human output
+ * must agree on one measured line, or the run cannot be reconciled.
  */
 function legSeconds(stdout: string, leg: string): number {
-  const pattern = new RegExp(`^${leg} (\\d+\\.\\d) s`, 'gm');
-  const matches = [...stdout.matchAll(pattern)];
-  if (matches.length !== 1) {
+  const lines = stdout.split('\n').filter((entry) => entry.startsWith(`${leg} `));
+  if (lines.length !== 1) {
     throw new Error(
-      `delta-time printed ${String(matches.length)} '${leg}' timing lines; exactly one is required:\n${stdout}`
+      `delta-time printed ${String(lines.length)} '${leg}' timing lines; exactly one is required:\n${stdout}`
     );
   }
-  const seconds = matches[0]?.[1];
-  if (seconds === undefined) {
-    throw new Error(`delta-time printed no '${leg}' timing line:\n${stdout}`);
+  const line = lines[0] ?? '';
+  const pattern =
+    leg === 'delta import'
+      ? /^delta import (\d+\.\d) s \([^()]*\)$/
+      : new RegExp(`^${leg} (\\d+\\.\\d) s$`);
+  const measured = pattern.exec(line);
+  if (measured?.[1] === undefined) {
+    throw new Error(`delta-time's '${leg}' line is not the contract's shape: '${line}'`);
   }
-  return Number(seconds);
+  return Number(measured[1]);
 }
 
 /** The `delta import` line's own text, so its rows-per-second can be read. */
@@ -1021,6 +1046,7 @@ describe('MOVE-DELTA-TIME', () => {
 
   it('MOVE-DELTA-TIME', { timeout: CASE_TIMEOUT_MS }, async () => {
     if (world === null) throw new Error('the fixture world did not build');
+    const fixture = world;
     const searches = fixtureSearches();
     writeFileSync(knownAnswersPath(runDir), `${JSON.stringify(searches, null, 2)}\n`, 'utf8');
 
@@ -1030,7 +1056,7 @@ describe('MOVE-DELTA-TIME', () => {
         'migrate',
         'snapshot',
         '--source',
-        world.databaseUrl,
+        fixture.databaseUrl,
         '--blobs',
         world.blobDir,
         '--to',
@@ -1102,12 +1128,14 @@ describe('MOVE-DELTA-TIME', () => {
       deadlineMs: VECTORS_TIMEOUT_MS,
       pollMs: VECTORS_POLL_MS,
       scrub: (text) => redact(text, [key, process.env.HOLO_ARCHIVE_KEY ?? '']),
-      // The poll hands each call the remaining budget, so a healthy settle window
-      // is never cut short by this lane.
+      // The telemetry read is bound to this run's own fixture Postgres — never an
+      // inherited DATABASE_URL and never the machine-wide default — and the poll
+      // hands each call the remaining budget, so a healthy settle window is never
+      // cut short by this lane.
       run: (timeoutMs) =>
         runHolo(
           ['migrate', 'vectors', '--env', ENV],
-          hostedEnv(runHome, vectorsExtra()),
+          bindFixtureDatabase(hostedEnv(runHome), fixture.databaseUrl),
           timeoutMs
         ),
     });
@@ -1460,6 +1488,51 @@ describe('FIX-RH-03-LOCAL delta fixture isolation', () => {
     });
   });
 
+  it('FIX-RH-03-LOCAL binds the vectors poll to the run-owned fixture database', async () => {
+    // A URL only this test names: the binding writes it over whatever the parent
+    // exported, so the child cannot read a database the run does not own.
+    const fixtureUrl =
+      'postgres://postgres@127.0.0.1:55432/holocron_test_migrate_fix_rh_03_fixture';
+    const hostileRoot = join(runDir, 'hostile-database');
+    mkdirSync(join(hostileRoot, 'home'), { recursive: true });
+
+    // The hostile parent names another database in every way it can: both URLs
+    // and the libpq names beside them. The vectors environment the real poll
+    // builds is bound to the fixture instead, and no PG* name survives.
+    await withHostileParent(hostileRoot, async () => {
+      const bound = bindFixtureDatabase(cliEnv(approvedHome), fixtureUrl);
+      expect(bound.DATABASE_URL).toBe(fixtureUrl);
+      expect(bound.DATABASE_URL_OWNER).toBe(fixtureUrl);
+      expect(Object.keys(bound).filter((name) => name.startsWith('PG'))).toEqual([]);
+    });
+
+    // A blank inherited pair is replaced exactly as a conflicting one is: it never
+    // falls through to the machine-wide default, and an absent pair is bound too.
+    const inheritedCases: NodeJS.ProcessEnv[] = [
+      {},
+      { DATABASE_URL: 'postgres://operator@127.0.0.1:5432/holocron' },
+      { DATABASE_URL: '', DATABASE_URL_OWNER: '' },
+      {
+        DATABASE_URL: 'postgres://operator@127.0.0.1:5432/holocron',
+        DATABASE_URL_OWNER: 'postgres://operator@127.0.0.1:5432/holocron_nonprod',
+        PGHOST: '127.0.0.1',
+        PGPORT: '5432',
+        PGDATABASE: 'holocron',
+        PGUSER: 'operator',
+        PGOPTIONS: '-c search_path=public',
+      },
+    ];
+    for (const inherited of inheritedCases) {
+      const bound = bindFixtureDatabase(inherited, fixtureUrl);
+      expect(bound.DATABASE_URL, JSON.stringify(inherited)).toBe(fixtureUrl);
+      expect(bound.DATABASE_URL_OWNER, JSON.stringify(inherited)).toBe(fixtureUrl);
+      expect(
+        Object.keys(bound).filter((name) => name.startsWith('PG')),
+        JSON.stringify(inherited)
+      ).toEqual([]);
+    }
+  });
+
   it('FIX-RH-03-LOCAL rejects a second contradictory leg or total line', () => {
     const clean = [
       'export 1.2 s',
@@ -1484,6 +1557,41 @@ describe('FIX-RH-03-LOCAL delta fixture isolation', () => {
     );
     expect(() => deltaImportLine(`${clean}\ndelta import 9.9 s (1 a second)`)).toThrow(
       /2 'delta import' lines; exactly one is required/
+    );
+    // A duplicate that does not even look like a measurement still carries the
+    // leg's prefix. Counting only well-shaped lines would let the clean line win;
+    // the line is matched by prefix first, so this is two lines for one leg.
+    expect(() => legSeconds(`${clean}\nexport nine s`, 'export')).toThrow(
+      /2 'export' timing lines; exactly one is required/
+    );
+    expect(() => legSeconds(`${clean}\ncounts about six`, 'counts')).toThrow(
+      /2 'counts' timing lines; exactly one is required/
+    );
+    // A single leg line that states no measurement is refused by name, never read
+    // as a zero or skipped.
+    const malformedLeg = [
+      'export 1.2 s',
+      'delta import 2.3 s (100 a second)',
+      'files 3.4 s',
+      'vectors 4.5 s',
+      'counts six s',
+      'total 17 s (0 min 17 s) — inside the 10-minute cutover pause',
+    ].join('\n');
+    expect(() => legSeconds(malformedLeg, 'counts')).toThrow(
+      /'counts' line is not the contract's shape: 'counts six s'/
+    );
+    // Words after a plausible measurement are not the contract's line either: the
+    // whole line is validated, so a stray tail cannot ride on a clean prefix.
+    const trailingJunk = [
+      'export 1.2 s',
+      'delta import 2.3 s (100 a second)',
+      'files 3.4 s',
+      'vectors 4.5 s',
+      'counts 5.6 s and rising',
+      'total 17 s (0 min 17 s) — inside the 10-minute cutover pause',
+    ].join('\n');
+    expect(() => legSeconds(trailingJunk, 'counts')).toThrow(
+      /'counts' line is not the contract's shape: 'counts 5.6 s and rising'/
     );
     // Two totals — even two that agree — cannot be reconciled with one record.
     expect(() =>
