@@ -277,6 +277,23 @@ function inspect(file: string, source = readFileSync(file, 'utf8')) {
           problems.add(`unresolved child-process alias at line ${lineOf(decl)}`);
         }
       }
+      for (const identifier of nodes(unit, ts.isIdentifier)) {
+        const member = importedMember(identifier);
+        if (!member?.startsWith('node:child_process')) continue;
+        const parent = identifier.parent;
+        if (ts.isCallExpression(parent) && parent.arguments.includes(identifier)) {
+          // `promisify(execFile)` is the one understood borrow; any other callee
+          // receives the binding, so the launch cannot be proven here.
+          if (importedMember(parent.expression) === 'node:util.promisify') continue;
+          problems.add(`escaped child-process value at line ${lineOf(identifier)}`);
+        } else if (
+          ts.isArrayLiteralExpression(parent) ||
+          ts.isPropertyAssignment(parent) ||
+          ts.isShorthandPropertyAssignment(parent)
+        ) {
+          problems.add(`escaped child-process value at line ${lineOf(identifier)}`);
+        }
+      }
     }
     return [...problems];
   }
@@ -905,6 +922,12 @@ spawnSync(HOLO, [], { env });
     expect(inspect(countsFile, computed).unpinned()).not.toEqual([]);
     const escaped = `${launchFixture}\nconst member = 'execFile'; const borrowed = cp[member];`;
     expect(inspect(countsFile, escaped).unpinned()).not.toEqual([]);
+    const handedOver = `${launchFixture}\nunknownRegistry(spawnSync);`;
+    expect(inspect(countsFile, handedOver).unpinned()).not.toEqual([]);
+    const stored = `${launchFixture}\nconst registry = { spawnSync };`;
+    expect(inspect(countsFile, stored).unpinned()).not.toEqual([]);
+    const borrowed = `${launchFixture}\nconst borrowed = asyncVersion(execute);`;
+    expect(inspect(countsFile, borrowed).unpinned()).toEqual([]);
   });
 
   it('FIX-RH-04 identifies the affected launch after a mutable alias escapes to a mutator', () => {
