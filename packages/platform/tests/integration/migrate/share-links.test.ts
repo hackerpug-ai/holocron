@@ -43,8 +43,11 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
+import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { ModuleKind, ScriptTarget, transpileModule } from 'typescript';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createLocalArchive } from '../../../../archive/tests/harness/door-harness.ts';
 import { type D1Row, d1Rows } from '../../../../archive/tests/harness/holo-cli.ts';
@@ -124,6 +127,9 @@ function candidateCliEnv(overrides: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = { ...process.env, ...overrides };
   delete env.HOLO_PRIMARY_ROOT;
   delete env.HOLO_REPO_ROOT;
+  // Candidate-only replay: an inherited migration directory would run another
+  // tree's schema under this checkout's CLI.
+  delete env.HOLO_MIGRATIONS_DIR;
   for (const name of Object.keys(env)) {
     if (/^PG[A-Z]/.test(name)) delete env[name];
   }
@@ -186,6 +192,16 @@ function redact(text: string): string {
   }
   out = out.replace(TOKEN_SHAPE, '<share token>');
   return out.replace(CREDENTIALED_URL, 'postgres://<credentials>@');
+}
+
+/**
+ * One failure message that can be thrown or printed: the label plus the
+ * sanitized cause. Every database read and child-process failure goes through
+ * this, so a rejected statement or a crashed CLI cannot carry a token or a
+ * credentialed URL into the transcript.
+ */
+function sanitizedFailure(label: string, error: unknown): Error {
+  return new Error(`${label}: ${redact(error instanceof Error ? error.message : String(error))}`);
 }
 
 let runDir = '';
@@ -336,6 +352,8 @@ async function controlSnapshot(databaseUrl: string): Promise<ControlSnapshot> {
       live: row.live,
       checksum: String(row.checksum ?? ''),
     };
+  } catch (error) {
+    throw sanitizedFailure('reading the control database failed', error);
   } finally {
     await reader.end({ timeout: 5 }).catch(() => undefined);
   }
@@ -358,6 +376,50 @@ function blobTreeDigest(root: string): string {
   return hash.digest('hex');
 }
 
+/**
+ * A plausible-but-wrong data directory for the fixture guard's refusal controls.
+ *
+ * `PG_VERSION` says 18, and `postmaster.pid` has the shape the guard reads:
+ * `pid`, `data_directory`, `start_time`, `port`, socket dir, listen address,
+ * shmem key. What the control makes wrong is the process behind the PID or the
+ * listener that owns the port.
+ */
+function writeFakePostmasterPid(dir: string, pid: number, port: number): void {
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, 'PG_VERSION'), '18\n', 'utf8');
+  writeFileSync(
+    join(dir, 'postmaster.pid'),
+    `${[
+      String(pid),
+      dir,
+      String(Date.now()),
+      String(port),
+      join(dir, 'sockets'),
+      '127.0.0.1',
+      '0',
+    ].join('\n')}\n`,
+    'utf8'
+  );
+}
+
+/** Runs `fn` while a real TCP listener owned by this test process holds a loopback port. */
+async function withLoopbackListener<T>(fn: (port: number) => Promise<T>): Promise<T> {
+  const server = createServer();
+  await new Promise<void>((ready, fail) => {
+    server.once('error', fail);
+    server.listen(0, '127.0.0.1', () => ready());
+  });
+  try {
+    const address = server.address();
+    if (typeof address !== 'object' || address === null) {
+      throw new Error('the control listener did not report a port');
+    }
+    return await fn(address.port);
+  } finally {
+    await new Promise<void>((closed) => server.close(() => closed()));
+  }
+}
+
 /** The source's five tuples as one digest, without ever holding a token in a message. */
 async function sourceTupleDigest(): Promise<string> {
   const reader = createSql(scratchUrl, { max: 1 });
@@ -370,6 +432,8 @@ async function sourceTupleDigest(): Promise<string> {
       )
       .sort();
     return createHash('sha256').update(lines.join('\n')).digest('hex');
+  } catch (error) {
+    throw sanitizedFailure('reading the source tuple digest failed', error);
   } finally {
     await reader.end({ timeout: 5 }).catch(() => undefined);
   }
@@ -567,6 +631,92 @@ function observe(label: string, payload: unknown): string {
   return line;
 }
 
+/**
+ * Reads local D1 rows through the pinned CLI and wraps any failure before it
+ * can be thrown: a rejected statement's own text can echo a bound token.
+ */
+function destinationRows<T extends D1Row = D1Row>(statement: string, label: string): T[] {
+  try {
+    return d1Rows(persistTo, statement) as T[];
+  } catch (error) {
+    throw sanitizedFailure(`reading the destination (${label}) failed`, error);
+  }
+}
+
+/**
+ * The shared live-state drift assertion: both SHR-001-CARRY's
+ * `live_state_changed` case and the comparator-only negative control call this
+ * exact function, so the control proves the registered assertion itself fails
+ * when the product stops comparing live state.
+ */
+function assertLiveStateDriftDetected(
+  comparison: ShareLinkComparison,
+  documentId: string,
+  tokenPreview: string
+): void {
+  expect(comparison.identical).toBe(4);
+  expect(comparison.live).toEqual({ source: 4, destination: 3 });
+  expect(sortedByDocument(comparison.differences)).toEqual(
+    sortedByDocument([
+      {
+        document_id: documentId,
+        token: tokenPreview,
+        change: 'live_state_changed',
+      },
+    ])
+  );
+}
+
+/**
+ * Builds a scratch comparator from the REAL `share-links.ts` source with only
+ * the live-state mismatch branch disabled. Token and document-id checks stay
+ * untouched. The copy is transpiled and imported from the run's temp scratch
+ * directory, and the caller removes that directory in `finally`.
+ */
+async function liveStateBlindComparator(): Promise<{
+  compare: (
+    source: readonly ShareLinkRow[],
+    destination: readonly ShareLinkRow[]
+  ) => ShareLinkComparison;
+  cleanup: () => void;
+}> {
+  const realFile = join(REPO_ROOT, 'packages', 'platform', 'src', 'migrate', 'share-links.ts');
+  const original = readFileSync(realFile, 'utf8');
+  const liveBranch = '} else if (sameToken !== undefined && isLive(sameToken) !== isLive(from)) {';
+  if (!original.includes(liveBranch)) {
+    throw new Error('share-links.ts no longer holds the live-state branch this control disables');
+  }
+  const mutated = original.replace(
+    liveBranch,
+    '} else if (false && sameToken !== undefined && isLive(sameToken) !== isLive(from)) {'
+  );
+  const scratchDir = mkdtempSync(join(runDir, 'mutated-comparator-'));
+  const compiled = join(scratchDir, 'share-links-mutated.mjs');
+  try {
+    const js = transpileModule(mutated, {
+      compilerOptions: { module: ModuleKind.ESNext, target: ScriptTarget.ES2022 },
+      fileName: 'share-links-mutated.ts',
+    }).outputText;
+    writeFileSync(compiled, js, 'utf8');
+    const loaded = (await import(pathToFileURL(compiled).href)) as {
+      compareShareLinks?: (
+        source: readonly ShareLinkRow[],
+        destination: readonly ShareLinkRow[]
+      ) => ShareLinkComparison;
+    };
+    if (loaded.compareShareLinks === undefined) {
+      throw new Error('the scratch comparator module exported no compareShareLinks');
+    }
+    return {
+      compare: loaded.compareShareLinks,
+      cleanup: () => rmSync(scratchDir, { recursive: true, force: true }),
+    };
+  } catch (error) {
+    rmSync(scratchDir, { recursive: true, force: true });
+    throw sanitizedFailure('building the live-state-blind comparator failed', error);
+  }
+}
+
 // ─── the lane ───────────────────────────────────────────────────────────────
 
 describe('SHR-001', () => {
@@ -637,8 +787,8 @@ describe('SHR-001', () => {
     source: readonly ShareLinkRow[],
     destination: readonly ShareLinkRow[]
   ): void {
-    expect(source).toHaveLength(5);
-    expect(destination).toHaveLength(5);
+    expect(source.length).toBe(5);
+    expect(destination.length).toBe(5);
     const byId = new Map(destination.map((row) => [row.id, row]));
     for (const row of source) {
       const match = byId.get(row.id);
@@ -855,9 +1005,9 @@ describe('SHR-001', () => {
       );
     }
 
-    baseline = d1Rows(
-      persistTo,
-      'SELECT id, title, share_token, is_public, created_at FROM documents ORDER BY id'
+    baseline = destinationRows(
+      'SELECT id, title, share_token, is_public, created_at FROM documents ORDER BY id',
+      'baseline rows'
     ) as unknown as BaselineRow[];
     observe('stores', {
       postgres: `${SCRATCH_DB}@${LANE_HOST}:${new URL(cluster.url).port}`,
@@ -886,14 +1036,14 @@ describe('SHR-001', () => {
   it('SHR-001-CARRY — five fixture links travel through the real snapshot, export and D1 import, and every drift is named', async () => {
     // ── the candidate fixture is the source, and it is exactly five links ──
     const source = await readSource();
-    expect(source).toHaveLength(5);
-    expect(source.filter((row) => row.is_public === true)).toHaveLength(4);
-    expect(source.filter((row) => row.is_public === false)).toHaveLength(1);
-    const tokenRows = d1Rows(
-      persistTo,
-      'SELECT id, share_token FROM documents WHERE share_token IS NOT NULL ORDER BY id'
+    expect(source.length).toBe(5);
+    expect(source.filter((row) => row.is_public === true).length).toBe(4);
+    expect(source.filter((row) => row.is_public === false).length).toBe(1);
+    const tokenRows = destinationRows(
+      'SELECT id, share_token FROM documents WHERE share_token IS NOT NULL ORDER BY id',
+      'token rows'
     );
-    expect(tokenRows).toHaveLength(5);
+    expect(tokenRows.length).toBe(5);
 
     // ── baseline: the imported bundle reads identical, live 4/4 ───────────
     const destination = await readDestination();
@@ -928,7 +1078,8 @@ describe('SHR-001', () => {
       change: string,
       affectedIds: readonly string[],
       mutate: () => void,
-      expectDifference: (comparison: ShareLinkComparison) => void
+      expectDifference: (comparison: ShareLinkComparison) => void,
+      beforeRestore?: (comparison: ShareLinkComparison) => Promise<void> | void
     ): Promise<void> {
       try {
         mutate();
@@ -940,6 +1091,9 @@ describe('SHR-001', () => {
         expect(parity.verdict.startsWith('move: not done — ')).toBe(true);
         expect(parity.verdict).toMatch(/share link|share tokens/);
         process.stdout.write(`[SHR-001] ${change} parity ${parity.verdict}\n`);
+        // A comparator-only control runs while the real drift still exists, then
+        // restoration below puts the destination back to the observed baseline.
+        if (beforeRestore !== undefined) await beforeRestore(comparison);
 
         const restored = await (async () => {
           await restoreDestination(affectedIds);
@@ -1006,9 +1160,9 @@ describe('SHR-001', () => {
     };
     const privateRow = source.find((row) => row.is_public === false);
     if (privateRow === undefined) throw new Error('the fixture seeded no private link');
-    const tokenless = d1Rows(
-      persistTo,
-      'SELECT id FROM documents WHERE share_token IS NULL ORDER BY id'
+    const tokenless = destinationRows<{ id: string }>(
+      'SELECT id FROM documents WHERE share_token IS NULL ORDER BY id',
+      'tokenless documents'
     )[0]?.id;
     if (typeof tokenless !== 'string') {
       throw new Error('the fixture seeded no destination document without a token');
@@ -1046,6 +1200,7 @@ describe('SHR-001', () => {
 
     // ② live_state_changed — one live link is made private: live 4/3.
     const privatized = baselineRow(liveRowAt(1).id);
+    let liveStateControl: Record<string, unknown> | undefined;
     await drift(
       'live_state_changed',
       [privatized.id],
@@ -1057,38 +1212,62 @@ describe('SHR-001', () => {
         );
       },
       (comparison) => {
-        expect(comparison.identical).toBe(4);
-        expect(comparison.live).toEqual({ source: 4, destination: 3 });
-        expect(sortedByDocument(comparison.differences)).toEqual(
-          sortedByDocument([
-            {
-              document_id: privatized.id,
-              token: preview(String(privatized.share_token)),
-              change: 'live_state_changed',
-            },
-          ])
+        assertLiveStateDriftDetected(
+          comparison,
+          privatized.id,
+          preview(String(privatized.share_token))
         );
+      },
+      async (comparison) => {
+        // The comparator-only negative control: the REAL drifted PG18 + D1 rows,
+        // compared by a scratch copy of the REAL comparator with ONLY the
+        // live-state mismatch disabled. The registered assertion helper must
+        // reject that comparison, proving this drift case dies with the product
+        // comparison rather than with equal-visibility test inputs.
+        const realSource = await readSource();
+        const realDestination = await readDestination();
+        const blindComparator = await liveStateBlindComparator();
+        try {
+          const blind = blindComparator.compare(realSource, realDestination);
+          expect(
+            blind.matches,
+            'a comparator without the live-state check would call the drifted stores identical'
+          ).toBe(true);
+          let rejected = false;
+          try {
+            assertLiveStateDriftDetected(
+              blind,
+              privatized.id,
+              preview(String(privatized.share_token))
+            );
+          } catch {
+            rejected = true;
+          }
+          expect(
+            rejected,
+            'the registered live-state drift assertion rejects the blind comparison'
+          ).toBe(true);
+          liveStateControl = {
+            comparator:
+              'scratch copy of packages/platform/src/migrate/share-links.ts with the is_public mismatch branch disabled',
+            real: {
+              identical: comparison.identical,
+              live: comparison.live,
+              differences: comparison.differences,
+            },
+            blind: {
+              identical: blind.identical,
+              live: blind.live,
+              differences: blind.differences,
+            },
+            assertion:
+              'assertLiveStateDriftDetected passes the real comparison and throws for the blind one',
+          };
+        } finally {
+          blindComparator.cleanup();
+        }
       }
     );
-
-    // ── negative control: without the live-state check this drift passes ────
-    // The same token on the same document with only is_public flipped: the
-    // naive row pair (live on both sides) compares identical, the real pair
-    // does not.
-    const liveRow = {
-      id: privatized.id,
-      share_token: String(privatized.share_token),
-      is_public: true,
-    };
-    const privateRowCopy = { ...liveRow, is_public: false };
-    const naive = compareShareLinks([liveRow], [liveRow]);
-    expect(
-      naive.matches,
-      'a comparison that ignores is_public would call the changed link identical'
-    ).toBe(true);
-    const real = compareShareLinks([liveRow], [privateRowCopy]);
-    expect(real.matches).toBe(false);
-    expect(real.differences.map((difference) => difference.change)).toEqual(['live_state_changed']);
 
     // ③ other_document — two live links swap tokens on the destination only.
     const swappedA = baselineRow(liveRowAt(2).id);
@@ -1139,7 +1318,8 @@ describe('SHR-001', () => {
       }
     );
 
-    // ④ missing — one destination link's token is cleared; the row stays.
+    // ④ missing — one destination link's token is cleared; the row and its
+    // live state stay exactly as imported.
     const dropped = baselineRow(liveRowAt(0).id);
     await drift(
       'missing',
@@ -1147,18 +1327,23 @@ describe('SHR-001', () => {
       () => {
         d1Write(
           persistTo,
-          `UPDATE documents SET share_token = NULL, is_public = 0 WHERE id = ${sqlText(dropped.id)}`,
-          'clear one destination link'
+          `UPDATE documents SET share_token = NULL WHERE id = ${sqlText(dropped.id)}`,
+          'clear one destination link token only'
         );
       },
       (comparison) => {
         expect(comparison.identical).toBe(4);
         expect(comparison.destination).toBe(4);
         expect(comparison.live).toEqual({ source: 4, destination: 3 });
+        const kept = destinationRows<{ id: string; is_public: number }>(
+          `SELECT id, is_public FROM documents WHERE id = ${sqlText(dropped.id)}`,
+          'the missing-link row'
+        );
+        expect(kept.length, 'the imported document row itself still exists').toBe(1);
         expect(
-          d1Rows(persistTo, `SELECT id FROM documents WHERE id = ${sqlText(dropped.id)}`),
-          'the imported document row itself still exists; only its token was cleared'
-        ).toHaveLength(1);
+          Number(kept[0]?.is_public),
+          'the missing-link row keeps its imported live state'
+        ).toBe(1);
         expect(sortedByDocument(comparison.differences)).toEqual(
           sortedByDocument([
             {
@@ -1203,7 +1388,7 @@ describe('SHR-001', () => {
     );
 
     // ── the private link is never turned live by any of the above ─────────
-    expect((await readDestination()).filter((row) => row.is_public === 1)).toHaveLength(4);
+    expect((await readDestination()).filter((row) => row.is_public === 1).length).toBe(4);
 
     // ── refusals happen before any write, even with the general override ──
     const sourceBeforeRefusals = await sourceTupleDigest();
@@ -1292,6 +1477,9 @@ describe('SHR-001', () => {
       'HOLO_PRIVATE_PG_DATA_DIR must name the run-owned private cluster'
     );
 
+    const noPidDir = join(runDir, 'no-pid-pg');
+    mkdirSync(noPidDir, { recursive: true });
+    writeFileSync(join(noPidDir, 'PG_VERSION'), '18\n', 'utf8');
     expectRefused(
       'a data directory that owns no live postmaster',
       runHolo(
@@ -1299,7 +1487,7 @@ describe('SHR-001', () => {
         fixtureTargetEnv({
           DATABASE_URL: scratchUrl,
           DATABASE_URL_OWNER: scratchUrl,
-          HOLO_PRIVATE_PG_DATA_DIR: join(runDir, 'blobs'),
+          HOLO_PRIVATE_PG_DATA_DIR: noPidDir,
         }),
         30_000
       ),
@@ -1331,7 +1519,7 @@ describe('SHR-001', () => {
         }),
         30_000
       ),
-      'the URL query'
+      'must not carry a query setting'
     );
 
     const pgEnv = fixtureTargetEnv({
@@ -1345,6 +1533,57 @@ describe('SHR-001', () => {
       'PGHOST is also set'
     );
 
+    // A lockfile whose PID is dead: two lines of text are not a live cluster.
+    const staleDir = join(runDir, 'stale-pg');
+    writeFakePostmasterPid(staleDir, 2_147_483_646, Number(new URL(scratchUrl).port));
+    expectRefused(
+      'a stale postmaster.pid',
+      runHolo(
+        ['seed:e2e', '--share-links-fixture', '--json'],
+        fixtureTargetEnv({
+          DATABASE_URL: scratchUrl,
+          DATABASE_URL_OWNER: scratchUrl,
+          HOLO_PRIVATE_PG_DATA_DIR: staleDir,
+        }),
+        30_000
+      ),
+      'stale postmaster.pid'
+    );
+    expect(await sourceTupleDigest(), 'the stale-lockfile refusal wrote no database row').toBe(
+      sourceBeforeRefusals
+    );
+    expect(blobTreeDigest(blobDir), 'the stale-lockfile refusal wrote no blob').toBe(
+      sourceBlobsBeforeRefusals
+    );
+
+    // The URL's port is owned by a real listener, but by this test process — not
+    // by a PostgreSQL postmaster bound to the named data directory.
+    await withLoopbackListener(async (port) => {
+      const wrongDir = join(runDir, 'wrong-listener-pg');
+      writeFakePostmasterPid(wrongDir, process.pid, port);
+      const wrongUrl = new URL(scratchUrl);
+      wrongUrl.port = String(port);
+      expectRefused(
+        'a port owned by another listener',
+        runHolo(
+          ['seed:e2e', '--share-links-fixture', '--json'],
+          fixtureTargetEnv({
+            DATABASE_URL: wrongUrl.toString(),
+            DATABASE_URL_OWNER: wrongUrl.toString(),
+            HOLO_PRIVATE_PG_DATA_DIR: wrongDir,
+          }),
+          30_000
+        ),
+        'not a PostgreSQL 18 postmaster'
+      );
+      expect(await sourceTupleDigest(), 'the wrong-listener refusal wrote no database row').toBe(
+        sourceBeforeRefusals
+      );
+      expect(blobTreeDigest(blobDir), 'the wrong-listener refusal wrote no blob').toBe(
+        sourceBlobsBeforeRefusals
+      );
+    });
+
     // The source itself never moved through any of the refusals.
     expect(await sourceTupleDigest(), 'the source rows are untouched by every refusal').toBe(
       sourceBeforeRefusals
@@ -1352,6 +1591,53 @@ describe('SHR-001', () => {
     expect(blobTreeDigest(blobDir), 'the source blob root is untouched by every refusal').toBe(
       sourceBlobsBeforeRefusals
     );
+
+    // ── deliberate diagnostic failures disclose no token and no credential ──
+    // A rejected `::uuid` statement echoes its input in Postgres's own error;
+    // sanitizing that error must remove the token before anyone sees it.
+    const diagnosticToken = String(sourceBefore[0]?.share_token ?? knownTokens[0]);
+    let rawQueryFailure = '';
+    try {
+      await db().unsafe(`SELECT '${diagnosticToken}'::uuid`);
+    } catch (error) {
+      rawQueryFailure = error instanceof Error ? error.message : String(error);
+    }
+    const rawQueryWouldLeak = rawQueryFailure.includes(diagnosticToken);
+    expect(
+      rawQueryWouldLeak,
+      'the deliberate query failure really carries the value before sanitizing'
+    ).toBe(true);
+    const sanitizedQuery = sanitizedFailure('deliberate query failure', new Error(rawQueryFailure));
+    expect(
+      sanitizedQuery.message.includes(diagnosticToken),
+      'the query diagnostic carries no full share token'
+    ).toBe(false);
+    expect(
+      /postgres(?:ql)?:\/\/[^\s/@]+(?::[^\s/@]*)?@/i.test(sanitizedQuery.message),
+      'the query diagnostic carries no credentialed URL'
+    ).toBe(false);
+
+    // A real child CLI pointed at a credentialed URL on a closed port: its
+    // diagnostics must be sanitized too, not just a successful run's.
+    const credentialUrl = `postgres://${diagnosticToken}:secret@127.0.0.1:1/holocron_test_diag_${RUN}`;
+    const failedChild = spawnSync(HOLO, ['migrate', 'inventory', '--source', credentialUrl], {
+      cwd: REPO_ROOT,
+      env: fixtureTargetEnv(),
+      encoding: 'utf8',
+      timeout: 30_000,
+    });
+    expect(failedChild.status === 0, 'the deliberate child failure really failed').toBe(false);
+    const childDiagnostic = redact(
+      `${failedChild.stdout ?? ''}${failedChild.stderr ?? ''}${failedChild.error?.message ?? ''}`
+    );
+    expect(
+      childDiagnostic.includes(diagnosticToken),
+      'the child diagnostic carries no full share token'
+    ).toBe(false);
+    expect(
+      /postgres(?:ql)?:\/\/[^\s/@]+(?::[^\s/@]*)?@/i.test(childDiagnostic),
+      'the child diagnostic carries no credentialed URL'
+    ).toBe(false);
 
     // ── the default seed is unchanged: 19 live links, no private token ────
     const defaultUrl = await createDatabase(DEFAULT_DB);
@@ -1420,11 +1706,16 @@ describe('SHR-001', () => {
         non_loopback_target: 'refused before writes',
         no_private_cluster_binding: 'refused before writes',
         wrong_private_cluster: 'refused before writes',
+        stale_lockfile:
+          'dead postmaster.pid refused before writes; source rows and blobs unchanged',
+        wrong_listener:
+          'a loopback port owned by a non-postmaster process refused before writes; source rows and blobs unchanged',
         owner_endpoint_mismatch: 'refused before writes',
         query_redirect: 'refused before writes',
         libpq_target: 'refused before writes',
-        live_state_comparison:
-          'a comparison that ignores is_public reports the same-token flipped-state pair identical; compareShareLinks reports live_state_changed',
+        live_state_comparator: liveStateControl ?? null,
+        diagnostics:
+          'a deliberate rejected query and a deliberate failing child disclosed neither a full token nor a credentialed URL',
         default_seed: '19 documents, 19 live share tokens, 0 private',
       },
       governed_policy_receipts:
@@ -1433,9 +1724,19 @@ describe('SHR-001', () => {
     mkdirSync(dirname(evidenceArtifact(FLOW_ID)), { recursive: true });
     writeFileSync(evidenceArtifact(FLOW_ID), `${JSON.stringify(evidence, null, 2)}\n`, 'utf8');
     process.stdout.write(`[SHR-001] evidence → ${evidenceArtifact(FLOW_ID)}\n`);
+    const artifactText = readFileSync(evidenceArtifact(FLOW_ID), 'utf8');
     expect(
-      JSON.parse(readFileSync(evidenceArtifact(FLOW_ID), 'utf8')) as { flow: string }
-    ).toMatchObject({ flow: FLOW_ID, status: 'passed' });
+      artifactText.includes(diagnosticToken),
+      'the written evidence carries no full share token'
+    ).toBe(false);
+    expect(
+      /postgres(?:ql)?:\/\/[^\s/@]+(?::[^\s/@]*)?@/i.test(artifactText),
+      'the written evidence carries no credentialed URL'
+    ).toBe(false);
+    expect(JSON.parse(artifactText) as { flow: string }).toMatchObject({
+      flow: FLOW_ID,
+      status: 'passed',
+    });
   }, 1_800_000);
 });
 

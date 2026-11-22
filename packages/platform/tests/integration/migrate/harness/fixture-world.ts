@@ -73,6 +73,9 @@ export function fixtureWorldChildEnv(options: {
   const env: NodeJS.ProcessEnv = { ...process.env, ...options.extraEnv };
   delete env.HOLO_PRIMARY_ROOT;
   delete env.HOLO_REPO_ROOT;
+  // The migration directory is part of the candidate: an inherited override
+  // could replay another tree's schema under this checkout's CLI.
+  delete env.HOLO_MIGRATIONS_DIR;
   deleteInheritedPgTargets(env);
   env.HOLO_CLI = HOLO_TS;
   // The two seed children below are the only processes that get this, and

@@ -530,6 +530,179 @@ function flowOf(path: string): string {
   return basename(path, '.json');
 }
 
+/** The `-t "…"` selector a registered flow's own run command filters on. */
+function selectorOf(flow: ManifestFlow): string {
+  const match = /-t\s+"([^"]+)"/.exec(flow.run_cmd);
+  if (match?.[1] === undefined) throw new Error(`${flow.id} names no -t selector`);
+  return match[1];
+}
+
+/** A `describe(...)` block's title and body range. */
+type DescribeRegion = { readonly title: string; readonly start: number; readonly end: number };
+
+/** Every top-level `describe('title', …)` block, with its callback body range. */
+function describeRegions(source: string): DescribeRegion[] {
+  const regions: DescribeRegion[] = [];
+  const pattern = /\bdescribe\s*\(\s*(['"])([^'"]+)\1\s*,/g;
+  for (let match = pattern.exec(source); match !== null; match = pattern.exec(source)) {
+    const open = source.indexOf('{', pattern.lastIndex);
+    if (open < 0) continue;
+    regions.push({
+      title: match[2] as string,
+      start: open,
+      end: matchingBrace(source, open),
+    });
+  }
+  return regions;
+}
+
+/** The body of every registered test callback whose own title or describe block names `selector`. */
+function selectorBodies(
+  source: string,
+  selector: string,
+  values: ReadonlyMap<string, string>
+): string[] {
+  const bodies: string[] = [];
+  const regions = describeRegions(source);
+  for (const call of findCalls(source, 'it')) {
+    let title = '';
+    try {
+      title = evaluate(call.args[0]?.trim() ?? '', values);
+    } catch {
+      continue;
+    }
+    const namedByDescribe = regions.some(
+      (region) =>
+        call.start > region.start && call.start < region.end && region.title.includes(selector)
+    );
+    if (!title.includes(selector) && !namedByDescribe) continue;
+    const callback = call.args[1]?.trim() ?? '';
+    const arrow = callback.indexOf('=>');
+    if (arrow < 0) continue;
+    const open = callback.indexOf('{', arrow);
+    if (open < 0) continue;
+    bodies.push(callback.slice(open + 1, matchingBrace(callback, open)));
+  }
+  return bodies;
+}
+
+/** Every `FLOW-…` literal an expression names, directly or as `{ flow: … }`. */
+function flowLiterals(expression: string, values: ReadonlyMap<string, string>): string[] {
+  const text = expression.trim();
+  const direct = values.get(text);
+  if (direct?.startsWith('FLOW-')) return [direct];
+  const single = /^'([^']+)'$/.exec(text)?.[1];
+  if (single?.startsWith('FLOW-')) return [single];
+  if (!text.startsWith('{')) return [];
+  const property = /(?:^|[,{])\s*flow\s*:\s*([^,}]+)/.exec(text)?.[1]?.trim();
+  if (property === undefined) return [];
+  const value = values.get(property) ?? /^'([^']+)'$/.exec(property)?.[1];
+  return value?.startsWith('FLOW-') ? [value] : [];
+}
+
+/** Resolves an `evidenceArtifact(...)`/`flowArtifact(...)` call to a path. */
+function builderPath(
+  expression: string,
+  functions: readonly FunctionShape[],
+  values: ReadonlyMap<string, string>,
+  flow: string,
+  body?: string
+): string | undefined {
+  let text = expression.trim();
+  if (body !== undefined && /^[A-Za-z_$][\w$]*$/.test(text)) {
+    text = localAlias(body, text) ?? text;
+  }
+  const call = /^(evidenceArtifact|flowArtifact)\((.*)\)$/.exec(text);
+  if (call === null) return undefined;
+  const builder = functions.find((candidate) => candidate.name === call[1]);
+  if (builder === undefined) return undefined;
+  const returnExpression = builderReturn(builder.body);
+  if (returnExpression === undefined) return undefined;
+  try {
+    return evaluate(returnExpression, new Map([...values, [builder.params[0] ?? 'flow', flow]]));
+  } catch {
+    return undefined;
+  }
+}
+
+/** True when a declared function reaches a `writeFileSync` through itself or a wrapper. */
+function reachesWrite(
+  writer: FunctionShape,
+  functions: readonly FunctionShape[],
+  depth = 0
+): boolean {
+  if (writer.body.includes('writeFileSync')) return true;
+  if (depth > 3) return false;
+  return functions.some(
+    (callee) =>
+      callee.name !== writer.name &&
+      findCalls(writer.body, callee.name).length > 0 &&
+      reachesWrite(callee, functions, depth + 1)
+  );
+}
+
+/** The artifact path a writer produces for one resolved flow literal. */
+function writerPath(
+  writer: FunctionShape,
+  flow: string,
+  functions: readonly FunctionShape[],
+  values: ReadonlyMap<string, string>,
+  depth = 0
+): string | undefined {
+  if (depth > 3) return undefined;
+  const pathExpression = writePathExpression(writer.body);
+  if (pathExpression !== undefined) {
+    return builderPath(pathExpression, functions, values, flow, writer.body);
+  }
+  for (const callee of functions) {
+    if (
+      callee.name !== writer.name &&
+      reachesWrite(callee, functions) &&
+      findCalls(writer.body, callee.name).length > 0
+    ) {
+      return writerPath(callee, flow, functions, values, depth + 1);
+    }
+  }
+  return undefined;
+}
+
+/**
+ * The artifact write sites reachable from ONE registered selector's own test
+ * callback body, with the exact flow literal and destination path resolved at
+ * that write. A writer bound to another selector's flow cannot satisfy this
+ * selector, which is what a pooled per-file set of filenames misses.
+ */
+function selectorArtifacts(
+  source: string,
+  values: ReadonlyMap<string, string>,
+  selector: string
+): { flow: string; path: string }[] {
+  const functions = functionBodies(source);
+  const found: { flow: string; path: string }[] = [];
+  for (const body of selectorBodies(source, selector, values)) {
+    for (const call of findCalls(body, 'writeFileSync')) {
+      const pathExpression = call.args[0]?.trim() ?? '';
+      const callMatch = /^(evidenceArtifact|flowArtifact)\((.*)\)$/.exec(pathExpression);
+      if (callMatch === null) continue;
+      for (const flow of flowLiterals(callMatch[2] as string, values)) {
+        const path = builderPath(pathExpression, functions, values, flow);
+        if (path !== undefined) found.push({ flow, path });
+      }
+    }
+    for (const writer of functions) {
+      if (!reachesWrite(writer, functions)) continue;
+      for (const call of findCalls(body, writer.name)) {
+        for (const flow of flowLiterals(call.args[0] ?? '', values)) {
+          const path = writerPath(writer, flow, functions, values);
+          if (path !== undefined) found.push({ flow, path });
+        }
+      }
+    }
+  }
+  const unique = new Map(found.map((entry) => [`${entry.flow}\0${entry.path}`, entry]));
+  return [...unique.values()];
+}
+
 /**
  * True when `text` pins the candidate CLI in `builderName`: the assignment is
  * after the inherited spread, the assigned constant resolves to this checkout's
@@ -557,9 +730,16 @@ function pinsCandidateCli(
     helperCall !== undefined &&
     (functionsNow.find((candidate) => candidate.name === helperCall)?.body.includes('/^PG[A-Z]/') ??
       false);
+  const helperClearsMigrations =
+    helperCall !== undefined &&
+    (functionsNow
+      .find((candidate) => candidate.name === helperCall)
+      ?.body.includes('delete env.HOLO_MIGRATIONS_DIR;') ??
+      false);
   return (
     builder.body.includes('delete env.HOLO_PRIMARY_ROOT;') &&
     builder.body.includes('delete env.HOLO_REPO_ROOT;') &&
+    (builder.body.includes('delete env.HOLO_MIGRATIONS_DIR;') || helperClearsMigrations) &&
     (builder.body.includes('/^PG[A-Z]/') || helperClearsPg)
   );
 }
@@ -604,6 +784,116 @@ function cliLaunchPinned(source: string, values: ReadonlyMap<string, string>): b
   });
 }
 
+/** The expression assigned to a local `const`/`let`, scanned to its own semicolon. */
+function declaredExpression(source: string, identifier: string): string | undefined {
+  const pattern = new RegExp(`\\b(?:const|let)\\s+${identifier}\\s*(?::[^=]+)?=\\s*`, 'g');
+  const match = pattern.exec(source);
+  if (match === null) return undefined;
+  let depth = 0;
+  let quote: "'" | '"' | '`' | null = null;
+  for (let index = pattern.lastIndex; index < source.length; index += 1) {
+    const character = source[index] as string;
+    if (quote !== null) {
+      if (character === '\\') index += 1;
+      else if (character === quote) quote = null;
+      continue;
+    }
+    if (character === "'" || character === '"' || character === '`') {
+      quote = character;
+      continue;
+    }
+    if (character === '(' || character === '{' || character === '[') depth += 1;
+    if (character === ')' || character === '}' || character === ']') {
+      if (depth === 0) return source.slice(pattern.lastIndex, index).trim();
+      depth -= 1;
+      continue;
+    }
+    if (character === ';' && depth === 0) {
+      return source.slice(pattern.lastIndex, index).trim();
+    }
+  }
+  return undefined;
+}
+
+/**
+ * True when an environment expression is a builder this checkout pins, an alias
+ * whose declaration is such a builder, or a function parameter whose default or
+ * every call site is pinned. A raw `process.env` is never pinned.
+ */
+function environmentPinned(
+  expression: string,
+  source: string,
+  values: ReadonlyMap<string, string>,
+  callStart: number,
+  functions: readonly FunctionShape[],
+  depth = 0
+): boolean {
+  if (depth > 5) return false;
+  const text = expression.replace(/\s+/g, ' ').trim();
+  if (text === '') return false;
+  const builders = /(candidateCliEnv|fixtureTargetEnv|approvedEnvironment|fixtureWorldChildEnv)\(/;
+  if (builders.test(text)) return true;
+  if (/process[.]env/.test(text)) return false;
+  const identifier = /^([A-Za-z_$][\w$]*)$/.exec(text)?.[1];
+  if (identifier === undefined) {
+    const known = values.get(text);
+    return known !== undefined
+      ? environmentPinned(known, source, values, callStart, functions, depth + 1)
+      : false;
+  }
+  const enclosing = enclosingFunction(functions, callStart);
+  if (enclosing?.params.includes(identifier)) {
+    const defaultExpression = new RegExp(`\\b${identifier}\\s*(?::[^=,]+)?=\\s*([^,)]+)`).exec(
+      enclosing.signature
+    )?.[1];
+    if (
+      defaultExpression !== undefined &&
+      environmentPinned(defaultExpression, source, values, callStart, functions, depth + 1)
+    ) {
+      return true;
+    }
+    const index = enclosing.params.indexOf(identifier);
+    const callers = findCalls(source, enclosing.name).filter(
+      (candidate) =>
+        !/function\s+$/.test(source.slice(Math.max(0, candidate.start - 24), candidate.start))
+    );
+    return (
+      callers.length > 0 &&
+      callers.every((candidate) =>
+        environmentPinned(
+          candidate.args[index] ?? '',
+          source,
+          values,
+          candidate.start,
+          functions,
+          depth + 1
+        )
+      )
+    );
+  }
+  const assignment = declaredExpression(enclosing?.body ?? source, identifier);
+  if (assignment === undefined) return false;
+  return environmentPinned(assignment, source, values, callStart, functions, depth + 1);
+}
+
+/**
+ * Every `runHolo(...)` call whose explicit environment argument is not a
+ * pinned builder or a pinned alias. A call with no second argument uses the
+ * runner's already-verified default and is allowed.
+ */
+function unpinnedRunHoloCalls(source: string, values: ReadonlyMap<string, string>): string[] {
+  const unpinned: string[] = [];
+  const functions = functionBodies(source);
+  for (const call of findCalls(source, 'runHolo')) {
+    const envExpression = call.args[1]?.trim();
+    if (envExpression === undefined) continue;
+    if (!environmentPinned(envExpression, source, values, call.start, functions)) {
+      unpinned.push(envExpression);
+    }
+  }
+  return unpinned;
+}
+
 /** Every `runHolo(...)` call whose second argument is a raw `process.env`. */
 function rawEnvLaunches(source: string): string[] {
   const raw: string[] = [];
@@ -626,12 +916,13 @@ function unpinnedFixtureCalls(source: string): string[] {
 
 /**
  * Every direct launch of the candidate CLI (`execFile`/`spawn` with `HOLO` as
- * the executable) whose options carry a raw environment or an environment the
+ * the executable) whose options omit an environment or hand it a value the
  * file does not build from a pinned builder. The `runHolo` launch is covered by
  * `cliLaunchPinned`; a second, hand-rolled launch must not escape it.
  */
-function unpinnedDirectLaunches(source: string): string[] {
+function unpinnedDirectLaunches(source: string, values: ReadonlyMap<string, string>): string[] {
   const unpinned: string[] = [];
+  const functions = functionBodies(source);
   const launches = [
     ...findCalls(source, 'execFileAsync'),
     ...findCalls(source, 'execFile'),
@@ -642,27 +933,18 @@ function unpinnedDirectLaunches(source: string): string[] {
     const callee = call.args[0]?.trim() ?? '';
     if (!/\bHOLO(_TS|_BIN)?\b/.test(callee)) continue;
     const options = call.args[2]?.trim() ?? '';
-    if (options.includes('process.env')) {
+    if (options === '') {
+      unpinned.push('<no environment>');
+      continue;
+    }
+    const envMatch = /(?:^|[,{])\s*env\s*(?::\s*([^,}]+))?\s*(?=[,}])/.exec(options);
+    if (envMatch === null) {
       unpinned.push(options);
       continue;
     }
-    const envExpression = /\benv:\s*([A-Za-z_$][\w$]*)/.exec(options)?.[1];
-    if (envExpression === undefined) continue;
-    if (envExpression === 'env' || envExpression === 'childEnv') continue;
-    const assignment = source.indexOf(`const ${envExpression} =`);
-    if (assignment < 0) {
-      unpinned.push(options);
-      continue;
-    }
-    const builderText = source.slice(assignment, assignment + 800);
-    if (
-      !builderText.includes('fixtureWorldChildEnv(') &&
-      !builderText.includes('candidateCliEnv(') &&
-      !builderText.includes('fixtureTargetEnv(') &&
-      !builderText.includes('approvedEnvironment(')
-    ) {
-      unpinned.push(options);
-    }
+    const envExpression = envMatch[1]?.trim() ?? 'env';
+    if (environmentPinned(envExpression, source, values, call.start, functions)) continue;
+    unpinned.push(options);
   }
   return unpinned;
 }
@@ -689,20 +971,25 @@ describe('FIX-RH-04 owned flow evidence', () => {
       expect(flow.artifact, `${id} artifact`).toBe(join(REGISTERED_EVIDENCE_ROOT, `${id}.json`));
 
       const file = producerFile(flow);
+      const { source, values } = resolveConstants(file);
       const traced = artifactPaths(file);
       expect(traced.source, `${id} keeps no legacy sprint evidence root`).not.toContain(
         'sprint-04-watch-the-move-and-know-it-worked'
       );
-      const resolvedFlow = traced.paths.map(flowOf);
-      expect(resolvedFlow, `${id} is bound at its own write call`).toContain(id);
       for (const path of traced.paths) {
         expect(path, `${id} writes under the outcome evidence root`).toContain(
           ABSOLUTE_EVIDENCE_ROOT
         );
       }
-      const ownPath = traced.paths.find((path) => flowOf(path) === id);
-      expect(ownPath, `${id} has an executable write site`).toBeDefined();
-      expect(asRegisteredPath(ownPath as string), `${id} registry spelling`).toBe(flow.artifact);
+      expect(traced.paths.map(flowOf), `${id} appears among the file's write sites`).toContain(id);
+      const bound = selectorArtifacts(source, values, selectorOf(flow));
+      expect(
+        bound.map((entry) => entry.flow),
+        `${id} is bound at its own selector's write call`
+      ).toContain(id);
+      const own = bound.find((entry) => entry.flow === id);
+      expect(own, `${id} has an executable write site`).toBeDefined();
+      expect(asRegisteredPath(own?.path as string), `${id} registry spelling`).toBe(flow.artifact);
     }
   });
 
@@ -715,7 +1002,10 @@ describe('FIX-RH-04 owned flow evidence', () => {
       );
       expect(cliLaunchPinned(source, values), `${id} launches the pinned CLI`).toBe(true);
       expect(rawEnvLaunches(source), `${id} never passes a raw process.env`).toEqual([]);
-      expect(unpinnedDirectLaunches(source), `${id} pins every direct CLI launch`).toEqual([]);
+      expect(unpinnedRunHoloCalls(source, values), `${id} pins every runHolo call`).toEqual([]);
+      expect(unpinnedDirectLaunches(source, values), `${id} pins every direct CLI launch`).toEqual(
+        []
+      );
       expect(unpinnedFixtureCalls(source), `${id} pins every fixture-world child`).toEqual([]);
       expect(
         source.includes("resolve(HERE, '../../../../..')"),
@@ -741,8 +1031,21 @@ describe('FIX-RH-04 owned flow evidence', () => {
     expect(counts.run_cmd).toContain('-t "FLOW-MIGR01-counts-side-by-side"');
     expect(mismatch.run_cmd).toContain('-t "FLOW-MIGR01-mismatch-holds"');
 
-    const traced = artifactPaths(producerFile(counts));
-    expect(traced.paths.map(flowOf).sort()).toEqual([counts.id, mismatch.id].sort());
+    const file = producerFile(counts);
+    const { source, values } = resolveConstants(file);
+    for (const flow of [counts, mismatch]) {
+      const bound = selectorArtifacts(source, values, selectorOf(flow));
+      const own = bound.find((entry) => entry.flow === flow.id);
+      expect(own, `${flow.id} resolves at its own selector`).toBeDefined();
+      expect(asRegisteredPath(own?.path as string), `${flow.id} writes its own artifact`).toBe(
+        flow.artifact
+      );
+    }
+    const countsBound = selectorArtifacts(source, values, selectorOf(counts));
+    expect(
+      countsBound.map((entry) => entry.flow),
+      'the counts selector never claims the mismatch flow'
+    ).not.toContain(mismatch.id);
   });
 
   it('FIX-RH-04 rejects a write site whose flow literal is wrong even with the old literal unused', () => {
@@ -801,6 +1104,44 @@ function runHolo(args, env = candidateCliEnv()) {
     expect(pinsCandidateCli(broken, values, 'candidateCliEnv')).toBe(false);
   });
 
+  it('FIX-RH-04 rejects swapped writers between the two counts selectors', () => {
+    const file = join(REPO_ROOT, OWNED_PRODUCERS['FLOW-MIGR01-counts-side-by-side']);
+    const { source, values } = resolveConstants(file);
+    const placeholder = 'recordObservation(FLOW_SWAPPED,';
+    const swapped = source
+      .split('recordObservation(FLOW_COUNTS,')
+      .join(placeholder)
+      .split('recordObservation(FLOW_MISMATCH,')
+      .join('recordObservation(FLOW_COUNTS,')
+      .split(placeholder)
+      .join('recordObservation(FLOW_MISMATCH,');
+    const bound = selectorArtifacts(swapped, values, 'FLOW-MIGR01-counts-side-by-side');
+    expect(bound.map((entry) => entry.flow)).toContain('FLOW-MIGR01-mismatch-holds');
+    expect(bound.map((entry) => entry.flow)).not.toContain('FLOW-MIGR01-counts-side-by-side');
+    const own = bound.find((entry) => entry.flow === 'FLOW-MIGR01-mismatch-holds');
+    expect(own?.path).toBe(join(ABSOLUTE_EVIDENCE_ROOT, 'FLOW-MIGR01-mismatch-holds.json'));
+  });
+
+  it('FIX-RH-04 rejects an unpinned environment alias at a wrapper call site', () => {
+    const source = `
+const AMBIENT_ENV = { ...process.env };
+function launch() {
+  return runHolo(['migrate'], AMBIENT_ENV);
+}
+`;
+    expect(unpinnedRunHoloCalls(source, new Map())).toEqual(['AMBIENT_ENV']);
+  });
+
+  it('FIX-RH-04 rejects a direct CLI launch that omits the environment', () => {
+    const source = `
+const HOLO = join(REPO_ROOT, 'bin', 'holo');
+function launch() {
+  return spawnSync(HOLO, ['migrate']);
+}
+`;
+    expect(unpinnedDirectLaunches(source, new Map())).toEqual(['<no environment>']);
+  });
+
   it('FIX-RH-04 pins the fixture harness the indirect children launch through', () => {
     const file = join(REPO_ROOT, FIXTURE_WORLD);
     const { source, values } = resolveConstants(file);
@@ -812,6 +1153,11 @@ function runHolo(args, env = candidateCliEnv()) {
       'the harness clears overrides'
     ).toBe(true);
     expect(cliLaunchPinned(source, values), 'the harness launches with its pinned env').toBe(true);
+    expect(unpinnedRunHoloCalls(source, values), 'the harness pins every child launch').toEqual([]);
+    expect(
+      unpinnedDirectLaunches(source, values),
+      'the harness pins every direct CLI launch'
+    ).toEqual([]);
     expect(source, 'buildFixtureWorld uses the shared pinned builder').toContain(
       'fixtureWorldChildEnv({'
     );
@@ -836,19 +1182,19 @@ describe('registered flow producers across the outcome', () => {
       artifacts.add(flow.artifact);
 
       const file = producerFile(flow);
-      const traced = artifactPaths(file);
-      const produced = traced.paths.map(flowOf);
-      expect(produced, `${flow.id} producer writes its own flow at the write site`).toContain(
-        flow.id
-      );
-      const ownPath = traced.paths.find((path) => flowOf(path) === flow.id);
-      expect(ownPath, `${flow.id} producer has an executable write site`).toBeDefined();
+      const { source, values } = resolveConstants(file);
+      const bound = selectorArtifacts(source, values, selectorOf(flow));
       expect(
-        asRegisteredPath(ownPath as string),
+        bound.map((entry) => entry.flow),
+        `${flow.id} producer writes its own flow at its selector's write site`
+      ).toContain(flow.id);
+      const own = bound.find((entry) => entry.flow === flow.id);
+      expect(own, `${flow.id} producer has an executable write site`).toBeDefined();
+      expect(
+        asRegisteredPath(own?.path as string),
         `${flow.id} producer matches the registry spelling`
       ).toBe(flow.artifact);
 
-      const { source, values } = resolveConstants(file);
       expect(cliLaunchPinned(source, values), `${flow.id} producer pins the candidate CLI`).toBe(
         true
       );
@@ -856,7 +1202,11 @@ describe('registered flow producers across the outcome', () => {
         []
       );
       expect(
-        unpinnedDirectLaunches(source),
+        unpinnedRunHoloCalls(source, values),
+        `${flow.id} producer pins every runHolo call`
+      ).toEqual([]);
+      expect(
+        unpinnedDirectLaunches(source, values),
         `${flow.id} producer pins every direct CLI launch`
       ).toEqual([]);
     }

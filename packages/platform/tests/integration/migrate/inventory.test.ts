@@ -118,6 +118,9 @@ function candidateCliEnv(overrides: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = { ...process.env, ...overrides };
   delete env.HOLO_PRIMARY_ROOT;
   delete env.HOLO_REPO_ROOT;
+  // Candidate-only replay: an inherited migration directory would run another
+  // tree's schema under this checkout's CLI.
+  delete env.HOLO_MIGRATIONS_DIR;
   for (const name of Object.keys(env)) {
     if (/^PG[A-Z]/.test(name)) delete env[name];
   }
@@ -183,7 +186,13 @@ function movingCounts(stdout: string): Record<MovingLabel, number> {
     if (match?.[1] === undefined) {
       throw new Error(`What will move printed no integer immediately after '${label}': ${line}`);
     }
-    found.set(label, Number(match[1].replace(/,/g, '')));
+    const digits = match[1];
+    // Only a plain integer or correctly grouped thousands is a count. Stripping
+    // every comma first would accept `1,23` or `12,34` as the number they spell.
+    if (!/^\d+$/.test(digits) && !/^\d{1,3}(?:,\d{3})+$/.test(digits)) {
+      throw new Error(`What will move printed a malformed integer for '${label}': ${line}`);
+    }
+    found.set(label, Number(digits.replace(/,/g, '')));
   }
   for (const label of MOVING_LABELS) {
     if (!found.has(label)) throw new Error(`What will move printed no '${label}' row`);
@@ -953,6 +962,12 @@ describe('FIX-RH-04-LOCAL inventory counts', () => {
     expect(() =>
       movingCounts(baselineHuman.stdout.replace(/^\s*documents .*$/m, '  documents — 19'))
     ).toThrow(/no integer immediately after 'documents'/);
+    expect(() =>
+      movingCounts(baselineHuman.stdout.replace(/^\s*documents .*$/m, '  documents 1,23'))
+    ).toThrow(/malformed integer for 'documents'/);
+    expect(() =>
+      movingCounts(baselineHuman.stdout.replace(/^\s*sources .*$/m, '  sources 12,34'))
+    ).toThrow(/malformed integer for 'sources'/);
 
     // ── one file object's bytes are gone: 2 of 3, counts unchanged ────────
     const reader = await openSource(sourceUrl);
@@ -1053,7 +1068,8 @@ describe('FIX-RH-04-LOCAL inventory counts', () => {
           missing_bytes: 'bytes found for 2 of 3, six counts unchanged',
           restored_bytes: 'bytes found for 3 of 3, documents checksum unchanged',
           zero_rows: 'all six labels printed with an explicit 0',
-          malformed_rows: 'omitted and misplaced-count rows both fail the parser',
+          malformed_rows:
+            'omitted, misplaced-count and malformed-grouping rows (1,23 / 12,34) all fail the parser',
         },
       })}\n`
     );

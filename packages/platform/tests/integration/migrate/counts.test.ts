@@ -306,6 +306,9 @@ function candidateCliEnv(overrides: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = { ...process.env, ...overrides };
   delete env.HOLO_PRIMARY_ROOT;
   delete env.HOLO_REPO_ROOT;
+  // Candidate-only replay: an inherited migration directory would run another
+  // tree's schema under this checkout's CLI.
+  delete env.HOLO_MIGRATIONS_DIR;
   for (const name of Object.keys(env)) {
     if (/^PG[A-Z]/.test(name)) delete env[name];
   }
@@ -1053,8 +1056,18 @@ describe('FLOW-MIGR01-counts-side-by-side', () => {
 
       try {
         const privJson = await runHolo([...parityArgs, '--json'], withKey, PARITY_TIMEOUT_MS);
-        expect(privJson.status, `holo migrate parity --json stderr:\n${privJson.stderr}`).toBe(1);
+        // VALUE-FREE leak gate: a leak is reported as a boolean failure BEFORE any
+        // captured stream is parsed, printed, serialized or placed in a message.
+        const jsonStdoutLeaked = privJson.stdout.includes(token);
+        const jsonStderrLeaked = privJson.stderr.includes(token);
+        expect(jsonStdoutLeaked, 'full share token leaked in parity JSON output').toBe(false);
+        expect(jsonStderrLeaked, 'full share token leaked in parity JSON stderr').toBe(false);
+        expect(privJson.status, 'holo migrate parity --json must exit 1').toBe(1);
         const privDocument = JSON.parse(privJson.stdout) as typeof document;
+        const parsedJsonLeaked = JSON.stringify(privDocument).includes(token);
+        expect(parsedJsonLeaked, 'full share token leaked in the parsed parity payload').toBe(
+          false
+        );
         expect(privDocument.move).toBe('not done');
         expect(privDocument.share_links.matches).toBe(false);
         expect(privDocument.share_links.differences).toHaveLength(1);
@@ -1066,6 +1079,10 @@ describe('FLOW-MIGR01-counts-side-by-side', () => {
         expect(privCounts).toMatchObject({ source: 200, destination: 200, same: true });
 
         const priv = await runHolo(parityArgs, withKey, PARITY_TIMEOUT_MS);
+        const stdoutLeaked = priv.stdout.includes(token);
+        const stderrLeaked = priv.stderr.includes(token);
+        expect(stdoutLeaked, 'full share token leaked in parity output').toBe(false);
+        expect(stderrLeaked, 'full share token leaked in parity stderr').toBe(false);
         const privWords = `holo migrate parity exited ${String(priv.status)}; stderr:\n${priv.stderr}`;
         expect(priv.status, privWords).toBe(1);
         expect(priv.stdout, privWords).toMatch(/^share tokens\s{2,}(\d+)\s{2,}\1\s{2,}differs/m);
@@ -1076,7 +1093,6 @@ describe('FLOW-MIGR01-counts-side-by-side', () => {
         expect(changed[0], privWords).toContain(shared);
         expect(changed[0], privWords).toContain(preview);
         expect(changed[0], privWords).toContain('live on one side and private on the other');
-        expect(priv.stdout, privWords).not.toContain(token);
         expect(priv.stdout, privWords).not.toMatch(/^documents\s{2,}200\s{2,}200\s{2,}differs$/m);
         expect(priv.stdout.trimEnd().split('\n').at(-1), privWords).toBe(
           'move: not done — 1 share link changed (listed above)'
@@ -1362,6 +1378,7 @@ describe('FIX-RH-04 local CLI pinning', () => {
         HOLO_CLI: '/nonexistent/parent/packages/platform/src/cli/holo.ts',
         HOLO_PRIMARY_ROOT: '/nonexistent/parent-primary',
         HOLO_REPO_ROOT: '/nonexistent/parent-repo',
+        HOLO_MIGRATIONS_DIR: '/nonexistent/parent-migrations',
         PGDATABASE: 'holocron',
       };
       const fixtureEnv = (() => {
@@ -1384,6 +1401,10 @@ describe('FIX-RH-04 local CLI pinning', () => {
       expect(fixtureEnv.HOLO_CLI, 'the fixture builder pins the candidate CLI').toBe(HOLO_TS);
       expect(fixtureEnv.HOLO_PRIMARY_ROOT).toBeUndefined();
       expect(fixtureEnv.HOLO_REPO_ROOT).toBeUndefined();
+      expect(
+        fixtureEnv.HOLO_MIGRATIONS_DIR,
+        'the fixture builder drops the migration override'
+      ).toBeUndefined();
       expect(fixtureEnv.PGDATABASE).toBeUndefined();
       const indirect = spawnSync(HOLO, ['migrate', 'parity'], {
         cwd: REPO_ROOT,

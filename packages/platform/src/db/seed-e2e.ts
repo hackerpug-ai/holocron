@@ -12,9 +12,11 @@
  * Idempotent under --reset (truncate the seed-owned tables then re-insert).
  */
 
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, statSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { basename, join, resolve, sep } from 'node:path';
 import { upsertFileObject } from '../blob/file-objects';
 import { BlobStore, defaultBlobRoot } from '../blob/store';
 import { writeDocumentCorpus } from '../etl/corpus-write';
@@ -474,36 +476,141 @@ function parseShareLinksFixtureTarget(
     throw new Error(`${sentence}; '${parsed.protocol}' is not a PostgreSQL URL`);
   }
   if (parsed.search !== '') {
+    // VALUE-FREE: the query itself may name a host, a service or a credential,
+    // and this message is printed to the operator and captured in test output.
     throw new Error(
-      `${sentence}; the URL query '${parsed.search}' is not allowed — a query setting can redirect the connection`
+      `${sentence}; the URL must not carry a query setting — a query can redirect the connection`
     );
   }
   if (parsed.hash !== '') {
-    throw new Error(`${sentence}; the URL fragment '${parsed.hash}' is not allowed`);
+    throw new Error(`${sentence}; the URL must not carry a fragment`);
   }
   const host = parsed.hostname.trim().toLowerCase();
   if (!SHARE_LINKS_FIXTURE_LOOPBACK_HOSTS.has(host)) {
-    throw new Error(`${sentence}; host '${host || '<none>'}' is not loopback`);
+    throw new Error(`${sentence}; the URL host must be localhost or 127.0.0.1`);
   }
   const port = parsed.port;
   if (!/^\d+$/.test(port) || Number(port) < 1 || Number(port) > 65_535) {
-    throw new Error(
-      `${sentence}; the URL must name the private cluster's port explicitly (got '${port || '<none>'}')`
-    );
+    throw new Error(`${sentence}; the URL must name the private cluster's port explicitly`);
   }
   const database = databaseNameFromUrl(databaseUrl);
   if (!/^holocron_test[a-z0-9_]*$/.test(database)) {
-    throw new Error(`${sentence}; database '${database || '<none>'}' is not holocron_test*`);
+    throw new Error(`${sentence}; the database name must start with holocron_test`);
   }
   return { protocol: parsed.protocol, host, port, database };
+}
+
+/**
+ * True when a process exists. `EPERM` means it exists but belongs to another
+ * user, which is still alive; `ESRCH` is the only "gone" answer.
+ */
+function shareLinksFixturePidAlive(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === 'EPERM';
+  }
+}
+
+/** The full command line of one live process, or null when it cannot be read. */
+function shareLinksFixtureProcessCommand(pid: number): string | null {
+  try {
+    const answer = execFileSync('ps', ['-p', String(pid), '-o', 'command='], {
+      encoding: 'utf8',
+      timeout: 5_000,
+    });
+    return answer.trim() === '' ? null : answer.trim();
+  } catch {
+    return null;
+  }
+}
+
+/** The working directory one live process was started in, or null. */
+function shareLinksFixtureProcessCwd(pid: number): string | null {
+  try {
+    const answer = execFileSync('lsof', ['-nP', '-a', '-p', String(pid), '-d', 'cwd', '-Fn'], {
+      encoding: 'utf8',
+      timeout: 5_000,
+    });
+    const line = answer
+      .split('\n')
+      .map((entry) => entry.trim())
+      .find((entry) => entry.startsWith('n/'));
+    return line === undefined ? null : line.slice(1);
+  } catch {
+    return null;
+  }
+}
+
+/** True only when the exact PID owns a TCP LISTEN socket on the exact port. */
+function shareLinksFixtureProcessListensOn(pid: number, port: string): boolean {
+  try {
+    const answer = execFileSync(
+      'lsof',
+      ['-nP', '-a', '-p', String(pid), `-iTCP:${port}`, '-sTCP:LISTEN'],
+      { encoding: 'utf8', timeout: 5_000 }
+    );
+    return answer
+      .split('\n')
+      .slice(1)
+      .some((line) => line.trim() !== '');
+  } catch {
+    return false;
+  }
+}
+
+/** The canonical path of an existing directory, or null when it cannot be read. */
+function shareLinksFixtureCanonical(path: string): string | null {
+  try {
+    return realpathSync(path);
+  } catch {
+    return null;
+  }
+}
+
+/** True when two existing paths name the same directory after symlinks resolve. */
+function shareLinksFixtureSameDirectory(left: string, right: string): boolean {
+  const a = shareLinksFixtureCanonical(left);
+  const b = shareLinksFixtureCanonical(right);
+  return a !== null && b !== null && a === b;
+}
+
+/**
+ * The provenance check: the cluster must live inside this run's ephemeral
+ * temporary directory, never under an operator's persistent data path.
+ *
+ * A cluster under `/tmp` (or the platform temp root) is a cluster a test run
+ * created and will delete. Together with the PID, command-line and listener
+ * checks below, that is what makes the data directory the run's own.
+ */
+function assertShareLinksFixtureEphemeral(dataDir: string, sentence: string): void {
+  const root = shareLinksFixtureCanonical(tmpdir());
+  const canonical = shareLinksFixtureCanonical(dataDir);
+  if (
+    root === null ||
+    canonical === null ||
+    (canonical !== root && !canonical.startsWith(`${root}${sep}`))
+  ) {
+    throw new Error(
+      `${sentence}; the cluster's data directory must live under this run's ephemeral temp directory`
+    );
+  }
 }
 
 /**
  * Bind the URL to the run-owned cluster through `HOLO_PRIVATE_PG_DATA_DIR`.
  *
  * A matching database name on any loopback port is still some other cluster's
- * database. The named data directory must be the one whose LIVE postmaster owns
- * the URL's port, so a stray local Postgres can never be truncated by mistake.
+ * database, and a lockfile is only two lines of text. Before any connection the
+ * guard proves ALL of:
+ *
+ * - the data directory is inside this run's ephemeral temp root;
+ * - the directory carries `PG_VERSION` = 18 and a `postmaster.pid`;
+ * - the PID in that file is alive AND is a running PostgreSQL `postgres`
+ *   process whose `-D` (or cwd) is that exact canonical directory;
+ * - that exact PID owns the TCP LISTEN socket on the URL's exact port, so a
+ *   stale lockfile or a reused port belonging to another listener is refused.
  */
 function assertShareLinksFixtureOwnership(
   target: ShareLinksFixtureTarget,
@@ -518,25 +625,67 @@ function assertShareLinksFixtureOwnership(
   }
   const dataDir = resolve(raw.trim());
   if (!existsSync(dataDir) || !statSync(dataDir).isDirectory()) {
-    throw new Error(`${sentence}; HOLO_PRIVATE_PG_DATA_DIR '${raw}' is not a directory`);
+    throw new Error(`${sentence}; the HOLO_PRIVATE_PG_DATA_DIR directory does not exist`);
   }
+  assertShareLinksFixtureEphemeral(dataDir, sentence);
+
+  const versionFile = join(dataDir, 'PG_VERSION');
+  if (!existsSync(versionFile) || readFileSync(versionFile, 'utf8').trim() !== '18') {
+    throw new Error(
+      `${sentence}; the HOLO_PRIVATE_PG_DATA_DIR directory is not a PostgreSQL 18 cluster`
+    );
+  }
+
   const pidFile = join(dataDir, 'postmaster.pid');
   if (!existsSync(pidFile)) {
     throw new Error(
-      `${sentence}; the cluster at '${dataDir}' is not running (no postmaster.pid), so it cannot own port ${target.port}`
+      `${sentence}; the cluster named by HOLO_PRIVATE_PG_DATA_DIR is not running (no postmaster.pid), so it cannot own the URL's port`
     );
   }
   const lines = readFileSync(pidFile, 'utf8').split('\n');
-  const pidPort = (lines[3] ?? '').trim();
+  const pid = Number((lines[0] ?? '').trim());
   const pidDataDir = (lines[1] ?? '').trim();
-  if (pidPort !== target.port) {
+  const pidPort = (lines[3] ?? '').trim();
+  if (!Number.isInteger(pid) || pid <= 0) {
+    throw new Error(`${sentence}; postmaster.pid names no valid process id`);
+  }
+  if (!shareLinksFixturePidAlive(pid)) {
     throw new Error(
-      `${sentence}; the cluster at '${dataDir}' listens on port '${pidPort || '<none>'}', not ${target.port}`
+      `${sentence}; the cluster named by HOLO_PRIVATE_PG_DATA_DIR has a stale postmaster.pid (its process is not running)`
     );
   }
-  if (pidDataDir !== '' && resolve(pidDataDir) !== dataDir) {
+  if (pidDataDir === '' || !shareLinksFixtureSameDirectory(pidDataDir, dataDir)) {
+    throw new Error(`${sentence}; postmaster.pid names a different data directory`);
+  }
+
+  const command = shareLinksFixtureProcessCommand(pid);
+  if (command === null) {
     throw new Error(
-      `${sentence}; postmaster.pid names data directory '${pidDataDir}', not '${dataDir}'`
+      `${sentence}; the process named by postmaster.pid cannot be read, so its ownership cannot be proven`
+    );
+  }
+  const argv = command.split(/\s+/).filter((token) => token !== '');
+  const program = basename(argv[0] ?? '');
+  const dataFlag = argv.indexOf('-D');
+  const commandDataDir = dataFlag >= 0 ? argv[dataFlag + 1] : undefined;
+  const commandCwd = commandDataDir === undefined ? shareLinksFixtureProcessCwd(pid) : null;
+  const bindsThisDirectory =
+    commandDataDir !== undefined
+      ? shareLinksFixtureSameDirectory(commandDataDir, dataDir)
+      : commandCwd !== null && shareLinksFixtureSameDirectory(commandCwd, dataDir);
+  if (program !== 'postgres' || !bindsThisDirectory) {
+    throw new Error(
+      `${sentence}; the process named by postmaster.pid is not a PostgreSQL 18 postmaster bound to this data directory`
+    );
+  }
+  if (pidPort !== target.port) {
+    throw new Error(
+      `${sentence}; the cluster named by HOLO_PRIVATE_PG_DATA_DIR listens on a different port`
+    );
+  }
+  if (!shareLinksFixtureProcessListensOn(pid, target.port)) {
+    throw new Error(
+      `${sentence}; the process named by postmaster.pid does not own a TCP listener on the URL's port`
     );
   }
 }
@@ -575,7 +724,7 @@ export function assertShareLinksFixtureTarget(
       owner.database !== target.database
     ) {
       throw new Error(
-        `${sentence}; DATABASE_URL_OWNER names ${owner.host}:${owner.port}/${owner.database}, not the full endpoint ${target.host}:${target.port}/${target.database}`
+        `${sentence}; DATABASE_URL_OWNER names a different full endpoint than DATABASE_URL`
       );
     }
   }
