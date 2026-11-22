@@ -45,9 +45,9 @@
  *     -t "FLOW-MIGR01-counts-side-by-side"
  */
 import { execFile, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -55,6 +55,7 @@ import {
   SEARCH_CORPUS_DOCUMENTS,
   SEARCH_CORPUS_PUBLIC_NS,
 } from '../../../src/db/fixtures/search-corpus.ts';
+import { PRODUCTION_REFUSAL } from '../../../src/migrate/destination.ts';
 import { refreshStoredToken, storedWranglerToken } from '../../../src/migrate/load/cf-api.ts';
 import { openSource } from '../../../src/migrate/source.ts';
 import { requirePlatformIt } from '../helpers/require-platform-it.ts';
@@ -68,8 +69,18 @@ const execFileAsync = promisify(execFile);
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(HERE, '../../../../..');
 
+/**
+ * FIX-RH-04B — the outcome's evidence root, and the candidate CLI entrypoint.
+ *
+ * Both are derived from this file, never from the working directory or an
+ * inherited override, and the CLI is pinned in every child environment below so
+ * an inherited `HOLO_CLI` cannot run a different checkout's CLI.
+ */
+const EVIDENCE_ROOT = join(REPO_ROOT, '.tmp', 'oc-move-known-worked', 'e2e-evidence');
+const HOLO_TS = join(REPO_ROOT, 'packages/platform/src/cli/holo.ts');
+
 /** The operator CLI, run exactly as the operator runs it. */
-const HOLO = join(REPO_ROOT, 'bin', 'holo');
+const HOLO = join(REPO_ROOT, 'bin/holo');
 
 /** The pinned wrangler the workspace installs — the same one the product uses. */
 const WRANGLER = join(REPO_ROOT, 'node_modules', '.bin', 'wrangler');
@@ -278,9 +289,36 @@ type HoloRun = {
   readonly stderr: string;
 };
 
+/**
+ * The only environment any `bin/holo` child gets.
+ *
+ * `HOLO_CLI` is assigned AFTER the inherited values are spread, so a stale
+ * `HOLO_CLI` cannot run another checkout's CLI through this one's wrapper.
+ * `HOLO_PRIMARY_ROOT` and `HOLO_REPO_ROOT` are removed so the wrapper cannot be
+ * sent looking for a primary checkout, and the libpq target variables are
+ * removed so a URL this flow passes is the target Postgres really opens.
+ */
+function candidateCliEnv(overrides: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv {
+  const env: NodeJS.ProcessEnv = { ...process.env, ...overrides };
+  delete env.HOLO_PRIMARY_ROOT;
+  delete env.HOLO_REPO_ROOT;
+  delete env.PGHOST;
+  delete env.PGPORT;
+  delete env.PGDATABASE;
+  delete env.PGSERVICE;
+  delete env.PGSERVICEFILE;
+  env.HOLO_CLI = HOLO_TS;
+  return env;
+}
+
+/** The one place a flow's registered evidence path is computed. */
+function evidenceArtifact(flow: string): string {
+  return join(EVIDENCE_ROOT, `${flow}.json`);
+}
+
 async function runHolo(
   args: readonly string[],
-  env: NodeJS.ProcessEnv,
+  env: NodeJS.ProcessEnv = candidateCliEnv(),
   timeoutMs: number = CLI_TIMEOUT_MS
 ): Promise<HoloRun> {
   let childEnv = env;
@@ -332,7 +370,7 @@ function redact(text: string, secrets: readonly string[]): string {
 
 /** The migrate subcommand names this tree registers, read from the group's own usage. */
 async function registeredSubcommands(): Promise<readonly string[]> {
-  const group = await runHolo(['migrate'], { ...process.env });
+  const group = await runHolo(['migrate'], candidateCliEnv());
   const names: string[] = [];
   for (const line of group.stderr.split('\n')) {
     const match = /^ {2}([a-z][a-z-]*) — /.exec(line);
@@ -591,12 +629,12 @@ function destinationCounts(stack: Stack): StoreCounts {
 }
 
 /**
- * The sprint and the two flows this file's artifacts belong to.
+ * The two flows this file's artifacts belong to.
  *
- * Each artifact lives at the path `human-flows.json` declares, so the gate runner
- * sees that this run observed something before it writes its own receipt.
+ * Each artifact lives at the path `human-flows.json` declares — under the
+ * OUTCOME's evidence root, not a sprint directory — so the gate runner sees
+ * that this run observed something before it writes its own receipt.
  */
-const SPRINT_ID = 'sprint-04-watch-the-move-and-know-it-worked';
 const FLOW_COUNTS = 'FLOW-MIGR01-counts-side-by-side';
 const FLOW_MISMATCH = 'FLOW-MIGR01-mismatch-holds';
 
@@ -613,7 +651,7 @@ type FlowObservation = {
 
 /** Write the declared artifact: what this run saw, and when. No key ever reaches it. */
 function writeArtifact(flow: string, observation: FlowObservation): void {
-  const path = join(REPO_ROOT, '.tmp', SPRINT_ID, 'e2e-evidence', `${flow}.json`);
+  const path = evidenceArtifact(flow);
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, `${JSON.stringify(observation, null, 2)}\n`, 'utf8');
 }
@@ -652,12 +690,11 @@ function approvedEnvironment(runDir: string, key: string, databaseUrl: string): 
     join(home, 'known-answers-approval.txt'),
     `q01: ${row.query} -> ${row.document}\napproved by owner 2026-11-12\n`
   );
-  return {
-    ...process.env,
+  return candidateCliEnv({
     HOME: home,
     HOLO_ARCHIVE_KEY: key,
     DATABASE_URL: databaseUrl,
-  };
+  });
 }
 
 /** Make the fixture snapshot with the real runner, and refuse when it does not answer. */
@@ -674,7 +711,7 @@ async function makeSnapshot(runDir: string, world: FixtureWorld): Promise<void> 
       snapshotPath(runDir),
       '--json',
     ],
-    { ...process.env },
+    { ...candidateCliEnv() },
     REHEARSE_TIMEOUT_MS
   );
   if (made.status !== 0) {
@@ -690,7 +727,7 @@ async function makeSnapshot(runDir: string, world: FixtureWorld): Promise<void> 
 async function emptyArchive(): Promise<void> {
   const reset = await runHolo(
     ['migrate', 'reset', '--env', ENV],
-    { ...process.env },
+    candidateCliEnv(),
     RESET_TIMEOUT_MS
   );
   if (reset.status !== 0) {
@@ -719,7 +756,7 @@ async function rehearseFixture(runDir: string, databaseUrl: string): Promise<voi
       '--env',
       ENV,
     ],
-    { ...process.env },
+    candidateCliEnv(),
     REHEARSE_TIMEOUT_MS
   );
   if (rehearsed.status !== 0) {
@@ -734,10 +771,10 @@ async function rehearseFixture(runDir: string, databaseUrl: string): Promise<voi
   const deadline = Date.now() + VECTORS_TIMEOUT_MS;
   let vectors = '';
   while (Date.now() < deadline) {
-    const poll = await runHolo(['migrate', 'vectors', '--env', ENV], {
-      ...process.env,
-      DATABASE_URL: databaseUrl,
-    });
+    const poll = await runHolo(
+      ['migrate', 'vectors', '--env', ENV],
+      candidateCliEnv({ DATABASE_URL: databaseUrl })
+    );
     vectors = `${poll.stdout}\n${poll.stderr}`;
     if (poll.status === 0 && vectors.includes('missing 0, extra 0')) return;
     await new Promise((wake) => setTimeout(wake, VECTORS_POLL_MS));
@@ -775,7 +812,7 @@ describe('FLOW-MIGR01-counts-side-by-side', () => {
         '--env',
         ENV,
       ],
-      { ...process.env }
+      candidateCliEnv()
     );
     if (issued.status !== 0)
       throw new Error(`holo clients issue did not answer: ${issued.stderr.trim()}`);
@@ -784,9 +821,10 @@ describe('FLOW-MIGR01-counts-side-by-side', () => {
 
   afterAll(async () => {
     if (key !== '') {
-      await runHolo(['clients', 'revoke', `migrate-${String(process.pid)}`, '--env', ENV], {
-        ...process.env,
-      });
+      await runHolo(
+        ['clients', 'revoke', `migrate-${String(process.pid)}`, '--env', ENV],
+        candidateCliEnv()
+      );
     }
     if (world !== null) await world.stop();
     if (runDir !== '') rmSync(runDir, { recursive: true, force: true });
@@ -1106,7 +1144,7 @@ describe('FLOW-MIGR01-mismatch-holds', () => {
         '--env',
         ENV,
       ],
-      { ...process.env }
+      candidateCliEnv()
     );
     if (issued.status !== 0)
       throw new Error(`holo clients issue did not answer: ${issued.stderr.trim()}`);
@@ -1123,9 +1161,7 @@ describe('FLOW-MIGR01-mismatch-holds', () => {
     if (key !== '') {
       await runHolo(
         ['clients', 'revoke', `migrate-mismatch-${String(process.pid)}`, '--env', ENV],
-        {
-          ...process.env,
-        }
+        candidateCliEnv()
       );
     }
     if (world !== null) await world.stop();
@@ -1218,7 +1254,7 @@ describe('FLOW-MIGR01-mismatch-holds', () => {
             '--env',
             ENV,
           ],
-          { ...process.env },
+          candidateCliEnv(),
           REHEARSE_TIMEOUT_MS
         );
         const againWords = `holo migrate rehearse exited ${String(
@@ -1259,4 +1295,59 @@ describe('FLOW-MIGR01-mismatch-holds', () => {
       recordObservation(FLOW_MISMATCH, observation);
     }
   }, 2_400_000);
+});
+
+describe('FIX-RH-04 local CLI pinning', () => {
+  /**
+   * FIX-RH-04-LOCAL — no hosted service is touched.
+   *
+   * It reads the outcome registry, proves both counts flows resolve to the
+   * outcome's evidence root (distinct files), and launches the candidate CLI
+   * with deliberately poisoned inherited settings. The refusal is the migrate
+   * group's own pre-network sentence and exit 2 — not the wrapper's exit 127 —
+   * which is what proves `HOLO_CLI` was pinned after the inherited values were
+   * applied.
+   */
+  it(
+    'FIX-RH-04-LOCAL pins the candidate CLI and the two registered counts writers',
+    async () => {
+      const manifest = JSON.parse(
+        readFileSync(
+          join(REPO_ROOT, '.spec/outcomes/oc-move-known-worked/human-flows.json'),
+          'utf8'
+        )
+      ) as {
+        flows: Array<{ id: string; test: string; artifact: string; run_cmd: string }>;
+      };
+      for (const flow of [FLOW_COUNTS, FLOW_MISMATCH]) {
+        const entry = manifest.flows.find((candidate) => candidate.id === flow);
+        expect(entry, `${flow} is not registered`).toBeDefined();
+        expect(entry?.test).toBe('packages/platform/tests/integration/migrate/counts.test.ts');
+        expect(entry?.artifact).toBe(relative(REPO_ROOT, evidenceArtifact(flow)));
+        expect(entry?.run_cmd).toContain(`-t "${flow}"`);
+      }
+      expect(evidenceArtifact(FLOW_COUNTS)).not.toBe(evidenceArtifact(FLOW_MISMATCH));
+      expect(evidenceArtifact(FLOW_COUNTS)).toBe(
+        join(REPO_ROOT, '.tmp', 'oc-move-known-worked', 'e2e-evidence', `${FLOW_COUNTS}.json`)
+      );
+      expect(existsSync(HOLO_TS), `the candidate CLI is missing at ${HOLO_TS}`).toBe(true);
+
+      const pinned = candidateCliEnv({
+        HOLO_CLI: '/nonexistent/other/packages/platform/src/cli/holo.ts',
+        HOLO_PRIMARY_ROOT: '/nonexistent/primary',
+        HOLO_REPO_ROOT: '/nonexistent/repo',
+        PGDATABASE: 'holocron',
+      });
+      expect(pinned.HOLO_CLI).toBe(HOLO_TS);
+      expect(pinned.HOLO_PRIMARY_ROOT).toBeUndefined();
+      expect(pinned.HOLO_REPO_ROOT).toBeUndefined();
+      expect(pinned.PGDATABASE).toBeUndefined();
+
+      const refusal = await runHolo(['migrate', 'parity'], pinned, CLI_TIMEOUT_MS);
+      expect(refusal.status, `a pre-network refusal exits 2, not 127`).toBe(2);
+      expect(refusal.stderr).toContain(PRODUCTION_REFUSAL);
+      expect(`${refusal.stdout}${refusal.stderr}`).not.toContain('platform CLI not found');
+    },
+    CLI_TIMEOUT_MS + 30_000
+  );
 });

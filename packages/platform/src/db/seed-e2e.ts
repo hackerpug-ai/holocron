@@ -379,6 +379,175 @@ export const E2E_REVOKED_DOCUMENT = {
 export const E2E_DOCUMENT_COUNT = E2E_DOCUMENT_CATEGORIES.length + 2;
 
 /**
+ * FIX-RH-04B — the share-link transfer fixture.
+ *
+ * This mode exists for the SHR-001 transfer proof and for nothing else: five
+ * documents carry a token — four public, one private that keeps its token (the
+ * device's `unshare_document` writes NULL, so a private row that still holds a
+ * token is the state the parity check must be able to see) — and one document
+ * carries none, so the destination-only `not_on_source` drift has a real row to
+ * attach a token to. Tokens are distinct by construction and never equal to a
+ * document id: a difference prints the document id in full, so a token equal to
+ * its id would leak through the one field that must stay clear of it.
+ */
+export const SHARE_LINKS_FIXTURE_DOCUMENTS = [
+  {
+    n: 1,
+    title: 'Share fixture: live link one',
+    content: 'Share-link transfer fixture document one.',
+    token: 'shr001-fixture-link-1',
+    live: true,
+  },
+  {
+    n: 2,
+    title: 'Share fixture: live link two',
+    content: 'Share-link transfer fixture document two.',
+    token: 'shr001-fixture-link-2',
+    live: true,
+  },
+  {
+    n: 3,
+    title: 'Share fixture: live link three',
+    content: 'Share-link transfer fixture document three.',
+    token: 'shr001-fixture-link-3',
+    live: true,
+  },
+  {
+    n: 4,
+    title: 'Share fixture: live link four',
+    content: 'Share-link transfer fixture document four.',
+    token: 'shr001-fixture-link-4',
+    live: true,
+  },
+  {
+    n: 5,
+    title: 'Share fixture: private link',
+    content: 'Share-link transfer fixture document five, kept private while it holds its link.',
+    token: 'shr001-fixture-link-private',
+    live: false,
+  },
+  {
+    n: 6,
+    title: 'Share fixture: no link',
+    content: 'Share-link transfer fixture document six, which carries no link.',
+    token: null,
+    live: true,
+  },
+] as const;
+
+/** The loopback hosts the share-link fixture may write to, and no other host. */
+const SHARE_LINKS_FIXTURE_LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1']);
+
+/**
+ * Environment names that would make the fixture's connection target ambiguous.
+ *
+ * A libpq variable can redirect a connection without changing `DATABASE_URL`,
+ * so the fixture refuses a run that also sets one: the guard is only worth
+ * anything if the URL it reads is the URL Postgres would really open.
+ */
+const SHARE_LINKS_FIXTURE_AMBIENT_TARGET_VARS = [
+  'PGHOST',
+  'PGPORT',
+  'PGDATABASE',
+  'PGSERVICE',
+  'PGSERVICEFILE',
+] as const;
+
+/**
+ * FIX-RH-04B — refuse any share-link fixture target except a test database on
+ * the private loopback cluster.
+ *
+ * Deliberately separate from `assertSeedTargetAllowed`: that guard allows
+ * `holocron_nonprod` and honours `HOLO_ALLOW_PROD_SEED`, while this mode must
+ * refuse both. Nothing about the mode is a general seed path, so no override
+ * widens it. Runs before provision, migration, reset, connection or blob write.
+ */
+export function assertShareLinksFixtureTarget(
+  databaseUrl: string,
+  env: NodeJS.ProcessEnv = process.env
+): void {
+  const sentence =
+    'seed:e2e --share-links-fixture writes only to a holocron_test* database on localhost or 127.0.0.1';
+  let parsed: URL;
+  try {
+    parsed = new URL(databaseUrl);
+  } catch {
+    throw new Error(`${sentence}; the database URL cannot be read`);
+  }
+  if (parsed.protocol !== 'postgres:' && parsed.protocol !== 'postgresql:') {
+    throw new Error(`${sentence}; '${parsed.protocol}' is not a PostgreSQL URL`);
+  }
+  const host = parsed.hostname.trim().toLowerCase();
+  if (!SHARE_LINKS_FIXTURE_LOOPBACK_HOSTS.has(host)) {
+    throw new Error(`${sentence}; host '${host || '<none>'}' is not loopback`);
+  }
+  const database = databaseNameFromUrl(databaseUrl);
+  if (!/^holocron_test[a-z0-9_]*$/.test(database)) {
+    throw new Error(`${sentence}; database '${database || '<none>'}' is not holocron_test*`);
+  }
+  for (const name of SHARE_LINKS_FIXTURE_AMBIENT_TARGET_VARS) {
+    const value = env[name];
+    if (value !== undefined && value !== '') {
+      throw new Error(
+        `${sentence}; ${name} is also set, so the connection target would be ambiguous — pass the target as DATABASE_URL only`
+      );
+    }
+  }
+  const ownerUrl = env.DATABASE_URL_OWNER;
+  if (ownerUrl !== undefined && ownerUrl !== '') {
+    const ownerDatabase = databaseNameFromUrl(ownerUrl);
+    if (ownerDatabase !== database) {
+      throw new Error(
+        `${sentence}; DATABASE_URL_OWNER names '${ownerDatabase || '<none>'}', not '${database}'`
+      );
+    }
+  }
+}
+
+/**
+ * The share-link fixture's own write: exactly six documents, five of them
+ * holding a token and four of those live. The counts are read back from the
+ * database, so a partial write refuses instead of reporting success.
+ */
+async function seedShareLinksFixture(sql: Sql): Promise<{
+  documents: number;
+  fingerprint: string;
+}> {
+  await sql.unsafe('TRUNCATE TABLE documents RESTART IDENTITY CASCADE');
+  for (const doc of SHARE_LINKS_FIXTURE_DOCUMENTS) {
+    await sql.unsafe(
+      `INSERT INTO documents (id, title, content, category, status, is_public, share_token, created_at)
+       VALUES ($1::uuid, $2, $3, 'general', 'published', $4, $5, now())`,
+      [e2eUuid('5', doc.n), doc.title, doc.content, doc.live, doc.token]
+    );
+  }
+  const rows = await sql<{ tokens: number; live: number }[]>`
+    SELECT count(*)::int AS tokens,
+           count(*) FILTER (WHERE is_public)::int AS live
+      FROM documents
+     WHERE share_token IS NOT NULL
+  `;
+  const tokens = rows[0]?.tokens ?? 0;
+  const live = rows[0]?.live ?? 0;
+  const documents = SHARE_LINKS_FIXTURE_DOCUMENTS.length;
+  if (tokens !== 5 || live !== 4) {
+    throw new Error(
+      `share-links fixture wrote ${String(documents)} documents but ${String(tokens)} share tokens (${String(live)} live); it must seed exactly 5 tokens, 4 of them live`
+    );
+  }
+  return {
+    documents,
+    fingerprint: fingerprint({
+      version: E2E_SEED_VERSION,
+      mode: 'share-links-fixture',
+      documents,
+      share_tokens: tokens,
+      live_share_tokens: live,
+    }),
+  };
+}
+
+/**
  * FIX-FIXTURE-REMOTE — the two non-blob figure captions for document 12.
  *
  * Their destinations are resolved AT SEED TIME to the origin's own
@@ -1066,6 +1235,17 @@ export async function seedE2eDatabase(options?: {
    * truncate closure: their document_id columns are plain text, no FK).
    */
   searchCorpus?: boolean;
+  /**
+   * FIX-RH-04B — share-link transfer mode (CLI: --share-links-fixture).
+   *
+   * Writes ONLY the six-document share-link fixture: exactly five non-null
+   * tokens (four live, one private) and one document with no token. Opt-in and
+   * mutually exclusive with `--no-documents` and `--search-corpus`; the target
+   * must be a `holocron_test*` database on localhost/127.0.0.1 and is refused
+   * before any provision, migration, reset, connection or blob write. Every
+   * other mode is byte-for-byte unchanged and E2E_SEED_VERSION stays 19.
+   */
+  shareLinksFixture?: boolean;
 }): Promise<SeedE2eResult> {
   const databaseUrl =
     options?.databaseUrl ??
@@ -1074,6 +1254,7 @@ export async function seedE2eDatabase(options?: {
   const reset = options?.reset !== false;
   const noDocuments = options?.noDocuments === true;
   const searchCorpus = options?.searchCorpus === true;
+  const shareLinksFixture = options?.shareLinksFixture === true;
   let passagesCount = 0;
   let embeddedPassages = 0;
   let nullEmbeddingCount = 0;
@@ -1081,6 +1262,24 @@ export async function seedE2eDatabase(options?: {
   const errors: string[] = [];
 
   try {
+    // ── FIX-RH-04B — share-link fixture guards (before ANY side effect) ──
+    // Its own validator, not the general seed allowlist: holocron_nonprod and
+    // HOLO_ALLOW_PROD_SEED must not widen this mode, and a libpq variable must
+    // not redirect the connection behind the URL this check read.
+    if (shareLinksFixture) {
+      if (noDocuments) {
+        throw new Error(
+          'seed:e2e: --share-links-fixture and --no-documents are mutually exclusive'
+        );
+      }
+      if (searchCorpus) {
+        throw new Error(
+          'seed:e2e: --share-links-fixture and --search-corpus are mutually exclusive'
+        );
+      }
+      assertShareLinksFixtureTarget(databaseUrl);
+    }
+
     assertSeedTargetAllowed(databaseUrl);
 
     // ── LIB09-002 — search-corpus mode guards (before ANY database work) ──
@@ -1179,6 +1378,39 @@ export async function seedE2eDatabase(options?: {
   // delete only these — and only when no file_objects row references them.
   let priorFigureBlobHashes: string[] = [];
   try {
+    // FIX-RH-04B — the share-link transfer fixture stops here: no document
+    // world, no blob write, no conversations. Its own seeds are the whole write.
+    if (shareLinksFixture) {
+      const fixture = await seedShareLinksFixture(sql);
+      messages_log.push(
+        `seeded ${fixture.documents} share-link fixture documents (5 share tokens: 4 live, 1 private, 1 document without a token)`
+      );
+      return {
+        ok: true,
+        database: databaseNameFromUrl(databaseUrl),
+        seed_version: E2E_SEED_VERSION,
+        seed_fingerprint: fixture.fingerprint,
+        conversations: 0,
+        messages: 0,
+        documents: fixture.documents,
+        categories: 0,
+        feed_items: 0,
+        subscription_sources: 0,
+        subscription_content: 0,
+        research_sessions: 0,
+        research_iterations: 0,
+        assimilation_sessions: 0,
+        whats_new_reports: 0,
+        document_assets: 0,
+        passages: 0,
+        embeddedPassages: 0,
+        nullEmbeddingCount: 0,
+        reset,
+        messages_log,
+        errors: [],
+      };
+    }
+
     if (reset) {
       // PLAT-002: blob cleanup may delete only blobs previously linked to the
       // deterministic E2E figures document — capture those hashes BEFORE the

@@ -2,39 +2,54 @@
  * SHR-001 — the share-link check names every link that did not reach the new
  * archive unchanged, not just an equal count.
  *
- * Two real stores, never a row list written here:
+ * FIX-RH-04B — a REAL transfer, never two stores seeded by hand:
  *
- *   - the source is a run-scoped scratch database on sprint 04's private
- *     Postgres 18 cluster at 127.0.0.1:55404 (`/tmp/holocron-s04-pg`), built by
- *     the platform's own `applyMigrations`, so the comparison reads the device's
- *     real `documents` table (uuid ids, boolean `is_public`);
- *   - the destination is a run-scoped local D1 from the archive harness's
- *     `createLocalArchive()` (the archive's own 0001-0003 migrations), written
- *     and drifted only through the pinned `wrangler d1 execute --local
- *     --persist-to`, so the comparison reads the SQLite dialect the archive
- *     really runs (TEXT ids, INTEGER `is_public`).
+ *   1. the source is a run-scoped `holocron_test_shr001_<run>` database on a
+ *      private loopback Postgres 18 cluster, created and migrated only through
+ *      the candidate CLI (`bin/holo db:migrate`), then filled only by
+ *      `bin/holo seed:e2e --share-links-fixture` — six documents, exactly five
+ *      non-null tokens (four live, one private) and one document with none;
+ *   2. the operator snapshot and export run against that source through
+ *      `bin/holo migrate snapshot` and `bin/holo migrate export`;
+ *   3. that verified bundle goes through the production D1 importer
+ *      (`importExport` from `src/migrate/load/d1-import.ts`) over the pinned
+ *      `wrangler d1 execute --local` transport, into an empty, migration-only
+ *      local D1 (`createLocalArchive()` applies the archive's own migrations).
  *
- * Each case prints its comparison object as one JSON line, which is the
- * evidence. No seeded token is ever printed in full: every token a difference
- * carries is its first 8 characters and `…`, 9 characters in all.
+ * Nothing on the destination is inserted by this test, and no source row is
+ * written by SQL: the source rows come from the candidate fixture, the
+ * destination rows from the production loader.
+ *
+ * Then each way a link can go wrong is made on the destination only — a
+ * re-minted token, a live link made private, a token moved to another document,
+ * a deleted link, and a token no source row holds — and each is named by
+ * document id, change code, and the token's first eight characters plus `…`.
+ * A full token is never printed, never put in a thrown error, and never written
+ * to the artifact: every captured child stream passes through `redact()`.
  *
  * Run (worktree root):
  *   PLATFORM_IT=1 pnpm vitest run --project integration \
- *     packages/platform/tests/integration/migrate/share-links.test.ts
+ *     packages/platform/tests/integration/migrate/share-links.test.ts \
+ *     -t "SHR-001-CARRY"
  */
 import { spawnSync } from 'node:child_process';
-import { randomUUID } from 'node:crypto';
-import { existsSync, mkdirSync, rmSync } from 'node:fs';
-import { createConnection } from 'node:net';
-import { join, resolve } from 'node:path';
+import { createHash, randomUUID } from 'node:crypto';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createLocalArchive } from '../../../../archive/tests/harness/door-harness.ts';
 import { type D1Row, d1Rows } from '../../../../archive/tests/harness/holo-cli.ts';
 import { createSql, type Sql } from '../../../src/db/client.ts';
-import { applyMigrations } from '../../../src/db/migrate.ts';
+import type { CountSides } from '../../../src/migrate/counts.ts';
+import type { CfApi, D1Statement } from '../../../src/migrate/load/cf-api.ts';
+import { type ImportTarget, importExport } from '../../../src/migrate/load/d1-import.ts';
+import { type LocalCluster, startCluster } from '../../../src/migrate/local-cluster.ts';
+import { parityReasons, verdictLine } from '../../../src/migrate/parity.ts';
 import {
   compareShareLinks,
   DESTINATION_SHARE_LINKS_SQL,
+  type ShareLinkComparison,
   type ShareLinkDifference,
   type ShareLinkRow,
   SOURCE_SHARE_LINKS_SQL,
@@ -43,238 +58,189 @@ import { requirePlatformIt } from '../helpers/require-platform-it.ts';
 
 requirePlatformIt('SHR-001 share-links');
 
-// ─── the lane's private universe ─────────────────────────────────────────────
+// ─── the candidate checkout and the flow's registered artifact ───────────────
+
+/** This file → migrate → integration → tests → platform → repo root. */
+const HERE = import.meta.dirname;
+const REPO_ROOT = resolve(HERE, '../../../../..');
+
+/** The candidate CLI entrypoint; an inherited `HOLO_CLI` must not redirect it. */
+const HOLO_TS = join(REPO_ROOT, 'packages/platform/src/cli/holo.ts');
+
+/** The outcome's evidence root — the exact place `human-flows.json` registers. */
+const EVIDENCE_ROOT = join(REPO_ROOT, '.tmp', 'oc-move-known-worked', 'e2e-evidence');
+
+const FLOW_ID = 'FLOW-MIGR01-share-links-carried';
+
+/** The operator CLI, run exactly as the operator runs it. */
+const HOLO = join(REPO_ROOT, 'bin/holo');
+
+/** The archive package's pinned wrangler and D1 binding. */
+const ARCHIVE_DIR = join(REPO_ROOT, 'packages', 'archive');
+const D1_BINDING = 'DB';
+
+const CLI_TIMEOUT_MS = 180_000;
+const SNAPSHOT_TIMEOUT_MS = 600_000;
+const IMPORT_TIMEOUT_MS = 120_000;
+
+/** Run-scoped, so two runs never collide on one cluster or one database. */
+const RUN = randomUUID().replace(/-/g, '').slice(0, 10);
+const SCRATCH_DB = `holocron_test_shr001_${RUN}`;
+const WRONG_DB = `holocron_shr001_${RUN}`;
+const DEFAULT_DB = `holocron_test_shr001default_${RUN}`;
+const ZERO_DB = `holocron_test_shr001zero_${RUN}`;
+
+/** A target outside loopback, in TEST-NET-1: if a run connected, it could not. */
+const NON_LOOPBACK_URL = `postgres://192.0.2.1:55404/holocron_test_shr001_${RUN}`;
+
+// ─── the candidate CLI environment ──────────────────────────────────────────
+
+/** The archive D1 the production importer loads, over the pinned local CLI. */
+const IMPORT_TARGET: ImportTarget = {
+  label: 'local share-link D1',
+  accountId: 'local',
+  databaseId: 'local',
+  databaseName: 'holocron_archive_local',
+};
+
+/**
+ * The only environment any `bin/holo` child gets.
+ *
+ * `HOLO_CLI` is set AFTER the inherited values are spread, so a stale
+ * `HOLO_CLI` cannot run another checkout's CLI through this one's wrapper.
+ * `HOLO_PRIMARY_ROOT` and `HOLO_REPO_ROOT` are removed so the wrapper cannot be
+ * sent looking for a primary checkout, and the libpq target variables are
+ * removed so the fixture's URL is the connection Postgres would really open.
+ */
+function candidateCliEnv(overrides: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv {
+  const env: NodeJS.ProcessEnv = { ...process.env, ...overrides };
+  delete env.HOLO_PRIMARY_ROOT;
+  delete env.HOLO_REPO_ROOT;
+  delete env.PGHOST;
+  delete env.PGPORT;
+  delete env.PGDATABASE;
+  delete env.PGSERVICE;
+  delete env.PGSERVICEFILE;
+  env.HOLO_CLI = HOLO_TS;
+  return env;
+}
+
+/** The one place a flow's evidence path is computed. */
+function evidenceArtifact(flow: string): string {
+  return join(EVIDENCE_ROOT, `${flow}.json`);
+}
+
+// ─── the lane's private universe ────────────────────────────────────────────
 
 const LANE_HOST = '127.0.0.1';
-/** SPRINT.md's private Postgres 18 cluster for sprint 04. */
-const PG_PORT = 55404;
-const PG_ROOT = '/tmp/holocron-s04-pg';
-const PG_DATA = join(PG_ROOT, 'data');
-const PG_LOG = join(PG_ROOT, 'pg.log');
-const BOOTSTRAP_LOCK = '/tmp/holocron-s04-pg.bootstrap.lock';
-const PG18 = process.env.PG18 ?? '/opt/homebrew/opt/postgresql@18/bin';
+/** A short token preview is the first eight characters and U+2026. */
+const ELLIPSIS = '\u2026';
+const TOKEN_PREVIEW = 8;
 
-/** Run-scoped, so two runs of this file never collide on one cluster. */
-const RUN = randomUUID().replace(/-/g, '').slice(0, 10);
-const SCRATCH_DB = `holocron_shr001_${RUN}`;
-const SCRATCH_URL = `postgres://${LANE_HOST}:${PG_PORT}/${SCRATCH_DB}`;
+/** Every seeded token, so no captured stream can leak one in full. */
+const knownTokens: string[] = [];
 
-const HERE = import.meta.dirname;
-const ARCHIVE_DIR = resolve(HERE, '../../../../archive');
-const REPO_ROOT = resolve(HERE, '../../../../..');
-const D1_BINDING = 'DB';
-const D1_TIMEOUT_MS = 60_000;
-const SEEDED_AT = '2026-11-04T00:00:00.000Z';
+let runDir = '';
+let cluster: LocalCluster | null = null;
+let scratchUrl = '';
+let blobDir = '';
+let sql: Sql | undefined;
+let disposeArchive: (() => void) | undefined;
+let persistTo = '';
+let snapshotDir = '';
+let bundleDir = '';
 
-// ─── the world: 7 documents, 5 of them holding a share link ──────────────────
-
-/**
- * One seeded document, present on both sides with the same id.
- *
- * `token` is NULL for the two documents nothing holds a link to: on the device
- * an unshare sets `share_token` to NULL (`executor.ts:1997`), so a withdrawn
- * link leaves no row to carry.
- */
-interface SeedDocument {
-  readonly id: string;
-  readonly title: string;
-  readonly token: string | null;
-  readonly live: boolean;
+/** Replaces every known token with a marker; used on every captured stream. */
+function redact(text: string): string {
+  let out = text;
+  for (const token of knownTokens) {
+    if (token.length > 0) out = out.split(token).join('<share token>');
+  }
+  return out;
 }
 
-/**
- * Three live links whose token is a bare uuid — the form 60 of the device's 72
- * links use. A token is never its document's own id: a difference prints
- * `document_id` in full, so a token equal to its id would leak through the very
- * field that has to stay clear of it.
- */
-const FIRST_DOC_ID = randomUUID();
-const FIRST_TOKEN = randomUUID();
-const SECOND_DOC_ID = randomUUID();
-const SECOND_TOKEN = randomUUID();
-const THIRD_DOC_ID = randomUUID();
-const THIRD_TOKEN = randomUUID();
-/** The one live link whose token carries the `mcp-` prefix. */
-const MCP_DOC_ID = randomUUID();
-/** The one document kept private while still holding a token. */
-const PRIVATE_DOC_ID = randomUUID();
-const PRIVATE_TOKEN = randomUUID();
-/** Two documents nothing holds a link to. */
-const NEVER_SHARED_ID = randomUUID();
-const PUBLISHED_UNSHARED_ID = randomUUID();
-
-const MCP_TOKEN = `mcp-${randomUUID()}`;
-const REMINTED_MCP_TOKEN = `mcp-${randomUUID()}`;
-/** An 8th destination document holding a live token no source row holds. */
-const EXTRA_DESTINATION_ID = randomUUID();
-
-const SEED: readonly SeedDocument[] = [
-  { id: FIRST_DOC_ID, title: 'Glacier survey', token: FIRST_TOKEN, live: true },
-  { id: SECOND_DOC_ID, title: 'Fjord depth', token: SECOND_TOKEN, live: true },
-  { id: THIRD_DOC_ID, title: 'Meltwater', token: THIRD_TOKEN, live: true },
-  { id: MCP_DOC_ID, title: 'Door draft', token: MCP_TOKEN, live: true },
-  { id: PRIVATE_DOC_ID, title: 'Unlisted notes', token: PRIVATE_TOKEN, live: false },
-  { id: NEVER_SHARED_ID, title: 'Never shared', token: null, live: false },
-  { id: PUBLISHED_UNSHARED_ID, title: 'Published, unshared', token: null, live: true },
-];
-
-/** The 5 tokens in circulation. None of them may be printed in full. */
-const SEEDED_TOKENS: readonly string[] = SEED.flatMap((doc) =>
-  doc.token === null ? [] : [doc.token]
-);
-
-/**
- * Differences in document-id order.
- *
- * The comparison walks the rows in the order a store returned them, and both
- * statements order by id, so a case must not depend on the order its own seed
- * happened to list documents in.
- */
-function sortedByDocument(rows: readonly ShareLinkDifference[]): ShareLinkDifference[] {
-  return [...rows].sort((a, b) => a.document_id.localeCompare(b.document_id));
+/** `sha256(token)` — a comparison that fails without printing the token. */
+function digest(value: string): string {
+  return createHash('sha256').update(value).digest('hex');
 }
 
-// ─── observation ─────────────────────────────────────────────────────────────
-
-/**
- * Prints one case as a single JSON line and returns the line, so a case can
- * also prove that no seeded token appears in what it printed. Callers pass the
- * comparison object only; nothing here ever receives a full token.
- *
- * Written to stdout rather than through `console.log`: the default reporter
- * drops console output from a test that passed, and this line IS the case's
- * evidence, so it has to be in the log the gate's own command produces.
- */
-function observe(label: string, payload: unknown): string {
-  const line = JSON.stringify(payload);
-  process.stdout.write(`[SHR-001] ${label} ${line}\n`);
-  return line;
+function preview(token: string): string {
+  return `${token.slice(0, TOKEN_PREVIEW)}${ELLIPSIS}`;
 }
 
-// ─── the private cluster ─────────────────────────────────────────────────────
+/** One `bin/holo` call: argv, pinned env, exit code, both sanitized streams. */
+type HoloRun = { readonly status: number; readonly stdout: string; readonly stderr: string };
 
-function portOpen(port: number, host = LANE_HOST, timeoutMs = 750): Promise<boolean> {
-  return new Promise((resolveOpen) => {
-    const socket = createConnection({ host, port });
-    const done = (open: boolean) => {
-      socket.destroy();
-      resolveOpen(open);
-    };
-    socket.setTimeout(timeoutMs, () => done(false));
-    socket.once('connect', () => done(true));
-    socket.once('error', () => done(false));
+function runHolo(
+  args: readonly string[],
+  env: NodeJS.ProcessEnv = candidateCliEnv(),
+  timeoutMs: number = CLI_TIMEOUT_MS
+): HoloRun {
+  const result = spawnSync(HOLO, [...args], {
+    cwd: REPO_ROOT,
+    env,
+    encoding: 'utf8',
+    timeout: timeoutMs,
+    maxBuffer: 64 * 1024 * 1024,
   });
+  return {
+    status: result.status ?? -1,
+    stdout: redact(result.stdout ?? ''),
+    stderr: redact(`${result.stderr ?? ''}${result.error?.message ?? ''}`),
+  };
 }
 
-function runPg(tool: string, args: string[]): void {
-  const result = spawnSync(join(PG18, tool), args, { encoding: 'utf8' });
-  if (result.status !== 0) {
-    throw new Error(
-      `${tool} ${args.join(' ')} failed (${String(result.status)}): ${result.stderr ?? result.error?.message ?? ''}`
-    );
-  }
-}
-
-/**
- * Brings up sprint 04's private Postgres 18 cluster if it is not already
- * listening (`initdb -A trust` at `/tmp/holocron-s04-pg`, then `pg_ctl start
- * -p 55404`). Idempotent; a mkdir lock keeps two runs from racing the bootstrap.
- */
-async function ensurePrivateCluster(): Promise<void> {
-  if (await portOpen(PG_PORT)) return;
-
-  let holdLock = false;
-  try {
-    mkdirSync(BOOTSTRAP_LOCK);
-    holdLock = true;
-  } catch {
-    holdLock = false;
-  }
-  if (holdLock) {
-    try {
-      mkdirSync(PG_ROOT, { recursive: true });
-      if (!existsSync(PG_DATA)) {
-        runPg('initdb', ['-D', PG_DATA, '-U', process.env.USER ?? 'postgres', '-A', 'trust']);
-      }
-      const status = spawnSync(join(PG18, 'pg_ctl'), ['-D', PG_DATA, 'status'], {
-        encoding: 'utf8',
-      });
-      if (status.status !== 0) {
-        runPg('pg_ctl', [
-          '-D',
-          PG_DATA,
-          '-o',
-          `-p ${PG_PORT} -k ${PG_ROOT}`,
-          '-l',
-          PG_LOG,
-          '-w',
-          'start',
-        ]);
-      }
-    } finally {
-      rmSync(BOOTSTRAP_LOCK, { recursive: true, force: true });
-    }
-  }
-
-  const deadline = Date.now() + 60_000;
-  while (Date.now() < deadline) {
-    if (await portOpen(PG_PORT)) return;
-    await new Promise((resolveWait) => setTimeout(resolveWait, 250));
-  }
+/** Read a child's refusal without ever echoing a token. */
+function assertHoloAnswered(run: HoloRun, what: string): void {
+  if (run.status === 0) return;
   throw new Error(
-    `SHR-001: the private Postgres 18 cluster at ${LANE_HOST}:${PG_PORT} did not come up (SPRINT.md gate step 2)`
+    `${what} exited ${String(run.status)}\nstdout:\n${run.stdout}\nstderr:\n${run.stderr}`
   );
 }
 
-function assertScratchDatabaseName(): void {
-  if (
-    !/^[a-z0-9_]+$/.test(SCRATCH_DB) ||
-    SCRATCH_DB === 'holocron_nonprod' ||
-    SCRATCH_DB === 'holocron' ||
-    SCRATCH_DB === 'postgres'
-  ) {
-    throw new Error(`refusing scratch database name ${SCRATCH_DB}`);
-  }
-}
+// ─── the private cluster and its databases ──────────────────────────────────
 
-function adminUrl(url: string): string {
-  const parsed = new URL(url);
+function adminUrl(): string {
+  const parsed = new URL(scratchUrl);
   parsed.pathname = '/postgres';
   return parsed.toString();
 }
 
-async function createScratchDatabase(): Promise<void> {
-  assertScratchDatabaseName();
-  const admin = createSql(adminUrl(SCRATCH_URL), { max: 1 });
+async function createDatabase(name: string): Promise<string> {
+  if (!/^[a-z0-9_]+$/.test(name) || !/^holocron_test/.test(name)) {
+    throw new Error(`refusing to create database ${name}`);
+  }
+  const admin = createSql(adminUrl(), { max: 1 });
   try {
-    await admin.unsafe(`CREATE DATABASE ${SCRATCH_DB}`);
+    await admin.unsafe(`CREATE DATABASE ${name}`);
   } finally {
     await admin.end({ timeout: 5 }).catch(() => undefined);
   }
+  const target = new URL(scratchUrl);
+  target.pathname = `/${name}`;
+  return target.toString();
 }
 
-async function dropScratchDatabase(): Promise<void> {
-  assertScratchDatabaseName();
-  const admin = createSql(adminUrl(SCRATCH_URL), { max: 1 });
+async function dropDatabase(name: string): Promise<void> {
+  if (!/^holocron_test[a-z0-9_]*$/.test(name)) return;
+  const admin = createSql(adminUrl(), { max: 1 });
   try {
     await admin.unsafe(
-      `SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '${SCRATCH_DB}' AND pid <> pg_backend_pid()`
+      `SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '${name}' AND pid <> pg_backend_pid()`
     );
-    await admin.unsafe(`DROP DATABASE IF EXISTS ${SCRATCH_DB}`);
+    await admin.unsafe(`DROP DATABASE IF EXISTS ${name}`);
   } finally {
     await admin.end({ timeout: 5 }).catch(() => undefined);
   }
 }
 
-// ─── the destination D1, written only through the pinned wrangler ────────────
+// ─── the destination D1, written only through the pinned wrangler ───────────
 
-/** The pinned wrangler: the package's own install, or the workspace-hoisted one. */
 function wranglerBin(): string {
   const local = join(ARCHIVE_DIR, 'node_modules', '.bin', 'wrangler');
   return existsSync(local) ? local : join(REPO_ROOT, 'node_modules', '.bin', 'wrangler');
 }
 
-/** A SQL string literal with single quotes doubled, so a seed cannot be injected. */
 function sqlText(value: string): string {
   return `'${value.replace(/'/g, "''")}'`;
 }
@@ -282,98 +248,155 @@ function sqlText(value: string): string {
 /**
  * Runs one write against the case's local D1 through the pinned CLI.
  *
- * `--local --persist-to` is not optional: the top-level D1 binding names the
- * production database `holocron-archive`, so a statement without them would
- * leave this machine. It throws with the CLI's own words on a non-zero exit or
- * `"success": false`, so a seed that did not land can never look like a pass.
+ * The statement itself is never part of an error: a drift statement carries a
+ * full minted token, so only the label and the sanitized CLI output may print.
  */
-function d1Write(persistTo: string, sql: string): void {
+function d1Write(persist: string, statement: string, label: string): void {
   const answer = spawnSync(
     wranglerBin(),
-    ['d1', 'execute', D1_BINDING, '--local', '--persist-to', persistTo, '--json', '--command', sql],
+    [
+      'd1',
+      'execute',
+      D1_BINDING,
+      '--local',
+      '--persist-to',
+      persist,
+      '--json',
+      '--command',
+      statement,
+    ],
     {
       cwd: ARCHIVE_DIR,
       encoding: 'utf8',
       env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' },
-      timeout: D1_TIMEOUT_MS,
+      timeout: IMPORT_TIMEOUT_MS,
     }
   );
-  const output = `${answer.stdout ?? ''}${answer.stderr ?? ''}${answer.error?.message ?? ''}`;
+  const output = redact(
+    `${answer.stdout ?? ''}${answer.stderr ?? ''}${answer.error?.message ?? ''}`
+  );
   if (answer.status !== 0) {
-    throw new Error(`wrangler d1 execute exited ${String(answer.status)} for ${sql}\n${output}`);
+    throw new Error(`wrangler d1 execute exited ${String(answer.status)} for ${label}\n${output}`);
   }
   if (/"success"\s*:\s*false/.test(output)) {
-    throw new Error(`wrangler d1 execute reported a failure for ${sql}\n${output}`);
+    throw new Error(`wrangler d1 execute reported a failure for ${label}\n${output}`);
   }
 }
 
-/** One `CASE id WHEN … THEN … END` per column, so a whole restore is one statement. */
-function restoreCases(): { token: string; live: string } {
-  const token = SEED.map(
-    (doc) => `WHEN ${sqlText(doc.id)} THEN ${doc.token === null ? 'NULL' : sqlText(doc.token)}`
-  ).join(' ');
-  const live = SEED.map((doc) => `WHEN ${sqlText(doc.id)} THEN ${doc.live ? 1 : 0}`).join(' ');
-  return {
-    token: `CASE id ${token} END`,
-    live: `CASE id ${live} END`,
-  };
+/** One bound value as a SQLite literal. Never used for a value in evidence. */
+function sqlLiteral(value: unknown): string {
+  if (value === null || value === undefined) return 'NULL';
+  if (typeof value === 'number') {
+    if (!Number.isFinite(value)) throw new Error('a non-finite number cannot reach local D1');
+    return String(value);
+  }
+  if (typeof value === 'boolean') return value ? '1' : '0';
+  const text = typeof value === 'string' ? value : JSON.stringify(value);
+  if (typeof text !== 'string') {
+    throw new Error('a value local D1 cannot hold reached the transport');
+  }
+  return sqlText(text);
 }
 
-const SEEDED_ID_LIST = SEED.map((doc) => sqlText(doc.id)).join(', ');
-
-/** Seeds the same 7 ids, the same 5 tokens byte for byte, live on the same 4. */
-function seedDestination(persistTo: string): void {
-  const values = SEED.map(
-    (doc) =>
-      `(${sqlText(doc.id)}, ${sqlText(doc.title)}, ${
-        doc.token === null ? 'NULL' : sqlText(doc.token)
-      }, ${doc.live ? 1 : 0}, ${sqlText(SEEDED_AT)})`
-  ).join(', ');
-  d1Write(
-    persistTo,
-    `INSERT INTO documents (id, title, share_token, is_public, created_at) VALUES ${values}`
-  );
+/** Renders one importer statement's `?` placeholders as local SQLite literals. */
+function renderStatement(statement: D1Statement): string {
+  const params = statement.params ?? [];
+  let index = 0;
+  let out = '';
+  let inString = false;
+  for (let position = 0; position < statement.sql.length; position += 1) {
+    const character = statement.sql[position] as string;
+    if (inString) {
+      out += character;
+      if (character === "'") {
+        if (statement.sql[position + 1] === "'") {
+          out += "'";
+          position += 1;
+        } else {
+          inString = false;
+        }
+      }
+      continue;
+    }
+    if (character === "'") {
+      inString = true;
+      out += character;
+      continue;
+    }
+    if (character === '?') {
+      if (index >= params.length) {
+        throw new Error('the importer sent a statement with more placeholders than values');
+      }
+      out += sqlLiteral(params[index]);
+      index += 1;
+      continue;
+    }
+    out += character;
+  }
+  if (index !== params.length) {
+    throw new Error('the importer sent a statement with more values than placeholders');
+  }
+  return out;
 }
+
+let batchCounter = 0;
 
 /**
- * Every seeded row back to its start value, and the 8th document gone.
- *
- * Tokens are cleared first: the archive keeps a unique index on every non-null
- * token, so re-assigning two swapped tokens row by row would collide midway.
+ * The production importer's D1 half, over the pinned `wrangler d1 execute
+ * --local` transport. Only the two methods an import uses are implemented;
+ * anything else refuses by name rather than pretending to work.
  */
-function writeBackDestination(persistTo: string): void {
-  d1Write(persistTo, `UPDATE documents SET share_token = NULL WHERE id IN (${SEEDED_ID_LIST})`);
-  const cases = restoreCases();
-  d1Write(
-    persistTo,
-    `UPDATE documents SET share_token = ${cases.token}, is_public = ${cases.live} WHERE id IN (${SEEDED_ID_LIST})`
-  );
-  d1Write(persistTo, `DELETE FROM documents WHERE id = ${sqlText(EXTRA_DESTINATION_ID)}`);
-}
-
-/** Puts one seeded row back after a case deleted it. */
-function restoreDeletedDestination(persistTo: string, id: string): void {
-  const doc = SEED.find((candidate) => candidate.id === id);
-  if (doc === undefined) throw new Error(`no seeded document ${id}`);
-  d1Write(
-    persistTo,
-    `INSERT INTO documents (id, title, share_token, is_public, created_at) VALUES (${sqlText(
-      doc.id
-    )}, ${sqlText(doc.title)}, ${
-      doc.token === null ? 'NULL' : sqlText(doc.token)
-    }, ${doc.live ? 1 : 0}, ${sqlText(SEEDED_AT)})`
-  );
+function localWranglerApi(persist: string): CfApi {
+  const refuse = (name: string) => (): never => {
+    throw new Error(`the local share-link transport does not implement ${name}`);
+  };
+  return {
+    accountId: 'local',
+    async batch(_databaseId: string, statements: readonly D1Statement[]): Promise<void> {
+      if (statements.length === 0) return;
+      batchCounter += 1;
+      const file = join(runDir, `import-batch-${String(batchCounter)}.sql`);
+      writeFileSync(file, `${statements.map(renderStatement).join(';\n')};\n`, 'utf8');
+      const answer = spawnSync(
+        wranglerBin(),
+        ['d1', 'execute', D1_BINDING, '--local', '--persist-to', persist, '--file', file],
+        {
+          cwd: ARCHIVE_DIR,
+          encoding: 'utf8',
+          env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' },
+          timeout: IMPORT_TIMEOUT_MS,
+        }
+      );
+      const output = redact(
+        `${answer.stdout ?? ''}${answer.stderr ?? ''}${answer.error?.message ?? ''}`
+      );
+      if (answer.status !== 0) {
+        throw new Error(
+          `wrangler d1 execute --file exited ${String(answer.status)} for import batch ${String(
+            batchCounter
+          )}\n${output}`
+        );
+      }
+      if (/"success"\s*:\s*false/.test(output)) {
+        throw new Error(
+          `wrangler d1 execute reported a failure for import batch ${String(batchCounter)}\n${output}`
+        );
+      }
+    },
+    async rows<T extends D1Row = D1Row>(_databaseId: string, statement: string): Promise<T[]> {
+      return d1Rows(persist, statement) as T[];
+    },
+    vectorizeInfo: refuse('vectorizeInfo'),
+    listVectorIds: refuse('listVectorIds'),
+    deleteVectors: refuse('deleteVectors'),
+    r2Put: refuse('r2Put'),
+    r2Get: refuse('r2Get'),
+    r2Delete: refuse('r2Delete'),
+  };
 }
 
 // ─── narrowing what a store returned ────────────────────────────────────────
 
-/**
- * Narrows the rows D1 returned into the comparison's row shape.
- *
- * This asserts what the store really handed back — D1 stores `is_public` as
- * INTEGER 0/1 and returns it that way — instead of casting, so a schema change
- * cannot slip through as a silent `live_state_changed` on every link.
- */
 function linksFromD1(rows: readonly D1Row[]): ShareLinkRow[] {
   return rows.map((row) => {
     const { id, share_token, is_public } = row;
@@ -391,255 +414,689 @@ function linksFromD1(rows: readonly D1Row[]): ShareLinkRow[] {
   });
 }
 
+/**
+ * Prints one comparison as a single JSON line and returns it.
+ *
+ * The object carries only shortened tokens, so the line is evidence a reviewer
+ * can read without a link ever appearing in full.
+ */
+function observe(label: string, payload: unknown): string {
+  const line = JSON.stringify(payload);
+  process.stdout.write(`[SHR-001] ${label} ${line}\n`);
+  return line;
+}
+
 // ─── the lane ───────────────────────────────────────────────────────────────
 
 describe('SHR-001', () => {
-  let sql: Sql | undefined;
-  let persistTo: string | undefined;
-  let disposeArchive: (() => void) | undefined;
-  let seeded = false;
+  /** The baseline destination rows, captured after the real import. */
+  type BaselineRow = {
+    readonly id: string;
+    readonly title: string | null;
+    readonly share_token: string | null;
+    readonly is_public: number;
+    readonly created_at: string;
+  };
+  let baseline: BaselineRow[] = [];
 
   function db(): Sql {
     if (!sql) throw new Error('the scratch Postgres connection was not opened');
     return sql;
   }
 
-  function runArchiveDir(): string {
-    if (!persistTo) throw new Error('the run-scoped local archive was not created');
-    return persistTo;
+  async function readSource(): Promise<ShareLinkRow[]> {
+    return (await db().unsafe(SOURCE_SHARE_LINKS_SQL)) as unknown as ShareLinkRow[];
   }
 
-  /** Reads both real stores: the source through postgres.js, the destination through wrangler. */
-  async function readPair(): Promise<{ source: ShareLinkRow[]; destination: ShareLinkRow[] }> {
-    const source = (await db().unsafe(SOURCE_SHARE_LINKS_SQL)) as unknown as ShareLinkRow[];
-    const destination = linksFromD1(d1Rows(runArchiveDir(), DESTINATION_SHARE_LINKS_SQL));
-    return { source, destination };
+  async function readDestination(): Promise<ShareLinkRow[]> {
+    return linksFromD1(d1Rows(persistTo, DESTINATION_SHARE_LINKS_SQL));
   }
 
-  /** Reads both stores, compares, prints the object as one JSON line, asserts no full token. */
-  async function compareNow(label: string) {
-    const { source, destination } = await readPair();
+  async function compareNow(label: string): Promise<ShareLinkComparison> {
+    const source = await readSource();
+    const destination = await readDestination();
     const comparison = compareShareLinks(source, destination);
     const printed = observe(label, comparison);
-    for (const token of SEEDED_TOKENS) {
-      expect(printed).not.toContain(token);
-    }
+    for (const token of knownTokens) expect(printed).not.toContain(token);
     for (const difference of comparison.differences) {
-      expect(difference.token).toHaveLength(9);
-      expect(difference.token.endsWith('\u2026')).toBe(true);
+      expect(difference.token).toHaveLength(TOKEN_PREVIEW + 1);
+      expect(difference.token.endsWith(ELLIPSIS)).toBe(true);
     }
-    return { comparison, printed, source, destination };
+    return comparison;
+  }
+
+  /** Asserts the same five tuples without putting a token in a failure message. */
+  function expectSameLinks(
+    source: readonly ShareLinkRow[],
+    destination: readonly ShareLinkRow[]
+  ): void {
+    expect(source).toHaveLength(5);
+    expect(destination).toHaveLength(5);
+    const byId = new Map(destination.map((row) => [row.id, row]));
+    for (const row of source) {
+      const match = byId.get(row.id);
+      expect(match, `the destination holds no row for ${row.id}`).toBeDefined();
+      expect(digest(String(match?.share_token))).toBe(digest(row.share_token));
+      expect(Boolean(match?.is_public)).toBe(Boolean(row.is_public));
+    }
+  }
+
+  function baselineRow(id: string): BaselineRow {
+    const row = baseline.find((candidate) => candidate.id === id);
+    if (row === undefined) throw new Error(`the baseline holds no document ${id}`);
+    return row;
+  }
+
+  /** Every baseline row back to its captured token and live state. */
+  async function restoreDestination(): Promise<void> {
+    const ids = baseline.map((row) => sqlText(row.id)).join(', ');
+    d1Write(
+      persistTo,
+      `UPDATE documents SET share_token = NULL WHERE id IN (${ids})`,
+      'clear tokens'
+    );
+    d1Write(persistTo, `DELETE FROM documents WHERE id NOT IN (${ids})`, 'drop non-baseline rows');
+    for (const row of baseline) {
+      d1Write(
+        persistTo,
+        `UPDATE documents SET share_token = ${
+          row.share_token === null ? 'NULL' : sqlText(row.share_token)
+        }, is_public = ${String(row.is_public)} WHERE id = ${sqlText(row.id)}`,
+        `restore ${row.id}`
+      );
+    }
+    // A `missing` case deleted a whole row; nothing here re-inserts it. The
+    // production importer does: the one chunk whose rows are not all present is
+    // re-sent, and its ON CONFLICT DO NOTHING restores exactly that row.
+    await importExport(bundleDir, IMPORT_TARGET, { api: localWranglerApi(persistTo) });
+  }
+
+  /** The two live tokens this run may mint; both are redacted if printed. */
+  function mintToken(label: string): string {
+    const token = `shr001-${label}-${randomUUID()}`;
+    knownTokens.push(token);
+    return token;
+  }
+
+  /**
+   * The real parity reason for a share comparison.
+   *
+   * The search file is deliberately absent: this proves the share-link
+   * contribution to the verdict, not a full move. A passing search run is not
+   * fabricated, and the verdict therefore still says the searches were not run.
+   */
+  function shareVerdict(comparison: ShareLinkComparison): {
+    reasons: string[];
+    verdict: string;
+  } {
+    const counts = {
+      rows: [
+        {
+          type: 'share tokens',
+          source: comparison.source,
+          destination: comparison.destination,
+          same: comparison.matches,
+          detail: '',
+        },
+      ],
+      leftOnOldSystem: [],
+      creationWriter: { documents: 0, withWriter: 0 },
+      shareLinks: comparison,
+      shareTitles: {},
+      vectors: { passages: 0, vectors: 0, missing: [], extra: [] },
+      source: { snapshot: 'local', takenAt: new Date(0).toISOString() },
+      destination: {
+        env: 'local',
+        d1: 'local',
+        door: 'local',
+        bucket: 'local',
+        index: 'local',
+      },
+    } as unknown as CountSides;
+    const reasons = parityReasons(counts, null);
+    return { reasons, verdict: verdictLine(reasons) };
   }
 
   beforeAll(async () => {
-    if (!existsSync(join(PG18, 'pg_ctl'))) {
-      throw new Error(`SHR-001 needs Homebrew Postgres 18 at ${PG18}; it never skips`);
+    if (!existsSync(join(REPO_ROOT, 'node_modules', '.bin', 'wrangler'))) {
+      throw new Error(`SHR-001 needs the pinned wrangler under ${REPO_ROOT}; it never skips`);
     }
-    if (!existsSync(wranglerBin())) {
-      throw new Error(`SHR-001 needs the pinned wrangler at ${wranglerBin()}; it never skips`);
+    if (!existsSync(HOLO_TS)) throw new Error(`SHR-001 needs the candidate CLI at ${HOLO_TS}`);
+
+    runDir = mkdtempSync(join(tmpdir(), 'shr001-'));
+    blobDir = join(runDir, 'blobs');
+    snapshotDir = join(runDir, 'snap');
+    mkdirSync(blobDir, { recursive: true });
+
+    cluster = await startCluster(join(runDir, 'pg'));
+    const admin = new URL(cluster.url);
+    scratchUrl = `${admin.protocol}//${admin.username === '' ? '' : `${admin.username}@`}${
+      admin.host
+    }/${SCRATCH_DB}`;
+    await createDatabase(SCRATCH_DB);
+
+    const ownerEnv = candidateCliEnv({
+      DATABASE_URL: scratchUrl,
+      DATABASE_URL_OWNER: scratchUrl,
+    });
+    const migrated = runHolo(['db:migrate', '--json'], ownerEnv);
+    assertHoloAnswered(migrated, 'bin/holo db:migrate');
+
+    const seeded = runHolo(
+      ['seed:e2e', '--share-links-fixture', '--json'],
+      candidateCliEnv({
+        DATABASE_URL: scratchUrl,
+        DATABASE_URL_OWNER: scratchUrl,
+        HOLO_BLOB_ROOT: blobDir,
+      })
+    );
+    assertHoloAnswered(seeded, 'bin/holo seed:e2e --share-links-fixture');
+
+    sql = createSql(scratchUrl, { max: 4 });
+    const source = await readSource();
+    for (const row of source) knownTokens.push(row.share_token);
+
+    const archive = await createLocalArchive();
+    persistTo = archive.persistTo;
+    disposeArchive = archive.dispose;
+
+    const snapshot = runHolo(
+      [
+        'migrate',
+        'snapshot',
+        '--source',
+        scratchUrl,
+        '--blobs',
+        blobDir,
+        '--to',
+        snapshotDir,
+        '--json',
+      ],
+      candidateCliEnv(),
+      SNAPSHOT_TIMEOUT_MS
+    );
+    assertHoloAnswered(snapshot, 'bin/holo migrate snapshot');
+
+    const exported = runHolo(
+      ['migrate', 'export', '--snapshot', snapshotDir, '--json'],
+      candidateCliEnv()
+    );
+    assertHoloAnswered(exported, 'bin/holo migrate export');
+    bundleDir = join(snapshotDir, 'bundle');
+
+    const snapshotReport = JSON.parse(snapshot.stdout.slice(snapshot.stdout.indexOf('{'))) as {
+      tables?: Record<string, number>;
+      share_tokens?: { live?: number; withdrawn?: number };
+    };
+    if (
+      snapshotReport.tables?.documents !== 6 ||
+      snapshotReport.share_tokens?.live !== 4 ||
+      snapshotReport.share_tokens?.withdrawn !== 1
+    ) {
+      throw new Error(
+        `the snapshot did not carry the fixture (documents ${String(
+          snapshotReport.tables?.documents
+        )}, live ${String(snapshotReport.share_tokens?.live)}, private ${String(
+          snapshotReport.share_tokens?.withdrawn
+        )})`
+      );
+    }
+    const exportReport = JSON.parse(exported.stdout) as {
+      tables?: Record<string, number>;
+    };
+    if (exportReport.tables?.documents !== 6) {
+      throw new Error(
+        `the export bundle did not carry all six documents (${String(
+          exportReport.tables?.documents
+        )})`
+      );
     }
 
-    await ensurePrivateCluster();
-    await createScratchDatabase();
-
-    try {
-      const migrated = await applyMigrations({ databaseUrl: SCRATCH_URL });
-      if (!migrated.ok) {
-        throw new Error(
-          `applyMigrations failed on ${SCRATCH_DB}: ${JSON.stringify(migrated.errors)}`
-        );
-      }
-
-      sql = createSql(SCRATCH_URL, { max: 4 });
-      for (const doc of SEED) {
-        await db()`INSERT INTO documents (id, title, share_token, is_public)
-          VALUES (${doc.id}::uuid, ${doc.title}, ${doc.token}, ${doc.live})`;
-      }
-
-      const archive = await createLocalArchive();
-      persistTo = archive.persistTo;
-      disposeArchive = archive.dispose;
-      seedDestination(archive.persistTo);
-      seeded = true;
-      // Names the two stores this run actually read, so the log says which
-      // services answered instead of leaving a reader to trust it.
-      observe('stores', {
-        postgres: `${SCRATCH_DB}@${LANE_HOST}:${PG_PORT}`,
-        d1_local: archive.persistTo,
-      });
-    } catch (error) {
-      await sql?.end({ timeout: 5 }).catch(() => undefined);
-      sql = undefined;
-      disposeArchive?.();
-      disposeArchive = undefined;
-      await dropScratchDatabase().catch(() => undefined);
-      throw error;
+    const imported = await importExport(bundleDir, IMPORT_TARGET, {
+      api: localWranglerApi(persistTo),
+      print: (line) => process.stdout.write(`[SHR-001] import ${redact(line)}\n`),
+    });
+    if (
+      imported.rows.documents !== 6 ||
+      imported.inserted.documents !== 6 ||
+      !imported.fullTextRebuilt
+    ) {
+      throw new Error(
+        `the import did not load six documents into local D1 (bundle ${String(
+          imported.rows.documents
+        )}, inserted ${String(imported.inserted.documents)}, fts ${String(
+          imported.fullTextRebuilt
+        )})`
+      );
     }
-  });
+
+    baseline = d1Rows(
+      persistTo,
+      'SELECT id, title, share_token, is_public, created_at FROM documents ORDER BY id'
+    ) as unknown as BaselineRow[];
+    observe('stores', {
+      postgres: `${SCRATCH_DB}@${LANE_HOST}:${new URL(cluster.url).port}`,
+      d1_local: persistTo,
+      snapshot: snapshotDir,
+      bundle: bundleDir,
+    });
+  }, 1_200_000);
 
   afterAll(async () => {
     await sql?.end({ timeout: 5 }).catch(() => undefined);
     sql = undefined;
     disposeArchive?.();
     disposeArchive = undefined;
-    if (!seeded || !(await portOpen(PG_PORT))) return;
-    await dropScratchDatabase();
-  });
+    if (cluster !== null) {
+      for (const name of [SCRATCH_DB, WRONG_DB, DEFAULT_DB, ZERO_DB]) {
+        await dropDatabase(name).catch(() => undefined);
+      }
+      await cluster.stop();
+      cluster = null;
+    }
+    if (runDir !== '') rmSync(runDir, { recursive: true, force: true });
+  }, 300_000);
 
-  it('SHR-001-CARRY — a link carried unchanged reads identical on both real stores', async () => {
-    expect(SOURCE_SHARE_LINKS_SQL).toMatch(/^\s*SELECT\b/i);
-    expect(SOURCE_SHARE_LINKS_SQL).toContain('id::text');
-    expect(DESTINATION_SHARE_LINKS_SQL).toMatch(/^\s*SELECT\b/i);
-    for (const statement of [SOURCE_SHARE_LINKS_SQL, DESTINATION_SHARE_LINKS_SQL]) {
-      expect(statement).not.toMatch(/\b(INSERT|UPDATE|DELETE|DROP|ALTER|CREATE|REPLACE)\b/i);
+  it('SHR-001-CARRY — five fixture links travel through the real snapshot, export and D1 import, and every drift is named', async () => {
+    // ── the candidate fixture is the source, and it is exactly five links ──
+    const source = await readSource();
+    expect(source).toHaveLength(5);
+    expect(source.filter((row) => row.is_public === true)).toHaveLength(4);
+    expect(source.filter((row) => row.is_public === false)).toHaveLength(1);
+    const tokenRows = d1Rows(
+      persistTo,
+      'SELECT id, share_token FROM documents WHERE share_token IS NOT NULL ORDER BY id'
+    );
+    expect(tokenRows).toHaveLength(5);
+
+    // ── baseline: the imported bundle reads identical, live 4/4 ───────────
+    const destination = await readDestination();
+    expectSameLinks(source, destination);
+    const baselineComparison = await compareNow('baseline');
+    expect(baselineComparison).toEqual({
+      source: 5,
+      destination: 5,
+      identical: 5,
+      live: { source: 4, destination: 4 },
+      differences: [],
+      matches: true,
+    });
+
+    const baselineVerdict = shareVerdict(baselineComparison);
+    expect(baselineVerdict.reasons.some((reason) => /share link|share token/.test(reason))).toBe(
+      false
+    );
+    // The full verdict is still not done because no known-answer search ran;
+    // that is the distinction between this flow's contribution and the move.
+    expect(baselineVerdict.verdict).toBe(
+      'move: not done — known-answer searches not run — pass --searches <file>'
+    );
+
+    // The source is read-only for this whole test.
+    const sourceBefore = await readSource();
+
+    const cases: Array<Record<string, unknown>> = [];
+
+    /** Runs one drift case, asserts it, restores, and records the evidence. */
+    async function drift(
+      change: string,
+      mutate: () => void,
+      expectDifference: (comparison: ShareLinkComparison) => void
+    ): Promise<void> {
+      try {
+        mutate();
+        const comparison = await compareNow(change);
+        expect(comparison.matches).toBe(false);
+        expectDifference(comparison);
+        const parity = shareVerdict(comparison);
+        expect(parity.reasons.some((reason) => /share link|share tokens/.test(reason))).toBe(true);
+        expect(parity.verdict.startsWith('move: not done — ')).toBe(true);
+        expect(parity.verdict).toMatch(/share link|share tokens/);
+        process.stdout.write(`[SHR-001] ${change} parity ${parity.verdict}\n`);
+
+        const restored = await (async () => {
+          await restoreDestination();
+          return compareNow(`${change} restored`);
+        })();
+        expect(restored).toEqual(baselineComparison);
+        const restoredDestination = await readDestination();
+        expectSameLinks(sourceBefore, restoredDestination);
+        const sourceAfter = await readSource();
+        expect(
+          sourceAfter.map((row) => ({
+            document_id: row.id,
+            live: row.is_public === true,
+            token_sha256: digest(row.share_token),
+          }))
+        ).toEqual(
+          sourceBefore.map((row) => ({
+            document_id: row.id,
+            live: row.is_public === true,
+            token_sha256: digest(row.share_token),
+          }))
+        );
+
+        cases.push({
+          change,
+          differences: comparison.differences,
+          comparison: {
+            source: comparison.source,
+            destination: comparison.destination,
+            identical: comparison.identical,
+            live: comparison.live,
+            matches: comparison.matches,
+          },
+          parity_reasons: parity.reasons,
+          verdict: parity.verdict,
+          restored: {
+            identical: restored.identical,
+            live: restored.live,
+            differences: restored.differences,
+            matches: restored.matches,
+          },
+        });
+      } catch (error) {
+        await restoreDestination();
+        throw error;
+      }
     }
 
-    const { comparison, source, destination } = await compareNow('carry');
+    const liveRows = source.filter((row) => row.is_public === true);
+    const liveRowAt = (index: number): ShareLinkRow => {
+      const row = liveRows[index];
+      if (row === undefined) throw new Error(`the fixture seeded no live link ${String(index)}`);
+      return row;
+    };
+    const privateRow = source.find((row) => row.is_public === false);
+    if (privateRow === undefined) throw new Error('the fixture seeded no private link');
+    const tokenless = d1Rows(
+      persistTo,
+      'SELECT id FROM documents WHERE share_token IS NULL ORDER BY id'
+    )[0]?.id;
+    if (typeof tokenless !== 'string') {
+      throw new Error('the fixture seeded no destination document without a token');
+    }
 
-    // The two dialects really differ: Postgres hands back a boolean, D1 an
-    // integer. Normalizing them is what lets the 4 live links read identical
-    // instead of `live_state_changed` with `identical` 1.
-    expect(source).toHaveLength(5);
-    expect(source.every((row) => typeof row.is_public === 'boolean')).toBe(true);
-    expect(destination).toHaveLength(5);
-    expect(destination.every((row) => row.is_public === 0 || row.is_public === 1)).toBe(true);
+    // ① token_changed — one live link is re-minted on the destination only.
+    const changedRow = baselineRow(liveRowAt(0).id);
+    const changedToken = mintToken('changed');
+    await drift(
+      'token_changed',
+      () => {
+        d1Write(
+          persistTo,
+          `UPDATE documents SET share_token = ${sqlText(changedToken)} WHERE id = ${sqlText(
+            changedRow.id
+          )}`,
+          're-mint one live token'
+        );
+      },
+      (comparison) => {
+        expect(comparison.identical).toBe(4);
+        expect(comparison.live).toEqual({ source: 4, destination: 4 });
+        expect(sortedByDocument(comparison.differences)).toEqual(
+          sortedByDocument([
+            {
+              document_id: changedRow.id,
+              token: preview(changedToken),
+              change: 'token_changed',
+            },
+          ])
+        );
+      }
+    );
 
-    expect(comparison).toEqual({
-      source: 5,
-      destination: 5,
-      identical: 5,
-      live: { source: 4, destination: 4 },
-      differences: [],
-      matches: true,
+    // ② live_state_changed — one live link is made private: live 4/3.
+    const privatized = baselineRow(liveRowAt(1).id);
+    await drift(
+      'live_state_changed',
+      () => {
+        d1Write(
+          persistTo,
+          `UPDATE documents SET is_public = 0 WHERE id = ${sqlText(privatized.id)}`,
+          'make one live link private'
+        );
+      },
+      (comparison) => {
+        expect(comparison.identical).toBe(4);
+        expect(comparison.live).toEqual({ source: 4, destination: 3 });
+        expect(sortedByDocument(comparison.differences)).toEqual(
+          sortedByDocument([
+            {
+              document_id: privatized.id,
+              token: preview(String(privatized.share_token)),
+              change: 'live_state_changed',
+            },
+          ])
+        );
+      }
+    );
+
+    // ③ other_document — two live links swap tokens on the destination only.
+    const swappedA = baselineRow(liveRowAt(2).id);
+    const swappedB = baselineRow(liveRowAt(3).id);
+    await drift(
+      'other_document',
+      () => {
+        d1Write(
+          persistTo,
+          `UPDATE documents SET share_token = NULL WHERE id IN (${sqlText(
+            swappedA.id
+          )}, ${sqlText(swappedB.id)})`,
+          'clear the two swapped tokens'
+        );
+        d1Write(
+          persistTo,
+          `UPDATE documents SET share_token = ${sqlText(
+            String(swappedB.share_token)
+          )} WHERE id = ${sqlText(swappedA.id)}`,
+          'swap the first token'
+        );
+        d1Write(
+          persistTo,
+          `UPDATE documents SET share_token = ${sqlText(
+            String(swappedA.share_token)
+          )} WHERE id = ${sqlText(swappedB.id)}`,
+          'swap the second token'
+        );
+      },
+      (comparison) => {
+        expect(comparison.identical).toBe(3);
+        expect(comparison.live).toEqual({ source: 4, destination: 4 });
+        expect(sortedByDocument(comparison.differences)).toEqual(
+          sortedByDocument([
+            {
+              document_id: swappedA.id,
+              token: preview(String(swappedA.share_token)),
+              change: 'other_document',
+            },
+            {
+              document_id: swappedB.id,
+              token: preview(String(swappedB.share_token)),
+              change: 'other_document',
+            },
+          ])
+        );
+      }
+    );
+
+    // ④ missing — one destination link is gone; the source still holds it.
+    const dropped = baselineRow(liveRowAt(0).id);
+    await drift(
+      'missing',
+      () => {
+        d1Write(
+          persistTo,
+          `DELETE FROM documents WHERE id = ${sqlText(dropped.id)}`,
+          'delete one destination link'
+        );
+      },
+      (comparison) => {
+        expect(comparison.identical).toBe(4);
+        expect(comparison.destination).toBe(4);
+        expect(comparison.live).toEqual({ source: 4, destination: 3 });
+        expect(sortedByDocument(comparison.differences)).toEqual(
+          sortedByDocument([
+            {
+              document_id: dropped.id,
+              token: preview(String(dropped.share_token)),
+              change: 'missing',
+            },
+          ])
+        );
+      }
+    );
+
+    // ⑤ not_on_source — a formerly tokenless document gains a token.
+    const extraToken = mintToken('extra');
+    await drift(
+      'not_on_source',
+      () => {
+        d1Write(
+          persistTo,
+          `UPDATE documents SET share_token = ${sqlText(extraToken)} WHERE id = ${sqlText(
+            tokenless
+          )}`,
+          'give a tokenless document a token'
+        );
+      },
+      (comparison) => {
+        expect(comparison.identical).toBe(5);
+        expect(comparison.source).toBe(5);
+        expect(comparison.destination).toBe(6);
+        expect(comparison.live).toEqual({ source: 4, destination: 5 });
+        expect(sortedByDocument(comparison.differences)).toEqual(
+          sortedByDocument([
+            {
+              document_id: tokenless,
+              token: preview(extraToken),
+              change: 'not_on_source',
+            },
+          ])
+        );
+      }
+    );
+
+    // ── the private link is never turned live by any of the above ─────────
+    expect((await readDestination()).filter((row) => row.is_public === 1)).toHaveLength(4);
+
+    // ── refusals happen before any write, even with the general override ──
+    const wrongUrl = new URL(scratchUrl);
+    wrongUrl.pathname = `/${WRONG_DB}`;
+    const wrongTarget = runHolo(
+      ['seed:e2e', '--share-links-fixture', '--json'],
+      candidateCliEnv({
+        DATABASE_URL: wrongUrl.toString(),
+        DATABASE_URL_OWNER: wrongUrl.toString(),
+        HOLO_ALLOW_PROD_SEED: '1',
+      }),
+      60_000
+    );
+    expect(wrongTarget.status, redact(wrongTarget.stderr)).not.toBe(0);
+    expect(`${wrongTarget.stdout}${wrongTarget.stderr}`).toContain(
+      'holocron_test* database on localhost or 127.0.0.1'
+    );
+    expect(`${wrongTarget.stdout}${wrongTarget.stderr}`).not.toContain('ECONNREFUSED');
+    const wrongExists = await db()<{ n: number }[]>`
+      SELECT count(*)::int AS n FROM pg_database WHERE datname = ${WRONG_DB}
+    `;
+    expect(wrongExists[0]?.n).toBe(0);
+
+    const offLoopback = runHolo(
+      ['seed:e2e', '--share-links-fixture', '--json'],
+      candidateCliEnv({
+        DATABASE_URL: NON_LOOPBACK_URL,
+        DATABASE_URL_OWNER: NON_LOOPBACK_URL,
+        HOLO_ALLOW_PROD_SEED: '1',
+      }),
+      30_000
+    );
+    expect(offLoopback.status, redact(offLoopback.stderr)).not.toBe(0);
+    expect(`${offLoopback.stdout}${offLoopback.stderr}`).toContain(
+      'holocron_test* database on localhost or 127.0.0.1'
+    );
+    expect(`${offLoopback.stdout}${offLoopback.stderr}`).not.toMatch(
+      /ECONNREFUSED|ETIMEDOUT|ENOTFOUND/
+    );
+
+    // ── the default seed is unchanged: 19 live links, no private token ────
+    const defaultUrl = await createDatabase(DEFAULT_DB);
+    const defaultEnv = candidateCliEnv({
+      DATABASE_URL: defaultUrl,
+      DATABASE_URL_OWNER: defaultUrl,
+      HOLO_BLOB_ROOT: join(runDir, 'default-blobs'),
     });
-  });
+    assertHoloAnswered(runHolo(['db:migrate', '--json'], defaultEnv), 'default db:migrate');
+    const defaultSeed = runHolo(['seed:e2e', '--reset', '--json'], defaultEnv, 600_000);
+    assertHoloAnswered(defaultSeed, 'default seed:e2e');
+    const defaultReader = createSql(defaultUrl, { max: 1 });
+    try {
+      const counts = await defaultReader<{ tokens: number; live: number }[]>`
+        SELECT count(*)::int AS tokens,
+               count(*) FILTER (WHERE is_public)::int AS live
+          FROM documents
+         WHERE share_token IS NOT NULL
+      `;
+      expect(counts[0]?.tokens).toBe(19);
+      expect(counts[0]?.live).toBe(19);
+      const docs = await defaultReader<{ n: number }[]>`
+        SELECT count(*)::int AS n FROM documents
+      `;
+      expect(docs[0]?.n).toBe(19);
+    } finally {
+      await defaultReader.end({ timeout: 5 }).catch(() => undefined);
+    }
 
-  it('SHR-001-DRIFT — a changed link is named by document and kind of change', async () => {
-    const persist = runArchiveDir();
-
-    // ① the `mcp-` link's token is re-minted on the destination only.
-    d1Write(
-      persist,
-      `UPDATE documents SET share_token = ${sqlText(REMINTED_MCP_TOKEN)} WHERE id = ${sqlText(MCP_DOC_ID)}`
-    );
-    const reminted = await compareNow('token_changed');
-    expect(reminted.comparison.source).toBe(5);
-    expect(reminted.comparison.destination).toBe(5);
-    expect(reminted.comparison.identical).toBe(4);
-    expect(reminted.comparison.matches).toBe(false);
-    expect(sortedByDocument(reminted.comparison.differences)).toEqual(
-      sortedByDocument([
-        {
-          document_id: MCP_DOC_ID,
-          token: `${REMINTED_MCP_TOKEN.slice(0, 8)}\u2026`,
-          change: 'token_changed',
-        },
-      ])
-    );
-    writeBackDestination(persist);
-
-    // ② one live link is made private on the destination only.
-    const privatized = SECOND_DOC_ID;
-    d1Write(persist, `UPDATE documents SET is_public = 0 WHERE id = ${sqlText(privatized)}`);
-    const privated = await compareNow('live_state_changed');
-    expect(privated.comparison.identical).toBe(4);
-    expect(privated.comparison.live).toEqual({ source: 4, destination: 3 });
-    expect(privated.comparison.matches).toBe(false);
-    expect(sortedByDocument(privated.comparison.differences)).toEqual(
-      sortedByDocument([
-        {
-          document_id: privatized,
-          token: `${SECOND_TOKEN.slice(0, 8)}\u2026`,
-          change: 'live_state_changed',
-        },
-      ])
-    );
-    writeBackDestination(persist);
-
-    // ③ an 8th document holding a live token no source row holds.
-    const extraToken = randomUUID();
-    d1Write(
-      persist,
-      `INSERT INTO documents (id, title, share_token, is_public, created_at) VALUES (${sqlText(
-        EXTRA_DESTINATION_ID
-      )}, 'Carried by mistake', ${sqlText(extraToken)}, 1, ${sqlText(SEEDED_AT)})`
-    );
-    const extra = await compareNow('not_on_source');
-    expect(extra.comparison.source).toBe(5);
-    expect(extra.comparison.destination).toBe(6);
-    expect(extra.comparison.matches).toBe(false);
-    expect(sortedByDocument(extra.comparison.differences)).toEqual(
-      sortedByDocument([
-        {
-          document_id: EXTRA_DESTINATION_ID,
-          token: `${extraToken.slice(0, 8)}\u2026`,
-          change: 'not_on_source',
-        },
-      ])
-    );
-    writeBackDestination(persist);
-
-    // ④ two live links swap tokens on the destination only.
-    const first = FIRST_DOC_ID;
-    const third = THIRD_DOC_ID;
-    d1Write(
-      persist,
-      `UPDATE documents SET share_token = ${sqlText(`shr001-swap-${RUN}`)} WHERE id = ${sqlText(first)}`
-    );
-    d1Write(
-      persist,
-      `UPDATE documents SET share_token = ${sqlText(FIRST_TOKEN)} WHERE id = ${sqlText(third)}`
-    );
-    d1Write(
-      persist,
-      `UPDATE documents SET share_token = ${sqlText(THIRD_TOKEN)} WHERE id = ${sqlText(first)}`
-    );
-    const swapped = await compareNow('other_document');
-    expect(swapped.comparison.identical).toBe(3);
-    expect(swapped.comparison.matches).toBe(false);
-    expect(sortedByDocument(swapped.comparison.differences)).toEqual(
-      sortedByDocument([
-        {
-          document_id: first,
-          token: `${FIRST_TOKEN.slice(0, 8)}\u2026`,
-          change: 'other_document',
-        },
-        {
-          document_id: third,
-          token: `${THIRD_TOKEN.slice(0, 8)}\u2026`,
-          change: 'other_document',
-        },
-      ])
-    );
-    writeBackDestination(persist);
-
-    // ⑤ a destination link is gone: the source holds it, the archive does not.
-    d1Write(persist, `DELETE FROM documents WHERE id = ${sqlText(third)}`);
-    const dropped = await compareNow('missing');
-    expect(dropped.comparison.identical).toBe(4);
-    expect(dropped.comparison.matches).toBe(false);
-    expect(sortedByDocument(dropped.comparison.differences)).toEqual(
-      sortedByDocument([
-        {
-          document_id: third,
-          token: `${THIRD_TOKEN.slice(0, 8)}\u2026`,
-          change: 'missing',
-        },
-      ])
-    );
-
-    // ⑥ every change written back: the original tokens and live states, the
-    // deleted link restored, and the 8th document gone.
-    writeBackDestination(persist);
-    restoreDeletedDestination(persist, third);
-    const writtenBack = await compareNow('written back');
-    expect(writtenBack.comparison).toEqual({
-      source: 5,
-      destination: 5,
-      identical: 5,
-      live: { source: 4, destination: 4 },
-      differences: [],
-      matches: true,
-    });
-  });
+    // ── fresh evidence at the registered path, written last ───────────────
+    const evidence = {
+      flow: FLOW_ID,
+      task: 'FIX-RH-04B',
+      written_at: new Date().toISOString(),
+      status: 'passed',
+      stores: {
+        source: `${SCRATCH_DB}@${LANE_HOST}:${new URL(cluster?.url ?? scratchUrl).port}`,
+        snapshot: snapshotDir,
+        bundle: bundleDir,
+        d1_local: persistTo,
+      },
+      candidate_fixture: {
+        documents: 6,
+        share_tokens: 5,
+        live_share_tokens: 4,
+        private_share_tokens: 1,
+        documents_without_a_token: 1,
+      },
+      baseline: {
+        source: sourceBefore.map((row) => ({
+          document_id: row.id,
+          live: row.is_public === true,
+          token_preview: preview(row.share_token),
+          token_sha256: digest(row.share_token),
+        })),
+        comparison: baselineComparison,
+      },
+      cases,
+      restored: {
+        comparison: baselineComparison,
+        live: { source: 4, destination: 4 },
+        matches: true,
+      },
+      controls: {
+        non_test_database: 'refused before writes',
+        non_loopback_target: 'refused before writes',
+        default_seed: '19 documents, 19 live share tokens, 0 private',
+      },
+    };
+    mkdirSync(dirname(evidenceArtifact(FLOW_ID)), { recursive: true });
+    writeFileSync(evidenceArtifact(FLOW_ID), `${JSON.stringify(evidence, null, 2)}\n`, 'utf8');
+    process.stdout.write(`[SHR-001] evidence → ${evidenceArtifact(FLOW_ID)}\n`);
+    expect(
+      JSON.parse(readFileSync(evidenceArtifact(FLOW_ID), 'utf8')) as { flow: string }
+    ).toMatchObject({ flow: FLOW_ID, status: 'passed' });
+  }, 1_800_000);
 });
+
+/** Differences in document-id order; the stores return rows ordered by id. */
+function sortedByDocument(rows: readonly ShareLinkDifference[]): ShareLinkDifference[] {
+  return [...rows].sort((left, right) => left.document_id.localeCompare(right.document_id));
+}

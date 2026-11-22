@@ -45,8 +45,10 @@
  *     -t "MOVE-INVENTORY-OLD-SYSTEM"
  */
 import { execFile } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import {
   copyFileSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
@@ -59,6 +61,8 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createSql } from '../../../src/db/client.ts';
+import { type LocalCluster, startCluster } from '../../../src/migrate/local-cluster.ts';
 import { openSource } from '../../../src/migrate/source.ts';
 import { requirePlatformIt } from '../helpers/require-platform-it.ts';
 import { buildFixtureWorld, type FixtureWorld } from './harness/fixture-world.ts';
@@ -70,7 +74,7 @@ const execFileAsync = promisify(execFile);
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(HERE, '../../../../..');
 /** The operator CLI, run exactly as the operator runs it: `bin/holo …`. */
-const HOLO = join(REPO_ROOT, 'bin', 'holo');
+const HOLO = join(REPO_ROOT, 'bin/holo');
 /** The committed PNG whose bytes the seed wrote into the fixture blob directory. */
 const FIGURE_B_SOURCE = join(
   REPO_ROOT,
@@ -82,8 +86,16 @@ const FIXTURE_TIMEOUT_MS = 900_000;
 /** One CLI call, one SSH read and 503.5 MB of hashing fit well inside this. */
 const TEST_TIMEOUT_MS = 600_000;
 
-/** The sprint whose locked flow this lane plays. */
-const SPRINT_ID = 'sprint-04-watch-the-move-and-know-it-worked';
+/**
+ * FIX-RH-04B — the outcome's evidence root and the candidate CLI entrypoint.
+ *
+ * Both are derived from this file, never from the working directory or an
+ * inherited override, and the CLI is pinned in every child environment below so
+ * an inherited `HOLO_CLI` cannot run a different checkout's CLI.
+ */
+const EVIDENCE_ROOT = join(REPO_ROOT, '.tmp', 'oc-move-known-worked', 'e2e-evidence');
+const HOLO_TS = join(REPO_ROOT, 'packages/platform/src/cli/holo.ts');
+
 /** The locked flow this lane is the playback of (gate steps 2 and 7). */
 const FLOW_ID = 'FLOW-MIGR01-inventory-before-move';
 /**
@@ -92,7 +104,34 @@ const FLOW_ID = 'FLOW-MIGR01-inventory-before-move';
  * of a fresh read; once the command exits, the runner replaces the file with its
  * own machine receipt.
  */
-const FLOW_ARTIFACT = join(REPO_ROOT, '.tmp', SPRINT_ID, 'e2e-evidence', `${FLOW_ID}.json`);
+const FLOW_ARTIFACT = join(EVIDENCE_ROOT, `${FLOW_ID}.json`);
+
+/** The one place a flow's registered evidence path is computed. */
+function evidenceArtifact(flow: string): string {
+  return join(EVIDENCE_ROOT, `${flow}.json`);
+}
+
+/**
+ * The only environment any `bin/holo` child gets.
+ *
+ * `HOLO_CLI` is assigned AFTER the inherited values are spread, so a stale
+ * `HOLO_CLI` cannot run another checkout's CLI through this one's wrapper.
+ * `HOLO_PRIMARY_ROOT` and `HOLO_REPO_ROOT` are removed so the wrapper cannot be
+ * sent looking for a primary checkout, and the libpq target variables are
+ * removed so a URL this lane passes is the target Postgres really opens.
+ */
+function candidateCliEnv(overrides: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv {
+  const env: NodeJS.ProcessEnv = { ...process.env, ...overrides };
+  delete env.HOLO_PRIMARY_ROOT;
+  delete env.HOLO_REPO_ROOT;
+  delete env.PGHOST;
+  delete env.PGPORT;
+  delete env.PGDATABASE;
+  delete env.PGSERVICE;
+  delete env.PGSERVICEFILE;
+  env.HOLO_CLI = HOLO_TS;
+  return env;
+}
 
 const FIGURE_B = 'e2e-figure-b-1200x800.png';
 
@@ -106,8 +145,11 @@ type FileObjectRow = {
 let runDir = '';
 let fixture: FixtureWorld | null = null;
 
-/** Run `bin/holo …` and capture both streams and the process exit code. */
-async function runHolo(args: readonly string[]): Promise<{
+/** Run `bin/holo …` with the pinned candidate environment and capture both streams. */
+async function runHolo(
+  args: readonly string[],
+  env: NodeJS.ProcessEnv = candidateCliEnv()
+): Promise<{
   code: number;
   stdout: string;
   stderr: string;
@@ -115,6 +157,7 @@ async function runHolo(args: readonly string[]): Promise<{
   try {
     const result = await execFileAsync(HOLO, [...args], {
       cwd: REPO_ROOT,
+      env,
       maxBuffer: 64 * 1024 * 1024,
       timeout: TEST_TIMEOUT_MS,
     });
@@ -289,9 +332,10 @@ type FlowObservation = {
  * failed leaves no artifact behind.
  */
 function writeFlowArtifact(observation: FlowObservation): void {
-  mkdirSync(dirname(FLOW_ARTIFACT), { recursive: true });
-  writeFileSync(FLOW_ARTIFACT, `${JSON.stringify(observation, null, 2)}\n`);
-  out(`flow artifact → ${FLOW_ARTIFACT}`);
+  const artifact = evidenceArtifact(observation.flow);
+  mkdirSync(dirname(artifact), { recursive: true });
+  writeFileSync(artifact, `${JSON.stringify(observation, null, 2)}\n`);
+  out(`flow artifact → ${artifact}`);
 }
 
 describe('FLOW-MIGR01-inventory-before-move', () => {
@@ -543,4 +587,398 @@ describe('MOVE-INVENTORY-OLD-SYSTEM', () => {
     },
     TEST_TIMEOUT_MS
   );
+});
+
+/**
+ * FIX-RH-04-LOCAL — six independent moving counts, an explicit zero, and the
+ * controls that keep a missing row from reading as zero.
+ *
+ * A private Postgres 18 cluster holds two databases: one filled by the
+ * candidate default seed (documents, sources, passages, attachments, file
+ * objects and share tokens all above zero) and one only migrated (all six
+ * genuinely zero). Each is read three ways — the operator's human output, its
+ * `--json` document, and independent SQL — and every label must agree in all
+ * three. No hosted service is touched.
+ */
+describe('FIX-RH-04-LOCAL inventory counts', () => {
+  /** The six labels `What will move` must print, never guess from absence. */
+  const MOVING_LABELS = [
+    'documents',
+    'sources',
+    'passages',
+    'attachments',
+    'file objects',
+    'share tokens',
+  ] as const;
+  type MovingLabel = (typeof MOVING_LABELS)[number];
+
+  const RUN = randomUUID().replace(/-/g, '').slice(0, 10);
+  const SOURCE_DB = `holocron_test_fixrh04_${RUN}`;
+  const ZERO_DB = `holocron_test_fixrh04zero_${RUN}`;
+
+  let localRunDir = '';
+  let localCluster: LocalCluster | null = null;
+  let sourceUrl = '';
+  let zeroUrl = '';
+  let blobRoot = '';
+  let zeroBlobRoot = '';
+
+  function adminUrl(cluster: LocalCluster): string {
+    const parsed = new URL(cluster.url);
+    parsed.pathname = '/postgres';
+    return parsed.toString();
+  }
+
+  async function createDatabase(cluster: LocalCluster, name: string): Promise<string> {
+    if (!/^holocron_test[a-z0-9_]*$/.test(name)) throw new Error(`refusing database ${name}`);
+    const admin = createSql(adminUrl(cluster), { max: 1 });
+    try {
+      await admin.unsafe(`CREATE DATABASE ${name}`);
+    } finally {
+      await admin.end({ timeout: 5 }).catch(() => undefined);
+    }
+    const target = new URL(cluster.url);
+    target.pathname = `/${name}`;
+    return target.toString();
+  }
+
+  async function dropDatabase(cluster: LocalCluster, name: string): Promise<void> {
+    if (!/^holocron_test[a-z0-9_]*$/.test(name)) return;
+    const admin = createSql(adminUrl(cluster), { max: 1 });
+    try {
+      await admin.unsafe(
+        `SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '${name}' AND pid <> pg_backend_pid()`
+      );
+      await admin.unsafe(`DROP DATABASE IF EXISTS ${name}`);
+    } finally {
+      await admin.end({ timeout: 5 }).catch(() => undefined);
+    }
+  }
+
+  /** Independent SQL: one projection per moving type, never the inventory's own query. */
+  async function independentCounts(databaseUrl: string): Promise<Record<MovingLabel, number>> {
+    const reader = await openSource(databaseUrl);
+    try {
+      const one = async (statement: string): Promise<number> => {
+        const rows = await reader.query<{ n: string | number }>(statement);
+        return Number(rows[0]?.n ?? -1);
+      };
+      return {
+        documents: await one('select count(*)::bigint as n from public.documents'),
+        sources: await one('select count(*)::bigint as n from public.sources'),
+        passages: await one('select count(*)::bigint as n from public.passages'),
+        attachments: await one('select count(*)::bigint as n from public.document_assets'),
+        'file objects': await one('select count(*)::bigint as n from public.file_objects'),
+        'share tokens': await one(
+          'select count(*)::bigint as n from public.documents where share_token is not null'
+        ),
+      };
+    } finally {
+      await reader.close();
+    }
+  }
+
+  async function documentsChecksum(databaseUrl: string): Promise<string> {
+    const reader = await openSource(databaseUrl);
+    try {
+      const rows = await reader.query<{ checksum: string | null }>(
+        "select md5(string_agg(id::text || coalesce(updated_at::text, ''), ',' order by id)) as checksum from public.documents"
+      );
+      return String(rows[0]?.checksum ?? '');
+    } finally {
+      await reader.close();
+    }
+  }
+
+  /** The six labelled lines under `What will move`, trimmed and in order. */
+  function movingLines(stdout: string): string[] {
+    const lines = stdout.split('\n');
+    const start = lines.findIndex((line) => line.trim() === 'What will move');
+    if (start < 0) throw new Error('the inventory printed no What will move section');
+    const collected: string[] = [];
+    for (const line of lines.slice(start + 1)) {
+      const trimmed = line.trim();
+      if (
+        trimmed === '' ||
+        trimmed === 'What stays behind on purpose' ||
+        trimmed === 'What is still unknown' ||
+        trimmed === 'Nothing was changed.'
+      ) {
+        if (trimmed === 'What stays behind on purpose' || trimmed === 'What is still unknown')
+          break;
+        continue;
+      }
+      collected.push(trimmed);
+    }
+    return collected;
+  }
+
+  /** Every one of the six labels exactly once, with its printed integer. */
+  function movingCounts(stdout: string): Record<MovingLabel, number> {
+    const found = new Map<MovingLabel, number>();
+    for (const line of movingLines(stdout)) {
+      const label = MOVING_LABELS.find(
+        (candidate) => line === candidate || line.startsWith(`${candidate} `)
+      );
+      if (label === undefined) continue;
+      if (found.has(label)) throw new Error(`What will move printed '${label}' twice`);
+      const match = /(\d[\d,]*)/.exec(line.slice(label.length));
+      if (match?.[1] === undefined) throw new Error(`'${label}' printed no integer: ${line}`);
+      found.set(label, Number(match[1].replace(/,/g, '')));
+    }
+    for (const label of MOVING_LABELS) {
+      if (!found.has(label)) throw new Error(`What will move printed no '${label}' row`);
+    }
+    expect(found.size, 'every moving label is printed exactly once').toBe(MOVING_LABELS.length);
+    return Object.fromEntries(found) as Record<MovingLabel, number>;
+  }
+
+  /** The `--json` rows, keyed by label, with the same presence rule. */
+  function jsonCounts(stdout: string): Record<MovingLabel, number> {
+    const document = JSON.parse(stdout) as {
+      will_move?: Array<{ label?: string; rows?: number | null }>;
+    };
+    const found = new Map<MovingLabel, number>();
+    for (const entry of document.will_move ?? []) {
+      const label = MOVING_LABELS.find((candidate) => candidate === entry.label);
+      if (label === undefined) continue;
+      if (found.has(label)) throw new Error(`--json printed '${label}' twice`);
+      if (typeof entry.rows !== 'number') {
+        throw new Error(`--json printed no integer rows for '${label}'`);
+      }
+      found.set(label, entry.rows);
+    }
+    for (const label of MOVING_LABELS) {
+      if (!found.has(label)) throw new Error(`--json printed no '${label}' row`);
+    }
+    return Object.fromEntries(found) as Record<MovingLabel, number>;
+  }
+
+  /** One inventory run: human, JSON, and both compared with independent SQL. */
+  async function assertSixCounts(
+    databaseUrl: string,
+    blobs: string,
+    label: string
+  ): Promise<{
+    human: Record<MovingLabel, number>;
+    json: Record<MovingLabel, number>;
+    sql: Record<MovingLabel, number>;
+  }> {
+    const sql = await independentCounts(databaseUrl);
+    const humanRun = await runHolo([
+      'migrate',
+      'inventory',
+      '--source',
+      databaseUrl,
+      '--blobs',
+      blobs,
+    ]);
+    expect(humanRun.code, `${label}: inventory exits 0\n${humanRun.stderr}`).toBe(0);
+    const human = movingCounts(humanRun.stdout);
+
+    const jsonRun = await runHolo([
+      'migrate',
+      'inventory',
+      '--source',
+      databaseUrl,
+      '--blobs',
+      blobs,
+      '--json',
+    ]);
+    expect(jsonRun.code, `${label}: inventory --json exits 0\n${jsonRun.stderr}`).toBe(0);
+    const json = jsonCounts(jsonRun.stdout);
+
+    for (const movingLabel of MOVING_LABELS) {
+      expect(human[movingLabel], `${label}: human ${movingLabel}`).toBe(sql[movingLabel]);
+      expect(json[movingLabel], `${label}: json ${movingLabel}`).toBe(sql[movingLabel]);
+    }
+    return { human, json, sql };
+  }
+
+  beforeAll(async () => {
+    if (!existsSync(HOLO_TS))
+      throw new Error(`FIX-RH-04-LOCAL needs the candidate CLI at ${HOLO_TS}`);
+    localRunDir = mkdtempSync(join(tmpdir(), 'fix-rh-04-'));
+    blobRoot = join(localRunDir, 'blobs');
+    zeroBlobRoot = join(localRunDir, 'empty-blobs');
+    mkdirSync(blobRoot, { recursive: true });
+    mkdirSync(zeroBlobRoot, { recursive: true });
+
+    localCluster = await startCluster(join(localRunDir, 'pg'));
+    sourceUrl = await createDatabase(localCluster, SOURCE_DB);
+    zeroUrl = await createDatabase(localCluster, ZERO_DB);
+
+    const sourceEnv = candidateCliEnv({
+      DATABASE_URL: sourceUrl,
+      DATABASE_URL_OWNER: sourceUrl,
+      HOLO_BLOB_ROOT: blobRoot,
+    });
+    assertHoloExit(await runHolo(['db:migrate', '--json'], sourceEnv), 'source db:migrate');
+    const seed = await runHolo(['seed:e2e', '--reset', '--json'], sourceEnv, FIXTURE_TIMEOUT_MS);
+    assertHoloExit(seed, 'source default seed');
+    const seeded = JSON.parse(seed.stdout) as { ok?: boolean; documents?: number };
+    expect(seeded.ok, `the default seed refused: ${seed.stdout}`).toBe(true);
+    expect(seeded.documents, 'the default seed writes 19 documents').toBe(19);
+
+    const zeroEnv = candidateCliEnv({
+      DATABASE_URL: zeroUrl,
+      DATABASE_URL_OWNER: zeroUrl,
+      HOLO_BLOB_ROOT: zeroBlobRoot,
+    });
+    assertHoloExit(await runHolo(['db:migrate', '--json'], zeroEnv), 'zero db:migrate');
+  }, 1_200_000);
+
+  afterAll(async () => {
+    if (localCluster !== null) {
+      await dropDatabase(localCluster, SOURCE_DB).catch(() => undefined);
+      await dropDatabase(localCluster, ZERO_DB).catch(() => undefined);
+      await localCluster.stop();
+      localCluster = null;
+    }
+    if (localRunDir !== '') rmSync(localRunDir, { recursive: true, force: true });
+  }, 300_000);
+
+  /** The CLI must answer; a refusal here is the lane's failure, with its words. */
+  function assertHoloExit(
+    run: { code: number; stdout: string; stderr: string },
+    what: string
+  ): void {
+    if (run.code === 0) return;
+    throw new Error(
+      `${what} exited ${String(run.code)}\nstdout:\n${run.stdout}\nstderr:\n${run.stderr}`
+    );
+  }
+
+  it('FIX-RH-04-LOCAL checks six independent moving counts, an explicit zero and the missing-byte control', async () => {
+    const checksumBefore = await documentsChecksum(sourceUrl);
+
+    const baseline = await assertSixCounts(sourceUrl, blobRoot, 'seeded source');
+    expect(baseline.sql.documents).toBe(19);
+    expect(baseline.sql.attachments).toBe(6);
+    expect(baseline.sql['file objects']).toBe(3);
+    expect(baseline.sql['share tokens']).toBe(19);
+    expect(baseline.sql.sources).toBe(0);
+    expect(baseline.sql.passages).toBe(0);
+
+    const baselineHuman = await runHolo([
+      'migrate',
+      'inventory',
+      '--source',
+      sourceUrl,
+      '--blobs',
+      blobRoot,
+    ]);
+    expect(baselineHuman.stdout).toContain('bytes found for 3 of 3');
+
+    // ── one file object's bytes are gone: 2 of 3, counts unchanged ────────
+    const reader = await openSource(sourceUrl);
+    let contentHash = '';
+    try {
+      const rows = await reader.query<{ content_hash: string }>(
+        `select content_hash from public.file_objects where original_name = '${FIGURE_B}'`
+      );
+      contentHash = String(rows[0]?.content_hash ?? '');
+    } finally {
+      await reader.close();
+    }
+    if (!/^[0-9a-f]{64}$/.test(contentHash)) {
+      throw new Error('the seeded source holds no figure-b content hash');
+    }
+    const figurePath = join(
+      blobRoot,
+      contentHash.slice(0, 2),
+      contentHash.slice(2, 4),
+      contentHash
+    );
+    expect(existsSync(figurePath), 'figure-b bytes are in the seeded blob root').toBe(true);
+    rmSync(figurePath);
+    expect(existsSync(figurePath)).toBe(false);
+
+    const missingBytes = await assertSixCounts(sourceUrl, blobRoot, 'one missing byte set');
+    expect(missingBytes.human['file objects']).toBe(baseline.sql['file objects']);
+    const missingHuman = await runHolo([
+      'migrate',
+      'inventory',
+      '--source',
+      sourceUrl,
+      '--blobs',
+      blobRoot,
+    ]);
+    expect(missingHuman.stdout).toContain('bytes found for 2 of 3');
+
+    // ── the bytes go back: 3 of 3, and the source never changed ───────────
+    mkdirSync(dirname(figurePath), { recursive: true });
+    copyFileSync(FIGURE_B_SOURCE, figurePath);
+    const restored = await assertSixCounts(sourceUrl, blobRoot, 'restored bytes');
+    expect(restored.human).toEqual(baseline.human);
+    expect(restored.json).toEqual(baseline.json);
+    const restoredHuman = await runHolo([
+      'migrate',
+      'inventory',
+      '--source',
+      sourceUrl,
+      '--blobs',
+      blobRoot,
+    ]);
+    expect(restoredHuman.stdout).toContain('bytes found for 3 of 3');
+    expect(restoredHuman.stdout).toContain('Nothing was changed.');
+    expect(await documentsChecksum(sourceUrl)).toBe(checksumBefore);
+
+    // ── a freshly migrated database answers six explicit zeros ────────────
+    const zero = await assertSixCounts(zeroUrl, zeroBlobRoot, 'zero-row database');
+    for (const label of MOVING_LABELS) {
+      expect(zero.sql[label], `zero SQL ${label}`).toBe(0);
+      expect(zero.human[label], `zero human ${label}`).toBe(0);
+      expect(zero.json[label], `zero json ${label}`).toBe(0);
+    }
+    const zeroHuman = await runHolo([
+      'migrate',
+      'inventory',
+      '--source',
+      zeroUrl,
+      '--blobs',
+      zeroBlobRoot,
+    ]);
+    const zeroLines = movingLines(zeroHuman.stdout);
+    for (const label of MOVING_LABELS) {
+      expect(
+        zeroLines.some((line) => line === label || line.startsWith(`${label} `)),
+        `the zero database prints an explicit '${label}' row`
+      ).toBe(true);
+    }
+    expect(zeroHuman.stdout).toMatch(/^\s*attachments 0\b/m);
+
+    mkdirSync(dirname(FLOW_ARTIFACT), { recursive: true });
+    writeFileSync(
+      FLOW_ARTIFACT,
+      `${JSON.stringify(
+        {
+          flow: FLOW_ID,
+          task: 'FIX-RH-04B',
+          written_at: new Date().toISOString(),
+          status: 'passed',
+          source: {
+            database: SOURCE_DB,
+            counts: baseline.sql,
+            human: baseline.human,
+            json: baseline.json,
+          },
+          zero: {
+            database: ZERO_DB,
+            counts: zero.sql,
+            human: zero.human,
+            json: zero.json,
+          },
+          controls: {
+            missing_bytes: 'bytes found for 2 of 3, six counts unchanged',
+            restored_bytes: 'bytes found for 3 of 3, documents checksum unchanged',
+            zero_rows: 'all six labels printed with an explicit 0',
+          },
+        },
+        null,
+        2
+      )}\n`,
+      'utf8'
+    );
+  }, 1_200_000);
 });

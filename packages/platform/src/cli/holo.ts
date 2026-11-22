@@ -250,6 +250,11 @@ interface CliArgs {
   noDocuments: boolean;
   /** seed:e2e --search-corpus (LIB09-002): the 200-document search-corpus world */
   searchCorpus: boolean;
+  /**
+   * seed:e2e --share-links-fixture (FIX-RH-04B): the five-link transfer
+   * fixture — four live tokens, one private token, one document without one.
+   */
+  shareLinksFixture: boolean;
   /** verify:no-convex-client --roots a,b,c */
   roots: string | null;
   /** verify:no-convex-client --print-roots */
@@ -621,11 +626,14 @@ Usage:
   db seed --reset          Deterministic nonprod seed/reset (fails closed on prod)
   namespace reset           Reset the deterministic nonprod Postgres/Zero namespace
   db:provision-nonprod     Create holocron_nonprod + migrate + zero_pub
-  seed:e2e --reset [--no-documents]
+  seed:e2e --reset [--no-documents] [--search-corpus] [--share-links-fixture]
                             Sprint 24 e2e seed: conversations, docs, feed, subscriptions
                             (refuse prod); --no-documents (PLAT08-001) seeds the
                             zero-document world: docs/assets/citations skipped, all
-                            other fixtures per v19
+                            other fixtures per v19; --share-links-fixture
+                            (FIX-RH-04B) seeds ONLY six documents with five links
+                            (four live, one private) on a loopback holocron_test*
+                            database, refused before any write elsewhere
   verify:no-convex-client  CAP-CUT-01: fail if convex/react imports remain in app roots
   verify:no-convex          D08-01: composite Convex decommission oracle (repository + iOS + MCP)
   verify:etl-provenance    S31-CX-06: fail closed if a gate record cites absent ETL artifacts
@@ -874,6 +882,7 @@ function parseArgs(argv: string[]): CliArgs {
     reset: false,
     noDocuments: false,
     searchCorpus: false,
+    shareLinksFixture: false,
     roots: null,
     printRoots: false,
     backupType: null,
@@ -1328,6 +1337,11 @@ function parseArgs(argv: string[]): CliArgs {
       // LIB09-002 — seed:e2e's search-corpus mode lever (181 authored docs +
       // real fleet embedding over all 200 documents).
       args.searchCorpus = true;
+    } else if (a === '--share-links-fixture') {
+      // FIX-RH-04B — seed:e2e's share-link transfer fixture lever: exactly
+      // five non-null tokens (four live, one private) on a loopback
+      // holocron_test* database only.
+      args.shareLinksFixture = true;
     } else if (a === '--roots') {
       args.roots = argv[++i] ?? null;
     } else if (a.startsWith('--roots=')) {
@@ -5060,6 +5074,7 @@ async function main(): Promise<void> {
         reset: args.reset || true,
         noDocuments: args.noDocuments,
         searchCorpus: args.searchCorpus,
+        shareLinksFixture: args.shareLinksFixture,
       });
       if (args.json) {
         const payload = {
