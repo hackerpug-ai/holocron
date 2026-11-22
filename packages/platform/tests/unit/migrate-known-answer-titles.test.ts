@@ -6,12 +6,19 @@
  *
  * 1. The door answers an ordered row set, and the report used to take the
  *    *target's* title for the rank-one leader. With leader A first and target B
- *    second, the divergence line named B as the new archive's leader. The row
- *    mapper pairs the rank-one id with the rank-one title, keeps the target's id
- *    and place separate, and the agreement line names the old leader it matched.
+ *    second, the divergence line named B as the new archive's leader, and the
+ *    agreement line named no leader at all. The row mapper pairs the rank-one id
+ *    with the rank-one title, keeps the target's id and place separate, and the
+ *    agreement line names the old leader it matched.
  * 2. `describeTotal` and `deltaTimingJson` must round the sum of the five raw
  *    legs once, never re-add the removal, and read 599/600 inside and 601 longer
  *    by 0 min 1 s.
+ *
+ * The assertions that must survive a mutation run are written against the two
+ * formatters that exist at the base commit (`searchLine`, `verdictOf`), so a lane
+ * that puts `known-answers.ts` back to base fails on what the report SAYS rather
+ * than on a missing export. The candidate's own ordered-row mapper is pinned
+ * separately, with a local counterexample that reproduces the target-title bug.
  *
  * UNIT_TEST_JUSTIFIED: these are pure mappings and arithmetic over typed values.
  * The real door, the old system's search, D1/R2/Vectorize and the measured CLI
@@ -26,29 +33,66 @@ import {
   deltaTimingLines,
   describeTotal,
 } from '../../src/migrate/delta-time.ts';
-import {
-  doorLeaderOf,
-  type KnownAnswerVerdict,
-  type ResolvedAnswer,
-  searchLine,
-  verdictOf,
-} from '../../src/migrate/known-answers.ts';
+import * as knownAnswers from '../../src/migrate/known-answers.ts';
+
+/**
+ * The two pre-existing formatters, destructured from the module namespace.
+ *
+ * They are the base commit's own exports, so this file loads and runs against
+ * either revision: the mutation lane restores `known-answers.ts` to base and
+ * keeps this test, and the failure it must see is the report's missing leader
+ * title — never `doorLeaderOf is not a function`.
+ */
+const { searchLine, verdictOf } = knownAnswers;
 
 const QUERY = 'frugal tariff math';
 
-/** The rank-one document: its id and title must stay together. */
-const LEADER_A = { id: 'doc-a', title: 'Leader A' } as const;
+/** The rank-one document: its id must stay paired with its own row's title. */
+const LEADER_A = { id: 'doc-a', title: 'Leader A (new archive row)' } as const;
+/**
+ * The same leader id as the old system knows it, with a deliberately different
+ * title: the two systems hold one document, so a formatter that prints the new
+ * title in place of the old one is caught by the difference, not by its absence.
+ */
+const LEADER_A_OLD_TITLE = 'Leader A (old system record)';
 /** The requested document, second in the ordered rows. */
-const TARGET_B = { id: 'doc-b', title: 'Target B' } as const;
+const TARGET_B = { id: 'doc-b', title: 'Target B (requested)' } as const;
 /** The old system's leader when the two systems disagree. */
-const OLD_LEADER_C = { id: 'doc-c', title: 'Leader C' } as const;
+const OLD_LEADER_C = { id: 'doc-c', title: 'Leader C (old system record)' } as const;
+
+/** One ordered row as the door answers it. */
+type OrderedRow = { readonly id: string; readonly title: string | null };
+
+/** What one ordered row set says: the target's place, and the rank-1 leader. */
+type DoorLeader = {
+  readonly foundAt: number | null;
+  readonly newTop: string | null;
+  readonly newTitle: string | null;
+};
+
+/** The candidate's ordered-row mapper. */
+type LeaderMapper = (rows: readonly OrderedRow[], documentId: string) => DoorLeader;
+
+/**
+ * The production mapper, or a named assertion failure when the revision under
+ * test does not export it. A base run reaches every behavioral assertion above
+ * this point first; this guard only keeps the mapper's own control from dying
+ * with a `TypeError`.
+ */
+function leaderMapper(): LeaderMapper {
+  const mapper = (knownAnswers as { doorLeaderOf?: unknown }).doorLeaderOf;
+  expect(typeof mapper, 'known-answers.ts must export the ordered-row mapper doorLeaderOf').toBe(
+    'function'
+  );
+  return mapper as LeaderMapper;
+}
 
 /** One resolved answer for the target row, measurable as meaning-alone. */
 function resolvedAnswer(
   documentId: string = TARGET_B.id,
   documentTitle: string = TARGET_B.title,
   sharedWords: readonly string[] = []
-): ResolvedAnswer {
+): knownAnswers.ResolvedAnswer {
   return {
     id: 'q01',
     query: QUERY,
@@ -59,64 +103,79 @@ function resolvedAnswer(
   };
 }
 
-/**
- * The verdict the production path builds: the ordered rows go through the same
- * mapper `searchDoor` uses, then `verdictOf` pairs them with the old answer.
- */
-function verdictFromRows(options: {
-  readonly rows: ReadonlyArray<{ readonly id: string; readonly title: string | null }>;
-  readonly oldTop: string | null;
-  readonly oldTitle: string | null;
-  readonly documentId?: string;
-  readonly documentTitle?: string;
-  readonly sharedWords?: readonly string[];
-  readonly lexicalMatches?: number;
-}): { readonly verdict: KnownAnswerVerdict; readonly leader: ReturnType<typeof doorLeaderOf> } {
-  const documentId = options.documentId ?? TARGET_B.id;
-  const documentTitle = options.documentTitle ?? TARGET_B.title;
-  const leader = doorLeaderOf(options.rows, documentId);
-  const verdict = verdictOf(
-    resolvedAnswer(documentId, documentTitle, options.sharedWords ?? []),
+/** The verdict a mapped leader produces, exactly as `searchDoor`'s caller builds it. */
+function verdictFromLeader(
+  leader: DoorLeader,
+  old: { readonly oldTop: string | null; readonly oldTitle: string | null },
+  options: {
+    readonly documentId?: string;
+    readonly documentTitle?: string;
+    readonly sharedWords?: readonly string[];
+    readonly lexicalMatches?: number;
+  } = {}
+): knownAnswers.KnownAnswerVerdict {
+  return verdictOf(
+    resolvedAnswer(
+      options.documentId ?? TARGET_B.id,
+      options.documentTitle ?? TARGET_B.title,
+      options.sharedWords ?? []
+    ),
     { ...leader, lexicalMatches: options.lexicalMatches ?? 0 },
-    { oldTop: options.oldTop, oldRows: options.rows.length },
-    options.oldTitle
+    { oldTop: old.oldTop, oldRows: 2 },
+    old.oldTitle
   );
-  return { verdict, leader };
 }
 
-describe('FIX-RH-03 ordered rows — the leader keeps its own title', () => {
-  it('prints the actual leader and keeps the rank-two target separate', () => {
-    // Agreement: the new archive and the old system both lead with A.
-    const { verdict, leader } = verdictFromRows({
-      rows: [LEADER_A, TARGET_B],
-      oldTop: LEADER_A.id,
-      oldTitle: LEADER_A.title,
-      lexicalMatches: 3,
-    });
-
-    // A's id is paired with A's title; the target is second, by id.
-    expect(leader).toEqual({ foundAt: 2, newTop: LEADER_A.id, newTitle: LEADER_A.title });
+describe('FIX-RH-03 the report names the leader each side actually saw', () => {
+  it('prints the old leader it matched, by that leader own title', () => {
+    // Both systems lead with A, but the two sides spell its title differently:
+    // printing the new archive's spelling in place of the old record's is wrong.
+    const verdict = verdictFromLeader(
+      { foundAt: 2, newTop: LEADER_A.id, newTitle: LEADER_A.title },
+      { oldTop: LEADER_A.id, oldTitle: LEADER_A_OLD_TITLE },
+      { lexicalMatches: 3 }
+    );
+    expect(verdict.sameTop).toBe(true);
     expect(verdict.documentId).toBe(TARGET_B.id);
     expect(verdict.documentTitle).toBe(TARGET_B.title);
-    expect(verdict.newTop).toBe(LEADER_A.id);
-    expect(verdict.newTitle).toBe(LEADER_A.title);
     expect(verdict.foundAt).toBe(2);
-    expect(verdict.lexicalMatches).toBe(3);
-    expect(verdict.sameTop).toBe(true);
 
     const agreement = searchLine(verdict);
     // The existing phrase is unchanged, and the old leader it matched is named.
     expect(agreement).toContain('same top document as the old system');
-    expect(agreement).toContain(`"${LEADER_A.title}"`);
+    expect(agreement).toContain(`"${LEADER_A_OLD_TITLE}"`);
+    expect(agreement).not.toContain(`"${LEADER_A.title}"`);
     expect(agreement).toContain('found at 2 of 10');
     expect(agreement).toContain('found by meaning alone');
     expect(agreement).toContain(`"${QUERY}"`);
     expect(agreement).not.toContain(TARGET_B.title);
+  });
+
+  it('pairs the rank-one id with the rank-one title and keeps the rank-two target separate', () => {
+    const mapLeader = leaderMapper();
+    const rows: readonly OrderedRow[] = [LEADER_A, TARGET_B];
+    const leader = mapLeader(rows, TARGET_B.id);
+
+    // A's id is paired with A's title; the target is second, by id.
+    expect(leader).toEqual({ foundAt: 2, newTop: LEADER_A.id, newTitle: LEADER_A.title });
+
+    // The defect, restored here as a local counterexample: the old mapping took
+    // the *target's* row title for the rank-one leader. This proves the
+    // assertions below can tell the two mappings apart.
+    const targetTitleMapping = (ordered: readonly OrderedRow[], documentId: string): DoorLeader => {
+      const position = ordered.findIndex((row) => row.id === documentId);
+      const top = ordered[0];
+      return {
+        foundAt: position === -1 ? null : position + 1,
+        newTop: top?.id ?? null,
+        newTitle: ordered[position]?.title ?? null,
+      };
+    };
+    expect(targetTitleMapping(rows, TARGET_B.id).newTitle).toBe(TARGET_B.title);
 
     // Divergence: the new archive leads with A, the old system with C. The
     // target's title must never stand in for either leader.
-    const { verdict: diverged } = verdictFromRows({
-      rows: [LEADER_A, TARGET_B],
+    const diverged = verdictFromLeader(leader, {
       oldTop: OLD_LEADER_C.id,
       oldTitle: OLD_LEADER_C.title,
     });
@@ -129,28 +188,27 @@ describe('FIX-RH-03 ordered rows — the leader keeps its own title', () => {
     expect(difference).not.toContain(`new archive: "${TARGET_B.title}"`);
 
     // Swapped: the target itself leads, so its id and title are the leader's.
-    const { verdict: swapped, leader: swappedLeader } = verdictFromRows({
-      rows: [TARGET_B, LEADER_A],
-      oldTop: OLD_LEADER_C.id,
-      oldTitle: OLD_LEADER_C.title,
-    });
+    const swappedLeader = mapLeader([TARGET_B, LEADER_A], TARGET_B.id);
     expect(swappedLeader).toEqual({
       foundAt: 1,
       newTop: TARGET_B.id,
       newTitle: TARGET_B.title,
     });
-    expect(searchLine(swapped)).toContain(
+    expect(
+      searchLine(
+        verdictFromLeader(swappedLeader, {
+          oldTop: OLD_LEADER_C.id,
+          oldTitle: OLD_LEADER_C.title,
+        })
+      )
+    ).toContain(
       `top document differs — new archive: "${TARGET_B.title}", old system: "${OLD_LEADER_C.title}"`
     );
-    expect(searchLine(swapped)).toContain('found at 1 of 10');
 
     // No rows: the miss wording is retained and no title is invented.
-    const { verdict: missed, leader: empty } = verdictFromRows({
-      rows: [],
-      oldTop: null,
-      oldTitle: null,
-    });
+    const empty = mapLeader([], TARGET_B.id);
     expect(empty).toEqual({ foundAt: null, newTop: null, newTitle: null });
+    const missed = verdictFromLeader(empty, { oldTop: null, oldTitle: null });
     expect(missed.sameTop).toBe(false);
     const missLine = searchLine(missed);
     expect(missLine).toContain(
@@ -162,10 +220,12 @@ describe('FIX-RH-03 ordered rows — the leader keeps its own title', () => {
   });
 
   it('keeps the lexical and meaning-only controls measured, not assumed', () => {
-    const { verdict: sharesWords } = verdictFromRows({
-      rows: [LEADER_A, TARGET_B],
-      oldTop: LEADER_A.id,
-      oldTitle: LEADER_A.title,
+    const mapLeader = leaderMapper();
+    const rows: readonly OrderedRow[] = [LEADER_A, TARGET_B];
+    const agreementLeader = mapLeader(rows, TARGET_B.id);
+    const agreeing = { oldTop: LEADER_A.id, oldTitle: LEADER_A_OLD_TITLE } as const;
+
+    const sharesWords = verdictFromLeader(agreementLeader, agreeing, {
       sharedWords: ['frugal'],
       lexicalMatches: 0,
     });
@@ -173,21 +233,15 @@ describe('FIX-RH-03 ordered rows — the leader keeps its own title', () => {
     expect(searchLine(sharesWords)).not.toContain('found by meaning alone');
 
     // Found by meaning alone only when the document truly shares no word.
-    const { verdict: meaningOnly } = verdictFromRows({
-      rows: [LEADER_A, TARGET_B],
-      oldTop: LEADER_A.id,
-      oldTitle: LEADER_A.title,
-      lexicalMatches: 0,
-    });
+    const meaningOnly = verdictFromLeader(agreementLeader, agreeing, { lexicalMatches: 0 });
     expect(meaningOnly.meaningAlone).toBe(true);
 
     // A missing row is never "found at 10": a target outside the page is null.
-    const { leader } = verdictFromRows({
-      rows: [LEADER_A, { id: OLD_LEADER_C.id, title: OLD_LEADER_C.title }],
-      oldTop: LEADER_A.id,
-      oldTitle: LEADER_A.title,
-    });
-    expect(leader).toEqual({ foundAt: null, newTop: LEADER_A.id, newTitle: LEADER_A.title });
+    const outside = mapLeader(
+      [LEADER_A, { id: OLD_LEADER_C.id, title: OLD_LEADER_C.title }],
+      TARGET_B.id
+    );
+    expect(outside).toEqual({ foundAt: null, newTop: LEADER_A.id, newTitle: LEADER_A.title });
   });
 });
 
