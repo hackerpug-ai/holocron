@@ -121,6 +121,8 @@ const BLOB_HASH = sha256Hex(BLOB_BYTES);
 interface CorpusOptions {
   /** Replace one document's body, keeping its id, its sources and its passages. */
   readonly documentBody?: { readonly index: number; readonly content: string };
+  /** Replace one document's title, keeping its id and every other row. */
+  readonly documentTitle?: { readonly index: number; readonly title: string };
 }
 
 /**
@@ -141,7 +143,10 @@ function corpus(options: CorpusOptions = {}): BundleTableRows {
     documents.push({
       id: documentId(index),
       legacy_convex_id: null,
-      title: `Document ${String(index)}`,
+      title:
+        options.documentTitle?.index === index
+          ? options.documentTitle.title
+          : `Document ${String(index)}`,
       content: changed ? (options.documentBody?.content ?? bodyFor(index)) : bodyFor(index),
       category: 'prd',
       file_path: `docs/${String(index)}.md`,
@@ -246,6 +251,8 @@ interface LocalArchive {
   digest(): Promise<string>;
   count(table: MovingTable): number;
   scalar(sql: string, params?: readonly unknown[]): unknown;
+  /** SQLite's own row-change counter for this connection: a delta is a real write. */
+  totalChanges(): number;
   /** Run one write directly, standing in for another stage or a human. */
   write(sql: string, params?: readonly unknown[]): void;
   close(): void;
@@ -310,6 +317,11 @@ function openLocalArchive(): LocalArchive {
     return row?.v ?? null;
   };
 
+  const totalChanges = (): number => {
+    const row = database.prepare('SELECT total_changes() AS v').get() as { v?: number } | undefined;
+    return Number(row?.v ?? -1);
+  };
+
   const write = (sql: string, params: readonly unknown[] = []): void => {
     database.prepare(sql).run(...(params as never[]));
   };
@@ -319,6 +331,7 @@ function openLocalArchive(): LocalArchive {
     digest,
     count,
     scalar,
+    totalChanges,
     write,
     close: () => {
       database.close();
@@ -581,5 +594,170 @@ describe('FIX-RH-01 AC-1 — resume only from the selected bundle’s own rows',
 
     const restored = await verifyImported(bundleA, TARGET, { api: archive.api });
     expect(restored.ok, 'every table verifies again once the rows are the bundle’s own').toBe(true);
+  });
+
+  it('refuses a stored value of a different type even when both stringify the same', async () => {
+    // SQLite stores the bytes 0x41 0x42 as a Uint8Array, whose `String(...)` is
+    // "65,66" — exactly the text this bundle's title holds. Coercing the stored
+    // value would report a wrong-typed row as the bundle's own.
+    const sameText = '65,66';
+    const dir = join(root, 'typed', 'bundle');
+    writeBundle(dir, {
+      taken_at: '2026-11-02T00:00:00.000Z',
+      rows: corpus({ documentTitle: { index: 1, title: sameText } }),
+    });
+    const typed = openBundle(dir);
+
+    // The archive holds the same key with its title as a BLOB, not as text.
+    archive.write("UPDATE documents SET title = X'4142' WHERE id = ?", [documentId(1)]);
+
+    const verified = await verifyImported(typed, TARGET, { api: archive.api });
+    expect(verified.ok, 'a BLOB is not the bundle’s text').toBe(false);
+    const documents = verified.tables.find((entry) => entry.table === 'documents');
+    expect(documents?.diverged, 'exactly the wrong-typed row diverges').toBe(1);
+    expect(documents?.example, 'the divergence names its key').toContain(documentId(1));
+
+    const before = await archive.digest();
+    const changes = archive.totalChanges();
+    let refusal: unknown;
+    try {
+      await importBundle(typed, TARGET, { api: archive.api, chunkBytes: CHUNK_BYTES });
+    } catch (error) {
+      refusal = error;
+    }
+    expect(refusal, 'the loader refuses the wrong-typed row').toMatchObject({
+      code: 'IMPORT_DESTINATION_DIVERGED',
+    });
+    expect(archive.totalChanges(), 'the refusal wrote nothing').toBe(changes);
+    expect(await archive.digest(), 'the archive is unchanged').toBe(before);
+
+    // The control: the same characters as TEXT are the bundle's own row.
+    archive.write('UPDATE documents SET title = ? WHERE id = ?', [sameText, documentId(1)]);
+    const control = await verifyImported(typed, TARGET, { api: archive.api });
+    expect(control.ok, 'the identical text is not a divergence').toBe(true);
+  });
+
+  it('refuses a repeated bundle key across a comparison page before writing anything', async () => {
+    // A row the bundle does not name sits in the archive. 101 bundle documents
+    // put one key on the first comparison page and the same key on the second
+    // (D1_MAX_BOUND_PARAMS is 100): the shape that used to count one stored row
+    // twice and hide this extra row from the preflight.
+    archive.write("INSERT INTO documents (id, status, created_at) VALUES (?, 'ready', ?)", [
+      '90000000-0000-4000-8000-000000000001',
+      isoAt(DOCUMENTS),
+    ]);
+    const before = await archive.digest();
+    const changes = archive.totalChanges();
+
+    const rows = corpus();
+    const documents = [...rows.documents] as Record<string, unknown>[];
+    const template = documents[0] as Record<string, unknown>;
+    for (let index = DOCUMENTS; index < 100; index += 1) {
+      documents.push({
+        ...template,
+        id: documentId(index),
+        title: `Document ${String(index)}`,
+        content: bodyFor(index),
+        file_path: `docs/${String(index)}.md`,
+        is_public: 0,
+        share_token: null,
+        updated_at: isoAt(index),
+        created_at: isoAt(index),
+      });
+    }
+    // The 101st line repeats line 1's key, on the second comparison page.
+    documents.push({ ...(documents[0] as Record<string, unknown>) });
+
+    const dir = join(root, 'duplicate', 'bundle');
+    writeBundle(dir, {
+      taken_at: '2026-11-02T00:00:00.000Z',
+      rows: { ...rows, documents },
+    });
+    const duplicated = openBundle(dir);
+    expect(duplicated.count('documents'), 'the duplicate really crosses the page cap').toBe(101);
+
+    let refusal: unknown;
+    try {
+      await importBundle(duplicated, TARGET, { api: archive.api, chunkBytes: CHUNK_BYTES });
+    } catch (error) {
+      refusal = error;
+    }
+    expect(refusal, 'a repeated bundle key is refused').toMatchObject({
+      code: 'IMPORT_DUPLICATE_KEY',
+    });
+    const failure = refusal as Error;
+    expect(failure.message, 'the refusal names the table').toContain('documents');
+    expect(failure.message, 'the refusal names the repeated key').toContain(documentId(0));
+    expect(archive.totalChanges(), 'a duplicate is refused before its first write').toBe(changes);
+    expect(await archive.digest(), 'the destination is unchanged').toBe(before);
+  });
+
+  it('refuses a repeated bundle key on an empty archive before its first write', async () => {
+    const empty = openLocalArchive();
+    try {
+      const rows = corpus();
+      const documents = [...rows.documents] as Record<string, unknown>[];
+      documents.push({ ...(documents[3] as Record<string, unknown>) });
+
+      const dir = join(root, 'duplicate-empty', 'bundle');
+      writeBundle(dir, {
+        taken_at: '2026-11-02T00:00:00.000Z',
+        rows: { ...rows, documents },
+      });
+      const duplicated = openBundle(dir);
+
+      const before = await empty.digest();
+      const changes = empty.totalChanges();
+      let refusal: unknown;
+      try {
+        await importBundle(duplicated, TARGET, { api: empty.api, chunkBytes: CHUNK_BYTES });
+      } catch (error) {
+        refusal = error;
+      }
+
+      expect(refusal, 'a duplicate is refused on an empty target too').toMatchObject({
+        code: 'IMPORT_DUPLICATE_KEY',
+      });
+      expect(empty.totalChanges(), 'nothing was written').toBe(changes);
+      expect(await empty.digest(), 'the empty archive is unchanged').toBe(before);
+      for (const table of MOVING) {
+        expect(empty.count(table), `${table} is still empty`).toBe(0);
+      }
+    } finally {
+      empty.close();
+    }
+  });
+
+  it('checks a later table before writing an earlier table’s missing row', async () => {
+    // An earlier table is missing one row; a later table holds a different body
+    // under a key the bundle names. The import must find the later conflict
+    // before it writes the earlier gap — the failure mode of a per-table
+    // compare-then-load pipeline.
+    archive.write('DELETE FROM documents WHERE id = ?', [documentId(3)]);
+    archive.write('UPDATE passages SET text = ? WHERE id = ?', [
+      'a different passage body under the same key',
+      passageId(2),
+    ]);
+    const before = await archive.digest();
+    const changes = archive.totalChanges();
+
+    let refusal: unknown;
+    try {
+      await importBundle(bundleA, TARGET, { api: archive.api, chunkBytes: CHUNK_BYTES });
+    } catch (error) {
+      refusal = error;
+    }
+
+    expect(refusal, 'the later divergence refuses the whole import').toMatchObject({
+      code: 'IMPORT_DESTINATION_DIVERGED',
+    });
+    const failure = refusal as Error;
+    expect(failure.message, 'the refusal names the later table').toContain('passages');
+    expect(failure.message, 'the refusal names the row').toContain(passageId(2));
+    expect(archive.totalChanges(), 'the import attempt changed no row').toBe(changes);
+    expect(await archive.digest(), 'every stored value is unchanged').toBe(before);
+    expect(archive.count('documents'), 'the earlier missing row was not filled first').toBe(
+      bundleA.count('documents') - 1
+    );
   });
 });

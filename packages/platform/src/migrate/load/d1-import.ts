@@ -226,7 +226,8 @@ export type ImportRefusalCode =
   | 'IMPORT_ROW_TOO_BIG'
   | 'IMPORT_CREATION_WRITER'
   | 'IMPORT_NO_LIMIT'
-  | 'IMPORT_DESTINATION_DIVERGED';
+  | 'IMPORT_DESTINATION_DIVERGED'
+  | 'IMPORT_DUPLICATE_KEY';
 
 /**
  * A row the archive cannot hold, with the exit code the migrate group maps.
@@ -478,21 +479,59 @@ function describeKey(table: MovingTable, key: string): string {
 }
 
 /**
- * One stored value, read under the import contract.
+ * The bundle's rows, one per key — or a refusal naming the first repeated key.
+ *
+ * A repeated key makes a bundle unimportable: `INSERT … ON CONFLICT DO NOTHING`
+ * would silently keep one of the two rows, and a comparison that walked the raw
+ * lines would either keep only the last row in a map or ask about the same key on
+ * two pages and count the one stored row twice — hiding a destination row the
+ * bundle does not name. The check runs over every table before the first
+ * comparison or write, so a duplicate on an EMPTY target is refused just as
+ * loudly as one on a populated archive.
+ */
+function distinctBundleRows(table: MovingTable, rows: readonly unknown[]): readonly unknown[] {
+  const seen = new Set<string>();
+  const distinct: unknown[] = [];
+  for (const row of rows) {
+    const key = rowKey(table, row);
+    if (seen.has(key)) {
+      throw new ImportRefusal(
+        `the bundle's ${table} part repeats ${describeKey(table, key)}, so it cannot be loaded: ` +
+          'one of the two rows would be dropped and the other could hide a row the destination holds. ' +
+          'Write the bundle again from one snapshot, then import it.',
+        'IMPORT_DUPLICATE_KEY'
+      );
+    }
+    seen.add(key);
+    distinct.push(row);
+  }
+  return distinct;
+}
+
+/**
+ * One stored value, read under the import contract, or null when the value is
+ * not one the contract supports.
  *
  * The loader binds `values[column] ?? null`, so a column that is absent and a
  * column that is null are the same value here, and D1's INTEGER 0/1 is the same
  * value as a bundle's `false`/`true`. Text stays text: a numeric string is not a
  * number, which is what keeps a stored encoding from passing for a bound one.
+ *
+ * Everything else is NOT coerced. A SQLite BLOB arrives as a `Uint8Array`, and
+ * `String(Uint8Array.from([65, 66]))` is `"65,66"` — the same text a document
+ * whose body literally reads `65,66` holds. Stringifying it would report a
+ * wrong-typed row as the bundle's own, so an unsupported stored (or bundle) type
+ * answers null and the row is a divergence, never a match.
  */
-function canonicalValue(value: unknown): string {
+function canonicalValue(value: unknown): string | null {
   if (value === null || value === undefined) return 'null';
-  if (typeof value === 'boolean') return `int:${value ? '1' : '0'}`;
+  if (typeof value === 'boolean') return value ? 'int:1' : 'int:0';
   if (typeof value === 'bigint') return `int:${value.toString()}`;
   if (typeof value === 'number') {
     return Number.isInteger(value) ? `int:${String(value)}` : `num:${String(value)}`;
   }
-  return `text:${String(value)}`;
+  if (typeof value === 'string') return `text:${value}`;
+  return null;
 }
 
 /**
@@ -525,7 +564,11 @@ function storedRowIsTheBundleRow(
       if (!stageManagedR2KeyMatches(bundleRow, storedRow)) return false;
       continue;
     }
-    if (canonicalValue(storedRow[column]) !== canonicalValue(bundleRow[column])) return false;
+    const stored = canonicalValue(storedRow[column]);
+    const carried = canonicalValue(bundleRow[column]);
+    // `null` here means a type this contract cannot encode (a BLOB, an object):
+    // it is never equal to anything, including another unsupported value.
+    if (stored === null || carried === null || stored !== carried) return false;
   }
   return true;
 }
@@ -543,13 +586,16 @@ async function compareTable(
   table: MovingTable,
   rows: readonly unknown[]
 ): Promise<TableComparison> {
+  // Distinct keys only: one page asks about one key once, so a stored row can
+  // never be counted twice and a repeated bundle line is refused, not collapsed.
+  const distinct = distinctBundleRows(table, rows);
   const total = await countRows(api, databaseId, table);
   const identical = new Set<string>();
-  if (total === 0 || rows.length === 0) {
+  if (total === 0 || distinct.length === 0) {
     return {
       table,
       total,
-      missing: new Set(rows.map((row) => rowKey(table, row))).size,
+      missing: distinct.length,
       diverged: 0,
       extra: total,
       example: null,
@@ -561,14 +607,14 @@ async function compareTable(
   const columns = INSERT_COLUMNS[table];
   const pageRows = Math.max(1, Math.floor(D1_MAX_BOUND_PARAMS / keys.length));
   const byKey = new Map<string, Record<string, unknown>>();
-  for (const row of rows) byKey.set(rowKey(table, row), row as Record<string, unknown>);
+  for (const row of distinct) byKey.set(rowKey(table, row), row as Record<string, unknown>);
 
   let found = 0;
   let diverged = 0;
   let example: string | null = null;
 
-  for (let index = 0; index < rows.length; index += pageRows) {
-    const page = rows.slice(index, index + pageRows) as Record<string, unknown>[];
+  for (let index = 0; index < distinct.length; index += pageRows) {
+    const page = distinct.slice(index, index + pageRows) as Record<string, unknown>[];
     const where = page
       .map(() => `(${keys.map((column) => `${column} = ?`).join(' AND ')})`)
       .join(' OR ');
@@ -709,12 +755,20 @@ export async function importBundle(
   // Before the first send: nothing about this bundle is refusable halfway through.
   assertBundleFits(bundle, maxRowBytes);
 
+  // A repeated bundle key is refused over the whole bundle before the destination
+  // is read, let alone written — the same boundary on an empty target — so no
+  // later comparison ever sees two rows under one key.
+  const bundleRows = {} as Record<MovingTable, readonly unknown[]>;
+  for (const table of IMPORT_TABLE_ORDER) {
+    bundleRows[table] = distinctBundleRows(table, bundle.rows(table));
+  }
+
   // One comparison of import-owned values, taken before any chunk is sent. It
   // decides verification, the preflight and the chunk skip, so a same-key
   // divergent row cannot read as committed at any of the three.
   const comparisons = {} as Record<MovingTable, TableComparison>;
   for (const table of IMPORT_TABLE_ORDER) {
-    const comparison = await compareTable(api, target.databaseId, table, bundle.rows(table));
+    const comparison = await compareTable(api, target.databaseId, table, bundleRows[table] ?? []);
     if (comparison.diverged > 0 || comparison.extra > 0) {
       throw destinationDiverged(table, comparison);
     }
@@ -728,7 +782,7 @@ export async function importBundle(
   let sentTotal = 0;
 
   for (const table of IMPORT_TABLE_ORDER) {
-    const rows = bundle.rows(table);
+    const rows = bundleRows[table] ?? [];
     const comparison = comparisons[table];
     const chunks = planChunks(table, rows, chunkBytes);
     const presentBefore = comparison.total;
@@ -863,6 +917,13 @@ export interface D1ImportStageOptions {
    * and passes it here rather than registering a name it never deployed.
    */
   readonly target?: ImportTarget;
+  /**
+   * The D1 client both halves of the stage use. Omitted in the rehearsal, where the
+   * stage creates one for the target's account; a lane that owns a local D1 passes
+   * the same `batch`/`rows` pair the load itself would use, so `verify` reads the
+   * destination the `run` wrote.
+   */
+  readonly api?: ImportApi;
 }
 
 /**
@@ -876,14 +937,17 @@ export interface D1ImportStageOptions {
 export function d1ImportStage(options: D1ImportStageOptions = {}): Stage {
   const resolveTarget = (context: StageContext): ImportTarget =>
     options.target ?? archiveTarget(context.env);
+  const apiOptions: VerifyOptions = options.api === undefined ? {} : { api: options.api };
   return {
     name: D1_IMPORT_STAGE_NAME,
     order: D1_IMPORT_STAGE_ORDER,
     async run(context: StageContext): Promise<StageResult> {
-      return importStageResult(await importBundle(context.bundle, resolveTarget(context)));
+      return importStageResult(
+        await importBundle(context.bundle, resolveTarget(context), apiOptions)
+      );
     },
     async verify(context: StageContext): Promise<boolean> {
-      return (await verifyImported(context.bundle, resolveTarget(context))).ok;
+      return (await verifyImported(context.bundle, resolveTarget(context), apiOptions)).ok;
     },
   };
 }

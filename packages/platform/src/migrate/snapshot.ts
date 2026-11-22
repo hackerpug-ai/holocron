@@ -10,14 +10,26 @@
  *   anything else, so a source that is being written exits 3 with the refusal
  *   that ends `Nothing was copied.` and leaves no directory behind. A `<dir>`
  *   that already holds a `manifest.json` is refused (exit 2), and so is a `<dir>`
- *   that holds anything else at all: the destination is taken with ONE
- *   non-recursive `mkdir`, so `EEXIST` — a file, another run's directory, a
- *   symlink — is an occupied path and is never written into, emptied or replaced.
- *   The parent directories are not claimed; only the final path is.
+ *   that holds anything else at all: `lstat` of the destination — a file, another
+ *   run's directory, a symlink — is an occupied path and is never written into,
+ *   emptied or replaced.
+ * - **Write into a directory no one can swap out from under the copy.** The copy
+ *   never writes through the destination path. It creates ONE uniquely-named
+ *   sibling (`.snap-<nonce>`) with a non-recursive `mkdir`, records that
+ *   directory's device and inode, and puts the cluster, the bytes and the
+ *   manifest inside it. The destination path is only claimed at the
+ *   end — a non-recursive `mkdir`, so `EEXIST` is a path some other process took
+ *   while the copy ran — and the finished directory is then renamed onto it. A
+ *   replacement placed at the destination therefore cannot receive a Postgres
+ *   write or a manifest, and cleanup never touches it: the destination is removed
+ *   only as the empty directory this run itself just created, with a
+ *   non-recursive `rmdir` bounded by that directory's own identity.
  * - **Remove only the copy this run took.** A failure stops the private cluster
- *   this run started and removes the directory this run created — matched by
- *   device and inode, so a racing winner is left where it is — and a copy whose
- *   `manifest.json` landed is a snapshot, never a partial copy to delete.
+ *   this run started and removes the staging directory this run created —
+ *   matched by device and inode, so a racing winner is left where it is — and a
+ *   copy whose `manifest.json` landed is a snapshot, never a partial copy to
+ *   delete: if the destination cannot be taken at the end, the finished copy is
+ *   left in its staging directory and the refusal names it.
  * - **One dump, one snapshot.** The eight content tables' ROWS leave the source
  *   in ONE `pg_dump --data-only` with a `-t` per table, straight into
  *   `pg_restore` on a private Postgres 18 cluster under `<dir>/pg` — so every
@@ -56,8 +68,17 @@
  * the numbers a person reads are the copy's numbers.
  */
 import { spawn } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import { once } from 'node:events';
-import { existsSync, lstatSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  rmdirSync,
+  rmSync,
+} from 'node:fs';
 import { dirname, join } from 'node:path';
 import postgres from 'postgres';
 import { sha256Hex } from '../blob/utils.ts';
@@ -256,67 +277,202 @@ function existingSnapshotTakenAt(paths: SnapshotPaths): string | null {
 }
 
 /**
- * A directory this invocation created, and therefore the only one it may remove.
+ * The one directory marker this run's staging directories carry.
  *
- * `device` and `inode` are the acquisition's own identity. A failure path removes
- * the directory only while the path still names exactly that directory, so a
- * racing winner, a symlink placed at the same path, or anything else that appeared
- * after the acquisition is left alone.
+ * The name is deliberately short and NOT derived from the destination. Postgres
+ * keeps its Unix socket at `<data dir>/sockets/.s.PGSQL.<port>`, and a socket
+ * path is capped (103 bytes on macOS), so a staging name built from a long
+ * destination name could make the private cluster unstartable. A fixed
+ * `.snap-<8 hex>` sibling costs the same length for every destination.
+ *
+ * Exported so a proof can watch for the acquisition itself — the destination path
+ * is deliberately never created before the copy is finished, so the staging
+ * directory's appearance is the moment this run took ownership.
  */
-type SnapshotOwnership = {
-  readonly root: string;
-  readonly device: number;
-  readonly inode: number;
-  /** True once `manifest.json` landed: the directory is a snapshot, not a partial copy. */
-  landed: boolean;
-};
+export const SNAPSHOT_STAGING_MARKER = '.snap-';
 
 /**
- * Takes the destination directory exclusively, the way a lock file is taken.
+ * The directory this invocation created and writes into, and the destination it
+ * will be published to.
  *
- * `mkdir` without `recursive` is the whole guard: it succeeds only when nothing —
- * a file, a directory or a symlink — already occupies the path, and answers
- * `EEXIST` otherwise. The parent directories are created first because they are
- * not claimed: only the final path is this run's.
+ * `device` and `inode` are the staging directory's own identity. A failure path
+ * removes it only while its path still names exactly that directory, so a racing
+ * winner, a symlink or anything else that appeared in its place is left alone.
+ * The destination is never used as a write path at all; `published` records that
+ * the finished copy now sits there.
+ */
+type SnapshotOwnership = {
+  /** The destination the operator named; only claimed at publication. */
+  readonly root: string;
+  /** The unique sibling every write goes into. */
+  readonly staging: string;
+  readonly device: number;
+  readonly inode: number;
+  /** True once `manifest.json` landed in staging: the copy is a snapshot. */
+  landed: boolean;
+  /** True once staging was renamed onto the destination. */
+  published: boolean;
+  /** True once a failure path has already dealt with the staging copy. */
+  released: boolean;
+};
+
+/** Refuses a destination that already holds anything, without reading it. */
+function assertDestinationFree(root: string): void {
+  try {
+    lstatSync(root);
+  } catch (error) {
+    if ((error as { code?: unknown }).code === 'ENOENT') return;
+    throw new MigrateError(
+      `cannot read ${root}: ${message(error)}. Nothing was copied.`,
+      MIGRATE_EXIT.refused
+    );
+  }
+  throw new MigrateError(
+    `${root} already holds something this run did not create, so it is not used as a snapshot directory. ` +
+      'Nothing was copied; name a new directory with --to, or move the existing one aside.',
+    MIGRATE_EXIT.refused
+  );
+}
+
+/** One unused staging name beside the destination. */
+function stagingCandidate(root: string): string {
+  return join(dirname(root), `${SNAPSHOT_STAGING_MARKER}${randomBytes(4).toString('hex')}`);
+}
+
+/**
+ * Creates the uniquely-named sibling every write goes into.
  *
- * @throws MigrateError (exit 2) when the path is occupied. Nothing under it is
- *         read, emptied or replaced, and the error says so.
+ * The name carries 32 random bits and is created with a non-recursive `mkdir`, so
+ * this run owns a path no other process can have prepared. A collision retries
+ * with a fresh nonce; there is no path at which a pre-existing directory could be
+ * adopted.
+ */
+function createStagingDir(root: string): string {
+  for (let attempt = 0; attempt < 16; attempt += 1) {
+    const candidate = stagingCandidate(root);
+    try {
+      mkdirSync(candidate);
+      return candidate;
+    } catch (error) {
+      if ((error as { code?: unknown }).code === 'EEXIST') continue;
+      throw new MigrateError(
+        `cannot create a working directory beside ${root}: ${message(error)}. Nothing was copied.`,
+        MIGRATE_EXIT.refused
+      );
+    }
+  }
+  throw new MigrateError(
+    `cannot create a working directory beside ${root}: every candidate name was taken. Nothing was copied.`,
+    MIGRATE_EXIT.refused
+  );
+}
+
+/**
+ * Takes a staging directory exclusively, after refusing an occupied destination.
+ *
+ * `mkdir` without `recursive` is the whole guard for both paths: it succeeds only
+ * when nothing — a file, a directory or a symlink — already occupies the path.
+ * The parent directories are created first because they are not claimed.
+ *
+ * @throws MigrateError (exit 2) when the destination is occupied. Nothing under
+ *         it is read, emptied or replaced, and the error says so.
  */
 function acquireSnapshotRoot(paths: SnapshotPaths): SnapshotOwnership {
   mkdirSync(dirname(paths.root), { recursive: true });
+  assertDestinationFree(paths.root);
+  const staging = createStagingDir(paths.root);
+  const stats = lstatSync(staging);
+  return {
+    root: paths.root,
+    staging,
+    device: stats.dev,
+    inode: stats.ino,
+    landed: false,
+    published: false,
+    released: false,
+  };
+}
+
+/** Removes the empty directory this run just created, and only while it is that one. */
+function removeOwnedEmptyClaim(path: string, device: number, inode: number): void {
   try {
-    mkdirSync(paths.root);
+    const stats = lstatSync(path);
+    if (stats.isSymbolicLink() || !stats.isDirectory()) return;
+    if (stats.dev !== device || stats.ino !== inode) return;
+    // Non-recursive: a directory that gained a single entry is left alone.
+    rmdirSync(path);
+  } catch {
+    // Already gone, or no longer the empty directory this run created.
+  }
+}
+
+/**
+ * Claims the destination and moves the finished copy onto it.
+ *
+ * The claim is a non-recursive `mkdir`, and the move is one `rename` on the same
+ * filesystem, so a reader either sees the copy whole or not at all. `EEXIST`
+ * means some other process took the destination while the copy ran: nothing is
+ * written into it, nothing under it is read or removed, and the refusal names
+ * where this run's finished copy sits.
+ *
+ * @throws MigrateError (exit 2) when the destination was taken; the copy is left
+ *         in its staging directory and the message says where.
+ */
+function publishSnapshotRoot(ownership: SnapshotOwnership): void {
+  let claimed: { device: number; inode: number };
+  try {
+    mkdirSync(ownership.root);
+    const stats = lstatSync(ownership.root);
+    claimed = { device: stats.dev, inode: stats.ino };
   } catch (error) {
     if ((error as { code?: unknown }).code === 'EEXIST') {
       throw new MigrateError(
-        `${paths.root} already holds something this run did not create, so it is not used as a snapshot directory. ` +
-          'Nothing was copied; name a new directory with --to, or move the existing one aside.',
+        `${ownership.root} was taken by something else while this copy ran, so this run did not write into it. ` +
+          `The copy it made is at ${ownership.staging}; move it to a directory of your own, or name a new --to next time.`,
         MIGRATE_EXIT.refused
       );
     }
     throw new MigrateError(
-      `cannot create the snapshot directory ${paths.root}: ${message(error)}. Nothing was copied.`,
+      `cannot take the snapshot directory ${ownership.root}: ${message(error)}. ` +
+        `The copy this run made is at ${ownership.staging}.`,
       MIGRATE_EXIT.refused
     );
   }
-  const stats = lstatSync(paths.root);
-  return { root: paths.root, device: stats.dev, inode: stats.ino, landed: false };
+
+  try {
+    renameSync(ownership.staging, ownership.root);
+  } catch (error) {
+    removeOwnedEmptyClaim(ownership.root, claimed.device, claimed.inode);
+    throw new MigrateError(
+      `the copy could not be moved to ${ownership.root}: ${message(error)}. ` +
+        `Nothing was written into that path; the copy this run made is at ${ownership.staging}.`,
+      MIGRATE_EXIT.notDone
+    );
+  }
+  ownership.published = true;
 }
 
 /**
  * Removes the copy this invocation acquired, and nothing else.
  *
- * A copy whose manifest landed is never removed: it is a finished snapshot. Every
- * other copy is removed only while the path still names the exact directory this
- * run created; a directory that replaced it, a symlink, or a path that no longer
- * exists is left where it is, and the same line says where the partial copy is so
- * a person can remove it.
+ * The destination path is never removed here: at most `publishSnapshotRoot`
+ * removes the empty directory it created itself, with a non-recursive `rmdir`.
+ * A staging copy whose manifest landed is a finished snapshot and is never
+ * removed — the failure path says where it is — and a partial staging copy is
+ * removed only while its path still names the exact directory this run created.
  */
 function releaseSnapshotRoot(ownership: SnapshotOwnership, print: (line: string) => void): void {
-  if (ownership.landed) return;
+  if (ownership.published || ownership.released) return;
+  ownership.released = true;
+  if (ownership.landed) {
+    print(
+      `${ownership.staging} holds the copy this run made; it was left there because ${ownership.root} could not be taken.`
+    );
+    return;
+  }
   let stats: ReturnType<typeof lstatSync>;
   try {
-    stats = lstatSync(ownership.root);
+    stats = lstatSync(ownership.staging);
   } catch {
     // Already gone: nothing of this run's is left at the path.
     return;
@@ -328,11 +484,11 @@ function releaseSnapshotRoot(ownership: SnapshotOwnership, print: (line: string)
     stats.ino === ownership.inode;
   if (!owned) {
     print(
-      `${ownership.root} changed while this copy ran, so it was left exactly as it is; a partial copy may sit beside it.`
+      `${ownership.staging} changed while this copy ran, so it was left exactly as it is; a partial copy may sit beside it.`
     );
     return;
   }
-  rmSync(ownership.root, { recursive: true, force: true });
+  rmSync(ownership.staging, { recursive: true, force: true });
 }
 
 /**
@@ -839,7 +995,6 @@ export function snapshotJson(report: SnapshotReport): Record<string, unknown> {
 
 /** What one call needs once the writer check and the used-directory check passed. */
 type CopyRequest = {
-  readonly paths: SnapshotPaths;
   readonly source: MigrateSource;
   readonly blobs: string | undefined;
   readonly dataset: 'fixture' | 'snapshot';
@@ -851,21 +1006,22 @@ type CopyRequest = {
 };
 
 /**
- * Build the snapshot directory: the private cluster, the schema and the one
- * content dump, the checked bytes, and the manifest that records all of it.
+ * Build the snapshot in the staging directory: the private cluster, the schema
+ * and the one content dump, the checked bytes, and the manifest that records all
+ * of it — then stop the cluster and publish the directory at the destination.
  *
- * The directory is already this invocation's (`acquireSnapshotRoot` took it
- * exclusively), so a failure anywhere here stops the cluster it started, then
- * removes the half-built copy — and only that copy. A directory that holds a
- * partial copy would be refused by the next attempt as occupied while holding no
- * snapshot, which is why the copy is removed; a directory that landed its manifest
- * is a finished snapshot and is never touched.
+ * The staging directory is already this invocation's (`acquireSnapshotRoot` took
+ * it exclusively), so a failure anywhere here stops the cluster it started, then
+ * removes the half-built staging copy — and only that copy. A copy that landed
+ * its manifest is a finished snapshot and is never removed. The cluster is
+ * stopped before the directory moves, because a postmaster whose data directory
+ * was renamed out from under it cannot be stopped through its old path.
  */
 async function copyInto(
   request: CopyRequest,
   ownership: SnapshotOwnership
 ): Promise<SnapshotReport> {
-  const { paths } = request;
+  const paths = snapshotPaths(ownership.staging);
 
   let cluster: LocalCluster | null = null;
   try {
@@ -909,8 +1065,14 @@ async function copyInto(
     // may remove it, because a person can already read it.
     ownership.landed = true;
 
+    // The data directory moves with the publish, so the postmaster must be gone
+    // first: a cluster renamed out from under its own path cannot be stopped.
+    await cluster.stop();
+    cluster = null;
+    publishSnapshotRoot(ownership);
+
     const report: SnapshotReport = {
-      root: paths.root,
+      root: ownership.root,
       dataset: request.dataset,
       source: request.sourceSpec,
       takenAt: request.takenAt,
@@ -966,9 +1128,10 @@ export async function takeSnapshot(options: SnapshotOptions): Promise<SnapshotRe
       );
     }
 
-    // Only a path this run took exclusively is ever written into, and only the
-    // directory it created is ever removed. An occupied path — a file, another
-    // run's directory, a symlink — is refused here, before a row is read.
+    // Only the staging directory this run created is ever written into, and only
+    // that directory is ever removed. An occupied destination — a file, another
+    // run's directory, a symlink — is refused here, before a row is read, and is
+    // claimed again with one non-recursive mkdir only after the copy is finished.
     const ownership = acquireSnapshotRoot(paths);
     try {
       const dataset: 'fixture' | 'snapshot' = source.form === 'ssh' ? 'snapshot' : 'fixture';
@@ -977,7 +1140,6 @@ export async function takeSnapshot(options: SnapshotOptions): Promise<SnapshotRe
 
       return await copyInto(
         {
-          paths,
           source,
           blobs: options.blobs,
           dataset,
