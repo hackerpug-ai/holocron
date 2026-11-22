@@ -2,7 +2,7 @@
   "schema": "kb-outcome-state/v1",
   "project": "holocron",
   "home_branch": "main",
-  "revision": 1993,
+  "revision": 1996,
   "outcomes": [
     {
       "id": "oc-key-opens-door",
@@ -31079,7 +31079,7 @@
             "packages/platform/tests/integration/migrate/known-answers.test.ts",
             "packages/platform/tests/integration/migrate/counts.test.ts"
           ],
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "ed2a6f70f33e865c91e6d2d9f5100f44b0dc73b8",
           "execution": {
             "ladder": {
@@ -33832,6 +33832,14 @@
                 "sha256": "51d75a21b7fa7f6244df439b0ce83bba63dc02f7f217e3924746a084f0760082"
               }
             }
+          },
+          "completion": {
+            "metadata_sha": "7f77994234b8f18a07e3159072141f3fa1ce3411",
+            "handoff": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-move-known-worked-1116/handoffs/impl-move-013-59cec36b/handoff.json",
+              "sha256": "1dbfe15a3a75f95f38d8c6bd74b13752fe07da7d00769889ad4781ea28928ae4"
+            },
+            "candidate": "509cea154459363fc37b959155752da21631a3b7"
           }
         }
       },
@@ -61095,6 +61103,394 @@
               }
             }
           }
+        },
+        "WRT-004": {
+          "id": "WRT-004",
+          "title": "Keep local door requests reliable after synchronous D1 CLI commands",
+          "type": "FIX",
+          "priority": "P1",
+          "points": 2,
+          "planner": "cloudflare-workers-planner",
+          "proposed_by": "cloudflare-workers-planner",
+          "implementer": "cloudflare-workers-implementer",
+          "reviewer": "cloudflare-workers-reviewer",
+          "outcome": "oc-library-writer",
+          "depends_on": [
+            "WRT-001",
+            "WRT-002"
+          ],
+          "covers": [
+            "UC-CLIENT-02/AC-4"
+          ],
+          "effort": 2,
+          "effort_answers": {
+            "blast_radius": false,
+            "compounding": false,
+            "feedback_external": true,
+            "discovery": true,
+            "reach_narrow": true,
+            "shared": true
+          },
+          "effort_why": "Two named local tests need a real Worker and CLI subprocesses to distinguish stale HTTP connections from a Worker exit; both use the same harness.",
+          "x-task-domain": {
+            "taxonomy_version": 1,
+            "language": "ts-node",
+            "layer": "backend-service",
+            "work_type": "test-writing"
+          },
+          "exclusive_resources": [
+            "port:8791"
+          ],
+          "context": {
+            "current_state": "WRT-003 check 14 passed 34 of 36 frozen archive checks, including its own agent-read-writer proof. The two resets arose at client.listTools() after the three SELECTs and at rawPost(..., TOOLS_LIST_BODY) after listClients/importLegacy. Reader decision q-wrt-003-preexisting-econnreset, Option 1, authorizes only this test repair.",
+            "gap": "Synchronous Wrangler and holo subprocesses separate HTTP requests against the same local state directory. Their timing does not prove a SQLite lock, server exit or stale pooled socket. Restore these regression checks; WRT-003 still owns proof of the writer name."
+          },
+          "acceptance_criteria": [
+            {
+              "id": "AC-1",
+              "primary": true,
+              "name": "Read the real tool catalog after the three D1 snapshots",
+              "given": "The three CLI-issued clients share one run-scoped archive. The writer saved Admission target; the test took the before snapshots and sent the three reserved-name calls.",
+              "when": "The test reads all documents, sources and passages again with d1Rows, then asks each scoped SDK client for tools/list.",
+              "then": "All three calls return a catalog containing store_document and get_document but not delete_document. All three tables still equal their full before snapshots. The exact scoped refusals, generic unknown-name response and off-path 404 are still asserted.",
+              "tdd_state": "none"
+            },
+            {
+              "id": "AC-2",
+              "primary": true,
+              "name": "Use the original imported key immediately after the CLI checks",
+              "given": "The operator imported a digest into a fresh archive. The original secret passed initialize and SDK ping; the used row has a UTC stamp.",
+              "when": "The real CLI lists the row and repeats import-legacy for its name with a different digest, then rawPost sends tools/list with the original bearer.",
+              "then": "The CLI reports the existing name and the next POST returns 200. The rest of the original case also passes: bad digest writes no row, unknown bearer gets 401 KEY_UNKNOWN, revocation on the live door takes effect on its next call (401 KEY_REVOKED), a spaced issue name is rejected, and a no-scope import can initialize.",
+              "tdd_state": "none"
+            }
+          ],
+          "write_allowed": [
+            {
+              "path": "packages/archive/tests/sprint-01/door-admission.test.ts",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/archive/tests/sprint-01/clients-import-legacy.test.ts",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/archive/tests/harness/door-harness.ts",
+              "change": "MODIFY"
+            }
+          ],
+          "write_prohibited": [
+            {
+              "path": "packages/archive/src/**",
+              "why": "The reported failure occurs in the test transport; the Worker contract must not change."
+            },
+            {
+              "path": "packages/archive/tests/oc-library-writer/**",
+              "why": "The writer proofs already passed. They are independent of this repair."
+            },
+            {
+              "path": "packages/web/**",
+              "why": "No browser or cockpit change is needed."
+            },
+            {
+              "path": ".spec/**",
+              "why": "Outcome state, gate bindings and proof policy belong to the runner."
+            }
+          ],
+          "critical_constraints": [
+            "Never point these tests at preview or production, or use real credentials. Use temporary state and loopback only.",
+            "Keep every existing assertion, key, refusal, table comparison and negative control. In particular, do not restart the Worker between revoke and the very next request.",
+            "No test retries, sleeps to wait out a reset, replayed requests, mocks, runtime skips, or relaxed timeouts. An unexpected Worker exit or failed request remains a failure.",
+            "Do not change product code, CLI behavior, frozen commands, the fixed port or global HTTP pooling."
+          ],
+          "always": [
+            "Run the two file commands serially with the fixed dev port reserved, DOOR_TARGET_URL unset and no Cloudflare environment selected. Keep existing per-case finally cleanup.",
+            "Keep before/after data on the same caller-owned persistTo. Preserve the existing three scopes, auth headers, transports, request methods, and next-request ordering.",
+            "Use checks/WRT-003/14 as recorded RED. Record new observations separately and retain command exit statuses and case counts without retaining credentials."
+          ],
+          "ask_first": [
+            "Report a blocker if the evidence points to a production defect, an unrelated process owns the port, or a repair needs any other file; do not widen this task."
+          ],
+          "implementation_steps": [
+            "Inspect the two failure sites and their preceding CLI/SELECT boundaries. On a reserved local run, distinguish a surviving listener with a stale pooled connection from a dead Worker; do not catch and retry the request under test.",
+            "Prefer a fresh, test-scoped HTTP transport for both the SDK and raw POSTs if idle connection reuse explains the reset. Construct it before the relevant requests; a fresh SDK Client alone need not give fetch a new connection. Keep the default behavior for other harness users.",
+            "If the failure is instead caused by overlapping local D1 access, separate CLI and Worker phases only where the existing scenario permits. Close clients and await the owned door stop before CLI access; start on the same persistTo and reconnect the same identities. Never mask an unexpected exit or discard the live revocation test.",
+            "Run both whole files in two successive clean serial passes (stop on the first failure, never retry to obtain green). If the harness changes, include its existing boot/lifecycle proof in the affected checks."
+          ],
+          "done_when": [
+            "AC-1: door-admission.test.ts executes all 3 existing cases with all assertions, including the three post-snapshot catalog reads, on each clean pass; exit 0, no retries or skips.",
+            "AC-2: clients-import-legacy.test.ts executes its 1 existing test with all three internal cases, including the post-import 200 and next-request revocation, on each clean pass; exit 0, no retries or skips."
+          ],
+          "deliverables": [
+            {
+              "path": "packages/archive/tests/harness/door-harness.ts",
+              "change": "MODIFY",
+              "contributes": "Only if needed: a local, opt-in connection lifecycle used by the two tests. Keep existing callers and cleanup semantics."
+            },
+            {
+              "path": "packages/archive/tests/sprint-01/door-admission.test.ts",
+              "change": "MODIFY",
+              "contributes": "The reserved-refusal case reads the real per-key catalogs after the SELECT snapshots, without weakening the comparisons."
+            },
+            {
+              "path": "packages/archive/tests/sprint-01/clients-import-legacy.test.ts",
+              "change": "MODIFY",
+              "contributes": "The existing raw POST reads the door response to the original key after reimport; all subsequent controls still run."
+            }
+          ],
+          "reading_list": [
+            {
+              "path": "packages/archive/tests/sprint-01/door-admission.test.ts",
+              "focus": "The reserved-refusal case: real seed, six ordered table reads, three scoped SDK clients, catalog and route assertions."
+            },
+            {
+              "path": "packages/archive/tests/sprint-01/clients-import-legacy.test.ts",
+              "focus": "The three import cases; first-key replay, duplicate-name report and next-request revocation."
+            },
+            {
+              "path": "packages/archive/tests/harness/door-harness.ts",
+              "primary_pattern": true,
+              "focus": "Caller-owned persistTo, readiness fetch, stop, connectClient transport and rawPost fetch."
+            },
+            {
+              "path": "packages/archive/tests/harness/holo-cli.ts",
+              "focus": "holo and SELECT-only d1Rows run synchronously against the specified local archive."
+            },
+            {
+              "path": "packages/archive/vitest.config.ts",
+              "focus": "Package-relative file discovery, serial files and retry: 0."
+            }
+          ],
+          "out_of_scope": [
+            "Archive Worker behavior, CLI commands, migrations, bindings, deploys and remote checks.",
+            "Writer feature tests, cockpit UI, gate records, test configuration, bulk harness refactors, and changes to other suites."
+          ],
+          "review": {
+            "must_pass": [
+              "Review the assertion and control flow diff against the pre-fix files. Require the same seeded records, all three credentials, both positive and negative doors, full snapshots and unchanged revocation semantics.",
+              "Verify two complete serial passes, with file-relative selectors and no retries or skips, in an isolated local archive. A successful readiness request alone is not evidence."
+            ],
+            "should_verify": [
+              "If the harness changes, run its existing boot test on the reserved port; check that other callers retain the old default and all owned transports/processes are closed.",
+              "After landing, the outcome manager rechecks the two failed WRT-003 frozen checks and any other invalidated checks on the combined candidate. Do not count this fix as proof that WRT-003 landed."
+            ]
+          },
+          "runtime_commands": {
+            "test": "if [ \"${DOOR_TARGET_URL+x}\" = x ] || [ -n \"${CLOUDFLARE_ENV-}\" ]; then printf '%s\\n' 'Refusing a non-local archive test target.' >&2; exit 2; fi; exec pnpm -C packages/archive exec vitest run tests/sprint-01/door-admission.test.ts",
+            "verify": "if [ \"${DOOR_TARGET_URL+x}\" = x ] || [ -n \"${CLOUDFLARE_ENV-}\" ]; then printf '%s\\n' 'Refusing a non-local archive test target.' >&2; exit 2; fi; exec pnpm -C packages/archive exec vitest run tests/sprint-01/clients-import-legacy.test.ts",
+            "typecheck": "pnpm typecheck",
+            "lint": "pnpm exec biome check packages/archive/tests/sprint-01/door-admission.test.ts packages/archive/tests/sprint-01/clients-import-legacy.test.ts packages/archive/tests/harness/door-harness.ts"
+          },
+          "requirement_contract": {
+            "version": "1",
+            "task_id": "WRT-004",
+            "task_type": "FIX",
+            "verification_policy": {
+              "requires_tests": true,
+              "requires_red_evidence": true,
+              "requires_seeded_evidence": true
+            },
+            "fixtures": {
+              "admission": {
+                "description": "Use createLocalArchive, issue the three scoped clients through the CLI, and save the target with the writer through the MCP door.",
+                "seed_method": "public_api",
+                "records": [
+                  "adm-agent with archive:write; adm-reader and adm-fulcrum without it",
+                  "Admission target, its source and its passages"
+                ]
+              },
+              "legacy": {
+                "description": "Use fresh caller-owned local archives for the three existing cases. Seed each client through holo clients import-legacy with its digest only.",
+                "seed_method": "cli",
+                "records": [
+                  "legacy agents (shared key), archive:read, imported hint",
+                  "legacy operator with no scopes in its own archive"
+                ]
+              }
+            },
+            "requirements": [
+              {
+                "id": "AC-1",
+                "type": "acceptance_criterion",
+                "description": "GIVEN The three CLI-issued clients share one run-scoped archive. The writer saved Admission target; the test took the before snapshots and sent the three reserved-name calls. WHEN The test reads all documents, sources and passages again with d1Rows, then asks each scoped SDK client for tools/list. THEN All three calls return a catalog containing store_document and get_document but not delete_document. All three tables still equal their full before snapshots. The exact scoped refusals, generic unknown-name response and off-path 404 are still asserted.",
+                "primary": true,
+                "maps_to_ac": null,
+                "test_file": "packages/archive/tests/sprint-01/door-admission.test.ts",
+                "test_function": "DOOR-006-RESERVED-REFUSAL",
+                "test_tier": "integration",
+                "verification_service": "The package's wrangler dev process over loopback HTTP, run-scoped Wrangler D1, the real holo CLI and the official MCP client",
+                "positive_example": "All 3 catalogs contain `store_document` and `get_document` but not `delete_document`.",
+                "scenario": {
+                  "primary": true,
+                  "tier": "visible",
+                  "test_tier": "integration",
+                  "verification_service": "The package's wrangler dev process over loopback HTTP, run-scoped Wrangler D1, the real holo CLI and the official MCP client",
+                  "negative_control": {
+                    "would_fail_if": [
+                      "A disconnected transport prevents any one client from listing tools after the D1 reads.",
+                      "Deletion is advertised or any target row changes during a refusal."
+                    ]
+                  },
+                  "cases": [
+                    {
+                      "start_ref": "admission",
+                      "action": {
+                        "actor": "api_client",
+                        "steps": [
+                          "The three CLI-issued clients share one run-scoped archive. The writer saved Admission target; the test took the before snapshots and sent the three reserved-name calls.",
+                          "The test reads all documents, sources and passages again with d1Rows, then asks each scoped SDK client for tools/list."
+                        ]
+                      },
+                      "end_state": {
+                        "must_observe": [
+                          "All 3 catalogs contain `store_document` and `get_document` but not `delete_document`.",
+                          "Two `KEY_SCOPE_MISSING` refusals and one `TOOL_UNAVAILABLE` refusal; all 3 ordered table snapshots match their originals.",
+                          "Generic unknown-tool response contains `not found`; the off-path POST returns 404."
+                        ],
+                        "must_not_observe": [
+                          "An empty catalog, a missing refusal, a row difference, or a fetch reset in place of a door response."
+                        ]
+                      }
+                    }
+                  ],
+                  "evidence": {
+                    "required_capture": true,
+                    "forms": [
+                      "stdout",
+                      "api_response",
+                      "db_query"
+                    ],
+                    "examples": [
+                      "All 3 catalogs contain `store_document` and `get_document` but not `delete_document`.",
+                      "Two `KEY_SCOPE_MISSING` refusals and one `TOOL_UNAVAILABLE` refusal; all 3 ordered table snapshots match their originals.",
+                      "Generic unknown-tool response contains `not found`; the off-path POST returns 404."
+                    ]
+                  },
+                  "build_proof": {
+                    "range": "A real, complete file run on a fresh local archive with unchanged assertions.",
+                    "examples": [
+                      "DOOR-006-RESERVED-REFUSAL passed, the file case count and the command exit status."
+                    ]
+                  }
+                },
+                "verify": "if [ \"${DOOR_TARGET_URL+x}\" = x ] || [ -n \"${CLOUDFLARE_ENV-}\" ]; then printf '%s\\n' 'Refusing a non-local archive test target.' >&2; exit 2; fi; exec pnpm -C packages/archive exec vitest run tests/sprint-01/door-admission.test.ts",
+                "proof": {
+                  "kind": "test",
+                  "file": "packages/archive/tests/sprint-01/door-admission.test.ts",
+                  "name": "DOOR-006-RESERVED-REFUSAL"
+                }
+              },
+              {
+                "id": "AC-2",
+                "type": "acceptance_criterion",
+                "description": "GIVEN The operator imported a digest into a fresh archive. The original secret passed initialize and SDK ping; the used row has a UTC stamp. WHEN The real CLI lists the row and repeats import-legacy for its name with a different digest, then rawPost sends tools/list with the original bearer. THEN The CLI reports the existing name and the next POST returns 200. The rest of the original case also passes: bad digest writes no row, unknown bearer gets 401 KEY_UNKNOWN, revocation on the live door takes effect on its next call (401 KEY_REVOKED), a spaced issue name is rejected, and a no-scope import can initialize.",
+                "primary": true,
+                "maps_to_ac": null,
+                "test_file": "packages/archive/tests/sprint-01/clients-import-legacy.test.ts",
+                "test_function": "DOOR-020-IMPORTED-KEY-OPENS-DOOR",
+                "test_tier": "integration",
+                "verification_service": "The package's wrangler dev process over loopback HTTP, run-scoped Wrangler D1, the real holo CLI and the official MCP client",
+                "positive_example": "After the duplicate import reports `exists`, tools/list with the first secret returns 200.",
+                "scenario": {
+                  "primary": true,
+                  "tier": "visible",
+                  "test_tier": "integration",
+                  "verification_service": "The package's wrangler dev process over loopback HTTP, run-scoped Wrangler D1, the real holo CLI and the official MCP client",
+                  "negative_control": {
+                    "would_fail_if": [
+                      "The original digest is replaced, or a disconnected socket prevents the next POST from reaching the door.",
+                      "Revocation is a no-op and the next call is admitted."
+                    ]
+                  },
+                  "cases": [
+                    {
+                      "start_ref": "legacy",
+                      "action": {
+                        "actor": "cli_user",
+                        "steps": [
+                          "The operator imported a digest into a fresh archive. The original secret passed initialize and SDK ping; the used row has a UTC stamp.",
+                          "The real CLI lists the row and repeats import-legacy for its name with a different digest, then rawPost sends tools/list with the original bearer."
+                        ]
+                      },
+                      "end_state": {
+                        "must_observe": [
+                          "After the duplicate import reports `exists`, tools/list with the first secret returns 200.",
+                          "The one imported row changes from `never` to a UTC minute; the malformed digest creates 0 rows.",
+                          "Unknown and revoked keys return 401 with `KEY_UNKNOWN` and `KEY_REVOKED` respectively. The no-scope initialize returns 200."
+                        ],
+                        "must_not_observe": [
+                          "A second client row for the existing name, a secret in CLI output, or no response to the original bearer."
+                        ]
+                      }
+                    }
+                  ],
+                  "evidence": {
+                    "required_capture": true,
+                    "forms": [
+                      "stdout",
+                      "api_response"
+                    ],
+                    "examples": [
+                      "After the duplicate import reports `exists`, tools/list with the first secret returns 200.",
+                      "The one imported row changes from `never` to a UTC minute; the malformed digest creates 0 rows.",
+                      "Unknown and revoked keys return 401 with `KEY_UNKNOWN` and `KEY_REVOKED` respectively. The no-scope initialize returns 200."
+                    ]
+                  },
+                  "build_proof": {
+                    "range": "A real, complete file run on a fresh local archive with unchanged assertions.",
+                    "examples": [
+                      "DOOR-020-IMPORTED-KEY-OPENS-DOOR passed, the file case count and the command exit status."
+                    ]
+                  }
+                },
+                "verify": "if [ \"${DOOR_TARGET_URL+x}\" = x ] || [ -n \"${CLOUDFLARE_ENV-}\" ]; then printf '%s\\n' 'Refusing a non-local archive test target.' >&2; exit 2; fi; exec pnpm -C packages/archive exec vitest run tests/sprint-01/clients-import-legacy.test.ts",
+                "proof": {
+                  "kind": "test",
+                  "file": "packages/archive/tests/sprint-01/clients-import-legacy.test.ts",
+                  "name": "DOOR-020-IMPORTED-KEY-OPENS-DOOR"
+                }
+              },
+              {
+                "id": "TC-1",
+                "type": "test_criterion",
+                "description": "Before and after snapshots of documents, sources and passages compare equal after the three reserved-name refusals.",
+                "positive_example": "Two `KEY_SCOPE_MISSING` refusals and one `TOOL_UNAVAILABLE` refusal; all 3 ordered table snapshots match their originals.",
+                "maps_to_ac": "AC-1",
+                "proof": {
+                  "kind": "same_as",
+                  "requirement": "AC-1"
+                },
+                "verify": "if [ \"${DOOR_TARGET_URL+x}\" = x ] || [ -n \"${CLOUDFLARE_ENV-}\" ]; then printf '%s\\n' 'Refusing a non-local archive test target.' >&2; exit 2; fi; exec pnpm -C packages/archive exec vitest run tests/sprint-01/door-admission.test.ts"
+              },
+              {
+                "id": "TC-2",
+                "type": "test_criterion",
+                "description": "The original imported key still answers 200 after the duplicate import and the revoked imported key gets 401 KEY_REVOKED on its very next request.",
+                "positive_example": "Unknown and revoked keys return 401 with `KEY_UNKNOWN` and `KEY_REVOKED` respectively. The no-scope initialize returns 200.",
+                "maps_to_ac": "AC-2",
+                "proof": {
+                  "kind": "same_as",
+                  "requirement": "AC-2"
+                },
+                "verify": "if [ \"${DOOR_TARGET_URL+x}\" = x ] || [ -n \"${CLOUDFLARE_ENV-}\" ]; then printf '%s\\n' 'Refusing a non-local archive test target.' >&2; exit 2; fi; exec pnpm -C packages/archive exec vitest run tests/sprint-01/clients-import-legacy.test.ts"
+              }
+            ],
+            "guardrails": {
+              "write_allowed": [
+                "packages/archive/tests/sprint-01/door-admission.test.ts",
+                "packages/archive/tests/sprint-01/clients-import-legacy.test.ts",
+                "packages/archive/tests/harness/door-harness.ts"
+              ],
+              "write_prohibited": [
+                "packages/archive/src/**",
+                "packages/archive/tests/oc-library-writer/**",
+                "packages/web/**",
+                ".spec/**"
+              ]
+            }
+          },
+          "status": "pending",
+          "merge_sha": null
         }
       },
       "proof": {
@@ -61176,7 +61572,20 @@
             "forked_from": "4ece78f54556c71892e02f34f27b22a509b42d76",
             "synced_trunk": "4ece78f54556c71892e02f34f27b22a509b42d76"
           }
-        }
+        },
+        "publications": [
+          {
+            "delivery": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/deliveries/plan-c41b6903/sha256-928b45320d9d9c28c6cd63a1acb910c02acff2b567ccc21c1afb96b56d156ad4/delivery.json",
+              "sha256": "8265f66ab3c49edfd6fb5dedeea197e29e5a4e67e61b24778b758f103568fb62"
+            },
+            "decision": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/decisions/add-wrt-004.json",
+              "sha256": "23055591e4ddd9dfc7eee6650fafd7d87d1fcc4548dfe42ac10322b28689f67c"
+            },
+            "revision": 1996
+          }
+        ]
       },
       "x-owner-channel": {
         "questions": [
@@ -97869,6 +98278,36 @@
       "revision": 1993,
       "changed": [
         "oc-move-known-worked"
+      ]
+    },
+    {
+      "at": "2026-11-22T07:56:54.991481+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution complete",
+      "revision": 1994,
+      "changed": [
+        "oc-move-known-worked"
+      ]
+    },
+    {
+      "at": "2026-11-22T07:56:59.141462+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution record-probe",
+      "revision": 1995,
+      "changed": [
+        "oc-library-writer"
+      ]
+    },
+    {
+      "at": "2026-11-22T07:57:02.550554+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution publish-plan",
+      "revision": 1996,
+      "changed": [
+        "oc-library-writer"
       ]
     }
   ],
@@ -309201,6 +309640,10 @@
             "end": {
               "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/lifecycle/plan-c41b6903/end.json",
               "sha256": "ce89146eeb7f9172df11097ab6482c082846926a41c2b19b4d9ef46cc773079d"
+            },
+            "probe": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/probes/plan-c41b6903/72e007359fb404ed1be2292f80c5bf83038e3285/probe.json",
+              "sha256": "a9fc002955c037c4322fc5c478c53307322dc718482f89af8224260fb2c586c2"
             }
           }
         },
