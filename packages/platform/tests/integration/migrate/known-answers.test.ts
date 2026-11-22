@@ -15,8 +15,9 @@
  * - A revoked read key reads one line naming `KEY_REVOKED` and `no search was
  *   run`, prints no count and no search line, and exits 4 — a refused key is
  *   never counted as a miss.
- * - A file with both meaning-only searches removed reads
- *   `none was found by meaning alone; at least 1 must` (exit 1).
+ * - Removing both meaning-only searches invalidates the original approval
+ *   (exit 2). With a matching record, the shortened file is searched and
+ *   reads `none was found by meaning alone; at least 1 must` (exit 1).
  * - Missing and mismatched approval records refuse before any door call.
  *   Every approval fixture lives in a private HOME, never the operator's home.
  *
@@ -329,19 +330,10 @@ function knownAnswersPath(runDir: string): string {
   return join(runDir, 'known-answers.json');
 }
 
-/**
- * The sprint the locked flow list belongs to, and the flow's own id.
- *
- * The artifact this file writes lives at the path
- * `.spec/prds/archive-fulcrum-split/tasks/<SPRINT_ID>/human-flows.json` declares
- * for `FLOW`, so the gate runner can see the run observed something before it
- * overwrites the file with its own receipt.
- */
-const SPRINT_ID = 'sprint-04-watch-the-move-and-know-it-worked';
 const FLOW = 'FLOW-MIGR01-parity-searches';
 
-/** The declared artifact path, relative to the repository root. */
-const ARTIFACT = join('.tmp', SPRINT_ID, 'e2e-evidence', `${FLOW}.json`);
+/** Path declared by .spec/outcomes/oc-move-known-worked/human-flows.json. */
+const ARTIFACT = join('.tmp', 'oc-move-known-worked', 'e2e-evidence', `${FLOW}.json`);
 
 /** What the flow observed, in the shape the artifact holds. */
 type FlowObservation = {
@@ -681,6 +673,53 @@ describe('FLOW-MIGR01-parity-searches', () => {
         );
       }
 
+      // Use this flow's restored snapshot for both drafts. The successful draft
+      // proves the candidates qualify even though approval is not on record.
+      const draftFile = join(runDir, 'draft-searches.json');
+      const candidatesFile = join(runDir, 'draft-candidates.json');
+      const candidates = [
+        'frugal tariff math',
+        'cost per token across providers',
+        'token cost across providers',
+        'cost across providers per token',
+        FIRST_MEANING_QUERY,
+        'tariff math providers',
+      ].map((query) => ({ query, document: NEIGHBOR_ID }));
+      writeFileSync(candidatesFile, JSON.stringify(candidates));
+      const draftArgs = [
+        'migrate',
+        'search-rows',
+        '--draft',
+        '--candidates',
+        candidatesFile,
+        '--snapshot',
+        snapshotPath(runDir),
+        '--searches',
+        draftFile,
+      ];
+      const draftEnv = { ...process.env, HOME: missingHome };
+      const existing = { query: corpusTitle(22), document: DEEP_BATCHING_ID };
+      writeFileSync(draftFile, JSON.stringify([existing]));
+      const validDraft = await runHolo(draftArgs, draftEnv);
+      expect(validDraft.status, validDraft.stderr).toBe(MIGRATE_EXIT.ok);
+      expect(validDraft.stdout).toContain('meaning-alone rows: 2 of 3 (q02, q03)');
+      expect(JSON.parse(readFileSync(draftFile, 'utf8'))).toHaveLength(3);
+
+      const missingDocument = 'No Such Fixture Document';
+      const invalid = [{ ...existing, document: missingDocument }];
+      writeFileSync(draftFile, `${JSON.stringify(invalid, null, 2)}\r\n`);
+      const originalBytes = readFileSync(draftFile);
+      const invalidDraft = await runHolo(draftArgs, draftEnv);
+      const unchanged = readFileSync(draftFile).equals(originalBytes);
+      observation.cases.draft_missing_document = {
+        exit: invalidDraft.status,
+        stderr: redact(invalidDraft.stderr, [process.env.HOLO_ARCHIVE_KEY ?? '']),
+        input_unchanged: unchanged,
+      };
+      expect(invalidDraft.status, invalidDraft.stderr).toBe(MIGRATE_EXIT.refused);
+      expect(invalidDraft.stderr).toContain(`q01 names document ${missingDocument}`);
+      expect(unchanged, 'a refused draft must preserve every input byte').toBe(true);
+
       // ── an empty rehearsal archive and a real read key ────────────────────
       const reset = await runHolo(
         ['migrate', 'reset', '--env', ENV],
@@ -997,12 +1036,22 @@ describe('FLOW-MIGR01-parity-searches', () => {
         `${JSON.stringify(withoutNeighbor, null, 2)}\n`,
         'utf8'
       );
+      // Removing rows does not update their approval: the old record must stop
+      // the run. Only a separate, matching record lets us test the search bar.
+      const stale = await runHolo(searchesArgs, withKey, REHEARSE_TIMEOUT_MS);
+      observation.cases.without_meaning_alone_stale_approval = {
+        exit: stale.status,
+        stdout: redact(stale.stdout, [key]),
+        stderr: redact(stale.stderr, [key]),
+      };
+      expect(stale.status, stale.stderr).toBe(MIGRATE_EXIT.refused);
+      expect(stale.stderr).toContain('approval record does not match the searches file');
+      expect(stale.stderr).toContain('no search was run');
+      expect(stale.stdout).toBe('');
+      expect(searchLines(stale.stderr)).toHaveLength(0);
+
       const noMeaningHome = join(runDir, 'no-meaning-home');
-      mkdirSync(noMeaningHome);
-      writeFileSync(
-        join(noMeaningHome, 'known-answers-approval.txt'),
-        'approved by owner 2026-11-12\n'
-      );
+      writeApproval(noMeaningHome, withoutNeighbor, []);
       const noMeaning = await runHolo(
         searchesArgs,
         { ...withKey, HOME: noMeaningHome },

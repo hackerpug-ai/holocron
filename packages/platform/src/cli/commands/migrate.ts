@@ -178,27 +178,18 @@ async function runSearchRows(context: MigrateContext): Promise<number> {
   const candidatesFile = draft ? flagValue(context.argv, '--candidates', 'search-rows') : null;
   const snapshot = flagValue(context.argv, '--snapshot', 'search-rows');
   const file = flagValue(context.argv, '--searches', 'search-rows');
-  let entries = readKnownAnswerFile(file);
+  const entries = readKnownAnswerFile(file);
   const candidates = candidatesFile === null ? [] : readKnownAnswerFile(candidatesFile);
   const side = await openOldSide(snapshot);
   try {
     const documents = await side.sql<{ id: string; title: string; content: string }[]>`
       select id::text as id, coalesce(title, '') as title, coalesce(content, '') as content
         from public.documents`;
-    let draftLines: readonly string[] = [];
-    if (draft) {
-      const drafted = await draftMeaningAloneRows({
-        entries,
-        candidates,
-        candidateDocs: documents,
-        side,
-      });
-      appendDraftedRows(file, entries, drafted.newRows);
-      entries = [...entries, ...drafted.newRows];
-      draftLines = drafted.report;
-    }
+    const drafted = draft
+      ? await draftMeaningAloneRows({ entries, candidates, candidateDocs: documents, side })
+      : null;
     const report = reportSearchRows({
-      entries,
+      entries: drafted ? [...entries, ...drafted.newRows] : entries,
       resolveDoc: (named) => {
         const matches = documents.filter((doc) => doc.id === named || doc.title === named);
         if (matches.length > 1) {
@@ -212,7 +203,9 @@ async function runSearchRows(context: MigrateContext): Promise<number> {
       approvalPath: join(homedir(), 'known-answers-approval.txt'),
       approvalDisplayPath: '~/known-answers-approval.txt',
     });
-    const lines = [...report.lines, ...draftLines];
+    // Resolve every row before changing the operator's file.
+    if (drafted) appendDraftedRows(file, entries, drafted.newRows);
+    const lines = [...report.lines, ...(drafted?.report ?? [])];
     if (context.json) {
       process.stdout.write(`${JSON.stringify({ lines, exit_code: report.exitCode }, null, 2)}\n`);
     } else {
