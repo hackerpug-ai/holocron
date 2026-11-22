@@ -303,20 +303,49 @@ async function runHolo(
 }
 
 /**
+ * Every name Wrangler or the XDG spec reads to decide where tool state lives.
+ *
+ * A private HOME is not enough on its own: an inherited `XDG_CONFIG_HOME` or
+ * `WRANGLER_HOME` can point a child at the operator's stored Wrangler login
+ * while `HOME` says otherwise. These are stripped and pinned inside the run's
+ * own home, so no hosted child can read a credential outside it.
+ */
+const TOOL_CONFIG_VARS = [
+  'XDG_CONFIG_HOME',
+  'XDG_DATA_HOME',
+  'XDG_CACHE_HOME',
+  'WRANGLER_HOME',
+  'WRANGLER_CONFIG',
+  'WRANGLER_CONFIG_PATH',
+] as const;
+
+/** Pin every Wrangler/XDG location inside `home`, whatever the parent exported. */
+function isolateToolConfig(env: NodeJS.ProcessEnv, home: string): void {
+  for (const name of TOOL_CONFIG_VARS) delete env[name];
+  env.XDG_CONFIG_HOME = join(home, '.config');
+  env.XDG_DATA_HOME = join(home, '.local', 'share');
+  env.XDG_CACHE_HOME = join(home, '.cache');
+  env.WRANGLER_HOME = join(home, '.wrangler');
+}
+
+/**
  * The one environment every CLI child gets.
  *
  * `bin/holo:11` reads its entry point from `HOLO_CLI`, and its node_modules
  * fallback reads `HOLO_PRIMARY_ROOT`; a lane that inherited either could serve
  * another checkout. `HOLO_REPO_ROOT` is dropped for the same reason. The entry
- * is pinned to THIS candidate only after those overrides are removed, and HOME
- * is always the run's private directory — never the operator's.
+ * is pinned to THIS candidate only after those overrides are removed, HOME is
+ * always the run's private directory — never the operator's — and Wrangler's
+ * config roots are pinned inside it.
  */
 function cliEnv(home: string, extra: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = { ...process.env };
   delete env.HOLO_CLI;
   delete env.HOLO_PRIMARY_ROOT;
   delete env.HOLO_REPO_ROOT;
-  return { ...env, ...extra, HOME: home, HOLO_CLI: HOLO_ENTRY };
+  const merged = { ...env, ...extra, HOME: home, HOLO_CLI: HOLO_ENTRY };
+  isolateToolConfig(merged, home);
+  return merged;
 }
 
 /**
@@ -337,6 +366,7 @@ async function withCliEnv<T>(
   delete process.env.HOLO_PRIMARY_ROOT;
   delete process.env.HOLO_REPO_ROOT;
   Object.assign(process.env, extra);
+  isolateToolConfig(process.env, home);
   try {
     return await body();
   } finally {
@@ -350,9 +380,9 @@ async function withCliEnv<T>(
 /**
  * Run `body` with a poisoned parent environment, then restore every name.
  *
- * The positive control below runs INSIDE this: an environment builder that
- * forgot to strip an inherited override would be caught by the same values the
- * unpinned negative control proves are hostile.
+ * The positive controls run INSIDE this: an environment builder that forgot to
+ * strip an inherited override or a Wrangler/XDG root would be caught by the
+ * same values the unpinned negative control proves are hostile.
  */
 async function withHostileParent<T>(hostileRoot: string, body: () => Promise<T>): Promise<T> {
   const saved: NodeJS.ProcessEnv = { ...process.env };
@@ -360,6 +390,12 @@ async function withHostileParent<T>(hostileRoot: string, body: () => Promise<T>)
   process.env.HOLO_PRIMARY_ROOT = hostileRoot;
   process.env.HOLO_REPO_ROOT = hostileRoot;
   process.env.HOME = join(hostileRoot, 'home');
+  process.env.XDG_CONFIG_HOME = join(hostileRoot, 'xdg-config');
+  process.env.XDG_DATA_HOME = join(hostileRoot, 'xdg-data');
+  process.env.XDG_CACHE_HOME = join(hostileRoot, 'xdg-cache');
+  process.env.WRANGLER_HOME = join(hostileRoot, 'wrangler-home');
+  process.env.WRANGLER_CONFIG = join(hostileRoot, 'wrangler.toml');
+  process.env.WRANGLER_CONFIG_PATH = join(hostileRoot, 'wrangler.toml');
   try {
     return await body();
   } finally {
@@ -395,6 +431,46 @@ function dotenvValue(name: string): string | undefined {
 }
 
 /**
+ * A value that carries something besides whitespace, trimmed; otherwise absent.
+ *
+ * An exported `CLOUDFLARE_API_TOKEN=""` (or `"   "`) is not a credential. Read
+ * through this, a blank export is absent, so it can neither mask the repo
+ * `.env` fallback nor slip past the named preflight refusal below.
+ */
+function nonBlank(value: string | undefined): string | undefined {
+  if (value === undefined) return undefined;
+  const trimmed = value.trim();
+  return trimmed === '' ? undefined : trimmed;
+}
+
+/**
+ * The scoped Cloudflare credential from one explicit environment and reader.
+ *
+ * Split out from the cached wrapper so a local control can prove the blank and
+ * unset cases — and the `.env` fallback — without a real credential and without
+ * spawning anything.
+ */
+function cloudflareCredentialFrom(
+  env: NodeJS.ProcessEnv,
+  readDotenv: (name: string) => string | undefined,
+  lane: string
+): NodeJS.ProcessEnv {
+  const token = nonBlank(env.CLOUDFLARE_API_TOKEN) ?? nonBlank(readDotenv('CLOUDFLARE_API_TOKEN'));
+  if (token === undefined) {
+    const state = env.CLOUDFLARE_API_TOKEN === undefined ? 'is unset' : 'is blank';
+    throw new Error(
+      `${lane} cannot run: the private HOME hides wrangler’s stored login and CLOUDFLARE_API_TOKEN ${state} in this process and in the repo .env. Export a nonblank scoped Cloudflare credential for the hosted children; no remote command was spawned.`
+    );
+  }
+  const account =
+    nonBlank(env.CLOUDFLARE_ACCOUNT_ID) ?? nonBlank(readDotenv('CLOUDFLARE_ACCOUNT_ID'));
+  return {
+    CLOUDFLARE_API_TOKEN: token,
+    ...(account === undefined ? {} : { CLOUDFLARE_ACCOUNT_ID: account }),
+  };
+}
+
+/**
  * The scoped Cloudflare credential every HOSTED child is given.
  *
  * A private HOME is what keeps the operator's files out of this lane, and the
@@ -404,24 +480,15 @@ function dotenvValue(name: string): string | undefined {
  * management and the rehearsal all keep working. Nothing here copies, refreshes
  * or writes anything in the operator's HOME.
  *
- * A missing credential fails by name BEFORE any remote command is spawned, so a
- * hosted run never half-works on a login it cannot see.
+ * A token that is exported but blank counts as absent, exactly like an unset
+ * one. A missing or blank credential fails by name BEFORE any remote command is
+ * spawned, so a hosted run never half-works on a login it cannot see.
  */
 let hostedCredential: NodeJS.ProcessEnv | null = null;
 
 function cloudflareCredential(): NodeJS.ProcessEnv {
   if (hostedCredential !== null) return hostedCredential;
-  const token = process.env.CLOUDFLARE_API_TOKEN ?? dotenvValue('CLOUDFLARE_API_TOKEN');
-  if (token === undefined) {
-    throw new Error(
-      'FLOW-MIGR01 cannot run: the private HOME hides wrangler’s stored login and neither CLOUDFLARE_API_TOKEN nor CLOUDFLARE_API_TOKEN in the repo .env is set. Export the scoped Cloudflare credential for the hosted children; no remote command was spawned.'
-    );
-  }
-  const account = process.env.CLOUDFLARE_ACCOUNT_ID ?? dotenvValue('CLOUDFLARE_ACCOUNT_ID');
-  hostedCredential = {
-    CLOUDFLARE_API_TOKEN: token,
-    ...(account === undefined ? {} : { CLOUDFLARE_ACCOUNT_ID: account }),
-  };
+  hostedCredential = cloudflareCredentialFrom(process.env, dotenvValue, 'FLOW-MIGR01');
   return hostedCredential;
 }
 
@@ -456,6 +523,34 @@ function fakeClock(start = 0): { now: () => number; sleep: (ms: number) => Promi
 const VECTORS_CLEAN = /^vectors: \d+ of \d+ passages, missing 0, extra 0$/m;
 /** The line a clean answer must also carry; `vectorVerdict` exits 0 only with it. */
 const VECTORS_FLEET_CLEAN = /^local-fleet embedding calls: 0$/m;
+
+/** The summary line one complete successful answer carries. */
+const VECTORS_SUCCESS_SUMMARY = 'vectors: 13 of 13 passages, missing 0, extra 0';
+/** The fleet line a complete successful answer must also carry. */
+const VECTORS_SUCCESS_FLEET = 'local-fleet embedding calls: 0';
+
+/**
+ * The ONE complete successful response every vector-poll control starts from.
+ *
+ * It carries the whole summary line and the zero-fleet line, so a control can
+ * change exactly one thing: the process status for the nonzero-exit case, or the
+ * vector summary line for the mismatch and misleading-prose cases. That is what
+ * proves each control rejects for the guard under test — remove only that guard
+ * and the control would pass.
+ */
+const VECTORS_SUCCESS: HoloRun = {
+  status: MIGRATE_EXIT.ok,
+  stdout: `${VECTORS_SUCCESS_SUMMARY}\n${VECTORS_SUCCESS_FLEET}`,
+  stderr: '',
+};
+
+/** A copy of the complete success with only its vector summary line replaced. */
+function vectorsWithSummary(summary: string): HoloRun {
+  return {
+    ...VECTORS_SUCCESS,
+    stdout: `${summary}\n${VECTORS_SUCCESS_FLEET}`,
+  };
+}
 
 /**
  * How long one `holo migrate vectors` call may take.
@@ -1505,6 +1600,67 @@ describe('FIX-RH-03-LOCAL known-answer CLI and vector wait', () => {
     });
   });
 
+  it('FIX-RH-03-LOCAL treats a blank Cloudflare token as absent and never spawns', () => {
+    const readNothing = () => undefined;
+    // An exported empty or whitespace-only token is not a credential. Each case
+    // refuses by name before any remote child exists.
+    for (const exported of [undefined, '', '   ', '\t\n']) {
+      const env: NodeJS.ProcessEnv =
+        exported === undefined ? {} : { CLOUDFLARE_API_TOKEN: exported };
+      expect(
+        () => cloudflareCredentialFrom(env, readNothing, 'FLOW-MIGR01'),
+        `exported ${JSON.stringify(exported)}`
+      ).toThrow(
+        /FLOW-MIGR01 cannot run[\s\S]*CLOUDFLARE_API_TOKEN is (unset|blank)[\s\S]*no remote command was spawned/
+      );
+    }
+
+    // A blank export never masks the configured fallback: `.env` supplies the
+    // nonblank token, trimmed, and a blank account is absent rather than "".
+    expect(
+      cloudflareCredentialFrom(
+        { CLOUDFLARE_API_TOKEN: '   ', CLOUDFLARE_ACCOUNT_ID: '  ' },
+        (name) => (name === 'CLOUDFLARE_API_TOKEN' ? '  scoped-from-dotenv  ' : undefined),
+        'FLOW-MIGR01'
+      )
+    ).toEqual({ CLOUDFLARE_API_TOKEN: 'scoped-from-dotenv' });
+
+    // A nonblank exported token wins over the fallback, trimmed.
+    expect(
+      cloudflareCredentialFrom(
+        { CLOUDFLARE_API_TOKEN: '  exported-token  ', CLOUDFLARE_ACCOUNT_ID: ' account-1 ' },
+        () => 'ignored-fallback',
+        'FLOW-MIGR01'
+      )
+    ).toEqual({ CLOUDFLARE_API_TOKEN: 'exported-token', CLOUDFLARE_ACCOUNT_ID: 'account-1' });
+  });
+
+  it('FIX-RH-03-LOCAL pins Wrangler and XDG state inside the private HOME', async () => {
+    const hostileRoot = join(runDir, 'hostile-config');
+    mkdirSync(join(hostileRoot, 'home'), { recursive: true });
+
+    await withHostileParent(hostileRoot, async () => {
+      const env = cliEnv(home);
+      expect(env.XDG_CONFIG_HOME).toBe(join(home, '.config'));
+      expect(env.XDG_DATA_HOME).toBe(join(home, '.local', 'share'));
+      expect(env.XDG_CACHE_HOME).toBe(join(home, '.cache'));
+      expect(env.WRANGLER_HOME).toBe(join(home, '.wrangler'));
+      expect(env.WRANGLER_CONFIG).toBeUndefined();
+      expect(env.WRANGLER_CONFIG_PATH).toBeUndefined();
+
+      // The in-process form used by the indirect seed follows the same rule.
+      await withCliEnv(home, async () => {
+        expect(process.env.XDG_CONFIG_HOME).toBe(join(home, '.config'));
+        expect(process.env.WRANGLER_HOME).toBe(join(home, '.wrangler'));
+        expect(process.env.WRANGLER_CONFIG).toBeUndefined();
+        expect(process.env.WRANGLER_CONFIG_PATH).toBeUndefined();
+      });
+    });
+
+    // The fixed roots are restored after the hostile parent.
+    expect(process.env.XDG_CONFIG_HOME).not.toBe(join(hostileRoot, 'xdg-config'));
+  });
+
   it('FIX-RH-03-LOCAL accepts the approved home and never falls back to the operator’s', async () => {
     const args = [
       'migrate',
@@ -1539,7 +1695,14 @@ describe('FIX-RH-03-LOCAL known-answer CLI and vector wait', () => {
     expect(existsSync(join(emptyHome, 'known-answers-approval.txt'))).toBe(false);
   });
 
-  it('FIX-RH-03-LOCAL never advances on matching text from a nonzero vectors exit', async () => {
+  it('FIX-RH-03-LOCAL refuses a nonzero exit whose text matches the complete success answer', async () => {
+    // The SAME complete successful answer, with ONLY the process status changed.
+    // Removing the exit-status guard would make this control advance, so the
+    // rejection is the exit guard's and not a missing line's.
+    const onlyStatusDiffers: HoloRun = { ...VECTORS_SUCCESS, status: MIGRATE_EXIT.notDone };
+    expect(isCleanVectors(VECTORS_SUCCESS)).toBe(true);
+    expect(isCleanVectors(onlyStatusDiffers)).toBe(false);
+
     const clock = fakeClock();
     let polls = 0;
     await expect(
@@ -1549,20 +1712,21 @@ describe('FIX-RH-03-LOCAL known-answer CLI and vector wait', () => {
         pollMs: 10_000,
         run: async () => {
           polls += 1;
-          return {
-            status: MIGRATE_EXIT.notDone,
-            stdout: 'vectors: 12 of 12 passages, missing 0, extra 0',
-            stderr: '',
-          };
+          return onlyStatusDiffers;
         },
       })
     ).rejects.toThrow(/never answered[\s\S]*exit 1/);
     expect(polls).toBe(3);
   });
 
-  it('FIX-RH-03-LOCAL keeps polling a clean exit with unequal ids', async () => {
+  it('FIX-RH-03-LOCAL keeps polling an exit 0 that changed only the vector summary line', async () => {
     const clock = fakeClock();
     let polls = 0;
+    const mismatched = vectorsWithSummary('vectors: 13 of 14 passages, missing 1, extra 0');
+    // Exit 0 and the zero-fleet line are both intact: only the summary differs.
+    expect(mismatched.status).toBe(MIGRATE_EXIT.ok);
+    expect(mismatched.stdout).toContain(VECTORS_SUCCESS_FLEET);
+    expect(isCleanVectors(mismatched)).toBe(false);
     await expect(
       pollCleanVectors({
         ...clock,
@@ -1570,11 +1734,7 @@ describe('FIX-RH-03-LOCAL known-answer CLI and vector wait', () => {
         pollMs: 10_000,
         run: async () => {
           polls += 1;
-          return {
-            status: MIGRATE_EXIT.ok,
-            stdout: 'vectors: 12 of 13 passages, missing 1, extra 0',
-            stderr: '',
-          };
+          return mismatched;
         },
       })
     ).rejects.toThrow(/missing 1, extra 0/);
@@ -1591,17 +1751,8 @@ describe('FIX-RH-03-LOCAL known-answer CLI and vector wait', () => {
       run: async () => {
         polls += 1;
         return polls === 1
-          ? {
-              status: MIGRATE_EXIT.notDone,
-              stdout: 'vectors: 12 of 13 passages, missing 1, extra 0',
-              stderr: '',
-            }
-          : {
-              status: MIGRATE_EXIT.ok,
-              stdout:
-                'vectors: 13 of 13 passages, missing 0, extra 0\nlocal-fleet embedding calls: 0',
-              stderr: '',
-            };
+          ? vectorsWithSummary('vectors: 13 of 14 passages, missing 1, extra 0')
+          : VECTORS_SUCCESS;
       },
     });
     expect(output).toContain('missing 0, extra 0');
@@ -1648,11 +1799,7 @@ describe('FIX-RH-03-LOCAL known-answer CLI and vector wait', () => {
       pollMs: VECTORS_POLL_MS,
       run: async (timeoutMs) => {
         timeouts.push(timeoutMs);
-        return {
-          status: MIGRATE_EXIT.ok,
-          stdout: 'vectors: 13 of 13 passages, missing 0, extra 0\nlocal-fleet embedding calls: 0',
-          stderr: '',
-        };
+        return VECTORS_SUCCESS;
       },
     });
     expect(accepted).toContain('missing 0, extra 0');
@@ -1672,11 +1819,7 @@ describe('FIX-RH-03-LOCAL known-answer CLI and vector wait', () => {
       run: async (timeoutMs) => {
         shortTimeouts.push(timeoutMs);
         shortTime += 10_000;
-        return {
-          status: MIGRATE_EXIT.ok,
-          stdout: 'vectors: 13 of 13 passages, missing 0, extra 0\nlocal-fleet embedding calls: 0',
-          stderr: '',
-        };
+        return VECTORS_SUCCESS;
       },
     });
     expect(shortTimeouts[0]).toBeLessThanOrEqual(30_000);
@@ -1692,11 +1835,7 @@ describe('FIX-RH-03-LOCAL known-answer CLI and vector wait', () => {
       pollMs: 10_000,
       run: async () => {
         late += 40_000;
-        return {
-          status: MIGRATE_EXIT.ok,
-          stdout: 'vectors: 13 of 13 passages, missing 0, extra 0\nlocal-fleet embedding calls: 0',
-          stderr: '',
-        };
+        return VECTORS_SUCCESS;
       },
     }).catch((error: unknown) => error);
     expect(lateFailure).toBeInstanceOf(Error);
@@ -1707,7 +1846,12 @@ describe('FIX-RH-03-LOCAL known-answer CLI and vector wait', () => {
   });
 
   it('FIX-RH-03-LOCAL matches the whole summary line, never prose or a partial answer', async () => {
-    // Prose that mentions the right words beside the wrong count is not a verdict.
+    // Exit 0 and the zero-fleet line are intact; ONLY the vector summary line
+    // changed to prose that names the right counts.
+    const prose = vectorsWithSummary('note: a complete index prints missing 0, extra 0');
+    expect(prose.stdout).toContain(VECTORS_SUCCESS_FLEET);
+    expect(isCleanVectors(prose)).toBe(false);
+
     const clock = fakeClock();
     let polls = 0;
     await expect(
@@ -1717,29 +1861,25 @@ describe('FIX-RH-03-LOCAL known-answer CLI and vector wait', () => {
         pollMs: 10_000,
         run: async () => {
           polls += 1;
-          return {
-            status: MIGRATE_EXIT.ok,
-            stdout:
-              'vectors: 12 of 13 passages, missing 1, extra 0\nnote: a complete index prints missing 0, extra 0',
-            stderr: '',
-          };
+          return prose;
         },
       })
-    ).rejects.toThrow(/never answered[\s\S]*missing 1, extra 0/);
+    ).rejects.toThrow(/never answered[\s\S]*note: a complete index prints missing 0, extra 0/);
     expect(polls).toBe(3);
 
     // The fleet line is part of the clean answer, not a footnote beside it.
+    const fleetAnswer: HoloRun = {
+      ...VECTORS_SUCCESS,
+      stdout: `${VECTORS_SUCCESS_SUMMARY}\nlocal-fleet embedding calls: 1`,
+    };
+    expect(isCleanVectors(fleetAnswer)).toBe(false);
     const fleet = fakeClock();
     await expect(
       pollCleanVectors({
         ...fleet,
         deadlineMs: 30_000,
         pollMs: 10_000,
-        run: async () => ({
-          status: MIGRATE_EXIT.ok,
-          stdout: 'vectors: 13 of 13 passages, missing 0, extra 0\nlocal-fleet embedding calls: 1',
-          stderr: '',
-        }),
+        run: async () => fleetAnswer,
       })
     ).rejects.toThrow(/never answered/);
   });

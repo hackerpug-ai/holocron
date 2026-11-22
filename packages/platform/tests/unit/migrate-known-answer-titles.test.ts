@@ -24,6 +24,12 @@
  * The real door, the old system's search, D1/R2/Vectorize and the measured CLI
  * record stay in the integration lanes; nothing here fabricates a measurement.
  */
+import { execFile } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 import { describe, expect, it } from 'vitest';
 import {
   CUTOVER_BOUND_SECONDS,
@@ -34,6 +40,8 @@ import {
   describeTotal,
 } from '../../src/migrate/delta-time.ts';
 import * as knownAnswers from '../../src/migrate/known-answers.ts';
+
+const execFileAsync = promisify(execFile);
 
 /**
  * The two pre-existing formatters, destructured from the module namespace.
@@ -245,6 +253,94 @@ describe('FIX-RH-03 the report names the leader each side actually saw', () => {
   });
 });
 
+/**
+ * FIX-RH-03 governed policy receipts.
+ *
+ * The registered flow `FLOW-MIGR01-parity-searches` is locked to a surface
+ * policy and a cold-boot policy under `.spec/e2e-policy/`. Both checkers are the
+ * real ones from brain; `--governed` refuses a vacuous policy, so a green run
+ * here is a receipt that the flow still drives the operator CLI and names the
+ * product's own lines, and that its seed is not manufactured state.
+ *
+ * Each checker is run against THIS checkout's integration file, asserts exit 0,
+ * and prints the JSON receipt it writes so the reviewer packet carries both
+ * governed passes. A missing checker or policy fails by name — never skipped.
+ */
+const HERE = dirname(fileURLToPath(import.meta.url));
+/** This file → unit → tests → platform → repo. */
+const REPO_ROOT = resolve(HERE, '../../../..');
+/** The real policy checkers brain ships; they are external to this repo. */
+const E2E_SURFACE_TOOLS = join(homedir(), 'Projects', 'brain', 'tools', 'e2e-surface');
+/** The registered flow's own test — the file both policies are judged on. */
+const REGISTERED_FLOW_TEST = join(
+  REPO_ROOT,
+  'packages',
+  'platform',
+  'tests',
+  'integration',
+  'migrate',
+  'known-answers.test.ts'
+);
+
+const GOVERNED_CHECKS = [
+  {
+    script: 'e2e_surface_check.py',
+    policy: join(REPO_ROOT, '.spec/e2e-policy/migration-runner-surface.json'),
+    okKey: 'surface_ok',
+  },
+  {
+    script: 'coldboot_check.py',
+    policy: join(REPO_ROOT, '.spec/e2e-policy/migration-runner-coldboot.json'),
+    okKey: 'coldboot_ok',
+  },
+] as const;
+
+describe('FIX-RH-03 governed policy receipts', () => {
+  it('passes the governed surface and coldboot checks on the registered flow', async () => {
+    const evidenceDir = mkdtempSync(join(tmpdir(), 'fix-rh-03-policy-'));
+    try {
+      for (const check of GOVERNED_CHECKS) {
+        const emit = join(evidenceDir, `${check.script}.json`);
+        let stdout = '';
+        try {
+          const result = await execFileAsync(
+            'python3',
+            [
+              join(E2E_SURFACE_TOOLS, check.script),
+              '--test',
+              REGISTERED_FLOW_TEST,
+              '--policy',
+              check.policy,
+              '--governed',
+              '--emit',
+              emit,
+            ],
+            { cwd: REPO_ROOT, timeout: 180_000, maxBuffer: 16 * 1024 * 1024 }
+          );
+          stdout = result.stdout;
+        } catch (error) {
+          const failure = error as { stdout?: string; stderr?: string; message?: string };
+          throw new Error(
+            `the governed ${check.script} did not pass (exit 0 required): ${failure.message ?? String(error)}\nstdout:\n${failure.stdout ?? ''}\nstderr:\n${failure.stderr ?? ''}`
+          );
+        }
+        const receiptText = readFileSync(emit, 'utf8');
+        const receipt = JSON.parse(receiptText) as Record<string, unknown>;
+        expect(receipt[check.okKey], `${check.script} receipt: ${receiptText}`).toBe(true);
+        expect(Array.isArray(receipt.reasons), `${check.script} receipt: ${receiptText}`).toBe(
+          true
+        );
+        // Logged, not just asserted: the reviewer packet carries both passes.
+        process.stdout.write(
+          `--- FIX-RH-03 governed ${check.script} ---\n${receiptText}\n${stdout}`
+        );
+      }
+    } finally {
+      rmSync(evidenceDir, { recursive: true, force: true });
+    }
+  }, 240_000);
+});
+
 /** The five legs a case names, and the oracle its raw sum produces. */
 type TimingCase = {
   readonly name: string;
@@ -393,8 +489,14 @@ describe('FIX-RH-03 delta time — the five legs reconcile with the bound', () =
 
 /** The one decimal a printed leg line states for `leg`, or a failure naming it. */
 function legSecondsLine(stdout: string, leg: string): string {
-  const pattern = new RegExp(`^${leg} (\\d+\\.\\d) s`, 'm');
-  const match = pattern.exec(stdout);
-  if (match?.[1] === undefined) throw new Error(`no '${leg}' timing line in:\n${stdout}`);
-  return match[1];
+  const pattern = new RegExp(`^${leg} (\\d+\\.\\d) s`, 'gm');
+  const matches = [...stdout.matchAll(pattern)];
+  if (matches.length !== 1) {
+    throw new Error(
+      `expected exactly one '${leg}' timing line, found ${String(matches.length)} in:\n${stdout}`
+    );
+  }
+  const seconds = matches[0]?.[1];
+  if (seconds === undefined) throw new Error(`no '${leg}' timing line in:\n${stdout}`);
+  return seconds;
 }
