@@ -22,6 +22,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import { createDb, createSql } from '../../src/db/client.ts';
 import { rankOldSystemQuery } from '../../src/migrate/known-answers.ts';
@@ -108,25 +109,114 @@ function withoutComments(text: string): string {
   return out;
 }
 
-/** One import declaration: its clause, its specifier and whether it is type-only. */
-type ModuleImport = {
-  readonly clause: string;
+/**
+ * One runtime module dependency: an `import`, a re-export, or a dynamic
+ * `import()`. Type-only declarations are not runtime dependencies and never
+ * appear here, so a reverse type-only import is allowed while a reverse value
+ * re-export is caught.
+ */
+type RuntimeEdge = {
+  /** How the dependency is declared. */
+  readonly form: 'import' | 're-export' | 'dynamic-import';
+  /** The module specifier exactly as the declaration writes it. */
   readonly specifier: string;
-  readonly typeOnly: boolean;
+  /**
+   * The runtime bindings the declaration brings in or sends out. Empty for a
+   * side-effect import and for a star re-export.
+   */
+  readonly names: readonly string[];
 };
 
-/** Every `import … from '<specifier>'` in a comment-free module. */
-function importsOf(code: string): ModuleImport[] {
-  const declaration = /\bimport\s+(type\s+)?(?:([\s\S]*?)\s+from\s+)?['"]([^'"]+)['"]/g;
-  const imports: ModuleImport[] = [];
-  for (const match of code.matchAll(declaration)) {
-    imports.push({
-      clause: (match[2] ?? '').trim(),
-      specifier: match[3] ?? '',
-      typeOnly: match[1] !== undefined,
-    });
+/** The string a module specifier names, or null when it is not a literal. */
+function moduleSpecifierOf(node: ts.ImportDeclaration | ts.ExportDeclaration): string | null {
+  if (node.moduleSpecifier === undefined || !ts.isStringLiteral(node.moduleSpecifier)) return null;
+  return node.moduleSpecifier.text;
+}
+
+/** The runtime edge an import declaration declares, or null when it is type-only. */
+function importEdge(node: ts.ImportDeclaration): RuntimeEdge | null {
+  const specifier = moduleSpecifierOf(node);
+  if (specifier === null) return null;
+  const clause = node.importClause;
+  // A side-effect import of a module is a runtime dependency with no bindings.
+  if (clause === undefined) return { form: 'import', specifier, names: [] };
+  if (clause.isTypeOnly) return null;
+  const names: string[] = [];
+  if (clause.name !== undefined) names.push(clause.name.text);
+  const bindings = clause.namedBindings;
+  if (bindings !== undefined) {
+    if (ts.isNamespaceImport(bindings)) {
+      names.push(bindings.name.text);
+    } else {
+      for (const element of bindings.elements) {
+        if (!element.isTypeOnly) names.push(element.name.text);
+      }
+    }
   }
-  return imports;
+  // Every specifier type-only and no default binding: not a runtime edge.
+  return names.length === 0 ? null : { form: 'import', specifier, names };
+}
+
+/** The runtime edge a re-export declares, or null when it is type-only. */
+function reExportEdge(node: ts.ExportDeclaration): RuntimeEdge | null {
+  if (node.isTypeOnly) return null;
+  const specifier = moduleSpecifierOf(node);
+  if (specifier === null) return null;
+  const clause = node.exportClause;
+  // `export * from '…'` sends a runtime namespace on to the importer.
+  if (clause === undefined) return { form: 're-export', specifier, names: [] };
+  if (ts.isNamespaceExport(clause)) {
+    return { form: 're-export', specifier, names: [clause.name.text] };
+  }
+  const names = clause.elements
+    .filter((element) => !element.isTypeOnly)
+    .map((element) => element.name.text);
+  // Every specifier type-only: not a runtime edge.
+  return names.length === 0 ? null : { form: 're-export', specifier, names };
+}
+
+/**
+ * Every runtime module dependency the TypeScript syntax tree of `sourceText`
+ * declares — from `import`, re-export and dynamic `import()` forms alike.
+ * Comments and string contents are not syntax, so they can never satisfy or
+ * trip a check here.
+ */
+function runtimeEdges(sourceText: string, fileName = 'module.ts'): RuntimeEdge[] {
+  const source = ts.createSourceFile(
+    fileName,
+    sourceText,
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.TS
+  );
+  const edges: RuntimeEdge[] = [];
+  const visit = (node: ts.Node): void => {
+    if (ts.isImportDeclaration(node)) {
+      const edge = importEdge(node);
+      if (edge !== null) edges.push(edge);
+    } else if (ts.isExportDeclaration(node)) {
+      const edge = reExportEdge(node);
+      if (edge !== null) edges.push(edge);
+    } else if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword) {
+      const [target] = node.arguments;
+      if (target !== undefined && ts.isStringLiteral(target)) {
+        edges.push({ form: 'dynamic-import', specifier: target.text, names: [] });
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+  return edges;
+}
+
+/** True when a specifier names the search-rows module, with or without its extension. */
+function namesSearchRows(specifier: string): boolean {
+  return specifier === './search-rows.ts' || specifier === './search-rows';
+}
+
+/** The runtime edges the real module at `filePath` declares. */
+function runtimeEdgesOf(filePath: string): RuntimeEdge[] {
+  return runtimeEdges(readFileSync(filePath, 'utf8'), filePath);
 }
 
 /** One top-level function's text, from its declaration to its own closing brace. */
@@ -225,18 +315,71 @@ describe('old-side ranking is shared by parity and drafting', () => {
   });
 
   it('keeps the value dependency one way: search-rows -> known-answers', () => {
-    const { known, rows } = modules();
-    const knownImports = importsOf(known);
-    const rowsImports = importsOf(rows);
+    const knownEdges = runtimeEdgesOf(KNOWN_ANSWERS);
+    const rowsEdges = runtimeEdgesOf(SEARCH_ROWS);
 
-    // Never known-answers -> search-rows.
-    expect(knownImports.some((entry) => entry.specifier.includes('search-rows'))).toBe(false);
+    // Never known-answers -> search-rows, in any runtime form: an import, a
+    // re-export or a dynamic import. A type-only reverse edge is not a value
+    // dependency and is deliberately not reported.
+    expect(knownEdges.filter((edge) => namesSearchRows(edge.specifier))).toEqual([]);
 
     // A runtime (not type-only) import of the shared ranker.
-    const ranker = rowsImports.find((entry) => entry.clause.includes('rankOldSystemQuery'));
-    expect(ranker).toBeDefined();
-    expect(ranker?.typeOnly).toBe(false);
-    expect(ranker?.specifier).toBe('./known-answers.ts');
+    const ranker = rowsEdges.filter(
+      (edge) => edge.form === 'import' && edge.names.includes('rankOldSystemQuery')
+    );
+    expect(ranker).toHaveLength(1);
+    expect(ranker[0]?.specifier).toBe('./known-answers.ts');
+
+    // The search engine and the fleet embedder stay known-answers' dependencies.
+    for (const specifier of ['../search/rrf.ts', '../inference/embed.ts']) {
+      expect(rowsEdges.filter((edge) => edge.specifier === specifier)).toEqual([]);
+    }
+    const dependencyNames = rowsEdges.flatMap((edge) => edge.names);
+    expect(dependencyNames).not.toContain('rrfHybridDocumentSearch');
+    expect(dependencyNames).not.toContain('fleetEmbed');
+  });
+});
+
+describe('runtime module edges are read from the syntax tree', () => {
+  it('reports value imports and re-exports and ignores type-only ones', () => {
+    const valueReExports = runtimeEdges(
+      ["export { foo } from './search-rows.ts';", "export * from './search-rows.ts';"].join('\n')
+    );
+    expect(valueReExports).toEqual([
+      { form: 're-export', specifier: './search-rows.ts', names: ['foo'] },
+      { form: 're-export', specifier: './search-rows.ts', names: [] },
+    ]);
+
+    const typeOnly = runtimeEdges(
+      [
+        "import type { Foo } from './search-rows.ts';",
+        "import { type Foo } from './search-rows.ts';",
+        "export type { Foo } from './search-rows.ts';",
+        "export { type Foo } from './search-rows.ts';",
+      ].join('\n')
+    );
+    expect(typeOnly).toEqual([]);
+
+    const mixed = runtimeEdges(
+      "import { type Foo, rankOldSystemQuery } from './known-answers.ts';"
+    );
+    expect(mixed).toEqual([
+      { form: 'import', specifier: './known-answers.ts', names: ['rankOldSystemQuery'] },
+    ]);
+
+    // A reverse type-only import is allowed; a reverse value re-export is caught.
+    const allowedReverse = runtimeEdges(
+      "import type { MeaningSearchSide } from './search-rows.ts';"
+    );
+    expect(allowedReverse.filter((edge) => namesSearchRows(edge.specifier))).toEqual([]);
+    const caughtReverse = runtimeEdges("export { rankOldSystemQuery } from './search-rows.ts';");
+    expect(caughtReverse.filter((edge) => namesSearchRows(edge.specifier))).toHaveLength(1);
+
+    // Comments and ordinary strings are not module declarations.
+    const textOnly = runtimeEdges(
+      `// import { x } from './search-rows.ts'\nconst note = "import { x } from './search-rows.ts'";`
+    );
+    expect(textOnly).toEqual([]);
   });
 });
 
