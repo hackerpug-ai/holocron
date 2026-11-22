@@ -7,7 +7,11 @@ Stack pages: `~/Projects/brain/docs/clean-code/stacks/typescript.md`, `bun.md`, 
 A pnpm/Turborepo monorepo whose product code lives under `packages/`:
 
 - `packages/archive` — Cloudflare Worker archive door (Bun, Hono, D1, R2). Product code in `src/door/`; tools in `src/door/tools/`; tests in `tests/` split by lane (`harness/`, `sprint-01/`).
-- `packages/platform` — Mastra + Hono + Postgres backend; CLI in `src/cli/`. The `holo migrate` group and its runner live in `src/migrate/` (27 modules); the stage registry is `STAGES` in `src/migrate/stage-list.ts`.
+- `packages/platform` — Mastra + Hono + Postgres backend; CLI in `src/cli/`. The `holo migrate`
+  group's runner lives in `packages/platform/src/migrate/`, and its subcommands register in
+  `MIGRATE_SUBCOMMANDS` in `packages/platform/src/cli/commands/migrate.ts` (the table
+  `holo migrate --help` prints); the stage registry is `STAGES` in
+  `packages/platform/src/migrate/stage-list.ts`.
 - `packages/mcp` — unified MCP server.
 - `packages/mobile` — Expo / React Native client.
 - `packages/web` — Next.js on Cloudflare (BFF + UI); its e2e contracts live in `e2e/contracts/`.

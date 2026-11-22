@@ -5,11 +5,11 @@ Read that table instead of guessing; this file only covers what is specific to t
 
 ## What lives here
 
-`src/migrate/` is the `holo migrate` runner added by sprint 04 — 27 modules that read the old
-system, snapshot it, export a bundle, and rehearse a load into the new archive. The group has 12
-subcommands: `inventory`, `blobs`, `writers`, `snapshot`, `reset`, `vectors`, `reembed`, `export`,
-`rehearse`, `parity`, `searches`, `delta-time`. Its integration tests are in
-`tests/integration/migrate/`.
+`src/migrate/` is the `holo migrate` runner added by sprint 04. It reads the old system, snapshots
+it, exports a bundle, and rehearses a load into the new archive. The live list of subcommands is
+`MIGRATE_SUBCOMMANDS` in `src/cli/commands/migrate.ts`; read that table or run
+`holo migrate --help`, which prints each entry's own sentence, rather than keeping a copy here. Its
+integration tests are in `tests/integration/migrate/`.
 
 ## The first home: a stage
 
