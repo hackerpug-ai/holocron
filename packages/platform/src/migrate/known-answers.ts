@@ -132,7 +132,10 @@ export type KnownAnswerVerdict = {
   /** `search_fts` `totalResults` for the same text. */
   readonly lexicalMatches: number;
   readonly meaningAlone: boolean;
-  /** The known document's title as the door named it, when it answered with one. */
+  /**
+   * The new archive's rank-1 document title, or null. This is the leader's own
+   * title, never the known document's when the known document ranks below it.
+   */
   readonly newTitle: string | null;
   /** The old system's rank-1 document title, or null. */
   readonly oldTitle: string | null;
@@ -552,11 +555,8 @@ export async function prepareKnownAnswers(options: {
 // ── the new archive, through its door ──────────────────────────────────────
 
 /** What the door answered about one search. */
-type DoorAnswer = {
-  /** The known document's 1-based position among the first 10, or null. */
-  readonly foundAt: number | null;
-  readonly newTop: string | null;
-  readonly newTitle: string | null;
+type DoorAnswer = DoorLeader & {
+  /** `search_fts` `totalResults` for the same text. */
   readonly lexicalMatches: number;
 };
 
@@ -596,11 +596,11 @@ function refusalCodeOf(result: unknown): string | null {
 }
 
 /** One document-scope row of `hybrid_search`, as this module reads it. */
-function rowsOf(structured: unknown): Array<{ id: string; title: string | null }> {
+function rowsOf(structured: unknown): DoorRow[] {
   if (typeof structured !== 'object' || structured === null) return [];
   const results = (structured as { results?: unknown }).results;
   if (!Array.isArray(results)) return [];
-  const rows: Array<{ id: string; title: string | null }> = [];
+  const rows: DoorRow[] = [];
   for (const row of results) {
     if (typeof row !== 'object' || row === null) continue;
     const documentId = (row as { documentId?: unknown }).documentId;
@@ -609,6 +609,40 @@ function rowsOf(structured: unknown): Array<{ id: string; title: string | null }
     rows.push({ id: documentId, title: typeof title === 'string' && title !== '' ? title : null });
   }
   return rows;
+}
+
+/** One ranked row as the door answered it: the document and the title it printed. */
+export type DoorRow = {
+  readonly id: string;
+  readonly title: string | null;
+};
+
+/** What one ordered row set says: the target's place, and the rank-1 leader. */
+export type DoorLeader = {
+  /** The known document's 1-based position among the first 10, or null. */
+  readonly foundAt: number | null;
+  /** The rank-1 document id, or null when the door answered no rows. */
+  readonly newTop: string | null;
+  /** The rank-1 document's own title — never another row's. */
+  readonly newTitle: string | null;
+};
+
+/**
+ * Read one ordered result set: where the known document sits, and who leads.
+ *
+ * The leader's id and title always come from the same row, `rows[0]`. The
+ * target's position is measured separately and never lends its title to the
+ * leader: a document at rank two is found at 2 even when the rank-one title is
+ * a different document's.
+ */
+export function doorLeaderOf(rows: readonly DoorRow[], documentId: string): DoorLeader {
+  const position = rows.findIndex((row) => row.id === documentId);
+  const top = rows[0];
+  return {
+    foundAt: position === -1 ? null : position + 1,
+    newTop: top?.id ?? null,
+    newTitle: top?.title ?? null,
+  };
 }
 
 /** `search_fts`'s own `totalResults`, or null when the answer did not carry one. */
@@ -731,8 +765,7 @@ export async function searchDoor(options: {
       if (refused !== null) throw refusalFailure(refused);
 
       const rows = rowsOf(result.structuredContent);
-      const position = rows.findIndex((row) => row.id === answer.documentId);
-      const top = rows[0];
+      const leader = doorLeaderOf(rows, answer.documentId);
 
       let lexical: number | null;
       try {
@@ -755,9 +788,7 @@ export async function searchDoor(options: {
       }
 
       doorAnswers.push({
-        foundAt: position === -1 ? null : position + 1,
-        newTop: top?.id ?? null,
-        newTitle: rows[position]?.title ?? null,
+        ...leader,
         lexicalMatches: lexical,
       });
 
@@ -1218,7 +1249,7 @@ export function searchLine(verdict: KnownAnswerVerdict): string {
 
   const meaning = verdict.meaningAlone ? '   found by meaning alone' : '';
   const comparison = verdict.sameTop
-    ? '   same top document as the old system'
+    ? `   same top document as the old system: "${verdict.oldTitle ?? verdict.newTitle ?? 'nothing'}"`
     : `   top document differs — new archive: "${verdict.newTitle ?? 'nothing'}", old system: "${verdict.oldTitle ?? 'nothing'}"`;
 
   return `${verdict.id}  found ${place(verdict.foundAt)}${meaning}${comparison}   ${tail}`;

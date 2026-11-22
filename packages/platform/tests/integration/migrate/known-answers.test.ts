@@ -56,6 +56,7 @@ import {
   runKnownAnswerSearches,
   sharedWordsIn,
 } from '../../../src/migrate/known-answers.ts';
+import { VECTORIZE_SETTLE_BUDGET_MS } from '../../../src/migrate/load/reembed.ts';
 import { MIGRATE_EXIT, openSource } from '../../../src/migrate/source.ts';
 import { requirePlatformIt } from '../helpers/require-platform-it.ts';
 import { buildFixtureWorld, type FixtureWorld } from './harness/fixture-world.ts';
@@ -70,6 +71,9 @@ const REPO_ROOT = resolve(HERE, '../../../../..');
 
 /** The operator CLI, run exactly as the operator runs it. */
 const HOLO = join(REPO_ROOT, 'bin/holo');
+
+/** This candidate checkout's own CLI entry point, pinned against inheritance. */
+const HOLO_ENTRY = join(REPO_ROOT, 'packages', 'platform', 'src', 'cli', 'holo.ts');
 
 /** The archive's own wrangler config — the only place a door address is read. */
 const WRANGLER_CONFIG = join(REPO_ROOT, 'packages', 'archive', 'wrangler.jsonc');
@@ -298,6 +302,345 @@ async function runHolo(
   }
 }
 
+/**
+ * Every name Wrangler or the XDG spec reads to decide where tool state lives.
+ *
+ * A private HOME is not enough on its own: an inherited `XDG_CONFIG_HOME` or
+ * `WRANGLER_HOME` can point a child at the operator's stored Wrangler login
+ * while `HOME` says otherwise. These are stripped and pinned inside the run's
+ * own home, so no hosted child can read a credential outside it.
+ */
+const TOOL_CONFIG_VARS = [
+  'XDG_CONFIG_HOME',
+  'XDG_DATA_HOME',
+  'XDG_CACHE_HOME',
+  'WRANGLER_HOME',
+  'WRANGLER_CONFIG',
+  'WRANGLER_CONFIG_PATH',
+] as const;
+
+/** Pin every Wrangler/XDG location inside `home`, whatever the parent exported. */
+function isolateToolConfig(env: NodeJS.ProcessEnv, home: string): void {
+  for (const name of TOOL_CONFIG_VARS) delete env[name];
+  env.XDG_CONFIG_HOME = join(home, '.config');
+  env.XDG_DATA_HOME = join(home, '.local', 'share');
+  env.XDG_CACHE_HOME = join(home, '.cache');
+  env.WRANGLER_HOME = join(home, '.wrangler');
+}
+
+/**
+ * The one environment every CLI child gets.
+ *
+ * `bin/holo:11` reads its entry point from `HOLO_CLI`, and its node_modules
+ * fallback reads `HOLO_PRIMARY_ROOT`; a lane that inherited either could serve
+ * another checkout. `HOLO_REPO_ROOT` is dropped for the same reason. The entry
+ * is pinned to THIS candidate only after those overrides are removed, HOME is
+ * always the run's private directory — never the operator's — and Wrangler's
+ * config roots are pinned inside it.
+ */
+function cliEnv(home: string, extra: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv {
+  const env: NodeJS.ProcessEnv = { ...process.env };
+  delete env.HOLO_CLI;
+  delete env.HOLO_PRIMARY_ROOT;
+  delete env.HOLO_REPO_ROOT;
+  const merged = { ...env, ...extra, HOME: home, HOLO_CLI: HOLO_ENTRY };
+  isolateToolConfig(merged, home);
+  return merged;
+}
+
+/**
+ * Run `body` with the same pinned environment in this process, so children the
+ * harness spawns indirectly (the old system's own seed) inherit it too.
+ *
+ * `extra` carries the scoped Cloudflare credential a HOSTED seed needs; the
+ * local refusals never pass it, so they stay offline.
+ */
+async function withCliEnv<T>(
+  home: string,
+  body: () => Promise<T>,
+  extra: NodeJS.ProcessEnv = {}
+): Promise<T> {
+  const saved: NodeJS.ProcessEnv = { ...process.env };
+  process.env.HOME = home;
+  process.env.HOLO_CLI = HOLO_ENTRY;
+  delete process.env.HOLO_PRIMARY_ROOT;
+  delete process.env.HOLO_REPO_ROOT;
+  Object.assign(process.env, extra);
+  isolateToolConfig(process.env, home);
+  try {
+    return await body();
+  } finally {
+    for (const name of Object.keys(process.env)) {
+      if (!(name in saved)) delete process.env[name];
+    }
+    Object.assign(process.env, saved);
+  }
+}
+
+/**
+ * Run `body` with a poisoned parent environment, then restore every name.
+ *
+ * The positive controls run INSIDE this: an environment builder that forgot to
+ * strip an inherited override or a Wrangler/XDG root would be caught by the
+ * same values the unpinned negative control proves are hostile.
+ */
+async function withHostileParent<T>(hostileRoot: string, body: () => Promise<T>): Promise<T> {
+  const saved: NodeJS.ProcessEnv = { ...process.env };
+  process.env.HOLO_CLI = join(hostileRoot, 'packages', 'platform', 'src', 'cli', 'holo.ts');
+  process.env.HOLO_PRIMARY_ROOT = hostileRoot;
+  process.env.HOLO_REPO_ROOT = hostileRoot;
+  process.env.HOME = join(hostileRoot, 'home');
+  process.env.XDG_CONFIG_HOME = join(hostileRoot, 'xdg-config');
+  process.env.XDG_DATA_HOME = join(hostileRoot, 'xdg-data');
+  process.env.XDG_CACHE_HOME = join(hostileRoot, 'xdg-cache');
+  process.env.WRANGLER_HOME = join(hostileRoot, 'wrangler-home');
+  process.env.WRANGLER_CONFIG = join(hostileRoot, 'wrangler.toml');
+  process.env.WRANGLER_CONFIG_PATH = join(hostileRoot, 'wrangler.toml');
+  try {
+    return await body();
+  } finally {
+    for (const name of Object.keys(process.env)) {
+      if (!(name in saved)) delete process.env[name];
+    }
+    Object.assign(process.env, saved);
+  }
+}
+
+/** The one value `name` carries in the repo's ignored `.env`, or undefined. */
+function dotenvValue(name: string): string | undefined {
+  let text: string;
+  try {
+    text = readFileSync(join(REPO_ROOT, '.env'), 'utf8');
+  } catch {
+    return undefined;
+  }
+  for (const line of text.split('\n')) {
+    const trimmed = line.trim();
+    if (trimmed === '' || trimmed.startsWith('#')) continue;
+    const pattern = new RegExp(`^(?:export\\s+)?${name}\\s*=\\s*(.*)$`);
+    const match = pattern.exec(trimmed);
+    if (match === null) continue;
+    const raw = (match[1] ?? '').trim();
+    const unquoted =
+      (raw.startsWith('"') && raw.endsWith('"')) || (raw.startsWith("'") && raw.endsWith("'"))
+        ? raw.slice(1, -1)
+        : raw;
+    return unquoted === '' ? undefined : unquoted;
+  }
+  return undefined;
+}
+
+/**
+ * A value that carries something besides whitespace, trimmed; otherwise absent.
+ *
+ * An exported `CLOUDFLARE_API_TOKEN=""` (or `"   "`) is not a credential. Read
+ * through this, a blank export is absent, so it can neither mask the repo
+ * `.env` fallback nor slip past the named preflight refusal below.
+ */
+function nonBlank(value: string | undefined): string | undefined {
+  if (value === undefined) return undefined;
+  const trimmed = value.trim();
+  return trimmed === '' ? undefined : trimmed;
+}
+
+/**
+ * The scoped Cloudflare credential from one explicit environment and reader.
+ *
+ * Split out from the cached wrapper so a local control can prove the blank and
+ * unset cases — and the `.env` fallback — without a real credential and without
+ * spawning anything.
+ */
+function cloudflareCredentialFrom(
+  env: NodeJS.ProcessEnv,
+  readDotenv: (name: string) => string | undefined,
+  lane: string
+): NodeJS.ProcessEnv {
+  const token = nonBlank(env.CLOUDFLARE_API_TOKEN) ?? nonBlank(readDotenv('CLOUDFLARE_API_TOKEN'));
+  if (token === undefined) {
+    const state = env.CLOUDFLARE_API_TOKEN === undefined ? 'is unset' : 'is blank';
+    throw new Error(
+      `${lane} cannot run: the private HOME hides wrangler’s stored login and CLOUDFLARE_API_TOKEN ${state} in this process and in the repo .env. Export a nonblank scoped Cloudflare credential for the hosted children; no remote command was spawned.`
+    );
+  }
+  const account =
+    nonBlank(env.CLOUDFLARE_ACCOUNT_ID) ?? nonBlank(readDotenv('CLOUDFLARE_ACCOUNT_ID'));
+  return {
+    CLOUDFLARE_API_TOKEN: token,
+    ...(account === undefined ? {} : { CLOUDFLARE_ACCOUNT_ID: account }),
+  };
+}
+
+/**
+ * The scoped Cloudflare credential every HOSTED child is given.
+ *
+ * A private HOME is what keeps the operator's files out of this lane, and the
+ * same isolation hides wrangler's stored OAuth login from the child. The
+ * credential therefore travels in the child's environment, read from this
+ * process or the repo's ignored `.env`, for the whole command budget: reset, key
+ * management and the rehearsal all keep working. Nothing here copies, refreshes
+ * or writes anything in the operator's HOME.
+ *
+ * A token that is exported but blank counts as absent, exactly like an unset
+ * one. A missing or blank credential fails by name BEFORE any remote command is
+ * spawned, so a hosted run never half-works on a login it cannot see.
+ */
+let hostedCredential: NodeJS.ProcessEnv | null = null;
+
+function cloudflareCredential(): NodeJS.ProcessEnv {
+  if (hostedCredential !== null) return hostedCredential;
+  hostedCredential = cloudflareCredentialFrom(process.env, dotenvValue, 'FLOW-MIGR01');
+  return hostedCredential;
+}
+
+/**
+ * The one environment a HOSTED child gets: this checkout's pinned CLI, the run's
+ * private HOME, and the scoped Cloudflare credential. `extra` wins last, so a
+ * caller's own `HOLO_ARCHIVE_KEY` or `DATABASE_URL` still applies.
+ */
+function hostedEnv(home: string, extra: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv {
+  return cliEnv(home, { ...cloudflareCredential(), ...extra });
+}
+
+/** One controllable clock, so a bounded poll can reach its deadline at once. */
+function fakeClock(start = 0): { now: () => number; sleep: (ms: number) => Promise<void> } {
+  let time = start;
+  return {
+    now: () => time,
+    sleep: async (ms: number) => {
+      time += ms;
+    },
+  };
+}
+
+/**
+ * The exact structured line a clean vectors answer carries.
+ *
+ * `reembed.ts` prints `vectors: P of Q passages, missing m, extra x` on a line of
+ * its own, unformatted. The WHOLE line is matched and anchored: prose that merely
+ * mentions `missing 0, extra 0` is not a verdict, and neither is a different
+ * passage count printed beside the right words.
+ */
+const VECTORS_CLEAN = /^vectors: \d+ of \d+ passages, missing 0, extra 0$/m;
+/** The line a clean answer must also carry; `vectorVerdict` exits 0 only with it. */
+const VECTORS_FLEET_CLEAN = /^local-fleet embedding calls: 0$/m;
+
+/** The summary line one complete successful answer carries. */
+const VECTORS_SUCCESS_SUMMARY = 'vectors: 13 of 13 passages, missing 0, extra 0';
+/** The fleet line a complete successful answer must also carry. */
+const VECTORS_SUCCESS_FLEET = 'local-fleet embedding calls: 0';
+
+/**
+ * The ONE complete successful response every vector-poll control starts from.
+ *
+ * It carries the whole summary line and the zero-fleet line, so a control can
+ * change exactly one thing: the process status for the nonzero-exit case, or the
+ * vector summary line for the mismatch and misleading-prose cases. That is what
+ * proves each control rejects for the guard under test — remove only that guard
+ * and the control would pass.
+ */
+const VECTORS_SUCCESS: HoloRun = {
+  status: MIGRATE_EXIT.ok,
+  stdout: `${VECTORS_SUCCESS_SUMMARY}\n${VECTORS_SUCCESS_FLEET}`,
+  stderr: '',
+};
+
+/** A copy of the complete success with only its vector summary line replaced. */
+function vectorsWithSummary(summary: string): HoloRun {
+  return {
+    ...VECTORS_SUCCESS,
+    stdout: `${summary}\n${VECTORS_SUCCESS_FLEET}`,
+  };
+}
+
+/**
+ * How long one `holo migrate vectors` call may take.
+ *
+ * The command's own settle wait is `VECTORIZE_SETTLE_BUDGET_MS` (300 s): an index
+ * written moments ago answers a stale listing for minutes, and the CLI keeps
+ * reading until its counters and its listing agree. A per-call ceiling shorter
+ * than that budget kills a healthy settle and reads as a terminal failure, so
+ * every call gets the settle budget plus room for its own wrangler calls.
+ */
+const VECTORS_CALL_TIMEOUT_MS = VECTORIZE_SETTLE_BUDGET_MS + 120_000;
+
+/** True only for a clean process whose entire vector summary line is the clean one. */
+function isCleanVectors(run: HoloRun): boolean {
+  return (
+    run.status === MIGRATE_EXIT.ok &&
+    VECTORS_CLEAN.test(run.stdout) &&
+    VECTORS_FLEET_CLEAN.test(run.stdout)
+  );
+}
+
+/**
+ * Poll the vectors check until one poll both exits 0 and carries the whole clean
+ * summary line.
+ *
+ * Matching text from a nonzero exit never advances: only a clean process can say
+ * the index is complete. Exit 0 with a different count is still settling, so the
+ * poll asks again; a refusal or an unreadable index (2 or 4) is terminal because
+ * asking again would repeat it. Each call gets the remaining budget, never less
+ * than the CLI's own settle window while the budget can afford one, and an answer
+ * that arrives after the deadline is refused however clean it reads. A spent
+ * deadline throws with the last poll's scrubbed exit and streams — a green lane
+ * can never stand on a line a failed, or late, run printed.
+ */
+async function pollCleanVectors(options: {
+  readonly run: (timeoutMs: number) => Promise<HoloRun>;
+  readonly deadlineMs: number;
+  readonly pollMs: number;
+  readonly scrub?: (text: string) => string;
+  readonly now?: () => number;
+  readonly sleep?: (ms: number) => Promise<void>;
+}): Promise<string> {
+  const now = options.now ?? (() => Date.now());
+  const sleep =
+    options.sleep ?? ((ms: number) => new Promise<void>((wake) => setTimeout(wake, ms)));
+  const scrub = options.scrub ?? ((text: string) => text);
+  const deadline = now() + options.deadlineMs;
+  const describe = (run: HoloRun): string =>
+    `exit ${String(run.status)}; stdout:\n${scrub(run.stdout)}\nstderr:\n${scrub(run.stderr)}`;
+
+  let last: HoloRun | null = null;
+  let polls = 0;
+  while (now() < deadline) {
+    const remaining = deadline - now();
+    // The child's own ceiling: never more than the budget has left, and never a
+    // slice smaller than its settle window while the budget could afford one.
+    const callTimeout = Math.min(remaining, VECTORS_CALL_TIMEOUT_MS);
+    last = await options.run(callTimeout);
+    polls += 1;
+    const finishedAt = now();
+    if (finishedAt > deadline) {
+      throw new Error(
+        `the vectors check answered ${String(finishedAt - deadline)} ms after its ${String(
+          options.deadlineMs
+        )} ms deadline — a late answer is not evidence about this run (poll ${String(polls)}) ${describe(last)}`
+      );
+    }
+    if (isCleanVectors(last)) {
+      return `${last.stdout}\n${last.stderr}`;
+    }
+    if (last.status !== MIGRATE_EXIT.ok && last.status !== MIGRATE_EXIT.notDone) {
+      throw new Error(
+        `the vectors check stopped at a terminal failure (poll ${String(polls)}): ${describe(last)}`
+      );
+    }
+    await sleep(options.pollMs);
+  }
+
+  if (last === null) {
+    throw new Error(
+      `the vectors check was never polled: its ${String(options.deadlineMs)} ms deadline had already passed`
+    );
+  }
+  throw new Error(
+    `the vectors check never answered \`vectors: P of Q passages, missing 0, extra 0\` at exit 0 before its deadline; the last poll (of ${String(
+      polls
+    )}) ${describe(last)}`
+  );
+}
+
 /** The secret `holo clients issue` prints, and nothing else, from its stdout. */
 function secretOf(stdout: string): string {
   const match = /^secret: (.+)$/m.exec(stdout);
@@ -359,8 +702,8 @@ function writeArtifact(observation: FlowObservation): void {
 }
 
 /** The migrate subcommand names this tree registers, read from the group's own usage. */
-async function registeredSubcommands(): Promise<readonly string[]> {
-  const group = await runHolo(['migrate'], { ...process.env });
+async function registeredSubcommands(home: string): Promise<readonly string[]> {
+  const group = await runHolo(['migrate'], cliEnv(home));
   const names: string[] = [];
   for (const line of group.stderr.split('\n')) {
     const match = /^ {2}([a-z][a-z-]*) — /.exec(line);
@@ -378,8 +721,8 @@ async function registeredSubcommands(): Promise<readonly string[]> {
  * polling a command that does not exist and calling the result a product
  * failure.
  */
-async function requireVectorsCheck(): Promise<void> {
-  const names = await registeredSubcommands();
+async function requireVectorsCheck(home: string): Promise<void> {
+  const names = await registeredSubcommands(home);
   if (names.includes('vectors')) return;
   throw new Error(
     `FLOW-MIGR01 cannot run: the migrate group registers no 'vectors' subcommand (it has: ${
@@ -444,7 +787,7 @@ describe('FLOW-MIGR01-parity-searches approval boundary', () => {
         '--searches',
         knownAnswersPath(runDir),
       ],
-      { ...process.env }
+      cliEnv(runDir)
     );
     expect(result.status).toBe(MIGRATE_EXIT.refused);
     expect(result.stderr).toContain('--draft requires --candidates <file>');
@@ -468,7 +811,7 @@ describe('FLOW-MIGR01-parity-searches approval boundary', () => {
         knownAnswersPath(runDir),
         '--json',
       ],
-      { ...process.env, HOME: runDir }
+      cliEnv(runDir)
     );
     expect(result.status).toBe(MIGRATE_EXIT.refused);
     expect(result.stderr).toContain('approval record missing: ~/known-answers-approval.txt');
@@ -515,7 +858,7 @@ describe('FLOW-MIGR01-parity-searches approval boundary', () => {
         '--searches',
         knownAnswersPath(runDir),
       ],
-      { ...process.env, HOME: home, HOLO_ARCHIVE_KEY: '' }
+      cliEnv(home, { HOLO_ARCHIVE_KEY: '' })
     );
     expect(result.status).toBe(MIGRATE_EXIT.refused);
     expect(result.stderr).toContain('approval record does not match the searches file');
@@ -558,7 +901,7 @@ describe('FLOW-MIGR01-parity-searches approval boundary', () => {
         '--searches',
         knownAnswersPath(runDir),
       ],
-      { ...process.env, HOME: home, HOLO_ARCHIVE_KEY: '' }
+      cliEnv(home, { HOLO_ARCHIVE_KEY: '' })
     );
     expect(result.status).toBe(MIGRATE_EXIT.refused);
     expect(result.stderr).toContain('approval record does not match the searches file');
@@ -569,6 +912,8 @@ describe('FLOW-MIGR01-parity-searches approval boundary', () => {
 
 describe('FLOW-MIGR01-parity-searches', () => {
   let runDir = '';
+  /** The run's private HOME: every child gets this, never the operator's. */
+  let runHome = '';
   let key = '';
   let revokedKey = '';
   let door = '';
@@ -576,25 +921,38 @@ describe('FLOW-MIGR01-parity-searches', () => {
 
   beforeAll(async () => {
     runDir = mkdtempSync(join(tmpdir(), 'move-007-'));
+    runHome = join(runDir, 'home');
+    mkdirSync(runHome, { recursive: true });
     door = rehearsalDoorUrl();
     // The old system's own data model, filled by the old system's own tools. It is
     // the source the real snapshot runner copies, so the fixture the flow rehearses
     // is the commit corpus as the old product writes it — never a hand-built one.
-    world = await buildFixtureWorld(runDir, { runId: `move007_flow_${String(process.pid)}` });
+    // The seed's children inherit the pinned CLI, this run's HOME and the same
+    // scoped credential every hosted child gets.
+    world = await withCliEnv(
+      runHome,
+      () => buildFixtureWorld(runDir, { runId: `move007_flow_${String(process.pid)}` }),
+      cloudflareCredential()
+    );
   }, 1_200_000);
 
   afterAll(async () => {
     if (key !== '') {
-      await runHolo(['clients', 'revoke', `migrate-${String(process.pid)}`, '--env', ENV], {
-        ...process.env,
-      });
+      await runHolo(
+        ['clients', 'revoke', `migrate-${String(process.pid)}`, '--env', ENV],
+        hostedEnv(runHome)
+      );
     }
     if (revokedKey !== '') {
-      await runHolo(['clients', 'revoke', `migrate-revoked-${String(process.pid)}`, '--env', ENV], {
-        ...process.env,
-      });
+      await runHolo(
+        ['clients', 'revoke', `migrate-revoked-${String(process.pid)}`, '--env', ENV],
+        hostedEnv(runHome)
+      );
     }
-    if (world !== null) await world.stop();
+    const fixture = world;
+    if (fixture !== null) {
+      await withCliEnv(runHome, () => fixture.stop(), cloudflareCredential());
+    }
     if (runDir !== '') rmSync(runDir, { recursive: true, force: true });
   }, 300_000);
 
@@ -629,7 +987,7 @@ describe('FLOW-MIGR01-parity-searches', () => {
             '--searches',
             knownAnswersPath(runDir),
           ],
-          { ...process.env, HOME: missingHome },
+          cliEnv(missingHome),
           REHEARSE_TIMEOUT_MS
         );
         observation.cases.approval_preflight = {
@@ -664,7 +1022,7 @@ describe('FLOW-MIGR01-parity-searches', () => {
           snapshotPath(runDir),
           '--json',
         ],
-        { ...process.env },
+        hostedEnv(runHome),
         REHEARSE_TIMEOUT_MS
       );
       if (made.status !== 0) {
@@ -697,7 +1055,7 @@ describe('FLOW-MIGR01-parity-searches', () => {
         '--searches',
         draftFile,
       ];
-      const draftEnv = { ...process.env, HOME: missingHome };
+      const draftEnv = cliEnv(missingHome);
       const existing = { query: corpusTitle(22), document: DEEP_BATCHING_ID };
       writeFileSync(draftFile, JSON.stringify([existing]));
       const validDraft = await runHolo(draftArgs, draftEnv);
@@ -723,7 +1081,7 @@ describe('FLOW-MIGR01-parity-searches', () => {
       // ── an empty rehearsal archive and a real read key ────────────────────
       const reset = await runHolo(
         ['migrate', 'reset', '--env', ENV],
-        { ...process.env },
+        hostedEnv(runHome),
         RESET_TIMEOUT_MS
       );
       if (reset.status !== 0) {
@@ -742,7 +1100,7 @@ describe('FLOW-MIGR01-parity-searches', () => {
           '--env',
           ENV,
         ],
-        { ...process.env }
+        hostedEnv(runHome)
       );
       if (issued.status !== 0) {
         throw new Error(`holo clients issue did not answer: ${issued.stderr.trim()}`);
@@ -759,7 +1117,7 @@ describe('FLOW-MIGR01-parity-searches', () => {
         '--searches',
         knownAnswersPath(runDir),
       ];
-      const withKey = { ...process.env, HOME: approvedHome, HOLO_ARCHIVE_KEY: key };
+      const withKey = hostedEnv(approvedHome, { HOLO_ARCHIVE_KEY: key });
 
       // ── TC-1: the empty archive finds nothing ────────────────────────────
       const empty = await runHolo(searchesArgs, withKey, REHEARSE_TIMEOUT_MS);
@@ -781,7 +1139,7 @@ describe('FLOW-MIGR01-parity-searches', () => {
       // The rehearsed half cannot be judged until LOAD-005's vectors check is in
       // this tree: fail closed here, naming it, rather than rehearsing and then
       // polling a subcommand that does not exist.
-      await requireVectorsCheck();
+      await requireVectorsCheck(runHome);
 
       // ── the real runner copies the fixture, then its vectors arrive ───────
       const rehearsed = await runHolo(
@@ -795,25 +1153,26 @@ describe('FLOW-MIGR01-parity-searches', () => {
           '--env',
           ENV,
         ],
-        { ...process.env },
+        hostedEnv(runHome),
         REHEARSE_TIMEOUT_MS
       );
       expect(rehearsed.status).toBe(0);
       expect(rehearsed.stdout).toContain('rehearsal copied');
 
-      const vectorsDeadline = Date.now() + VECTORS_TIMEOUT_MS;
-      let vectors = '';
-      while (Date.now() < vectorsDeadline) {
-        const poll = await runHolo(
-          ['migrate', 'vectors', '--env', ENV],
-          // Read the real fixture world's telemetry, not the host's default DB.
-          { ...process.env, DATABASE_URL: world.databaseUrl },
-          CLI_TIMEOUT_MS
-        );
-        vectors = `${poll.stdout}\n${poll.stderr}`;
-        if (poll.status === 0 && vectors.includes('missing 0, extra 0')) break;
-        await new Promise((wake) => setTimeout(wake, VECTORS_POLL_MS));
-      }
+      const vectors = await pollCleanVectors({
+        deadlineMs: VECTORS_TIMEOUT_MS,
+        pollMs: VECTORS_POLL_MS,
+        scrub: (text) => redact(text, [key, process.env.HOLO_ARCHIVE_KEY ?? '']),
+        // Read the real fixture world's telemetry, not the host's default DB. The
+        // poll hands each call the remaining budget, so a healthy settle window is
+        // never cut short by this lane.
+        run: (timeoutMs) =>
+          runHolo(
+            ['migrate', 'vectors', '--env', ENV],
+            hostedEnv(runHome, { DATABASE_URL: world.databaseUrl }),
+            timeoutMs
+          ),
+      });
       expect(vectors).toContain('missing 0, extra 0');
       observation.cases.vectors = { output: redact(vectors, [key]) };
 
@@ -889,6 +1248,58 @@ describe('FLOW-MIGR01-parity-searches', () => {
         ],
         ['q07', 'Last-writer-wins registers are a trap for structured data', LAST_WRITER_WINS_ID],
       ]);
+
+      // FIX-RH-03: each printed line names the leader the JSON row recorded, and
+      // the title it prints is the fixture's own title for that id. The snapshot's
+      // documents table is the authority — it is what the runner copied — so a
+      // line that named another document, or that borrowed the requested
+      // document's title, cannot pass. Two ids are not proof of two titles (the
+      // corpus carries one title on more than one document), so the requested
+      // document's title is only required absent when the fixture titles actually
+      // differ. The fixture requires all seven rows to agree, so the divergence
+      // branch is exercised by the unit lane's row mapping control instead of
+      // being pretended reachable here.
+      const titleById = new Map<string, string>();
+      {
+        const titled = await openSource(snapshotPath(runDir));
+        try {
+          const rows = await titled.query<{ id: string; title: string }>(
+            "select id::text as id, coalesce(title, '') as title from public.documents"
+          );
+          for (const row of rows) titleById.set(row.id, row.title);
+        } finally {
+          await titled.close();
+        }
+      }
+      const authoritativeTitle = (documentId: string | null): string => {
+        const title = documentId === null ? undefined : titleById.get(documentId);
+        if (title === undefined) {
+          throw new Error(`the fixture snapshot holds no title for leader ${String(documentId)}`);
+        }
+        return title;
+      };
+
+      const leaderWords = loaded.stderr || loaded.stdout;
+      for (const [index, search] of document.searches.entries()) {
+        const line = lines[index] ?? '';
+        expect(search.new_top, leaderWords).not.toBeNull();
+        const leaderTitle = authoritativeTitle(search.new_top);
+        expect(search.same_top, `${search.id} must share the old system's leader`).toBe(true);
+        const agreement = /same top document as the old system: "([^"]+)"/.exec(line);
+        expect(agreement, leaderWords).not.toBeNull();
+        expect(agreement?.[1], leaderWords).toBe(leaderTitle);
+        if (search.document_id !== search.new_top) {
+          // Only a target title that really differs can prove the line did not
+          // borrow it. When the fixture carries the same title on both documents,
+          // the agreement is correct and must not be failed by its wording.
+          const targetTitle = authoritativeTitle(search.document_id);
+          if (targetTitle !== leaderTitle) {
+            expect(agreement?.[1], leaderWords).not.toBe(targetTitle);
+            expect(line, leaderWords).not.toContain(`new archive: "${targetTitle}"`);
+          }
+        }
+      }
+
       const q01 = document.searches[0];
       expect(q01?.id).toBe('q01');
       expect(q01?.document_id).toBe(NEIGHBOR_ID);
@@ -927,7 +1338,7 @@ describe('FLOW-MIGR01-parity-searches', () => {
       ] as const) {
         const refusal = await runHolo(
           searchesArgs,
-          { ...withKey, HOME: home },
+          hostedEnv(home, { HOLO_ARCHIVE_KEY: key }),
           REHEARSE_TIMEOUT_MS
         );
         expect(refusal.status, refusal.stderr).toBe(MIGRATE_EXIT.refused);
@@ -1002,19 +1413,20 @@ describe('FLOW-MIGR01-parity-searches', () => {
       const revokedName = `migrate-revoked-${String(process.pid)}`;
       const revokedIssue = await runHolo(
         ['clients', 'issue', revokedName, '--scopes', 'archive:read', '--env', ENV],
-        { ...process.env }
+        hostedEnv(runHome)
       );
       expect(revokedIssue.status).toBe(0);
       revokedKey = secretOf(revokedIssue.stdout);
-      const revoked = await runHolo(['clients', 'revoke', revokedName, '--env', ENV], {
-        ...process.env,
-      });
+      const revoked = await runHolo(
+        ['clients', 'revoke', revokedName, '--env', ENV],
+        hostedEnv(runHome)
+      );
       expect(revoked.status).toBe(0);
 
       writeFileSync(knownAnswersPath(runDir), `${JSON.stringify(searches, null, 2)}\n`, 'utf8');
       const refused = await runHolo(
         searchesArgs,
-        { ...withKey, HOLO_ARCHIVE_KEY: revokedKey },
+        hostedEnv(approvedHome, { HOLO_ARCHIVE_KEY: revokedKey }),
         REHEARSE_TIMEOUT_MS
       );
       expect(refused.status).toBe(MIGRATE_EXIT.couldNotCheck);
@@ -1054,7 +1466,7 @@ describe('FLOW-MIGR01-parity-searches', () => {
       writeApproval(noMeaningHome, withoutNeighbor, []);
       const noMeaning = await runHolo(
         searchesArgs,
-        { ...withKey, HOME: noMeaningHome },
+        hostedEnv(noMeaningHome, { HOLO_ARCHIVE_KEY: key }),
         REHEARSE_TIMEOUT_MS
       );
       expect(noMeaning.stdout).toMatch(
@@ -1078,7 +1490,7 @@ describe('FLOW-MIGR01-parity-searches', () => {
       writeFileSync(knownAnswersPath(runDir), JSON.stringify(lexicalElsewhere));
       const lexicalHome = join(runDir, 'lexical-home');
       writeApproval(lexicalHome, lexicalElsewhere, [0, 2, 6]);
-      const lexicalEnv = { ...withKey, HOME: lexicalHome };
+      const lexicalEnv = hostedEnv(lexicalHome, { HOLO_ARCHIVE_KEY: key });
       const lexicalJson = await runHolo(
         [...searchesArgs, '--json'],
         lexicalEnv,
@@ -1122,6 +1534,379 @@ describe('FLOW-MIGR01-parity-searches', () => {
       observation.observed_at = new Date().toISOString();
       writeArtifact(observation);
     }
+  });
+});
+
+/**
+ * FIX-RH-03-LOCAL — the parts of this lane that need no archive and no door.
+ *
+ * Each case works only on this machine: a CLI refusal that happens before any
+ * store opens, and the vectors poll driven by a controlled clock. Together they
+ * prove the candidate CLI is pinned against inherited overrides, a missing
+ * private approval never falls back to the operator's home, and matching stdout
+ * from a nonzero vectors exit never advances.
+ */
+describe('FIX-RH-03-LOCAL known-answer CLI and vector wait', () => {
+  let runDir = '';
+  let home = '';
+  let emptyHome = '';
+
+  beforeAll(() => {
+    runDir = mkdtempSync(join(tmpdir(), 'fix-rh-03-known-'));
+    home = join(runDir, 'home');
+    emptyHome = join(runDir, 'empty-home');
+    mkdirSync(emptyHome, { recursive: true });
+    const searches = fixtureSearches();
+    writeFileSync(knownAnswersPath(runDir), JSON.stringify(searches), 'utf8');
+    // Two owned homes: one carries the fixture's approval, one carries none.
+    writeApproval(home, searches);
+  });
+
+  afterAll(() => {
+    if (runDir !== '') rmSync(runDir, { recursive: true, force: true });
+  });
+
+  it('FIX-RH-03-LOCAL runs this checkout’s CLI under hostile inherited overrides', async () => {
+    const hostileRoot = join(runDir, 'other-checkout');
+    mkdirSync(join(hostileRoot, 'home'), { recursive: true });
+
+    await withHostileParent(hostileRoot, async () => {
+      // The hostile override really is hostile: inherited, it points `bin/holo`
+      // at an entry point that does not exist, and the wrapper exits 127.
+      const unpinned = await runHolo(['migrate', 'delta-time', '--env', 'production'], process.env);
+      expect(unpinned.status).toBe(127);
+      expect(unpinned.stderr).toContain('platform CLI not found');
+
+      // The SAME poisoned parent, through the real environment builder: the
+      // injected CLI entry point, alternate root and HOME are dropped, and THIS
+      // candidate's own entry point answers with its pre-network refusal.
+      const pinned = await runHolo(['migrate', 'delta-time', '--env', 'production'], cliEnv(home));
+      expect(pinned.status).toBe(MIGRATE_EXIT.refused);
+      expect(pinned.stderr).toContain(
+        'production is never read or written by a rehearsal command; pass --env <rehearsal stack>'
+      );
+      expect(pinned.stderr).not.toContain('platform CLI not found');
+      expect(existsSync(HOLO_ENTRY)).toBe(true);
+
+      // The same builder serves a search run, so the entry point that rejects a
+      // missing local approval is this checkout's — never another clone's.
+      const refused = await runHolo(
+        [
+          'migrate',
+          'searches',
+          '--snapshot',
+          snapshotPath(runDir),
+          '--env',
+          ENV,
+          '--searches',
+          knownAnswersPath(runDir),
+        ],
+        cliEnv(emptyHome, { HOLO_ARCHIVE_KEY: '' })
+      );
+      expect(refused.status).toBe(MIGRATE_EXIT.refused);
+      expect(refused.stderr).toContain('approval record missing: ~/known-answers-approval.txt');
+      expect(refused.stderr).not.toContain('platform CLI not found');
+    });
+  });
+
+  it('FIX-RH-03-LOCAL treats a blank Cloudflare token as absent and never spawns', () => {
+    const readNothing = () => undefined;
+    // An exported empty or whitespace-only token is not a credential. Each case
+    // refuses by name before any remote child exists.
+    for (const exported of [undefined, '', '   ', '\t\n']) {
+      const env: NodeJS.ProcessEnv =
+        exported === undefined ? {} : { CLOUDFLARE_API_TOKEN: exported };
+      expect(
+        () => cloudflareCredentialFrom(env, readNothing, 'FLOW-MIGR01'),
+        `exported ${JSON.stringify(exported)}`
+      ).toThrow(
+        /FLOW-MIGR01 cannot run[\s\S]*CLOUDFLARE_API_TOKEN is (unset|blank)[\s\S]*no remote command was spawned/
+      );
+    }
+
+    // A blank export never masks the configured fallback: `.env` supplies the
+    // nonblank token and account, both trimmed. A blank account with no fallback
+    // is absent rather than "".
+    expect(
+      cloudflareCredentialFrom(
+        { CLOUDFLARE_API_TOKEN: '   ', CLOUDFLARE_ACCOUNT_ID: '  ' },
+        (name) => (name === 'CLOUDFLARE_API_TOKEN' ? '  scoped-from-dotenv  ' : undefined),
+        'FLOW-MIGR01'
+      )
+    ).toEqual({ CLOUDFLARE_API_TOKEN: 'scoped-from-dotenv' });
+    expect(
+      cloudflareCredentialFrom(
+        { CLOUDFLARE_API_TOKEN: '   ', CLOUDFLARE_ACCOUNT_ID: '  ' },
+        (name) =>
+          name === 'CLOUDFLARE_API_TOKEN'
+            ? '  scoped-from-dotenv  '
+            : name === 'CLOUDFLARE_ACCOUNT_ID'
+              ? '  account-from-dotenv  '
+              : undefined,
+        'FLOW-MIGR01'
+      )
+    ).toEqual({
+      CLOUDFLARE_API_TOKEN: 'scoped-from-dotenv',
+      CLOUDFLARE_ACCOUNT_ID: 'account-from-dotenv',
+    });
+
+    // A nonblank exported token wins over the fallback, trimmed.
+    expect(
+      cloudflareCredentialFrom(
+        { CLOUDFLARE_API_TOKEN: '  exported-token  ', CLOUDFLARE_ACCOUNT_ID: ' account-1 ' },
+        () => 'ignored-fallback',
+        'FLOW-MIGR01'
+      )
+    ).toEqual({ CLOUDFLARE_API_TOKEN: 'exported-token', CLOUDFLARE_ACCOUNT_ID: 'account-1' });
+  });
+
+  it('FIX-RH-03-LOCAL pins Wrangler and XDG state inside the private HOME', async () => {
+    const hostileRoot = join(runDir, 'hostile-config');
+    mkdirSync(join(hostileRoot, 'home'), { recursive: true });
+
+    await withHostileParent(hostileRoot, async () => {
+      const env = cliEnv(home);
+      expect(env.XDG_CONFIG_HOME).toBe(join(home, '.config'));
+      expect(env.XDG_DATA_HOME).toBe(join(home, '.local', 'share'));
+      expect(env.XDG_CACHE_HOME).toBe(join(home, '.cache'));
+      expect(env.WRANGLER_HOME).toBe(join(home, '.wrangler'));
+      expect(env.WRANGLER_CONFIG).toBeUndefined();
+      expect(env.WRANGLER_CONFIG_PATH).toBeUndefined();
+
+      // The in-process form used by the indirect seed follows the same rule.
+      await withCliEnv(home, async () => {
+        expect(process.env.XDG_CONFIG_HOME).toBe(join(home, '.config'));
+        expect(process.env.WRANGLER_HOME).toBe(join(home, '.wrangler'));
+        expect(process.env.WRANGLER_CONFIG).toBeUndefined();
+        expect(process.env.WRANGLER_CONFIG_PATH).toBeUndefined();
+      });
+    });
+
+    // The fixed roots are restored after the hostile parent.
+    expect(process.env.XDG_CONFIG_HOME).not.toBe(join(hostileRoot, 'xdg-config'));
+  });
+
+  it('FIX-RH-03-LOCAL accepts the approved home and never falls back to the operator’s', async () => {
+    const args = [
+      'migrate',
+      'searches',
+      '--snapshot',
+      snapshotPath(runDir),
+      '--env',
+      ENV,
+      '--searches',
+      knownAnswersPath(runDir),
+    ];
+
+    // The fixture's own record passes the real checker, so the run stops at the
+    // next gate it meets — the missing key — and never at a missing approval.
+    const approved = await runHolo(args, cliEnv(home, { HOLO_ARCHIVE_KEY: '' }));
+    expect(approved.status).toBe(MIGRATE_EXIT.refused);
+    expect(approved.stderr).toContain('HOLO_ARCHIVE_KEY is not set');
+    expect(approved.stderr).not.toContain('approval record missing');
+
+    // A second owned HOME holds no record. If the run fell back to the
+    // operator's home it would pass this gate; it must refuse instead.
+    const refused = await runHolo(args, cliEnv(emptyHome, { HOLO_ARCHIVE_KEY: '' }));
+    expect(refused.status).toBe(MIGRATE_EXIT.refused);
+    expect(refused.stderr).toContain('approval record missing: ~/known-answers-approval.txt');
+    expect(refused.stderr).toContain(
+      "the owner's approval of the meaning-alone rows is not on record"
+    );
+    expect(refused.stderr).toContain('no search was run');
+    expect(refused.stdout).toBe('');
+    // The approval is read before any store: an absent snapshot stays unopened.
+    expect(existsSync(snapshotPath(runDir))).toBe(false);
+    expect(existsSync(join(emptyHome, 'known-answers-approval.txt'))).toBe(false);
+  });
+
+  it('FIX-RH-03-LOCAL refuses a nonzero exit whose text matches the complete success answer', async () => {
+    // The SAME complete successful answer, with ONLY the process status changed.
+    // Removing the exit-status guard would make this control advance, so the
+    // rejection is the exit guard's and not a missing line's.
+    const onlyStatusDiffers: HoloRun = { ...VECTORS_SUCCESS, status: MIGRATE_EXIT.notDone };
+    expect(isCleanVectors(VECTORS_SUCCESS)).toBe(true);
+    expect(isCleanVectors(onlyStatusDiffers)).toBe(false);
+
+    const clock = fakeClock();
+    let polls = 0;
+    await expect(
+      pollCleanVectors({
+        ...clock,
+        deadlineMs: 30_000,
+        pollMs: 10_000,
+        run: async () => {
+          polls += 1;
+          return onlyStatusDiffers;
+        },
+      })
+    ).rejects.toThrow(/never answered[\s\S]*exit 1/);
+    expect(polls).toBe(3);
+  });
+
+  it('FIX-RH-03-LOCAL keeps polling an exit 0 that changed only the vector summary line', async () => {
+    const clock = fakeClock();
+    let polls = 0;
+    const mismatched = vectorsWithSummary('vectors: 13 of 14 passages, missing 1, extra 0');
+    // Exit 0 and the zero-fleet line are both intact: only the summary differs.
+    expect(mismatched.status).toBe(MIGRATE_EXIT.ok);
+    expect(mismatched.stdout).toContain(VECTORS_SUCCESS_FLEET);
+    expect(isCleanVectors(mismatched)).toBe(false);
+    await expect(
+      pollCleanVectors({
+        ...clock,
+        deadlineMs: 30_000,
+        pollMs: 10_000,
+        run: async () => {
+          polls += 1;
+          return mismatched;
+        },
+      })
+    ).rejects.toThrow(/missing 1, extra 0/);
+    expect(polls).toBe(3);
+  });
+
+  it('FIX-RH-03-LOCAL advances on exit 0 with exactly missing 0 and extra 0', async () => {
+    const clock = fakeClock();
+    let polls = 0;
+    const output = await pollCleanVectors({
+      ...clock,
+      deadlineMs: 30_000,
+      pollMs: 10_000,
+      run: async () => {
+        polls += 1;
+        return polls === 1
+          ? vectorsWithSummary('vectors: 13 of 14 passages, missing 1, extra 0')
+          : VECTORS_SUCCESS;
+      },
+    });
+    expect(output).toContain('missing 0, extra 0');
+    expect(polls).toBe(2);
+  });
+
+  it('FIX-RH-03-LOCAL stops at a terminal failure and scrubs the last result', async () => {
+    const clock = fakeClock();
+    let polls = 0;
+    const failure = await pollCleanVectors({
+      ...clock,
+      deadlineMs: 30_000,
+      pollMs: 10_000,
+      scrub: (text) => text.split('super-secret').join('<the archive key>'),
+      run: async () => {
+        polls += 1;
+        return {
+          status: MIGRATE_EXIT.couldNotCheck,
+          stdout: '',
+          stderr: 'the index could not be read with super-secret',
+        };
+      },
+    }).catch((error: unknown) => error);
+    expect(failure).toBeInstanceOf(Error);
+    const message = failure instanceof Error ? failure.message : String(failure);
+    expect(message).toContain('terminal failure');
+    expect(message).toContain('exit 4');
+    expect(message).not.toContain('super-secret');
+    expect(message).toContain('<the archive key>');
+    expect(polls).toBe(1);
+  });
+
+  it('FIX-RH-03-LOCAL gives a healthy settle the CLI window, then refuses a late answer', async () => {
+    // A poll is allowed the CLI's own settle window. A ceiling shorter than that
+    // budget would abort a healthy settle and report it as a terminal failure.
+    const timeouts: number[] = [];
+    let time = 0;
+    const accepted = await pollCleanVectors({
+      now: () => time,
+      sleep: async (ms) => {
+        time += ms;
+      },
+      deadlineMs: VECTORS_TIMEOUT_MS,
+      pollMs: VECTORS_POLL_MS,
+      run: async (timeoutMs) => {
+        timeouts.push(timeoutMs);
+        return VECTORS_SUCCESS;
+      },
+    });
+    expect(accepted).toContain('missing 0, extra 0');
+    expect(timeouts).toHaveLength(1);
+    expect(timeouts[0]).toBeGreaterThanOrEqual(VECTORIZE_SETTLE_BUDGET_MS);
+
+    // The last poll may not spend more than the budget has left.
+    let shortTime = 0;
+    const shortTimeouts: number[] = [];
+    await pollCleanVectors({
+      now: () => shortTime,
+      sleep: async (ms) => {
+        shortTime += ms;
+      },
+      deadlineMs: 30_000,
+      pollMs: 10_000,
+      run: async (timeoutMs) => {
+        shortTimeouts.push(timeoutMs);
+        shortTime += 10_000;
+        return VECTORS_SUCCESS;
+      },
+    });
+    expect(shortTimeouts[0]).toBeLessThanOrEqual(30_000);
+
+    // A clean answer that arrives after the deadline is not evidence.
+    let late = 0;
+    const lateFailure = await pollCleanVectors({
+      now: () => late,
+      sleep: async (ms) => {
+        late += ms;
+      },
+      deadlineMs: 30_000,
+      pollMs: 10_000,
+      run: async () => {
+        late += 40_000;
+        return VECTORS_SUCCESS;
+      },
+    }).catch((error: unknown) => error);
+    expect(lateFailure).toBeInstanceOf(Error);
+    const lateMessage = lateFailure instanceof Error ? lateFailure.message : String(lateFailure);
+    expect(lateMessage).toContain('after its 30000 ms deadline');
+    expect(lateMessage).toContain('a late answer is not evidence');
+    expect(lateMessage).not.toContain('never answered');
+  });
+
+  it('FIX-RH-03-LOCAL matches the whole summary line, never prose or a partial answer', async () => {
+    // Exit 0 and the zero-fleet line are intact; ONLY the vector summary line
+    // changed to prose that names the right counts.
+    const prose = vectorsWithSummary('note: a complete index prints missing 0, extra 0');
+    expect(prose.stdout).toContain(VECTORS_SUCCESS_FLEET);
+    expect(isCleanVectors(prose)).toBe(false);
+
+    const clock = fakeClock();
+    let polls = 0;
+    await expect(
+      pollCleanVectors({
+        ...clock,
+        deadlineMs: 30_000,
+        pollMs: 10_000,
+        run: async () => {
+          polls += 1;
+          return prose;
+        },
+      })
+    ).rejects.toThrow(/never answered[\s\S]*note: a complete index prints missing 0, extra 0/);
+    expect(polls).toBe(3);
+
+    // The fleet line is part of the clean answer, not a footnote beside it.
+    const fleetAnswer: HoloRun = {
+      ...VECTORS_SUCCESS,
+      stdout: `${VECTORS_SUCCESS_SUMMARY}\nlocal-fleet embedding calls: 1`,
+    };
+    expect(isCleanVectors(fleetAnswer)).toBe(false);
+    const fleet = fakeClock();
+    await expect(
+      pollCleanVectors({
+        ...fleet,
+        deadlineMs: 30_000,
+        pollMs: 10_000,
+        run: async () => fleetAnswer,
+      })
+    ).rejects.toThrow(/never answered/);
   });
 });
 
@@ -1173,15 +1958,27 @@ function rowsOfDocumentId(structured: unknown): string[] {
  */
 describe('FLOW-MIGR01-parity-searches old side', () => {
   let runDir = '';
+  /** The run's private HOME, for the seed and every child it spawns. */
+  let runHome = '';
   let world: FixtureWorld | null = null;
 
   beforeAll(async () => {
     runDir = mkdtempSync(join(tmpdir(), 'move-007-old-'));
-    world = await buildFixtureWorld(runDir, { runId: `move007_${String(process.pid)}` });
+    runHome = join(runDir, 'home');
+    mkdirSync(runHome, { recursive: true });
+    // This describe is selected by the same `-t FLOW-MIGR01-parity-searches`
+    // filter as the flow, so its seed gets the one candidate environment too:
+    // the pinned CLI, this run's HOME and no inherited CLI/root override. The
+    // seed is local-only (Postgres and the fleet's embed role), so it needs no
+    // Cloudflare credential and this half stays runnable without one.
+    world = await withCliEnv(runHome, () =>
+      buildFixtureWorld(runDir, { runId: `move007_${String(process.pid)}` })
+    );
   }, 1_200_000);
 
   afterAll(async () => {
-    if (world !== null) await world.stop();
+    const fixture = world;
+    if (fixture !== null) await withCliEnv(runHome, () => fixture.stop());
     if (runDir !== '') rmSync(runDir, { recursive: true, force: true });
   }, 300_000);
 
