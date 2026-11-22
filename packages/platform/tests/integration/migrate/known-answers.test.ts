@@ -1057,10 +1057,9 @@ describe('FLOW-MIGR01-parity-searches', () => {
         { ...withKey, HOME: noMeaningHome },
         REHEARSE_TIMEOUT_MS
       );
-      expect(noMeaning.stdout).toContain(
-        'known-answer searches: not passed — 5 of 5 found their document on the new archive'
+      expect(noMeaning.stdout).toMatch(
+        /^known-answer searches: not passed — 5 of 5 found their document on the new archive; none was found by meaning alone; at least 1 must$/m
       );
-      expect(noMeaning.stdout).toContain('none was found by meaning alone; at least 1 must');
       expect(noMeaning.stdout).not.toContain('found by meaning alone (');
       expect(noMeaning.status).toBe(MIGRATE_EXIT.notDone);
       observation.cases.without_meaning_alone = {
