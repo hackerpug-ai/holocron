@@ -63,6 +63,8 @@ import {
   buildFixtureWorld,
   type FixtureWorld,
   fixtureWorldChildEnv,
+  requireSetupSuccess,
+  SetupFailure,
 } from './harness/fixture-world.ts';
 
 requirePlatformIt('MOVE-006 FLOW-MIGR01-counts-side-by-side + FLOW-MIGR01-mismatch-holds');
@@ -289,6 +291,7 @@ function rehearsalStack(): Stack {
 /** One `bin/holo` call as the operator makes it: argv, env, exit code, both streams. */
 type HoloRun = {
   readonly status: number;
+  readonly signal?: string;
   readonly stdout: string;
   readonly stderr: string;
 };
@@ -350,9 +353,14 @@ async function runHolo(
     });
     return { status: 0, stdout: result.stdout, stderr: result.stderr };
   } catch (error) {
-    const failure = error as { code?: unknown; stdout?: string; stderr?: string };
-    const status = typeof failure.code === 'number' ? failure.code : 70;
-    return { status, stdout: failure.stdout ?? '', stderr: failure.stderr ?? '' };
+    const failure = error as { code?: unknown; signal?: string; stdout?: string; stderr?: string };
+    const status = typeof failure.code === 'number' ? failure.code : -1;
+    return {
+      status,
+      signal: failure.signal,
+      stdout: failure.stdout ?? '',
+      stderr: failure.stderr ?? '',
+    };
   }
 }
 
@@ -406,8 +414,13 @@ async function runCheckedParity(args: string[], env: NodeJS.ProcessEnv, secrets:
 function secretOf(stdout: string): string {
   const match = /^secret: (.+)$/m.exec(stdout);
   const secret = match?.[1]?.trim() ?? '';
-  if (secret === '') throw new Error('holo clients issue printed no secret');
+  if (secret === '') throw new SetupFailure('clients issue returned no key');
   return secret;
+}
+
+function issuedReadKey(issued: HoloRun): string {
+  requireSetupSuccess('clients issue', issued.status, issued.signal);
+  return secretOf(issued.stdout);
 }
 
 /** A captured stream with every live key removed. */
@@ -440,11 +453,7 @@ async function registeredSubcommands(): Promise<readonly string[]> {
 async function requireParitySubcommand(): Promise<void> {
   const names = await registeredSubcommands();
   if (names.includes('parity')) return;
-  throw new Error(
-    `FLOW-MIGR01 cannot run: the migrate group registers no 'parity' subcommand (it has: ${
-      names.join(', ') || '(none)'
-    }). At this commit \`bin/holo migrate parity\` prints \`holo migrate: unknown subcommand 'parity'\`, so no source count is printed beside a destination count and no verdict exists to hold.`
-  );
+  throw new SetupFailure('the candidate CLI did not advertise migrate parity');
 }
 
 /** Run one wrangler command as the operator does, and return both streams. */
@@ -473,11 +482,7 @@ function d1Rows<T extends Record<string, unknown>>(database: string, sql: string
     sql,
   ]);
   if (answer.status !== 0) {
-    throw new Error(
-      `wrangler d1 execute ${database} failed (exit ${String(answer.status)}): ${(
-        answer.stdout + answer.stderr
-      ).trim()}`
-    );
+    throw new Error(`wrangler d1 execute exited ${answer.status}`);
   }
   const parsed = JSON.parse(answer.stdout) as unknown;
   const answers = (Array.isArray(parsed) ? parsed : [parsed]) as readonly {
@@ -486,7 +491,7 @@ function d1Rows<T extends Record<string, unknown>>(database: string, sql: string
   }[];
   const first = answers[0];
   if (first?.success === false) {
-    throw new Error(`D1 refused the statement: ${sql}`);
+    throw new Error('D1 refused the statement');
   }
   return Array.isArray(first?.results) ? (first.results as T[]) : [];
 }
@@ -497,7 +502,7 @@ function d1Count(database: string, sql: string): number {
   const count = rows[0]?.n;
   const value = typeof count === 'string' ? Number(count) : count;
   if (typeof value !== 'number' || !Number.isFinite(value)) {
-    throw new Error(`D1 answered no numeric count for: ${sql} (${JSON.stringify(rows)})`);
+    throw new Error('D1 answered no numeric count');
   }
   return value;
 }
@@ -511,11 +516,7 @@ function listVectorIds(index: string): string[] {
     if (cursor !== undefined) args.push(`--cursor=${cursor}`);
     const answer = wrangler(args);
     if (answer.status !== 0) {
-      throw new Error(
-        `wrangler vectorize list-vectors ${index} failed (exit ${String(answer.status)}): ${(
-          answer.stdout + answer.stderr
-        ).trim()}`
-      );
+      throw new Error(`wrangler vectorize list-vectors exited ${answer.status}`);
     }
     const parsed = JSON.parse(answer.stdout) as {
       vectors?: readonly { id?: unknown }[];
@@ -550,9 +551,7 @@ function r2ObjectBytes(bucket: string, key: string): number | null {
   if (result.status === 0) return (result.stdout as Buffer).length;
   const text = `${result.stdout?.toString() ?? ''}${result.stderr?.toString() ?? ''}`;
   if (/NoSuchKey|does not exist|not found|no such object|\b404\b/i.test(text)) return null;
-  throw new Error(
-    `wrangler r2 object get ${bucket}/${key} failed (exit ${String(result.status ?? -1)}): ${text.trim()}`
-  );
+  throw new Error(`wrangler r2 object get exited ${result.status ?? -1}`);
 }
 
 /** The seven rows these flows read, in the order the table prints them. */
@@ -770,13 +769,7 @@ async function makeSnapshot(runDir: string, world: FixtureWorld): Promise<void> 
     { ...candidateCliEnv() },
     REHEARSE_TIMEOUT_MS
   );
-  if (made.status !== 0) {
-    throw new Error(
-      `FLOW-MIGR01 cannot run: the fixture snapshot runner (holo migrate snapshot) did not answer (exit ${String(
-        made.status
-      )}): ${made.stderr.trim()}`
-    );
-  }
+  requireSetupSuccess('snapshot', made.status, made.signal);
 }
 
 /** Empty the rehearsal archive with the one command that may. */
@@ -786,13 +779,7 @@ async function emptyArchive(): Promise<void> {
     candidateCliEnv(),
     RESET_TIMEOUT_MS
   );
-  if (reset.status !== 0) {
-    throw new Error(
-      `FLOW-MIGR01 cannot run: holo migrate reset --env ${ENV} did not answer (exit ${String(
-        reset.status
-      )}): ${reset.stderr.trim()}`
-    );
-  }
+  requireSetupSuccess('reset', reset.status, reset.signal);
 }
 
 /**
@@ -815,29 +802,33 @@ async function rehearseFixture(runDir: string, databaseUrl: string): Promise<voi
     candidateCliEnv(),
     REHEARSE_TIMEOUT_MS
   );
-  if (rehearsed.status !== 0) {
-    throw new Error(
-      `FLOW-MIGR01 cannot run: holo migrate rehearse did not answer (exit ${String(
-        rehearsed.status
-      )}): ${rehearsed.stderr.trim()}`
-    );
-  }
-  expect(rehearsed.stdout).toContain('rehearsal copied');
+  requireSetupSuccess('rehearse', rehearsed.status, rehearsed.signal);
+  if (!rehearsed.stdout.includes('rehearsal copied'))
+    throw new SetupFailure('rehearse did not confirm the copy');
 
   const deadline = Date.now() + VECTORS_TIMEOUT_MS;
-  let vectors = '';
   while (Date.now() < deadline) {
     const poll = await runHolo(
       ['migrate', 'vectors', '--env', ENV],
       candidateCliEnv({ DATABASE_URL: databaseUrl })
     );
-    vectors = `${poll.stdout}\n${poll.stderr}`;
+    const vectors = `${poll.stdout}\n${poll.stderr}`;
     if (poll.status === 0 && vectors.includes('missing 0, extra 0')) return;
     await new Promise((wake) => setTimeout(wake, VECTORS_POLL_MS));
   }
-  throw new Error(
-    `FLOW-MIGR01 cannot run: the rehearsal archive's vectors never completed (last answer: ${vectors.trim()})`
-  );
+  throw new SetupFailure('rehearsal vector verification timed out');
+}
+
+/** Never forward unexpected setup errors (including parser, login and driver diagnostics). */
+function beforeRehearsal(setup: () => Promise<void>, timeout: number) {
+  beforeAll(async () => {
+    try {
+      await setup();
+    } catch (error) {
+      if (error instanceof SetupFailure) throw error;
+      throw new SetupFailure('rehearsal setup failed');
+    }
+  }, timeout);
 }
 
 describe('FLOW-MIGR01-counts-side-by-side', () => {
@@ -846,7 +837,7 @@ describe('FLOW-MIGR01-counts-side-by-side', () => {
   let stack: Stack | null = null;
   let world: FixtureWorld | null = null;
 
-  beforeAll(async () => {
+  beforeRehearsal(async () => {
     runDir = mkdtempSync(join(tmpdir(), 'move-006-'));
     stack = rehearsalStack();
     await requireParitySubcommand();
@@ -871,9 +862,7 @@ describe('FLOW-MIGR01-counts-side-by-side', () => {
       ],
       candidateCliEnv()
     );
-    if (issued.status !== 0)
-      throw new Error(`holo clients issue did not answer: ${issued.stderr.trim()}`);
-    key = secretOf(issued.stdout);
+    key = issuedReadKey(issued);
   }, SETUP_TIMEOUT_MS);
 
   afterAll(async () => {
@@ -890,7 +879,9 @@ describe('FLOW-MIGR01-counts-side-by-side', () => {
   it('FLOW-MIGR01-counts-side-by-side', async () => {
     if (stack === null) throw new Error('the rehearsal stack did not resolve');
     if (world === null) throw new Error('the fixture world did not build');
-    const secrets = await paritySecrets(world.databaseUrl, key);
+    const secrets = await paritySecrets(world.databaseUrl, key).catch(() => {
+      throw new SetupFailure('could not read the fixture share tokens');
+    });
     const runs = stack;
     const observation: FlowObservation = {
       flow: FLOW_COUNTS,
@@ -1100,9 +1091,7 @@ describe('FLOW-MIGR01-counts-side-by-side', () => {
         '--command',
         `update documents set is_public = 0 where id = '${shared}'`,
       ]);
-      expect(turned.status, `wrangler d1 execute (private) failed: ${turned.stderr.trim()}`).toBe(
-        0
-      );
+      expect(turned.status, 'wrangler d1 execute (private)').toBe(0);
 
       try {
         const privJson = await runCheckedParity([...parityArgs, '--json'], withKey, secrets);
@@ -1152,10 +1141,7 @@ describe('FLOW-MIGR01-counts-side-by-side', () => {
           '--command',
           `update documents set is_public = 1 where id = '${shared}'`,
         ]);
-        expect(
-          restored.status,
-          `wrangler d1 execute (restore) failed: ${restored.stderr.trim()}`
-        ).toBe(0);
+        expect(restored.status, 'wrangler d1 execute (restore)').toBe(0);
       }
 
       const back = await runCheckedParity(parityArgs, withKey, secrets);
@@ -1181,7 +1167,7 @@ describe('FLOW-MIGR01-mismatch-holds', () => {
   let stack: Stack | null = null;
   let world: FixtureWorld | null = null;
 
-  beforeAll(async () => {
+  beforeRehearsal(async () => {
     runDir = mkdtempSync(join(tmpdir(), 'move-006-mismatch-'));
     stack = rehearsalStack();
     await requireParitySubcommand();
@@ -1204,9 +1190,7 @@ describe('FLOW-MIGR01-mismatch-holds', () => {
       ],
       candidateCliEnv()
     );
-    if (issued.status !== 0)
-      throw new Error(`holo clients issue did not answer: ${issued.stderr.trim()}`);
-    key = secretOf(issued.stdout);
+    key = issuedReadKey(issued);
     writeFileSync(
       knownAnswersPath(runDir),
       `${JSON.stringify(fixtureSearches(), null, 2)}\n`,
@@ -1229,7 +1213,9 @@ describe('FLOW-MIGR01-mismatch-holds', () => {
   it('FLOW-MIGR01-mismatch-holds', async () => {
     if (stack === null) throw new Error('the rehearsal stack did not resolve');
     if (world === null) throw new Error('the fixture world did not build');
-    const secrets = await paritySecrets(world.databaseUrl, key);
+    const secrets = await paritySecrets(world.databaseUrl, key).catch(() => {
+      throw new SetupFailure('could not read the fixture share tokens');
+    });
     const runs = stack;
     const observation: FlowObservation = {
       flow: FLOW_MISMATCH,
@@ -1269,7 +1255,7 @@ describe('FLOW-MIGR01-mismatch-holds', () => {
       expect(r2ObjectBytes(runs.bucket, k), `the object ${k} was already missing`).not.toBeNull();
 
       const deleted = wrangler(['r2', 'object', 'delete', `${runs.bucket}/${k}`, '--remote']);
-      expect(deleted.status, `wrangler r2 object delete failed: ${deleted.stderr.trim()}`).toBe(0);
+      expect(deleted.status, 'wrangler r2 object delete').toBe(0);
       expect(r2ObjectBytes(runs.bucket, k)).toBeNull();
 
       try {
@@ -1349,6 +1335,32 @@ describe('FLOW-MIGR01-mismatch-holds', () => {
 });
 
 describe('FIX-RH-04 local CLI pinning', () => {
+  it('FIX-RH-04-LOCAL reports a setup child exit without its secret-bearing streams', () => {
+    const nonce = String(process.pid);
+    const secrets = [
+      `ordinary-link-${nonce}`,
+      `archive-key-${nonce}`,
+      `https://user:${nonce}@example.invalid/`,
+    ];
+    const child = spawnSync(
+      process.execPath,
+      ['-e', 'process.stdin.pipe(process.stderr); process.exitCode = 7'],
+      {
+        input: secrets.join('\n'),
+        encoding: 'utf8',
+      }
+    );
+    expect(child.status).toBe(7);
+    expect(secrets.every((secret) => child.stderr.includes(secret))).toBe(true);
+    let message = '';
+    try {
+      issuedReadKey({ status: child.status ?? -1, stdout: child.stdout, stderr: child.stderr });
+    } catch (error) {
+      if (error instanceof Error) message = error.message;
+    }
+    expect(message === 'clients issue exited 7', 'setup failure must be value-free').toBe(true);
+  });
+
   it('FIX-RH-04-LOCAL rejects leaks in either stream and in decoded JSON', () => {
     const secrets = ['first-canary', 'second-canary'];
     for (const [stdout, stderr, json] of [
@@ -1409,8 +1421,8 @@ describe('FIX-RH-04 local CLI pinning', () => {
 
       const refusal = await runHolo(['migrate', 'parity'], pinned, CLI_TIMEOUT_MS);
       expect(refusal.status, `a pre-network refusal exits 2, not 127`).toBe(2);
-      expect(refusal.stderr).toContain(PRODUCTION_REFUSAL);
-      expect(`${refusal.stdout}${refusal.stderr}`).not.toContain('platform CLI not found');
+      expect(refusal.stderr.includes(PRODUCTION_REFUSAL)).toBe(true);
+      expect(`${refusal.stdout}${refusal.stderr}`.includes('platform CLI not found')).toBe(false);
 
       // ── the INDIRECT fixture-world launch path pins the same checkout ─────
       // poison the parent itself, then build the env `buildFixtureWorld` gives
@@ -1457,12 +1469,9 @@ describe('FIX-RH-04 local CLI pinning', () => {
         timeout: CLI_TIMEOUT_MS,
       });
       const indirectText = `${indirect.stdout ?? ''}${indirect.stderr ?? ''}`;
-      expect(
-        indirect.status,
-        `the indirect launch refused before the network:\n${indirectText}`
-      ).toBe(2);
-      expect(indirectText).toContain(PRODUCTION_REFUSAL);
-      expect(indirectText).not.toContain('platform CLI not found');
+      expect(indirect.status, 'the indirect launch refused before the network').toBe(2);
+      expect(indirectText.includes(PRODUCTION_REFUSAL)).toBe(true);
+      expect(indirectText.includes('platform CLI not found')).toBe(false);
     },
     CLI_TIMEOUT_MS + 30_000
   );

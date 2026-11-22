@@ -22,8 +22,7 @@
  *   a lane that reads the fixture world reads what the old product really
  *   produces.
  * - Nothing is skipped. When the fleet's `embed` role is down the seed refuses
- *   before writing a row, and that refusal fails the test with the seed's own
- *   words; there is no zero-vector fallback and no skip path here.
+ *   before writing a row, and that refusal fails the test without echoing its output; there is no zero-vector fallback and no skip path here.
  *
  * `HOLO_DANGEROUS_ALLOW_PROD_DB=1` reaches ONLY the two seed child processes
  * below, both pointed at this run's private loopback cluster — never the runner
@@ -31,6 +30,7 @@
  */
 import { execFile } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
+import { constants } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
@@ -117,14 +117,21 @@ function runSlug(runId: string): string {
   return slug.slice(0, 40);
 }
 
-/**
- * Run one `bin/holo` command with this run's environment and return its stdout.
- *
- * A non-zero exit is the CLI's own failure and is re-thrown with both streams,
- * so the test fails with the seed's refusal — never with a generic timeout.
- */
+/** Setup children can emit secrets we do not yet know. Only stage and exit metadata are public. */
+type SetupStage = 'db:migrate' | 'seed:e2e' | 'snapshot' | 'reset' | 'rehearse' | 'clients issue';
+export class SetupFailure extends Error {}
+
+export function requireSetupSuccess(stage: SetupStage, status: unknown, signal?: unknown): void {
+  if (status === 0) return;
+  if (typeof status === 'number' && Number.isInteger(status) && status >= 0)
+    throw new SetupFailure(`${stage} exited ${status}`);
+  if (typeof signal === 'string' && Object.hasOwn(constants.signals, signal))
+    throw new SetupFailure(`${stage} stopped by ${signal}`);
+  throw new SetupFailure(`${stage} failed without an exit code`);
+}
+
 async function runHolo(
-  args: readonly string[],
+  args: readonly ['db:migrate' | 'seed:e2e', ...string[]],
   env: NodeJS.ProcessEnv,
   timeoutMs: number
 ): Promise<string> {
@@ -137,12 +144,9 @@ async function runHolo(
     });
     return result.stdout;
   } catch (error) {
-    const failure = error as { code?: unknown; stdout?: string; stderr?: string; message?: string };
-    const detail = [`bin/holo ${args.join(' ')} failed (${String(failure.code ?? 'no exit')})`];
-    if (failure.stdout) detail.push(`stdout:\n${failure.stdout}`);
-    if (failure.stderr) detail.push(`stderr:\n${failure.stderr}`);
-    if (!failure.stdout && !failure.stderr && failure.message) detail.push(failure.message);
-    throw new Error(detail.join('\n'));
+    const failure = error as { code?: unknown; signal?: unknown };
+    requireSetupSuccess(args[0], failure.code, failure.signal);
+    throw new SetupFailure('fixture child did not complete');
   }
 }
 
@@ -151,8 +155,7 @@ async function runHolo(
  * the one call that stops it.
  *
  * @throws when Postgres 18 is missing, when the cluster refuses the directory,
- *         or when `db:migrate` / `seed:e2e --search-corpus` refuses — the
- *         refusal is the seed's own, never a skip.
+ *         or when a migration or seed child refuses. No raw subprocess output is reported.
  */
 export async function buildFixtureWorld(
   runDir: string,
@@ -200,17 +203,12 @@ export async function buildFixtureWorld(
       ok?: boolean;
       documents?: number;
       embeddedPassages?: number;
-      errors?: string[];
     };
     if (report.ok !== true) {
-      throw new Error(
-        `buildFixtureWorld: seed:e2e --search-corpus refused (${(report.errors ?? []).join('; ') || 'no reason given'})`
-      );
+      throw new SetupFailure('fixture seed reported failure');
     }
     if (report.documents !== 200) {
-      throw new Error(
-        `buildFixtureWorld: seed:e2e --search-corpus wrote ${String(report.documents)} documents, not 200`
-      );
+      throw new SetupFailure('fixture seed did not report 200 documents');
     }
 
     const built = cluster;
@@ -220,11 +218,18 @@ export async function buildFixtureWorld(
       database,
       dataDir: built.dataDir,
       stop: async () => {
-        await built.stop();
+        await built.stop().catch(() => {
+          throw new SetupFailure('fixture cluster cleanup failed');
+        });
       },
     };
   } catch (error) {
-    if (cluster !== null) await cluster.stop();
-    throw error;
+    if (cluster !== null) {
+      await cluster.stop().catch(() => {
+        throw new SetupFailure('fixture cluster cleanup failed');
+      });
+    }
+    if (error instanceof SetupFailure) throw error;
+    throw new SetupFailure('fixture setup failed');
   }
 }

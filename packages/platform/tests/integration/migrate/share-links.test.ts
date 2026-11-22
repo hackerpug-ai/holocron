@@ -163,20 +163,8 @@ const LANE_HOST = '127.0.0.1';
 const ELLIPSIS = '\u2026';
 const TOKEN_PREVIEW = 8;
 
-/**
- * Every seeded token, so no captured stream can leak one in full.
- *
- * The six deterministic fixture tokens are known before the seed runs, so even
- * an early seed diagnostic is scrubbed. Minted drift tokens are added as they
- * are created.
- */
-const knownTokens = new Set([
-  'shr001-fixture-link-1',
-  'shr001-fixture-link-2',
-  'shr001-fixture-link-3',
-  'shr001-fixture-link-4',
-  'shr001-fixture-link-private',
-]);
+/** Tokens observed in this run, including reminted destination values, never enter evidence. */
+const knownTokens = new Set<string>();
 
 /**
  * Any token-shaped string a scrubbed stream may still carry, and any
@@ -208,12 +196,10 @@ function requireSafeCapture(serialized: string): void {
 
 /**
  * One failure message that can be thrown or printed: the label plus the
- * sanitized cause. Every database read and child-process failure goes through
- * this, so a rejected statement or a crashed CLI cannot carry a token or a
- * credentialed URL into the transcript.
+ * fixed category. Do not forward driver errors, even before the source tokens are known.
  */
-function sanitizedFailure(label: string, error: unknown): Error {
-  return new Error(`${label}: ${redact(error instanceof Error ? error.message : String(error))}`);
+function sanitizedFailure(label: string, _error: unknown): Error {
+  return new Error(label);
 }
 
 let runDir = '';
@@ -253,16 +239,14 @@ function runHolo(
   return {
     status: result.status ?? -1,
     stdout: redact(result.stdout ?? ''),
-    stderr: redact(`${result.stderr ?? ''}${result.error?.message ?? ''}`),
+    stderr: redact(result.stderr ?? ''),
   };
 }
 
 /** Read a child's refusal without ever echoing a token. */
 function assertHoloAnswered(run: HoloRun, what: string): void {
   if (run.status === 0) return;
-  throw new Error(
-    `${what} exited ${String(run.status)}\nstdout:\n${run.stdout}\nstderr:\n${run.stderr}`
-  );
+  throw new Error(`${what} exited ${run.status}`);
 }
 
 // ─── the private cluster and its databases ──────────────────────────────────
@@ -489,14 +473,12 @@ function d1Write(persist: string, statement: string, label: string): void {
       timeout: IMPORT_TIMEOUT_MS,
     }
   );
-  const output = redact(
-    `${answer.stdout ?? ''}${answer.stderr ?? ''}${answer.error?.message ?? ''}`
-  );
+  const output = `${answer.stdout ?? ''}${answer.stderr ?? ''}`;
   if (answer.status !== 0) {
-    throw new Error(`wrangler d1 execute exited ${String(answer.status)} for ${label}\n${output}`);
+    throw new Error(`wrangler d1 execute exited ${String(answer.status)} for ${label}`);
   }
   if (/"success"\s*:\s*false/.test(output)) {
-    throw new Error(`wrangler d1 execute reported a failure for ${label}\n${output}`);
+    throw new Error(`wrangler d1 execute reported a failure for ${label}`);
   }
 }
 
@@ -584,19 +566,17 @@ function localWranglerApi(persist: string): CfApi {
           timeout: IMPORT_TIMEOUT_MS,
         }
       );
-      const output = redact(
-        `${answer.stdout ?? ''}${answer.stderr ?? ''}${answer.error?.message ?? ''}`
-      );
+      const output = `${answer.stdout ?? ''}${answer.stderr ?? ''}`;
       if (answer.status !== 0) {
         throw new Error(
           `wrangler d1 execute --file exited ${String(answer.status)} for import batch ${String(
             batchCounter
-          )}\n${output}`
+          )}`
         );
       }
       if (/"success"\s*:\s*false/.test(output)) {
         throw new Error(
-          `wrangler d1 execute reported a failure for import batch ${String(batchCounter)}\n${output}`
+          `wrangler d1 execute reported a failure for import batch ${String(batchCounter)}`
         );
       }
     },
@@ -732,6 +712,31 @@ async function liveStateBlindComparator(): Promise<{
 
 // ─── the lane ───────────────────────────────────────────────────────────────
 
+it('SHR-001-CARRY reports a failed ordinary seed without its output', () => {
+  // A disposable token in the default seed's format, unknown to the share fixture.
+  const token = `e2e-share-token-00000000-0000-4000-8000-${String(process.pid).padStart(12, '0')}`;
+  const child = spawnSync(
+    process.execPath,
+    ['-e', 'process.stdin.pipe(process.stderr); process.exitCode = 7'],
+    {
+      input: token,
+      encoding: 'utf8',
+    }
+  );
+  expect(child.status).toBe(7);
+  expect(child.stderr.includes(token), 'child emitted the ordinary-seed token').toBe(true);
+  let message = '';
+  try {
+    assertHoloAnswered(
+      { status: child.status ?? -1, stdout: child.stdout, stderr: child.stderr },
+      'default seed:e2e'
+    );
+  } catch (error) {
+    if (error instanceof Error) message = error.message;
+  }
+  expect(message === 'default seed:e2e exited 7', 'only the stage and exit may escape').toBe(true);
+});
+
 describe('SHR-001', () => {
   /** The baseline destination rows, captured after the real import. */
   type BaselineRow = {
@@ -751,24 +756,16 @@ describe('SHR-001', () => {
   async function readSource(): Promise<ShareLinkRow[]> {
     try {
       return (await db().unsafe(SOURCE_SHARE_LINKS_SQL)) as unknown as ShareLinkRow[];
-    } catch (error) {
-      throw new Error(
-        `reading the source share links failed: ${redact(
-          error instanceof Error ? error.message : String(error)
-        )}`
-      );
+    } catch {
+      throw new Error('reading the source share links failed');
     }
   }
 
   async function readDestination(): Promise<ShareLinkRow[]> {
     try {
       return linksFromD1(d1Rows(persistTo, DESTINATION_SHARE_LINKS_SQL));
-    } catch (error) {
-      throw new Error(
-        `reading the destination share links failed: ${redact(
-          error instanceof Error ? error.message : String(error)
-        )}`
-      );
+    } catch {
+      throw new Error('reading the destination share links failed');
     }
   }
 
@@ -938,7 +935,9 @@ describe('SHR-001', () => {
     const source = await readSource();
     for (const row of source) knownTokens.add(row.share_token);
 
-    const archive = await createLocalArchive();
+    const archive = await createLocalArchive().catch(() => {
+      throw new Error('local D1 migration failed');
+    });
     persistTo = archive.persistTo;
     disposeArchive = archive.dispose;
 
@@ -1002,12 +1001,8 @@ describe('SHR-001', () => {
           api: localWranglerApi(persistTo),
           print: (line) => process.stdout.write(`[SHR-001] import ${redact(line)}\n`),
         });
-      } catch (error) {
-        throw new Error(
-          `the real D1 import failed: ${redact(
-            error instanceof Error ? error.message : String(error)
-          )}`
-        );
+      } catch {
+        throw new Error('the real D1 import failed');
       }
     })();
     if (
@@ -1056,6 +1051,8 @@ describe('SHR-001', () => {
     // ── the candidate fixture is the source, and it is exactly five links ──
     const source = await readSource();
     expect(source.length).toBe(5);
+    const previews = new Set(source.map((row) => preview(row.share_token)));
+    expect(previews.size, 'each observed source link has a distinct preview').toBe(5);
     expect(source.filter((row) => row.is_public === true).length).toBe(4);
     expect(source.filter((row) => row.is_public === false).length).toBe(1);
     const tokenRows = destinationRows(
@@ -1236,6 +1233,7 @@ describe('SHR-001', () => {
     // ① token_changed — one live link is re-minted on the destination only.
     const changedRow = baselineRow(liveRowAt(0).id);
     const changedToken = mintToken('changed');
+    expect(previews.has(preview(changedToken))).toBe(false);
     await drift(
       'token_changed',
       [changedRow.id],
@@ -1423,6 +1421,9 @@ describe('SHR-001', () => {
 
     // ⑤ not_on_source — a formerly tokenless document gains a token.
     const extraToken = mintToken('extra');
+    expect(previews.has(preview(extraToken)) || preview(extraToken) === preview(changedToken)).toBe(
+      false
+    );
     await drift(
       'not_on_source',
       [tokenless],
@@ -1462,11 +1463,12 @@ describe('SHR-001', () => {
     /** Every refusal: non-zero, the target sentence, and no connection attempt. */
     function expectRefused(label: string, run: HoloRun, phrase: string): void {
       const text = `${run.stdout}${run.stderr}`;
-      expect(run.status, `${label}: ${redact(text)}`).not.toBe(0);
-      expect(text, label).toContain(phrase);
-      expect(text, `${label}: refused before any network I/O`).not.toMatch(
-        /ECONNREFUSED|ETIMEDOUT|ENOTFOUND|platform CLI not found/
-      );
+      expect(run.status, label).not.toBe(0);
+      expect(text.includes(phrase), label).toBe(true);
+      expect(
+        /ECONNREFUSED|ETIMEDOUT|ENOTFOUND|platform CLI not found/.test(text),
+        `${label}: refused before any network I/O`
+      ).toBe(false);
     }
 
     // A real, seeded, NON-test database and its own blob root: the control the

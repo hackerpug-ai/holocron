@@ -158,17 +158,167 @@ function inspect(file: string, source = readFileSync(file, 'utf8')) {
     return name && fn?.body?.statements.length === 1 && pgSweep(fn.body.statements[0], name);
   }
 
+  // Resolve Node imports by lexical declaration, not by the spelling at a call.
+  function importedMember(expr: ts.Expression | undefined, depth = 0): string | undefined {
+    if (!expr || depth > 24) return undefined;
+    if (ts.isParenthesizedExpression(expr) || ts.isAsExpression(expr))
+      return importedMember(expr.expression, depth + 1);
+    if (ts.isPropertyAccessExpression(expr)) {
+      const owner = importedMember(expr.expression, depth + 1);
+      return owner && `${owner}.${expr.name.text}`;
+    }
+    if (ts.isCallExpression(expr)) {
+      if (importedMember(expr.expression, depth + 1) === 'node:util.promisify')
+        return importedMember(expr.arguments[0], depth + 1);
+      return undefined;
+    }
+    const decl = declaration(expr);
+    if (!decl) return undefined;
+    if (ts.isNamespaceImport(decl) || ts.isImportClause(decl) || ts.isImportSpecifier(decl)) {
+      const imported = ts.findAncestor(decl, ts.isImportDeclaration);
+      if (!imported || !ts.isStringLiteral(imported.moduleSpecifier)) return undefined;
+      const module = imported.moduleSpecifier.text.replace(/^(child_process|util)$/, 'node:$1');
+      return ts.isImportSpecifier(decl)
+        ? `${module}.${(decl.propertyName ?? decl.name).text}`
+        : module;
+    }
+    if (ts.isVariableDeclaration(decl)) return importedMember(decl.initializer, depth + 1);
+    if (ts.isBindingElement(decl) && ts.isObjectBindingPattern(decl.parent)) {
+      const owner = decl.parent.parent;
+      const prop = decl.propertyName ?? decl.name;
+      if (ts.isVariableDeclaration(owner) && (ts.isIdentifier(prop) || ts.isStringLiteral(prop))) {
+        const module = importedMember(owner.initializer, depth + 1);
+        return module && `${module}.${prop.text}`;
+      }
+    }
+    return undefined;
+  }
+  const launchers = new Set(
+    ['spawn', 'spawnSync', 'execFile', 'execFileSync', 'exec', 'execSync', 'fork'].map(
+      (name) => `node:child_process.${name}`
+    )
+  );
+  const launches = new Set(
+    allCalls.filter((call) => launchers.has(importedMember(call.expression) ?? ''))
+  );
+
+  function address(node: ts.Expression, hops = 0): { root?: ts.Declaration; fields: string[] } {
+    if (hops > 16) return { fields: [] };
+    if (ts.isParenthesizedExpression(node) || ts.isAsExpression(node))
+      return address(node.expression, hops + 1);
+    if (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) {
+      const owner = address(node.expression, hops + 1);
+      const field = ts.isPropertyAccessExpression(node)
+        ? node.name.text
+        : ts.isStringLiteralLike(node.argumentExpression)
+          ? node.argumentExpression.text
+          : '*';
+      return { root: owner.root, fields: [...owner.fields, field] };
+    }
+    const root = ts.isIdentifier(node) ? declaration(node) : undefined;
+    if (
+      root &&
+      ts.isVariableDeclaration(root) &&
+      ts.isVariableDeclarationList(root.parent) &&
+      (root.parent.flags & ts.NodeFlags.Const) !== 0 &&
+      root.initializer &&
+      (ts.isIdentifier(root.initializer) || ts.isPropertyAccessExpression(root.initializer))
+    )
+      return address(root.initializer, hops + 1);
+    return { root, fields: [] };
+  }
+
   // Keep writes in source order. Conditions cannot establish a different definite value.
+  type Update = ts.PrefixUnaryExpression | ts.PostfixUnaryExpression;
+  function isUpdate(node: ts.Node): node is Update {
+    return (
+      (ts.isPrefixUnaryExpression(node) || ts.isPostfixUnaryExpression(node)) &&
+      (node.operator === ts.SyntaxKind.PlusPlusToken ||
+        node.operator === ts.SyntaxKind.MinusMinusToken)
+    );
+  }
   const mutations = [...files.values()].flatMap((unit) =>
     nodes(
       unit,
-      (n): n is ts.BinaryExpression | ts.DeleteExpression | ts.CallExpression =>
-        (ts.isCallExpression(n) &&
-          (n.expression.getText() === 'Object.assign' || Boolean(sweepsArgument(n)))) ||
+      (n): n is ts.BinaryExpression | ts.DeleteExpression | ts.CallExpression | Update =>
+        ts.isCallExpression(n) ||
         ts.isDeleteExpression(n) ||
-        (ts.isBinaryExpression(n) && n.operatorToken.kind === ts.SyntaxKind.EqualsToken)
+        isUpdate(n) ||
+        (ts.isBinaryExpression(n) &&
+          n.operatorToken.kind >= ts.SyntaxKind.FirstAssignment &&
+          n.operatorToken.kind <= ts.SyntaxKind.LastAssignment)
     )
   );
+  function isObjectKeys(call: ts.CallExpression) {
+    return (
+      ts.isPropertyAccessExpression(call.expression) &&
+      call.expression.name.text === 'keys' &&
+      call.expression.expression.getText() === 'Object' &&
+      !declaration(call.expression.expression)
+    );
+  }
+
+  // A known wrapper can borrow an environment only if its parameter is read-only
+  // all the way to the child. No such assumption is safe for an unknown callee.
+  function readOnlyCall(
+    call: ts.CallExpression,
+    index: number,
+    seen = new Set<ts.Node>()
+  ): boolean {
+    if (launches.has(call) || isObjectKeys(call)) return true;
+    const fn = target(call);
+    const param = fn?.parameters[index];
+    const body = fn?.body;
+    if (!body || !param || seen.has(param)) return false;
+    const next = new Set([...seen, param]);
+    // Treat each escape as unsafe, unless we understand how the borrower uses it.
+    // A local alias (even a let) still references the same object until reassigned.
+    const refs = nodes(body, ts.isIdentifier);
+    function readsOnly(binding: ts.Declaration, aliases: Set<ts.Node>): boolean {
+      if (aliases.has(binding)) return false;
+      const visited = new Set([...aliases, binding]);
+      return refs.every((ref) => {
+        if (ref.parent === binding || declaration(ref) !== binding) return true;
+        const parent = ref.parent;
+        if (ts.isSpreadAssignment(parent)) return true;
+        if (ts.isVariableDeclaration(parent) && parent.initializer === ref)
+          return readsOnly(parent, visited);
+        if (
+          ts.isBinaryExpression(parent) &&
+          parent.left === ref &&
+          parent.operatorToken.kind === ts.SyntaxKind.EqualsToken
+        )
+          return true; // rebinds the local; it does not mutate the object
+        if (ts.isPropertyAccessExpression(parent) && parent.expression === ref) {
+          const use = parent.parent;
+          return (
+            !ts.isDeleteExpression(use) &&
+            !isUpdate(use) &&
+            !(
+              ts.isBinaryExpression(use) &&
+              use.left === parent &&
+              use.operatorToken.kind >= ts.SyntaxKind.FirstAssignment &&
+              use.operatorToken.kind <= ts.SyntaxKind.LastAssignment
+            )
+          );
+        }
+        if (ts.isCallExpression(parent))
+          return readOnlyCall(parent, parent.arguments.indexOf(ref), next);
+        if (ts.isPropertyAssignment(parent) || ts.isShorthandPropertyAssignment(parent)) {
+          const options = parent.parent;
+          const launch = options.parent;
+          return (
+            parent.name.getText() === 'env' &&
+            ts.isCallExpression(launch) &&
+            launches.has(launch) &&
+            launch.arguments[2] === options
+          );
+        }
+        return false;
+      });
+    }
+    return readsOnly(param, new Set());
+  }
   function bind(
     fn: ts.FunctionLikeDeclaration,
     call: ts.CallExpression,
@@ -191,10 +341,12 @@ function inspect(file: string, source = readFileSync(file, 'utf8')) {
     expr: ts.Expression | undefined,
     keys: string[] = [],
     frame: Frame = empty,
-    depth = 0
+    depth = 0,
+    use: ts.Node | undefined = expr
   ): Value {
     if (!expr || depth > 48) return UNKNOWN;
-    const sub = (n: ts.Expression | undefined, k = keys) => value(n, k, frame, depth + 1);
+    const sub = (n: ts.Expression | undefined, k = keys, at = use) =>
+      value(n, k, frame, depth + 1, at);
     if (
       ts.isParenthesizedExpression(expr) ||
       ts.isAsExpression(expr) ||
@@ -226,9 +378,9 @@ function inspect(file: string, source = readFileSync(file, 'utf8')) {
         if (ts.isSpreadAssignment(prop)) {
           // Resolve the top-level property first: an existing object with a missing
           // nested property still shadows an earlier object of the same name.
-          const result = sub(prop.expression, keys);
+          const result = sub(prop.expression, keys, prop);
           if (result !== ABSENT) return result;
-          if (rest.length && sub(prop.expression, [key]) !== ABSENT) return ABSENT;
+          if (rest.length && sub(prop.expression, [key], prop) !== ABSENT) return ABSENT;
         } else if (!prop.name || ts.isComputedPropertyName(prop.name)) return UNKNOWN;
         else if (
           (ts.isIdentifier(prop.name) || ts.isStringLiteral(prop.name)) &&
@@ -275,29 +427,6 @@ function inspect(file: string, source = readFileSync(file, 'utf8')) {
     } else return UNKNOWN;
     // Follow simple const aliases by identity. Mutating an alias after object
     // construction changes the same object the child receives.
-    function address(node: ts.Expression, hops = 0): { root?: ts.Declaration; fields: string[] } {
-      if (hops > 16) return { fields: [] };
-      if (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) {
-        const owner = address(node.expression, hops + 1);
-        const field = ts.isPropertyAccessExpression(node)
-          ? node.name.text
-          : ts.isStringLiteralLike(node.argumentExpression)
-            ? node.argumentExpression.text
-            : '*';
-        return { root: owner.root, fields: [...owner.fields, field] };
-      }
-      const root = ts.isIdentifier(node) ? declaration(node) : undefined;
-      if (
-        root &&
-        ts.isVariableDeclaration(root) &&
-        ts.isVariableDeclarationList(root.parent) &&
-        (root.parent.flags & ts.NodeFlags.Const) !== 0 &&
-        root.initializer &&
-        ts.isIdentifier(root.initializer)
-      )
-        return address(root.initializer, hops + 1);
-      return { root, fields: [] };
-    }
     const origin = address(expr);
     const conditional = (op: ts.Node) =>
       ts.findAncestor(op, (scope) =>
@@ -306,18 +435,30 @@ function inspect(file: string, source = readFileSync(file, 'utf8')) {
           : ts.isIfStatement(scope) || ts.isIterationStatement(scope, false)
       ) !== undefined;
     for (const op of mutations) {
-      if (op.getSourceFile() !== expr.getSourceFile() || op.pos <= decl.pos || op.end > expr.pos)
+      if (
+        op.getSourceFile() !== expr.getSourceFile() ||
+        op.pos <= decl.pos ||
+        op.end > (use ?? expr).pos
+      )
         continue;
       if (ts.isCallExpression(op)) {
-        const subject = op.arguments[0];
-        if (subject && address(subject).root === origin.root) {
-          if (op.expression.getText() === 'Object.assign') current = UNKNOWN;
-          else if (keys[0]?.startsWith('PG'))
-            current = conditional(op) ? agree([current, ABSENT]) : ABSENT;
+        if (!keys.length || !origin.root) continue;
+        for (const [index, arg] of op.arguments.entries()) {
+          const ref = address(arg);
+          if (
+            ref.root !== origin.root ||
+            ref.fields.length >= keys.length ||
+            !ref.fields.every((field, i) => field === '*' || field === keys[i])
+          )
+            continue;
+          if (index === 0 && sweepsArgument(op)) {
+            if (keys[0]?.startsWith('PG'))
+              current = conditional(op) ? agree([current, ABSENT]) : ABSENT;
+          } else if (!readOnlyCall(op, index)) return UNKNOWN;
         }
         continue;
       }
-      const lhs = ts.isDeleteExpression(op) ? op.expression : op.left;
+      const lhs = ts.isDeleteExpression(op) ? op.expression : isUpdate(op) ? op.operand : op.left;
       const changed = address(lhs);
       if (!origin.root || changed.root !== origin.root) continue;
       const fields = changed.fields;
@@ -334,7 +475,11 @@ function inspect(file: string, source = readFileSync(file, 'utf8')) {
         } else current = UNKNOWN;
         continue;
       }
-      const updated = ts.isDeleteExpression(op) ? ABSENT : sub(op.right, keys.slice(fields.length));
+      const updated = ts.isDeleteExpression(op)
+        ? ABSENT
+        : ts.isBinaryExpression(op) && op.operatorToken.kind === ts.SyntaxKind.EqualsToken
+          ? sub(op.right, keys.slice(fields.length))
+          : UNKNOWN;
       current = conditional(op) ? agree([current, updated]) : updated;
     }
     return current;
@@ -394,12 +539,31 @@ function inspect(file: string, source = readFileSync(file, 'utf8')) {
       )
     );
   }
-  const cliCalls = calls.filter(
-    (call) =>
-      ['execFileAsync', 'execFile', 'spawn', 'spawnSync'].includes(call.expression.getText()) &&
-      (/^HOLO(_TS|_BIN)?$/.test(call.arguments[0]?.getText() ?? '') ||
-        value(call.arguments[0]) === join(REPO_ROOT, 'bin/holo'))
-  );
+  // Account for every process launch. Only known non-CLI tools may be ignored;
+  // an unresolved executable is not evidence that this is a different tool.
+  const wranglers = new Set([
+    join(REPO_ROOT, 'node_modules/.bin/wrangler'),
+    join(REPO_ROOT, 'packages/archive/node_modules/.bin/wrangler'),
+  ]);
+  function nonCli(exe: ts.Expression | undefined, depth = 0): boolean {
+    if (!exe || depth > 12) return false;
+    const path = value(exe);
+    if (typeof path === 'string') return wranglers.has(path) || path === 'rg';
+    if (exe.getText() === 'process.execPath') return true;
+    if (ts.isConditionalExpression(exe))
+      return nonCli(exe.whenTrue, depth + 1) && nonCli(exe.whenFalse, depth + 1);
+    if (!ts.isCallExpression(exe)) return false;
+    if (
+      importedMember(exe.expression) === '../../../src/migrate/local-cluster.ts.pgTool' &&
+      value(exe.arguments[0]) === 'psql'
+    )
+      return true;
+    const fn = target(exe);
+    const exits = fn ? returned(fn) : [];
+    return exits.length > 0 && exits.every((exit) => nonCli(exit, depth + 1));
+  }
+
+  const cliCalls = calls.filter((call) => launches.has(call) && !nonCli(call.arguments[0]));
   function unpinned() {
     const problems: string[] = [];
     if (!cliCalls.length) problems.push('no candidate CLI launch');
@@ -409,7 +573,9 @@ function inspect(file: string, source = readFileSync(file, 'utf8')) {
         (exe !== join(REPO_ROOT, 'bin/holo') && exe !== CANDIDATE_CLI) ||
         !pinned(call.arguments[2], ['env'])
       )
-        problems.push(call.getText().split('\n')[0] ?? 'launch');
+        problems.push(
+          `unresolved executable or environment at line ${call.getSourceFile().getLineAndCharacterOfPosition(call.getStart()).line + 1}`
+        );
     }
     for (const call of calls.filter((c) => c.expression.getText() === 'buildFixtureWorld')) {
       if (!pinned(call.arguments[1], ['env'])) problems.push('fixture world without pinned env');
@@ -516,6 +682,7 @@ it(FLOW, () => { writeFlowArtifact(FLOW, {}); });
 
   it('FIX-RH-04 rejects an ambient alias or later override at the child launch', () => {
     const fixture = `
+import { spawnSync } from 'node:child_process';
 const HOLO = join(import.meta.dirname, '../../../../..', 'bin/holo');
 const CLI = join(import.meta.dirname, '../../../../..', 'packages/platform/src/cli/holo.ts');
 function candidateCliEnv() { return { HOLO_CLI: CLI }; }
@@ -548,6 +715,43 @@ launch(candidateCliEnv());
       mutate(fixture, 'return { HOLO_CLI: CLI }', "return { HOLO_CLI: '/other' }"),
     ])
       expect(inspect(countsFile, changed).unpinned()).not.toEqual([]);
+  });
+
+  const launchFixture = `
+import * as cp from 'node:child_process';
+import { execFile as execute, spawnSync } from 'node:child_process';
+import { promisify as asyncVersion } from 'node:util';
+const HOLO = join(import.meta.dirname, '../../../../..', 'bin/holo');
+const CLI = join(import.meta.dirname, '../../../../..', 'packages/platform/src/cli/holo.ts');
+const { execFile: run } = cp;
+const alias = run;
+const promised = asyncVersion(alias);
+const env = { HOLO_CLI: CLI };
+spawnSync(HOLO, [], { env });
+`;
+
+  it('FIX-RH-04 checks each child-process binding, including an extra aliased launch', () => {
+    for (const name of ['cp.execFile', 'execute', 'run', 'alias', 'promised']) {
+      const accepted = `${launchFixture}\n${name}(HOLO, [], { env });`;
+      expect(inspect(countsFile, accepted).unpinned(), name).toEqual([]);
+      const unpinned = `${launchFixture}\n${name}(HOLO, [], { env: process.env });`;
+      expect(inspect(countsFile, unpinned).unpinned(), name).toHaveLength(1);
+    }
+  });
+
+  it('FIX-RH-04 rejects an environment handed to an unknown mutator before launch', () => {
+    const beforeLaunch = 'spawnSync(HOLO, [], { env });';
+    for (const mutation of [
+      'unresolvedHelper(42, env);',
+      'const aliasEnv = env; unresolvedHelper(aliasEnv);',
+      'delete env.HOLO_CLI;',
+      'env.HOLO_CLI += "/other";',
+      'env.PGSERVICE++;',
+      'Object.assign(env, process.env);',
+    ]) {
+      const changed = mutate(launchFixture, beforeLaunch, `${mutation}\n${beforeLaunch}`);
+      expect(inspect(countsFile, changed).unpinned(), mutation).not.toEqual([]);
+    }
   });
 
   it('FIX-RH-04 checks the fixture harness launch as well as its caller', () => {
