@@ -9,8 +9,15 @@
  * - **Refuse first, create nothing.** MOVE-003's `assertNoWriters()` runs before
  *   anything else, so a source that is being written exits 3 with the refusal
  *   that ends `Nothing was copied.` and leaves no directory behind. A `<dir>`
- *   that already holds a `manifest.json` is refused (exit 2) before a byte is
- *   written into it.
+ *   that already holds a `manifest.json` is refused (exit 2), and so is a `<dir>`
+ *   that holds anything else at all: the destination is taken with ONE
+ *   non-recursive `mkdir`, so `EEXIST` — a file, another run's directory, a
+ *   symlink — is an occupied path and is never written into, emptied or replaced.
+ *   The parent directories are not claimed; only the final path is.
+ * - **Remove only the copy this run took.** A failure stops the private cluster
+ *   this run started and removes the directory this run created — matched by
+ *   device and inode, so a racing winner is left where it is — and a copy whose
+ *   `manifest.json` landed is a snapshot, never a partial copy to delete.
  * - **One dump, one snapshot.** The eight content tables' ROWS leave the source
  *   in ONE `pg_dump --data-only` with a `-t` per table, straight into
  *   `pg_restore` on a private Postgres 18 cluster under `<dir>/pg` — so every
@@ -50,8 +57,8 @@
  */
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, lstatSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import postgres from 'postgres';
 import { sha256Hex } from '../blob/utils.ts';
 import { checkBlobs, formatBytes, streamBlobs } from './blobs.ts';
@@ -246,6 +253,86 @@ function existingSnapshotTakenAt(paths: SnapshotPaths): string | null {
   } catch {
     return 'a manifest this run cannot read';
   }
+}
+
+/**
+ * A directory this invocation created, and therefore the only one it may remove.
+ *
+ * `device` and `inode` are the acquisition's own identity. A failure path removes
+ * the directory only while the path still names exactly that directory, so a
+ * racing winner, a symlink placed at the same path, or anything else that appeared
+ * after the acquisition is left alone.
+ */
+type SnapshotOwnership = {
+  readonly root: string;
+  readonly device: number;
+  readonly inode: number;
+  /** True once `manifest.json` landed: the directory is a snapshot, not a partial copy. */
+  landed: boolean;
+};
+
+/**
+ * Takes the destination directory exclusively, the way a lock file is taken.
+ *
+ * `mkdir` without `recursive` is the whole guard: it succeeds only when nothing —
+ * a file, a directory or a symlink — already occupies the path, and answers
+ * `EEXIST` otherwise. The parent directories are created first because they are
+ * not claimed: only the final path is this run's.
+ *
+ * @throws MigrateError (exit 2) when the path is occupied. Nothing under it is
+ *         read, emptied or replaced, and the error says so.
+ */
+function acquireSnapshotRoot(paths: SnapshotPaths): SnapshotOwnership {
+  mkdirSync(dirname(paths.root), { recursive: true });
+  try {
+    mkdirSync(paths.root);
+  } catch (error) {
+    if ((error as { code?: unknown }).code === 'EEXIST') {
+      throw new MigrateError(
+        `${paths.root} already holds something this run did not create, so it is not used as a snapshot directory. ` +
+          'Nothing was copied; name a new directory with --to, or move the existing one aside.',
+        MIGRATE_EXIT.refused
+      );
+    }
+    throw new MigrateError(
+      `cannot create the snapshot directory ${paths.root}: ${message(error)}. Nothing was copied.`,
+      MIGRATE_EXIT.refused
+    );
+  }
+  const stats = lstatSync(paths.root);
+  return { root: paths.root, device: stats.dev, inode: stats.ino, landed: false };
+}
+
+/**
+ * Removes the copy this invocation acquired, and nothing else.
+ *
+ * A copy whose manifest landed is never removed: it is a finished snapshot. Every
+ * other copy is removed only while the path still names the exact directory this
+ * run created; a directory that replaced it, a symlink, or a path that no longer
+ * exists is left where it is, and the same line says where the partial copy is so
+ * a person can remove it.
+ */
+function releaseSnapshotRoot(ownership: SnapshotOwnership, print: (line: string) => void): void {
+  if (ownership.landed) return;
+  let stats: ReturnType<typeof lstatSync>;
+  try {
+    stats = lstatSync(ownership.root);
+  } catch {
+    // Already gone: nothing of this run's is left at the path.
+    return;
+  }
+  const owned =
+    !stats.isSymbolicLink() &&
+    stats.isDirectory() &&
+    stats.dev === ownership.device &&
+    stats.ino === ownership.inode;
+  if (!owned) {
+    print(
+      `${ownership.root} changed while this copy ran, so it was left exactly as it is; a partial copy may sit beside it.`
+    );
+    return;
+  }
+  rmSync(ownership.root, { recursive: true, force: true });
 }
 
 /**
@@ -767,13 +854,18 @@ type CopyRequest = {
  * Build the snapshot directory: the private cluster, the schema and the one
  * content dump, the checked bytes, and the manifest that records all of it.
  *
- * A failure anywhere removes the half-built directory: a directory that holds a
- * partial copy would be refused by the next attempt as "already holds a
- * snapshot" while holding none.
+ * The directory is already this invocation's (`acquireSnapshotRoot` took it
+ * exclusively), so a failure anywhere here stops the cluster it started, then
+ * removes the half-built copy — and only that copy. A directory that holds a
+ * partial copy would be refused by the next attempt as occupied while holding no
+ * snapshot, which is why the copy is removed; a directory that landed its manifest
+ * is a finished snapshot and is never touched.
  */
-async function copyInto(request: CopyRequest): Promise<SnapshotReport> {
+async function copyInto(
+  request: CopyRequest,
+  ownership: SnapshotOwnership
+): Promise<SnapshotReport> {
   const { paths } = request;
-  mkdirSync(paths.root, { recursive: true });
 
   let cluster: LocalCluster | null = null;
   try {
@@ -813,6 +905,9 @@ async function copyInto(request: CopyRequest): Promise<SnapshotReport> {
       file_objects: { count: restored.fileObjects.count, bytes: restored.fileObjects.bytes },
     };
     writeSnapshotManifest(paths.root, manifest);
+    // From here the directory is a snapshot, not a partial copy: no failure path
+    // may remove it, because a person can already read it.
+    ownership.landed = true;
 
     const report: SnapshotReport = {
       root: paths.root,
@@ -834,8 +929,11 @@ async function copyInto(request: CopyRequest): Promise<SnapshotReport> {
     for (const line of snapshotLines(report)) request.print(line);
     return report;
   } catch (error) {
+    // Stop the cluster this call started before the half-built copy goes: a
+    // postmaster whose data directory is deleted is a stray process, and the
+    // cluster is this run's, never the source's.
     if (cluster !== null) await cluster.stop();
-    rmSync(paths.root, { recursive: true, force: true });
+    releaseSnapshotRoot(ownership, request.print);
     throw error;
   } finally {
     if (cluster !== null) await cluster.stop();
@@ -844,7 +942,8 @@ async function copyInto(request: CopyRequest): Promise<SnapshotReport> {
 
 /**
  * Take one snapshot, refusing before anything is created while the source is
- * being written or while the directory already holds one.
+ * being written, while the directory already holds one, or while the directory
+ * holds anything at all this run did not put there.
  */
 export async function takeSnapshot(options: SnapshotOptions): Promise<SnapshotReport> {
   const paths = snapshotPaths(options.to);
@@ -867,21 +966,34 @@ export async function takeSnapshot(options: SnapshotOptions): Promise<SnapshotRe
       );
     }
 
-    const dataset: 'fixture' | 'snapshot' = source.form === 'ssh' ? 'snapshot' : 'fixture';
-    const stays = await staysBehind(source);
-    const watermark = await readWatermark(source);
+    // Only a path this run took exclusively is ever written into, and only the
+    // directory it created is ever removed. An occupied path — a file, another
+    // run's directory, a symlink — is refused here, before a row is read.
+    const ownership = acquireSnapshotRoot(paths);
+    try {
+      const dataset: 'fixture' | 'snapshot' = source.form === 'ssh' ? 'snapshot' : 'fixture';
+      const stays = await staysBehind(source);
+      const watermark = await readWatermark(source);
 
-    return await copyInto({
-      paths,
-      source,
-      blobs: options.blobs,
-      dataset,
-      sourceSpec: redactedSpec(source.spec),
-      takenAt: new Date().toISOString(),
-      watermark,
-      stays,
-      print,
-    });
+      return await copyInto(
+        {
+          paths,
+          source,
+          blobs: options.blobs,
+          dataset,
+          sourceSpec: redactedSpec(source.spec),
+          takenAt: new Date().toISOString(),
+          watermark,
+          stays,
+          print,
+        },
+        ownership
+      );
+    } catch (error) {
+      // A failure before or inside the copy leaves no directory of this run's.
+      releaseSnapshotRoot(ownership, print);
+      throw error;
+    }
   } finally {
     await source.close();
   }
