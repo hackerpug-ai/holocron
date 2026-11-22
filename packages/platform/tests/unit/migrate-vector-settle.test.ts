@@ -42,9 +42,19 @@
  *    the account, D1 id/name, bucket and index are checked against the run's own
  *    `HOLO_MIGRATE_EXPECTED_TARGET` binding before any read;
  * 11. The Vectorize read boundary: the account a validated target resolves to is
- *    the account each subprocess read runs under — the child environment and the
- *    counters read's own runner — and a read with no account refuses rather than
- *    following whatever login the surrounding shell held.
+ *    the account each subprocess read runs under. The child environment names it,
+ *    `CLOUDFLARE_ACCOUNT_ID` and the read's own `--config` agree on it, the config
+ *    is a scratch file outside `packages/archive` that is removed afterwards — and
+ *    the REAL pinned wrangler is observed resolving it, through a loopback API,
+ *    while the tracked `packages/archive/wrangler.jsonc` names a different
+ *    account. A read with no account refuses rather than following whatever login
+ *    the surrounding shell held.
+ *
+ * Every provider case runs inside `withoutCloudCredentials`: the runner's mutation
+ * pass reverts `reembed.ts` to the base commit while keeping this file, and the
+ * base reader ignores an injected runner. Isolated, such a revert finds no
+ * credential, no stored login and an API base on a closed loopback port, so it
+ * fails on this machine in milliseconds instead of reading a live index (F-017).
  *
  * Both governed policy checks (surface and cold boot) run from `run-checks`, via
  * the task's own `runtime_commands.build` and `runtime_commands.verify`, not from
@@ -64,7 +74,9 @@
  * drives the candidate Worker's own scheduled entry and the real CLI before it
  * writes its artifact.
  */
-import { readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -84,6 +96,9 @@ const FLOW = 'FLOW-MIGR01-vectors-remote-before-switch';
 const REGISTERED_ARTIFACT = `.tmp/oc-move-known-worked/e2e-evidence/${FLOW}.json`;
 /** The retired sprint-04 evidence directory: `run_flow.py` never fingerprints it. */
 const RETIRED_SPRINT_DIR = 'sprint-04-watch-the-move-and-know-it-worked';
+
+/** Every environment prefix that names a credential, a login or a wrangler setting. */
+const CLOUD_VARIABLE_PREFIXES = ['CLOUDFLARE_', 'CF_', 'WRANGLER_'] as const;
 
 /** The pinned space every counted vector must carry. */
 const SPACE: reembedModule.EmbeddingSpaceFacts = {
@@ -446,6 +461,141 @@ describe('the Vectorize read boundary — both subprocess reads name the account
   /** The account a validated private target resolved to. */
   const ACCOUNT = '11111111111111111111111111111111';
   const INDEX = 'it-owned-index';
+  /** A bearer that opens nothing: it exists only so the real binary sends a request. */
+  const DUMMY_TOKEN = 'loopback-only-token-that-opens-nothing';
+  /** A closed loopback port: a spawn here fails on this machine, never in the cloud. */
+  const DEAD_API_BASE = 'http://127.0.0.1:1';
+
+  /**
+   * Runs one block with every Cloudflare credential, login and API address removed.
+   *
+   * This wrapper is the file's safety net, not only the provider cases': the
+   * runner's mutation pass reverts `reembed.ts` to the base commit while keeping
+   * this file, and the base reader ignores an injected runner. Without isolation
+   * that revert spawned a credentialled `wrangler` against the operator's live
+   * index (F-017). With it, a spawn that ignores its seams finds `HOME` empty, no
+   * token, no stored login and an API base on a closed loopback port — so it fails
+   * locally in milliseconds and cannot name any account at all.
+   *
+   * `overrides` are applied AFTER the strip, so the case that wants the real
+   * binary sets its own loopback base URL and a bearer that opens nothing.
+   */
+  async function withoutCloudCredentials<T>(
+    overrides: Readonly<Record<string, string>>,
+    run: () => Promise<T>
+  ): Promise<T> {
+    const saved = new Map<string, string | undefined>();
+    const remember = (name: string): void => {
+      if (!saved.has(name)) saved.set(name, process.env[name]);
+    };
+    const home = mkdtempSync(join(tmpdir(), 'holocron-settle-home-'));
+    const realFetch = globalThis.fetch;
+    try {
+      for (const name of Object.keys(process.env)) {
+        if (CLOUD_VARIABLE_PREFIXES.some((prefix) => name.startsWith(prefix))) {
+          remember(name);
+          delete process.env[name];
+        }
+      }
+      for (const name of ['HOME', 'USERPROFILE', 'XDG_CONFIG_HOME', 'CI']) remember(name);
+      process.env.HOME = home;
+      process.env.USERPROFILE = home;
+      delete process.env.XDG_CONFIG_HOME;
+      process.env.CI = '1';
+      for (const [name, value] of Object.entries(overrides)) process.env[name] = value;
+
+      // The in-process half of the same guard: no request this lane makes may
+      // leave the machine, whatever a future implementation decides to call.
+      globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
+        const url =
+          typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+        const host = new URL(url).hostname;
+        if (host !== '127.0.0.1' && host !== 'localhost' && host !== '[::1]') {
+          throw new Error(`a local test refused a non-loopback request to ${host}`);
+        }
+        return realFetch(input, init);
+      }) as typeof fetch;
+
+      return await run();
+    } finally {
+      globalThis.fetch = realFetch;
+      for (const [name, value] of saved) {
+        if (value === undefined) delete process.env[name];
+        else process.env[name] = value;
+      }
+      rmSync(home, { recursive: true, force: true });
+    }
+  }
+
+  /**
+   * A loopback stand-in for the Cloudflare API.
+   *
+   * It answers the two Vectorize reads the pinned binary makes and records every
+   * request path, so the assertions below can name the account the REAL `wrangler`
+   * resolved — not the account a replacement runner was handed.
+   */
+  async function withLoopbackApi<T>(
+    run: (base: string, paths: readonly string[]) => Promise<T>
+  ): Promise<T> {
+    const paths: string[] = [];
+    const server = createServer((request, response) => {
+      const path = request.url ?? '/';
+      paths.push(path);
+      const answer = (result: unknown): void => {
+        response.writeHead(200, { 'content-type': 'application/json' });
+        response.end(JSON.stringify({ success: true, errors: [], messages: [], result }));
+      };
+      if (/\/list$/.test(path.split('?')[0] ?? '')) {
+        answer({
+          vectors: [{ id: 'vector-a' }, { id: 'vector-b' }],
+          count: 2,
+          isTruncated: false,
+          nextCursor: null,
+        });
+        return;
+      }
+      // Every other path answers the counters read: the account is what these
+      // assertions are about, and the path itself is asserted below.
+      answer({
+        id: INDEX,
+        name: INDEX,
+        config: { dimensions: 1024, metric: 'cosine' },
+        vectorCount: 7,
+        processedUpToMutation: 'mutation-3',
+      });
+    });
+    await new Promise<void>((ready) => {
+      server.listen(0, '127.0.0.1', ready);
+    });
+    const address = server.address();
+    const port = address !== null && typeof address === 'object' ? address.port : 0;
+    try {
+      return await run(`http://127.0.0.1:${String(port)}`, paths);
+    } finally {
+      await new Promise<void>((closed) => {
+        server.close(() => {
+          closed();
+        });
+      });
+    }
+  }
+
+  /**
+   * The account the checkout's tracked archive config names — the one a read must
+   * never inherit. Read as data, so this test cannot drift from the file.
+   */
+  function trackedArchiveAccount(): string {
+    const config = parseJsonc(
+      readFileSync(join(REPO_ROOT, 'packages', 'archive', 'wrangler.jsonc'), 'utf8')
+    ) as { account_id?: unknown };
+    const account = typeof config.account_id === 'string' ? config.account_id : '';
+    expect(
+      account,
+      'packages/archive/wrangler.jsonc must name an account for this test to mean anything'
+    ).not.toBe('');
+    expect(account).not.toBe(ACCOUNT);
+    return account;
+  }
 
   it('puts the account in the child environment, even over an inherited one', () => {
     const env = reembedModule.vectorizeReadEnv(ACCOUNT, {
@@ -464,17 +614,21 @@ describe('the Vectorize read boundary — both subprocess reads name the account
 
   it('hands the account to the counters read, not merely to the report', async () => {
     const seen: { args: readonly string[]; accountId: string }[] = [];
-    const state = await reembedModule.readVectorizeState(
-      INDEX,
-      ACCOUNT,
-      async (args: readonly string[], accountId: string) => {
-        seen.push({ args, accountId });
-        return {
-          code: 0,
-          stdout: JSON.stringify({ vectorCount: 7, processedUpToMutation: 'mutation-3' }),
-          stderr: '',
-        };
-      }
+    // Isolated: on the base commit this reader ignores the injected runner, and
+    // the wrapper is what keeps that discovery from becoming a live request.
+    const state = await withoutCloudCredentials({ CLOUDFLARE_API_BASE_URL: DEAD_API_BASE }, () =>
+      reembedModule.readVectorizeState(
+        INDEX,
+        ACCOUNT,
+        async (args: readonly string[], accountId: string) => {
+          seen.push({ args, accountId });
+          return {
+            code: 0,
+            stdout: JSON.stringify({ vectorCount: 7, processedUpToMutation: 'mutation-3' }),
+            stderr: '',
+          };
+        }
+      )
     );
 
     expect(seen).toHaveLength(1);
@@ -485,14 +639,118 @@ describe('the Vectorize read boundary — both subprocess reads name the account
   });
 
   it('refuses a read given no account instead of following the shell’s login', async () => {
-    const refusal = await reembedModule.readVectorizeState(INDEX).then(
-      () => null,
-      (error: unknown) => error as { message?: string; exitCode?: unknown }
+    const refusal = await withoutCloudCredentials({ CLOUDFLARE_API_BASE_URL: DEAD_API_BASE }, () =>
+      reembedModule.readVectorizeState(INDEX).then(
+        () => null,
+        (error: unknown) => error as { message?: string; exitCode?: unknown }
+      )
     );
 
     expect(refusal, 'a read with no account must refuse').not.toBeNull();
     expect(refusal?.message ?? '').toContain('no Cloudflare account was named');
     expect(refusal?.exitCode).toBe(MIGRATE_EXIT.couldNotCheck);
+  });
+
+  it('leaves a reverted reader no credential, login or reachable endpoint', async () => {
+    // F-017: when the runner reverts `reembed.ts`, the base reader ignores an
+    // injected runner and spawns the pinned binary with `process.env` as it found
+    // it. This is that environment, observed: no token, no account, no
+    // `XDG_CONFIG_HOME`, an empty `HOME` (so no stored wrangler login exists), and
+    // an API base on a closed loopback port. A spawn from it cannot read any index.
+    const observed = await withoutCloudCredentials(
+      { CLOUDFLARE_API_BASE_URL: DEAD_API_BASE },
+      async () => ({
+        token: process.env.CLOUDFLARE_API_TOKEN ?? null,
+        account: process.env.CLOUDFLARE_ACCOUNT_ID ?? null,
+        base: process.env.CLOUDFLARE_API_BASE_URL ?? null,
+        homeEntries: readdirSync(process.env.HOME ?? ''),
+        childAccount: reembedModule.vectorizeReadEnv(ACCOUNT).CLOUDFLARE_ACCOUNT_ID,
+      })
+    );
+
+    expect(observed.token).toBeNull();
+    expect(observed.account).toBeNull();
+    expect(observed.base).toBe(DEAD_API_BASE);
+    expect(observed.homeEntries).toEqual([]);
+    // The child environment a bound read builds carries the account it was given —
+    // never the one the wrapper removed from the parent.
+    expect(observed.childAccount).toBe(ACCOUNT);
+  });
+
+  it('makes the real wrangler resolve the run account for the counters read', async () => {
+    const trackedAccount = trackedArchiveAccount();
+
+    // The real pinned binary, its real configuration resolution, and a loopback
+    // API: the account is read from the request the binary actually made. The
+    // tracked config names a different account, so a read that discovered
+    // `packages/archive/wrangler.jsonc` (or ran in that directory) answers for
+    // that account and this assertion catches it.
+    const outcome = await withLoopbackApi(async (base, paths) => {
+      const state = await withoutCloudCredentials(
+        { CLOUDFLARE_API_TOKEN: DUMMY_TOKEN, CLOUDFLARE_API_BASE_URL: base },
+        () => reembedModule.readVectorizeState(INDEX, ACCOUNT)
+      );
+      return { state, paths: [...paths] };
+    });
+
+    expect(outcome.state.vectorCount).toBe(7);
+    expect(outcome.state.processedUpToMutation).toBe('mutation-3');
+
+    const accountPaths = outcome.paths.filter((path) => path.includes('/accounts/'));
+    expect(accountPaths.length, `requests: ${outcome.paths.join(', ')}`).toBeGreaterThan(0);
+    for (const path of accountPaths) {
+      expect(
+        path.startsWith(`/accounts/${ACCOUNT}/`),
+        `requests: ${outcome.paths.join(', ')}`
+      ).toBe(true);
+    }
+    for (const path of outcome.paths) expect(path).not.toContain(trackedAccount);
+  }, 120_000);
+
+  it('makes the real wrangler resolve the run account for the id listing', async () => {
+    const trackedAccount = trackedArchiveAccount();
+
+    const outcome = await withLoopbackApi(async (base, paths) => {
+      const ids = await withoutCloudCredentials(
+        { CLOUDFLARE_API_TOKEN: DUMMY_TOKEN, CLOUDFLARE_API_BASE_URL: base },
+        () => reembedModule.listVectorIdsForAccount(INDEX, ACCOUNT)
+      );
+      return { ids, paths: [...paths] };
+    });
+
+    expect(outcome.ids).toEqual(['vector-a', 'vector-b']);
+    const accountPaths = outcome.paths.filter((path) => path.includes('/accounts/'));
+    expect(
+      accountPaths.some((path) => path.includes('/list')),
+      `requests: ${outcome.paths.join(', ')}`
+    ).toBe(true);
+    for (const path of accountPaths) {
+      expect(
+        path.startsWith(`/accounts/${ACCOUNT}/`),
+        `requests: ${outcome.paths.join(', ')}`
+      ).toBe(true);
+    }
+    for (const path of outcome.paths) expect(path).not.toContain(trackedAccount);
+  }, 120_000);
+
+  it('points each read at its own account config and removes it afterwards', () => {
+    const plan = reembedModule.vectorizeReadPlan(ACCOUNT, ['vectorize', 'info', INDEX, '--json']);
+    try {
+      // The file `wrangler` is handed names the run account and nothing else: no
+      // production ids, no environment names, no second account.
+      const config = JSON.parse(readFileSync(plan.configPath, 'utf8')) as { account_id?: unknown };
+      expect(config.account_id).toBe(ACCOUNT);
+      expect(plan.accountId).toBe(ACCOUNT);
+
+      // It is outside the archive, so walking up from the child's cwd cannot find
+      // `packages/archive/wrangler.jsonc` — and `--config` is explicit besides.
+      expect(plan.configPath.startsWith(join(REPO_ROOT, 'packages', 'archive'))).toBe(false);
+      expect(plan.argv.slice(-2)).toEqual(['--config', plan.configPath]);
+      expect(existsSync(plan.configPath)).toBe(true);
+    } finally {
+      plan.dispose();
+    }
+    expect(existsSync(plan.cwd)).toBe(false);
   });
 });
 

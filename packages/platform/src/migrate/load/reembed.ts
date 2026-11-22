@@ -57,14 +57,15 @@
  *    exactly how the platform's whole ledger gets counted — which is why the
  *    reader refuses such an archive instead of standing the floor down.
  *
- * **Every Vectorize read names its account.** The counters (`wrangler vectorize
- * info`) and the id listing (`wrangler vectorize list-vectors`) are subprocess
- * reads, so an account is not a property of the client object: each one carries
- * the account the target was validated with in its own child environment
- * (`vectorizeReadEnv`), and the settle poll is handed both reads already bound.
- * A read that inherited whatever `CLOUDFLARE_ACCOUNT_ID` the surrounding shell
- * happened to hold would answer for another account while every name in the
- * report belonged to this one — the exact confusion F-013 recorded.
+ * **Every Vectorize read names its account twice, and neither is the archive's.**
+ * The counters (`wrangler vectorize info`) and the id listing (`wrangler vectorize
+ * list-vectors`) are subprocess reads, and `wrangler` prefers an `account_id` in
+ * the configuration file it loads over `CLOUDFLARE_ACCOUNT_ID` — and it finds
+ * `packages/archive/wrangler.jsonc` by walking up from its working directory. So
+ * each read runs in its own scratch directory with an explicit `--config` naming
+ * only the validated account, and its child environment names the same account
+ * (`vectorizeReadEnv`). F-016 was the read that took the tracked config's account
+ * while every name in the report belonged to this one.
  *
  * **The settle bit is part of the verdict, not a note beside it.** A poll that
  * reaches its budget with the ids agreeing is a poll that never observed the index
@@ -84,7 +85,8 @@
  * because this zone may not import that package's source.
  */
 import { spawn } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import postgres from 'postgres';
@@ -106,8 +108,14 @@ import {
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(HERE, '../../../../..');
 const ARCHIVE_DIR = join(REPO_ROOT, 'packages', 'archive');
-/** The pinned wrangler the workspace installs. */
-const WRANGLER_BIN = join(REPO_ROOT, 'node_modules', '.bin', 'wrangler');
+/** The pinned wrangler: the package's own install when it has one, the workspace binary otherwise. */
+const WRANGLER_BIN = existsSync(join(ARCHIVE_DIR, 'node_modules', '.bin', 'wrangler'))
+  ? join(ARCHIVE_DIR, 'node_modules', '.bin', 'wrangler')
+  : join(REPO_ROOT, 'node_modules', '.bin', 'wrangler');
+/** The throwaway Worker name the read's own config declares; nothing ever deploys it. */
+const VECTORIZE_READ_WORKER_NAME = 'holocron-migrate-vectorize-read';
+/** A date the pinned wrangler accepts, so the read's config validates without a warning. */
+const VECTORIZE_READ_COMPATIBILITY_DATE = '2026-07-22';
 
 /** Where the pinned embedding space's identity lives. */
 export const EMBEDDING_SPACE_PATH = join(ARCHIVE_DIR, 'src', 'embedding', 'space.ts');
@@ -490,20 +498,106 @@ export type VectorizeReadRunner = (
 ) => Promise<{ readonly code: number; readonly stdout: string; readonly stderr: string }>;
 
 /**
- * One wrangler call, argv only, stdin closed, run against one account.
+ * The wrangler config one account-bound read is pointed at, as text.
  *
- * The account arrives as an argument rather than being read from the process: a
+ * Wrangler resolves `account_id` from the configuration file it is given AHEAD of
+ * `CLOUDFLARE_ACCOUNT_ID`, and it discovers `packages/archive/wrangler.jsonc` by
+ * walking up from the directory it runs in. Both were how F-016 happened: a read
+ * that ran with `cwd: packages/archive` and no `--config` answered for the tracked
+ * account while every name in the report belonged to the validated one. The file
+ * below is that account and nothing else — no bindings, no production ids, no
+ * environment names — so there is no second account for wrangler to prefer.
+ */
+export function vectorizeAccountConfigText(accountId: string): string {
+  return `${JSON.stringify(
+    {
+      name: VECTORIZE_READ_WORKER_NAME,
+      account_id: accountId,
+      compatibility_date: VECTORIZE_READ_COMPATIBILITY_DATE,
+    },
+    null,
+    2
+  )}\n`;
+}
+
+/** One account-bound read: the argv it spawns, and the scratch directory it runs in. */
+export interface VectorizeReadPlan {
+  /** The argv to spawn; `--config` names the account's own file. */
+  readonly argv: readonly string[];
+  /** The scratch directory the child runs in — outside the archive on purpose. */
+  readonly cwd: string;
+  /** The file wrangler is pointed at; its only account is `accountId`. */
+  readonly configPath: string;
+  /** The account the plan binds. */
+  readonly accountId: string;
+  /** Removes the scratch directory. Idempotent. */
+  readonly dispose: () => void;
+}
+
+/**
+ * Binds one read to one account, in a scratch directory outside the archive.
+ *
+ * Three things make that binding real rather than a note beside it: the child runs
+ * with `cwd` at a fresh directory (so the tracked config cannot be discovered by
+ * walking up), it is handed `--config` explicitly (so the tracked config cannot be
+ * discovered by name), and the file it is handed names this account (so wrangler's
+ * preference for a config's `account_id` over the environment resolves to the same
+ * account either way). A blank account refuses here, before anything is written.
+ *
+ * The caller MUST `dispose()`. The directory holds the read's config and whatever
+ * state the child writes beside it, and a settle wait makes 150-odd reads: a leak
+ * would be one scratch directory per poll.
+ */
+export function vectorizeReadPlan(accountId: string, args: readonly string[]): VectorizeReadPlan {
+  const account = accountId.trim();
+  if (account === '') {
+    throw new MigrateError(
+      'holo migrate vectors: no Cloudflare account was named for the Vectorize read, so this check cannot say which account\u2019s index it read',
+      MIGRATE_EXIT.couldNotCheck
+    );
+  }
+  const cwd = mkdtempSync(join(tmpdir(), 'holocron-vectorize-'));
+  try {
+    const configPath = join(cwd, 'wrangler.json');
+    writeFileSync(configPath, vectorizeAccountConfigText(account), 'utf8');
+    // Read back exactly what wrangler will read: a file whose account is not this
+    // one is a binding that did not happen, and no read is made against it.
+    const written = JSON.parse(readFileSync(configPath, 'utf8')) as { account_id?: unknown };
+    if (written.account_id !== account) {
+      throw new MigrateError(
+        `holo migrate vectors: the Vectorize read\u2019s own config at ${configPath} does not name account ${account}, so no index was read`,
+        MIGRATE_EXIT.couldNotCheck
+      );
+    }
+    return {
+      argv: [...args, '--config', configPath],
+      cwd,
+      configPath,
+      accountId: account,
+      dispose: () => {
+        rmSync(cwd, { recursive: true, force: true });
+      },
+    };
+  } catch (error) {
+    rmSync(cwd, { recursive: true, force: true });
+    throw error;
+  }
+}
+
+/**
+ * One child, already bound to one account's config: argv, cwd and environment.
+ *
+ * The account arrives inside the plan rather than being read from the process: a
  * read that took it from `process.env` would silently follow the shell's login
  * while the report named this run's index.
  */
-function runWrangler(
-  args: readonly string[],
-  accountId: string
+function spawnWrangler(
+  plan: VectorizeReadPlan
 ): Promise<{ code: number; stdout: string; stderr: string }> {
   return new Promise((finish) => {
-    const child = spawn(WRANGLER_BIN, [...args], {
-      cwd: ARCHIVE_DIR,
-      env: vectorizeReadEnv(accountId),
+    const child = spawn(WRANGLER_BIN, [...plan.argv], {
+      cwd: plan.cwd,
+      env: vectorizeReadEnv(plan.accountId),
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     let stdout = '';
@@ -516,7 +610,7 @@ function runWrangler(
       finish({ code, stdout, stderr });
     };
     const timer = setTimeout(() => {
-      stderr += `\n[vectorize] wrangler ${args.join(' ')} did not finish in ${String(WRANGLER_TIMEOUT_MS)}ms`;
+      stderr += `\n[vectorize] wrangler ${plan.argv.join(' ')} did not finish in ${String(WRANGLER_TIMEOUT_MS)}ms`;
       try {
         child.kill('SIGKILL');
       } catch {
@@ -540,6 +634,25 @@ function runWrangler(
       done(code ?? -1);
     });
   });
+}
+
+/**
+ * One wrangler call under one account, in a scratch directory removed afterwards.
+ *
+ * The directory is removed in a `finally` once the child has closed, so a read
+ * that fails — a refused credential, a missing index, a killed child — leaves no
+ * config behind, and neither does one that succeeds.
+ */
+async function runWrangler(
+  args: readonly string[],
+  accountId: string
+): Promise<{ code: number; stdout: string; stderr: string }> {
+  const plan = vectorizeReadPlan(accountId, args);
+  try {
+    return await spawnWrangler(plan);
+  } finally {
+    plan.dispose();
+  }
 }
 
 /**
@@ -608,10 +721,15 @@ export async function readVectorizeState(
  * The listing pages at 1,000 ids per call, so it keeps `collectVectorIds`' paging
  * and retry policy — what changes is only which account each child runs under.
  * `api.listVectorIds` is deliberately NOT used here: that client's wrangler path
- * builds its own environment, which is how a private override could list one
- * account's index while the report named another's.
+ * builds its own environment and its own working directory, which is how a private
+ * override could list one account's index while the report named another's. Every
+ * page is spawned by `runWrangler`, so every page is bound to this account's own
+ * `--config` in its own scratch directory.
  */
-async function listVectorIdsOn(indexName: string, accountId: string): Promise<string[]> {
+export async function listVectorIdsForAccount(
+  indexName: string,
+  accountId: string
+): Promise<string[]> {
   return await collectVectorIds(indexName, async (args) =>
     runWranglerWithRetry(args, (argv) => runWrangler(argv, accountId))
   );
@@ -1387,15 +1505,16 @@ export async function verifyVectorCompleteness(
   // being replaced by "the ids match".
   //
   // Both reads are bound to `target.accountId` HERE, because both are subprocess
-  // calls: the counters through `readVectorizeState`'s child environment and the
-  // listing through `listVectorIdsOn`. Passing `api.listVectorIds` instead would
-  // page the index from whatever account that client's own wrangler path
-  // resolved — the same index name in a different account answers a different
-  // listing, which is precisely the confusion F-013 recorded.
+  // calls: each child runs in its own scratch directory with an explicit `--config`
+  // naming only that account, and its environment names the same account. Passing
+  // `api.listVectorIds` instead would page the index from whatever account that
+  // client's own wrangler path resolved — the same index name in a different
+  // account answers a different listing, which is precisely the confusion F-013
+  // recorded and the config preference F-016 found still live.
   const poll = await waitForVectorizeSettled(target.indexName, {
     minVectorCount: passageIds.length,
     read: (indexName: string) => readVectorizeState(indexName, target.accountId),
-    readIds: (indexName: string) => listVectorIdsOn(indexName, target.accountId),
+    readIds: (indexName: string) => listVectorIdsForAccount(indexName, target.accountId),
     ...(options.settleBudgetMs === undefined ? {} : { budgetMs: options.settleBudgetMs }),
     ...(options.pollMs === undefined ? {} : { pollMs: options.pollMs }),
     ...(options.now === undefined ? {} : { now: options.now }),
