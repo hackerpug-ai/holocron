@@ -14,11 +14,21 @@
  * - one non-canonical 25-row file, written once, copied fresh per case, so no
  *   input is appended to twice and every original byte can be compared after.
  *
+ * Every file comparison is on raw bytes, never on decoded text: an untouched
+ * copy must be byte-identical, the draft's insertion must be exactly the two
+ * serialized rows between the original prefix and suffix, and the candidate
+ * file must be unchanged after every refusal.
+ *
  * Cases: the plain and `--json` report (three lines / one indented envelope),
  * the plain and `--json` draft (six lines, exactly q26/q27 inserted between the
  * original prefix and suffix, the two outputs byte-identical), the missing
  * `--candidates` refusal, and the unresolved-row refusal after the old side was
- * opened (plain and `--json`: no report, no byte changed).
+ * opened (plain, `--json` and the direct operation: no report, no byte changed).
+ * The post-open refusals name the exact missing title `No Such Fixture
+ * Document` and supply only the two rows the successful draft confirmed, so the
+ * refusal comes from resolving the file's own bad row. Every refusal's exit
+ * status is asserted as the literal `2`, never read back from production's own
+ * constant.
  *
  * Lifecycle is proved on the snapshot's OWN cluster, never the seed's: the
  * direct operation's synchronous `onReport` sees `pg/postmaster.pid` present and
@@ -63,6 +73,9 @@ const REPO_ROOT = resolve(HERE, '../../../../..');
 /** The operator CLI, run exactly as the operator runs it. */
 const HOLO = join(REPO_ROOT, 'bin', 'holo');
 
+/** This candidate checkout's own CLI entry point, pinned against inheritance. */
+const HOLO_ENTRY = join(REPO_ROOT, 'packages', 'platform', 'src', 'cli', 'holo.ts');
+
 const execFileAsync = promisify(execFile);
 
 /** How long one `bin/holo` call may take: a snapshot's cluster start plus queries. */
@@ -78,6 +91,9 @@ const REPORT_LINES = [
 /** The last line every draft report ends with: the owner's approval is the next step. */
 const ASK_OWNER =
   'ask the owner to approve these two rows in ~/known-answers-approval.txt (gate step 21) before the searches run';
+
+/** The exact title the old system does not hold, used by every post-open refusal. */
+const MISSING_TITLE = 'No Such Fixture Document';
 
 /** `e2eUuid('b', n)` — the fixture corpus's own document id for document n. */
 function fixtureDocumentId(n: number): string {
@@ -172,6 +188,17 @@ function fileBytes(rows: readonly KnownAnswerEntry[]): string {
   return `[${serialized.join(',\n')}\n]  \n`;
 }
 
+/** A file's bytes exactly as they sit on disk, never decoded. */
+function bytesOf(path: string): Buffer {
+  return readFileSync(path);
+}
+
+/** `actual` must equal `expected` byte for byte. */
+function expectSameBytes(actual: Buffer, expected: Buffer, context: string): void {
+  expect(actual.length, `${context}: byte length`).toBe(expected.length);
+  expect(Buffer.compare(actual, expected), `${context}: bytes must be identical`).toBe(0);
+}
+
 /** One `bin/holo` call: exit code and both streams exactly as they came back. */
 type HoloRun = {
   readonly status: number;
@@ -225,15 +252,42 @@ describe('CLEAN-MIGR-02-CLI-REPLAY', () => {
   let world: FixtureWorld | null = null;
   let entries: KnownAnswerEntry[] = [];
   let originalBytes = '';
+  /** The same input as raw bytes: every untouched-copy check compares these. */
+  let originalBuffer: Buffer = Buffer.alloc(0);
 
   /** The snapshot's own data directory — the only cluster these checks ask about. */
   function snapshotPgDir(): string {
     return join(snapshotDir, 'pg');
   }
 
-  /** The isolated HOME every CLI call and every direct call uses. */
+  /**
+   * The isolated HOME every CLI call uses — and this candidate checkout's own
+   * CLI. An inherited `HOLO_CLI` could otherwise point `bin/holo` at another
+   * checkout (`bin/holo:11`), and an inherited `HOLO_PRIMARY_ROOT` could borrow
+   * that checkout's node_modules; both are dropped. Every other variable,
+   * including the fleet settings, is kept.
+   */
   function cliEnv(): NodeJS.ProcessEnv {
-    return { ...process.env, HOME: homeDir };
+    const inherited: NodeJS.ProcessEnv = { ...process.env };
+    delete inherited.HOLO_CLI;
+    delete inherited.HOLO_PRIMARY_ROOT;
+    return { ...inherited, HOME: homeDir, HOLO_CLI: HOLO_ENTRY };
+  }
+
+  /**
+   * Run `body` with this run's isolated HOME in the test process itself, then
+   * put back exactly what was there — even when `body` throws. Every direct
+   * operation call runs inside this, not only the CLI subprocesses.
+   */
+  async function withIsolatedHome<T>(body: () => Promise<T>): Promise<T> {
+    const previous = process.env.HOME;
+    process.env.HOME = homeDir;
+    try {
+      return await body();
+    } finally {
+      if (previous === undefined) delete process.env.HOME;
+      else process.env.HOME = previous;
+    }
   }
 
   /** The snapshot's cluster must be gone: no postmaster file, `pg_ctl status` 3. */
@@ -271,6 +325,7 @@ describe('CLEAN-MIGR-02-CLI-REPLAY', () => {
 
     entries = build25RowFile(docs);
     originalBytes = fileBytes(entries);
+    originalBuffer = Buffer.from(originalBytes, 'utf8');
 
     // The snapshot is disposable BY CONSTRUCTION: a fresh directory inside this
     // run's own temp root, taken from the fixture's URL and blob root. The
@@ -330,6 +385,7 @@ describe('CLEAN-MIGR-02-CLI-REPLAY', () => {
     const candidatesPath = join(runDir, 'candidates.json');
     const candidateBytes = `${JSON.stringify(DRAFT_POOL)}\n`;
     writeFileSync(candidatesPath, candidateBytes, 'utf8');
+    const candidateBuffer = Buffer.from(candidateBytes, 'utf8');
 
     // ── Plain report: three exact lines, exit 0, input untouched ──────────
     const reportPlainFile = join(runDir, 'searches-report-plain.json');
@@ -338,7 +394,7 @@ describe('CLEAN-MIGR-02-CLI-REPLAY', () => {
     expect(reportPlain.status).toBe(MIGRATE_EXIT.ok);
     expect(reportPlain.stderr).toBe('');
     expect(reportPlain.stdout).toBe(`${REPORT_LINES.join('\n')}\n`);
-    expect(readFileSync(reportPlainFile, 'utf8')).toBe(originalBytes);
+    expectSameBytes(bytesOf(reportPlainFile), originalBuffer, 'after the plain report');
     expectClusterStopped('after the plain report');
 
     // ── JSON report: the same lines in the one indented envelope ──────────
@@ -351,7 +407,7 @@ describe('CLEAN-MIGR-02-CLI-REPLAY', () => {
     expect(reportJson.stdout).toBe(
       `${JSON.stringify({ lines: [...REPORT_LINES], exit_code: 0 }, null, 2)}\n`
     );
-    expect(readFileSync(reportJsonFile, 'utf8')).toBe(originalBytes);
+    expectSameBytes(bytesOf(reportJsonFile), originalBuffer, 'after the JSON report');
     expectClusterStopped('after the JSON report');
 
     // ── Plain draft: q26/q27 inserted between the original prefix/suffix ──
@@ -395,13 +451,17 @@ describe('CLEAN-MIGR-02-CLI-REPLAY', () => {
     // Exactly the two serialized rows, after the original prefix and before the
     // original suffix: every other byte the operator wrote survives.
     const closeAt = originalBytes.lastIndexOf(']');
-    const prefix = originalBytes.slice(0, closeAt);
-    const suffix = originalBytes.slice(closeAt);
+    const prefixBuffer = Buffer.from(originalBytes.slice(0, closeAt), 'utf8');
+    const suffixBuffer = Buffer.from(originalBytes.slice(closeAt), 'utf8');
     const inserted = [q26, q27]
       .map((row) => JSON.stringify({ query: row.query, document: row.document }))
       .join(', ');
-    const expectedDraftBytes = `${prefix}, ${inserted}${suffix}`;
-    expect(readFileSync(draftPlainFile, 'utf8')).toBe(expectedDraftBytes);
+    const expectedDraftBuffer = Buffer.concat([
+      prefixBuffer,
+      Buffer.from(`, ${inserted}`, 'utf8'),
+      suffixBuffer,
+    ]);
+    expectSameBytes(bytesOf(draftPlainFile), expectedDraftBuffer, 'after the plain draft');
     expectClusterStopped('after the plain draft');
 
     // ── JSON draft: same lines, same file bytes, candidate file untouched ──
@@ -417,125 +477,166 @@ describe('CLEAN-MIGR-02-CLI-REPLAY', () => {
     expect(draftJson.stdout).toBe(
       `${JSON.stringify({ lines: draftLines, exit_code: 0 }, null, 2)}\n`
     );
-    expect(readFileSync(draftJsonFile, 'utf8')).toBe(expectedDraftBytes);
-    expect(readFileSync(draftJsonFile, 'utf8')).toBe(readFileSync(draftPlainFile, 'utf8'));
-    expect(readFileSync(candidatesPath, 'utf8')).toBe(candidateBytes);
+    expectSameBytes(bytesOf(draftJsonFile), expectedDraftBuffer, 'after the JSON draft');
+    expectSameBytes(bytesOf(draftJsonFile), bytesOf(draftPlainFile), 'plain and JSON drafts');
+    expectSameBytes(bytesOf(candidatesPath), candidateBuffer, 'after the two drafts');
     expectClusterStopped('after the JSON draft');
+
+    // The two rows the successful draft confirmed — and nothing else. Every
+    // post-open refusal supplies exactly these two, so the refusal can only come
+    // from resolving the file's own bad row.
+    const confirmedCandidatesPath = join(runDir, 'candidates-confirmed.json');
+    const confirmedBytes = `${JSON.stringify([
+      { query: q26.query, document: q26.document },
+      { query: q27.query, document: q27.document },
+    ])}\n`;
+    writeFileSync(confirmedCandidatesPath, confirmedBytes, 'utf8');
+    const confirmedBuffer = Buffer.from(confirmedBytes, 'utf8');
 
     // ── Refusal: --draft without --candidates, before any other flag ──────
     const noCandidates = await runHolo(['migrate', 'search-rows', '--draft'], cliEnv());
-    expect(noCandidates.status).toBe(MIGRATE_EXIT.refused);
+    expect(noCandidates.status).toBe(2);
     expect(noCandidates.stdout).toBe('');
     expect(noCandidates.stderr).toBe(
       'holo migrate: --draft requires --candidates <file> naming the planner-drafted queries and documents — no row was written.\n'
     );
+    expectSameBytes(
+      bytesOf(confirmedCandidatesPath),
+      confirmedBuffer,
+      'after the missing-candidates refusal'
+    );
+    expect(existsSync(approvalPath), 'the missing-candidates refusal wrote an approval').toBe(
+      false
+    );
 
     // ── Refusal: one row names a document the old system does not have ────
-    // Both retrievable candidates are supplied, so the old side really opens and
-    // the refusal has to come from resolving the file's rows after that.
-    const missingDocument = '00000000-0000-4000-8000-00000000dead';
+    // The exact missing title, and only the two confirmed candidates: both are
+    // retrievable, so the old side really opens and the refusal has to come from
+    // resolving the file's rows after that.
     const unresolvedEntries = entries.map((entry, index) =>
-      index === 0 ? { ...entry, document: missingDocument } : entry
+      index === 0 ? { ...entry, document: MISSING_TITLE } : entry
     );
     const unresolvedBytes = fileBytes(unresolvedEntries);
-    const unresolvedRefusal = `holo migrate: q01 names document ${missingDocument}, which the old system does not have — refusing to report meaning-alone rows by guess\n`;
+    const unresolvedBuffer = Buffer.from(unresolvedBytes, 'utf8');
+    const unresolvedRefusal = `holo migrate: q01 names document ${MISSING_TITLE}, which the old system does not have — refusing to report meaning-alone rows by guess\n`;
     for (const mode of ['plain', 'json'] as const) {
       const file = join(runDir, `searches-unresolved-${mode}.json`);
       writeFileSync(file, unresolvedBytes, 'utf8');
-      const args = [...searchRowsArgs(file), '--draft', '--candidates', candidatesPath];
+      const args = [...searchRowsArgs(file), '--draft', '--candidates', confirmedCandidatesPath];
       if (mode === 'json') args.push('--json');
       const refused = await runHolo(args, cliEnv());
-      expect(refused.status).toBe(MIGRATE_EXIT.refused);
+      expect(refused.status).toBe(2);
       expect(refused.stdout).toBe('');
       expect(refused.stderr).toBe(unresolvedRefusal);
-      expect(readFileSync(file, 'utf8')).toBe(unresolvedBytes);
+      expectSameBytes(bytesOf(file), unresolvedBuffer, `after the unresolved refusal (${mode})`);
+      expectSameBytes(
+        bytesOf(confirmedCandidatesPath),
+        confirmedBuffer,
+        `the unresolved refusal changed the candidates (${mode})`
+      );
+      expect(existsSync(approvalPath), `the unresolved refusal wrote an approval (${mode})`).toBe(
+        false
+      );
       expectClusterStopped(`after the unresolved-row refusal (${mode})`);
     }
-
-    // No case may leave an approval record behind, in this run's HOME.
-    expect(existsSync(approvalPath)).toBe(false);
 
     // ── Lifecycle: the cluster is live at onReport, gone on return ────────
     const directReportFile = join(runDir, 'searches-direct-report.json');
     writeFileSync(directReportFile, originalBytes, 'utf8');
     const observed: Array<{ running: boolean; pidPresent: boolean; lines: readonly string[] }> = [];
-    const returned = await withSearchRowsReport(
-      {
-        snapshot: snapshotDir,
-        searchesFile: directReportFile,
-        candidatesFile: null,
-        approvalPath,
-        approvalDisplayPath: displayPath,
-      },
-      (report) => {
-        observed.push({
-          running: pgStatus(snapshotPgDir()) === 0,
-          pidPresent: existsSync(join(snapshotPgDir(), 'postmaster.pid')),
-          lines: report.lines,
-        });
-        return 9;
-      }
+    const returned = await withIsolatedHome(() =>
+      withSearchRowsReport(
+        {
+          snapshot: snapshotDir,
+          searchesFile: directReportFile,
+          candidatesFile: null,
+          approvalPath,
+          approvalDisplayPath: displayPath,
+        },
+        (report) => {
+          observed.push({
+            running: pgStatus(snapshotPgDir()) === 0,
+            pidPresent: existsSync(join(snapshotPgDir(), 'postmaster.pid')),
+            lines: report.lines,
+          });
+          return 9;
+        }
+      )
     );
     expect(returned).toBe(9);
     expect(observed).toHaveLength(1);
     expect(observed[0]?.running).toBe(true);
     expect(observed[0]?.pidPresent).toBe(true);
     expect(observed[0]?.lines).toEqual([...REPORT_LINES]);
-    expect(readFileSync(directReportFile, 'utf8')).toBe(originalBytes);
+    expectSameBytes(bytesOf(directReportFile), originalBuffer, 'after the direct report');
     expectClusterStopped('after the direct operation returned');
 
     // A consumer that throws: the error propagates and the close still runs.
     const throwingFile = join(runDir, 'searches-direct-throw.json');
     writeFileSync(throwingFile, originalBytes, 'utf8');
     const sentinel = new Error('the consumer refused to print');
-    const thrown = await withSearchRowsReport(
-      {
-        snapshot: snapshotDir,
-        searchesFile: throwingFile,
-        candidatesFile: null,
-        approvalPath,
-        approvalDisplayPath: displayPath,
-      },
-      () => {
-        throw sentinel;
-      }
-    ).then(
-      () => null,
-      (error: unknown) => error
+    const thrown = await withIsolatedHome(() =>
+      withSearchRowsReport(
+        {
+          snapshot: snapshotDir,
+          searchesFile: throwingFile,
+          candidatesFile: null,
+          approvalPath,
+          approvalDisplayPath: displayPath,
+        },
+        () => {
+          throw sentinel;
+        }
+      ).then(
+        () => null,
+        (error: unknown) => error
+      )
     );
     expect(thrown).toBe(sentinel);
-    expect(readFileSync(throwingFile, 'utf8')).toBe(originalBytes);
+    expectSameBytes(bytesOf(throwingFile), originalBuffer, 'after a consumer that threw');
     expectClusterStopped('after a consumer that threw');
 
-    // The unresolved-row refusal through the operation itself: no report, no
-    // changed bytes, and the same cluster already stopped.
+    // The unresolved-row refusal through the operation itself: the exact missing
+    // title, the two confirmed candidates, no report, no changed bytes, and the
+    // same cluster already stopped.
     const directUnresolvedFile = join(runDir, 'searches-direct-unresolved.json');
     writeFileSync(directUnresolvedFile, unresolvedBytes, 'utf8');
     let consumerCalls = 0;
-    const refusal = await withSearchRowsReport(
-      {
-        snapshot: snapshotDir,
-        searchesFile: directUnresolvedFile,
-        candidatesFile: candidatesPath,
-        approvalPath,
-        approvalDisplayPath: displayPath,
-      },
-      () => {
-        consumerCalls += 1;
-        return MIGRATE_EXIT.ok;
-      }
-    ).then(
-      () => null,
-      (error: unknown) => error
+    const refusal = await withIsolatedHome(() =>
+      withSearchRowsReport(
+        {
+          snapshot: snapshotDir,
+          searchesFile: directUnresolvedFile,
+          candidatesFile: confirmedCandidatesPath,
+          approvalPath,
+          approvalDisplayPath: displayPath,
+        },
+        () => {
+          consumerCalls += 1;
+          return MIGRATE_EXIT.ok;
+        }
+      ).then(
+        () => null,
+        (error: unknown) => error
+      )
     );
     expect(refusal).toBeInstanceOf(MigrateError);
-    expect((refusal as MigrateError).exitCode).toBe(MIGRATE_EXIT.refused);
+    expect((refusal as MigrateError).exitCode).toBe(2);
     expect((refusal as MigrateError).message).toBe(
-      `q01 names document ${missingDocument}, which the old system does not have — refusing to report meaning-alone rows by guess`
+      `q01 names document ${MISSING_TITLE}, which the old system does not have — refusing to report meaning-alone rows by guess`
     );
     expect(consumerCalls).toBe(0);
-    expect(readFileSync(directUnresolvedFile, 'utf8')).toBe(unresolvedBytes);
+    expectSameBytes(
+      bytesOf(directUnresolvedFile),
+      unresolvedBuffer,
+      'after the direct unresolved refusal'
+    );
+    expectSameBytes(
+      bytesOf(confirmedCandidatesPath),
+      confirmedBuffer,
+      'the direct unresolved refusal changed the candidates'
+    );
+    expect(existsSync(approvalPath), 'the direct refusal wrote an approval').toBe(false);
     expectClusterStopped('after the direct unresolved-row refusal');
-    expect(existsSync(approvalPath)).toBe(false);
   });
 });

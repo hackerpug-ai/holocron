@@ -9,6 +9,12 @@
  * resolution, draft, approval and append live in `search-rows.ts`; the CLI keeps
  * its grammar, its output and its exit mapping.
  *
+ * Structure is read from the TypeScript syntax tree, never from text offsets or
+ * brace shapes: runtime dependency edges come from import/re-export declarations,
+ * and every call check is a `ts.CallExpression` inside the named function. A
+ * harmless rename of a local or a reformat therefore cannot break these checks,
+ * and a call-shaped string inside a comment cannot satisfy them.
+ *
  * The blank-query case is a real call through `rankOldSystemQuery` with real
  * lazy postgres.js/Drizzle handles: `rrfHybridDocumentSearch` returns before it
  * embeds or runs SQL for a whitespace-only query, so no service is touched. The
@@ -38,76 +44,6 @@ const REPO_ROOT = resolve(HERE, '../../../..');
 const KNOWN_ANSWERS = join(REPO_ROOT, 'packages', 'platform', 'src', 'migrate', 'known-answers.ts');
 const SEARCH_ROWS = join(REPO_ROOT, 'packages', 'platform', 'src', 'migrate', 'search-rows.ts');
 const MIGRATE_CLI = join(REPO_ROOT, 'packages', 'platform', 'src', 'cli', 'commands', 'migrate.ts');
-
-/**
- * The source with its comments removed, so a doc comment that mentions
- * `rrfHybridDocumentSearch` or `withSearchRowsReport` cannot satisfy a check
- * about what the code actually does. String and template contents survive.
- */
-function withoutComments(text: string): string {
-  let out = '';
-  let index = 0;
-  type State = 'code' | 'line' | 'block' | 'single' | 'double' | 'template';
-  let state: State = 'code';
-  while (index < text.length) {
-    const character = text[index] as string;
-    const next = text[index + 1];
-    if (state === 'code') {
-      if (character === '/' && next === '/') {
-        state = 'line';
-        index += 2;
-        continue;
-      }
-      if (character === '/' && next === '*') {
-        state = 'block';
-        index += 2;
-        continue;
-      }
-      if (character === "'") state = 'single';
-      else if (character === '"') state = 'double';
-      else if (character === '`') state = 'template';
-      out += character;
-      index += 1;
-      continue;
-    }
-    if (state === 'line') {
-      if (character === '\n') {
-        state = 'code';
-        out += character;
-      }
-      index += 1;
-      continue;
-    }
-    if (state === 'block') {
-      if (character === '*' && next === '/') {
-        state = 'code';
-        index += 2;
-        continue;
-      }
-      if (character === '\n') out += character;
-      index += 1;
-      continue;
-    }
-    out += character;
-    if (character === '\\') {
-      const escaped = text[index + 1];
-      if (escaped !== undefined) {
-        out += escaped;
-        index += 2;
-        continue;
-      }
-    }
-    if (
-      (state === 'single' && character === "'") ||
-      (state === 'double' && character === '"') ||
-      (state === 'template' && character === '`')
-    ) {
-      state = 'code';
-    }
-    index += 1;
-  }
-  return out;
-}
 
 /**
  * One runtime module dependency: an `import`, a re-export, or a dynamic
@@ -219,33 +155,136 @@ function runtimeEdgesOf(filePath: string): RuntimeEdge[] {
   return runtimeEdges(readFileSync(filePath, 'utf8'), filePath);
 }
 
-/** One top-level function's text, from its declaration to its own closing brace. */
-function functionBlock(code: string, name: string): string {
-  const start = code.search(new RegExp(`(?:async\\s+)?function\\s+${name}\\s*(?:<[^(]*>\\s*)?\\(`));
-  if (start === -1) throw new Error(`the module declares no function ${name}`);
-  const end = code.indexOf('\n}\n', start);
-  if (end === -1) throw new Error(`function ${name} has no top-level closing brace`);
-  return code.slice(start, end + '\n}\n'.length);
-}
+/** One real module of this checkout, held as a syntax tree. */
+type ParsedModule = {
+  readonly file: string;
+  readonly source: ts.SourceFile;
+};
 
-/** How many times `needle` occurs in `code`. */
-function occurrences(code: string, needle: string): number {
-  let count = 0;
-  let at = code.indexOf(needle);
-  while (at !== -1) {
-    count += 1;
-    at = code.indexOf(needle, at + needle.length);
-  }
-  return count;
-}
-
-/** The real modules, read from this checkout with comments removed. */
-function modules(): { known: string; rows: string; cli: string } {
+/** Parse one real module: comments and formatting stop mattering below. */
+function parseModule(filePath: string): ParsedModule {
   return {
-    known: withoutComments(readFileSync(KNOWN_ANSWERS, 'utf8')),
-    rows: withoutComments(readFileSync(SEARCH_ROWS, 'utf8')),
-    cli: withoutComments(readFileSync(MIGRATE_CLI, 'utf8')),
+    file: filePath,
+    source: ts.createSourceFile(
+      filePath,
+      readFileSync(filePath, 'utf8'),
+      ts.ScriptTarget.Latest,
+      true,
+      ts.ScriptKind.TS
+    ),
   };
+}
+
+/** The one top-level `function` declaration the module gives `name`. */
+function functionDeclaration(module: ParsedModule, name: string): ts.FunctionDeclaration {
+  const declarations = module.source.statements.filter(
+    (statement): statement is ts.FunctionDeclaration =>
+      ts.isFunctionDeclaration(statement) && statement.name?.text === name
+  );
+  const [declaration] = declarations;
+  if (declaration === undefined || declarations.length !== 1) {
+    throw new Error(
+      `${module.file} declares ${declarations.length} top-level functions named ${name}; expected exactly 1`
+    );
+  }
+  return declaration;
+}
+
+/** The name a call is written with: `foo`, `side.close`, or `a.b.c`. */
+function calleeName(expression: ts.Expression): string | null {
+  if (ts.isIdentifier(expression)) return expression.text;
+  if (ts.isPropertyAccessExpression(expression)) {
+    const owner = calleeName(expression.expression);
+    return owner === null ? expression.name.text : `${owner}.${expression.name.text}`;
+  }
+  return null;
+}
+
+/** One call expression: what it calls and where it starts. */
+type CallSite = { readonly name: string; readonly at: number };
+
+/** Every call expression inside `node`, in source order. */
+function callsIn(node: ts.Node): CallSite[] {
+  const calls: CallSite[] = [];
+  const visit = (child: ts.Node): void => {
+    if (ts.isCallExpression(child)) {
+      const name = calleeName(child.expression);
+      if (name !== null) calls.push({ name, at: child.getStart() });
+    }
+    ts.forEachChild(child, visit);
+  };
+  visit(node);
+  return calls;
+}
+
+/** The names one top-level function's body calls, in source order. */
+function callNamesIn(module: ParsedModule, functionName: string): string[] {
+  return callsIn(functionDeclaration(module, functionName)).map((call) => call.name);
+}
+
+/** How many calls named `name` the module makes anywhere. */
+function callCount(module: ParsedModule, name: string): number {
+  return callsIn(module.source).filter((call) => call.name === name).length;
+}
+
+/** How many calls named `name` one function's body makes. */
+function callCountIn(module: ParsedModule, functionName: string, name: string): number {
+  const calls = callsIn(functionDeclaration(module, functionName));
+  return calls.filter((call) => call.name === name).length;
+}
+
+/** Where one function's body first calls `name`; throws when it never does. */
+function firstCallAt(module: ParsedModule, functionName: string, name: string): number {
+  const calls = callsIn(functionDeclaration(module, functionName)).filter(
+    (call) => call.name === name
+  );
+  const [first] = calls;
+  if (first === undefined) throw new Error(`${functionName} never calls ${name}`);
+  return first.at;
+}
+
+/** Every string literal written inside `node`. */
+function stringLiteralsIn(node: ts.Node): string[] {
+  const literals: string[] = [];
+  const visit = (child: ts.Node): void => {
+    if (ts.isStringLiteral(child)) literals.push(child.text);
+    ts.forEachChild(child, visit);
+  };
+  visit(node);
+  return literals;
+}
+
+/** Every property name written in an object literal inside `node`. */
+function objectPropertyNamesIn(node: ts.Node): string[] {
+  const names: string[] = [];
+  const visit = (child: ts.Node): void => {
+    if (ts.isPropertyAssignment(child)) {
+      const { name } = child;
+      if (ts.isIdentifier(name) || ts.isStringLiteral(name)) names.push(name.text);
+    }
+    ts.forEachChild(child, visit);
+  };
+  visit(node);
+  return names;
+}
+
+/** True when the module wires a subcommand's `run` to the named function. */
+function registersRun(module: ParsedModule, functionName: string): boolean {
+  let found = false;
+  const visit = (child: ts.Node): void => {
+    if (
+      ts.isPropertyAssignment(child) &&
+      ts.isIdentifier(child.name) &&
+      child.name.text === 'run' &&
+      ts.isIdentifier(child.initializer) &&
+      child.initializer.text === functionName
+    ) {
+      found = true;
+    }
+    ts.forEachChild(child, visit);
+  };
+  visit(module.source);
+  return found;
 }
 
 /** One `bin/holo` call as the operator makes it: exit code and both streams. */
@@ -289,29 +328,20 @@ describe('old-side ranking is shared by parity and drafting', () => {
   });
 
   it('owns the one migration-specific ranking call and wires both callers to it', () => {
-    const { known, rows } = modules();
+    const known = parseModule(KNOWN_ANSWERS);
+    const rows = parseModule(SEARCH_ROWS);
 
     // One ranking call across the two modules, owned by known-answers.ts.
-    expect(occurrences(known, 'rrfHybridDocumentSearch(')).toBe(1);
-    expect(functionBlock(known, 'rankOldSystemQuery')).toContain('rrfHybridDocumentSearch(');
-    expect(rows).not.toContain('rrfHybridDocumentSearch');
-    expect(rows).not.toContain('fleetEmbed');
-    expect(rows).not.toContain('../search/rrf.ts');
-    expect(rows).not.toContain('../inference/embed.ts');
+    expect(callCount(known, 'rrfHybridDocumentSearch')).toBe(1);
+    expect(callCountIn(known, 'rankOldSystemQuery', 'rrfHybridDocumentSearch')).toBe(1);
+    expect(callCount(rows, 'rrfHybridDocumentSearch')).toBe(0);
+    expect(callCount(rows, 'fleetEmbed')).toBe(0);
 
-    // Parity reads the first id and the unfiltered row count from the shared rank.
-    const parity = functionBlock(known, 'runOldAnswers');
-    expect(parity).toContain('rankOldSystemQuery(');
-    expect(parity).not.toContain('rrfHybridDocumentSearch(');
-    expect(parity).toContain('ranked[0]');
-    expect(parity).toContain('ranked.length');
-
-    // Drafting asks whether the known document is anywhere in the first ten.
-    const drafting = functionBlock(rows, 'draftMeaningAloneRows');
-    expect(drafting).toContain('rankOldSystemQuery(');
-    expect(drafting).not.toContain('rrfHybridDocumentSearch(');
-    expect(drafting).toContain('rankedIds.includes(');
-    expect(drafting).toContain('KNOWN_ANSWER_DEPTH');
+    // Both production callers go through the shared rank; neither re-ranks.
+    expect(callNamesIn(known, 'runOldAnswers')).toContain('rankOldSystemQuery');
+    expect(callNamesIn(known, 'runOldAnswers')).not.toContain('rrfHybridDocumentSearch');
+    expect(callNamesIn(rows, 'draftMeaningAloneRows')).toContain('rankOldSystemQuery');
+    expect(callNamesIn(rows, 'draftMeaningAloneRows')).not.toContain('rrfHybridDocumentSearch');
   });
 
   it('keeps the value dependency one way: search-rows -> known-answers', () => {
@@ -491,31 +521,47 @@ describe('search-rows delegates after parsing and refuses bad input before openi
   });
 
   it('leaves grammar, output and exit mapping in the CLI and the operation in search-rows', () => {
-    const { cli, rows } = modules();
-    const handler = functionBlock(cli, 'runSearchRows');
+    const cli = parseModule(MIGRATE_CLI);
+    const rows = parseModule(SEARCH_ROWS);
 
-    // Delegation: the handler calls the exported operation.
-    expect(handler).toContain('withSearchRowsReport(');
-    // The snapshot/query/draft/append sequence is no longer in the CLI.
-    expect(handler).not.toContain('openOldSide(');
-    expect(handler).not.toContain('draftMeaningAloneRows(');
-    expect(handler).not.toContain('appendDraftedRows(');
-    expect(handler).not.toContain('reportSearchRows(');
-    expect(handler).not.toContain('side.sql');
-    expect(handler).not.toContain('from public.documents');
-    // The CLI grammar, output shape and exit mapping stay here.
-    expect(handler).toContain('--draft requires --candidates <file>');
-    expect(handler).toContain('exit_code');
-    expect(cli).toContain('run: runSearchRows');
+    // Delegation: the handler calls the exported operation, and none of the
+    // steps the operation now owns.
+    expect(callNamesIn(cli, 'runSearchRows')).toContain('withSearchRowsReport');
+    for (const moved of [
+      'openOldSide',
+      'draftMeaningAloneRows',
+      'appendDraftedRows',
+      'reportSearchRows',
+    ]) {
+      expect(callNamesIn(cli, 'runSearchRows')).not.toContain(moved);
+    }
 
-    // The operation owns both file reads, the snapshot, the report and the
-    // close; the consumer is called inside try, before close runs in finally.
-    const operation = functionBlock(rows, 'withSearchRowsReport');
-    expect(operation).toContain('readKnownAnswerFile(request.searchesFile)');
-    expect(operation).toContain('readKnownAnswerFile(request.candidatesFile)');
-    expect(operation).toContain('openOldSide(request.snapshot)');
-    expect(operation).toContain('await side.close()');
-    expect(operation).toContain('onReport(');
-    expect(operation.indexOf('onReport(')).toBeLessThan(operation.indexOf('await side.close()'));
+    // The CLI keeps its own grammar sentence and its JSON wire shape.
+    const handler = functionDeclaration(cli, 'runSearchRows');
+    expect(stringLiteralsIn(handler)).toContain(
+      '--draft requires --candidates <file> naming the planner-drafted queries and documents — no row was written.'
+    );
+    expect(objectPropertyNamesIn(handler)).toContain('exit_code');
+    expect(registersRun(cli, 'runSearchRows')).toBe(true);
+
+    // The operation owns both file reads, the snapshot, the draft, the append
+    // and the close; it reports before the append and closes last.
+    const operationCalls = callNamesIn(rows, 'withSearchRowsReport');
+    expect(operationCalls.filter((name) => name === 'readKnownAnswerFile')).toHaveLength(2);
+    expect(operationCalls).toContain('openOldSide');
+    expect(operationCalls).toContain('draftMeaningAloneRows');
+    expect(operationCalls).toContain('reportSearchRows');
+    expect(operationCalls).toContain('appendDraftedRows');
+    expect(operationCalls).toContain('onReport');
+    expect(operationCalls).toContain('side.close');
+    expect(firstCallAt(rows, 'withSearchRowsReport', 'reportSearchRows')).toBeLessThan(
+      firstCallAt(rows, 'withSearchRowsReport', 'appendDraftedRows')
+    );
+    expect(firstCallAt(rows, 'withSearchRowsReport', 'appendDraftedRows')).toBeLessThan(
+      firstCallAt(rows, 'withSearchRowsReport', 'onReport')
+    );
+    expect(firstCallAt(rows, 'withSearchRowsReport', 'onReport')).toBeLessThan(
+      firstCallAt(rows, 'withSearchRowsReport', 'side.close')
+    );
   });
 });
