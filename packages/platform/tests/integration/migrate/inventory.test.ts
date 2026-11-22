@@ -135,6 +135,7 @@ function candidateCliEnv(overrides: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv {
     if (/^PG[A-Z]/.test(name)) delete env[name];
   }
   env.HOLO_CLI = HOLO_TS;
+  registerCredentialValues({ ...env });
   return env;
 }
 
@@ -158,64 +159,21 @@ const FIXTURE_TOKENS: readonly string[] = SHARE_LINKS_FIXTURE_DOCUMENTS.flatMap(
 /** A variable name that promises its value is a credential. */
 const CREDENTIAL_NAME = /(?:SECRET|PASSWORD|PASSWD|_KEY|API_KEY|TOKEN|CREDENTIAL|AUTH)/i;
 
-/**
- * One protected value and the way it is recognised.
- *
- * `exact: true` — the bytes are distinctive enough that any occurrence is a leak.
- * `exact: false` with a `name` — the value is short or purely numeric (a port, a
- *   flag, a count), so its bare bytes also occur in ordinary reports; it is
- *   protected where it is *named* (a secret-shaped field or a URL parameter)
- *   instead. Nothing is dropped: every nonempty credential is in this set and has
- *   a detector.
- */
-type ProtectedValue = { readonly exact: boolean; readonly name?: string };
+// Keep values in memory only. Never use a minimum length or entropy threshold.
+const PROTECTED_VALUES = new Set<string>();
 
-/**
- * Every nonempty value a credential-named variable carries in `env` — short and
- * numeric ones included. A value is `exact` only when its bytes cannot be
- * ordinary report text; every other value keeps its variable name, which is the
- * context that makes it identifiable.
- */
-function credentialValues(
-  env: NodeJS.ProcessEnv
-): { value: string; exact: boolean; name: string }[] {
-  const found: { value: string; exact: boolean; name: string }[] = [];
-  for (const [name, raw] of Object.entries(env)) {
-    if (typeof raw !== 'string' || raw.length === 0) continue;
-    if (!CREDENTIAL_NAME.test(name)) continue;
-    const distinctive = raw.length >= 12 && !/^(?:true|false|\d+)$/i.test(raw);
-    found.push({ value: raw, exact: distinctive, name });
-  }
-  return found;
-}
-
-/**
- * The protected-value set. It is built from the seed's own definitions and the
- * child's own environment, is never printed, and no refusal echoes a match.
- */
-const PROTECTED_VALUES = new Map<string, ProtectedValue>();
-
-/** Register a value whose bare bytes are themselves a leak. */
 function registerProtectedValues(values: Iterable<string>): void {
-  for (const value of values) {
-    if (value.length === 0) continue;
-    // A value already protected by its own bytes cannot be weakened.
-    if (PROTECTED_VALUES.get(value)?.exact === true) continue;
-    PROTECTED_VALUES.set(value, { exact: true });
-  }
+  for (const value of values) if (value.length > 0) PROTECTED_VALUES.add(value);
 }
 
-/** Register every nonempty credential a child's environment carries. */
 function registerCredentialValues(env: NodeJS.ProcessEnv): void {
-  for (const { value, exact, name } of credentialValues(env)) {
-    const existing = PROTECTED_VALUES.get(value);
-    if (existing?.exact === true) continue;
-    PROTECTED_VALUES.set(value, { exact, name: existing?.name ?? name });
+  for (const [name, value] of Object.entries(env)) {
+    if (value && CREDENTIAL_NAME.test(name)) PROTECTED_VALUES.add(value);
   }
 }
 
 registerProtectedValues([...ORDINARY_TOKENS, ...FIXTURE_TOKENS]);
-registerCredentialValues(candidateCliEnv());
+registerCredentialValues(process.env);
 
 /** A URL that carries a password: the postgres://user@loopback display is allowed. */
 const CREDENTIALED_URL = /[a-z][a-z0-9+.-]*:\/\/[^\s/:@]+:[^\s/@]+@/i;
@@ -239,32 +197,37 @@ function refuseCapture(stage: string, why: string): never {
   throw new CaptureRefusal(`${stage}: ${why}`);
 }
 
-/**
- * True when `value` appears as the value of the variable `name` — `PASSWORD=42`,
- * `"PASSWORD": "42"` or `?PASSWORD=42`. This is how a short or numeric credential
- * is recognised without matching its bare digits inside an ordinary count.
- */
-function namesSecretValue(text: string, name: string, value: string): boolean {
-  const escapeRegExp = (part: string) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  return new RegExp(
-    `(?:^|[^A-Za-z0-9_])${escapeRegExp(name)}["']?\\s*[=:]\\s*["']?${escapeRegExp(value)}(?![A-Za-z0-9_])`,
-    'i'
-  ).test(text);
+/** Only an integer in a count position may coincide with a numeric credential. */
+function withoutCounts(text: string): string {
+  try {
+    JSON.parse(text);
+  } catch {
+    // Only the integer immediately after a human row label is a count.
+    return text.replace(
+      /^([ \t]*(?:documents|sources|passages|attachments|file objects|share tokens)[ \t]+)\d+(?=\s|$)/gm,
+      '$1#'
+    );
+  }
+  return text.replace(
+    /("(?:rows|documents|sources|passages|attachments|file objects|share tokens)"\s*:\s*)\d+(?=\s*[,}])/g,
+    '$1#'
+  );
 }
 
-/**
- * True when one capture carries a protected value or credential material.
- * `share tokens` as a label and the password-free source line are ordinary text.
- */
-function unsafeCapture(text: string): boolean {
+function unsafeCapture(text: string, allowCountSyntax = true): boolean {
   if (PROTECTED_VALUES.size === 0) return true;
-  for (const [value, how] of PROTECTED_VALUES) {
-    if (how.exact && text.includes(value)) return true;
-    if (how.name !== undefined && namesSecretValue(text, how.name, value)) return true;
+  let unlabelled: string | undefined;
+  for (const value of PROTECTED_VALUES) {
+    if (!text.includes(value)) continue;
+    if (!/^\d+$/.test(value)) return true;
+    unlabelled ??= allowCountSyntax ? withoutCounts(text) : text;
+    if (new RegExp(`(?<!\\d)${value}(?!\\d)`).test(unlabelled)) return true;
   }
-  if (CREDENTIALED_URL.test(text)) return true;
-  if (CREDENTIAL_PARAMETER.test(text)) return true;
-  return SECRET_MATERIAL.some((pattern) => pattern.test(text));
+  return (
+    CREDENTIALED_URL.test(text) ||
+    CREDENTIAL_PARAMETER.test(text) ||
+    SECRET_MATERIAL.some((pattern) => pattern.test(text))
+  );
 }
 
 /** Check one complete raw stream in memory, before it is released anywhere. */
@@ -276,39 +239,35 @@ function assertSafeCapture(text: string, stage: string): void {
   }
 }
 
-/** Visit every key and every string value a decoded document carries. */
-function walkDecoded(value: unknown, visit: (text: string) => void): void {
-  if (typeof value === 'string') {
-    visit(value);
-    return;
-  }
-  if (Array.isArray(value)) {
-    for (const entry of value) walkDecoded(entry, visit);
-    return;
-  }
-  if (typeof value === 'object' && value !== null) {
-    for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
-      visit(key);
-      walkDecoded(entry, visit);
+/** Inspect decoded field/value pairs as well as values hidden behind JSON escapes. */
+function assertSafeDecoded(decoded: unknown, stage: string): void {
+  const refuse = () =>
+    refuseCapture(stage, 'refused to release a capture that may disclose a protected value');
+  function walk(value: unknown): void {
+    if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
+      if (unsafeCapture(String(value), false)) refuse();
+    } else if (Array.isArray(value)) {
+      for (const entry of value) walk(entry);
+    } else if (value !== null && typeof value === 'object') {
+      for (const [key, entry] of Object.entries(value)) {
+        if (unsafeCapture(key, false)) refuse();
+        // "share tokens" labels a moving count; it is not a token field.
+        const count =
+          /^(?:rows|documents|sources|passages|attachments|file[ _]objects|share[ _]tokens)$/.test(
+            key
+          );
+        if (count && typeof entry === 'number' && Number.isSafeInteger(entry) && entry >= 0)
+          continue;
+        if (key === 'share_tokens' && typeof entry === 'string' && /^\d+(?:,\d{3})*$/.test(entry))
+          continue;
+        if (CREDENTIAL_NAME.test(key) || /^(?:apiKey|accessKey|bearer|signature|sig)$/i.test(key))
+          refuse();
+        walk(entry);
+      }
     }
   }
-}
-
-/**
- * Check a decoded document as values, not merely as serialized bytes: a protected
- * string that changes representation when it is serialized is still refused here,
- * and so is one that only appears as a key.
- */
-function assertSafeDecoded(decoded: unknown, stage: string): void {
-  if (PROTECTED_VALUES.size === 0)
-    refuseCapture(stage, 'the protected-value set was not collected');
-  let leak = false;
-  walkDecoded(decoded, (text) => {
-    if (!leak && unsafeCapture(text)) leak = true;
-  });
-  if (leak) {
-    refuseCapture(stage, 'refused to release a capture that may disclose a protected value');
-  }
+  if (PROTECTED_VALUES.size === 0) refuse();
+  walk(decoded);
 }
 
 /**
@@ -433,36 +392,28 @@ async function independentMovingCounts(databaseUrl: string): Promise<Record<Movi
   });
 }
 
-/**
- * One inventory run — human and JSON — compared label by label with independent
- * SQL. Every caller gets the same oracle: the registered corpus flow and the
- * local seeded/zero worlds cannot disagree about what "all six counts match"
- * means.
- */
-async function assertSixMovingCounts(
-  databaseUrl: string,
-  blobs: string,
-  label: string
-): Promise<{
-  human: Record<MovingLabel, number>;
-  json: Record<MovingLabel, number>;
-  sql: Record<MovingLabel, number>;
-}> {
+/** Capture each format once. The caller uses these same reads for all assertions. */
+async function readMovingReports(databaseUrl: string, blobs: string, label: string) {
+  const args = ['migrate', 'inventory', '--source', databaseUrl, '--blobs', blobs];
+  const human = acceptInventoryRead(await runHolo(args), label);
+  const json = acceptInventoryJsonRead(await runHolo([...args, '--json']), `${label} --json`);
+  return { human, json };
+}
+
+type MovingReports = Awaited<ReturnType<typeof readMovingReports>>;
+
+function checkHumanCounts(run: CheckedRead, sql: Record<MovingLabel, number>, label: string) {
+  const human = movingCounts(run.stdout);
+  for (const key of MOVING_LABELS) expect(human[key], `${label}: human ${key}`).toBe(sql[key]);
+  return human;
+}
+
+/** Compare supplied captures; this oracle cannot run another CLI. */
+async function assertSixMovingCounts(databaseUrl: string, label: string, reports: MovingReports) {
   const sql = await independentMovingCounts(databaseUrl);
-  const humanRun = acceptInventoryRead(
-    await runHolo(['migrate', 'inventory', '--source', databaseUrl, '--blobs', blobs]),
-    `${label}: inventory`
-  );
-  const human = movingCounts(humanRun.stdout);
-
-  const jsonRun = acceptInventoryJsonRead(
-    await runHolo(['migrate', 'inventory', '--source', databaseUrl, '--blobs', blobs, '--json']),
-    `${label}: inventory --json`
-  );
-  const json = jsonMovingCounts(jsonRun.document);
-
+  const human = checkHumanCounts(reports.human, sql, label);
+  const json = jsonMovingCounts(reports.json.document);
   for (const movingLabel of MOVING_LABELS) {
-    expect(human[movingLabel], `${label}: human ${movingLabel}`).toBe(sql[movingLabel]);
     expect(json[movingLabel], `${label}: json ${movingLabel}`).toBe(sql[movingLabel]);
   }
   return { human, json, sql };
@@ -496,6 +447,7 @@ async function runSetupChild(
   env: NodeJS.ProcessEnv,
   timeout: number
 ): Promise<SetupChild> {
+  registerCredentialValues({ ...env });
   try {
     const result = await execFileAsync(HOLO, [...args], {
       cwd: REPO_ROOT,
@@ -556,6 +508,7 @@ async function runHolo(
   stdout: string;
   stderr: string;
 }> {
+  registerCredentialValues({ ...env });
   try {
     const result = await execFileAsync(HOLO, [...args], {
       cwd: REPO_ROOT,
@@ -874,6 +827,7 @@ function serializedEvidence(observation: unknown): string {
   assertSafeDecoded(observation, 'flow artifact (decoded)');
   const serialized = `${JSON.stringify(observation, null, 2)}\n`;
   assertSafeCapture(serialized, 'flow artifact');
+  assertSafeDecoded(JSON.parse(serialized), 'flow artifact');
   return serialized;
 }
 
@@ -945,16 +899,16 @@ describe('FLOW-MIGR01-inventory-before-move', () => {
       rmSync(figureBPath);
 
       // ── run 1: figure-b is unknown, everything else is named ──────────────
-      const first = acceptInventoryRead(
-        await runHolo([
-          'migrate',
-          'inventory',
-          '--source',
-          world().databaseUrl,
-          '--blobs',
-          world().blobDir,
-        ]),
+      const firstReports = await readMovingReports(
+        world().databaseUrl,
+        world().blobDir,
         'inventory'
+      );
+      const { human: first, json: asJson } = firstReports;
+      const six = await assertSixMovingCounts(
+        world().databaseUrl,
+        'registered corpus',
+        firstReports
       );
       out(`run 1 → exit=${first.code}\n${first.stdout}${first.stderr}`);
 
@@ -1013,18 +967,7 @@ describe('FLOW-MIGR01-inventory-before-move', () => {
       // ── the same request as a machine document: six snake_case keys ────────
       // One boundary: both streams and the decoded document pass before any of
       // this read is printed.
-      const asJson = acceptInventoryJsonRead(
-        await runHolo([
-          'migrate',
-          'inventory',
-          '--source',
-          world().databaseUrl,
-          '--blobs',
-          world().blobDir,
-          '--json',
-        ]),
-        'inventory --json'
-      );
+
       out(`--json → exit=${asJson.code}`);
       const document = asJson.document as Record<string, unknown>;
       expect(Object.keys(document).sort()).toEqual([
@@ -1044,11 +987,7 @@ describe('FLOW-MIGR01-inventory-before-move', () => {
       expect(documentsEntry?.rows, 'json numbers are plain integers').toBe(200);
 
       // ── all six moving counts, the same oracle the local lane uses ────────
-      const six = await assertSixMovingCounts(
-        world().databaseUrl,
-        world().blobDir,
-        'registered corpus'
-      );
+
       expect(six.sql.documents, 'the registered corpus holds 200 documents').toBe(200);
       expect(six.sql.sources, 'the corpus really holds sources').toBeGreaterThan(0);
       expect(six.sql.passages, 'the corpus really holds passages').toBeGreaterThan(0);
@@ -1077,6 +1016,7 @@ describe('FLOW-MIGR01-inventory-before-move', () => {
         ]),
         'inventory (second read)'
       );
+      checkHumanCounts(second, six.sql, 'restored corpus');
       out(`run 2 → exit=${second.code}\n${second.stdout}${second.stderr}`);
       expect(section(second.stdout, 'What will move'), 'every byte is found now').toContain(
         'bytes found for 3 of 3'
@@ -1404,7 +1344,12 @@ describe('FIX-RH-04-LOCAL inventory counts', () => {
   it('FIX-RH-04-LOCAL checks six independent moving counts, an explicit zero and the missing-byte control', async () => {
     const checksumBefore = await documentsChecksum(sourceUrl);
 
-    const baseline = await assertSixMovingCounts(sourceUrl, blobRoot, 'seeded source');
+    const baselineReports = await readMovingReports(
+      sourceUrl,
+      blobRoot,
+      'local baseline inventory'
+    );
+    const baseline = await assertSixMovingCounts(sourceUrl, 'seeded source', baselineReports);
     expect(baseline.sql.documents).toBe(19);
     expect(baseline.sql.attachments).toBe(6);
     expect(baseline.sql['file objects']).toBe(3);
@@ -1414,11 +1359,33 @@ describe('FIX-RH-04-LOCAL inventory counts', () => {
       baseline.sql.sources
     );
 
-    const baselineHuman = acceptInventoryRead(
-      await runHolo(['migrate', 'inventory', '--source', sourceUrl, '--blobs', blobRoot]),
-      'local baseline inventory'
-    );
+    const baselineHuman = baselineReports.human;
     expect(baselineHuman.stdout).toContain('bytes found for 3 of 3');
+    // A second, correct read must never conceal a wrong row in the captured report.
+    const jsonRead = baselineReports.json;
+    const wrongHuman = {
+      ...baselineHuman,
+      stdout: baselineHuman.stdout.replace(/^(\s*attachments )\d+/m, (_, prefix) => `${prefix}999`),
+    };
+    expect(wrongHuman.stdout !== baselineHuman.stdout).toBe(true);
+    await expect(
+      assertSixMovingCounts(sourceUrl, 'capture control', {
+        human: wrongHuman,
+        json: jsonRead,
+      })
+    ).rejects.toThrow(/human attachments/);
+    const wrongJson = {
+      ...jsonRead,
+      document: {
+        will_move: MOVING_LABELS.map((label) => ({
+          label,
+          rows: baseline.json[label] + Number(label === 'passages'),
+        })),
+      },
+    };
+    await expect(
+      assertSixMovingCounts(sourceUrl, 'capture control', { human: baselineHuman, json: wrongJson })
+    ).rejects.toThrow(/json passages/);
 
     // ── a missing or malformed human row can never read as zero ───────────
     expect(() => movingCounts(baselineHuman.stdout.replace(/^\s*attachments .*$/m, ''))).toThrow(
@@ -1462,39 +1429,45 @@ describe('FIX-RH-04-LOCAL inventory counts', () => {
     rmSync(figurePath);
     expect(existsSync(figurePath)).toBe(false);
 
-    const missingBytes = await assertSixMovingCounts(sourceUrl, blobRoot, 'one missing byte set');
-    expect(missingBytes.human['file objects']).toBe(baseline.sql['file objects']);
-    const missingHuman = acceptInventoryRead(
-      await runHolo(['migrate', 'inventory', '--source', sourceUrl, '--blobs', blobRoot]),
+    const missingBytesReports = await readMovingReports(
+      sourceUrl,
+      blobRoot,
       'local missing-byte inventory'
     );
+    const missingBytes = await assertSixMovingCounts(
+      sourceUrl,
+      'one missing byte set',
+      missingBytesReports
+    );
+    expect(missingBytes.human['file objects']).toBe(baseline.sql['file objects']);
+    const missingHuman = missingBytesReports.human;
     expect(missingHuman.stdout).toContain('bytes found for 2 of 3');
 
     // ── the bytes go back: 3 of 3, and the source never changed ───────────
     mkdirSync(dirname(figurePath), { recursive: true });
     copyFileSync(FIGURE_B_SOURCE, figurePath);
-    const restored = await assertSixMovingCounts(sourceUrl, blobRoot, 'restored bytes');
-    expect(restored.human).toEqual(baseline.human);
-    expect(restored.json).toEqual(baseline.json);
-    const restoredHuman = acceptInventoryRead(
-      await runHolo(['migrate', 'inventory', '--source', sourceUrl, '--blobs', blobRoot]),
+    const restoredReports = await readMovingReports(
+      sourceUrl,
+      blobRoot,
       'local restored inventory'
     );
+    const restored = await assertSixMovingCounts(sourceUrl, 'restored bytes', restoredReports);
+    expect(restored.human).toEqual(baseline.human);
+    expect(restored.json).toEqual(baseline.json);
+    const restoredHuman = restoredReports.human;
     expect(restoredHuman.stdout).toContain('bytes found for 3 of 3');
     expect(restoredHuman.stdout).toContain('Nothing was changed.');
     expect(await documentsChecksum(sourceUrl)).toBe(checksumBefore);
 
     // ── a freshly migrated database answers six explicit zeros ────────────
-    const zero = await assertSixMovingCounts(zeroUrl, zeroBlobRoot, 'zero-row database');
+    const zeroReports = await readMovingReports(zeroUrl, zeroBlobRoot, 'local zero-row inventory');
+    const zero = await assertSixMovingCounts(zeroUrl, 'zero-row database', zeroReports);
     for (const label of MOVING_LABELS) {
       expect(zero.sql[label], `zero SQL ${label}`).toBe(0);
       expect(zero.human[label], `zero human ${label}`).toBe(0);
       expect(zero.json[label], `zero json ${label}`).toBe(0);
     }
-    const zeroHuman = acceptInventoryRead(
-      await runHolo(['migrate', 'inventory', '--source', zeroUrl, '--blobs', zeroBlobRoot]),
-      'local zero-row inventory'
-    );
+    const zeroHuman = zeroReports.human;
     const zeroLines = movingLines(zeroHuman.stdout);
     for (const label of MOVING_LABELS) {
       expect(
@@ -1543,8 +1516,8 @@ describe('FIX-RH-04-LOCAL inventory counts', () => {
  * setup reporter keeps only the fixed stage and exit. Contaminated stdout and
  * stderr are checked on every exit, including a failing one. A token hidden
  * behind `\u` escapes is refused through the real JSON read-and-publish path, and
- * the sink stays untouched. A short numeric credential is refused where it is
- * named and still reads as a count where it is not. An observation is checked as
+ * the sink stays untouched. Short credentials are protected even in unlabelled
+ * text; an integer in a count field can still be reported. An observation is checked as
  * decoded keys and values AND as serialized bytes. A clean report still passes,
  * `share tokens` label and password-free `postgres://user@loopback` line included.
  */
@@ -1586,16 +1559,43 @@ describe('FIX-RH-04-LOCAL disclosure boundary', () => {
       .join('');
   }
 
+  function pipeJson(input: string): InventoryRun {
+    const child = spawnSync(process.execPath, ['-e', 'process.stdin.pipe(process.stdout)'], {
+      input,
+      encoding: 'utf8',
+    });
+    expect(child.status, 'the piped child completed').toBe(0);
+    return { code: 0, stdout: child.stdout, stderr: child.stderr };
+  }
+
+  it('rejects a decoded credential field before returning the checked JSON read', () => {
+    const path = join(scratchRoot, 'decoded-field.json');
+    const raw = pipeJson(escapedJson({ details: [{ client_secret: 'unregistered-opaque' }] }));
+    expect(unsafeCapture(raw.stdout), 'the complete raw pipe is clean').toBe(false);
+    const refusal = failureOf(() => publishJsonRead(path, acceptInventoryJsonRead(raw, 'pipe')));
+    expect(refusal.startsWith('pipe (decoded): refused'), 'the read itself refused').toBe(true);
+    expect(existsSync(path)).toBe(false);
+  });
+
+  it('collects short credentials from the actual CLI override and refuses them unlabelled', async () => {
+    const secret = 'q7V!n';
+    const launch = await runHolo(['--help'], candidateCliEnv({ FIX_RH04_CHILD_PASSWORD: secret }));
+    expect(launch.stdout.length + launch.stderr.length > 0, 'the real CLI answered').toBe(true);
+    const path = join(scratchRoot, 'child-override.json');
+    const raw = pipeJson(JSON.stringify({ note: secret }));
+    const refusal = failureOf(() => publishJsonRead(path, acceptInventoryJsonRead(raw, 'pipe')));
+    expect(refusal.startsWith('pipe stdout: refused'), 'the child-only value was collected').toBe(
+      true
+    );
+    expect(existsSync(path)).toBe(false);
+  });
+
   it('reports a failed ordinary seed without its output', () => {
     const token = e2eDerivedShareToken(11);
     const child = spawnSync(
       process.execPath,
-      ['-e', 'process.stdout.write(String(process.env.FIX_RH04_TOKEN)); process.exit(9)'],
-      {
-        encoding: 'utf8',
-        env: { ...process.env, FIX_RH04_TOKEN: token },
-        timeout: 30_000,
-      }
+      ['-e', 'process.stdin.pipe(process.stdout); process.exitCode = 9'],
+      { input: token, encoding: 'utf8' }
     );
     expect(
       child.stdout.includes(token),
@@ -1741,16 +1741,8 @@ describe('FIX-RH-04-LOCAL disclosure boundary', () => {
     const token = e2eDerivedShareToken(11);
     const escaped = escapedJson({ note: token });
     // A real child, piped exactly as the lane's child is.
-    const child = spawnSync(
-      process.execPath,
-      ['-e', `process.stdout.write(${JSON.stringify(escaped)})`],
-      {
-        encoding: 'utf8',
-        timeout: 30_000,
-      }
-    );
-    expect(child.status, 'the real child printed and exited 0').toBe(0);
-    const printed = String(child.stdout ?? '');
+    const child = pipeJson(escaped);
+    const printed = child.stdout;
     expect(printed.includes(token), 'the raw bytes hide the value').toBe(false);
     expect(printed.includes('\\u00'), 'and hide it behind escapes').toBe(true);
     // The stream check alone would release these bytes: only decoding finds it.
@@ -1787,13 +1779,17 @@ describe('FIX-RH-04-LOCAL disclosure boundary', () => {
     expect(message.includes(token)).toBe(false);
   });
 
-  it('protects a short credential where it is named and lets its digits stand as a count', () => {
+  it('protects bare and named numeric credentials without refusing typed counts', () => {
     registerCredentialValues({ FIX_RH04_SHORT_PASSWORD: '42' });
     // The same bytes in an ordinary report are a count, not a credential.
     expect(() =>
       assertSafeCapture('documents 42 (the seeded source)', 'clean count')
     ).not.toThrow();
+    const typed = pipeJson(JSON.stringify({ will_move: [{ label: 'documents', rows: 42 }] }));
+    expect(() => acceptInventoryJsonRead(typed, 'clean count')).not.toThrow();
     for (const text of [
+      'unlabelled result: 42',
+      'arbitrary text: "rows":42,',
       'FIX_RH04_SHORT_PASSWORD=42',
       '{"FIX_RH04_SHORT_PASSWORD": "42"}',
       'postgres://user@127.0.0.1:5432/holocron_test_x?FIX_RH04_SHORT_PASSWORD=42',
@@ -1853,16 +1849,9 @@ describe('FIX-RH-04-LOCAL disclosure boundary', () => {
   });
 
   it('checks an observation as decoded values and again as serialized bytes', () => {
-    // No single value leaks: the credential exists only as a serialized pair, so
-    // the decoded walk passes and the serialized scan is what refuses it.
-    const paired = {
-      flow: 'FLOW-MIGR01-inventory-before-move',
-      share_token: 'placeholder-value-not-a-real-token',
-    };
-    expect(
-      () => assertSafeDecoded(paired, 'controlled observation'),
-      'the decoded keys and values are ordinary'
-    ).not.toThrow();
+    // A serializer can introduce content that did not exist in the decoded object.
+    const paired = { toJSON: () => ({ client_secret: 'serialization-only-control' }) };
+    expect(() => assertSafeDecoded(paired, 'controlled observation')).not.toThrow();
     const message = failureOf(() => serializedEvidence(paired));
     expect(message).toBe(
       'flow artifact: refused to release a capture that may disclose a protected value'
@@ -1917,5 +1906,29 @@ describe('FIX-RH-04-LOCAL disclosure boundary', () => {
       counts: { documents: '0' },
     });
     expect(JSON.parse(readFileSync(missingArtifact, 'utf8')).counts.documents).toBe('0');
+  });
+
+  it('refuses the actual pipe of a CLI carrying a short credential override', async () => {
+    // Choose a harmless word the real CLI prints. Only the second child
+    // receives it as a credential; neither its argv nor its program changes.
+    const args = ['--help'];
+    const before = await runHolo(args);
+    const word = ['db:migrate', 'seed:e2e', 'migrate', 'usage', 'Usage', 'unknown'].find(
+      (candidate) => before.stdout.includes(candidate) || before.stderr.includes(candidate)
+    );
+    if (!word) throw new Error('the real CLI did not print a known control word');
+    expect(unsafeCapture(before.stdout) || unsafeCapture(before.stderr), 'clean reference').toBe(
+      false
+    );
+    const run = await runHolo(args, { ...candidateCliEnv(), FIX_RH04_CHILD_PASSWORD: word });
+    const stream = run.stdout.includes(word) ? 'stdout' : 'stderr';
+    expect(run[stream].includes(word), 'that actual child emitted the control word').toBe(true);
+    const file = join(scratchRoot, 'actual-child.json');
+    const result = failureOf(() => publishJsonRead(file, acceptInventoryJsonRead(run, 'actual')));
+    expect(
+      result ===
+        `actual ${stream}: refused to release a capture that may disclose a protected value`
+    ).toBe(true);
+    expect(existsSync(file)).toBe(false);
   });
 });
