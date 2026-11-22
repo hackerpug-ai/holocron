@@ -5,9 +5,12 @@
  * every failure path. Pointed at a directory the operator already used — a
  * `note.txt` and some unrelated `pg/` bytes are enough — it refused, then deleted
  * the directory it had refused to write into. The guard this file pins is the
- * other way round: the destination is taken EXCLUSIVELY (one non-recursive
- * `mkdir`, so `EEXIST` means occupied), and only the directory this invocation
- * created is ever removed.
+ * other way round: the destination is claimed EXCLUSIVELY (one non-recursive
+ * `mkdir`, so `EEXIST` means occupied), the copy is built in a private staging
+ * directory this run proves before its first byte lands in it, and NO failure
+ * path removes anything at all — a directory this run created can still gain
+ * entries it does not own, so holding the inode never licenses deleting what is
+ * inside it.
  *
  * Everything here is real: a private loopback PostgreSQL 18 cluster is migrated by
  * `bin/holo db:migrate` and seeded with content rows, `takeSnapshot` runs its own
@@ -32,6 +35,7 @@ import {
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
+import { createConnection } from 'node:net';
 import { homedir, tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -128,8 +132,21 @@ async function waitForPidGone(pid: number, timeoutMs = 30_000): Promise<void> {
   throw new Error('the snapshot postmaster did not exit');
 }
 
-const execFileAsync = promisify(execFile);
+/** A refused loopback connection is the only proof a port stopped listening. */
+function portRefuses(port: number): Promise<boolean> {
+  return new Promise((finish) => {
+    const socket = createConnection({ host: '127.0.0.1', port });
+    const done = (refused: boolean) => {
+      socket.destroy();
+      finish(refused);
+    };
+    socket.once('error', (error: NodeJS.ErrnoException) => done(error.code === 'ECONNREFUSED'));
+    socket.once('connect', () => done(false));
+    socket.setTimeout(2000, () => done(false));
+  });
+}
 
+const execFileAsync = promisify(execFile);
 const HERE = dirname(fileURLToPath(import.meta.url));
 /** migrate → integration → tests → platform → repository root. */
 const REPO_ROOT = resolve(HERE, '../../../../..');
@@ -1373,16 +1390,28 @@ describe('FIX-RH-01 AC-2 — a snapshot never writes into, or removes, a path it
   );
 
   it(
-    'removes only its own partial copy when a real failure lands after acquisition',
+    'keeps a partial copy, and an unrelated nested file, when a real failure lands after acquisition',
     async () => {
       // The blob root is named but absent: `checkBlobs` refuses inside the copy,
       // after this run acquired its staging directory and started the private
-      // cluster there. The observer records the EXACT directory this run took, so
-      // the test cannot pass on a destination that was never created.
+      // cluster there. While that cluster runs, an unrelated file lands inside
+      // its data directory with an exclusive create — exactly the entry a
+      // recursive cleanup would delete as if this run had put it there. The run
+      // must keep everything and say where it is.
       const partial = join(runDir, 'partial');
-      const occupied = join(runDir, 'occupied');
-      const occupiedBefore = treeDigest(occupied);
+      // This case owns its occupied control, so it never borrows another case's.
+      const control = join(runDir, 'partial-control');
+      mkdirSync(join(control, 'pg', 'base'), { recursive: true });
+      writeFileSync(join(control, 'note.txt'), 'mine — do not delete\n', 'utf8');
+      writeFileSync(join(control, 'pg', 'base', '16384'), Buffer.from([5, 4, 3]));
+      const controlBefore = treeDigest(control);
+
       let acquired = '';
+      let acquiredId: { dev: bigint; ino: bigint } | undefined;
+      let sentinelPath = '';
+      const sentinel = Buffer.from('a file this run never wrote\n', 'utf8');
+      let childPid = 0;
+      let childPort = 0;
 
       const printed = recorder();
       const refusal = await refusalOf(() =>
@@ -1392,27 +1421,73 @@ describe('FIX-RH-01 AC-2 — a snapshot never writes into, or removes, a path it
           blobs: join(runDir, 'no-such-blobs'),
           watchSeconds: WATCH_SECONDS,
           print: printed.print,
-          observe: (milestone, staging) => {
-            if (milestone === 'acquired') acquired = staging;
+          observe: async (milestone, staging) => {
+            if (milestone !== 'postmaster-launched') return;
+            acquired = staging;
+            const { dev, ino } = lstatSync(staging, { bigint: true });
+            acquiredId = { dev, ino };
+            // The child this run launched: the pidfile is only how this observer
+            // finds its PID and port, never how the run finds its own child.
+            const pidFile = join(staging, 'pg', 'postmaster.pid');
+            const deadline = Date.now() + 10_000;
+            while (!existsSync(pidFile) && Date.now() < deadline) {
+              await new Promise((resolve) => setTimeout(resolve, 25));
+            }
+            const lines = readFileSync(pidFile, 'utf8').split('\n');
+            childPid = Number(lines[0]);
+            childPort = Number(lines[3]);
+            sentinelPath = join(staging, 'pg', 'operator-notes.txt');
+            writeFileSync(sentinelPath, sentinel, { flag: 'wx' });
           },
         })
       );
 
       expect(acquired, 'the run reported the staging directory it acquired').not.toBe('');
+      expect(childPid, 'the observer recorded the real private child').toBeGreaterThan(0);
+      expect(childPort, 'the observer recorded the real loopback port').toBeGreaterThan(0);
+
+      // ── the real missing blob root is the failure, and it keeps its exit code.
       expect(existsSync(partial), 'the destination was never created').toBe(false);
       expect(refusal, 'the missing blob root refuses the copy').not.toBeNull();
-      expect(refusal?.exitCode).toBe(2);
-      expect(refusal?.message, 'the refusal names the directory it could not read').toContain(
+      expect(refusal?.exitCode, 'the refusal keeps its own exit code').toBe(2);
+      expect(refusal?.message, 'the refusal keeps the missing-root cause').toContain(
         join(runDir, 'no-such-blobs')
       );
-      expect(existsSync(acquired), 'the exact staging directory this run acquired is gone').toBe(
-        false
-      );
-      expect(filesUnder(join(acquired, 'pg')), 'its cluster directory went with it').toEqual([]);
-      expect(strayPostmasters(), 'no cluster outlived the run that started it').toEqual([]);
 
-      // Nothing else was touched: not the operator's directory, not the source.
-      expect(treeDigest(occupied), 'the occupied directory is untouched').toEqual(occupiedBefore);
+      // ── the copy is still there, and so is the unrelated file inside it.
+      expect(existsSync(acquired), 'the acquired staging directory is still there').toBe(true);
+      expect(existsSync(sentinelPath), 'the unrelated nested file survives').toBe(true);
+      expect(readFileSync(sentinelPath), 'and keeps its exact bytes').toEqual(sentinel);
+      expect(
+        filesUnder(join(acquired, 'pg')),
+        'nothing under the copy was traversed or removed'
+      ).toContain('operator-notes.txt');
+
+      // ── named by its own current path, in the same inode.
+      const canonical = realpathSync(acquired);
+      expect(refusal?.message, 'the refusal names the retained inode’s path').toContain(
+        `Copy retained at ${canonical}`
+      );
+      expect(refusal?.message.split(canonical), 'one retained location').toHaveLength(2);
+      const retainedId = lstatSync(canonical, { bigint: true });
+      expect(
+        { dev: retainedId.dev, ino: retainedId.ino },
+        'the same staging inode is still there'
+      ).toEqual(acquiredId);
+
+      // ── a partial copy, not a snapshot: no manifest, no ready line.
+      expect(existsSync(join(acquired, 'manifest.json')), 'no completed manifest').toBe(false);
+      expect(
+        printed.lines.some((line) => line.includes('snapshot ready')),
+        'a refusal never prints the ready line'
+      ).toBe(false);
+
+      // ── the child this run launched is gone, and its port refuses connections.
+      await waitForPidGone(childPid);
+      expect(await portRefuses(childPort), 'the private port refuses connections').toBe(true);
+
+      // ── nothing else moved: not the control, not the source.
+      expect(treeDigest(control), 'the occupied control is byte-identical').toEqual(controlBefore);
       const source = await openSource(databaseUrl);
       try {
         const rows = await source.query<{ n: string }>(
@@ -1424,6 +1499,7 @@ describe('FIX-RH-01 AC-2 — a snapshot never writes into, or removes, a path it
       } finally {
         await source.close();
       }
+      expect(strayPostmasters(), 'no cluster outlived the run that started it').toEqual([]);
     },
     TEST_TIMEOUT_MS
   );

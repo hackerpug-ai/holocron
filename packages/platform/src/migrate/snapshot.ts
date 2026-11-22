@@ -20,8 +20,12 @@
  * - **Publish without replacing.** Only after the child postmaster exits and
  *   its port goes silent, rename the verified source in the locked workspace
  *   to the destination in one kernel no-replace operation.
- * - **Clean up by descriptor.** Walk the held directory, not its name. Keep
- *   the copy if its ownership or the postmaster's shutdown is uncertain.
+ * - **Keep every failure.** A copy that fails is left exactly where it is and
+ *   named from its held descriptor. Nothing in this module traverses, unlinks
+ *   or removes staging contents or the staging directory: a directory this run
+ *   created can still gain entries it does not own (a cluster it launched, a
+ *   same-uid writer), so holding the inode never establishes ownership of what
+ *   is inside it.
  * - **One dump, one snapshot.** The eight content tables' ROWS leave the source
  *   in ONE `pg_dump --data-only` with a `-t` per table, straight into
  *   `pg_restore` on a private Postgres 18 cluster under `<dir>/pg` — so every
@@ -69,6 +73,7 @@ import {
   lstatSync,
   mkdirSync,
   openSync,
+  readdirSync,
   readFileSync,
   statSync,
   writeFileSync,
@@ -369,38 +374,19 @@ type SnapshotOwnership = {
   readonly workspaceFd: number;
   readonly stageFd: number;
   readonly work: string;
-  landed: boolean;
-  retain: boolean;
 };
 
 /** Operations Node does not expose. Fds 3, 4 and 5 are inherited open descriptions;
  * no helper reopens the staging path. The source leaf is inside the locked private
- * namespace. The destination parent is never a cleanup target. */
+ * namespace. The destination parent is never a cleanup target, and nothing here
+ * removes or traverses a staging tree. */
 const DIRECTORY_OP = String.raw`
 import ctypes, errno, fcntl, os, stat, sys
 op, leaf, dest = sys.argv[1:]
 parent, workspace, stage = 3, 4, 5
-flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_DIRECTORY
 
 def named(fd, name, opened):
     return os.path.samestat(os.stat(name, dir_fd=fd, follow_symlinks=False), os.fstat(opened))
-
-def clear(fd):
-    for entry in os.listdir(fd):
-        st = os.stat(entry, dir_fd=fd, follow_symlinks=False)
-        if stat.S_ISDIR(st.st_mode):
-            child = os.open(entry, flags, dir_fd=fd)
-            try:
-                if not os.path.samestat(st, os.fstat(child)): raise ValueError("changed entry")
-                clear(child)
-                if not named(fd, entry, child): raise ValueError("changed directory")
-                os.rmdir(entry, dir_fd=fd)
-            finally:
-                os.close(child)
-        elif stat.S_ISREG(st.st_mode) or stat.S_ISLNK(st.st_mode):
-            os.unlink(entry, dir_fd=fd)
-        else:
-            raise ValueError("unexpected special file in partial copy")
 
 if op == "lock":
     fcntl.flock(workspace, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -409,7 +395,7 @@ elif op == "location":
         print(os.fsdecode(fcntl.fcntl(stage, 50, bytes(1024)).split(b"\0")[0]))
     else:
         print(os.readlink("/proc/self/fd/5"))
-else:
+elif op == "publish":
     if not named(parent, ".holocron-snapshot-work", workspace) or not named(workspace, leaf, stage):
         raise ValueError("working directory was moved")
     marker = os.open(".snapshot-owner", os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=stage)
@@ -418,26 +404,17 @@ else:
             raise ValueError("unexpected staging owner")
     finally:
         os.close(marker)
-    if op == "remove":
-        # A partial root has a fixed layout. Leave unexpected entries for inspection.
-        if set(os.listdir(stage)) - {".snapshot-owner", "pg", "blobs", "manifest.json"}:
-            raise ValueError("unrecognised entry in the private directory")
-        clear(stage)
-        if not named(workspace, leaf, stage): raise ValueError("working directory was moved")
-        os.rmdir(leaf, dir_fd=workspace)
-    elif op == "publish":
-        libc = ctypes.CDLL(None, use_errno=True)
-        rename, excl = (libc.renameatx_np, 4) if sys.platform == "darwin" else (libc.renameat2, 1)
-        source_name, target_name = os.fsencode(leaf), os.fsencode(dest)
-        if not named(workspace, source_name, stage): raise ValueError("working directory was moved")
-        result = rename(workspace, source_name, parent, target_name, excl)
-        if result != 0:
-            code = ctypes.get_errno()
-            if code in (errno.EEXIST, errno.ENOTEMPTY): sys.exit(17)
-            raise OSError(code, os.strerror(code))
-        if not named(parent, dest, stage): raise ValueError("publication could not be confirmed")
-    else:
-        raise ValueError("unknown operation")
+    libc = ctypes.CDLL(None, use_errno=True)
+    rename, excl = (libc.renameatx_np, 4) if sys.platform == "darwin" else (libc.renameat2, 1)
+    source_name, target_name = os.fsencode(leaf), os.fsencode(dest)
+    result = rename(workspace, source_name, parent, target_name, excl)
+    if result != 0:
+        code = ctypes.get_errno()
+        if code in (errno.EEXIST, errno.ENOTEMPTY): sys.exit(17)
+        raise OSError(code, os.strerror(code))
+    if not named(parent, dest, stage): raise ValueError("publication could not be confirmed")
+else:
+    raise ValueError("unknown operation")
 `;
 
 function dirOp(
@@ -509,6 +486,20 @@ function acquireSnapshotRoot(paths: SnapshotPaths): SnapshotOwnership {
     staging = join(parent, WORKSPACE, leaf);
     const stageFd = hold(path);
     const work = directoryReference(stageFd);
+    // Prove the directory before the first byte lands in it: a directory, this
+    // user's, exactly private, empty, and the very inode the leaf name names. A
+    // failed check rejects the suspect entry without altering it — no marker is
+    // written into something this run cannot vouch for.
+    const stage = fstatSync(stageFd, { bigint: true });
+    if (!stage.isDirectory()) throw new Error('the new staging entry is not a directory');
+    if (uid === undefined || Number(stage.uid) !== uid)
+      throw new Error('the new staging directory belongs to another user');
+    if (Number(stage.mode & 0o7777n) !== 0o700)
+      throw new Error('the new staging directory is not exactly private');
+    if (readdirSync(work).length !== 0) throw new Error('the new staging directory is not empty');
+    const entry = lstatSync(path, { throwIfNoEntry: false, bigint: true });
+    if (entry === undefined || !sameFile(entry, stage))
+      throw new Error('the new staging directory is not the entry that was created');
     writeNew(join(work, SNAPSHOT_STAGING_OWNER_FILE), leaf);
     return {
       root: paths.root,
@@ -517,8 +508,6 @@ function acquireSnapshotRoot(paths: SnapshotPaths): SnapshotOwnership {
       stageFd,
       staging,
       work,
-      landed: false,
-      retain: false,
     };
   } catch (error) {
     for (const fd of fds.reverse()) closeSync(fd);
@@ -566,19 +555,13 @@ function publishSnapshotRoot(o: SnapshotOwnership): void {
   }
 }
 
-function releaseSnapshotRoot(o: SnapshotOwnership, print: (line: string) => void): string | null {
-  try {
-    if (!o.retain && !o.landed) {
-      assertStagingOwnership(o, 'before cleanup');
-      dirOp('remove', o.parentFd, o.workspaceFd, o.stageFd, basename(o.staging), '');
-      return null;
-    }
-  } catch {
-    // Do not try a pathname-based cleanup, even if the native operation failed.
-  }
-  const note = `Copy retained at ${retainedAt(o)} (acquired as ${o.staging}).`;
-  print(note);
-  return note;
+/** Every failure after acquisition keeps its copy and says where it is.
+ *
+ * The name comes from the held descriptor, while it is still open, so it is a
+ * name the kernel can resolve now — never the display name this run acquired
+ * under, which a move or a same-uid replacement can leave pointing elsewhere. */
+function retainedNote(o: SnapshotOwnership): string {
+  return `Copy retained at ${retainedAt(o)} (acquired as ${o.staging}).`;
 }
 
 /** Reserve a kernel-selected loopback port. PostgreSQL still has to bind it. */
@@ -666,7 +649,6 @@ async function launchCluster(
       }
     );
     if (init.error || init.status !== 0) {
-      o.retain = true;
       throw new Error(
         `private initdb failed: ${firstLine(init.stderr ?? init.error?.message ?? '')}`
       );
@@ -677,10 +659,8 @@ async function launchCluster(
     const port = await loopbackPort();
     const log = openSync(join(pg, 'postgres.log'), NEW_FILE, 0o600);
     let child: ChildProcess;
-    // From this point until a clean child exit and a silent port, no caller may
-    // delete the data directory, including callers handling a failed launch.
-    o.retain = true;
-    let unknownReadiness = false;
+    // From this point the run owns a live child. Nothing is ever deleted from
+    // this directory, so the only way out is the child's own confirmed exit.
     try {
       child = spawn(
         pgTool('postgres'),
@@ -729,14 +709,12 @@ async function launchCluster(
         probePort(port) !== 'silent' ||
         !(await portRefusesConnection(port))
       ) {
-        o.retain = true;
         child.unref();
         throw new MigrateError(
           'Private postmaster could not be confirmed stopped.',
           MIGRATE_EXIT.notDone
         );
       }
-      o.retain = unknownReadiness;
     };
     await started;
     await observe?.('postmaster-launched', o.staging);
@@ -744,7 +722,6 @@ async function launchCluster(
     while (Date.now() < deadline && child.exitCode === null && child.signalCode === null) {
       const status = probePort(port);
       if (status === 'unknown') {
-        unknownReadiness = true;
         throw new MigrateError(
           `Private postmaster readiness is unknown at ${retainedAt(o)}`,
           MIGRATE_EXIT.notDone
@@ -771,8 +748,6 @@ async function launchCluster(
     try {
       if (stop) await stop();
     } finally {
-      // Failed startup is not permission to discard an initialized cluster.
-      if (owned) o.retain = true;
       detach();
     }
     throw error;
@@ -1350,9 +1325,9 @@ type CopyRequest = {
  * the destination.
  *
  * The copy uses the open staging directory, even if its display name moves.
- * Phase checks report a move early; they do not authorize writes. After a
- * failure, cleanup may remove a partial copy only after confirmed shutdown.
- * A copy with a manifest is never removed.
+ * Phase checks report a move early; they do not authorize writes. A failure
+ * keeps everything the run wrote, wherever it is, and stops only the child
+ * postmaster this call launched — nothing is traversed, unlinked or removed.
  */
 async function copyInto(
   request: CopyRequest,
@@ -1403,9 +1378,6 @@ async function copyInto(
     assertStagingOwnership(ownership, 'before writing its manifest');
     await request.observe?.('writing-manifest', ownership.staging);
     writeNew(paths.manifest, `${JSON.stringify(parseSnapshotManifest(manifest), null, 2)}\n`);
-    // From here the directory is a snapshot, not a partial copy: no failure path
-    // may remove it, because a person can already read it.
-    ownership.landed = true;
     if (request.observe !== undefined) {
       await request.observe('copy-complete', ownership.staging);
     }
@@ -1441,16 +1413,26 @@ async function copyInto(
     return report;
   } catch (error) {
     let failure = error;
-    // Stop the cluster this call started before the half-built copy goes: a
-    // postmaster whose data directory is deleted is a stray process, and the
-    // cluster is this run's, never the source's. A stop that cannot be confirmed
-    // keeps the copy instead (and is not retried: the flag already says so).
+    // Stop the cluster this call started: a postmaster is this run's, never the
+    // source's, and it must exit before anything reports. The copy itself stays
+    // exactly where it is — no failure path traverses or removes it.
     if (cluster !== null) {
       try {
         await cluster.stop();
       } catch (stopError) {
-        ownership.retain = true;
-        failure = stopError;
+        // Both facts stay in the report: what failed, and that the stop could
+        // not be confirmed.
+        const exitCode = (stopError as { exitCode?: unknown }).exitCode;
+        failure =
+          error instanceof MigrateError
+            ? new MigrateError(
+                `${error.message} The private postmaster also could not be confirmed stopped: ${message(stopError)}`,
+                error.exitCode
+              )
+            : new MigrateError(
+                `${message(stopError)} (while handling: ${message(error)})`,
+                typeof exitCode === 'number' ? exitCode : MIGRATE_EXIT.notDone
+              );
       }
     }
     throw failure;
@@ -1483,10 +1465,10 @@ export async function takeSnapshot(options: SnapshotOptions): Promise<SnapshotRe
       );
     }
 
-    // Only the staging directory this run created is ever written into, and only
-    // that directory is ever removed. An occupied destination — a file, another
-    // run's directory, a symlink — is refused here, before a row is read, and the
-    // kernel's no-replace rename refuses it again at publication.
+    // Only the private staging directory this run created is ever written into.
+    // An occupied destination — a file, another run's directory, a symlink — is
+    // refused here, before a row is read, and the kernel's no-replace rename
+    // refuses it again at publication.
     const ownership = acquireSnapshotRoot(paths);
     try {
       if (options.observe !== undefined) {
@@ -1511,10 +1493,11 @@ export async function takeSnapshot(options: SnapshotOptions): Promise<SnapshotRe
         ownership
       );
     } catch (error) {
-      // A failure before or inside the copy leaves no directory of this run's —
-      // and a staging path that cannot be verified as this run's is left alone.
-      const retained = releaseSnapshotRoot(ownership, print);
-      throw retained === null ? error : withRetainedCopy(error, retained);
+      // A failure after acquisition keeps the copy, and names it from the held
+      // descriptor while that descriptor is still open. Nothing is removed.
+      const note = retainedNote(ownership);
+      print(note);
+      throw withRetainedCopy(error, note);
     } finally {
       closeSync(ownership.stageFd);
       closeSync(ownership.workspaceFd);
