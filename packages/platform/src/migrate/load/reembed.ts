@@ -51,7 +51,20 @@
  *    own oldest content, because an instant that merely parses (1970, say) would
  *    count the platform's entire history; and so does a start later than the
  *    check itself, because a queue stamped in the future has not happened and its
- *    window is empty for a reason that has nothing to do with this move.
+ *    window is empty for a reason that has nothing to do with this move. So does
+ *    content stamped AFTER the check: that archive's age cannot be measured, so
+ *    the floor the queue is held to cannot be applied, and an unapplied floor is
+ *    exactly how the platform's whole ledger gets counted — which is why the
+ *    reader refuses such an archive instead of standing the floor down.
+ *
+ * **Every Vectorize read names its account.** The counters (`wrangler vectorize
+ * info`) and the id listing (`wrangler vectorize list-vectors`) are subprocess
+ * reads, so an account is not a property of the client object: each one carries
+ * the account the target was validated with in its own child environment
+ * (`vectorizeReadEnv`), and the settle poll is handed both reads already bound.
+ * A read that inherited whatever `CLOUDFLARE_ACCOUNT_ID` the surrounding shell
+ * happened to hold would answer for another account while every name in the
+ * report belonged to this one — the exact confusion F-013 recorded.
  *
  * **The settle bit is part of the verdict, not a note beside it.** A poll that
  * reaches its budget with the ids agreeing is a poll that never observed the index
@@ -80,7 +93,14 @@ import { resolveDatabaseUrl } from '../../db/connection.ts';
 import { formatCount } from '../export.ts';
 import { MIGRATE_EXIT, MigrateError } from '../source.ts';
 import type { Stage, StageContext, StageResult } from '../stages.ts';
-import { type ArchiveTarget, archiveTarget, type CfApi, createCfApi } from './cf-api.ts';
+import {
+  type ArchiveTarget,
+  archiveTarget,
+  type CfApi,
+  collectVectorIds,
+  createCfApi,
+  runWranglerWithRetry,
+} from './cf-api.ts';
 
 /** This file → load → migrate → src → platform → repo root. */
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -438,14 +458,52 @@ export interface CompletenessReport {
   readonly exitCode: number;
 }
 
-/** One wrangler call, argv only, stdin closed. */
+/**
+ * The environment one account-bound Vectorize read runs in.
+ *
+ * The account is written LAST, so an inherited `CLOUDFLARE_ACCOUNT_ID` can never
+ * win: whatever the surrounding shell was logged into, the read answers for the
+ * account the target was validated with. `CI` and the metrics opt-out are set here
+ * too, because both reads are subprocess calls and neither should depend on what
+ * the caller exported.
+ *
+ * Exported because this object IS the boundary: a local lane asserts on the exact
+ * value that reaches the child, and `runWrangler` builds every read from it, so
+ * the assertion cannot drift from the production call.
+ */
+export function vectorizeReadEnv(
+  accountId: string,
+  inherited: Readonly<Record<string, string | undefined>> = process.env
+): Record<string, string> {
+  const env: Record<string, string> = {};
+  for (const [name, value] of Object.entries(inherited)) {
+    if (value === undefined) continue;
+    env[name] = value;
+  }
+  return { ...env, CLOUDFLARE_ACCOUNT_ID: accountId, CI: '1', WRANGLER_SEND_METRICS: 'false' };
+}
+
+/** One wrangler call: the argv, and the account it must run under. */
+export type VectorizeReadRunner = (
+  args: readonly string[],
+  accountId: string
+) => Promise<{ readonly code: number; readonly stdout: string; readonly stderr: string }>;
+
+/**
+ * One wrangler call, argv only, stdin closed, run against one account.
+ *
+ * The account arrives as an argument rather than being read from the process: a
+ * read that took it from `process.env` would silently follow the shell's login
+ * while the report named this run's index.
+ */
 function runWrangler(
-  args: readonly string[]
+  args: readonly string[],
+  accountId: string
 ): Promise<{ code: number; stdout: string; stderr: string }> {
   return new Promise((finish) => {
     const child = spawn(WRANGLER_BIN, [...args], {
       cwd: ARCHIVE_DIR,
-      env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' },
+      env: vectorizeReadEnv(accountId),
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     let stdout = '';
@@ -487,9 +545,25 @@ function runWrangler(
 /**
  * `wrangler vectorize info <index> --json` — the two numbers that decide whether
  * a missing vector is a fact or a lag.
+ *
+ * The account is required. It is optional in the TYPE only so the settle poll's
+ * default reader keeps its `(indexName) => …` shape; a call that omits it refuses
+ * by name instead of inheriting the shell's account. `run` is injected so a local
+ * lane can see the account and the argv that reach the read boundary without a
+ * Cloudflare account — the same seam `collectVectorIds` already offers.
  */
-export async function readVectorizeState(indexName: string): Promise<VectorizeState> {
-  const result = await runWrangler(['vectorize', 'info', indexName, '--json']);
+export async function readVectorizeState(
+  indexName: string,
+  accountId?: string,
+  run: VectorizeReadRunner = (args, account) => runWrangler(args, account)
+): Promise<VectorizeState> {
+  if (accountId === undefined || accountId.trim() === '') {
+    throw new MigrateError(
+      'holo migrate vectors: no Cloudflare account was named for the Vectorize read, so this check cannot say which account\u2019s index it read',
+      MIGRATE_EXIT.couldNotCheck
+    );
+  }
+  const result = await run(['vectorize', 'info', indexName, '--json'], accountId);
   if (result.code !== 0) {
     const detail = `${result.stdout}\n${result.stderr}`
       .split('\n')
@@ -526,6 +600,21 @@ export async function readVectorizeState(indexName: string): Promise<VectorizeSt
     vectorCount,
     processedUpToMutation: typeof mutation === 'string' && mutation !== '' ? mutation : null,
   };
+}
+
+/**
+ * Every id the index lists, read under the account the report validated.
+ *
+ * The listing pages at 1,000 ids per call, so it keeps `collectVectorIds`' paging
+ * and retry policy — what changes is only which account each child runs under.
+ * `api.listVectorIds` is deliberately NOT used here: that client's wrangler path
+ * builds its own environment, which is how a private override could list one
+ * account's index while the report named another's.
+ */
+async function listVectorIdsOn(indexName: string, accountId: string): Promise<string[]> {
+  return await collectVectorIds(indexName, async (args) =>
+    runWranglerWithRetry(args, (argv) => runWrangler(argv, accountId))
+  );
 }
 
 /**
@@ -736,12 +825,12 @@ function instantOf(value: unknown, what: string): number {
  * zero calls for evidence that cannot be trusted — the one answer this report must
  * never print for a broken archive.
  *
- * The floor has one honest gap, stated rather than hidden: a corpus whose own
- * content stamps lie in the future (a synthetic fixture, or a host whose clock is
- * ahead) is not evidence about wall time, so when the oldest content stamp is
- * later than `now` the floor cannot be applied and only the ISO check above
- * stands. Every real archive this report is run on has content stamped in the
- * past, where the floor applies.
+ * The floor has one shape this function cannot express, and it is NOT a gap any
+ * more: a corpus whose own content stamps lie after `now` has no measurable age,
+ * so the floor would be unapplied — and an unapplied floor is how the platform's
+ * whole ledger gets counted. `readEmbeddingWindowStart` refuses such an archive
+ * with the content stamp named, BEFORE it calls this function, so no production
+ * path reaches the stand-down below. Only a caller holding facts of its own can.
  */
 export function embeddingWindowStart(facts: EmbeddingWindowFacts): string {
   const { jobs, firstJobAt } = facts;
@@ -784,7 +873,17 @@ export function embeddingWindowStart(facts: EmbeddingWindowFacts): string {
   return new Date(start).toISOString();
 }
 
-/** This archive's first queued job and its oldest content stamp, read from its own D1. */
+/**
+ * This archive's first queued job and its oldest content stamp, read from its own D1.
+ *
+ * The age floor is validated HERE, on the observation, and not merely inside the
+ * pure helper: content stamped after this check is not a corpus whose age can be
+ * measured, so the floor cannot be applied, and a window with no floor counts the
+ * platform's entire ledger. Observed on the previous candidate: the fixture's own
+ * content was dated ahead of the check, the floor stood down, and the reader
+ * returned a clean zero for an archive whose evidence could not be placed in
+ * time. Refusing is the only answer that is not a figure nobody measured.
+ */
 async function readEmbeddingWindowStart(
   api: CfApi,
   databaseId: string,
@@ -794,10 +893,18 @@ async function readEmbeddingWindowStart(
     databaseId,
     EMBEDDING_WINDOW_SQL
   );
+  const contentSince = rows[0]?.content_since ?? null;
+  const floor = instantOf(contentSince, 'this archive\u2019s oldest content');
+  if (floor > now.getTime()) {
+    throw new MigrateError(
+      `holo migrate vectors: this archive\u2019s oldest content is stamped ${new Date(floor).toISOString()}, after this check (${now.toISOString()}) — content dated in the future has no age to measure, so the floor this move\u2019s queue is held to cannot be applied and this report cannot say which of the platform\u2019s calls were this move\u2019s`,
+      MIGRATE_EXIT.couldNotCheck
+    );
+  }
   return embeddingWindowStart({
     jobs: rows[0]?.n ?? null,
     firstJobAt: rows[0]?.at ?? null,
-    contentSince: rows[0]?.content_since ?? null,
+    contentSince,
     now,
   });
 }
@@ -1278,9 +1385,17 @@ export async function verifyVectorCompleteness(
   // right" is exactly what a stale listing looks like — and when the wait reaches
   // its budget, the poll's `settled: false` travels into the report instead of
   // being replaced by "the ids match".
+  //
+  // Both reads are bound to `target.accountId` HERE, because both are subprocess
+  // calls: the counters through `readVectorizeState`'s child environment and the
+  // listing through `listVectorIdsOn`. Passing `api.listVectorIds` instead would
+  // page the index from whatever account that client's own wrangler path
+  // resolved — the same index name in a different account answers a different
+  // listing, which is precisely the confusion F-013 recorded.
   const poll = await waitForVectorizeSettled(target.indexName, {
     minVectorCount: passageIds.length,
-    readIds: (indexName: string) => api.listVectorIds(indexName),
+    read: (indexName: string) => readVectorizeState(indexName, target.accountId),
+    readIds: (indexName: string) => listVectorIdsOn(indexName, target.accountId),
     ...(options.settleBudgetMs === undefined ? {} : { budgetMs: options.settleBudgetMs }),
     ...(options.pollMs === undefined ? {} : { pollMs: options.pollMs }),
     ...(options.now === undefined ? {} : { now: options.now }),

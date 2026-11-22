@@ -41,8 +41,15 @@
  * 10. The single validated `--config` snapshot: the override is read ONCE, and
  *    the account, D1 id/name, bucket and index are checked against the run's own
  *    `HOLO_MIGRATE_EXPECTED_TARGET` binding before any read;
- * 11. Both governed policy receipts (surface and cold boot), printed so the
- *    `run-checks` packet carries them.
+ * 11. The Vectorize read boundary: the account a validated target resolves to is
+ *    the account each subprocess read runs under — the child environment and the
+ *    counters read's own runner — and a read with no account refuses rather than
+ *    following whatever login the surrounding shell held.
+ *
+ * Both governed policy checks (surface and cold boot) run from `run-checks`, via
+ * the task's own `runtime_commands.build` and `runtime_commands.verify`, not from
+ * this file: the checkers live in a separate Brain checkout, and this lane has to
+ * run from this checkout alone (F-014).
  *
  * The module is imported as a NAMESPACE, not through named imports: the runner's
  * mutation pass reverts `reembed.ts` and `migrate.ts` to the base commit while
@@ -57,9 +64,7 @@
  * drives the candidate Worker's own scheduled entry and the real CLI before it
  * writes its artifact.
  */
-import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -187,75 +192,6 @@ describe('vectorVerdict — the pre-existing helper refuses a timed-out poll', (
     expect(verdict.unsettledLine).toBe(
       `vectors: the index did not settle after 300 s — ${reembedModule.UNSETTLED_RECHECK}`
     );
-  });
-});
-
-describe('the governed policies accept the flow test that carries this proof', () => {
-  /** The brain tool this repo's governed lane runs, and the two policies it runs under. */
-  const POLICY_TOOLS = join(homedir(), 'Projects', 'brain', 'tools', 'e2e-surface');
-  const FLOW_TEST = join(
-    REPO_ROOT,
-    'packages',
-    'platform',
-    'tests',
-    'integration',
-    'migrate',
-    'load-reembed.test.ts'
-  );
-  const SURFACE_POLICY = join(REPO_ROOT, '.spec', 'e2e-policy', 'migrate-load-surface.json');
-  const COLDBOOT_POLICY = join(REPO_ROOT, '.spec', 'e2e-policy', 'migrate-load-coldboot.json');
-
-  /** One governed check, as the lane runs it: the real script, the real test, the real policy. */
-  function governed(
-    script: string,
-    policy: string
-  ): {
-    readonly status: number | null;
-    readonly stdout: string;
-    readonly stderr: string;
-    readonly error: Error | undefined;
-  } {
-    const outcome = spawnSync(
-      'python3',
-      [join(POLICY_TOOLS, script), '--test', FLOW_TEST, '--policy', policy, '--governed'],
-      { cwd: REPO_ROOT, encoding: 'utf8', timeout: 120_000 }
-    );
-    return {
-      status: outcome.status,
-      stdout: outcome.stdout,
-      stderr: outcome.stderr,
-      error: outcome.error,
-    };
-  }
-
-  it('passes the surface policy and prints its receipt', () => {
-    const result = governed('e2e_surface_check.py', SURFACE_POLICY);
-    // The receipt goes to the run's stdout packet, so a reviewer reading
-    // `run-checks` sees the governed answer without opening another file. A
-    // direct write is used as well as `console.log`: vitest's reporter keeps a
-    // passing test's captured console quiet, and the receipt must not vanish.
-    console.log(`e2e surface policy receipt:\n${result.stdout}`);
-    process.stdout.write(`e2e surface policy receipt:\n${result.stdout}`);
-
-    expect(result.error).toBeUndefined();
-    expect(result.status, `e2e_surface_check.py failed:\n${result.stdout}\n${result.stderr}`).toBe(
-      0
-    );
-    // The checker's own success token, not merely a zero exit: a governed run
-    // prints one line and a refusal never prints `surface_ok=true`.
-    expect(result.stdout).toContain('surface_ok=true');
-    expect(result.stdout).not.toMatch(/violation/i);
-  });
-
-  it('passes the cold-boot policy and prints its receipt', () => {
-    const result = governed('coldboot_check.py', COLDBOOT_POLICY);
-    console.log(`cold-boot policy receipt:\n${result.stdout}`);
-    process.stdout.write(`cold-boot policy receipt:\n${result.stdout}`);
-
-    expect(result.error).toBeUndefined();
-    expect(result.status, `coldboot_check.py failed:\n${result.stdout}\n${result.stderr}`).toBe(0);
-    expect(result.stdout).toContain('coldboot_ok=true');
-    expect(result.stdout).not.toMatch(/violation/i);
   });
 });
 
@@ -503,6 +439,60 @@ describe('the CLI — one output site, one copy of every line', () => {
     expect(String(parsed.recheck)).toContain('300 s');
     expect(parsed.exit_code).toBe(1);
     expect(parsed.settled).toBe(false);
+  });
+});
+
+describe('the Vectorize read boundary — both subprocess reads name the account', () => {
+  /** The account a validated private target resolved to. */
+  const ACCOUNT = '11111111111111111111111111111111';
+  const INDEX = 'it-owned-index';
+
+  it('puts the account in the child environment, even over an inherited one', () => {
+    const env = reembedModule.vectorizeReadEnv(ACCOUNT, {
+      CLOUDFLARE_ACCOUNT_ID: 'an-account-the-shell-was-logged-into',
+      CI: '',
+      PATH: '/usr/bin',
+    });
+
+    // The validated account wins over whatever the shell held: an index name is
+    // only an index name inside one account.
+    expect(env.CLOUDFLARE_ACCOUNT_ID).toBe(ACCOUNT);
+    expect(env.CI).toBe('1');
+    expect(env.WRANGLER_SEND_METRICS).toBe('false');
+    expect(env.PATH).toBe('/usr/bin');
+  });
+
+  it('hands the account to the counters read, not merely to the report', async () => {
+    const seen: { args: readonly string[]; accountId: string }[] = [];
+    const state = await reembedModule.readVectorizeState(
+      INDEX,
+      ACCOUNT,
+      async (args: readonly string[], accountId: string) => {
+        seen.push({ args, accountId });
+        return {
+          code: 0,
+          stdout: JSON.stringify({ vectorCount: 7, processedUpToMutation: 'mutation-3' }),
+          stderr: '',
+        };
+      }
+    );
+
+    expect(seen).toHaveLength(1);
+    expect(seen[0]?.accountId).toBe(ACCOUNT);
+    expect(seen[0]?.args).toEqual(['vectorize', 'info', INDEX, '--json']);
+    expect(state.vectorCount).toBe(7);
+    expect(state.processedUpToMutation).toBe('mutation-3');
+  });
+
+  it('refuses a read given no account instead of following the shell’s login', async () => {
+    const refusal = await reembedModule.readVectorizeState(INDEX).then(
+      () => null,
+      (error: unknown) => error as { message?: string; exitCode?: unknown }
+    );
+
+    expect(refusal, 'a read with no account must refuse').not.toBeNull();
+    expect(refusal?.message ?? '').toContain('no Cloudflare account was named');
+    expect(refusal?.exitCode).toBe(MIGRATE_EXIT.couldNotCheck);
   });
 });
 

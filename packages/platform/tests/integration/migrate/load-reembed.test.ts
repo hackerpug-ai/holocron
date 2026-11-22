@@ -27,11 +27,18 @@
  *   `wrangler d1 migrations apply --local` — filled through the real bundle
  *   loader and queued by the real backfill, with a private loopback PostgreSQL 18
  *   holding the platform's ledger. It refuses a malformed, future, impossible-day
- *   and impossible-offset queue stamp from real D1 rows, and it refuses a
- *   `--config` whose resolved account, D1 id/name, bucket or index is not the
- *   run's own `HOLO_MIGRATE_EXPECTED_TARGET` — including a resolver proof that the
- *   override is read exactly once. No Cloudflare resource is touched, so this is
- *   the per-task control for the window while the flow above is the serial one.
+ *   and impossible-offset queue stamp from real D1 rows, and content dated AFTER
+ *   the check (an archive whose age cannot be measured must not stand the age
+ *   floor down). It refuses a `--config` whose resolved account, D1 id/name,
+ *   bucket or index is not the run's own `HOLO_MIGRATE_EXPECTED_TARGET` — with a
+ *   resolver proof that the override is read exactly once, and with the resolved
+ *   account followed all the way to the Vectorize read boundary
+ *   (`CLOUDFLARE_ACCOUNT_ID` in the child environment and the account its runner
+ *   is handed), so an inherited account can never answer for this one. Its CLI
+ *   refusals run under a private `HOME` with no Cloudflare credential, so a
+ *   target-guard regression fails on this machine instead of reading a shared
+ *   archive. No Cloudflare resource is touched, so this is the per-task control
+ *   for the window while the flow above is the serial one.
  * - `LOAD-EMBED-NO-FLEET-IMPORT` runs the real ripgrep over this task's own module
  *   directory and, as a control, over the device's ETL module directory, so the
  *   search is proven able to see the local fleet's embedding imports at all before
@@ -101,6 +108,8 @@ import {
   enqueueEmbeddingBackfill,
   LOCAL_FLEET_LINE,
   localFleetFigure,
+  readVectorizeState,
+  vectorizeReadEnv,
   vectorVerdict,
   verifyVectorCompleteness,
 } from '../../../src/migrate/load/reembed.ts';
@@ -289,9 +298,21 @@ function sourceId(index: number): string {
   return `10000000-0000-4000-8000-${String(index).padStart(12, '0')}`;
 }
 
+/**
+ * The instant the fixture corpus was written: a week before this run.
+ *
+ * Deliberately in the PAST, and derived from the clock rather than a literal, so
+ * the content always predates the queue that embeds it. The local window's age
+ * floor is the archive's own oldest content, and content dated after the check
+ * has no age to measure — the report refuses that archive rather than standing
+ * the floor down, so a fixture dated ahead of its own queue could only ever
+ * exercise the refusal.
+ */
+const CORPUS_EPOCH_MS = Date.now() - 7 * 24 * 60 * 60 * 1000;
+
 /** A stable timestamp: one second apart, so `created_at, id` gives one order. */
 function isoAt(index: number): string {
-  return new Date(Date.UTC(2026, 11, 1, 0, 0, 0) + index * 1000).toISOString();
+  return new Date(CORPUS_EPOCH_MS + index * 1000).toISOString();
 }
 
 interface Corpus {
@@ -419,7 +440,9 @@ function buildExportCorpus(dir: string): Corpus {
   }
 
   writeBundle(dir, {
-    taken_at: '2026-12-01T00:00:00.000Z',
+    // The snapshot was taken just after the last content row was written, and
+    // both are in the past: the queue that embeds this corpus runs later.
+    taken_at: isoAt(CORPUS_SIZE + 1),
     rows: { documents, document_assets: [], sources, passages, file_objects: [] },
   });
 
@@ -688,6 +711,12 @@ type CandidateWorker = {
  * sqlite, and R2, AI and Vectorize are the account's live services. The four
  * bindings are exactly the ones the candidate Worker's `Env` declares, because
  * the flow drives the candidate's own `scheduled` handler with them.
+ *
+ * `account_id` is written explicitly, from the stack the run created. Wrangler
+ * resolves a remote binding through the account its config names — an implicit
+ * account is the surrounding login, so a session that left it out could serve
+ * another account's identically-named D1 while every assertion here named this
+ * run's. The stack's own account is part of its identity (F-013).
  */
 async function openBindings(stack: PrivateStack): Promise<{
   readonly bindings: ReembedBindings;
@@ -700,6 +729,7 @@ async function openBindings(stack: PrivateStack): Promise<{
     `${JSON.stringify(
       {
         name: `load005-${stack.run}`,
+        account_id: stack.accountId,
         compatibility_date: '2026-07-22',
         d1_databases: [
           {
@@ -888,16 +918,27 @@ interface CliResult {
   readonly stderr: string;
 }
 
-/** Runs `bin/holo …` the way an operator does and returns both streams. */
+/**
+ * Runs `bin/holo …` the way an operator does and returns both streams.
+ *
+ * `isolatedHome` is for the local refusal controls only: it hands the child a
+ * private `HOME` and no Cloudflare credential, and the hosted replay keeps the
+ * operator's real credential handling untouched.
+ */
 function runHolo(
   args: readonly string[],
-  options: { readonly env?: Record<string, string>; readonly timeoutMs?: number } = {}
+  options: {
+    readonly env?: Record<string, string>;
+    readonly timeoutMs?: number;
+    readonly isolatedHome?: string;
+  } = {}
 ): Promise<CliResult> {
   const timeoutMs = options.timeoutMs ?? 360_000;
+  const isolatedHome = options.isolatedHome;
   return new Promise((finish, fail) => {
     const child = spawn(HOLO_BIN, [...args], {
       cwd: REPO_ROOT,
-      env: cliEnv(options.env ?? {}),
+      env: cliEnv(options.env ?? {}, isolatedHome === undefined ? {} : { isolatedHome }),
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     let stdout = '';
@@ -926,17 +967,54 @@ function runHolo(
 }
 
 /**
+ * The Cloudflare credentials and login state a LOCAL control must never inherit.
+ *
+ * A local refusal control is supposed to fail at the target guard, before any
+ * read. If that guard regresses, the control must still not be able to reach the
+ * shared or preview archive — so the child is given no token, no account, and no
+ * wrangler login of its own. `CF_` and `WRANGLER_` names are matched by prefix,
+ * so a credential this list has never heard of is stripped too.
+ */
+function isCloudCredentialVar(name: string): boolean {
+  return (
+    name === 'CLOUDFLARE_API_TOKEN' ||
+    name === 'CLOUDFLARE_ACCOUNT_ID' ||
+    name === 'XDG_CONFIG_HOME' ||
+    name.startsWith('CF_') ||
+    name.startsWith('WRANGLER_')
+  );
+}
+
+/**
  * The environment every spawned CLI gets: this checkout's entry, and no inherited
  * override that could make the wrapper execute a different one.
+ *
+ * `isolatedHome` additionally strips every Cloudflare credential and login
+ * variable and points `HOME` at a run-owned directory, which is what the local
+ * refusal controls pass: with no token and no stored login, a guard regression
+ * fails on this machine instead of reaching a shared archive in the cloud.
  */
-function cliEnv(extra: Record<string, string>): Record<string, string> {
+function cliEnv(
+  extra: Record<string, string>,
+  options: { readonly isolatedHome?: string } = {}
+): Record<string, string> {
+  const isolatedHome = options.isolatedHome;
   const inherited: Record<string, string> = {};
   for (const [name, value] of Object.entries(process.env)) {
     if (value === undefined) continue;
     if (CLI_OVERRIDE_VARS.includes(name)) continue;
+    if (isolatedHome !== undefined) {
+      if (name === 'HOME' || isCloudCredentialVar(name)) continue;
+    }
     inherited[name] = value;
   }
-  return { ...inherited, CI: '1', HOLO_CLI: CLI_ENTRY, ...extra };
+  return {
+    ...inherited,
+    CI: '1',
+    HOLO_CLI: CLI_ENTRY,
+    ...(isolatedHome === undefined ? {} : { HOME: isolatedHome }),
+    ...extra,
+  };
 }
 
 /** The real ripgrep over one directory, with its own exit code. */
@@ -1852,6 +1930,38 @@ describe('LOAD-005 — the vectors the new archive makes for itself', () => {
       expect(badOffset?.message ?? '').toContain(`carries no usable instant (${malformedOffset})`);
       expect(badOffset?.exitCode).toBe(4);
 
+      // ── future content cannot stand the age floor down ─────────────────
+      //
+      // A valid queue stamp beside content dated AFTER the check: the queue
+      // itself is plausible, but the archive's age cannot be measured, so the
+      // floor the queue is held to cannot be applied. Standing the floor down is
+      // exactly how a broken archive printed `local-fleet embedding calls: 0`
+      // and exited 0 — so the reader refuses before any count is taken, naming
+      // the content stamp. The job stamps are restored first, so the refusal
+      // below can only be about the content.
+      const FUTURE_CONTENT = '2999-01-01T00:00:00.000Z';
+      await api.batch(target.databaseId, [
+        { sql: 'UPDATE embedding_jobs SET createdAt = ?', params: [firstQueuedAt] },
+        { sql: 'UPDATE documents SET created_at = ?', params: [FUTURE_CONTENT] },
+        { sql: 'UPDATE passages SET created_at = ?', params: [FUTURE_CONTENT] },
+      ]);
+      const futureContent = await localFleetFigure(api, target.databaseId, {
+        databaseUrl: world.databaseUrl,
+        now: () => checkedAt,
+      }).then(
+        () => null,
+        (error: unknown) => error as { message?: string; exitCode?: unknown }
+      );
+      log.line(`future content: ${futureContent?.message ?? '(it did not refuse)'}`);
+      expect(
+        futureContent,
+        'content dated after the check must refuse, not stand the floor down'
+      ).not.toBeNull();
+      expect(futureContent?.message ?? '').toMatch(
+        /oldest content is stamped \S+ after this check/
+      );
+      expect(futureContent?.exitCode).toBe(4);
+
       observe(log, LOCAL, {
         firstQueuedAt,
         firstWindow: { since: figure.since, until: figure.until, calls: figure.calls },
@@ -1863,6 +1973,8 @@ describe('LOAD-005 — the vectors the new archive makes for itself', () => {
         impossibleDateRefused: impossible !== null,
         impossibleOffsetRefused: badOffset !== null,
         impossibleOffsetNaiveInstant: new Date(naiveInstant).toISOString(),
+        futureContentRefused: futureContent !== null,
+        futureContentStamp: FUTURE_CONTENT,
       });
 
       await archive.dispose();
@@ -2001,13 +2113,20 @@ describe('LOAD-005 — the vectors the new archive makes for itself', () => {
 
     // DATABASE_URL names a port nothing listens on: if the command read anything
     // before validating the target, this would be a telemetry error (exit 4),
-    // not the refusal below.
+    // not the refusal below. The HOME is run-owned and no Cloudflare credential
+    // is inherited, so a guard regression fails HERE instead of reading the
+    // shared preview archive.
+    const isolatedHome = join(caseDir, 'home');
+    mkdirSync(isolatedHome, { recursive: true });
     const refused = await runHolo(
       ['migrate', 'vectors', '--env', 'rehearsal', '--config', configPath],
-      { env: { DATABASE_URL: 'postgres://127.0.0.1:1/never-opened' } }
+      {
+        env: { DATABASE_URL: 'postgres://127.0.0.1:1/never-opened' },
+        isolatedHome,
+      }
     );
     log.line(
-      `mislabeled override: exit ${String(refused.code)}; stdout: ${refused.stdout.trim()}; stderr: ${refused.stderr.trim()}`
+      `mislabeled override: exit ${String(refused.code)}; stdout: ${refused.stdout.trim()}; stderr: ${refused.stderr.trim()} (isolated HOME ${isolatedHome}, no CLOUDFLARE_* or CF_* inherited)`
     );
 
     expect(refused.code).toBe(2);
@@ -2124,10 +2243,19 @@ describe('LOAD-005 — the vectors the new archive makes for itself', () => {
     ];
 
     const refusedExits: Record<string, number> = {};
+    // A run-owned HOME with no Cloudflare credential: these controls exist to
+    // fail before any read, and with the token, the account and the stored
+    // wrangler login all absent, a guard regression cannot reach a shared
+    // archive — it fails on this machine.
+    const isolatedHome = join(caseDir, 'home');
+    mkdirSync(isolatedHome, { recursive: true });
     for (const entry of refusals) {
       const refused = await runHolo(
         ['migrate', 'vectors', '--env', 'rehearsal', '--config', entry.config],
-        { env: { DATABASE_URL: 'postgres://127.0.0.1:1/never-opened', ...expectedGlobals } }
+        {
+          env: { DATABASE_URL: 'postgres://127.0.0.1:1/never-opened', ...expectedGlobals },
+          isolatedHome,
+        }
       );
       refusedExits[entry.case] = refused.code ?? -1;
       log.line(
@@ -2143,7 +2271,7 @@ describe('LOAD-005 — the vectors the new archive makes for itself', () => {
     // No binding at all: a private config is not trusted by declaration alone.
     const unbound = await runHolo(
       ['migrate', 'vectors', '--env', 'rehearsal', '--config', configFor()],
-      { env: { DATABASE_URL: 'postgres://127.0.0.1:1/never-opened' } }
+      { env: { DATABASE_URL: 'postgres://127.0.0.1:1/never-opened' }, isolatedHome }
     );
     log.line(`no expected binding: exit ${String(unbound.code)}; stderr: ${unbound.stderr.trim()}`);
     expect(unbound.code).toBe(2);
@@ -2180,11 +2308,61 @@ describe('LOAD-005 — the vectors the new archive makes for itself', () => {
       indexName: OWNED.index_name,
     });
 
+    // ── the account the resolver validated is the account the reads use ──
+    //
+    // Not the tuple the resolver returned: the boundary these reads cross is a
+    // child process's environment, and an index name means nothing outside an
+    // account. Both subprocess reads are named here, and an inherited account
+    // never wins.
+    const resolvedAccount = once.resolved?.target.accountId ?? '';
+    expect(resolvedAccount).toBe(OWNED.account_id);
+    const readEnv = vectorizeReadEnv(resolvedAccount, {
+      CLOUDFLARE_ACCOUNT_ID: 'an-account-this-shell-was-logged-into',
+      CI: '',
+    });
+    expect(readEnv.CLOUDFLARE_ACCOUNT_ID).toBe(OWNED.account_id);
+    expect(readEnv.CI).toBe('1');
+
+    const countersReads: { args: readonly string[]; accountId: string }[] = [];
+    const counters = await readVectorizeState(
+      OWNED.index_name,
+      resolvedAccount,
+      async (args: readonly string[], accountId: string) => {
+        countersReads.push({ args, accountId });
+        return {
+          code: 0,
+          stdout: JSON.stringify({ vectorCount: 7, processedUpToMutation: 'mutation-1' }),
+          stderr: '',
+        };
+      }
+    );
+    expect(countersReads).toHaveLength(1);
+    expect(countersReads[0]?.accountId).toBe(OWNED.account_id);
+    expect(countersReads[0]?.args).toEqual(['vectorize', 'info', OWNED.index_name, '--json']);
+    expect(counters.vectorCount).toBe(7);
+
+    // A read with no account refuses instead of following the shell's login.
+    const unaccounted = await readVectorizeState(OWNED.index_name).then(
+      () => null,
+      (error: unknown) => error as { message?: string; exitCode?: unknown }
+    );
+    log.line(
+      `account boundary: account ${resolvedAccount} in CLOUDFLARE_ACCOUNT_ID over an inherited one; counters read under it; an unaccounted read refused (exit ${String(unaccounted?.exitCode)})`
+    );
+    expect(unaccounted, 'a Vectorize read with no account must refuse').not.toBeNull();
+    expect(unaccounted?.message ?? '').toContain('no Cloudflare account was named');
+    expect(unaccounted?.exitCode).toBe(4);
+
     observe(log, `${LOCAL}-config-owned`, {
       refusedExits,
       unboundExitCode: unbound.code,
       overrideReads,
       targetReadOnce: once.resolved?.target.databaseId ?? null,
+      resolvedAccount,
+      readEnvAccount: readEnv.CLOUDFLARE_ACCOUNT_ID,
+      countersReadAccount: countersReads[0]?.accountId ?? null,
+      countersReadArgv: countersReads[0]?.args ?? [],
+      unaccountedReadRefused: unaccounted !== null,
     });
   }, 120_000);
 
