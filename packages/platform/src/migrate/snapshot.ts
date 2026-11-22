@@ -64,7 +64,7 @@
  * The printed counts come from the RESTORED cluster, never from the source, so
  * the numbers a person reads are the copy's numbers.
  */
-import { type ChildProcess, spawn, spawnSync } from 'node:child_process';
+import { type ChildProcess, execFile, spawn, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { once } from 'node:events';
 import {
@@ -172,6 +172,7 @@ const EXTENSION_NAME = /^[A-Za-z0-9_]+$/;
 
 /** The moments a snapshot proof can observe; see `SnapshotObserver`. */
 export type SnapshotMilestone =
+  | 'before-stage-mkdir'
   | 'acquired'
   | 'postmaster-launched'
   | 'writing-manifest'
@@ -181,7 +182,7 @@ export type SnapshotMilestone =
 /**
  * A lifecycle observer for a proof that has to time a race against the copy.
  *
- * It reports acquisition, child launch before readiness, the last ownership
+ * It reports the chosen leaf before mkdir, acquisition, child launch, the last ownership
  * check before writing the manifest, copy completion, and confirmed shutdown
  * before publication. Production callers omit it.
  */
@@ -393,15 +394,18 @@ if op == "lock":
     fcntl.flock(workspace, fcntl.LOCK_EX | fcntl.LOCK_NB)
 elif op == "location":
     if sys.platform == "darwin":
-        resolved = os.fsdecode(fcntl.fcntl(stage, 50, bytes(1024)).split(b"\0")[0])
+        resolved = fcntl.fcntl(stage, 50, bytes(1024)).split(b"\0")[0]
     else:
-        resolved = os.readlink("/proc/self/fd/5")
+        resolved = os.readlink(b"/proc/self/fd/5")
     # The kernel's text is only a location while it still names this open
     # directory. A stale name, Linux's " (deleted)" marker or a same-name
     # replacement must all answer unknown, never the old name.
     if not os.path.samestat(os.lstat(resolved), os.fstat(stage)):
         sys.exit("the resolved path no longer names the held directory")
-    sys.stdout.buffer.write(os.fsencode(resolved) + b"\0")
+    decoded = resolved.decode("utf-8", errors="strict")
+    if decoded.encode("utf-8") != resolved:
+        sys.exit("the resolved path cannot be represented as UTF-8")
+    sys.stdout.buffer.write(resolved + b"\0")
 elif op == "publish":
     if not named(parent, ".holocron-snapshot-work", workspace) or not named(workspace, leaf, stage):
         raise ValueError("working directory was moved")
@@ -457,7 +461,10 @@ function dirOp(
  * Do not adopt an unrecognised directory or use a parent writable by other users
  * unless the sticky bit protects its entries. Keep the marker/empty workspace
  * for later runs; we never remove a public entry to tidy up an empty namespace. */
-function acquireSnapshotRoot(paths: SnapshotPaths): SnapshotOwnership {
+async function acquireSnapshotRoot(
+  paths: SnapshotPaths,
+  observe?: SnapshotObserver
+): Promise<SnapshotOwnership> {
   if (basename(paths.root) === WORKSPACE) throw occupied(paths.root);
   const parent = dirname(paths.root);
   mkdirSync(parent, { recursive: true });
@@ -499,8 +506,9 @@ function acquireSnapshotRoot(paths: SnapshotPaths): SnapshotOwnership {
       throw new Error('unrecognised workspace');
     const leaf = SNAPSHOT_STAGING_MARKER + randomBytes(16).toString('hex');
     const path = join(space, leaf);
-    mkdirSync(path, { mode: 0o700 });
     attempted = join(parent, WORKSPACE, leaf);
+    if (observe) await observe('before-stage-mkdir', attempted);
+    mkdirSync(path, { mode: 0o700 });
     const stageFd = hold(path);
     const work = directoryReference(stageFd);
     // Prove the directory before the first byte lands in it: a directory, this
@@ -645,53 +653,103 @@ function portRefusesConnection(port: number): Promise<boolean> {
 
 type SnapshotCluster = { url: string; stop: () => Promise<void> };
 
+/** A catchable signal is a request to unwind, not permission to exit early.
+ * Keep listening through shutdown so a second interrupt cannot skip the proof. */
+class SnapshotInterruption {
+  private readonly controller = new AbortController();
+  readonly signal = this.controller.signal;
+  postmaster: 'not launched' | 'unconfirmed' | 'stopped' = 'not launched';
+  private readonly interrupt = (name: NodeJS.Signals) => {
+    this.controller.abort(
+      new MigrateError(`Snapshot interrupted by ${name}.`, name === 'SIGINT' ? 130 : 143)
+    );
+  };
+
+  constructor() {
+    process.on('SIGINT', this.interrupt);
+    process.on('SIGTERM', this.interrupt);
+  }
+
+  failure(error: unknown): unknown {
+    if (!this.signal.aborted) return error;
+    const reason: MigrateError = this.signal.reason;
+    const status = {
+      'not launched': 'No private postmaster was launched.',
+      unconfirmed: 'Private postmaster stop could not be confirmed.',
+      stopped: 'Private postmaster stopped; its loopback port is closed.',
+    }[this.postmaster];
+    return new MigrateError(`${reason.message} ${status}`, reason.exitCode);
+  }
+
+  dispose(): void {
+    process.off('SIGINT', this.interrupt);
+    process.off('SIGTERM', this.interrupt);
+  }
+}
+
+/** Cancel only the work registered by this invocation. The caller must still
+ * wait for it to settle before releasing any directory descriptor it uses. */
+function onAbort(signal: AbortSignal, cancel: () => void): () => void {
+  if (signal.aborted) cancel();
+  else signal.addEventListener('abort', cancel, { once: true });
+  return () => signal.removeEventListener('abort', cancel);
+}
+
+async function initSnapshotCluster(pg: string, signal: AbortSignal): Promise<void> {
+  signal.throwIfAborted();
+  // Unlike spawnSync, this leaves the event loop free to receive an interrupt.
+  // Wait for initdb's close callback after signalling it, and never let initdb
+  // clean up the partial data directory on a failed or interrupted bootstrap.
+  await new Promise<void>((resolve, reject) => {
+    const child = execFile(
+      pgTool('initdb'),
+      ['-D', pg, '-U', 'postgres', '--auth=trust', '-E', 'UTF8', '--locale=C', '--no-clean'],
+      { timeout: 120_000 },
+      (error, _stdout, stderr) => {
+        detach();
+        if (error) {
+          reject(new Error(`private initdb failed: ${firstLine(stderr || error.message)}`));
+        } else {
+          resolve();
+        }
+      }
+    );
+    const detach = onAbort(signal, () => child.kill('SIGTERM'));
+  });
+  signal.throwIfAborted();
+}
+
 /** Start postgres directly, rather than asking pg_ctl to detach a server.
  * The ChildProcess is the launch identity: only signal it, and wait for its
  * actual exit. A pidfile never supplies a PID to signal. */
 async function launchCluster(
   o: SnapshotOwnership,
+  interruption: SnapshotInterruption,
   observe?: SnapshotObserver
 ): Promise<SnapshotCluster> {
+  const { signal } = interruption;
+  signal.throwIfAborted();
   mkdirSync(join(o.work, 'pg'), { mode: 0o700 });
   const pgFd = openSync(join(o.work, 'pg'), DIRECTORY);
   let owned: ChildProcess | undefined;
   const onExit = () => {
     owned?.kill('SIGINT');
   };
-  const onInterrupt = () => {
-    onExit();
-    process.kill(process.pid, 'SIGINT');
-  };
-  const onTerminate = () => {
-    onExit();
-    process.kill(process.pid, 'SIGTERM');
-  };
+  let unwatch: (() => void) | undefined;
   const detach = () => {
     process.removeListener('exit', onExit);
-    process.removeListener('SIGINT', onInterrupt);
-    process.removeListener('SIGTERM', onTerminate);
+    unwatch?.();
     closeSync(pgFd);
   };
   let stop: (() => Promise<void>) | undefined;
   try {
     const pg = directoryReference(pgFd);
-    const init = spawnSync(
-      pgTool('initdb'),
-      ['-D', pg, '-U', 'postgres', '--auth=trust', '-E', 'UTF8', '--locale=C'],
-      {
-        encoding: 'utf8',
-        timeout: 120_000,
-      }
-    );
-    if (init.error || init.status !== 0) {
-      throw new Error(
-        `private initdb failed: ${firstLine(init.stderr ?? init.error?.message ?? '')}`
-      );
-    }
+    await initSnapshotCluster(pg, signal);
     if (readRegular(join(pg, 'PG_VERSION'), 128).trim() !== REQUIRED_PG_MAJOR) {
       throw new Error(`private snapshot requires PostgreSQL ${REQUIRED_PG_MAJOR}`);
     }
     const port = await loopbackPort();
+    signal.throwIfAborted();
     const log = openSync(join(pg, 'postgres.log'), NEW_FILE, 0o600);
     let child: ChildProcess;
     // From this point the run owns a live child. Nothing is ever deleted from
@@ -701,6 +759,8 @@ async function launchCluster(
         pgTool('postgres'),
         ['-D', pg, '-p', String(port), '-h', '127.0.0.1', '-c', 'unix_socket_directories='],
         {
+          // A terminal interrupt goes to the builder, which owns shutdown.
+          detached: true,
           stdio: ['ignore', log, log],
         }
       );
@@ -708,14 +768,13 @@ async function launchCluster(
       closeSync(log);
     }
     owned = child;
+    interruption.postmaster = 'unconfirmed';
     const started = once(child, 'spawn');
     const ended = new Promise<boolean>((resolve) => {
       child.once('exit', (code) => resolve(code === 0));
       child.once('error', () => resolve(false));
     });
     process.once('exit', onExit);
-    process.once('SIGINT', onInterrupt);
-    process.once('SIGTERM', onTerminate);
     let ready = false;
     const identityMatches = (): boolean => {
       try {
@@ -725,7 +784,7 @@ async function launchCluster(
         return false;
       }
     };
-    stop = async () => {
+    const stopAndConfirm = async () => {
       const consistent = !ready || identityMatches();
       // Do not signal a recycled PID. libuv reaps this child and marks the
       // handle exited before any JS callback can send it another signal.
@@ -750,18 +809,28 @@ async function launchCluster(
           MIGRATE_EXIT.notDone
         );
       }
+      interruption.postmaster = 'stopped';
     };
+    let stopping: Promise<void> | undefined;
+    stop = () => (stopping ??= stopAndConfirm());
+    const stopOnce = stop;
+    // Start the bounded shutdown even if a read is pending. The ordinary
+    // unwind path awaits this same result; it never signals a pidfile PID.
+    unwatch = onAbort(signal, () => {
+      void stopOnce().catch(() => {});
+    });
     await started;
+    signal.throwIfAborted();
     await observe?.('postmaster-launched', o.staging);
     const deadline = Date.now() + 60_000;
     while (Date.now() < deadline && child.exitCode === null && child.signalCode === null) {
+      signal.throwIfAborted();
       const status = probePort(port);
       if (status === 'unknown') {
         throw new MigrateError('Private postmaster readiness is unknown', MIGRATE_EXIT.notDone);
       }
       if (status === 'accepting' && identityMatches()) {
         ready = true;
-        const stopOnce = stop;
         return {
           url: `postgres://postgres@127.0.0.1:${port}/postgres`,
           stop: async () => {
@@ -971,7 +1040,13 @@ function dumpCommand(
  * of content this run must not keep, and for `ssh://` it would be a dump file on
  * the laptop.
  */
-function runCopyPass(source: MigrateSource, targetUrl: string, pass: CopyPass): Promise<void> {
+function runCopyPass(
+  source: MigrateSource,
+  targetUrl: string,
+  pass: CopyPass,
+  signal: AbortSignal
+): Promise<void> {
+  signal.throwIfAborted();
   const dump = dumpCommand(source, pass);
   const dumpChild = spawn(dump.file, dump.args, { stdio: ['ignore', 'pipe', 'pipe'] });
   const restoreChild = spawn(
@@ -1014,12 +1089,20 @@ function runCopyPass(source: MigrateSource, targetUrl: string, pass: CopyPass): 
   );
 
   return new Promise<void>((finish, fail) => {
+    const cancel = onAbort(signal, () => {
+      for (const entry of streams) entry.child.kill('SIGTERM');
+    });
     const timer = setTimeout(() => {
       for (const entry of streams) entry.child.kill('SIGKILL');
     }, DUMP_TIMEOUT_MS);
 
     void Promise.all(closed).then(([dumpCode, restoreCode]) => {
       clearTimeout(timer);
+      cancel();
+      if (signal.aborted) {
+        fail(signal.reason);
+        return;
+      }
       if (dumpCode !== 0) {
         fail(
           new MigrateError(
@@ -1084,7 +1167,12 @@ with tarfile.open(fileobj=sys.stdin.buffer, mode="r|") as archive:
             os.close(first)
 `;
 
-async function extractTar(chunks: AsyncGenerator<Buffer>, dirFd: number): Promise<Set<string>> {
+async function extractTar(
+  chunks: AsyncGenerator<Buffer>,
+  dirFd: number,
+  signal: AbortSignal
+): Promise<Set<string>> {
+  signal.throwIfAborted();
   const child = spawn('python3', ['-I', '-c', UNPACK], {
     stdio: ['pipe', 'pipe', 'pipe', dirFd],
   });
@@ -1097,7 +1185,10 @@ async function extractTar(chunks: AsyncGenerator<Buffer>, dirFd: number): Promis
   if (!child.stdout || !child.stdin) throw new Error('no pipes for the blob copy');
   child.stdout.on('data', (chunk: Buffer) => hashes.push(chunk));
   try {
-    const [, [code]] = await Promise.all([pipeline(Readable.from(chunks), child.stdin), closed]);
+    const [, [code]] = await Promise.all([
+      pipeline(Readable.from(chunks), child.stdin, { signal }),
+      closed,
+    ]);
     if (code !== 0) throw new Error('invalid archive member or copied bytes');
     return new Set(Buffer.concat(hashes).toString('ascii').trim().split('\n'));
   } catch {
@@ -1193,10 +1284,13 @@ async function dropStaysBehind(targetUrl: string): Promise<string[]> {
 async function copyBlobs(
   source: MigrateSource,
   paths: SnapshotPaths,
-  blobs: string | undefined
+  blobs: string | undefined,
+  signal: AbortSignal
 ): Promise<{ count: number; hashed: number; ids: readonly string[] }> {
+  signal.throwIfAborted();
   const options = blobs === undefined ? {} : { blobs };
   const checked = await checkBlobs(source, options);
+  signal.throwIfAborted();
   const missing = checked.objects.filter((object) => !object.found);
   if (missing.length > 0) {
     const first = missing[0];
@@ -1212,7 +1306,7 @@ async function copyBlobs(
   const fd = openSync(paths.blobs, DIRECTORY);
   try {
     const hashes = ids.length
-      ? await extractTar(streamBlobs(source, ids, options), fd)
+      ? await extractTar(streamBlobs(source, ids, options), fd, signal)
       : new Set<string>();
     for (const object of checked.objects) {
       if (!SHA256_HEX.test(object.sha256) || !hashes.has(object.sha256.toLowerCase())) {
@@ -1389,14 +1483,17 @@ type CopyRequest = {
  */
 async function copyInto(
   request: CopyRequest,
-  ownership: SnapshotOwnership
+  ownership: SnapshotOwnership,
+  interruption: SnapshotInterruption
 ): Promise<SnapshotReport> {
   const paths = snapshotPaths(ownership.work);
+  const { signal } = interruption;
 
   let cluster: SnapshotCluster | null = null;
   try {
     assertStagingOwnership(ownership, 'before starting its private cluster');
-    cluster = await launchCluster(ownership, request.observe);
+    cluster = await launchCluster(ownership, interruption, request.observe);
+    signal.throwIfAborted();
     const targetUrl = `${cluster.url.slice(0, cluster.url.lastIndexOf('/'))}/${SNAPSHOT_DATABASE}`;
 
     const admin = postgres(cluster.url, { max: 1, prepare: false, onnotice: () => {} });
@@ -1409,14 +1506,17 @@ async function copyInto(
     await runCopyPass(
       request.source,
       targetUrl,
-      schemaPass(await publicExtensions(request.source))
+      schemaPass(await publicExtensions(request.source)),
+      signal
     );
     assertStagingOwnership(ownership, 'before copying the content tables');
-    await runCopyPass(request.source, targetUrl, CONTENT_PASS);
+    await runCopyPass(request.source, targetUrl, CONTENT_PASS, signal);
+    signal.throwIfAborted();
     await dropStaysBehind(targetUrl);
 
     assertStagingOwnership(ownership, 'before copying the file bytes');
-    const blobs = await copyBlobs(request.source, paths, request.blobs);
+    const blobs = await copyBlobs(request.source, paths, request.blobs, signal);
+    signal.throwIfAborted();
     const restored = await countRestored(targetUrl);
 
     const manifest: SnapshotManifest = {
@@ -1435,6 +1535,7 @@ async function copyInto(
     };
     assertStagingOwnership(ownership, 'before writing its manifest');
     await request.observe?.('writing-manifest', ownership.staging);
+    signal.throwIfAborted();
     writeNew(paths.manifest, `${JSON.stringify(parseSnapshotManifest(manifest), null, 2)}\n`);
     if (request.observe !== undefined) {
       await request.observe('copy-complete', ownership.staging);
@@ -1448,6 +1549,7 @@ async function copyInto(
     if (request.observe !== undefined) {
       await request.observe('about-to-publish', ownership.staging);
     }
+    signal.throwIfAborted();
     publishSnapshotRoot(ownership);
 
     const report: SnapshotReport = {
@@ -1496,6 +1598,7 @@ export async function takeSnapshot(options: SnapshotOptions): Promise<SnapshotRe
   const paths = snapshotPaths(options.to);
   const print = options.print ?? ((line: string) => process.stdout.write(`${line}\n`));
   const source = await openSource(options.source);
+  let interruption: SnapshotInterruption | undefined;
   try {
     // Refuse FIRST: nothing below creates a directory, so a writer leaves no
     // directory for the operator to clean up.
@@ -1517,13 +1620,16 @@ export async function takeSnapshot(options: SnapshotOptions): Promise<SnapshotRe
     // An occupied destination — a file, another run's directory, a symlink — is
     // refused here, before a row is read, and the kernel's no-replace rename
     // refuses it again at publication.
-    const ownership = acquireSnapshotRoot(paths);
+    const ownership = await acquireSnapshotRoot(paths, options.observe);
+    interruption = new SnapshotInterruption();
     try {
       if (options.observe !== undefined) {
         await options.observe('acquired', ownership.staging);
       }
       const dataset: 'fixture' | 'snapshot' = source.form === 'ssh' ? 'snapshot' : 'fixture';
+      interruption.signal.throwIfAborted();
       const stays = await staysBehind(source);
+      interruption.signal.throwIfAborted();
       const watermark = await readWatermark(source);
 
       return await copyInto(
@@ -1538,21 +1644,27 @@ export async function takeSnapshot(options: SnapshotOptions): Promise<SnapshotRe
           print,
           ...(options.observe === undefined ? {} : { observe: options.observe }),
         },
-        ownership
+        ownership,
+        interruption
       );
     } catch (error) {
       // A failure after acquisition keeps the copy, and names it from the held
       // descriptor while that descriptor is still open. Nothing is removed.
       const note = retainedNote(ownership);
-      print(note);
-      throw withRetainedCopy(error, note);
+      // The CLI prints the propagated error. Do not print a second recovery
+      // location or re-raise the OS signal before the caller can report it.
+      throw withRetainedCopy(interruption.failure(error), note);
     } finally {
       closeSync(ownership.stageFd);
       closeSync(ownership.workspaceFd);
       closeSync(ownership.parentFd);
     }
   } finally {
-    await source.close();
+    try {
+      await source.close();
+    } finally {
+      interruption?.dispose();
+    }
   }
 }
 

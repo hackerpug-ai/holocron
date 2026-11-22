@@ -1380,6 +1380,145 @@ describe('FIX-RH-01 AC-2 — a snapshot never writes into, or removes, a path it
   );
 
   it(
+    'labels a refused staging mkdir as an unverified attempt and leaves the entry untouched',
+    async () => {
+      const to = join(runDir, 'stage-collision');
+      let attempted = '';
+      const refusal = await refusalOf(() =>
+        takeSnapshot({
+          to,
+          source: databaseUrl,
+          blobs: join(runDir, 'source-blobs'),
+          watchSeconds: WATCH_SECONDS,
+          print: recorder().print,
+          observe: (phase, path) => {
+            if (phase !== 'before-stage-mkdir') return;
+            attempted = path;
+            mkdirSync(path, { mode: 0o700 });
+            writeFileSync(join(path, 'note'), 'already here', { flag: 'wx' });
+          },
+        })
+      );
+      expect(attempted).not.toBe('');
+      expect(refusal?.exitCode).toBe(2);
+      expect(refusal?.message).toContain('EEXIST');
+      expect(refusal?.message).toContain(`Attempted path ${attempted} is unverified;`);
+      expect(refusal?.message).not.toContain('Copy retained');
+      expect(treeDigest(attempted)).toEqual({ note: sha256Of(Buffer.from('already here')) });
+      expect(existsSync(to)).toBe(false);
+    },
+    TEST_TIMEOUT_MS
+  );
+
+  it(
+    'interrupts an active dump, confirms shutdown and reports the retained copy',
+    async () => {
+      const parent = mkdtempSync(join(runDir, 'interrupt-'));
+      const to = join(parent, 'destination');
+      // A separate process receives the real signal, never Vitest or the source
+      // cluster. Hold a table lock after the writer check so pg_dump must wait.
+      const driver = `
+        import postgres from 'postgres';
+        import { takeSnapshot } from './packages/platform/src/migrate/snapshot.ts';
+        const source = process.env.FIXTURE_SOURCE;
+        const locker = postgres(source, { max: 1 });
+        try {
+          await takeSnapshot({
+            source, to: process.env.FIXTURE_DEST, blobs: process.env.FIXTURE_BLOBS, watchSeconds: 1,
+            observe: async phase => {
+              if (phase !== 'postmaster-launched') return;
+              const connection = await locker.reserve();
+              await connection.unsafe('BEGIN');
+              await connection.unsafe("SET LOCAL idle_in_transaction_session_timeout = '45s'");
+              await connection.unsafe('LOCK TABLE documents IN ACCESS EXCLUSIVE MODE');
+            }
+          });
+        } catch (error) {
+          process.stderr.write(error.message + '\\n');
+          process.exitCode = error.exitCode ?? 1;
+        } finally {
+          await locker.end({ timeout: 0 });
+        }`;
+      const running = execFileAsync(
+        process.execPath,
+        ['--experimental-transform-types', '--input-type=module', '-e', driver],
+        {
+          cwd: REPO_ROOT,
+          env: {
+            ...process.env,
+            FIXTURE_SOURCE: databaseUrl,
+            FIXTURE_DEST: to,
+            FIXTURE_BLOBS: join(runDir, 'source-blobs'),
+          },
+          timeout: 90_000,
+        }
+      );
+      const settled = running.then(
+        (result) => ({ ...result, code: 0, signal: null }),
+        (error: { stdout: string; stderr: string; code: number; signal: string | null }) => error
+      );
+      const monitor = postgres(databaseUrl, { max: 1 });
+      try {
+        const deadline = Date.now() + 30_000;
+        let waiting = false;
+        while (Date.now() < deadline && running.child.exitCode === null) {
+          const [row] = await monitor`select exists(select 1 from pg_stat_activity
+            where datname = current_database() and application_name = 'pg_dump'
+              and wait_event_type = 'Lock') as waiting`;
+          if (row?.waiting === true) {
+            waiting = true;
+            break;
+          }
+          await new Promise((resolve) => setTimeout(resolve, 50));
+        }
+        expect(waiting, 'pg_dump is waiting for the private fixture lock').toBe(true);
+        const space = join(parent, '.holocron-snapshot-work');
+        const leaves = readdirSync(space).filter((name) => name.startsWith('.snap-'));
+        expect(leaves).toHaveLength(1);
+        const stage = realpathSync(join(space, String(leaves[0])));
+        const pg = join(stage, 'pg');
+        const pidfile = readFileSync(join(pg, 'postmaster.pid'), 'utf8').split('\n');
+        const pid = Number(pidfile[0]);
+        const port = Number(pidfile[3]);
+        expect(pid).toBeGreaterThan(0);
+        expect(port).toBeGreaterThan(0);
+        const sentinel = join(pg, 'operator-note');
+        writeFileSync(sentinel, 'keep this', { flag: 'wx' });
+        const sent = Date.now();
+        expect(running.child.kill('SIGTERM')).toBe(true);
+        const result = await settled;
+        expect(Date.now() - sent, 'interrupted without waiting for lock expiry').toBeLessThan(
+          15_000
+        );
+        expect(result.stderr).toContain('SIGTERM');
+        expect(result.stderr).toMatch(/private postmaster stopped/i);
+        expect(result.signal).toBeNull();
+        expect(result.code).toBe(143);
+        expect(retainedLocations(result.stdout + result.stderr)).toEqual([stage]);
+        expect(result.stdout).not.toContain('snapshot ready');
+        expect(readFileSync(sentinel, 'utf8')).toBe('keep this');
+        expect(existsSync(join(stage, 'manifest.json'))).toBe(false);
+        expect(existsSync(to)).toBe(false);
+        await waitForPidGone(pid);
+        expect(await portRefuses(port)).toBe(true);
+        const control = await execFileAsync(pgTool('pg_controldata'), [pg], {
+          env: { ...process.env, LC_ALL: 'C' },
+        });
+        expect(control.stdout).toMatch(/^Database cluster state:\s+shut down$/m);
+        const [count] = await monitor`select count(*)::int as n from documents`;
+        expect(count?.n).toBe(DOCUMENTS);
+      } finally {
+        if (running.child.exitCode === null && running.child.signalCode === null) {
+          running.child.kill('SIGTERM');
+        }
+        await settled;
+        await monitor.end();
+      }
+    },
+    TEST_TIMEOUT_MS
+  );
+
+  it(
     'copies into a fresh directory, restores it, and reports the previous snapshot date',
     async () => {
       const fresh = join(runDir, 'fresh');
