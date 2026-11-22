@@ -459,13 +459,19 @@ export function appendDraftedRows(
  * the caller prints (or formats JSON) while the old side is still open, exactly
  * as the CLI printed before its `finally` closed the side — including when the
  * close itself then fails. `await side.close()` runs in `finally` on success and
- * on every error. The consumer's own return value is this function's value, so
- * the CLI keeps its exit mapping.
+ * on every error.
+ *
+ * The consumer returns the exit code it printed for, and that number is this
+ * function's value, so the CLI keeps its exit mapping. The return type is
+ * `number`, never a promise: an async consumer could defer its output until
+ * after `close()` had already stopped the old side, which is exactly the order
+ * this operation exists to keep. An async callback is therefore a type error
+ * rather than a runtime surprise, and no guard is needed here.
  */
-export async function withSearchRowsReport<T>(
+export async function withSearchRowsReport(
   request: SearchRowsRequest,
-  onReport: (report: SearchRowsReport) => T
-): Promise<T> {
+  onReport: (report: SearchRowsReport) => number
+): Promise<number> {
   const entries = readKnownAnswerFile(request.searchesFile);
   const candidates =
     request.candidatesFile === null ? [] : readKnownAnswerFile(request.candidatesFile);
