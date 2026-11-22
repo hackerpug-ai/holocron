@@ -465,8 +465,24 @@ function acceptInventoryRead(
   stage: string
 ): { code: number; stdout: string; stderr: string } {
   if (run.code !== 0) refuseCapture(stage, `exited ${String(run.code)}`);
-  assertSafeCapture(run.stdout, `${stage} stdout`);
-  assertSafeCapture(run.stderr, `${stage} stderr`);
+  if (PROTECTED_VALUES.size === 0)
+    refuseCapture(stage, 'the protected-value set was not collected');
+  // Both complete streams are inspected before either can be released, even
+  // when the first one already carries a protected value.
+  const stdoutUnsafe = unsafeCapture(run.stdout);
+  const stderrUnsafe = unsafeCapture(run.stderr);
+  if (stdoutUnsafe) {
+    refuseCapture(
+      `${stage} stdout`,
+      'refused to release a capture that may disclose a protected value'
+    );
+  }
+  if (stderrUnsafe) {
+    refuseCapture(
+      `${stage} stderr`,
+      'refused to release a capture that may disclose a protected value'
+    );
+  }
   return run;
 }
 
