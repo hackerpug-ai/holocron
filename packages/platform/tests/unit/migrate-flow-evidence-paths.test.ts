@@ -221,6 +221,7 @@ function inspect(file: string, source = readFileSync(file, 'utf8')) {
     }
     return undefined;
   }
+  const CP = 'node:child_process';
   const LAUNCH_MEMBERS = new Set([
     'spawn',
     'spawnSync',
@@ -232,70 +233,177 @@ function inspect(file: string, source = readFileSync(file, 'utf8')) {
   ]);
   /** A proven launcher: a literal child-process member, never `.*` or a mutable alias. */
   function launcher(member: string | undefined): boolean {
-    if (!member?.startsWith('node:child_process.')) return false;
-    return LAUNCH_MEMBERS.has(member.slice('node:child_process.'.length));
+    if (!member?.startsWith(`${CP}.`)) return false;
+    return LAUNCH_MEMBERS.has(member.slice(CP.length + 1));
   }
   const launches = new Set(allCalls.filter((call) => launcher(importedMember(call.expression))));
 
+  /** A child-process use the analysis cannot resolve to one literal launcher. */
+  type Finding = {
+    readonly kind: 'alias' | 'escape' | 'invocation' | 'member';
+    readonly line: number;
+    readonly use: string;
+  };
+
+  /** A position that binds a name rather than using a value. */
+  function namePosition(id: ts.Identifier): boolean {
+    const parent = id.parent;
+    if (!parent) return false;
+    if (ts.isPropertyAccessExpression(parent) && parent.name === id) return true;
+    if (ts.isPropertyAssignment(parent) && parent.name === id) return true;
+    if (ts.isBindingElement(parent) && parent.propertyName === id) return true;
+    if (ts.isBindingElement(parent) && parent.name === id) return true;
+    if (ts.isVariableDeclaration(parent) && parent.name === id) return true;
+    if (ts.isParameter(parent) && parent.name === id) return true;
+    if (
+      ts.isImportSpecifier(parent) ||
+      ts.isImportClause(parent) ||
+      ts.isNamespaceImport(parent) ||
+      ts.isImportEqualsDeclaration(parent)
+    )
+      return true;
+    return false;
+  }
+
   /**
-   * Every child-process use that cannot be resolved to one literal member.
+   * The outermost expression one child-process binding is consumed by.
    *
-   * A dynamic key (`cp[name]`), a called namespace (`cp(...)`), a reassigned or
-   * mutable alias and an exhausted resolution are all findings: unknown is not
-   * "not a launcher", and a separate good launch must never hide one.
+   * Only wrappers that keep the same value are climbed — parentheses, a type
+   * assertion, a member access and an invocation of it. An argument, a stored
+   * value, a returned value or a spread is the outermost use itself, so an
+   * escape is never mistaken for the value it escaped from.
    */
-  function childProcessProblems(): string[] {
-    const problems = new Set<string>();
+  function outermostUse(start: ts.Expression): ts.Node {
+    let current: ts.Node = start;
+    for (;;) {
+      const parent = current.parent;
+      if (!parent) return current;
+      if (
+        (ts.isParenthesizedExpression(parent) ||
+          ts.isAsExpression(parent) ||
+          ts.isNonNullExpression(parent)) &&
+        parent.expression === current
+      ) {
+        current = parent;
+        continue;
+      }
+      if (
+        (ts.isPropertyAccessExpression(parent) || ts.isElementAccessExpression(parent)) &&
+        parent.expression === current
+      ) {
+        current = parent;
+        continue;
+      }
+      if (ts.isCallExpression(parent) && parent.expression === current) {
+        current = parent;
+        continue;
+      }
+      return current;
+    }
+  }
+
+  /** A declaration initializer binds the value under a name; its uses are visited on their own. */
+  function bindingPosition(node: ts.Node): boolean {
+    const parent = node.parent;
+    if (!parent) return false;
+    if (ts.isVariableDeclaration(parent) && parent.initializer === node) return true;
+    if (ts.isParameter(parent) && parent.initializer === node) return true;
+    return false;
+  }
+
+  function leafOf(member: string | undefined): string {
+    const plain = (member ?? '').replace('?mutable', '');
+    return plain.startsWith(CP) ? plain.slice(CP.length + 1) : '';
+  }
+
+  /**
+   * Classify the ONE use this binding has.
+   *
+   * A resolved launcher invocation is the only accepted call. An indirect
+   * invocation through `.call`/`.apply`/`.bind`, a computed or unknown member, an
+   * argument to any callee but `promisify`, and a value stored or returned are all
+   * findings: unknown is never "not a launcher".
+   */
+  function classify(identifier: ts.Identifier): Finding | undefined {
+    const use = outermostUse(identifier);
+    const line = lineOf(identifier);
+    const expression = ts.isCallExpression(use) ? use.expression : use;
+    const member = importedMember(expression);
+    if (member?.includes('?mutable') === true) {
+      return { kind: 'alias', line, use: 'a mutable child-process alias' };
+    }
+    const leaf = leafOf(member);
+    // A computed member names no member at all, wherever its value goes — including
+    // a binding whose own use never comes.
+    if (leaf === '*') return { kind: 'member', line, use: 'a computed member' };
+    if (bindingPosition(use)) return undefined;
+    if (ts.isCallExpression(use)) {
+      if (LAUNCH_MEMBERS.has(leaf)) return undefined;
+      const indirect = /^(.+)\.(?:call|apply|bind)$/.exec(leaf);
+      if (indirect?.[1] !== undefined && LAUNCH_MEMBERS.has(indirect[1])) {
+        return { kind: 'invocation', line, use: `${leaf}(...)` };
+      }
+      return { kind: 'member', line, use: leaf === '' ? 'the namespace itself' : leaf };
+    }
+    // Not an invocation: the value is handed somewhere.
+    const parent = use.parent;
+    if (
+      parent !== undefined &&
+      ts.isCallExpression(parent) &&
+      parent.arguments.includes(use as ts.Expression) &&
+      importedMember(parent.expression) === 'node:util.promisify' &&
+      LAUNCH_MEMBERS.has(leaf)
+    )
+      return undefined;
+    if (!LAUNCH_MEMBERS.has(leaf)) {
+      return { kind: 'member', line, use: leaf === '' ? 'the namespace' : leaf };
+    }
+    const handedTo =
+      parent !== undefined && ts.isCallExpression(parent) ? parent.expression.getText() : undefined;
+    return {
+      kind: 'escape',
+      line,
+      use: handedTo === undefined ? use.getText().slice(0, 40) : `${handedTo}(...) argument`,
+    };
+  }
+
+  /** A `let`/`var` binding of a launcher can be replaced before its use. */
+  function mutableBindings(): Finding[] {
+    const found: Finding[] = [];
     for (const unit of files.values()) {
-      for (const call of nodes(unit, ts.isCallExpression)) {
-        const member = importedMember(call.expression);
-        if (member === undefined) continue;
-        if (
-          member === 'node:child_process' ||
-          member.includes('*') ||
-          member.includes('?mutable')
-        ) {
-          problems.add(`unresolved child-process call at line ${lineOf(call)}`);
-        }
-      }
-      for (const access of nodes(unit, ts.isElementAccessExpression)) {
-        const owner = importedMember(access.expression);
-        if (
-          owner?.startsWith('node:child_process') &&
-          memberName(access.argumentExpression) === undefined
-        ) {
-          problems.add(`unresolved child-process member at line ${lineOf(access)}`);
-        }
-      }
       for (const decl of nodes(unit, ts.isVariableDeclaration)) {
         const list = decl.parent;
         const immutable =
           ts.isVariableDeclarationList(list) && (list.flags & ts.NodeFlags.Const) !== 0;
         if (immutable) continue;
-        const member = importedMember(decl.initializer);
-        if (member?.startsWith('node:child_process')) {
-          problems.add(`unresolved child-process alias at line ${lineOf(decl)}`);
-        }
-      }
-      for (const identifier of nodes(unit, ts.isIdentifier)) {
-        const member = importedMember(identifier);
-        if (!member?.startsWith('node:child_process')) continue;
-        const parent = identifier.parent;
-        if (ts.isCallExpression(parent) && parent.arguments.includes(identifier)) {
-          // `promisify(execFile)` is the one understood borrow; any other callee
-          // receives the binding, so the launch cannot be proven here.
-          if (importedMember(parent.expression) === 'node:util.promisify') continue;
-          problems.add(`escaped child-process value at line ${lineOf(identifier)}`);
-        } else if (
-          ts.isArrayLiteralExpression(parent) ||
-          ts.isPropertyAssignment(parent) ||
-          ts.isShorthandPropertyAssignment(parent)
-        ) {
-          problems.add(`escaped child-process value at line ${lineOf(identifier)}`);
-        }
+        if (!importedMember(decl.initializer)?.startsWith(CP)) continue;
+        found.push({ kind: 'alias', line: lineOf(decl), use: 'a mutable child-process alias' });
       }
     }
-    return [...problems];
+    return found;
+  }
+
+  /**
+   * Every child-process use that cannot be resolved to one literal launcher.
+   *
+   * The outermost use of every imported namespace, launcher, alias and
+   * destructured member is classified, so one recognized launch beside an
+   * escape, an indirect invocation or a computed member can never hide it.
+   */
+  function childProcessProblems(): Finding[] {
+    const found = new Map<string, Finding>();
+    for (const unit of files.values()) {
+      for (const identifier of nodes(unit, ts.isIdentifier)) {
+        if (namePosition(identifier)) continue;
+        const member = importedMember(identifier);
+        if (!member?.startsWith(CP)) continue;
+        const finding = classify(identifier);
+        if (finding) found.set(`${finding.kind}:${finding.line}:${finding.use}`, finding);
+      }
+    }
+    for (const finding of mutableBindings())
+      found.set(`${finding.kind}:${finding.line}:${finding.use}`, finding);
+    return [...found.values()];
   }
 
   // Object identity, not identifier text. A mutable or destructured alias still
@@ -395,6 +503,44 @@ function inspect(file: string, source = readFileSync(file, 'utf8')) {
       (node.operator === ts.SyntaxKind.PlusPlusToken ||
         node.operator === ts.SyntaxKind.MinusMinusToken)
     );
+  }
+
+  /**
+   * True when this expression hands over the WHOLE tracked object — or a holder
+   * that contains it — rather than one of its properties.
+   *
+   * A property read is a copy the callee cannot write through, so it never counts.
+   * A whole holder (`{ env }`, `[env]`, `holder` where `holder = { env }`) does,
+   * and that is exactly the aggregate escape an unknown callee can mutate.
+   */
+  function carries(node: ts.Expression | undefined, root: ts.Declaration, depth = 0): boolean {
+    if (!node || depth > 12) return false;
+    if (
+      ts.isParenthesizedExpression(node) ||
+      ts.isAsExpression(node) ||
+      ts.isNonNullExpression(node)
+    )
+      return carries(node.expression, root, depth + 1);
+    if (ts.isObjectLiteralExpression(node))
+      return node.properties.some((prop) => {
+        if (ts.isSpreadAssignment(prop)) return carries(prop.expression, root, depth + 1);
+        if (ts.isPropertyAssignment(prop)) return carries(prop.initializer, root, depth + 1);
+        if (ts.isShorthandPropertyAssignment(prop)) return carries(prop.name, root, depth + 1);
+        return false;
+      });
+    if (ts.isArrayLiteralExpression(node))
+      return node.elements.some((element) => carries(element, root, depth + 1));
+    if (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) {
+      const whole = address(node);
+      return whole.root === root && whole.fields.length === 0;
+    }
+    if (!ts.isIdentifier(node)) return false;
+    const whole = address(node);
+    if (whole.root === root && whole.fields.length === 0) return true;
+    const decl = declaration(node);
+    if (decl && ts.isVariableDeclaration(decl) && decl.initializer)
+      return carries(decl.initializer, root, depth + 1);
+    return false;
   }
   const mutations = [...files.values()].flatMap((unit) =>
     nodes(
@@ -535,20 +681,24 @@ function inspect(file: string, source = readFileSync(file, 'utf8')) {
     if (ts.isObjectLiteralExpression(expr)) {
       const [key, ...rest] = keys;
       if (key === undefined) return UNKNOWN;
-      for (const prop of [...expr.properties].reverse()) {
-        if (ts.isSpreadAssignment(prop)) {
+      // A spread copies the source AT THIS POINT: a write to the source object
+      // after the copy is not in the copy, so the copy's own limit is the spread.
+      const atCopy = (n: ts.Expression, k: string[], snapshot: ts.Node) =>
+        value(n, k, frame, depth + 1, snapshot, snapshot);
+      for (const property of [...expr.properties].reverse()) {
+        if (ts.isSpreadAssignment(property)) {
           // Resolve the top-level property first: an existing object with a missing
           // nested property still shadows an earlier object of the same name.
-          const result = sub(prop.expression, keys, prop);
+          const result = atCopy(property.expression, keys, property);
           if (result !== ABSENT) return result;
-          if (rest.length && sub(prop.expression, [key], prop) !== ABSENT) return ABSENT;
-        } else if (!prop.name || ts.isComputedPropertyName(prop.name)) return UNKNOWN;
+          if (rest.length && atCopy(property.expression, [key], property) !== ABSENT) return ABSENT;
+        } else if (!property.name || ts.isComputedPropertyName(property.name)) return UNKNOWN;
         else if (
-          (ts.isIdentifier(prop.name) || ts.isStringLiteral(prop.name)) &&
-          prop.name.text === key
+          (ts.isIdentifier(property.name) || ts.isStringLiteral(property.name)) &&
+          property.name.text === key
         ) {
-          if (ts.isPropertyAssignment(prop)) return sub(prop.initializer, rest);
-          if (ts.isShorthandPropertyAssignment(prop)) return sub(prop.name, rest);
+          if (ts.isPropertyAssignment(property)) return sub(property.initializer, rest);
+          if (ts.isShorthandPropertyAssignment(property)) return sub(property.name, rest);
           return UNKNOWN;
         }
       }
@@ -604,13 +754,9 @@ function inspect(file: string, source = readFileSync(file, 'utf8')) {
       if (ts.isCallExpression(op)) {
         if (!keys.length || !origin.root) continue;
         for (const [index, arg] of op.arguments.entries()) {
-          const ref = address(arg);
-          if (
-            ref.root !== origin.root ||
-            ref.fields.length >= keys.length ||
-            !ref.fields.every((field, i) => field === '*' || field === keys[i])
-          )
-            continue;
+          // The whole environment, or a holder that carries it, reaches this
+          // callee. A property read does not: a string copy cannot be mutated.
+          if (!carries(arg, origin.root)) continue;
           if (index === 0 && sweepsArgument(op)) {
             if (keys[0]?.startsWith('PG'))
               current = conditional(op) ? agree([current, ABSENT]) : ABSENT;
@@ -618,6 +764,20 @@ function inspect(file: string, source = readFileSync(file, 'utf8')) {
         }
         continue;
       }
+      // Handing the environment to a different binding — `alias = env` or
+      // `holder.env = env` — creates a second handle on the same object, so a
+      // write through it would be invisible here. Refuse that proof. This only
+      // applies while a property of the tracked object is being read: storing a
+      // *value* into the environment is not an escape of that value.
+      if (
+        keys.length > 0 &&
+        ts.isBinaryExpression(op) &&
+        op.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
+        origin.root !== undefined &&
+        address(op.left).root !== origin.root &&
+        carries(op.right, origin.root)
+      )
+        return UNKNOWN;
       const lhs = ts.isDeleteExpression(op) ? op.expression : isUpdate(op) ? op.operand : op.left;
       const changed = address(lhs);
       if (!origin.root || changed.root !== origin.root) continue;
@@ -701,12 +861,23 @@ function inspect(file: string, source = readFileSync(file, 'utf8')) {
     return [...paths];
   }
 
+  /**
+   * The inherited libpq sweep, proven rather than assumed.
+   *
+   * Listing settings is not enough: a builder that deletes exactly the listed
+   * names and nothing else still inherits a tenth one. The sentinel below matches
+   * the sweep's own `^PG[A-Z]` test and no producer can spell it, so resolving it
+   * ABSENT proves a sweep over every inherited libpq name ran. A builder that
+   * spreads `process.env` without such a sweep leaves it UNKNOWN and is refused.
+   */
+  const PG_SWEEP_SENTINEL = 'PGX_FIX_RH_04_SWEEP_MUST_BE_PRESENT';
+
   function pinned(expr: ts.Expression | undefined, prefix: string[] = [], until?: ts.Node) {
+    const absent = (key: string) => value(expr, [...prefix, key], empty, 0, expr, until) === ABSENT;
     return (
       value(expr, [...prefix, 'HOLO_CLI'], empty, 0, expr, until) === CANDIDATE_CLI &&
-      ['HOLO_PRIMARY_ROOT', 'HOLO_REPO_ROOT', 'HOLO_MIGRATIONS_DIR', 'PGSERVICE'].every(
-        (key) => value(expr, [...prefix, key], empty, 0, expr, until) === ABSENT
-      )
+      ['HOLO_PRIMARY_ROOT', 'HOLO_REPO_ROOT', 'HOLO_MIGRATIONS_DIR'].every(absent) &&
+      absent(PG_SWEEP_SENTINEL)
     );
   }
   // Account for every process launch. Only known non-CLI tools may be ignored;
@@ -735,7 +906,9 @@ function inspect(file: string, source = readFileSync(file, 'utf8')) {
 
   const cliCalls = calls.filter((call) => launches.has(call) && !nonCli(call.arguments[0]));
   function unpinned() {
-    const problems: string[] = [...childProcessProblems()];
+    const problems: string[] = childProcessProblems().map(
+      (finding) => `${finding.kind} at line ${finding.line}: ${finding.use}`
+    );
     if (!cliCalls.length) problems.push('no candidate CLI launch');
     for (const call of cliCalls) {
       const exe = value(call.arguments[0]);
@@ -751,7 +924,7 @@ function inspect(file: string, source = readFileSync(file, 'utf8')) {
     }
     return problems;
   }
-  return { writes, unpinned };
+  return { writes, unpinned, problems: childProcessProblems };
 }
 
 function selectorOf(flow: ManifestFlow) {
@@ -899,50 +1072,121 @@ const env = { HOLO_CLI: CLI };
 spawnSync(HOLO, [], { env });
 `;
 
-  it('FIX-RH-04 checks each child-process binding, including an extra aliased launch', () => {
-    for (const name of ['cp.execFile', 'execute', 'run', 'alias', 'promised']) {
+  /** The 1-based line of the first line containing `marker`. */
+  function lineOfMarker(source: string, marker: string): number {
+    const index = source.split('\n').findIndex((line) => line.includes(marker));
+    if (index < 0) throw new Error(`the fixture holds no '${marker}'`);
+    return index + 1;
+  }
+
+  /** The structured child-process findings for one source. */
+  function findingsOf(source: string) {
+    return inspect(countsFile, source).problems();
+  }
+
+  it('FIX-RH-04 resolves dot, bracket and aliased launchers beside a good launch', () => {
+    // Every supported form is a resolved launch and is accepted with the pinned env.
+    for (const name of [
+      'cp.execFile',
+      'execute',
+      'run',
+      'alias',
+      'promised',
+      "cp['execFile']",
+      'cp["spawnSync"]',
+      'cp[`execFile`]',
+    ]) {
       const accepted = `${launchFixture}\n${name}(HOLO, [], { env });`;
+      expect(findingsOf(accepted), name).toEqual([]);
       expect(inspect(countsFile, accepted).unpinned(), name).toEqual([]);
+      // The same launch with an inherited environment names its own line.
       const unpinned = `${launchFixture}\n${name}(HOLO, [], { env: process.env });`;
-      expect(inspect(countsFile, unpinned).unpinned(), name).toHaveLength(1);
+      expect(inspect(countsFile, unpinned).unpinned(), name).toEqual([
+        `unresolved executable or environment at line ${lineOfMarker(
+          unpinned,
+          `${name}(HOLO, [], { env: process.env })`
+        )}`,
+      ]);
     }
   });
 
-  it('FIX-RH-04 checks a literal bracket launch beside a good pinned one', () => {
-    for (const name of ["cp['execFile']", 'cp["spawnSync"]', 'cp[`execFile`]']) {
-      const accepted = `${launchFixture}\n${name}(HOLO, [], { env });`;
-      expect(inspect(countsFile, accepted).unpinned(), name).toEqual([]);
-      const unpinned = `${launchFixture}\n${name}(HOLO, [], { env: process.env });`;
-      expect(inspect(countsFile, unpinned).unpinned(), name).toHaveLength(1);
-    }
-  });
+  it('FIX-RH-04 names the bad child-process use beside a good launch', () => {
+    const good = 'spawnSync(HOLO, [], { env });';
+    const goodLine = lineOfMarker(launchFixture, good);
+    // The clean fixture — a good pinned launch and every supported alias — is silent.
+    expect(findingsOf(launchFixture)).toEqual([]);
 
-  it('FIX-RH-04 rejects an unresolved computed child-process member', () => {
-    const computed = `${launchFixture}\nconst chosen = 'execFile'; cp[chosen](HOLO, [], { env });`;
-    expect(inspect(countsFile, computed).unpinned()).not.toEqual([]);
-    const escaped = `${launchFixture}\nconst member = 'execFile'; const borrowed = cp[member];`;
-    expect(inspect(countsFile, escaped).unpinned()).not.toEqual([]);
-    const handedOver = `${launchFixture}\nunknownRegistry(spawnSync);`;
-    expect(inspect(countsFile, handedOver).unpinned()).not.toEqual([]);
-    const stored = `${launchFixture}\nconst registry = { spawnSync };`;
-    expect(inspect(countsFile, stored).unpinned()).not.toEqual([]);
-    const borrowed = `${launchFixture}\nconst borrowed = asyncVersion(execute);`;
+    const faults = [
+      {
+        kind: 'escape',
+        marker: 'unresolvedHelper(cp.execFile)',
+        fault: 'unresolvedHelper(cp.execFile);',
+      },
+      {
+        kind: 'invocation',
+        marker: 'cp.execFile.call',
+        fault: 'cp.execFile.call(null, HOLO, [], { env: process.env });',
+      },
+      {
+        kind: 'member',
+        marker: 'cp[chosen]',
+        fault: "const chosen = 'execFile'; cp[chosen](HOLO, [], { env });",
+      },
+      {
+        kind: 'member',
+        marker: 'cp[member]',
+        fault: "const member = 'execFile'; const borrowedMember = cp[member];",
+      },
+      {
+        kind: 'escape',
+        marker: 'unknownRegistry(spawnSync)',
+        fault: 'unknownRegistry(spawnSync);',
+      },
+      {
+        kind: 'escape',
+        marker: 'const registry = { spawnSync }',
+        fault: 'const registry = { spawnSync };',
+      },
+    ] as const;
+    for (const { kind, marker, fault } of faults) {
+      const changed = `${launchFixture}\n${fault}`;
+      const badLine = lineOfMarker(changed, marker);
+      const findings = findingsOf(changed);
+      // The finding is AT the bad use, not merely "somewhere in this file".
+      expect(
+        findings.map((finding) => `${finding.kind}@${finding.line}`),
+        marker
+      ).toContain(`${kind}@${badLine}`);
+      // The good launch is not what was reported, so one cannot mask the other.
+      expect(
+        findings.filter((finding) => finding.line === goodLine),
+        marker
+      ).toEqual([]);
+      expect(inspect(countsFile, changed).unpinned(), marker).not.toEqual([]);
+    }
+
+    // The one understood borrow still passes with a good launch beside it.
+    const borrowed = `${launchFixture}\nconst borrowedAgain = asyncVersion(execute);`;
+    expect(findingsOf(borrowed)).toEqual([]);
     expect(inspect(countsFile, borrowed).unpinned()).toEqual([]);
   });
 
   it('FIX-RH-04 identifies the affected launch after a mutable alias escapes to a mutator', () => {
     const good = 'spawnSync(HOLO, [], { env });';
-    expect(inspect(countsFile, launchFixture).unpinned()).toEqual([]);
     for (const escapeCase of [
       'let mutable = env;\nunresolvedHelper(mutable);',
       'let mutable = env;\nunresolvedHelper(42, mutable);',
       'var variable = env;\nunresolvedHelper(variable);',
-      'const { env: borrowed } = { env };\nunresolvedHelper(borrowed);',
+      'const { env: borrowedEnv } = { env };\nunresolvedHelper(borrowedEnv);',
       'const holder = { env };\nunresolvedHelper(holder.env);',
       'let reassigned = env;\nreassigned.HOLO_CLI = "/other";',
     ]) {
       const changed = mutate(launchFixture, good, `${escapeCase}\n${good}`);
-      expect(inspect(countsFile, changed).unpinned(), escapeCase).not.toEqual([]);
+      // Exactly the affected launch is named — not "no candidate CLI launch" and
+      // not a finding about the good call.
+      expect(inspect(countsFile, changed).unpinned(), escapeCase).toEqual([
+        `unresolved executable or environment at line ${lineOfMarker(changed, good)}`,
+      ]);
     }
   });
 
@@ -953,12 +1197,105 @@ spawnSync(HOLO, [], { env });
       'const aliasEnv = env; unresolvedHelper(aliasEnv);',
       'delete env.HOLO_CLI;',
       'env.HOLO_CLI += "/other";',
-      'env.PGSERVICE++;',
       'Object.assign(env, process.env);',
     ]) {
       const changed = mutate(launchFixture, beforeLaunch, `${mutation}\n${beforeLaunch}`);
-      expect(inspect(countsFile, changed).unpinned(), mutation).not.toEqual([]);
+      expect(inspect(countsFile, changed).unpinned(), mutation).toEqual([
+        `unresolved executable or environment at line ${lineOfMarker(changed, beforeLaunch)}`,
+      ]);
     }
+  });
+
+  it('FIX-RH-04 rejects an aggregate escape and an assignment alias', () => {
+    const good = 'spawnSync(HOLO, [], { env });';
+    for (const escapeCase of [
+      'const holder = { env };\nunresolvedHelper(holder);',
+      'const holder = [env];\nunresolvedHelper(holder);',
+      'let assignedAlias;\nassignedAlias = env;\nassignedAlias.HOLO_CLI = "/other";',
+    ]) {
+      const changed = mutate(launchFixture, good, `${escapeCase}\n${good}`);
+      const label = escapeCase.split('\n')[0] ?? escapeCase;
+      expect(inspect(countsFile, changed).unpinned(), label).toEqual([
+        `unresolved executable or environment at line ${lineOfMarker(changed, good)}`,
+      ]);
+    }
+  });
+
+  it('FIX-RH-04 resolves a spread copy at the moment it is taken', () => {
+    const copyFixture = (body: string) => `
+import { spawnSync } from 'node:child_process';
+const HOLO = join(import.meta.dirname, '../../../../..', 'bin/holo');
+const CLI = join(import.meta.dirname, '../../../../..', 'packages/platform/src/cli/holo.ts');
+function candidateCliEnv() {
+  const env = { ...process.env };
+  delete env.HOLO_PRIMARY_ROOT;
+  delete env.HOLO_REPO_ROOT;
+  delete env.HOLO_MIGRATIONS_DIR;
+  ${body}
+  return env;
+}
+function launch(env = candidateCliEnv()) { spawnSync(HOLO, [], { env }); }
+launch();
+`;
+    const sweep =
+      'for (const name of Object.keys(env)) { if (/^PG[A-Z]/.test(name)) delete env[name]; }';
+    const launchLine = (source: string) => lineOfMarker(source, 'spawnSync(HOLO, [], { env });');
+
+    // Copied AFTER the sweep and the pin: the copy is the pinned environment.
+    const early = copyFixture(`${sweep}\n  env.HOLO_CLI = CLI;`);
+    expect(inspect(countsFile, early).unpinned()).toEqual([]);
+
+    // Copied BEFORE both: the copy still carries every inherited setting, so a
+    // later sweep of the source must not be read into an earlier snapshot.
+    const late = copyFixture(
+      `const copy = { ...env };\n  ${sweep}\n  env.HOLO_CLI = CLI;\n  return copy;`
+    );
+    expect(inspect(countsFile, late).unpinned()).toEqual([
+      `unresolved executable or environment at line ${launchLine(late)}`,
+    ]);
+  });
+
+  it('FIX-RH-04 proves the inherited libpq sweep rather than a key list', () => {
+    const builder = (body: string) => `
+import { spawnSync } from 'node:child_process';
+const HOLO = join(import.meta.dirname, '../../../../..', 'bin/holo');
+const CLI = join(import.meta.dirname, '../../../../..', 'packages/platform/src/cli/holo.ts');
+function candidateCliEnv(overrides = {}) {
+  const env = { ...process.env, ...overrides };
+  delete env.HOLO_PRIMARY_ROOT;
+  delete env.HOLO_REPO_ROOT;
+  delete env.HOLO_MIGRATIONS_DIR;
+  ${body}
+  env.HOLO_CLI = CLI;
+  return env;
+}
+function launch(env = candidateCliEnv()) { spawnSync(HOLO, [], { env }); }
+launch();
+`;
+    const sweep =
+      'for (const name of Object.keys(env)) { if (/^PG[A-Z]/.test(name)) delete env[name]; }';
+    // The real shape: one sweep removes every inherited libpq name.
+    expect(inspect(countsFile, builder(sweep)).unpinned()).toEqual([]);
+    // Deleting ONE named setting leaves every other inherited one intact: the
+    // proof must not accept a hand-written list that happens to name one.
+    expect(
+      inspect(countsFile, builder('delete env.PGSERVICE;')).unpinned(),
+      'one named delete is not a sweep'
+    ).not.toEqual([]);
+    // Inheriting the whole environment and clearing nothing is refused.
+    expect(
+      inspect(countsFile, builder('')).unpinned(),
+      'an inherited environment needs a sweep'
+    ).not.toEqual([]);
+    // An environment that inherits nothing needs no sweep at all.
+    const literal = `
+import { spawnSync } from 'node:child_process';
+const HOLO = join(import.meta.dirname, '../../../../..', 'bin/holo');
+const CLI = join(import.meta.dirname, '../../../../..', 'packages/platform/src/cli/holo.ts');
+const env = { HOLO_CLI: CLI };
+spawnSync(HOLO, [], { env });
+`;
+    expect(inspect(countsFile, literal).unpinned()).toEqual([]);
   });
 
   it('FIX-RH-04 checks the fixture harness launch as well as its caller', () => {

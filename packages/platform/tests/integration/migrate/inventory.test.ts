@@ -155,40 +155,81 @@ const FIXTURE_TOKENS: readonly string[] = SHARE_LINKS_FIXTURE_DOCUMENTS.flatMap(
   document.token === null ? [] : [document.token]
 );
 
-/** Long, non-boolean credential-shaped values the child itself can read. */
-function credentialValues(env: NodeJS.ProcessEnv): string[] {
-  const values: string[] = [];
+/** A variable name that promises its value is a credential. */
+const CREDENTIAL_NAME = /(?:SECRET|PASSWORD|PASSWD|_KEY|API_KEY|TOKEN|CREDENTIAL|AUTH)/i;
+
+/**
+ * One protected value and the way it is recognised.
+ *
+ * `exact: true` — the bytes are distinctive enough that any occurrence is a leak.
+ * `exact: false` with a `name` — the value is short or purely numeric (a port, a
+ *   flag, a count), so its bare bytes also occur in ordinary reports; it is
+ *   protected where it is *named* (a secret-shaped field or a URL parameter)
+ *   instead. Nothing is dropped: every nonempty credential is in this set and has
+ *   a detector.
+ */
+type ProtectedValue = { readonly exact: boolean; readonly name?: string };
+
+/**
+ * Every nonempty value a credential-named variable carries in `env` — short and
+ * numeric ones included. A value is `exact` only when its bytes cannot be
+ * ordinary report text; every other value keeps its variable name, which is the
+ * context that makes it identifiable.
+ */
+function credentialValues(
+  env: NodeJS.ProcessEnv
+): { value: string; exact: boolean; name: string }[] {
+  const found: { value: string; exact: boolean; name: string }[] = [];
   for (const [name, raw] of Object.entries(env)) {
-    if (typeof raw !== 'string' || raw.length < 12) continue;
-    if (!/(?:SECRET|PASSWORD|PASSWD|_KEY|API_KEY|TOKEN|CREDENTIAL|AUTH)/i.test(name)) continue;
-    if (/^(?:true|false|\d+)$/i.test(raw)) continue;
-    values.push(raw);
+    if (typeof raw !== 'string' || raw.length === 0) continue;
+    if (!CREDENTIAL_NAME.test(name)) continue;
+    const distinctive = raw.length >= 12 && !/^(?:true|false|\d+)$/i.test(raw);
+    found.push({ value: raw, exact: distinctive, name });
   }
-  return values;
+  return found;
 }
 
 /**
- * The protected-value set. It is built from definitions and the child's own
- * environment, is never printed, and a refusal never echoes the matched value.
+ * The protected-value set. It is built from the seed's own definitions and the
+ * child's own environment, is never printed, and no refusal echoes a match.
  */
-const PROTECTED_VALUES = new Set<string>();
+const PROTECTED_VALUES = new Map<string, ProtectedValue>();
+
+/** Register a value whose bare bytes are themselves a leak. */
 function registerProtectedValues(values: Iterable<string>): void {
-  for (const value of values) if (value.length > 0) PROTECTED_VALUES.add(value);
+  for (const value of values) {
+    if (value.length === 0) continue;
+    // A value already protected by its own bytes cannot be weakened.
+    if (PROTECTED_VALUES.get(value)?.exact === true) continue;
+    PROTECTED_VALUES.set(value, { exact: true });
+  }
 }
-registerProtectedValues([
-  ...ORDINARY_TOKENS,
-  ...FIXTURE_TOKENS,
-  ...credentialValues(candidateCliEnv()),
-]);
+
+/** Register every nonempty credential a child's environment carries. */
+function registerCredentialValues(env: NodeJS.ProcessEnv): void {
+  for (const { value, exact, name } of credentialValues(env)) {
+    const existing = PROTECTED_VALUES.get(value);
+    if (existing?.exact === true) continue;
+    PROTECTED_VALUES.set(value, { exact, name: existing?.name ?? name });
+  }
+}
+
+registerProtectedValues([...ORDINARY_TOKENS, ...FIXTURE_TOKENS]);
+registerCredentialValues(candidateCliEnv());
 
 /** A URL that carries a password: the postgres://user@loopback display is allowed. */
 const CREDENTIALED_URL = /[a-z][a-z0-9+.-]*:\/\/[^\s/:@]+:[^\s/@]+@/i;
 
+/** A URL parameter whose own name promises a credential. */
+const CREDENTIAL_PARAMETER =
+  /[?&#](?:access_token|refresh_token|id_token|share_token|api_key|apikey|client_secret|password|passwd|secret|token|sig|signature|authorization|bearer)=[^&\s#]+/i;
+
 /** Authorization material, or a secret-named field that carries a value. */
 const SECRET_MATERIAL: readonly RegExp[] = [
   /\bauthorization\s*[:=]\s*\S+/i,
-  /"(?:password|passwd|secret|api_?key|access_?key|secret_?key|bearer)"\s*:\s*"[^"]+"/i,
-  /\b(?:password|passwd|secret|api_?key)\s*[=:]\s*\S{8,}/i,
+  /\b(?:bearer|basic)\s+[A-Za-z0-9._~+/=-]{8,}/i,
+  /"(?:password|passwd|secret|api_?key|access_?key|secret_?key|client_secret|share_token|access_token|refresh_token|id_token|token|bearer|credential)"\s*:\s*"[^"]*"/i,
+  /\b(?:password|passwd|secret|api_?key|client_secret|share_token|access_token|refresh_token)\s*[=:]\s*\S+/i,
 ];
 
 /** A fixed refusal: the stage and category only, never the captured text. */
@@ -199,13 +240,30 @@ function refuseCapture(stage: string, why: string): never {
 }
 
 /**
+ * True when `value` appears as the value of the variable `name` — `PASSWORD=42`,
+ * `"PASSWORD": "42"` or `?PASSWORD=42`. This is how a short or numeric credential
+ * is recognised without matching its bare digits inside an ordinary count.
+ */
+function namesSecretValue(text: string, name: string, value: string): boolean {
+  const escapeRegExp = (part: string) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(
+    `(?:^|[^A-Za-z0-9_])${escapeRegExp(name)}["']?\\s*[=:]\\s*["']?${escapeRegExp(value)}(?![A-Za-z0-9_])`,
+    'i'
+  ).test(text);
+}
+
+/**
  * True when one capture carries a protected value or credential material.
  * `share tokens` as a label and the password-free source line are ordinary text.
  */
 function unsafeCapture(text: string): boolean {
   if (PROTECTED_VALUES.size === 0) return true;
-  for (const value of PROTECTED_VALUES) if (text.includes(value)) return true;
+  for (const [value, how] of PROTECTED_VALUES) {
+    if (how.exact && text.includes(value)) return true;
+    if (how.name !== undefined && namesSecretValue(text, how.name, value)) return true;
+  }
   if (CREDENTIALED_URL.test(text)) return true;
+  if (CREDENTIAL_PARAMETER.test(text)) return true;
   return SECRET_MATERIAL.some((pattern) => pattern.test(text));
 }
 
@@ -214,6 +272,41 @@ function assertSafeCapture(text: string, stage: string): void {
   if (PROTECTED_VALUES.size === 0)
     refuseCapture(stage, 'the protected-value set was not collected');
   if (unsafeCapture(text)) {
+    refuseCapture(stage, 'refused to release a capture that may disclose a protected value');
+  }
+}
+
+/** Visit every key and every string value a decoded document carries. */
+function walkDecoded(value: unknown, visit: (text: string) => void): void {
+  if (typeof value === 'string') {
+    visit(value);
+    return;
+  }
+  if (Array.isArray(value)) {
+    for (const entry of value) walkDecoded(entry, visit);
+    return;
+  }
+  if (typeof value === 'object' && value !== null) {
+    for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
+      visit(key);
+      walkDecoded(entry, visit);
+    }
+  }
+}
+
+/**
+ * Check a decoded document as values, not merely as serialized bytes: a protected
+ * string that changes representation when it is serialized is still refused here,
+ * and so is one that only appears as a key.
+ */
+function assertSafeDecoded(decoded: unknown, stage: string): void {
+  if (PROTECTED_VALUES.size === 0)
+    refuseCapture(stage, 'the protected-value set was not collected');
+  let leak = false;
+  walkDecoded(decoded, (text) => {
+    if (!leak && unsafeCapture(text)) leak = true;
+  });
+  if (leak) {
     refuseCapture(stage, 'refused to release a capture that may disclose a protected value');
   }
 }
@@ -317,25 +410,27 @@ function jsonMovingCounts(document: unknown): Record<MovingLabel, number> {
 
 /** Independent SQL: one projection per moving type, never the inventory's own query. */
 async function independentMovingCounts(databaseUrl: string): Promise<Record<MovingLabel, number>> {
-  const reader = await openSource(databaseUrl);
-  try {
-    const one = async (statement: string): Promise<number> => {
-      const rows = await reader.query<{ n: string | number }>(statement);
-      return Number(rows[0]?.n ?? -1);
-    };
-    return {
-      documents: await one('select count(*)::bigint as n from public.documents'),
-      sources: await one('select count(*)::bigint as n from public.sources'),
-      passages: await one('select count(*)::bigint as n from public.passages'),
-      attachments: await one('select count(*)::bigint as n from public.document_assets'),
-      'file objects': await one('select count(*)::bigint as n from public.file_objects'),
-      'share tokens': await one(
-        'select count(*)::bigint as n from public.documents where share_token is not null'
-      ),
-    };
-  } finally {
-    await reader.close();
-  }
+  return atStage('the independent SQL read', async () => {
+    const reader = await openSource(databaseUrl);
+    try {
+      const one = async (statement: string): Promise<number> => {
+        const rows = await reader.query<{ n: string | number }>(statement);
+        return Number(rows[0]?.n ?? -1);
+      };
+      return {
+        documents: await one('select count(*)::bigint as n from public.documents'),
+        sources: await one('select count(*)::bigint as n from public.sources'),
+        passages: await one('select count(*)::bigint as n from public.passages'),
+        attachments: await one('select count(*)::bigint as n from public.document_assets'),
+        'file objects': await one('select count(*)::bigint as n from public.file_objects'),
+        'share tokens': await one(
+          'select count(*)::bigint as n from public.documents where share_token is not null'
+        ),
+      };
+    } finally {
+      await reader.close().catch(() => undefined);
+    }
+  });
 }
 
 /**
@@ -360,11 +455,11 @@ async function assertSixMovingCounts(
   );
   const human = movingCounts(humanRun.stdout);
 
-  const jsonRun = acceptInventoryRead(
+  const jsonRun = acceptInventoryJsonRead(
     await runHolo(['migrate', 'inventory', '--source', databaseUrl, '--blobs', blobs, '--json']),
     `${label}: inventory --json`
   );
-  const json = jsonMovingCounts(jsonCapture(jsonRun, `${label}: inventory --json (decoded)`));
+  const json = jsonMovingCounts(jsonRun.document);
 
   for (const movingLabel of MOVING_LABELS) {
     expect(human[movingLabel], `${label}: human ${movingLabel}`).toBe(sql[movingLabel]);
@@ -425,6 +520,32 @@ async function runSetupChild(
   }
 }
 
+/**
+ * Run one local setup stage.
+ *
+ * A thrown error is replaced by a fixed sentence: a filesystem, PostgreSQL
+ * startup, database-creation or corpus-write error can carry a path, a URL or a
+ * row, so its message and its cause never travel to the transcript.
+ */
+async function atStage<T>(stage: string, body: () => Promise<T>): Promise<T> {
+  try {
+    return await body();
+  } catch (error) {
+    if (error instanceof SetupFailure) throw error;
+    throw new SetupFailure(`${stage} failed`);
+  }
+}
+
+/** The synchronous form of `atStage`. */
+function atStageSync<T>(stage: string, body: () => T): T {
+  try {
+    return body();
+  } catch (error) {
+    if (error instanceof SetupFailure) throw error;
+    throw new SetupFailure(`${stage} failed`);
+  }
+}
+
 /** Run `bin/holo …` with the pinned candidate environment and capture both streams. */
 async function runHolo(
   args: readonly string[],
@@ -453,22 +574,25 @@ async function runHolo(
   }
 }
 
+/** One inventory child's captured streams, before any check. */
+type InventoryRun = { code: number; stdout: string; stderr: string };
+
+/** A read that passed every check; only this may be printed or asserted on. */
+type CheckedRead = { code: number; stdout: string; stderr: string };
+
 /**
  * The one checked boundary every inventory read crosses.
  *
- * A non-zero exit is reported with the stage and the integer code; both complete
- * raw streams are checked in memory before either is released. A caller only
- * ever sees data that passed both checks.
+ * Both complete raw streams are inspected on EVERY exit — a failing child can
+ * leak exactly like a successful one — before either is released and before a
+ * non-zero exit is reported. The exit report carries the stage and the integer
+ * code only, so a child's own words are never forwarded.
  */
-function acceptInventoryRead(
-  run: { code: number; stdout: string; stderr: string },
-  stage: string
-): { code: number; stdout: string; stderr: string } {
-  if (run.code !== 0) refuseCapture(stage, `exited ${String(run.code)}`);
+function acceptInventoryRead(run: InventoryRun, stage: string): CheckedRead {
   if (PROTECTED_VALUES.size === 0)
     refuseCapture(stage, 'the protected-value set was not collected');
-  // Both complete streams are inspected before either can be released, even
-  // when the first one already carries a protected value.
+  // Both streams are inspected before either can be released, even when the
+  // first one already carries a protected value.
   const stdoutUnsafe = unsafeCapture(run.stdout);
   const stderrUnsafe = unsafeCapture(run.stderr);
   if (stdoutUnsafe) {
@@ -483,7 +607,8 @@ function acceptInventoryRead(
       'refused to release a capture that may disclose a protected value'
     );
   }
-  return run;
+  if (run.code !== 0) refuseCapture(stage, `exited ${String(run.code)}`);
+  return { code: run.code, stdout: run.stdout, stderr: run.stderr };
 }
 
 /** Parse a checked `--json` capture; the parse error never carries its text. */
@@ -496,8 +621,38 @@ function jsonCapture(run: { stdout: string }, stage: string): unknown {
   }
   // A token can hide behind `\u` escapes in the raw bytes, so the decoded keys
   // and values are checked before the caller reads one of them.
-  assertSafeCapture(JSON.stringify(parsed), `${stage} decoded`);
+  assertSafeDecoded(parsed, `${stage} (decoded)`);
   return parsed;
+}
+
+/**
+ * The one checked JSON boundary.
+ *
+ * Both raw streams AND the decoded document pass before any publishable content
+ * exists: the raw text is never returned, so an escaped value can never reach a
+ * transcript first and be refused afterwards.
+ */
+function acceptInventoryJsonRead(
+  run: InventoryRun,
+  stage: string
+): { code: number; document: unknown } {
+  const checked = acceptInventoryRead(run, stage);
+  return { code: checked.code, document: jsonCapture(checked, stage) };
+}
+
+/**
+ * Publish one checked JSON read to a file sink.
+ *
+ * This is the only path a JSON capture takes to a sink. The read is checked
+ * before this is entered, and the bytes are checked again here, so a refusal
+ * leaves the sink untouched.
+ */
+function publishJsonRead(sinkPath: string, read: { code: number; document: unknown }): void {
+  const text = `${JSON.stringify({ exit_code: read.code, document: read.document }, null, 2)}\n`;
+  assertSafeDecoded(read.document, 'published json read');
+  assertSafeCapture(text, 'published json read');
+  mkdirSync(dirname(sinkPath), { recursive: true });
+  writeFileSync(sinkPath, text);
 }
 
 /** Accept one setup child: a fixed stage plus a validated exit or signal only. */
@@ -569,43 +724,49 @@ function out(text: string): void {
  * inventory that wrote anything would change it.
  */
 async function documentsChecksum(): Promise<string> {
-  const source = await openSource(world().databaseUrl);
-  try {
-    const rows = await source.query<{ checksum: string | null }>(
-      "select md5(string_agg(id::text || coalesce(updated_at::text, ''), ',' order by id)) as checksum from documents"
-    );
-    return String(rows[0]?.checksum ?? '');
-  } finally {
-    await source.close();
-  }
+  return atStage('the documents checksum', async () => {
+    const source = await openSource(world().databaseUrl);
+    try {
+      const rows = await source.query<{ checksum: string | null }>(
+        "select md5(string_agg(id::text || coalesce(updated_at::text, ''), ',' order by id)) as checksum from documents"
+      );
+      return String(rows[0]?.checksum ?? '');
+    } finally {
+      await source.close().catch(() => undefined);
+    }
+  });
 }
 
 /** Every file under the fixture blob directory, relative to it, sorted. */
 function blobFiles(): string[] {
-  const root = world().blobDir;
-  return readdirSync(root, { recursive: true, withFileTypes: true })
-    .filter((entry) => entry.isFile())
-    .map((entry) => relative(root, join(entry.parentPath, entry.name)))
-    .sort();
+  return atStageSync('the fixture blob listing', () => {
+    const root = world().blobDir;
+    return readdirSync(root, { recursive: true, withFileTypes: true })
+      .filter((entry) => entry.isFile())
+      .map((entry) => relative(root, join(entry.parentPath, entry.name)))
+      .sort();
+  });
 }
 
 /** One file object's row, by original name. */
 async function fileObjectRow(name: string): Promise<FileObjectRow> {
-  const source = await openSource(world().databaseUrl);
-  try {
-    const rows = await source.query<FileObjectRow>(
-      `select id::text as id, content_hash, original_name
-         from file_objects
-        where original_name = '${name}'`
-    );
-    const row = rows[0];
-    if (row === undefined) {
-      throw new Error(`MOVE-001: the fixture world holds no file object named ${name}`);
+  return atStage('the file object row', async () => {
+    const source = await openSource(world().databaseUrl);
+    try {
+      const rows = await source.query<FileObjectRow>(
+        `select id::text as id, content_hash, original_name
+           from file_objects
+          where original_name = '${name}'`
+      );
+      const row = rows[0];
+      if (row === undefined) {
+        throw new SetupFailure('the fixture world holds no such file object');
+      }
+      return row;
+    } finally {
+      await source.close().catch(() => undefined);
     }
-    return row;
-  } finally {
-    await source.close();
-  }
+  });
 }
 
 /** Where one content-addressed object's bytes live under the fixture blob root. */
@@ -703,10 +864,14 @@ type FlowObservation = {
 };
 
 /**
- * The serialized observation, checked before it can reach the disk. A value
- * that only becomes visible after serialization is refused here.
+ * The serialized observation, checked before it can reach the disk.
+ *
+ * Both representations are checked: the decoded keys and string values first, so
+ * a protected string that changes representation during serialization is still
+ * refused as a value, then the serialized bytes.
  */
 function serializedEvidence(observation: unknown): string {
+  assertSafeDecoded(observation, 'flow artifact (decoded)');
   const serialized = `${JSON.stringify(observation, null, 2)}\n`;
   assertSafeCapture(serialized, 'flow artifact');
   return serialized;
@@ -735,16 +900,26 @@ function writeFlowArtifact(observation: FlowObservation): void {
 
 describe('FLOW-MIGR01-inventory-before-move', () => {
   beforeAll(async () => {
-    runDir = mkdtempSync(join(tmpdir(), 'move-001-'));
-    fixture = await buildFixtureWorld(runDir, {
-      runId: `m001_${process.pid.toString(36)}`,
-      env: candidateCliEnv(),
-    });
-    registerProtectedValues(await databaseShareTokens(fixture.databaseUrl, 'the fixture world'));
+    runDir = atStageSync('fixture scratch directory', () =>
+      mkdtempSync(join(tmpdir(), 'move-001-'))
+    );
+    fixture = await atStage('the fixture world', () =>
+      buildFixtureWorld(runDir, {
+        runId: `m001_${process.pid.toString(36)}`,
+        env: candidateCliEnv(),
+      })
+    );
+    registerProtectedValues(
+      await atStage('the fixture share tokens', () =>
+        databaseShareTokens(world().databaseUrl, 'the fixture world')
+      )
+    );
   }, FIXTURE_TIMEOUT_MS);
 
   afterAll(async () => {
-    await fixture?.stop();
+    await atStage('the fixture world teardown', async () => {
+      await fixture?.stop();
+    });
     if (runDir.length > 0) {
       try {
         rmSync(runDir, { recursive: true, force: true });
@@ -836,7 +1011,9 @@ describe('FLOW-MIGR01-inventory-before-move', () => {
       );
 
       // ── the same request as a machine document: six snake_case keys ────────
-      const asJson = acceptInventoryRead(
+      // One boundary: both streams and the decoded document pass before any of
+      // this read is printed.
+      const asJson = acceptInventoryJsonRead(
         await runHolo([
           'migrate',
           'inventory',
@@ -848,8 +1025,8 @@ describe('FLOW-MIGR01-inventory-before-move', () => {
         ]),
         'inventory --json'
       );
-      out(`--json → exit=${asJson.code}\n${asJson.stdout}${asJson.stderr}`);
-      const document = jsonCapture(asJson, 'inventory --json') as Record<string, unknown>;
+      out(`--json → exit=${asJson.code}`);
+      const document = asJson.document as Record<string, unknown>;
       expect(Object.keys(document).sort()).toEqual([
         'changed',
         'read_at',
@@ -1049,10 +1226,13 @@ describe('FIX-RH-04-LOCAL inventory counts', () => {
   }
 
   async function createDatabase(cluster: LocalCluster, name: string): Promise<string> {
-    if (!/^holocron_test[a-z0-9_]*$/.test(name)) throw new Error(`refusing database ${name}`);
+    if (!/^holocron_test[a-z0-9_]*$/.test(name))
+      throw new SetupFailure('the database name is not a run-owned test database');
     const admin = createSql(adminUrl(cluster), { max: 1 });
     try {
       await admin.unsafe(`CREATE DATABASE ${name}`);
+    } catch {
+      throw new SetupFailure('database creation failed');
     } finally {
       await admin.end({ timeout: 5 }).catch(() => undefined);
     }
@@ -1075,15 +1255,17 @@ describe('FIX-RH-04-LOCAL inventory counts', () => {
   }
 
   async function documentsChecksum(databaseUrl: string): Promise<string> {
-    const reader = await openSource(databaseUrl);
-    try {
-      const rows = await reader.query<{ checksum: string | null }>(
-        "select md5(string_agg(id::text || coalesce(updated_at::text, ''), ',' order by id)) as checksum from public.documents"
-      );
-      return String(rows[0]?.checksum ?? '');
-    } finally {
-      await reader.close();
-    }
+    return atStage('the local documents checksum', async () => {
+      const reader = await openSource(databaseUrl);
+      try {
+        const rows = await reader.query<{ checksum: string | null }>(
+          "select md5(string_agg(id::text || coalesce(updated_at::text, ''), ',' order by id)) as checksum from public.documents"
+        );
+        return String(rows[0]?.checksum ?? '');
+      } finally {
+        await reader.close().catch(() => undefined);
+      }
+    });
   }
 
   /**
@@ -1093,54 +1275,65 @@ describe('FIX-RH-04-LOCAL inventory counts', () => {
    * NULL embeddings and makes no network call. This test writes no SQL itself.
    */
   async function seedLocalCorpus(): Promise<{ sources: number; passages: number }> {
-    const reader = await openSource(sourceUrl);
-    let document: {
-      id: string;
-      title: string | null;
-      content: string | null;
-      created_at_ms: string;
-    };
-    try {
-      const rows = await reader.query<typeof document>(
-        `select id::text as id, title, content,
-                (extract(epoch from created_at) * 1000)::bigint::text as created_at_ms
-           from public.documents
-          order by length(content) desc nulls last, id
-          limit 1`
-      );
-      const first = rows[0];
-      if (first === undefined)
-        throw new Error('the seeded source holds no document for the corpus');
-      document = first;
-    } finally {
-      await reader.close();
-    }
-    const writer = createSql(sourceUrl, { max: 1 });
-    try {
-      const written = await writeDocumentCorpus(writer, {
-        id: document.id,
-        title: document.title,
-        content: document.content,
-        created_at_ms: Number(document.created_at_ms),
-      });
-      return { sources: 1, passages: written.passageCount };
-    } finally {
-      await writer.end({ timeout: 5 }).catch(() => undefined);
-    }
+    const document = await atStage('the local corpus document read', async () => {
+      const reader = await openSource(sourceUrl);
+      try {
+        const rows = await reader.query<{
+          id: string;
+          title: string | null;
+          content: string | null;
+          created_at_ms: string;
+        }>(
+          `select id::text as id, title, content,
+                  (extract(epoch from created_at) * 1000)::bigint::text as created_at_ms
+             from public.documents
+            order by length(content) desc nulls last, id
+            limit 1`
+        );
+        const first = rows[0];
+        if (first === undefined) {
+          throw new SetupFailure('the seeded source holds no document for the corpus');
+        }
+        return first;
+      } finally {
+        await reader.close().catch(() => undefined);
+      }
+    });
+    return atStage('the local corpus write', async () => {
+      const writer = createSql(sourceUrl, { max: 1 });
+      try {
+        const written = await writeDocumentCorpus(writer, {
+          id: document.id,
+          title: document.title,
+          content: document.content,
+          created_at_ms: Number(document.created_at_ms),
+        });
+        return { sources: 1, passages: written.passageCount };
+      } finally {
+        await writer.end({ timeout: 5 }).catch(() => undefined);
+      }
+    });
   }
 
   beforeAll(async () => {
     if (!existsSync(HOLO_TS))
-      throw new Error(`FIX-RH-04-LOCAL needs the candidate CLI at ${HOLO_TS}`);
-    localRunDir = mkdtempSync(join(tmpdir(), 'fix-rh-04-'));
+      throw new SetupFailure(`FIX-RH-04-LOCAL needs the candidate CLI at ${HOLO_TS}`);
+    localRunDir = atStageSync('local scratch directory', () =>
+      mkdtempSync(join(tmpdir(), 'fix-rh-04-'))
+    );
     blobRoot = join(localRunDir, 'blobs');
     zeroBlobRoot = join(localRunDir, 'empty-blobs');
-    mkdirSync(blobRoot, { recursive: true });
-    mkdirSync(zeroBlobRoot, { recursive: true });
+    atStageSync('local blob roots', () => {
+      mkdirSync(blobRoot, { recursive: true });
+      mkdirSync(zeroBlobRoot, { recursive: true });
+    });
 
-    localCluster = await startCluster(join(localRunDir, 'pg'));
-    sourceUrl = await createDatabase(localCluster, SOURCE_DB);
-    zeroUrl = await createDatabase(localCluster, ZERO_DB);
+    const cluster = await atStage('local PostgreSQL 18 cluster', () =>
+      startCluster(join(localRunDir, 'pg'))
+    );
+    localCluster = cluster;
+    sourceUrl = await atStage('source database creation', () => createDatabase(cluster, SOURCE_DB));
+    zeroUrl = await atStage('zero-row database creation', () => createDatabase(cluster, ZERO_DB));
 
     const sourceEnv = candidateCliEnv({
       DATABASE_URL: sourceUrl,
@@ -1158,7 +1351,7 @@ describe('FIX-RH-04-LOCAL inventory counts', () => {
       )
     );
     expect(seeded.documents, 'the default seed writes 19 documents').toBe(19);
-    const corpus = await seedLocalCorpus();
+    const corpus = await atStage('local corpus write', () => seedLocalCorpus());
     expect(corpus.passages, 'the product corpus writer really wrote passages').toBeGreaterThan(0);
 
     const zeroEnv = candidateCliEnv({
@@ -1173,8 +1366,12 @@ describe('FIX-RH-04-LOCAL inventory counts', () => {
 
     // Every real token in either owned source joins the protected set. The zero
     // database is a verified empty answer (0 rows), never a failed lookup.
-    const sourceTokens = await databaseShareTokens(sourceUrl, 'the seeded source');
-    const zeroTokens = await databaseShareTokens(zeroUrl, 'the zero-row database');
+    const sourceTokens = await atStage('the seeded source share tokens', () =>
+      databaseShareTokens(sourceUrl, 'the seeded source')
+    );
+    const zeroTokens = await atStage('the zero-row database share tokens', () =>
+      databaseShareTokens(zeroUrl, 'the zero-row database')
+    );
     if (sourceTokens.length < E2E_DOCUMENT_COUNT) {
       throw new SetupFailure('the seeded source did not report its share tokens');
     }
@@ -1241,18 +1438,19 @@ describe('FIX-RH-04-LOCAL inventory counts', () => {
     ).toThrow(/malformed integer for 'sources'/);
 
     // ── one file object's bytes are gone: 2 of 3, counts unchanged ────────
-    const reader = await openSource(sourceUrl);
-    let contentHash = '';
-    try {
-      const rows = await reader.query<{ content_hash: string }>(
-        `select content_hash from public.file_objects where original_name = '${FIGURE_B}'`
-      );
-      contentHash = String(rows[0]?.content_hash ?? '');
-    } finally {
-      await reader.close();
-    }
+    const contentHash = await atStage('the seeded figure-b row', async () => {
+      const reader = await openSource(sourceUrl);
+      try {
+        const rows = await reader.query<{ content_hash: string }>(
+          `select content_hash from public.file_objects where original_name = '${FIGURE_B}'`
+        );
+        return String(rows[0]?.content_hash ?? '');
+      } finally {
+        await reader.close().catch(() => undefined);
+      }
+    });
     if (!/^[0-9a-f]{64}$/.test(contentHash)) {
-      throw new Error('the seeded source holds no figure-b content hash');
+      throw new SetupFailure('the seeded source holds no figure-b content hash');
     }
     const figurePath = join(
       blobRoot,
@@ -1340,13 +1538,15 @@ describe('FIX-RH-04-LOCAL inventory counts', () => {
  * FIX-RH-04-LOCAL — the disclosure boundary itself.
  *
  * These controls never need a database: each drives the same boundary the lanes
- * above use. A real child emits an ordinary default-seed token (the one the
- * default seed's own log carries) and exits nonzero; the setup reporter must
- * keep only the fixed stage and exit. Contaminated stdout, contaminated stderr,
- * a token hidden behind `\u` escapes, and a contaminated evidence observation
- * are all refused with a fixed sentence, without the value and without creating
- * or replacing a file. A clean report still passes, `share tokens` label and
- * password-free `postgres://user@loopback` line included.
+ * above use, and each asserts a boolean or a fixed sentence rather than diffing a
+ * value. A real child emits an ordinary default-seed token and exits nonzero; the
+ * setup reporter keeps only the fixed stage and exit. Contaminated stdout and
+ * stderr are checked on every exit, including a failing one. A token hidden
+ * behind `\u` escapes is refused through the real JSON read-and-publish path, and
+ * the sink stays untouched. A short numeric credential is refused where it is
+ * named and still reads as a count where it is not. An observation is checked as
+ * decoded keys and values AND as serialized bytes. A clean report still passes,
+ * `share tokens` label and password-free `postgres://user@loopback` line included.
  */
 describe('FIX-RH-04-LOCAL disclosure boundary', () => {
   const scratchRoot = mkdtempSync(join(tmpdir(), 'fix-rh-04-disclosure-'));
@@ -1365,6 +1565,25 @@ describe('FIX-RH-04-LOCAL disclosure boundary', () => {
       return error instanceof Error ? error.message : '';
     }
     return '';
+  }
+
+  async function failureOfAsync(fn: () => Promise<unknown>): Promise<string> {
+    try {
+      await fn();
+    } catch (error) {
+      return error instanceof Error ? error.message : '';
+    }
+    return '';
+  }
+
+  /** `\u`-escape every alphanumeric byte, so only decoding reveals the value. */
+  function escapedJson(payload: unknown): string {
+    return JSON.stringify(payload)
+      .split('')
+      .map((char) =>
+        /[A-Za-z0-9]/.test(char) ? `\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}` : char
+      )
+      .join('');
   }
 
   it('reports a failed ordinary seed without its output', () => {
@@ -1398,7 +1617,7 @@ describe('FIX-RH-04-LOCAL disclosure boundary', () => {
     );
   });
 
-  it('reports invalid success reports and a start failure without child content', () => {
+  it('reports invalid success reports without child content', () => {
     const token = e2eDerivedShareToken(11);
     const log = `the default seed wrote ${token}`;
     for (const [label, stdout, expected] of [
@@ -1419,11 +1638,39 @@ describe('FIX-RH-04-LOCAL disclosure boundary', () => {
       expect(message, label).toBe(expected);
       expect(message.includes(token), 'an invalid report discloses nothing').toBe(false);
     }
-    // The exact value `execFile` reports when the command cannot start.
+  });
+
+  it('translates a real start failure and a real setup exception without content', async () => {
+    // A real start failure: the OS refuses to start the candidate CLI in a
+    // directory that does not exist, so there is no exit code at all.
+    const refused = spawnSync(HOLO, ['db:migrate'], {
+      cwd: join(scratchRoot, 'no-such-working-directory'),
+      env: candidateCliEnv(),
+      encoding: 'utf8',
+      timeout: 30_000,
+    });
+    expect(refused.status, 'the OS produced no exit code').toBe(null);
+    expect(String(refused.stdout ?? ''), 'a child that never started produces nothing').toBe('');
+    expect(String(refused.stderr ?? ''), 'a child that never started produces nothing').toBe('');
     const message = failureOf(() =>
-      acceptSetup('seed:e2e', { code: 'ENOENT', signal: null, stdout: '', stderr: '' })
+      acceptSetup('db:migrate', {
+        code: refused.status,
+        signal: refused.signal,
+        stdout: refused.stdout ?? '',
+        stderr: refused.stderr ?? '',
+      })
     );
-    expect(message).toBe('seed:e2e failed without an exit code');
+    expect(message, 'only the fixed stage escapes').toBe('db:migrate failed without an exit code');
+
+    // A real setup exception whose raw message carries a seed token.
+    const token = e2eDerivedShareToken(11);
+    const translated = await failureOfAsync(() =>
+      atStage('local scratch directory', async () => {
+        throw new Error(`open failed for a row holding ${token}`);
+      })
+    );
+    expect(translated, 'the stage is the whole report').toBe('local scratch directory failed');
+    expect(translated.includes(token), 'no cause travels').toBe(false);
   });
 
   it('refuses a leaked value on stdout alone', () => {
@@ -1454,48 +1701,175 @@ describe('FIX-RH-04-LOCAL disclosure boundary', () => {
     expect(message.includes(token)).toBe(false);
   });
 
+  it('inspects both streams on a non-zero inventory exit', () => {
+    const token = e2eDerivedShareToken(11);
+    // A failing child that leaks on stdout is refused for the leak, not reported
+    // as `exited 2` — the streams are inspected before the exit is reported.
+    const dirtyStdout = failureOf(() =>
+      acceptInventoryRead(
+        { code: 2, stdout: `${token}\n`, stderr: 'no dial tcp' },
+        'controlled inventory'
+      )
+    );
+    expect(dirtyStdout).toBe(
+      'controlled inventory stdout: refused to release a capture that may disclose a protected value'
+    );
+    // The same on stderr alone, with a clean stdout.
+    const dirtyStderr = failureOf(() =>
+      acceptInventoryRead(
+        {
+          code: 2,
+          stdout: 'source: postgres://postgres@127.0.0.1:1/holocron_test_x (read now)\n',
+          stderr: `${token}\n`,
+        },
+        'controlled inventory'
+      )
+    );
+    expect(dirtyStderr).toBe(
+      'controlled inventory stderr: refused to release a capture that may disclose a protected value'
+    );
+    // A clean failing read reports a value-free stage and exit.
+    const clean = failureOf(() =>
+      acceptInventoryRead({ code: 2, stdout: '', stderr: 'no dial tcp' }, 'controlled inventory')
+    );
+    expect(clean).toBe('controlled inventory: exited 2');
+    expect(dirtyStdout.includes(token)).toBe(false);
+    expect(dirtyStderr.includes(token)).toBe(false);
+  });
+
+  it('refuses an escaped value through the real JSON read-and-publish path', () => {
+    const token = e2eDerivedShareToken(11);
+    const escaped = escapedJson({ note: token });
+    // A real child, piped exactly as the lane's child is.
+    const child = spawnSync(
+      process.execPath,
+      ['-e', `process.stdout.write(${JSON.stringify(escaped)})`],
+      {
+        encoding: 'utf8',
+        timeout: 30_000,
+      }
+    );
+    expect(child.status, 'the real child printed and exited 0').toBe(0);
+    const printed = String(child.stdout ?? '');
+    expect(printed.includes(token), 'the raw bytes hide the value').toBe(false);
+    expect(printed.includes('\\u00'), 'and hide it behind escapes').toBe(true);
+    // The stream check alone would release these bytes: only decoding finds it.
+    expect(unsafeCapture(printed), 'the raw bytes pass the stream check').toBe(false);
+
+    const published = join(scratchRoot, 'json-published', 'read.json');
+    const message = failureOf(() =>
+      publishJsonRead(
+        published,
+        acceptInventoryJsonRead(
+          { code: 0, stdout: printed, stderr: String(child.stderr ?? '') },
+          'controlled inventory --json'
+        )
+      )
+    );
+    expect(message).toBe(
+      'controlled inventory --json (decoded): refused to release a capture that may disclose a protected value'
+    );
+    expect(message.includes(token), 'the refusal carries no value').toBe(false);
+    expect(existsSync(published), 'the sink stays untouched').toBe(false);
+  });
+
   it('refuses a token that only appears after a JSON document is decoded', () => {
     const token = e2eDerivedShareToken(11);
-    const escaped = JSON.stringify({ note: token })
-      .split('')
-      .map((char) =>
-        /[A-Za-z0-9]/.test(char) ? `\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}` : char
-      )
-      .join('');
+    const escaped = escapedJson({ note: token });
     // The raw bytes pass the stream check; only decoding reveals the value.
     expect(() => assertSafeCapture(escaped, 'controlled inventory stdout')).not.toThrow();
     const message = failureOf(() =>
       jsonCapture({ stdout: escaped }, 'controlled inventory --json')
     );
     expect(message).toBe(
-      'controlled inventory --json decoded: refused to release a capture that may disclose a protected value'
+      'controlled inventory --json (decoded): refused to release a capture that may disclose a protected value'
     );
     expect(message.includes(token)).toBe(false);
   });
 
-  it('refuses a failing inventory read with only the stage and exit', () => {
-    const message = failureOf(() =>
-      acceptInventoryRead({ code: 2, stdout: '', stderr: 'no dial tcp' }, 'controlled inventory')
-    );
-    expect(message).toBe('controlled inventory: exited 2');
+  it('protects a short credential where it is named and lets its digits stand as a count', () => {
+    registerCredentialValues({ FIX_RH04_SHORT_PASSWORD: '42' });
+    // The same bytes in an ordinary report are a count, not a credential.
+    expect(() =>
+      assertSafeCapture('documents 42 (the seeded source)', 'clean count')
+    ).not.toThrow();
+    for (const text of [
+      'FIX_RH04_SHORT_PASSWORD=42',
+      '{"FIX_RH04_SHORT_PASSWORD": "42"}',
+      'postgres://user@127.0.0.1:5432/holocron_test_x?FIX_RH04_SHORT_PASSWORD=42',
+    ]) {
+      const message = failureOf(() => assertSafeCapture(text, 'controlled credential'));
+      expect(message, 'a named short credential is refused').toBe(
+        'controlled credential: refused to release a capture that may disclose a protected value'
+      );
+      expect(message.includes('42'), 'the refusal carries no value').toBe(false);
+    }
+  });
+
+  it('refuses a credential-bearing URL component and a secret-named field', () => {
+    for (const text of [
+      'postgres://postgres:hunter2@127.0.0.1:5432/holocron_test_x',
+      'https://example.test/read?access_token=opaque-value',
+      '{"share_token": "opaque-value"}',
+      'Authorization: Bearer opaque-value',
+    ]) {
+      const message = failureOf(() => assertSafeCapture(text, 'controlled shape'));
+      expect(message, 'a credential shape is refused').toBe(
+        'controlled shape: refused to release a capture that may disclose a protected value'
+      );
+    }
+    // The expected password-free source line and the ordinary label still pass.
+    for (const text of [
+      'source: postgres://postgres@127.0.0.1:55432/holocron_test_clean (read 2026-11-22T00:00:00Z)',
+      'share tokens 19 (the public links in circulation; all 19 are live)',
+      'documents 200 (where each document came from)',
+    ]) {
+      expect(() => assertSafeCapture(text, 'ordinary text'), text).not.toThrow();
+    }
   });
 
   it('refuses a contaminated observation without creating or replacing evidence', () => {
     const token = e2eDerivedShareToken(11);
     mkdirSync(dirname(sentinelArtifact), { recursive: true });
     writeFileSync(sentinelArtifact, 'sentinel\n');
-    const contaminated = { flow: 'FLOW-MIGR01-inventory-before-move', counts: { note: token } };
-    const message = failureOf(() => writeEvidenceFile(missingArtifact, contaminated));
+    // A value deep in the document, a token used as a key, and a nested array.
+    for (const contaminated of [
+      { flow: 'FLOW-MIGR01-inventory-before-move', counts: { note: token } },
+      { flow: 'FLOW-MIGR01-inventory-before-move', counts: { [token]: 5 } },
+      { flow: 'FLOW-MIGR01-inventory-before-move', rows: [{ nested: [token] }] },
+    ]) {
+      const message = failureOf(() => writeEvidenceFile(missingArtifact, contaminated));
+      expect(message).toBe(
+        'flow artifact (decoded): refused to release a capture that may disclose a protected value'
+      );
+      expect(message.includes(token), 'the refusal carries no value').toBe(false);
+      expect(existsSync(missingArtifact), 'no evidence file was created').toBe(false);
+      const replaced = failureOf(() => writeEvidenceFile(sentinelArtifact, contaminated));
+      expect(replaced).toBe(message);
+      expect(readFileSync(sentinelArtifact, 'utf8'), 'the existing file was not replaced').toBe(
+        'sentinel\n'
+      );
+    }
+  });
+
+  it('checks an observation as decoded values and again as serialized bytes', () => {
+    // No single value leaks: the credential exists only as a serialized pair, so
+    // the decoded walk passes and the serialized scan is what refuses it.
+    const paired = {
+      flow: 'FLOW-MIGR01-inventory-before-move',
+      share_token: 'placeholder-value-not-a-real-token',
+    };
+    expect(
+      () => assertSafeDecoded(paired, 'controlled observation'),
+      'the decoded keys and values are ordinary'
+    ).not.toThrow();
+    const message = failureOf(() => serializedEvidence(paired));
     expect(message).toBe(
       'flow artifact: refused to release a capture that may disclose a protected value'
     );
-    expect(message.includes(token)).toBe(false);
-    expect(existsSync(missingArtifact), 'no evidence file was created').toBe(false);
-    const replaced = failureOf(() => writeEvidenceFile(sentinelArtifact, contaminated));
-    expect(replaced).toBe(message);
-    expect(readFileSync(sentinelArtifact, 'utf8'), 'the existing file was not replaced').toBe(
-      'sentinel\n'
-    );
+    const target = join(scratchRoot, 'paired', 'FLOW-MIGR01-inventory-before-move.json');
+    expect(failureOf(() => writeEvidenceFile(target, paired))).toBe(message);
+    expect(existsSync(target), 'no evidence file was created').toBe(false);
   });
 
   it('releases a clean capture, keeps ordinary labels, and writes a clean observation', () => {
@@ -1523,6 +1897,21 @@ describe('FIX-RH-04-LOCAL disclosure boundary', () => {
       'clean inventory --json (decoded)'
     );
     expect(jsonMovingCounts(parsed).documents).toBe(0);
+    // The same clean read through the real publish path writes a readable sink.
+    const published = join(scratchRoot, 'clean-published.json');
+    publishJsonRead(
+      published,
+      acceptInventoryJsonRead(
+        { code: 0, stdout: `${JSON.stringify(cleanJson)}\n`, stderr: '' },
+        'clean inventory --json'
+      )
+    );
+    const written = JSON.parse(readFileSync(published, 'utf8')) as {
+      exit_code: number;
+      document: { will_move: unknown[] };
+    };
+    expect(written.exit_code).toBe(0);
+    expect(written.document.will_move).toHaveLength(MOVING_LABELS.length);
     writeEvidenceFile(missingArtifact, {
       flow: 'FLOW-MIGR01-inventory-before-move',
       counts: { documents: '0' },
