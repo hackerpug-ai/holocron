@@ -58,6 +58,7 @@ import {
   SEARCH_CORPUS_DOCUMENTS,
   SEARCH_CORPUS_PUBLIC_NS,
 } from '../../../src/db/fixtures/search-corpus.ts';
+import { CUTOVER_BOUND_SECONDS, describeTotal } from '../../../src/migrate/delta-time.ts';
 import { runKnownAnswerSearches } from '../../../src/migrate/known-answers.ts';
 import { VECTORIZE_SETTLE_BUDGET_MS } from '../../../src/migrate/load/reembed.ts';
 import { MIGRATE_EXIT } from '../../../src/migrate/source.ts';
@@ -865,6 +866,118 @@ const timingSchema = z.object({
 const PRODUCTION_SENTENCE =
   'production is never read or written by a rehearsal command; pass --env <rehearsal stack>';
 
+/** The parts of `delta-timing.json` the reconciliation reads. */
+type TimingRecord = {
+  readonly seconds: {
+    readonly export: number;
+    readonly delta_import: number;
+    readonly files: number;
+    readonly vectors: number;
+    readonly counts: number;
+  };
+  readonly total_seconds: number;
+  readonly bound_seconds: number;
+  readonly inside_bound: boolean;
+  readonly over_by_seconds: number;
+  readonly removal_seconds: number;
+};
+
+/**
+ * Reconcile one `delta-time` transcript with the record that same run wrote.
+ *
+ * The record's five raw legs are summed once — `removal_seconds` is a separate
+ * measurement and is never added back — and the one rounded total, the 600 s
+ * bound, `inside_bound` and `over_by_seconds` must all follow from it. Every
+ * human leg line states the record's leg at the single decimal it prints, and
+ * the total line reads inside or longer by exactly the record's overage.
+ *
+ * The hosted run is the source of measured duration; the `FIX-RH-03-LOCAL`
+ * cases drive this same function with 599/600/601 records and with contradictory
+ * ones, so a saved total or overage that disagrees with the transcript fails by
+ * name instead of being read as a passing measurement.
+ *
+ * Throws a sentence naming the disagreement; returns the parsed total line when
+ * the transcript and the record agree.
+ */
+function reconcileTimingRecord(stdout: string, timing: TimingRecord): ReturnType<typeof totalLine> {
+  const total = totalLine(stdout);
+  const legs = [
+    ['export', timing.seconds.export],
+    ['delta import', timing.seconds.delta_import],
+    ['files', timing.seconds.files],
+    ['vectors', timing.seconds.vectors],
+    ['counts', timing.seconds.counts],
+  ] as const;
+
+  const rawLegSum = legs.reduce((sum, [, raw]) => sum + raw, 0);
+  const roundedTotal = Math.max(0, Math.round(rawLegSum));
+  if (timing.total_seconds !== roundedTotal) {
+    throw new Error(
+      `the record's total ${String(timing.total_seconds)} s is not the five legs' one rounded sum ${String(roundedTotal)} s (raw ${String(rawLegSum)} s); the removal is not part of the copy`
+    );
+  }
+  if (timing.bound_seconds !== CUTOVER_BOUND_SECONDS) {
+    throw new Error(
+      `the record states a bound of ${String(timing.bound_seconds)} s, not the contract's ${String(CUTOVER_BOUND_SECONDS)} s`
+    );
+  }
+  const expectedInside = timing.total_seconds <= timing.bound_seconds;
+  if (timing.inside_bound !== expectedInside) {
+    throw new Error(
+      `the record's inside_bound ${String(timing.inside_bound)} contradicts its own ${String(timing.total_seconds)} s total against a ${String(timing.bound_seconds)} s bound`
+    );
+  }
+  const expectedOver = Math.max(0, timing.total_seconds - timing.bound_seconds);
+  if (timing.over_by_seconds !== expectedOver) {
+    throw new Error(
+      `the record's over_by_seconds ${String(timing.over_by_seconds)} is not the ${String(expectedOver)} s its own total sits past a ${String(timing.bound_seconds)} s bound`
+    );
+  }
+  if (timing.removal_seconds < 0) {
+    throw new Error(`the record's removal_seconds ${String(timing.removal_seconds)} is negative`);
+  }
+
+  for (const [leg, raw] of legs) {
+    const printed = legSeconds(stdout, leg);
+    const expected = Number(raw.toFixed(1));
+    if (printed !== expected) {
+      throw new Error(
+        `the transcript prints ${leg} ${String(printed)} s and the record holds ${String(raw)} s (${String(expected)} s at one decimal)`
+      );
+    }
+  }
+
+  if (total.seconds !== timing.total_seconds) {
+    throw new Error(
+      `the transcript's total ${String(total.seconds)} s is not the record's ${String(timing.total_seconds)} s`
+    );
+  }
+  if (total.inside !== timing.inside_bound) {
+    throw new Error(
+      `the transcript judges the total ${total.inside ? 'inside' : 'longer than'} the pause and the record says ${timing.inside_bound ? 'inside' : 'longer'}`
+    );
+  }
+  if (timing.inside_bound) {
+    if (!total.line.includes('inside the 10-minute cutover pause')) {
+      throw new Error(
+        `the transcript's total line does not read inside the pause: '${total.line}'`
+      );
+    }
+  } else {
+    if (!total.line.includes('longer than the 10-minute cutover pause')) {
+      throw new Error(
+        `the transcript's total line does not read longer than the pause: '${total.line}'`
+      );
+    }
+    if (total.overMinutes * 60 + total.overSeconds !== timing.over_by_seconds) {
+      throw new Error(
+        `the transcript states ${String(total.overMinutes)} min ${String(total.overSeconds)} s of overage and the record says ${String(timing.over_by_seconds)} s`
+      );
+    }
+  }
+  return total;
+}
+
 describe('MOVE-DELTA-TIME', () => {
   let runDir = '';
   /** The run's private HOME: every child gets this, never the operator's. */
@@ -1074,30 +1187,9 @@ describe('MOVE-DELTA-TIME', () => {
 
     // FIX-RH-03: the record's five raw legs produce the one rounded total, and
     // the printed human lines state the same legs, bound and overage. The
-    // removal is a separate measurement and is never added a second time.
-    const rawLegSum = Object.values(timing.seconds).reduce((sum, leg) => sum + leg, 0);
-    expect(timing.total_seconds, deltaWords).toBe(Math.max(0, Math.round(rawLegSum)));
-    expect(timing.inside_bound, deltaWords).toBe(timing.total_seconds <= 600);
-    expect(timing.over_by_seconds, deltaWords).toBe(
-      Math.max(0, timing.total_seconds - timing.bound_seconds)
-    );
-    expect(timing.removal_seconds, deltaWords).toBeGreaterThanOrEqual(0);
-    for (const [leg, raw] of [
-      ['export', timing.seconds.export],
-      ['delta import', timing.seconds.delta_import],
-      ['files', timing.seconds.files],
-      ['vectors', timing.seconds.vectors],
-      ['counts', timing.seconds.counts],
-    ] as const) {
-      expect(legSeconds(delta.stdout, leg), deltaWords).toBe(Number(raw.toFixed(1)));
-    }
-    expect(total.inside, deltaWords).toBe(timing.inside_bound);
-    if (timing.inside_bound) {
-      expect(total.line, deltaWords).toContain('inside the 10-minute cutover pause');
-    } else {
-      expect(total.line, deltaWords).toContain('longer than the 10-minute cutover pause');
-      expect(total.overMinutes * 60 + total.overSeconds, deltaWords).toBe(timing.over_by_seconds);
-    }
+    // removal is a separate measurement and is never added a second time. This
+    // is the same reconciliation the FIX-RH-03-LOCAL boundary cases drive.
+    reconcileTimingRecord(delta.stdout, timing);
 
     // The export stage's own verify must still pass: the full bundle is untouched.
     expect(treeDigest(bundleDir), deltaWords).toEqual(bundleBefore);
@@ -1402,6 +1494,140 @@ describe('FIX-RH-03-LOCAL delta fixture isolation', () => {
         `${clean}\ntotal 18 s (0 min 18 s) — longer than the 10-minute cutover pause by 0 min 1 s`
       )
     ).toThrow(/2 'total' lines; exactly one is required/);
+  });
+
+  it('FIX-RH-03-LOCAL reconciles the hosted timing assertion on both sides of the bound', () => {
+    /** The transcript's leg and total lines, in the production contract words. */
+    const transcript = (legs: TimingRecord['seconds'], total: number): string =>
+      [
+        'catch-up copy of 200 documents, 412 passages, 3 file objects (the 7 days before the snapshot)',
+        `export ${legs.export.toFixed(1)} s`,
+        `delta import ${legs.delta_import.toFixed(1)} s (documents 1,200 a second)`,
+        `files ${legs.files.toFixed(1)} s`,
+        `vectors ${legs.vectors.toFixed(1)} s`,
+        `counts ${legs.counts.toFixed(1)} s`,
+        describeTotal(total),
+      ].join('\n');
+
+    // The same three boundary records the unit lane names, driven through the
+    // hosted lane's own reconciliation: 599 and 600 read inside, 601 reads
+    // longer by exactly 0 min 1 s.
+    const boundaries: readonly {
+      readonly name: string;
+      readonly legs: TimingRecord['seconds'];
+      readonly total: number;
+      readonly inside: boolean;
+      readonly over: number;
+    }[] = [
+      {
+        name: '599',
+        legs: { export: 12.34, delta_import: 200.2, files: 100.1, vectors: 250.3, counts: 36.06 },
+        total: 599,
+        inside: true,
+        over: 0,
+      },
+      {
+        name: '600',
+        legs: { export: 12.35, delta_import: 200.2, files: 100.1, vectors: 250.3, counts: 37.05 },
+        total: 600,
+        inside: true,
+        over: 0,
+      },
+      {
+        name: '601',
+        legs: { export: 12.35, delta_import: 200.2, files: 100.1, vectors: 250.3, counts: 38.05 },
+        total: 601,
+        inside: false,
+        over: 1,
+      },
+    ];
+
+    for (const boundary of boundaries) {
+      const output = transcript(boundary.legs, boundary.total);
+      const record: TimingRecord = {
+        seconds: boundary.legs,
+        total_seconds: boundary.total,
+        bound_seconds: CUTOVER_BOUND_SECONDS,
+        inside_bound: boundary.inside,
+        over_by_seconds: boundary.over,
+        removal_seconds: 900,
+      };
+      const parsed = reconcileTimingRecord(output, record);
+      expect(parsed.seconds, boundary.name).toBe(boundary.total);
+      expect(parsed.inside, boundary.name).toBe(boundary.inside);
+      if (boundary.inside) {
+        expect(parsed.line, boundary.name).toContain('inside the 10-minute cutover pause');
+      } else {
+        expect(parsed.line, boundary.name).toContain(
+          'longer than the 10-minute cutover pause by 0 min 1 s'
+        );
+      }
+    }
+
+    const insideLegs: TimingRecord['seconds'] = {
+      export: 12.34,
+      delta_import: 200.2,
+      files: 100.1,
+      vectors: 250.3,
+      counts: 36.06,
+    };
+    const overLegs: TimingRecord['seconds'] = {
+      export: 12.35,
+      delta_import: 200.2,
+      files: 100.1,
+      vectors: 250.3,
+      counts: 38.05,
+    };
+
+    // A saved total that disagrees with the five raw legs is refused.
+    expect(() =>
+      reconcileTimingRecord(transcript(insideLegs, 599), {
+        seconds: insideLegs,
+        total_seconds: 600,
+        bound_seconds: CUTOVER_BOUND_SECONDS,
+        inside_bound: true,
+        over_by_seconds: 0,
+        removal_seconds: 900,
+      })
+    ).toThrow(/one rounded sum 599 s/);
+
+    // A saved total that disagrees with the transcript's own total is refused.
+    expect(() =>
+      reconcileTimingRecord(transcript(insideLegs, 600), {
+        seconds: insideLegs,
+        total_seconds: 599,
+        bound_seconds: CUTOVER_BOUND_SECONDS,
+        inside_bound: true,
+        over_by_seconds: 0,
+        removal_seconds: 900,
+      })
+    ).toThrow(/transcript's total 600 s is not the record's 599 s/);
+
+    // A saved overage that disagrees with the raw legs and the printed overage is
+    // refused, so an over-bound run cannot be recorded as though it were inside.
+    expect(() =>
+      reconcileTimingRecord(transcript(overLegs, 601), {
+        seconds: overLegs,
+        total_seconds: 601,
+        bound_seconds: CUTOVER_BOUND_SECONDS,
+        inside_bound: false,
+        over_by_seconds: 0,
+        removal_seconds: 900,
+      })
+    ).toThrow(/over_by_seconds 0 is not the 1 s/);
+
+    // Removal seconds are a separate measurement: adding them back would move
+    // the total and must fail the same reconciliation.
+    expect(() =>
+      reconcileTimingRecord(transcript(insideLegs, 599), {
+        seconds: insideLegs,
+        total_seconds: 1_499,
+        bound_seconds: CUTOVER_BOUND_SECONDS,
+        inside_bound: false,
+        over_by_seconds: 899,
+        removal_seconds: 900,
+      })
+    ).toThrow(/one rounded sum 599 s/);
   });
 
   it('FIX-RH-03-LOCAL advances only on exit 0 with exactly missing 0 and extra 0', async () => {
