@@ -13,30 +13,15 @@
  *   that holds anything else at all: `lstat` of the destination — a file, another
  *   run's directory, a symlink — is an occupied path and is never written into,
  *   emptied or replaced.
- * - **Write into a directory no one can swap out from under the copy.** The copy
- *   never writes through the destination path. It creates ONE uniquely-named
- *   sibling (`.snap-<nonce>`), mode `0700`, with a non-recursive `mkdir`, and
- *   immediately marks it with an exclusive run-unique token
- *   (`.snapshot-owner`). That token, the directory's device and inode, and an
- *   open `O_DIRECTORY | O_NOFOLLOW` file descriptor are the record of ownership:
- *   the descriptor is checked against the path's `lstat` and the token's content
- *   before the cluster starts, before the manifest is written, before the copy is
- *   published and before anything is removed. A path that no longer names that
- *   directory is never written into differently, published or deleted.
- * - **Publish with a kernel-atomic no-replace rename.** The finished staging
- *   directory is moved onto the destination with `renameatx_np(RENAME_EXCL)` on
- *   macOS (or `renameat2(RENAME_NOREPLACE)` on Linux), never plain `rename`. The
- *   kernel refuses when ANYTHING already sits at the destination — a file, a
- *   competing directory, even an empty directory inserted after the copy began —
- *   with `EEXIST`, and leaves both sides exactly as they were. The copy is then
- *   left in its staging directory and the refusal names it.
- * - **Remove only the copy this run took.** A failure stops the private cluster
- *   this run started and removes the staging directory this run created — only
- *   after the descriptor/token check says the path still names it, so a racing
- *   winner is left where it is. A copy whose `manifest.json` landed is a
- *   snapshot, never a partial copy to delete. A cluster that cannot be confirmed
- *   stopped keeps both the cluster and the copy: nothing is published and nothing
- *   is removed, and the failure names the staging path.
+ * - **Build privately.** The operator owns a mode-0700 workspace beside the
+ *   destination. A directory lock serializes snapshot builders there. Pin the
+ *   destination parent, workspace and new staging directory until publication
+ *   or cleanup; the staging display name is never the root of a write.
+ * - **Publish without replacing.** Only after the child postmaster exits and
+ *   its port goes silent, rename the verified source in the locked workspace
+ *   to the destination in one kernel no-replace operation.
+ * - **Clean up by descriptor.** Walk the held directory, not its name. Keep
+ *   the copy if its ownership or the postmaster's shutdown is uncertain.
  * - **One dump, one snapshot.** The eight content tables' ROWS leave the source
  *   in ONE `pg_dump --data-only` with a `-t` per table, straight into
  *   `pg_restore` on a private Postgres 18 cluster under `<dir>/pg` — so every
@@ -74,36 +59,35 @@
  * The printed counts come from the RESTORED cluster, never from the source, so
  * the numbers a person reads are the copy's numbers.
  */
-import { spawn, spawnSync } from 'node:child_process';
+import { type ChildProcess, spawn, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { once } from 'node:events';
 import {
-  chmodSync,
   closeSync,
-  existsSync,
   constants as fsConstants,
   fstatSync,
   lstatSync,
   mkdirSync,
   openSync,
   readFileSync,
-  rmSync,
+  statSync,
   writeFileSync,
 } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { createConnection, createServer } from 'node:net';
+import { basename, dirname, join } from 'node:path';
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 import postgres from 'postgres';
-import { sha256Hex } from '../blob/utils.ts';
 import { checkBlobs, formatBytes, streamBlobs } from './blobs.ts';
 import { formatCount } from './export.ts';
-import { type LocalCluster, pgTool, startCluster } from './local-cluster.ts';
+import { pgTool, REQUIRED_PG_MAJOR } from './local-cluster.ts';
 import { firstLine, sleep } from './proc.ts';
 import {
+  parseSnapshotManifest,
   SNAPSHOT_MANIFEST_FILE,
   type SnapshotManifest,
   type SnapshotPaths,
-  snapshotBlobPath,
   snapshotPaths,
-  writeSnapshotManifest,
 } from './snapshot-layout.ts';
 import {
   MIGRATE_EXIT,
@@ -181,17 +165,19 @@ const TABLE_NAME = /^[a-z0-9_]+$/;
 const EXTENSION_NAME = /^[A-Za-z0-9_]+$/;
 
 /** The moments a snapshot proof can observe; see `SnapshotObserver`. */
-export type SnapshotMilestone = 'acquired' | 'copy-complete' | 'about-to-publish';
+export type SnapshotMilestone =
+  | 'acquired'
+  | 'postmaster-launched'
+  | 'writing-manifest'
+  | 'copy-complete'
+  | 'about-to-publish';
 
 /**
  * A lifecycle observer for a proof that has to time a race against the copy.
  *
- * It is called after the staging directory is taken (`acquired`), after the
- * manifest lands and before the cluster is stopped (`copy-complete`), and after
- * the cluster is confirmed stopped and before the copy is published
- * (`about-to-publish`). It never changes what the copy does, and no production
- * caller passes one: the two cases that race a snapshot need the copy to pause
- * exactly there, and a filesystem poll cannot be relied on for that.
+ * It reports acquisition, child launch before readiness, the last ownership
+ * check before writing the manifest, copy completion, and confirmed shutdown
+ * before publication. Production callers omit it.
  */
 export type SnapshotObserver = (
   milestone: SnapshotMilestone,
@@ -293,539 +279,508 @@ function redactedSpec(spec: string): string {
   }
 }
 
-/** The `taken_at` an existing snapshot records, or null when the directory holds none. */
-function existingSnapshotTakenAt(paths: SnapshotPaths): string | null {
-  if (!existsSync(join(paths.root, SNAPSHOT_MANIFEST_FILE))) return null;
+const DIRECTORY = fsConstants.O_RDONLY | fsConstants.O_DIRECTORY | fsConstants.O_NOFOLLOW;
+const READ_FILE = fsConstants.O_RDONLY | fsConstants.O_NOFOLLOW | fsConstants.O_NONBLOCK;
+const NEW_FILE =
+  fsConstants.O_WRONLY | fsConstants.O_CREAT | fsConstants.O_EXCL | fsConstants.O_NOFOLLOW;
+const WORKSPACE = '.holocron-snapshot-work';
+export const SNAPSHOT_STAGING_MARKER = '.snap-';
+export const SNAPSHOT_STAGING_OWNER_FILE = '.snapshot-owner';
+
+type FileId = { dev: bigint; ino: bigint };
+
+function sameFile(a: FileId, b: FileId): boolean {
+  return a.dev === b.dev && a.ino === b.ino;
+}
+
+/** A pathname for a held directory, not for the directory entry used to open it.
+ * PostgreSQL and tar require pathnames. Never fall back to a mutable name. */
+function directoryReference(fd: number): string {
+  const st = fstatSync(fd, { bigint: true });
+  const ref =
+    process.platform === 'darwin' ? `/.vol/${st.dev}/${st.ino}` : `/proc/${process.pid}/fd/${fd}`;
+  if (!st.isDirectory() || !sameFile(st, statSync(ref, { bigint: true }))) {
+    throw new Error('filesystem does not provide a stable reference to the open directory');
+  }
+  return ref;
+}
+
+function readRegular(file: string, limit: number): string {
+  const named = lstatSync(file, { bigint: true });
+  if (!named.isFile()) throw new Error('not a regular file');
+  const fd = openSync(file, READ_FILE);
   try {
-    const manifest: unknown = JSON.parse(readFileSync(paths.manifest, 'utf8'));
-    const takenAt = (manifest as { taken_at?: unknown }).taken_at;
-    return typeof takenAt === 'string' && takenAt.length > 0
-      ? takenAt
-      : 'a manifest this run cannot read';
-  } catch {
-    return 'a manifest this run cannot read';
+    const opened = fstatSync(fd, { bigint: true });
+    if (!opened.isFile() || !sameFile(named, opened) || opened.size > limit) {
+      throw new Error('file changed or is too large');
+    }
+    return readFileSync(fd, 'utf8');
+  } finally {
+    closeSync(fd);
   }
 }
 
-/**
- * The one directory marker this run's staging directories carry.
- *
- * The name is deliberately short and NOT derived from the destination. Postgres
- * keeps its Unix socket at `<data dir>/sockets/.s.PGSQL.<port>`, and a socket
- * path is capped (103 bytes on macOS), so a staging name built from a long
- * destination name could make the private cluster unstartable. A fixed
- * `.snap-<8 hex>` sibling costs the same length for every destination.
- *
- * Exported so a proof can watch for the acquisition itself — the destination path
- * is deliberately never created before the copy is finished, so the staging
- * directory's appearance is the moment this run took ownership.
- */
-export const SNAPSHOT_STAGING_MARKER = '.snap-';
+function writeNew(file: string, text: string): void {
+  const fd = openSync(file, NEW_FILE, 0o600);
+  try {
+    writeFileSync(fd, text);
+  } finally {
+    closeSync(fd);
+  }
+}
 
-/**
- * The file inside a staging directory that proves this run created it.
- *
- * It is written once, exclusively, with a 128-bit run-unique token, and read
- * back under the same open directory descriptor the identity check uses. A
- * directory that does not hold this exact token is not this run's, whatever its
- * name says.
- */
-export const SNAPSHOT_STAGING_OWNER_FILE = '.snapshot-owner';
+function occupied(root: string): MigrateError {
+  return new MigrateError(
+    `${root} already holds something this run did not create. Nothing was copied; name a new directory with --to, or move the existing one aside.`,
+    MIGRATE_EXIT.refused
+  );
+}
 
-/** Only this user may look inside the working directory while the copy runs. */
-const STAGING_DIRECTORY_MODE = 0o700;
-/** The ownership mark is this run's alone. */
-const STAGING_OWNER_FILE_MODE = 0o600;
+/** Only an actual directory containing an actual regular manifest gets a date. */
+function existingSnapshotTakenAt(paths: SnapshotPaths): string | null {
+  const named = lstatSync(paths.root, { throwIfNoEntry: false, bigint: true });
+  if (!named) return null;
+  if (!named.isDirectory()) throw occupied(paths.root);
+  let fd: number | undefined;
+  try {
+    fd = openSync(paths.root, DIRECTORY);
+    if (!sameFile(named, fstatSync(fd, { bigint: true }))) throw occupied(paths.root);
+    const manifest = JSON.parse(
+      readRegular(join(directoryReference(fd), SNAPSHOT_MANIFEST_FILE), 4 * 1024 * 1024)
+    );
+    if (
+      typeof manifest?.taken_at === 'string' &&
+      /^\d{4}-\d\d-\d\dT[\d:.]+Z$/.test(manifest.taken_at)
+    ) {
+      return manifest.taken_at;
+    }
+  } catch {
+    // Missing, special, changed or unreadable is occupied, never free.
+  } finally {
+    if (fd !== undefined) closeSync(fd);
+  }
+  throw occupied(paths.root);
+}
 
-/** How long a stopped cluster is watched before the stop is called unconfirmed. */
-const CLUSTER_STOP_CONFIRM_MS = 15_000;
-/** How often that watch probes the postmaster. */
-const CLUSTER_STOP_PROBE_MS = 250;
-/** How long one `pg_isready` probe may take. */
-const PG_READY_TIMEOUT_MS = 10_000;
-
-/**
- * The directory this invocation created and writes into, and the destination it
- * will be published to.
- *
- * `device`, `inode` and `token` are the staging directory's own identity, taken
- * at creation and checked through an open `O_DIRECTORY | O_NOFOLLOW` descriptor
- * before the manifest is written, before the copy is published and before
- * anything is removed. A failure path removes it only while all three still
- * match, so a racing winner, a symlink or anything else that appeared in its
- * place is left alone. The destination is never used as a write path at all;
- * `published` records that the finished copy now sits there.
- */
 type SnapshotOwnership = {
-  /** The destination the operator named; only claimed at publication. */
   readonly root: string;
-  /** The unique sibling every write goes into. */
   readonly staging: string;
-  readonly device: number;
-  readonly inode: number;
-  /** The run-unique mark `SNAPSHOT_STAGING_OWNER_FILE` holds. */
-  readonly token: string;
-  /** True once `manifest.json` landed in staging: the copy is a snapshot. */
+  readonly parentFd: number;
+  readonly workspaceFd: number;
+  readonly stageFd: number;
+  readonly work: string;
   landed: boolean;
-  /** True once staging was atomically moved onto the destination. */
-  published: boolean;
-  /** True when the copy must be kept even though it was not published. */
   retain: boolean;
-  /** True once a failure path has already dealt with the staging copy. */
-  released: boolean;
 };
 
-/** Refuses a destination that already holds anything, without reading it. */
-function assertDestinationFree(root: string): void {
+/** Operations Node does not expose. Fds 3, 4 and 5 are inherited open descriptions;
+ * no helper reopens the staging path. The source leaf is inside the locked private
+ * namespace. The destination parent is never a cleanup target. */
+const DIRECTORY_OP = String.raw`
+import ctypes, errno, fcntl, os, stat, sys
+op, leaf, dest = sys.argv[1:]
+parent, workspace, stage = 3, 4, 5
+flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_DIRECTORY
+
+def named(fd, name, opened):
+    return os.path.samestat(os.stat(name, dir_fd=fd, follow_symlinks=False), os.fstat(opened))
+
+def clear(fd):
+    for entry in os.listdir(fd):
+        st = os.stat(entry, dir_fd=fd, follow_symlinks=False)
+        if stat.S_ISDIR(st.st_mode):
+            child = os.open(entry, flags, dir_fd=fd)
+            try:
+                if not os.path.samestat(st, os.fstat(child)): raise ValueError("changed entry")
+                clear(child)
+                if not named(fd, entry, child): raise ValueError("changed directory")
+                os.rmdir(entry, dir_fd=fd)
+            finally:
+                os.close(child)
+        elif stat.S_ISREG(st.st_mode) or stat.S_ISLNK(st.st_mode):
+            os.unlink(entry, dir_fd=fd)
+        else:
+            raise ValueError("unexpected special file in partial copy")
+
+if op == "lock":
+    fcntl.flock(workspace, fcntl.LOCK_EX | fcntl.LOCK_NB)
+elif op == "location":
+    if sys.platform == "darwin":
+        print(os.fsdecode(fcntl.fcntl(stage, 50, bytes(1024)).split(b"\0")[0]))
+    else:
+        print(os.readlink("/proc/self/fd/5"))
+else:
+    if not named(parent, ".holocron-snapshot-work", workspace) or not named(workspace, leaf, stage):
+        raise ValueError("working directory was moved")
+    marker = os.open(".snapshot-owner", os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=stage)
+    try:
+        if not stat.S_ISREG(os.fstat(marker).st_mode) or os.read(marker, 128) != os.fsencode(leaf):
+            raise ValueError("unexpected staging owner")
+    finally:
+        os.close(marker)
+    if op == "remove":
+        # A partial root has a fixed layout. Leave unexpected entries for inspection.
+        if set(os.listdir(stage)) - {".snapshot-owner", "pg", "blobs", "manifest.json"}:
+            raise ValueError("unrecognised entry in the private directory")
+        clear(stage)
+        if not named(workspace, leaf, stage): raise ValueError("working directory was moved")
+        os.rmdir(leaf, dir_fd=workspace)
+    elif op == "publish":
+        libc = ctypes.CDLL(None, use_errno=True)
+        rename, excl = (libc.renameatx_np, 4) if sys.platform == "darwin" else (libc.renameat2, 1)
+        source_name, target_name = os.fsencode(leaf), os.fsencode(dest)
+        if not named(workspace, source_name, stage): raise ValueError("working directory was moved")
+        result = rename(workspace, source_name, parent, target_name, excl)
+        if result != 0:
+            code = ctypes.get_errno()
+            if code in (errno.EEXIST, errno.ENOTEMPTY): sys.exit(17)
+            raise OSError(code, os.strerror(code))
+        if not named(parent, dest, stage): raise ValueError("publication could not be confirmed")
+    else:
+        raise ValueError("unknown operation")
+`;
+
+function dirOp(
+  op: string,
+  parent: number,
+  space: number,
+  stage: number,
+  leaf: string,
+  dest: string
+): string {
+  const result = spawnSync('python3', ['-I', '-c', DIRECTORY_OP, op, leaf, dest], {
+    stdio: ['ignore', 'pipe', 'pipe', parent, space, stage],
+    encoding: 'utf8',
+    timeout: 120_000,
+  });
+  if (!result.error && result.status === 0) return result.stdout.trim();
+  if (op === 'publish' && result.status === 17) throw occupied(dest);
+  throw new Error(
+    'could not ' +
+      op +
+      ' the private snapshot directory: ' +
+      (result.error?.message ?? result.stderr?.trim().split('\n').at(-1) ?? 'helper failed')
+  );
+}
+
+/** The stable source namespace for mkdir/unlink/rename is private to the operator.
+ * Do not adopt an unrecognised directory or use a parent writable by other users
+ * unless the sticky bit protects its entries. Keep the marker/empty workspace
+ * for later runs; we never remove a public entry to tidy up an empty namespace. */
+function acquireSnapshotRoot(paths: SnapshotPaths): SnapshotOwnership {
+  if (basename(paths.root) === WORKSPACE) throw occupied(paths.root);
+  const parent = dirname(paths.root);
+  mkdirSync(parent, { recursive: true });
+  const fds: number[] = [];
+  let staging: string | undefined;
+  const hold = (path: string): number => {
+    const fd = openSync(path, DIRECTORY);
+    fds.push(fd);
+    return fd;
+  };
   try {
-    lstatSync(root);
+    const parentFd = hold(parent);
+    const st = fstatSync(parentFd);
+    const uid = process.geteuid?.();
+    if ((st.uid !== uid && st.uid !== 0) || ((st.mode & 0o022) !== 0 && !(st.mode & 0o1000))) {
+      throw new Error('choose a private parent directory for the snapshot');
+    }
+    const spacePath = join(directoryReference(parentFd), WORKSPACE);
+    let created = false;
+    try {
+      mkdirSync(spacePath, { mode: 0o700 });
+      created = true;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+    }
+    const workspaceFd = hold(spacePath);
+    const spaceStat = fstatSync(workspaceFd);
+    if (spaceStat.uid !== uid || (spaceStat.mode & 0o777) !== 0o700)
+      throw new Error('workspace is not private');
+    const space = directoryReference(workspaceFd);
+    dirOp('lock', parentFd, workspaceFd, workspaceFd, '', '');
+    const marker = join(space, SNAPSHOT_STAGING_OWNER_FILE);
+    if (created) writeNew(marker, 'holocron-snapshot-work/v1\n');
+    if (readRegular(marker, 128) !== 'holocron-snapshot-work/v1\n')
+      throw new Error('unrecognised workspace');
+    const leaf = SNAPSHOT_STAGING_MARKER + randomBytes(16).toString('hex');
+    const path = join(space, leaf);
+    mkdirSync(path, { mode: 0o700 });
+    staging = join(parent, WORKSPACE, leaf);
+    const stageFd = hold(path);
+    const work = directoryReference(stageFd);
+    writeNew(join(work, SNAPSHOT_STAGING_OWNER_FILE), leaf);
+    return {
+      root: paths.root,
+      parentFd,
+      workspaceFd,
+      stageFd,
+      staging,
+      work,
+      landed: false,
+      retain: false,
+    };
   } catch (error) {
-    if ((error as { code?: unknown }).code === 'ENOENT') return;
+    for (const fd of fds.reverse()) closeSync(fd);
     throw new MigrateError(
-      `cannot read ${root}: ${message(error)}. Nothing was copied.`,
+      'cannot acquire a private directory beside ' +
+        paths.root +
+        ': ' +
+        message(error) +
+        (staging ? `. Inspect ${staging}` : '') +
+        '. Nothing was copied.',
       MIGRATE_EXIT.refused
     );
   }
-  throw new MigrateError(
-    `${root} already holds something this run did not create, so it is not used as a snapshot directory. ` +
-      'Nothing was copied; name a new directory with --to, or move the existing one aside.',
-    MIGRATE_EXIT.refused
-  );
 }
 
-/** One unused staging name beside the destination. */
-function stagingCandidate(root: string): string {
-  return join(dirname(root), `${SNAPSHOT_STAGING_MARKER}${randomBytes(4).toString('hex')}`);
-}
-
-/**
- * Creates the uniquely-named sibling every write goes into, mode `0700`, and
- * marks it with this run's token.
- *
- * The name carries 32 random bits and is created with a non-recursive `mkdir`, so
- * this run owns a path no other process can have prepared. A collision retries
- * with a fresh nonce; there is no path at which a pre-existing directory could be
- * adopted. The token file is created exclusively (`wx`) inside the directory this
- * run just made, and the directory is removed again if the mark cannot land: an
- * unmarked directory would be one later checks could not prove was ours.
- */
-function createStagingDir(root: string): { staging: string; token: string } {
-  for (let attempt = 0; attempt < 16; attempt += 1) {
-    const candidate = stagingCandidate(root);
-    try {
-      mkdirSync(candidate, { mode: STAGING_DIRECTORY_MODE });
-    } catch (error) {
-      if ((error as { code?: unknown }).code === 'EEXIST') continue;
-      throw new MigrateError(
-        `cannot create a working directory beside ${root}: ${message(error)}. Nothing was copied.`,
-        MIGRATE_EXIT.refused
-      );
-    }
-    // `mkdir`'s mode is filtered by the umask; the working directory must be
-    // closed to everyone but this user, so set it explicitly.
-    const created = lstatSync(candidate);
-    const token = randomBytes(16).toString('hex');
-    try {
-      chmodSync(candidate, STAGING_DIRECTORY_MODE);
-      writeFileSync(join(candidate, SNAPSHOT_STAGING_OWNER_FILE), token, {
-        encoding: 'utf8',
-        flag: 'wx',
-        mode: STAGING_OWNER_FILE_MODE,
-      });
-    } catch (error) {
-      // Remove only the directory this invocation just made: a path that no
-      // longer names it is left exactly as it is.
-      try {
-        const current = lstatSync(candidate);
-        if (
-          !current.isSymbolicLink() &&
-          current.isDirectory() &&
-          current.dev === created.dev &&
-          current.ino === created.ino
-        ) {
-          rmSync(candidate, { recursive: true, force: true });
-        }
-      } catch {
-        // The directory is left where it is; it holds nothing of anyone else's.
-      }
-      throw new MigrateError(
-        `cannot mark the working directory beside ${root} as this run's own: ${message(error)}. Nothing was copied.`,
-        MIGRATE_EXIT.refused
-      );
-    }
-    return { staging: candidate, token };
-  }
-  throw new MigrateError(
-    `cannot create a working directory beside ${root}: every candidate name was taken. Nothing was copied.`,
-    MIGRATE_EXIT.refused
-  );
-}
-
-/**
- * Takes a staging directory exclusively, after refusing an occupied destination.
- *
- * `mkdir` without `recursive` is the whole guard for both paths: it succeeds only
- * when nothing — a file, a directory or a symlink — already occupies the path.
- * The parent directories are created first because they are not claimed.
- *
- * @throws MigrateError (exit 2) when the destination is occupied. Nothing under
- *         it is read, emptied or replaced, and the error says so.
- */
-function acquireSnapshotRoot(paths: SnapshotPaths): SnapshotOwnership {
-  mkdirSync(dirname(paths.root), { recursive: true });
-  assertDestinationFree(paths.root);
-  const { staging, token } = createStagingDir(paths.root);
-  const stats = lstatSync(staging);
-  return {
-    root: paths.root,
-    staging,
-    device: stats.dev,
-    inode: stats.ino,
-    token,
-    landed: false,
-    published: false,
-    retain: false,
-    released: false,
-  };
-}
-
-/**
- * Whether `ownership.staging` still names the exact directory this run created.
- *
- * The check opens the path with `O_DIRECTORY | O_NOFOLLOW` and compares the
- * descriptor's own `fstat` with the recorded device and inode, compares the
- * path's `lstat` with the same pair, and reads the ownership mark back. A
- * directory swapped in under the same name fails at the first comparison; a
- * symlink fails to open at all. The descriptor is closed before returning.
- */
-function probeStagingOwnership(ownership: SnapshotOwnership): { owned: boolean; why: string } {
-  let descriptor: number;
+function retainedAt(o: SnapshotOwnership): string {
   try {
-    descriptor = openSync(
-      ownership.staging,
-      fsConstants.O_RDONLY | fsConstants.O_DIRECTORY | fsConstants.O_NOFOLLOW
-    );
-  } catch (error) {
-    return { owned: false, why: message(error) };
-  }
-  try {
-    const opened = fstatSync(descriptor);
-    if (!opened.isDirectory()) return { owned: false, why: 'it is no longer a directory' };
-    if (opened.dev !== ownership.device || opened.ino !== ownership.inode) {
-      return { owned: false, why: 'an open descriptor names a different directory' };
-    }
-    const named = lstatSync(ownership.staging);
-    if (named.isSymbolicLink()) return { owned: false, why: 'it is now a symlink' };
-    if (!named.isDirectory()) return { owned: false, why: 'it is no longer a directory' };
-    if (named.dev !== ownership.device || named.ino !== ownership.inode) {
-      return { owned: false, why: 'the name points at a different directory' };
-    }
-    let token: string;
-    try {
-      const tokenPath = join(ownership.staging, SNAPSHOT_STAGING_OWNER_FILE);
-      const tokenStats = lstatSync(tokenPath);
-      if (tokenStats.isSymbolicLink() || !tokenStats.isFile()) {
-        return { owned: false, why: 'its ownership mark is not a plain file' };
-      }
-      token = readFileSync(tokenPath, 'utf8').trim();
-    } catch (error) {
-      return { owned: false, why: `its ownership mark cannot be read (${message(error)})` };
-    }
-    if (token !== ownership.token) {
-      return { owned: false, why: 'its ownership mark is not this run’s' };
-    }
-    return { owned: true, why: 'this run created it' };
-  } catch (error) {
-    return { owned: false, why: message(error) };
-  } finally {
-    try {
-      closeSync(descriptor);
-    } catch {
-      // The descriptor is already gone; the probe's answer still stands.
-    }
-  }
-}
-
-/**
- * Refuses to continue when the staging path no longer names this run's directory.
- *
- * Nothing under the path is read, written or removed by the caller: a replacement
- * placed there belongs to whoever put it there.
- */
-function assertStagingOwnership(ownership: SnapshotOwnership, phase: string): void {
-  const probe = probeStagingOwnership(ownership);
-  if (probe.owned) return;
-  throw new MigrateError(
-    `${ownership.staging} could not be verified as the working directory this run created ${phase} ` +
-      `(${probe.why}), so this run did not write into it, publish it or remove it. ` +
-      `The directory at ${ownership.staging} was left exactly as it is; a partial copy this run made may sit beside it.`,
-    MIGRATE_EXIT.refused
-  );
-}
-
-/**
- * The Python that calls the kernel's no-replace rename.
- *
- * Node has no `renameat2`/`renameatx_np` binding, and plain `rename(2)` REPLACES
- * an empty directory at the destination — precisely the race this publish exists
- * to close. The call is a real kernel syscall through `ctypes`: `RENAME_EXCL`
- * (`4`) for `renameatx_np` on macOS, `RENAME_NOREPLACE` (`1`) for `renameat2` on
- * Linux. The errno is printed so the caller can tell "someone took it" from a
- * real failure.
- */
-const RENAME_NO_REPLACE_SCRIPT = `
-import ctypes, os, sys
-
-source, destination = sys.argv[1], sys.argv[2]
-if sys.platform == "darwin":
-    library = ctypes.CDLL("/usr/lib/libSystem.B.dylib", use_errno=True)
-    call = library.renameatx_np
-    call.argtypes = [ctypes.c_int, ctypes.c_char_p, ctypes.c_int, ctypes.c_char_p, ctypes.c_uint]
-    result = call(-2, os.fsencode(source), -2, os.fsencode(destination), 4)
-else:
-    library = ctypes.CDLL("libc.so.6", use_errno=True)
-    call = library.renameat2
-    call.argtypes = [ctypes.c_int, ctypes.c_char_p, ctypes.c_int, ctypes.c_char_p, ctypes.c_uint]
-    result = call(-100, os.fsencode(source), -100, os.fsencode(destination), 1)
-if result != 0:
-    sys.stdout.write(str(ctypes.get_errno()))
-    sys.exit(1)
-sys.stdout.write("0")
-`;
-
-/** The Python that runs the syscall: the system's own, else PATH's `python3`. */
-function pythonBinary(): string {
-  return existsSync('/usr/bin/python3') ? '/usr/bin/python3' : 'python3';
-}
-
-/** One errno as the name Node's own errors carry. */
-function errnoName(errno: number): string {
-  switch (errno) {
-    case 17:
-      return 'EEXIST';
-    case 66:
-      return 'ENOTEMPTY';
-    case 2:
-      return 'ENOENT';
-    case 13:
-      return 'EACCES';
-    case 18:
-      return 'EXDEV';
-    case 28:
-      return 'ENOSPC';
-    default:
-      return 'RENAME_FAILED';
-  }
-}
-
-/**
- * Moves `source` to `destination` only when nothing occupies `destination`.
- *
- * This is the one publish primitive: an atomic kernel rename that fails with
- * `EEXIST` when ANYTHING — a directory included, empty or not — already sits at
- * the destination. The caller's staging directory is untouched on a refusal.
- */
-function renameNoReplace(source: string, destination: string): void {
-  const result = spawnSync(pythonBinary(), ['-c', RENAME_NO_REPLACE_SCRIPT, source, destination], {
-    encoding: 'utf8',
-    timeout: 30_000,
-  });
-  if (result.error !== undefined) {
-    throw new MigrateError(
-      `cannot publish ${source} atomically: the kernel no-replace rename could not run ` +
-        `(${result.error.message}). The copy this run made is at ${source}.`,
-      MIGRATE_EXIT.notDone
-    );
-  }
-  if (result.status === 0) return;
-  const errno = Number((result.stdout ?? '').trim());
-  const code = Number.isSafeInteger(errno) ? errnoName(errno) : 'RENAME_FAILED';
-  const detail =
-    code === 'RENAME_FAILED'
-      ? `the helper exited ${String(result.status ?? -1)}${(result.stderr ?? '').trim() === '' ? '' : `: ${(result.stderr ?? '').trim()}`}`
-      : `${code} (errno ${String(errno)})`;
-  const failure = new Error(`no-replace rename of ${source} to ${destination} failed: ${detail}`);
-  throw Object.assign(failure, { code });
-}
-
-/**
- * Claims the destination by moving the finished copy onto it, atomically.
- *
- * The destination is never created, emptied or written into first: the kernel
- * refuses the move when any path already exists there (`EEXIST`), so a competing
- * directory — even an empty one inserted at the last instant — keeps every byte
- * and the finished copy stays in its staging directory with the refusal naming
- * it. After the move the destination is checked to be the very directory this run
- * created (device and inode), so a swap cannot be presented as a publication.
- *
- * @throws MigrateError (exit 2) when the destination was taken; the copy is left
- *         in its staging directory and the message says where.
- */
-function publishSnapshotRoot(ownership: SnapshotOwnership): void {
-  assertStagingOwnership(ownership, 'before publishing');
-  try {
-    renameNoReplace(ownership.staging, ownership.root);
-  } catch (error) {
-    const code = (error as { code?: unknown }).code;
-    if (code === 'EEXIST' || code === 'ENOTEMPTY') {
-      throw new MigrateError(
-        `${ownership.root} was taken by something else while this copy ran, so this run did not write into it. ` +
-          `The copy it made is at ${ownership.staging}; move it to a directory of your own, or name a new --to next time.`,
-        MIGRATE_EXIT.refused
-      );
-    }
-    throw new MigrateError(
-      `the copy could not be moved to ${ownership.root}: ${message(error)}. ` +
-        `Nothing was written into that path; the copy this run made is at ${ownership.staging}.`,
-      MIGRATE_EXIT.notDone
-    );
-  }
-  ownership.published = true;
-  let published: ReturnType<typeof lstatSync>;
-  try {
-    published = lstatSync(ownership.root);
-  } catch (error) {
-    throw new MigrateError(
-      `${ownership.root} could not be read back after the copy was moved there: ${message(error)}`,
-      MIGRATE_EXIT.notDone
-    );
-  }
-  if (
-    published.isSymbolicLink() ||
-    !published.isDirectory() ||
-    published.dev !== ownership.device ||
-    published.ino !== ownership.inode
-  ) {
-    throw new MigrateError(
-      `${ownership.root} does not hold the directory this run moved there, so this run did not call it published. ` +
-        'The path was left exactly as it is.',
-      MIGRATE_EXIT.notDone
-    );
-  }
-}
-
-/**
- * Removes the copy this invocation acquired, and nothing else.
- *
- * The destination path is never removed here. A staging copy whose manifest
- * landed is a finished snapshot and is never removed. A partial staging copy is
- * removed only after the descriptor/token check says its path still names the
- * exact directory this run created — and a path that fails that check is left
- * untouched, with its exact location reported. The returned sentence is appended
- * to the failure when a copy is retained, so the refusal itself names the path.
- */
-function releaseSnapshotRoot(
-  ownership: SnapshotOwnership,
-  print: (line: string) => void
-): string | null {
-  if (ownership.published || ownership.released) return null;
-  ownership.released = true;
-  if (ownership.retain) {
-    const note = `${ownership.staging} holds the copy this run made and was left exactly as it is, because the private cluster could not be confirmed stopped.`;
-    print(note);
-    return note;
-  }
-  if (ownership.landed) {
-    print(
-      `${ownership.staging} holds the copy this run made; it was left there because ${ownership.root} could not be taken.`
-    );
-    return null;
-  }
-  const probe = probeStagingOwnership(ownership);
-  if (!probe.owned) {
-    const note = `${ownership.staging} could not be verified as this run's own working directory (${probe.why}), so nothing under it was removed; it was left exactly as it is.`;
-    print(note);
-    return note;
-  }
-  rmSync(ownership.staging, { recursive: true, force: true });
-  return null;
-}
-
-/** The postmaster's own pid, read from the cluster's data directory. */
-function postmasterPid(dataDir: string): number | null {
-  const file = join(dataDir, 'postmaster.pid');
-  if (!existsSync(file)) return null;
-  try {
-    const first = readFileSync(file, 'utf8').split('\n')[0]?.trim() ?? '';
-    const pid = Number(first);
-    return Number.isSafeInteger(pid) && pid > 0 ? pid : null;
+    return dirOp('location', o.parentFd, o.workspaceFd, o.stageFd, '', '');
   } catch {
-    return null;
+    return `${o.staging} (last known name; current location unknown)`;
   }
 }
 
-/** True while a process with this pid exists (permission alone is not death). */
-function processAlive(pid: number): boolean {
+function assertStagingOwnership(o: SnapshotOwnership, phase: string): void {
+  const named = lstatSync(o.staging, { throwIfNoEntry: false, bigint: true });
+  if (named && sameFile(named, fstatSync(o.stageFd, { bigint: true }))) return;
+  throw new MigrateError(
+    o.staging +
+      ' no longer names the acquired directory ' +
+      phase +
+      '. The copy was retained at ' +
+      retainedAt(o),
+    MIGRATE_EXIT.refused
+  );
+}
+
+function publishSnapshotRoot(o: SnapshotOwnership): void {
+  assertStagingOwnership(o, 'before publication');
   try {
-    process.kill(pid, 0);
-    return true;
-  } catch (error) {
-    return (error as { code?: unknown }).code === 'EPERM';
+    dirOp('publish', o.parentFd, o.workspaceFd, o.stageFd, basename(o.staging), basename(o.root));
+    if (!sameFile(lstatSync(o.root, { bigint: true }), fstatSync(o.stageFd, { bigint: true }))) {
+      throw new Error('published path no longer names the snapshot');
+    }
+  } catch (e) {
+    throw new MigrateError(
+      `could not publish to ${o.root}: ${message(e)}. Copy retained at ${retainedAt(o)}`,
+      e instanceof MigrateError ? e.exitCode : MIGRATE_EXIT.notDone
+    );
   }
 }
 
-/**
- * True while the cluster answers on its own port.
- *
- * `postmaster.pid` is not proof either way: a crashed postmaster can lose it, and
- * a stale file can outlive the process. `pg_isready` asks the port itself; exit 0
- * (accepting) and exit 1 (rejecting) both mean the postmaster is still there,
- * while 2 (no response) is the answer a stopped cluster gives.
- */
-function clusterAnswers(port: number): boolean {
-  const ready = spawnSync(
+function releaseSnapshotRoot(o: SnapshotOwnership, print: (line: string) => void): string | null {
+  try {
+    if (!o.retain && !o.landed) {
+      assertStagingOwnership(o, 'before cleanup');
+      dirOp('remove', o.parentFd, o.workspaceFd, o.stageFd, basename(o.staging), '');
+      return null;
+    }
+  } catch {
+    // Do not try a pathname-based cleanup, even if the native operation failed.
+  }
+  const note = `Copy retained at ${retainedAt(o)} (acquired as ${o.staging}).`;
+  print(note);
+  return note;
+}
+
+/** Reserve a kernel-selected loopback port. PostgreSQL still has to bind it. */
+async function loopbackPort(): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const socket = createServer();
+    socket.once('error', reject);
+    socket.listen(0, '127.0.0.1', () => {
+      const address = socket.address();
+      socket.close((error) => {
+        if (error || !address || typeof address === 'string') reject(error ?? new Error('no port'));
+        else resolve(address.port);
+      });
+    });
+  });
+}
+
+type Probe = 'accepting' | 'starting' | 'silent' | 'unknown';
+function probePort(port: number): Probe {
+  const result = spawnSync(
     pgTool('pg_isready'),
     ['-h', '127.0.0.1', '-p', String(port), '-t', '2'],
-    { encoding: 'utf8', timeout: PG_READY_TIMEOUT_MS }
-  );
-  return ready.status === 0 || ready.status === 1;
-}
-
-/** Wait, bounded, until the postmaster this run started is positively gone. */
-async function clusterStopped(cluster: LocalCluster): Promise<boolean> {
-  const deadline = Date.now() + CLUSTER_STOP_CONFIRM_MS;
-  for (;;) {
-    const pid = postmasterPid(cluster.dataDir);
-    const alive = pid !== null && processAlive(pid);
-    if (!alive && !clusterAnswers(cluster.port)) return true;
-    if (Date.now() >= deadline) return false;
-    await sleep(CLUSTER_STOP_PROBE_MS);
-  }
-}
-
-/**
- * Stops the private cluster and proves it stopped before the data directory is
- * published or removed.
- *
- * `local-cluster.ts`'s `stop()` reports nothing, so its exit status cannot be the
- * proof: the postmaster is checked directly (its pid is dead and its port no
- * longer answers), and one `pg_ctl -m immediate` is tried when the fast stop did
- * not take. When stopping still cannot be confirmed, the copy is marked to be
- * kept — publishing a live data directory or deleting one would strand a
- * postmaster — and the failure names the staging path.
- */
-async function stopOwnedCluster(
-  cluster: LocalCluster,
-  ownership: SnapshotOwnership
-): Promise<void> {
-  await cluster.stop();
-  if (await clusterStopped(cluster)) return;
-  spawnSync(
-    pgTool('pg_ctl'),
-    ['-D', cluster.dataDir, '-m', 'immediate', '-w', '-t', '60', 'stop'],
     {
-      encoding: 'utf8',
-      timeout: 120_000,
+      timeout: 5000,
+      stdio: 'ignore',
     }
   );
-  if (await clusterStopped(cluster)) return;
-  ownership.retain = true;
-  throw new MigrateError(
-    `the private Postgres cluster this run started in ${cluster.dataDir} could not be confirmed stopped ` +
-      `(its postmaster still answers on 127.0.0.1:${String(cluster.port)}), so this run did not publish it and did not remove it. ` +
-      `The copy is at ${ownership.staging} and was left exactly as it is.`,
-    MIGRATE_EXIT.notDone
-  );
+  if (result.error || result.signal) return 'unknown';
+  return (['accepting', 'starting', 'silent'] as const)[result.status ?? -1] ?? 'unknown';
+}
+
+/** A non-Postgres listener can also make pg_isready report no response.
+ * Only a refused loopback connection proves the port has stopped listening. */
+function portRefusesConnection(port: number): Promise<boolean> {
+  return new Promise((resolve) => {
+    const socket = createConnection({ host: '127.0.0.1', port });
+    const finish = (refused: boolean) => {
+      socket.destroy();
+      resolve(refused);
+    };
+    socket.once('error', (error: NodeJS.ErrnoException) => finish(error.code === 'ECONNREFUSED'));
+    socket.once('connect', () => finish(false));
+    socket.setTimeout(2000, () => finish(false));
+  });
+}
+
+type SnapshotCluster = { url: string; stop: () => Promise<void> };
+
+/** Start postgres directly, rather than asking pg_ctl to detach a server.
+ * The ChildProcess is the launch identity: only signal it, and wait for its
+ * actual exit. A pidfile never supplies a PID to signal. */
+async function launchCluster(
+  o: SnapshotOwnership,
+  observe?: SnapshotObserver
+): Promise<SnapshotCluster> {
+  mkdirSync(join(o.work, 'pg'), { mode: 0o700 });
+  const pgFd = openSync(join(o.work, 'pg'), DIRECTORY);
+  let owned: ChildProcess | undefined;
+  const onExit = () => {
+    owned?.kill('SIGINT');
+  };
+  const onInterrupt = () => {
+    onExit();
+    process.kill(process.pid, 'SIGINT');
+  };
+  const onTerminate = () => {
+    onExit();
+    process.kill(process.pid, 'SIGTERM');
+  };
+  const detach = () => {
+    process.removeListener('exit', onExit);
+    process.removeListener('SIGINT', onInterrupt);
+    process.removeListener('SIGTERM', onTerminate);
+    closeSync(pgFd);
+  };
+  let stop: (() => Promise<void>) | undefined;
+  try {
+    const pg = directoryReference(pgFd);
+    const init = spawnSync(
+      pgTool('initdb'),
+      ['-D', pg, '-U', 'postgres', '--auth=trust', '-E', 'UTF8', '--locale=C'],
+      {
+        encoding: 'utf8',
+        timeout: 120_000,
+      }
+    );
+    if (init.error || init.status !== 0) {
+      o.retain = true;
+      throw new Error(
+        `private initdb failed: ${firstLine(init.stderr ?? init.error?.message ?? '')}`
+      );
+    }
+    if (readRegular(join(pg, 'PG_VERSION'), 128).trim() !== REQUIRED_PG_MAJOR) {
+      throw new Error(`private snapshot requires PostgreSQL ${REQUIRED_PG_MAJOR}`);
+    }
+    const port = await loopbackPort();
+    const log = openSync(join(pg, 'postgres.log'), NEW_FILE, 0o600);
+    let child: ChildProcess;
+    // From this point until a clean child exit and a silent port, no caller may
+    // delete the data directory, including callers handling a failed launch.
+    o.retain = true;
+    let unknownReadiness = false;
+    try {
+      child = spawn(
+        pgTool('postgres'),
+        ['-D', pg, '-p', String(port), '-h', '127.0.0.1', '-c', 'unix_socket_directories='],
+        {
+          stdio: ['ignore', log, log],
+        }
+      );
+    } finally {
+      closeSync(log);
+    }
+    owned = child;
+    const started = once(child, 'spawn');
+    const ended = new Promise<boolean>((resolve) => {
+      child.once('exit', (code) => resolve(code === 0));
+      child.once('error', () => resolve(false));
+    });
+    process.once('exit', onExit);
+    process.once('SIGINT', onInterrupt);
+    process.once('SIGTERM', onTerminate);
+    let ready = false;
+    const identityMatches = (): boolean => {
+      try {
+        const pidFile = readRegular(join(pg, 'postmaster.pid'), 8192).split('\n');
+        return Number(pidFile[0]) === child.pid && Number(pidFile[3]) === port;
+      } catch {
+        return false;
+      }
+    };
+    stop = async () => {
+      const consistent = !ready || identityMatches();
+      // Do not signal a recycled PID. libuv reaps this child and marks the
+      // handle exited before any JS callback can send it another signal.
+      if (child.exitCode === null && child.signalCode === null) child.kill('SIGINT');
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const clean = await Promise.race([
+        ended,
+        new Promise<boolean>((resolve) => {
+          timer = setTimeout(() => resolve(false), 60_000);
+        }),
+      ]);
+      clearTimeout(timer);
+      if (
+        !clean ||
+        !consistent ||
+        probePort(port) !== 'silent' ||
+        !(await portRefusesConnection(port))
+      ) {
+        o.retain = true;
+        child.unref();
+        throw new MigrateError(
+          `Private postmaster could not be confirmed stopped. Copy retained at ${retainedAt(o)}`,
+          MIGRATE_EXIT.notDone
+        );
+      }
+      o.retain = unknownReadiness;
+    };
+    await started;
+    await observe?.('postmaster-launched', o.staging);
+    const deadline = Date.now() + 60_000;
+    while (Date.now() < deadline && child.exitCode === null && child.signalCode === null) {
+      const status = probePort(port);
+      if (status === 'unknown') {
+        unknownReadiness = true;
+        throw new MigrateError(
+          `Private postmaster readiness is unknown at ${retainedAt(o)}`,
+          MIGRATE_EXIT.notDone
+        );
+      }
+      if (status === 'accepting' && identityMatches()) {
+        ready = true;
+        const stopOnce = stop;
+        return {
+          url: `postgres://postgres@127.0.0.1:${port}/postgres`,
+          stop: async () => {
+            try {
+              await stopOnce();
+            } finally {
+              detach();
+            }
+          },
+        };
+      }
+      await sleep(100);
+    }
+    throw new Error(`Private postmaster did not start at ${retainedAt(o)}`);
+  } catch (error) {
+    try {
+      if (stop) await stop();
+    } finally {
+      // Failed startup is not permission to discard an initialized cluster.
+      if (owned) o.retain = true;
+      detach();
+    }
+    throw error;
+  }
 }
 
 /** A failure with a retained copy's location appended, keeping its exit code. */
@@ -1059,38 +1014,75 @@ function runCopyPass(source: MigrateSource, targetUrl: string, pass: CopyPass): 
   });
 }
 
-/** Unpack one tar stream into `dir`, refusing rather than reporting a half copy. */
-async function extractTar(chunks: AsyncGenerator<Buffer>, dir: string): Promise<void> {
-  const child = spawn('tar', ['-xf', '-', '-C', dir], { stdio: ['pipe', 'ignore', 'pipe'] });
-  let stderr = '';
-  child.stderr.setEncoding('utf8');
-  child.stderr.on('data', (chunk: string) => {
-    stderr += chunk;
-  });
-  child.stdin.on('error', () => {});
-  const exited = new Promise<number>((done) => {
-    child.on('error', (error) => {
-      stderr += message(error);
-      done(-1);
-    });
-    child.on('close', (code) => done(code ?? -1));
-  });
+/** Decode only regular, content-addressed members. Each mkdir/open is relative
+ * to its held parent; tar never gets to resolve an output path. Hash the stored
+ * bytes through the open file, not the network stream. */
+const UNPACK = `
+import hashlib, os, re, shutil, sys, tarfile
+def child_dir(parent, name):
+    try:
+        os.mkdir(name, mode=0o700, dir_fd=parent)
+    except FileExistsError:
+        pass
+    return os.open(name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=parent)
 
+with tarfile.open(fileobj=sys.stdin.buffer, mode="r|") as archive:
+    for item in archive:
+        parts = item.name.split("/")
+        if len(parts) != 3 or not item.isfile(): sys.exit("unexpected tar member")
+        a, b, digest = parts
+        # BSD tar may emit AppleDouble metadata on macOS. Never extract it.
+        if digest.startswith("._") and re.fullmatch("[0-9a-f]{64}", digest[2:]) and [a,b] == [digest[2:4],digest[4:6]]:
+            continue
+        if not re.fullmatch("[0-9a-f]{64}", digest) or a != digest[:2] or b != digest[2:4]:
+            sys.exit("invalid blob name")
+        first = child_dir(3, a)
+        try:
+            second = child_dir(first, b)
+            try:
+                fd = os.open(digest, os.O_RDWR | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=second)
+                with os.fdopen(fd, "w+b") as stored, archive.extractfile(item) as body:
+                    shutil.copyfileobj(body, stored)
+                    stored.seek(0)
+                    sha = hashlib.sha256()
+                    for block in iter(lambda: stored.read(1 << 20), b""):
+                        sha.update(block)
+                    if sha.hexdigest() != digest: sys.exit("blob hash mismatch")
+                    print(digest)
+            finally:
+                os.close(second)
+        finally:
+            os.close(first)
+`;
+
+async function extractTar(chunks: AsyncGenerator<Buffer>, dirFd: number): Promise<Set<string>> {
+  const child = spawn('python3', ['-I', '-c', UNPACK], {
+    stdio: ['pipe', 'pipe', 'pipe', dirFd],
+  });
+  const closed = once(child, 'close');
+  const hashes: Buffer[] = [];
+  let diagnostic = '';
+  child.stderr?.on('data', (chunk: Buffer) => {
+    diagnostic = (diagnostic + chunk.toString('utf8')).slice(-1024);
+  });
+  if (!child.stdout || !child.stdin) throw new Error('no pipes for the blob copy');
+  child.stdout.on('data', (chunk: Buffer) => hashes.push(chunk));
   try {
-    for await (const chunk of chunks) {
-      if (!child.stdin.write(chunk)) await once(child.stdin, 'drain');
-    }
-    child.stdin.end();
-  } catch (error) {
+    const [, [code]] = await Promise.all([pipeline(Readable.from(chunks), child.stdin), closed]);
+    if (code !== 0) throw new Error('invalid archive member or copied bytes');
+    return new Set(Buffer.concat(hashes).toString('ascii').trim().split('\n'));
+  } catch {
     child.kill('SIGTERM');
-    throw error;
-  }
-
-  const code = await exited;
-  if (code !== 0) {
+    await closed.catch(() => undefined);
+    const last = diagnostic.trim().split('\n').at(-1) ?? '';
+    const reason = ['unexpected tar member', 'invalid blob name', 'blob hash mismatch'].includes(
+      last
+    )
+      ? last
+      : (/^[A-Za-z]+Error(?:: \[Errno \d+\])?/.exec(last)?.[0] ?? 'archive stream interrupted');
     throw new MigrateError(
-      `cannot unpack the checked bytes into ${dir}: ${firstLine(stderr)} (tar exit ${String(code)})`,
-      MIGRATE_EXIT.couldNotCheck
+      `the content-addressed bytes did not copy faithfully: ${reason}`,
+      MIGRATE_EXIT.notDone
     );
   }
 }
@@ -1186,37 +1178,30 @@ async function copyBlobs(
     );
   }
 
-  mkdirSync(paths.blobs, { recursive: true });
   const ids = checked.objects.map((object) => object.id);
-  if (ids.length > 0) await extractTar(streamBlobs(source, ids, options), paths.blobs);
-
-  let hashed = 0;
-  for (const object of checked.objects) {
-    const name = object.originalName ?? '(unnamed)';
-    if (!SHA256_HEX.test(object.sha256)) {
-      throw new MigrateError(
-        `file object ${object.id} "${name}" names no sha256 to check its bytes against (${object.sha256 || '(empty)'})`,
-        MIGRATE_EXIT.notDone
-      );
+  mkdirSync(paths.blobs, { mode: 0o700 });
+  const fd = openSync(paths.blobs, DIRECTORY);
+  try {
+    const hashes = ids.length
+      ? await extractTar(streamBlobs(source, ids, options), fd)
+      : new Set<string>();
+    for (const object of checked.objects) {
+      if (!SHA256_HEX.test(object.sha256) || !hashes.has(object.sha256.toLowerCase())) {
+        throw new MigrateError(
+          `file object ${object.id} did not copy faithfully`,
+          MIGRATE_EXIT.notDone
+        );
+      }
     }
-    const path = snapshotBlobPath(paths.root, object.sha256.toLowerCase());
-    if (!existsSync(path)) {
-      throw new MigrateError(
-        `file object ${object.id} "${name}" did not copy: no bytes at ${path}`,
-        MIGRATE_EXIT.notDone
-      );
+    if (
+      hashes.size !== new Set(checked.objects.map((object) => object.sha256.toLowerCase())).size
+    ) {
+      throw new MigrateError('the copy contains unexpected file objects', MIGRATE_EXIT.notDone);
     }
-    const digest = sha256Hex(readFileSync(path));
-    if (digest !== object.sha256.toLowerCase()) {
-      throw new MigrateError(
-        `file object ${object.id} "${name}" did not copy faithfully: ${path} hashes to ${digest}, not ${object.sha256}`,
-        MIGRATE_EXIT.notDone
-      );
-    }
-    hashed += 1;
+    return { count: ids.length, hashed: ids.length, ids };
+  } finally {
+    closeSync(fd);
   }
-
-  return { count: checked.objects.length, hashed, ids };
 }
 
 /** What the restored cluster says about itself. */
@@ -1368,25 +1353,21 @@ type CopyRequest = {
  * of it — then stop the cluster, prove it stopped, and publish the directory at
  * the destination.
  *
- * The staging directory is already this invocation's (`acquireSnapshotRoot` took
- * it exclusively and marked it), and every phase boundary re-checks that the path
- * still names it before writing again. A failure anywhere here stops the cluster
- * it started, then removes the half-built staging copy — and only that copy, and
- * only while the ownership check still passes. A copy that landed its manifest is
- * a finished snapshot and is never removed. The cluster is stopped and its death
- * confirmed before the directory moves, because a postmaster whose data directory
- * was renamed out from under it cannot be stopped through its old path.
+ * The copy uses the open staging directory, even if its display name moves.
+ * Phase checks report a move early; they do not authorize writes. After a
+ * failure, cleanup may remove a partial copy only after confirmed shutdown.
+ * A copy with a manifest is never removed.
  */
 async function copyInto(
   request: CopyRequest,
   ownership: SnapshotOwnership
 ): Promise<SnapshotReport> {
-  const paths = snapshotPaths(ownership.staging);
+  const paths = snapshotPaths(ownership.work);
 
-  let cluster: LocalCluster | null = null;
+  let cluster: SnapshotCluster | null = null;
   try {
     assertStagingOwnership(ownership, 'before starting its private cluster');
-    cluster = await startCluster(paths.pg);
+    cluster = await launchCluster(ownership, request.observe);
     const targetUrl = `${cluster.url.slice(0, cluster.url.lastIndexOf('/'))}/${SNAPSHOT_DATABASE}`;
 
     const admin = postgres(cluster.url, { max: 1, prepare: false, onnotice: () => {} });
@@ -1424,7 +1405,8 @@ async function copyInto(
       file_objects: { count: restored.fileObjects.count, bytes: restored.fileObjects.bytes },
     };
     assertStagingOwnership(ownership, 'before writing its manifest');
-    writeSnapshotManifest(paths.root, manifest);
+    await request.observe?.('writing-manifest', ownership.staging);
+    writeNew(paths.manifest, `${JSON.stringify(parseSnapshotManifest(manifest), null, 2)}\n`);
     // From here the directory is a snapshot, not a partial copy: no failure path
     // may remove it, because a person can already read it.
     ownership.landed = true;
@@ -1434,8 +1416,9 @@ async function copyInto(
 
     // The data directory moves with the publish, so the postmaster must be gone
     // first — and confirmed gone, not merely asked to stop.
-    await stopOwnedCluster(cluster, ownership);
+    const finished = cluster;
     cluster = null;
+    await finished.stop();
     if (request.observe !== undefined) {
       await request.observe('about-to-publish', ownership.staging);
     }
@@ -1466,16 +1449,14 @@ async function copyInto(
     // postmaster whose data directory is deleted is a stray process, and the
     // cluster is this run's, never the source's. A stop that cannot be confirmed
     // keeps the copy instead (and is not retried: the flag already says so).
-    if (cluster !== null && !ownership.retain) {
+    if (cluster !== null) {
       try {
-        await stopOwnedCluster(cluster, ownership);
+        await cluster.stop();
       } catch (stopError) {
         ownership.retain = true;
         failure = stopError;
       }
     }
-    const retained = releaseSnapshotRoot(ownership, request.print);
-    if (retained !== null) failure = withRetainedCopy(failure, retained);
     throw failure;
   }
 }
@@ -1538,6 +1519,10 @@ export async function takeSnapshot(options: SnapshotOptions): Promise<SnapshotRe
       // and a staging path that cannot be verified as this run's is left alone.
       const retained = releaseSnapshotRoot(ownership, print);
       throw retained === null ? error : withRetainedCopy(error, retained);
+    } finally {
+      closeSync(ownership.stageFd);
+      closeSync(ownership.workspaceFd);
+      closeSync(ownership.parentFd);
     }
   } finally {
     await source.close();

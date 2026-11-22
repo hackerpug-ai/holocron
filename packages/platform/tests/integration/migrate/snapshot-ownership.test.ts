@@ -31,7 +31,7 @@ import {
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
@@ -39,7 +39,11 @@ import postgres from 'postgres';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sha256Hex } from '../../../src/blob/utils.ts';
 import { type BundleTableRows, openBundle, writeBundle } from '../../../src/migrate/bundle.ts';
-import type { D1Row, D1Statement } from '../../../src/migrate/load/cf-api.ts';
+import {
+  type D1Row,
+  type D1Statement,
+  storedWranglerToken,
+} from '../../../src/migrate/load/cf-api.ts';
 import {
   d1ImportStage,
   type ImportApi,
@@ -47,12 +51,8 @@ import {
   importBundle,
   verifyImported,
 } from '../../../src/migrate/load/d1-import.ts';
-import { type LocalCluster, startCluster } from '../../../src/migrate/local-cluster.ts';
-import {
-  SNAPSHOT_STAGING_MARKER,
-  SNAPSHOT_STAGING_OWNER_FILE,
-  takeSnapshot,
-} from '../../../src/migrate/snapshot.ts';
+import { type LocalCluster, pgTool, startCluster } from '../../../src/migrate/local-cluster.ts';
+import { SNAPSHOT_STAGING_OWNER_FILE, takeSnapshot } from '../../../src/migrate/snapshot.ts';
 import {
   readSnapshotManifest,
   type SnapshotManifest,
@@ -76,6 +76,8 @@ requirePlatformIt('FIX-RH-01 MOVE-SNAPSHOT-OWNERSHIP');
 const HOSTED_ENV = /^(?:CLOUDFLARE_|CF_|WRANGLER_)/;
 const strippedEnv: Record<string, string | undefined> = {};
 const realFetch = globalThis.fetch;
+let isolatedHome = '';
+const loginRoots = ['HOME', 'XDG_CONFIG_HOME', 'WRANGLER_HOME', 'WRANGLER_CONFIG'] as const;
 
 function guardHostedCloudflare(): void {
   for (const name of Object.keys(process.env)) {
@@ -83,13 +85,18 @@ function guardHostedCloudflare(): void {
     strippedEnv[name] = process.env[name];
     delete process.env[name];
   }
+  isolatedHome = mkdtempSync(join(tmpdir(), 'frh-home-'));
+  for (const name of loginRoots) {
+    if (!(name in strippedEnv)) strippedEnv[name] = process.env[name];
+    process.env[name] = isolatedHome;
+  }
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
     const host = new URL(url).hostname;
-    if (host === '127.0.0.1' || host === 'localhost' || host === '::1') {
-      return realFetch(input, init);
+    if (host === '127.0.0.1' || host === 'localhost' || host === '[::1]') {
+      return realFetch(input, { ...init, redirect: 'error' });
     }
-    throw new Error(`local-only lane: outbound HTTP to ${host} is refused (${url})`);
+    throw new Error(`local-only lane: outbound HTTP to ${host} is refused`);
   }) as typeof fetch;
 }
 
@@ -111,11 +118,13 @@ async function waitForPidGone(pid: number, timeoutMs = 30_000): Promise<void> {
   while (Date.now() < deadline) {
     try {
       process.kill(pid, 0);
-    } catch {
-      return;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ESRCH') return;
+      throw error;
     }
     await new Promise((finish) => setTimeout(finish, 100));
   }
+  throw new Error('the snapshot postmaster did not exit');
 }
 
 const execFileAsync = promisify(execFile);
@@ -141,6 +150,9 @@ const CONTENT_TABLES = [
 /** The seeded, positive document count the restored copy must return. */
 const DOCUMENTS = 4;
 const PASSAGES_PER_DOCUMENT = 2;
+const BLOB = Buffer.from('private snapshot file\n');
+const BLOB_HASH = sha256Of(BLOB);
+const blobPath = join(BLOB_HASH.slice(0, 2), BLOB_HASH.slice(2, 4), BLOB_HASH);
 
 /** One schema migration and two snapshot passes are each minutes at most. */
 const SETUP_TIMEOUT_MS = 900_000;
@@ -184,25 +196,6 @@ function sha256Of(bytes: Buffer): string {
 function recorder(): { lines: string[]; print: (line: string) => void } {
   const lines: string[] = [];
   return { lines, print: (line: string) => lines.push(line) };
-}
-
-/**
- * Waits until the copy has created its uniquely-named staging sibling.
- *
- * The destination path is deliberately never created before the copy finishes,
- * so this is the moment the run holds something it owns — and the moment a test
- * can take the destination path the way a competing process would.
- */
-async function waitForStaging(directory: string): Promise<string> {
-  const deadline = Date.now() + 120_000;
-  while (Date.now() < deadline) {
-    const found = readdirSync(directory).find((entry) => entry.startsWith(SNAPSHOT_STAGING_MARKER));
-    if (found !== undefined) return join(directory, found);
-    await new Promise((finish) => setTimeout(finish, 10));
-  }
-  throw new Error(
-    `the copy did not create its staging sibling ${join(directory, SNAPSHOT_STAGING_MARKER)}*`
-  );
 }
 
 /** Every file under `dir`, at any depth, relative to it and sorted. */
@@ -279,9 +272,8 @@ function refusalFrom(
 // `wrangler d1 … --local` creates on a `--persist-to` directory this file owns,
 // with `packages/archive/migrations/` applied by wrangler itself. No hosted D1,
 // no account, nothing outside the run's directory. Reads and writes go through
-// `wrangler d1 execute --local`, and a `batch` is one `--file` script wrapped in
-// `BEGIN`/`COMMIT`, so a chunk commits whole or not at all exactly as D1's
-// `batch` does.
+// `wrangler d1 execute --local`. A batch is one atomic `--file` invocation;
+// a real rollback probe below checks that contract.
 
 type D1Answer = { readonly results?: unknown; readonly success?: boolean; readonly error?: string };
 
@@ -328,17 +320,11 @@ function runCommand(file: string, args: readonly string[], cwd: string): Promise
   });
 }
 
-/** One wrangler step that must succeed; its own words are the failure. */
+/** Report the operation and exit code, never SQL bindings or CLI output. */
 async function wranglerStep(args: readonly string[], what: string): Promise<string> {
   const result = await runCommand(WRANGLER_BIN, args, ARCHIVE_DIR);
   if (result.code !== 0) {
-    const detail = `${result.stdout}\n${result.stderr}`
-      .split('\n')
-      .map((line) => line.trim())
-      .filter((line) => line !== '' && !line.startsWith('🪵'))
-      .slice(-8)
-      .join(' | ');
-    throw new Error(`local D1: ${what} failed (wrangler ${args.join(' ')}): ${detail}`);
+    throw new Error(`local D1: ${what} failed (wrangler exit ${result.code})`);
   }
   return result.stdout;
 }
@@ -361,7 +347,7 @@ function parseD1Answers(stdout: string, what: string): D1Answer[] {
       // Fall through to the thrown error.
     }
   }
-  throw new Error(`local D1: wrangler printed no JSON answer for ${what}\n${stdout}`);
+  throw new Error(`local D1: wrangler printed no JSON answer for ${what}`);
 }
 
 /** One bound value as a SQLite literal — the transport's own rendering, never SQL text. */
@@ -537,7 +523,7 @@ async function openLocalD1(): Promise<LocalD1> {
       throw new Error(`local D1: wrangler printed no answer for ${what}`);
     }
     if (first.success === false) {
-      throw new Error(`local D1: ${what} was refused: ${String(first.error ?? 'no reason')}`);
+      throw new Error(`local D1: ${what} was refused`);
     }
     return answers;
   };
@@ -776,6 +762,11 @@ beforeAll(async () => {
 
   const sql = postgres(databaseUrl, { max: 1, prepare: false, onnotice: () => {} });
   try {
+    const blob = join(runDir, 'source-blobs', blobPath);
+    mkdirSync(dirname(blob), { recursive: true });
+    writeFileSync(blob, BLOB);
+    await sql`insert into file_objects (id, content_hash, byte_size)
+        values (${LOCAL_FILE_OBJECT}, ${BLOB_HASH}, ${BLOB.length})`;
     for (let index = 0; index < DOCUMENTS; index += 1) {
       await sql`
         insert into documents (id, title, content, status, is_public, share_token)
@@ -816,6 +807,7 @@ afterAll(async () => {
   if (cluster !== null) await cluster.stop();
   if (runDir.length > 0) rmSync(runDir, { recursive: true, force: true });
   restoreHostedCloudflare();
+  if (isolatedHome) rmSync(isolatedHome, { recursive: true, force: true });
 }, TEST_TIMEOUT_MS);
 
 describe('FIX-RH-01 AC-2 — a snapshot never writes into, or removes, a path it did not take', () => {
@@ -899,6 +891,50 @@ describe('FIX-RH-01 AC-2 — a snapshot never writes into, or removes, a path it
   );
 
   it(
+    'refuses links and special files without reading them as manifests',
+    async () => {
+      const target = join(runDir, 'manifest-safety');
+      mkdirSync(target);
+      const regular = join(target, 'regular');
+      writeFileSync(regular, JSON.stringify({ taken_at: '2026-11-01T00:00:00Z' }));
+      const manifest = join(target, 'manifest.json');
+      symlinkSync(regular, manifest);
+      const inspect = async (to: string) => {
+        // A stuck synchronous open in the CLI must not block the test runner.
+        const { stdout } = await execFileAsync(
+          'bun',
+          [
+            '--eval',
+            `
+          import { takeSnapshot } from './packages/platform/src/migrate/snapshot.ts';
+          try {
+            await takeSnapshot({to: process.env.DEST, source: process.env.SOURCE, watchSeconds: 1,
+              print: () => {}});
+          } catch (error) { console.log(JSON.stringify({ code: error.exitCode, message: error.message })); }
+        `,
+          ],
+          {
+            cwd: REPO_ROOT,
+            env: { ...process.env, DEST: to, SOURCE: databaseUrl },
+            timeout: 15_000,
+          }
+        );
+        const refusal = JSON.parse(stdout);
+        expect(refusal.code).toBe(2);
+        expect(refusal.message).not.toContain('snapshot taken at');
+      };
+      await inspect(target);
+      rmSync(manifest);
+      await execFileAsync('mkfifo', [manifest]);
+      await inspect(target);
+      expect(lstatSync(manifest).isFIFO()).toBe(true);
+      await inspect(manifest);
+      expect(lstatSync(manifest).isFIFO()).toBe(true);
+    },
+    TEST_TIMEOUT_MS
+  );
+
+  it(
     'leaves a competing directory exactly as it found it',
     async () => {
       // An exclusive create that loses the race: the path exists and this run did
@@ -934,6 +970,7 @@ describe('FIX-RH-01 AC-2 — a snapshot never writes into, or removes, a path it
       // as a competing process or the operator could, and proves the replacement
       // receives no Postgres write, no manifest, and no deletion.
       const raced = join(runDir, 'raced');
+      let staging = '';
       const printed = recorder();
       const settled = refusalFrom(
         takeSnapshot({
@@ -942,14 +979,19 @@ describe('FIX-RH-01 AC-2 — a snapshot never writes into, or removes, a path it
           blobs: join(runDir, 'source-blobs'),
           watchSeconds: WATCH_SECONDS,
           print: printed.print,
+          observe: (phase, path) => {
+            if (phase !== 'acquired') return;
+            staging = path;
+            mkdirSync(join(raced, 'pg', 'base'), { recursive: true });
+            writeFileSync(join(raced, 'note.txt'), 'mine — do not delete\n', 'utf8');
+            writeFileSync(join(raced, 'pg', 'base', '16384'), Buffer.from([7, 7, 7, 7]));
+          },
         })
       );
-
-      const staging = await waitForStaging(runDir);
-      mkdirSync(join(raced, 'pg', 'base'), { recursive: true });
-      writeFileSync(join(raced, 'note.txt'), 'mine — do not delete\n', 'utf8');
-      writeFileSync(join(raced, 'pg', 'base', '16384'), Buffer.from([7, 7, 7, 7]));
-      const replacement = treeDigest(raced);
+      const replacement = {
+        'note.txt': sha256Of(Buffer.from('mine — do not delete\n')),
+        'pg/base/16384': sha256Of(Buffer.from([7, 7, 7, 7])),
+      };
 
       const refusal = await settled;
       expect(refusal, 'the taken destination refuses the publication').not.toBeNull();
@@ -1034,6 +1076,38 @@ describe('FIX-RH-01 AC-2 — a snapshot never writes into, or removes, a path it
   );
 
   it(
+    'reports the retained inode after its working directory moves',
+    async () => {
+      const to = join(runDir, 'relocated');
+      const retained = join(runDir, 'retained-work');
+      let replaced = '';
+      const refusal = await refusalOf(() =>
+        takeSnapshot({
+          to,
+          source: databaseUrl,
+          blobs: join(runDir, 'source-blobs'),
+          watchSeconds: 1,
+          print: () => {},
+          observe: (phase, staging) => {
+            if (phase !== 'writing-manifest') return;
+            renameSync(staging, retained);
+            writeFileSync(staging, 'reserved', { flag: 'wx' });
+            replaced = staging;
+          },
+        })
+      );
+      expect(refusal?.message).toContain(retained);
+      expect(readFileSync(replaced, 'utf8')).toBe('reserved');
+      expect(existsSync(to)).toBe(false);
+      expect(readSnapshotManifest(retained).tables.find((t) => t.name === 'documents')?.rows).toBe(
+        DOCUMENTS
+      );
+      expect(strayPostmasters()).toEqual([]);
+    },
+    TEST_TIMEOUT_MS
+  );
+
+  it(
     'refuses an empty directory inserted at the destination at publication',
     async () => {
       // The publication race plain `rename(2)` loses: an EMPTY directory placed at
@@ -1081,10 +1155,8 @@ describe('FIX-RH-01 AC-2 — a snapshot never writes into, or removes, a path it
   it(
     'retains the copy and names it when the private postmaster cannot be confirmed stopped',
     async () => {
-      // A wedged cluster: the postmaster is alive but its pid file is gone, so
-      // `pg_ctl stop` has nothing to signal. Publishing or deleting that data
-      // directory would strand a live postmaster, so the copy must be kept whole
-      // and the failure must name exactly where it is.
+      // A vanished pidfile makes the data directory inconsistent. The builder
+      // must still stop its captured child and leave the directory for inspection.
       const destination = join(runDir, 'stop-unconfirmed');
       const printed = recorder();
       let staging = '';
@@ -1127,19 +1199,63 @@ describe('FIX-RH-01 AC-2 — a snapshot never writes into, or removes, a path it
           'its data directory was not deleted'
         ).toBe(true);
       } finally {
-        // This lane started that postmaster; it stops it too.
+        // The builder must stop its own child, without using the missing pidfile.
         if (orphanPid !== null && Number.isSafeInteger(orphanPid)) {
-          try {
-            process.kill(orphanPid, 'SIGTERM');
-          } catch {
-            // Already gone.
-          }
           await waitForPidGone(orphanPid);
         }
       }
-      expect(strayPostmasters(), 'the retained postmaster is gone once this lane stops it').toEqual(
-        []
-      );
+      expect(strayPostmasters(), 'the snapshot builder left no postmaster').toEqual([]);
+    },
+    TEST_TIMEOUT_MS
+  );
+
+  it.each(['postmaster-launched', 'copy-complete'])(
+    'keeps staging if pg_isready cannot run at %s',
+    async (when) => {
+      const to = join(runDir, `unknown-${when}`);
+      const bin = join(runDir, `pg-tools-${when}`);
+      mkdirSync(bin);
+      // pg_ctl can still stop a real server. Only the readiness executable is absent.
+      symlinkSync(pgTool('pg_ctl'), join(bin, 'pg_ctl'));
+      const before = process.env.PG_BIN;
+      let kept = '';
+      let launchedPid = 0;
+      try {
+        const refused = await refusalOf(() =>
+          takeSnapshot({
+            to,
+            source: databaseUrl,
+            blobs: join(runDir, 'source-blobs'),
+            watchSeconds: 1,
+            print: () => {},
+            observe: async (phase, staging) => {
+              if (phase !== when) return;
+              kept = staging;
+              const pidFile = join(staging, 'pg', 'postmaster.pid');
+              const deadline = Date.now() + 10_000;
+              while (!existsSync(pidFile) && Date.now() < deadline) {
+                await new Promise((resolve) => setTimeout(resolve, 25));
+              }
+              launchedPid = Number(readFileSync(pidFile, 'utf8').split('\n')[0]);
+              if (!Number.isSafeInteger(launchedPid) || launchedPid <= 0) {
+                throw new Error('missing the real postmaster launch identity');
+              }
+              process.env.PG_BIN = bin;
+            },
+          })
+        );
+        expect(kept).not.toBe('');
+        expect(launchedPid).toBeGreaterThan(0);
+        await waitForPidGone(launchedPid);
+        expect(refused?.message).toContain(kept);
+        expect(refused?.exitCode).toBe(1);
+        expect(existsSync(join(kept, 'pg', 'PG_VERSION'))).toBe(true);
+        expect(existsSync(to)).toBe(false);
+        expect(strayPostmasters()).toEqual([]);
+      } finally {
+        if (before === undefined) delete process.env.PG_BIN;
+        else process.env.PG_BIN = before;
+      }
     },
     TEST_TIMEOUT_MS
   );
@@ -1148,15 +1264,34 @@ describe('FIX-RH-01 AC-2 — a snapshot never writes into, or removes, a path it
     'copies into a fresh directory, restores it, and reports the previous snapshot date',
     async () => {
       const fresh = join(runDir, 'fresh');
+      const competing = join(runDir, 'second-writer');
       const printed = recorder();
+      let checkedLock = false;
       const report = await takeSnapshot({
         to: fresh,
         source: databaseUrl,
         blobs: join(runDir, 'source-blobs'),
         watchSeconds: WATCH_SECONDS,
         print: printed.print,
+        observe: async (phase) => {
+          if (phase !== 'acquired') return;
+          const refusal = await refusalOf(() =>
+            takeSnapshot({
+              to: competing,
+              source: databaseUrl,
+              blobs: join(runDir, 'source-blobs'),
+              watchSeconds: 1,
+              print: () => {},
+            })
+          );
+          expect(refusal?.exitCode).toBe(2);
+          expect(refusal?.message).toContain('could not lock');
+          expect(existsSync(competing)).toBe(false);
+          checkedLock = true;
+        },
       });
 
+      expect(checkedLock).toBe(true);
       expect(printed.lines, 'the copied document count is printed').toContain(
         `documents ${String(DOCUMENTS)}`
       );
@@ -1168,6 +1303,8 @@ describe('FIX-RH-01 AC-2 — a snapshot never writes into, or removes, a path it
       // ── the manifest is a valid one, and records the source counts.
       const manifest: SnapshotManifest = readSnapshotManifest(fresh);
       expect(manifest.dataset).toBe('fixture');
+      expect(readFileSync(join(fresh, 'blobs', blobPath))).toEqual(BLOB);
+      expect(report.fileObjects.hashed).toBe(1);
       const declared = manifest.tables.find((table) => table.name === 'documents');
       expect(declared?.rows, 'the manifest records the copied document count').toBe(DOCUMENTS);
       expect(manifest.watermark.length).toBeGreaterThan(0);
@@ -1283,6 +1420,9 @@ describe('FIX-RH-01 AC-1 — a real local D1 accepts only the selected bundle', 
   it(
     'refuses a conflicting bundle before its first write and reports an identical replay complete',
     async () => {
+      expect(homedir()).toBe(isolatedHome);
+      for (const name of loginRoots) expect(process.env[name]).toBe(isolatedHome);
+      expect(storedWranglerToken() === null).toBe(true);
       const d1 = await openLocalD1();
       const caseDir = join(runDir, 'local-d1');
       try {
@@ -1326,6 +1466,15 @@ describe('FIX-RH-01 AC-1 — a real local D1 accepts only the selected bundle', 
 
         const snapshotDir = join(caseDir, 'snapshot');
         mkdirSync(snapshotDir, { recursive: true });
+        // Exercise the real default-client path used by older stages that did
+        // not accept an adapter. It must stop at credential lookup, not HTTP.
+        await expect(
+          d1ImportStage({ target: d1.target }).verify({
+            snapshotDir,
+            env: 'local',
+            bundle: bundleA,
+          })
+        ).rejects.toMatchObject({ code: 'CF_API_AUTH' });
         const stage = d1ImportStage({ target: d1.target, api: d1.api });
 
         // 1. The bundle loads through the migration runner, into the local D1.

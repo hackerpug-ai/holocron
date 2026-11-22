@@ -739,7 +739,10 @@ export function importStageResult(report: ImportReport): StageResult {
 /**
  * Loads one opened bundle into `target`'s D1 and rebuilds the full-text index.
  *
- * @throws ImportRefusal when a row cannot be held; a refused load writes nothing.
+ * The caller must be the only writer to the import-owned values from verification
+ * through the last committed chunk. D1 commits each chunk separately; preflight
+ * is not a lock. In particular, a concurrent edit or import can invalidate a
+ * previously identical row. A preflight refusal writes nothing.
  */
 export async function importBundle(
   bundle: BundleReader,
@@ -927,7 +930,8 @@ export interface D1ImportStageOptions {
 }
 
 /**
- * Stage 20 of the rehearsal: the load.
+ * Stage 20 of the rehearsal: the load. Run only with exclusive write access to
+ * import-owned values for the entire verify/run operation (see importBundle).
  *
  * `verify` is what makes a rerun cheap and what the gate reads: it compares the
  * destination with the bundle manifest, so a rerun on a loaded archive prints
