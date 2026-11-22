@@ -26,6 +26,7 @@ import {
   mkdtempSync,
   readdirSync,
   readFileSync,
+  realpathSync,
   renameSync,
   rmSync,
   symlinkSync,
@@ -1079,8 +1080,13 @@ describe('FIX-RH-01 AC-2 — a snapshot never writes into, or removes, a path it
     'reports the retained inode after its working directory moves',
     async () => {
       const to = join(runDir, 'relocated');
-      const retained = join(runDir, 'retained-work');
+      // Exercise a symlinked parent even when the runner's TMPDIR is not a link.
+      mkdirSync(join(runDir, 'retained-copies'));
+      const alias = join(runDir, 'copies-link');
+      symlinkSync('retained-copies', alias, 'dir');
+      const retained = join(alias, 'retained-work');
       let replaced = '';
+      let acquiredId: { dev: bigint; ino: bigint } | undefined;
       const refusal = await refusalOf(() =>
         takeSnapshot({
           to,
@@ -1090,13 +1096,20 @@ describe('FIX-RH-01 AC-2 — a snapshot never writes into, or removes, a path it
           print: () => {},
           observe: (phase, staging) => {
             if (phase !== 'writing-manifest') return;
+            const { dev, ino } = lstatSync(staging, { bigint: true });
+            acquiredId = { dev, ino };
             renameSync(staging, retained);
             writeFileSync(staging, 'reserved', { flag: 'wx' });
             replaced = staging;
           },
         })
       );
-      expect(refusal?.message).toContain(retained);
+      const canonical = realpathSync(retained);
+      const note = `Copy retained at ${canonical} (acquired as ${replaced}).`;
+      expect(refusal?.message).toContain(note);
+      expect(refusal?.message.split(canonical), 'one retained location').toHaveLength(2);
+      const { dev, ino } = lstatSync(canonical, { bigint: true });
+      expect({ dev, ino }).toEqual(acquiredId);
       expect(readFileSync(replaced, 'utf8')).toBe('reserved');
       expect(existsSync(to)).toBe(false);
       expect(readSnapshotManifest(retained).tables.find((t) => t.name === 'documents')?.rows).toBe(

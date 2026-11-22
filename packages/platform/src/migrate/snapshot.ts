@@ -546,11 +546,7 @@ function assertStagingOwnership(o: SnapshotOwnership, phase: string): void {
   const named = lstatSync(o.staging, { throwIfNoEntry: false, bigint: true });
   if (named && sameFile(named, fstatSync(o.stageFd, { bigint: true }))) return;
   throw new MigrateError(
-    o.staging +
-      ' no longer names the acquired directory ' +
-      phase +
-      '. The copy was retained at ' +
-      retainedAt(o),
+    `${o.staging} no longer names the acquired directory ${phase}.`,
     MIGRATE_EXIT.refused
   );
 }
@@ -564,7 +560,7 @@ function publishSnapshotRoot(o: SnapshotOwnership): void {
     }
   } catch (e) {
     throw new MigrateError(
-      `could not publish to ${o.root}: ${message(e)}. Copy retained at ${retainedAt(o)}`,
+      `could not publish to ${o.root}: ${message(e)}`,
       e instanceof MigrateError ? e.exitCode : MIGRATE_EXIT.notDone
     );
   }
@@ -736,7 +732,7 @@ async function launchCluster(
         o.retain = true;
         child.unref();
         throw new MigrateError(
-          `Private postmaster could not be confirmed stopped. Copy retained at ${retainedAt(o)}`,
+          'Private postmaster could not be confirmed stopped.',
           MIGRATE_EXIT.notDone
         );
       }
