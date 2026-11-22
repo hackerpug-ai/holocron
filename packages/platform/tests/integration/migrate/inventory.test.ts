@@ -44,7 +44,7 @@
  *     packages/platform/tests/integration/migrate/inventory.test.ts \
  *     -t "MOVE-INVENTORY-OLD-SYSTEM"
  */
-import { execFile } from 'node:child_process';
+import { execFile, spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import {
   copyFileSync,
@@ -62,11 +62,21 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createSql } from '../../../src/db/client.ts';
+import {
+  E2E_DOCUMENT_COUNT,
+  e2eDerivedShareToken,
+  SHARE_LINKS_FIXTURE_DOCUMENTS,
+} from '../../../src/db/seed-e2e.ts';
 import { writeDocumentCorpus } from '../../../src/etl/corpus-write.ts';
 import { type LocalCluster, startCluster } from '../../../src/migrate/local-cluster.ts';
 import { openSource } from '../../../src/migrate/source.ts';
 import { requirePlatformIt } from '../helpers/require-platform-it.ts';
-import { buildFixtureWorld, type FixtureWorld } from './harness/fixture-world.ts';
+import {
+  buildFixtureWorld,
+  type FixtureWorld,
+  requireSetupSuccess,
+  SetupFailure,
+} from './harness/fixture-world.ts';
 
 requirePlatformIt('MOVE-001 FLOW-MIGR01-inventory-before-move + MOVE-INVENTORY-OLD-SYSTEM');
 
@@ -129,6 +139,84 @@ function candidateCliEnv(overrides: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv {
 }
 
 const FIGURE_B = 'e2e-figure-b-1200x800.png';
+
+// ─── FIX-RH-04B: the values no capture may print ────────────────────────────
+
+/**
+ * Every ordinary share token the default seed writes — the retokened and the
+ * derived forms — taken from the seed's own definitions, never a copied list.
+ */
+const ORDINARY_TOKENS: readonly string[] = Array.from({ length: E2E_DOCUMENT_COUNT }, (_, index) =>
+  e2eDerivedShareToken(index + 1)
+);
+
+/** The share-link fixture's tokens, also from the seed's own definition. */
+const FIXTURE_TOKENS: readonly string[] = SHARE_LINKS_FIXTURE_DOCUMENTS.flatMap((document) =>
+  document.token === null ? [] : [document.token]
+);
+
+/** Long, non-boolean credential-shaped values the child itself can read. */
+function credentialValues(env: NodeJS.ProcessEnv): string[] {
+  const values: string[] = [];
+  for (const [name, raw] of Object.entries(env)) {
+    if (typeof raw !== 'string' || raw.length < 12) continue;
+    if (!/(?:SECRET|PASSWORD|PASSWD|_KEY|API_KEY|TOKEN|CREDENTIAL|AUTH)/i.test(name)) continue;
+    if (/^(?:true|false|\d+)$/i.test(raw)) continue;
+    values.push(raw);
+  }
+  return values;
+}
+
+/**
+ * The protected-value set. It is built from definitions and the child's own
+ * environment, is never printed, and a refusal never echoes the matched value.
+ */
+const PROTECTED_VALUES = new Set<string>();
+function registerProtectedValues(values: Iterable<string>): void {
+  for (const value of values) if (value.length > 0) PROTECTED_VALUES.add(value);
+}
+registerProtectedValues([
+  ...ORDINARY_TOKENS,
+  ...FIXTURE_TOKENS,
+  ...credentialValues(candidateCliEnv()),
+]);
+
+/** A URL that carries a password: the postgres://user@loopback display is allowed. */
+const CREDENTIALED_URL = /[a-z][a-z0-9+.-]*:\/\/[^\s/:@]+:[^\s/@]+@/i;
+
+/** Authorization material, or a secret-named field that carries a value. */
+const SECRET_MATERIAL: readonly RegExp[] = [
+  /\bauthorization\s*[:=]\s*\S+/i,
+  /"(?:password|passwd|secret|api_?key|access_?key|secret_?key|bearer)"\s*:\s*"[^"]+"/i,
+  /\b(?:password|passwd|secret|api_?key)\s*[=:]\s*\S{8,}/i,
+];
+
+/** A fixed refusal: the stage and category only, never the captured text. */
+class CaptureRefusal extends Error {}
+
+function refuseCapture(stage: string, why: string): never {
+  throw new CaptureRefusal(`${stage}: ${why}`);
+}
+
+/**
+ * True when one capture carries a protected value or credential material.
+ * `share tokens` as a label and the password-free source line are ordinary text.
+ */
+function unsafeCapture(text: string): boolean {
+  if (PROTECTED_VALUES.size === 0) return true;
+  for (const value of PROTECTED_VALUES) if (text.includes(value)) return true;
+  if (CREDENTIALED_URL.test(text)) return true;
+  return SECRET_MATERIAL.some((pattern) => pattern.test(text));
+}
+
+/** Check one complete raw stream in memory, before it is released anywhere. */
+function assertSafeCapture(text: string, stage: string): void {
+  if (PROTECTED_VALUES.size === 0)
+    refuseCapture(stage, 'the protected-value set was not collected');
+  if (unsafeCapture(text)) {
+    refuseCapture(stage, 'refused to release a capture that may disclose a protected value');
+  }
+}
 
 /**
  * The six labels `What will move` must print. A missing label is a failure, so
@@ -202,19 +290,24 @@ function movingCounts(stdout: string): Record<MovingLabel, number> {
 }
 
 /** The `--json` rows, keyed by label, with the same presence rule. */
-function jsonMovingCounts(stdout: string): Record<MovingLabel, number> {
-  const document = JSON.parse(stdout) as {
-    will_move?: Array<{ label?: string; rows?: number | null }>;
-  };
+function jsonMovingCounts(document: unknown): Record<MovingLabel, number> {
+  const willMove =
+    typeof document === 'object' &&
+    document !== null &&
+    Array.isArray((document as { will_move?: unknown }).will_move)
+      ? (document as { will_move: unknown[] }).will_move
+      : [];
   const found = new Map<MovingLabel, number>();
-  for (const entry of document.will_move ?? []) {
-    const label = MOVING_LABELS.find((candidate) => candidate === entry.label);
+  for (const entry of willMove) {
+    if (typeof entry !== 'object' || entry === null) continue;
+    const row = entry as { label?: unknown; rows?: unknown };
+    const label = MOVING_LABELS.find((candidate) => candidate === row.label);
     if (label === undefined) continue;
     if (found.has(label)) throw new Error(`--json printed '${label}' twice`);
-    if (typeof entry.rows !== 'number' || !Number.isInteger(entry.rows)) {
+    if (typeof row.rows !== 'number' || !Number.isInteger(row.rows)) {
       throw new Error(`--json printed no integer rows for '${label}'`);
     }
-    found.set(label, entry.rows);
+    found.set(label, row.rows);
   }
   for (const label of MOVING_LABELS) {
     if (!found.has(label)) throw new Error(`--json printed no '${label}' row`);
@@ -261,28 +354,17 @@ async function assertSixMovingCounts(
   sql: Record<MovingLabel, number>;
 }> {
   const sql = await independentMovingCounts(databaseUrl);
-  const humanRun = await runHolo([
-    'migrate',
-    'inventory',
-    '--source',
-    databaseUrl,
-    '--blobs',
-    blobs,
-  ]);
-  expect(humanRun.code, `${label}: inventory exits 0\n${humanRun.stderr}`).toBe(0);
+  const humanRun = acceptInventoryRead(
+    await runHolo(['migrate', 'inventory', '--source', databaseUrl, '--blobs', blobs]),
+    `${label}: inventory`
+  );
   const human = movingCounts(humanRun.stdout);
 
-  const jsonRun = await runHolo([
-    'migrate',
-    'inventory',
-    '--source',
-    databaseUrl,
-    '--blobs',
-    blobs,
-    '--json',
-  ]);
-  expect(jsonRun.code, `${label}: inventory --json exits 0\n${jsonRun.stderr}`).toBe(0);
-  const json = jsonMovingCounts(jsonRun.stdout);
+  const jsonRun = acceptInventoryRead(
+    await runHolo(['migrate', 'inventory', '--source', databaseUrl, '--blobs', blobs, '--json']),
+    `${label}: inventory --json`
+  );
+  const json = jsonMovingCounts(jsonCapture(jsonRun, `${label}: inventory --json (decoded)`));
 
   for (const movingLabel of MOVING_LABELS) {
     expect(human[movingLabel], `${label}: human ${movingLabel}`).toBe(sql[movingLabel]);
@@ -300,6 +382,48 @@ type FileObjectRow = {
 
 let runDir = '';
 let fixture: FixtureWorld | null = null;
+
+/** One setup child: its validated exit or signal and both raw streams. */
+type SetupChild = {
+  code: unknown;
+  signal: unknown;
+  stdout: string;
+  stderr: string;
+};
+
+/**
+ * Run one setup child (`db:migrate` / `seed:e2e`) with the candidate CLI.
+ * Nothing is printed or thrown from here; a caller only ever reports the fixed
+ * stage and a validated exit or signal.
+ */
+async function runSetupChild(
+  args: readonly string[],
+  env: NodeJS.ProcessEnv,
+  timeout: number
+): Promise<SetupChild> {
+  try {
+    const result = await execFileAsync(HOLO, [...args], {
+      cwd: REPO_ROOT,
+      env,
+      maxBuffer: 64 * 1024 * 1024,
+      timeout,
+    });
+    return { code: 0, signal: null, stdout: result.stdout, stderr: result.stderr };
+  } catch (error) {
+    const failure = error as {
+      code?: unknown;
+      signal?: unknown;
+      stdout?: string;
+      stderr?: string;
+    };
+    return {
+      code: failure.code,
+      signal: failure.signal,
+      stdout: failure.stdout ?? '',
+      stderr: failure.stderr ?? '',
+    };
+  }
+}
 
 /** Run `bin/holo …` with the pinned candidate environment and capture both streams. */
 async function runHolo(
@@ -326,6 +450,88 @@ async function runHolo(
       stdout: failure.stdout ?? '',
       stderr: failure.stderr ?? '',
     };
+  }
+}
+
+/**
+ * The one checked boundary every inventory read crosses.
+ *
+ * A non-zero exit is reported with the stage and the integer code; both complete
+ * raw streams are checked in memory before either is released. A caller only
+ * ever sees data that passed both checks.
+ */
+function acceptInventoryRead(
+  run: { code: number; stdout: string; stderr: string },
+  stage: string
+): { code: number; stdout: string; stderr: string } {
+  if (run.code !== 0) refuseCapture(stage, `exited ${String(run.code)}`);
+  assertSafeCapture(run.stdout, `${stage} stdout`);
+  assertSafeCapture(run.stderr, `${stage} stderr`);
+  return run;
+}
+
+/** Parse a checked `--json` capture; the parse error never carries its text. */
+function jsonCapture(run: { stdout: string }, stage: string): unknown {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(run.stdout);
+  } catch {
+    refuseCapture(stage, 'printed no readable JSON document');
+  }
+  // A token can hide behind `\u` escapes in the raw bytes, so the decoded keys
+  // and values are checked before the caller reads one of them.
+  assertSafeCapture(JSON.stringify(parsed), `${stage} decoded`);
+  return parsed;
+}
+
+/** Accept one setup child: a fixed stage plus a validated exit or signal only. */
+function acceptSetup(stage: 'db:migrate' | 'seed:e2e', child: SetupChild): string {
+  requireSetupSuccess(stage, child.code, child.signal);
+  return child.stdout;
+}
+
+/** The seed report, narrowed to the two validated fields this lane needs. */
+function seedReport(stdout: string): { documents: number } {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(stdout);
+  } catch {
+    throw new SetupFailure('seed:e2e printed no readable JSON document');
+  }
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+    throw new SetupFailure('seed:e2e printed no seed report');
+  }
+  const report = parsed as { ok?: unknown; documents?: unknown };
+  if (report.ok !== true) throw new SetupFailure('seed:e2e did not report success');
+  if (report.documents !== 19) throw new SetupFailure('seed:e2e did not report 19 documents');
+  return { documents: 19 };
+}
+
+/**
+ * Every non-null share token the database really holds.
+ *
+ * A failed lookup throws a fixed stage failure; an empty answer is a verified
+ * empty database, so the two can never be confused. The values join the
+ * protected set and are never printed.
+ */
+async function databaseShareTokens(databaseUrl: string, stage: string): Promise<string[]> {
+  let reader: Awaited<ReturnType<typeof openSource>>;
+  try {
+    reader = await openSource(databaseUrl);
+  } catch {
+    throw new SetupFailure(`${stage}: the share-token lookup failed`);
+  }
+  try {
+    const rows = await reader.query<{ share_token: string | null }>(
+      'select share_token from public.documents where share_token is not null'
+    );
+    return rows.flatMap((row) =>
+      typeof row.share_token === 'string' && row.share_token.length > 0 ? [row.share_token] : []
+    );
+  } catch {
+    throw new SetupFailure(`${stage}: the share-token lookup failed`);
+  } finally {
+    await reader.close().catch(() => undefined);
   }
 }
 
@@ -481,17 +687,33 @@ type FlowObservation = {
 };
 
 /**
+ * The serialized observation, checked before it can reach the disk. A value
+ * that only becomes visible after serialization is refused here.
+ */
+function serializedEvidence(observation: unknown): string {
+  const serialized = `${JSON.stringify(observation, null, 2)}\n`;
+  assertSafeCapture(serialized, 'flow artifact');
+  return serialized;
+}
+
+/** Write one checked evidence file; the directory is created only after the check. */
+function writeEvidenceFile(path: string, observation: unknown): void {
+  const serialized = serializedEvidence(observation);
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, serialized);
+}
+
+/**
  * Write the artifact the locked flow declares: what this playback actually read.
  *
  * `run_flow.py` fingerprints the path before and after `run_cmd`, so this write is
  * what makes a green run provable as a fresh read; the runner then replaces the
- * file with its own receipt. Written last, after every assertion, so a run that
- * failed leaves no artifact behind.
+ * file with its own receipt. Written last, after every assertion and after the
+ * serialized bytes are checked, so a refused observation leaves no artifact.
  */
 function writeFlowArtifact(observation: FlowObservation): void {
   const artifact = evidenceArtifact(observation.flow);
-  mkdirSync(dirname(artifact), { recursive: true });
-  writeFileSync(artifact, `${JSON.stringify(observation, null, 2)}\n`);
+  writeEvidenceFile(artifact, observation);
   out(`flow artifact → ${artifact}`);
 }
 
@@ -502,11 +724,18 @@ describe('FLOW-MIGR01-inventory-before-move', () => {
       runId: `m001_${process.pid.toString(36)}`,
       env: candidateCliEnv(),
     });
+    registerProtectedValues(await databaseShareTokens(fixture.databaseUrl, 'the fixture world'));
   }, FIXTURE_TIMEOUT_MS);
 
   afterAll(async () => {
     await fixture?.stop();
-    if (runDir.length > 0) rmSync(runDir, { recursive: true, force: true });
+    if (runDir.length > 0) {
+      try {
+        rmSync(runDir, { recursive: true, force: true });
+      } catch {
+        throw new SetupFailure('fixture scratch cleanup failed');
+      }
+    }
   }, TEST_TIMEOUT_MS);
 
   it(
@@ -525,16 +754,18 @@ describe('FLOW-MIGR01-inventory-before-move', () => {
       rmSync(figureBPath);
 
       // ── run 1: figure-b is unknown, everything else is named ──────────────
-      const first = await runHolo([
-        'migrate',
-        'inventory',
-        '--source',
-        world().databaseUrl,
-        '--blobs',
-        world().blobDir,
-      ]);
+      const first = acceptInventoryRead(
+        await runHolo([
+          'migrate',
+          'inventory',
+          '--source',
+          world().databaseUrl,
+          '--blobs',
+          world().blobDir,
+        ]),
+        'inventory'
+      );
       out(`run 1 → exit=${first.code}\n${first.stdout}${first.stderr}`);
-      expect(first.code, 'a read exits 0').toBe(0);
 
       const firstLines = first.stdout.split('\n');
       expect(firstLines[0], 'the first line names the source').toMatch(
@@ -589,18 +820,20 @@ describe('FLOW-MIGR01-inventory-before-move', () => {
       );
 
       // ── the same request as a machine document: six snake_case keys ────────
-      const asJson = await runHolo([
-        'migrate',
-        'inventory',
-        '--source',
-        world().databaseUrl,
-        '--blobs',
-        world().blobDir,
-        '--json',
-      ]);
+      const asJson = acceptInventoryRead(
+        await runHolo([
+          'migrate',
+          'inventory',
+          '--source',
+          world().databaseUrl,
+          '--blobs',
+          world().blobDir,
+          '--json',
+        ]),
+        'inventory --json'
+      );
       out(`--json → exit=${asJson.code}\n${asJson.stdout}${asJson.stderr}`);
-      expect(asJson.code, 'the json read exits 0').toBe(0);
-      const document = JSON.parse(asJson.stdout) as Record<string, unknown>;
+      const document = jsonCapture(asJson, 'inventory --json') as Record<string, unknown>;
       expect(Object.keys(document).sort()).toEqual([
         'changed',
         'read_at',
@@ -640,16 +873,18 @@ describe('FLOW-MIGR01-inventory-before-move', () => {
       expect(readFileSync(figureBPath).length, 'figure-b’s bytes are back').toBeGreaterThan(0);
 
       // ── run 2: 3 of 3 bytes found, figure-b no longer unknown ─────────────
-      const second = await runHolo([
-        'migrate',
-        'inventory',
-        '--source',
-        world().databaseUrl,
-        '--blobs',
-        world().blobDir,
-      ]);
+      const second = acceptInventoryRead(
+        await runHolo([
+          'migrate',
+          'inventory',
+          '--source',
+          world().databaseUrl,
+          '--blobs',
+          world().blobDir,
+        ]),
+        'inventory (second read)'
+      );
       out(`run 2 → exit=${second.code}\n${second.stdout}${second.stderr}`);
-      expect(second.code, 'the second read exits 0').toBe(0);
       expect(section(second.stdout, 'What will move'), 'every byte is found now').toContain(
         'bytes found for 3 of 3'
       );
@@ -706,9 +941,11 @@ describe('MOVE-INVENTORY-OLD-SYSTEM', () => {
   it(
     'AC-2 TC-4: the real old system over real SSH, read only, with its real moves, stays and unknowns',
     async () => {
-      const result = await runHolo(['migrate', 'inventory']);
+      const result = acceptInventoryRead(
+        await runHolo(['migrate', 'inventory']),
+        'inventory (old system)'
+      );
       out(`bin/holo migrate inventory → exit=${result.code}\n${result.stdout}${result.stderr}`);
-      expect(result.code, 'a read exits 0').toBe(0);
 
       const firstLine = result.stdout.split('\n')[0] ?? '';
       expect(firstLine, 'the old system is named as the source').toMatch(
@@ -894,11 +1131,16 @@ describe('FIX-RH-04-LOCAL inventory counts', () => {
       DATABASE_URL_OWNER: sourceUrl,
       HOLO_BLOB_ROOT: blobRoot,
     });
-    assertHoloExit(await runHolo(['db:migrate', '--json'], sourceEnv), 'source db:migrate');
-    const seed = await runHolo(['seed:e2e', '--reset', '--json'], sourceEnv, FIXTURE_TIMEOUT_MS);
-    assertHoloExit(seed, 'source default seed');
-    const seeded = JSON.parse(seed.stdout) as { ok?: boolean; documents?: number };
-    expect(seeded.ok, `the default seed refused: ${seed.stdout}`).toBe(true);
+    acceptSetup(
+      'db:migrate',
+      await runSetupChild(['db:migrate', '--json'], sourceEnv, TEST_TIMEOUT_MS)
+    );
+    const seeded = seedReport(
+      acceptSetup(
+        'seed:e2e',
+        await runSetupChild(['seed:e2e', '--reset', '--json'], sourceEnv, FIXTURE_TIMEOUT_MS)
+      )
+    );
     expect(seeded.documents, 'the default seed writes 19 documents').toBe(19);
     const corpus = await seedLocalCorpus();
     expect(corpus.passages, 'the product corpus writer really wrote passages').toBeGreaterThan(0);
@@ -908,29 +1150,43 @@ describe('FIX-RH-04-LOCAL inventory counts', () => {
       DATABASE_URL_OWNER: zeroUrl,
       HOLO_BLOB_ROOT: zeroBlobRoot,
     });
-    assertHoloExit(await runHolo(['db:migrate', '--json'], zeroEnv), 'zero db:migrate');
+    acceptSetup(
+      'db:migrate',
+      await runSetupChild(['db:migrate', '--json'], zeroEnv, TEST_TIMEOUT_MS)
+    );
+
+    // Every real token in either owned source joins the protected set. The zero
+    // database is a verified empty answer (0 rows), never a failed lookup.
+    const sourceTokens = await databaseShareTokens(sourceUrl, 'the seeded source');
+    const zeroTokens = await databaseShareTokens(zeroUrl, 'the zero-row database');
+    if (sourceTokens.length < E2E_DOCUMENT_COUNT) {
+      throw new SetupFailure('the seeded source did not report its share tokens');
+    }
+    if (zeroTokens.length !== 0) {
+      throw new SetupFailure('the zero-row database is not empty');
+    }
+    registerProtectedValues(sourceTokens);
   }, 1_200_000);
 
   afterAll(async () => {
     if (localCluster !== null) {
       await dropDatabase(localCluster, SOURCE_DB).catch(() => undefined);
       await dropDatabase(localCluster, ZERO_DB).catch(() => undefined);
-      await localCluster.stop();
+      try {
+        await localCluster.stop();
+      } catch {
+        throw new SetupFailure('local cluster cleanup failed');
+      }
       localCluster = null;
     }
-    if (localRunDir !== '') rmSync(localRunDir, { recursive: true, force: true });
+    if (localRunDir !== '') {
+      try {
+        rmSync(localRunDir, { recursive: true, force: true });
+      } catch {
+        throw new SetupFailure('local scratch cleanup failed');
+      }
+    }
   }, 300_000);
-
-  /** The CLI must answer; a refusal here is the lane's failure, with its words. */
-  function assertHoloExit(
-    run: { code: number; stdout: string; stderr: string },
-    what: string
-  ): void {
-    if (run.code === 0) return;
-    throw new Error(
-      `${what} exited ${String(run.code)}\nstdout:\n${run.stdout}\nstderr:\n${run.stderr}`
-    );
-  }
 
   it('FIX-RH-04-LOCAL checks six independent moving counts, an explicit zero and the missing-byte control', async () => {
     const checksumBefore = await documentsChecksum(sourceUrl);
@@ -945,14 +1201,10 @@ describe('FIX-RH-04-LOCAL inventory counts', () => {
       baseline.sql.sources
     );
 
-    const baselineHuman = await runHolo([
-      'migrate',
-      'inventory',
-      '--source',
-      sourceUrl,
-      '--blobs',
-      blobRoot,
-    ]);
+    const baselineHuman = acceptInventoryRead(
+      await runHolo(['migrate', 'inventory', '--source', sourceUrl, '--blobs', blobRoot]),
+      'local baseline inventory'
+    );
     expect(baselineHuman.stdout).toContain('bytes found for 3 of 3');
 
     // ── a missing or malformed human row can never read as zero ───────────
@@ -998,14 +1250,10 @@ describe('FIX-RH-04-LOCAL inventory counts', () => {
 
     const missingBytes = await assertSixMovingCounts(sourceUrl, blobRoot, 'one missing byte set');
     expect(missingBytes.human['file objects']).toBe(baseline.sql['file objects']);
-    const missingHuman = await runHolo([
-      'migrate',
-      'inventory',
-      '--source',
-      sourceUrl,
-      '--blobs',
-      blobRoot,
-    ]);
+    const missingHuman = acceptInventoryRead(
+      await runHolo(['migrate', 'inventory', '--source', sourceUrl, '--blobs', blobRoot]),
+      'local missing-byte inventory'
+    );
     expect(missingHuman.stdout).toContain('bytes found for 2 of 3');
 
     // ── the bytes go back: 3 of 3, and the source never changed ───────────
@@ -1014,14 +1262,10 @@ describe('FIX-RH-04-LOCAL inventory counts', () => {
     const restored = await assertSixMovingCounts(sourceUrl, blobRoot, 'restored bytes');
     expect(restored.human).toEqual(baseline.human);
     expect(restored.json).toEqual(baseline.json);
-    const restoredHuman = await runHolo([
-      'migrate',
-      'inventory',
-      '--source',
-      sourceUrl,
-      '--blobs',
-      blobRoot,
-    ]);
+    const restoredHuman = acceptInventoryRead(
+      await runHolo(['migrate', 'inventory', '--source', sourceUrl, '--blobs', blobRoot]),
+      'local restored inventory'
+    );
     expect(restoredHuman.stdout).toContain('bytes found for 3 of 3');
     expect(restoredHuman.stdout).toContain('Nothing was changed.');
     expect(await documentsChecksum(sourceUrl)).toBe(checksumBefore);
@@ -1033,14 +1277,10 @@ describe('FIX-RH-04-LOCAL inventory counts', () => {
       expect(zero.human[label], `zero human ${label}`).toBe(0);
       expect(zero.json[label], `zero json ${label}`).toBe(0);
     }
-    const zeroHuman = await runHolo([
-      'migrate',
-      'inventory',
-      '--source',
-      zeroUrl,
-      '--blobs',
-      zeroBlobRoot,
-    ]);
+    const zeroHuman = acceptInventoryRead(
+      await runHolo(['migrate', 'inventory', '--source', zeroUrl, '--blobs', zeroBlobRoot]),
+      'local zero-row inventory'
+    );
     const zeroLines = movingLines(zeroHuman.stdout);
     for (const label of MOVING_LABELS) {
       expect(
@@ -1052,29 +1292,225 @@ describe('FIX-RH-04-LOCAL inventory counts', () => {
 
     // ── the local observation is stdout only, never the registered artifact ─
     // FLOW-MIGR01-inventory-before-move owns its registered path; this lane must
-    // not overwrite it with a local observation.
-    process.stdout.write(
-      `[FIX-RH-04-LOCAL] inventory counts ${JSON.stringify({
-        source: {
-          database: SOURCE_DB,
-          counts: baseline.sql,
-          human: baseline.human,
-          json: baseline.json,
-        },
-        zero: {
-          database: ZERO_DB,
-          counts: zero.sql,
-          human: zero.human,
-          json: zero.json,
-        },
-        controls: {
-          missing_bytes: 'bytes found for 2 of 3, six counts unchanged',
-          restored_bytes: 'bytes found for 3 of 3, documents checksum unchanged',
-          zero_rows: 'all six labels printed with an explicit 0',
-          malformed_rows:
-            'omitted, misplaced-count and malformed-grouping rows (1,23 / 12,34) all fail the parser',
-        },
-      })}\n`
-    );
+    // not overwrite it with a local observation. The summary is checked before
+    // it is printed, exactly like a captured stream.
+    const summary = `[FIX-RH-04-LOCAL] inventory counts ${JSON.stringify({
+      source: {
+        database: SOURCE_DB,
+        counts: baseline.sql,
+        human: baseline.human,
+        json: baseline.json,
+      },
+      zero: {
+        database: ZERO_DB,
+        counts: zero.sql,
+        human: zero.human,
+        json: zero.json,
+      },
+      controls: {
+        missing_bytes: 'bytes found for 2 of 3, six counts unchanged',
+        restored_bytes: 'bytes found for 3 of 3, documents checksum unchanged',
+        zero_rows: 'all six labels printed with an explicit 0',
+        malformed_rows:
+          'omitted, misplaced-count and malformed-grouping rows (1,23 / 12,34) all fail the parser',
+      },
+    })}\n`;
+    assertSafeCapture(summary, 'local inventory summary');
+    process.stdout.write(summary);
   }, 1_200_000);
+});
+
+/**
+ * FIX-RH-04-LOCAL — the disclosure boundary itself.
+ *
+ * These controls never need a database: each drives the same boundary the lanes
+ * above use. A real child emits an ordinary default-seed token (the one the
+ * default seed's own log carries) and exits nonzero; the setup reporter must
+ * keep only the fixed stage and exit. Contaminated stdout, contaminated stderr,
+ * a token hidden behind `\u` escapes, and a contaminated evidence observation
+ * are all refused with a fixed sentence, without the value and without creating
+ * or replacing a file. A clean report still passes, `share tokens` label and
+ * password-free `postgres://user@loopback` line included.
+ */
+describe('FIX-RH-04-LOCAL disclosure boundary', () => {
+  const scratchRoot = mkdtempSync(join(tmpdir(), 'fix-rh-04-disclosure-'));
+  const sink = join(scratchRoot, 'reported.txt');
+  const missingArtifact = join(scratchRoot, 'evidence', 'FLOW-MIGR01-inventory-before-move.json');
+  const sentinelArtifact = join(scratchRoot, 'sentinel', 'FLOW-MIGR01-inventory-before-move.json');
+
+  afterAll(() => {
+    rmSync(scratchRoot, { recursive: true, force: true });
+  });
+
+  function failureOf(fn: () => void): string {
+    try {
+      fn();
+    } catch (error) {
+      return error instanceof Error ? error.message : '';
+    }
+    return '';
+  }
+
+  it('reports a failed ordinary seed without its output', () => {
+    const token = e2eDerivedShareToken(11);
+    const child = spawnSync(
+      process.execPath,
+      ['-e', 'process.stdout.write(String(process.env.FIX_RH04_TOKEN)); process.exit(9)'],
+      {
+        encoding: 'utf8',
+        env: { ...process.env, FIX_RH04_TOKEN: token },
+        timeout: 30_000,
+      }
+    );
+    expect(
+      child.stdout.includes(token),
+      'the real child emitted an ordinary default-seed token'
+    ).toBe(true);
+    const message = failureOf(() =>
+      acceptSetup('seed:e2e', {
+        code: child.status,
+        signal: child.signal,
+        stdout: child.stdout,
+        stderr: child.stderr,
+      })
+    );
+    expect(message === 'seed:e2e exited 9', 'only the stage and exit may escape').toBe(true);
+    expect(message.includes(token), 'the failure carries no child content').toBe(false);
+    writeFileSync(sink, message);
+    expect(readFileSync(sink, 'utf8').includes(token), 'the emitted report is value-free').toBe(
+      false
+    );
+  });
+
+  it('reports invalid success reports and a start failure without child content', () => {
+    const token = e2eDerivedShareToken(11);
+    const log = `the default seed wrote ${token}`;
+    for (const [label, stdout, expected] of [
+      ['malformed', '{not json', 'seed:e2e printed no readable JSON document'],
+      [
+        'refused',
+        JSON.stringify({ ok: false, documents: 19, log }),
+        'seed:e2e did not report success',
+      ],
+      [
+        'wrong count',
+        JSON.stringify({ ok: true, documents: 999, log }),
+        'seed:e2e did not report 19 documents',
+      ],
+      ['not an object', '[]', 'seed:e2e printed no seed report'],
+    ] as const) {
+      const message = failureOf(() => seedReport(stdout));
+      expect(message, label).toBe(expected);
+      expect(message.includes(token), 'an invalid report discloses nothing').toBe(false);
+    }
+    // The exact value `execFile` reports when the command cannot start.
+    const message = failureOf(() =>
+      acceptSetup('seed:e2e', { code: 'ENOENT', signal: null, stdout: '', stderr: '' })
+    );
+    expect(message).toBe('seed:e2e failed without an exit code');
+  });
+
+  it('refuses a leaked value on stdout alone', () => {
+    const token = e2eDerivedShareToken(11);
+    const message = failureOf(() =>
+      acceptInventoryRead(
+        { code: 0, stdout: `share tokens 1\n${token}\n`, stderr: '' },
+        'controlled inventory'
+      )
+    );
+    expect(message).toBe(
+      'controlled inventory stdout: refused to release a capture that may disclose a protected value'
+    );
+    expect(message.includes(token)).toBe(false);
+  });
+
+  it('refuses a leaked value on stderr alone', () => {
+    const token = e2eDerivedShareToken(11);
+    const message = failureOf(() =>
+      acceptInventoryRead(
+        { code: 0, stdout: 'Nothing was changed.\n', stderr: `${token}\n` },
+        'controlled inventory'
+      )
+    );
+    expect(message).toBe(
+      'controlled inventory stderr: refused to release a capture that may disclose a protected value'
+    );
+    expect(message.includes(token)).toBe(false);
+  });
+
+  it('refuses a token that only appears after a JSON document is decoded', () => {
+    const token = e2eDerivedShareToken(11);
+    const escaped = JSON.stringify({ note: token })
+      .split('')
+      .map((char) =>
+        /[A-Za-z0-9]/.test(char) ? `\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}` : char
+      )
+      .join('');
+    // The raw bytes pass the stream check; only decoding reveals the value.
+    expect(() => assertSafeCapture(escaped, 'controlled inventory stdout')).not.toThrow();
+    const message = failureOf(() =>
+      jsonCapture({ stdout: escaped }, 'controlled inventory --json')
+    );
+    expect(message).toBe(
+      'controlled inventory --json decoded: refused to release a capture that may disclose a protected value'
+    );
+    expect(message.includes(token)).toBe(false);
+  });
+
+  it('refuses a failing inventory read with only the stage and exit', () => {
+    const message = failureOf(() =>
+      acceptInventoryRead({ code: 2, stdout: '', stderr: 'no dial tcp' }, 'controlled inventory')
+    );
+    expect(message).toBe('controlled inventory: exited 2');
+  });
+
+  it('refuses a contaminated observation without creating or replacing evidence', () => {
+    const token = e2eDerivedShareToken(11);
+    mkdirSync(dirname(sentinelArtifact), { recursive: true });
+    writeFileSync(sentinelArtifact, 'sentinel\n');
+    const contaminated = { flow: 'FLOW-MIGR01-inventory-before-move', counts: { note: token } };
+    const message = failureOf(() => writeEvidenceFile(missingArtifact, contaminated));
+    expect(message).toBe(
+      'flow artifact: refused to release a capture that may disclose a protected value'
+    );
+    expect(message.includes(token)).toBe(false);
+    expect(existsSync(missingArtifact), 'no evidence file was created').toBe(false);
+    const replaced = failureOf(() => writeEvidenceFile(sentinelArtifact, contaminated));
+    expect(replaced).toBe(message);
+    expect(readFileSync(sentinelArtifact, 'utf8'), 'the existing file was not replaced').toBe(
+      'sentinel\n'
+    );
+  });
+
+  it('releases a clean capture, keeps ordinary labels, and writes a clean observation', () => {
+    const cleanHuman = [
+      'source: postgres://postgres@127.0.0.1:55432/holocron_test_clean (read 2026-11-22T00:00:00Z)',
+      'What will move',
+      '  documents 0',
+      '  sources 0',
+      '  passages 0',
+      '  attachments 0',
+      '  file objects 0 — 0 B (0 bytes); bytes found for 0 of 0',
+      '  share tokens 0 (the public links in circulation; all 0 are live)',
+      'Nothing was changed.',
+      '',
+    ].join('\n');
+    expect(() =>
+      acceptInventoryRead({ code: 0, stdout: cleanHuman, stderr: '' }, 'clean inventory')
+    ).not.toThrow();
+    const cleanJson = {
+      will_move: MOVING_LABELS.map((label) => ({ label, rows: 0 })),
+      changed: false,
+    };
+    const parsed = jsonCapture(
+      { stdout: `${JSON.stringify(cleanJson)}\n` },
+      'clean inventory --json (decoded)'
+    );
+    expect(jsonMovingCounts(parsed).documents).toBe(0);
+    writeEvidenceFile(missingArtifact, {
+      flow: 'FLOW-MIGR01-inventory-before-move',
+      counts: { documents: '0' },
+    });
+    expect(JSON.parse(readFileSync(missingArtifact, 'utf8')).counts.documents).toBe('0');
+  });
 });
