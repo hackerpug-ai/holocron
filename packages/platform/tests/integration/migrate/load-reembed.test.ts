@@ -26,7 +26,11 @@
  *   run-owned LOCAL D1 — the archive's own migrations applied by the pinned
  *   `wrangler d1 migrations apply --local` — filled through the real bundle
  *   loader and queued by the real backfill, with a private loopback PostgreSQL 18
- *   holding the platform's ledger. No Cloudflare resource is touched, so this is
+ *   holding the platform's ledger. It refuses a malformed, future, impossible-day
+ *   and impossible-offset queue stamp from real D1 rows, and it refuses a
+ *   `--config` whose resolved account, D1 id/name, bucket or index is not the
+ *   run's own `HOLO_MIGRATE_EXPECTED_TARGET` — including a resolver proof that the
+ *   override is read exactly once. No Cloudflare resource is touched, so this is
  *   the per-task control for the window while the flow above is the serial one.
  * - `LOAD-EMBED-NO-FLEET-IMPORT` runs the real ripgrep over this task's own module
  *   directory and, as a control, over the device's ETL module directory, so the
@@ -76,6 +80,7 @@ import {
 import { MAX_JOBS_PER_PASS } from '../../../../archive/src/embedding/worker.ts';
 import { chunkDocument } from '../../../../archive/src/ingest/chunk.ts';
 import { createLocalArchive } from '../../../../archive/tests/harness/door-harness.ts';
+import * as migrateModule from '../../../src/cli/commands/migrate.ts';
 import { applyMigrations } from '../../../src/db/migrate.ts';
 import { writeBundle } from '../../../src/migrate/bundle.ts';
 import {
@@ -807,6 +812,27 @@ function writeRehearsalConfig(stack: PrivateStack, dir: string): string {
   return path;
 }
 
+/**
+ * The run-owned expected-target binding the private `--config` is checked against.
+ *
+ * `--config` is only admitted when the CLI can compare the whole five-field
+ * identity with the stack this run created: the account, D1 id and name, bucket
+ * and index. The binding is the run's own values, so a config edited to point at
+ * another run's database — or at a D1 name from a different id — is refused
+ * before any read.
+ */
+function expectedTargetEnv(stack: PrivateStack): Record<string, string> {
+  return {
+    HOLO_MIGRATE_EXPECTED_TARGET: JSON.stringify({
+      account_id: stack.accountId,
+      database_id: stack.databaseId,
+      database_name: stack.databaseName,
+      bucket_name: stack.bucketName,
+      index_name: stack.indexName,
+    }),
+  };
+}
+
 // ── small reads ────────────────────────────────────────────────────────────
 
 function sleep(ms: number): Promise<void> {
@@ -1255,7 +1281,7 @@ describe('LOAD-005 — the vectors the new archive makes for itself', () => {
       const rehearsalConfig = writeRehearsalConfig(stack, caseDir);
       const settledRun = await runHolo(
         ['migrate', 'vectors', '--env', 'rehearsal', '--config', rehearsalConfig],
-        { env: { DATABASE_URL: telemetry.databaseUrl } }
+        { env: { DATABASE_URL: telemetry.databaseUrl, ...expectedTargetEnv(stack) } }
       );
       const trackedAfter = createHash('sha256')
         .update(readFileSync(ARCHIVE_CONFIG_PATH))
@@ -1452,7 +1478,7 @@ describe('LOAD-005 — the vectors the new archive makes for itself', () => {
 
       const tamperedRun = await runHolo(
         ['migrate', 'vectors', '--env', 'rehearsal', '--config', rehearsalConfig, '--json'],
-        { env: { DATABASE_URL: telemetry.databaseUrl } }
+        { env: { DATABASE_URL: telemetry.databaseUrl, ...expectedTargetEnv(stack) } }
       );
       log.line(
         `cli (json, tampered): exit ${String(tamperedRun.code)}; stdout: ${tamperedRun.stdout.trim()}; stderr: ${tamperedRun.stderr.trim()}`
@@ -1795,6 +1821,37 @@ describe('LOAD-005 — the vectors the new archive makes for itself', () => {
       );
       expect(impossible?.exitCode).toBe(4);
 
+      // ── an impossible UTC offset refuses too ───────────────────────────
+      //
+      // The calendar date is valid, so only the offset validation can refuse
+      // this. With `+00:99` treated as arithmetic it would name an instant 99
+      // minutes before its literal — inside this test's own valid window (after
+      // the 321 history rows, before `checkedAt`) — so a malformed queue stamp
+      // would open a window like any real one. Every queued row is a REAL D1
+      // row and carries the stamp, so the first job the production read selects
+      // is the malformed one whichever way SQLite's `julianday` sorts it.
+      const literal = firstQueuedAt.replace(/Z$/, '');
+      const malformedOffset = `${literal}+00:99`;
+      const naiveInstant = Date.parse(`${literal}Z`) - 99 * 60_000;
+      expect(naiveInstant).toBeGreaterThan(historyAt.getTime());
+      expect(naiveInstant).toBeLessThanOrEqual(checkedAt.getTime());
+      await api.batch(target.databaseId, [
+        { sql: 'UPDATE embedding_jobs SET createdAt = ?', params: [malformedOffset] },
+      ]);
+      const badOffset = await localFleetFigure(api, target.databaseId, {
+        databaseUrl: world.databaseUrl,
+        now: () => checkedAt,
+      }).then(
+        () => null,
+        (error: unknown) => error as { message?: string; exitCode?: unknown }
+      );
+      log.line(
+        `impossible offset first job: ${badOffset?.message ?? '(it did not refuse)'} (naive arithmetic would have opened ${new Date(naiveInstant).toISOString()})`
+      );
+      expect(badOffset, 'a stamp with an impossible UTC offset must refuse').not.toBeNull();
+      expect(badOffset?.message ?? '').toContain(`carries no usable instant (${malformedOffset})`);
+      expect(badOffset?.exitCode).toBe(4);
+
       observe(log, LOCAL, {
         firstQueuedAt,
         firstWindow: { since: figure.since, until: figure.until, calls: figure.calls },
@@ -1804,6 +1861,8 @@ describe('LOAD-005 — the vectors the new archive makes for itself', () => {
         malformedRefused: malformed !== null,
         futureRefused: future !== null,
         impossibleDateRefused: impossible !== null,
+        impossibleOffsetRefused: badOffset !== null,
+        impossibleOffsetNaiveInstant: new Date(naiveInstant).toISOString(),
       });
 
       await archive.dispose();
@@ -1962,6 +2021,170 @@ describe('LOAD-005 — the vectors the new archive makes for itself', () => {
       exitCode: refused.code,
       refusalNamesPreview: refused.stderr.includes('shared preview archive'),
       reportLinesEmitted: refused.stdout.trim() === '' ? 0 : 1,
+    });
+  }, 120_000);
+
+  it(`${LOCAL} refuses a --config that is not the run's own stack`, async () => {
+    const log = openCaseLog(`${LOCAL}-config-owned`);
+    const caseDir = join(LOG_ROOT, `${LOCAL}-config-owned`);
+    rmSync(caseDir, { recursive: true, force: true });
+    mkdirSync(caseDir, { recursive: true });
+
+    const trackedRaw = parseJsonc(readFileSync(ARCHIVE_CONFIG_PATH, 'utf8'));
+    const environments = (trackedRaw.env ?? {}) as Record<string, Record<string, unknown>>;
+    const rehearsal = environments.rehearsal;
+    if (rehearsal === undefined) {
+      throw new Error(`${ARCHIVE_CONFIG_PATH} declares no env.rehearsal to model`);
+    }
+    const first = (value: unknown): Record<string, unknown> => {
+      const block = Array.isArray(value) ? value[0] : undefined;
+      return (block ?? {}) as Record<string, unknown>;
+    };
+
+    // The run's own stack, and a config that claims exactly it. None of these
+    // values appears in the tracked file, so only the expected binding decides —
+    // and the binding states the whole tuple, so a name from one D1 cannot pass
+    // beside an id from another.
+    const OWNED = {
+      account_id: '11111111111111111111111111111111',
+      database_id: 'it-owned-db-id',
+      database_name: 'it-owned-db',
+      bucket_name: 'it-owned-files',
+      index_name: 'it-owned-index',
+    } as const;
+    const expectedGlobals = { HOLO_MIGRATE_EXPECTED_TARGET: JSON.stringify(OWNED) };
+
+    type Overrides = {
+      readonly accountId?: string;
+      readonly databaseId?: string;
+      readonly databaseName?: string;
+      readonly bucketName?: string;
+      readonly indexName?: string;
+    };
+    let sequence = 0;
+    const configFor = (overrides: Overrides = {}): string => {
+      sequence += 1;
+      const database = first(rehearsal.d1_databases);
+      const bucket = first(rehearsal.r2_buckets);
+      const index = first(rehearsal.vectorize);
+      const copy = {
+        ...trackedRaw,
+        account_id: overrides.accountId ?? OWNED.account_id,
+        env: {
+          ...environments,
+          rehearsal: {
+            ...rehearsal,
+            d1_databases: [
+              {
+                ...database,
+                database_id: overrides.databaseId ?? OWNED.database_id,
+                database_name: overrides.databaseName ?? OWNED.database_name,
+              },
+            ],
+            r2_buckets: [{ ...bucket, bucket_name: overrides.bucketName ?? OWNED.bucket_name }],
+            vectorize: [{ ...index, index_name: overrides.indexName ?? OWNED.index_name }],
+          },
+        },
+      };
+      const path = join(caseDir, `wrangler.owned-${String(sequence)}.jsonc`);
+      writeFileSync(path, `${JSON.stringify(copy, null, 2)}\n`, 'utf8');
+      return path;
+    };
+
+    const refusals: {
+      readonly case: string;
+      readonly fragment: string;
+      readonly config: string;
+    }[] = [
+      {
+        case: 'account',
+        fragment: 'account_id 22222222222222222222222222222222 is not this run',
+        config: configFor({ accountId: '22222222222222222222222222222222' }),
+      },
+      {
+        case: 'd1-id',
+        fragment: 'database_id it-foreign-db-id is not this run',
+        config: configFor({ databaseId: 'it-foreign-db-id' }),
+      },
+      {
+        case: 'd1-name',
+        fragment: 'database_name it-foreign-db is not this run',
+        config: configFor({ databaseName: 'it-foreign-db' }),
+      },
+      {
+        case: 'bucket',
+        fragment: 'bucket_name it-foreign-files is not this run',
+        config: configFor({ bucketName: 'it-foreign-files' }),
+      },
+      {
+        case: 'index',
+        fragment: 'index_name it-foreign-index is not this run',
+        config: configFor({ indexName: 'it-foreign-index' }),
+      },
+    ];
+
+    const refusedExits: Record<string, number> = {};
+    for (const entry of refusals) {
+      const refused = await runHolo(
+        ['migrate', 'vectors', '--env', 'rehearsal', '--config', entry.config],
+        { env: { DATABASE_URL: 'postgres://127.0.0.1:1/never-opened', ...expectedGlobals } }
+      );
+      refusedExits[entry.case] = refused.code ?? -1;
+      log.line(
+        `${entry.case} mismatch: exit ${String(refused.code)}; stderr: ${refused.stderr.trim()}`
+      );
+      expect(refused.code, `${entry.case} must refuse`).toBe(2);
+      expect(refused.stderr).toContain(entry.fragment);
+      // Before any read: nothing printed as a report, and no API error.
+      expect(refused.stdout.trim()).toBe('');
+      expect(refused.stderr).not.toContain('CF_API');
+    }
+
+    // No binding at all: a private config is not trusted by declaration alone.
+    const unbound = await runHolo(
+      ['migrate', 'vectors', '--env', 'rehearsal', '--config', configFor()],
+      { env: { DATABASE_URL: 'postgres://127.0.0.1:1/never-opened' } }
+    );
+    log.line(`no expected binding: exit ${String(unbound.code)}; stderr: ${unbound.stderr.trim()}`);
+    expect(unbound.code).toBe(2);
+    expect(unbound.stderr).toContain('HOLO_MIGRATE_EXPECTED_TARGET');
+    expect(unbound.stdout.trim()).toBe('');
+
+    // The resolved snapshot is the data read: the resolver's ONE read of the
+    // override is deleted immediately afterward, so a second read would fail —
+    // and the (now missing) file's target is still the one that was validated.
+    const oncePath = configFor();
+    let overrideReads = 0;
+    const once = migrateModule.resolveVectorsTarget({
+      configPath: oncePath,
+      env: expectedGlobals,
+      readText: (path: string) => {
+        const text = readFileSync(path, 'utf8');
+        if (path === oncePath) {
+          overrideReads += 1;
+          rmSync(oncePath);
+        }
+        return text;
+      },
+    });
+    expect(once.refusal).toBeNull();
+    expect(overrideReads).toBe(1);
+    expect(existsSync(oncePath)).toBe(false);
+    expect(once.resolved?.configReads).toBe(1);
+    expect(once.resolved?.target).toEqual({
+      label: 'rehearsal',
+      accountId: OWNED.account_id,
+      databaseId: OWNED.database_id,
+      databaseName: OWNED.database_name,
+      bucketName: OWNED.bucket_name,
+      indexName: OWNED.index_name,
+    });
+
+    observe(log, `${LOCAL}-config-owned`, {
+      refusedExits,
+      unboundExitCode: unbound.code,
+      overrideReads,
+      targetReadOnce: once.resolved?.target.databaseId ?? null,
     });
   }, 120_000);
 

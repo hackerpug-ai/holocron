@@ -39,6 +39,8 @@ import {
 } from '../../migrate/known-answers.ts';
 import {
   ARCHIVE_CONFIG_PATH,
+  type ArchiveConfig,
+  type ArchiveTarget,
   archiveTarget,
   parseJsonc,
   readArchiveConfig,
@@ -667,6 +669,273 @@ export function privateStackRefusal(
 }
 
 /**
+ * The five identities a run-owned private stack has to match exactly.
+ *
+ * `privateStackRefusal` proves a config is not one of the SHARED stacks; it
+ * cannot prove the config is the stack THIS run created, because both are
+ * unlisted names. The run binds its own five identities explicitly with
+ * `HOLO_MIGRATE_EXPECTED_TARGET`, and `ownedTargetRefusal` compares the whole
+ * tuple: an account from another run, a D1 name paired with a different D1 id, or
+ * a foreign index or bucket is a different stack and is refused before any read.
+ */
+export interface OwnedTarget {
+  readonly accountId: string;
+  readonly databaseId: string;
+  readonly databaseName: string;
+  readonly bucketName: string;
+  readonly indexName: string;
+}
+
+/** The variable that binds a private run's own expected target, as JSON. */
+export const EXPECTED_TARGET_ENV = 'HOLO_MIGRATE_EXPECTED_TARGET';
+
+/** The five JSON keys the binding must carry, in the order a refusal names them. */
+const EXPECTED_TARGET_KEYS = [
+  'account_id',
+  'database_id',
+  'database_name',
+  'bucket_name',
+  'index_name',
+] as const;
+
+/**
+ * The run-owned expected target, read from the runner's environment.
+ *
+ * Fail-closed: a `--config` cannot be checked without it, so a missing or
+ * malformed binding is a refusal rather than an implicit trust of the file. The
+ * binding is JSON with the five `wrangler.jsonc` spellings, so the value an
+ * operator writes is the value they can read in the config it is checked against.
+ */
+export function expectedOwnedTarget(env: Readonly<Record<string, string | undefined>>): {
+  target: OwnedTarget | null;
+  refusal: string | null;
+} {
+  const raw = env[EXPECTED_TARGET_ENV];
+  if (raw === undefined || raw.trim() === '') {
+    return {
+      target: null,
+      refusal: `holo migrate vectors: --config may only be checked against the private stack this run created, and no expected target is bound in ${EXPECTED_TARGET_ENV} — refusing rather than guessing which account, D1, bucket and index this run owns`,
+    };
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return {
+      target: null,
+      refusal: `holo migrate vectors: ${EXPECTED_TARGET_ENV} is not JSON naming account_id, database_id, database_name, bucket_name and index_name — nothing was read`,
+    };
+  }
+  const block = configObject(parsed);
+  if (block === undefined) {
+    return {
+      target: null,
+      refusal: `holo migrate vectors: ${EXPECTED_TARGET_ENV} is not an object naming account_id, database_id, database_name, bucket_name and index_name — nothing was read`,
+    };
+  }
+  const values: Record<string, string> = {};
+  for (const key of EXPECTED_TARGET_KEYS) {
+    const value = configString(block, key);
+    if (value === null) {
+      return {
+        target: null,
+        refusal: `holo migrate vectors: ${EXPECTED_TARGET_ENV} declares no ${key} — the run's own target is not identifiable, so nothing was read`,
+      };
+    }
+    values[key] = value;
+  }
+  return {
+    target: {
+      accountId: values.account_id as string,
+      databaseId: values.database_id as string,
+      databaseName: values.database_name as string,
+      bucketName: values.bucket_name as string,
+      indexName: values.index_name as string,
+    },
+    refusal: null,
+  };
+}
+
+/** One binding array of a config block, and how many entries it holds. */
+function bindingEntries(block: ConfigObject | undefined, key: string): unknown[] {
+  const value = block?.[key];
+  return Array.isArray(value) ? value : [];
+}
+
+/** The load target one already-parsed block names, or null when a binding is missing. */
+function loadTargetFrom(
+  block: ConfigObject | undefined,
+  label: string,
+  accountId: string
+): ArchiveTarget | null {
+  const database = firstConfigObject(block?.d1_databases);
+  const bucket = firstConfigObject(block?.r2_buckets);
+  const index = firstConfigObject(block?.vectorize);
+  const databaseName = configString(database, 'database_name');
+  const databaseId = configString(database, 'database_id');
+  const bucketName = configString(bucket, 'bucket_name');
+  const indexName = configString(index, 'index_name');
+  if (databaseName === null || databaseId === null || bucketName === null || indexName === null) {
+    return null;
+  }
+  return { label, accountId, databaseName, databaseId, bucketName, indexName };
+}
+
+/**
+ * The refusal for a `--config` whose `env.rehearsal` is not this run's stack, or
+ * null.
+ *
+ * The comparison is the full five-field tuple, not a membership test: a config
+ * that pairs the run's D1 name with another D1's id, or names an index another
+ * run created, is a different stack even when every string individually looks
+ * plausible. A binding array that holds more than one entry is refused too — a
+ * config that names two D1s is not naming one validated target, and the read
+ * would silently use whichever entry came first.
+ */
+export function ownedTargetRefusal(
+  override: ConfigObject,
+  expected: OwnedTarget | null,
+  configPath: string
+): string | null {
+  if (expected === null) {
+    return `holo migrate vectors: ${configPath} can only be checked against the private stack this run created, and no expected target was bound — refusing rather than guessing which account, D1, bucket and index this run owns`;
+  }
+  const block = configObject(configObject(override.env)?.[VECTORS_ENVIRONMENT]);
+  if (block === undefined) {
+    return `holo migrate vectors: ${configPath} declares no env.rehearsal — --config may only name a private stack this run owns`;
+  }
+  for (const key of ['d1_databases', 'r2_buckets', 'vectorize'] as const) {
+    const entries = bindingEntries(block, key);
+    if (entries.length !== 1) {
+      return `holo migrate vectors: ${configPath}'s env.rehearsal declares ${String(
+        entries.length
+      )} ${key} entries — a private stack names exactly one D1 binding, one bucket and one index, so this file is not one validated target`;
+    }
+  }
+  const accountId = configString(override, 'account_id');
+  const declared = loadTargetFrom(block, VECTORS_ENVIRONMENT, accountId ?? '');
+  if (declared === null) {
+    return `holo migrate vectors: ${configPath}'s env.rehearsal does not name a complete D1, bucket and index — nothing was read`;
+  }
+  const mismatches: string[] = [];
+  if (accountId !== expected.accountId) {
+    mismatches.push(`account_id ${accountId ?? '(none)'} is not this run's ${expected.accountId}`);
+  }
+  if (declared.databaseId !== expected.databaseId) {
+    mismatches.push(`database_id ${declared.databaseId} is not this run's ${expected.databaseId}`);
+  }
+  if (declared.databaseName !== expected.databaseName) {
+    mismatches.push(
+      `database_name ${declared.databaseName} is not this run's ${expected.databaseName} (a name and an id from different D1s are not one target)`
+    );
+  }
+  if (declared.bucketName !== expected.bucketName) {
+    mismatches.push(`bucket_name ${declared.bucketName} is not this run's ${expected.bucketName}`);
+  }
+  if (declared.indexName !== expected.indexName) {
+    mismatches.push(`index_name ${declared.indexName} is not this run's ${expected.indexName}`);
+  }
+  if (mismatches.length > 0) {
+    return `holo migrate vectors: ${configPath}'s env.rehearsal is not the private stack this run created — ${mismatches.join('; ')}. Nothing was read.`;
+  }
+  return null;
+}
+
+/** The archive config an already-parsed, already-validated snapshot describes. */
+function parsedArchiveConfig(config: ConfigObject): ArchiveConfig {
+  const accountId = configString(config, 'account_id') ?? '';
+  const environments: Record<string, ArchiveTarget> = {};
+  for (const [label, raw] of Object.entries(configObject(config.env) ?? {})) {
+    const target = loadTargetFrom(configObject(raw), label, accountId);
+    if (target !== null) environments[label] = target;
+  }
+  return { accountId, environments };
+}
+
+/** One validated target, and how many times the `--config` file was read. */
+export interface ResolvedVectorsTarget {
+  readonly target: ArchiveTarget;
+  /** 1 when `--config` was given, 0 when the tracked config resolved the target. */
+  readonly configReads: number;
+}
+
+/**
+ * The target `holo migrate vectors` will read, resolved ONCE.
+ *
+ * The `--config` file is parsed exactly once, checked over that snapshot, and the
+ * same snapshot is then used to build the target — there is no second
+ * `readFileSync` of the override anywhere, so the data that was validated is the
+ * data that is read. The tracked config is still read for its identities (the
+ * collision check) and for the normal no-`--config` path; neither is the override.
+ *
+ * Refusals happen here, before any client exists: a mislabeled shared stack, a
+ * missing or malformed expected-target binding, a mismatched account, D1 id/name,
+ * bucket or index, and an unreadable file all return a sentence for the group's
+ * refused exit (2).
+ */
+export function resolveVectorsTarget(options: {
+  readonly configPath: string | null;
+  readonly env: Readonly<Record<string, string | undefined>>;
+  readonly readText?: (path: string) => string;
+  readonly trackedPath?: string;
+}): { resolved: ResolvedVectorsTarget | null; refusal: string | null } {
+  const readText = options.readText ?? ((path: string) => readFileSync(path, 'utf8'));
+  const trackedPath = options.trackedPath ?? ARCHIVE_CONFIG_PATH;
+
+  if (options.configPath === null) {
+    // The operator's normal path: unchanged, and the expected-target binding is
+    // not consulted because nothing private is being claimed. A broken tracked
+    // config still reaches the group's own error handling exactly as before.
+    const tracked = readArchiveConfig(trackedPath);
+    return {
+      resolved: {
+        target: archiveTarget(VECTORS_ENVIRONMENT, tracked),
+        configReads: 0,
+      },
+      refusal: null,
+    };
+  }
+
+  // ONE read of the override. Everything below works on this snapshot.
+  let override: ConfigObject;
+  try {
+    override = parseJsonc(readText(options.configPath));
+  } catch {
+    return {
+      resolved: null,
+      refusal: `holo migrate vectors: ${options.configPath} is not a readable JSONC archive config — nothing was read. Pass a run-owned copy of packages/archive/wrangler.jsonc.`,
+    };
+  }
+  let trackedRaw: ConfigObject;
+  try {
+    trackedRaw = parseJsonc(readText(trackedPath));
+  } catch {
+    return {
+      resolved: null,
+      refusal: `holo migrate vectors: ${trackedPath} is not a readable JSONC archive config — nothing was read, so ${options.configPath} could not be checked.`,
+    };
+  }
+
+  const shared = privateStackRefusal(override, trackedRaw, options.configPath);
+  if (shared !== null) return { resolved: null, refusal: shared };
+
+  const expected = expectedOwnedTarget(options.env);
+  if (expected.refusal !== null) return { resolved: null, refusal: expected.refusal };
+
+  const owned = ownedTargetRefusal(override, expected.target, options.configPath);
+  if (owned !== null) return { resolved: null, refusal: owned };
+
+  // The validated snapshot builds the target. No path below reopens the file.
+  return {
+    resolved: {
+      target: archiveTarget(VECTORS_ENVIRONMENT, parsedArchiveConfig(override)),
+      configReads: 1,
+    },
+    refusal: null,
+  };
+}
+
+/**
  * `holo migrate vectors --json` — the report as the group's snake_case keys.
  *
  * Every field the human lines carry is here, and the verdict's own reason token
@@ -742,7 +1011,12 @@ export function emitVectorsReport(
  * The report compares exact passage ids, never counts, and it refuses before any
  * request when it was not pointed at the rehearsal archive: production and
  * preview are never read by a rehearsal command, and a call with no `--env` gets
- * MOVE-011's own sentence. Exit codes (lead ruling F2): 0 every passage has its
+ * MOVE-011's own sentence. A `--config` is admitted only when it resolves to the
+ * private stack this run created, named by `HOLO_MIGRATE_EXPECTED_TARGET` as JSON
+ * carrying account_id, database_id, database_name, bucket_name and index_name: a
+ * config from another account or run — or a D1 name paired with a different D1's
+ * id — is refused (exit 2) before any read, and the validated snapshot is the one
+ * every read below uses. Exit codes (lead ruling F2): 0 every passage has its
  * own vector and the index was observed settled, 1 checked and not complete (a
  * missing or extra id, a local-fleet call, or a poll that timed out), 2 refused or
  * malformed, 4 could not check (a missing credential, an unreadable index, an
@@ -765,35 +1039,23 @@ async function runVectors(context: MigrateContext): Promise<number> {
   }
 
   try {
-    const tracked = readArchiveConfig();
-    let config = tracked;
-    if (options.config !== null) {
-      // A `--config` must name a run-owned stack. Check the RESOLVED identities of
-      // its `env.rehearsal` against every identity the tracked file declares before
-      // anything is read: a block labelled rehearsal that points at preview,
-      // production or the shared rehearsal archive is the mislabelled target this
-      // command exists to refuse, not a private stack. The tracked config itself is
-      // still the operator's normal path — this branch only runs when `--config`
-      // was given, so `holo migrate vectors --env rehearsal` is unchanged.
-      let override: ConfigObject;
-      let trackedRaw: ConfigObject;
-      try {
-        override = parseJsonc(readFileSync(options.config, 'utf8'));
-        trackedRaw = parseJsonc(readFileSync(ARCHIVE_CONFIG_PATH, 'utf8'));
-      } catch {
-        process.stderr.write(
-          `holo migrate vectors: ${options.config} is not a readable JSONC archive config — nothing was read. Pass a run-owned copy of packages/archive/wrangler.jsonc.\n`
-        );
-        return MIGRATE_EXIT.refused;
-      }
-      const refusal = privateStackRefusal(override, trackedRaw, options.config);
-      if (refusal !== null) {
-        process.stderr.write(`${refusal}\n`);
-        return MIGRATE_EXIT.refused;
-      }
-      config = readArchiveConfig(options.config);
+    // Resolve the target ONCE, over the data that was validated. A `--config`
+    // is read exactly once by `resolveVectorsTarget`; the resolved target — the
+    // account, D1 id/name, bucket and index the same snapshot named — is the only
+    // thing every read below uses. The tracked config is still the operator's
+    // normal path: when `--config` is absent this resolves it unchanged and the
+    // expected-target binding is not consulted.
+    const { resolved, refusal } = resolveVectorsTarget({
+      configPath: options.config,
+      env: process.env,
+    });
+    if (refusal !== null || resolved === null) {
+      process.stderr.write(
+        `${refusal ?? 'holo migrate vectors: the target could not be resolved — nothing was read.'}\n`
+      );
+      return MIGRATE_EXIT.refused;
     }
-    const target = archiveTarget(VECTORS_ENVIRONMENT, config);
+    const target = resolved.target;
     const space = readEmbeddingSpace();
     const report = await verifyVectorCompleteness(target, { space });
     // One output site: the report's own lines, or the same report as JSON. Nothing

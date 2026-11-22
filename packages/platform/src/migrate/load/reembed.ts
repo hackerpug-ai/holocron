@@ -168,6 +168,13 @@ const ISO_INSTANT =
  * and is refused; so is hour 24, minute 60 and a `-00:00`-free offset that is not
  * a real zone shape (the regex already pins the shape). Only a stamp whose every
  * written component survives the round trip is an instant this module will use.
+ *
+ * The UTC OFFSET is not a date component, so the round trip above cannot see it:
+ * `2026-11-10T10:31:45.123+00:99` has a perfectly valid calendar date and would
+ * be turned into a finite instant by offset arithmetic, which is a stamp no
+ * writer ever produced. A zone offset's hour is 00–23 and its minute 00–59, so
+ * both are validated before any arithmetic — an impossible offset is refused
+ * exactly like an impossible date, never normalized into a window.
  */
 function parsedInstant(match: RegExpExecArray): number {
   const year = Number(match[1]);
@@ -193,8 +200,14 @@ function parsedInstant(match: RegExpExecArray): number {
   }
   const zone = match[8] ?? 'Z';
   if (zone === 'Z') return literal;
+  const offsetHours = Number(zone.slice(1, 3));
+  const offsetMinutes = Number(zone.slice(4, 6));
+  // A UTC offset is not a date component, so the calendar round trip above never
+  // sees it: `+00:99` would add 99 minutes and make a finite instant out of a
+  // stamp no writer produced. Validate the offset itself before the arithmetic.
+  if (offsetHours > 23 || offsetMinutes > 59) return Number.NaN;
   const sign = zone.startsWith('-') ? -1 : 1;
-  const offsetMs = (Number(zone.slice(1, 3)) * 60 + Number(zone.slice(4, 6))) * 60_000;
+  const offsetMs = (offsetHours * 60 + offsetMinutes) * 60_000;
   return literal - sign * offsetMs;
 }
 
@@ -1152,13 +1165,81 @@ export function vectorReport(
   };
 }
 
+/** What one settle poll answered, and the ids it listed on that answer. */
+export interface RemoteVectorPoll {
+  /** The ids the poll listed; the index's own order, as `list-vectors` returns it. */
+  readonly ids: readonly string[];
+  /** Whether the poll ever observed the index settled. Never inferred from the ids. */
+  readonly settled: boolean;
+  /** How long the poll waited before it answered. */
+  readonly waitedMs: number;
+  /** The counters the poll's last read saw. */
+  readonly state: VectorizeState;
+}
+
+/** Everything gathered beside the poll, needed to present the report. */
+export interface RemoteVectorEvidence {
+  readonly target: Pick<ReembedTarget, 'label' | 'databaseName' | 'indexName'>;
+  readonly space: EmbeddingSpaceFacts;
+  readonly namespace: string | null;
+  readonly passageIds: readonly string[];
+  readonly jobsByStatus: Readonly<Record<string, number>>;
+  readonly localFleet: LocalFleetFigure;
+  /** The budget the poll ran under, named in the retry advice. */
+  readonly settleBudgetMs: number;
+}
+
+/**
+ * The report a settle poll answers, assembled at the one boundary between the
+ * poll and the constructor.
+ *
+ * `verifyVectorCompleteness` calls this with the poll it actually ran, and this
+ * function does the only two things the boundary may do: compare the poll's ids
+ * with the archive's passages, and hand the poll's own `settled` bit and wait to
+ * `vectorReport`. A literal `settled: true` here would make an equal-ID timeout
+ * read as a complete index — the defect F-005 was — so the bit is copied from the
+ * poll, never recomputed from the ids. Exported so the local regression can hand
+ * it an unsettled poll without standing up an index.
+ */
+export function verifyRemoteVectors(
+  poll: RemoteVectorPoll,
+  evidence: RemoteVectorEvidence
+): CompletenessReport {
+  const passageSet = new Set(evidence.passageIds);
+  const indexSet = new Set(poll.ids);
+  const missing = evidence.passageIds.filter((id) => !indexSet.has(id)).sort();
+  const extra = poll.ids.filter((id) => !passageSet.has(id)).sort();
+
+  return vectorReport(
+    {
+      missing,
+      extra,
+      localFleetEmbeddingCalls: evidence.localFleet.calls,
+      settled: poll.settled,
+      settledAfterMs: poll.waitedMs,
+    },
+    {
+      target: evidence.target,
+      space: evidence.space,
+      namespace: evidence.namespace,
+      passageIds: evidence.passageIds,
+      indexIds: poll.ids,
+      jobsByStatus: evidence.jobsByStatus,
+      localFleet: evidence.localFleet,
+      vectorCount: poll.state.vectorCount,
+      processedUpToMutation: poll.state.processedUpToMutation,
+      settleBudgetMs: evidence.settleBudgetMs,
+    }
+  );
+}
+
 /**
  * The report `holo migrate vectors --env rehearsal` prints.
  *
  * Everything this function does is gather: the D1 rows, the settle poll, the
- * ledger window. The decision and both presentations belong to `vectorReport`,
- * which takes the poll's own `settled` bit through `VectorObservation` — there is
- * no path here that recomputes the settle from the ids, and none that can omit it.
+ * ledger window. The decision and both presentations belong to
+ * `verifyRemoteVectors`, which takes the poll's own `settled` bit — there is no
+ * path here that recomputes the settle from the ids, and none that can omit it.
  */
 export async function verifyVectorCompleteness(
   target: ReembedTarget,
@@ -1176,7 +1257,6 @@ export async function verifyVectorCompleteness(
     'SELECT id FROM passages ORDER BY id'
   );
   const passageIds = passageRows.map((row) => String(row.id));
-  const passageSet = new Set(passageIds);
 
   // The window this report's fleet figure belongs to, and the figure itself, read
   // BEFORE the settle wait: an archive that has queued no job has no window to
@@ -1206,11 +1286,6 @@ export async function verifyVectorCompleteness(
     ...(options.now === undefined ? {} : { now: options.now }),
     ...(options.sleep === undefined ? {} : { sleep: options.sleep }),
   });
-  const indexIds = poll.ids;
-
-  const indexSet = new Set(indexIds);
-  const missing = passageIds.filter((id) => !indexSet.has(id)).sort();
-  const extra = indexIds.filter((id) => !passageSet.has(id)).sort();
 
   const jobRows = await api.rows<{ status: string; n: number }>(
     target.databaseId,
@@ -1219,26 +1294,9 @@ export async function verifyVectorCompleteness(
   const jobsByStatus: Record<string, number> = {};
   for (const row of jobRows) jobsByStatus[String(row.status)] = Number(row.n);
 
-  const report = vectorReport(
-    {
-      missing,
-      extra,
-      localFleetEmbeddingCalls: localFleet.calls,
-      settled: poll.settled,
-      settledAfterMs: poll.waitedMs,
-    },
-    {
-      target,
-      space,
-      namespace,
-      passageIds,
-      indexIds,
-      jobsByStatus,
-      localFleet,
-      vectorCount: poll.state.vectorCount,
-      processedUpToMutation: poll.state.processedUpToMutation,
-      settleBudgetMs,
-    }
+  const report = verifyRemoteVectors(
+    { ids: poll.ids, settled: poll.settled, waitedMs: poll.waitedMs, state: poll.state },
+    { target, space, namespace, passageIds, jobsByStatus, localFleet, settleBudgetMs }
   );
 
   for (const line of report.lines) print(line);

@@ -33,7 +33,16 @@
  *    not have (`2026-02-30`) is refused rather than normalized;
  * 6. The `--config` target check: a block labelled `env.rehearsal` that resolves
  *    to production, preview or the shared rehearsal archive is refused;
- * 7. The registered vector evidence path `human-flows.json` declares (F-009).
+ * 7. The registered vector evidence path `human-flows.json` declares (F-009);
+ * 8. The poll-to-constructor boundary `verifyRemoteVectors`, which must forward
+ *    the poll's own `settled` bit rather than hardcoding success;
+ * 9. The queue stamp's UTC offset: `+00:99` and `-25:00` are refused before any
+ *    offset arithmetic, not normalized into a window;
+ * 10. The single validated `--config` snapshot: the override is read ONCE, and
+ *    the account, D1 id/name, bucket and index are checked against the run's own
+ *    `HOLO_MIGRATE_EXPECTED_TARGET` binding before any read;
+ * 11. Both governed policy receipts (surface and cold boot), printed so the
+ *    `run-checks` packet carries them.
  *
  * The module is imported as a NAMESPACE, not through named imports: the runner's
  * mutation pass reverts `reembed.ts` and `migrate.ts` to the base commit while
@@ -48,7 +57,9 @@
  * drives the candidate Worker's own scheduled entry and the real CLI before it
  * writes its artifact.
  */
+import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -176,6 +187,75 @@ describe('vectorVerdict — the pre-existing helper refuses a timed-out poll', (
     expect(verdict.unsettledLine).toBe(
       `vectors: the index did not settle after 300 s — ${reembedModule.UNSETTLED_RECHECK}`
     );
+  });
+});
+
+describe('the governed policies accept the flow test that carries this proof', () => {
+  /** The brain tool this repo's governed lane runs, and the two policies it runs under. */
+  const POLICY_TOOLS = join(homedir(), 'Projects', 'brain', 'tools', 'e2e-surface');
+  const FLOW_TEST = join(
+    REPO_ROOT,
+    'packages',
+    'platform',
+    'tests',
+    'integration',
+    'migrate',
+    'load-reembed.test.ts'
+  );
+  const SURFACE_POLICY = join(REPO_ROOT, '.spec', 'e2e-policy', 'migrate-load-surface.json');
+  const COLDBOOT_POLICY = join(REPO_ROOT, '.spec', 'e2e-policy', 'migrate-load-coldboot.json');
+
+  /** One governed check, as the lane runs it: the real script, the real test, the real policy. */
+  function governed(
+    script: string,
+    policy: string
+  ): {
+    readonly status: number | null;
+    readonly stdout: string;
+    readonly stderr: string;
+    readonly error: Error | undefined;
+  } {
+    const outcome = spawnSync(
+      'python3',
+      [join(POLICY_TOOLS, script), '--test', FLOW_TEST, '--policy', policy, '--governed'],
+      { cwd: REPO_ROOT, encoding: 'utf8', timeout: 120_000 }
+    );
+    return {
+      status: outcome.status,
+      stdout: outcome.stdout,
+      stderr: outcome.stderr,
+      error: outcome.error,
+    };
+  }
+
+  it('passes the surface policy and prints its receipt', () => {
+    const result = governed('e2e_surface_check.py', SURFACE_POLICY);
+    // The receipt goes to the run's stdout packet, so a reviewer reading
+    // `run-checks` sees the governed answer without opening another file. A
+    // direct write is used as well as `console.log`: vitest's reporter keeps a
+    // passing test's captured console quiet, and the receipt must not vanish.
+    console.log(`e2e surface policy receipt:\n${result.stdout}`);
+    process.stdout.write(`e2e surface policy receipt:\n${result.stdout}`);
+
+    expect(result.error).toBeUndefined();
+    expect(result.status, `e2e_surface_check.py failed:\n${result.stdout}\n${result.stderr}`).toBe(
+      0
+    );
+    // The checker's own success token, not merely a zero exit: a governed run
+    // prints one line and a refusal never prints `surface_ok=true`.
+    expect(result.stdout).toContain('surface_ok=true');
+    expect(result.stdout).not.toMatch(/violation/i);
+  });
+
+  it('passes the cold-boot policy and prints its receipt', () => {
+    const result = governed('coldboot_check.py', COLDBOOT_POLICY);
+    console.log(`cold-boot policy receipt:\n${result.stdout}`);
+    process.stdout.write(`cold-boot policy receipt:\n${result.stdout}`);
+
+    expect(result.error).toBeUndefined();
+    expect(result.status, `coldboot_check.py failed:\n${result.stdout}\n${result.stderr}`).toBe(0);
+    expect(result.stdout).toContain('coldboot_ok=true');
+    expect(result.stdout).not.toMatch(/violation/i);
   });
 });
 
@@ -335,6 +415,57 @@ describe('vectorReport — an unsettled poll is not a complete index', () => {
   });
 });
 
+describe('verifyRemoteVectors — the poll’s own settle bit reaches the report', () => {
+  /** An equal-ID poll that reached its budget: matching ids, no settled index. */
+  const EQUAL_IDS_TIMEOUT: reembedModule.RemoteVectorPoll = {
+    ids: [...PASSAGES],
+    settled: false,
+    waitedMs: 300_000,
+    state: { vectorCount: PASSAGES.length, processedUpToMutation: 'mutation-7' },
+  };
+
+  /** Everything gathered beside the poll; none of it decides the settle. */
+  const EVIDENCE: reembedModule.RemoteVectorEvidence = {
+    target: {
+      label: 'rehearsal',
+      databaseName: 'holocron-archive-it-fix-rh-02',
+      indexName: 'holocron-archive-it-fix-rh-02',
+    },
+    space: SPACE,
+    namespace: 'ns-fix-rh-02',
+    passageIds: PASSAGES,
+    jobsByStatus: { complete: 2 },
+    localFleet: FLEET,
+    settleBudgetMs: 300_000,
+  };
+
+  it('forwards settled:false from the poll instead of hardcoding success', () => {
+    // The boundary `verifyVectorCompleteness` uses for the real poll. The ids are
+    // equal and nothing else is wrong; only the poll's own bit can refuse this.
+    // Replacing `settled: poll.settled` with a literal `true` makes this fail.
+    const report = reembedModule.verifyRemoteVectors(EQUAL_IDS_TIMEOUT, EVIDENCE);
+
+    expect(report.missing).toEqual([]);
+    expect(report.extra).toEqual([]);
+    expect(report.localFleetEmbeddingCalls).toBe(0);
+    expect(report.settled).toBe(false);
+    expect(report.complete).toBe(false);
+    expect(report.reason).toBe('index_unsettled');
+    expect(report.exitCode).toBe(1);
+    expect(report.recheck).toContain(reembedModule.UNSETTLED_RECHECK);
+
+    // The paired observation: the same poll, one bit later, is a passing report.
+    const passed = reembedModule.verifyRemoteVectors(
+      { ...EQUAL_IDS_TIMEOUT, settled: true },
+      EVIDENCE
+    );
+    expect(passed.settled).toBe(true);
+    expect(passed.complete).toBe(true);
+    expect(passed.reason).toBeNull();
+    expect(passed.exitCode).toBe(0);
+  });
+});
+
 describe('the CLI — one output site, one copy of every line', () => {
   it('emits the timed-out report exactly once, retry advice included', () => {
     const report = reembedModule.vectorReport(timedOut, facts());
@@ -420,6 +551,31 @@ describe('embeddingWindowStart — the calendar, not merely the shape', () => {
       'carries no usable instant (2026-02-30T00:00:00.000Z)'
     );
     expect(refusal?.exitCode).toBe(MIGRATE_EXIT.couldNotCheck);
+  });
+
+  it('refuses an impossible UTC offset instead of doing arithmetic on it', () => {
+    // The date components are valid, so the calendar round trip alone would not
+    // see these; `+00:99` used to add 99 minutes and `-25:00` 25 hours, turning a
+    // stamp no writer produced into a finite instant. Both are refused by name.
+    for (const stamp of ['2026-11-10T10:31:45.123+00:99', '2026-11-10T10:31:45.123-25:00']) {
+      const refusal = (() => {
+        try {
+          reembedModule.embeddingWindowStart({
+            jobs: 32,
+            firstJobAt: stamp,
+            contentSince: '2026-01-05T00:00:00.000Z',
+            now: NOW,
+          });
+          return null;
+        } catch (error) {
+          return error as { message?: string; exitCode?: unknown };
+        }
+      })();
+
+      expect(refusal, `${stamp} must refuse`).not.toBeNull();
+      expect(refusal?.message ?? '').toContain(`carries no usable instant (${stamp})`);
+      expect(refusal?.exitCode).toBe(MIGRATE_EXIT.couldNotCheck);
+    }
   });
 });
 
@@ -510,6 +666,213 @@ describe('privateStackRefusal — only a run-owned stack passes --config', () =>
   it('refuses a config with no env.rehearsal at all', () => {
     const refusal = migrateModule.privateStackRefusal({ env: {} }, tracked, 'run.jsonc');
     expect(refusal ?? '').toContain('declares no env.rehearsal');
+  });
+});
+
+describe('resolveVectorsTarget — one validated snapshot is the read target', () => {
+  const TRACKED_CONFIG: Record<string, unknown> = {
+    account_id: 'tracked-account',
+    d1_databases: [{ database_name: 'holocron-archive', database_id: 'tracked-prod-db' }],
+    r2_buckets: [{ bucket_name: 'holocron-files' }],
+    env: {
+      preview: {
+        d1_databases: [{ database_name: 'holocron-archive-preview', database_id: 'preview-db-id' }],
+        r2_buckets: [{ bucket_name: 'holocron-files-preview' }],
+        vectorize: [{ index_name: 'holocron-archive-passages-preview' }],
+      },
+      rehearsal: {
+        d1_databases: [
+          { database_name: 'holocron-archive-rehearsal', database_id: 'rehearsal-db-id' },
+        ],
+        r2_buckets: [{ bucket_name: 'holocron-files-rehearsal' }],
+        vectorize: [{ index_name: 'holocron-archive-passages-rehearsal' }],
+      },
+    },
+  };
+
+  /** The stack this run created, which its own binding names. */
+  const RUN: migrateModule.OwnedTarget = {
+    accountId: 'run-account',
+    databaseId: 'run-db-id',
+    databaseName: 'it-run-db',
+    bucketName: 'it-run-files',
+    indexName: 'it-run-index',
+  };
+
+  /** The explicit expected-target binding a private run passes to the CLI. */
+  function expectedEnv(target: migrateModule.OwnedTarget = RUN): Record<string, string> {
+    return {
+      [migrateModule.EXPECTED_TARGET_ENV]: JSON.stringify({
+        account_id: target.accountId,
+        database_id: target.databaseId,
+        database_name: target.databaseName,
+        bucket_name: target.bucketName,
+        index_name: target.indexName,
+      }),
+    };
+  }
+
+  interface PrivateOverrides {
+    accountId?: string;
+    databaseId?: string;
+    databaseName?: string;
+    bucketName?: string;
+    indexName?: string;
+  }
+
+  /** A run-owned copy of the config naming exactly one private stack. */
+  function privateConfig(overrides: PrivateOverrides = {}): Record<string, unknown> {
+    return {
+      account_id: overrides.accountId ?? RUN.accountId,
+      env: {
+        rehearsal: {
+          d1_databases: [
+            {
+              database_name: overrides.databaseName ?? RUN.databaseName,
+              database_id: overrides.databaseId ?? RUN.databaseId,
+            },
+          ],
+          r2_buckets: [{ bucket_name: overrides.bucketName ?? RUN.bucketName }],
+          vectorize: [{ index_name: overrides.indexName ?? RUN.indexName }],
+        },
+      },
+    };
+  }
+
+  function resolve(
+    config: Record<string, unknown>,
+    env: Record<string, string> = expectedEnv()
+  ): {
+    resolved: migrateModule.ResolvedVectorsTarget | null;
+    refusal: string | null;
+    reads: Map<string, number>;
+  } {
+    const texts = new Map([
+      ['run.jsonc', JSON.stringify(config)],
+      ['tracked.jsonc', JSON.stringify(TRACKED_CONFIG)],
+    ]);
+    const reads = new Map<string, number>();
+    const outcome = migrateModule.resolveVectorsTarget({
+      configPath: 'run.jsonc',
+      env,
+      trackedPath: 'tracked.jsonc',
+      readText: (path: string) => {
+        reads.set(path, (reads.get(path) ?? 0) + 1);
+        return texts.get(path) ?? '';
+      },
+    });
+    return { ...outcome, reads };
+  }
+
+  it('admits the run’s exact five identities and reads the override once', () => {
+    const { resolved, refusal, reads } = resolve(privateConfig());
+
+    expect(refusal).toBeNull();
+    expect(reads.get('run.jsonc')).toBe(1);
+    expect(resolved?.configReads).toBe(1);
+    expect(resolved?.target).toEqual({
+      label: 'rehearsal',
+      accountId: RUN.accountId,
+      databaseId: RUN.databaseId,
+      databaseName: RUN.databaseName,
+      bucketName: RUN.bucketName,
+      indexName: RUN.indexName,
+    });
+  });
+
+  it('never reopens the override after validation', () => {
+    // The first read is the run's stack; a second read would see a different
+    // stack (and be refused, or resolve the stranger). One read is the proof
+    // that the data validated is the data used.
+    const good = JSON.stringify(privateConfig());
+    const foreign = JSON.stringify(privateConfig({ databaseId: 'another-db-id' }));
+    let overrideReads = 0;
+    const outcome = migrateModule.resolveVectorsTarget({
+      configPath: 'run.jsonc',
+      env: expectedEnv(),
+      trackedPath: 'tracked.jsonc',
+      readText: (path: string) => {
+        if (path === 'run.jsonc') {
+          overrideReads += 1;
+          return overrideReads === 1 ? good : foreign;
+        }
+        return JSON.stringify(TRACKED_CONFIG);
+      },
+    });
+
+    expect(outcome.refusal).toBeNull();
+    expect(overrideReads).toBe(1);
+    expect(outcome.resolved?.target.databaseId).toBe(RUN.databaseId);
+  });
+
+  it('refuses a config from another account', () => {
+    const { resolved, refusal } = resolve(privateConfig({ accountId: 'another-account' }));
+
+    expect(resolved).toBeNull();
+    expect(refusal ?? '').toContain('account_id another-account is not this run');
+  });
+
+  it('refuses a D1 name and id that belong to different stacks', () => {
+    const foreignId = resolve(privateConfig({ databaseId: 'another-db-id' }));
+    expect(foreignId.resolved).toBeNull();
+    expect(foreignId.refusal ?? '').toContain('database_id another-db-id is not this run');
+
+    const foreignName = resolve(privateConfig({ databaseName: 'another-db-name' }));
+    expect(foreignName.resolved).toBeNull();
+    expect(foreignName.refusal ?? '').toContain('database_name another-db-name is not this run');
+    expect(foreignName.refusal ?? '').toContain('different D1s are not one target');
+  });
+
+  it('refuses a foreign bucket or a foreign Vectorize index', () => {
+    const bucket = resolve(privateConfig({ bucketName: 'another-files' }));
+    expect(bucket.resolved).toBeNull();
+    expect(bucket.refusal ?? '').toContain('bucket_name another-files is not this run');
+
+    const index = resolve(privateConfig({ indexName: 'another-index' }));
+    expect(index.resolved).toBeNull();
+    expect(index.refusal ?? '').toContain('index_name another-index is not this run');
+  });
+
+  it('still refuses a config that reuses a tracked shared stack', () => {
+    const { resolved, refusal } = resolve(privateConfig({ databaseId: 'tracked-prod-db' }));
+
+    expect(resolved).toBeNull();
+    expect(refusal ?? '').toContain("reuses the shared production archive's database_id");
+  });
+
+  it('refuses a private override with no expected-target binding at all', () => {
+    // Collision-checked first, so this reaches the binding's own refusal.
+    const { resolved, refusal } = resolve(privateConfig(), {});
+
+    expect(resolved).toBeNull();
+    expect(refusal ?? '').toContain('HOLO_MIGRATE_EXPECTED_TARGET');
+    expect(refusal ?? '').toContain('no expected target is bound');
+  });
+
+  it('refuses a malformed expected-target binding instead of trusting the file', () => {
+    expect(
+      migrateModule.expectedOwnedTarget({ [migrateModule.EXPECTED_TARGET_ENV]: 'not-json' })
+        .refusal ?? ''
+    ).toContain('is not JSON');
+
+    const incomplete = migrateModule.expectedOwnedTarget({
+      [migrateModule.EXPECTED_TARGET_ENV]: JSON.stringify({ account_id: 'run-account' }),
+    });
+    expect(incomplete.target).toBeNull();
+    expect(incomplete.refusal ?? '').toContain('declares no database_id');
+  });
+
+  it('refuses a config that is not one D1, one bucket and one index', () => {
+    const config = privateConfig();
+    const block = (config.env as Record<string, Record<string, unknown>>).rehearsal as Record<
+      string,
+      unknown
+    >;
+    block.vectorize = [{ index_name: RUN.indexName }, { index_name: 'second-index' }];
+
+    const { resolved, refusal } = resolve(config);
+    expect(resolved).toBeNull();
+    expect(refusal ?? '').toContain('declares 2 vectorize entries');
   });
 });
 
