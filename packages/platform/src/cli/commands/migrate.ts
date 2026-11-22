@@ -44,7 +44,11 @@ import {
   rebuildIntoNewIndex,
   SECOND_PROVIDER,
 } from '../../migrate/load/rebuild-index.ts';
-import { readEmbeddingSpace, verifyVectorCompleteness } from '../../migrate/load/reembed.ts';
+import {
+  type CompletenessReport,
+  readEmbeddingSpace,
+  verifyVectorCompleteness,
+} from '../../migrate/load/reembed.ts';
 import { resetArchive } from '../../migrate/load/reset.ts';
 import { checkParity, parityJson, parityLines } from '../../migrate/parity.ts';
 import { runRehearseCommand } from '../../migrate/rehearse.ts';
@@ -480,62 +484,149 @@ async function runReset(context: MigrateContext): Promise<number> {
 /** The one environment a vector check may read: the same archive a reset may empty. */
 const VECTORS_ENVIRONMENT = 'rehearsal';
 
+/** The flags `holo migrate vectors` takes. */
+const VECTORS_FLAGS = ['--env', '--config'] as const;
+
+/** What `holo migrate vectors` was asked for, before a store is read. */
+type VectorsOptions = {
+  /** `--env`: the archive environment. Only `rehearsal` is accepted. */
+  env: string | null;
+  /** `--config`: a run-owned archive config naming a private stack; the tracked one when absent. */
+  config: string | null;
+};
+
 /**
- * `holo migrate vectors --env <name>` — the vectors the new archive made for
- * itself (LOAD-005).
+ * Parse `vectors`' flags.
+ *
+ * `--config` exists for the same reason `reembed` has one: a private stack's ids
+ * live in a run-owned copy of the archive config, and the tracked
+ * `wrangler.jsonc` is never edited to point at a throwaway. It does not widen what
+ * may be checked — `--env` still has to be `rehearsal`, and the refusal below is
+ * unchanged — so a run reads only the archive the config it was given calls the
+ * rehearsal archive, and the operator's own stack is never silently substituted.
+ *
+ * A malformed request is a refusal (exit 2) naming the flag, and nothing here
+ * reaches a network: the environment and the config are decided from the
+ * arguments before any request is built.
+ */
+function parseVectorsArgs(argv: readonly string[]): {
+  options: VectorsOptions;
+  problem: string | null;
+} {
+  const options: VectorsOptions = { env: null, config: null };
+  for (let index = 0; index < argv.length; index += 1) {
+    const token = argv[index] as string;
+    const name =
+      token.startsWith('--') && token.includes('=') ? token.slice(0, token.indexOf('=')) : token;
+    if (!(VECTORS_FLAGS as readonly string[]).includes(name)) {
+      return { options, problem: `unknown flag: ${token}` };
+    }
+    let value: string | undefined;
+    if (name !== token) {
+      value = token.slice(name.length + 1);
+    } else {
+      const next = argv[index + 1];
+      if (next === undefined || next === '' || next.startsWith('--')) {
+        return { options, problem: `${name} needs a value` };
+      }
+      value = next;
+      index += 1;
+    }
+    if (value === '') return { options, problem: `${name} needs a value` };
+    if (name === '--env') options.env = value;
+    else options.config = value;
+  }
+  return { options, problem: null };
+}
+
+/**
+ * `holo migrate vectors --json` — the report as the group's snake_case keys.
+ *
+ * Every field the human lines carry is here, and the verdict's own reason token
+ * and retry advice beside it: the `--json` format used to omit the settle
+ * entirely, so a script saw `complete: false` with no way to tell a timed-out poll
+ * from a missing vector, and a human saw the wait named only in passing. Both
+ * formats now read the one `CompletenessReport` `vectorReport` built.
+ */
+export function vectorsReportJson(report: CompletenessReport): Record<string, unknown> {
+  return {
+    archive: report.archive,
+    database: report.database,
+    index: report.index,
+    space: report.spaceId,
+    namespace: report.namespace,
+    passages: report.passages,
+    vectors: report.vectors,
+    missing: report.missing,
+    extra: report.extra,
+    jobs_by_status: report.jobsByStatus,
+    local_fleet_embedding_calls: report.localFleetEmbeddingCalls,
+    local_fleet_window_start: report.localFleetWindowStart,
+    local_fleet_window_end: report.localFleetWindowEnd,
+    vector_count: report.vectorCount,
+    processed_up_to_mutation: report.processedUpToMutation,
+    settled: report.settled,
+    settled_after_ms: report.settledAfterMs,
+    complete: report.complete,
+    reason: report.reason,
+    recheck: report.recheck,
+    exit_code: report.exitCode,
+  };
+}
+
+/**
+ * `holo migrate vectors` without `--json` — the report's own lines, in order.
+ *
+ * The array the report built, not a second rendering of it: the summary line, the
+ * retry advice when the poll did not settle, the interval, the figure and the
+ * verdict. Nothing is re-derived here, so the two formats cannot disagree.
+ */
+export function vectorsReportLines(report: CompletenessReport): readonly string[] {
+  return report.lines;
+}
+
+/**
+ * `holo migrate vectors --env <name> [--config <path>]` — the vectors the new
+ * archive made for itself (LOAD-005).
  *
  * The report compares exact passage ids, never counts, and it refuses before any
  * request when it was not pointed at the rehearsal archive: production and
  * preview are never read by a rehearsal command, and a call with no `--env` gets
  * MOVE-011's own sentence. Exit codes (lead ruling F2): 0 every passage has its
- * own vector, 1 checked and not complete, 2 refused or malformed, 4 could not
- * check (a missing credential, an unreadable index, an unreachable Postgres).
+ * own vector and the index was observed settled, 1 checked and not complete (a
+ * missing or extra id, a local-fleet call, or a poll that timed out), 2 refused or
+ * malformed, 4 could not check (a missing credential, an unreadable index, an
+ * unreachable Postgres).
  */
 async function runVectors(context: MigrateContext): Promise<number> {
-  // The group's own `--env` reader, shared with the reset command.
-  const { env, problem } = resetEnvironment(context.argv);
+  const { options, problem } = parseVectorsArgs(context.argv);
   if (problem !== null) {
     process.stderr.write(`holo migrate vectors: ${problem}\n`);
     return MIGRATE_EXIT.refused;
   }
-  if (env === null) {
+  if (options.env === null) {
     process.stderr.write(`${PRODUCTION_REFUSAL}\n`);
     return MIGRATE_EXIT.refused;
   }
-  if (env !== VECTORS_ENVIRONMENT) {
+  if (options.env !== VECTORS_ENVIRONMENT) {
     // Refuse before any request: not even wrangler.jsonc is read for this name.
     process.stderr.write(`${VECTORS_REFUSAL}\n`);
     return MIGRATE_EXIT.refused;
   }
 
   try {
-    const target = archiveTarget(VECTORS_ENVIRONMENT, readArchiveConfig());
+    const config =
+      options.config === null ? readArchiveConfig() : readArchiveConfig(options.config);
+    const target = archiveTarget(VECTORS_ENVIRONMENT, config);
     const space = readEmbeddingSpace();
     const report = await verifyVectorCompleteness(target, {
       space,
       print: context.json ? () => {} : (line: string) => process.stdout.write(`${line}\n`),
     });
     if (context.json) {
-      process.stdout.write(
-        `${JSON.stringify({
-          archive: target.label,
-          index: target.indexName,
-          space: space.spaceId,
-          namespace: report.namespace,
-          passages: report.passages,
-          vectors: report.vectors,
-          missing: report.missing,
-          extra: report.extra,
-          jobs_by_status: report.jobsByStatus,
-          local_fleet_embedding_calls: report.localFleetEmbeddingCalls,
-          local_fleet_window_start: report.localFleetWindowStart,
-          local_fleet_window_end: report.localFleetWindowEnd,
-          vector_count: report.vectorCount,
-          processed_up_to_mutation: report.processedUpToMutation,
-          complete: report.complete,
-          exit_code: report.exitCode,
-        })}\n`
-      );
+      process.stdout.write(`${JSON.stringify(vectorsReportJson(report), null, 2)}\n`);
+    } else {
+      for (const line of vectorsReportLines(report)) process.stdout.write(`${line}\n`);
     }
     return report.exitCode;
   } catch (error) {
