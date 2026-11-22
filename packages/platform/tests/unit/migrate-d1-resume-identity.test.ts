@@ -22,6 +22,11 @@
  * first write" is observed on the database — not read back from a counter the
  * loader kept for itself.
  *
+ * The mixed archive is seeded DIRECTLY, through the test's own bound INSERTs
+ * against the archive's own schema, never by running the importer and deleting
+ * rows afterwards: a resume proof has to start from rows the loader did not
+ * write, or it only shows that the loader can repeat itself.
+ *
  * UNIT_TEST_JUSTIFIED: the primary counterexample is a deterministic comparison of
  * stored row values against a bundle, and it needs a real SQLite engine carrying
  * the archive's own FTS5 triggers — no network, no Cloudflare account, no
@@ -76,6 +81,79 @@ const KEY_COLUMNS: Readonly<Record<MovingTable, readonly string[]>> = {
   passages: ['id'],
   file_objects: ['id'],
   document_assets: ['document_id', 'file_object_id'],
+};
+
+/**
+ * The archive's own columns for a moving table — `0001_door_v1.sql`'s list,
+ * without the bundle-only `blob_path` / `sha256` fields. A direct seed writes
+ * exactly these, bound one value at a time, so the archive starts from rows the
+ * importer did not produce.
+ */
+const D1_COLUMNS: Readonly<Record<MovingTable, readonly string[]>> = {
+  documents: [
+    'id',
+    'legacy_convex_id',
+    'title',
+    'content',
+    'category',
+    'file_path',
+    'file_type',
+    'status',
+    'date',
+    'time',
+    'research_type',
+    'iterations',
+    'is_public',
+    'share_token',
+    'source_run_id',
+    'published_at',
+    'publish_idempotency_key',
+    'updated_at',
+    'created_at',
+    'writer_client_id',
+    'last_editor_client_id',
+  ],
+  sources: [
+    'id',
+    'legacy_convex_id',
+    'source_kind',
+    'document_id',
+    'content_hash',
+    'title',
+    'url',
+    'metadata_json',
+    'normalized_text',
+    'retrieved_at',
+    'source_domain',
+    'provenance_group',
+    'self_sourced',
+    'created_at',
+  ],
+  passages: [
+    'id',
+    'legacy_convex_id',
+    'source_id',
+    'document_id',
+    'ordinal',
+    'text',
+    'token_count',
+    'situating_header',
+    'metadata_json',
+    'created_at',
+  ],
+  file_objects: [
+    'id',
+    'legacy_convex_id',
+    'content_hash',
+    'mime_type',
+    'byte_size',
+    'storage_path',
+    'r2_key',
+    'original_name',
+    'metadata_json',
+    'created_at',
+  ],
+  document_assets: ['document_id', 'file_object_id', 'created_at'],
 };
 
 const DOCUMENTS = 6;
@@ -347,6 +425,29 @@ const TARGET: ImportTarget = {
   databaseName: 'fix-rh-01-local',
 };
 
+/** One row written by this test's own bound INSERT, not by the loader. */
+function seedRow(archive: LocalArchive, table: MovingTable, row: Record<string, unknown>): void {
+  const columns = D1_COLUMNS[table];
+  archive.write(
+    `INSERT INTO ${table} (${columns.join(', ')}) VALUES (${columns.map(() => '?').join(', ')})`,
+    columns.map((column) => row[column] ?? null)
+  );
+}
+
+/** Every row of `rows`, bound value by value by this test. */
+function seedRows(
+  archive: LocalArchive,
+  table: MovingTable,
+  rows: readonly Record<string, unknown>[]
+): void {
+  for (const row of rows) seedRow(archive, table, row);
+}
+
+/** The ids of the documents a partial seed starts with. */
+function seededDocumentIds(indexes: readonly number[]): ReadonlySet<string> {
+  return new Set(indexes.map((index) => documentId(index)));
+}
+
 /** One import's printed lines, so a skip line can be read back. */
 interface PrintRecord {
   readonly lines: string[];
@@ -474,35 +575,60 @@ describe('FIX-RH-01 AC-1 — resume only from the selected bundle’s own rows',
     expect(await archive.digest(), 'a replay leaves the archive byte-identical').toBe(before);
   });
 
-  it('loads only the missing rows of a partial archive', async () => {
-    // A mixed archive: the second and the fifth document are gone, the rest is
-    // committed — the shape a run killed at a chunk boundary leaves behind.
-    archive.write('DELETE FROM documents WHERE id IN (?, ?)', [documentId(1), documentId(4)]);
-    archive.write('DELETE FROM document_assets');
+  it('loads only the missing rows of a directly seeded partial archive', async () => {
+    // A mixed archive this test wrote itself: documents 0, 2 and 4 with their
+    // sources and passages, every file object, and no attachment row. Nothing
+    // here was produced by the importer, so the resume below starts from rows it
+    // did not write — the shape a run killed at a chunk boundary leaves behind,
+    // reconstructed independently.
+    const seeded = openLocalArchive();
+    try {
+      const rows = corpus();
+      const present = seededDocumentIds([0, 2, 4]);
+      const documents = (rows.documents as Record<string, unknown>[]).filter((row) =>
+        present.has(String(row.id))
+      );
+      const sources = (rows.sources as Record<string, unknown>[]).filter((row) =>
+        present.has(String(row.document_id))
+      );
+      const passages = (rows.passages as Record<string, unknown>[]).filter((row) =>
+        present.has(String(row.document_id))
+      );
+      seedRows(seeded, 'documents', documents);
+      seedRows(seeded, 'sources', sources);
+      seedRows(seeded, 'passages', passages);
+      seedRows(seeded, 'file_objects', rows.file_objects as Record<string, unknown>[]);
+      expect(seeded.count('documents'), 'the seed is a real mixed archive').toBe(3);
+      expect(seeded.count('document_assets'), 'the attachment row is missing').toBe(0);
 
-    const partial = await verifyImported(bundleA, TARGET, { api: archive.api });
-    expect(partial.ok, 'the partial archive is not complete').toBe(false);
-    expect(partial.tables.find((entry) => entry.table === 'documents')?.missing).toBe(2);
-    expect(partial.tables.find((entry) => entry.table === 'document_assets')?.missing).toBe(1);
+      const partial = await verifyImported(bundleA, TARGET, { api: seeded.api });
+      expect(partial.ok, 'the partial archive is not complete').toBe(false);
+      expect(partial.tables.find((entry) => entry.table === 'documents')?.missing).toBe(3);
+      expect(partial.tables.find((entry) => entry.table === 'sources')?.missing).toBe(3);
+      expect(partial.tables.find((entry) => entry.table === 'passages')?.missing).toBe(9);
+      expect(partial.tables.find((entry) => entry.table === 'document_assets')?.missing).toBe(1);
 
-    const printed = recorder();
-    const resume = await importBundle(bundleA, TARGET, {
-      api: archive.api,
-      chunkBytes: CHUNK_BYTES,
-      print: printed.print,
-    });
+      const printed = recorder();
+      const resume = await importBundle(bundleA, TARGET, {
+        api: seeded.api,
+        chunkBytes: CHUNK_BYTES,
+        print: printed.print,
+      });
 
-    expect(resume.inserted.documents, 'only the two missing documents are loaded').toBe(2);
-    expect(resume.inserted.document_assets, 'the composite-key row is loaded').toBe(1);
-    for (const table of ['sources', 'passages', 'file_objects'] as const) {
-      expect(resume.inserted[table], `${table} needed nothing`).toBe(0);
+      expect(resume.inserted.documents, 'only the three missing documents are loaded').toBe(3);
+      expect(resume.inserted.sources, 'only their three sources are loaded').toBe(3);
+      expect(resume.inserted.passages, 'only their nine passages are loaded').toBe(9);
+      expect(resume.inserted.file_objects, 'the seeded file object is not re-sent').toBe(0);
+      expect(resume.inserted.document_assets, 'the composite-key row is loaded').toBe(1);
+      expect(resume.skippedChunks, 'the committed chunks skip').toBeGreaterThan(0);
+      expect(seeded.count('documents')).toBe(bundleA.count('documents'));
+      expect(seeded.count('document_assets')).toBe(1);
+
+      const complete = await verifyImported(bundleA, TARGET, { api: seeded.api });
+      expect(complete.ok, 'the resumed archive verifies').toBe(true);
+    } finally {
+      seeded.close();
     }
-    expect(resume.skippedChunks, 'the committed chunks skip').toBeGreaterThan(0);
-    expect(archive.count('documents')).toBe(bundleA.count('documents'));
-    expect(archive.count('document_assets')).toBe(1);
-
-    const complete = await verifyImported(bundleA, TARGET, { api: archive.api });
-    expect(complete.ok, 'the resumed archive verifies').toBe(true);
   });
 
   it('accepts the stage-managed r2 key and refuses any other change to it', async () => {
@@ -729,35 +855,53 @@ describe('FIX-RH-01 AC-1 — resume only from the selected bundle’s own rows',
   });
 
   it('checks a later table before writing an earlier table’s missing row', async () => {
-    // An earlier table is missing one row; a later table holds a different body
-    // under a key the bundle names. The import must find the later conflict
-    // before it writes the earlier gap — the failure mode of a per-table
-    // compare-then-load pipeline.
-    archive.write('DELETE FROM documents WHERE id = ?', [documentId(3)]);
-    archive.write('UPDATE passages SET text = ? WHERE id = ?', [
-      'a different passage body under the same key',
-      passageId(2),
-    ]);
-    const before = await archive.digest();
-    const changes = archive.totalChanges();
-
-    let refusal: unknown;
+    // Seeded directly: every row except document 3 exists, and passage 2 holds a
+    // different body under the key the bundle names. Nothing the importer wrote
+    // is involved, so a per-table compare-then-load pipeline would fill document
+    // 3 before it ever looked at passages.
+    const seeded = openLocalArchive();
     try {
-      await importBundle(bundleA, TARGET, { api: archive.api, chunkBytes: CHUNK_BYTES });
-    } catch (error) {
-      refusal = error;
-    }
+      const rows = corpus();
+      const documents = (rows.documents as Record<string, unknown>[]).filter(
+        (row) => String(row.id) !== documentId(3)
+      );
+      const passages = (rows.passages as Record<string, unknown>[]).map((row) =>
+        String(row.id) === passageId(2)
+          ? { ...row, text: 'a different passage body under the same key' }
+          : row
+      );
+      seedRows(seeded, 'documents', documents);
+      seedRows(seeded, 'sources', rows.sources as Record<string, unknown>[]);
+      seedRows(seeded, 'passages', passages);
+      seedRows(seeded, 'file_objects', rows.file_objects as Record<string, unknown>[]);
+      seedRows(seeded, 'document_assets', rows.document_assets as Record<string, unknown>[]);
+      expect(seeded.count('documents'), 'the earlier table is missing exactly one row').toBe(
+        bundleA.count('documents') - 1
+      );
 
-    expect(refusal, 'the later divergence refuses the whole import').toMatchObject({
-      code: 'IMPORT_DESTINATION_DIVERGED',
-    });
-    const failure = refusal as Error;
-    expect(failure.message, 'the refusal names the later table').toContain('passages');
-    expect(failure.message, 'the refusal names the row').toContain(passageId(2));
-    expect(archive.totalChanges(), 'the import attempt changed no row').toBe(changes);
-    expect(await archive.digest(), 'every stored value is unchanged').toBe(before);
-    expect(archive.count('documents'), 'the earlier missing row was not filled first').toBe(
-      bundleA.count('documents') - 1
-    );
+      const before = await seeded.digest();
+      const changes = seeded.totalChanges();
+
+      let refusal: unknown;
+      try {
+        await importBundle(bundleA, TARGET, { api: seeded.api, chunkBytes: CHUNK_BYTES });
+      } catch (error) {
+        refusal = error;
+      }
+
+      expect(refusal, 'the later divergence refuses the whole import').toMatchObject({
+        code: 'IMPORT_DESTINATION_DIVERGED',
+      });
+      const failure = refusal as Error;
+      expect(failure.message, 'the refusal names the later table').toContain('passages');
+      expect(failure.message, 'the refusal names the row').toContain(passageId(2));
+      expect(seeded.totalChanges(), 'the import attempt changed no row').toBe(changes);
+      expect(await seeded.digest(), 'every stored value is unchanged').toBe(before);
+      expect(seeded.count('documents'), 'the earlier missing row was not filled first').toBe(
+        bundleA.count('documents') - 1
+      );
+    } finally {
+      seeded.close();
+    }
   });
 });

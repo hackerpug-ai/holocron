@@ -26,6 +26,7 @@ import {
   mkdtempSync,
   readdirSync,
   readFileSync,
+  renameSync,
   rmSync,
   symlinkSync,
   writeFileSync,
@@ -47,7 +48,11 @@ import {
   verifyImported,
 } from '../../../src/migrate/load/d1-import.ts';
 import { type LocalCluster, startCluster } from '../../../src/migrate/local-cluster.ts';
-import { SNAPSHOT_STAGING_MARKER, takeSnapshot } from '../../../src/migrate/snapshot.ts';
+import {
+  SNAPSHOT_STAGING_MARKER,
+  SNAPSHOT_STAGING_OWNER_FILE,
+  takeSnapshot,
+} from '../../../src/migrate/snapshot.ts';
 import {
   readSnapshotManifest,
   type SnapshotManifest,
@@ -57,6 +62,61 @@ import { ALREADY_COMPLETE_LINE, runStages } from '../../../src/migrate/stages.ts
 import { requirePlatformIt } from '../helpers/require-platform-it.ts';
 
 requirePlatformIt('FIX-RH-01 MOVE-SNAPSHOT-OWNERSHIP');
+
+/**
+ * The lane's own boundary: no hosted Cloudflare credential and no outbound HTTP.
+ *
+ * Both the local D1 and the snapshot cluster are loopback-only, so this lane has
+ * no reason to reach the network. The credential names are removed from this
+ * process (and therefore from every wrangler child it starts) and `fetch` refuses
+ * every non-loopback host — independently of whatever the product code under test
+ * does. A candidate that falls back to the hosted D1 client during a mutation run
+ * therefore fails HERE, on this machine, with no request leaving it.
+ */
+const HOSTED_ENV = /^(?:CLOUDFLARE_|CF_|WRANGLER_)/;
+const strippedEnv: Record<string, string | undefined> = {};
+const realFetch = globalThis.fetch;
+
+function guardHostedCloudflare(): void {
+  for (const name of Object.keys(process.env)) {
+    if (!HOSTED_ENV.test(name)) continue;
+    strippedEnv[name] = process.env[name];
+    delete process.env[name];
+  }
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+    const host = new URL(url).hostname;
+    if (host === '127.0.0.1' || host === 'localhost' || host === '::1') {
+      return realFetch(input, init);
+    }
+    throw new Error(`local-only lane: outbound HTTP to ${host} is refused (${url})`);
+  }) as typeof fetch;
+}
+
+function restoreHostedCloudflare(): void {
+  globalThis.fetch = realFetch;
+  for (const [name, value] of Object.entries(strippedEnv)) {
+    if (value === undefined) delete process.env[name];
+    else process.env[name] = value;
+  }
+}
+
+beforeAll(() => {
+  guardHostedCloudflare();
+});
+
+/** Wait, bounded, for a process this lane started to exit. */
+async function waitForPidGone(pid: number, timeoutMs = 30_000): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    try {
+      process.kill(pid, 0);
+    } catch {
+      return;
+    }
+    await new Promise((finish) => setTimeout(finish, 100));
+  }
+}
 
 const execFileAsync = promisify(execFile);
 
@@ -353,6 +413,79 @@ const D1_KEY_COLUMNS: Readonly<Record<(typeof D1_TABLES)[number], readonly strin
   document_assets: ['document_id', 'file_object_id'],
 };
 
+/**
+ * The archive's own columns for each moving table — `0001_door_v1.sql`'s list,
+ * without the bundle-only `blob_path` / `sha256` fields. A direct seed writes
+ * exactly these, one bound value at a time, so the archive starts from rows the
+ * importer did not produce.
+ */
+const D1_COLUMNS: Readonly<Record<(typeof D1_TABLES)[number], readonly string[]>> = {
+  documents: [
+    'id',
+    'legacy_convex_id',
+    'title',
+    'content',
+    'category',
+    'file_path',
+    'file_type',
+    'status',
+    'date',
+    'time',
+    'research_type',
+    'iterations',
+    'is_public',
+    'share_token',
+    'source_run_id',
+    'published_at',
+    'publish_idempotency_key',
+    'updated_at',
+    'created_at',
+    'writer_client_id',
+    'last_editor_client_id',
+  ],
+  sources: [
+    'id',
+    'legacy_convex_id',
+    'source_kind',
+    'document_id',
+    'content_hash',
+    'title',
+    'url',
+    'metadata_json',
+    'normalized_text',
+    'retrieved_at',
+    'source_domain',
+    'provenance_group',
+    'self_sourced',
+    'created_at',
+  ],
+  passages: [
+    'id',
+    'legacy_convex_id',
+    'source_id',
+    'document_id',
+    'ordinal',
+    'text',
+    'token_count',
+    'situating_header',
+    'metadata_json',
+    'created_at',
+  ],
+  file_objects: [
+    'id',
+    'legacy_convex_id',
+    'content_hash',
+    'mime_type',
+    'byte_size',
+    'storage_path',
+    'r2_key',
+    'original_name',
+    'metadata_json',
+    'created_at',
+  ],
+  document_assets: ['document_id', 'file_object_id', 'created_at'],
+};
+
 interface LocalD1 {
   readonly persistTo: string;
   readonly target: ImportTarget;
@@ -585,6 +718,28 @@ function localBundle(dir: string, rows: BundleTableRows): ReturnType<typeof open
   return openBundle(dir);
 }
 
+/** One row this lane writes itself, with bound values, not the importer's SQL. */
+async function seedLocalRow(
+  d1: LocalD1,
+  table: (typeof D1_TABLES)[number],
+  row: Record<string, unknown>
+): Promise<void> {
+  const columns = D1_COLUMNS[table];
+  await d1.execute(
+    `INSERT INTO ${table} (${columns.join(', ')}) VALUES (${columns.map(() => '?').join(', ')})`,
+    columns.map((column) => row[column] ?? null)
+  );
+}
+
+/** Every row of `rows`, written by this lane, bound value by value. */
+async function seedLocalRows(
+  d1: LocalD1,
+  table: (typeof D1_TABLES)[number],
+  rows: readonly Record<string, unknown>[]
+): Promise<void> {
+  for (const row of rows) await seedLocalRow(d1, table, row);
+}
+
 let runDir = '';
 let cluster: LocalCluster | null = null;
 let databaseUrl = '';
@@ -660,6 +815,7 @@ beforeAll(async () => {
 afterAll(async () => {
   if (cluster !== null) await cluster.stop();
   if (runDir.length > 0) rmSync(runDir, { recursive: true, force: true });
+  restoreHostedCloudflare();
 }, TEST_TIMEOUT_MS);
 
 describe('FIX-RH-01 AC-2 — a snapshot never writes into, or removes, a path it did not take', () => {
@@ -824,6 +980,171 @@ describe('FIX-RH-01 AC-2 — a snapshot never writes into, or removes, a path it
   );
 
   it(
+    'leaves a replacement of its own staging directory untouched and names it',
+    async () => {
+      // The ownership anchor, raced directly: the copy has taken its staging
+      // directory (marked, mode 0700) and is in its first awaited source read
+      // when another process moves that directory away and puts its own in the
+      // same name. This run must stop before writing again, leave the replacement
+      // byte for byte as it is, keep the directory it did acquire, and name it.
+      const destination = join(runDir, 'staging-swapped');
+      const printed = recorder();
+      let acquired = '';
+      let movedAside = '';
+
+      const settled = refusalFrom(
+        takeSnapshot({
+          to: destination,
+          source: databaseUrl,
+          blobs: join(runDir, 'source-blobs'),
+          watchSeconds: WATCH_SECONDS,
+          print: printed.print,
+          observe: async (milestone, staging) => {
+            if (milestone !== 'acquired') return;
+            acquired = staging;
+            movedAside = `${staging}-moved-aside`;
+            renameSync(staging, movedAside);
+            mkdirSync(staging, { mode: 0o700 });
+            writeFileSync(join(staging, 'note.txt'), 'mine — do not delete\n', 'utf8');
+          },
+        })
+      );
+
+      const refusal = await settled;
+      expect(acquired, 'the run reported the staging directory it acquired').not.toBe('');
+      expect(refusal, 'a lost staging directory refuses the copy').not.toBeNull();
+      expect(refusal?.exitCode, 'a refusal is the group’s exit code 2').toBe(2);
+      expect(refusal?.message, 'the refusal names the staging path').toContain(acquired);
+
+      expect(treeDigest(acquired), 'the replacement keeps exactly its own bytes').toEqual({
+        'note.txt': sha256Of(Buffer.from('mine — do not delete\n', 'utf8')),
+      });
+      expect(existsSync(join(acquired, 'manifest.json')), 'no manifest was written').toBe(false);
+      expect(existsSync(join(acquired, 'pg')), 'no Postgres file was started').toBe(false);
+
+      expect(existsSync(movedAside), 'the directory this run acquired was not deleted').toBe(true);
+      expect(
+        existsSync(join(movedAside, SNAPSHOT_STAGING_OWNER_FILE)),
+        'it still carries the run’s ownership mark'
+      ).toBe(true);
+      expect(existsSync(destination), 'the destination was never created').toBe(false);
+      expect(strayPostmasters(), 'no cluster was started').toEqual([]);
+    },
+    TEST_TIMEOUT_MS
+  );
+
+  it(
+    'refuses an empty directory inserted at the destination at publication',
+    async () => {
+      // The publication race plain `rename(2)` loses: an EMPTY directory placed at
+      // the destination after the copy began. `rename` would silently replace it,
+      // destroying a path this run did not create; the kernel's no-replace rename
+      // answers EEXIST and both directories survive.
+      const destination = join(runDir, 'empty-winner');
+      const printed = recorder();
+      let staging = '';
+
+      const refusal = await refusalOf(() =>
+        takeSnapshot({
+          to: destination,
+          source: databaseUrl,
+          blobs: join(runDir, 'source-blobs'),
+          watchSeconds: WATCH_SECONDS,
+          print: printed.print,
+          observe: async (milestone, path) => {
+            if (milestone !== 'about-to-publish') return;
+            staging = path;
+            mkdirSync(destination);
+          },
+        })
+      );
+
+      expect(staging, 'the run reached publication with its staging copy').not.toBe('');
+      expect(refusal, 'an empty winner refuses the publication').not.toBeNull();
+      expect(refusal?.exitCode, 'a refusal is the group’s exit code 2').toBe(2);
+      expect(refusal?.message, 'the refusal names the destination').toContain(destination);
+      expect(refusal?.message, 'the refusal names the copy it kept').toContain(staging);
+
+      expect(lstatSync(destination).isDirectory(), 'the empty winner is still a directory').toBe(
+        true
+      );
+      expect(readdirSync(destination), 'the empty winner received nothing').toEqual([]);
+      expect(
+        existsSync(join(staging, 'manifest.json')),
+        'the finished copy stays in its staging directory'
+      ).toBe(true);
+      expect(strayPostmasters(), 'no cluster outlived the run').toEqual([]);
+    },
+    TEST_TIMEOUT_MS
+  );
+
+  it(
+    'retains the copy and names it when the private postmaster cannot be confirmed stopped',
+    async () => {
+      // A wedged cluster: the postmaster is alive but its pid file is gone, so
+      // `pg_ctl stop` has nothing to signal. Publishing or deleting that data
+      // directory would strand a live postmaster, so the copy must be kept whole
+      // and the failure must name exactly where it is.
+      const destination = join(runDir, 'stop-unconfirmed');
+      const printed = recorder();
+      let staging = '';
+      let orphanPid: number | null = null;
+
+      const settled = refusalFrom(
+        takeSnapshot({
+          to: destination,
+          source: databaseUrl,
+          blobs: join(runDir, 'source-blobs'),
+          watchSeconds: WATCH_SECONDS,
+          print: printed.print,
+          observe: async (milestone, path) => {
+            if (milestone !== 'copy-complete') return;
+            staging = path;
+            const pidFile = join(path, 'pg', 'postmaster.pid');
+            orphanPid = Number(readFileSync(pidFile, 'utf8').split('\n')[0]);
+            rmSync(pidFile);
+          },
+        })
+      );
+
+      try {
+        const refusal = await settled;
+        expect(staging, 'the run reached the stop boundary with its staging copy').not.toBe('');
+        expect(refusal, 'an unconfirmed stop refuses the copy').not.toBeNull();
+        expect(refusal?.exitCode, 'checked and not done is exit 1').toBe(1);
+        expect(refusal?.message, 'the refusal says what could not be confirmed').toContain(
+          'could not be confirmed stopped'
+        );
+        expect(refusal?.message, 'the refusal names the retained copy').toContain(staging);
+
+        expect(existsSync(destination), 'nothing was published').toBe(false);
+        expect(
+          existsSync(join(staging, 'manifest.json')),
+          'the finished copy is retained where the refusal says'
+        ).toBe(true);
+        expect(
+          existsSync(join(staging, 'pg', 'PG_VERSION')),
+          'its data directory was not deleted'
+        ).toBe(true);
+      } finally {
+        // This lane started that postmaster; it stops it too.
+        if (orphanPid !== null && Number.isSafeInteger(orphanPid)) {
+          try {
+            process.kill(orphanPid, 'SIGTERM');
+          } catch {
+            // Already gone.
+          }
+          await waitForPidGone(orphanPid);
+        }
+      }
+      expect(strayPostmasters(), 'the retained postmaster is gone once this lane stops it').toEqual(
+        []
+      );
+    },
+    TEST_TIMEOUT_MS
+  );
+
+  it(
     'copies into a fresh directory, restores it, and reports the previous snapshot date',
     async () => {
       const fresh = join(runDir, 'fresh');
@@ -906,10 +1227,12 @@ describe('FIX-RH-01 AC-2 — a snapshot never writes into, or removes, a path it
     async () => {
       // The blob root is named but absent: `checkBlobs` refuses inside the copy,
       // after this run acquired its staging directory and started the private
-      // cluster there.
+      // cluster there. The observer records the EXACT directory this run took, so
+      // the test cannot pass on a destination that was never created.
       const partial = join(runDir, 'partial');
       const occupied = join(runDir, 'occupied');
       const occupiedBefore = treeDigest(occupied);
+      let acquired = '';
 
       const printed = recorder();
       const refusal = await refusalOf(() =>
@@ -919,16 +1242,23 @@ describe('FIX-RH-01 AC-2 — a snapshot never writes into, or removes, a path it
           blobs: join(runDir, 'no-such-blobs'),
           watchSeconds: WATCH_SECONDS,
           print: printed.print,
+          observe: (milestone, staging) => {
+            if (milestone === 'acquired') acquired = staging;
+          },
         })
       );
 
+      expect(acquired, 'the run reported the staging directory it acquired').not.toBe('');
+      expect(existsSync(partial), 'the destination was never created').toBe(false);
       expect(refusal, 'the missing blob root refuses the copy').not.toBeNull();
       expect(refusal?.exitCode).toBe(2);
       expect(refusal?.message, 'the refusal names the directory it could not read').toContain(
         join(runDir, 'no-such-blobs')
       );
-      expect(existsSync(partial), 'the copy this run acquired is gone').toBe(false);
-      expect(filesUnder(join(partial, 'pg')), 'its cluster directory went with it').toEqual([]);
+      expect(existsSync(acquired), 'the exact staging directory this run acquired is gone').toBe(
+        false
+      );
+      expect(filesUnder(join(acquired, 'pg')), 'its cluster directory went with it').toEqual([]);
       expect(strayPostmasters(), 'no cluster outlived the run that started it').toEqual([]);
 
       // Nothing else was touched: not the operator's directory, not the source.
@@ -956,6 +1286,13 @@ describe('FIX-RH-01 AC-1 — a real local D1 accepts only the selected bundle', 
       const d1 = await openLocalD1();
       const caseDir = join(runDir, 'local-d1');
       try {
+        // The lane's boundary, proven before anything relies on it: even a
+        // reverted stage that ignores the injected local client cannot send a
+        // hosted request from here.
+        await expect(fetch('https://api.cloudflare.com/client/v4/')).rejects.toThrow(
+          /outbound HTTP to api\.cloudflare\.com is refused/u
+        );
+
         // The transport's own premise, checked before anything relies on it: one
         // batch is one transaction, so a failing second statement leaves the
         // first one's row unwritten.
@@ -1058,40 +1395,103 @@ describe('FIX-RH-01 AC-1 — a real local D1 accepts only the selected bundle', 
         );
         expect(await d1.digest(), 'the refusal wrote nothing').toBe(before);
 
-        // 4. A mixed archive — a committed chunk with two rows missing — resumes
-        //    only the gap, and then reports already complete.
-        await d1.execute('DELETE FROM documents WHERE id = ?', [documentId(2)]);
-        await d1.execute('DELETE FROM document_assets');
-        const partial = await verifyImported(bundleA, d1.target, { api: d1.api });
-        expect(partial.ok, 'the partial archive is not complete').toBe(false);
-        expect(partial.tables.find((entry) => entry.table === 'documents')?.missing).toBe(1);
-        expect(partial.tables.find((entry) => entry.table === 'document_assets')?.missing).toBe(1);
+        // 4. A mixed archive this lane seeded itself — two documents and their
+        //    evidence, no file object, no attachment — rather than the
+        //    importer's own rows with some deleted afterwards. It resumes only
+        //    the gap, then reports already complete.
+        const mixed = await openLocalD1();
+        try {
+          const rows = localCorpus();
+          const seededIds = new Set([documentId(0), documentId(2)]);
+          await seedLocalRows(
+            mixed,
+            'documents',
+            (rows.documents as Record<string, unknown>[]).filter((row) =>
+              seededIds.has(String(row.id))
+            )
+          );
+          await seedLocalRows(
+            mixed,
+            'sources',
+            (rows.sources as Record<string, unknown>[]).filter((row) =>
+              seededIds.has(String(row.document_id))
+            )
+          );
+          await seedLocalRows(
+            mixed,
+            'passages',
+            (rows.passages as Record<string, unknown>[]).filter((row) =>
+              seededIds.has(String(row.document_id))
+            )
+          );
+          expect(await mixed.count('documents'), 'two documents were seeded').toBe(2);
+          expect(await mixed.count('file_objects'), 'no file object was seeded').toBe(0);
+          expect(await mixed.count('document_assets'), 'no attachment was seeded').toBe(0);
 
-        const resumedPrint = recorder();
-        const resumed = await runStages({
-          snapshotDir,
-          env: 'local',
-          bundle: bundleA,
-          stages: [stage],
-          print: resumedPrint.print,
-        });
-        expect(resumed.ran, 'the runner fills the gap').toEqual(['d1-import']);
-        expect(await d1.count('documents')).toBe(LOCAL_DOCUMENTS);
-        expect(await d1.count('document_assets')).toBe(1);
-        const complete = await verifyImported(bundleA, d1.target, { api: d1.api });
-        expect(complete.ok, 'the resumed archive verifies').toBe(true);
+          const partial = await verifyImported(bundleA, mixed.target, { api: mixed.api });
+          expect(partial.ok, 'the partial archive is not complete').toBe(false);
+          expect(partial.tables.find((entry) => entry.table === 'documents')?.missing).toBe(2);
+          expect(partial.tables.find((entry) => entry.table === 'sources')?.missing).toBe(2);
+          expect(partial.tables.find((entry) => entry.table === 'passages')?.missing).toBe(2);
+          expect(partial.tables.find((entry) => entry.table === 'file_objects')?.missing).toBe(1);
+          expect(partial.tables.find((entry) => entry.table === 'document_assets')?.missing).toBe(
+            1
+          );
 
-        const afterPrint = recorder();
-        const after = await runStages({
-          snapshotDir,
-          env: 'local',
-          bundle: bundleA,
-          stages: [stage],
-          print: afterPrint.print,
-        });
-        expect(after.ran, 'a complete archive runs nothing').toEqual([]);
-        expect(after.alreadyComplete).toEqual(['d1-import']);
-        expect(afterPrint.lines).toContain(`d1-import: ${ALREADY_COMPLETE_LINE}`);
+          const mixedStage = d1ImportStage({ target: mixed.target, api: mixed.api });
+          const mixedSnapshot = join(caseDir, 'seeded-snapshot');
+          const resumedPrint = recorder();
+          const resumed = await runStages({
+            snapshotDir: mixedSnapshot,
+            env: 'local',
+            bundle: bundleA,
+            stages: [mixedStage],
+            print: resumedPrint.print,
+          });
+          expect(resumed.ran, 'the runner fills the seeded gap').toEqual(['d1-import']);
+          expect(await mixed.count('documents')).toBe(LOCAL_DOCUMENTS);
+          expect(await mixed.count('sources')).toBe(LOCAL_DOCUMENTS);
+          expect(await mixed.count('passages')).toBe(LOCAL_DOCUMENTS);
+          expect(await mixed.count('file_objects')).toBe(1);
+          expect(await mixed.count('document_assets')).toBe(1);
+          expect((await verifyImported(bundleA, mixed.target, { api: mixed.api })).ok).toBe(true);
+
+          const seededCompletePrint = recorder();
+          const seededComplete = await runStages({
+            snapshotDir: mixedSnapshot,
+            env: 'local',
+            bundle: bundleA,
+            stages: [mixedStage],
+            print: seededCompletePrint.print,
+          });
+          expect(seededComplete.ran, 'the seeded archive is now complete').toEqual([]);
+          expect(seededCompletePrint.lines).toContain(`d1-import: ${ALREADY_COMPLETE_LINE}`);
+
+          // 5. A conflict this lane writes directly, in a later table, is
+          //    refused with no database change at all.
+          await mixed.execute('UPDATE passages SET text = ? WHERE id = ?', [
+            'a different passage body under the same key',
+            passageId(1),
+          ]);
+          const beforeConflict = await mixed.digest();
+          let conflict: unknown;
+          try {
+            await importBundle(bundleA, mixed.target, { api: mixed.api });
+          } catch (error) {
+            conflict = error;
+          }
+          expect(conflict, 'the changed passage is refused').toMatchObject({
+            code: 'IMPORT_DESTINATION_DIVERGED',
+          });
+          const conflictFailure = conflict as Error;
+          expect(conflictFailure.message, 'the refusal names the later table').toContain(
+            'passages'
+          );
+          expect(conflictFailure.message, 'the refusal names the row').toContain(passageId(1));
+          expect(await mixed.digest(), 'the refusal wrote nothing').toBe(beforeConflict);
+        } finally {
+          mixed.dispose();
+        }
       } finally {
         d1.dispose();
       }
