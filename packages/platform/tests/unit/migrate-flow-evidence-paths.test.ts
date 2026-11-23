@@ -102,6 +102,31 @@ function returned(fn: ts.FunctionLikeDeclaration): ts.Expression[] {
   );
 }
 
+// Only the pinned refusal control may deliberately supply a libpq target. Match
+// the assertions as TypeScript syntax (not comments, formatting or a helper name).
+const refusalAssertions = ts.createSourceFile(
+  'refusal-assertions.ts',
+  [
+    `const text = \`\${run.stdout}\${run.stderr}\`;`,
+    'expect(run.status, label).not.toBe(0);',
+    'expect(text.includes(phrase), label).toBe(true);',
+  ].join('\n'),
+  ts.ScriptTarget.Latest,
+  true
+).statements;
+
+function sameSyntax(a: ts.Node, b: ts.Node): boolean {
+  if (a.kind !== b.kind) return false;
+  const left = a.getChildren();
+  const right = b.getChildren();
+  return (
+    left.length === right.length &&
+    (left.length === 0
+      ? a.getText() === b.getText()
+      : left.every((child, i) => right[i] !== undefined && sameSyntax(child, right[i])))
+  );
+}
+
 function inspect(file: string, source = readFileSync(file, 'utf8')) {
   const fixture = join(REPO_ROOT, FIXTURE_WORLD);
   const files = new Map([
@@ -516,6 +541,118 @@ function inspect(file: string, source = readFileSync(file, 'utf8')) {
   }
 
   type Role = 'env' | 'options';
+
+  function assertsLibpqRefusal(call: ts.CallExpression) {
+    const assertion = call.parent;
+    if (
+      !ts.isCallExpression(assertion) ||
+      assertion.arguments.length !== 3 ||
+      assertion.arguments[1] !== call ||
+      memberName(assertion.arguments[2]) !== 'a libpq variable is also set'
+    )
+      return false;
+    const fn = target(assertion);
+    const body = fn?.body;
+    return (
+      fn?.name?.text === 'expectRefused' &&
+      fn.parameters.map((p) => p.name.getText()).join(',') === 'label,run,phrase' &&
+      body !== undefined &&
+      refusalAssertions.every((expected, i) => {
+        const statement = body.statements[i];
+        return (
+          statement !== undefined &&
+          sameSyntax(statement, expected) &&
+          nodes(statement, ts.isIdentifier)
+            .filter((id) => id.text === 'expect')
+            .every((id) => importedMember(id) === 'vitest.expect')
+        );
+      })
+    );
+  }
+
+  // Prove the wrapper forwards the unchanged argv and borrows the environment
+  // for exactly one spawn. A second use (including an alias) is not this control.
+  function forwardsProbe(fn: ts.FunctionLikeDeclaration, env: ts.ParameterDeclaration) {
+    const argv = fn.parameters[0];
+    if (!argv || fn.name?.getText() !== 'runHolo' || fn.parameters[1] !== env) return false;
+    const argsRefs = references.get(argv) ?? [];
+    const envRefs = references.get(env) ?? [];
+    const spread = argsRefs[0]?.parent;
+    const field = envRefs[0]?.parent;
+    if (
+      argsRefs.length !== 1 ||
+      envRefs.length !== 1 ||
+      !spread ||
+      !ts.isSpreadElement(spread) ||
+      !ts.isArrayLiteralExpression(spread.parent) ||
+      spread.parent.elements.length !== 1 ||
+      !field ||
+      !ts.isShorthandPropertyAssignment(field) ||
+      field.name.text !== 'env'
+    )
+      return false;
+    const launch = spread.parent.parent;
+    return (
+      ts.isCallExpression(launch) &&
+      importedMember(launch.expression) === `${CP}.spawnSync` &&
+      launch.arguments[1] === spread.parent &&
+      launch.arguments[2] === field.parent
+    );
+  }
+
+  // Return the base ONLY for the one intentionally dirty argument. Normal
+  // pinning still proves every base property, including the pre-write PG sweep.
+  function libpqProbeBase(call: ts.CallExpression, param: ts.ParameterDeclaration) {
+    const [args, env] = call.arguments;
+    if (
+      !args ||
+      !ts.isArrayLiteralExpression(args) ||
+      args.elements.length !== 3 ||
+      !['seed:e2e', '--share-links-fixture', '--json'].every(
+        (arg, i) => memberName(args.elements[i]) === arg
+      ) ||
+      !env ||
+      !ts.isIdentifier(env) ||
+      !forwardsProbe(param.parent, param) ||
+      !assertsLibpqRefusal(call)
+    )
+      return undefined;
+    const decl = declaration(env);
+    if (!decl || !ts.isVariableDeclaration(decl) || !immutable(decl)) return undefined;
+    const base = decl.initializer;
+    if (!base || !ts.isCallExpression(base) || target(base)?.name?.text !== 'fixtureTargetEnv')
+      return undefined;
+    const refs = references.get(decl) ?? [];
+    const host = refs.find((ref) => ref !== env)?.parent;
+    if (
+      !host ||
+      refs.length !== 2 ||
+      !ts.isPropertyAccessExpression(host) ||
+      host.name.text !== 'PGHOST'
+    )
+      return undefined;
+    const write = host.parent;
+    if (
+      !ts.isBinaryExpression(write) ||
+      write.left !== host ||
+      write.operatorToken.kind !== ts.SyntaxKind.EqualsToken ||
+      !ts.isStringLiteral(write.right) ||
+      write.right.text !== '192.0.2.1' ||
+      !ts.isExpressionStatement(write.parent)
+    )
+      return undefined;
+    const block = write.parent.parent;
+    if (!ts.isBlock(block) && !ts.isSourceFile(block)) return undefined;
+    const i = block.statements.indexOf(write.parent);
+    const statement = block.statements[i + 1];
+    return block.statements[i - 1] === decl.parent.parent &&
+      statement &&
+      ts.isExpressionStatement(statement) &&
+      statement.expression === call.parent
+      ? base
+      : undefined;
+  }
+
   function heldSafely(
     binding: ts.Declaration,
     role: Role,
@@ -644,6 +781,10 @@ function inspect(file: string, source = readFileSync(file, 'utf8')) {
     fn.parameters.forEach((param, index) => {
       next.set(param, (keys) => {
         const arg = call.arguments[index];
+        if (index === 1 && keys.length === 1 && keys[0] === PG_FAMILY) {
+          const base = libpqProbeBase(call, param);
+          if (base) return value(base, keys, frame, depth + 1, base, base);
+        }
         return arg && arg.getText() !== 'undefined'
           ? value(arg, keys, frame, depth + 1, arg, until)
           : value(param.initializer, keys, next, depth + 1, param.initializer, until);
@@ -1426,6 +1567,72 @@ const env = { HOLO_CLI: CLI };
 spawnSync(HOLO, [], { env });
 `;
     expect(inspect(countsFile, literal).unpinned()).toEqual([]);
+  });
+
+  // Parse these examples; never execute a child with the deliberately invalid PGHOST.
+  const refusalLaunch = "runHolo(['seed:e2e', '--share-links-fixture', '--json'], pgEnv, 30_000)";
+  const assertedRefusal = `expectRefused('an inherited libpq target', ${refusalLaunch}, 'a libpq variable is also set');`;
+  const refusalFixture = `
+import { spawnSync } from 'node:child_process';
+import { expect } from 'vitest';
+const HOLO = join(import.meta.dirname, '../../../../..', 'bin/holo');
+const CLI = join(import.meta.dirname, '../../../../..', 'packages/platform/src/cli/holo.ts');
+spawnSync(HOLO, [], { env: { HOLO_CLI: CLI } });
+function fixtureTargetEnv(overrides) {
+  const env = { ...process.env, ...overrides, HOLO_CLI: CLI };
+  delete env.HOLO_PRIMARY_ROOT;
+  delete env.HOLO_REPO_ROOT;
+  delete env.HOLO_MIGRATIONS_DIR;
+  for (const name of Object.keys(env)) { if (/^PG[A-Z]/.test(name)) delete env[name]; }
+  return env;
+}
+function runHolo(args, env, timeout) {
+  const result = spawnSync(HOLO, [...args], { env, timeout });
+  return { status: result.status ?? -1, stdout: result.stdout, stderr: result.stderr };
+}
+function expectRefused(label, run, phrase) {
+  const text = \`\${run.stdout}\${run.stderr}\`;
+  expect(run.status, label).not.toBe(0);
+  expect(text.includes(phrase), label).toBe(true);
+}
+const pgEnv = fixtureTargetEnv({ DATABASE_URL: scratchUrl, DATABASE_URL_OWNER: scratchUrl });
+pgEnv.PGHOST = '192.0.2.1';
+${assertedRefusal}
+`;
+
+  it('FIX-RH-04 admits the single-use TEST-NET host only for an asserted fixture refusal', () => {
+    expect(inspect(countsFile, refusalFixture).unpinned()).toEqual([]);
+  });
+
+  it('FIX-RH-04 still rejects other PG settings, targets, commands, and shared probe environments', () => {
+    const write = "pgEnv.PGHOST = '192.0.2.1';";
+    const sweep =
+      'for (const name of Object.keys(env)) { if (/^PG[A-Z]/.test(name)) delete env[name]; }';
+    const variants = [
+      ...['PGHOST', 'PGPORT', 'PGDATABASE'].map((key) =>
+        mutate(refusalFixture, write, `pgEnv.${key} = process.env.${key};`)
+      ),
+      mutate(refusalFixture, write, "pgEnv.PGHOST = '127.0.0.1';"),
+      mutate(refusalFixture, write, "const host = '192.0.2.1'; pgEnv.PGHOST = host;"),
+      mutate(refusalFixture, write, `${write} pgEnv.PGPORT = process.env.PGPORT;`),
+      mutate(refusalFixture, assertedRefusal, `${refusalLaunch};`),
+      mutate(refusalFixture, "'seed:e2e', '--share-links-fixture'", "'migrate', 'snapshot'"),
+      mutate(refusalFixture, "'--share-links-fixture', ", ''),
+      mutate(refusalFixture, "'a libpq variable is also set'", "'unrelated refusal'"),
+      mutate(refusalFixture, '.not.toBe(0)', '.toBe(0)'),
+      mutate(refusalFixture, '[...args]', "['migrate', 'snapshot']"),
+      `${refusalFixture}\n${assertedRefusal}`,
+      `${refusalFixture}\nconst reused = pgEnv; runHolo(['migrate', 'inventory'], reused);`,
+      mutate(refusalFixture, '...overrides, HOLO_CLI: CLI', "...overrides, HOLO_CLI: '/other'"),
+      mutate(refusalFixture, 'delete env.HOLO_PRIMARY_ROOT;', ''),
+      mutate(refusalFixture, 'delete env.HOLO_REPO_ROOT;', ''),
+      mutate(refusalFixture, sweep, ''),
+    ];
+    for (const source of variants) {
+      expect(inspect(countsFile, source).unpinned()).toEqual([
+        `unresolved executable or environment at line ${lineOfMarker(source, 'const result = spawnSync')}`,
+      ]);
+    }
   });
 
   it('FIX-RH-04 checks the fixture harness launch as well as its caller', () => {
