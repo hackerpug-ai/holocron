@@ -12,20 +12,35 @@
  *    all. So a run killed mid-chunk leaves either the previous chunk or the whole
  *    one — never half a chunk, which would make the destination's count off by a
  *    few rows in a way no later read can explain.
- * 2. **The committed-chunk record is the destination.** A rerun reads the key
- *    columns out of D1, counts the chunks whose every row is already there, prints
- *    the `skipped` line and sends only the rest. The loader never trusts its own
- *    send counter, so a lost chunk is a chunk it re-sends rather than a chunk it
- *    believes in. Every insert is `ON CONFLICT(id) DO NOTHING`, never
- *    `INSERT OR REPLACE`: a replace fires 0003's `passages_vector_tombstone`
- *    trigger and writes a tombstone for a vector that was never retired.
- * 3. **A row the archive cannot hold is refused whole, by name, before any send.**
+ * 2. **The committed-chunk record is the destination, row values included.** A
+ *    rerun reads the import-owned columns out of D1 and compares them, value for
+ *    value, against the bundle it was given: a chunk whose every row is present
+ *    AND equal is skipped, the rest is sent, and the `skipped` line counts what
+ *    the destination already held. A row whose key is the bundle's and whose body
+ *    is not is a conflict, never a skip — a primary key and `count(*)` alone
+ *    cannot tell two same-shaped bundles apart, which is exactly the edit this
+ *    rule exists to catch. The loader never trusts its own send counter, so a lost
+ *    chunk is a chunk it re-sends rather than a chunk it believes in. Every insert
+ *    is `ON CONFLICT(id) DO NOTHING`, never `INSERT OR REPLACE`: a replace fires
+ *    0003's `passages_vector_tombstone` trigger and writes a tombstone for a
+ *    vector that was never retired.
+ * 3. **A conflict is refused whole, before the first write.** ONE comparison of
+ *    import-owned values, taken before any chunk is sent, decides verification,
+ *    the preflight and the chunk skip. A destination that holds a different row
+ *    under the bundle's own key — or a row the bundle does not name — ends the run
+ *    before its first write, naming the table, the first key that differs and the
+ *    one command that starts the destination over. The archive is never repaired
+ *    in place: a rehearsal must not quietly load half of one bundle onto another.
+ *    The one value a later stage owns is `file_objects.r2_key`, which
+ *    `r2-upload.ts` sets to `files/<content_hash>` after a proven upload; that
+ *    transition, for the same content hash, is the only difference allowed.
+ * 4. **A row the archive cannot hold is refused whole, by name, before any send.**
  *    The row guard measures `document.content` in BYTES against `MAX_ROW_BYTES`,
  *    read out of `packages/archive/src/door/limits.ts` as data (this zone may not
  *    import that package's source). It runs over the whole bundle before the first
  *    chunk, so a refusal leaves the destination exactly as it was — 0 documents,
  *    not the first thirty-nine. Content is never truncated to fit.
- * 4. **An imported document names no writer.** `writer_client_id` and
+ * 5. **An imported document names no writer.** `writer_client_id` and
  *    `last_editor_client_id` travel as the bundle holds them and a bundle line
  *    that carries either is refused by line number. The importer is not the author
  *    of a pre-split document (00-planning-defaults.md, Authority).
@@ -52,6 +67,7 @@ import {
   createCfApi,
   type D1Statement,
 } from './cf-api.ts';
+import { fileObjectKey } from './r2-upload.ts';
 
 /** This file → load → migrate → src → platform → repo root. */
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -190,8 +206,28 @@ const NOT_DONE_EXIT = 1;
 /** The exit code for a limit this machine could not read: `MIGRATE_EXIT.refused`. */
 const REFUSED_EXIT = 2;
 
+/**
+ * How many values one `SELECT` may bind.
+ *
+ * D1 caps a statement's bound parameters, so a comparison that asks about many
+ * bundle keys at once pages them: the read is bounded by the cap, never by the
+ * size of the bundle. Mirrors `MAX_BOUND_PARAMETERS` in
+ * `packages/archive/src/door/tools/hybrid.ts`, which this zone may not import.
+ */
+export const D1_MAX_BOUND_PARAMS = 100;
+
+/** The one column a later stage owns, and the prefix `r2-upload.ts` writes. */
+const STAGE_MANAGED_COLUMN = 'r2_key';
+/** A digest reaches the stage-managed comparison only in the shape BlobStore writes. */
+const CONTENT_HASH = /^[0-9a-f]{64}$/;
+
 /** The kinds of refusal a bundle can earn, so a caller never parses prose. */
-export type ImportRefusalCode = 'IMPORT_ROW_TOO_BIG' | 'IMPORT_CREATION_WRITER' | 'IMPORT_NO_LIMIT';
+export type ImportRefusalCode =
+  | 'IMPORT_ROW_TOO_BIG'
+  | 'IMPORT_CREATION_WRITER'
+  | 'IMPORT_NO_LIMIT'
+  | 'IMPORT_DESTINATION_DIVERGED'
+  | 'IMPORT_DUPLICATE_KEY';
 
 /**
  * A row the archive cannot hold, with the exit code the migrate group maps.
@@ -215,6 +251,37 @@ export type ImportTarget = Pick<
   ArchiveTarget,
   'label' | 'accountId' | 'databaseId' | 'databaseName'
 >;
+
+/**
+ * The two D1 calls a load makes: one `batch` (one transaction) and one `rows`
+ * query. Narrower than `CfApi` on purpose — the load never touches a bucket or an
+ * index, so a caller (and a lane's local adapter) supplies only what is used.
+ */
+export type ImportApi = Pick<CfApi, 'batch' | 'rows'>;
+
+/**
+ * One table's destination, compared row by row against the bundle meant to be
+ * its only content.
+ *
+ * This is the single comparison the loader shares between `verifyImported`, the
+ * preflight and the chunk skip: a resumed chunk and a verified table are the same
+ * question asked at two granularities.
+ */
+export interface TableComparison {
+  readonly table: MovingTable;
+  /** Rows the destination holds right now. */
+  readonly total: number;
+  /** Bundle rows the destination does not hold at all. */
+  readonly missing: number;
+  /** Bundle rows the destination holds under a key but with different values. */
+  readonly diverged: number;
+  /** Destination rows this bundle does not name. */
+  readonly extra: number;
+  /** A safe surrogate for the first diverged row (a key, never a body), or null. */
+  readonly example: string | null;
+  /** Bundle keys whose every import-owned value matches — what a chunk may skip on. */
+  readonly identical: ReadonlySet<string>;
+}
 
 /** One table's load, as the destination and the bundle agree on it. */
 export interface TableImportReport {
@@ -257,7 +324,7 @@ export interface ImportOptions {
   /** Where this function's own lines go; silent by default, as the export is. */
   readonly print?: (line: string) => void;
   /** A client to reuse; one is created for the target's account when omitted. */
-  readonly api?: CfApi;
+  readonly api?: ImportApi;
   /** The row cap; read from `limits.ts` when omitted. */
   readonly maxRowBytes?: number;
   /** The clock the rows-per-second figures are measured with. */
@@ -271,7 +338,16 @@ export interface TableVerification {
   readonly expected: number;
   /** `SELECT count(*)` in the destination. */
   readonly actual: number;
+  /** True only when the counts AND every import-owned value agree. */
   readonly matches: boolean;
+  /** Bundle rows the destination does not hold at all. */
+  readonly missing: number;
+  /** Bundle rows the destination holds under a key but with different values. */
+  readonly diverged: number;
+  /** Destination rows this bundle does not name. */
+  readonly extra: number;
+  /** A safe surrogate for the first diverged row, or null. */
+  readonly example: string | null;
 }
 
 /** The destination's answer to "is this bundle loaded?". */
@@ -285,7 +361,7 @@ export interface ImportVerification {
 /** What `verifyImported` is given. */
 export interface VerifyOptions {
   /** A client to reuse; one is created for the target's account when omitted. */
-  readonly api?: CfApi;
+  readonly api?: ImportApi;
 }
 
 /**
@@ -393,24 +469,215 @@ function rowKey(table: MovingTable, row: unknown): string {
   return KEY_COLUMNS[table].map((column) => String(values[column] ?? '')).join('\u0000');
 }
 
-/** Every key the destination already holds for one table. */
-async function destinationKeys(
-  api: CfApi,
+/** A key as a person reads it back: `documents id=…`, never a body. */
+function describeKey(table: MovingTable, key: string): string {
+  const parts = key.split('\u0000');
+  const named = KEY_COLUMNS[table]
+    .map((column, index) => `${column}=${parts[index] ?? ''}`)
+    .join(', ');
+  return `${table} ${named}`;
+}
+
+/**
+ * The bundle's rows, one per key — or a refusal naming the first repeated key.
+ *
+ * A repeated key makes a bundle unimportable: `INSERT … ON CONFLICT DO NOTHING`
+ * would silently keep one of the two rows, and a comparison that walked the raw
+ * lines would either keep only the last row in a map or ask about the same key on
+ * two pages and count the one stored row twice — hiding a destination row the
+ * bundle does not name. The check runs over every table before the first
+ * comparison or write, so a duplicate on an EMPTY target is refused just as
+ * loudly as one on a populated archive.
+ */
+function distinctBundleRows(table: MovingTable, rows: readonly unknown[]): readonly unknown[] {
+  const seen = new Set<string>();
+  const distinct: unknown[] = [];
+  for (const row of rows) {
+    const key = rowKey(table, row);
+    if (seen.has(key)) {
+      throw new ImportRefusal(
+        `the bundle's ${table} part repeats ${describeKey(table, key)}, so it cannot be loaded: ` +
+          'one of the two rows would be dropped and the other could hide a row the destination holds. ' +
+          'Write the bundle again from one snapshot, then import it.',
+        'IMPORT_DUPLICATE_KEY'
+      );
+    }
+    seen.add(key);
+    distinct.push(row);
+  }
+  return distinct;
+}
+
+/**
+ * One stored value, read under the import contract, or null when the value is
+ * not one the contract supports.
+ *
+ * The loader binds `values[column] ?? null`, so a column that is absent and a
+ * column that is null are the same value here, and D1's INTEGER 0/1 is the same
+ * value as a bundle's `false`/`true`. Text stays text: a numeric string is not a
+ * number, which is what keeps a stored encoding from passing for a bound one.
+ *
+ * Everything else is NOT coerced. A SQLite BLOB arrives as a `Uint8Array`, and
+ * `String(Uint8Array.from([65, 66]))` is `"65,66"` — the same text a document
+ * whose body literally reads `65,66` holds. Stringifying it would report a
+ * wrong-typed row as the bundle's own, so an unsupported stored (or bundle) type
+ * answers null and the row is a divergence, never a match.
+ */
+function canonicalValue(value: unknown): string | null {
+  if (value === null || value === undefined) return 'null';
+  if (typeof value === 'boolean') return value ? 'int:1' : 'int:0';
+  if (typeof value === 'bigint') return `int:${value.toString()}`;
+  if (typeof value === 'number') {
+    return Number.isInteger(value) ? `int:${String(value)}` : `num:${String(value)}`;
+  }
+  if (typeof value === 'string') return `text:${value}`;
+  return null;
+}
+
+/**
+ * `file_objects.r2_key` is written by stage 30 after a proven upload, so the
+ * destination may hold `files/<content_hash>` where the bundle holds null. That
+ * one transition, for the row's own content hash, is the only difference the
+ * load allows; any other key would name a different object's bytes.
+ */
+function stageManagedR2KeyMatches(
+  bundleRow: Record<string, unknown>,
+  storedRow: Record<string, unknown>
+): boolean {
+  const carried = bundleRow.r2_key ?? null;
+  const held = storedRow.r2_key ?? null;
+  if (carried === held) return true;
+  if (carried !== null) return false;
+  const hash = bundleRow.content_hash;
+  if (typeof hash !== 'string' || !CONTENT_HASH.test(hash)) return false;
+  return held === fileObjectKey(hash);
+}
+
+/** True when the destination row is the bundle row, value for value. */
+function storedRowIsTheBundleRow(
+  table: MovingTable,
+  bundleRow: Record<string, unknown>,
+  storedRow: Record<string, unknown>
+): boolean {
+  for (const column of INSERT_COLUMNS[table]) {
+    if (column === STAGE_MANAGED_COLUMN && table === 'file_objects') {
+      if (!stageManagedR2KeyMatches(bundleRow, storedRow)) return false;
+      continue;
+    }
+    const stored = canonicalValue(storedRow[column]);
+    const carried = canonicalValue(bundleRow[column]);
+    // `null` here means a type this contract cannot encode (a BLOB, an object):
+    // it is never equal to anything, including another unsupported value.
+    if (stored === null || carried === null || stored !== carried) return false;
+  }
+  return true;
+}
+
+/**
+ * Compares one table's destination against the bundle it is meant to hold.
+ *
+ * Only the bundle's own keys are asked about, so the read is bounded by the
+ * bundle — paged under D1's bound-parameter cap — and never by however much the
+ * destination holds. `extra` is what the destination holds beyond those keys.
+ */
+async function compareTable(
+  api: ImportApi,
   databaseId: string,
-  table: MovingTable
-): Promise<Set<string>> {
-  const columns = KEY_COLUMNS[table];
-  const rows = await api.rows<Record<string, unknown>>(
-    databaseId,
-    `SELECT ${columns.join(', ')} FROM ${table}`
-  );
-  return new Set(rows.map((row) => rowKey(table, row)));
+  table: MovingTable,
+  rows: readonly unknown[]
+): Promise<TableComparison> {
+  // Distinct keys only: one page asks about one key once, so a stored row can
+  // never be counted twice and a repeated bundle line is refused, not collapsed.
+  const distinct = distinctBundleRows(table, rows);
+  const total = await countRows(api, databaseId, table);
+  const identical = new Set<string>();
+  if (total === 0 || distinct.length === 0) {
+    return {
+      table,
+      total,
+      missing: distinct.length,
+      diverged: 0,
+      extra: total,
+      example: null,
+      identical,
+    };
+  }
+
+  const keys = KEY_COLUMNS[table];
+  const columns = INSERT_COLUMNS[table];
+  const pageRows = Math.max(1, Math.floor(D1_MAX_BOUND_PARAMS / keys.length));
+  const byKey = new Map<string, Record<string, unknown>>();
+  for (const row of distinct) byKey.set(rowKey(table, row), row as Record<string, unknown>);
+
+  let found = 0;
+  let diverged = 0;
+  let example: string | null = null;
+
+  for (let index = 0; index < distinct.length; index += pageRows) {
+    const page = distinct.slice(index, index + pageRows) as Record<string, unknown>[];
+    const where = page
+      .map(() => `(${keys.map((column) => `${column} = ?`).join(' AND ')})`)
+      .join(' OR ');
+    const params: unknown[] = [];
+    for (const row of page) for (const column of keys) params.push(row[column] ?? null);
+    const stored = await api.rows<Record<string, unknown>>(
+      databaseId,
+      `SELECT ${columns.join(', ')} FROM ${table} WHERE ${where}`,
+      params
+    );
+    for (const row of stored) {
+      const key = rowKey(table, row);
+      const bundleRow = byKey.get(key);
+      if (bundleRow === undefined) continue;
+      found += 1;
+      if (storedRowIsTheBundleRow(table, bundleRow, row)) {
+        identical.add(key);
+      } else {
+        diverged += 1;
+        if (example === null) example = describeKey(table, key);
+      }
+    }
+  }
+
+  return {
+    table,
+    total,
+    missing: byKey.size - found,
+    diverged,
+    extra: Math.max(0, total - found),
+    example,
+    identical,
+  };
 }
 
 /** `count(*)` on one table, through the same bound-parameter client. */
-async function countRows(api: CfApi, databaseId: string, table: string): Promise<number> {
+async function countRows(api: ImportApi, databaseId: string, table: string): Promise<number> {
   const rows = await api.rows<{ n: number }>(databaseId, `SELECT count(*) AS n FROM ${table}`);
   return Number(rows[0]?.n ?? -1);
+}
+
+/**
+ * The refusal a destination earns when it holds a row that is not the bundle's.
+ *
+ * The archive is never repaired here — nothing is deleted, updated or reset — so
+ * the message names the table, the first key that differs and the one command
+ * that starts the destination over. Bodies, tokens and bound SQL never appear.
+ */
+function destinationDiverged(table: MovingTable, comparison: TableComparison): ImportRefusal {
+  const reasons: string[] = [];
+  if (comparison.diverged > 0) {
+    reasons.push(`${formatCount(comparison.diverged)} row(s) are not this bundle's`);
+  }
+  if (comparison.extra > 0) {
+    reasons.push(`${formatCount(comparison.extra)} row(s) this bundle does not carry`);
+  }
+  const example = comparison.example === null ? '' : ` (first: ${comparison.example})`;
+  return new ImportRefusal(
+    `the destination's ${table} table holds ${reasons.join(' and ')}${example}, so this bundle ` +
+      'cannot resume into it and nothing was written. Reset the rehearsal archive with ' +
+      '`holo migrate reset --env <env>`, then import this bundle again.',
+    'IMPORT_DESTINATION_DIVERGED'
+  );
 }
 
 /**
@@ -472,7 +739,10 @@ export function importStageResult(report: ImportReport): StageResult {
 /**
  * Loads one opened bundle into `target`'s D1 and rebuilds the full-text index.
  *
- * @throws ImportRefusal when a row cannot be held; a refused load writes nothing.
+ * The caller must be the only writer to the import-owned values from verification
+ * through the last committed chunk. D1 commits each chunk separately; preflight
+ * is not a lock. In particular, a concurrent edit or import can invalidate a
+ * previously identical row. A preflight refusal writes nothing.
  */
 export async function importBundle(
   bundle: BundleReader,
@@ -488,6 +758,26 @@ export async function importBundle(
   // Before the first send: nothing about this bundle is refusable halfway through.
   assertBundleFits(bundle, maxRowBytes);
 
+  // A repeated bundle key is refused over the whole bundle before the destination
+  // is read, let alone written — the same boundary on an empty target — so no
+  // later comparison ever sees two rows under one key.
+  const bundleRows = {} as Record<MovingTable, readonly unknown[]>;
+  for (const table of IMPORT_TABLE_ORDER) {
+    bundleRows[table] = distinctBundleRows(table, bundle.rows(table));
+  }
+
+  // One comparison of import-owned values, taken before any chunk is sent. It
+  // decides verification, the preflight and the chunk skip, so a same-key
+  // divergent row cannot read as committed at any of the three.
+  const comparisons = {} as Record<MovingTable, TableComparison>;
+  for (const table of IMPORT_TABLE_ORDER) {
+    const comparison = await compareTable(api, target.databaseId, table, bundleRows[table] ?? []);
+    if (comparison.diverged > 0 || comparison.extra > 0) {
+      throw destinationDiverged(table, comparison);
+    }
+    comparisons[table] = comparison;
+  }
+
   const tables: TableImportReport[] = [];
   const rowsByTable = {} as Record<MovingTable, number>;
   const insertedByTable = {} as Record<MovingTable, number>;
@@ -495,16 +785,16 @@ export async function importBundle(
   let sentTotal = 0;
 
   for (const table of IMPORT_TABLE_ORDER) {
-    const rows = bundle.rows(table);
+    const rows = bundleRows[table] ?? [];
+    const comparison = comparisons[table];
     const chunks = planChunks(table, rows, chunkBytes);
-    const present = await destinationKeys(api, target.databaseId, table);
-    const presentBefore = await countRows(api, target.databaseId, table);
+    const presentBefore = comparison.total;
     const startedAt = now();
 
     let skippedChunks = 0;
     let sentChunks = 0;
     for (const chunk of chunks) {
-      if (chunk.every((row) => present.has(rowKey(table, row)))) {
+      if (chunk.every((row) => comparison.identical.has(rowKey(table, row)))) {
         skippedChunks += 1;
         continue;
       }
@@ -576,8 +866,11 @@ export async function importExport(
  * Asks the destination whether this bundle is loaded.
  *
  * Every table's destination count is compared with the bundle manifest's own
- * `rows`, and `passages_fts` is integrity-checked. Nothing here counts what a load
- * sent: a stage is skippable only when the store it writes agrees.
+ * `rows`, and then every bundle row is compared with the destination's stored
+ * values through the same comparison the load's preflight and chunk skip use —
+ * so equal counts over a different body answer "no". `passages_fts` is
+ * integrity-checked as well. Nothing here counts what a load sent: a stage is
+ * skippable only when the store it writes agrees, value for value.
  */
 export async function verifyImported(
   bundle: BundleReader,
@@ -589,8 +882,21 @@ export async function verifyImported(
   for (const table of IMPORT_TABLE_ORDER) {
     const declared = bundle.manifest.parts.find((part) => part.table === table);
     const expected = declared?.rows ?? bundle.count(table);
-    const actual = await countRows(api, target.databaseId, table);
-    tables.push({ table, expected, actual, matches: expected === actual });
+    const comparison = await compareTable(api, target.databaseId, table, bundle.rows(table));
+    tables.push({
+      table,
+      expected,
+      actual: comparison.total,
+      matches:
+        expected === comparison.total &&
+        comparison.missing === 0 &&
+        comparison.diverged === 0 &&
+        comparison.extra === 0,
+      missing: comparison.missing,
+      diverged: comparison.diverged,
+      extra: comparison.extra,
+      example: comparison.example,
+    });
   }
 
   let integrity = 'ok';
@@ -614,10 +920,18 @@ export interface D1ImportStageOptions {
    * and passes it here rather than registering a name it never deployed.
    */
   readonly target?: ImportTarget;
+  /**
+   * The D1 client both halves of the stage use. Omitted in the rehearsal, where the
+   * stage creates one for the target's account; a lane that owns a local D1 passes
+   * the same `batch`/`rows` pair the load itself would use, so `verify` reads the
+   * destination the `run` wrote.
+   */
+  readonly api?: ImportApi;
 }
 
 /**
- * Stage 20 of the rehearsal: the load.
+ * Stage 20 of the rehearsal: the load. Run only with exclusive write access to
+ * import-owned values for the entire verify/run operation (see importBundle).
  *
  * `verify` is what makes a rerun cheap and what the gate reads: it compares the
  * destination with the bundle manifest, so a rerun on a loaded archive prints
@@ -627,14 +941,17 @@ export interface D1ImportStageOptions {
 export function d1ImportStage(options: D1ImportStageOptions = {}): Stage {
   const resolveTarget = (context: StageContext): ImportTarget =>
     options.target ?? archiveTarget(context.env);
+  const apiOptions: VerifyOptions = options.api === undefined ? {} : { api: options.api };
   return {
     name: D1_IMPORT_STAGE_NAME,
     order: D1_IMPORT_STAGE_ORDER,
     async run(context: StageContext): Promise<StageResult> {
-      return importStageResult(await importBundle(context.bundle, resolveTarget(context)));
+      return importStageResult(
+        await importBundle(context.bundle, resolveTarget(context), apiOptions)
+      );
     },
     async verify(context: StageContext): Promise<boolean> {
-      return (await verifyImported(context.bundle, resolveTarget(context))).ok;
+      return (await verifyImported(context.bundle, resolveTarget(context), apiOptions)).ok;
     },
   };
 }
