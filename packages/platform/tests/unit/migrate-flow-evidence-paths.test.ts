@@ -426,11 +426,14 @@ function inspect(file: string, source = readFileSync(file, 'utf8')) {
     else if (ts.isIdentifier(base)) {
       const decl = declaration(base);
       if (decl && ts.isVariableDeclaration(decl) && decl.initializer) {
+        if (ts.isIdentifier(decl.initializer))
+          return storedMember(decl.initializer, field, hops + 1);
         if (ts.isObjectLiteralExpression(decl.initializer)) literal = decl.initializer;
       }
     }
     if (!literal) return undefined;
     for (const prop of [...literal.properties].reverse()) {
+      if (ts.isSpreadAssignment(prop)) return storedMember(prop.expression, field, hops + 1);
       if (ts.isShorthandPropertyAssignment(prop) && prop.name.text === field)
         return address(prop.name, hops + 1);
       if (
@@ -438,8 +441,13 @@ function inspect(file: string, source = readFileSync(file, 'utf8')) {
         !ts.isComputedPropertyName(prop.name) &&
         (ts.isIdentifier(prop.name) || ts.isStringLiteral(prop.name)) &&
         prop.name.text === field
-      )
+      ) {
+        if (ts.isObjectLiteralExpression(prop.initializer)) {
+          const owner = address(base, hops + 1);
+          return { root: owner.root, fields: [...owner.fields, field] };
+        }
         return address(prop.initializer, hops + 1);
+      }
     }
     return undefined;
   }
@@ -670,12 +678,76 @@ function inspect(file: string, source = readFileSync(file, 'utf8')) {
     );
   }
 
+  function argumentShape(
+    expr: ts.Expression | undefined,
+    depth = 0
+  ): 'array' | 'callback' | 'object' | undefined {
+    if (!expr || depth > 16) return undefined;
+    if (ts.isArrayLiteralExpression(expr)) return 'array';
+    if (ts.isObjectLiteralExpression(expr)) return 'object';
+    if (ts.isArrowFunction(expr) || ts.isFunctionExpression(expr)) return 'callback';
+    if (ts.isAsExpression(expr) || ts.isParenthesizedExpression(expr)) {
+      return argumentShape(expr.expression, depth + 1);
+    }
+    if (!ts.isIdentifier(expr)) return undefined;
+    const decl = declaration(expr);
+    if (decl && ts.isFunctionDeclaration(decl)) return 'callback';
+    return decl && ts.isVariableDeclaration(decl) && immutable(decl)
+      ? argumentShape(decl.initializer, depth + 1)
+      : undefined;
+  }
+
+  // Node chooses an overload by launcher and argv shape, not by where a
+  // pinned-looking object happens to appear. Unknown layouts prove nothing.
+  function optionsIndex(call: ts.CallExpression): number | undefined {
+    const member = importedMember(call.expression)?.slice(CP.length + 1);
+    const args = call.arguments;
+    let index: number;
+    if (member === 'exec' || member === 'execSync') index = 1;
+    else if (['spawn', 'spawnSync', 'execFile', 'execFileSync', 'fork'].includes(member ?? '')) {
+      index = argumentShape(args[1]) === 'array' ? 2 : 1;
+    } else return undefined;
+    if (argumentShape(args[index]) !== 'object') return undefined;
+    if (args.length === index + 1) return index;
+    return (member === 'exec' || member === 'execFile') &&
+      args.length === index + 2 &&
+      argumentShape(args[index + 1]) === 'callback'
+      ? index
+      : undefined;
+  }
+
   function optionBorrow(call: ts.CallExpression, index: number) {
     return (
-      (launches.has(call) && index === 2) ||
+      (launches.has(call) && index === optionsIndex(call)) ||
       (index === 1 &&
         target(call)?.name?.text === 'buildFixtureWorld' &&
         target(call)?.getSourceFile().fileName === fixture)
+    );
+  }
+
+  // storedMember resolves a literal's original reference. A later whole-slot
+  // assignment breaks that identity. Refuse subsequent reads through that holder
+  // rather than crediting a write to the replacement to the original env.
+  const envSlotWrites = mutations.flatMap((op) => {
+    if (ts.isCallExpression(op)) return [];
+    const lhs = ts.isDeleteExpression(op) ? op.expression : isUpdate(op) ? op.operand : op.left;
+    if (!ts.isPropertyAccessExpression(lhs) && !ts.isElementAccessExpression(lhs)) return [];
+    const field = ts.isPropertyAccessExpression(lhs)
+      ? lhs.name.text
+      : memberName(lhs.argumentExpression);
+    if (field !== 'env' && field !== undefined) return [];
+    return [{ at: op, owner: address(lhs.expression) }];
+  });
+
+  function replacedEnvSlot(ref: ts.Expression): boolean {
+    const owner = address(ref);
+    return envSlotWrites.some(
+      ({ at, owner: written }) =>
+        at.getSourceFile() === ref.getSourceFile() &&
+        at.end <= ref.pos &&
+        written.root === owner.root &&
+        written.fields.length === owner.fields.length &&
+        written.fields.every((field, i) => field === owner.fields[i])
     );
   }
 
@@ -695,13 +767,18 @@ function inspect(file: string, source = readFileSync(file, 'utf8')) {
     if (ts.isSpreadAssignment(p)) {
       // An environment contains scalar values. Options contain the environment
       // itself: a spread of options still carries that reference.
-      return role === 'env' || consumed(p.parent, 'options', limit, readOnly, seen);
+      return (
+        role === 'env' ||
+        (!replacedEnvSlot(ref) && consumed(p.parent, 'options', limit, readOnly, seen))
+      );
     }
     if (ts.isPropertyAccessExpression(p) || ts.isElementAccessExpression(p)) {
       if (p.expression !== ref) return false;
       const key = ts.isPropertyAccessExpression(p) ? p.name.text : memberName(p.argumentExpression);
       const use = p.parent;
-      if (role === 'options' && key === 'env') return consumed(p, 'env', limit, readOnly, seen);
+      if (role === 'options' && key === 'env') {
+        return !replacedEnvSlot(ref) && consumed(p, 'env', limit, readOnly, seen);
+      }
       if (!key && role === 'options') return false;
       if (
         ts.isDeleteExpression(use) ||
@@ -833,10 +910,10 @@ function inspect(file: string, source = readFileSync(file, 'utf8')) {
     if (ts.isObjectLiteralExpression(expr)) {
       const [key, ...rest] = keys;
       if (key === undefined) return UNKNOWN;
-      // A spread copies the source AT THIS POINT: a write to the source object
-      // after the copy is not in the copy, so the copy's own limit is the spread.
+      // A spread snapshots its own slots. If the selected slot points to an
+      // environment, follow that object's contents until launch, not just the spread.
       const atCopy = (n: ts.Expression, k: string[], snapshot: ts.Node) =>
-        value(n, k, frame, depth + 1, snapshot, snapshot);
+        value(n, k, frame, depth + 1, snapshot, k.length > 1 ? until : snapshot);
       for (const property of [...expr.properties].reverse()) {
         if (ts.isSpreadAssignment(property)) {
           // Resolve the top-level property first: an existing object with a missing
@@ -854,8 +931,10 @@ function inspect(file: string, source = readFileSync(file, 'utf8')) {
           (ts.isIdentifier(property.name) || ts.isStringLiteral(property.name)) &&
           property.name.text === key
         ) {
-          if (ts.isPropertyAssignment(property)) return sub(property.initializer, rest);
-          if (ts.isShorthandPropertyAssignment(property)) return sub(property.name, rest);
+          const memberUse = rest.length ? until : use;
+          if (ts.isPropertyAssignment(property)) return sub(property.initializer, rest, memberUse);
+          if (ts.isShorthandPropertyAssignment(property))
+            return sub(property.name, rest, memberUse);
           return UNKNOWN;
         }
       }
@@ -906,6 +985,7 @@ function inspect(file: string, source = readFileSync(file, 'utf8')) {
     const origin = address(expr);
     const limit =
       until && until.getSourceFile() === expr.getSourceFile() ? until.end : (use ?? expr).end;
+    const slotLimit = keys.length > 1 && use ? use.end : limit;
     const tracked = keys[0];
     if (
       tracked &&
@@ -944,7 +1024,21 @@ function inspect(file: string, source = readFileSync(file, 'utf8')) {
         continue;
       }
       const lhs = ts.isDeleteExpression(op) ? op.expression : isUpdate(op) ? op.operand : op.left;
-      const changed = address(lhs);
+      // Assigning opts.env replaces the slot; it does not mutate the object
+      // previously held there. Only dereference the owner of the written slot.
+      const field = ts.isPropertyAccessExpression(lhs)
+        ? lhs.name.text
+        : ts.isElementAccessExpression(lhs)
+          ? (memberName(lhs.argumentExpression) ?? '*')
+          : undefined;
+      const owner =
+        ts.isPropertyAccessExpression(lhs) || ts.isElementAccessExpression(lhs)
+          ? address(lhs.expression)
+          : undefined;
+      const changed =
+        owner && field !== undefined
+          ? { root: owner.root, fields: [...owner.fields, field] }
+          : address(lhs);
       if (!origin.root || changed.root !== origin.root) continue;
       // A plain `alias = value` rebinds that alias; it changes the tracked
       // value only when the written binding is the one being resolved. Writing
@@ -957,6 +1051,7 @@ function inspect(file: string, source = readFileSync(file, 'utf8')) {
       )
         continue;
       const fields = changed.fields;
+      if (fields.length < 2 && op.pos >= slotLimit) continue;
       const last = fields.length - 1;
       if (
         keys[last] === PG_FAMILY &&
@@ -1117,7 +1212,10 @@ function inspect(file: string, source = readFileSync(file, 'utf8')) {
   }
 
   const cliCalls = calls.filter(
-    (call) => launches.has(call) && !diagnosticPipe(call) && !nonCli(call.arguments[0])
+    (call) =>
+      launches.has(call) &&
+      !diagnosticPipe(call) &&
+      !(optionsIndex(call) !== undefined && nonCli(call.arguments[0]))
   );
   function unpinned(explainCallers = false) {
     const problems: string[] = childProcessProblems().map(
@@ -1127,9 +1225,11 @@ function inspect(file: string, source = readFileSync(file, 'utf8')) {
     for (const call of cliCalls) {
       unresolvedPgCallers.clear();
       const exe = value(call.arguments[0]);
+      const index = optionsIndex(call);
       if (
         (exe !== join(REPO_ROOT, 'bin/holo') && exe !== CANDIDATE_CLI) ||
-        !pinned(call.arguments[2], ['env'], call)
+        index === undefined ||
+        !pinned(call.arguments[index], ['env'], call)
       ) {
         problems.push(`unresolved executable or environment at line ${lineOf(call)}`);
         if (explainCallers) {
@@ -1438,6 +1538,83 @@ spawnSync(HOLO, [], { env });
         `unresolved executable or environment at line ${lineOfMarker(changed, good)}`,
       ]);
     }
+  });
+
+  it.each([
+    'env.HOLO_CLI = "/not-the-candidate";',
+    'const aliasEnv = env; unknown(aliasEnv);',
+    'const aliasEnv = copy.env; aliasEnv.PGHOST = "other";',
+  ])('FIX-RH-04 follows the copied options environment until launch: %s', (change) => {
+    const launch = 'spawnSync(HOLO, [], copy);';
+    const source = `${launchFixture}\nconst opts = { env };\nconst copy = { ...opts };`;
+    expect(inspect(countsFile, `${source}\n${launch}`).unpinned()).toEqual([]);
+    const dirty = `${source}\n${change}\n${launch}`;
+    expect(inspect(countsFile, dirty).unpinned(), 'only the affected launch is refused').toEqual([
+      `unresolved executable or environment at line ${lineOfMarker(dirty, launch)}`,
+    ]);
+  });
+
+  it.each([
+    'cp.exec(HOLO, {}, { env });',
+    'cp.execSync(HOLO, {}, { env });',
+    'cp.spawnSync(HOLO, {}, { env });',
+    'execute(HOLO, {}, { env });',
+  ])('FIX-RH-04 rejects misplaced options: %s', (launch) => {
+    const source = `${launchFixture}\n${launch}`;
+    expect(
+      inspect(countsFile, source).unpinned(),
+      'the misplaced options do not pin the child'
+    ).toEqual([`unresolved executable or environment at line ${lineOfMarker(source, launch)}`]);
+  });
+
+  it.each([
+    'cp.exec(HOLO, { env }, () => {});',
+    'cp.execSync(HOLO, { env });',
+    'cp.spawnSync(HOLO, { env });',
+    'cp.spawn(HOLO, { env });',
+    'execute(HOLO, { env }, () => {});',
+    'cp.execFileSync(HOLO, { env });',
+  ])('FIX-RH-04 accepts the actual options position: %s', (launch) => {
+    expect(inspect(countsFile, `${launchFixture}\n${launch}`).unpinned()).toEqual([]);
+  });
+
+  it('FIX-RH-04 keeps an inline env shared across an aliased options spread', () => {
+    const source = `${launchFixture}
+const original = { env: { HOLO_CLI: CLI } };
+const optionsAlias = original;
+const copy = { ...optionsAlias };
+copy.env.HOLO_CLI = '/other';
+spawnSync(HOLO, [], original);`;
+    expect(inspect(countsFile, source).unpinned()).toEqual([
+      `unresolved executable or environment at line ${lineOfMarker(source, '[], original)')}`,
+    ]);
+  });
+
+  it('FIX-RH-04 does not credit a pin on a replacement env to an older copy', () => {
+    const source = `${launchFixture}
+const first = {};
+const opts = { env: first };
+const copy = { ...opts };
+opts.env = {};
+opts.env.HOLO_CLI = CLI;
+spawnSync(HOLO, [], copy);`;
+    expect(inspect(countsFile, source).unpinned()).toEqual([
+      `unresolved executable or environment at line ${lineOfMarker(source, '[], copy)')}`,
+    ]);
+  });
+
+  it('FIX-RH-04 distinguishes an options slot replacement from editing the borrowed env', () => {
+    const copy = `${launchFixture}
+const opts = { env };
+const copy = { ...opts };
+opts.env = process.env;
+spawnSync(HOLO, [], copy);`;
+    expect(inspect(countsFile, copy).unpinned()).toEqual([]);
+    const scalarCopy = `${launchFixture}
+const copy = { ...env };
+env.HOLO_CLI = '/other';
+spawnSync(HOLO, [], { env: copy });`;
+    expect(inspect(countsFile, scalarCopy).unpinned()).toEqual([]);
   });
 
   it('FIX-RH-04 rejects an environment handed to an unknown mutator before launch', () => {

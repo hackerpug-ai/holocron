@@ -168,8 +168,31 @@ function registerProtectedValues(values: Iterable<string>): void {
 
 function registerCredentialValues(env: NodeJS.ProcessEnv): void {
   for (const [name, value] of Object.entries(env)) {
-    if (value && CREDENTIAL_NAME.test(name)) PROTECTED_VALUES.add(value);
+    if (!value) continue;
+    if (CREDENTIAL_NAME.test(name)) PROTECTED_VALUES.add(value);
+    if (!/^[a-z][a-z\d+.-]*:\/\//i.test(value) || !URL.canParse(value)) continue;
+    const url = new URL(value);
+    // Record both wire and decoded forms. A diagnostic may print just the component.
+    const protect = (component: string) => {
+      registerProtectedValues([component]);
+      try {
+        registerProtectedValues([decodeURIComponent(component)]);
+      } catch {
+        // Malformed escapes still protect their literal bytes.
+      }
+    };
+    protect(url.password);
+    for (const field of [url.search.slice(1), url.hash.slice(1)].join('&').split('&')) {
+      const [key, decoded] = new URLSearchParams(field).entries().next().value ?? [];
+      if (!key || !decoded || !credentialField(key)) continue;
+      protect(field.slice(field.indexOf('=') + 1));
+      registerProtectedValues([decoded]);
+    }
   }
+}
+
+function credentialField(key: string): boolean {
+  return CREDENTIAL_NAME.test(key) || /^(?:apiKey|accessKey|bearer|signature|sig)$/i.test(key);
 }
 
 registerProtectedValues([...ORDINARY_TOKENS, ...FIXTURE_TOKENS]);
@@ -197,30 +220,71 @@ function refuseCapture(stage: string, why: string): never {
   throw new CaptureRefusal(`${stage}: ${why}`);
 }
 
-/** Only an integer in a count position may coincide with a numeric credential. */
-function withoutCounts(text: string): string {
-  try {
-    JSON.parse(text);
-  } catch {
-    // Only the integer immediately after a human row label is a count.
-    return text.replace(
-      /^([ \t]*(?:documents|sources|passages|attachments|file objects|share tokens)[ \t]+)\d+(?=\s|$)/gm,
-      '$1#'
-    );
+type CountContext = 'human' | 'inventory-json' | 'published-json';
+
+function movingRowObjects(document: unknown): Set<object> {
+  if (!document || typeof document !== 'object' || !('will_move' in document)) return new Set();
+  const entries: unknown = document.will_move;
+  if (!Array.isArray(entries)) return new Set();
+  const valid = new Set<object>();
+  const labels = new Set<MovingLabel>();
+  for (const row of entries) {
+    const label = MOVING_LABELS.find((item) => item === row?.label);
+    if (!label || labels.has(label) || !Number.isSafeInteger(row.rows) || row.rows < 0) {
+      return new Set();
+    }
+    labels.add(label);
+    valid.add(row);
   }
-  return text.replace(
-    /("(?:rows|documents|sources|passages|attachments|file objects|share tokens)"\s*:\s*)\d+(?=\s*[,}])/g,
-    '$1#'
-  );
+  return valid;
 }
 
-function unsafeCapture(text: string, allowCountSyntax = true): boolean {
+/** Mask only the scalar count itself. Labels, annotations and other fields stay visible. */
+function withoutCounts(text: string, context: CountContext): string {
+  if (context === 'human') {
+    try {
+      movingCounts(text);
+    } catch {
+      return text;
+    }
+    const lines = text.split('\n');
+    const start = lines.findIndex((line) => line.trim() === 'What will move');
+    const body = section(text, 'What will move');
+    const length = body.split('\n').length;
+    for (let i = start + 1; i <= start + length; i++) {
+      const line = lines[i] ?? '';
+      const label = MOVING_LABELS.find((item) => line.trimStart().startsWith(`${item} `));
+      if (label) lines[i] = line.replace(new RegExp(`^([ \\t]*${label}[ \\t]+)[0-9,]+`), '$1#');
+    }
+    return lines.join('\n');
+  }
+
+  // Only mask a typed slot if we can account for every raw byte of the object.
+  // In particular, parsing alone would silently drop duplicate JSON properties.
+  try {
+    const parsed = JSON.parse(text);
+    const rows = movingRowObjects(context === 'published-json' ? parsed.document : parsed);
+    const compact = text.replace(/"(?:[^"\\]|\\.)*"|\s+/g, (part) =>
+      part.startsWith('"') ? part : ''
+    );
+    if (JSON.stringify(parsed) === compact) {
+      return JSON.stringify(parsed, function (key, value) {
+        return key === 'rows' && rows.has(this) ? null : value;
+      });
+    }
+  } catch {
+    // No verified count positions.
+  }
+  return text;
+}
+
+function unsafeCapture(text: string, context?: CountContext): boolean {
   if (PROTECTED_VALUES.size === 0) return true;
   let unlabelled: string | undefined;
   for (const value of PROTECTED_VALUES) {
     if (!text.includes(value)) continue;
     if (!/^\d+$/.test(value)) return true;
-    unlabelled ??= allowCountSyntax ? withoutCounts(text) : text;
+    unlabelled ??= context ? withoutCounts(text, context) : text;
     if (new RegExp(`(?<!\\d)${value}(?!\\d)`).test(unlabelled)) return true;
   }
   return (
@@ -231,37 +295,37 @@ function unsafeCapture(text: string, allowCountSyntax = true): boolean {
 }
 
 /** Check one complete raw stream in memory, before it is released anywhere. */
-function assertSafeCapture(text: string, stage: string): void {
+function assertSafeCapture(text: string, stage: string, context?: CountContext): void {
   if (PROTECTED_VALUES.size === 0)
     refuseCapture(stage, 'the protected-value set was not collected');
-  if (unsafeCapture(text)) {
+  if (unsafeCapture(text, context)) {
     refuseCapture(stage, 'refused to release a capture that may disclose a protected value');
   }
 }
 
 /** Inspect decoded field/value pairs as well as values hidden behind JSON escapes. */
-function assertSafeDecoded(decoded: unknown, stage: string): void {
+function assertSafeDecoded(decoded: unknown, stage: string, inventory = false): void {
+  const rows = inventory ? movingRowObjects(decoded) : new Set<object>();
+  const counts =
+    decoded && typeof decoded === 'object' && 'counts' in decoded ? decoded.counts : undefined;
   const refuse = () =>
     refuseCapture(stage, 'refused to release a capture that may disclose a protected value');
   function walk(value: unknown): void {
     if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
-      if (unsafeCapture(String(value), false)) refuse();
+      if (unsafeCapture(String(value))) refuse();
     } else if (Array.isArray(value)) {
       for (const entry of value) walk(entry);
     } else if (value !== null && typeof value === 'object') {
       for (const [key, entry] of Object.entries(value)) {
-        if (unsafeCapture(key, false)) refuse();
-        // "share tokens" labels a moving count; it is not a token field.
-        const count =
-          /^(?:rows|documents|sources|passages|attachments|file[ _]objects|share[ _]tokens)$/.test(
-            key
-          );
-        if (count && typeof entry === 'number' && Number.isSafeInteger(entry) && entry >= 0)
-          continue;
-        if (key === 'share_tokens' && typeof entry === 'string' && /^\d+(?:,\d{3})*$/.test(entry))
-          continue;
-        if (CREDENTIAL_NAME.test(key) || /^(?:apiKey|accessKey|bearer|signature|sig)$/i.test(key))
-          refuse();
+        if (unsafeCapture(key)) refuse();
+        if (key === 'rows' && rows.has(value)) continue;
+        // This artifact key names a count. Its value still passes the normal scan.
+        const shareCount =
+          counts === value &&
+          key === 'share_tokens' &&
+          typeof entry === 'string' &&
+          /^\d+(?:,\d{3})*$/.test(entry);
+        if (!shareCount && credentialField(key)) refuse();
         walk(entry);
       }
     }
@@ -289,24 +353,10 @@ type MovingLabel = (typeof MOVING_LABELS)[number];
 
 /** The six labelled lines under `What will move`, trimmed and in order. */
 function movingLines(stdout: string): string[] {
-  const lines = stdout.split('\n');
-  const start = lines.findIndex((line) => line.trim() === 'What will move');
-  if (start < 0) throw new Error('the inventory printed no What will move section');
-  const collected: string[] = [];
-  for (const line of lines.slice(start + 1)) {
-    const trimmed = line.trim();
-    if (
-      trimmed === '' ||
-      trimmed === 'What stays behind on purpose' ||
-      trimmed === 'What is still unknown' ||
-      trimmed === 'Nothing was changed.'
-    ) {
-      if (trimmed === 'What stays behind on purpose' || trimmed === 'What is still unknown') break;
-      continue;
-    }
-    collected.push(trimmed);
+  if (!stdout.split('\n').some((line) => line.trim() === 'What will move')) {
+    throw new Error('the inventory printed no What will move section');
   }
-  return collected;
+  return sectionLines(stdout, 'What will move');
 }
 
 /**
@@ -324,13 +374,13 @@ function movingCounts(stdout: string): Record<MovingLabel, number> {
     if (found.has(label)) throw new Error(`What will move printed '${label}' twice`);
     const match = /^\s+([0-9][0-9,]*)(?=$|[\s—(])/.exec(line.slice(label.length));
     if (match?.[1] === undefined) {
-      throw new Error(`What will move printed no integer immediately after '${label}': ${line}`);
+      throw new Error(`What will move printed no integer immediately after '${label}'`);
     }
     const digits = match[1];
     // Only a plain integer or correctly grouped thousands is a count. Stripping
     // every comma first would accept `1,23` or `12,34` as the number they spell.
     if (!/^\d+$/.test(digits) && !/^\d{1,3}(?:,\d{3})+$/.test(digits)) {
-      throw new Error(`What will move printed a malformed integer for '${label}': ${line}`);
+      throw new Error(`What will move printed a malformed integer for '${label}'`);
     }
     found.set(label, Number(digits.replace(/,/g, '')));
   }
@@ -404,7 +454,8 @@ type MovingReports = Awaited<ReturnType<typeof readMovingReports>>;
 
 function checkHumanCounts(run: CheckedRead, sql: Record<MovingLabel, number>, label: string) {
   const human = movingCounts(run.stdout);
-  for (const key of MOVING_LABELS) expect(human[key], `${label}: human ${key}`).toBe(sql[key]);
+  for (const key of MOVING_LABELS)
+    expect(human[key] === sql[key], `${label}: human ${key}`).toBe(true);
   return human;
 }
 
@@ -414,7 +465,7 @@ async function assertSixMovingCounts(databaseUrl: string, label: string, reports
   const human = checkHumanCounts(reports.human, sql, label);
   const json = jsonMovingCounts(reports.json.document);
   for (const movingLabel of MOVING_LABELS) {
-    expect(json[movingLabel], `${label}: json ${movingLabel}`).toBe(sql[movingLabel]);
+    expect(json[movingLabel] === sql[movingLabel], `${label}: json ${movingLabel}`).toBe(true);
   }
   return { human, json, sql };
 }
@@ -541,12 +592,16 @@ type CheckedRead = { code: number; stdout: string; stderr: string };
  * non-zero exit is reported. The exit report carries the stage and the integer
  * code only, so a child's own words are never forwarded.
  */
-function acceptInventoryRead(run: InventoryRun, stage: string): CheckedRead {
+function acceptInventoryRead(
+  run: InventoryRun,
+  stage: string,
+  format: 'human' | 'inventory-json' = 'human'
+): CheckedRead {
   if (PROTECTED_VALUES.size === 0)
     refuseCapture(stage, 'the protected-value set was not collected');
   // Both streams are inspected before either can be released, even when the
   // first one already carries a protected value.
-  const stdoutUnsafe = unsafeCapture(run.stdout);
+  const stdoutUnsafe = unsafeCapture(run.stdout, run.code === 0 ? format : undefined);
   const stderrUnsafe = unsafeCapture(run.stderr);
   if (stdoutUnsafe) {
     refuseCapture(
@@ -574,7 +629,7 @@ function jsonCapture(run: { stdout: string }, stage: string): unknown {
   }
   // A token can hide behind `\u` escapes in the raw bytes, so the decoded keys
   // and values are checked before the caller reads one of them.
-  assertSafeDecoded(parsed, `${stage} (decoded)`);
+  assertSafeDecoded(parsed, `${stage} (decoded)`, true);
   return parsed;
 }
 
@@ -589,7 +644,7 @@ function acceptInventoryJsonRead(
   run: InventoryRun,
   stage: string
 ): { code: number; document: unknown } {
-  const checked = acceptInventoryRead(run, stage);
+  const checked = acceptInventoryRead(run, stage, 'inventory-json');
   return { code: checked.code, document: jsonCapture(checked, stage) };
 }
 
@@ -602,8 +657,8 @@ function acceptInventoryJsonRead(
  */
 function publishJsonRead(sinkPath: string, read: { code: number; document: unknown }): void {
   const text = `${JSON.stringify({ exit_code: read.code, document: read.document }, null, 2)}\n`;
-  assertSafeDecoded(read.document, 'published json read');
-  assertSafeCapture(text, 'published json read');
+  assertSafeDecoded(read.document, 'published json read', true);
+  assertSafeCapture(text, 'published json read', 'published-json');
   mkdirSync(dirname(sinkPath), { recursive: true });
   writeFileSync(sinkPath, text);
 }
@@ -768,35 +823,30 @@ function sectionLines(stdout: string, heading: string): string[] {
     .filter((line) => line !== '');
 }
 
-/**
- * The labelled counts the inventory printed, exactly as they appeared.
- *
- * Nothing is recomputed here: a label with no matching line is simply absent from
- * the artifact, so the record can never claim a number the operator did not read.
- */
-function printedCounts(stdout: string): Record<string, string> {
-  // Every line under a heading carries the inventory's two-space indent, so trim
-  // first: `^label` then matches the line the operator actually read.
-  const normalized = stdout
-    .split('\n')
-    .map((line) => line.trim())
-    .join('\n');
-  const patterns: readonly (readonly [label: string, pattern: RegExp])[] = [
-    ['documents', /^documents ([\d,]+)$/m],
-    ['sources', /^sources ([\d,]+)/m],
-    ['passages', /^passages ([\d,]+)/m],
-    ['attachments', /^attachments ([\d,]+)/m],
-    ['file_objects', /^file objects ([\d,]+) —/m],
-    ['bytes_found', /bytes found for (\d+ of \d+)/],
-    ['share_tokens', /^share tokens ([\d,]+)/m],
-    ['queue_bookkeeping_gb', /queue bookkeeping ([\d.]+) GB\b/],
-    ['old_search_vectors', /^old search vectors ([\d,]+)/m],
-  ];
-  const counts: Record<string, string> = {};
-  for (const [label, pattern] of patterns) {
-    const found = pattern.exec(normalized)?.[1];
-    if (found !== undefined) counts[label] = found;
-  }
+function bytesFound(stdout: string): string | undefined {
+  return /^file objects [^\n]*?bytes found for (\d+ of \d+)\b/.exec(
+    sectionLines(stdout, 'What will move').find((line) => line.startsWith('file objects ')) ?? ''
+  )?.[1];
+}
+
+/** Use the exact moving counts already compared to SQL and the JSON document. */
+function printedCounts(
+  stdout: string,
+  verified: Record<MovingLabel, number>
+): Record<string, string> {
+  const counts: Record<string, string> = Object.fromEntries(
+    MOVING_LABELS.map((label) => [
+      label.replaceAll(' ', '_'),
+      verified[label].toLocaleString('en-US'),
+    ])
+  );
+  const found = bytesFound(stdout);
+  if (found !== undefined) counts.bytes_found = found;
+  const staying = sectionLines(stdout, 'What stays behind on purpose').join('\n');
+  const queue = /^queue bookkeeping ([\d.]+) GB\b/m.exec(staying)?.[1];
+  const vectors = /^old search vectors ([\d,]+)/m.exec(staying)?.[1];
+  if (queue !== undefined) counts.queue_bookkeeping_gb = queue;
+  if (vectors !== undefined) counts.old_search_vectors = vectors;
   return counts;
 }
 
@@ -1054,14 +1104,14 @@ describe('FLOW-MIGR01-inventory-before-move', () => {
             lines: sectionLines(first.stdout, 'What is still unknown').length,
           },
         ],
-        counts: printedCounts(first.stdout),
+        counts: printedCounts(first.stdout, six.human),
         will_move: sectionLines(first.stdout, 'What will move'),
         stays_behind: sectionLines(first.stdout, 'What stays behind on purpose'),
         still_unknown: sectionLines(first.stdout, 'What is still unknown'),
         promise: trailing.at(-1) ?? '',
         second_run: {
           exit_code: second.code,
-          bytes_found: printedCounts(second.stdout).bytes_found ?? null,
+          bytes_found: bytesFound(second.stdout) ?? null,
           still_unknown: sectionLines(second.stdout, 'What is still unknown'),
         },
       });
@@ -1341,6 +1391,26 @@ describe('FIX-RH-04-LOCAL inventory counts', () => {
     }
   }, 300_000);
 
+  it('FIX-RH-04-LOCAL records only the six SQL-checked moving rows in the artifact', async () => {
+    const reports = await readMovingReports(sourceUrl, blobRoot, 'artifact count control');
+    const decoys = MOVING_LABELS.map((label) => `${label} 98765 — outside the report`);
+    decoys[0] = 'documents 98765';
+    const human = { ...reports.human, stdout: [...decoys, reports.human.stdout].join('\n') };
+    const checked = await assertSixMovingCounts(sourceUrl, 'artifact count control', {
+      human,
+      json: reports.json,
+    });
+    const path = join(localRunDir, 'artifact-count-control.json');
+    writeEvidenceFile(path, { counts: printedCounts(human.stdout, checked.human) });
+    const { counts } = JSON.parse(readFileSync(path, 'utf8')) as { counts: Record<string, string> };
+    expect(
+      MOVING_LABELS.every(
+        (label) => counts[label.replaceAll(' ', '_')] === checked.sql[label].toLocaleString('en-US')
+      ),
+      'the artifact uses the checked rows, not earlier matching text'
+    ).toBe(true);
+  });
+
   it('FIX-RH-04-LOCAL checks six independent moving counts, an explicit zero and the missing-byte control', async () => {
     const checksumBefore = await documentsChecksum(sourceUrl);
 
@@ -1568,6 +1638,65 @@ describe('FIX-RH-04-LOCAL disclosure boundary', () => {
     return { code: 0, stdout: child.stdout, stderr: child.stderr };
   }
 
+  it.each([
+    'password',
+    'query',
+  ] as const)('refuses an unlabelled %s component from a URL in the actual child environment', async (kind) => {
+    const url = new URL('https://reader@localhost.invalid/');
+    const control = kind === 'password' ? 'p:control' : 'q/control';
+    if (kind === 'password') url.password = control;
+    else url.searchParams.set('client_secret', control);
+    const child = await runHolo(['--help'], { ...candidateCliEnv(), FIX_RH04_ENDPOINT: url.href });
+    expect(child.stdout.length + child.stderr.length > 0, 'the real CLI answered').toBe(true);
+    const path = join(scratchRoot, `url-${kind}.json`);
+    for (const component of [control, encodeURIComponent(control)]) {
+      const run = pipeJson(JSON.stringify({ note: component }));
+      const refusal = failureOf(() =>
+        publishJsonRead(path, acceptInventoryJsonRead(run, 'neutral URL'))
+      );
+      expect(refusal.startsWith('neutral URL stdout: refused'), 'unlabelled URL component').toBe(
+        true
+      );
+    }
+    expect(existsSync(path)).toBe(false);
+  });
+
+  it.each([
+    'stderr',
+    'outside the moving section',
+    'unrelated JSON rows',
+  ] as const)('refuses a count-shaped numeric credential in %s', (location) => {
+    const number = '48263';
+    registerCredentialValues({ FIX_RH04_NUMERIC_PASSWORD: number });
+    const countLine = `documents ${number}`;
+    let refusal: string;
+    if (location === 'stderr') {
+      const child = spawnSync(
+        process.execPath,
+        ['-e', 'process.stdin.pipe(process.stderr); process.exitCode = 7'],
+        { input: countLine, encoding: 'utf8' }
+      );
+      expect(child.status === 7 && child.stderr === countLine, 'real stderr control').toBe(true);
+      refusal = failureOf(() =>
+        acceptInventoryRead({ code: 7, stdout: child.stdout, stderr: child.stderr }, 'numeric')
+      );
+    } else if (location === 'outside the moving section') {
+      const lines = MOVING_LABELS.map((label) => `  ${label} 1`);
+      const run = pipeJson(
+        [countLine, 'What will move', ...lines, 'Nothing was changed.'].join('\n')
+      );
+      refusal = failureOf(() => acceptInventoryRead(run, 'numeric'));
+    } else {
+      const run = pipeJson(JSON.stringify({ note: { rows: Number(number) } }));
+      refusal = failureOf(() => acceptInventoryJsonRead(run, 'numeric'));
+    }
+    const stream = location === 'stderr' ? 'stderr' : 'stdout';
+    expect(
+      refusal.startsWith(`numeric ${stream}: refused`),
+      'only real count slots are exempt'
+    ).toBe(true);
+  });
+
   it('rejects a decoded credential field before returning the checked JSON read', () => {
     const path = join(scratchRoot, 'decoded-field.json');
     const raw = pipeJson(escapedJson({ details: [{ client_secret: 'unregistered-opaque' }] }));
@@ -1782,11 +1911,16 @@ describe('FIX-RH-04-LOCAL disclosure boundary', () => {
   it('protects bare and named numeric credentials without refusing typed counts', () => {
     registerCredentialValues({ FIX_RH04_SHORT_PASSWORD: '42' });
     // The same bytes in an ordinary report are a count, not a credential.
-    expect(() =>
-      assertSafeCapture('documents 42 (the seeded source)', 'clean count')
-    ).not.toThrow();
+    const human = [
+      'What will move',
+      ...MOVING_LABELS.map((label) => `  ${label} ${label === 'documents' ? 42 : 1}`),
+      'Nothing was changed.',
+    ].join('\n');
+    expect(() => acceptInventoryRead(pipeJson(human), 'clean count')).not.toThrow();
     const typed = pipeJson(JSON.stringify({ will_move: [{ label: 'documents', rows: 42 }] }));
-    expect(() => acceptInventoryJsonRead(typed, 'clean count')).not.toThrow();
+    const path = join(scratchRoot, 'typed-count.json');
+    publishJsonRead(path, acceptInventoryJsonRead(typed, 'clean count'));
+    expect(JSON.parse(readFileSync(path, 'utf8')).document.will_move[0].rows === 42).toBe(true);
     for (const text of [
       'unlabelled result: 42',
       'arbitrary text: "rows":42,',
@@ -1906,6 +2040,35 @@ describe('FIX-RH-04-LOCAL disclosure boundary', () => {
       counts: { documents: '0' },
     });
     expect(JSON.parse(readFileSync(missingArtifact, 'utf8')).counts.documents).toBe('0');
+  });
+
+  it('refuses a bare URL password in the output of the very child given that URL', async () => {
+    const args = ['--help'];
+    const clean = await runHolo(args);
+    expect(unsafeCapture(clean.stdout) || unsafeCapture(clean.stderr), 'clean reference').toBe(
+      false
+    );
+    const word = ['db:migrate', 'seed:e2e'].find(
+      (item) => clean.stdout.includes(item) || clean.stderr.includes(item)
+    );
+    if (!word) throw new Error('the real CLI did not print a known control word');
+    const url = new URL('https://reader@localhost.invalid/');
+    url.password = word;
+    const additions = [word, url.password].filter((value) => !PROTECTED_VALUES.has(value));
+    try {
+      const child = await runHolo(args, { ...candidateCliEnv(), FIX_RH04_ENDPOINT: url.href });
+      const stream = child.stdout.includes(word) ? 'stdout' : 'stderr';
+      expect(child[stream].includes(word), 'the same CLI emitted the bare component').toBe(true);
+      const message = failureOf(() => acceptInventoryRead(child, 'actual URL'));
+      expect(
+        message ===
+          `actual URL ${stream}: refused to release a capture that may disclose a protected value`
+      ).toBe(true);
+    } finally {
+      // Only these synthetic control words are local to this case. Inherited
+      // values and real fixture credentials remain protected for every child.
+      for (const addition of additions) PROTECTED_VALUES.delete(addition);
+    }
   });
 
   it('refuses the actual pipe of a CLI carrying a short credential override', async () => {
