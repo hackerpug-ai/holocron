@@ -1,0 +1,8 @@
+# Secrets live in Doppler (project holocron, config dev). The archive lane's
+# live e2e files (rdr-001, rdr-003, door018) read HOLO_KEY_MCP, CANARY_TOKEN,
+# CANARY_DOCUMENT_ID and CLOUDFLARE_API_TOKEN from the environment — run them
+# under `doppler run --`. packages/platform, scripts/run-zero-cache.sh and the
+# LaunchAgents are wired separately.
+setup:
+  - project: holocron
+    config: dev
