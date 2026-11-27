@@ -2,7 +2,7 @@
   "schema": "kb-outcome-state/v1",
   "project": "holocron",
   "home_branch": "main",
-  "revision": 2572,
+  "revision": 2573,
   "outcomes": [
     {
       "id": "oc-key-opens-door",
@@ -89386,7 +89386,7 @@
             "work_type": "change-existing"
           },
           "id": "LIBW-001",
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "2a6bbcc95cec54db40b1dbf4d848bf376876a8c1",
           "execution": {
             "ladder": {
@@ -92574,7 +92574,15 @@
             "GREEN \u2014 In packages/web/e2e/oc-library-writer/world.ts, keep the timer and cancellation handlers active until the shared drain finishes. On the zero-exit path, check the latched stopReason after drainage and before resolving. Propagate the first stop reason using the existing redacted diagnostic. Keep spawn and nonzero-exit errors intact. Clear the lease's group only after confirming it is gone, including on cancellation; if drainage cannot confirm that, propagate the cleanup failure and retain the lock and group record. Do not catch a rejection as success in ensureFreshVinextBuild.",
             "Keep the changes relative to the candidate confined to those two files. Retain the Cycle 3\u20136 fixes: cold and restored-source rebuilds, input fingerprints and output validation, lock ownership and recovery, descendant cleanup, and share-credential redaction. Leave the Server/Client split, writer display, search behavior and existing assertions unchanged.",
             "Run the new test against the baseline and then the fix. Run the unchanged c1\u2013c11 checks in their existing order against the real rehearsal cockpit; the unfiltered Chromium run must include the new test. Retain both writer mutation controls: changing the product source must fail its writer assertion rather than fixture setup, and restoring the candidate source must pass."
-          ]
+          ],
+          "completion": {
+            "metadata_sha": "a33d75f940edef3142753fc544a646997ed3ee82",
+            "handoff": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/handoffs/impl-libw-001-e0c88b47/handoff.json",
+              "sha256": "f80ccc760295debd4498a31223f327c8252de78a7e5f49b9ac736b28b3b24a58"
+            },
+            "candidate": "10801ca14b3903ee379058507cf3024977233239"
+          }
         },
         "LIBW-002": {
           "acceptance_criteria": [
@@ -137366,6 +137374,17 @@
       "revision": 2572,
       "changed": [],
       "x-op": "handoff"
+    },
+    {
+      "at": "2026-11-27T00:30:31.605310+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution complete",
+      "revision": 2573,
+      "changed": [
+        "oc-library-writer"
+      ],
+      "x-op": "complete"
     }
   ],
   "x-migrated-standing": {
