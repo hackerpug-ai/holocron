@@ -2,7 +2,7 @@
   "schema": "kb-outcome-state/v1",
   "project": "holocron",
   "home_branch": "main",
-  "revision": 2577,
+  "revision": 2579,
   "outcomes": [
     {
       "id": "oc-key-opens-door",
@@ -84581,7 +84581,7 @@
             "work_type": "test-writing"
           },
           "id": "WRT-003",
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "d9092912d66e39444bfdd6dc1ada12fbf49f7f27",
           "execution": {
             "ladder": {
@@ -88829,6 +88829,14 @@
                 "sha256": "773b37b69b4b960e247f1d51bd298542a6e558a9891115f418e4843542bc6921"
               }
             }
+          },
+          "completion": {
+            "metadata_sha": "8a953589f85eb7058959ba89af22a80b54674ce0",
+            "handoff": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/handoffs/impl-wrt-003-6a552447/handoff.json",
+              "sha256": "568306e6d24e1fb7b5ba6c3a1ddeb6bb9f7346a5aff69fa123b2e091b9a6ae8e"
+            },
+            "candidate": "0bf6b6c212b7836a7443e48d3f465eb90480dfec"
           }
         },
         "LIBW-001": {
@@ -95511,7 +95519,7 @@
             "branch": "outcome/oc-library-writer",
             "worktree": "/Users/justinrich/Projects/holocron/.kb-run-outcome/worktrees/holocron/oc-library-writer/_outcome",
             "forked_from": "4ece78f54556c71892e02f34f27b22a509b42d76",
-            "synced_trunk": "e40f72e3325ac726f5f8899bf936d917313d1503"
+            "synced_trunk": "8a953589f85eb7058959ba89af22a80b54674ce0"
           }
         },
         "publications": [
@@ -137461,6 +137469,28 @@
         "oc-library-writer"
       ],
       "x-op": "complete"
+    },
+    {
+      "at": "2026-11-27T00:31:40.200330+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution complete",
+      "revision": 2578,
+      "changed": [
+        "oc-library-writer"
+      ],
+      "x-op": "complete"
+    },
+    {
+      "at": "2026-11-27T00:32:13.533941+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution outcome-branch",
+      "revision": 2579,
+      "changed": [
+        "oc-library-writer"
+      ],
+      "x-op": "outcome-branch"
     }
   ],
   "x-migrated-standing": {
