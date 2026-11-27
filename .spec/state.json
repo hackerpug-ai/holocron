@@ -2,7 +2,7 @@
   "schema": "kb-outcome-state/v1",
   "project": "holocron",
   "home_branch": "main",
-  "revision": 2575,
+  "revision": 2576,
   "outcomes": [
     {
       "id": "oc-key-opens-door",
@@ -80412,7 +80412,7 @@
             "work_type": "change-existing"
           },
           "x-lane-note": "The test file stays in tests/oc-library-writer/ (the outcome's own folder, which the plan checker requires). It is collected by the archive node-pool lane (packages/archive/vitest.config.ts) once its include holds 'tests/oc-library-writer/**/*.test.ts', 'tests/oc-hive-on-inference1/**/*.test.ts'. WRT-001 OWNS that line and is the only task of oc-library-writer allowed to write packages/archive/vitest.config.ts; WRT-002 (and mcp-planner's WRT-003) depend on WRT-001 for it, so two tasks of one outcome never write the same file in separate worktrees. The run form is `pnpm -C packages/archive exec vitest run <the file> -t \"<the test function>\"`. The old `pnpm vitest run --project workers \u2026` form is retired: no root vitest project is named `workers` (vitest.workspace.ts declares unit, integration, live), and no lane included the folder.",
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "f94d2496e0a4a448b2c3f937fbf713ab17269cbf",
           "execution": {
             "ladder": {
@@ -83308,7 +83308,15 @@
               }
             }
           },
-          "x-regression-scope-note": "Authority: owner-decision-write-scope-two-tests.json, q-libw-existing-test-conflict (2026-11-15) and q-libw-write-scope-two-tests (2026-11-20), routed by route-WRT-001-owner-decision-3.json for F-WRT-001-3. The owner chose \"Authorize both bounded updates now\": both files keep every behavior assertion and only record the documented additive writer allowances. This revision matches the captured implementation at attempt 26, dispatch impl-wrt-001-7be182a5, candidate 02ce824d49d829e29aa21af053d6106c817ccdab. Sprint-two's lists previously fed only top-level equality while filters/facets were deep-compared as captured parents, so allowance-list changes alone cannot permit the nested writer additions. The authorized bounded repair therefore includes partitioning dotted/undotted allowances and consuming only list_documents' filters.writer/facets.writer in the file's existing comparison loops as the deliverable and x-scope specify; canonicalSchema and all other comparison helpers stay unchanged. Sprint-one permits only its documented row-key, nested input-shape and description comparisons with explicit saved-writer assertions. Only the two named MODIFY entries expand write_allowed; no fixture, service-timing or unrelated behavior change is authorized. The entire requirement_contract, acceptance criteria, covers and their verify commands remain unchanged. runtime_commands now carries both required regression verify commands in addition to the original three entries. Both affected regressions require retained BEFORE/AFTER real-service output and passing proof before landing; missing dependencies or a need for broader edits remain blockers, never skipped proofs. The captured implementer delivery reports that evidence; this planning proposal records no newly executed real-service test and grants no landing approval."
+          "x-regression-scope-note": "Authority: owner-decision-write-scope-two-tests.json, q-libw-existing-test-conflict (2026-11-15) and q-libw-write-scope-two-tests (2026-11-20), routed by route-WRT-001-owner-decision-3.json for F-WRT-001-3. The owner chose \"Authorize both bounded updates now\": both files keep every behavior assertion and only record the documented additive writer allowances. This revision matches the captured implementation at attempt 26, dispatch impl-wrt-001-7be182a5, candidate 02ce824d49d829e29aa21af053d6106c817ccdab. Sprint-two's lists previously fed only top-level equality while filters/facets were deep-compared as captured parents, so allowance-list changes alone cannot permit the nested writer additions. The authorized bounded repair therefore includes partitioning dotted/undotted allowances and consuming only list_documents' filters.writer/facets.writer in the file's existing comparison loops as the deliverable and x-scope specify; canonicalSchema and all other comparison helpers stay unchanged. Sprint-one permits only its documented row-key, nested input-shape and description comparisons with explicit saved-writer assertions. Only the two named MODIFY entries expand write_allowed; no fixture, service-timing or unrelated behavior change is authorized. The entire requirement_contract, acceptance criteria, covers and their verify commands remain unchanged. runtime_commands now carries both required regression verify commands in addition to the original three entries. Both affected regressions require retained BEFORE/AFTER real-service output and passing proof before landing; missing dependencies or a need for broader edits remain blockers, never skipped proofs. The captured implementer delivery reports that evidence; this planning proposal records no newly executed real-service test and grants no landing approval.",
+          "completion": {
+            "metadata_sha": "39c48c6ccd767ac5f2c0e7dbdf2dbf42eb97606c",
+            "handoff": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/handoffs/impl-wrt-001-b2d9b5f7/handoff.json",
+              "sha256": "e51748f54318696e9458c8d222d7371c1a8c94221b13aef6d51fc6b1878002f8"
+            },
+            "candidate": "02ce824d49d829e29aa21af053d6106c817ccdab"
+          }
         },
         "WRT-002": {
           "acceptance_criteria": [
@@ -137419,6 +137427,17 @@
       "kind": "status",
       "reason": "Execution complete",
       "revision": 2575,
+      "changed": [
+        "oc-library-writer"
+      ],
+      "x-op": "complete"
+    },
+    {
+      "at": "2026-11-27T00:31:18.400159+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution complete",
+      "revision": 2576,
       "changed": [
         "oc-library-writer"
       ],
