@@ -2,7 +2,7 @@
   "schema": "kb-outcome-state/v1",
   "project": "holocron",
   "home_branch": "main",
-  "revision": 2581,
+  "revision": 2582,
   "outcomes": [
     {
       "id": "oc-key-opens-door",
@@ -1697,7 +1697,7 @@
             }
           ],
           "repo": "holocron",
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "b8e756871b860f63ae4e8e214b7059b6c46b09b4",
           "execution": {
             "ladder": {
@@ -2877,6 +2877,14 @@
                 "sha256": "fcbc26937e3a2b9fbf8fe4085e0f3b55895692145e368a227597ea37f1248d95"
               }
             }
+          },
+          "completion": {
+            "metadata_sha": "63cdc05ea7736576dcfa589cb36b73842799181d",
+            "handoff": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-hive-1114/handoffs/impl-ops-001-b025a4fa/handoff.json",
+              "sha256": "da4a4cb2c40f2b0b43d33efc830a990d00c8de052ecfb073b49bce6c8fd89696"
+            },
+            "candidate": "6a89537c1e87843f5feeda662a741563588a8de6"
           }
         },
         "HIVH-005": {
@@ -137519,6 +137527,17 @@
       "revision": 2581,
       "changed": [],
       "x-op": "reserve"
+    },
+    {
+      "at": "2026-11-27T00:36:08.374311+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution complete",
+      "revision": 2582,
+      "changed": [
+        "oc-hive-on-inference1"
+      ],
+      "x-op": "complete"
     }
   ],
   "x-migrated-standing": {
