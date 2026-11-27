@@ -2,7 +2,7 @@
   "schema": "kb-outcome-state/v1",
   "project": "holocron",
   "home_branch": "main",
-  "revision": 2579,
+  "revision": 2581,
   "outcomes": [
     {
       "id": "oc-key-opens-door",
@@ -21388,7 +21388,7 @@
             "taxonomy_version": 1,
             "work_type": "change-existing"
           },
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "69e3b489320852e70d7cd1a8419adb6def170956",
           "execution": {
             "ladder": {
@@ -25359,6 +25359,14 @@
                 "sha256": "4f46fb7a4d871e0f4646d79cca7bcf6329ee628f927519245169649c4e47f3f6"
               }
             }
+          },
+          "completion": {
+            "metadata_sha": "b32821cfe783fb36deb931bee19a55e1b14c3d0a",
+            "handoff": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-hive-1114/handoffs/impl-hivh-004-38e59998/handoff.json",
+              "sha256": "63055478307232ac020b47af58ddf5deeb3ec0df568a972b63e962d8ba9a37ed"
+            },
+            "candidate": "d7f0ea14405365b0cc61b61e36d5a07f268e9838"
           }
         },
         "HIVH-006": {
@@ -137491,6 +137499,26 @@
         "oc-library-writer"
       ],
       "x-op": "outcome-branch"
+    },
+    {
+      "at": "2026-11-27T00:35:25.735233+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution complete",
+      "revision": 2580,
+      "changed": [
+        "oc-hive-on-inference1"
+      ],
+      "x-op": "complete"
+    },
+    {
+      "at": "2026-11-27T00:35:48.872036+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution reserve",
+      "revision": 2581,
+      "changed": [],
+      "x-op": "reserve"
     }
   ],
   "x-migrated-standing": {
@@ -374275,6 +374303,61 @@
               "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/lifecycle/rev-wrt-003-38ba7e0d/end.json",
               "sha256": "fd13d3f2717f7c2c757ae2ace349bf60667acb056eeb8de389c24eeb2a3db1c7"
             }
+          },
+          "plan-f27b4850": {
+            "phase": "reserved",
+            "dispatch": {
+              "agent": "cloudflare-workers-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-f27b4850",
+              "kind": "proposal",
+              "outcome_id": "oc-library-writer",
+              "parent": "t9k0",
+              "role": "planner",
+              "run_id": "exec-oc-library-writer-1116",
+              "task_id": null,
+              "route": {
+                "effort": "xhigh",
+                "harness": "claude",
+                "model": "claude-opus-5-5",
+                "provider": "anthropic"
+              },
+              "worktree": "/Users/justinrich/Projects/holocron/.kb-run-outcome/worktrees/holocron/oc-library-writer/_outcome",
+              "attempt_notes": [],
+              "purpose": "clean-code-safety-net",
+              "manifest": {
+                "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/dispatch/plan-f27b4850/manifest.json",
+                "sha256": "62baf41bc1bb0a570b02f5ce83c5542d20c76a0ff4a33960c53a15fba68867a7"
+              }
+            },
+            "route": {
+              "ok": true,
+              "harness": "claude",
+              "provider": "anthropic",
+              "model": "claude-opus-5-5",
+              "effort": "xhigh",
+              "agent": "cloudflare-workers-planner",
+              "source": "kb-config",
+              "role_guessed": false,
+              "index": 0,
+              "kind": "claude",
+              "agent_args": [],
+              "system_prompt": {
+                "agent": "cloudflare-workers-planner"
+              },
+              "knowledge_graph": "/Users/justinrich/Projects/brain/.rosetta/docs/cloudflare-workers/fact-graph.json",
+              "knowledge_graphs": [
+                "/Users/justinrich/Projects/brain/.rosetta/docs/cloudflare-workers/fact-graph.json"
+              ],
+              "family": "anthropic",
+              "role": "planner",
+              "route_source": "global",
+              "base_index": 0,
+              "task_effort": 0,
+              "config_sha256": "19a8493b4d18d7f7054ccf9286fd0242315a0a1fa29be455c3f9c8069c9b7dff"
+            },
+            "exclusive_resources": [],
+            "reserved_at": "2026-11-27T00:35:48.871907Z"
           }
         },
         "availability": null,
