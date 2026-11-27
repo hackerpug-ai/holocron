@@ -2,7 +2,7 @@
   "schema": "kb-outcome-state/v1",
   "project": "holocron",
   "home_branch": "main",
-  "revision": 2571,
+  "revision": 2572,
   "outcomes": [
     {
       "id": "oc-key-opens-door",
@@ -137357,6 +137357,15 @@
       "revision": 2571,
       "changed": [],
       "x-op": "handoff"
+    },
+    {
+      "at": "2026-11-27T00:30:17.438678+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution handoff",
+      "revision": 2572,
+      "changed": [],
+      "x-op": "handoff"
     }
   ],
   "x-migrated-standing": {
@@ -142678,7 +142687,7 @@
         "planning": true
       },
       "exec-oc-hive-1114": {
-        "owner": "t70m",
+        "owner": "t9jz",
         "jobs": {
           "hi7564bba79e067602": {
             "phase": "ended",
@@ -305544,6 +305553,11 @@
             "at": "2026-11-22T07:26:17.008983Z",
             "from": "t5rm",
             "to": "t70m"
+          },
+          {
+            "at": "2026-11-27T00:30:17.438492Z",
+            "from": "t70m",
+            "to": "t9jz"
           }
         ]
       },
