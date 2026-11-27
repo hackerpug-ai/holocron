@@ -995,6 +995,8 @@ function inspect(file: string, source = readFileSync(file, 'utf8')) {
         'HOLO_PRIMARY_ROOT',
         'HOLO_REPO_ROOT',
         'HOLO_MIGRATIONS_DIR',
+        // `bin/holo` runs `"${BUN_BIN:-bun}"`; an inherited value is an alternate launcher.
+        'BUN_BIN',
         PG_FAMILY,
       ].includes(tracked) &&
       (!origin.root ||
@@ -1139,7 +1141,9 @@ function inspect(file: string, source = readFileSync(file, 'utf8')) {
     const absent = (key: string) => value(expr, [...prefix, key], empty, 0, expr, until) === ABSENT;
     return (
       value(expr, [...prefix, 'HOLO_CLI'], empty, 0, expr, until) === CANDIDATE_CLI &&
-      ['HOLO_PRIMARY_ROOT', 'HOLO_REPO_ROOT', 'HOLO_MIGRATIONS_DIR'].every(absent) &&
+      // The wrapper's interpreter override must be removed too: `bin/holo` would
+      // otherwise run `$BUN_BIN` instead of this checkout's Bun.
+      ['HOLO_PRIMARY_ROOT', 'HOLO_REPO_ROOT', 'HOLO_MIGRATIONS_DIR', 'BUN_BIN'].every(absent) &&
       absent(PG_FAMILY)
     );
   }
@@ -1675,6 +1679,7 @@ function candidateCliEnv() {
   delete env.HOLO_PRIMARY_ROOT;
   delete env.HOLO_REPO_ROOT;
   delete env.HOLO_MIGRATIONS_DIR;
+  delete env.BUN_BIN;
   ${body}
   return env;
 }
@@ -1709,6 +1714,7 @@ function candidateCliEnv(overrides = {}) {
   delete env.HOLO_PRIMARY_ROOT;
   delete env.HOLO_REPO_ROOT;
   delete env.HOLO_MIGRATIONS_DIR;
+  delete env.BUN_BIN;
   ${body}
   env.HOLO_CLI = CLI;
   return env;
@@ -1746,6 +1752,35 @@ spawnSync(HOLO, [], { env });
     expect(inspect(countsFile, literal).unpinned()).toEqual([]);
   });
 
+  it('FIX-RH-04 requires a governed launch to scrub an inherited BUN_BIN', () => {
+    const fixture = (scrub: string) => `
+import { spawnSync } from 'node:child_process';
+const HOLO = join(import.meta.dirname, '../../../../..', 'bin/holo');
+const CLI = join(import.meta.dirname, '../../../../..', 'packages/platform/src/cli/holo.ts');
+function candidateCliEnv(overrides = {}) {
+  const env = { ...process.env, ...overrides };
+  delete env.HOLO_PRIMARY_ROOT;
+  delete env.HOLO_REPO_ROOT;
+  delete env.HOLO_MIGRATIONS_DIR;
+  ${scrub}
+  for (const name of Object.keys(env)) { if (/^PG[A-Z]/.test(name)) delete env[name]; }
+  env.HOLO_CLI = CLI;
+  return env;
+}
+function launch(env = candidateCliEnv()) { spawnSync(HOLO, [], { env }); }
+launch();
+`;
+    const launchLine = (source: string) => lineOfMarker(source, 'spawnSync(HOLO, [], { env });');
+    // The candidate shape: the wrapper's interpreter override is removed, so
+    // `bin/holo` runs this checkout's Bun.
+    expect(inspect(countsFile, fixture('delete env.BUN_BIN;')).unpinned()).toEqual([]);
+    // The same launch with the same pin, only the interpreter scrub omitted.
+    const inherited = fixture('');
+    expect(inspect(countsFile, inherited).unpinned()).toEqual([
+      `unresolved executable or environment at line ${launchLine(inherited)}`,
+    ]);
+  });
+
   // Parse these examples; never execute a child with the deliberately invalid PGHOST.
   const refusalLaunch = "runHolo(['seed:e2e', '--share-links-fixture', '--json'], pgEnv, 30_000)";
   const assertedRefusal = `expectRefused('an inherited libpq target', ${refusalLaunch}, 'a libpq variable is also set');`;
@@ -1760,6 +1795,7 @@ function fixtureTargetEnv(overrides) {
   delete env.HOLO_PRIMARY_ROOT;
   delete env.HOLO_REPO_ROOT;
   delete env.HOLO_MIGRATIONS_DIR;
+  delete env.BUN_BIN;
   for (const name of Object.keys(env)) { if (/^PG[A-Z]/.test(name)) delete env[name]; }
   return env;
 }

@@ -35,6 +35,7 @@
 import { spawnSync } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import {
+  chmodSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -53,6 +54,7 @@ import { createLocalArchive } from '../../../../archive/tests/harness/door-harne
 import { type D1Row, d1Rows } from '../../../../archive/tests/harness/holo-cli.ts';
 import { createSql, type Sql } from '../../../src/db/client.ts';
 import type { CountSides } from '../../../src/migrate/counts.ts';
+import { PRODUCTION_REFUSAL } from '../../../src/migrate/destination.ts';
 import type { CfApi, D1Statement } from '../../../src/migrate/load/cf-api.ts';
 import { type ImportTarget, importExport } from '../../../src/migrate/load/d1-import.ts';
 import { type LocalCluster, pgTool, startCluster } from '../../../src/migrate/local-cluster.ts';
@@ -131,6 +133,9 @@ function candidateCliEnv(overrides: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv {
   // Candidate-only replay: an inherited migration directory would run another
   // tree's schema under this checkout's CLI.
   delete env.HOLO_MIGRATIONS_DIR;
+  // `bin/holo` runs `"${BUN_BIN:-bun}"`. An inherited interpreter override would
+  // run a different launcher, so drop it and let the wrapper use this machine's Bun.
+  delete env.BUN_BIN;
   for (const name of Object.keys(env)) {
     if (/^PG[A-Z]/.test(name)) delete env[name];
   }
@@ -735,6 +740,28 @@ it('SHR-001-CARRY reports a failed ordinary seed without its output', () => {
     if (error instanceof Error) message = error.message;
   }
   expect(message === 'default seed:e2e exited 7', 'only the stage and exit may escape').toBe(true);
+});
+
+it('SHR-001-CARRY never runs an inherited BUN_BIN interpreter', () => {
+  const root = mkdtempSync(join(tmpdir(), 'shr001-bun-bin-'));
+  try {
+    const marker = join(root, 'invoked');
+    const poison = join(root, 'bun');
+    // If the wrapper picked this up, it would "succeed" without running the CLI.
+    writeFileSync(poison, `#!/bin/sh\n: > "${marker}"\nexit 0\n`);
+    chmodSync(poison, 0o755);
+    const env = candidateCliEnv({ BUN_BIN: poison });
+    expect(
+      env.BUN_BIN,
+      'the candidate environment scrubs the interpreter override'
+    ).toBeUndefined();
+    const refusal = runHolo(['migrate', 'parity'], env);
+    expect(refusal.status, 'the candidate CLI refused before the network').toBe(2);
+    expect(`${refusal.stdout}${refusal.stderr}`.includes(PRODUCTION_REFUSAL)).toBe(true);
+    expect(existsSync(marker), 'the alternate launcher was never invoked').toBe(false);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
 
 describe('SHR-001', () => {

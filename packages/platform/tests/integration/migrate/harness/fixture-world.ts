@@ -76,6 +76,9 @@ export function fixtureWorldChildEnv(options: {
   // The migration directory is part of the candidate: an inherited override
   // could replay another tree's schema under this checkout's CLI.
   delete env.HOLO_MIGRATIONS_DIR;
+  // `bin/holo` runs `"${BUN_BIN:-bun}"`. An inherited interpreter override would
+  // run a different launcher, so drop it and let the wrapper use this machine's Bun.
+  delete env.BUN_BIN;
   deleteInheritedPgTargets(env);
   env.HOLO_CLI = HOLO_TS;
   // The two seed children below are the only processes that get this, and

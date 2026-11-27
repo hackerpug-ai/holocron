@@ -45,7 +45,15 @@
  *     -t "FLOW-MIGR01-counts-side-by-side"
  */
 import { execFile, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -312,6 +320,9 @@ function candidateCliEnv(overrides: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv {
   // Candidate-only replay: an inherited migration directory would run another
   // tree's schema under this checkout's CLI.
   delete env.HOLO_MIGRATIONS_DIR;
+  // `bin/holo` runs `"${BUN_BIN:-bun}"`. An inherited interpreter override would
+  // run a different launcher, so drop it and let the wrapper use this machine's Bun.
+  delete env.BUN_BIN;
   for (const name of Object.keys(env)) {
     if (/^PG[A-Z]/.test(name)) delete env[name];
   }
@@ -1408,21 +1419,33 @@ describe('FIX-RH-04 local CLI pinning', () => {
       );
       expect(existsSync(HOLO_TS), `the candidate CLI is missing at ${HOLO_TS}`).toBe(true);
 
+      // A poisoned interpreter: `bin/holo` runs `"${BUN_BIN:-bun}"`. If the
+      // inherited override survived, this script would run instead of the
+      // candidate CLI and leave its marker while "succeeding" with no output.
+      const poisonDir = mkdtempSync(join(tmpdir(), 'fix-rh-04-bun-bin-'));
+      const poisonMarker = join(poisonDir, 'invoked');
+      const poisonBun = join(poisonDir, 'bun');
+      writeFileSync(poisonBun, `#!/bin/sh\n: > "${poisonMarker}"\nexit 0\n`);
+      chmodSync(poisonBun, 0o755);
+
       const pinned = candidateCliEnv({
         HOLO_CLI: '/nonexistent/other/packages/platform/src/cli/holo.ts',
         HOLO_PRIMARY_ROOT: '/nonexistent/primary',
         HOLO_REPO_ROOT: '/nonexistent/repo',
         PGDATABASE: 'holocron',
+        BUN_BIN: poisonBun,
       });
       expect(pinned.HOLO_CLI).toBe(HOLO_TS);
       expect(pinned.HOLO_PRIMARY_ROOT).toBeUndefined();
       expect(pinned.HOLO_REPO_ROOT).toBeUndefined();
       expect(pinned.PGDATABASE).toBeUndefined();
+      expect(pinned.BUN_BIN, 'the interpreter override is scrubbed').toBeUndefined();
 
       const refusal = await runHolo(['migrate', 'parity'], pinned, CLI_TIMEOUT_MS);
       expect(refusal.status, `a pre-network refusal exits 2, not 127`).toBe(2);
       expect(refusal.stderr.includes(PRODUCTION_REFUSAL)).toBe(true);
       expect(`${refusal.stdout}${refusal.stderr}`.includes('platform CLI not found')).toBe(false);
+      expect(existsSync(poisonMarker), 'the poisoned interpreter was never invoked').toBe(false);
 
       // ── the INDIRECT fixture-world launch path pins the same checkout ─────
       // poison the parent itself, then build the env `buildFixtureWorld` gives
@@ -1436,6 +1459,7 @@ describe('FIX-RH-04 local CLI pinning', () => {
         HOLO_REPO_ROOT: '/nonexistent/parent-repo',
         HOLO_MIGRATIONS_DIR: '/nonexistent/parent-migrations',
         PGDATABASE: 'holocron',
+        BUN_BIN: poisonBun,
       };
       const fixtureEnv = (() => {
         try {
@@ -1462,6 +1486,10 @@ describe('FIX-RH-04 local CLI pinning', () => {
         'the fixture builder drops the migration override'
       ).toBeUndefined();
       expect(fixtureEnv.PGDATABASE).toBeUndefined();
+      expect(
+        fixtureEnv.BUN_BIN,
+        'the fixture builder scrubs the interpreter override'
+      ).toBeUndefined();
       const indirect = spawnSync(HOLO, ['migrate', 'parity'], {
         cwd: REPO_ROOT,
         env: fixtureEnv,
@@ -1472,6 +1500,8 @@ describe('FIX-RH-04 local CLI pinning', () => {
       expect(indirect.status, 'the indirect launch refused before the network').toBe(2);
       expect(indirectText.includes(PRODUCTION_REFUSAL)).toBe(true);
       expect(indirectText.includes('platform CLI not found')).toBe(false);
+      expect(existsSync(poisonMarker), 'the poisoned interpreter was never invoked').toBe(false);
+      rmSync(poisonDir, { recursive: true, force: true });
     },
     CLI_TIMEOUT_MS + 30_000
   );

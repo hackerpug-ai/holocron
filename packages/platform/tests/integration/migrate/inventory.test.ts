@@ -47,6 +47,7 @@
 import { execFile, spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import {
+  chmodSync,
   copyFileSync,
   existsSync,
   mkdirSync,
@@ -68,6 +69,7 @@ import {
   SHARE_LINKS_FIXTURE_DOCUMENTS,
 } from '../../../src/db/seed-e2e.ts';
 import { writeDocumentCorpus } from '../../../src/etl/corpus-write.ts';
+import { PRODUCTION_REFUSAL } from '../../../src/migrate/destination.ts';
 import { type LocalCluster, startCluster } from '../../../src/migrate/local-cluster.ts';
 import { openSource } from '../../../src/migrate/source.ts';
 import { requirePlatformIt } from '../helpers/require-platform-it.ts';
@@ -131,6 +133,9 @@ function candidateCliEnv(overrides: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv {
   // Candidate-only replay: an inherited migration directory would run another
   // tree's schema under this checkout's CLI.
   delete env.HOLO_MIGRATIONS_DIR;
+  // `bin/holo` runs `"${BUN_BIN:-bun}"`. An inherited interpreter override would
+  // run a different launcher, so drop it and let the wrapper use this machine's Bun.
+  delete env.BUN_BIN;
   for (const name of Object.keys(env)) {
     if (/^PG[A-Z]/.test(name)) delete env[name];
   }
@@ -1717,6 +1722,25 @@ describe('FIX-RH-04-LOCAL disclosure boundary', () => {
       true
     );
     expect(existsSync(path)).toBe(false);
+  });
+
+  it('never runs an inherited BUN_BIN interpreter', async () => {
+    const dir = mkdtempSync(join(scratchRoot, 'bun-bin-'));
+    const marker = join(dir, 'invoked');
+    const poison = join(dir, 'bun');
+    // A wrapper that honoured the inherited override would run this script,
+    // which "succeeds" without ever reaching the candidate CLI.
+    writeFileSync(poison, `#!/bin/sh\n: > "${marker}"\nexit 0\n`);
+    chmodSync(poison, 0o755);
+    const env = candidateCliEnv({ BUN_BIN: poison });
+    expect(
+      env.BUN_BIN,
+      'the candidate environment scrubs the interpreter override'
+    ).toBeUndefined();
+    const refusal = await runHolo(['migrate', 'parity'], env);
+    expect(refusal.code, 'the candidate CLI refused before the network').toBe(2);
+    expect(`${refusal.stdout}${refusal.stderr}`.includes(PRODUCTION_REFUSAL)).toBe(true);
+    expect(existsSync(marker), 'the alternate launcher was never invoked').toBe(false);
   });
 
   it('reports a failed ordinary seed without its output', () => {
