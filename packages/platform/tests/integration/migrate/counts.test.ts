@@ -45,9 +45,17 @@
  *     -t "FLOW-MIGR01-counts-side-by-side"
  */
 import { execFile, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -55,10 +63,17 @@ import {
   SEARCH_CORPUS_DOCUMENTS,
   SEARCH_CORPUS_PUBLIC_NS,
 } from '../../../src/db/fixtures/search-corpus.ts';
+import { PRODUCTION_REFUSAL } from '../../../src/migrate/destination.ts';
 import { refreshStoredToken, storedWranglerToken } from '../../../src/migrate/load/cf-api.ts';
 import { openSource } from '../../../src/migrate/source.ts';
 import { requirePlatformIt } from '../helpers/require-platform-it.ts';
-import { buildFixtureWorld, type FixtureWorld } from './harness/fixture-world.ts';
+import {
+  buildFixtureWorld,
+  type FixtureWorld,
+  fixtureWorldChildEnv,
+  requireSetupSuccess,
+  SetupFailure,
+} from './harness/fixture-world.ts';
 
 requirePlatformIt('MOVE-006 FLOW-MIGR01-counts-side-by-side + FLOW-MIGR01-mismatch-holds');
 
@@ -68,8 +83,18 @@ const execFileAsync = promisify(execFile);
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(HERE, '../../../../..');
 
+/**
+ * FIX-RH-04B — the outcome's evidence root, and the candidate CLI entrypoint.
+ *
+ * Both are derived from this file, never from the working directory or an
+ * inherited override, and the CLI is pinned in every child environment below so
+ * an inherited `HOLO_CLI` cannot run a different checkout's CLI.
+ */
+const EVIDENCE_ROOT = join(REPO_ROOT, '.tmp', 'oc-move-known-worked', 'e2e-evidence');
+const HOLO_TS = join(REPO_ROOT, 'packages/platform/src/cli/holo.ts');
+
 /** The operator CLI, run exactly as the operator runs it. */
-const HOLO = join(REPO_ROOT, 'bin', 'holo');
+const HOLO = join(REPO_ROOT, 'bin/holo');
 
 /** The pinned wrangler the workspace installs — the same one the product uses. */
 const WRANGLER = join(REPO_ROOT, 'node_modules', '.bin', 'wrangler');
@@ -274,13 +299,45 @@ function rehearsalStack(): Stack {
 /** One `bin/holo` call as the operator makes it: argv, env, exit code, both streams. */
 type HoloRun = {
   readonly status: number;
+  readonly signal?: string;
   readonly stdout: string;
   readonly stderr: string;
 };
 
+/**
+ * The only environment any `bin/holo` child gets.
+ *
+ * `HOLO_CLI` is assigned AFTER the inherited values are spread, so a stale
+ * `HOLO_CLI` cannot run another checkout's CLI through this one's wrapper.
+ * `HOLO_PRIMARY_ROOT` and `HOLO_REPO_ROOT` are removed so the wrapper cannot be
+ * sent looking for a primary checkout, and the libpq target variables are
+ * removed so a URL this flow passes is the target Postgres really opens.
+ */
+function candidateCliEnv(overrides: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv {
+  const env: NodeJS.ProcessEnv = { ...process.env, ...overrides };
+  delete env.HOLO_PRIMARY_ROOT;
+  delete env.HOLO_REPO_ROOT;
+  // Candidate-only replay: an inherited migration directory would run another
+  // tree's schema under this checkout's CLI.
+  delete env.HOLO_MIGRATIONS_DIR;
+  // `bin/holo` runs `"${BUN_BIN:-bun}"`. An inherited interpreter override would
+  // run a different launcher, so drop it and let the wrapper use this machine's Bun.
+  delete env.BUN_BIN;
+  for (const name of Object.keys(env)) {
+    if (/^PG[A-Z]/.test(name)) delete env[name];
+  }
+  env.HOLO_CLI = HOLO_TS;
+  return env;
+}
+
+/** The one place a flow's registered evidence path is computed. */
+function evidenceArtifact(flow: string): string {
+  return join(EVIDENCE_ROOT, `${flow}.json`);
+}
+
 async function runHolo(
   args: readonly string[],
-  env: NodeJS.ProcessEnv,
+  env: NodeJS.ProcessEnv = candidateCliEnv(),
   timeoutMs: number = CLI_TIMEOUT_MS
 ): Promise<HoloRun> {
   let childEnv = env;
@@ -307,18 +364,74 @@ async function runHolo(
     });
     return { status: 0, stdout: result.stdout, stderr: result.stderr };
   } catch (error) {
-    const failure = error as { code?: unknown; stdout?: string; stderr?: string };
-    const status = typeof failure.code === 'number' ? failure.code : 70;
-    return { status, stdout: failure.stdout ?? '', stderr: failure.stderr ?? '' };
+    const failure = error as { code?: unknown; signal?: string; stdout?: string; stderr?: string };
+    const status = typeof failure.code === 'number' ? failure.code : -1;
+    return {
+      status,
+      signal: failure.signal,
+      stdout: failure.stdout ?? '',
+      stderr: failure.stderr ?? '',
+    };
   }
+}
+
+/** Read every protected token from the isolated source, before running parity even once. */
+async function paritySecrets(sourceUrl: string, key: string): Promise<string[]> {
+  const reader = await openSource(sourceUrl);
+  try {
+    const rows = await reader.query<{ share_token: string }>(
+      'select share_token from public.documents where share_token is not null'
+    );
+    if (!key || !rows.length || rows.some((row) => !row.share_token)) {
+      throw new Error('parity fixture has no complete set of protected values');
+    }
+    return [key, ...rows.map((row) => row.share_token)];
+  } finally {
+    await reader.close();
+  }
+}
+
+function requireSafeParityText(text: string, secrets: readonly string[]): void {
+  if (secrets.some((value) => text.includes(value)) || /\w+:\/\/[^\s/@]+@/.test(text)) {
+    throw new Error('parity output contains a protected value');
+  }
+}
+
+/** Never pass an unchecked stream or decoded JSON field to Vitest or the evidence writer. */
+function checkedParity(run: HoloRun, secrets: readonly string[], json: boolean) {
+  requireSafeParityText(run.stdout, secrets);
+  requireSafeParityText(run.stderr, secrets);
+  let payload: unknown;
+  if (json) {
+    try {
+      payload = JSON.parse(run.stdout);
+    } catch {
+      throw new Error('parity returned invalid JSON');
+    }
+    requireSafeParityText(JSON.stringify(payload), secrets);
+  }
+  return { ...run, payload };
+}
+
+async function runCheckedParity(args: string[], env: NodeJS.ProcessEnv, secrets: string[]) {
+  return checkedParity(
+    await runHolo(args, env, PARITY_TIMEOUT_MS),
+    secrets,
+    args.includes('--json')
+  );
 }
 
 /** The secret `holo clients issue` prints, and nothing else, from its stdout. */
 function secretOf(stdout: string): string {
   const match = /^secret: (.+)$/m.exec(stdout);
   const secret = match?.[1]?.trim() ?? '';
-  if (secret === '') throw new Error(`holo clients issue printed no secret:\n${stdout}`);
+  if (secret === '') throw new SetupFailure('clients issue returned no key');
   return secret;
+}
+
+function issuedReadKey(issued: HoloRun): string {
+  requireSetupSuccess('clients issue', issued.status, issued.signal);
+  return secretOf(issued.stdout);
 }
 
 /** A captured stream with every live key removed. */
@@ -332,7 +445,7 @@ function redact(text: string, secrets: readonly string[]): string {
 
 /** The migrate subcommand names this tree registers, read from the group's own usage. */
 async function registeredSubcommands(): Promise<readonly string[]> {
-  const group = await runHolo(['migrate'], { ...process.env });
+  const group = await runHolo(['migrate'], candidateCliEnv());
   const names: string[] = [];
   for (const line of group.stderr.split('\n')) {
     const match = /^ {2}([a-z][a-z-]*) — /.exec(line);
@@ -351,11 +464,7 @@ async function registeredSubcommands(): Promise<readonly string[]> {
 async function requireParitySubcommand(): Promise<void> {
   const names = await registeredSubcommands();
   if (names.includes('parity')) return;
-  throw new Error(
-    `FLOW-MIGR01 cannot run: the migrate group registers no 'parity' subcommand (it has: ${
-      names.join(', ') || '(none)'
-    }). At this commit \`bin/holo migrate parity\` prints \`holo migrate: unknown subcommand 'parity'\`, so no source count is printed beside a destination count and no verdict exists to hold.`
-  );
+  throw new SetupFailure('the candidate CLI did not advertise migrate parity');
 }
 
 /** Run one wrangler command as the operator does, and return both streams. */
@@ -384,11 +493,7 @@ function d1Rows<T extends Record<string, unknown>>(database: string, sql: string
     sql,
   ]);
   if (answer.status !== 0) {
-    throw new Error(
-      `wrangler d1 execute ${database} failed (exit ${String(answer.status)}): ${(
-        answer.stdout + answer.stderr
-      ).trim()}`
-    );
+    throw new Error(`wrangler d1 execute exited ${answer.status}`);
   }
   const parsed = JSON.parse(answer.stdout) as unknown;
   const answers = (Array.isArray(parsed) ? parsed : [parsed]) as readonly {
@@ -397,7 +502,7 @@ function d1Rows<T extends Record<string, unknown>>(database: string, sql: string
   }[];
   const first = answers[0];
   if (first?.success === false) {
-    throw new Error(`D1 refused the statement: ${sql}`);
+    throw new Error('D1 refused the statement');
   }
   return Array.isArray(first?.results) ? (first.results as T[]) : [];
 }
@@ -408,7 +513,7 @@ function d1Count(database: string, sql: string): number {
   const count = rows[0]?.n;
   const value = typeof count === 'string' ? Number(count) : count;
   if (typeof value !== 'number' || !Number.isFinite(value)) {
-    throw new Error(`D1 answered no numeric count for: ${sql} (${JSON.stringify(rows)})`);
+    throw new Error('D1 answered no numeric count');
   }
   return value;
 }
@@ -422,11 +527,7 @@ function listVectorIds(index: string): string[] {
     if (cursor !== undefined) args.push(`--cursor=${cursor}`);
     const answer = wrangler(args);
     if (answer.status !== 0) {
-      throw new Error(
-        `wrangler vectorize list-vectors ${index} failed (exit ${String(answer.status)}): ${(
-          answer.stdout + answer.stderr
-        ).trim()}`
-      );
+      throw new Error(`wrangler vectorize list-vectors exited ${answer.status}`);
     }
     const parsed = JSON.parse(answer.stdout) as {
       vectors?: readonly { id?: unknown }[];
@@ -461,9 +562,7 @@ function r2ObjectBytes(bucket: string, key: string): number | null {
   if (result.status === 0) return (result.stdout as Buffer).length;
   const text = `${result.stdout?.toString() ?? ''}${result.stderr?.toString() ?? ''}`;
   if (/NoSuchKey|does not exist|not found|no such object|\b404\b/i.test(text)) return null;
-  throw new Error(
-    `wrangler r2 object get ${bucket}/${key} failed (exit ${String(result.status ?? -1)}): ${text.trim()}`
-  );
+  throw new Error(`wrangler r2 object get exited ${result.status ?? -1}`);
 }
 
 /** The seven rows these flows read, in the order the table prints them. */
@@ -591,12 +690,12 @@ function destinationCounts(stack: Stack): StoreCounts {
 }
 
 /**
- * The sprint and the two flows this file's artifacts belong to.
+ * The two flows this file's artifacts belong to.
  *
- * Each artifact lives at the path `human-flows.json` declares, so the gate runner
- * sees that this run observed something before it writes its own receipt.
+ * Each artifact lives at the path `human-flows.json` declares — under the
+ * OUTCOME's evidence root, not a sprint directory — so the gate runner sees
+ * that this run observed something before it writes its own receipt.
  */
-const SPRINT_ID = 'sprint-04-watch-the-move-and-know-it-worked';
 const FLOW_COUNTS = 'FLOW-MIGR01-counts-side-by-side';
 const FLOW_MISMATCH = 'FLOW-MIGR01-mismatch-holds';
 
@@ -613,7 +712,7 @@ type FlowObservation = {
 
 /** Write the declared artifact: what this run saw, and when. No key ever reaches it. */
 function writeArtifact(flow: string, observation: FlowObservation): void {
-  const path = join(REPO_ROOT, '.tmp', SPRINT_ID, 'e2e-evidence', `${flow}.json`);
+  const path = evidenceArtifact(flow);
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, `${JSON.stringify(observation, null, 2)}\n`, 'utf8');
 }
@@ -627,7 +726,12 @@ function writeArtifact(flow: string, observation: FlowObservation): void {
  * therefore enough for a reviewer to check a printed count against the store's
  * own `count(*)` without re-running anything.
  */
-function recordObservation(flow: string, observation: FlowObservation): void {
+function recordObservation(
+  flow: string,
+  observation: FlowObservation,
+  secrets: readonly string[]
+): void {
+  requireSafeParityText(JSON.stringify(observation), secrets);
   writeArtifact(flow, observation);
   process.stdout.write(`[${flow}] observed:\n${JSON.stringify(observation, null, 2)}\n`);
 }
@@ -652,12 +756,11 @@ function approvedEnvironment(runDir: string, key: string, databaseUrl: string): 
     join(home, 'known-answers-approval.txt'),
     `q01: ${row.query} -> ${row.document}\napproved by owner 2026-11-12\n`
   );
-  return {
-    ...process.env,
+  return candidateCliEnv({
     HOME: home,
     HOLO_ARCHIVE_KEY: key,
     DATABASE_URL: databaseUrl,
-  };
+  });
 }
 
 /** Make the fixture snapshot with the real runner, and refuse when it does not answer. */
@@ -674,32 +777,20 @@ async function makeSnapshot(runDir: string, world: FixtureWorld): Promise<void> 
       snapshotPath(runDir),
       '--json',
     ],
-    { ...process.env },
+    { ...candidateCliEnv() },
     REHEARSE_TIMEOUT_MS
   );
-  if (made.status !== 0) {
-    throw new Error(
-      `FLOW-MIGR01 cannot run: the fixture snapshot runner (holo migrate snapshot) did not answer (exit ${String(
-        made.status
-      )}): ${made.stderr.trim()}`
-    );
-  }
+  requireSetupSuccess('snapshot', made.status, made.signal);
 }
 
 /** Empty the rehearsal archive with the one command that may. */
 async function emptyArchive(): Promise<void> {
   const reset = await runHolo(
     ['migrate', 'reset', '--env', ENV],
-    { ...process.env },
+    candidateCliEnv(),
     RESET_TIMEOUT_MS
   );
-  if (reset.status !== 0) {
-    throw new Error(
-      `FLOW-MIGR01 cannot run: holo migrate reset --env ${ENV} did not answer (exit ${String(
-        reset.status
-      )}): ${reset.stderr.trim()}`
-    );
-  }
+  requireSetupSuccess('reset', reset.status, reset.signal);
 }
 
 /**
@@ -719,32 +810,36 @@ async function rehearseFixture(runDir: string, databaseUrl: string): Promise<voi
       '--env',
       ENV,
     ],
-    { ...process.env },
+    candidateCliEnv(),
     REHEARSE_TIMEOUT_MS
   );
-  if (rehearsed.status !== 0) {
-    throw new Error(
-      `FLOW-MIGR01 cannot run: holo migrate rehearse did not answer (exit ${String(
-        rehearsed.status
-      )}): ${rehearsed.stderr.trim()}`
-    );
-  }
-  expect(rehearsed.stdout).toContain('rehearsal copied');
+  requireSetupSuccess('rehearse', rehearsed.status, rehearsed.signal);
+  if (!rehearsed.stdout.includes('rehearsal copied'))
+    throw new SetupFailure('rehearse did not confirm the copy');
 
   const deadline = Date.now() + VECTORS_TIMEOUT_MS;
-  let vectors = '';
   while (Date.now() < deadline) {
-    const poll = await runHolo(['migrate', 'vectors', '--env', ENV], {
-      ...process.env,
-      DATABASE_URL: databaseUrl,
-    });
-    vectors = `${poll.stdout}\n${poll.stderr}`;
+    const poll = await runHolo(
+      ['migrate', 'vectors', '--env', ENV],
+      candidateCliEnv({ DATABASE_URL: databaseUrl })
+    );
+    const vectors = `${poll.stdout}\n${poll.stderr}`;
     if (poll.status === 0 && vectors.includes('missing 0, extra 0')) return;
     await new Promise((wake) => setTimeout(wake, VECTORS_POLL_MS));
   }
-  throw new Error(
-    `FLOW-MIGR01 cannot run: the rehearsal archive's vectors never completed (last answer: ${vectors.trim()})`
-  );
+  throw new SetupFailure('rehearsal vector verification timed out');
+}
+
+/** Never forward unexpected setup errors (including parser, login and driver diagnostics). */
+function beforeRehearsal(setup: () => Promise<void>, timeout: number) {
+  beforeAll(async () => {
+    try {
+      await setup();
+    } catch (error) {
+      if (error instanceof SetupFailure) throw error;
+      throw new SetupFailure('rehearsal setup failed');
+    }
+  }, timeout);
 }
 
 describe('FLOW-MIGR01-counts-side-by-side', () => {
@@ -753,7 +848,7 @@ describe('FLOW-MIGR01-counts-side-by-side', () => {
   let stack: Stack | null = null;
   let world: FixtureWorld | null = null;
 
-  beforeAll(async () => {
+  beforeRehearsal(async () => {
     runDir = mkdtempSync(join(tmpdir(), 'move-006-'));
     stack = rehearsalStack();
     await requireParitySubcommand();
@@ -761,6 +856,7 @@ describe('FLOW-MIGR01-counts-side-by-side', () => {
     // snapshot this flow rehearses is what the old product really writes.
     const built = await buildFixtureWorld(runDir, {
       runId: `move006_flow_${String(process.pid)}`,
+      env: candidateCliEnv(),
     });
     world = built;
     await makeSnapshot(runDir, built);
@@ -775,18 +871,17 @@ describe('FLOW-MIGR01-counts-side-by-side', () => {
         '--env',
         ENV,
       ],
-      { ...process.env }
+      candidateCliEnv()
     );
-    if (issued.status !== 0)
-      throw new Error(`holo clients issue did not answer: ${issued.stderr.trim()}`);
-    key = secretOf(issued.stdout);
+    key = issuedReadKey(issued);
   }, SETUP_TIMEOUT_MS);
 
   afterAll(async () => {
     if (key !== '') {
-      await runHolo(['clients', 'revoke', `migrate-${String(process.pid)}`, '--env', ENV], {
-        ...process.env,
-      });
+      await runHolo(
+        ['clients', 'revoke', `migrate-${String(process.pid)}`, '--env', ENV],
+        candidateCliEnv()
+      );
     }
     if (world !== null) await world.stop();
     if (runDir !== '') rmSync(runDir, { recursive: true, force: true });
@@ -795,6 +890,9 @@ describe('FLOW-MIGR01-counts-side-by-side', () => {
   it('FLOW-MIGR01-counts-side-by-side', async () => {
     if (stack === null) throw new Error('the rehearsal stack did not resolve');
     if (world === null) throw new Error('the fixture world did not build');
+    const secrets = await paritySecrets(world.databaseUrl, key).catch(() => {
+      throw new SetupFailure('could not read the fixture share tokens');
+    });
     const runs = stack;
     const observation: FlowObservation = {
       flow: FLOW_COUNTS,
@@ -811,7 +909,6 @@ describe('FLOW-MIGR01-counts-side-by-side', () => {
         `${JSON.stringify(fixtureSearches(), null, 2)}\n`,
         'utf8'
       );
-      if (world === null) throw new Error('the fixture world did not build');
       const withKey = approvedEnvironment(runDir, key, world.databaseUrl);
       const parityArgs = [
         'migrate',
@@ -825,8 +922,8 @@ describe('FLOW-MIGR01-counts-side-by-side', () => {
       ];
 
       // ── the empty archive: every destination count is 0 and the move is not done ──
-      const empty = await runHolo(parityArgs, withKey, PARITY_TIMEOUT_MS);
-      const emptyWords = `holo migrate parity exited ${String(empty.status)}; stderr:\n${empty.stderr}`;
+      const empty = await runCheckedParity(parityArgs, withKey, secrets);
+      const emptyWords = 'parity: empty stage';
       expect(empty.status, emptyWords).toBe(1);
       expect(empty.stdout, emptyWords).toMatch(/^TYPE\s{2,}SOURCE\s{2,}DESTINATION\s{2,}RESULT$/m);
       const emptyRows = tableRows(empty.stdout);
@@ -853,10 +950,8 @@ describe('FLOW-MIGR01-counts-side-by-side', () => {
       await rehearseFixture(runDir, world.databaseUrl);
 
       // ── the rehearsed archive: every row is the same, and the move is done ───
-      const rehearsed = await runHolo(parityArgs, withKey, PARITY_TIMEOUT_MS);
-      const doneWords = `holo migrate parity exited ${String(
-        rehearsed.status
-      )}; stdout:\n${rehearsed.stdout}\nstderr:\n${rehearsed.stderr}`;
+      const rehearsed = await runCheckedParity(parityArgs, withKey, secrets);
+      const doneWords = 'parity: done stage';
       expect(rehearsed.status, doneWords).toBe(0);
       expect(rehearsed.stdout, doneWords).toContain(`source: snapshot ${snapshotPath(runDir)}`);
       expect(rehearsed.stdout, doneWords).toContain(`destination: ${ENV} archive ${runs.database}`);
@@ -905,9 +1000,9 @@ describe('FLOW-MIGR01-counts-side-by-side', () => {
       expect(destination.documents).toBe(200);
       expect(destination.file_objects).toBe(3);
 
-      const json = await runHolo([...parityArgs, '--json'], withKey, PARITY_TIMEOUT_MS);
-      expect(json.status, `holo migrate parity --json stderr:\n${json.stderr}`).toBe(0);
-      const document = JSON.parse(json.stdout) as {
+      const json = await runCheckedParity([...parityArgs, '--json'], withKey, secrets);
+      expect(json.status, 'rehearsed parity JSON').toBe(0);
+      const document = json.payload as {
         move: string;
         reasons: string[];
         source: { snapshot: string; taken_at: string };
@@ -955,12 +1050,12 @@ describe('FLOW-MIGR01-counts-side-by-side', () => {
       };
 
       // ── without --searches the known-answer check is the one thing missing ──
-      const withoutSearches = await runHolo(
+      const withoutSearches = await runCheckedParity(
         ['migrate', 'parity', '--snapshot', snapshotPath(runDir), '--env', ENV],
         withKey,
-        PARITY_TIMEOUT_MS
+        secrets
       );
-      expect(withoutSearches.status, withoutSearches.stderr).toBe(1);
+      expect(withoutSearches.status, 'parity without searches').toBe(1);
       expect(withoutSearches.stdout.trimEnd().split('\n').at(-1)).toBe(
         'move: not done — known-answer searches not run — pass --searches <file>'
       );
@@ -992,6 +1087,7 @@ describe('FLOW-MIGR01-counts-side-by-side', () => {
       expect(token.length, `the rehearsal row for ${shared} holds no share token`).toBeGreaterThan(
         8
       );
+      expect(secrets.includes(token), 'destination token belongs to the fixture').toBe(true);
       const preview = `${token.slice(0, 8)}\u2026`;
       expect(before[0]?.is_public).toBe(1);
 
@@ -1006,14 +1102,14 @@ describe('FLOW-MIGR01-counts-side-by-side', () => {
         '--command',
         `update documents set is_public = 0 where id = '${shared}'`,
       ]);
-      expect(turned.status, `wrangler d1 execute (private) failed: ${turned.stderr.trim()}`).toBe(
-        0
-      );
+      expect(turned.status, 'wrangler d1 execute (private)').toBe(0);
 
       try {
-        const privJson = await runHolo([...parityArgs, '--json'], withKey, PARITY_TIMEOUT_MS);
-        expect(privJson.status, `holo migrate parity --json stderr:\n${privJson.stderr}`).toBe(1);
-        const privDocument = JSON.parse(privJson.stdout) as typeof document;
+        const privJson = await runCheckedParity([...parityArgs, '--json'], withKey, secrets);
+        // VALUE-FREE leak gate: a leak is reported as a boolean failure BEFORE any
+        // captured stream is parsed, printed, serialized or placed in a message.
+        expect(privJson.status, 'holo migrate parity --json must exit 1').toBe(1);
+        const privDocument = privJson.payload as typeof document;
         expect(privDocument.move).toBe('not done');
         expect(privDocument.share_links.matches).toBe(false);
         expect(privDocument.share_links.differences).toHaveLength(1);
@@ -1024,8 +1120,8 @@ describe('FLOW-MIGR01-counts-side-by-side', () => {
         const privCounts = privDocument.counts.find((entry) => entry.type === 'documents');
         expect(privCounts).toMatchObject({ source: 200, destination: 200, same: true });
 
-        const priv = await runHolo(parityArgs, withKey, PARITY_TIMEOUT_MS);
-        const privWords = `holo migrate parity exited ${String(priv.status)}; stderr:\n${priv.stderr}`;
+        const priv = await runCheckedParity(parityArgs, withKey, secrets);
+        const privWords = 'parity: priv stage';
         expect(priv.status, privWords).toBe(1);
         expect(priv.stdout, privWords).toMatch(/^share tokens\s{2,}(\d+)\s{2,}\1\s{2,}differs/m);
         const changed = priv.stdout
@@ -1035,7 +1131,6 @@ describe('FLOW-MIGR01-counts-side-by-side', () => {
         expect(changed[0], privWords).toContain(shared);
         expect(changed[0], privWords).toContain(preview);
         expect(changed[0], privWords).toContain('live on one side and private on the other');
-        expect(priv.stdout, privWords).not.toContain(token);
         expect(priv.stdout, privWords).not.toMatch(/^documents\s{2,}200\s{2,}200\s{2,}differs$/m);
         expect(priv.stdout.trimEnd().split('\n').at(-1), privWords).toBe(
           'move: not done — 1 share link changed (listed above)'
@@ -1057,25 +1152,22 @@ describe('FLOW-MIGR01-counts-side-by-side', () => {
           '--command',
           `update documents set is_public = 1 where id = '${shared}'`,
         ]);
-        expect(
-          restored.status,
-          `wrangler d1 execute (restore) failed: ${restored.stderr.trim()}`
-        ).toBe(0);
+        expect(restored.status, 'wrangler d1 execute (restore)').toBe(0);
       }
 
-      const back = await runHolo(parityArgs, withKey, PARITY_TIMEOUT_MS);
-      expect(back.status, `holo migrate parity stderr:\n${back.stderr}`).toBe(0);
+      const back = await runCheckedParity(parityArgs, withKey, secrets);
+      expect(back.status, 'restored parity').toBe(0);
       expect(back.stdout.trimEnd().split('\n').at(-1)).toBe('move: done');
       observation.cases.restored = { exit: back.status, stdout: redact(back.stdout, [key]) };
 
       observation.status = 'passed';
-    } catch (error) {
+    } catch {
       observation.status = 'failed';
-      observation.failure = redact(error instanceof Error ? error.message : String(error), [key]);
-      throw error;
+      observation.failure = 'parity flow failed its checks';
+      throw new Error(observation.failure);
     } finally {
       observation.observed_at = new Date().toISOString();
-      recordObservation(FLOW_COUNTS, observation);
+      recordObservation(FLOW_COUNTS, observation, secrets);
     }
   }, 3_600_000);
 });
@@ -1086,12 +1178,13 @@ describe('FLOW-MIGR01-mismatch-holds', () => {
   let stack: Stack | null = null;
   let world: FixtureWorld | null = null;
 
-  beforeAll(async () => {
+  beforeRehearsal(async () => {
     runDir = mkdtempSync(join(tmpdir(), 'move-006-mismatch-'));
     stack = rehearsalStack();
     await requireParitySubcommand();
     const built = await buildFixtureWorld(runDir, {
       runId: `move006_mismatch_${String(process.pid)}`,
+      env: candidateCliEnv(),
     });
     world = built;
     await makeSnapshot(runDir, built);
@@ -1106,11 +1199,9 @@ describe('FLOW-MIGR01-mismatch-holds', () => {
         '--env',
         ENV,
       ],
-      { ...process.env }
+      candidateCliEnv()
     );
-    if (issued.status !== 0)
-      throw new Error(`holo clients issue did not answer: ${issued.stderr.trim()}`);
-    key = secretOf(issued.stdout);
+    key = issuedReadKey(issued);
     writeFileSync(
       knownAnswersPath(runDir),
       `${JSON.stringify(fixtureSearches(), null, 2)}\n`,
@@ -1123,9 +1214,7 @@ describe('FLOW-MIGR01-mismatch-holds', () => {
     if (key !== '') {
       await runHolo(
         ['clients', 'revoke', `migrate-mismatch-${String(process.pid)}`, '--env', ENV],
-        {
-          ...process.env,
-        }
+        candidateCliEnv()
       );
     }
     if (world !== null) await world.stop();
@@ -1134,6 +1223,10 @@ describe('FLOW-MIGR01-mismatch-holds', () => {
 
   it('FLOW-MIGR01-mismatch-holds', async () => {
     if (stack === null) throw new Error('the rehearsal stack did not resolve');
+    if (world === null) throw new Error('the fixture world did not build');
+    const secrets = await paritySecrets(world.databaseUrl, key).catch(() => {
+      throw new SetupFailure('could not read the fixture share tokens');
+    });
     const runs = stack;
     const observation: FlowObservation = {
       flow: FLOW_MISMATCH,
@@ -1145,7 +1238,6 @@ describe('FLOW-MIGR01-mismatch-holds', () => {
     };
 
     try {
-      if (world === null) throw new Error('the fixture world did not build');
       const withKey = approvedEnvironment(runDir, key, world.databaseUrl);
       const parityArgs = [
         'migrate',
@@ -1158,11 +1250,8 @@ describe('FLOW-MIGR01-mismatch-holds', () => {
         knownAnswersPath(runDir),
       ];
 
-      const green = await runHolo(parityArgs, withKey, PARITY_TIMEOUT_MS);
-      expect(
-        green.status,
-        `the rehearsed archive must read move: done first: ${green.stderr}`
-      ).toBe(0);
+      const green = await runCheckedParity(parityArgs, withKey, secrets);
+      expect(green.status, 'the rehearsed archive must read move: done first').toBe(0);
       expect(green.stdout.trimEnd().split('\n').at(-1)).toBe('move: done');
 
       // ── one object deleted from the rehearsal bucket, by hand ────────────────
@@ -1177,14 +1266,12 @@ describe('FLOW-MIGR01-mismatch-holds', () => {
       expect(r2ObjectBytes(runs.bucket, k), `the object ${k} was already missing`).not.toBeNull();
 
       const deleted = wrangler(['r2', 'object', 'delete', `${runs.bucket}/${k}`, '--remote']);
-      expect(deleted.status, `wrangler r2 object delete failed: ${deleted.stderr.trim()}`).toBe(0);
+      expect(deleted.status, 'wrangler r2 object delete').toBe(0);
       expect(r2ObjectBytes(runs.bucket, k)).toBeNull();
 
       try {
-        const held = await runHolo(parityArgs, withKey, PARITY_TIMEOUT_MS);
-        const heldWords = `holo migrate parity exited ${String(held.status)}; stdout:\n${
-          held.stdout
-        }\nstderr:\n${held.stderr}`;
+        const held = await runCheckedParity(parityArgs, withKey, secrets);
+        const heldWords = 'parity: held stage';
         expect(held.status, heldWords).toBe(1);
         expect(held.stdout, heldWords).toMatch(/^file objects\s{2,}3\s{2,}2\s{2,}differs$/m);
         const heldRows = tableRows(held.stdout);
@@ -1207,7 +1294,7 @@ describe('FLOW-MIGR01-mismatch-holds', () => {
         };
       } finally {
         // The real runner rebuilds exactly what was deleted; nothing is restored by hand.
-        const again = await runHolo(
+        const repair = await runHolo(
           [
             'migrate',
             'rehearse',
@@ -1218,12 +1305,11 @@ describe('FLOW-MIGR01-mismatch-holds', () => {
             '--env',
             ENV,
           ],
-          { ...process.env },
+          candidateCliEnv(),
           REHEARSE_TIMEOUT_MS
         );
-        const againWords = `holo migrate rehearse exited ${String(
-          again.status
-        )}; stdout:\n${again.stdout}\nstderr:\n${again.stderr}`;
+        const again = checkedParity(repair, secrets, false);
+        const againWords = 'rehearse after object deletion';
         expect(again.status, againWords).toBe(0);
         expect(again.stdout, againWords).toMatch(
           /^r2-upload: .*uploaded 1 of 1.*already verified 2/m
@@ -1236,10 +1322,8 @@ describe('FLOW-MIGR01-mismatch-holds', () => {
         };
       }
 
-      const restored = await runHolo(parityArgs, withKey, PARITY_TIMEOUT_MS);
-      const restoredWords = `holo migrate parity exited ${String(
-        restored.status
-      )}; stdout:\n${restored.stdout}\nstderr:\n${restored.stderr}`;
+      const restored = await runCheckedParity(parityArgs, withKey, secrets);
+      const restoredWords = 'parity: restored stage';
       expect(restored.status, restoredWords).toBe(0);
       expect(restored.stdout, restoredWords).toMatch(/^file objects\s{2,}3\s{2,}3\s{2,}same$/m);
       expect(restored.stdout.trimEnd().split('\n').at(-1), restoredWords).toBe('move: done');
@@ -1250,13 +1334,175 @@ describe('FLOW-MIGR01-mismatch-holds', () => {
       };
 
       observation.status = 'passed';
-    } catch (error) {
+    } catch {
       observation.status = 'failed';
-      observation.failure = redact(error instanceof Error ? error.message : String(error), [key]);
-      throw error;
+      observation.failure = 'parity flow failed its checks';
+      throw new Error(observation.failure);
     } finally {
       observation.observed_at = new Date().toISOString();
-      recordObservation(FLOW_MISMATCH, observation);
+      recordObservation(FLOW_MISMATCH, observation, secrets);
     }
   }, 2_400_000);
+});
+
+describe('FIX-RH-04 local CLI pinning', () => {
+  it('FIX-RH-04-LOCAL reports a setup child exit without its secret-bearing streams', () => {
+    const nonce = String(process.pid);
+    const secrets = [
+      `ordinary-link-${nonce}`,
+      `archive-key-${nonce}`,
+      `https://user:${nonce}@example.invalid/`,
+    ];
+    const child = spawnSync(
+      process.execPath,
+      ['-e', 'process.stdin.pipe(process.stderr); process.exitCode = 7'],
+      {
+        input: secrets.join('\n'),
+        encoding: 'utf8',
+      }
+    );
+    expect(child.status).toBe(7);
+    expect(secrets.every((secret) => child.stderr.includes(secret))).toBe(true);
+    let message = '';
+    try {
+      issuedReadKey({ status: child.status ?? -1, stdout: child.stdout, stderr: child.stderr });
+    } catch (error) {
+      if (error instanceof Error) message = error.message;
+    }
+    expect(message === 'clients issue exited 7', 'setup failure must be value-free').toBe(true);
+  });
+
+  it('FIX-RH-04-LOCAL rejects leaks in either stream and in decoded JSON', () => {
+    const secrets = ['first-canary', 'second-canary'];
+    for (const [stdout, stderr, json] of [
+      ['second-canary', '', false],
+      ['', 'first-canary', false],
+      ['{"nested":"second-\\u0063anary"}', '', true],
+    ] as const) {
+      expect(() => checkedParity({ status: 0, stdout, stderr }, secrets, json)).toThrow(
+        /^parity output contains a protected value$/
+      );
+    }
+  });
+
+  /**
+   * FIX-RH-04-LOCAL — no hosted service is touched.
+   *
+   * It reads the outcome registry, proves both counts flows resolve to the
+   * outcome's evidence root (distinct files), and launches the candidate CLI
+   * with deliberately poisoned inherited settings. The refusal is the migrate
+   * group's own pre-network sentence and exit 2 — not the wrapper's exit 127 —
+   * which is what proves `HOLO_CLI` was pinned after the inherited values were
+   * applied.
+   */
+  it(
+    'FIX-RH-04-LOCAL pins the candidate CLI and the two registered counts writers',
+    async () => {
+      const manifest = JSON.parse(
+        readFileSync(
+          join(REPO_ROOT, '.spec/outcomes/oc-move-known-worked/human-flows.json'),
+          'utf8'
+        )
+      ) as {
+        flows: Array<{ id: string; test: string; artifact: string; run_cmd: string }>;
+      };
+      for (const flow of [FLOW_COUNTS, FLOW_MISMATCH]) {
+        const entry = manifest.flows.find((candidate) => candidate.id === flow);
+        expect(entry, `${flow} is not registered`).toBeDefined();
+        expect(entry?.test).toBe('packages/platform/tests/integration/migrate/counts.test.ts');
+        expect(entry?.artifact).toBe(relative(REPO_ROOT, evidenceArtifact(flow)));
+        expect(entry?.run_cmd).toContain(`-t "${flow}"`);
+      }
+      expect(evidenceArtifact(FLOW_COUNTS)).not.toBe(evidenceArtifact(FLOW_MISMATCH));
+      expect(evidenceArtifact(FLOW_COUNTS)).toBe(
+        join(REPO_ROOT, '.tmp', 'oc-move-known-worked', 'e2e-evidence', `${FLOW_COUNTS}.json`)
+      );
+      expect(existsSync(HOLO_TS), `the candidate CLI is missing at ${HOLO_TS}`).toBe(true);
+
+      // A poisoned interpreter: `bin/holo` runs `"${BUN_BIN:-bun}"`. If the
+      // inherited override survived, this script would run instead of the
+      // candidate CLI and leave its marker while "succeeding" with no output.
+      const poisonDir = mkdtempSync(join(tmpdir(), 'fix-rh-04-bun-bin-'));
+      const poisonMarker = join(poisonDir, 'invoked');
+      const poisonBun = join(poisonDir, 'bun');
+      writeFileSync(poisonBun, `#!/bin/sh\n: > "${poisonMarker}"\nexit 0\n`);
+      chmodSync(poisonBun, 0o755);
+
+      const pinned = candidateCliEnv({
+        HOLO_CLI: '/nonexistent/other/packages/platform/src/cli/holo.ts',
+        HOLO_PRIMARY_ROOT: '/nonexistent/primary',
+        HOLO_REPO_ROOT: '/nonexistent/repo',
+        PGDATABASE: 'holocron',
+        BUN_BIN: poisonBun,
+      });
+      expect(pinned.HOLO_CLI).toBe(HOLO_TS);
+      expect(pinned.HOLO_PRIMARY_ROOT).toBeUndefined();
+      expect(pinned.HOLO_REPO_ROOT).toBeUndefined();
+      expect(pinned.PGDATABASE).toBeUndefined();
+      expect(pinned.BUN_BIN, 'the interpreter override is scrubbed').toBeUndefined();
+
+      const refusal = await runHolo(['migrate', 'parity'], pinned, CLI_TIMEOUT_MS);
+      expect(refusal.status, `a pre-network refusal exits 2, not 127`).toBe(2);
+      expect(refusal.stderr.includes(PRODUCTION_REFUSAL)).toBe(true);
+      expect(`${refusal.stdout}${refusal.stderr}`.includes('platform CLI not found')).toBe(false);
+      expect(existsSync(poisonMarker), 'the poisoned interpreter was never invoked').toBe(false);
+
+      // ── the INDIRECT fixture-world launch path pins the same checkout ─────
+      // poison the parent itself, then build the env `buildFixtureWorld` gives
+      // its db:migrate and seed:e2e children, then run the candidate CLI with
+      // it. Exit 2 with the product's own sentence proves this checkout ran; a
+      // stale or missing HOLO_CLI would exit 127 instead.
+      const previous: Record<string, string | undefined> = {};
+      const poisonedParent: Record<string, string> = {
+        HOLO_CLI: '/nonexistent/parent/packages/platform/src/cli/holo.ts',
+        HOLO_PRIMARY_ROOT: '/nonexistent/parent-primary',
+        HOLO_REPO_ROOT: '/nonexistent/parent-repo',
+        HOLO_MIGRATIONS_DIR: '/nonexistent/parent-migrations',
+        PGDATABASE: 'holocron',
+        BUN_BIN: poisonBun,
+      };
+      const fixtureEnv = (() => {
+        try {
+          for (const [name, value] of Object.entries(poisonedParent)) {
+            previous[name] = process.env[name];
+            process.env[name] = value;
+          }
+          return fixtureWorldChildEnv({
+            databaseUrl: `postgres://postgres@127.0.0.1:1/holocron_test_indirect_${String(process.pid)}`,
+            blobDir: join(tmpdir(), `fixture-world-indirect-${String(process.pid)}`),
+          });
+        } finally {
+          for (const [name, value] of Object.entries(previous)) {
+            if (value === undefined) delete process.env[name];
+            else process.env[name] = value;
+          }
+        }
+      })();
+      expect(fixtureEnv.HOLO_CLI, 'the fixture builder pins the candidate CLI').toBe(HOLO_TS);
+      expect(fixtureEnv.HOLO_PRIMARY_ROOT).toBeUndefined();
+      expect(fixtureEnv.HOLO_REPO_ROOT).toBeUndefined();
+      expect(
+        fixtureEnv.HOLO_MIGRATIONS_DIR,
+        'the fixture builder drops the migration override'
+      ).toBeUndefined();
+      expect(fixtureEnv.PGDATABASE).toBeUndefined();
+      expect(
+        fixtureEnv.BUN_BIN,
+        'the fixture builder scrubs the interpreter override'
+      ).toBeUndefined();
+      const indirect = spawnSync(HOLO, ['migrate', 'parity'], {
+        cwd: REPO_ROOT,
+        env: fixtureEnv,
+        encoding: 'utf8',
+        timeout: CLI_TIMEOUT_MS,
+      });
+      const indirectText = `${indirect.stdout ?? ''}${indirect.stderr ?? ''}`;
+      expect(indirect.status, 'the indirect launch refused before the network').toBe(2);
+      expect(indirectText.includes(PRODUCTION_REFUSAL)).toBe(true);
+      expect(indirectText.includes('platform CLI not found')).toBe(false);
+      expect(existsSync(poisonMarker), 'the poisoned interpreter was never invoked').toBe(false);
+      rmSync(poisonDir, { recursive: true, force: true });
+    },
+    CLI_TIMEOUT_MS + 30_000
+  );
 });

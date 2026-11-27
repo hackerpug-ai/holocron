@@ -22,8 +22,7 @@
  *   a lane that reads the fixture world reads what the old product really
  *   produces.
  * - Nothing is skipped. When the fleet's `embed` role is down the seed refuses
- *   before writing a row, and that refusal fails the test with the seed's own
- *   words; there is no zero-vector fallback and no skip path here.
+ *   before writing a row, and that refusal fails the test without echoing its output; there is no zero-vector fallback and no skip path here.
  *
  * `HOLO_DANGEROUS_ALLOW_PROD_DB=1` reaches ONLY the two seed child processes
  * below, both pointed at this run's private loopback cluster — never the runner
@@ -31,6 +30,7 @@
  */
 import { execFile } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
+import { constants } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
@@ -46,6 +46,49 @@ const REPO_ROOT = resolve(HERE, '../../../../../..');
 
 /** Where the operator CLI lives, run exactly as the operator runs it. */
 const HOLO = join(REPO_ROOT, 'bin', 'holo');
+
+/** The candidate CLI entrypoint; an inherited `HOLO_CLI` must never redirect it. */
+const HOLO_TS = join(REPO_ROOT, 'packages/platform/src/cli/holo.ts');
+
+/** Remove every inherited libpq target variable, so the URL is the real target. */
+function deleteInheritedPgTargets(env: NodeJS.ProcessEnv): void {
+  for (const name of Object.keys(env)) {
+    if (/^PG[A-Z]/.test(name)) delete env[name];
+  }
+}
+
+/**
+ * The exact environment both fixture children receive.
+ *
+ * The pin is applied AFTER the inherited environment and after `extraEnv`, so a
+ * parent `HOLO_CLI`, `HOLO_PRIMARY_ROOT`, `HOLO_REPO_ROOT` or `PG*` value can
+ * never run another checkout's CLI or redirect the connection. `buildFixtureWorld`
+ * passes this same object to `db:migrate` and `seed:e2e`.
+ */
+export function fixtureWorldChildEnv(options: {
+  databaseUrl: string;
+  blobDir: string;
+  extraEnv?: NodeJS.ProcessEnv;
+}): NodeJS.ProcessEnv {
+  const env: NodeJS.ProcessEnv = { ...process.env, ...options.extraEnv };
+  delete env.HOLO_PRIMARY_ROOT;
+  delete env.HOLO_REPO_ROOT;
+  // The migration directory is part of the candidate: an inherited override
+  // could replay another tree's schema under this checkout's CLI.
+  delete env.HOLO_MIGRATIONS_DIR;
+  // `bin/holo` runs `"${BUN_BIN:-bun}"`. An inherited interpreter override would
+  // run a different launcher, so drop it and let the wrapper use this machine's Bun.
+  delete env.BUN_BIN;
+  deleteInheritedPgTargets(env);
+  env.HOLO_CLI = HOLO_TS;
+  // The two seed children below are the only processes that get this, and
+  // both point at this run's private loopback cluster.
+  env.HOLO_DANGEROUS_ALLOW_PROD_DB = '1';
+  env.DATABASE_URL = options.databaseUrl;
+  env.DATABASE_URL_OWNER = options.databaseUrl;
+  env.HOLO_BLOB_ROOT = options.blobDir;
+  return env;
+}
 
 /** How long one seed child process may take: 200 documents plus their embeddings. */
 const SEED_TIMEOUT_MS = 900_000;
@@ -77,14 +120,21 @@ function runSlug(runId: string): string {
   return slug.slice(0, 40);
 }
 
-/**
- * Run one `bin/holo` command with this run's environment and return its stdout.
- *
- * A non-zero exit is the CLI's own failure and is re-thrown with both streams,
- * so the test fails with the seed's refusal — never with a generic timeout.
- */
+/** Setup children can emit secrets we do not yet know. Only stage and exit metadata are public. */
+type SetupStage = 'db:migrate' | 'seed:e2e' | 'snapshot' | 'reset' | 'rehearse' | 'clients issue';
+export class SetupFailure extends Error {}
+
+export function requireSetupSuccess(stage: SetupStage, status: unknown, signal?: unknown): void {
+  if (status === 0) return;
+  if (typeof status === 'number' && Number.isInteger(status) && status >= 0)
+    throw new SetupFailure(`${stage} exited ${status}`);
+  if (typeof signal === 'string' && Object.hasOwn(constants.signals, signal))
+    throw new SetupFailure(`${stage} stopped by ${signal}`);
+  throw new SetupFailure(`${stage} failed without an exit code`);
+}
+
 async function runHolo(
-  args: readonly string[],
+  args: readonly ['db:migrate' | 'seed:e2e', ...string[]],
   env: NodeJS.ProcessEnv,
   timeoutMs: number
 ): Promise<string> {
@@ -97,12 +147,9 @@ async function runHolo(
     });
     return result.stdout;
   } catch (error) {
-    const failure = error as { code?: unknown; stdout?: string; stderr?: string; message?: string };
-    const detail = [`bin/holo ${args.join(' ')} failed (${String(failure.code ?? 'no exit')})`];
-    if (failure.stdout) detail.push(`stdout:\n${failure.stdout}`);
-    if (failure.stderr) detail.push(`stderr:\n${failure.stderr}`);
-    if (!failure.stdout && !failure.stderr && failure.message) detail.push(failure.message);
-    throw new Error(detail.join('\n'));
+    const failure = error as { code?: unknown; signal?: unknown };
+    requireSetupSuccess(args[0], failure.code, failure.signal);
+    throw new SetupFailure('fixture child did not complete');
   }
 }
 
@@ -111,12 +158,18 @@ async function runHolo(
  * the one call that stops it.
  *
  * @throws when Postgres 18 is missing, when the cluster refuses the directory,
- *         or when `db:migrate` / `seed:e2e --search-corpus` refuses — the
- *         refusal is the seed's own, never a skip.
+ *         or when a migration or seed child refuses. No raw subprocess output is reported.
  */
 export async function buildFixtureWorld(
   runDir: string,
-  options: { runId?: string } = {}
+  options: {
+    runId?: string;
+    /**
+     * Extra environment for the two candidate children, applied BEFORE the
+     * checkout pin: `HOLO_CLI`, `DATABASE_URL*` and `HOLO_BLOB_ROOT` always win.
+     */
+    env?: NodeJS.ProcessEnv;
+  } = {}
 ): Promise<FixtureWorld> {
   const root = resolve(runDir);
   const run = runSlug(options.runId ?? `lane_${process.pid}_${Date.now().toString(36)}`);
@@ -136,15 +189,11 @@ export async function buildFixtureWorld(
     }
 
     const databaseUrl = `${cluster.url.slice(0, cluster.url.lastIndexOf('/'))}/${database}`;
-    const env: NodeJS.ProcessEnv = {
-      ...process.env,
-      // The two seed children below are the only processes that get this, and
-      // both point at this run's private loopback cluster.
-      HOLO_DANGEROUS_ALLOW_PROD_DB: '1',
-      DATABASE_URL: databaseUrl,
-      DATABASE_URL_OWNER: databaseUrl,
-      HOLO_BLOB_ROOT: blobDir,
-    };
+    const env = fixtureWorldChildEnv({
+      databaseUrl,
+      blobDir,
+      extraEnv: options.env,
+    });
 
     await runHolo(['db:migrate', '--json'], env, MIGRATE_TIMEOUT_MS);
     const seeded = await runHolo(
@@ -157,17 +206,12 @@ export async function buildFixtureWorld(
       ok?: boolean;
       documents?: number;
       embeddedPassages?: number;
-      errors?: string[];
     };
     if (report.ok !== true) {
-      throw new Error(
-        `buildFixtureWorld: seed:e2e --search-corpus refused (${(report.errors ?? []).join('; ') || 'no reason given'})`
-      );
+      throw new SetupFailure('fixture seed reported failure');
     }
     if (report.documents !== 200) {
-      throw new Error(
-        `buildFixtureWorld: seed:e2e --search-corpus wrote ${String(report.documents)} documents, not 200`
-      );
+      throw new SetupFailure('fixture seed did not report 200 documents');
     }
 
     const built = cluster;
@@ -177,11 +221,18 @@ export async function buildFixtureWorld(
       database,
       dataDir: built.dataDir,
       stop: async () => {
-        await built.stop();
+        await built.stop().catch(() => {
+          throw new SetupFailure('fixture cluster cleanup failed');
+        });
       },
     };
   } catch (error) {
-    if (cluster !== null) await cluster.stop();
-    throw error;
+    if (cluster !== null) {
+      await cluster.stop().catch(() => {
+        throw new SetupFailure('fixture cluster cleanup failed');
+      });
+    }
+    if (error instanceof SetupFailure) throw error;
+    throw new SetupFailure('fixture setup failed');
   }
 }
