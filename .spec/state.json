@@ -2,7 +2,7 @@
   "schema": "kb-outcome-state/v1",
   "project": "holocron",
   "home_branch": "main",
-  "revision": 2573,
+  "revision": 2574,
   "outcomes": [
     {
       "id": "oc-key-opens-door",
@@ -92969,7 +92969,7 @@
             "work_type": "change-existing"
           },
           "id": "LIBW-002",
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "72e007359fb404ed1be2292f80c5bf83038e3285",
           "execution": {
             "ladder": {
@@ -94242,6 +94242,14 @@
                 "sha256": "4e2c032ed8de8ffc6762f6c96de47e457aa0b5ada819c270283b12099e3d21da"
               }
             }
+          },
+          "completion": {
+            "metadata_sha": "05bdee848408ec20010c3e177e42c4e712c6929a",
+            "handoff": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/handoffs/impl-libw-002-651c7fd1/handoff.json",
+              "sha256": "f6a96f2033b7bd05321451fce4aa8d551ff4bbb4ed81ca91ce327e097da61603"
+            },
+            "candidate": "7e858ee64056bb4acc7024076e34c09627172eec"
           }
         },
         "WRT-004": {
@@ -137381,6 +137389,17 @@
       "kind": "status",
       "reason": "Execution complete",
       "revision": 2573,
+      "changed": [
+        "oc-library-writer"
+      ],
+      "x-op": "complete"
+    },
+    {
+      "at": "2026-11-27T00:30:42.298890+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution complete",
+      "revision": 2574,
       "changed": [
         "oc-library-writer"
       ],
