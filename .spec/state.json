@@ -2,7 +2,7 @@
   "schema": "kb-outcome-state/v1",
   "project": "holocron",
   "home_branch": "main",
-  "revision": 2735,
+  "revision": 2748,
   "outcomes": [
     {
       "id": "oc-key-opens-door",
@@ -7304,7 +7304,7 @@
             "taxonomy_version": 1,
             "work_type": "change-existing"
           },
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "c433135f4d282ec87f8484ec4eaffb0adcf89053",
           "execution": {
             "ladder": {
@@ -22570,7 +22570,15 @@
               "command": "bun packages/platform/src/hive/check-role-only.ts",
               "expect": "The role-only guard passes; production routing still reads machine names, models and ports from the fleet document."
             }
-          ]
+          ],
+          "completion": {
+            "metadata_sha": "e2388ed813858e65a691261954974f8b8097b748",
+            "handoff": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-hive-1114/handoffs/impl-hivh-002-861dde54/handoff.json",
+              "sha256": "605a2c7b48c112a12f1118eda3416309c069891236af1483e1420eb806880c59"
+            },
+            "candidate": "64fa35ebe4d8e078dafe1cf4ade694039b238bb7"
+          }
         },
         "HIVH-004": {
           "acceptance_criteria": [
@@ -81752,7 +81760,7 @@
           "sprint": "sprint-11-the-library-names-the-client-that-wrote-each-document"
         }
       ],
-      "status": "in_progress",
+      "status": "landed",
       "tasks": {
         "WRT-001": {
           "title": "Return the writer on every list_documents row, accept a writer filter, and emit a writer facet",
@@ -97803,8 +97811,8 @@
           },
           "x-cleanup-unit": "Unit U1 of /clean-code-plan outcome oc-library-writer (changes CHG-1 to CHG-4; findings SN-1, SN-2, SN-8, RS-3, CO-3). These are characterization pins: they pass on untouched code, and their RED evidence is the reverted mutation each one names.",
           "x-lane-note": "SN-8 put the new test in tests/harness/ and edited vitest.config.ts. That file is in flight on CFW-101 and ARCJ-001, so the test sits in tests/oc-library-writer/, which the existing include already collects.",
-          "status": "pending",
-          "merge_sha": null,
+          "status": "landed",
+          "merge_sha": "6c0fc3d2d8cb8d2c8e69a991a38300444a7135fd",
           "execution": {
             "ladder": {
               "round": 1,
@@ -97881,7 +97889,7 @@
               ]
             },
             "attempt_state_version": 1,
-            "current_attempt": 4,
+            "current_attempt": 5,
             "blocked_reports": [
               {
                 "delivery": {
@@ -98310,6 +98318,215 @@
                     "trigger": "Found by the reviewer at candidate 479c4e612b7391955ead64fa51c0fa2a40fee3b0."
                   }
                 ]
+              },
+              {
+                "attempt": 5,
+                "implementer_delivery": {
+                  "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/deliveries/impl-clean-libw-01-3718a1fa/sha256-defacf3257e66e975b53db1ba3351ecb12eedafb62b1059d11fa16a2135de47f/delivery.json",
+                  "sha256": "c8b04a8f26f2e7eff435d0fd2689d4e313b83182f7bc835249c458029657368d"
+                },
+                "summary": "Addressed the sole remaining review finding F-CLEAN-LIBW-01-6 on CLEAN-LIBW-01. In packages/archive/tests/oc-library-writer/door-list-writer.test.ts, withWriterEdgesWorld now connects zephyr, archivist and idle-reader with { connection: 'fresh' } (the harness's own non-retry remedy), and its doc comment states that transport choice and that every call is a single attempt. No retry helper was added: saves still go through saveDocumentOnce and every list call is one idleReader.callTool. DOOR-LIST-WRITER-ROW and DOOR-LIST-WRITER-FILTER are unchanged, and packages/archive/src, the harness and the other four write_allowed files were not touched.\n\nVerification, all run from the task checkout with DOOR_TARGET_URL and Cloudflare env unset (loopback only, serial runs):\n- pnpm -C packages/archive exec vitest run tests/oc-library-writer/door-list-writer.test.ts -> 1 file, 3 tests passed (ROW, FILTER, FACET-EDGES).\n- pnpm typecheck -> exit 0 (tsgo --noEmit, clean).\n- biome check on packages/archive/tests/harness, packages/archive/tests/oc-library-writer and packages/archive/tests/sprint-01/door-list.test.ts -> 22 files checked, no fixes applied, exit 0.\n- AC-1 verify command (door-harness-fresh.test.ts + sprint-01/door-list.test.ts) -> 2 files, 2 tests passed.\n- x-test_fresh_connection_callers (door-admission, clients-import-legacy, agent-read-writer) -> 3 files, 7 tests passed unchanged.\n\nCommitted without --no-verify: pre-commit hooks repo-lint, repo-boundaries and repo-typecheck all passed; commit reports 1 file changed, 9 insertions(+), 5 deletions(-). Commit short SHA 575857b02 (full 40-character SHA is not readable in this shell: git rev-parse and git log are denied by policy; the runner should read HEAD from the worktree, as the dispatch notes allow).\n\nNote for the reviewer: because all three clients now use the one-connection-per-request fresh fetch, the facet-edge lane exercises the same transport as the frozen single-attempt setup; the green run above is on that transport.",
+                "candidate": "575857b028e811e473d77e19b53b1a0511068385"
+              },
+              {
+                "review": {
+                  "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/reviews/CLEAN-LIBW-01/cycle-3/intake/rev-clean-libw-01-fb5a6ce1/verdict.json",
+                  "sha256": "f9af3d506c85f9afcd270fe6e6e8056776ac652ebb44e962f84b9ae7965473d0"
+                },
+                "result": "APPROVED",
+                "summary": "The five-file test-only diff leaves Worker source and configuration unchanged. All frozen clean checks pass, including the existing fresh callers, lint, and typecheck. The independent mutation failed the intended writer facet assertion, and the probe was restored. The two documented runtime no-ops are not claimed as failing controls.",
+                "findings": [
+                  {
+                    "basis": "source_traced",
+                    "blocks_approval": true,
+                    "check_ids": [],
+                    "claim": "The new writer-edge world opens all three clients with the pooled default. The green run therefore exercises a different transport than the frozen single-attempt setup requires.",
+                    "evidence_ids": [
+                      "E3-previous-handoff",
+                      "E3-F-CLEAN-LIBW-01-6-fixed"
+                    ],
+                    "flow_ids": [],
+                    "id": "F-CLEAN-LIBW-01-6",
+                    "impact": "It blocks approval until fixed.",
+                    "locations": [
+                      "Writer-edge world setup, all three client connections"
+                    ],
+                    "remediation": {
+                      "change": "Pass { connection: 'fresh' } to the three client connections in the new world and rerun the writer-edge lane without adding retries or changing the existing cases.",
+                      "files": [],
+                      "suggested_owner": "implementer"
+                    },
+                    "requirement_ids": [
+                      "AC-3"
+                    ],
+                    "resolution": {
+                      "evidence_ids": [
+                        "E3-F-CLEAN-LIBW-01-6-fixed"
+                      ],
+                      "explanation": "All three writer-edge clients explicitly select fresh connections. Both saves and all list calls remain single-attempt, and the local writer lane passes."
+                    },
+                    "status": "FIXED",
+                    "trigger": "Found by the reviewer at candidate 604c0686e8ebccfe1aa120142c5d04f82818609f."
+                  },
+                  {
+                    "basis": "source_traced",
+                    "blocks_approval": true,
+                    "check_ids": [],
+                    "claim": "The server decodes the request before comparing it and recomputes length from the decoded string. A leading UTF-8 byte-order mark would disappear during decoding, allowing an extra three wire bytes to pass both pins.",
+                    "evidence_ids": [
+                      "E3-previous-handoff"
+                    ],
+                    "flow_ids": [],
+                    "id": "F-CLEAN-LIBW-01-1",
+                    "impact": "It blocks approval until fixed.",
+                    "locations": [
+                      "door-harness-fresh.test.ts:59\u201363,101\u2013109"
+                    ],
+                    "remediation": {
+                      "change": "Record the concatenated buffers and compare them and their original lengths directly against the expected UTF-8 bytes.",
+                      "files": [],
+                      "suggested_owner": "implementer"
+                    },
+                    "requirement_ids": [
+                      "AC-1"
+                    ],
+                    "resolution": {
+                      "evidence_ids": [
+                        "E3-previous-handoff"
+                      ],
+                      "explanation": "Requests retain concatenated raw buffers. The case checks original byte lengths and every byte without decoding."
+                    },
+                    "status": "FIXED",
+                    "trigger": "Found by the reviewer at candidate 479c4e612b7391955ead64fa51c0fa2a40fee3b0."
+                  },
+                  {
+                    "basis": "source_traced",
+                    "blocks_approval": true,
+                    "check_ids": [],
+                    "claim": "The first server is listening before the second startup begins, but cleanup is registered only after both startups. A second bind failure bypasses cleanup of the first server; the listener promise also does not handle the bind error.",
+                    "evidence_ids": [
+                      "E3-previous-handoff"
+                    ],
+                    "flow_ids": [],
+                    "id": "F-CLEAN-LIBW-01-2",
+                    "impact": "It blocks approval until fixed.",
+                    "locations": [
+                      "door-harness-fresh.test.ts:71\u201383,86\u201390"
+                    ],
+                    "remediation": {
+                      "change": "Handle bind errors and register cleanup from the first successful start so either startup or test failure still closes every acquired server and its sockets.",
+                      "files": [],
+                      "suggested_owner": "implementer"
+                    },
+                    "requirement_ids": [
+                      "AC-1"
+                    ],
+                    "resolution": {
+                      "evidence_ids": [
+                        "E3-previous-handoff"
+                      ],
+                      "explanation": "The bind promise rejects on server error, and each successfully started server enters the cleanup list immediately. The finally block closes its sockets and listener."
+                    },
+                    "status": "FIXED",
+                    "trigger": "Found by the reviewer at candidate 479c4e612b7391955ead64fa51c0fa2a40fee3b0."
+                  },
+                  {
+                    "basis": "source_traced",
+                    "blocks_approval": true,
+                    "check_ids": [],
+                    "claim": "The new writer-edge case adds calls through a helper that retries transport failures, including the saves through its seed helper. Those calls can pass after a transient failure despite the no-added-retries constraint.",
+                    "evidence_ids": [
+                      "E3-previous-handoff"
+                    ],
+                    "flow_ids": [],
+                    "id": "F-CLEAN-LIBW-01-3",
+                    "impact": "It blocks approval until fixed.",
+                    "locations": [
+                      "door-list-writer.test.ts:321\u2013324,484\u2013542"
+                    ],
+                    "remediation": {
+                      "change": "Use single-attempt SDK calls for the new world and its assertions without changing the existing cases.",
+                      "files": [],
+                      "suggested_owner": "implementer"
+                    },
+                    "requirement_ids": [
+                      "AC-3"
+                    ],
+                    "resolution": {
+                      "evidence_ids": [
+                        "E3-previous-handoff"
+                      ],
+                      "explanation": "Each save and list makes one direct tool call. The separate connection-mode defect does not reintroduce retries."
+                    },
+                    "status": "FIXED",
+                    "trigger": "Found by the reviewer at candidate 479c4e612b7391955ead64fa51c0fa2a40fee3b0."
+                  },
+                  {
+                    "basis": "source_traced",
+                    "blocks_approval": true,
+                    "check_ids": [],
+                    "claim": "The packet has no pre-move run or named mutation-and-revert logs. The writer-edge comment describes a join failure but does not show the sort-removal run; issuing and saving in reverse alphabetical order does not guarantee that an unordered SQL join emits rows in that order.",
+                    "evidence_ids": [
+                      "E3-previous-handoff"
+                    ],
+                    "flow_ids": [],
+                    "id": "F-CLEAN-LIBW-01-4",
+                    "impact": "It blocks approval until fixed.",
+                    "locations": [
+                      "Frozen review packet; door-list-writer.test.ts:468\u2013483"
+                    ],
+                    "remediation": {
+                      "change": "Supply the unchanged test run on the base harness and the named negative-control logs with observed assertions and clean reverts. Report any surviving mutation without changing the pin or mutation without approval.",
+                      "files": [],
+                      "suggested_owner": "implementer"
+                    },
+                    "requirement_ids": [
+                      "AC-1",
+                      "AC-2",
+                      "AC-3",
+                      "TC-1"
+                    ],
+                    "resolution": {
+                      "evidence_ids": [
+                        "E3-previous-handoff"
+                      ],
+                      "explanation": "The revised review gate accepts inspection of the verbatim move and passing candidate checks. The sort-only removal is explicitly a known no-op, not claimed as a failing control."
+                    },
+                    "status": "FIXED",
+                    "trigger": "Found by the reviewer at candidate 479c4e612b7391955ead64fa51c0fa2a40fee3b0."
+                  },
+                  {
+                    "basis": "source_traced",
+                    "blocks_approval": true,
+                    "check_ids": [],
+                    "claim": "The frozen connection-test mutation has no admissible product target. The only relevant mutation sites are test helpers, which the reviewer cannot edit.",
+                    "evidence_ids": [
+                      "E3-previous-handoff"
+                    ],
+                    "flow_ids": [],
+                    "id": "F-CLEAN-LIBW-01-5",
+                    "impact": "It blocks approval until fixed.",
+                    "locations": [
+                      "Frozen reviewer mutation assignment"
+                    ],
+                    "remediation": {
+                      "change": "Refreeze the independent proof with an eligible check or an explicitly authorized method for the harness-only negative control.",
+                      "files": [],
+                      "suggested_owner": "orchestrator"
+                    },
+                    "requirement_ids": [
+                      "AC-1"
+                    ],
+                    "resolution": {
+                      "evidence_ids": [
+                        "E3-previous-handoff"
+                      ],
+                      "explanation": "The revised combined check has an admissible product mutation; removing the join failed the writer assertion while the socket case passed."
+                    },
+                    "status": "FIXED",
+                    "trigger": "Found by the reviewer at candidate 479c4e612b7391955ead64fa51c0fa2a40fee3b0."
+                  }
+                ]
               }
             ],
             "recovery": [
@@ -98532,12 +98749,107 @@
                 "round": 1,
                 "index": 0,
                 "models_sha256": "783c0f20fec5b22e2c8706e13ed707992f87989139c53b44a0ee00f9e399e35c"
+              },
+              {
+                "dispatch_id": "impl-clean-libw-01-3718a1fa",
+                "pane": "t9vj",
+                "native_session_id": "ses_de4facfb8ffefxbLIQyudTnABF",
+                "candidate": "575857b028e811e473d77e19b53b1a0511068385",
+                "base_sha": "ad68ac0080da9041172f85bb79df0397ad6a64ea",
+                "implementation_repo": "/Users/justinrich/Projects/holocron/.kb-run-outcome/worktrees/holocron/oc-library-writer/CLEAN-LIBW-01-a3",
+                "snapshot": {
+                  "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/snapshots/impl-clean-libw-01-3718a1fa.json",
+                  "sha256": "3d2c359f13064a3fdba7a994efba35d2f0e24443fcc5202aac7eb21e013d284f"
+                },
+                "delivery": {
+                  "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/deliveries/impl-clean-libw-01-3718a1fa/sha256-defacf3257e66e975b53db1ba3351ecb12eedafb62b1059d11fa16a2135de47f/delivery.json",
+                  "sha256": "c8b04a8f26f2e7eff435d0fd2689d4e313b83182f7bc835249c458029657368d"
+                },
+                "handoff": {
+                  "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/handoffs/impl-clean-libw-01-3718a1fa/handoff.json",
+                  "sha256": "3d2b011d4a1cda1d74bfb13de14b6e88069a3fa0b74c2672465779225123f1dd"
+                },
+                "route": {
+                  "ok": true,
+                  "harness": "opencode",
+                  "provider": "openrouter",
+                  "model": "deepseek/deepseek-v4.1-flash-1017",
+                  "effort": "max",
+                  "agent": "cloudflare-workers-implementer",
+                  "source": "kb-config",
+                  "role_guessed": false,
+                  "index": 0,
+                  "kind": "opencode",
+                  "agent_args": [],
+                  "system_prompt": {
+                    "agent": "cloudflare-workers-implementer"
+                  },
+                  "knowledge_graph": "/Users/justinrich/Projects/brain/.rosetta/docs/cloudflare-workers/fact-graph.json",
+                  "knowledge_graphs": [
+                    "/Users/justinrich/Projects/brain/.rosetta/docs/cloudflare-workers/fact-graph.json"
+                  ],
+                  "family": "deepseek",
+                  "role": "implementer",
+                  "route_source": "global",
+                  "base_index": 0,
+                  "task_effort": 1,
+                  "config_sha256": "19a8493b4d18d7f7054ccf9286fd0242315a0a1fa29be455c3f9c8069c9b7dff",
+                  "reviewer": {
+                    "ok": true,
+                    "harness": "codex",
+                    "provider": "openai",
+                    "model": "gpt-6.2-sol",
+                    "effort": "medium",
+                    "agent": "cloudflare-workers-reviewer",
+                    "source": "kb-config",
+                    "role_guessed": false,
+                    "index": 0,
+                    "kind": "codex",
+                    "agent_args": [
+                      "-m",
+                      "gpt-6.2-sol",
+                      "-c",
+                      "model_provider=\"openai\"",
+                      "-c",
+                      "model_reasoning_effort=\"medium\""
+                    ],
+                    "system_prompt": {
+                      "agent": "cloudflare-workers-reviewer"
+                    },
+                    "knowledge_graph": "/Users/justinrich/Projects/brain/.rosetta/docs/cloudflare-workers/fact-graph.json",
+                    "knowledge_graphs": [
+                      "/Users/justinrich/Projects/brain/.rosetta/docs/cloudflare-workers/fact-graph.json"
+                    ],
+                    "family": "openai",
+                    "role": "reviewer",
+                    "route_source": "global",
+                    "base_index": 0,
+                    "task_effort": 1,
+                    "config_sha256": "19a8493b4d18d7f7054ccf9286fd0242315a0a1fa29be455c3f9c8069c9b7dff"
+                  }
+                },
+                "effective_route": {
+                  "provider": "openrouter",
+                  "model": "deepseek/deepseek-v4.1-flash-1017",
+                  "effort": "max",
+                  "agent": "build",
+                  "native_session_id": "ses_de4facfb8ffefxbLIQyudTnABF",
+                  "session_model": {
+                    "id": "deepseek/deepseek-v4.1-flash-1017",
+                    "providerID": "openrouter",
+                    "variant": "max"
+                  }
+                },
+                "attempt": 5,
+                "round": 1,
+                "index": 0,
+                "models_sha256": "783c0f20fec5b22e2c8706e13ed707992f87989139c53b44a0ee00f9e399e35c"
               }
             ],
-            "current_result_index": 1,
+            "current_result_index": 2,
             "review_context": {
-              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/reviews/CLEAN-LIBW-01/cycle-2/context.json",
-              "sha256": "46b7e7dfc50ebb53366b7cd01f2eaf107a258a8011977c650bb5ebbc0cd04928"
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/reviews/CLEAN-LIBW-01/cycle-3/context.json",
+              "sha256": "3145a307af8ba0780e11445ce279494b347ca48357a753ad16ebd62f31e96e8f"
             },
             "runner_checks": [
               {
@@ -98562,6 +98874,19 @@
                 "result": {
                   "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/checks/CLEAN-LIBW-01/2/checks.json",
                   "sha256": "658941a02ad3abe0407246d2d3834bd36050eab04b8a68c7a2517831368e2623"
+                },
+                "passed": true,
+                "failed": []
+              },
+              {
+                "context": {
+                  "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/reviews/CLEAN-LIBW-01/cycle-3/context.json",
+                  "sha256": "3145a307af8ba0780e11445ce279494b347ca48357a753ad16ebd62f31e96e8f"
+                },
+                "candidate": "575857b028e811e473d77e19b53b1a0511068385",
+                "result": {
+                  "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/checks/CLEAN-LIBW-01/3/checks.json",
+                  "sha256": "489c146f0e4bb45080ce4af8515557708d3e02ddae747e84920a5c194515d2d8"
                 },
                 "passed": true,
                 "failed": []
@@ -98624,6 +98949,143 @@
                   "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/checks/CLEAN-LIBW-01/2/checks.json",
                   "sha256": "658941a02ad3abe0407246d2d3834bd36050eab04b8a68c7a2517831368e2623"
                 }
+              },
+              {
+                "response_id": "sha256:8a47f2eb23ef88d606ec9fbb631fc2b4e68536ceaa230cdece75dfb0d01a82bd",
+                "verdict": {
+                  "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/reviews/CLEAN-LIBW-01/cycle-3/intake/rev-clean-libw-01-fb5a6ce1/verdict.json",
+                  "sha256": "f9af3d506c85f9afcd270fe6e6e8056776ac652ebb44e962f84b9ae7965473d0"
+                },
+                "bundle": {
+                  "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/reviews/CLEAN-LIBW-01/cycle-3/intake/rev-clean-libw-01-fb5a6ce1/bundle.json",
+                  "sha256": "e51a420de0bf94e6275d2635f8eed439bd7772f38a6a1e5f77b9c966c5d30438"
+                },
+                "reviewer_delivery": {
+                  "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/deliveries/rev-clean-libw-01-fb5a6ce1/sha256-8a47f2eb23ef88d606ec9fbb631fc2b4e68536ceaa230cdece75dfb0d01a82bd/delivery.json",
+                  "sha256": "67becd91cc48a4ef1d7436896c02a5c380974981a2e5c692fe5e99e9dbdaaeb8"
+                },
+                "result": "APPROVED",
+                "candidate": "575857b028e811e473d77e19b53b1a0511068385",
+                "attempt": 5,
+                "implementer_dispatch_id": "impl-clean-libw-01-3718a1fa",
+                "round": 1,
+                "index": 0,
+                "receipts": {
+                  "m1": {
+                    "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/verification/576fed51fc9255b992245251914ed8bf7778c10bbdc88e9cfe9fc367de72cb6c/archive.json",
+                    "sha256": "db9be09b49a2b22a566f42d3b16f7c1a3682e81bbeacf982a589cb05a0360716"
+                  }
+                },
+                "runner_checks": {
+                  "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/checks/CLEAN-LIBW-01/3/checks.json",
+                  "sha256": "489c146f0e4bb45080ce4af8515557708d3e02ddae747e84920a5c194515d2d8"
+                },
+                "checks": [
+                  {
+                    "check_id": "requirement-AC-1",
+                    "verification": {
+                      "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/verification/1d4aafd13adb2e40e137762306f399b908cd1d34ea705a65b943eba303980799/archive.json",
+                      "sha256": "42b78fa3aaee50340e8cad0edc9c1b8cd4a3d75717a39aafc49b7b492c185890"
+                    },
+                    "by": "runner"
+                  },
+                  {
+                    "check_id": "requirement-AC-2",
+                    "verification": {
+                      "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/verification/6bc479868e407c58f9e1ece065859030e9fb8a75831648e92c3b1a46d7649a75/archive.json",
+                      "sha256": "58b47e51bb82bb7d099e2750bbc5673843cd2e65ebb29c8af7f857f01df0d164"
+                    },
+                    "by": "runner"
+                  },
+                  {
+                    "check_id": "requirement-AC-3",
+                    "verification": {
+                      "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/verification/5d0a86548434c1f1cb75875ad4dba8b05aed85d3fb317aea1e3c123078b33dbe/archive.json",
+                      "sha256": "bd423712597f5892123aa217d0f2f495bd5cfa32eae4fccd3f7c08cd47723b24"
+                    },
+                    "by": "runner"
+                  },
+                  {
+                    "check_id": "requirement-TC-1",
+                    "verification": {
+                      "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/verification/1d4aafd13adb2e40e137762306f399b908cd1d34ea705a65b943eba303980799/archive.json",
+                      "sha256": "42b78fa3aaee50340e8cad0edc9c1b8cd4a3d75717a39aafc49b7b492c185890"
+                    },
+                    "by": "runner"
+                  },
+                  {
+                    "check_id": "requirement-TC-2",
+                    "verification": {
+                      "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/verification/6bc479868e407c58f9e1ece065859030e9fb8a75831648e92c3b1a46d7649a75/archive.json",
+                      "sha256": "58b47e51bb82bb7d099e2750bbc5673843cd2e65ebb29c8af7f857f01df0d164"
+                    },
+                    "by": "runner"
+                  },
+                  {
+                    "check_id": "requirement-TC-3",
+                    "verification": {
+                      "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/verification/5d0a86548434c1f1cb75875ad4dba8b05aed85d3fb317aea1e3c123078b33dbe/archive.json",
+                      "sha256": "bd423712597f5892123aa217d0f2f495bd5cfa32eae4fccd3f7c08cd47723b24"
+                    },
+                    "by": "runner"
+                  },
+                  {
+                    "check_id": "lint",
+                    "verification": {
+                      "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/verification/c66acdd4dc1c1b7d488bec531a8d2e823f17c8b59c84f3f191de7bed86ef0dd6/archive.json",
+                      "sha256": "31106ef319aed2129c0cb7a4be906eb60cec7e13144c0d2db91b33d93dd8a8e4"
+                    },
+                    "by": "runner"
+                  },
+                  {
+                    "check_id": "test",
+                    "verification": {
+                      "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/verification/69c64f1f5f57fa262d1e8bb94984bafb8ed6fe5bd147e5bcae03643302cc7190/archive.json",
+                      "sha256": "f9a88ece48170fe42f2280245d5d2733e889d96a8b00183180f8ed6f50e26db6"
+                    },
+                    "by": "runner"
+                  },
+                  {
+                    "check_id": "typecheck",
+                    "verification": {
+                      "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/verification/b478f564deab21f7f418cf29fa5cf29ac75d23bb3be6c37f6de8d0b879b55c07/archive.json",
+                      "sha256": "771e2de95f43fd9c83563c80bdbd3ce3d5e3ba91576b4299ce62c701b803a3c4"
+                    },
+                    "by": "runner"
+                  },
+                  {
+                    "check_id": "x-test_fresh_connection_callers",
+                    "verification": {
+                      "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/verification/380deb9f394778a257e0b917d5be25ff4d49b70d4caaea217058f3cdde9c54a4/archive.json",
+                      "sha256": "17997fd13b1b72956d3e3dd62d2a3167fe9be75fbfd39c914e4e34c6fd0d4a6f"
+                    },
+                    "by": "runner"
+                  }
+                ],
+                "mutations": [
+                  {
+                    "requirement_id": "AC-1",
+                    "baseline_by": "runner",
+                    "baseline": {
+                      "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/verification/1d4aafd13adb2e40e137762306f399b908cd1d34ea705a65b943eba303980799/archive.json",
+                      "sha256": "42b78fa3aaee50340e8cad0edc9c1b8cd4a3d75717a39aafc49b7b492c185890"
+                    },
+                    "mutated": {
+                      "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/verification/576fed51fc9255b992245251914ed8bf7778c10bbdc88e9cfe9fc367de72cb6c/archive.json",
+                      "sha256": "db9be09b49a2b22a566f42d3b16f7c1a3682e81bbeacf982a589cb05a0360716"
+                    },
+                    "assessment": {
+                      "source": {
+                        "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/reviews/CLEAN-LIBW-01/cycle-3/intake/rev-clean-libw-01-fb5a6ce1/evidence/runner/mutation-AC-1.json",
+                        "sha256": "6eab3f7451130cc00c6d74625aba8d2a6f3161073fbbdf44c1f98739517c17f0"
+                      },
+                      "retained": {
+                        "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/verification/assessments/6eab3f7451130cc00c6d74625aba8d2a6f3161073fbbdf44c1f98739517c17f0.json",
+                        "sha256": "6eab3f7451130cc00c6d74625aba8d2a6f3161073fbbdf44c1f98739517c17f0"
+                      }
+                    }
+                  }
+                ]
               }
             ],
             "publications": [
@@ -98667,7 +99129,18 @@
                   "failures_at_rung": 1
                 }
               }
-            ]
+            ],
+            "landing": {
+              "merge_sha": "6c0fc3d2d8cb8d2c8e69a991a38300444a7135fd",
+              "intent": {
+                "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/landings/CLEAN-LIBW-01/575857b028e811e473d77e19b53b1a0511068385.intent.json",
+                "sha256": "79aeee1fe1dd49238ffde5c3c184a79e824269d3fcb5428f106a686d62452532"
+              },
+              "review": {
+                "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/reviews/CLEAN-LIBW-01/cycle-3/intake/rev-clean-libw-01-fb5a6ce1/bundle.json",
+                "sha256": "e51a420de0bf94e6275d2635f8eed439bd7772f38a6a1e5f77b9c966c5d30438"
+              }
+            }
           }
         },
         "CLEAN-LIBW-02": {
@@ -145050,6 +145523,133 @@
       "revision": 2735,
       "changed": [
         "oc-hive-on-inference1"
+      ],
+      "x-op": "land"
+    },
+    {
+      "at": "2026-11-27T03:19:40.904435+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution complete",
+      "revision": 2736,
+      "changed": [
+        "oc-hive-on-inference1"
+      ],
+      "x-op": "complete"
+    },
+    {
+      "at": "2026-11-27T03:20:14.797541+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution reserve",
+      "revision": 2737,
+      "changed": [],
+      "x-op": "reserve"
+    },
+    {
+      "at": "2026-11-27T03:21:33.143821+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution start",
+      "revision": 2738,
+      "changed": [],
+      "x-op": "start"
+    },
+    {
+      "at": "2026-11-27T03:24:28.216526+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution reserve",
+      "revision": 2739,
+      "changed": [],
+      "x-op": "reserve"
+    },
+    {
+      "at": "2026-11-27T03:25:06.670065+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution start",
+      "revision": 2740,
+      "changed": [],
+      "x-op": "start"
+    },
+    {
+      "at": "2026-11-27T03:25:47.559505+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution result",
+      "revision": 2741,
+      "changed": [],
+      "x-op": "result"
+    },
+    {
+      "at": "2026-11-27T03:26:25.733877+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution prepare-review",
+      "revision": 2742,
+      "changed": [
+        "oc-library-writer"
+      ],
+      "x-op": "prepare-review"
+    },
+    {
+      "at": "2026-11-27T03:30:46.840338+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution checks",
+      "revision": 2743,
+      "changed": [
+        "oc-library-writer"
+      ],
+      "x-op": "checks"
+    },
+    {
+      "at": "2026-11-27T03:31:45.722263+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution reserve",
+      "revision": 2744,
+      "changed": [],
+      "x-op": "reserve"
+    },
+    {
+      "at": "2026-11-27T03:32:57.950523+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution start",
+      "revision": 2745,
+      "changed": [],
+      "x-op": "start"
+    },
+    {
+      "at": "2026-11-27T03:34:41.682091+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution result",
+      "revision": 2746,
+      "changed": [],
+      "x-op": "result"
+    },
+    {
+      "at": "2026-11-27T03:35:09.086388+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution review",
+      "revision": 2747,
+      "changed": [
+        "oc-library-writer"
+      ],
+      "x-op": "review"
+    },
+    {
+      "at": "2026-11-27T03:37:03.866493+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution land",
+      "revision": 2748,
+      "changed": [
+        "oc-library-writer"
       ],
       "x-op": "land"
     }
@@ -335073,6 +335673,184 @@
               "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-hive-1114/lifecycle/rev-hivh-002-76653831/end.json",
               "sha256": "a941521e633794b8815004c332e35c8bc69deb3f3631432910976e5a325e97c9"
             }
+          },
+          "plan-6871e5c0": {
+            "phase": "running",
+            "dispatch": {
+              "agent": "mcp-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-6871e5c0",
+              "kind": "proposal",
+              "outcome_id": "oc-hive-on-inference1",
+              "parent": "t9jz",
+              "role": "planner",
+              "run_id": "exec-oc-hive-1114",
+              "task_id": null,
+              "route": {
+                "effort": "xhigh",
+                "harness": "claude",
+                "model": "claude-opus-5-5",
+                "provider": "anthropic"
+              },
+              "worktree": "/Users/justinrich/Projects/holocron/.kb-run-outcome/worktrees/holocron/oc-hive-on-inference1/_outcome",
+              "attempt_notes": [],
+              "purpose": "planning",
+              "manifest": {
+                "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-hive-1114/dispatch/plan-6871e5c0/manifest.json",
+                "sha256": "d0c6c13b70040b3bea98e336e0a66e2c3ed399747f039a765686bcc7ea0da988"
+              }
+            },
+            "route": {
+              "ok": true,
+              "harness": "claude",
+              "provider": "anthropic",
+              "model": "claude-opus-5-5",
+              "effort": "xhigh",
+              "agent": "mcp-planner",
+              "source": "kb-config",
+              "role_guessed": false,
+              "index": 0,
+              "kind": "claude",
+              "agent_args": [],
+              "system_prompt": {
+                "agent": "mcp-planner"
+              },
+              "knowledge_graph": null,
+              "knowledge_graphs": [],
+              "family": "anthropic",
+              "role": "planner",
+              "route_source": "global",
+              "base_index": 0,
+              "task_effort": 0,
+              "config_sha256": "19a8493b4d18d7f7054ccf9286fd0242315a0a1fa29be455c3f9c8069c9b7dff"
+            },
+            "exclusive_resources": [],
+            "reserved_at": "2026-11-27T03:24:28.216222Z",
+            "pane": "t9vr",
+            "identity": {
+              "agent": "mcp-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-6871e5c0",
+              "kind": "proposal",
+              "outcome_id": "oc-hive-on-inference1",
+              "parent": "t9jz",
+              "role": "planner",
+              "run_id": "exec-oc-hive-1114",
+              "task_id": null,
+              "dispatch_dir": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-hive-1114/dispatch/plan-6871e5c0",
+              "hc_context": {
+                "core": {
+                  "id": "3cf8ba9589b002b467793460eaea3c23",
+                  "name": "justins-mbp-2"
+                },
+                "session": null,
+                "socket": null
+              },
+              "manifest": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-hive-1114/dispatch/plan-6871e5c0/manifest.json",
+              "manifest_sha256": "d0c6c13b70040b3bea98e336e0a66e2c3ed399747f039a765686bcc7ea0da988",
+              "pane": "t9vr",
+              "route": {
+                "effort": "xhigh",
+                "harness": "claude",
+                "model": "claude-opus-5-5",
+                "provider": "anthropic"
+              }
+            },
+            "manifest": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-hive-1114/dispatch/plan-6871e5c0/manifest.json",
+              "sha256": "d0c6c13b70040b3bea98e336e0a66e2c3ed399747f039a765686bcc7ea0da988"
+            },
+            "launch_observation": {
+              "address": "t9vr",
+              "argv": [
+                "/Users/justinrich/.local/share/claude/versions/2.1.332",
+                "--model",
+                "claude-opus-5-5",
+                "--system-prompt-file",
+                "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-hive-1114/dispatch/plan-6871e5c0/system.txt",
+                "--append-system-prompt-file",
+                "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-hive-1114/dispatch/plan-6871e5c0/task.txt",
+                "--permission-mode",
+                "dontAsk",
+                "--session-id",
+                "b580adb5-4d19-4d32-8be5-64eb6c076ef8",
+                "--settings",
+                "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-hive-1114/dispatch/plan-6871e5c0/d5230adf9494417ba59f08bff07e5ec4-claude-settings.json",
+                "--effort",
+                "xhigh",
+                "Carry out the frozen outcome dispatch plan-6871e5c0."
+              ],
+              "cols": 200,
+              "created_ms": 1795749881472,
+              "cwd": "/Users/justinrich/Projects/holocron/.kb-run-outcome/worktrees/holocron/oc-hive-on-inference1/_outcome",
+              "die_with_parent": false,
+              "exit_code": null,
+              "finished_ms": null,
+              "foreground": {
+                "argv": [
+                  "/Users/justinrich/.local/share/claude/versions/2.1.332",
+                  "--model",
+                  "claude-opus-5-5",
+                  "--system-prompt-file",
+                  "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-hive-1114/dispatch/plan-6871e5c0/system.txt",
+                  "--append-system-prompt-file",
+                  "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-hive-1114/dispatch/plan-6871e5c0/task.txt",
+                  "--permission-mode",
+                  "dontAsk",
+                  "--session-id",
+                  "b580adb5-4d19-4d32-8be5-64eb6c076ef8",
+                  "--settings",
+                  "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-hive-1114/dispatch/plan-6871e5c0/d5230adf9494417ba59f08bff07e5ec4-claude-settings.json",
+                  "--effort",
+                  "xhigh",
+                  "Carry out the frozen outcome dispatch plan-6871e5c0."
+                ],
+                "cwd": "/Users/justinrich/Projects/holocron/.kb-run-outcome/worktrees/holocron/oc-hive-on-inference1/_outcome",
+                "name": "2.1.332",
+                "pid": 10044
+              },
+              "identity": "ghostty",
+              "keep": false,
+              "labels": {
+                "kb_outcome_dispatch_id": "plan-6871e5c0",
+                "kb_outcome_run_id": "exec-oc-hive-1114",
+                "where": "holocron / 1"
+              },
+              "name": "mcp-plan-tasks",
+              "notify": false,
+              "parent": "t9jz",
+              "pid": 10044,
+              "reason": null,
+              "reported": true,
+              "rm": false,
+              "rows": 120,
+              "screen": "exact",
+              "signal": null,
+              "state": "live",
+              "status": {
+                "app": "claude-code",
+                "msg": "Listing inputs and inbox, showing top-level keys",
+                "state": "working"
+              },
+              "status_ms": 1795749882848,
+              "template": null,
+              "title": "Frozen outcome dispatch plan-6871e5c0",
+              "turn": 0
+            },
+            "effective_route": {
+              "provider": "anthropic",
+              "configured_model": "claude-opus-5-5",
+              "model": "claude-opus-5-5",
+              "requested_model": "claude-opus-5-5",
+              "effort": "xhigh",
+              "native_session_id": "b580adb5-4d19-4d32-8be5-64eb6c076ef8",
+              "resolution": {
+                "launch_request_sha256": "e6ef3b67a1f2e7defbbc662462f7e3d98b3d22d5f8d6ce6fae46501674a5cd26",
+                "hc_worker_sha256": "2c877bb2df41eda6287f1f4bb2222c3ea89231c6c4e66d1e42153385c1a5f88a",
+                "session_start_sha256": "1eb141ebf2609277c35a22e3d98799e4be90568988070e196eac9f9b1a58d147",
+                "native_receipt_sha256": "8b0e6dc6c59a321ec73c302eaaed0b24d5904d31dcc9b7c71003b3d4995e4fa7"
+              }
+            }
           }
         },
         "availability": null,
@@ -411763,6 +412541,1273 @@
             "end": {
               "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/lifecycle/rev-clean-libw-01-d40341f9/end.json",
               "sha256": "3ca6227809187203a54c884cf24f6b45cb86ba8502452a2848a7bd6a78d51164"
+            }
+          },
+          "impl-clean-libw-01-3718a1fa": {
+            "phase": "ended",
+            "dispatch": {
+              "agent": "cloudflare-workers-implementer",
+              "attempt": 5,
+              "dispatch_id": "impl-clean-libw-01-3718a1fa",
+              "kind": "implementation",
+              "outcome_id": "oc-library-writer",
+              "parent": "t9k0",
+              "role": "implementer",
+              "run_id": "exec-oc-library-writer-1116",
+              "task_id": "CLEAN-LIBW-01",
+              "route": {
+                "effort": "max",
+                "harness": "opencode",
+                "model": "deepseek/deepseek-v4.1-flash-1017",
+                "provider": "openrouter"
+              },
+              "worktree": "/Users/justinrich/Projects/holocron/.kb-run-outcome/worktrees/holocron/oc-library-writer/CLEAN-LIBW-01-a3",
+              "attempt_notes": [
+                {
+                  "report": {
+                    "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/deliveries/impl-clean-libw-01-1c127330/sha256-8839ab1af15187f9a69823350fb7a77c0b72ed3bf791b2adadc0164d5feca80c/delivery.json",
+                    "sha256": "5e8c92bf72db5f10425ed2bf4bebdfcf3a6a62ca95566b88c3c590db808246b0"
+                  },
+                  "result": "blocked",
+                  "summary": "AC-1's pooled pin does not hold on the untouched harness: on Node v24.14.0 two immediate pooled rawPost calls open 2 connections, not 1. Stopped at the task's ask_first gate before moving freshFetch, editing door-list.test.ts, or adding the writer-facet case. No product code, harness, or committed test changed; the only working-tree change is the new, uncommitted AC-1 pin."
+                },
+                {
+                  "driver_notes": [
+                    "Attempt 1 (impl-clean-libw-01-1c127330) stopped at ask_first because two immediate back-to-back global fetch() calls on Node v24.14.0 open 2 connections: undici returns the finished keep-alive socket to its pool on the next event-loop turn (setImmediate) after answer.text() resolves, regardless of Content-Length or Connection: keep-alive response headers.",
+                    "Driver-verified resolution (not a sleep/timer, no contract or product change): yield ONE zero-delay macrotask turn \u2014 await new Promise<void>((resolve) => setImmediate(resolve)) \u2014 between call 1 and call 2 on BOTH server A (fresh) and server B (pooled). With that single setImmediate turn: (1) fresh still opens 2 connections (headers ['close','close'], 46-byte body, status 200 answered:1 / answered:2); (2) pooled reuses 1 connection (connections=1, headers ['keep-alive','keep-alive'], status 200 answered:1 / answered:2); (3) the first negative-control mutation (routing fresh to pooled fetch at door-harness.ts:620) drops server A from 2 connections to 1, failing both the connection count pin and the header pin.",
+                    "Proceed through all 5 implementation steps of CLEAN-LIBW-01 (AC-1 pin before move, AC-2 door-list.test.ts pins + header update, AC-3 DOOR-LIST-WRITER-FACET-EDGES case, move freshFetch to tests/harness/fresh-fetch.ts, run all pins + x-test_fresh_connection_callers + typecheck + lint + verify mutations and revert them cleanly) and commit on your task branch."
+                  ],
+                  "sources": [
+                    {
+                      "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/deliveries/impl-clean-libw-01-1c127330/sha256-8839ab1af15187f9a69823350fb7a77c0b72ed3bf791b2adadc0164d5feca80c/delivery.json",
+                      "sha256": "5e8c92bf72db5f10425ed2bf4bebdfcf3a6a62ca95566b88c3c590db808246b0"
+                    },
+                    {
+                      "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/requests/clear-blocked-clean-libw-01-r1-reason.json",
+                      "sha256": "dce7e2e42d3ec66dc7ed366c86103b4f89a39adc75b2a57f3e043c4eb6144878"
+                    }
+                  ]
+                },
+                {
+                  "report": {
+                    "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/deliveries/impl-clean-libw-01-786dfed8/sha256-6f71f9d38d43a51d8bfbeb9a0342208a64e5a27950ae65b064e08c7dba1837ac/delivery.json",
+                    "sha256": "cd7c80beeffd7565ccab507021b6abdb3b960ead1024072e419d952ee22e2808"
+                  },
+                  "result": "blocked",
+                  "summary": "Two of the task's four named negative-control mutations fail no pin, so the required mutation record cannot be produced as written.\n\n(1) Removing freshFetch's `headers.set('connection', 'close')` leaves DOOR-HARNESS-FRESH-CONNECTION passing, run twice: `agent: false` in the same `send()` options already makes node:http emit `Connection: close`, so the server still records 2 connections with ['close','close'] and the 46-byte body. (2) Removing `facets.writer.sort()` (list.ts:243) leaves all 3 door-list-writer cases passing: SQLite's `SELECT DISTINCT` already returns the writer names alphabetically, so the facet still reads ['archivist','zephyr']. Both lines are redundant today; neither is behaviour.\n\nThe other two mutations do fail their pins exactly as the task expects: routing `fresh` to the pooled fetch at rawPost gives fresh connections=1 and headers=['keep-alive','keep-alive'] (AssertionError: 'the two fresh calls open two connections: expected 1 to be 2'), and removing the writer facet arm's documents join gives facets.writer ['list-agent','list-reader'] vs ['list-agent'] (the same change also falsifies AC-3's ['archivist','zephyr'] pin).\n\nEverything else is done, green and committed at afa5b0fd0 on branch oc-library-writer/CLEAN-LIBW-01-a2 (the 40-character SHA is not readable here: the shell policy denies `git rev-parse`, and `git log` is denied too). AC-1 passes on the base harness and again after the move; AC-2 passes with both facets.writer pins ['list-agent'] and the rewritten header; AC-3 passes 3/3 with the '' refusal pinned whole as `MCP error -32602: Input validation error: Invalid arguments for tool list_documents: Too small: expected string to have >=1 characters at filters.writer`; x-test_fresh_connection_callers passes 3 files / 7 tests; `pnpm typecheck` exits 0; the biome lint command exits 0; the commit is 5 files changed, 480 insertions, 92 deletions, only the five write_allowed files, and packages/archive/src is byte-identical to base (both src mutations reverted and re-read).\n\nOne deviation from TC-1's literal bytes: after the move, the AC-1 test's `Buffer#toString('utf8')` failed typecheck under this repo's Expo-based tsconfig, so it now decodes with `new TextDecoder().decode(...)`, and biome re-wrapped two template lines. The file passed on the base harness before that edit and again after the move; the edit changes only how the captured bytes are decoded, no assertion.\n\nRecommendation: accept both pins \u2014 each is RED-proven by the mutation that does change behaviour \u2014 and drop or replace the two no-op mutations in the task record. The committed branch is landable as-is."
+                },
+                {
+                  "driver_notes": [
+                    "Driver-verified ruling on ask_first for attempt 3 \u2014 DO NOT stop as blocked on the two runtime-redundant mutations that attempt 2 already proved are no-ops: (a) removing headers.set('connection','close') in freshFetch is a no-op because agent: false already causes node:http to send Connection: close; (b) removing facets.writer.sort() at list.ts:243 is a no-op because SQLite's SELECT DISTINCT scans client_keys's UNIQUE(name) index in alphabetical order. Keep both lines verbatim in fresh-fetch.ts and list.ts (never edit src/ or weaken pins), record that honest observation in your summary, and run + revert the behavior-changing mutations that DO kill every AC's pins: (1) route fresh to pooled fetch at door-harness.ts:620 (kills AC-1 count 1!=2 and headers), (2) return empty body in freshBodyBytes (kills AC-1 46-byte pin), and (3) drop the documents join at list.ts:301-304 (kills AC-2 ['list-agent'] and AC-3 ['archivist','zephyr']).",
+                    "Keep the two proven Node 24 / tsconfig lessons from attempts 1 & 2 from the very first write of door-harness-fresh.test.ts: (1) yield ONE zero-delay macrotask turn \u2014 await new Promise<void>((resolve) => setImmediate(resolve)) \u2014 between call 1 and call 2 on BOTH server A (fresh) and server B (pooled) so Node v24.14.0 undici returns the idle socket to its pool; (2) decode request chunks with new TextDecoder().decode(Buffer.concat(chunks)) (NOT Buffer#toString('utf8'), which fails tsgo under the Expo tsconfig) and format biome-cleanly BEFORE moving freshFetch so TC-1 holds byte-for-byte (door-harness-fresh.test.ts is literally unchanged before and after moving freshFetch).",
+                    "When all 5 write_allowed files pass AC-1, AC-2, AC-3, x-test_fresh_connection_callers, pnpm typecheck, and biome check, and packages/archive/src/** is byte-identical to base, commit on your task branch and write outbox result.json with {\"status\": \"completed\", \"summary\": \"...\"} (do NOT stop as blocked for git rev-parse being denied; the runner reads HEAD from the worktree itself)."
+                  ],
+                  "sources": [
+                    {
+                      "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/deliveries/impl-clean-libw-01-786dfed8/sha256-6f71f9d38d43a51d8bfbeb9a0342208a64e5a27950ae65b064e08c7dba1837ac/delivery.json",
+                      "sha256": "cd7c80beeffd7565ccab507021b6abdb3b960ead1024072e419d952ee22e2808"
+                    },
+                    {
+                      "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/requests/clear-blocked-clean-libw-01-a3-reason.json",
+                      "sha256": "943119d316a29b4ef175228ef3179e7bc342eb63b7e8174b539ade669a8dc235"
+                    }
+                  ]
+                },
+                {
+                  "attempt": 3,
+                  "candidate": "479c4e612b7391955ead64fa51c0fa2a40fee3b0",
+                  "implementer_delivery": {
+                    "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/deliveries/impl-clean-libw-01-067add4b/sha256-90338c62f314353b3acfd3430f214fdad4ef413dc95ab4262df12395478ee88e/delivery.json",
+                    "sha256": "c3d9864a0a92f014f76cc93c58aeb3d38850c080c96cb0b03adf80f8e721f276"
+                  },
+                  "summary": "CLEAN-LIBW-01 (Unit U1) is implemented, mutation-proven and committed on branch oc-library-writer/CLEAN-LIBW-01-a3. The runner should read HEAD from the worktree for the full 40-character SHA: shell policy denies git rev-parse/log/show, so only the short id is readable here. Commit 479c4e612: 5 files changed, 419 insertions(+), 92 deletions(-) \u2014 exactly the five write_allowed files; nothing else was staged.\n\nAC-1 \u2014 packages/archive/tests/oc-library-writer/door-harness-fresh.test.ts (new) passed on the untouched harness BEFORE the move and again, unchanged, after it (TC-1). It starts two real node:http servers on 127.0.0.1:0, records every 'connection' event plus each request's `connection` header and raw body bytes, and sends the body {jsonrpc:'2.0',id:1,method:'tools/list'} (46 bytes of wire JSON) through the harness's real rawPost. Observed: fresh -> connections 2, headers ['close','close'], body bytes [46,46] equal to the exact JSON text, answers 200 {answered:1}/{answered:2}; pooled -> connections 1, headers ['keep-alive','keep-alive'], same 46-byte bodies, same answers. setImmediate yields between call 1 and call 2 on both servers (the one event-loop turn undici needs to return a finished socket to its pool; not a sleep). Request chunks decode with new TextDecoder().decode(Buffer.concat(chunks)) so tsgo and biome pass; both servers close via closeAllConnections + close in finally. One precision note: rawPost JSON.stringify's its argument, so the object is passed rather than the AC's display string; the wire body is still the 46-byte raw JSON the AC pins.\n\nAC-2 \u2014 packages/archive/tests/sprint-01/door-list.test.ts passes 1/1. Added exact pins `facets1.writer` === ['list-agent'] after the status facet on page 1, and `facetsOf(pubContent).writer` === ['list-agent'] on the empty isPublic true page; every earlier assertion kept. Header lines 17-26 now name the writer facet ('four facet arrays', facets.writer ['list-agent'] though every call is made as list-reader) and the filters bullet says facets.status and facets.writer stay archive-wide. Lines 32-36 now state the inputSchema equals the capture apart from the additive optional filters.writer, and the description equals the capture's with its two writer mentions and the one added writer sentence. The test run confirms the four-facet output.\n\nAC-3 \u2014 packages/archive/tests/oc-library-writer/door-list-writer.test.ts passes 3/3; DOOR-LIST-WRITER-ROW and DOOR-LIST-WRITER-FILTER keep their world, calls and assertions byte-for-byte. New DOOR-LIST-WRITER-FACET-EDGES has its own withWriterEdgesWorld: zephyr, archivist (archive:read,archive:write) and idle-reader (archive:read) issued in that order, one real `wrangler d1 execute --local` INSERT of the NULL-writer pre-split row, real wrangler dev boot, zephyr saves then archivist saves (titles 'Harbor survey notes', 'Ledger index, volume two' \u2014 no client name). Called as idle-reader it pins exactly: unfiltered 3 rows / totalCount 3 / facets.writer ['archivist','zephyr'] (sorted, not save order); filters.writer 'idle-reader' -> documents [], totalCount 0, isError not true, facet unchanged; filters.writer WRITER_NOT_RECORDED -> documents [], totalCount 0, isError not true, facet unchanged; filters.writer '' -> isError true, structuredContent undefined, whole text exactly 'MCP error -32602: Input validation error: Invalid arguments for tool list_documents: Too small: expected string to have >=1 characters at filters.writer' (the base run's observed string).\n\nfreshFetch move \u2014 new packages/archive/tests/harness/fresh-fetch.ts carries FetchLike, freshBodyBytes and freshFetch verbatim from door-harness.ts:133-209 with `export` added to freshFetch only. door-harness.ts imports { freshFetch } from './fresh-fetch', drops the node:http, node:https and node:stream imports, keeps DoorRequestOptions, connectClient and rawPost unchanged, and its header now says the fresh fetch lives in fresh-fetch.ts while this file only chooses between it and the pooled default.\n\nGates, all run as the policy exec entries and all green: door-harness-fresh.test.ts 1/1 before and after the move; door-list.test.ts 1/1; door-list-writer.test.ts 3/3; x-test_fresh_connection_callers 3 files / 7 tests (door-admission, clients-import-legacy, agent-read-writer) pass unchanged; `pnpm typecheck` exit 0 (also inside the pre-commit hook); the biome check command exit 0; commit hooks repo-lint, repo-boundaries, repo-typecheck all passed. Door files were run serially and each case's finally closes its clients, stops the door, disposes the archive, and closes both node:http servers.\n\nMutation record (each edit made in this checkout, run, then reverted; no mutation was committed):\n1. door-harness.ts rawPost `const send = options.connection === 'fresh' ? freshFetch : fetch` -> `const send = fetch` (fresh routed to pooled): AC-1 failed 'the two fresh calls open two connections: expected 1 to be 2' (observed connections=1). Reverted; rawPost re-read at its base text.\n2. freshBodyBytes `return null;` added at the top (empty body): AC-1 failed 'each fresh request carries the same JSON body: expected [ '', '' ] to deeply equal [ 46-byte JSON, 46-byte JSON ]'. Reverted; freshBodyBytes re-read at its base text.\n3. list.ts:301-304 writer facet arm `FROM documents d JOIN client_keys c ...` -> `FROM client_keys c` (documents join dropped): AC-2 failed 'the archive-wide writer facet names the one client that saved, not the reader: expected [ 'list-agent', 'list-reader' ] to deeply equal [ 'list-agent' ]'; AC-3 failed 'the facet is sorted by client name, never by save or issue order' with observed ['archivist','idle-reader','zephyr'] vs ['archivist','zephyr']. Reverted; list.ts:295-304 re-read at its base text and packages/archive/src is not in the commit.\n4. Honest redundant-line finding (removing freshFetch's `headers.set('connection', 'close')` fails no pin): AC-1 still passed. `agent: false` already makes node:http send `Connection: close`, so the explicit header is redundant today; it was kept verbatim because this cleanup changes no behavior.\n5. Honest redundant-line finding (removing `facets.writer.sort()` at list.ts:243 fails no pin): all 3 door-list-writer cases still passed. SQLite's `SELECT DISTINCT` over client_keys.name (a UNIQUE index) already returns the names alphabetically, so the JS sort is redundant today; it was kept because this cleanup changes no behavior. These two are the mutations the task named that the driver ruled are runtime no-ops; RED evidence is carried by mutations 1-3 above.\n\nDeviation from the literal AC-1 text: the request body is passed as an object, not a pre-stringified display string (rawPost itself JSON.stringify's), so the wire bytes are the pinned 46-byte raw JSON; the observed answers, headers and connection counts are exactly the AC's. TC-1's byte identity holds: door-harness-fresh.test.ts was written once, never edited afterwards (biome reported 'No fixes applied' both before and after the move), and passed on both harnesses. Remaining uncertainty: the exact 40-character SHA cannot be read under this shell policy; the runner should use worktree HEAD."
+                },
+                {
+                  "findings": [
+                    {
+                      "basis": "source_traced",
+                      "blocks_approval": true,
+                      "check_ids": [],
+                      "claim": "The server decodes the request before comparing it and recomputes length from the decoded string. A leading UTF-8 byte-order mark would disappear during decoding, allowing an extra three wire bytes to pass both pins.",
+                      "evidence_ids": [
+                        "E1-F-CLEAN-LIBW-01-1"
+                      ],
+                      "flow_ids": [],
+                      "id": "F-CLEAN-LIBW-01-1",
+                      "impact": "It blocks approval until fixed.",
+                      "locations": [
+                        "door-harness-fresh.test.ts:59\u201363,101\u2013109"
+                      ],
+                      "remediation": {
+                        "change": "Record the concatenated buffers and compare them and their original lengths directly against the expected UTF-8 bytes.",
+                        "files": [],
+                        "suggested_owner": "implementer"
+                      },
+                      "requirement_ids": [
+                        "AC-1"
+                      ],
+                      "resolution": null,
+                      "status": "OPEN",
+                      "trigger": "Found by the reviewer at candidate 479c4e612b7391955ead64fa51c0fa2a40fee3b0."
+                    },
+                    {
+                      "basis": "source_traced",
+                      "blocks_approval": true,
+                      "check_ids": [],
+                      "claim": "The first server is listening before the second startup begins, but cleanup is registered only after both startups. A second bind failure bypasses cleanup of the first server; the listener promise also does not handle the bind error.",
+                      "evidence_ids": [
+                        "E1-F-CLEAN-LIBW-01-2"
+                      ],
+                      "flow_ids": [],
+                      "id": "F-CLEAN-LIBW-01-2",
+                      "impact": "It blocks approval until fixed.",
+                      "locations": [
+                        "door-harness-fresh.test.ts:71\u201383,86\u201390"
+                      ],
+                      "remediation": {
+                        "change": "Handle bind errors and register cleanup from the first successful start so either startup or test failure still closes every acquired server and its sockets.",
+                        "files": [],
+                        "suggested_owner": "implementer"
+                      },
+                      "requirement_ids": [
+                        "AC-1"
+                      ],
+                      "resolution": null,
+                      "status": "OPEN",
+                      "trigger": "Found by the reviewer at candidate 479c4e612b7391955ead64fa51c0fa2a40fee3b0."
+                    },
+                    {
+                      "basis": "source_traced",
+                      "blocks_approval": true,
+                      "check_ids": [],
+                      "claim": "The new writer-edge case adds calls through a helper that retries transport failures, including the saves through its seed helper. Those calls can pass after a transient failure despite the no-added-retries constraint.",
+                      "evidence_ids": [
+                        "E1-F-CLEAN-LIBW-01-3"
+                      ],
+                      "flow_ids": [],
+                      "id": "F-CLEAN-LIBW-01-3",
+                      "impact": "It blocks approval until fixed.",
+                      "locations": [
+                        "door-list-writer.test.ts:321\u2013324,484\u2013542"
+                      ],
+                      "remediation": {
+                        "change": "Use single-attempt SDK calls for the new world and its assertions without changing the existing cases.",
+                        "files": [],
+                        "suggested_owner": "implementer"
+                      },
+                      "requirement_ids": [
+                        "AC-3"
+                      ],
+                      "resolution": null,
+                      "status": "OPEN",
+                      "trigger": "Found by the reviewer at candidate 479c4e612b7391955ead64fa51c0fa2a40fee3b0."
+                    },
+                    {
+                      "basis": "source_traced",
+                      "blocks_approval": true,
+                      "check_ids": [],
+                      "claim": "The packet has no pre-move run or named mutation-and-revert logs. The writer-edge comment describes a join failure but does not show the sort-removal run; issuing and saving in reverse alphabetical order does not guarantee that an unordered SQL join emits rows in that order.",
+                      "evidence_ids": [
+                        "E1-F-CLEAN-LIBW-01-4"
+                      ],
+                      "flow_ids": [],
+                      "id": "F-CLEAN-LIBW-01-4",
+                      "impact": "It blocks approval until fixed.",
+                      "locations": [
+                        "Frozen review packet; door-list-writer.test.ts:468\u2013483"
+                      ],
+                      "remediation": {
+                        "change": "Supply the unchanged test run on the base harness and the named negative-control logs with observed assertions and clean reverts. Report any surviving mutation without changing the pin or mutation without approval.",
+                        "files": [],
+                        "suggested_owner": "implementer"
+                      },
+                      "requirement_ids": [
+                        "AC-1",
+                        "AC-2",
+                        "AC-3",
+                        "TC-1"
+                      ],
+                      "resolution": null,
+                      "status": "OPEN",
+                      "trigger": "Found by the reviewer at candidate 479c4e612b7391955ead64fa51c0fa2a40fee3b0."
+                    },
+                    {
+                      "basis": "source_traced",
+                      "blocks_approval": true,
+                      "check_ids": [],
+                      "claim": "The frozen connection-test mutation has no admissible product target. The only relevant mutation sites are test helpers, which the reviewer cannot edit.",
+                      "evidence_ids": [
+                        "E1-F-CLEAN-LIBW-01-5"
+                      ],
+                      "flow_ids": [],
+                      "id": "F-CLEAN-LIBW-01-5",
+                      "impact": "It blocks approval until fixed.",
+                      "locations": [
+                        "Frozen reviewer mutation assignment"
+                      ],
+                      "remediation": {
+                        "change": "Refreeze the independent proof with an eligible check or an explicitly authorized method for the harness-only negative control.",
+                        "files": [],
+                        "suggested_owner": "orchestrator"
+                      },
+                      "requirement_ids": [
+                        "AC-1"
+                      ],
+                      "resolution": null,
+                      "status": "OPEN",
+                      "trigger": "Found by the reviewer at candidate 479c4e612b7391955ead64fa51c0fa2a40fee3b0."
+                    }
+                  ],
+                  "result": "NEEDS_FIXES",
+                  "review": {
+                    "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/reviews/CLEAN-LIBW-01/cycle-1/intake/rev-clean-libw-01-a492f140/verdict.json",
+                    "sha256": "4bda226d8ba3172c2b2453469c025b5f86e156190790aa50a0f17ae6e020a29f"
+                  },
+                  "summary": "The five-file diff preserves Worker code and moves the fetch verbatim apart from its export. The candidate checks pass, but the connection test does not pin raw bytes or protect both server startups, and the packet lacks the base-harness pass and required negative-control records."
+                },
+                {
+                  "attempt": 4,
+                  "candidate": "604c0686e8ebccfe1aa120142c5d04f82818609f",
+                  "implementer_delivery": {
+                    "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/deliveries/impl-clean-libw-01-a88e558d/sha256-8984320097dd32bf4b47c4900f9d605f86da774be1f34c43673861e2ad3dde7d/delivery.json",
+                    "sha256": "ba60835cf5588d570bcbfc8e24c6877664ad0345aaaa598cf033a627bd726232"
+                  },
+                  "summary": "CLEAN-LIBW-01 attempt 4 addresses all three blocking implementer findings from rev-clean-libw-01-a492f140 and is committed at 604c0686e on branch oc-library-writer/CLEAN-LIBW-01-a3 (the 40-character SHA is not readable here: shell policy denies git rev-parse and git log; the runner should read HEAD from the worktree). The commit changes 2 files (+80/-27): door-harness-fresh.test.ts and door-list-writer.test.ts. The other three write_allowed files were already correct at 479c4e612 and are unchanged. packages/archive/src is byte-identical to base: every source mutation below was reverted and re-read at its base text, and src was never staged.\n\nF-CLEAN-LIBW-01-1 (raw bytes): each loopback request is now recorded as Buffer.concat(chunks) with no decoding. The pins assert exact body.byteLength [46, 46] and byte-for-byte equality with Buffer.from('{\\\"jsonrpc\\\":\\\"2.0\\\",\\\"id\\\":1,\\\"method\\\":\\\"tools/list\\\"}', 'utf8') for both fresh and pooled calls. Buffer#equals does not exist on the root tsconfig's global Buffer type (tsgo: 'Property equals does not exist on type Buffer<ArrayBufferLike>'), so the equality is a sameBytes helper that checks equal byteLength then every raw byte via Uint8Array.every; it never calls TextDecoder or Buffer#toString. A leading BOM would therefore fail the byte comparison.\n\nF-CLEAN-LIBW-01-2 (cleanup and bind error): startRecordingServer's listen promise now registers once('error') and once('listening'), rejects with the error, and removes the other listener. The case starts both servers inside one try and pushes each onto an acquired list as it starts, before the second start is attempted; finally runs closeAllConnections plus close on every acquired server, so a second bind failure still closes the first server and its sockets.\n\nF-CLEAN-LIBW-01-3 (single-attempt calls): withWriterEdgesWorld now saves through a new saveDocumentOnce helper that makes exactly one client.callTool, and the new case makes all four list calls as idleReader.callTool. No call in DOOR-LIST-WRITER-FACET-EDGES, saves included, passes through callToolWithRetry or saveDocument. The two existing cases are unchanged.\n\nComment accuracy: the fresh-connection test states only observed wire facts. The facet-edges RED comment now records that dropping the documents join produced ['archivist','idle-reader','zephyr'] and explicitly says removing facets.writer.sort() alone is a no-op today because SQLite returns DISTINCT client_keys.name in UNIQUE(name) index order, so the missing join, not the sort, is that pin's negative control. No comment claims that removing the connection header or the facet sort fails a pin.\n\nGates, all green at the final bytes (serial runs, loopback only, DOOR_TARGET_URL/Cloudflare env unset): AC-1 verify command (door-harness-fresh + door-list) 2 files / 2 tests passed; door-list-writer 1 file / 3 tests passed; x-test_fresh_connection_callers (door-admission, clients-import-legacy, agent-read-writer) 3 files / 7 tests passed unchanged; pnpm typecheck exit 0; biome check exit 0 (22 files). Commit hooks repo-lint, repo-boundaries and repo-typecheck passed. door-harness-fresh.test.ts imports only rawPost from ../harness/door-harness, and the fixed test file passed on the moved harness and again with freshFetch temporarily inlined back into door-harness.ts (the pre-move shape; run at 19:59:46 before the inline block was removed again), so TC-1 holds for the final bytes.\n\nNegative-control record (each edit made in this checkout, run, reverted; none committed): (1) route fresh to pooled at rawPost (const send = fetch): DOOR-HARNESS-FRESH-CONNECTION failed 'the two fresh calls open two connections: expected 1 to be 2'; reverted to options.connection === 'fresh' ? freshFetch : fetch. (2) freshBodyBytes returns new Uint8Array(): failed 'each fresh body is its original 46 raw bytes: expected [0, 0] to deeply equal [46, 46]'; reverted. (3) drop the writer facet arm's documents join (list.ts:301-304, FROM documents d JOIN client_keys c -> FROM client_keys c): door-list failed 'the archive-wide writer facet names the one client that saved, not the reader: expected [list-agent, list-reader] to deeply equal [list-agent]'; door-list-writer failed the facet pin with observed ['archivist','idle-reader','zephyr'] vs ['archivist','zephyr']; reverted and re-read at base. Known no-ops, recorded honestly and left verbatim as required: removing facets.writer.sort() (list.ts:243) left all 3 door-list-writer cases passing (measured), and removing headers.set('connection','close') in freshFetch left AC-1 passing (agent: false already sends Connection: close).\n\nNo mocks, retries, sleeps, skips, .only, relaxed timeouts or catch-and-continue were added. The only wait is one zero-delay setImmediate turn between call 1 and call 2 on each server. No blocker remains."
+                },
+                {
+                  "findings": [
+                    {
+                      "basis": "source_traced",
+                      "blocks_approval": true,
+                      "check_ids": [],
+                      "claim": "The new writer-edge world opens all three clients with the pooled default. The green run therefore exercises a different transport than the frozen single-attempt setup requires.",
+                      "evidence_ids": [
+                        "E2-F-CLEAN-LIBW-01-6"
+                      ],
+                      "flow_ids": [],
+                      "id": "F-CLEAN-LIBW-01-6",
+                      "impact": "It blocks approval until fixed.",
+                      "locations": [
+                        "Writer-edge world setup, all three client connections"
+                      ],
+                      "remediation": {
+                        "change": "Pass { connection: 'fresh' } to the three client connections in the new world and rerun the writer-edge lane without adding retries or changing the existing cases.",
+                        "files": [],
+                        "suggested_owner": "implementer"
+                      },
+                      "requirement_ids": [
+                        "AC-3"
+                      ],
+                      "resolution": null,
+                      "status": "OPEN",
+                      "trigger": "Found by the reviewer at candidate 604c0686e8ebccfe1aa120142c5d04f82818609f."
+                    },
+                    {
+                      "basis": "source_traced",
+                      "blocks_approval": true,
+                      "check_ids": [],
+                      "claim": "The server decodes the request before comparing it and recomputes length from the decoded string. A leading UTF-8 byte-order mark would disappear during decoding, allowing an extra three wire bytes to pass both pins.",
+                      "evidence_ids": [
+                        "E2-previous-handoff",
+                        "E2-F-CLEAN-LIBW-01-1-fixed"
+                      ],
+                      "flow_ids": [],
+                      "id": "F-CLEAN-LIBW-01-1",
+                      "impact": "It blocks approval until fixed.",
+                      "locations": [
+                        "door-harness-fresh.test.ts:59\u201363,101\u2013109"
+                      ],
+                      "remediation": {
+                        "change": "Record the concatenated buffers and compare them and their original lengths directly against the expected UTF-8 bytes.",
+                        "files": [],
+                        "suggested_owner": "implementer"
+                      },
+                      "requirement_ids": [
+                        "AC-1"
+                      ],
+                      "resolution": {
+                        "evidence_ids": [
+                          "E2-F-CLEAN-LIBW-01-1-fixed"
+                        ],
+                        "explanation": "Requests retain concatenated raw buffers. The case checks original byte lengths and every byte without decoding."
+                      },
+                      "status": "FIXED",
+                      "trigger": "Found by the reviewer at candidate 479c4e612b7391955ead64fa51c0fa2a40fee3b0."
+                    },
+                    {
+                      "basis": "source_traced",
+                      "blocks_approval": true,
+                      "check_ids": [],
+                      "claim": "The first server is listening before the second startup begins, but cleanup is registered only after both startups. A second bind failure bypasses cleanup of the first server; the listener promise also does not handle the bind error.",
+                      "evidence_ids": [
+                        "E2-previous-handoff",
+                        "E2-F-CLEAN-LIBW-01-2-fixed"
+                      ],
+                      "flow_ids": [],
+                      "id": "F-CLEAN-LIBW-01-2",
+                      "impact": "It blocks approval until fixed.",
+                      "locations": [
+                        "door-harness-fresh.test.ts:71\u201383,86\u201390"
+                      ],
+                      "remediation": {
+                        "change": "Handle bind errors and register cleanup from the first successful start so either startup or test failure still closes every acquired server and its sockets.",
+                        "files": [],
+                        "suggested_owner": "implementer"
+                      },
+                      "requirement_ids": [
+                        "AC-1"
+                      ],
+                      "resolution": {
+                        "evidence_ids": [
+                          "E2-F-CLEAN-LIBW-01-2-fixed"
+                        ],
+                        "explanation": "The bind promise rejects on server error, and each successfully started server enters the cleanup list immediately. The finally block closes its sockets and listener."
+                      },
+                      "status": "FIXED",
+                      "trigger": "Found by the reviewer at candidate 479c4e612b7391955ead64fa51c0fa2a40fee3b0."
+                    },
+                    {
+                      "basis": "source_traced",
+                      "blocks_approval": true,
+                      "check_ids": [],
+                      "claim": "The new writer-edge case adds calls through a helper that retries transport failures, including the saves through its seed helper. Those calls can pass after a transient failure despite the no-added-retries constraint.",
+                      "evidence_ids": [
+                        "E2-previous-handoff",
+                        "E2-F-CLEAN-LIBW-01-3-fixed"
+                      ],
+                      "flow_ids": [],
+                      "id": "F-CLEAN-LIBW-01-3",
+                      "impact": "It blocks approval until fixed.",
+                      "locations": [
+                        "door-list-writer.test.ts:321\u2013324,484\u2013542"
+                      ],
+                      "remediation": {
+                        "change": "Use single-attempt SDK calls for the new world and its assertions without changing the existing cases.",
+                        "files": [],
+                        "suggested_owner": "implementer"
+                      },
+                      "requirement_ids": [
+                        "AC-3"
+                      ],
+                      "resolution": {
+                        "evidence_ids": [
+                          "E2-F-CLEAN-LIBW-01-3-fixed"
+                        ],
+                        "explanation": "Each save and list makes one direct tool call. The separate connection-mode defect does not reintroduce retries."
+                      },
+                      "status": "FIXED",
+                      "trigger": "Found by the reviewer at candidate 479c4e612b7391955ead64fa51c0fa2a40fee3b0."
+                    },
+                    {
+                      "basis": "source_traced",
+                      "blocks_approval": true,
+                      "check_ids": [],
+                      "claim": "The packet has no pre-move run or named mutation-and-revert logs. The writer-edge comment describes a join failure but does not show the sort-removal run; issuing and saving in reverse alphabetical order does not guarantee that an unordered SQL join emits rows in that order.",
+                      "evidence_ids": [
+                        "E2-previous-handoff",
+                        "E2-F-CLEAN-LIBW-01-4-fixed"
+                      ],
+                      "flow_ids": [],
+                      "id": "F-CLEAN-LIBW-01-4",
+                      "impact": "It blocks approval until fixed.",
+                      "locations": [
+                        "Frozen review packet; door-list-writer.test.ts:468\u2013483"
+                      ],
+                      "remediation": {
+                        "change": "Supply the unchanged test run on the base harness and the named negative-control logs with observed assertions and clean reverts. Report any surviving mutation without changing the pin or mutation without approval.",
+                        "files": [],
+                        "suggested_owner": "implementer"
+                      },
+                      "requirement_ids": [
+                        "AC-1",
+                        "AC-2",
+                        "AC-3",
+                        "TC-1"
+                      ],
+                      "resolution": {
+                        "evidence_ids": [
+                          "E2-F-CLEAN-LIBW-01-4-fixed"
+                        ],
+                        "explanation": "The revised review gate accepts inspection of the verbatim move and passing candidate checks. The sort-only removal is explicitly a known no-op, not claimed as a failing control."
+                      },
+                      "status": "FIXED",
+                      "trigger": "Found by the reviewer at candidate 479c4e612b7391955ead64fa51c0fa2a40fee3b0."
+                    },
+                    {
+                      "basis": "source_traced",
+                      "blocks_approval": true,
+                      "check_ids": [],
+                      "claim": "The frozen connection-test mutation has no admissible product target. The only relevant mutation sites are test helpers, which the reviewer cannot edit.",
+                      "evidence_ids": [
+                        "E2-previous-handoff",
+                        "E2-F-CLEAN-LIBW-01-5-fixed"
+                      ],
+                      "flow_ids": [],
+                      "id": "F-CLEAN-LIBW-01-5",
+                      "impact": "It blocks approval until fixed.",
+                      "locations": [
+                        "Frozen reviewer mutation assignment"
+                      ],
+                      "remediation": {
+                        "change": "Refreeze the independent proof with an eligible check or an explicitly authorized method for the harness-only negative control.",
+                        "files": [],
+                        "suggested_owner": "orchestrator"
+                      },
+                      "requirement_ids": [
+                        "AC-1"
+                      ],
+                      "resolution": {
+                        "evidence_ids": [
+                          "E2-F-CLEAN-LIBW-01-5-fixed"
+                        ],
+                        "explanation": "The revised combined check has an admissible product mutation; removing the join failed the writer assertion while the socket case passed."
+                      },
+                      "status": "FIXED",
+                      "trigger": "Found by the reviewer at candidate 479c4e612b7391955ead64fa51c0fa2a40fee3b0."
+                    }
+                  ],
+                  "result": "NEEDS_FIXES",
+                  "review": {
+                    "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/reviews/CLEAN-LIBW-01/cycle-2/intake/rev-clean-libw-01-d40341f9/verdict.json",
+                    "sha256": "b9fba4ecd26c346d5ddf50f5cea9d2306209fe056f8b24be9af7bf97a0161eaa"
+                  },
+                  "summary": "The five-file change preserves Worker source and configuration. The loopback checks, existing fresh callers, lint, and typecheck pass. Removing the writer join fails the intended facet assertion. The new writer-edge case still uses pooled transport for all three clients instead of the required fresh transport."
+                }
+              ],
+              "purpose": "implementation",
+              "manifest": {
+                "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/dispatch/impl-clean-libw-01-3718a1fa/manifest.json",
+                "sha256": "55d2d679024f3ff5805cd3a0648632f92d724e0849f82d8090aaa9f6cc57b19c"
+              },
+              "snapshot": {
+                "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/snapshots/impl-clean-libw-01-3718a1fa.json",
+                "sha256": "3d2c359f13064a3fdba7a994efba35d2f0e24443fcc5202aac7eb21e013d284f"
+              },
+              "base_sha": "ad68ac0080da9041172f85bb79df0397ad6a64ea"
+            },
+            "route": {
+              "ok": true,
+              "harness": "opencode",
+              "provider": "openrouter",
+              "model": "deepseek/deepseek-v4.1-flash-1017",
+              "effort": "max",
+              "agent": "cloudflare-workers-implementer",
+              "source": "kb-config",
+              "role_guessed": false,
+              "index": 0,
+              "kind": "opencode",
+              "agent_args": [],
+              "system_prompt": {
+                "agent": "cloudflare-workers-implementer"
+              },
+              "knowledge_graph": "/Users/justinrich/Projects/brain/.rosetta/docs/cloudflare-workers/fact-graph.json",
+              "knowledge_graphs": [
+                "/Users/justinrich/Projects/brain/.rosetta/docs/cloudflare-workers/fact-graph.json"
+              ],
+              "family": "deepseek",
+              "role": "implementer",
+              "route_source": "global",
+              "base_index": 0,
+              "task_effort": 1,
+              "config_sha256": "19a8493b4d18d7f7054ccf9286fd0242315a0a1fa29be455c3f9c8069c9b7dff",
+              "reviewer": {
+                "ok": true,
+                "harness": "codex",
+                "provider": "openai",
+                "model": "gpt-6.2-sol",
+                "effort": "medium",
+                "agent": "cloudflare-workers-reviewer",
+                "source": "kb-config",
+                "role_guessed": false,
+                "index": 0,
+                "kind": "codex",
+                "agent_args": [
+                  "-m",
+                  "gpt-6.2-sol",
+                  "-c",
+                  "model_provider=\"openai\"",
+                  "-c",
+                  "model_reasoning_effort=\"medium\""
+                ],
+                "system_prompt": {
+                  "agent": "cloudflare-workers-reviewer"
+                },
+                "knowledge_graph": "/Users/justinrich/Projects/brain/.rosetta/docs/cloudflare-workers/fact-graph.json",
+                "knowledge_graphs": [
+                  "/Users/justinrich/Projects/brain/.rosetta/docs/cloudflare-workers/fact-graph.json"
+                ],
+                "family": "openai",
+                "role": "reviewer",
+                "route_source": "global",
+                "base_index": 0,
+                "task_effort": 1,
+                "config_sha256": "19a8493b4d18d7f7054ccf9286fd0242315a0a1fa29be455c3f9c8069c9b7dff"
+              }
+            },
+            "exclusive_resources": [
+              "port:8791"
+            ],
+            "reserved_at": "2026-11-27T03:20:14.797194Z",
+            "attempt_binding": {
+              "attempt": 5,
+              "round": 1,
+              "index": 0,
+              "models_sha256": "783c0f20fec5b22e2c8706e13ed707992f87989139c53b44a0ee00f9e399e35c",
+              "implementer_dispatch_id": "impl-clean-libw-01-3718a1fa"
+            },
+            "pane": "t9vj",
+            "identity": {
+              "agent": "cloudflare-workers-implementer",
+              "attempt": 5,
+              "dispatch_id": "impl-clean-libw-01-3718a1fa",
+              "kind": "implementation",
+              "outcome_id": "oc-library-writer",
+              "parent": "t9k0",
+              "role": "implementer",
+              "run_id": "exec-oc-library-writer-1116",
+              "task_id": "CLEAN-LIBW-01",
+              "dispatch_dir": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/dispatch/impl-clean-libw-01-3718a1fa",
+              "hc_context": {
+                "core": {
+                  "id": "3cf8ba9589b002b467793460eaea3c23",
+                  "name": "justins-mbp-2"
+                },
+                "session": null,
+                "socket": null
+              },
+              "manifest": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/dispatch/impl-clean-libw-01-3718a1fa/manifest.json",
+              "manifest_sha256": "55d2d679024f3ff5805cd3a0648632f92d724e0849f82d8090aaa9f6cc57b19c",
+              "pane": "t9vj",
+              "route": {
+                "effort": "max",
+                "harness": "opencode",
+                "model": "deepseek/deepseek-v4.1-flash-1017",
+                "provider": "openrouter"
+              }
+            },
+            "manifest": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/dispatch/impl-clean-libw-01-3718a1fa/manifest.json",
+              "sha256": "55d2d679024f3ff5805cd3a0648632f92d724e0849f82d8090aaa9f6cc57b19c"
+            },
+            "launch_observation": {
+              "address": "t9vj",
+              "argv": [
+                "/usr/bin/env",
+                "-u",
+                "XDG_CONFIG_HOME",
+                "-u",
+                "XDG_DATA_HOME",
+                "-u",
+                "XDG_STATE_HOME",
+                "-u",
+                "XDG_CACHE_HOME",
+                "-u",
+                "XDG_RUNTIME_DIR",
+                "-u",
+                "OPENCODE_CONFIG",
+                "-u",
+                "OPENCODE_CONFIG_CONTENT",
+                "-u",
+                "OPENCODE_CONFIG_DIR",
+                "-u",
+                "OPENCODE_DB",
+                "-u",
+                "OPENCODE_PASSWORD",
+                "-u",
+                "OPENCODE_SERVER_PASSWORD",
+                "-u",
+                "OPENCODE_SESSION_ID",
+                "-u",
+                "OPENCODE_DISABLE_PROJECT_CONFIG",
+                "-u",
+                "OPENCODE_CONFIG_PROJECT_DISABLE",
+                "-u",
+                "OPENCODE_TEST_HOME",
+                "-u",
+                "OPENCODE_PTY_HANDOFF",
+                "OPENCODE_CLI_CONFIG_CONTENT={\"tabs\":{\"mode\":\"off\"}}",
+                "/Users/justinrich/.opencode/bin/opencode",
+                "--session",
+                "ses_de4facfb8ffefxbLIQyudTnABF",
+                "--prompt",
+                "Carry out the frozen outcome dispatch impl-clean-libw-01-3718a1fa."
+              ],
+              "cols": 200,
+              "created_ms": 1795749670025,
+              "cwd": "/Users/justinrich/Projects/holocron/.kb-run-outcome/worktrees/holocron/oc-library-writer/CLEAN-LIBW-01-a3",
+              "die_with_parent": false,
+              "exit_code": null,
+              "finished_ms": null,
+              "foreground": {
+                "argv": [
+                  "/Users/justinrich/.opencode/bin/opencode",
+                  "--session",
+                  "ses_de4facfb8ffefxbLIQyudTnABF",
+                  "--prompt",
+                  "Carry out the frozen outcome dispatch impl-clean-libw-01-3718a1fa."
+                ],
+                "cwd": "/Users/justinrich/Projects/holocron/.kb-run-outcome/worktrees/holocron/oc-library-writer/CLEAN-LIBW-01-a3",
+                "name": "opencode",
+                "pid": 68676
+              },
+              "identity": "ghostty",
+              "keep": false,
+              "labels": {
+                "kb_outcome_dispatch_id": "impl-clean-libw-01-3718a1fa",
+                "kb_outcome_run_id": "exec-oc-library-writer-1116",
+                "where": "holocron / 1"
+              },
+              "name": "cleanlibw01-cloudflare-build-try",
+              "notify": false,
+              "parent": "t9k0",
+              "pid": 68676,
+              "reason": null,
+              "records": {
+                "ses_de4facfb8ffefxbLIQyudTnABF": {
+                  "app": "opencode",
+                  "state": "working",
+                  "title": "impl-clean-libw-01-3718a1fa outcome dispatch"
+                }
+              },
+              "reported": true,
+              "rm": false,
+              "rows": 120,
+              "screen": "exact",
+              "signal": null,
+              "state": "live",
+              "status": {
+                "app": "opencode",
+                "state": "working",
+                "title": "impl-clean-libw-01-3718a1fa outcome dispatch"
+              },
+              "status_ms": 1795749670384,
+              "template": null,
+              "title": "OC | impl-clean-libw-01-3718a1fa outcome d\u2026",
+              "turn": 0
+            },
+            "effective_route": {
+              "provider": "openrouter",
+              "model": "deepseek/deepseek-v4.1-flash-1017",
+              "effort": "max",
+              "agent": "build",
+              "native_session_id": "ses_de4facfb8ffefxbLIQyudTnABF",
+              "session_model": {
+                "id": "deepseek/deepseek-v4.1-flash-1017",
+                "providerID": "openrouter",
+                "variant": "max"
+              }
+            },
+            "delivery": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/deliveries/impl-clean-libw-01-3718a1fa/sha256-defacf3257e66e975b53db1ba3351ecb12eedafb62b1059d11fa16a2135de47f/delivery.json",
+              "sha256": "c8b04a8f26f2e7eff435d0fd2689d4e313b83182f7bc835249c458029657368d"
+            },
+            "end": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/lifecycle/impl-clean-libw-01-3718a1fa/end.json",
+              "sha256": "f9b305519270a797af43142d5fdda60267d58e52f7e0291251d1d14a6f70b0c3"
+            }
+          },
+          "rev-clean-libw-01-fb5a6ce1": {
+            "phase": "ended",
+            "dispatch": {
+              "agent": "cloudflare-workers-reviewer",
+              "attempt": 5,
+              "dispatch_id": "rev-clean-libw-01-fb5a6ce1",
+              "kind": "review",
+              "outcome_id": "oc-library-writer",
+              "parent": "t9k0",
+              "role": "reviewer",
+              "run_id": "exec-oc-library-writer-1116",
+              "task_id": "CLEAN-LIBW-01",
+              "route": {
+                "effort": "medium",
+                "harness": "codex",
+                "model": "gpt-6.2-sol",
+                "provider": "openai"
+              },
+              "worktree": "/Users/justinrich/Projects/holocron/.kb-run-outcome/worktrees/holocron/oc-library-writer/CLEAN-LIBW-01-a3",
+              "attempt_notes": [
+                {
+                  "driver_notes": [
+                    "Attempt 1 (impl-clean-libw-01-1c127330) stopped at ask_first because two immediate back-to-back global fetch() calls on Node v24.14.0 open 2 connections: undici returns the finished keep-alive socket to its pool on the next event-loop turn (setImmediate) after answer.text() resolves, regardless of Content-Length or Connection: keep-alive response headers.",
+                    "Driver-verified resolution (not a sleep/timer, no contract or product change): yield ONE zero-delay macrotask turn \u2014 await new Promise<void>((resolve) => setImmediate(resolve)) \u2014 between call 1 and call 2 on BOTH server A (fresh) and server B (pooled). With that single setImmediate turn: (1) fresh still opens 2 connections (headers ['close','close'], 46-byte body, status 200 answered:1 / answered:2); (2) pooled reuses 1 connection (connections=1, headers ['keep-alive','keep-alive'], status 200 answered:1 / answered:2); (3) the first negative-control mutation (routing fresh to pooled fetch at door-harness.ts:620) drops server A from 2 connections to 1, failing both the connection count pin and the header pin.",
+                    "Proceed through all 5 implementation steps of CLEAN-LIBW-01 (AC-1 pin before move, AC-2 door-list.test.ts pins + header update, AC-3 DOOR-LIST-WRITER-FACET-EDGES case, move freshFetch to tests/harness/fresh-fetch.ts, run all pins + x-test_fresh_connection_callers + typecheck + lint + verify mutations and revert them cleanly) and commit on your task branch."
+                  ],
+                  "sources": [
+                    {
+                      "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/deliveries/impl-clean-libw-01-1c127330/sha256-8839ab1af15187f9a69823350fb7a77c0b72ed3bf791b2adadc0164d5feca80c/delivery.json",
+                      "sha256": "5e8c92bf72db5f10425ed2bf4bebdfcf3a6a62ca95566b88c3c590db808246b0"
+                    },
+                    {
+                      "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/requests/clear-blocked-clean-libw-01-r1-reason.json",
+                      "sha256": "dce7e2e42d3ec66dc7ed366c86103b4f89a39adc75b2a57f3e043c4eb6144878"
+                    }
+                  ]
+                },
+                {
+                  "driver_notes": [
+                    "Driver-verified ruling on ask_first for attempt 3 \u2014 DO NOT stop as blocked on the two runtime-redundant mutations that attempt 2 already proved are no-ops: (a) removing headers.set('connection','close') in freshFetch is a no-op because agent: false already causes node:http to send Connection: close; (b) removing facets.writer.sort() at list.ts:243 is a no-op because SQLite's SELECT DISTINCT scans client_keys's UNIQUE(name) index in alphabetical order. Keep both lines verbatim in fresh-fetch.ts and list.ts (never edit src/ or weaken pins), record that honest observation in your summary, and run + revert the behavior-changing mutations that DO kill every AC's pins: (1) route fresh to pooled fetch at door-harness.ts:620 (kills AC-1 count 1!=2 and headers), (2) return empty body in freshBodyBytes (kills AC-1 46-byte pin), and (3) drop the documents join at list.ts:301-304 (kills AC-2 ['list-agent'] and AC-3 ['archivist','zephyr']).",
+                    "Keep the two proven Node 24 / tsconfig lessons from attempts 1 & 2 from the very first write of door-harness-fresh.test.ts: (1) yield ONE zero-delay macrotask turn \u2014 await new Promise<void>((resolve) => setImmediate(resolve)) \u2014 between call 1 and call 2 on BOTH server A (fresh) and server B (pooled) so Node v24.14.0 undici returns the idle socket to its pool; (2) decode request chunks with new TextDecoder().decode(Buffer.concat(chunks)) (NOT Buffer#toString('utf8'), which fails tsgo under the Expo tsconfig) and format biome-cleanly BEFORE moving freshFetch so TC-1 holds byte-for-byte (door-harness-fresh.test.ts is literally unchanged before and after moving freshFetch).",
+                    "When all 5 write_allowed files pass AC-1, AC-2, AC-3, x-test_fresh_connection_callers, pnpm typecheck, and biome check, and packages/archive/src/** is byte-identical to base, commit on your task branch and write outbox result.json with {\"status\": \"completed\", \"summary\": \"...\"} (do NOT stop as blocked for git rev-parse being denied; the runner reads HEAD from the worktree itself)."
+                  ],
+                  "sources": [
+                    {
+                      "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/deliveries/impl-clean-libw-01-786dfed8/sha256-6f71f9d38d43a51d8bfbeb9a0342208a64e5a27950ae65b064e08c7dba1837ac/delivery.json",
+                      "sha256": "cd7c80beeffd7565ccab507021b6abdb3b960ead1024072e419d952ee22e2808"
+                    },
+                    {
+                      "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/requests/clear-blocked-clean-libw-01-a3-reason.json",
+                      "sha256": "943119d316a29b4ef175228ef3179e7bc342eb63b7e8174b539ade669a8dc235"
+                    }
+                  ]
+                },
+                {
+                  "findings": [
+                    {
+                      "basis": "source_traced",
+                      "blocks_approval": true,
+                      "check_ids": [],
+                      "claim": "The server decodes the request before comparing it and recomputes length from the decoded string. A leading UTF-8 byte-order mark would disappear during decoding, allowing an extra three wire bytes to pass both pins.",
+                      "evidence_ids": [
+                        "E1-F-CLEAN-LIBW-01-1"
+                      ],
+                      "flow_ids": [],
+                      "id": "F-CLEAN-LIBW-01-1",
+                      "impact": "It blocks approval until fixed.",
+                      "locations": [
+                        "door-harness-fresh.test.ts:59\u201363,101\u2013109"
+                      ],
+                      "remediation": {
+                        "change": "Record the concatenated buffers and compare them and their original lengths directly against the expected UTF-8 bytes.",
+                        "files": [],
+                        "suggested_owner": "implementer"
+                      },
+                      "requirement_ids": [
+                        "AC-1"
+                      ],
+                      "resolution": null,
+                      "status": "OPEN",
+                      "trigger": "Found by the reviewer at candidate 479c4e612b7391955ead64fa51c0fa2a40fee3b0."
+                    },
+                    {
+                      "basis": "source_traced",
+                      "blocks_approval": true,
+                      "check_ids": [],
+                      "claim": "The first server is listening before the second startup begins, but cleanup is registered only after both startups. A second bind failure bypasses cleanup of the first server; the listener promise also does not handle the bind error.",
+                      "evidence_ids": [
+                        "E1-F-CLEAN-LIBW-01-2"
+                      ],
+                      "flow_ids": [],
+                      "id": "F-CLEAN-LIBW-01-2",
+                      "impact": "It blocks approval until fixed.",
+                      "locations": [
+                        "door-harness-fresh.test.ts:71\u201383,86\u201390"
+                      ],
+                      "remediation": {
+                        "change": "Handle bind errors and register cleanup from the first successful start so either startup or test failure still closes every acquired server and its sockets.",
+                        "files": [],
+                        "suggested_owner": "implementer"
+                      },
+                      "requirement_ids": [
+                        "AC-1"
+                      ],
+                      "resolution": null,
+                      "status": "OPEN",
+                      "trigger": "Found by the reviewer at candidate 479c4e612b7391955ead64fa51c0fa2a40fee3b0."
+                    },
+                    {
+                      "basis": "source_traced",
+                      "blocks_approval": true,
+                      "check_ids": [],
+                      "claim": "The new writer-edge case adds calls through a helper that retries transport failures, including the saves through its seed helper. Those calls can pass after a transient failure despite the no-added-retries constraint.",
+                      "evidence_ids": [
+                        "E1-F-CLEAN-LIBW-01-3"
+                      ],
+                      "flow_ids": [],
+                      "id": "F-CLEAN-LIBW-01-3",
+                      "impact": "It blocks approval until fixed.",
+                      "locations": [
+                        "door-list-writer.test.ts:321\u2013324,484\u2013542"
+                      ],
+                      "remediation": {
+                        "change": "Use single-attempt SDK calls for the new world and its assertions without changing the existing cases.",
+                        "files": [],
+                        "suggested_owner": "implementer"
+                      },
+                      "requirement_ids": [
+                        "AC-3"
+                      ],
+                      "resolution": null,
+                      "status": "OPEN",
+                      "trigger": "Found by the reviewer at candidate 479c4e612b7391955ead64fa51c0fa2a40fee3b0."
+                    },
+                    {
+                      "basis": "source_traced",
+                      "blocks_approval": true,
+                      "check_ids": [],
+                      "claim": "The packet has no pre-move run or named mutation-and-revert logs. The writer-edge comment describes a join failure but does not show the sort-removal run; issuing and saving in reverse alphabetical order does not guarantee that an unordered SQL join emits rows in that order.",
+                      "evidence_ids": [
+                        "E1-F-CLEAN-LIBW-01-4"
+                      ],
+                      "flow_ids": [],
+                      "id": "F-CLEAN-LIBW-01-4",
+                      "impact": "It blocks approval until fixed.",
+                      "locations": [
+                        "Frozen review packet; door-list-writer.test.ts:468\u2013483"
+                      ],
+                      "remediation": {
+                        "change": "Supply the unchanged test run on the base harness and the named negative-control logs with observed assertions and clean reverts. Report any surviving mutation without changing the pin or mutation without approval.",
+                        "files": [],
+                        "suggested_owner": "implementer"
+                      },
+                      "requirement_ids": [
+                        "AC-1",
+                        "AC-2",
+                        "AC-3",
+                        "TC-1"
+                      ],
+                      "resolution": null,
+                      "status": "OPEN",
+                      "trigger": "Found by the reviewer at candidate 479c4e612b7391955ead64fa51c0fa2a40fee3b0."
+                    },
+                    {
+                      "basis": "source_traced",
+                      "blocks_approval": true,
+                      "check_ids": [],
+                      "claim": "The frozen connection-test mutation has no admissible product target. The only relevant mutation sites are test helpers, which the reviewer cannot edit.",
+                      "evidence_ids": [
+                        "E1-F-CLEAN-LIBW-01-5"
+                      ],
+                      "flow_ids": [],
+                      "id": "F-CLEAN-LIBW-01-5",
+                      "impact": "It blocks approval until fixed.",
+                      "locations": [
+                        "Frozen reviewer mutation assignment"
+                      ],
+                      "remediation": {
+                        "change": "Refreeze the independent proof with an eligible check or an explicitly authorized method for the harness-only negative control.",
+                        "files": [],
+                        "suggested_owner": "orchestrator"
+                      },
+                      "requirement_ids": [
+                        "AC-1"
+                      ],
+                      "resolution": null,
+                      "status": "OPEN",
+                      "trigger": "Found by the reviewer at candidate 479c4e612b7391955ead64fa51c0fa2a40fee3b0."
+                    }
+                  ],
+                  "result": "NEEDS_FIXES",
+                  "review": {
+                    "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/reviews/CLEAN-LIBW-01/cycle-1/intake/rev-clean-libw-01-a492f140/verdict.json",
+                    "sha256": "4bda226d8ba3172c2b2453469c025b5f86e156190790aa50a0f17ae6e020a29f"
+                  },
+                  "summary": "The five-file diff preserves Worker code and moves the fetch verbatim apart from its export. The candidate checks pass, but the connection test does not pin raw bytes or protect both server startups, and the packet lacks the base-harness pass and required negative-control records."
+                },
+                {
+                  "findings": [
+                    {
+                      "basis": "source_traced",
+                      "blocks_approval": true,
+                      "check_ids": [],
+                      "claim": "The new writer-edge world opens all three clients with the pooled default. The green run therefore exercises a different transport than the frozen single-attempt setup requires.",
+                      "evidence_ids": [
+                        "E2-F-CLEAN-LIBW-01-6"
+                      ],
+                      "flow_ids": [],
+                      "id": "F-CLEAN-LIBW-01-6",
+                      "impact": "It blocks approval until fixed.",
+                      "locations": [
+                        "Writer-edge world setup, all three client connections"
+                      ],
+                      "remediation": {
+                        "change": "Pass { connection: 'fresh' } to the three client connections in the new world and rerun the writer-edge lane without adding retries or changing the existing cases.",
+                        "files": [],
+                        "suggested_owner": "implementer"
+                      },
+                      "requirement_ids": [
+                        "AC-3"
+                      ],
+                      "resolution": null,
+                      "status": "OPEN",
+                      "trigger": "Found by the reviewer at candidate 604c0686e8ebccfe1aa120142c5d04f82818609f."
+                    },
+                    {
+                      "basis": "source_traced",
+                      "blocks_approval": true,
+                      "check_ids": [],
+                      "claim": "The server decodes the request before comparing it and recomputes length from the decoded string. A leading UTF-8 byte-order mark would disappear during decoding, allowing an extra three wire bytes to pass both pins.",
+                      "evidence_ids": [
+                        "E2-previous-handoff",
+                        "E2-F-CLEAN-LIBW-01-1-fixed"
+                      ],
+                      "flow_ids": [],
+                      "id": "F-CLEAN-LIBW-01-1",
+                      "impact": "It blocks approval until fixed.",
+                      "locations": [
+                        "door-harness-fresh.test.ts:59\u201363,101\u2013109"
+                      ],
+                      "remediation": {
+                        "change": "Record the concatenated buffers and compare them and their original lengths directly against the expected UTF-8 bytes.",
+                        "files": [],
+                        "suggested_owner": "implementer"
+                      },
+                      "requirement_ids": [
+                        "AC-1"
+                      ],
+                      "resolution": {
+                        "evidence_ids": [
+                          "E2-F-CLEAN-LIBW-01-1-fixed"
+                        ],
+                        "explanation": "Requests retain concatenated raw buffers. The case checks original byte lengths and every byte without decoding."
+                      },
+                      "status": "FIXED",
+                      "trigger": "Found by the reviewer at candidate 479c4e612b7391955ead64fa51c0fa2a40fee3b0."
+                    },
+                    {
+                      "basis": "source_traced",
+                      "blocks_approval": true,
+                      "check_ids": [],
+                      "claim": "The first server is listening before the second startup begins, but cleanup is registered only after both startups. A second bind failure bypasses cleanup of the first server; the listener promise also does not handle the bind error.",
+                      "evidence_ids": [
+                        "E2-previous-handoff",
+                        "E2-F-CLEAN-LIBW-01-2-fixed"
+                      ],
+                      "flow_ids": [],
+                      "id": "F-CLEAN-LIBW-01-2",
+                      "impact": "It blocks approval until fixed.",
+                      "locations": [
+                        "door-harness-fresh.test.ts:71\u201383,86\u201390"
+                      ],
+                      "remediation": {
+                        "change": "Handle bind errors and register cleanup from the first successful start so either startup or test failure still closes every acquired server and its sockets.",
+                        "files": [],
+                        "suggested_owner": "implementer"
+                      },
+                      "requirement_ids": [
+                        "AC-1"
+                      ],
+                      "resolution": {
+                        "evidence_ids": [
+                          "E2-F-CLEAN-LIBW-01-2-fixed"
+                        ],
+                        "explanation": "The bind promise rejects on server error, and each successfully started server enters the cleanup list immediately. The finally block closes its sockets and listener."
+                      },
+                      "status": "FIXED",
+                      "trigger": "Found by the reviewer at candidate 479c4e612b7391955ead64fa51c0fa2a40fee3b0."
+                    },
+                    {
+                      "basis": "source_traced",
+                      "blocks_approval": true,
+                      "check_ids": [],
+                      "claim": "The new writer-edge case adds calls through a helper that retries transport failures, including the saves through its seed helper. Those calls can pass after a transient failure despite the no-added-retries constraint.",
+                      "evidence_ids": [
+                        "E2-previous-handoff",
+                        "E2-F-CLEAN-LIBW-01-3-fixed"
+                      ],
+                      "flow_ids": [],
+                      "id": "F-CLEAN-LIBW-01-3",
+                      "impact": "It blocks approval until fixed.",
+                      "locations": [
+                        "door-list-writer.test.ts:321\u2013324,484\u2013542"
+                      ],
+                      "remediation": {
+                        "change": "Use single-attempt SDK calls for the new world and its assertions without changing the existing cases.",
+                        "files": [],
+                        "suggested_owner": "implementer"
+                      },
+                      "requirement_ids": [
+                        "AC-3"
+                      ],
+                      "resolution": {
+                        "evidence_ids": [
+                          "E2-F-CLEAN-LIBW-01-3-fixed"
+                        ],
+                        "explanation": "Each save and list makes one direct tool call. The separate connection-mode defect does not reintroduce retries."
+                      },
+                      "status": "FIXED",
+                      "trigger": "Found by the reviewer at candidate 479c4e612b7391955ead64fa51c0fa2a40fee3b0."
+                    },
+                    {
+                      "basis": "source_traced",
+                      "blocks_approval": true,
+                      "check_ids": [],
+                      "claim": "The packet has no pre-move run or named mutation-and-revert logs. The writer-edge comment describes a join failure but does not show the sort-removal run; issuing and saving in reverse alphabetical order does not guarantee that an unordered SQL join emits rows in that order.",
+                      "evidence_ids": [
+                        "E2-previous-handoff",
+                        "E2-F-CLEAN-LIBW-01-4-fixed"
+                      ],
+                      "flow_ids": [],
+                      "id": "F-CLEAN-LIBW-01-4",
+                      "impact": "It blocks approval until fixed.",
+                      "locations": [
+                        "Frozen review packet; door-list-writer.test.ts:468\u2013483"
+                      ],
+                      "remediation": {
+                        "change": "Supply the unchanged test run on the base harness and the named negative-control logs with observed assertions and clean reverts. Report any surviving mutation without changing the pin or mutation without approval.",
+                        "files": [],
+                        "suggested_owner": "implementer"
+                      },
+                      "requirement_ids": [
+                        "AC-1",
+                        "AC-2",
+                        "AC-3",
+                        "TC-1"
+                      ],
+                      "resolution": {
+                        "evidence_ids": [
+                          "E2-F-CLEAN-LIBW-01-4-fixed"
+                        ],
+                        "explanation": "The revised review gate accepts inspection of the verbatim move and passing candidate checks. The sort-only removal is explicitly a known no-op, not claimed as a failing control."
+                      },
+                      "status": "FIXED",
+                      "trigger": "Found by the reviewer at candidate 479c4e612b7391955ead64fa51c0fa2a40fee3b0."
+                    },
+                    {
+                      "basis": "source_traced",
+                      "blocks_approval": true,
+                      "check_ids": [],
+                      "claim": "The frozen connection-test mutation has no admissible product target. The only relevant mutation sites are test helpers, which the reviewer cannot edit.",
+                      "evidence_ids": [
+                        "E2-previous-handoff",
+                        "E2-F-CLEAN-LIBW-01-5-fixed"
+                      ],
+                      "flow_ids": [],
+                      "id": "F-CLEAN-LIBW-01-5",
+                      "impact": "It blocks approval until fixed.",
+                      "locations": [
+                        "Frozen reviewer mutation assignment"
+                      ],
+                      "remediation": {
+                        "change": "Refreeze the independent proof with an eligible check or an explicitly authorized method for the harness-only negative control.",
+                        "files": [],
+                        "suggested_owner": "orchestrator"
+                      },
+                      "requirement_ids": [
+                        "AC-1"
+                      ],
+                      "resolution": {
+                        "evidence_ids": [
+                          "E2-F-CLEAN-LIBW-01-5-fixed"
+                        ],
+                        "explanation": "The revised combined check has an admissible product mutation; removing the join failed the writer assertion while the socket case passed."
+                      },
+                      "status": "FIXED",
+                      "trigger": "Found by the reviewer at candidate 479c4e612b7391955ead64fa51c0fa2a40fee3b0."
+                    }
+                  ],
+                  "result": "NEEDS_FIXES",
+                  "review": {
+                    "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/reviews/CLEAN-LIBW-01/cycle-2/intake/rev-clean-libw-01-d40341f9/verdict.json",
+                    "sha256": "b9fba4ecd26c346d5ddf50f5cea9d2306209fe056f8b24be9af7bf97a0161eaa"
+                  },
+                  "summary": "The five-file change preserves Worker source and configuration. The loopback checks, existing fresh callers, lint, and typecheck pass. Removing the writer join fails the intended facet assertion. The new writer-edge case still uses pooled transport for all three clients instead of the required fresh transport."
+                }
+              ],
+              "purpose": "review",
+              "manifest": {
+                "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/dispatch/rev-clean-libw-01-fb5a6ce1/manifest.json",
+                "sha256": "3095a8bbba9a0bc83003931b28d1e7871e8198eb0fd32c1129ebbe4f423d57d1"
+              },
+              "snapshot": {
+                "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/snapshots/impl-clean-libw-01-3718a1fa.json",
+                "sha256": "3d2c359f13064a3fdba7a994efba35d2f0e24443fcc5202aac7eb21e013d284f"
+              },
+              "base_sha": "ad68ac0080da9041172f85bb79df0397ad6a64ea"
+            },
+            "route": {
+              "ok": true,
+              "harness": "codex",
+              "provider": "openai",
+              "model": "gpt-6.2-sol",
+              "effort": "medium",
+              "agent": "cloudflare-workers-reviewer",
+              "source": "kb-config",
+              "role_guessed": false,
+              "index": 0,
+              "kind": "codex",
+              "agent_args": [
+                "-m",
+                "gpt-6.2-sol",
+                "-c",
+                "model_provider=\"openai\"",
+                "-c",
+                "model_reasoning_effort=\"medium\""
+              ],
+              "system_prompt": {
+                "agent": "cloudflare-workers-reviewer"
+              },
+              "knowledge_graph": "/Users/justinrich/Projects/brain/.rosetta/docs/cloudflare-workers/fact-graph.json",
+              "knowledge_graphs": [
+                "/Users/justinrich/Projects/brain/.rosetta/docs/cloudflare-workers/fact-graph.json"
+              ],
+              "family": "openai",
+              "role": "reviewer",
+              "route_source": "global",
+              "base_index": 0,
+              "task_effort": 1,
+              "config_sha256": "19a8493b4d18d7f7054ccf9286fd0242315a0a1fa29be455c3f9c8069c9b7dff"
+            },
+            "exclusive_resources": [],
+            "reserved_at": "2026-11-27T03:31:45.722008Z",
+            "attempt_binding": {
+              "attempt": 5,
+              "round": 1,
+              "index": 0,
+              "models_sha256": "783c0f20fec5b22e2c8706e13ed707992f87989139c53b44a0ee00f9e399e35c",
+              "implementer_dispatch_id": "impl-clean-libw-01-3718a1fa"
+            },
+            "pane": "t9wb",
+            "identity": {
+              "agent": "cloudflare-workers-reviewer",
+              "attempt": 5,
+              "dispatch_id": "rev-clean-libw-01-fb5a6ce1",
+              "kind": "review",
+              "outcome_id": "oc-library-writer",
+              "parent": "t9k0",
+              "role": "reviewer",
+              "run_id": "exec-oc-library-writer-1116",
+              "task_id": "CLEAN-LIBW-01",
+              "dispatch_dir": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/dispatch/rev-clean-libw-01-fb5a6ce1",
+              "hc_context": {
+                "core": {
+                  "id": "3cf8ba9589b002b467793460eaea3c23",
+                  "name": "justins-mbp-2"
+                },
+                "session": null,
+                "socket": null
+              },
+              "manifest": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/dispatch/rev-clean-libw-01-fb5a6ce1/manifest.json",
+              "manifest_sha256": "3095a8bbba9a0bc83003931b28d1e7871e8198eb0fd32c1129ebbe4f423d57d1",
+              "pane": "t9wb",
+              "route": {
+                "effort": "medium",
+                "harness": "codex",
+                "model": "gpt-6.2-sol",
+                "provider": "openai"
+              }
+            },
+            "manifest": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/dispatch/rev-clean-libw-01-fb5a6ce1/manifest.json",
+              "sha256": "3095a8bbba9a0bc83003931b28d1e7871e8198eb0fd32c1129ebbe4f423d57d1"
+            },
+            "launch_observation": {
+              "address": "t9wb",
+              "argv": [
+                "/Users/justinrich/.nvm/versions/node/v24.14.0/lib/node_modules/@openai/codex/node_modules/@openai/codex-darwin-arm64/vendor/aarch64-apple-darwin/bin/codex",
+                "--no-daemon",
+                "--no-alt-screen",
+                "--cd",
+                "/Users/justinrich/Projects/holocron/.kb-run-outcome/worktrees/holocron/oc-library-writer/CLEAN-LIBW-01-a3",
+                "--model",
+                "gpt-6.2-sol",
+                "-c",
+                "model_provider=\"openai\"",
+                "-c",
+                "model_instructions_file=\"/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/dispatch/rev-clean-libw-01-fb5a6ce1/system.txt\"",
+                "-c",
+                "model_reasoning_effort=\"medium\"",
+                "-c",
+                "features.hooks=true",
+                "-c",
+                "hooks.SessionStart=[{\"hooks\" = [{\"type\" = \"command\", \"command\" = \"/opt/homebrew/opt/python@3.15/bin/python3.15 /Users/justinrich/Projects/brain/tools/outcome-run/adapters/codex_hook.py --manifest /Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/dispatch/rev-clean-libw-01-fb5a6ce1/manifest.json --manifest-sha256 3095a8bbba9a0bc83003931b28d1e7871e8198eb0fd32c1129ebbe4f423d57d1 --event SessionStart\", \"timeout\" = 20, \"additionalContextLimit\" = 0}]}]",
+                "-c",
+                "hooks.UserPromptSubmit=[{\"hooks\" = [{\"type\" = \"command\", \"command\" = \"/opt/homebrew/opt/python@3.15/bin/python3.15 /Users/justinrich/Projects/brain/tools/outcome-run/adapters/codex_hook.py --manifest /Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/dispatch/rev-clean-libw-01-fb5a6ce1/manifest.json --manifest-sha256 3095a8bbba9a0bc83003931b28d1e7871e8198eb0fd32c1129ebbe4f423d57d1 --event UserPromptSubmit\", \"timeout\" = 20}]}]",
+                "-c",
+                "hooks.PreToolUse=[{\"hooks\" = [{\"type\" = \"command\", \"command\" = \"/opt/homebrew/opt/python@3.15/bin/python3.15 /Users/justinrich/Projects/brain/tools/outcome-run/adapters/codex_hook.py --manifest /Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/dispatch/rev-clean-libw-01-fb5a6ce1/manifest.json --manifest-sha256 3095a8bbba9a0bc83003931b28d1e7871e8198eb0fd32c1129ebbe4f423d57d1 --event PreToolUse\", \"timeout\" = 20}]}]",
+                "-c",
+                "hooks.PostToolUse=[{\"hooks\" = [{\"type\" = \"command\", \"command\" = \"/opt/homebrew/opt/python@3.15/bin/python3.15 /Users/justinrich/Projects/brain/tools/outcome-run/adapters/codex_hook.py --manifest /Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/dispatch/rev-clean-libw-01-fb5a6ce1/manifest.json --manifest-sha256 3095a8bbba9a0bc83003931b28d1e7871e8198eb0fd32c1129ebbe4f423d57d1 --event PostToolUse\", \"timeout\" = 20}]}]",
+                "-c",
+                "hooks.PermissionRequest=[{\"hooks\" = [{\"type\" = \"command\", \"command\" = \"/opt/homebrew/opt/python@3.15/bin/python3.15 /Users/justinrich/Projects/brain/tools/outcome-run/adapters/codex_hook.py --manifest /Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/dispatch/rev-clean-libw-01-fb5a6ce1/manifest.json --manifest-sha256 3095a8bbba9a0bc83003931b28d1e7871e8198eb0fd32c1129ebbe4f423d57d1 --event PermissionRequest\", \"timeout\" = 20}]}]",
+                "-c",
+                "hooks.PostModelRequest=[{\"hooks\" = [{\"type\" = \"command\", \"command\" = \"/opt/homebrew/opt/python@3.15/bin/python3.15 /Users/justinrich/Projects/brain/tools/outcome-run/adapters/codex_hook.py --manifest /Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/dispatch/rev-clean-libw-01-fb5a6ce1/manifest.json --manifest-sha256 3095a8bbba9a0bc83003931b28d1e7871e8198eb0fd32c1129ebbe4f423d57d1 --event PostModelRequest\", \"timeout\" = 20}]}]",
+                "-c",
+                "hooks.state={\"/<session-flags>/config.toml:post_model_request:0:0\" = {\"enabled\" = true, \"trusted_hash\" = \"sha256:e5eeaff99acaf46a012933c6be32a4aee6dbdf33aad2b9776af5bd97b01c9ee9\"}, \"/<session-flags>/config.toml:pre_tool_use:0:0\" = {\"enabled\" = true, \"trusted_hash\" = \"sha256:bc73ac3d9c712576f6c302df9e19102d0929b68c5a0f83561ef584d35d4eb82a\"}, \"/<session-flags>/config.toml:permission_request:0:0\" = {\"enabled\" = true, \"trusted_hash\" = \"sha256:1c30f0e68d41039490a41ea494901d92852fb856e961ad0a0b10a08daf6f5750\"}, \"/<session-flags>/config.toml:post_tool_use:0:0\" = {\"enabled\" = true, \"trusted_hash\" = \"sha256:94e7380c172695e454a858d6a583138b24aa36f6cd5cb865b0a5b00084ae8f4d\"}, \"/<session-flags>/config.toml:session_start:0:0\" = {\"enabled\" = true, \"trusted_hash\" = \"sha256:eab534ea828b13cfb756a434455cfa044612d2ef61f7ef7b0a6b30e1a013a2d0\"}, \"/<session-flags>/config.toml:user_prompt_submit:0:0\" = {\"enabled\" = true, \"trusted_hash\" = \"sha256:e25af8d6945ce78a31e93d10c5aa0e2c2d729e7a9c210c7aad698edad3970098\"}}",
+                "Carry out the frozen outcome dispatch rev-clean-libw-01-fb5a6ce1."
+              ],
+              "cols": 200,
+              "created_ms": 1795750337995,
+              "cwd": "/Users/justinrich/Projects/holocron/.kb-run-outcome/worktrees/holocron/oc-library-writer/CLEAN-LIBW-01-a3",
+              "die_with_parent": false,
+              "exit_code": null,
+              "finished_ms": null,
+              "foreground": {
+                "argv": [
+                  "/Users/justinrich/.nvm/versions/node/v24.14.0/lib/node_modules/@openai/codex/node_modules/@openai/codex-darwin-arm64/vendor/aarch64-apple-darwin/bin/codex",
+                  "--no-daemon",
+                  "--no-alt-screen",
+                  "--cd",
+                  "/Users/justinrich/Projects/holocron/.kb-run-outcome/worktrees/holocron/oc-library-writer/CLEAN-LIBW-01-a3",
+                  "--model",
+                  "gpt-6.2-sol",
+                  "-c",
+                  "model_provider=\"openai\"",
+                  "-c",
+                  "model_instructions_file=\"/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/dispatch/rev-clean-libw-01-fb5a6ce1/system.txt\"",
+                  "-c",
+                  "model_reasoning_effort=\"medium\"",
+                  "-c",
+                  "features.hooks=true",
+                  "-c",
+                  "hooks.SessionStart=[{\"hooks\" = [{\"type\" = \"command\", \"command\" = \"/opt/homebrew/opt/python@3.15/bin/python3.15 /Users/justinrich/Projects/brain/tools/outcome-run/adapters/codex_hook.py --manifest /Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/dispatch/rev-clean-libw-01-fb5a6ce1/manifest.json --manifest-sha256 3095a8bbba9a0bc83003931b28d1e7871e8198eb0fd32c1129ebbe4f423d57d1 --event SessionStart\", \"timeout\" = 20, \"additionalContextLimit\" = 0}]}]",
+                  "-c",
+                  "hooks.UserPromptSubmit=[{\"hooks\" = [{\"type\" = \"command\", \"command\" = \"/opt/homebrew/opt/python@3.15/bin/python3.15 /Users/justinrich/Projects/brain/tools/outcome-run/adapters/codex_hook.py --manifest /Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/dispatch/rev-clean-libw-01-fb5a6ce1/manifest.json --manifest-sha256 3095a8bbba9a0bc83003931b28d1e7871e8198eb0fd32c1129ebbe4f423d57d1 --event UserPromptSubmit\", \"timeout\" = 20}]}]",
+                  "-c",
+                  "hooks.PreToolUse=[{\"hooks\" = [{\"type\" = \"command\", \"command\" = \"/opt/homebrew/opt/python@3.15/bin/python3.15 /Users/justinrich/Projects/brain/tools/outcome-run/adapters/codex_hook.py --manifest /Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/dispatch/rev-clean-libw-01-fb5a6ce1/manifest.json --manifest-sha256 3095a8bbba9a0bc83003931b28d1e7871e8198eb0fd32c1129ebbe4f423d57d1 --event PreToolUse\", \"timeout\" = 20}]}]",
+                  "-c",
+                  "hooks.PostToolUse=[{\"hooks\" = [{\"type\" = \"command\", \"command\" = \"/opt/homebrew/opt/python@3.15/bin/python3.15 /Users/justinrich/Projects/brain/tools/outcome-run/adapters/codex_hook.py --manifest /Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/dispatch/rev-clean-libw-01-fb5a6ce1/manifest.json --manifest-sha256 3095a8bbba9a0bc83003931b28d1e7871e8198eb0fd32c1129ebbe4f423d57d1 --event PostToolUse\", \"timeout\" = 20}]}]",
+                  "-c",
+                  "hooks.PermissionRequest=[{\"hooks\" = [{\"type\" = \"command\", \"command\" = \"/opt/homebrew/opt/python@3.15/bin/python3.15 /Users/justinrich/Projects/brain/tools/outcome-run/adapters/codex_hook.py --manifest /Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/dispatch/rev-clean-libw-01-fb5a6ce1/manifest.json --manifest-sha256 3095a8bbba9a0bc83003931b28d1e7871e8198eb0fd32c1129ebbe4f423d57d1 --event PermissionRequest\", \"timeout\" = 20}]}]",
+                  "-c",
+                  "hooks.PostModelRequest=[{\"hooks\" = [{\"type\" = \"command\", \"command\" = \"/opt/homebrew/opt/python@3.15/bin/python3.15 /Users/justinrich/Projects/brain/tools/outcome-run/adapters/codex_hook.py --manifest /Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/dispatch/rev-clean-libw-01-fb5a6ce1/manifest.json --manifest-sha256 3095a8bbba9a0bc83003931b28d1e7871e8198eb0fd32c1129ebbe4f423d57d1 --event PostModelRequest\", \"timeout\" = 20}]}]",
+                  "-c",
+                  "hooks.state={\"/<session-flags>/config.toml:post_model_request:0:0\" = {\"enabled\" = true, \"trusted_hash\" = \"sha256:e5eeaff99acaf46a012933c6be32a4aee6dbdf33aad2b9776af5bd97b01c9ee9\"}, \"/<session-flags>/config.toml:pre_tool_use:0:0\" = {\"enabled\" = true, \"trusted_hash\" = \"sha256:bc73ac3d9c712576f6c302df9e19102d0929b68c5a0f83561ef584d35d4eb82a\"}, \"/<session-flags>/config.toml:permission_request:0:0\" = {\"enabled\" = true, \"trusted_hash\" = \"sha256:1c30f0e68d41039490a41ea494901d92852fb856e961ad0a0b10a08daf6f5750\"}, \"/<session-flags>/config.toml:post_tool_use:0:0\" = {\"enabled\" = true, \"trusted_hash\" = \"sha256:94e7380c172695e454a858d6a583138b24aa36f6cd5cb865b0a5b00084ae8f4d\"}, \"/<session-flags>/config.toml:session_start:0:0\" = {\"enabled\" = true, \"trusted_hash\" = \"sha256:eab534ea828b13cfb756a434455cfa044612d2ef61f7ef7b0a6b30e1a013a2d0\"}, \"/<session-flags>/config.toml:user_prompt_submit:0:0\" = {\"enabled\" = true, \"trusted_hash\" = \"sha256:e25af8d6945ce78a31e93d10c5aa0e2c2d729e7a9c210c7aad698edad3970098\"}}",
+                  "Carry out the frozen outcome dispatch rev-clean-libw-01-fb5a6ce1."
+                ],
+                "cwd": "/Users/justinrich/Projects/holocron/.kb-run-outcome/worktrees/holocron/oc-library-writer/CLEAN-LIBW-01-a3",
+                "name": "codex",
+                "pid": 51086
+              },
+              "identity": "ghostty",
+              "keep": false,
+              "labels": {
+                "kb_outcome_dispatch_id": "rev-clean-libw-01-fb5a6ce1",
+                "kb_outcome_run_id": "exec-oc-library-writer-1116",
+                "where": "holocron / 1"
+              },
+              "name": "cleanlibw01-cloudflare-review-tr",
+              "notify": false,
+              "parent": "t9k0",
+              "pid": 51086,
+              "reason": null,
+              "reported": true,
+              "rm": false,
+              "rows": 120,
+              "screen": "exact",
+              "signal": null,
+              "state": "live",
+              "status": {
+                "app": "codex",
+                "state": "working"
+              },
+              "status_ms": 1795750341744,
+              "template": null,
+              "title": "\u2838 Carry out frozen outcome dispatch | CLEAN-LIBW-01-a3",
+              "turn": 0
+            },
+            "effective_route": {
+              "provider": "openai",
+              "model": "gpt-6.2-sol",
+              "effort": "medium",
+              "native_session_id": "01a21b0f-a9cb-7793-a084-093800a8b0d4"
+            },
+            "checkout_changes": [],
+            "delivery": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/deliveries/rev-clean-libw-01-fb5a6ce1/sha256-8a47f2eb23ef88d606ec9fbb631fc2b4e68536ceaa230cdece75dfb0d01a82bd/delivery.json",
+              "sha256": "67becd91cc48a4ef1d7436896c02a5c380974981a2e5c692fe5e99e9dbdaaeb8"
+            },
+            "end": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/lifecycle/rev-clean-libw-01-fb5a6ce1/end.json",
+              "sha256": "b363942140892f3593b83e9f983b6bb6adf022c25a1a8097ed2a5fc5dbb9cfe2"
             }
           }
         },
