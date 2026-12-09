@@ -150,6 +150,18 @@
     "security-reviewer": {
       "role": "reviewer",
       "system_prompt": "~/Projects/brain/agents/security-reviewer/agent.md"
+    },
+    "judge": {
+      "role": "judge",
+      "system_prompt": "You are this project's judge."
+    },
+    "reader": {
+      "role": "reader",
+      "system_prompt": "~/Projects/brain/agents/engineering-manager/agent.md"
+    },
+    "holdout": {
+      "role": "holdout",
+      "system_prompt": "~/Projects/brain/agents/product-manager/agent.md"
     }
   },
   "model_families": {
@@ -161,5 +173,6 @@
       "claude-opus-5-5": "anthropic"
     }
   },
-  "x-routes": "Owner, 2026-11-21: agents take their role's route from the global kb-config (~/.config/kb/kb-config.json); pins removed. "
+  "x-routes": "Owner, 2026-11-21: agents take their role's route from the global kb-config (~/.config/kb/kb-config.json); pins removed. ",
+  "x-source": "Owner, 2026-12-09: judge, reader and holdout agents added with no models pin, so they follow the global roles.judge/reader/holdout routes. Why: holocron's open outcomes move onto the just-in-time planning route, whose post-batch checkpoint dispatches a configured judge each batch (a v2 file with no judge is refused: 'resolves no judge agent'); owner questions need a reader; every new-route task needs a holdout pack. Owner's words: 'given how the new planning system works how can we migrate our outcome system to it?' and approval of the re-scope plan's task T3."
 }
