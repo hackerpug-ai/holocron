@@ -34,8 +34,14 @@ This is a value-free index. Never put secret values, tokens, passwords, or priva
 
 ### Canonical local sources
 
-- `.env` — operator-local environment file; ignored by Git. Gate and restore commands must load it
-  explicitly when live credentials are intended: `set -a; source .env; set +a`.
+- Doppler, project `holocron`, config `dev` (bound in `doppler.yaml`) — the operator's live
+  credentials. Run a gate or restore command that needs them under `doppler run -p holocron -c dev --`,
+  or read one name with `doppler secrets get <NAME> -p holocron -c dev --plain`. It holds
+  `CANARY_DOCUMENT_ID`, `CANARY_TOKEN`, `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET`,
+  `CLOUDFLARE_API_TOKEN`, `DATABASE_URL`, `HOLO_KEY_MCP`, `HOLO_OPERATOR_EMAIL` and
+  `HOLO_OPERATOR_PASSWORD`. Machine-wide model keys live in project `shared`, config `dev`.
+- `.env` — retired. On 2026-11-23 its nine names moved to Doppler `holocron`/`dev` and the file left
+  the checkout; nothing loads it. Do not recreate it.
 - `packages/platform/config/secrets.yaml` — ignored application/operator secret store. Prefer an
   explicit `HOLOCRON_SECRETS_PATH` or `HOLO_SECRETS_PATH` when running from a worktree.
 - `.env.example` and `packages/platform/config/secrets.example.yaml` — templates only; they contain
@@ -43,7 +49,13 @@ This is a value-free index. Never put secret values, tokens, passwords, or priva
 - `.tmp/**/restore-target.env` — generated ephemeral restore credentials; treat as sensitive and do
   not use as a substitute for the operator's live restore tuple unless the task explicitly requires it.
 
-### Credential-bearing names in `.env`
+### Names earlier listed for `.env`
+
+These names were listed here for the old `.env`, but the file held none of them except
+`CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET` and `CLOUDFLARE_API_TOKEN` when it was retired
+(2026-11-23). Some model keys are in Doppler `shared`/`dev`; the R2 restore, backup R2, R2 scope-probe
+and Langfuse names are in no Doppler config for this repo (checked 2026-12-09). A task that needs
+one must say where it gets it.
 
 `ANTHROPIC_API_KEY`, `BACKUP_R2_ACCESS_KEY_ID`, `BACKUP_R2_SECRET_ACCESS_API_TOKEN`,
 `BACKUP_R2_SECRET_ACCESS_KEY`, `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET`,
@@ -58,13 +70,13 @@ This is a value-free index. Never put secret values, tokens, passwords, or priva
 `YOUTUBE_API_KEY`, and `ZAI_API_KEY`.
 
 `HOLO_KEY_PROMOTION` is the production `promotion` door client's `archive:read` secret — a
-read-only key, issued once by `holo clients issue promotion`, which gate step 13 appends to the
-ignored `.env`. The candidate check (`pnpm -C packages/archive run check:candidate-door`) reads it
+read-only key, issued once by `holo clients issue promotion`, which oc-updates-and-trouble's gate
+step 13 stores in Doppler `holocron`/`dev` (it is not there until that step runs). The candidate check (`pnpm -C packages/archive run check:candidate-door`) reads it
 only from `DOOR_TARGET_KEY`, never from argv, and never prints it; DPRB-002's own proofs use
 run-scoped preview clients instead.
 
-Associated R2 connection identifiers in `.env` are `R2_ENDPOINT`, `R2_ACCOUNT_ID`, and
-`R2_BUCKET_NAME`.
+Associated R2 connection identifiers once listed for `.env` are `R2_ENDPOINT`, `R2_ACCOUNT_ID`, and
+`R2_BUCKET_NAME`; like the restore tuple, they are in no Doppler config for this repo.
 
 ### Credential-bearing names in `secrets.yaml`
 
@@ -93,8 +105,9 @@ operator-bootstrap flag — set only while bootstrapping, deleted after).
 
 For Sprint 28 live restore validation, the required distinct tuple is
 `R2_RESTORE_ACCESS_KEY_ID` + `R2_RESTORE_SECRET_ACCESS_KEY` (and optional
-`R2_RESTORE_SESSION_TOKEN`). A root `.env` is not loaded automatically by the human-gate runner;
-source it explicitly before dispatching a live gate.
+`R2_RESTORE_SESSION_TOKEN`). These are in no Doppler config for this repo (checked 2026-12-09), so a
+live restore gate needs the owner to supply them first. The human-gate runner loads no credentials on
+its own; dispatch a live gate under `doppler run -p holocron -c dev --`.
 
 ### Credential-bearing names on the monitor Worker (`packages/monitor`, sprint 06)
 
@@ -412,7 +425,8 @@ id> was not deployed` and leaves the deployment list exactly as it was; a step t
 `--env <name>`, `--config <path>` (a run-scoped copy of the stack, which is how the automated
 proofs promote a throwaway `hm-ship-<run>` Worker instead of this one), `--var K:V` (repeatable),
 and anything after `--` goes to `wrangler versions upload`. The check's key is `PROMOTE_KEY`, else
-`HOLO_KEY_PROMOTION` in the ignored `.env`; it is read from the environment or that file only,
+`HOLO_KEY_PROMOTION` in the ignored `.env` (retired, so pass `PROMOTE_KEY` from Doppler, as
+oc-updates-and-trouble's gate does); it is read from the environment or that file only,
 never from argv, and never printed.
 
 If step 0 fails, apply the missing migration before promoting anything:
