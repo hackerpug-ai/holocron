@@ -1,0 +1,14 @@
+{
+  "packages": [
+    "nodejs_22",
+    "pnpm",
+    "bun",
+    "doppler",
+    "gh",
+    "jq",
+    "yq-go",
+    "ripgrep",
+    "actionlint",
+    "lefthook"
+  ]
+}

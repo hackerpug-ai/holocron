@@ -1,0 +1,42 @@
+{
+  "projectKey": "hackerpug-ai/holocron",
+  "secrets": [
+    "DOPPLER_TOKEN"
+  ],
+  "setup": [
+    {
+      "name": "pnpm-install",
+      "run": "set -eu\nexport PATH=\"$HOME/.local/bin:$HOME/.nix-profile/bin:$PATH\"\npnpm install --frozen-lockfile\ntest -d node_modules/.pnpm"
+    },
+    {
+      "name": "docker-postgres",
+      "run": "set -eu\nexport PATH=\"$HOME/.local/bin:$PATH\"\nimage=\"pgvector/pgvector@sha256:691673308c99d2161ba298736f3147f1f22d79de2fb7ec93ae9b4afcab870b62\"\nname=\"holocron-postgres-dev\"\nif ! docker info >/dev/null 2>&1; then\n  printf 'kamino: no docker daemon reachable; %s not started (start a daemon and re-run setup)\\n' \"$name\" >&2\n  exit 0\nfi\ncase \"$(docker inspect -f '{{.State.Running}}' \"$name\" 2>/dev/null || true)\" in\n  true) exit 0 ;;\n  false) docker start \"$name\" >/dev/null ; exit 0 ;;\nesac\ndocker run -d --name \"$name\" --restart unless-stopped \\\n  -p 127.0.0.1:5432:5432 \\\n  -e POSTGRES_DB=holocron -e POSTGRES_USER=holocron -e POSTGRES_HOST_AUTH_METHOD=trust \\\n  -v holocron-postgres-laptop:/var/lib/postgresql \\\n  \"$image\" postgres -c wal_level=logical -c max_replication_slots=10 -c max_wal_senders=10 >/dev/null"
+    },
+    {
+      "name": "doppler-token",
+      "run": "set -eu\nexport PATH=\"$HOME/.local/bin:$HOME/.nix-profile/bin:$PATH\"\nif [ -z \"${DOPPLER_TOKEN:-}\" ]; then\n  printf 'kamino: DOPPLER_TOKEN is not set; store it to run gates under doppler run -p holocron -c dev --\\n' >&2\n  exit 0\nfi\ndoppler secrets --only-names --project holocron --config dev >/dev/null"
+    },
+    {
+      "name": "holo-cli",
+      "run": "set -eu\nexport PATH=\"$HOME/.local/bin:$PATH\"\nmkdir -p \"$HOME/.local/bin\"\nlink=\"$HOME/.local/bin/holo\"\nwant=\"$PWD/bin/holo\"\nif [ -L \"$link\" ] && [ \"$(readlink \"$link\")\" = \"$want\" ]; then\n  :\nelif [ -e \"$link\" ] || [ -L \"$link\" ]; then\n  printf 'kamino: %s exists and is not a link to %s; move it away, then run setup again\\n' \"$link\" \"$want\" >&2\n  exit 1\nelse\n  ln -s \"$want\" \"$link\"\nfi\ntest -x \"$link\""
+    }
+  ],
+  "checks": [
+    {
+      "name": "check-node",
+      "run": "node -e 'const m = Number(process.versions.node.split(\".\")[0]); process.exit(m >= 20 ? 0 : 1)'"
+    },
+    {
+      "name": "check-bun",
+      "run": "bun --version"
+    },
+    {
+      "name": "check-pnpm",
+      "run": "pnpm --version"
+    },
+    {
+      "name": "check-deps",
+      "run": "test -x node_modules/.bin/tsgo && test -f packages/platform/src/cli/holo.ts"
+    }
+  ]
+}
