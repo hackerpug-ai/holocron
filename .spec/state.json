@@ -2,7 +2,7 @@
   "schema": "kb-outcome-state/v1",
   "project": "holocron",
   "home_branch": "main",
-  "revision": 2945,
+  "revision": 2953,
   "outcomes": [
     {
       "id": "oc-key-opens-door",
@@ -159263,6 +159263,78 @@
         "oc-way-back"
       ],
       "x-op": "reladder"
+    },
+    {
+      "at": "2026-12-09T17:14:37.114372+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution handoff",
+      "revision": 2946,
+      "changed": [],
+      "x-op": "handoff"
+    },
+    {
+      "at": "2026-12-09T17:14:38.247979+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution release-run",
+      "revision": 2947,
+      "changed": [],
+      "x-op": "release-run"
+    },
+    {
+      "at": "2026-12-09T17:14:50.630599+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution handoff",
+      "revision": 2948,
+      "changed": [],
+      "x-op": "handoff"
+    },
+    {
+      "at": "2026-12-09T17:14:51.829307+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution withdraw",
+      "revision": 2949,
+      "changed": [],
+      "x-op": "withdraw"
+    },
+    {
+      "at": "2026-12-09T17:14:53.453019+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution handoff",
+      "revision": 2950,
+      "changed": [],
+      "x-op": "handoff"
+    },
+    {
+      "at": "2026-12-09T17:14:54.539697+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution withdraw",
+      "revision": 2951,
+      "changed": [],
+      "x-op": "withdraw"
+    },
+    {
+      "at": "2026-12-09T17:15:00.139712+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution release-run",
+      "revision": 2952,
+      "changed": [],
+      "x-op": "release-run"
+    },
+    {
+      "at": "2026-12-09T17:15:01.436363+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution release-run",
+      "revision": 2953,
+      "changed": [],
+      "x-op": "release-run"
     }
   ],
   "x-migrated-standing": {
@@ -164584,7 +164656,7 @@
         "planning": true
       },
       "exec-oc-hive-1114": {
-        "owner": "t109r",
+        "owner": "t9jw",
         "jobs": {
           "hi7564bba79e067602": {
             "phase": "ended",
@@ -374172,7 +374244,7 @@
             }
           },
           "rev-hivh-001-1e11a590": {
-            "phase": "running",
+            "phase": "ended",
             "dispatch": {
               "agent": "mastra-reviewer",
               "attempt": 10,
@@ -377630,6 +377702,10 @@
               "model": "gpt-6.2-sol",
               "effort": "medium",
               "native_session_id": "01a21e93-0f53-7390-9ec1-33aeafb3e310"
+            },
+            "withdrawal": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-hive-1114/lifecycle/rev-hivh-001-1e11a590/withdraw.json",
+              "sha256": "3055a11e91ff637832a7dfe2bbc5d55fd43e39626a45b7a9cf36b3f1454ee203"
             }
           }
         },
@@ -377703,6 +377779,11 @@
             "at": "2026-11-27T18:44:34.842838Z",
             "from": "t1055",
             "to": "t109r"
+          },
+          {
+            "at": "2026-12-09T17:14:50.630439Z",
+            "from": "t109r",
+            "to": "t9jw"
           }
         ]
       },
@@ -381686,7 +381767,7 @@
         ]
       },
       "exec-oc-library-writer-1116": {
-        "owner": "t9k0",
+        "owner": "t9jw",
         "jobs": {
           "impl-wrt-001-92930af0": {
             "phase": "ended",
@@ -457103,7 +457184,7 @@
             }
           },
           "plan-a9b3bef2": {
-            "phase": "running",
+            "phase": "ended",
             "dispatch": {
               "agent": "nextjs-planner",
               "attempt": 1,
@@ -457280,6 +457361,10 @@
                 "session_start_sha256": "66afca59ea130408fc34b05261a983555d06da4ac673c8a7398ddea8411d692a",
                 "native_receipt_sha256": "9c78d0a9edceef63c95a27a13228abbd79fadcb87b0ff037529501943cceaafe"
               }
+            },
+            "withdrawal": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-library-writer-1116/lifecycle/plan-a9b3bef2/withdraw.json",
+              "sha256": "281a61db10dbe2c9b1a0c65613f208df864eb3039f49f035383247b51310f068"
             }
           },
           "plan-c73a253b": {
@@ -457895,6 +457980,11 @@
             "at": "2026-11-27T00:29:33.174786Z",
             "from": "t5rp",
             "to": "t9k0"
+          },
+          {
+            "at": "2026-12-09T17:14:53.452818Z",
+            "from": "t9k0",
+            "to": "t9jw"
           }
         ]
       },
@@ -675141,7 +675231,7 @@
         "planning": true
       },
       "exec-oc-way-back": {
-        "owner": "t76q",
+        "owner": "t9jw",
         "jobs": {
           "impl-wayb-001-2f2378c5": {
             "phase": "ended",
@@ -678897,14 +678987,18 @@
           "limit": 8,
           "source": "runner.max_concurrency"
         },
-        "config_limit": 8
+        "config_limit": 8,
+        "handoffs": [
+          {
+            "at": "2026-12-09T17:14:37.114160Z",
+            "from": "t76q",
+            "to": "t9jw"
+          }
+        ]
       }
     },
     "live_runs": [
-      "exec-oc-hive-1114",
-      "exec-oc-library-writer-1116",
-      "exec-oc-move-known-worked-1116",
-      "exec-oc-way-back"
+      "exec-oc-move-known-worked-1116"
     ]
   },
   "x-owner-channel": {
