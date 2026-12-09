@@ -62,6 +62,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
   appendFileSync,
+  chmodSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -80,9 +81,12 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { toFtsQuery } from '../../../../archive/src/door/tools/search.ts';
 import { queryVectors } from '../../../../archive/src/embedding/query.ts';
 import {
+  type AiBinding,
   EMBEDDING_SPACE_ID,
+  type EmbeddingDatabase,
   embedQuery,
   getVectorNamespace,
+  type VectorizeBinding,
 } from '../../../../archive/src/embedding/space.ts';
 import { MAX_JOBS_PER_PASS } from '../../../../archive/src/embedding/worker.ts';
 import { chunkDocument } from '../../../../archive/src/ingest/chunk.ts';
@@ -108,6 +112,7 @@ import {
   enqueueEmbeddingBackfill,
   LOCAL_FLEET_LINE,
   localFleetFigure,
+  type ReembedTarget,
   readVectorizeState,
   vectorizeReadEnv,
   vectorVerdict,
@@ -138,13 +143,6 @@ const HOLO_BIN = resolve(REPO_ROOT, 'bin/holo');
  */
 const CLI_ENTRY = join(REPO_ROOT, 'packages', 'platform', 'src', 'cli', 'holo.ts');
 const CLI_ENTRY_SHA256 = createHash('sha256').update(readFileSync(CLI_ENTRY)).digest('hex');
-/** Inherited variables that would redirect `bin/holo` at another checkout. */
-const CLI_OVERRIDE_VARS: readonly string[] = [
-  'HOLO_CLI',
-  'HOLO_PRIMARY_ROOT',
-  'HOLO_TS',
-  'BUN_BIN',
-];
 /** The archive package: its config names the entry, its migrations build a local D1. */
 const ARCHIVE_DIR = join(REPO_ROOT, 'packages', 'archive');
 /** Where each case's own log lives. */
@@ -650,20 +648,9 @@ async function openLocalArchive(): Promise<{
 
 // ── the bindings: the account's own D1, R2, Workers AI and Vectorize ───────
 
-/** One prepared statement, as the archive's `EmbeddingDatabase` declares it. */
-type Prepared = {
-  bind(...values: readonly unknown[]): Prepared;
-  first<T>(): Promise<T | null>;
-  all<T>(): Promise<{ readonly results: readonly T[] }>;
-  run(): Promise<unknown>;
-};
-
 /** The four bindings the candidate Worker's `Env` declares. */
 type ReembedBindings = {
-  readonly DB: {
-    prepare(sql: string): Prepared;
-    batch(statements: readonly unknown[]): Promise<unknown>;
-  };
+  readonly DB: EmbeddingDatabase;
   readonly FILES: {
     put(key: string, value: ArrayBufferView): Promise<unknown>;
     head(key: string): Promise<{ readonly size: number } | null>;
@@ -677,20 +664,8 @@ type ReembedBindings = {
       readonly cursor?: string;
     }>;
   };
-  readonly AI: { run(model: string, input: { text: string[] }): Promise<{ data?: number[][] }> };
-  readonly VECTORIZE: {
-    query(
-      vector: readonly number[],
-      options?: {
-        topK?: number;
-        namespace?: string;
-        returnMetadata?: boolean | 'none' | 'indexed' | 'all';
-      }
-    ): Promise<{ matches: readonly { id: string; score: number }[] }>;
-    upsert(vectors: readonly Record<string, unknown>[]): Promise<unknown>;
-    deleteByIds(ids: string[], options?: { namespace?: string }): Promise<unknown>;
-    getByIds(ids: string[], options?: { namespace?: string }): Promise<readonly { id: string }[]>;
-  };
+  readonly AI: AiBinding;
+  readonly VECTORIZE: VectorizeBinding;
 };
 
 /** The candidate Worker as the runtime calls it: one default export, one handler. */
@@ -989,6 +964,11 @@ function isCloudCredentialVar(name: string): boolean {
  * The environment every spawned CLI gets: this checkout's entry, and no inherited
  * override that could make the wrapper execute a different one.
  *
+ * The isolated copy is built first, then every override is removed by name, then
+ * the whole inherited libpq family is swept, and only then is `HOLO_CLI` pinned.
+ * That order matters: a delete or assignment that ran before the sweep could
+ * reintroduce a variable it had removed.
+ *
  * `isolatedHome` additionally strips every Cloudflare credential and login
  * variable and points `HOME` at a run-owned directory, which is what the local
  * refusal controls pass: with no token and no stored login, a guard regression
@@ -1002,19 +982,27 @@ function cliEnv(
   const inherited: Record<string, string> = {};
   for (const [name, value] of Object.entries(process.env)) {
     if (value === undefined) continue;
-    if (CLI_OVERRIDE_VARS.includes(name)) continue;
     if (isolatedHome !== undefined) {
       if (name === 'HOME' || isCloudCredentialVar(name)) continue;
     }
     inherited[name] = value;
   }
-  return {
+  const env: Record<string, string> = {
     ...inherited,
     CI: '1',
-    HOLO_CLI: CLI_ENTRY,
     ...(isolatedHome === undefined ? {} : { HOME: isolatedHome }),
     ...extra,
   };
+  delete env.HOLO_PRIMARY_ROOT;
+  delete env.HOLO_REPO_ROOT;
+  delete env.HOLO_MIGRATIONS_DIR;
+  delete env.HOLO_TS;
+  delete env.BUN_BIN;
+  for (const name of Object.keys(env)) {
+    if (/^PG[A-Z]/.test(name)) delete env[name];
+  }
+  env.HOLO_CLI = CLI_ENTRY;
+  return env;
 }
 
 /** The real ripgrep over one directory, with its own exit code. */
@@ -1029,11 +1017,17 @@ function runRipgrep(args: readonly string[]): CliResult {
 
 // ── ranking: the index's order, hydrated by id ─────────────────────────────
 
-/** One hit's passage row, as D1 hands it back — in whatever order SQL returned. */
-interface HitPassageRow {
+/**
+ * One hit's passage row, as D1 hands it back — in whatever order SQL returned.
+ *
+ * A type alias, not an interface: `CfApi.rows<T>` is bounded by
+ * `Record<string, unknown>`, and only an object literal type carries the implicit
+ * index signature that bound needs.
+ */
+type HitPassageRow = {
   readonly id: string;
   readonly document_id: string;
-}
+};
 
 /**
  * The 1-based position of the witness document in the index's own order.
@@ -1706,11 +1700,15 @@ describe('LOAD-005 — the vectors the new archive makes for itself', () => {
       // resource is touched, so this is the per-task control for the window.
       const archive = await openLocalArchive();
       const api = archive.api;
-      const target = {
+      // Typed as the module's own target slice, so a missing identity field is a
+      // compile error rather than a runtime hole; `indexName` is inert here (the
+      // local adapter has no Vectorize) but is part of the target the module takes.
+      const target: ReembedTarget = {
         label: 'fix-rh-02-local',
         accountId: 'local-d1',
         databaseId: 'local-d1',
         databaseName: 'holocron-archive',
+        indexName: 'local-d1',
       };
       const corpus = buildExportCorpus(join(caseDir, 'bundle'));
       log.line(
@@ -2450,4 +2448,86 @@ describe('LOAD-005 — the vectors the new archive makes for itself', () => {
     },
     REPORT_WINDOW_TIMEOUT_MS
   );
+});
+
+/**
+ * FIX-RH-05-LOCAL — the real `bin/holo` under a parent that poisons every
+ * inherited override.
+ *
+ * `bin/holo` reads `HOLO_CLI` and `BUN_BIN` from the environment and falls back to
+ * `HOLO_PRIMARY_ROOT` when this checkout has no package `node_modules`. A run
+ * whose parent exported any of those could execute another checkout's CLI, or an
+ * interpreter that never reaches this checkout's code, while every assertion in
+ * this file names the private stack. The builder is therefore proven against a
+ * parent that supplies all of them, including a real executable `bun` whose only
+ * effect is to leave a marker: the marker's absence is what proves the scrub ran.
+ */
+describe('FIX-RH-05-LOCAL pinned launch', () => {
+  it('runs this checkout’s CLI under a poisoned parent and never the poison', async () => {
+    const saved = new Map<string, string | undefined>();
+    const root = mkdtempSync(join(tmpdir(), 'fix-rh-05-load-'));
+    // The cleanup block opens here, immediately after the directory exists, so a
+    // setup failure below (private home, poison, mode check) cannot leave it
+    // behind. Everything else this case builds lives inside the `try`.
+    try {
+      const isolatedHome = join(root, 'home');
+      mkdirSync(isolatedHome, { recursive: true });
+      const marker = join(root, 'poison-was-invoked');
+      const poison = join(root, 'bun');
+      writeFileSync(poison, `#!/bin/sh\n: > "${marker}"\nexit 0\n`);
+      chmodSync(poison, 0o755);
+      expect(statSync(poison).mode & 0o111, 'the poison is executable').not.toBe(0);
+
+      // Names only: the values never carry a credential. PGHOST is TEST-NET
+      // (192.0.2.1), which is never routed, so a leaked setting could not connect
+      // even if something tried.
+      const poisoned: Record<string, string> = {
+        BUN_BIN: poison,
+        HOLO_CLI: join(root, 'no-such-cli.ts'),
+        HOLO_PRIMARY_ROOT: root,
+        HOLO_REPO_ROOT: root,
+        HOLO_MIGRATIONS_DIR: root,
+        PGHOST: '192.0.2.1',
+        PGPORT: '1',
+        PGDATABASE: 'never-opened',
+        PGUSER: 'nobody',
+        PGSERVICE: 'never-opened',
+        PGOPTIONS: '-c statement_timeout=1',
+      };
+      for (const [name, value] of Object.entries(poisoned)) {
+        saved.set(name, process.env[name]);
+        process.env[name] = value;
+      }
+
+      // The builder answers every poisoned name with the candidate's own value
+      // or with absence — including an interpreter handed in as a caller extra.
+      const env = cliEnv({ BUN_BIN: poison }, { isolatedHome });
+      expect(env.HOLO_CLI).toBe(CLI_ENTRY);
+      expect(env.BUN_BIN).toBeUndefined();
+      expect(env.HOLO_PRIMARY_ROOT).toBeUndefined();
+      expect(env.HOLO_REPO_ROOT).toBeUndefined();
+      expect(env.HOLO_MIGRATIONS_DIR).toBeUndefined();
+      expect(Object.keys(env).filter((name) => /^PG[A-Z]/.test(name))).toEqual([]);
+
+      // The same builder feeds the real wrapper. The production refusal happens
+      // before any network or store, so the answer is this checkout's CLI.
+      const refused = await runHolo(['migrate', 'vectors', '--env', 'production'], {
+        env: { BUN_BIN: poison },
+        isolatedHome,
+      });
+      expect(refused.code).toBe(2);
+      expect(refused.stderr).toContain(
+        'holo migrate vectors: only the rehearsal archive can be checked'
+      );
+      expect(refused.stderr).not.toContain('platform CLI not found');
+      expect(refused.stdout).toBe('');
+      expect(existsSync(marker), 'the poisoned interpreter was never invoked').toBe(false);
+    } finally {
+      for (const [name, previous] of saved) {
+        if (previous === undefined) delete process.env[name];
+        else process.env[name] = previous;
+      }
+      rmSync(root, { recursive: true, force: true });
+    }
+  }, 60_000);
 });

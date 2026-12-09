@@ -38,7 +38,16 @@
  *     -t "FLOW-MIGR01-parity-searches"
  */
 import { execFile } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -333,19 +342,34 @@ function isolateToolConfig(env: NodeJS.ProcessEnv, home: string): void {
  *
  * `bin/holo:11` reads its entry point from `HOLO_CLI`, and its node_modules
  * fallback reads `HOLO_PRIMARY_ROOT`; a lane that inherited either could serve
- * another checkout. `HOLO_REPO_ROOT` is dropped for the same reason. The entry
- * is pinned to THIS candidate only after those overrides are removed, HOME is
- * always the run's private directory — never the operator's — and Wrangler's
- * config roots are pinned inside it.
+ * another checkout. `HOLO_REPO_ROOT`, `HOLO_MIGRATIONS_DIR` and `BUN_BIN` are
+ * dropped for the same reason, every inherited libpq target variable is swept,
+ * HOME is always the run's private directory — never the operator's — and
+ * Wrangler's config roots are pinned inside it. `HOLO_CLI` is assigned LAST, after
+ * every removal, so nothing written earlier can put an inherited value back.
  */
 function cliEnv(home: string, extra: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv {
-  const env: NodeJS.ProcessEnv = { ...process.env };
-  delete env.HOLO_CLI;
+  const env: NodeJS.ProcessEnv = { ...process.env, ...extra };
+  delete env.XDG_CONFIG_HOME;
+  delete env.XDG_DATA_HOME;
+  delete env.XDG_CACHE_HOME;
+  delete env.WRANGLER_HOME;
+  delete env.WRANGLER_CONFIG;
+  delete env.WRANGLER_CONFIG_PATH;
   delete env.HOLO_PRIMARY_ROOT;
   delete env.HOLO_REPO_ROOT;
-  const merged = { ...env, ...extra, HOME: home, HOLO_CLI: HOLO_ENTRY };
-  isolateToolConfig(merged, home);
-  return merged;
+  delete env.HOLO_MIGRATIONS_DIR;
+  delete env.BUN_BIN;
+  for (const name of Object.keys(env)) {
+    if (/^PG[A-Z]/.test(name)) delete env[name];
+  }
+  env.HOME = home;
+  env.XDG_CONFIG_HOME = join(home, '.config');
+  env.XDG_DATA_HOME = join(home, '.local', 'share');
+  env.XDG_CACHE_HOME = join(home, '.cache');
+  env.WRANGLER_HOME = join(home, '.wrangler');
+  env.HOLO_CLI = HOLO_ENTRY;
+  return env;
 }
 
 /**
@@ -378,17 +402,38 @@ async function withCliEnv<T>(
 }
 
 /**
+ * The `bun` a hostile parent offers, and the marker it would leave if run.
+ *
+ * `bin/holo` runs `"${BUN_BIN:-bun}"`: a builder that failed to drop the override
+ * would execute this script instead of this machine's Bun. The script writes the
+ * marker and exits 0 — a "successful" run that never reached the candidate CLI.
+ */
+function hostileBun(hostileRoot: string): { readonly script: string; readonly marker: string } {
+  const dir = join(hostileRoot, 'bin');
+  return { script: join(dir, 'bun'), marker: join(dir, 'bun-was-invoked') };
+}
+
+/**
  * Run `body` with a poisoned parent environment, then restore every name.
  *
  * The positive controls run INSIDE this: an environment builder that forgot to
- * strip an inherited override or a Wrangler/XDG root would be caught by the
- * same values the unpinned negative control proves are hostile.
+ * strip an inherited override, a migrations root, a Wrangler/XDG root or a libpq
+ * target would be caught by the same values the unpinned negative control proves
+ * are hostile. `PGHOST` is TEST-NET (192.0.2.1), which is never routed, so even a
+ * leaked setting could not reach a database.
  */
 async function withHostileParent<T>(hostileRoot: string, body: () => Promise<T>): Promise<T> {
   const saved: NodeJS.ProcessEnv = { ...process.env };
+  const bun = hostileBun(hostileRoot);
+  mkdirSync(dirname(bun.script), { recursive: true });
+  rmSync(bun.marker, { force: true });
+  writeFileSync(bun.script, `#!/bin/sh\n: > "${bun.marker}"\nexit 0\n`);
+  chmodSync(bun.script, 0o755);
   process.env.HOLO_CLI = join(hostileRoot, 'packages', 'platform', 'src', 'cli', 'holo.ts');
   process.env.HOLO_PRIMARY_ROOT = hostileRoot;
   process.env.HOLO_REPO_ROOT = hostileRoot;
+  process.env.HOLO_MIGRATIONS_DIR = join(hostileRoot, 'migrations');
+  process.env.BUN_BIN = bun.script;
   process.env.HOME = join(hostileRoot, 'home');
   process.env.XDG_CONFIG_HOME = join(hostileRoot, 'xdg-config');
   process.env.XDG_DATA_HOME = join(hostileRoot, 'xdg-data');
@@ -396,6 +441,12 @@ async function withHostileParent<T>(hostileRoot: string, body: () => Promise<T>)
   process.env.WRANGLER_HOME = join(hostileRoot, 'wrangler-home');
   process.env.WRANGLER_CONFIG = join(hostileRoot, 'wrangler.toml');
   process.env.WRANGLER_CONFIG_PATH = join(hostileRoot, 'wrangler.toml');
+  process.env.PGHOST = '192.0.2.1';
+  process.env.PGPORT = '1';
+  process.env.PGDATABASE = 'never-opened';
+  process.env.PGUSER = 'nobody';
+  process.env.PGSERVICE = 'never-opened';
+  process.env.PGOPTIONS = '-c statement_timeout=1';
   try {
     return await body();
   } finally {
@@ -931,7 +982,11 @@ describe('FLOW-MIGR01-parity-searches', () => {
     // scoped credential every hosted child gets.
     world = await withCliEnv(
       runHome,
-      () => buildFixtureWorld(runDir, { runId: `move007_flow_${String(process.pid)}` }),
+      () =>
+        buildFixtureWorld(runDir, {
+          runId: `move007_flow_${String(process.pid)}`,
+          env: hostedEnv(runHome),
+        }),
       cloudflareCredential()
     );
   }, 1_200_000);
@@ -1159,6 +1214,8 @@ describe('FLOW-MIGR01-parity-searches', () => {
       expect(rehearsed.status).toBe(0);
       expect(rehearsed.stdout).toContain('rehearsal copied');
 
+      const fixtureWorld = world;
+      if (fixtureWorld === null) throw new Error('the fixture world did not build');
       const vectors = await pollCleanVectors({
         deadlineMs: VECTORS_TIMEOUT_MS,
         pollMs: VECTORS_POLL_MS,
@@ -1169,7 +1226,7 @@ describe('FLOW-MIGR01-parity-searches', () => {
         run: (timeoutMs) =>
           runHolo(
             ['migrate', 'vectors', '--env', ENV],
-            hostedEnv(runHome, { DATABASE_URL: world.databaseUrl }),
+            hostedEnv(runHome, { DATABASE_URL: fixtureWorld.databaseUrl }),
             timeoutMs
           ),
       });
@@ -1571,11 +1628,11 @@ describe('FIX-RH-03-LOCAL known-answer CLI and vector wait', () => {
     mkdirSync(join(hostileRoot, 'home'), { recursive: true });
 
     await withHostileParent(hostileRoot, async () => {
-      // The hostile override really is hostile: inherited, it points `bin/holo`
-      // at an entry point that does not exist, and the wrapper exits 127.
-      const unpinned = await runHolo(['migrate', 'delta-time', '--env', 'production'], process.env);
-      expect(unpinned.status).toBe(127);
-      expect(unpinned.stderr).toContain('platform CLI not found');
+      // The hostile override really is hostile: inherited, it names an entry point
+      // that does not exist. Never launched here: a launch with the raw
+      // `process.env` is exactly the unpinned child this lane must not have. The
+      // value check says what the wrapper would have been handed.
+      expect(existsSync(process.env.HOLO_CLI ?? '')).toBe(false);
 
       // The SAME poisoned parent, through the real environment builder: the
       // injected CLI entry point, alternate root and HOME are dropped, and THIS
@@ -1972,7 +2029,10 @@ describe('FLOW-MIGR01-parity-searches old side', () => {
     // seed is local-only (Postgres and the fleet's embed role), so it needs no
     // Cloudflare credential and this half stays runnable without one.
     world = await withCliEnv(runHome, () =>
-      buildFixtureWorld(runDir, { runId: `move007_${String(process.pid)}` })
+      buildFixtureWorld(runDir, {
+        runId: `move007_${String(process.pid)}`,
+        env: cliEnv(runHome),
+      })
     );
   }, 1_200_000);
 
@@ -2044,5 +2104,73 @@ describe('FLOW-MIGR01-parity-searches old side', () => {
     expect(words).toEqual(['cost', 'per', 'token', 'provider']);
     expect(sharedWordsIn(words, 'Serving economics', 'the provider count')).toEqual(['provider']);
     expect(sharedWordsIn(words, 'Serving economics', 'nothing relevant here')).toEqual([]);
+  });
+});
+
+/**
+ * FIX-RH-05-LOCAL — the real `bin/holo` under the hostile parent, with every
+ * inherited override this lane can be handed.
+ *
+ * `cliEnv` is the one builder every child in this file uses. A parent that exports
+ * `HOLO_CLI`, `BUN_BIN`, an alternate repository or migrations root, Wrangler/XDG
+ * roots or any libpq target must change nothing: the built environment names this
+ * checkout's entry point, carries no override and no `PG*` key, and the real
+ * wrapper answers with its own pre-network refusal. The poison `bun` is executable
+ * and leaves a marker if it ever runs, so the marker's absence is the proof.
+ */
+describe('FIX-RH-05-LOCAL pinned launch', () => {
+  let runDir = '';
+  let home = '';
+
+  beforeAll(() => {
+    runDir = mkdtempSync(join(tmpdir(), 'fix-rh-05-known-'));
+    home = join(runDir, 'home');
+    mkdirSync(home, { recursive: true });
+  });
+
+  afterAll(() => {
+    if (runDir !== '') rmSync(runDir, { recursive: true, force: true });
+  });
+
+  it('answers a parent that poisons the interpreter, roots and libpq targets', async () => {
+    const hostileRoot = join(runDir, 'other-checkout');
+    mkdirSync(join(hostileRoot, 'home'), { recursive: true });
+    const bun = hostileBun(hostileRoot);
+
+    await withHostileParent(hostileRoot, async () => {
+      expect(statSync(bun.script).mode & 0o111, 'the poison is executable').not.toBe(0);
+      expect(existsSync(bun.marker), 'not invoked before the launch').toBe(false);
+
+      // The builder answers every poisoned name with the candidate's own value,
+      // with absence, or with the private run-owned home — never with the parent's.
+      const env = cliEnv(home);
+      expect(env.HOLO_CLI).toBe(HOLO_ENTRY);
+      expect(env.BUN_BIN).toBeUndefined();
+      expect(env.HOLO_PRIMARY_ROOT).toBeUndefined();
+      expect(env.HOLO_REPO_ROOT).toBeUndefined();
+      expect(env.HOLO_MIGRATIONS_DIR).toBeUndefined();
+      expect(Object.keys(env).filter((name) => /^PG[A-Z]/.test(name))).toEqual([]);
+      expect(env.HOME).toBe(home);
+      expect(env.XDG_CONFIG_HOME).toBe(join(home, '.config'));
+      expect(env.XDG_DATA_HOME).toBe(join(home, '.local', 'share'));
+      expect(env.XDG_CACHE_HOME).toBe(join(home, '.cache'));
+      expect(env.WRANGLER_HOME).toBe(join(home, '.wrangler'));
+      expect(env.WRANGLER_CONFIG).toBeUndefined();
+      expect(env.WRANGLER_CONFIG_PATH).toBeUndefined();
+
+      // The same builder feeds the real wrapper. The production refusal happens
+      // before any network or store, so the answer can only be this checkout's CLI.
+      const refused = await runHolo(['migrate', 'vectors', '--env', 'production'], env);
+      expect(refused.status).toBe(MIGRATE_EXIT.refused);
+      expect(refused.stderr).toContain(
+        'holo migrate vectors: only the rehearsal archive can be checked'
+      );
+      expect(refused.stderr).not.toContain('platform CLI not found');
+      expect(refused.stdout).toBe('');
+      expect(existsSync(bun.marker), 'the poisoned interpreter was never invoked').toBe(false);
+    });
+
+    // The hostile parent's own values are gone with it.
+    expect(process.env.BUN_BIN).not.toBe(bun.script);
   });
 });
