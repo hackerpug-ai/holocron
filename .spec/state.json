@@ -2,7 +2,7 @@
   "schema": "kb-outcome-state/v1",
   "project": "holocron",
   "home_branch": "main",
-  "revision": 3031,
+  "revision": 3032,
   "outcomes": [
     {
       "id": "oc-key-opens-door",
@@ -66009,7 +66009,9 @@
           "from_file": ".spec/prds/archive-fulcrum-split/tasks/sprint-03-fulcrum-runs-on-its-own/FIX-GATE-7-1.md"
         }
       },
-      "prd_commit": "44488c20d765c0807ce943cdf4ebcb4b6880fcce"
+      "prd_commit": "44488c20d765c0807ce943cdf4ebcb4b6880fcce",
+      "proven_commit": "1a8ba5f7df59be21d4cb2de15c1af91cd353b4d8",
+      "proven_note": "Yes, as sprint 3's gate record states: all 26 gate steps passed with the hive on host kamino, and a blind judge recomputed 26 of 26 with no discrepancies. Reconciled on 2026-12-09 from the archive-fulcrum-split sprint state; the writer did not see the proof. This is the first commit that records sprint 3 completed; the judge tested f064fcaf2 on 2026-11-08, an ancestor of it, and no code outside .spec changed between the two. The task holdout for HIVE-002 is recorded FAIL and every other holdout evaluation INCOMPLETE (shadow mode, so none blocked the gate). The gate ran on kamino; running on inference1 was oc-hive-on-inference1's to prove, and that outcome is parked."
     },
     {
       "id": "oc-hive-on-inference1",
@@ -142155,6 +142157,17 @@
         "oc-tool-names-still-answer"
       ],
       "x-proven-commit": "357a79ee0fa535b6cedfc42c030c11d4152f325b"
+    },
+    {
+      "at": "2026-12-09T19:15:33Z",
+      "by": "kb-outcome-plan",
+      "kind": "note",
+      "reason": "reconciled the proven record of oc-fulcrum-runs-on-own: first commit recording sprint-03 completed; the owner chose Fix",
+      "revision": 3032,
+      "changed": [
+        "oc-fulcrum-runs-on-own"
+      ],
+      "x-proven-commit": "1a8ba5f7df59be21d4cb2de15c1af91cd353b4d8"
     }
   ],
   "x-migrated-standing": {
