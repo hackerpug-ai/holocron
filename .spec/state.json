@@ -2,7 +2,7 @@
   "schema": "kb-outcome-state/v1",
   "project": "holocron",
   "home_branch": "main",
-  "revision": 3029,
+  "revision": 3030,
   "outcomes": [
     {
       "id": "oc-key-opens-door",
@@ -462,7 +462,9 @@
           "closed_from": "pending"
         }
       },
-      "prd_commit": "44488c20d765c0807ce943cdf4ebcb4b6880fcce"
+      "prd_commit": "44488c20d765c0807ce943cdf4ebcb4b6880fcce",
+      "proven_commit": "beec0ddb7f36b861de87ed846f8a226e0dd4ab52",
+      "proven_note": "Yes, as sprint 1's closeout records: the 36-step gate ran against the deployed preview and production doors on 2026-11-03, every step produced its promised result, and the owner ratified that evidence the same day. Reconciled on 2026-12-09 from the archive-fulcrum-split sprint records; the writer did not see the proof. The sprint's state record was created already completed (4bf11d1cd, 2026-11-04), so this is the earlier commit in ROADMAP.md's history that closed sprint 1. The gate was an operator-driven walk with no blind-judge recompute, which the owner accepted because this legacy sprint was never enrolled in integration scheduling. Two gate-step inputs (steps 25 and 34) were corrected before it passed, never an expected value, and the owner ratified both. The closeout marks FIX-CFW-007-1 completed, but this outcome records it unfinished with no merge: the two records disagree. No holdouts ran."
     },
     {
       "id": "oc-tool-names-still-answer",
@@ -142129,6 +142131,17 @@
         "oc-archive-way-back"
       ],
       "reason": "Owner, 2026-12-09, word for word: \"I think I want to remove the fulcrum work from the open outcome list and just handle porting over holocron to the new cloudflare based web system. Also I want to leave out of scope anything related to the deprocated mobile app\"; on the never-built task lists of oc-circulating-links-open and oc-way-back: \"Start fresh on new route\"; order of open work: \"Planners' order\". Planners: cloudflare-workers-planner reconciled four round-1 replies; mastra-planner, mcp-planner and nextjs-planner accepted. Approved by the owner (\"Approve\"). Owner answers to the specialists' open questions at approval: UC-MIGR-02 AC-4 phone check -> \"Move it out of scope\" (applied by cloudflare-workers-planner in round 4; all four had recommended it); figure-bearing share before the production snapshot -> \"move-known-worked makes it\" (its run manager makes the share, sent to nobody, and names the document; carried into oc-move-known-worked by a separate update after FIX-RH-05 lands); way-back change kinds -> \"Accept the five\"; new order -> the owner's own \"Planners' order\". Checkout change reported during the run (orchestrator commit 789187021, AGENTS.md) -> \"Continue\"."
+    },
+    {
+      "at": "2026-12-09T19:15:02Z",
+      "by": "kb-outcome-plan",
+      "kind": "note",
+      "reason": "reconciled the proven record of oc-key-opens-door: commit beec0ddb7 closed sprint 1 in ROADMAP.md (its sprint state record was born completed at 4bf11d1cd); the owner chose Fix",
+      "revision": 3030,
+      "changed": [
+        "oc-key-opens-door"
+      ],
+      "x-proven-commit": "beec0ddb7f36b861de87ed846f8a226e0dd4ab52"
     }
   ],
   "x-migrated-standing": {
