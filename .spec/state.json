@@ -2,7 +2,7 @@
   "schema": "kb-outcome-state/v1",
   "project": "holocron",
   "home_branch": "main",
-  "revision": 2994,
+  "revision": 2995,
   "outcomes": [
     {
       "id": "oc-key-opens-door",
@@ -1189,7 +1189,7 @@
           "sprint": "sprint-06-fulcrum-runs-on-inference1"
         }
       ],
-      "status": "in_progress",
+      "status": "parked",
       "tasks": {
         "OPS-001": {
           "title": "Retire the leftover August system: save its unmerged commits and stashes to one verified laptop file, then delete exactly the two named leftover paths",
@@ -92025,7 +92025,7 @@
           "sprint": "sprint-08-a-share-link-never-stops-opening-through-the-switch"
         }
       ],
-      "status": "planned",
+      "status": "parked",
       "tasks": {},
       "prd_commit": "a48a474cfdef5356581dab37b88df6828b656209"
     },
@@ -92117,7 +92117,7 @@
           "sprint": "sprint-09-the-terminal-agent-repoints-once-and-works-with-home-machines-off"
         }
       ],
-      "status": "planned",
+      "status": "parked",
       "tasks": {},
       "prd_commit": "a48a474cfdef5356581dab37b88df6828b656209"
     },
@@ -92249,7 +92249,7 @@
           "sprint": "sprint-10-the-cockpit-works-with-every-home-machine-off-on-desktop-and-on-a-phone"
         }
       ],
-      "status": "planned",
+      "status": "parked",
       "tasks": {},
       "prd_commit": "a48a474cfdef5356581dab37b88df6828b656209"
     },
@@ -114474,7 +114474,7 @@
           "sprint": "sprint-18-the-old-system-is-switched-off-on-purpose"
         }
       ],
-      "status": "planned",
+      "status": "parked",
       "tasks": {},
       "prd_commit": "a48a474cfdef5356581dab37b88df6828b656209"
     },
@@ -141554,6 +141554,14 @@
         "oc-research-request-collected"
       ],
       "x-archived": "oc-research-request-collected"
+    },
+    {
+      "kind": "note",
+      "by": "kb-outcome-plan",
+      "at": "2026-12-09T11:07:21-07:00",
+      "revision": 2995,
+      "changed": [],
+      "reason": "parked at the owner's word (2026-12-09): held until Fulcrum returns. Owner: \"Hold the switch for Fulcrum\" (do everything up to the switch, but don't switch or turn off the old system) and \"Park all 5\": oc-hive-on-inference1 (HIVH-001 in review, so it cannot be archived cleanly), oc-switch-never-breaks-links, oc-agent-repoints, oc-cockpit-home-off, oc-old-system-off."
     }
   ],
   "x-migrated-standing": {
