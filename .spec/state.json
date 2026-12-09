@@ -2,7 +2,7 @@
   "schema": "kb-outcome-state/v1",
   "project": "holocron",
   "home_branch": "main",
-  "revision": 3030,
+  "revision": 3031,
   "outcomes": [
     {
       "id": "oc-key-opens-door",
@@ -782,7 +782,9 @@
           "from_file": ".spec/prds/archive-fulcrum-split/tasks/sprint-02-every-tool-name-an-agent-knew-still-answers-at-the-cloud-door/TASK-FIX-GATE-23-1.md"
         }
       },
-      "prd_commit": "44488c20d765c0807ce943cdf4ebcb4b6880fcce"
+      "prd_commit": "44488c20d765c0807ce943cdf4ebcb4b6880fcce",
+      "proven_commit": "357a79ee0fa535b6cedfc42c030c11d4152f325b",
+      "proven_note": "Yes, as sprint 2's gate record states: at the cloud door all 49 pre-split tool names answered, 13 with a working result, 2 saying where they moved and 34 saying plainly they are retired, and none came back not found; all 43 gate steps passed and a blind judge recomputed 43 of 43 with no discrepancies. Reconciled on 2026-12-09 from the archive-fulcrum-split sprint state; the writer did not see the proof. This is the first commit that records sprint 2 completed; the judge tested 8fe31ee84 on 2026-11-08, an ancestor of it, and no code outside .spec changed between the two. Every holdout evaluation is recorded INCOMPLETE (shadow mode)."
     },
     {
       "id": "oc-move-known-worked",
@@ -142142,6 +142144,17 @@
         "oc-key-opens-door"
       ],
       "x-proven-commit": "beec0ddb7f36b861de87ed846f8a226e0dd4ab52"
+    },
+    {
+      "at": "2026-12-09T19:15:19Z",
+      "by": "kb-outcome-plan",
+      "kind": "note",
+      "reason": "reconciled the proven record of oc-tool-names-still-answer: first commit recording sprint-02 completed; the owner chose Fix",
+      "revision": 3031,
+      "changed": [
+        "oc-tool-names-still-answer"
+      ],
+      "x-proven-commit": "357a79ee0fa535b6cedfc42c030c11d4152f325b"
     }
   ],
   "x-migrated-standing": {
