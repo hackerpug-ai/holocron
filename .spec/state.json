@@ -2,7 +2,7 @@
   "schema": "kb-outcome-state/v1",
   "project": "holocron",
   "home_branch": "main",
-  "revision": 3032,
+  "revision": 3069,
   "outcomes": [
     {
       "id": "oc-key-opens-door",
@@ -462,7 +462,7 @@
           "closed_from": "pending"
         }
       },
-      "prd_commit": "44488c20d765c0807ce943cdf4ebcb4b6880fcce",
+      "prd_commit": "e6455f79716534dc99c6b281c35d58bc3894235e",
       "proven_commit": "beec0ddb7f36b861de87ed846f8a226e0dd4ab52",
       "proven_note": "Yes, as sprint 1's closeout records: the 36-step gate ran against the deployed preview and production doors on 2026-11-03, every step produced its promised result, and the owner ratified that evidence the same day. Reconciled on 2026-12-09 from the archive-fulcrum-split sprint records; the writer did not see the proof. The sprint's state record was created already completed (4bf11d1cd, 2026-11-04), so this is the earlier commit in ROADMAP.md's history that closed sprint 1. The gate was an operator-driven walk with no blind-judge recompute, which the owner accepted because this legacy sprint was never enrolled in integration scheduling. Two gate-step inputs (steps 25 and 34) were corrected before it passed, never an expected value, and the owner ratified both. The closeout marks FIX-CFW-007-1 completed, but this outcome records it unfinished with no merge: the two records disagree. No holdouts ran."
     },
@@ -782,7 +782,7 @@
           "from_file": ".spec/prds/archive-fulcrum-split/tasks/sprint-02-every-tool-name-an-agent-knew-still-answers-at-the-cloud-door/TASK-FIX-GATE-23-1.md"
         }
       },
-      "prd_commit": "44488c20d765c0807ce943cdf4ebcb4b6880fcce",
+      "prd_commit": "e6455f79716534dc99c6b281c35d58bc3894235e",
       "proven_commit": "357a79ee0fa535b6cedfc42c030c11d4152f325b",
       "proven_note": "Yes, as sprint 2's gate record states: at the cloud door all 49 pre-split tool names answered, 13 with a working result, 2 saying where they moved and 34 saying plainly they are retired, and none came back not found; all 43 gate steps passed and a blind judge recomputed 43 of 43 with no discrepancies. Reconciled on 2026-12-09 from the archive-fulcrum-split sprint state; the writer did not see the proof. This is the first commit that records sprint 2 completed; the judge tested 8fe31ee84 on 2026-11-08, an ancestor of it, and no code outside .spec changed between the two. Every holdout evaluation is recorded INCOMPLETE (shadow mode)."
     },
@@ -836,15 +836,15 @@
       ],
       "gate": {
         "entrypoint": "operator CLI \u2014 the migration runner (proposed `holo migrate inventory`, `holo migrate rehearse --dataset snapshot`, `holo migrate parity`; PRD product surface 4)",
-        "before": "Observed 2026-10-13: `./bin/holo migrate inventory` prints `unknown command: $args.command`. The only ETL in the repo is the retired Convex-to-Postgres path (`holo etl:run`), which targets Postgres and embeds through the local fleet. On the device `HOLO_BLOB_ROOT` reads as empty, so the 1,155 file objects cannot be inventoried, and three janitor jobs fire about 8,400 times an hour from a process nobody has named. At this sprint's position the intent is: the preview archive holds only door-created documents, so a known-answer search for one of the operator's real documents finds nothing, and no rehearsal stack exists to receive a copy.",
+        "before": "Observed 2026-10-13: `./bin/holo migrate inventory` prints `unknown command: $args.command`. The only ETL in the repo is the retired Convex-to-Postgres path (`holo etl:run`), which targets Postgres and embeds through the local fleet. On the device `HOLO_BLOB_ROOT` reads as empty, so the 1,155 file objects cannot be inventoried, and three janitor jobs fire about 8,400 times an hour from a process nobody has named. At this sprint's position the intent is: the preview archive holds only door-created documents, so a known-answer search for one of the operator's real documents finds nothing, and no rehearsal stack exists to receive a copy. Re-observed 2026-12-09 at holocron e6455f797: the checkout has no `.env` (retired on 2026-11-23; its names are in Doppler project `holocron`, config `dev`), so step 1 as first written fails at `source .env`; Doppler's `DATABASE_URL` names `postgres://localhost:5432/mortal_context` on the operator Mac, which is neither end of the move (the old system is the database `holocron` in `holocron-production-postgres-1` on the holocron device, 1,898 documents that day; the new archive is the Cloudflare D1 database `holocron-archive`, with its rehearsal copy `holocron-archive-rehearsal`), yet `holo migrate vectors` reads its `local-fleet embedding calls` figure from whatever database `DATABASE_URL` names and exits 4 when that database has no `inference_telemetry` table (the Mac's `holocron` database has none); `~/holocron-move-share.json` does not exist, so step 2 prints `no share note` and the walk stops before any snapshot; and a read-only count on the old system shows 74 share tokens, all live, and 0 `document_assets` rows (the only inline images, in 4 documents, point at other sites), so no document there has a figure the public reader serves.",
         "steps": [
           {
-            "action": "From the repository root on the operator Mac (with `set -a; source .env; set +a` done), run `./bin/holo migrate blobs; echo \"exit=$?\"`",
-            "expect": "prints `1,155 file objects: bytes found for 1,155 of 1,155, every sha256 matches (503.5 MB)`, `found in: Docker volume holocron-blobs on holocron`, and the live server's blob mount `/var/lib/holocron/blobs` with `0 of 1,155`; last line `exit=0`. Nothing on the holocron host changes."
+            "action": "From the repository root on the operator Mac, in the one terminal every later step runs in, read from Doppler (project `holocron`, config `dev`) the one secret this gate's commands use, without printing it; the checkout's `.env` this step once sourced was retired on 2026-11-23: run `export CLOUDFLARE_API_TOKEN=\"$(doppler secrets get CLOUDFLARE_API_TOKEN -p holocron -c dev --plain)\"; test -n \"$CLOUDFLARE_API_TOKEN\" && echo secret-set`, then run `./bin/holo migrate blobs; echo \"exit=$?\"`",
+            "expect": "first `secret-set` and no secret value on screen; if Doppler returns nothing, nothing prints and the walk stops here. Only `CLOUDFLARE_API_TOKEN` is exported: the Cloudflare credential the runner's D1, R2 and Vectorize reads and this gate's `wrangler` calls use. No step reads a database on this Mac other than the snapshot's own copy (the known-answer searches from step 10 on start it as a scratch cluster in `$HOME/holocron-snapshot`): the move's source, the old system's database `holocron` on the holocron device, is read over `ssh holocron` and through the snapshot step 6 takes of it, and its destination, the new archive, is read on Cloudflare. Then the blobs run prints `1,155 file objects: bytes found for 1,155 of 1,155, every sha256 matches (503.5 MB)`, `found in: Docker volume holocron-blobs on holocron`, and the live server's blob mount `/var/lib/holocron/blobs` with `0 of 1,155`; last line `exit=0`. Nothing on the holocron host changes."
           },
           {
-            "action": "Run `./bin/holo migrate inventory; echo \"exit=$?\"`",
-            "expect": "the first line reads `source: ssh://holocron (the old system, read <today's UTC time>)`, then three headed sections in plain words. `What will move`: `documents 1,886` or more, `sources 1,869` or more, `passages 11,895` or more, `attachments 0` or more, `file objects 1,155 \u2014 503.5 MB (503,549,928 bytes); bytes found for 1,155 of 1,155`, and `share tokens 72` or more with `(the public links in circulation; all 72 are live)`. `What stays behind on purpose`: `queue bookkeeping` at about 114 GB or more naming `queue_jobs`, `queue_outbox`, `queue_effects`, `job_runs`, `queue_inbox`; the retired-workload tables; the old search vectors (every passage is embedded again); and `chat history 137 conversations, 1,171 chat messages` and `citations 164` (or more) with `the new archive has no table for them yet`. `What is still unknown`: `withdrawn share links` (the old system keeps no record of a link once it is withdrawn) and `which document each of the 1,155 file objects belongs to \u2014 the old system links none of them to a document (0 attachments)`. Then `Nothing was changed.` and `exit=0`."
+            "action": "Open the note this outcome's run manager wrote before this walk when it shared one document, and the shared page as a stranger would: run `NOTE=\"$HOME/holocron-move-share.json\"; if test -f \"$NOTE\"; then jq -r .summary \"$NOTE\"; export SHARE=\"$(jq -r '.shareToken // empty' \"$NOTE\")\" SHAREDOC=\"$(jq -r '.documentId // empty' \"$NOTE\")\"; curl -s -o /dev/null -w 'page %{http_code}\\n' \"https://docs.holocrnlib.com/d/$SHARE\"; A=\"$(curl -s \"https://docs.holocrnlib.com/d/$SHARE\" | grep -oE \"/d/$SHARE/assets/[A-Za-z0-9-]+\" | head -1)\"; if test -n \"$A\"; then curl -s -o /dev/null -w 'figure %{http_code}\\n' \"https://docs.holocrnlib.com$A\"; else echo 'figure: none in this document'; fi; else echo 'no share note'; fi`, then run `./bin/holo migrate inventory; echo \"exit=$?\"`",
+            "expect": "First one line, the note's summary of what the run manager did before this walk, naming the same document its message to you named: `shared \"<title>\" (<documentId>) \u2014 non-private topic: <one line>; figures: <n>; sent to nobody; <UTC time>`. Then `page 200`: the link is live on docs.holocrnlib.com; the token is never printed. Then `figure 200` when the shared document has a figure the public reader serves, or `figure: none in this document` when it has none, as every document on the old system had on 2026-12-09 (0 `document_assets` rows): that share proves the share link carries over and nothing about figures. If it prints `no share note`, the run manager has not done its pre-gate step: stop here, before any snapshot. Then the inventory: the first line reads `source: ssh://holocron (the old system, read <today's UTC time>)`, then three headed sections in plain words. `What will move`: `documents 1,886` or more, `sources 1,869` or more, `passages 11,895` or more, `attachments 0` or more, `file objects 1,155 \u2014 503.5 MB (503,549,928 bytes); bytes found for 1,155 of 1,155`, and `share tokens 72` or more (74 on 2026-12-09 before the run manager's share, one more after it) with `(the public links in circulation; all <that count> are live)`. `What stays behind on purpose`: `queue bookkeeping` at about 114 GB or more naming `queue_jobs`, `queue_outbox`, `queue_effects`, `job_runs`, `queue_inbox`; the retired-workload tables; the old search vectors (every passage is embedded again); and `chat history 137 conversations, 1,171 chat messages` and `citations 164` (or more) with `the new archive has no table for them yet`. `What is still unknown`: `withdrawn share links` (the old system keeps no record of a link once it is withdrawn) and `which document each of the 1,155 file objects belongs to \u2014 the old system links none of them to a document (0 attachments)`. Then `Nothing was changed.` and `exit=0`."
           },
           {
             "action": "Run `./bin/holo migrate writers; echo \"exit=$?\"`",
@@ -860,7 +860,7 @@
           },
           {
             "action": "Run `./bin/holo migrate snapshot --to ~/holocron-snapshot; echo \"exit=$?\"; du -sh ~/holocron-snapshot`",
-            "expect": "one line per copied table with the counts step 2 printed, or larger by whatever the old system saved since (documents, sources, passages, attachments, file objects, and the chat history and citations the snapshot keeps a copy of), `file objects 1,155 \u2014 bytes copied, every sha256 matches`, `share tokens 72` (all live), `largest document body 90,630 bytes; largest passage 3,806 bytes` (or the larger values of that day), `queue bookkeeping` listed as staying behind, `snapshot ready: $HOME/holocron-snapshot (dataset snapshot)` with your home directory written out, `exit=0`, and a `du` size under `2.0G`."
+            "expect": "one line per copied table with the counts step 2 printed, or larger by whatever the old system saved since (documents, sources, passages, attachments, file objects, and the chat history and citations the snapshot keeps a copy of), `file objects 1,155 \u2014 bytes copied, every sha256 matches`, `share tokens` with the count step 2 printed (all live; the share step 2 named among them), `largest document body 90,630 bytes; largest passage 3,806 bytes` (or the larger values of that day), `queue bookkeeping` listed as staying behind, `snapshot ready: $HOME/holocron-snapshot (dataset snapshot)` with your home directory written out, `exit=0`, and a `du` size under `2.0G`."
           },
           {
             "action": "Run `ssh holocron 'export PATH=/usr/local/bin:$PATH; docker start holocron-production-scheduler-1 && docker ps --filter name=holocron-production-scheduler-1 --format \"{{.Status}}\"'`",
@@ -876,7 +876,7 @@
           },
           {
             "action": "With the home fleet's `embed` role running (the old system's side of every known-answer search uses it), run `./bin/holo migrate parity --snapshot ~/holocron-snapshot --env rehearsal --searches ~/known-answers.json; echo \"exit=$?\"`",
-            "expect": "`source: snapshot $HOME/holocron-snapshot (\u2026)` and `destination: rehearsal archive holocron-archive-rehearsal (door https://holocron-archive-rehearsal.justin-d51.workers.dev/mcp)`, then under the header `TYPE  SOURCE  DESTINATION  RESULT` one row each for documents, sources, passages, attachments, file objects, share tokens and search vectors, each with the snapshot's count beside `0`, every row whose source count is above 0 reading `differs` (for example `documents  1,886  0  differs`); `left on the old system: chat history 137 conversations, 1,171 chat messages; citations 164 \u2014 the new archive has no table for them yet; the old system keeps them and every snapshot holds a copy`; `known-answer searches: not passed \u2014 0 of 25 found their document on the new archive`; the last line starting `move: not done \u2014 documents differ: source 1,886, destination 0`; `exit=1`."
+            "expect": "`source: snapshot $HOME/holocron-snapshot (\u2026)` and `destination: rehearsal archive holocron-archive-rehearsal (door https://holocron-archive-rehearsal.justin-d51.workers.dev/mcp)`, then under the header `TYPE  SOURCE  DESTINATION  RESULT` one row each for documents, sources, passages, attachments, file objects, share tokens and search vectors, each with the snapshot's count beside `0`, every row whose source count is above 0 reading `differs` (for example `documents  1,886  0  differs`); `left on the old system: chat history 137 conversations, 1,171 chat messages; citations 164 \u2014 the new archive has no table for them yet; the old system keeps them and every snapshot holds a copy`; `known-answer searches: not passed \u2014 0 of 27 found their document on the new archive`; the last line starting `move: not done \u2014 documents differ: source 1,886, destination 0`; `exit=1`."
           },
           {
             "action": "Run `./bin/holo migrate rehearse --dataset snapshot --snapshot ~/holocron-snapshot --env rehearsal; echo \"exit=$?\"`",
@@ -891,8 +891,8 @@
             "expect": "`\"docs\": 1886` (the snapshot's document count), `\"with_writer\": 0`, `\"with_editor\": 0`."
           },
           {
-            "action": "Check the full-text index and the carried share links: run `cd packages/archive && npx wrangler d1 execute DB --env rehearsal --remote --json --command \"SELECT (SELECT count(*) FROM passages_fts) AS fts_rows, (SELECT count(*) FROM passages) AS passages, (SELECT count(*) FROM passages_fts WHERE passages_fts MATCH 'the') AS hits, (SELECT count(*) FROM vector_tombstones) AS tombstones, (SELECT count(*) FROM documents WHERE share_token IS NOT NULL) AS tokens\"; cd ../..`",
-            "expect": "`passages` equals the passage count the snapshot step printed (11,895 or more), `fts_rows` equals `passages` (row-for-row index proof: `passages_fts` holds a row for every `passages` row), `hits` is at least 80 percent of `passages` (the 90 percent bar sat 1 percent above this corpus at 89.05 percent \u2014 the index is complete by row count; 80 percent is the honest bar per GATE-AMENDMENTS.md), `tombstones` is `0`, and `tokens` equals the share-token count the inventory printed."
+            "action": "Check the full-text index and the carried share links: run `cd packages/archive && npx wrangler d1 execute DB --env rehearsal --remote --json --command \"SELECT (SELECT count(*) FROM passages_fts) AS fts_rows, (SELECT count(*) FROM passages) AS passages, (SELECT count(*) FROM passages_fts WHERE passages_fts MATCH 'the') AS hits, (SELECT count(*) FROM vector_tombstones) AS tombstones, (SELECT count(*) FROM documents WHERE share_token IS NOT NULL) AS tokens, (SELECT count(*) FROM documents WHERE id = '$SHAREDOC' AND share_token = '$SHARE' AND is_public = 1) AS move_share\"; cd ../..`",
+            "expect": "`passages` equals the passage count the snapshot step printed (11,895 or more), `fts_rows` equals `passages` (row-for-row index proof: `passages_fts` holds a row for every `passages` row), `hits` is at least 80 percent of `passages` (the 90 percent bar sat 1 percent above this corpus at 89.05 percent \u2014 the index is complete by row count; 80 percent is the honest bar per GATE-AMENDMENTS.md), `tombstones` is `0`, `tokens` equals the share-token count the inventory printed, and `move_share` is `1`: the link step 2 named reached the rehearsal archive live, under the document id it has on the old system, where oc-links-open-on-cloud-archive's link check opens it."
           },
           {
             "action": "Check the file bytes via `holo migrate parity`'s file-objects row: run `./bin/holo migrate parity --snapshot ~/holocron-snapshot --env rehearsal --searches ~/known-answers.json; echo \"exit=$?\"` and read the `file objects` row in the output. Then corroborate with the bucket counters: run `cd packages/archive && npx wrangler r2 bucket info holocron-files-rehearsal; cd ../..`",
@@ -911,8 +911,8 @@
             "expect": "exactly one row: `complete`, `cf-bge-large-en-v1.5`, with `n` equal to the document count."
           },
           {
-            "action": "Check every vector by id: run `./bin/holo migrate vectors --env rehearsal; echo \"exit=$?\"`",
-            "expect": "prints `vectors: 11895 of 11895 passages, missing 0, extra 0` (the number is the passage count of the snapshot) and `local-fleet embedding calls: 0`, then `exit=0`."
+            "action": "Check every vector by id, with no database on this Mac named: run `env -u DATABASE_URL ./bin/holo migrate vectors --env rehearsal; echo \"exit=$?\"`",
+            "expect": "prints `vectors: 11895 of 11895 passages, missing 0, extra 0` (the number is the passage count of the snapshot of the holocron device's database, step 6) and `made by: cf-bge-large-en-v1.5 (Workers AI) \u2014 1,886 of 1,886 documents embedded in that space, none in any other` (the snapshot's document count), then `exit=0`. The report reads only the move's destination on Cloudflare (the D1 database `holocron-archive-rehearsal` and the Vectorize index `holocron-archive-passages-rehearsal`); it prints no `local-fleet` line and names no database on this Mac. The same vectors are checked against the source by step 26's `search vectors` row, which compares them with the snapshot."
           },
           {
             "action": "Ask the rehearsal door for one migrated passage by its own re-created vector, in the space Sprint 02 pinned: run `export P=\"$(cd packages/archive && npx wrangler d1 execute DB --env rehearsal --remote --json --command \"SELECT id FROM passages ORDER BY id LIMIT 1\" | python3 -c 'import json,sys; print(json.load(sys.stdin)[0][\"results\"][0][\"id\"])')\"`, then `export VEC=\"$(cd packages/archive && npx wrangler vectorize get-vectors holocron-archive-passages-rehearsal --ids \"$P\" | python3 -c 'import json,sys; t=sys.stdin.read(); print(json.dumps(json.loads(t[t.index(\"[\\n\"):])[0][\"values\"]))')\"`, then `door \"$HOLO_ARCHIVE_KEY\" tools/call --tool-name search_vector --tool-arg \"embedding=$VEC\" --tool-arg embeddingSpaceId=cf-bge-large-en-v1.5 --tool-arg limit=3 | python3 -c 'import json,sys,os; r=json.load(sys.stdin)[\"structuredContent\"][\"results\"][0]; print(r[\"_id\"]==os.environ[\"P\"], r[\"title\"].startswith(\"Document: \"), r[\"score\"]>0.99)'`",
@@ -936,11 +936,11 @@
           },
           {
             "action": "Prove a refused key is never reported as misses: run `R2=\"$(./bin/holo clients issue migration-parity-revoked-$RUN --scopes archive:read --env rehearsal | sed -n 's/^secret: //p')\"; ./bin/holo clients revoke migration-parity-revoked-$RUN --env rehearsal; HOLO_ARCHIVE_KEY=\"$R2\" ./bin/holo migrate searches --snapshot ~/holocron-snapshot --env rehearsal --searches ~/known-answers.json; echo \"exit=$?\"; unset R2`",
-            "expect": "the revoke prints `revoked migration-parity-revoked-<RUN> <today's date> UTC`; the searches run prints one line naming `KEY_REVOKED` and `no search was run` and a next-step line suggesting `holo clients issue <new name> --scopes archive:read --env rehearsal`, prints no `q01` line, no `not found` and no `of 25 found` count, and ends `exit=4`. Your own key `migration-parity-<RUN>` is untouched."
+            "expect": "the revoke prints `revoked migration-parity-revoked-<RUN> <today's date> UTC`; the searches run prints one line naming `KEY_REVOKED` and `no search was run` and a next-step line suggesting `holo clients issue <new name> --scopes archive:read --env rehearsal`, prints no `q01` line, no `not found` and no `of 27 found` count, and ends `exit=4`. Your own key `migration-parity-<RUN>` is untouched."
           },
           {
             "action": "Run `./bin/holo migrate parity --snapshot ~/holocron-snapshot --env rehearsal --searches ~/known-answers.json; echo \"exit=$?\"`",
-            "expect": "every row under `TYPE  SOURCE  DESTINATION  RESULT` reads `same` with equal counts on both sides: documents 1,886 or more, sources, passages 11,895 or more, attachments, file objects 1,155, `share tokens  72  72  same \u2014 72 of 72 links identical (same token, same document, same live state)` (the snapshot's share-token count on both sides; 72 on 2026-11-04; the count from step 6 governs), and `search vectors  11,895  11,895  same \u2014 every id matches a passage`; then `left on the old system: chat history 137 conversations, 1,171 chat messages; citations 164 \u2014 the new archive has no table for them yet; the old system keeps them and every snapshot holds a copy`; `creation writer recorded on 0 of 1,886 imported documents`; the step-21 `known-answer searches: passed \u2014 \u2026` line; last line `move: done`; `exit=0`."
+            "expect": "every row under `TYPE  SOURCE  DESTINATION  RESULT` reads `same` with equal counts on both sides: documents 1,886 or more, sources, passages 11,895 or more, attachments, file objects 1,155, `share tokens  72  72  same \u2014 72 of 72 links identical (same token, same document, same live state)` (the snapshot's share-token count on both sides; 72 on 2026-11-04; the count from step 6 governs), and `search vectors  11,895  11,895  same \u2014 every id matches a passage`; then `left on the old system: chat history 137 conversations, 1,171 chat messages; citations 164 \u2014 the new archive has no table for them yet; the old system keeps them and every snapshot holds a copy`; `creation writer recorded on 0 of 1,886 imported documents`; the step-22 `known-answer searches: passed \u2014 \u2026` line; last line `move: done`; `exit=0`."
           },
           {
             "action": "Drop one file from the new archive: run `cd packages/archive && F=$(npx wrangler d1 execute DB --env rehearsal --remote --json --command \"select r2_key from file_objects order by id limit 1\" | grep -o '\"r2_key\": *\"[^\"]*\"' | sed 's/.*: *\"//; s/\"$//') && npx wrangler r2 object delete \"holocron-files-rehearsal/$F\" --remote; cd ../..`",
@@ -971,8 +971,10 @@
       "in_scope": [
         "The `holo migrate` command group \u2014 blobs, inventory, writers, snapshot, rehearse, parity, searches, vectors, delta-time \u2014 reading the old system read-only and refusing a snapshot while its scheduler writes",
         "The checkpointed copy contract: export bundle, stage runner that resumes a rehearsal, D1 import in resumable chunks with the full-text index rebuilt, R2 upload verified by sha256, remote re-embed into the pinned space, and Vectorize upsert",
+        "`holo migrate vectors` judges the re-created vectors from the move's destination alone \u2014 the rehearsal archive's D1 passage ids, its Vectorize ids and the remote space its embedding jobs record (`cf-bge-large-en-v1.5`, Workers AI) \u2014 and reads no database on the operator Mac (owner, 2026-12-09: \"the holocron database is on the current holocron device and that is what must be migrated\"); the source side of the same vectors is the parity report's `search vectors` row",
         "The parity report: per-type source and destination counts side by side, share links checked by identity (token, document, live state) and search vectors by identity, `move: done` only when everything matches, and imported documents keeping no creation writer",
-        "The operator's known-answer meaning searches run against the new archive and the old system in one run, with found-by-meaning-alone detection (bar: at least 1 found by meaning alone, achieved by 2 new questions sharing no words with their documents, drafted by the plan and approved by the owner \u2014 the approval is on record in `~/known-answers-approval.txt`, read by the gate before the run; the original 25 rows share at least two words each so none is meaning-alone), refused keys never reported as misses, same-first counted once per distinct question (80 percent, 16 of 19), and the delta copy timed against the cutover pause bound"
+        "The operator's known-answer meaning searches run against the new archive and the old system in one run, with found-by-meaning-alone detection (bar: at least 1 found by meaning alone, achieved by 2 new questions sharing no words with their documents, drafted by the plan and approved by the owner \u2014 the approval is on record in `~/known-answers-approval.txt`, read by the gate before the run; the original 25 rows share at least two words each so none is meaning-alone), refused keys never reported as misses, same-first counted once per distinct question (80 percent, 16 of 19), and the delta copy timed against the cutover pause bound",
+        "The pre-move share, made once by this outcome's run manager before the gate's first step, so before the gate takes the production snapshot, while the old system runs as usual and with no stop of production of its own (owner, 2026-12-09: \"move-known-worked makes it\" \u2014 \"Before its gate takes the production snapshot, move-known-worked's run manager makes the share: it picks the document, sends the link to nobody, and tells you which one. No extra stop of production.\"; earlier, 2026-11-12: \"Claude picks and shares\"). It is the run manager's action, not a task: it picks one document on the old system on a topic that is not private and with no share link yet \u2014 one with a figure the public reader serves (a `document_assets` row) when any exists; none does on 2026-12-09 (0 `document_assets` rows), so it shares a document without figures (owner, 2026-12-09: \"Share a document without figures\"), which proves the share link carries over and nothing about figures. It shares it once with `share_document` at the production agent door (the holocron MCP server on the device, whose links docs.holocrnlib.com serves), through the route the operator Mac's own `holocron` MCP client uses (`mcpServers.holocron` in `~/.claude.json`: today `http://127.0.0.1:44113/mcp`, a local access proxy, with that client's own `Authorization` header, read without printing it); Doppler's `HOLO_KEY_MCP` is not the device's key (2026-12-09: the device answered `unknown API key` to it); reads it back with `get_document`; sends the link to nobody and never calls `unshare_document`; writes `~/holocron-move-share.json` (summary, title, documentId, shareToken, topic, figures, `sent_to: nobody`, shared time; outside the repository, so the token enters no commit or log); and tells the owner the document's title and id. A later walk reuses the recorded share. Gate step 2 shows the share and whether its page serves a figure, and step 14 shows it carried live onto the rehearsal archive for oc-links-open-on-cloud-archive. Moved here from oc-links-open-on-cloud-archive."
       ],
       "out_of_scope": [
         {
@@ -1004,6 +1006,21 @@
           "functionality": "Opening every circulating link on a staging reader before readers are sent there",
           "why": "The read exercises are the link check's own question.",
           "moved_to": "oc-links-open-on-cloud-archive"
+        },
+        {
+          "functionality": "Sending the pre-move share link to anyone, and withdrawing it",
+          "why": "The owner chose 'Claude picks and shares' on 2026-11-12 and on 2026-12-09 that the run manager \"sends the link to nobody\"; the owner may withdraw it with `unshare_document` after the move. It exists only so oc-links-open-on-cloud-archive has a real carried share link to check.",
+          "moved_to": null
+        },
+        {
+          "functionality": "A figure attached to a document on the old system so that the pre-move share carries a figure",
+          "why": "On 2026-12-09 the old system held 0 `document_assets` rows, so no document there has a figure the public reader serves. The owner chose on 2026-12-09 to \"Share a document without figures\" instead of writing new content to production, so the share proves the link carries over and nothing about figures.",
+          "moved_to": null
+        },
+        {
+          "functionality": "A count of the local fleet's embedding calls during the move, read from a Postgres ledger (the report's former `local-fleet embedding calls` line)",
+          "why": "The owner said on 2026-12-09 that the laptop database step 1 then exported is wrong: the move's source is the old system's database `holocron` on the holocron device and its destination is the Cloudflare archive. No ledger counts this move's fleet calls: the operator Mac's `mortal_context` is neither end of the move; the device's ledger records the old system's own production embeds (3 in the day before 2026-12-09), so a count there fails for reasons that are not the move; and the snapshot's restored cluster records the known-answer searches' old-system side by design. The vectors' maker, the rehearsal Worker's minute cron, calls Workers AI and has no route to the fleet, and `load-reembed.test.ts` checks that nothing under `packages/platform/src/migrate/load/` imports the fleet's embed client. AC-5 is proven by steps 18 to 20 and 22 to 24.",
+          "moved_to": null
         }
       ],
       "proposed_by": [
@@ -42361,7 +42378,7 @@
           }
         ]
       },
-      "prd_commit": "44488c20d765c0807ce943cdf4ebcb4b6880fcce"
+      "prd_commit": "e6455f79716534dc99c6b281c35d58bc3894235e"
     },
     {
       "id": "oc-links-open-on-cloud-archive",
@@ -42395,7 +42412,7 @@
       "depends_on": [
         {
           "id": "oc-move-known-worked",
-          "why": "The check opens the share tokens, documents and figure bytes that outcome's `holo migrate snapshot` and `holo migrate rehearse` load into the rehearsal archive (`holocron-archive-rehearsal`: its D1 rows and R2 objects); without that loaded archive no circulating link can be opened from the cloud at all. Its gate also turns one carried link private there, the withdrawn-link shape the owner chose (q-oc-circ-withdrawn-shape, 2026-11-16)."
+          "why": "The check opens the share tokens, documents and figure bytes that outcome's `holo migrate snapshot` and `holo migrate rehearse` load into the rehearsal archive (`holocron-archive-rehearsal`: its D1 rows and R2 objects); without that loaded archive no circulating link can be opened from the cloud at all. Its gate also turns one carried link private there, the withdrawn-link shape the owner chose (q-oc-circ-withdrawn-shape, 2026-11-16). It also carries, through that outcome's production snapshot, the one share link that outcome's run manager makes at the production agent door before the snapshot (owner, 2026-12-09: \"move-known-worked makes it\"), recorded in `~/holocron-move-share.json` on the operator Mac. No document on the old system has a figure the public reader serves (0 `document_assets` rows on 2026-12-09), so that link is a document without figures (owner, 2026-12-09: \"Share a document without figures\"): it proves a carried share link opens, not the figure half."
         }
       ],
       "gate": {
@@ -42410,7 +42427,7 @@
         "A link check of every circulating token on the cloud-served reader against `docs.holocrnlib.com` by content \u2014 the document and the sha256 of each figure's bytes \u2014 that counts a withdrawn token as the withdrawn page (not `missing`), reports oversize bodies on their own line, refuses a baseline that is the same server (`BASELINE_SAME_SERVER`), names every mismatched token and exits 1 on any; it only reads and changes nothing on either side. Today `holo reader:verify-circulating-tokens` counts a withdrawn token as `missing`, records no figure checksum and refuses when both readers stamp only `x-holocron-cache` (UC-MIGR-02 AC-2, AC-3).",
         "A withdrawn token and a never-minted token answer the same calm withdrawn page with status `404`, the same body bytes and the same `cache-control`, and neither is stored as a document cache entry (owner, 2026-11-16, q-oc-circ-gate-status-wording: \"404 with the calm withdrawn page \u2014 fix step 7's wording\").",
         "The withdrawn link the check opens is the kept-token private row (`share_token` present, `is_public = 0`), the shape oc-move-known-worked's gate makes when it turns one carried link private on the rehearsal archive (owner, 2026-11-16, q-oc-circ-withdrawn-shape: \"Yes, that shape; the move rehearsal's gate already turns one carried link private before the walk\"). That gate restores the link afterwards, so if no such row is on the rehearsal archive when the walk runs, the check makes one the same way first.",
-        "One figure-bearing document shared with `share_document` at the production agent door before the production snapshot the rehearsal archive is loaded from: the assistant picks a document with figures on a non-private topic, shares it, and tells the owner which document and token; the link is sent to nobody and the owner can withdraw it after the move (owner, 2026-11-12: \"Claude picks and shares\"; 2026-11-16, q-oc-circ-share-executor: \"Yes \u2014 the assistant shares before the snapshot\"). If the rehearsal archive was loaded from a snapshot taken before the share, this outcome reloads it from a fresh production snapshot with oc-move-known-worked's `holo migrate snapshot`, `reset` and `rehearse`, in a scheduler-stop window the owner approves.",
+        "The link check opens the share link oc-move-known-worked's run manager makes at the production agent door before that outcome's gate takes the production snapshot, recorded in `~/holocron-move-share.json` and carried, still live, onto the rehearsal archive (owner, 2026-12-09: \"move-known-worked makes it\" and \"No extra stop of production\"). This outcome makes no share, takes no production snapshot of its own and stops nothing in production: if the rehearsal archive does not carry the recorded link when the walk runs, the check stops and names it. While the old system holds no document with a figure the public reader serves (0 `document_assets` rows on 2026-12-09), that link is a document without figures (owner, 2026-12-09: \"Share a document without figures\"): it proves the link carries over and nothing about figures, so this outcome's planner brings the owner the figure half (UC-MIGR-02 AC-2's \"with its figures\") when this outcome is picked.",
         "A sample of figure-bearing and plain links opened as a stranger would: a private desktop browser window with no sign-in. The owner answered the phone questions \"phone is deprocated\" (q-oc-circ-gate-phone-slots) and \"phone is out of scope\" (q-oc-circ-second-share) on 2026-11-16, and on 2026-12-09 moved UC-MIGR-02 AC-4 out of scope (\"Move it out of scope (Recommended)\"), so the gate asks for no phone step.",
         "Planned fresh against today's code (owner, 2026-12-09: \"Start fresh on new route\"): the gate steps and a few tasks at a time are written when this outcome is picked; the ten CIR- tasks of oc-circulating-links-open stay in that record and never run."
       ],
@@ -42422,7 +42439,7 @@
         },
         {
           "functionality": "The share link being sent to anyone",
-          "why": "The owner chose 'Claude picks and shares' on 2026-11-12: the link is sent to nobody; the owner can withdraw it after the move. The share exists only so the figure half of the link check has a real figure-bearing link to check.",
+          "why": "The owner chose 'Claude picks and shares' on 2026-11-12: the link is sent to nobody; the owner can withdraw it after the move. The share exists only so the link check has a real carried share link to check.",
           "moved_to": null
         },
         {
@@ -42438,6 +42455,16 @@
         {
           "functionality": "Opening a sample of the links from a phone browser (UC-MIGR-02 AC-4: \"Operator can open a sample of the links from a phone browser, as a stranger would\")",
           "why": "The owner moved it out of scope on 2026-12-09 (\"Move it out of scope (Recommended)\"), matching the answers of 2026-11-16 (\"phone is deprocated\", \"phone is out of scope\"). The stranger's view is still checked, in a private desktop browser with no sign-in.",
+          "moved_to": null
+        },
+        {
+          "functionality": "Sharing a document at the production agent door before the production snapshot",
+          "why": "The owner moved it on 2026-12-09: \"Before its gate takes the production snapshot, move-known-worked's run manager makes the share: it picks the document, sends the link to nobody, and tells you which one. No extra stop of production.\"",
+          "moved_to": "oc-move-known-worked"
+        },
+        {
+          "functionality": "Reloading the rehearsal archive from a fresh production snapshot, in a scheduler-stop window of its own, when the archive was loaded before the share",
+          "why": "The share is now made before the move's own snapshot, so the rehearsal archive already carries it, and the owner asked for no extra stop of production (2026-12-09: \"No extra stop of production\").",
           "moved_to": null
         }
       ],
@@ -42462,7 +42489,7 @@
         "nextjs-planner"
       ],
       "status": "planned",
-      "prd_commit": "44488c20d765c0807ce943cdf4ebcb4b6880fcce"
+      "prd_commit": "e6455f79716534dc99c6b281c35d58bc3894235e"
     },
     {
       "id": "oc-archive-way-back",
@@ -42574,7 +42601,7 @@
         "nextjs-planner"
       ],
       "status": "planned",
-      "prd_commit": "44488c20d765c0807ce943cdf4ebcb4b6880fcce"
+      "prd_commit": "e6455f79716534dc99c6b281c35d58bc3894235e"
     },
     {
       "id": "oc-updates-and-trouble",
@@ -43119,7 +43146,7 @@
         "holocron:AGENTS.md"
       ],
       "x-size-why": "The owner chose to keep this drill whole (\"Cut hive steps, keep it\"). Its 38 steps prove one sequence: a reader poll held at zero failures across refused and good promotions of both Workers and a rollback, then each production break raising exactly one named alert. Splitting the alert half from the promotion half would leave the poll's whole-drill count and the final one-alert-per-break tally unproven.",
-      "prd_commit": "44488c20d765c0807ce943cdf4ebcb4b6880fcce"
+      "prd_commit": "e6455f79716534dc99c6b281c35d58bc3894235e"
     },
     {
       "id": "oc-library-writer",
@@ -65258,7 +65285,7 @@
           }
         ]
       },
-      "prd_commit": "44488c20d765c0807ce943cdf4ebcb4b6880fcce"
+      "prd_commit": "e6455f79716534dc99c6b281c35d58bc3894235e"
     },
     {
       "id": "oc-switch-never-breaks-links",
@@ -65397,7 +65424,7 @@
       ],
       "status": "parked",
       "tasks": {},
-      "prd_commit": "44488c20d765c0807ce943cdf4ebcb4b6880fcce"
+      "prd_commit": "e6455f79716534dc99c6b281c35d58bc3894235e"
     },
     {
       "id": "oc-agent-repoints",
@@ -65489,7 +65516,7 @@
       ],
       "status": "parked",
       "tasks": {},
-      "prd_commit": "44488c20d765c0807ce943cdf4ebcb4b6880fcce"
+      "prd_commit": "e6455f79716534dc99c6b281c35d58bc3894235e"
     },
     {
       "id": "oc-cockpit-home-off",
@@ -65621,7 +65648,7 @@
       ],
       "status": "parked",
       "tasks": {},
-      "prd_commit": "44488c20d765c0807ce943cdf4ebcb4b6880fcce"
+      "prd_commit": "e6455f79716534dc99c6b281c35d58bc3894235e"
     },
     {
       "id": "oc-old-system-off",
@@ -65717,7 +65744,7 @@
       ],
       "status": "parked",
       "tasks": {},
-      "prd_commit": "44488c20d765c0807ce943cdf4ebcb4b6880fcce"
+      "prd_commit": "e6455f79716534dc99c6b281c35d58bc3894235e"
     },
     {
       "id": "oc-fulcrum-runs-on-own",
@@ -66009,7 +66036,7 @@
           "from_file": ".spec/prds/archive-fulcrum-split/tasks/sprint-03-fulcrum-runs-on-its-own/FIX-GATE-7-1.md"
         }
       },
-      "prd_commit": "44488c20d765c0807ce943cdf4ebcb4b6880fcce",
+      "prd_commit": "e6455f79716534dc99c6b281c35d58bc3894235e",
       "proven_commit": "1a8ba5f7df59be21d4cb2de15c1af91cd353b4d8",
       "proven_note": "Yes, as sprint 3's gate record states: all 26 gate steps passed with the hive on host kamino, and a blind judge recomputed 26 of 26 with no discrepancies. Reconciled on 2026-12-09 from the archive-fulcrum-split sprint state; the writer did not see the proof. This is the first commit that records sprint 3 completed; the judge tested f064fcaf2 on 2026-11-08, an ancestor of it, and no code outside .spec changed between the two. The task holdout for HIVE-002 is recorded FAIL and every other holdout evaluation INCOMPLETE (shadow mode, so none blocked the gate). The gate ran on kamino; running on inference1 was oc-hive-on-inference1's to prove, and that outcome is parked."
     },
@@ -100706,7 +100733,7 @@
           }
         ]
       },
-      "prd_commit": "44488c20d765c0807ce943cdf4ebcb4b6880fcce"
+      "prd_commit": "e6455f79716534dc99c6b281c35d58bc3894235e"
     },
     {
       "id": "oc-circulating-links-open",
@@ -106650,7 +106677,7 @@
           }
         ]
       },
-      "prd_commit": "44488c20d765c0807ce943cdf4ebcb4b6880fcce",
+      "prd_commit": "e6455f79716534dc99c6b281c35d58bc3894235e",
       "superseded_by": [
         "oc-links-open-on-cloud-archive"
       ]
@@ -115283,7 +115310,7 @@
           }
         ]
       },
-      "prd_commit": "44488c20d765c0807ce943cdf4ebcb4b6880fcce",
+      "prd_commit": "e6455f79716534dc99c6b281c35d58bc3894235e",
       "superseded_by": [
         "oc-archive-way-back"
       ]
@@ -142168,6 +142195,341 @@
         "oc-fulcrum-runs-on-own"
       ],
       "x-proven-commit": "1a8ba5f7df59be21d4cb2de15c1af91cd353b4d8"
+    },
+    {
+      "at": "2026-12-09T19:24:07.369004+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution run-settings",
+      "revision": 3033,
+      "changed": [],
+      "x-op": "run-settings"
+    },
+    {
+      "at": "2026-12-09T19:24:19.169863+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution reserve",
+      "revision": 3034,
+      "changed": [],
+      "x-op": "reserve"
+    },
+    {
+      "at": "2026-12-09T19:24:42.030889+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution start",
+      "revision": 3035,
+      "changed": [],
+      "x-op": "start"
+    },
+    {
+      "at": "2026-12-09T19:24:53.158057+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution reserve",
+      "revision": 3036,
+      "changed": [],
+      "x-op": "reserve"
+    },
+    {
+      "at": "2026-12-09T19:25:12.559553+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution start",
+      "revision": 3037,
+      "changed": [],
+      "x-op": "start"
+    },
+    {
+      "at": "2026-12-09T19:25:33.807191+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution reserve",
+      "revision": 3038,
+      "changed": [],
+      "x-op": "reserve"
+    },
+    {
+      "at": "2026-12-09T19:26:19.859371+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution start",
+      "revision": 3039,
+      "changed": [],
+      "x-op": "start"
+    },
+    {
+      "at": "2026-12-09T19:26:34.868261+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution reserve",
+      "revision": 3040,
+      "changed": [],
+      "x-op": "reserve"
+    },
+    {
+      "at": "2026-12-09T19:26:59.329595+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution start",
+      "revision": 3041,
+      "changed": [],
+      "x-op": "start"
+    },
+    {
+      "at": "2026-12-09T19:38:22.049293+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution result",
+      "revision": 3042,
+      "changed": [],
+      "x-op": "result"
+    },
+    {
+      "at": "2026-12-09T19:38:33.431325+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution result",
+      "revision": 3043,
+      "changed": [],
+      "x-op": "result"
+    },
+    {
+      "at": "2026-12-09T19:38:44.013548+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution result",
+      "revision": 3044,
+      "changed": [],
+      "x-op": "result"
+    },
+    {
+      "at": "2026-12-09T19:38:55.153475+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution result",
+      "revision": 3045,
+      "changed": [],
+      "x-op": "result"
+    },
+    {
+      "at": "2026-12-09T19:39:05.254249+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution release-run",
+      "revision": 3046,
+      "changed": [],
+      "x-op": "release-run"
+    },
+    {
+      "at": "2026-12-09T19:39:42.631340+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution run-settings",
+      "revision": 3047,
+      "changed": [],
+      "x-op": "run-settings"
+    },
+    {
+      "at": "2026-12-09T19:39:53.940596+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution reserve",
+      "revision": 3048,
+      "changed": [],
+      "x-op": "reserve"
+    },
+    {
+      "at": "2026-12-09T19:40:19.833779+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution start",
+      "revision": 3049,
+      "changed": [],
+      "x-op": "start"
+    },
+    {
+      "at": "2026-12-09T19:51:39.087118+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution result",
+      "revision": 3050,
+      "changed": [],
+      "x-op": "result"
+    },
+    {
+      "at": "2026-12-09T20:17:24.340833+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution reserve",
+      "revision": 3051,
+      "changed": [],
+      "x-op": "reserve"
+    },
+    {
+      "at": "2026-12-09T20:17:54.061701+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution start",
+      "revision": 3052,
+      "changed": [],
+      "x-op": "start"
+    },
+    {
+      "at": "2026-12-09T20:28:51.646707+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution result",
+      "revision": 3053,
+      "changed": [],
+      "x-op": "result"
+    },
+    {
+      "at": "2026-12-09T20:29:30.780502+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution reserve",
+      "revision": 3054,
+      "changed": [],
+      "x-op": "reserve"
+    },
+    {
+      "at": "2026-12-09T20:29:58.548747+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution start",
+      "revision": 3055,
+      "changed": [],
+      "x-op": "start"
+    },
+    {
+      "at": "2026-12-09T20:30:12.883919+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution reserve",
+      "revision": 3056,
+      "changed": [],
+      "x-op": "reserve"
+    },
+    {
+      "at": "2026-12-09T20:30:31.409838+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution start",
+      "revision": 3057,
+      "changed": [],
+      "x-op": "start"
+    },
+    {
+      "at": "2026-12-09T20:30:56.245922+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution reserve",
+      "revision": 3058,
+      "changed": [],
+      "x-op": "reserve"
+    },
+    {
+      "at": "2026-12-09T20:31:44.804093+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution start",
+      "revision": 3059,
+      "changed": [],
+      "x-op": "start"
+    },
+    {
+      "at": "2026-12-09T20:37:50.147942+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution result",
+      "revision": 3060,
+      "changed": [],
+      "x-op": "result"
+    },
+    {
+      "at": "2026-12-09T20:38:07.644681+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution result",
+      "revision": 3061,
+      "changed": [],
+      "x-op": "result"
+    },
+    {
+      "at": "2026-12-09T20:38:23.192263+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution result",
+      "revision": 3062,
+      "changed": [],
+      "x-op": "result"
+    },
+    {
+      "at": "2026-12-09T20:38:34.887480+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution release-run",
+      "revision": 3063,
+      "changed": [],
+      "x-op": "release-run"
+    },
+    {
+      "at": "2026-12-09T20:39:02.695125+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution run-settings",
+      "revision": 3064,
+      "changed": [],
+      "x-op": "run-settings"
+    },
+    {
+      "at": "2026-12-09T20:39:18.114164+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution reserve",
+      "revision": 3065,
+      "changed": [],
+      "x-op": "reserve"
+    },
+    {
+      "at": "2026-12-09T20:39:35.109557+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution start",
+      "revision": 3066,
+      "changed": [],
+      "x-op": "start"
+    },
+    {
+      "at": "2026-12-09T20:41:17.764463+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution result",
+      "revision": 3067,
+      "changed": [],
+      "x-op": "result"
+    },
+    {
+      "at": "2026-12-09T20:41:34.243754+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution release-run",
+      "revision": 3068,
+      "changed": [],
+      "x-op": "release-run"
+    },
+    {
+      "kind": "replan",
+      "by": "kb-outcome-update",
+      "at": "2026-12-09T13:41:51-07:00",
+      "revision": 3069,
+      "changed": [
+        "oc-move-known-worked",
+        "oc-links-open-on-cloud-archive"
+      ],
+      "reason": "Owner's request, word for word: Owner, 2026-12-09, answers about oc-move-known-worked:\n1. Stale .env references: \"Point both at Doppler\" \u2014 \"Fix AGENTS.md's secret section to name Doppler (project holocron, config dev), and run a small update on oc-move-known-worked so its one .env step reads Doppler.\" (The AGENTS.md half is done: commit 789187021.)\n2. The figure-bearing share before the production snapshot: \"move-known-worked makes it\" \u2014 \"Before its gate takes the production snapshot, move-known-worked's run manager makes the share: it picks the document, sends the link to nobody, and tells you which one. No extra stop of production.\"\n3. \"Update it now\" \u2014 before FIX-RH-05's redo, so the redo runs once against the final contract. Owner's answers at approval ('Approve with my answers'): figure share -> 'Share a document without figures'; steps 10 and 26 -> 'Fix them now'; DATABASE_URL -> 'No, it's wrong', then 'we should have a holocron database on cloudflaire also the holocron database is on the current holocron device and that is what must be migrated'. Planners: cloudflare-workers-planner reconciled four replies and applied the answers; mastra-planner accepted; mcp-planner's and nextjs-planner's six corrections were accepted by the reconciler. Owner confirmed the final version on 2026-12-09 ('Publish it'), including the new task and the share route through the Mac's holocron MCP client. Owner answers to the remaining open questions: Cloudflare database -> 'Yes, holocron-archive' (D1 holocron-archive is holocron's Cloudflare database; create nothing new); oc-agent-repoints' step-1 .env read -> recorded, to point at Doppler when that outcome is unparked."
     }
   ],
   "x-migrated-standing": {
@@ -665363,6 +665725,1934 @@
         },
         "availability": null,
         "created_at": "2026-12-09T18:48:51.865583Z",
+        "scope": [],
+        "concurrency": {
+          "limit": 8,
+          "source": "runner.max_concurrency"
+        },
+        "config_limit": 8,
+        "planning": true
+      },
+      "plan-upd-oc-move-known-worked-20261209": {
+        "owner": "t9jw",
+        "jobs": {
+          "plan-0c8a1ab0": {
+            "phase": "ended",
+            "dispatch": {
+              "agent": "cloudflare-workers-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-0c8a1ab0",
+              "kind": "proposal",
+              "outcome_id": "project",
+              "parent": "t9jw",
+              "role": "planner",
+              "run_id": "plan-upd-oc-move-known-worked-20261209",
+              "task_id": null,
+              "route": {
+                "effort": "xhigh",
+                "harness": "claude",
+                "model": "claude-opus-5-5",
+                "provider": "anthropic"
+              },
+              "worktree": "/Users/justinrich/Projects/holocron",
+              "attempt_notes": [],
+              "purpose": "planning",
+              "manifest": {
+                "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209/dispatch/plan-0c8a1ab0/manifest.json",
+                "sha256": "ad5c6318362a0d6e5ead9525ae9e4e452dda40ca7c45dcbad6a63b22883d5bfe"
+              }
+            },
+            "route": {
+              "ok": true,
+              "harness": "claude",
+              "provider": "anthropic",
+              "model": "claude-opus-5-5",
+              "effort": "xhigh",
+              "agent": "cloudflare-workers-planner",
+              "source": "kb-config",
+              "role_guessed": false,
+              "index": 0,
+              "kind": "claude",
+              "agent_args": [],
+              "system_prompt": {
+                "agent": "cloudflare-workers-planner"
+              },
+              "knowledge_graph": "/Users/justinrich/Projects/brain/.rosetta/docs/cloudflare-workers/fact-graph.json",
+              "knowledge_graphs": [
+                "/Users/justinrich/Projects/brain/.rosetta/docs/cloudflare-workers/fact-graph.json"
+              ],
+              "family": "anthropic",
+              "role": "planner",
+              "route_source": "global",
+              "base_index": 0,
+              "task_effort": 0,
+              "config_sha256": "8094b068102078f40db32e33271a547ffceb0600cac365cd4f1389d687665c97"
+            },
+            "exclusive_resources": [],
+            "reserved_at": "2026-12-09T19:24:19.169569Z",
+            "pane": "t17pw",
+            "identity": {
+              "agent": "cloudflare-workers-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-0c8a1ab0",
+              "kind": "proposal",
+              "outcome_id": "project",
+              "parent": "t9jw",
+              "role": "planner",
+              "run_id": "plan-upd-oc-move-known-worked-20261209",
+              "task_id": null,
+              "dispatch_dir": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209/dispatch/plan-0c8a1ab0",
+              "hc_context": {
+                "core": {
+                  "id": "3cf8ba9589b002b467793460eaea3c23",
+                  "name": "justins-mbp-2"
+                },
+                "session": null,
+                "socket": null
+              },
+              "manifest": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209/dispatch/plan-0c8a1ab0/manifest.json",
+              "manifest_sha256": "ad5c6318362a0d6e5ead9525ae9e4e452dda40ca7c45dcbad6a63b22883d5bfe",
+              "pane": "t17pw",
+              "route": {
+                "effort": "xhigh",
+                "harness": "claude",
+                "model": "claude-opus-5-5",
+                "provider": "anthropic"
+              }
+            },
+            "manifest": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209/dispatch/plan-0c8a1ab0/manifest.json",
+              "sha256": "ad5c6318362a0d6e5ead9525ae9e4e452dda40ca7c45dcbad6a63b22883d5bfe"
+            },
+            "launch_observation": {
+              "address": "t17pw",
+              "argv": [
+                "/Users/justinrich/.nvm/versions/node/v24.14.0/lib/node_modules/@anthropic-ai/claude-code/bin/claude.exe",
+                "--model",
+                "claude-opus-5-5",
+                "--system-prompt-file",
+                "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209/dispatch/plan-0c8a1ab0/system.txt",
+                "--append-system-prompt-file",
+                "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209/dispatch/plan-0c8a1ab0/task.txt",
+                "--permission-mode",
+                "dontAsk",
+                "--session-id",
+                "f92bd859-caed-4edd-8252-48df4430a9e1",
+                "--settings",
+                "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209/dispatch/plan-0c8a1ab0/649077c4bbe745c0ab91a6c0db2f61e0-claude-settings.json",
+                "--effort",
+                "xhigh",
+                "Carry out the frozen outcome dispatch plan-0c8a1ab0."
+              ],
+              "cols": 200,
+              "created_ms": 1796844264797,
+              "cwd": "/Users/justinrich/Projects/holocron",
+              "die_with_parent": false,
+              "exit_code": null,
+              "finished_ms": null,
+              "foreground": {
+                "argv": [
+                  "/Users/justinrich/.nvm/versions/node/v24.14.0/lib/node_modules/@anthropic-ai/claude-code/bin/claude.exe",
+                  "--model",
+                  "claude-opus-5-5",
+                  "--system-prompt-file",
+                  "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209/dispatch/plan-0c8a1ab0/system.txt",
+                  "--append-system-prompt-file",
+                  "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209/dispatch/plan-0c8a1ab0/task.txt",
+                  "--permission-mode",
+                  "dontAsk",
+                  "--session-id",
+                  "f92bd859-caed-4edd-8252-48df4430a9e1",
+                  "--settings",
+                  "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209/dispatch/plan-0c8a1ab0/649077c4bbe745c0ab91a6c0db2f61e0-claude-settings.json",
+                  "--effort",
+                  "xhigh",
+                  "Carry out the frozen outcome dispatch plan-0c8a1ab0."
+                ],
+                "cwd": "/Users/justinrich/Projects/holocron",
+                "name": "claude.exe",
+                "pid": 71262
+              },
+              "identity": "ghostty",
+              "keep": false,
+              "labels": {
+                "kb_outcome_dispatch_id": "plan-0c8a1ab0",
+                "kb_outcome_run_id": "plan-upd-oc-move-known-worked-20261209",
+                "where": "holocron / 1"
+              },
+              "name": "cloudflare-plan-tasks",
+              "notify": false,
+              "parent": "t9jw",
+              "pid": 71262,
+              "reason": null,
+              "reported": true,
+              "rm": false,
+              "rows": 120,
+              "screen": "exact",
+              "signal": null,
+              "state": "live",
+              "status": {
+                "app": "claude-code",
+                "msg": "Inspecting inbox contents and terminal id",
+                "state": "working"
+              },
+              "status_ms": 1796844266219,
+              "template": null,
+              "title": "Frozen outcome dispatch plan-0c8a1ab0",
+              "turn": 0
+            },
+            "effective_route": {
+              "provider": "anthropic",
+              "configured_model": "claude-opus-5-5",
+              "model": "claude-opus-5-5",
+              "requested_model": "claude-opus-5-5",
+              "effort": "xhigh",
+              "native_session_id": "f92bd859-caed-4edd-8252-48df4430a9e1",
+              "resolution": {
+                "launch_request_sha256": "8ddb8eb9a672a39e9059ba191ed4f82c5322b32c8faca5cb9c8cedc1f36f5dc7",
+                "hc_worker_sha256": "4d49278cc1269b61b381a28d89782e29853d8f4539df2e878557e2843b8819fe",
+                "session_start_sha256": "f5205cba5f45a07c3acc2459bb47b3e8b2941d13cfdb90ced6200554586f9c64",
+                "native_receipt_sha256": "d829b7d5c95f0b7714a5dc133968d7783fa5d9d5a314e3bf5e81a4d40cf3c17f"
+              }
+            },
+            "checkout_changes": [],
+            "delivery": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209/deliveries/plan-0c8a1ab0/sha256-5746cbf5b85e8232874505e1fbd30af7bfbf6155bd7de50ae9a48b03861e661e/delivery.json",
+              "sha256": "b2c6c773c111be514ca111972353e5ca6b5188d4650a9cce191f808ba464ced7"
+            },
+            "end": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209/lifecycle/plan-0c8a1ab0/end.json",
+              "sha256": "f575b06eb241e8467a6ba6e7474f59cf6698dad5bc2fc5ebafc7a83ac8219449"
+            }
+          },
+          "plan-1e857dc5": {
+            "phase": "ended",
+            "dispatch": {
+              "agent": "mcp-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-1e857dc5",
+              "kind": "proposal",
+              "outcome_id": "project",
+              "parent": "t9jw",
+              "role": "planner",
+              "run_id": "plan-upd-oc-move-known-worked-20261209",
+              "task_id": null,
+              "route": {
+                "effort": "xhigh",
+                "harness": "claude",
+                "model": "claude-opus-5-5",
+                "provider": "anthropic"
+              },
+              "worktree": "/Users/justinrich/Projects/holocron",
+              "attempt_notes": [],
+              "purpose": "planning",
+              "manifest": {
+                "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209/dispatch/plan-1e857dc5/manifest.json",
+                "sha256": "745253b156651759f82e5410729019b095899e99cd39601e6b9b76cda40bb873"
+              }
+            },
+            "route": {
+              "ok": true,
+              "harness": "claude",
+              "provider": "anthropic",
+              "model": "claude-opus-5-5",
+              "effort": "xhigh",
+              "agent": "mcp-planner",
+              "source": "kb-config",
+              "role_guessed": false,
+              "index": 0,
+              "kind": "claude",
+              "agent_args": [],
+              "system_prompt": {
+                "agent": "mcp-planner"
+              },
+              "knowledge_graph": null,
+              "knowledge_graphs": [],
+              "family": "anthropic",
+              "role": "planner",
+              "route_source": "global",
+              "base_index": 0,
+              "task_effort": 0,
+              "config_sha256": "8094b068102078f40db32e33271a547ffceb0600cac365cd4f1389d687665c97"
+            },
+            "exclusive_resources": [],
+            "reserved_at": "2026-12-09T19:24:53.157849Z",
+            "pane": "t17q6",
+            "identity": {
+              "agent": "mcp-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-1e857dc5",
+              "kind": "proposal",
+              "outcome_id": "project",
+              "parent": "t9jw",
+              "role": "planner",
+              "run_id": "plan-upd-oc-move-known-worked-20261209",
+              "task_id": null,
+              "dispatch_dir": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209/dispatch/plan-1e857dc5",
+              "hc_context": {
+                "core": {
+                  "id": "3cf8ba9589b002b467793460eaea3c23",
+                  "name": "justins-mbp-2"
+                },
+                "session": null,
+                "socket": null
+              },
+              "manifest": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209/dispatch/plan-1e857dc5/manifest.json",
+              "manifest_sha256": "745253b156651759f82e5410729019b095899e99cd39601e6b9b76cda40bb873",
+              "pane": "t17q6",
+              "route": {
+                "effort": "xhigh",
+                "harness": "claude",
+                "model": "claude-opus-5-5",
+                "provider": "anthropic"
+              }
+            },
+            "manifest": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209/dispatch/plan-1e857dc5/manifest.json",
+              "sha256": "745253b156651759f82e5410729019b095899e99cd39601e6b9b76cda40bb873"
+            },
+            "launch_observation": {
+              "address": "t17q6",
+              "argv": [
+                "/Users/justinrich/.nvm/versions/node/v24.14.0/lib/node_modules/@anthropic-ai/claude-code/bin/claude.exe",
+                "--model",
+                "claude-opus-5-5",
+                "--system-prompt-file",
+                "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209/dispatch/plan-1e857dc5/system.txt",
+                "--append-system-prompt-file",
+                "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209/dispatch/plan-1e857dc5/task.txt",
+                "--permission-mode",
+                "dontAsk",
+                "--session-id",
+                "06d51283-da40-4551-81fa-8ed16fbf986f",
+                "--settings",
+                "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209/dispatch/plan-1e857dc5/b3e5b4b0795f4193935bd4622c4aa647-claude-settings.json",
+                "--effort",
+                "xhigh",
+                "Carry out the frozen outcome dispatch plan-1e857dc5."
+              ],
+              "cols": 200,
+              "created_ms": 1796844296436,
+              "cwd": "/Users/justinrich/Projects/holocron",
+              "die_with_parent": false,
+              "exit_code": null,
+              "finished_ms": null,
+              "foreground": {
+                "argv": [
+                  "/Users/justinrich/.nvm/versions/node/v24.14.0/lib/node_modules/@anthropic-ai/claude-code/bin/claude.exe",
+                  "--model",
+                  "claude-opus-5-5",
+                  "--system-prompt-file",
+                  "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209/dispatch/plan-1e857dc5/system.txt",
+                  "--append-system-prompt-file",
+                  "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209/dispatch/plan-1e857dc5/task.txt",
+                  "--permission-mode",
+                  "dontAsk",
+                  "--session-id",
+                  "06d51283-da40-4551-81fa-8ed16fbf986f",
+                  "--settings",
+                  "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209/dispatch/plan-1e857dc5/b3e5b4b0795f4193935bd4622c4aa647-claude-settings.json",
+                  "--effort",
+                  "xhigh",
+                  "Carry out the frozen outcome dispatch plan-1e857dc5."
+                ],
+                "cwd": "/Users/justinrich/Projects/holocron",
+                "name": "claude.exe",
+                "pid": 79549
+              },
+              "identity": "ghostty",
+              "keep": false,
+              "labels": {
+                "kb_outcome_dispatch_id": "plan-1e857dc5",
+                "kb_outcome_run_id": "plan-upd-oc-move-known-worked-20261209",
+                "where": "holocron / 1"
+              },
+              "name": "mcp-plan-tasks",
+              "notify": false,
+              "parent": "t9jw",
+              "pid": 79549,
+              "reason": null,
+              "reported": true,
+              "rm": false,
+              "rows": 120,
+              "screen": "exact",
+              "signal": null,
+              "state": "live",
+              "status": {
+                "app": "claude-code",
+                "msg": "Extracting oc-move-known-worked outcome",
+                "state": "working"
+              },
+              "status_ms": 1796844297324,
+              "template": null,
+              "title": "Frozen outcome dispatch plan-1e857dc5",
+              "turn": 0
+            },
+            "effective_route": {
+              "provider": "anthropic",
+              "configured_model": "claude-opus-5-5",
+              "model": "claude-opus-5-5",
+              "requested_model": "claude-opus-5-5",
+              "effort": "xhigh",
+              "native_session_id": "06d51283-da40-4551-81fa-8ed16fbf986f",
+              "resolution": {
+                "launch_request_sha256": "815fcb1f34ccfe79a55891d4bf3c59ff0c233c7ac3a99e0b979e9beb3f4ea2fe",
+                "hc_worker_sha256": "ba0f959e133eb5ba96d786430411bcf6c5e119bcabe425aa788f7ee38f3ff7fd",
+                "session_start_sha256": "98cc2f71b969f0880e45048daf60dba84d75b789697f5cc61dd7a0b113c97d5c",
+                "native_receipt_sha256": "274d29f2315445a926310aabcc5eaf23172f18b1b3a50a8ca9515c07bccb2886"
+              }
+            },
+            "checkout_changes": [],
+            "delivery": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209/deliveries/plan-1e857dc5/sha256-cd871f6dbae06e4358892d809e3638737010501e42354c8799a3ce63397f1cd7/delivery.json",
+              "sha256": "190243d7d320d0d855d793bea6b65f54ce5d67e0a10a7a3b0cc4b2578a298c0e"
+            },
+            "end": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209/lifecycle/plan-1e857dc5/end.json",
+              "sha256": "d0a2987930dbda4caba77f3e144d205b32fc55459577c46facffac2694c4556b"
+            }
+          },
+          "plan-a9f2920d": {
+            "phase": "ended",
+            "dispatch": {
+              "agent": "nextjs-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-a9f2920d",
+              "kind": "proposal",
+              "outcome_id": "project",
+              "parent": "t9jw",
+              "role": "planner",
+              "run_id": "plan-upd-oc-move-known-worked-20261209",
+              "task_id": null,
+              "route": {
+                "effort": "xhigh",
+                "harness": "claude",
+                "model": "claude-opus-5-5",
+                "provider": "anthropic"
+              },
+              "worktree": "/Users/justinrich/Projects/holocron",
+              "attempt_notes": [],
+              "purpose": "planning",
+              "manifest": {
+                "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209/dispatch/plan-a9f2920d/manifest.json",
+                "sha256": "5539c54866db19ef957238eb121d66e61ad2b8addf8075736f707692109f20a2"
+              }
+            },
+            "route": {
+              "ok": true,
+              "harness": "claude",
+              "provider": "anthropic",
+              "model": "claude-opus-5-5",
+              "effort": "xhigh",
+              "agent": "nextjs-planner",
+              "source": "kb-config",
+              "role_guessed": false,
+              "index": 0,
+              "kind": "claude",
+              "agent_args": [],
+              "system_prompt": {
+                "agent": "nextjs-planner"
+              },
+              "knowledge_graph": "/Users/justinrich/Projects/brain/.rosetta/docs/nextjs/fact-graph.json",
+              "knowledge_graphs": [
+                "/Users/justinrich/Projects/brain/.rosetta/docs/nextjs/fact-graph.json"
+              ],
+              "family": "anthropic",
+              "role": "planner",
+              "route_source": "global",
+              "base_index": 0,
+              "task_effort": 0,
+              "config_sha256": "8094b068102078f40db32e33271a547ffceb0600cac365cd4f1389d687665c97"
+            },
+            "exclusive_resources": [],
+            "reserved_at": "2026-12-09T19:25:33.806850Z",
+            "pane": "t17qs",
+            "identity": {
+              "agent": "nextjs-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-a9f2920d",
+              "kind": "proposal",
+              "outcome_id": "project",
+              "parent": "t9jw",
+              "role": "planner",
+              "run_id": "plan-upd-oc-move-known-worked-20261209",
+              "task_id": null,
+              "dispatch_dir": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209/dispatch/plan-a9f2920d",
+              "hc_context": {
+                "core": {
+                  "id": "3cf8ba9589b002b467793460eaea3c23",
+                  "name": "justins-mbp-2"
+                },
+                "session": null,
+                "socket": null
+              },
+              "manifest": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209/dispatch/plan-a9f2920d/manifest.json",
+              "manifest_sha256": "5539c54866db19ef957238eb121d66e61ad2b8addf8075736f707692109f20a2",
+              "pane": "t17qs",
+              "route": {
+                "effort": "xhigh",
+                "harness": "claude",
+                "model": "claude-opus-5-5",
+                "provider": "anthropic"
+              }
+            },
+            "manifest": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209/dispatch/plan-a9f2920d/manifest.json",
+              "sha256": "5539c54866db19ef957238eb121d66e61ad2b8addf8075736f707692109f20a2"
+            },
+            "launch_observation": {
+              "address": "t17qs",
+              "argv": [
+                "/Users/justinrich/.nvm/versions/node/v24.14.0/lib/node_modules/@anthropic-ai/claude-code/bin/claude.exe",
+                "--model",
+                "claude-opus-5-5",
+                "--system-prompt-file",
+                "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209/dispatch/plan-a9f2920d/system.txt",
+                "--append-system-prompt-file",
+                "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209/dispatch/plan-a9f2920d/task.txt",
+                "--permission-mode",
+                "dontAsk",
+                "--session-id",
+                "0feab4d4-eaf3-4c7b-ac3c-bbf815705836",
+                "--settings",
+                "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209/dispatch/plan-a9f2920d/369a083d09b5490984b5d45490256186-claude-settings.json",
+                "--effort",
+                "xhigh",
+                "Carry out the frozen outcome dispatch plan-a9f2920d."
+              ],
+              "cols": 200,
+              "created_ms": 1796844351478,
+              "cwd": "/Users/justinrich/Projects/holocron",
+              "die_with_parent": false,
+              "exit_code": null,
+              "finished_ms": null,
+              "foreground": {
+                "argv": [
+                  "/Users/justinrich/.nvm/versions/node/v24.14.0/lib/node_modules/@anthropic-ai/claude-code/bin/claude.exe",
+                  "--model",
+                  "claude-opus-5-5",
+                  "--system-prompt-file",
+                  "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209/dispatch/plan-a9f2920d/system.txt",
+                  "--append-system-prompt-file",
+                  "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209/dispatch/plan-a9f2920d/task.txt",
+                  "--permission-mode",
+                  "dontAsk",
+                  "--session-id",
+                  "0feab4d4-eaf3-4c7b-ac3c-bbf815705836",
+                  "--settings",
+                  "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209/dispatch/plan-a9f2920d/369a083d09b5490984b5d45490256186-claude-settings.json",
+                  "--effort",
+                  "xhigh",
+                  "Carry out the frozen outcome dispatch plan-a9f2920d."
+                ],
+                "cwd": "/Users/justinrich/Projects/holocron",
+                "name": "claude.exe",
+                "pid": 98254
+              },
+              "identity": "ghostty",
+              "keep": false,
+              "labels": {
+                "kb_outcome_dispatch_id": "plan-a9f2920d",
+                "kb_outcome_run_id": "plan-upd-oc-move-known-worked-20261209",
+                "where": "holocron / 1"
+              },
+              "name": "nextjs-plan-tasks",
+              "notify": false,
+              "parent": "t9jw",
+              "pid": 98254,
+              "reason": null,
+              "reported": true,
+              "rm": false,
+              "rows": 120,
+              "screen": "exact",
+              "signal": null,
+              "state": "live",
+              "status": {
+                "app": "claude-code",
+                "msg": "Inspecting my inbox and terminal id",
+                "state": "working"
+              },
+              "status_ms": 1796844353243,
+              "template": null,
+              "title": "Frozen outcome dispatch plan-a9f2920d",
+              "turn": 0
+            },
+            "effective_route": {
+              "provider": "anthropic",
+              "configured_model": "claude-opus-5-5",
+              "model": "claude-opus-5-5",
+              "requested_model": "claude-opus-5-5",
+              "effort": "xhigh",
+              "native_session_id": "0feab4d4-eaf3-4c7b-ac3c-bbf815705836",
+              "resolution": {
+                "launch_request_sha256": "1562c65b6ecb25c3b32fc09cfb9147c106dd30a0dfb728450f06431f66c68ea7",
+                "hc_worker_sha256": "58c3c10104def2c9258c95cb46b16dbb11baea75574b844f02d560f9784cfa97",
+                "session_start_sha256": "8b5c958a3de11b1021822ce5b648b626e3164af05a43225550cf9035e2a2f43f",
+                "native_receipt_sha256": "e5fa4d363c08eb5507642b13a94859802109d68b385f6aefb947911e35673fbd"
+              }
+            },
+            "checkout_changes": [],
+            "delivery": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209/deliveries/plan-a9f2920d/sha256-fde4336fe4cf8b2b1ad6726cb69a8b9d3afffa711c0ca95bef738e2f56418499/delivery.json",
+              "sha256": "09fbd3a0216db026a3bf6816a15da2f61181f4c8782239e02caaea51f2ac1173"
+            },
+            "end": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209/lifecycle/plan-a9f2920d/end.json",
+              "sha256": "be4fcaa923891210c9bd552c5aff050b18b8630d300def5bb1f5a47ce6fe2ef8"
+            }
+          },
+          "plan-640f381f": {
+            "phase": "ended",
+            "dispatch": {
+              "agent": "mastra-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-640f381f",
+              "kind": "proposal",
+              "outcome_id": "project",
+              "parent": "t9jw",
+              "role": "planner",
+              "run_id": "plan-upd-oc-move-known-worked-20261209",
+              "task_id": null,
+              "route": {
+                "effort": "xhigh",
+                "harness": "claude",
+                "model": "claude-opus-5-5",
+                "provider": "anthropic"
+              },
+              "worktree": "/Users/justinrich/Projects/holocron",
+              "attempt_notes": [],
+              "purpose": "planning",
+              "manifest": {
+                "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209/dispatch/plan-640f381f/manifest.json",
+                "sha256": "8cf19a0ce90a1c101e241a8003eec9722df62a8f20bd282b984a8413e7924ba9"
+              }
+            },
+            "route": {
+              "ok": true,
+              "harness": "claude",
+              "provider": "anthropic",
+              "model": "claude-opus-5-5",
+              "effort": "xhigh",
+              "agent": "mastra-planner",
+              "source": "kb-config",
+              "role_guessed": false,
+              "index": 0,
+              "kind": "claude",
+              "agent_args": [],
+              "system_prompt": {
+                "agent": "mastra-planner"
+              },
+              "knowledge_graph": "/Users/justinrich/Projects/brain/.rosetta/docs/mastra/fact-graph.json",
+              "knowledge_graphs": [
+                "/Users/justinrich/Projects/brain/.rosetta/docs/mastra/fact-graph.json"
+              ],
+              "family": "anthropic",
+              "role": "planner",
+              "route_source": "global",
+              "base_index": 0,
+              "task_effort": 0,
+              "config_sha256": "8094b068102078f40db32e33271a547ffceb0600cac365cd4f1389d687665c97"
+            },
+            "exclusive_resources": [],
+            "reserved_at": "2026-12-09T19:26:34.867923Z",
+            "pane": "t17r7",
+            "identity": {
+              "agent": "mastra-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-640f381f",
+              "kind": "proposal",
+              "outcome_id": "project",
+              "parent": "t9jw",
+              "role": "planner",
+              "run_id": "plan-upd-oc-move-known-worked-20261209",
+              "task_id": null,
+              "dispatch_dir": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209/dispatch/plan-640f381f",
+              "hc_context": {
+                "core": {
+                  "id": "3cf8ba9589b002b467793460eaea3c23",
+                  "name": "justins-mbp-2"
+                },
+                "session": null,
+                "socket": null
+              },
+              "manifest": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209/dispatch/plan-640f381f/manifest.json",
+              "manifest_sha256": "8cf19a0ce90a1c101e241a8003eec9722df62a8f20bd282b984a8413e7924ba9",
+              "pane": "t17r7",
+              "route": {
+                "effort": "xhigh",
+                "harness": "claude",
+                "model": "claude-opus-5-5",
+                "provider": "anthropic"
+              }
+            },
+            "manifest": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209/dispatch/plan-640f381f/manifest.json",
+              "sha256": "8cf19a0ce90a1c101e241a8003eec9722df62a8f20bd282b984a8413e7924ba9"
+            },
+            "launch_observation": {
+              "address": "t17r7",
+              "argv": [
+                "/Users/justinrich/.nvm/versions/node/v24.14.0/lib/node_modules/@anthropic-ai/claude-code/bin/claude.exe",
+                "--model",
+                "claude-opus-5-5",
+                "--system-prompt-file",
+                "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209/dispatch/plan-640f381f/system.txt",
+                "--append-system-prompt-file",
+                "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209/dispatch/plan-640f381f/task.txt",
+                "--permission-mode",
+                "dontAsk",
+                "--session-id",
+                "b3f3572f-d33b-4d63-a3fe-283ee6fb00d7",
+                "--settings",
+                "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209/dispatch/plan-640f381f/5c862528e34740caaba95b5958e10d70-claude-settings.json",
+                "--effort",
+                "xhigh",
+                "Carry out the frozen outcome dispatch plan-640f381f."
+              ],
+              "cols": 200,
+              "created_ms": 1796844400885,
+              "cwd": "/Users/justinrich/Projects/holocron",
+              "die_with_parent": false,
+              "exit_code": null,
+              "finished_ms": null,
+              "foreground": {
+                "argv": [
+                  "/Users/justinrich/.nvm/versions/node/v24.14.0/lib/node_modules/@anthropic-ai/claude-code/bin/claude.exe",
+                  "--model",
+                  "claude-opus-5-5",
+                  "--system-prompt-file",
+                  "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209/dispatch/plan-640f381f/system.txt",
+                  "--append-system-prompt-file",
+                  "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209/dispatch/plan-640f381f/task.txt",
+                  "--permission-mode",
+                  "dontAsk",
+                  "--session-id",
+                  "b3f3572f-d33b-4d63-a3fe-283ee6fb00d7",
+                  "--settings",
+                  "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209/dispatch/plan-640f381f/5c862528e34740caaba95b5958e10d70-claude-settings.json",
+                  "--effort",
+                  "xhigh",
+                  "Carry out the frozen outcome dispatch plan-640f381f."
+                ],
+                "cwd": "/Users/justinrich/Projects/holocron",
+                "name": "claude.exe",
+                "pid": 18566
+              },
+              "identity": "ghostty",
+              "keep": false,
+              "labels": {
+                "kb_outcome_dispatch_id": "plan-640f381f",
+                "kb_outcome_run_id": "plan-upd-oc-move-known-worked-20261209",
+                "where": "holocron / 1"
+              },
+              "name": "mastra-plan-tasks",
+              "notify": false,
+              "parent": "t9jw",
+              "pid": 18566,
+              "reason": null,
+              "reported": true,
+              "rm": false,
+              "rows": 120,
+              "screen": "exact",
+              "signal": null,
+              "state": "live",
+              "status": {
+                "app": "claude-code",
+                "msg": "Showing oc-move-known-worked outcome record",
+                "state": "working"
+              },
+              "status_ms": 1796844401943,
+              "template": null,
+              "title": "Frozen outcome dispatch plan-640f381f",
+              "turn": 0
+            },
+            "effective_route": {
+              "provider": "anthropic",
+              "configured_model": "claude-opus-5-5",
+              "model": "claude-opus-5-5",
+              "requested_model": "claude-opus-5-5",
+              "effort": "xhigh",
+              "native_session_id": "b3f3572f-d33b-4d63-a3fe-283ee6fb00d7",
+              "resolution": {
+                "launch_request_sha256": "6eeb24aba6518cdb9cc799c5e636def40aa133ca8b5529e8a985b2a5ae5bc67b",
+                "hc_worker_sha256": "e23eb0a47b741b508c7992e87295cf4d65831394f3e12d0591178af58a0e7693",
+                "session_start_sha256": "74ade836c81873ed71922b32764c4a57cc0530fad273d3764de7eee366ba13c1",
+                "native_receipt_sha256": "c6b1d1de4316ec6604e6abc38329aab984ca50acd058e2b8e51a70ab4f971bb4"
+              }
+            },
+            "checkout_changes": [],
+            "delivery": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209/deliveries/plan-640f381f/sha256-3e6190d9aa5f919b388585da784f989918d22b1d2d94a9ca6708afd76e054d1e/delivery.json",
+              "sha256": "0065bd387c79bec8c5e08128fb95a97554579f2ea5f5fe62fa27491f0d582b9e"
+            },
+            "end": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209/lifecycle/plan-640f381f/end.json",
+              "sha256": "5dddbc420df9ec002f47021e0a90ed7cf6f6c30014b5928cfe82fabb8b99ecfa"
+            }
+          }
+        },
+        "availability": null,
+        "created_at": "2026-12-09T19:24:07.368664Z",
+        "scope": [],
+        "concurrency": {
+          "limit": 8,
+          "source": "runner.max_concurrency"
+        },
+        "config_limit": 8,
+        "planning": true
+      },
+      "plan-upd-oc-move-known-worked-20261209-r2": {
+        "owner": "t9jw",
+        "jobs": {
+          "plan-286b8045": {
+            "phase": "ended",
+            "dispatch": {
+              "agent": "cloudflare-workers-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-286b8045",
+              "kind": "proposal",
+              "outcome_id": "project",
+              "parent": "t9jw",
+              "role": "planner",
+              "run_id": "plan-upd-oc-move-known-worked-20261209-r2",
+              "task_id": null,
+              "route": {
+                "effort": "xhigh",
+                "harness": "claude",
+                "model": "claude-opus-5-5",
+                "provider": "anthropic"
+              },
+              "worktree": "/Users/justinrich/Projects/holocron",
+              "attempt_notes": [],
+              "purpose": "planning",
+              "manifest": {
+                "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r2/dispatch/plan-286b8045/manifest.json",
+                "sha256": "41604875b8c870a7a86d5915deb3376c939a2bab48ff603b6ff6c02857b04908"
+              }
+            },
+            "route": {
+              "ok": true,
+              "harness": "claude",
+              "provider": "anthropic",
+              "model": "claude-opus-5-5",
+              "effort": "xhigh",
+              "agent": "cloudflare-workers-planner",
+              "source": "kb-config",
+              "role_guessed": false,
+              "index": 0,
+              "kind": "claude",
+              "agent_args": [],
+              "system_prompt": {
+                "agent": "cloudflare-workers-planner"
+              },
+              "knowledge_graph": "/Users/justinrich/Projects/brain/.rosetta/docs/cloudflare-workers/fact-graph.json",
+              "knowledge_graphs": [
+                "/Users/justinrich/Projects/brain/.rosetta/docs/cloudflare-workers/fact-graph.json"
+              ],
+              "family": "anthropic",
+              "role": "planner",
+              "route_source": "global",
+              "base_index": 0,
+              "task_effort": 0,
+              "config_sha256": "8094b068102078f40db32e33271a547ffceb0600cac365cd4f1389d687665c97"
+            },
+            "exclusive_resources": [],
+            "reserved_at": "2026-12-09T19:39:53.940356Z",
+            "pane": "t17y8",
+            "identity": {
+              "agent": "cloudflare-workers-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-286b8045",
+              "kind": "proposal",
+              "outcome_id": "project",
+              "parent": "t9jw",
+              "role": "planner",
+              "run_id": "plan-upd-oc-move-known-worked-20261209-r2",
+              "task_id": null,
+              "dispatch_dir": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r2/dispatch/plan-286b8045",
+              "hc_context": {
+                "core": {
+                  "id": "3cf8ba9589b002b467793460eaea3c23",
+                  "name": "justins-mbp-2"
+                },
+                "session": null,
+                "socket": null
+              },
+              "manifest": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r2/dispatch/plan-286b8045/manifest.json",
+              "manifest_sha256": "41604875b8c870a7a86d5915deb3376c939a2bab48ff603b6ff6c02857b04908",
+              "pane": "t17y8",
+              "route": {
+                "effort": "xhigh",
+                "harness": "claude",
+                "model": "claude-opus-5-5",
+                "provider": "anthropic"
+              }
+            },
+            "manifest": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r2/dispatch/plan-286b8045/manifest.json",
+              "sha256": "41604875b8c870a7a86d5915deb3376c939a2bab48ff603b6ff6c02857b04908"
+            },
+            "launch_observation": {
+              "address": "t17y8",
+              "argv": [
+                "/Users/justinrich/.nvm/versions/node/v24.14.0/lib/node_modules/@anthropic-ai/claude-code/bin/claude.exe",
+                "--model",
+                "claude-opus-5-5",
+                "--system-prompt-file",
+                "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r2/dispatch/plan-286b8045/system.txt",
+                "--append-system-prompt-file",
+                "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r2/dispatch/plan-286b8045/task.txt",
+                "--permission-mode",
+                "dontAsk",
+                "--session-id",
+                "f20668e2-a7f8-4270-ad2d-4768d779ff91",
+                "--settings",
+                "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r2/dispatch/plan-286b8045/79eac5a675ef4cd8868369c6931a2031-claude-settings.json",
+                "--effort",
+                "xhigh",
+                "Carry out the frozen outcome dispatch plan-286b8045."
+              ],
+              "cols": 200,
+              "created_ms": 1796845200018,
+              "cwd": "/Users/justinrich/Projects/holocron",
+              "die_with_parent": false,
+              "exit_code": null,
+              "finished_ms": null,
+              "foreground": {
+                "argv": [
+                  "/Users/justinrich/.nvm/versions/node/v24.14.0/lib/node_modules/@anthropic-ai/claude-code/bin/claude.exe",
+                  "--model",
+                  "claude-opus-5-5",
+                  "--system-prompt-file",
+                  "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r2/dispatch/plan-286b8045/system.txt",
+                  "--append-system-prompt-file",
+                  "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r2/dispatch/plan-286b8045/task.txt",
+                  "--permission-mode",
+                  "dontAsk",
+                  "--session-id",
+                  "f20668e2-a7f8-4270-ad2d-4768d779ff91",
+                  "--settings",
+                  "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r2/dispatch/plan-286b8045/79eac5a675ef4cd8868369c6931a2031-claude-settings.json",
+                  "--effort",
+                  "xhigh",
+                  "Carry out the frozen outcome dispatch plan-286b8045."
+                ],
+                "cwd": "/Users/justinrich/Projects/holocron",
+                "name": "claude.exe",
+                "pid": 7316
+              },
+              "identity": "ghostty",
+              "keep": false,
+              "labels": {
+                "kb_outcome_dispatch_id": "plan-286b8045",
+                "kb_outcome_run_id": "plan-upd-oc-move-known-worked-20261209-r2",
+                "where": "holocron / 1"
+              },
+              "name": "cloudflare-plan-tasks",
+              "notify": false,
+              "parent": "t9jw",
+              "pid": 7316,
+              "reason": null,
+              "reported": true,
+              "rm": false,
+              "rows": 120,
+              "screen": "exact",
+              "signal": null,
+              "state": "live",
+              "status": {
+                "app": "claude-code",
+                "msg": "Listing round-1 proposals and my inbox",
+                "state": "working"
+              },
+              "status_ms": 1796845202243,
+              "template": null,
+              "title": "Frozen outcome dispatch plan-286b8045",
+              "turn": 0
+            },
+            "effective_route": {
+              "provider": "anthropic",
+              "configured_model": "claude-opus-5-5",
+              "model": "claude-opus-5-5",
+              "requested_model": "claude-opus-5-5",
+              "effort": "xhigh",
+              "native_session_id": "f20668e2-a7f8-4270-ad2d-4768d779ff91",
+              "resolution": {
+                "launch_request_sha256": "1728b23db229b4d599ca50bf01736466ff6137142a57d6757782d77ecb314870",
+                "hc_worker_sha256": "0d6d7b935f746c08c54464e836f87ec69c3f861c15f4f3207cfd77b81459ccee",
+                "session_start_sha256": "1f4c3d29aa1d40e2993673d84a3c57ecebf1ab413537f8c3de2eaf69df30168f",
+                "native_receipt_sha256": "8f4e28506f08a0641e150d15be7cae96a2129297a75e96f4e3a77dd478db851e"
+              }
+            },
+            "checkout_changes": [],
+            "delivery": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r2/deliveries/plan-286b8045/sha256-774a1a916dde504dca7f50037732c4faf1758c202aecec5e25f683c7f4e8806b/delivery.json",
+              "sha256": "c604c0b221687275e0ca258836bc6c5da5f170e24dedc5092c0f3ecf886cdd95"
+            },
+            "end": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r2/lifecycle/plan-286b8045/end.json",
+              "sha256": "88fd267c2d43116d17b52fee936d6f569047d2c443df8e14570212c091110447"
+            }
+          },
+          "plan-8ec59ec1": {
+            "phase": "ended",
+            "dispatch": {
+              "agent": "cloudflare-workers-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-8ec59ec1",
+              "kind": "proposal",
+              "outcome_id": "project",
+              "parent": "t9jw",
+              "role": "planner",
+              "run_id": "plan-upd-oc-move-known-worked-20261209-r2",
+              "task_id": null,
+              "route": {
+                "effort": "xhigh",
+                "harness": "claude",
+                "model": "claude-opus-5-5",
+                "provider": "anthropic"
+              },
+              "worktree": "/Users/justinrich/Projects/holocron",
+              "attempt_notes": [],
+              "purpose": "planning",
+              "manifest": {
+                "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r2/dispatch/plan-8ec59ec1/manifest.json",
+                "sha256": "3ea8d6dc315e4bfc0f3ac558513d849a240dfd10a6a554d29f8f74c2ccd0f202"
+              }
+            },
+            "route": {
+              "ok": true,
+              "harness": "claude",
+              "provider": "anthropic",
+              "model": "claude-opus-5-5",
+              "effort": "xhigh",
+              "agent": "cloudflare-workers-planner",
+              "source": "kb-config",
+              "role_guessed": false,
+              "index": 0,
+              "kind": "claude",
+              "agent_args": [],
+              "system_prompt": {
+                "agent": "cloudflare-workers-planner"
+              },
+              "knowledge_graph": "/Users/justinrich/Projects/brain/.rosetta/docs/cloudflare-workers/fact-graph.json",
+              "knowledge_graphs": [
+                "/Users/justinrich/Projects/brain/.rosetta/docs/cloudflare-workers/fact-graph.json"
+              ],
+              "family": "anthropic",
+              "role": "planner",
+              "route_source": "global",
+              "base_index": 0,
+              "task_effort": 0,
+              "config_sha256": "8094b068102078f40db32e33271a547ffceb0600cac365cd4f1389d687665c97"
+            },
+            "exclusive_resources": [],
+            "reserved_at": "2026-12-09T20:17:24.340640Z",
+            "pane": "t181t",
+            "identity": {
+              "agent": "cloudflare-workers-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-8ec59ec1",
+              "kind": "proposal",
+              "outcome_id": "project",
+              "parent": "t9jw",
+              "role": "planner",
+              "run_id": "plan-upd-oc-move-known-worked-20261209-r2",
+              "task_id": null,
+              "dispatch_dir": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r2/dispatch/plan-8ec59ec1",
+              "hc_context": {
+                "core": {
+                  "id": "3cf8ba9589b002b467793460eaea3c23",
+                  "name": "justins-mbp-2"
+                },
+                "session": null,
+                "socket": null
+              },
+              "manifest": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r2/dispatch/plan-8ec59ec1/manifest.json",
+              "manifest_sha256": "3ea8d6dc315e4bfc0f3ac558513d849a240dfd10a6a554d29f8f74c2ccd0f202",
+              "pane": "t181t",
+              "route": {
+                "effort": "xhigh",
+                "harness": "claude",
+                "model": "claude-opus-5-5",
+                "provider": "anthropic"
+              }
+            },
+            "manifest": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r2/dispatch/plan-8ec59ec1/manifest.json",
+              "sha256": "3ea8d6dc315e4bfc0f3ac558513d849a240dfd10a6a554d29f8f74c2ccd0f202"
+            },
+            "launch_observation": {
+              "address": "t181t",
+              "argv": [
+                "/Users/justinrich/.nvm/versions/node/v24.14.0/lib/node_modules/@anthropic-ai/claude-code/bin/claude.exe",
+                "--model",
+                "claude-opus-5-5",
+                "--system-prompt-file",
+                "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r2/dispatch/plan-8ec59ec1/system.txt",
+                "--append-system-prompt-file",
+                "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r2/dispatch/plan-8ec59ec1/task.txt",
+                "--permission-mode",
+                "dontAsk",
+                "--session-id",
+                "55cf2059-fee4-426e-b622-dc04f6daa5c3",
+                "--settings",
+                "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r2/dispatch/plan-8ec59ec1/97eb49c60ab9414cbb197eb56802c698-claude-settings.json",
+                "--effort",
+                "xhigh",
+                "Carry out the frozen outcome dispatch plan-8ec59ec1."
+              ],
+              "cols": 200,
+              "created_ms": 1796847450918,
+              "cwd": "/Users/justinrich/Projects/holocron",
+              "die_with_parent": false,
+              "exit_code": null,
+              "finished_ms": null,
+              "foreground": {
+                "argv": [
+                  "/Users/justinrich/.nvm/versions/node/v24.14.0/lib/node_modules/@anthropic-ai/claude-code/bin/claude.exe",
+                  "--model",
+                  "claude-opus-5-5",
+                  "--system-prompt-file",
+                  "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r2/dispatch/plan-8ec59ec1/system.txt",
+                  "--append-system-prompt-file",
+                  "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r2/dispatch/plan-8ec59ec1/task.txt",
+                  "--permission-mode",
+                  "dontAsk",
+                  "--session-id",
+                  "55cf2059-fee4-426e-b622-dc04f6daa5c3",
+                  "--settings",
+                  "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r2/dispatch/plan-8ec59ec1/97eb49c60ab9414cbb197eb56802c698-claude-settings.json",
+                  "--effort",
+                  "xhigh",
+                  "Carry out the frozen outcome dispatch plan-8ec59ec1."
+                ],
+                "cwd": "/Users/justinrich/Projects/holocron",
+                "name": "claude.exe",
+                "pid": 78650
+              },
+              "identity": "ghostty",
+              "keep": false,
+              "labels": {
+                "kb_outcome_dispatch_id": "plan-8ec59ec1",
+                "kb_outcome_run_id": "plan-upd-oc-move-known-worked-20261209-r2",
+                "where": "holocron / 1"
+              },
+              "name": "cloudflare-plan-tasks",
+              "notify": false,
+              "parent": "t9jw",
+              "pid": 78650,
+              "reason": null,
+              "reported": true,
+              "rm": false,
+              "rows": 120,
+              "screen": "exact",
+              "signal": null,
+              "state": "live",
+              "status": {
+                "app": "claude-code",
+                "msg": "Listing round-2 proposals and my inbox",
+                "state": "working"
+              },
+              "status_ms": 1796847451665,
+              "template": null,
+              "title": "Frozen outcome dispatch plan-8ec59ec1",
+              "turn": 0
+            },
+            "effective_route": {
+              "provider": "anthropic",
+              "configured_model": "claude-opus-5-5",
+              "model": "claude-opus-5-5",
+              "requested_model": "claude-opus-5-5",
+              "effort": "xhigh",
+              "native_session_id": "55cf2059-fee4-426e-b622-dc04f6daa5c3",
+              "resolution": {
+                "launch_request_sha256": "65263129c6d5e90c6206a565849c6d129232c7352d3e8f76fed092c95d5a5705",
+                "hc_worker_sha256": "5f77aa06b118ba368494e77bb544141232d7947dd0000ff1624796b23df99453",
+                "session_start_sha256": "a3e203b5a9a8479feed9ef4d052cfe8f2b5b306911e24619bb38732ec41a15dc",
+                "native_receipt_sha256": "a8bba322bd76ff92d2cfe8b7e437235bae663e4dd79dd5b1d74496a4c34ffbea"
+              }
+            },
+            "checkout_changes": [],
+            "delivery": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r2/deliveries/plan-8ec59ec1/sha256-d069a05b2723dee9ca2cf779e0900abca3d6203919ff11e0c917b50316c48079/delivery.json",
+              "sha256": "5e80adaf91aeddc2719e10bf366492722dc8bf05d181967cea602e5dca069ec2"
+            },
+            "end": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r2/lifecycle/plan-8ec59ec1/end.json",
+              "sha256": "a5299f656c79527c149ac1a53a787b7bc47740f8f53fea040ad2729acbff82af"
+            }
+          },
+          "plan-b97def32": {
+            "phase": "ended",
+            "dispatch": {
+              "agent": "mastra-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-b97def32",
+              "kind": "proposal",
+              "outcome_id": "project",
+              "parent": "t9jw",
+              "role": "planner",
+              "run_id": "plan-upd-oc-move-known-worked-20261209-r2",
+              "task_id": null,
+              "route": {
+                "effort": "xhigh",
+                "harness": "claude",
+                "model": "claude-opus-5-5",
+                "provider": "anthropic"
+              },
+              "worktree": "/Users/justinrich/Projects/holocron",
+              "attempt_notes": [],
+              "purpose": "planning",
+              "manifest": {
+                "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r2/dispatch/plan-b97def32/manifest.json",
+                "sha256": "0283535d2543d0b3af92c9897d830db32fad24118a781e49ddd1fc30d872fd9c"
+              }
+            },
+            "route": {
+              "ok": true,
+              "harness": "claude",
+              "provider": "anthropic",
+              "model": "claude-opus-5-5",
+              "effort": "xhigh",
+              "agent": "mastra-planner",
+              "source": "kb-config",
+              "role_guessed": false,
+              "index": 0,
+              "kind": "claude",
+              "agent_args": [],
+              "system_prompt": {
+                "agent": "mastra-planner"
+              },
+              "knowledge_graph": "/Users/justinrich/Projects/brain/.rosetta/docs/mastra/fact-graph.json",
+              "knowledge_graphs": [
+                "/Users/justinrich/Projects/brain/.rosetta/docs/mastra/fact-graph.json"
+              ],
+              "family": "anthropic",
+              "role": "planner",
+              "route_source": "global",
+              "base_index": 0,
+              "task_effort": 0,
+              "config_sha256": "8094b068102078f40db32e33271a547ffceb0600cac365cd4f1389d687665c97"
+            },
+            "exclusive_resources": [],
+            "reserved_at": "2026-12-09T20:29:30.780118Z",
+            "pane": "t1843",
+            "identity": {
+              "agent": "mastra-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-b97def32",
+              "kind": "proposal",
+              "outcome_id": "project",
+              "parent": "t9jw",
+              "role": "planner",
+              "run_id": "plan-upd-oc-move-known-worked-20261209-r2",
+              "task_id": null,
+              "dispatch_dir": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r2/dispatch/plan-b97def32",
+              "hc_context": {
+                "core": {
+                  "id": "3cf8ba9589b002b467793460eaea3c23",
+                  "name": "justins-mbp-2"
+                },
+                "session": null,
+                "socket": null
+              },
+              "manifest": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r2/dispatch/plan-b97def32/manifest.json",
+              "manifest_sha256": "0283535d2543d0b3af92c9897d830db32fad24118a781e49ddd1fc30d872fd9c",
+              "pane": "t1843",
+              "route": {
+                "effort": "xhigh",
+                "harness": "claude",
+                "model": "claude-opus-5-5",
+                "provider": "anthropic"
+              }
+            },
+            "manifest": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r2/dispatch/plan-b97def32/manifest.json",
+              "sha256": "0283535d2543d0b3af92c9897d830db32fad24118a781e49ddd1fc30d872fd9c"
+            },
+            "launch_observation": {
+              "address": "t1843",
+              "argv": [
+                "/Users/justinrich/.nvm/versions/node/v24.14.0/lib/node_modules/@anthropic-ai/claude-code/bin/claude.exe",
+                "--model",
+                "claude-opus-5-5",
+                "--system-prompt-file",
+                "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r2/dispatch/plan-b97def32/system.txt",
+                "--append-system-prompt-file",
+                "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r2/dispatch/plan-b97def32/task.txt",
+                "--permission-mode",
+                "dontAsk",
+                "--session-id",
+                "717c73e2-8cb9-4712-a701-c64c48b4df62",
+                "--settings",
+                "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r2/dispatch/plan-b97def32/bfae745409254081bae5a3cd068515f6-claude-settings.json",
+                "--effort",
+                "xhigh",
+                "Carry out the frozen outcome dispatch plan-b97def32."
+              ],
+              "cols": 200,
+              "created_ms": 1796848179592,
+              "cwd": "/Users/justinrich/Projects/holocron",
+              "die_with_parent": false,
+              "exit_code": null,
+              "finished_ms": null,
+              "foreground": {
+                "argv": [
+                  "/Users/justinrich/.nvm/versions/node/v24.14.0/lib/node_modules/@anthropic-ai/claude-code/bin/claude.exe",
+                  "--model",
+                  "claude-opus-5-5",
+                  "--system-prompt-file",
+                  "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r2/dispatch/plan-b97def32/system.txt",
+                  "--append-system-prompt-file",
+                  "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r2/dispatch/plan-b97def32/task.txt",
+                  "--permission-mode",
+                  "dontAsk",
+                  "--session-id",
+                  "717c73e2-8cb9-4712-a701-c64c48b4df62",
+                  "--settings",
+                  "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r2/dispatch/plan-b97def32/bfae745409254081bae5a3cd068515f6-claude-settings.json",
+                  "--effort",
+                  "xhigh",
+                  "Carry out the frozen outcome dispatch plan-b97def32."
+                ],
+                "cwd": "/Users/justinrich/Projects/holocron",
+                "name": "claude.exe",
+                "pid": 75554
+              },
+              "identity": "ghostty",
+              "keep": false,
+              "labels": {
+                "kb_outcome_dispatch_id": "plan-b97def32",
+                "kb_outcome_run_id": "plan-upd-oc-move-known-worked-20261209-r2",
+                "where": "holocron / 1"
+              },
+              "name": "mastra-plan-tasks",
+              "notify": false,
+              "parent": "t9jw",
+              "pid": 75554,
+              "reason": null,
+              "reported": true,
+              "rm": false,
+              "rows": 120,
+              "screen": "exact",
+              "signal": null,
+              "state": "live",
+              "status": {
+                "app": "claude-code",
+                "msg": "Listing round proposals and my inbox",
+                "state": "working"
+              },
+              "status_ms": 1796848181132,
+              "template": null,
+              "title": "Frozen outcome dispatch plan-b97def32",
+              "turn": 0
+            },
+            "effective_route": {
+              "provider": "anthropic",
+              "configured_model": "claude-opus-5-5",
+              "model": "claude-opus-5-5",
+              "requested_model": "claude-opus-5-5",
+              "effort": "xhigh",
+              "native_session_id": "717c73e2-8cb9-4712-a701-c64c48b4df62",
+              "resolution": {
+                "launch_request_sha256": "c2e735f346357ddc8395608859c267e25f72e7d32c88a30425838834960440e7",
+                "hc_worker_sha256": "6cdd557b24e2372dbb8021fca5185678f1eb78de9407f3ac0d68ff9ded6f934b",
+                "session_start_sha256": "cbdc1a71f30b2e79bb1eb432dbd3c55006fb5564d967fbd21846e203e28a4744",
+                "native_receipt_sha256": "adbecaf11e7f7f309b3edb7d9edf00a59d406ab0c43ff745b899ec7e0cfc40f5"
+              }
+            },
+            "checkout_changes": [],
+            "delivery": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r2/deliveries/plan-b97def32/sha256-2cbe6f8ef8e0fa4381316ddc72dfa8dd9a12eb6e0696f64592173030ae49f2e5/delivery.json",
+              "sha256": "fbc69f0f2fa864f4e723261b71b5cc8e33f6d2c6d8268c349f7a45ca4f4a9b18"
+            },
+            "end": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r2/lifecycle/plan-b97def32/end.json",
+              "sha256": "316b0e5401f3ef8ae0ebe5c4ed79ea029cac1fdaa6131fea7ed2c61ab95cfce3"
+            }
+          },
+          "plan-696c91e0": {
+            "phase": "ended",
+            "dispatch": {
+              "agent": "mcp-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-696c91e0",
+              "kind": "proposal",
+              "outcome_id": "project",
+              "parent": "t9jw",
+              "role": "planner",
+              "run_id": "plan-upd-oc-move-known-worked-20261209-r2",
+              "task_id": null,
+              "route": {
+                "effort": "xhigh",
+                "harness": "claude",
+                "model": "claude-opus-5-5",
+                "provider": "anthropic"
+              },
+              "worktree": "/Users/justinrich/Projects/holocron",
+              "attempt_notes": [],
+              "purpose": "planning",
+              "manifest": {
+                "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r2/dispatch/plan-696c91e0/manifest.json",
+                "sha256": "007e2b0deffc00bfc1b71d60df3cc2ab0b2fcee4ea4da94dfa1ccba6cef8a344"
+              }
+            },
+            "route": {
+              "ok": true,
+              "harness": "claude",
+              "provider": "anthropic",
+              "model": "claude-opus-5-5",
+              "effort": "xhigh",
+              "agent": "mcp-planner",
+              "source": "kb-config",
+              "role_guessed": false,
+              "index": 0,
+              "kind": "claude",
+              "agent_args": [],
+              "system_prompt": {
+                "agent": "mcp-planner"
+              },
+              "knowledge_graph": null,
+              "knowledge_graphs": [],
+              "family": "anthropic",
+              "role": "planner",
+              "route_source": "global",
+              "base_index": 0,
+              "task_effort": 0,
+              "config_sha256": "8094b068102078f40db32e33271a547ffceb0600cac365cd4f1389d687665c97"
+            },
+            "exclusive_resources": [],
+            "reserved_at": "2026-12-09T20:30:12.883607Z",
+            "pane": "t1846",
+            "identity": {
+              "agent": "mcp-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-696c91e0",
+              "kind": "proposal",
+              "outcome_id": "project",
+              "parent": "t9jw",
+              "role": "planner",
+              "run_id": "plan-upd-oc-move-known-worked-20261209-r2",
+              "task_id": null,
+              "dispatch_dir": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r2/dispatch/plan-696c91e0",
+              "hc_context": {
+                "core": {
+                  "id": "3cf8ba9589b002b467793460eaea3c23",
+                  "name": "justins-mbp-2"
+                },
+                "session": null,
+                "socket": null
+              },
+              "manifest": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r2/dispatch/plan-696c91e0/manifest.json",
+              "manifest_sha256": "007e2b0deffc00bfc1b71d60df3cc2ab0b2fcee4ea4da94dfa1ccba6cef8a344",
+              "pane": "t1846",
+              "route": {
+                "effort": "xhigh",
+                "harness": "claude",
+                "model": "claude-opus-5-5",
+                "provider": "anthropic"
+              }
+            },
+            "manifest": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r2/dispatch/plan-696c91e0/manifest.json",
+              "sha256": "007e2b0deffc00bfc1b71d60df3cc2ab0b2fcee4ea4da94dfa1ccba6cef8a344"
+            },
+            "launch_observation": {
+              "address": "t1846",
+              "argv": [
+                "/Users/justinrich/.nvm/versions/node/v24.14.0/lib/node_modules/@anthropic-ai/claude-code/bin/claude.exe",
+                "--model",
+                "claude-opus-5-5",
+                "--system-prompt-file",
+                "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r2/dispatch/plan-696c91e0/system.txt",
+                "--append-system-prompt-file",
+                "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r2/dispatch/plan-696c91e0/task.txt",
+                "--permission-mode",
+                "dontAsk",
+                "--session-id",
+                "b39cf456-54b6-4a71-9eca-36d8b6a385ef",
+                "--settings",
+                "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r2/dispatch/plan-696c91e0/c9fb5dc3c5664e9f8bfd55583739ba13-claude-settings.json",
+                "--effort",
+                "xhigh",
+                "Carry out the frozen outcome dispatch plan-696c91e0."
+              ],
+              "cols": 200,
+              "created_ms": 1796848223429,
+              "cwd": "/Users/justinrich/Projects/holocron",
+              "die_with_parent": false,
+              "exit_code": null,
+              "finished_ms": null,
+              "foreground": {
+                "argv": [
+                  "/Users/justinrich/.nvm/versions/node/v24.14.0/lib/node_modules/@anthropic-ai/claude-code/bin/claude.exe",
+                  "--model",
+                  "claude-opus-5-5",
+                  "--system-prompt-file",
+                  "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r2/dispatch/plan-696c91e0/system.txt",
+                  "--append-system-prompt-file",
+                  "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r2/dispatch/plan-696c91e0/task.txt",
+                  "--permission-mode",
+                  "dontAsk",
+                  "--session-id",
+                  "b39cf456-54b6-4a71-9eca-36d8b6a385ef",
+                  "--settings",
+                  "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r2/dispatch/plan-696c91e0/c9fb5dc3c5664e9f8bfd55583739ba13-claude-settings.json",
+                  "--effort",
+                  "xhigh",
+                  "Carry out the frozen outcome dispatch plan-696c91e0."
+                ],
+                "cwd": "/Users/justinrich/Projects/holocron",
+                "name": "claude.exe",
+                "pid": 86645
+              },
+              "identity": "ghostty",
+              "keep": false,
+              "labels": {
+                "kb_outcome_dispatch_id": "plan-696c91e0",
+                "kb_outcome_run_id": "plan-upd-oc-move-known-worked-20261209-r2",
+                "where": "holocron / 1"
+              },
+              "name": "mcp-plan-tasks",
+              "notify": false,
+              "parent": "t9jw",
+              "pid": 86645,
+              "reason": null,
+              "reported": true,
+              "rm": false,
+              "rows": 120,
+              "screen": "exact",
+              "signal": null,
+              "state": "live",
+              "status": {
+                "app": "claude-code",
+                "msg": "Listing proposal files and inbox",
+                "state": "working"
+              },
+              "status_ms": 1796848225247,
+              "template": null,
+              "title": "Frozen outcome dispatch plan-696c91e0",
+              "turn": 0
+            },
+            "effective_route": {
+              "provider": "anthropic",
+              "configured_model": "claude-opus-5-5",
+              "model": "claude-opus-5-5",
+              "requested_model": "claude-opus-5-5",
+              "effort": "xhigh",
+              "native_session_id": "b39cf456-54b6-4a71-9eca-36d8b6a385ef",
+              "resolution": {
+                "launch_request_sha256": "50794beaeb9f3051ee1397f3a7e1b2ebe6b64e1cd4a7c384016b25d4196d1a40",
+                "hc_worker_sha256": "25f13c868f7543b631b57967b235dacb2307479f583d1416dacfcc5478d239c9",
+                "session_start_sha256": "5fea4988f7015e9c5a39cb0906a95770904456617fb810cda5765f7cec9c70fc",
+                "native_receipt_sha256": "7604ec78f834f188b8ee31df3a3e954692514259d8b25442baaa268ea9d2ba24"
+              }
+            },
+            "checkout_changes": [],
+            "delivery": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r2/deliveries/plan-696c91e0/sha256-f10bce50523fa24956e435c3feca73d58b9209d843e5644dc790697a84f4dd0e/delivery.json",
+              "sha256": "bf398be4c58b566dcb2e179e82f4236a369850d6c4dc9480ea90fe1a7e70e1d8"
+            },
+            "end": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r2/lifecycle/plan-696c91e0/end.json",
+              "sha256": "8b3cc8ae254b42bb3e3a39d89337e684881d316082a01ee07d8e05d48777486e"
+            }
+          },
+          "plan-a4ad6870": {
+            "phase": "ended",
+            "dispatch": {
+              "agent": "nextjs-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-a4ad6870",
+              "kind": "proposal",
+              "outcome_id": "project",
+              "parent": "t9jw",
+              "role": "planner",
+              "run_id": "plan-upd-oc-move-known-worked-20261209-r2",
+              "task_id": null,
+              "route": {
+                "effort": "xhigh",
+                "harness": "claude",
+                "model": "claude-opus-5-5",
+                "provider": "anthropic"
+              },
+              "worktree": "/Users/justinrich/Projects/holocron",
+              "attempt_notes": [],
+              "purpose": "planning",
+              "manifest": {
+                "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r2/dispatch/plan-a4ad6870/manifest.json",
+                "sha256": "6850a004143b635b08b7dc454b74c6f65d24ef0af3a2f208b2ecbaab73be546b"
+              }
+            },
+            "route": {
+              "ok": true,
+              "harness": "claude",
+              "provider": "anthropic",
+              "model": "claude-opus-5-5",
+              "effort": "xhigh",
+              "agent": "nextjs-planner",
+              "source": "kb-config",
+              "role_guessed": false,
+              "index": 0,
+              "kind": "claude",
+              "agent_args": [],
+              "system_prompt": {
+                "agent": "nextjs-planner"
+              },
+              "knowledge_graph": "/Users/justinrich/Projects/brain/.rosetta/docs/nextjs/fact-graph.json",
+              "knowledge_graphs": [
+                "/Users/justinrich/Projects/brain/.rosetta/docs/nextjs/fact-graph.json"
+              ],
+              "family": "anthropic",
+              "role": "planner",
+              "route_source": "global",
+              "base_index": 0,
+              "task_effort": 0,
+              "config_sha256": "8094b068102078f40db32e33271a547ffceb0600cac365cd4f1389d687665c97"
+            },
+            "exclusive_resources": [],
+            "reserved_at": "2026-12-09T20:30:56.245612Z",
+            "pane": "t184d",
+            "identity": {
+              "agent": "nextjs-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-a4ad6870",
+              "kind": "proposal",
+              "outcome_id": "project",
+              "parent": "t9jw",
+              "role": "planner",
+              "run_id": "plan-upd-oc-move-known-worked-20261209-r2",
+              "task_id": null,
+              "dispatch_dir": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r2/dispatch/plan-a4ad6870",
+              "hc_context": {
+                "core": {
+                  "id": "3cf8ba9589b002b467793460eaea3c23",
+                  "name": "justins-mbp-2"
+                },
+                "session": null,
+                "socket": null
+              },
+              "manifest": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r2/dispatch/plan-a4ad6870/manifest.json",
+              "manifest_sha256": "6850a004143b635b08b7dc454b74c6f65d24ef0af3a2f208b2ecbaab73be546b",
+              "pane": "t184d",
+              "route": {
+                "effort": "xhigh",
+                "harness": "claude",
+                "model": "claude-opus-5-5",
+                "provider": "anthropic"
+              }
+            },
+            "manifest": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r2/dispatch/plan-a4ad6870/manifest.json",
+              "sha256": "6850a004143b635b08b7dc454b74c6f65d24ef0af3a2f208b2ecbaab73be546b"
+            },
+            "launch_observation": {
+              "address": "t184d",
+              "argv": [
+                "/Users/justinrich/.nvm/versions/node/v24.14.0/lib/node_modules/@anthropic-ai/claude-code/bin/claude.exe",
+                "--model",
+                "claude-opus-5-5",
+                "--system-prompt-file",
+                "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r2/dispatch/plan-a4ad6870/system.txt",
+                "--append-system-prompt-file",
+                "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r2/dispatch/plan-a4ad6870/task.txt",
+                "--permission-mode",
+                "dontAsk",
+                "--session-id",
+                "b9b490a7-3e47-4b88-a153-01b351121c9e",
+                "--settings",
+                "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r2/dispatch/plan-a4ad6870/ae52b6a6202145158c898ac96ddd618c-claude-settings.json",
+                "--effort",
+                "xhigh",
+                "Carry out the frozen outcome dispatch plan-a4ad6870."
+              ],
+              "cols": 200,
+              "created_ms": 1796848276586,
+              "cwd": "/Users/justinrich/Projects/holocron",
+              "die_with_parent": false,
+              "exit_code": null,
+              "finished_ms": null,
+              "foreground": {
+                "argv": [
+                  "/Users/justinrich/.nvm/versions/node/v24.14.0/lib/node_modules/@anthropic-ai/claude-code/bin/claude.exe",
+                  "--model",
+                  "claude-opus-5-5",
+                  "--system-prompt-file",
+                  "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r2/dispatch/plan-a4ad6870/system.txt",
+                  "--append-system-prompt-file",
+                  "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r2/dispatch/plan-a4ad6870/task.txt",
+                  "--permission-mode",
+                  "dontAsk",
+                  "--session-id",
+                  "b9b490a7-3e47-4b88-a153-01b351121c9e",
+                  "--settings",
+                  "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r2/dispatch/plan-a4ad6870/ae52b6a6202145158c898ac96ddd618c-claude-settings.json",
+                  "--effort",
+                  "xhigh",
+                  "Carry out the frozen outcome dispatch plan-a4ad6870."
+                ],
+                "cwd": "/Users/justinrich/Projects/holocron",
+                "name": "claude.exe",
+                "pid": 5056
+              },
+              "identity": "ghostty",
+              "keep": false,
+              "labels": {
+                "kb_outcome_dispatch_id": "plan-a4ad6870",
+                "kb_outcome_run_id": "plan-upd-oc-move-known-worked-20261209-r2",
+                "where": "holocron / 1"
+              },
+              "name": "nextjs-plan-tasks",
+              "notify": false,
+              "parent": "t9jw",
+              "pid": 5056,
+              "reason": null,
+              "reported": true,
+              "rm": false,
+              "rows": 120,
+              "screen": "exact",
+              "signal": null,
+              "state": "live",
+              "status": {
+                "app": "claude-code",
+                "msg": "Listing proposal files and inbox",
+                "state": "working"
+              },
+              "status_ms": 1796848280173,
+              "template": null,
+              "title": "Frozen outcome dispatch plan-a4ad6870",
+              "turn": 0
+            },
+            "effective_route": {
+              "provider": "anthropic",
+              "configured_model": "claude-opus-5-5",
+              "model": "claude-opus-5-5",
+              "requested_model": "claude-opus-5-5",
+              "effort": "xhigh",
+              "native_session_id": "b9b490a7-3e47-4b88-a153-01b351121c9e",
+              "resolution": {
+                "launch_request_sha256": "65d1feed79fe3d7b1bd7f5b99cc3e794dfebd853b47fc969f1772fba28004396",
+                "hc_worker_sha256": "52a2be1abff7c5265c781cac79a894f52a6bbdbb61ce1756ccf33eae02c97233",
+                "session_start_sha256": "b86a6a2c2b819620e04c502049374b3ab95e2a3ab23eab4f1562172fda0b4c1f",
+                "native_receipt_sha256": "c18b4095259ecbd9de0645e8118f49e6b0cf36c06b7771d5bb2de738c01e6f66"
+              }
+            },
+            "checkout_changes": [],
+            "delivery": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r2/deliveries/plan-a4ad6870/sha256-3f52335215493c5e773b0afdf1021f3ede65a032f5b948346c053e3245e6cb30/delivery.json",
+              "sha256": "ae825660654172907b2cd0b05dd8549b2194b10e796ec0b279e58057eefe7284"
+            },
+            "end": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r2/lifecycle/plan-a4ad6870/end.json",
+              "sha256": "32e335c0e4536b012fe3b3a7eda20f7fd4b02d34249ea452704c401f264e5cee"
+            }
+          }
+        },
+        "availability": null,
+        "created_at": "2026-12-09T19:39:42.630989Z",
+        "scope": [],
+        "concurrency": {
+          "limit": 8,
+          "source": "runner.max_concurrency"
+        },
+        "config_limit": 8,
+        "planning": true
+      },
+      "plan-upd-oc-move-known-worked-20261209-r5": {
+        "owner": "t9jw",
+        "jobs": {
+          "plan-11acb230": {
+            "phase": "ended",
+            "dispatch": {
+              "agent": "cloudflare-workers-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-11acb230",
+              "kind": "proposal",
+              "outcome_id": "project",
+              "parent": "t9jw",
+              "role": "planner",
+              "run_id": "plan-upd-oc-move-known-worked-20261209-r5",
+              "task_id": null,
+              "route": {
+                "effort": "xhigh",
+                "harness": "claude",
+                "model": "claude-opus-5-5",
+                "provider": "anthropic"
+              },
+              "worktree": "/Users/justinrich/Projects/holocron",
+              "attempt_notes": [],
+              "purpose": "planning",
+              "manifest": {
+                "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r5/dispatch/plan-11acb230/manifest.json",
+                "sha256": "0e269972db72780324c309e68cd0c58bbf5e1a0e476b3159f9177038d4d02b20"
+              }
+            },
+            "route": {
+              "ok": true,
+              "harness": "claude",
+              "provider": "anthropic",
+              "model": "claude-opus-5-5",
+              "effort": "xhigh",
+              "agent": "cloudflare-workers-planner",
+              "source": "kb-config",
+              "role_guessed": false,
+              "index": 0,
+              "kind": "claude",
+              "agent_args": [],
+              "system_prompt": {
+                "agent": "cloudflare-workers-planner"
+              },
+              "knowledge_graph": "/Users/justinrich/Projects/brain/.rosetta/docs/cloudflare-workers/fact-graph.json",
+              "knowledge_graphs": [
+                "/Users/justinrich/Projects/brain/.rosetta/docs/cloudflare-workers/fact-graph.json"
+              ],
+              "family": "anthropic",
+              "role": "planner",
+              "route_source": "global",
+              "base_index": 0,
+              "task_effort": 0,
+              "config_sha256": "8094b068102078f40db32e33271a547ffceb0600cac365cd4f1389d687665c97"
+            },
+            "exclusive_resources": [],
+            "reserved_at": "2026-12-09T20:39:18.113815Z",
+            "pane": "t185r",
+            "identity": {
+              "agent": "cloudflare-workers-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-11acb230",
+              "kind": "proposal",
+              "outcome_id": "project",
+              "parent": "t9jw",
+              "role": "planner",
+              "run_id": "plan-upd-oc-move-known-worked-20261209-r5",
+              "task_id": null,
+              "dispatch_dir": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r5/dispatch/plan-11acb230",
+              "hc_context": {
+                "core": {
+                  "id": "3cf8ba9589b002b467793460eaea3c23",
+                  "name": "justins-mbp-2"
+                },
+                "session": null,
+                "socket": null
+              },
+              "manifest": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r5/dispatch/plan-11acb230/manifest.json",
+              "manifest_sha256": "0e269972db72780324c309e68cd0c58bbf5e1a0e476b3159f9177038d4d02b20",
+              "pane": "t185r",
+              "route": {
+                "effort": "xhigh",
+                "harness": "claude",
+                "model": "claude-opus-5-5",
+                "provider": "anthropic"
+              }
+            },
+            "manifest": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r5/dispatch/plan-11acb230/manifest.json",
+              "sha256": "0e269972db72780324c309e68cd0c58bbf5e1a0e476b3159f9177038d4d02b20"
+            },
+            "launch_observation": {
+              "address": "t185r",
+              "argv": [
+                "/Users/justinrich/.nvm/versions/node/v24.14.0/lib/node_modules/@anthropic-ai/claude-code/bin/claude.exe",
+                "--model",
+                "claude-opus-5-5",
+                "--system-prompt-file",
+                "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r5/dispatch/plan-11acb230/system.txt",
+                "--append-system-prompt-file",
+                "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r5/dispatch/plan-11acb230/task.txt",
+                "--permission-mode",
+                "dontAsk",
+                "--session-id",
+                "f96aae6f-f1e5-4f67-834a-e6a2dfdcfad0",
+                "--settings",
+                "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r5/dispatch/plan-11acb230/bb9e8e14100745bab2453414b2e250a5-claude-settings.json",
+                "--effort",
+                "xhigh",
+                "Carry out the frozen outcome dispatch plan-11acb230."
+              ],
+              "cols": 200,
+              "created_ms": 1796848766123,
+              "cwd": "/Users/justinrich/Projects/holocron",
+              "die_with_parent": false,
+              "exit_code": null,
+              "finished_ms": null,
+              "foreground": {
+                "argv": [
+                  "/Users/justinrich/.nvm/versions/node/v24.14.0/lib/node_modules/@anthropic-ai/claude-code/bin/claude.exe",
+                  "--model",
+                  "claude-opus-5-5",
+                  "--system-prompt-file",
+                  "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r5/dispatch/plan-11acb230/system.txt",
+                  "--append-system-prompt-file",
+                  "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r5/dispatch/plan-11acb230/task.txt",
+                  "--permission-mode",
+                  "dontAsk",
+                  "--session-id",
+                  "f96aae6f-f1e5-4f67-834a-e6a2dfdcfad0",
+                  "--settings",
+                  "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r5/dispatch/plan-11acb230/bb9e8e14100745bab2453414b2e250a5-claude-settings.json",
+                  "--effort",
+                  "xhigh",
+                  "Carry out the frozen outcome dispatch plan-11acb230."
+                ],
+                "cwd": "/Users/justinrich/Projects/holocron",
+                "name": "claude.exe",
+                "pid": 27648
+              },
+              "identity": "ghostty",
+              "keep": false,
+              "labels": {
+                "kb_outcome_dispatch_id": "plan-11acb230",
+                "kb_outcome_run_id": "plan-upd-oc-move-known-worked-20261209-r5",
+                "where": "holocron / 1"
+              },
+              "name": "cloudflare-plan-tasks-3",
+              "notify": false,
+              "parent": "t9jw",
+              "pid": 27648,
+              "reason": null,
+              "reported": true,
+              "rm": false,
+              "rows": 120,
+              "screen": "exact",
+              "signal": null,
+              "state": "live",
+              "status": {
+                "app": "claude-code",
+                "msg": "Reading the two round-4 correction files",
+                "state": "working"
+              },
+              "status_ms": 1796848768012,
+              "template": null,
+              "title": "Frozen outcome dispatch plan-11acb230",
+              "turn": 0
+            },
+            "effective_route": {
+              "provider": "anthropic",
+              "configured_model": "claude-opus-5-5",
+              "model": "claude-opus-5-5",
+              "requested_model": "claude-opus-5-5",
+              "effort": "xhigh",
+              "native_session_id": "f96aae6f-f1e5-4f67-834a-e6a2dfdcfad0",
+              "resolution": {
+                "launch_request_sha256": "2c2ab68205678b62a54005197fec94b0b955d9480c8b8663b1dac2228662b289",
+                "hc_worker_sha256": "965ef5ca0b995893ed1461394257d86ffa6475522391fc0356c1415440b86076",
+                "session_start_sha256": "a84ecaf280b7bdcb894e4f235c5d7f58d0759f12e47a40f35e4b80be0b31d8db",
+                "native_receipt_sha256": "a757f6ee75f8ffffd432078fc5cc6c1feae3e1614408624972d4bc4619a804bf"
+              }
+            },
+            "checkout_changes": [],
+            "delivery": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r5/deliveries/plan-11acb230/sha256-6d0ff346a547767a55f520440d388d2404919337f3df9d65173204206f3b5394/delivery.json",
+              "sha256": "d841e6aa3439c0796fca9271c6c696c3911be262448c14e71082990084184c92"
+            },
+            "end": {
+              "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/plan-upd-oc-move-known-worked-20261209-r5/lifecycle/plan-11acb230/end.json",
+              "sha256": "7eb70a2df1dcd9bf470b2fab533ac2f04147d4221f8c223c7d28a9a04eec04e2"
+            }
+          }
+        },
+        "availability": null,
+        "created_at": "2026-12-09T20:39:02.694767Z",
         "scope": [],
         "concurrency": {
           "limit": 8,
