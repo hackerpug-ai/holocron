@@ -7,9 +7,7 @@
     "AGENT_CONTENT_MCP_TOKEN",
     "CONTEXT7_API_KEY",
     "JINA_API_KEY",
-    "EXA_API_KEY",
-    "MCP_KAMINO_TOKEN",
-    "MCP_KAMINO_REGISTRATION_ID"
+    "EXA_API_KEY"
   ],
   "profilePackages": ["nodejs_22", "pnpm", "bun", "doppler", "gh"],
   "setup": [
@@ -134,19 +132,6 @@
       "authHeader": "Authorization",
       "authPrefix": "Bearer ",
       "secretName": "EXA_API_KEY"
-    },
-    {
-      "name": "kamino",
-      "url": "https://kamino-service.justin-d51.workers.dev/mcp",
-      "authHeader": "Authorization",
-      "authPrefix": "Bearer ",
-      "secretName": "MCP_KAMINO_TOKEN",
-      "extraHeaders": [
-        {
-          "header": "X-Kamino-Registration-Id",
-          "envName": "MCP_KAMINO_REGISTRATION_ID"
-        }
-      ]
     }
   ]
 }
