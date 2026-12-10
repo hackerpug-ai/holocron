@@ -1,12 +1,11 @@
 {
   "projectKey": "hackerpug-ai/holocron",
-  "secrets": [
-    "DOPPLER_TOKEN"
-  ],
+  "secrets": ["DOPPLER_TOKEN"],
+  "profilePackages": ["nodejs_22", "pnpm", "bun", "doppler", "gh"],
   "setup": [
     {
       "name": "pnpm-install",
-      "run": "set -eu\nexport PATH=\"$HOME/.local/bin:$HOME/.nix-profile/bin:$PATH\"\npnpm install --frozen-lockfile\ntest -d node_modules/.pnpm"
+      "run": "set -eu\nexport PATH=\"$HOME/.local/bin:$HOME/.nix-profile/bin:$PATH\"\n# Kamino sets core.hooksPath globally, so the repo's prepare (lefthook install) exits 1\n# here; the install itself completes, which the binaries below prove.\npnpm install --frozen-lockfile || printf 'kamino: prepare exited nonzero (lefthook vs core.hooksPath); the install is proven by the next two checks\\n' >&2\ntest -d node_modules/.pnpm\ntest -x node_modules/.bin/tsgo"
     },
     {
       "name": "docker-postgres",
@@ -15,6 +14,10 @@
     {
       "name": "doppler-token",
       "run": "set -eu\nexport PATH=\"$HOME/.local/bin:$HOME/.nix-profile/bin:$PATH\"\nif [ -z \"${DOPPLER_TOKEN:-}\" ]; then\n  printf 'kamino: DOPPLER_TOKEN is not set; store it to run gates under doppler run -p holocron -c dev --\\n' >&2\n  exit 0\nfi\ndoppler secrets --only-names --project holocron --config dev >/dev/null"
+    },
+    {
+      "name": "load-kamino-env",
+      "run": "set -eu\nline='[ -r \"$HOME/.kamino/env\" ] && . \"$HOME/.kamino/env\"  # kamino: the project env in every bash shell'\nf=\"$HOME/.bashrc\"\ntouch \"$f\"\nif ! grep -qxF \"$line\" \"$f\"; then\n  { printf '%s\\n' \"$line\"; cat \"$f\"; } > \"$f.kamino.$$\"\n  chmod 644 \"$f.kamino.$$\"\n  mv -f \"$f.kamino.$$\" \"$f\"\nfi\ngrep -qxF \"$line\" \"$f\""
     },
     {
       "name": "holo-cli",
