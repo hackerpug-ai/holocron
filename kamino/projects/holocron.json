@@ -1,11 +1,57 @@
 {
   "projectKey": "hackerpug-ai/holocron",
-  "secrets": ["DOPPLER_TOKEN"],
+  "secrets": [
+    "DOPPLER_TOKEN",
+    "OPENROUTER_API_KEY",
+    "KANBAN_MCP_TOKEN",
+    "AGENT_CONTENT_MCP_TOKEN",
+    "CONTEXT7_API_KEY",
+    "JINA_API_KEY",
+    "EXA_API_KEY",
+    "MCP_KAMINO_TOKEN",
+    "MCP_KAMINO_REGISTRATION_ID"
+  ],
   "profilePackages": ["nodejs_22", "pnpm", "bun", "doppler", "gh"],
   "setup": [
     {
       "name": "pnpm-install",
       "run": "set -eu\nexport PATH=\"$HOME/.local/bin:$HOME/.nix-profile/bin:$PATH\"\n# Kamino sets core.hooksPath globally, so the repo's prepare (lefthook install) exits 1\n# here; the install itself completes, which the binaries below prove.\npnpm install --frozen-lockfile || printf 'kamino: prepare exited nonzero (lefthook vs core.hooksPath); the install is proven by the next two checks\\n' >&2\ntest -d node_modules/.pnpm\ntest -x node_modules/.bin/tsgo"
+    },
+    {
+      "name": "install-codex",
+      "run": "set -eu\nexport PATH=\"$HOME/.local/bin:$HOME/.nix-profile/bin:$PATH:/nix/var/nix/profiles/default/bin\"\nshare=\"$HOME/.local/share/kamino\"\nlauncher=\"$HOME/.local/bin/codex\"\nwant=\"$(printf '#!/bin/sh\\nexec \"%s\" \"%s\" \"$@\"' \"$share/node/bin/node\" \"$share/npm/bin/codex\")\"\nmanaged=0\nif [ -f \"$launcher\" ] && [ ! -L \"$launcher\" ] && [ -x \"$share/node/bin/node\" ] && [ \"$(cat \"$launcher\")\" = \"$want\" ]; then managed=1; fi\nif [ \"$managed\" -ne 1 ] || ! \"$launcher\" -V >/dev/null 2>&1; then\n  mkdir -p \"$HOME/.local/bin\" \"$share\"\n  devenv shell -- env NPM_CONFIG_PREFIX=\"$share/npm\" npm install -g @openai/codex\n  node=\"$(devenv shell -- node -p process.execPath)\"\n  node=\"${node##*$'\\n'}\"\n  nix-store --add-root \"$share/node\" --realise \"${node%/bin/node}\" >/dev/null\n  printf '%s\\n' \"$want\" > \"$launcher.$$\"\n  chmod 755 \"$launcher.$$\"\n  mv -f \"$launcher.$$\" \"$launcher\"\nfi\n\"$launcher\" -V >/dev/null"
+    },
+    {
+      "name": "install-pi",
+      "run": "set -eu\nexport PATH=\"$HOME/.local/bin:$HOME/.nix-profile/bin:$PATH:/nix/var/nix/profiles/default/bin\"\nshare=\"$HOME/.local/share/kamino\"\nlauncher=\"$HOME/.local/bin/pi\"\nwant=\"$(printf '#!/bin/sh\\nexec \"%s\" \"%s\" \"$@\"' \"$share/node/bin/node\" \"$share/npm/bin/pi\")\"\nmanaged=0\nif [ -f \"$launcher\" ] && [ ! -L \"$launcher\" ] && [ -x \"$share/node/bin/node\" ] && [ \"$(cat \"$launcher\")\" = \"$want\" ]; then managed=1; fi\nif [ \"$managed\" -ne 1 ] || ! \"$launcher\" -v >/dev/null 2>&1; then\n  mkdir -p \"$HOME/.local/bin\" \"$share\"\n  devenv shell -- env NPM_CONFIG_PREFIX=\"$share/npm\" npm install -g --ignore-scripts @earendil-works/pi-coding-agent\n  node=\"$(devenv shell -- node -p process.execPath)\"\n  node=\"${node##*$'\\n'}\"\n  nix-store --add-root \"$share/node\" --realise \"${node%/bin/node}\" >/dev/null\n  printf '%s\\n' \"$want\" > \"$launcher.$$\"\n  chmod 755 \"$launcher.$$\"\n  mv -f \"$launcher.$$\" \"$launcher\"\nfi\n\"$launcher\" -v >/dev/null"
+    },
+    {
+      "name": "install-pi-packages",
+      "run": "set -eu\nexport PATH=\"$HOME/.local/bin:$HOME/.nix-profile/bin:$PATH:/nix/var/nix/profiles/default/bin\"\ndevenv shell -- bash -ec 'for pkg in @tintinweb/pi-tasks taskplane @pi-archimedes/core pi-xai-oauth @tintinweb/pi-subagents pi-mcp-adapter pi-plan pi-workflow-engine pi-subagents @estebanforge/pi-glm-tweaks pi-goal-x @dietrichgebert/ponytail @machine-made/pi-effort pi-mcp-extension @juicesharp/rpiv-ask-user-question; do pi install \"npm:$pkg\"; done'\n[ \"$(pi list 2>/dev/null | grep -c 'npm:')\" -ge 15 ]"
+    },
+    {
+      "name": "install-opencode",
+      "run": "set -eu\nexport PATH=\"$HOME/.local/bin:$HOME/.opencode/bin:$HOME/.nix-profile/bin:$PATH:/nix/var/nix/profiles/default/bin\"\nif ! command -v opencode >/dev/null 2>&1; then\n  mkdir -p \"$HOME/.local/bin\"\n  curl --proto \"=https\" --tlsv1.2 -fsSL https://opencode.ai/install | bash\n  if [ -x \"$HOME/.opencode/bin/opencode\" ] && [ ! -e \"$HOME/.local/bin/opencode\" ]; then\n    ln -sfn \"$HOME/.opencode/bin/opencode\" \"$HOME/.local/bin/opencode\"\n  fi\nfi\ncommand -v opencode >/dev/null 2>&1"
+    },
+    {
+      "name": "install-claude",
+      "run": "set -eu\nexport PATH=\"$HOME/.local/bin:$HOME/.nix-profile/bin:$PATH:/nix/var/nix/profiles/default/bin\"\nif ! command -v claude >/dev/null 2>&1; then\n  curl --proto \"=https\" --tlsv1.2 -fsSL https://claude.ai/install.sh | bash\nfi\nclaude_paths=\"$(type -aP claude 2>/dev/null | sort -u)\"\nclaude_count=\"$(printf '%s\\n' \"$claude_paths\" | awk 'NF { c++ } END { print c + 0 }')\"\nif [ \"$claude_count\" -ne 1 ]; then\n  printf 'kamino: expected a single claude binary on PATH, found %s:\\n%s\\n' \"$claude_count\" \"$claude_paths\" >&2\n  exit 1\nfi"
+    },
+    {
+      "name": "install-claude-plugins",
+      "run": "set -eu\nexport PATH=\"$HOME/.local/bin:$HOME/.nix-profile/bin:$PATH:/nix/var/nix/profiles/default/bin\"\nfor repo in anthropics/claude-plugins-official honeycombio/agent-skill paper-design/agent-plugins hackerpug-ai/pixel-perfect DietrichGebert/ponytail snarktank/ralph warpdotdev/claude-code-warp; do\n  claude plugin marketplace add \"$repo\"\ndone\nfor plugin in context7@claude-plugins-official feature-dev@claude-plugins-official figma@claude-plugins-official frontend-design@claude-plugins-official github@claude-plugins-official gopls-lsp@claude-plugins-official honeycomb@honeycomb-plugins linear@claude-plugins-official paper-desktop@paper pixel-perfect@pixel-perfect playground@claude-plugins-official plugin-dev@claude-plugins-official ponytail@ponytail ralph-loop@claude-plugins-official ralph-skills@ralph-marketplace sentry@anthropic-plugin-directory superpowers@claude-plugins-official swift-lsp@claude-plugins-official vercel@claude-plugins-official warp@claude-code-warp; do\n  claude plugin install \"$plugin\"\ndone\ngrep -q '\"ponytail@ponytail\"' \"$HOME/.claude/plugins/installed_plugins.json\""
+    },
+    {
+      "name": "install-agy",
+      "run": "set -eu\nexport PATH=\"$HOME/.local/bin:$HOME/.nix-profile/bin:$PATH:/nix/var/nix/profiles/default/bin\"\nif ! command -v agy >/dev/null 2>&1; then\n  curl --proto \"=https\" --tlsv1.2 -fsSL https://antigravity.google/cli/install.sh | bash\nfi\ncommand -v agy >/dev/null 2>&1"
+    },
+    {
+      "name": "install-wrangler",
+      "run": "set -eu\nexport PATH=\"$HOME/.local/bin:$HOME/.nix-profile/bin:$PATH:/nix/var/nix/profiles/default/bin\"\nshare=\"$HOME/.local/share/kamino\"\nlauncher=\"$HOME/.local/bin/wrangler\"\nwant=\"$(printf '#!/bin/sh\\nexec \"%s\" \"%s\" \"$@\"' \"$share/node/bin/node\" \"$share/npm/bin/wrangler\")\"\nmanaged=0\nif [ -f \"$launcher\" ] && [ ! -L \"$launcher\" ] && [ -x \"$share/node/bin/node\" ] && [ \"$(cat \"$launcher\")\" = \"$want\" ]; then managed=1; fi\nif [ \"$managed\" -ne 1 ] || ! \"$launcher\" -v >/dev/null 2>&1; then\n  mkdir -p \"$HOME/.local/bin\" \"$share\"\n  devenv shell -- env NPM_CONFIG_PREFIX=\"$share/npm\" npm install -g wrangler\n  node=\"$(devenv shell -- node -p process.execPath)\"\n  node=\"${node##*$'\\n'}\"\n  nix-store --add-root \"$share/node\" --realise \"${node%/bin/node}\" >/dev/null\n  printf '%s\\n' \"$want\" > \"$launcher.$$\"\n  chmod 755 \"$launcher.$$\"\n  mv -f \"$launcher.$$\" \"$launcher\"\nfi\n\"$launcher\" -v >/dev/null"
+    },
+    {
+      "name": "install-rtk",
+      "run": "set -eu\nexport PATH=\"$HOME/.local/bin:$HOME/.nix-profile/bin:$PATH:/nix/var/nix/profiles/default/bin\"\nif ! command -v rtk >/dev/null 2>&1; then\n  curl --proto \"=https\" --tlsv1.2 -fsSL https://raw.githubusercontent.com/rtk-ai/rtk/refs/heads/master/install.sh | sh\nfi\ncommand -v rtk >/dev/null 2>&1"
     },
     {
       "name": "docker-postgres",
@@ -17,7 +63,11 @@
     },
     {
       "name": "load-kamino-env",
-      "run": "set -eu\nline='[ -r \"$HOME/.kamino/env\" ] && . \"$HOME/.kamino/env\"  # kamino: the project env in every bash shell'\nf=\"$HOME/.bashrc\"\ntouch \"$f\"\nif ! grep -qxF \"$line\" \"$f\"; then\n  { printf '%s\\n' \"$line\"; cat \"$f\"; } > \"$f.kamino.$$\"\n  chmod 644 \"$f.kamino.$$\"\n  mv -f \"$f.kamino.$$\" \"$f\"\nfi\ngrep -qxF \"$line\" \"$f\""
+      "run": "set -eu\nline='[ -r \"$HOME/.kamino/env\" ] && . \"$HOME/.kamino/env\" && unset GITHUB_SSH_KEY KAMINO_BOOTSTRAP_ROOT KAMINO_BRAIN_TOKEN KAMINO_GITHUB_ENROLL  # kamino: the project env in every bash shell'\nf=\"$HOME/.bashrc\"\ntouch \"$f\"\nif ! grep -qxF \"$line\" \"$f\"; then\n  { printf '%s\\n' \"$line\"; cat \"$f\"; } > \"$f.kamino.$$\"\n  chmod 644 \"$f.kamino.$$\"\n  mv -f \"$f.kamino.$$\" \"$f\"\nfi\ngrep -qxF \"$line\" \"$f\""
+    },
+    {
+      "name": "git-defaults",
+      "run": "set -eu\nexport PATH=\"$HOME/.local/bin:$HOME/.nix-profile/bin:$PATH:/nix/var/nix/profiles/default/bin\"\nfor kv in push.autoSetupRemote=true init.defaultBranch=main; do\n  key=\"${kv%%=*}\"\n  want=\"${kv#*=}\"\n  old=\"$(git config --global --get \"$key\" || true)\"\n  if [ \"$old\" != \"$want\" ]; then\n    if [ -n \"$old\" ]; then\n      printf 'kamino: git config --global %s was %s; setting it to %s\\n' \"$key\" \"$old\" \"$want\" >&2\n    fi\n    git config --global \"$key\" \"$want\"\n  fi\n  [ \"$(git config --global --get \"$key\")\" = \"$want\" ]\ndone"
     },
     {
       "name": "holo-cli",
@@ -40,6 +90,63 @@
     {
       "name": "check-deps",
       "run": "test -x node_modules/.bin/tsgo && test -f packages/platform/src/cli/holo.ts"
+    }
+  ],
+  "agents": {
+    "model": {
+      "pi": "openrouter/deepseek/deepseek-v4.1-flash-1017",
+      "opencode": "openrouter/deepseek/deepseek-v4.1-flash-1017"
+    }
+  },
+  "mcp": [
+    {
+      "name": "kanban",
+      "url": "https://kanban.justin-d51.workers.dev/mcp",
+      "authHeader": "Authorization",
+      "authPrefix": "Bearer ",
+      "secretName": "KANBAN_MCP_TOKEN"
+    },
+    {
+      "name": "agent-content",
+      "url": "https://agent-content-mcp.justin-d51.workers.dev/mcp",
+      "authHeader": "Authorization",
+      "authPrefix": "Bearer ",
+      "secretName": "AGENT_CONTENT_MCP_TOKEN",
+      "userAgent": "kamino-mcp/2.0"
+    },
+    {
+      "name": "context7",
+      "url": "https://mcp.context7.com/mcp",
+      "authHeader": "CONTEXT7_API_KEY",
+      "authPrefix": "",
+      "secretName": "CONTEXT7_API_KEY"
+    },
+    {
+      "name": "jina",
+      "url": "https://mcp.jina.ai/v1",
+      "authHeader": "Authorization",
+      "authPrefix": "Bearer ",
+      "secretName": "JINA_API_KEY"
+    },
+    {
+      "name": "exa",
+      "url": "https://mcp.exa.ai/mcp?tools=web_search_exa,web_fetch_exa,web_search_advanced_exa",
+      "authHeader": "Authorization",
+      "authPrefix": "Bearer ",
+      "secretName": "EXA_API_KEY"
+    },
+    {
+      "name": "kamino",
+      "url": "https://kamino-service.justin-d51.workers.dev/mcp",
+      "authHeader": "Authorization",
+      "authPrefix": "Bearer ",
+      "secretName": "MCP_KAMINO_TOKEN",
+      "extraHeaders": [
+        {
+          "header": "X-Kamino-Registration-Id",
+          "envName": "MCP_KAMINO_REGISTRATION_ID"
+        }
+      ]
     }
   ]
 }
