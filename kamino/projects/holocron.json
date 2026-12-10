@@ -1,5 +1,6 @@
 {
   "projectKey": "hackerpug-ai/holocron",
+  "profilePackages": ["nodejs_22", "pnpm", "bun", "doppler", "gh"],
   "secrets": [
     "DOPPLER_TOKEN",
     "OPENROUTER_API_KEY",
@@ -9,7 +10,6 @@
     "JINA_API_KEY",
     "EXA_API_KEY"
   ],
-  "profilePackages": ["nodejs_22", "pnpm", "bun", "doppler", "gh"],
   "setup": [
     {
       "name": "pnpm-install",
@@ -90,6 +90,9 @@
       "run": "test -x node_modules/.bin/tsgo && test -f packages/platform/src/cli/holo.ts"
     }
   ],
+  "workspace": {
+    "credentials": ["codex", "antigravity"]
+  },
   "agents": {
     "model": {
       "pi": "openrouter/deepseek/deepseek-v4.1-flash-1017",
