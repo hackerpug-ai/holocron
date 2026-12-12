@@ -1,0 +1,91 @@
+name: release-monitor
+
+on:
+  repository_dispatch:
+    types: [release-monitor]
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: the full 40-character commit to deploy; it must be the commit kb/verified-monitor points at
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-monitor-promotion-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      sha: ${{ steps.gate.outputs.sha }}
+    steps:
+      # The GitHub API answers every question here, so no checkout runs and no credential but the
+      # job's read-only token is in reach. A compare status of `identical` or `ahead` means the base
+      # is the head or an ancestor of it.
+      - name: Refuse a commit that is not the verified one
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          # Only this env reads the event payload; the script sees one validated variable.
+          SHA: ${{ inputs.sha || github.event.client_payload.sha }}
+        run: |
+          set -euo pipefail
+          if [[ ! "${SHA}" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::release-monitor: sha must be a full 40-character lowercase commit id; pass the commit kb/verified-monitor points at"
+            exit 1
+          fi
+          if ! verified="$(gh api "repos/${REPO}/git/ref/tags/kb/verified-monitor" --jq 'select(.object.type == "commit") | .object.sha')" || [[ -z "${verified}" ]]; then
+            echo "::error::release-monitor: tag kb/verified-monitor is missing or not a lightweight tag; verify a commit of main with release.py first"
+            exit 1
+          fi
+          if [[ "${SHA}" != "${verified}" ]]; then
+            echo "::error::release-monitor: ${SHA} is not the verified commit (kb/verified-monitor is ${verified}); dispatch with sha=${verified} or verify ${SHA} first"
+            exit 1
+          fi
+          # Compared with this run's own commit, never the name `main`: a tag named main would shadow it.
+          status="$(gh api "repos/${REPO}/compare/${SHA}...${GITHUB_SHA}" --jq .status)"
+          if [[ "${status}" != "identical" && "${status}" != "ahead" ]]; then
+            echo "::error::release-monitor: ${SHA} is not on this run's commit ${GITHUB_SHA} (compare says ${status}); verify a commit of main and dispatch from main"
+            exit 1
+          fi
+          # (e) The workflow and the module run from the run's commit with the production token, so each
+          # must be byte-identical (same blob) at the verified commit. Any API error or empty answer refuses.
+          for f in .github/workflows/release-monitor.yml .github/workflows/cloudflare-deploy.yml; do
+            at_verified="$(gh api "repos/${REPO}/contents/${f}?ref=${SHA}" --jq .sha || true)"
+            at_run="$(gh api "repos/${REPO}/contents/${f}?ref=${GITHUB_SHA}" --jq .sha || true)"
+            if [[ -z "${at_verified}" || "${at_verified}" != "${at_run}" ]]; then
+              echo "::error::release-monitor: the release workflow changed after the verified commit (${f} differs or could not be read); verify a newer commit"
+              exit 1
+            fi
+          done
+          if ! deployed="$(gh api "repos/${REPO}/git/ref/tags/kb/deployed-monitor" --jq 'select(.object.type == "commit") | .object.sha')" || [[ -z "${deployed}" ]]; then
+            echo "::error::release-monitor: tag kb/deployed-monitor is missing; create it by hand at the commit that is live, then dispatch again"
+            exit 1
+          fi
+          status="$(gh api "repos/${REPO}/compare/${deployed}...${SHA}" --jq .status)"
+          if [[ "${status}" != "identical" && "${status}" != "ahead" ]]; then
+            echo "::error::release-monitor: ${SHA} is behind or diverged from the deployed commit ${deployed} (compare says ${status}); verify a commit that descends from it"
+            exit 1
+          fi
+          echo "sha=${SHA}" >> "${GITHUB_OUTPUT}"
+          echo "release-monitor: ${SHA} is verified, on main, and descends from the deployed ${deployed}"
+
+
+  deploy:
+    needs: gate
+    if: github.run_attempt == 1
+    uses: ./.github/workflows/cloudflare-deploy.yml
+    with:
+      ref: ${{ needs.gate.outputs.sha || 'gate-refused' }}
+      environment: monitor-production
+      working_directory: packages/monitor
+      command: |
+        pnpm run deploy

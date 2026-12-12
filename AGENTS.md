@@ -484,11 +484,15 @@ is only a record.
 
 ### Monitor Worker — deployed and read on its own
 
-The monitor is a separate Worker from the archive (see `packages/monitor/wrangler.jsonc`): its own
-database, its own crons, so no archive deploy can stop the watch and no monitor deploy can stop the
-door. Deploy and read it from the package: `pnpm -C packages/monitor run deploy` applies the D1
-migration and then `wrangler deploy` (the Worker has no HTTP surface — `workers_dev` is off and it
-declares no routes — so its cron triggers are the only way in). `pnpm -C packages/monitor run
+The monitor is a separate Worker from the archive, with its own database and crons. Sprint
+implementation ends at landing. Run `/kb-run-product-verification --service monitor` to judge one
+commit of `main`. After verification and operator approval, the session dispatches
+`release-monitor` with that exact commit. Use a fresh dispatch for a retry.
+
+Set up the main-only GitHub environment `monitor-production` with `CLOUDFLARE_API_TOKEN` scoped
+to the monitor Worker and its D1 database. The release calls `pnpm -C packages/monitor run deploy`
+from the verified checkout. That command applies the D1 migration and deploys the Worker. The
+monitor has no public route; the cron triggers keep it running. `pnpm -C packages/monitor run
 status` reads the deployed monitor and prints `pages <class>`, `door <class>`, `last probe <N>s
 ago`, a `heartbeat <UTC time> (<H> h ago)` line (or `heartbeat none yet (first at 15:00 UTC)`), and
 one verdict: `monitor alive` (exit 0), `monitor SILENT` with the last heartbeat it managed (exit 1),

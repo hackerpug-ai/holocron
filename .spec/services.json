@@ -32,6 +32,22 @@
       },
       "workflow": ".github/workflows/release-web.yml",
       "cap": 3
+    },
+    {
+      "name": "monitor",
+      "paths": [
+        "packages/monitor/**",
+        ".github/workflows/release-monitor.yml",
+        ".github/workflows/cloudflare-deploy.yml",
+        "pnpm-lock.yaml",
+        "!packages/monitor/.spec/**"
+      ],
+      "check": {
+        "cwd": "packages/monitor",
+        "run": "pnpm run test:workerd"
+      },
+      "workflow": ".github/workflows/release-monitor.yml",
+      "cap": 3
     }
   ]
 }
