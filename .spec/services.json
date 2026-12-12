@@ -16,6 +16,22 @@
       },
       "workflow": ".github/workflows/release-archive.yml",
       "cap": 3
+    },
+    {
+      "name": "web",
+      "paths": [
+        "packages/web/**",
+        ".github/workflows/release-web.yml",
+        ".github/workflows/cloudflare-deploy.yml",
+        "pnpm-lock.yaml",
+        "!packages/web/.spec/**"
+      ],
+      "check": {
+        "cwd": "packages/web",
+        "run": "pnpm run build:worker"
+      },
+      "workflow": ".github/workflows/release-web.yml",
+      "cap": 3
     }
   ]
 }

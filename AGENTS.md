@@ -462,14 +462,14 @@ tag after the gated release succeeds.
 
 ### Web Worker changes — holocrón-web
 
-Any change to the web Worker (`packages/web/**`, its `wrangler.jsonc`, or the public reader at
-`docs.holocrnlib.com`) is **NOT done until the promoted version serves the canary page**. It deploys
-as `holocron-web`, and `packages/web/wrangler.jsonc` claims `docs.holocrnlib.com` as a custom domain
-with `workers_dev` off. One command is the whole deploy:
+The web Worker releases through `release-web`. Sprint implementation ends at landing.
+Run `/kb-run-product-verification --service web` to judge one commit of `main`. After
+verification and operator approval, the session dispatches that exact commit. Use a fresh dispatch
+for a retry.
 
-```bash
-pnpm -C packages/web run deploy
-```
+Set up the main-only GitHub environment `web-production` with `CLOUDFLARE_API_TOKEN` scoped to
+`holocron-web` and the `CANARY_TOKEN` for `docs.holocrnlib.com`. The release calls
+`pnpm -C packages/web run deploy` from the verified checkout.
 
 That command builds, uploads a version that takes no reader traffic, enters it at 0%, judges it by
 reading the canary page through a version override, and only then moves readers to it. It fails closed
@@ -479,8 +479,8 @@ version. The printed record — which lines mean `refused`, which mean `promoted
 command — is documented at the top of `packages/web/scripts/promote-web-version.mjs`; read it instead
 of inferring the outcome from the exit code alone.
 
-A GitHub Release does not deploy the web Worker: no workflow under `.github/workflows/` triggers on a
-release, and none of them deploys this Worker.
+The web release workflow starts from `repository_dispatch` or `workflow_dispatch`; a GitHub Release
+is only a record.
 
 ### Monitor Worker — deployed and read on its own
 
