@@ -1,0 +1,21 @@
+{
+  "schema": "kb-services/v1",
+  "services": [
+    {
+      "name": "archive",
+      "paths": [
+        "packages/archive/**",
+        ".github/workflows/release-archive.yml",
+        ".github/workflows/cloudflare-deploy.yml",
+        "pnpm-lock.yaml",
+        "!packages/archive/.spec/**"
+      ],
+      "check": {
+        "cwd": "packages/archive",
+        "run": "pnpm run check:forward-only && pnpm exec vitest run -c vitest.workers.config.ts"
+      },
+      "workflow": ".github/workflows/release-archive.yml",
+      "cap": 3
+    }
+  ]
+}

@@ -27,6 +27,9 @@ jobs:
           bash <(curl -sSf https://raw.githubusercontent.com/rhysd/actionlint/v1.7.7/scripts/download-actionlint.bash) 1.7.7
           ./actionlint -color
 
+      - name: Check release gate parity
+        run: python3 scripts/check-kb-release-gates.py
+
   boundaries:
     name: architecture boundaries
     runs-on: ubuntu-latest
