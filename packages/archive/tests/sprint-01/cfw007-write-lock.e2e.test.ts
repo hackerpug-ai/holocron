@@ -223,15 +223,21 @@ function stripJsoncComments(text: string): string {
   return out.replace(/,\s*([}\]])/g, '$1');
 }
 
-/** The one argument object each write row needs to reach admission at all. */
+const FIXTURE_ID = '00000000-0000-4000-8000-000000000000';
+
+/** Valid request arguments let the MCP SDK reach the door's admission check. */
 const WRITE_ARGS: Readonly<Record<string, Record<string, unknown>>> = {
   store_document: { title: LOCKED_TITLE, content: LOCKED_CONTENT },
-  share_document: { documentId: '00000000-0000-4000-8000-000000000000' },
-  unshare_document: { documentId: '00000000-0000-4000-8000-000000000000' },
+  update_document: { documentId: FIXTURE_ID, title: LOCKED_TITLE },
+  share_document: { documentId: FIXTURE_ID },
+  unshare_document: { documentId: FIXTURE_ID },
+  deep_research: { topic: 'Read-only test' },
+  quick_research: { topic: 'Read-only test' },
+  deep_research_control: { sessionId: FIXTURE_ID, action: 'cancel' },
   research_deliver: {
     deliveryId: 'cfw007-delivery',
     localRunId: 'cfw007-run',
-    document: {},
+    document: { title: LOCKED_TITLE, content: LOCKED_CONTENT },
     sources: [],
     figures: [],
   },
@@ -244,11 +250,9 @@ describe('CFW-007 write lock', () => {
     expect(await documentsCount()).toBe(0);
     await seedClient(WRITE_A, ['archive:read', 'archive:write'], WRITE_A_SECRET);
     await seedClient(READ_B, ['archive:read'], READ_B_SECRET);
-    await seedClient(
-      FULL_A,
-      ['archive:read', 'archive:write', 'share:manage', 'research:operate'],
-      FULL_A_SECRET
-    );
+    const lockedRows = catalog.filter((row) => row.annotations.readOnlyHint === false);
+    const writeScopes = [...new Set(lockedRows.map((row) => row.scope))];
+    await seedClient(FULL_A, writeScopes, FULL_A_SECRET);
 
     const readOnly = envWithMode(READ_ONLY);
 
@@ -293,9 +297,7 @@ describe('CFW-007 write lock', () => {
     expect(afterSave).toBe(1);
 
     // TC-4 — every catalog row marked readOnlyHint:false answers the pause when
-    // a fully scoped key calls it. The list comes from the catalog itself, so a
-    // write row added later is locked without another edit.
-    const lockedRows = catalog.filter((row) => row.annotations.readOnlyHint === false);
+    // a fully scoped key calls it. A new write tool needs an explicit fixture.
     const lockedNames = lockedRows.map((row) => row.name).sort();
     console.log(`CFW-007-WRITE-LOCK locked rows: ${lockedNames.join(', ')}`);
     expect(lockedNames).toContain('store_document');
@@ -303,7 +305,8 @@ describe('CFW-007 write lock', () => {
     expect(lockedNames).toContain('unshare_document');
     expect(lockedNames).toContain('research_deliver');
     for (const row of lockedRows) {
-      const args = WRITE_ARGS[row.name] ?? {};
+      const args = WRITE_ARGS[row.name];
+      if (!args) throw new Error(`Missing read-only test arguments for ${row.name}`);
       const answer = await callTool(readOnly, FULL_A_SECRET, row.name, args);
       const envelope = refusalOf(answer);
       console.log(`CFW-007-WRITE-LOCK ${row.name}: ${JSON.stringify(envelope)}`);

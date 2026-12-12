@@ -17,8 +17,10 @@
  *     pnpm exec vitest run --project integration packages/platform/tests/integration/sprint06-share-url-lockstep.test.ts
  */
 import { describe, expect, it } from 'vitest';
-import { isOriginShareToken as readerIsOriginShareToken } from '../../../docs-reader/src/reader.ts';
-import { isOriginShareToken as webIsOriginShareToken } from '../../../web/lib/share-token.ts';
+import {
+  readerIsOriginShareToken,
+  webIsOriginShareToken,
+} from '../../../../tests/integration/share-token-grammars';
 import { createHonoApp } from '../../src/http/hono-app';
 import {
   buildPublicShareUrl,
