@@ -2,7 +2,7 @@
   "schema": "kb-outcome-state/v1",
   "project": "holocron",
   "home_branch": "main",
-  "revision": 3069,
+  "revision": 3070,
   "outcomes": [
     {
       "id": "oc-key-opens-door",
@@ -40719,8 +40719,8 @@
             "`pnpm -C packages/platform run typecheck:all` (the only typecheck that compiles these tests) has 602 errors on main, 6 of them in these two files, so it is a review check on those lines rather than a pass/fail runtime command. `pnpm typecheck` excludes packages/platform; it and the platform src typecheck both pass on main.",
             "covers stays UC-MIGR-01/AC-4 as assigned, though load-reembed.test.ts also serves UC-MIGR-01/AC-5's flow."
           ],
-          "status": "in_review",
-          "merge_sha": null,
+          "status": "landed",
+          "merge_sha": "721237ed48373279c7f5ba2a3b12ea1bc21456f4",
           "execution": {
             "ladder": {
               "round": 0,
@@ -41097,7 +41097,11 @@
               }
             ]
           },
-          "pane": "t10db"
+          "x-sprint": {
+            "sprint": "oc-move-known-worked",
+            "dir": ".spec/tasks/oc-move-known-worked",
+            "file": ".spec/tasks/oc-move-known-worked/TASK-FIX-RH-05.md"
+          }
         }
       },
       "proof": {
@@ -42378,7 +42382,13 @@
           }
         ]
       },
-      "prd_commit": "e6455f79716534dc99c6b281c35d58bc3894235e"
+      "prd_commit": "e6455f79716534dc99c6b281c35d58bc3894235e",
+      "x-sprint-result": {
+        "sprint_id": "oc-move-known-worked",
+        "sprint_dir": ".spec/tasks/oc-move-known-worked",
+        "sprint_status": "planned",
+        "synced_at": "2026-12-17T20:29:42Z"
+      }
     },
     {
       "id": "oc-links-open-on-cloud-archive",
@@ -142530,6 +142540,17 @@
         "oc-links-open-on-cloud-archive"
       ],
       "reason": "Owner's request, word for word: Owner, 2026-12-09, answers about oc-move-known-worked:\n1. Stale .env references: \"Point both at Doppler\" \u2014 \"Fix AGENTS.md's secret section to name Doppler (project holocron, config dev), and run a small update on oc-move-known-worked so its one .env step reads Doppler.\" (The AGENTS.md half is done: commit 789187021.)\n2. The figure-bearing share before the production snapshot: \"move-known-worked makes it\" \u2014 \"Before its gate takes the production snapshot, move-known-worked's run manager makes the share: it picks the document, sends the link to nobody, and tells you which one. No extra stop of production.\"\n3. \"Update it now\" \u2014 before FIX-RH-05's redo, so the redo runs once against the final contract. Owner's answers at approval ('Approve with my answers'): figure share -> 'Share a document without figures'; steps 10 and 26 -> 'Fix them now'; DATABASE_URL -> 'No, it's wrong', then 'we should have a holocron database on cloudflaire also the holocron database is on the current holocron device and that is what must be migrated'. Planners: cloudflare-workers-planner reconciled four replies and applied the answers; mastra-planner accepted; mcp-planner's and nextjs-planner's six corrections were accepted by the reconciler. Owner confirmed the final version on 2026-12-09 ('Publish it'), including the new task and the share route through the Mac's holocron MCP client. Owner answers to the remaining open questions: Cloudflare database -> 'Yes, holocron-archive' (D1 holocron-archive is holocron's Cloudflare database; create nothing new); oc-agent-repoints' step-1 .env read -> recorded, to point at Doppler when that outcome is unparked."
+    },
+    {
+      "at": "2026-12-17T20:29:42Z",
+      "by": "owner-authorized-historical-reconciliation",
+      "kind": "status",
+      "reason": "synced sprint oc-move-known-worked (planned) into oc-move-known-worked: in_progress -> in_progress",
+      "revision": 3070,
+      "changed": [
+        "oc-move-known-worked"
+      ],
+      "x-sprint": "oc-move-known-worked"
     }
   ],
   "x-migrated-standing": {
