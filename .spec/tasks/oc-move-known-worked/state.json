@@ -35,7 +35,7 @@
           "merge_sha": "721237ed48373279c7f5ba2a3b12ea1bc21456f4"
         },
         "MOVE-014": {
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "0d180e6b412790fc637d52998f2f1266b3644702",
           "attempts": [
             {
@@ -43,6 +43,35 @@
               "kind": "implementer",
               "ref": "f8f2fbf1-4bc9-4a9f-b06d-953979bfb27e",
               "by": "sprint_handoff register-implementer"
+            },
+            {
+              "at": "2026-12-18T02:39:51.961461Z",
+              "kind": "ask_fix",
+              "ref": "FIX-MOVE-014-GATE",
+              "by": "sprint_handoff record-ask"
+            }
+          ],
+          "triage": [
+            {
+              "at": "2026-12-18T03:04:25.289499Z",
+              "route": "revised",
+              "reason": "revise ask ask-revise-fix-move-014-gate-rebind on fix task FIX-MOVE-014-GATE published at 21b7ef62b33f9b60b73bb9fb2dfd4853c1376c21",
+              "by": "sprint_handoff publish-plan",
+              "covers": []
+            }
+          ]
+        },
+        "FIX-MOVE-014-GATE": {
+          "status": "landed",
+          "merge_sha": "0b8c252ffcdf4e74d5c3543e39d00969cb522674",
+          "fixes": "MOVE-014",
+          "triage": [
+            {
+              "at": "2026-12-18T03:04:25.282032Z",
+              "route": "revised",
+              "reason": "revise ask ask-revise-fix-move-014-gate-rebind published at 21b7ef62b33f9b60b73bb9fb2dfd4853c1376c21",
+              "by": "sprint_handoff publish-plan",
+              "covers": []
             }
           ]
         }
@@ -508,6 +537,477 @@
                   "summary": "Escalate the missing known-answer approval file to the owner; the runner cannot forge it, while the remaining implementation and review continue in parallel."
                 },
                 "at": "2026-12-18T02:00:57+00:00"
+              }
+            ],
+            "handoffs": 0,
+            "return_visits": 0
+          }
+        },
+        {
+          "qid": "q-01-04",
+          "sprint": "oc-move-known-worked",
+          "task": "MOVE-014",
+          "role": "run",
+          "status": "answered",
+          "asked_at": "2026-12-18T02:25:35+00:00",
+          "cold_read": true,
+          "triage_failures": 0,
+          "seat": "engineering-manager",
+          "question": "What supported sprint planning action repairs the failed vector integration evidence binding while preserving the approved live check and acceptance gate?",
+          "options": [],
+          "context": "MOVE-014 is completed with independently approved candidate 5b8ec3b9edaa836d9479772b98aaf81ffa844e08, merge 0d180e6b412790fc637d52998f2f1266b3644702, metadata 03cc534867b07c54c1d069b6800a93100347afd8. The only post-integration obligation IO-FLOW-MIGR01-vectors-remote-before-switch is blocked on actual attempt run-20261218T022250948535Z-30b3a428.\nRead /home/user/Projects/holocron/.tmp/kb-outcome-tasks-plan/oc-move-known-worked/move-014-integration-result.json, /home/user/Projects/holocron/.kb-run-sprint/oc-move-known-worked/integration/IO-FLOW-MIGR01-vectors-remote-before-switch/attempts/run-20261218T022250948535Z-30b3a428/gate-gate-move-014-vectors-remote.log, and /home/user/Projects/holocron/.spec/tasks/oc-move-known-worked/TASK-MOVE-014.md. The gate's declared command ./bin/holo migrate vectors --env rehearsal exited 0 with DATABASE_URL and native PG vars unset. It reported vectors: 220 of 220 passages, missing 0, extra 0 and made by: cf-bge-large-en-v1.5 (Workers AI) — 200 of 200 documents embedded in that space, none in any other. The CLI writes to stdout. The gate expects the command itself to freshly write .tmp/oc-move-known-worked/e2e-evidence/FLOW-MIGR01-vectors-remote-before-switch.json, which is an output from the separate private-stack replay in load-reembed.test.ts. integration_checkpoint.py _run_gate rejects an absent or preexisting unchanged artifact. Its proof loop executes the nested gate only because owner_bindings selects gate_ref, never the sibling flow by name. Review the normal amendment/reprojection doors and advise a bounded planner-led repair of this binding on the existing completed task or by an add, with exact commands and paths if known. Preserve the landed task and handoff, the locked flow and all 32 live acceptance steps, the no-Postgres condition, and FIX-RH-05 at its historical landed SHA. No Brain edits, forged/copy-forward receipts or close override. The owner's separate baseline approval file is still pending and outside this evidence repair. The Mac holocron is back online, verified healthy on direct SSH. No scheduler pause or rehearsal mutation was made in the failed checkpoint.",
+          "recommendation": null,
+          "forwarded_at": null,
+          "parked_at": null,
+          "resolved_at": "2026-12-18T02:38:59+00:00",
+          "category": null,
+          "resolution": {
+            "option": null,
+            "text_sha256": "b1df103ce69c01bb4337aa63c8516f3350345a9175b7d62686ed02eeb5687af2",
+            "ref": "/home/user/Projects/holocron/.tmp/kb-outcome-tasks-plan/oc-move-known-worked/integration-artifact-manager-ruling.json",
+            "reason": null,
+            "overturned": false,
+            "kind": "manager",
+            "by": "engineering-manager",
+            "ruling": {
+              "path": "/home/user/Projects/holocron/.tmp/kb-outcome-tasks-plan/oc-move-known-worked/integration-artifact-manager-ruling.json",
+              "sha256": "0352e7d49d8ca6962236f427e21a5a8030da5ba495e9ddf53251a9bdf760e121"
+            }
+          },
+          "holds": null,
+          "delivered": "sent",
+          "manager": {
+            "seat": "engineering-manager",
+            "dispatch": "/home/user/Projects/holocron/.git/kb-run-prd/oc-move-known-worked/oc-move-known-worked/questions/manager/q-01-04.22e5f0d3-0bf7-4f25-bfc2-71cf419b801b.dispatch.json",
+            "session_id": "22e5f0d3-0bf7-4f25-bfc2-71cf419b801b",
+            "history": [
+              {
+                "seat": "engineering-manager",
+                "dispatch": "/home/user/Projects/holocron/.git/kb-run-prd/oc-move-known-worked/oc-move-known-worked/questions/manager/q-01-04.22e5f0d3-0bf7-4f25-bfc2-71cf419b801b.dispatch.json",
+                "session_id": "22e5f0d3-0bf7-4f25-bfc2-71cf419b801b",
+                "decision": "answered",
+                "ruling": {
+                  "schema": "kb-manager-ruling/v1",
+                  "qid": "q-01-04",
+                  "seat": "engineering-manager",
+                  "manager": {
+                    "agent": "engineering-manager",
+                    "model": "gemini-4-neon-xhigh",
+                    "session_id": "22e5f0d3-0bf7-4f25-bfc2-71cf419b801b"
+                  },
+                  "decision": "answered",
+                  "row": "E2",
+                  "basis": [
+                    "skills/kb-run-sprint/SKILL.md:1638-1642: \"The checkpoint reads `integration.task_plan`, a projection of the task files saved at publication. A reviewed repair that retypes a gate lives in the merged task file, so the projection only describes the new gate once it is re-derived: `transition-landed` runs `reproject` after every merge for that reason\"",
+                    "skills/kb-run-sprint/SKILL.md:1699-1707: \"completed task records stay immutable. A dedicated planner-authored FIX can carry `integration_repair` for the exact failed obligation and attempt. Register it with the matching repair flags from the command contract. Its ordinary independent review and exact-commit merge still apply.\"",
+                    "tools/sprint-handoff/CONTRACT.md:348-352: \"A reviewed repair that retypes a gate lives in the merged task file, not in that saved projection, so `reproject` re-derives the projection from committed bytes using the same builder publication uses and moves the pin to the commit it read. `transition-landed` runs it after every merge, so the projection cannot go stale by construction.\"",
+                    "tools/sprint-handoff/sprint_handoff.py:11045, 13668: \"if target_task.get(\\\"status\\\") != \\\"pending\\\" and not _restorable_enrollment(repo, state, ask[\\\"task_id\\\"]): raise _not_pending_revision_target\" (completed MOVE-014 cannot take a direct `revise` ask once `state['integration']` is populated)",
+                    "tools/sprint-handoff/sprint_handoff.py:8786-8792, 8815-8819: \"if matches[0][\\\"do\\\"] == \\\"replan_target\\\" and item[\\\"kind\\\"] != \\\"revise\\\": raise Blocked(\\\"replan_target backs a revise\\\", ...)\" and \"An add names the task it creates, so the target cannot exist yet. The ruling's own recut_tasks action, matched above by target and note, is the authorization; the add ask creates it at publication.\"",
+                    "tools/gate-evidence/integration_checkpoint.py:930-939, 2111-2145: \"A gate may name the tracked source it runs (its own test file) as evidence... Such a file is provenance: the gate reads it, so it must survive the run at the recorded hash. Every other declaration — an untracked or modified path — is an output the gate must freshly write.\" and \"result = \\\"pass\\\" if rc == 0 and fresh else \\\"fail\\\"\"",
+                    ".spec/tasks/oc-move-known-worked/TASK-MOVE-014.md:318-321: \"command\": \"./bin/holo migrate vectors --env rehearsal\", \"evidence_artifacts\": [\".tmp/oc-move-known-worked/e2e-evidence/FLOW-MIGR01-vectors-remote-before-switch.json\"]",
+                    ".kb-run-sprint/oc-move-known-worked/integration/IO-FLOW-MIGR01-vectors-remote-before-switch/attempts/run-20261218T022250948535Z-30b3a428/gate-gate-move-014-vectors-remote.log:9-11: \"vectors: 220 of 220 passages, missing 0, extra 0\", \"made by: cf-bge-large-en-v1.5 (Workers AI) — 200 of 200 documents embedded in that space, none in any other\", \"@@GATE-EXIT=0@@\"",
+                    ".tmp/kb-outcome-tasks-plan/oc-move-known-worked/move-014-integration-result.json:1: \"did not write declared outputs: .tmp/oc-move-known-worked/e2e-evidence/FLOW-MIGR01-vectors-remote-before-switch.json\"",
+                    "packages/platform/src/cli/commands/migrate.ts:1001-1011: \"emitVectorsReport\" prints the report to stdout only and writes no `.tmp/...json` file",
+                    "tools/flow-coverage/flow_coverage_check.py:3107-3129, 3632-3648, 3972-4023: `pnpm vitest` is rejected as a runtime gate command while `./bin/holo ...` passes; `flow_ref` owner_bindings require a primary AC whose `flow_ref` and `verify` match `locked.run_cmd`; `integration_repair` is valid only on a dedicated `FIX` task binding exact `obligation_id` and `finding_attempt_id`"
+                  ],
+                  "read": [
+                    ".kb-inbox/22e5f0d3-0bf7-4f25-bfc2-71cf419b801b/dispatch.json",
+                    "/home/user/Projects/holocron/.git/kb-run-prd/oc-move-known-worked/oc-move-known-worked/questions/q-01-04.json",
+                    "/home/user/Projects/holocron/.git/kb-run-prd/oc-move-known-worked/oc-move-known-worked/questions/manager/q-01-04.22e5f0d3-0bf7-4f25-bfc2-71cf419b801b.dispatch.json",
+                    "/home/user/Projects/holocron/.tmp/kb-outcome-tasks-plan/oc-move-known-worked/move-014-integration-result.json",
+                    "/home/user/Projects/holocron/.kb-run-sprint/oc-move-known-worked/integration/IO-FLOW-MIGR01-vectors-remote-before-switch/attempts/run-20261218T022250948535Z-30b3a428/gate-gate-move-014-vectors-remote.log",
+                    "/home/user/Projects/holocron/.kb-run-sprint/oc-move-known-worked/integration/IO-FLOW-MIGR01-vectors-remote-before-switch/latest.json",
+                    "/home/user/Projects/holocron/.spec/tasks/oc-move-known-worked/TASK-MOVE-014.md",
+                    "/home/user/Projects/holocron/.spec/tasks/oc-move-known-worked/SPRINT.md",
+                    "/home/user/Projects/holocron/.spec/tasks/oc-move-known-worked/human-flows.json",
+                    "/home/user/Projects/holocron/.spec/tasks/oc-move-known-worked/integration-start.json",
+                    "/home/user/Projects/holocron/.spec/tasks/oc-move-known-worked/state.json",
+                    "/home/user/Projects/holocron/.spec/state.json",
+                    "/home/user/Projects/holocron/.spec/prds/archive-fulcrum-split/08-uc-migr.md",
+                    "/home/user/Projects/holocron/.kb-run-sprint/oc-move-known-worked/MOVE-014/cycle-1.incoming.report.json",
+                    "/home/user/Projects/holocron/.kb-run-sprint/oc-move-known-worked/MOVE-014/cycle-1.verdict.json",
+                    "/home/user/Projects/holocron/.kb-run-sprint/oc-move-known-worked/rungs/MOVE-014.json",
+                    "/home/user/Projects/holocron/.kb-run-sprint/oc-move-known-worked/manager-decisions.md",
+                    "/home/user/Projects/holocron/.kb-run-sprint/oc-move-known-worked/state.json",
+                    "/home/user/Projects/holocron/packages/platform/src/cli/commands/migrate.ts",
+                    "/home/user/Projects/holocron/packages/platform/tests/integration/migrate/load-reembed.test.ts",
+                    "/home/user/Projects/holocron/packages/platform/tests/unit/migrate-vectors-local-fleet.test.ts",
+                    "/home/user/Projects/holocron/packages/platform/tests/unit/migrate-flow-evidence-paths.test.ts",
+                    "/home/user/Projects/holocron/vitest.workspace.ts",
+                    "/home/user/Projects/home-one/lib/brain/docs/KB-MANAGER-ROUTING.md",
+                    "/home/user/Projects/home-one/lib/brain/docs/VERIFICATION-HOSTS.md",
+                    "/home/user/Projects/home-one/lib/brain/tools/manager-ruling/ruling.py",
+                    "/home/user/Projects/home-one/lib/brain/skills/kb-run-outcome/SKILL.md",
+                    "/home/user/Projects/home-one/lib/brain/skills/kb-run-sprint/SKILL.md",
+                    "/home/user/Projects/home-one/lib/brain/skills/kb-run-prd/scripts/questions.py (rule --help)",
+                    "/home/user/Projects/home-one/lib/brain/tools/gate-evidence/integration_checkpoint.py",
+                    "/home/user/Projects/home-one/lib/brain/tools/gate-evidence/test_integration_checkpoint.py",
+                    "/home/user/Projects/home-one/lib/brain/tools/sprint-handoff/CONTRACT.md",
+                    "/home/user/Projects/home-one/lib/brain/tools/sprint-handoff/sprint_handoff.py",
+                    "/home/user/Projects/home-one/lib/brain/tools/sprint-handoff/review_contract.py",
+                    "/home/user/Projects/home-one/lib/brain/tools/sprint-handoff/test_sprint_handoff.py",
+                    "/home/user/Projects/home-one/lib/brain/tools/sprint-handoff/test_reprojection_identity.py",
+                    "/home/user/Projects/home-one/lib/brain/tools/sprint-handoff/test_integration_runner.py",
+                    "/home/user/Projects/home-one/lib/brain/tools/flow-coverage/flow_coverage_check.py",
+                    "/home/user/Projects/home-one/lib/brain/tools/prd-state/prd_state.py",
+                    "/home/user/Projects/home-one/lib/brain/tools/outcome-state/outcome_state.py",
+                    "/home/user/Projects/home-one/lib/brain/tools/validate-scenario/validate_scenario.py",
+                    "/home/user/Projects/home-one/lib/brain/tools/verify-command/check_verify_commands.py",
+                    "/home/user/Projects/home-one/lib/brain/tools/task-assignment/resolve_planner.py",
+                    "read-only git commands: git rev-parse HEAD, git log -n 10 --oneline, git show --stat 0d180e6 03cc534, git diff --stat ea29eb7..5b8ec3b",
+                    "read-only sprint_handoff.py integration-status --repo /home/user/Projects/holocron --sprint oc-move-known-worked",
+                    "read-only sprint_handoff.py inspect --repo /home/user/Projects/holocron --sprint oc-move-known-worked --read-only --summary",
+                    "read-only resolve_planner.py --repo /home/user/Projects/holocron --planner mastra-planner --location /home/user/Projects/holocron/.spec/tasks/oc-move-known-worked/FIX-MOVE-014-GATE.md --roster /home/user/Projects/home-one/lib/brain/agents",
+                    "read-only sha256sum on SPRINT.md, TASK-MOVE-014.md, human-flows.json, latest.json, and q-01-04 dispatch.json"
+                  ],
+                  "answer": {
+                    "option": null,
+                    "text": "Use the run skill's dedicated-FIX `add` + `integration_repair` + automatic `reproject` door (kb-run-sprint/SKILL.md:1638-1650, 1699-1707; CONTRACT.md:344-388, 423-433). Direct `revise` on completed `MOVE-014` is refused by `sprint_handoff.py:11045, 13668` once `state['integration']` is enrolled, and `SPRINT.md`-only revise cannot change task contracts. Using `recut_tasks` on a new task ID `FIX-MOVE-014-GATE` (not `replan_target`, which `sprint_handoff.py:8791` restricts to `revise`) authorizes `record-decision --source-kind manager_ruling` with `outcome: \"add\"` (verified in `sprint_handoff.py:8770-8824` and `test_sprint_handoff.py:12864-12883`). This preserves the exact live check (`./bin/holo migrate vectors --env rehearsal` with `DATABASE_URL` and `PG*` unset, all `expected` stdout assertions, exit 0), leaves what the gate proves unchanged (no E0 weakening), and keeps `MOVE-014`'s handoff, locked `human-flows.json`, all 32 acceptance steps, and `FIX-RH-05` (`721237ed48373279c7f5ba2a3b12ea1bc21456f4`) intact.\n\nWhy the binding change passes `_run_gate` without altering the live check: in `integration_checkpoint.py:930-964, 2068-2157`, committed tracked unchanged files in `evidence_artifacts` are classified as `provenance_artifacts` (Issue #117) and satisfy `fresh` on exit 0 alongside the always-retained `gate-gate-move-014-vectors-remote.log`, whereas `.tmp/oc-move-known-worked/e2e-evidence/FLOW-MIGR01-vectors-remote-before-switch.json` is an untracked output written only by `load-reembed.test.ts`, never by `./bin/holo migrate vectors` (stdout only). Do not switch `gate.command` to `pnpm vitest ...` (rejected by `flow_coverage_check.py:3107-3129`), do not switch `owner_bindings` to `flow_ref` (rejected by `flow_coverage_check.py:3632-3648` because `MOVE-014/AC-1` has `flow_ref: null`, and no `.red.log` exists on this host), and do not declare a duplicate `IO-FLOW-MIGR01-vectors-remote-before-switch` on the new task (rejected by `flow_coverage_check.py:3827-3842`).\n\nExact supported procedure (run from `/home/user/Projects/holocron`):\n1. Record this ruling on `q-01-04` (after `ruling.py check` passes):\n   `python3 /home/user/Projects/home-one/lib/brain/skills/kb-run-prd/scripts/questions.py rule q-01-04 --root /home/user/Projects/holocron/.git/kb-run-prd/oc-move-known-worked --prd-dir /home/user/Projects/holocron/.spec/tasks/oc-move-known-worked --ruling <exact-ruling-path> --dispatch /home/user/Projects/holocron/.git/kb-run-prd/oc-move-known-worked/oc-move-known-worked/questions/manager/q-01-04.22e5f0d3-0bf7-4f25-bfc2-71cf419b801b.dispatch.json`\n2. Record the `manager_ruling` add decision (`sprint_handoff.py record-decision --repo /home/user/Projects/holocron --sprint oc-move-known-worked --source-kind manager_ruling --input <decision.json>`):\n   - `item_id`: `\"manager_ruling:<ruling_sha256>:FIX-MOVE-014-GATE\"`\n   - `wave_id`: `\"wave-fix-move-014-gate\"`\n   - `source_kind`: `\"manager_ruling\"`\n   - `ruling`: `{\"path\": \"<exact-ruling-path>\", \"sha256\": \"<ruling_sha256>\"}`\n   - `dispatch`: `{\"path\": \".git/kb-run-prd/oc-move-known-worked/oc-move-known-worked/questions/manager/q-01-04.22e5f0d3-0bf7-4f25-bfc2-71cf419b801b.dispatch.json\", \"sha256\": \"5ee01be47996e4ee66f2340e745fb1e134da3fa6c607bc97c41d4c5e75903a23\"}`\n   - `item`: `{\"kind\": \"add\", \"target\": \"FIX-MOVE-014-GATE\", \"change\": \"<exact verbatim actions[0].note from this ruling>\"}`\n   - `outcome`: `\"add\"`\n3. Record the `add` ask (`--roster /home/user/Projects/home-one/lib/brain/agents` — note `~/.claude/agents` uses skillshare `__agent.md` symlinks that `resolve_planner.py` rejects, whereas `/home/user/Projects/home-one/lib/brain/agents` resolves `mastra-planner` -> `mastra-implementer` / `mastra-reviewer` cleanly):\n   `python3 /home/user/Projects/home-one/lib/brain/tools/sprint-handoff/sprint_handoff.py record-ask --repo /home/user/Projects/holocron --sprint oc-move-known-worked --task-repo /home/user/Projects/holocron --roster /home/user/Projects/home-one/lib/brain/agents --fixes MOVE-014 --input <ask.json>`\n   - `ask.json` exact fields: `ask_id` (e.g. `\"ask-add-fix-move-014-gate\"`), `wave_id`: `\"wave-fix-move-014-gate\"`, `kind`: `\"add\"`, `source_item_ids`: `[\"manager_ruling:<ruling_sha256>:FIX-MOVE-014-GATE\"]`, `target`: `\"FIX-MOVE-014-GATE\"`, `task_id`: `\"FIX-MOVE-014-GATE\"`, `planner`: `\"mastra-planner\"`, `planner_session_id`, `planner_dispatch_handle`, `human_flows_path`: `\".spec/tasks/oc-move-known-worked/human-flows.json\"`, `sequence`: `{\"when\": \"next\"}`, `input_hashes` covering `.spec/tasks/oc-move-known-worked/TASK-MOVE-014.md` (`50ba659afa52ed80f85fd08ee0221f05cdfc99be93741f3c7760c405f7d56723`), `.spec/tasks/oc-move-known-worked/SPRINT.md` (`df4181f34e799b362511bc2992a140cf16e5ef0c67b4dc4f832fdfc5da59e85d`), `.spec/tasks/oc-move-known-worked/human-flows.json` (`a006b8585664ff436df8014b20c4014df8034e2a7193f20c93374be0e68d9fc0`), and `.kb-run-sprint/oc-move-known-worked/integration/IO-FLOW-MIGR01-vectors-remote-before-switch/latest.json` (`8a4c59afb138f66deb4c2ca2a159c18ad263ce8ec75472cbc7564e1145547226`), and `allowed_paths`: `[{\"path\": \".spec/tasks/oc-move-known-worked/TASK-FIX-MOVE-014-GATE.md\", \"expected_sha256\": null}, {\"path\": \".spec/tasks/oc-move-known-worked/SPRINT.md\", \"expected_sha256\": \"df4181f34e799b362511bc2992a140cf16e5ef0c67b4dc4f832fdfc5da59e85d\"}]` (`roadmap_path` is `null`; omit `human-flows.json` so it stays untouched).\n4. Dispatch `mastra-planner` to author `.spec/tasks/oc-move-known-worked/TASK-FIX-MOVE-014-GATE.md` and index-only updates to `SPRINT.md` (Tasks table, Dependencies, Task Detail Files; leave all 32 Human Testing Gate steps and `integration_schedule: {version: \"1\"}` byte-identical):\n   - `TASK_TYPE: FIX`, `AGENT: planner=mastra-planner | implementer=mastra-implementer | reviewer=mastra-reviewer`, `Depends on: MOVE-014`.\n   - Set exact `integration_repair: {\"obligation_id\": \"IO-FLOW-MIGR01-vectors-remote-before-switch\", \"finding_attempt_id\": \"run-20261218T022250948535Z-30b3a428\"}` in both `REQUIREMENT-CONTRACT v1` and `task_plan.expanded_tasks[0]`; set `task_plan.integration_schedule: {\"version\": \"1\"}`; declare no duplicate `integration_obligations`.\n   - Set `guardrails.write_allowed` to `[ \".spec/tasks/oc-move-known-worked/TASK-MOVE-014.md (MODIFY)\", \"packages/platform/tests/unit/migrate-vectors-local-fleet.test.ts (MODIFY)\" ]` (and list `packages/platform/tests/unit/migrate-vectors-local-fleet.test.ts` in `supersedes` so `flow_coverage_check.py:4730` passes without needing a new sprint lane; alternatively use `packages/platform/tests/integration/migrate/load-reembed.test.ts` in both `write_allowed` and `supersedes`). Include a real red-first AC (`test_tier: \"unit\"` with `unit_test_justified: true`, or `test_tier: \"integration\"` if using `load-reembed.test.ts`) that parses `.spec/tasks/oc-move-known-worked/TASK-MOVE-014.md`'s `REQUIREMENT-CONTRACT v1` and asserts `IO-FLOW-MIGR01-vectors-remote-before-switch` / `gate-move-014-vectors-remote` binds `command: \"./bin/holo migrate vectors --env rehearsal\"`, preserves `expected` / `setup` / `flow_ref` / `owner_bindings` / `## Handoff`, and lists only git-tracked committed provenance files `[\"bin/holo\", \"packages/platform/src/cli/commands/migrate.ts\", \"packages/platform/src/migrate/load/reembed.ts\"]` in `evidence_artifacts` (failing RED on the current `.tmp/...json` path and passing GREEN after the edit). Keep `packages/platform/tests/unit/migrate-flow-evidence-paths.test.ts`, `packages/platform/src/**`, `packages/archive/**`, `.spec/state.json`, and `human-flows.json` in `write_prohibited`.\n   - Run `record-result` and `publish-plan`.\n5. Execute `FIX-MOVE-014-GATE` through the normal reviewed pipeline:\n   - Dispatch `mastra-implementer` and register with `--repair-obligation IO-FLOW-MIGR01-vectors-remote-before-switch --repair-attempt run-20261218T022250948535Z-30b3a428`.\n   - Implementer edits ONLY `gate-move-014-vectors-remote.evidence_artifacts` in `.spec/tasks/oc-move-known-worked/TASK-MOVE-014.md` (preserving all other contract fields and `## Handoff` verbatim) plus the red-first regression test; confirm `migrate-flow-evidence-paths.test.ts` stays green.\n   - Run `prepare-review` -> independent `mastra-reviewer` review -> `record-review` -> `check-review` -> exact `--no-ff` merge -> `transition-landed` (which automatically calls `_reproject_after_landing` -> `reproject_integration` at `sprint_handoff.py:6730`, moving `state.integration.publication_sha` and `task_plan` to the reviewed merge and appending `reprojection_log`) -> `record-handoff` -> `complete-task`.\n6. Rerun the integration checkpoint with `DATABASE_URL` and `PG*` unset and `CLOUDFLARE_API_TOKEN` from Doppler `holocron/dev`:\n   - `python3 /home/user/Projects/home-one/lib/brain/tools/sprint-handoff/sprint_handoff.py integration-run --repo /home/user/Projects/holocron --sprint oc-move-known-worked --obligation IO-FLOW-MIGR01-vectors-remote-before-switch --preflight \"pnpm install --frozen-lockfile --prefer-offline --ignore-scripts\"`\n   - Verify `python3 /home/user/Projects/home-one/lib/brain/tools/sprint-handoff/sprint_handoff.py integration-status --repo /home/user/Projects/holocron --sprint oc-move-known-worked --final-ready` exits 0 with `derived_drift: []`.\n   - Sync outcome state when ready via `outcome_state.py sync-sprint` (preserves `FIX-RH-05` at `721237ed48373279c7f5ba2a3b12ea1bc21456f4` and `MOVE-014` at `0d180e6b412790fc637d52998f2f1266b3644702`). Owner's separate `~/known-answers-approval.txt` (`q-01-03`) remains unaffected and outside this repair."
+                  },
+                  "actions": [
+                    {
+                      "do": "recut_tasks",
+                      "target": "FIX-MOVE-014-GATE",
+                      "note": "Add dedicated FIX task FIX-MOVE-014-GATE with integration_repair for IO-FLOW-MIGR01-vectors-remote-before-switch attempt run-20261218T022250948535Z-30b3a428 to replace gate-move-014-vectors-remote.evidence_artifacts in .spec/tasks/oc-move-known-worked/TASK-MOVE-014.md with committed provenance [bin/holo, packages/platform/src/cli/commands/migrate.ts, packages/platform/src/migrate/load/reembed.ts] while preserving command, expected assertions, no-Postgres condition, MOVE-014 handoff, locked flows, and all 32 acceptance steps."
+                    }
+                  ],
+                  "handoff": null,
+                  "evidence_needed": null,
+                  "escalation": null,
+                  "record": [
+                    {
+                      "file": ".kb-run-sprint/oc-move-known-worked/manager-decisions.md",
+                      "add": "q-01-04 (E2): Repair IO-FLOW-MIGR01-vectors-remote-before-switch gate-move-014-vectors-remote.evidence_artifacts via planner-added FIX task FIX-MOVE-014-GATE (integration_repair for run-20261218T022250948535Z-30b3a428), reviewed landing, automatic reproject, and fresh integration-run."
+                    }
+                  ],
+                  "reversible": true,
+                  "inferred": true,
+                  "summary": "Add dedicated FIX task FIX-MOVE-014-GATE via manager_ruling to bind gate-move-014-vectors-remote evidence to committed provenance, reproject on landing, and rerun the checkpoint."
+                },
+                "at": "2026-12-18T02:38:59+00:00"
+              }
+            ],
+            "handoffs": 0,
+            "return_visits": 0
+          }
+        },
+        {
+          "qid": "q-01-05",
+          "sprint": "oc-move-known-worked",
+          "task": "MOVE-014",
+          "role": "run",
+          "status": "forwarded",
+          "asked_at": "2026-12-18T02:33:09+00:00",
+          "cold_read": true,
+          "triage_failures": 0,
+          "seat": "engineering-manager",
+          "question": "How can the runner obtain authorized Workers preview access for the private vector replay?",
+          "options": [],
+          "context": "FLOW-MIGR01-vectors-remote-before-switch ran at main 03cc534 with Doppler holocron/dev and no DATABASE_URL or native PG vars. It imported 40 fixture docs and queued jobs, then Wrangler 4.127.1 returned HTTP 403, Authentication error 10000 from /workers/subdomain/edge-preview. A disposable same-head checkout tested Cloudflare's documented Worker-scoped preview fix in Wrangler 4.166.0 with the same token. It also imported and queued, then /workers/scripts/<fixture>/subdomain/edge-preview returned \"No access to the specified resource.\" Read /home/user/Projects/holocron/.tmp/kb-outcome-tasks-plan/oc-move-known-worked/move-014-flow-probe.log and /home/user/Projects/holocron/.tmp/kb-outcome-tasks-plan/oc-move-known-worked/move-014-wrangler-probe.log. Both probes were isolated and the worktrees were reaped after retaining the evidence, with no dependency change on main. Wrangler whoami confirms a User API Token from CLOUDFLARE_API_TOKEN and cannot inspect its permission policy. The same credential's live rehearsal read-only CLI passed, 220/220 vectors and 200/200 embedded documents. Direct SSH to Mac holocron works and the scheduler is healthy. No home Wrangler OAuth file is present in any project-documented path on the runner or Mac; no documented alternate Workers preview credential has been located. Moving the same Doppler holocron/dev credential to the Mac cannot expand its authorization. Cloudflare release notes https://github.com/cloudflare/workers-sdk/releases/tag/wrangler%404.166.0 confirm scoped preview still needs permission to update the named Worker. q-01-04 tracks the separate checkpoint evidence wiring. q-01-03 tracks the owner's approval note. Rule on a supported authorization for the private proof or an owner escalation. No secrets in chat and no token-policy changes, public deployments or unrelated credential sources from this runner.",
+          "recommendation": null,
+          "forwarded_at": "2026-12-18T02:41:15+00:00",
+          "parked_at": null,
+          "resolved_at": null,
+          "category": null,
+          "resolution": null,
+          "holds": {
+            "use_case": "Watch the move and know it worked: The operator sees what will move before anything moves, watches counts match after the copy, and gates the switch on meaning-search parity with vectors re-created remotely beforehand.",
+            "gate_steps": [
+              "Wait for the embedding queue",
+              "Check every vector by id, with no local database on the operator machine named",
+              "Ask the rehearsal door for one migrated passage by its own re-created vector"
+            ],
+            "no_gate_step_why": null
+          },
+          "delivered": null,
+          "manager": {
+            "seat": "engineering-manager",
+            "dispatch": "/home/user/Projects/holocron/.git/kb-run-prd/oc-move-known-worked/oc-move-known-worked/questions/manager/q-01-05.d62f100d-9d4f-47f9-aa98-5cab737c4e9a.dispatch.json",
+            "session_id": "d62f100d-9d4f-47f9-aa98-5cab737c4e9a",
+            "history": [
+              {
+                "seat": "engineering-manager",
+                "dispatch": "/home/user/Projects/holocron/.git/kb-run-prd/oc-move-known-worked/oc-move-known-worked/questions/manager/q-01-05.d62f100d-9d4f-47f9-aa98-5cab737c4e9a.dispatch.json",
+                "session_id": "d62f100d-9d4f-47f9-aa98-5cab737c4e9a",
+                "decision": "escalate",
+                "ruling": {
+                  "schema": "kb-manager-ruling/v1",
+                  "qid": "q-01-05",
+                  "seat": "engineering-manager",
+                  "manager": {
+                    "agent": "engineering-manager",
+                    "model": "gemini-4-neon-xhigh",
+                    "session_id": "d62f100d-9d4f-47f9-aa98-5cab737c4e9a"
+                  },
+                  "decision": "escalate",
+                  "row": "E0",
+                  "basis": [
+                    "/home/user/Projects/holocron/.tmp/kb-outcome-tasks-plan/oc-move-known-worked/move-014-flow-probe.log:34-36,46,56: \"This Worker uses bindings that need to run remotely, even when developing locally, but the remote session could not be authenticated. ... A request to the Cloudflare API (/accounts/d5110b1895ee190e145c0c8756f49879/workers/subdomain/edge-preview) failed. ... Authentication error [code: 10000]\" (HTTP 403 on pinned Wrangler 4.127.1)",
+                    "/home/user/Projects/holocron/.tmp/kb-outcome-tasks-plan/oc-move-known-worked/move-014-wrangler-probe.log:28-30,43: \"A request to the Cloudflare API (/accounts/d5110b1895ee190e145c0c8756f49879/workers/scripts/load005-load005-3237-ga7r/subdomain/edge-preview) failed. No access to the specified resource.\" (Wrangler 4.166.0 Worker-scoped preview probe with the same token)",
+                    "packages/platform/tests/integration/migrate/load-reembed.test.ts:646-668: openBindings writes throwaway worker name \"load005-${stack.run}\" with remote D1, R2, Vectorize, and AI bindings and calls getPlatformProxy({ configPath, remoteBindings: true }), which requires Cloudflare Workers edge-preview authorization",
+                    ".spec/prds/archive-fulcrum-split/tasks/sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble/TASK-HUPD-001.md:548: \"That token is also active but has no Workers Scripts permission (it lists 0 scripts and answers 'No access to the specified resource' for both Workers' deployments).\"",
+                    "AGENTS.md:55, doppler.yaml:6-8, and read-only doppler projects / configs / secrets --only-names: .env was retired 2026-11-23 into Doppler project holocron / config dev; only project holocron (config dev) is visible to this runner and its only Cloudflare API token is CLOUDFLARE_API_TOKEN",
+                    "packages/platform/src/migrate/load/cf-api.ts:249-263,437-449, hc machine ls (\"no machines yet: hc machine add <ssh-target>\"), and q-01-05 dispatch context: no Wrangler OAuth default.toml file exists in any documented path on the runner or on Mac holocron (holocron@holocron), and moving the same Doppler holocron/dev token to Mac holocron cannot expand its Cloudflare policy",
+                    "/home/user/Projects/holocron/.kb-run-sprint/oc-move-known-worked/integration/IO-FLOW-MIGR01-vectors-remote-before-switch/attempts/run-20261218T022250948535Z-30b3a428/gate-gate-move-014-vectors-remote.log:9-11: \"vectors: 220 of 220 passages, missing 0, extra 0\", \"made by: cf-bge-large-en-v1.5 (Workers AI) — 200 of 200 documents embedded in that space, none in any other\", \"@@GATE-EXIT=0@@\" (the same Doppler token already passes the live rehearsal read-only CLI check)",
+                    ".spec/tasks/oc-move-known-worked/TASK-MOVE-014.md:123, .spec/outcomes/oc-move-known-worked/human-flows.json:24-37, and .spec/prds/archive-fulcrum-split/08-uc-migr.md:29 (UC-MIGR-01/AC-5): FLOW-MIGR01-vectors-remote-before-switch requires an ephemeral private Cloudflare D1, R2, Vectorize, and Workers AI stack driven through the candidate Worker's scheduled handler",
+                    "/home/user/Projects/home-one/lib/brain/agents/engineering-manager/agent.md:83,96,126 and /home/user/Projects/home-one/lib/brain/docs/KB-MANAGER-ROUTING.md:239-241: Row E0 escalates creating or expanding a secret, actions needing the owner's hands (Cloudflare token policy update or interactive browser wrangler login), or weakening what a gate/flow proves; Row E13 explicitly states \"A new secret or account is E0\""
+                  ],
+                  "read": [
+                    ".kb-inbox/d62f100d-9d4f-47f9-aa98-5cab737c4e9a/dispatch.json",
+                    ".kb-inbox/d62f100d-9d4f-47f9-aa98-5cab737c4e9a/task.md",
+                    "/home/user/Projects/holocron/.git/kb-run-prd/oc-move-known-worked/oc-move-known-worked/questions/q-01-05.json",
+                    "/home/user/Projects/holocron/.git/kb-run-prd/oc-move-known-worked/oc-move-known-worked/questions/q-01-04.json",
+                    "/home/user/Projects/holocron/.git/kb-run-prd/oc-move-known-worked/oc-move-known-worked/questions/q-01-03.json",
+                    "/home/user/Projects/holocron/.tmp/kb-outcome-tasks-plan/oc-move-known-worked/move-014-flow-probe.log",
+                    "/home/user/Projects/holocron/.tmp/kb-outcome-tasks-plan/oc-move-known-worked/move-014-flow-probe-case.log",
+                    "/home/user/Projects/holocron/.tmp/kb-outcome-tasks-plan/oc-move-known-worked/move-014-flow-probe-setup.log",
+                    "/home/user/Projects/holocron/.tmp/kb-outcome-tasks-plan/oc-move-known-worked/move-014-wrangler-probe.log",
+                    "/home/user/Projects/holocron/.tmp/kb-outcome-tasks-plan/oc-move-known-worked/move-014-wrangler-probe-case.log",
+                    "/home/user/Projects/holocron/.tmp/kb-outcome-tasks-plan/oc-move-known-worked/move-014-wrangler-probe-setup.log",
+                    "/home/user/Projects/holocron/.tmp/kb-outcome-tasks-plan/oc-move-known-worked/move-014-integration-result.json",
+                    "/home/user/Projects/holocron/.tmp/kb-outcome-tasks-plan/oc-move-known-worked/move-014-integration-due.json",
+                    "/home/user/Projects/holocron/.tmp/kb-outcome-tasks-plan/oc-move-known-worked/manager-decisions-current.md",
+                    "/home/user/Projects/holocron/.tmp/kb-outcome-tasks-plan/oc-move-known-worked/approval-manager-ruling.json",
+                    "/home/user/Projects/holocron/.tmp/kb-outcome-tasks-plan/oc-move-known-worked/integration-artifact-question.json",
+                    "/home/user/Projects/holocron/.tmp/kb-outcome-tasks-plan/oc-move-known-worked/integration-preview-auth-question.json",
+                    "/home/user/Projects/holocron/.tmp/kb-outcome-tasks-plan/oc-move-known-worked/integration-preview-auth-event.json",
+                    "/home/user/Projects/holocron/.tmp/kb-outcome-tasks-plan/oc-move-known-worked/integration-preview-auth-route-event.json",
+                    "/home/user/Projects/holocron/.tmp/kb-outcome-tasks-plan/oc-move-known-worked/integration-preview-auth-manager-request.json",
+                    "/home/user/Projects/holocron/.kb-run-sprint/worktrees/oc-move-known-worked/integration-manager-22e5f0d3/.kb-inbox/22e5f0d3-0bf7-4f25-bfc2-71cf419b801b/ruling.json",
+                    "/home/user/Projects/holocron/.kb-run-sprint/oc-move-known-worked/integration/IO-FLOW-MIGR01-vectors-remote-before-switch/attempts/run-20261218T022250948535Z-30b3a428/gate-gate-move-014-vectors-remote.log",
+                    "/home/user/Projects/holocron/.kb-run-sprint/oc-move-known-worked/MOVE-014/cycle-1.incoming.report.json",
+                    "/home/user/Projects/holocron/.kb-run-sprint/oc-move-known-worked/MOVE-014/cycle-1.verdict.json",
+                    "/home/user/Projects/holocron/.kb-run-sprint/oc-move-known-worked/rungs/MOVE-014.json",
+                    "/home/user/Projects/holocron/.kb-run-sprint/oc-move-known-worked/state.json",
+                    ".spec/tasks/oc-move-known-worked/TASK-MOVE-014.md",
+                    ".spec/tasks/oc-move-known-worked/SPRINT.md",
+                    ".spec/outcomes/oc-move-known-worked/human-flows.json",
+                    ".spec/scenarios/uc-migr-01/FLOW-MIGR01-vectors-remote-before-switch.scenario.md",
+                    ".spec/e2e-policy/migrate-load-surface.json",
+                    ".spec/prds/archive-fulcrum-split/08-uc-migr.md",
+                    ".spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/GATE-AMENDMENTS.md",
+                    ".spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/ADVISORY-FOLLOWUPS.md",
+                    ".spec/prds/archive-fulcrum-split/tasks/sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble/TASK-HUPD-001.md",
+                    ".spec/state.json",
+                    "AGENTS.md",
+                    "doppler.yaml",
+                    ".env.example",
+                    "packages/platform/config/secrets.example.yaml",
+                    "kamino/shared.json",
+                    "kamino/projects/holocron.json",
+                    "packages/archive/wrangler.jsonc",
+                    "packages/archive/src/index.ts",
+                    "packages/archive/src/embedding/space.ts",
+                    "packages/archive/src/embedding/worker.ts",
+                    "packages/archive/tests/sprint-02/emb002-embedding-worker.test.ts",
+                    "packages/platform/src/migrate/load/cf-api.ts",
+                    "packages/platform/src/migrate/load/reembed.ts",
+                    "packages/platform/tests/integration/migrate/harness/private-stack.ts",
+                    "packages/platform/tests/integration/migrate/load-reembed.test.ts",
+                    "/home/user/Projects/holocron/node_modules/wrangler/wrangler-dist/cli.js",
+                    "/home/user/Projects/home-one/lib/brain/docs/KB-MANAGER-ROUTING.md",
+                    "/home/user/Projects/home-one/lib/brain/docs/VERIFICATION-HOSTS.md",
+                    "/home/user/Projects/home-one/lib/brain/agents/engineering-manager/agent.md",
+                    "/home/user/Projects/home-one/lib/brain/tools/manager-ruling/ruling.py",
+                    "/home/user/Projects/home-one/lib/brain/tools/prd-state/prd_state.py",
+                    "/home/user/Projects/home-one/lib/brain/skills/kb-run-prd/scripts/questions.py",
+                    "/home/user/.gemini/config/skills/kb-run-outcome/SKILL.md",
+                    "/home/user/.gemini/config/skills/kb-run-sprint/SKILL.md",
+                    "read-only git commands: git status, git log -n 10 --oneline, git show --stat 5b8ec3b 0d180e6 03cc534, git diff ea29eb7..5b8ec3b -- packages/platform/src/cli/commands/migrate.ts packages/platform/src/migrate/load/rebuild-index.ts packages/platform/tests/integration/migrate/load-reembed.test.ts",
+                    "read-only doppler commands: doppler projects, doppler configs -p holocron, doppler secrets --only-names -p holocron -c dev",
+                    "read-only host checks: hc machine ls, ssh -G holocron, cmp .kb-inbox/d62f100d-9d4f-47f9-aa98-5cab737c4e9a/task.md /home/user/Projects/holocron/.git/kb-run-prd/oc-move-known-worked/oc-move-known-worked/questions/manager/q-01-05.d62f100d-9d4f-47f9-aa98-5cab737c4e9a.dispatch.json"
+                  ],
+                  "answer": null,
+                  "actions": [],
+                  "handoff": null,
+                  "evidence_needed": null,
+                  "escalation": {
+                    "question": "How should the runner obtain authorized Cloudflare Workers preview access for the private vector replay?",
+                    "what_happened": "The private vector replay ran at the current trunk with the development Doppler Cloudflare token and no local database variables. It built a throwaway database, bucket, and vector index, imported forty documents, and queued all embedding jobs. It then failed when Wrangler opened a remote Cloudflare Workers preview session, returning an authentication error. A disposable test with newer Wrangler Worker-scoped preview also returned no access to the resource. No stored Wrangler login exists on the runner or the migration Mac, Doppler holds no alternate Cloudflare token, and prior notes confirm this token lacks Workers Scripts permission. Moving that token to the Mac cannot expand its policy. The live rehearsal read-only vector check already passed with this token.",
+                    "options": [
+                      {
+                        "label": "Add Workers Scripts Edit permission to the Doppler Cloudflare token",
+                        "get": "1) In Cloudflare API Tokens, edit the dev Doppler token (or create a replacement) to add Account Workers Scripts Edit and Workers AI Read. 2) Update Doppler if replaced. 3) Reply done to rerun.",
+                        "give_up": "Broadens the development Cloudflare token to allow editing Workers scripts and opening remote preview sessions on your account.",
+                        "undo": "Remove the Workers Scripts Edit permission or revoke the token in the Cloudflare dashboard and restore the prior Doppler secret value."
+                      },
+                      {
+                        "label": "Sign in to Wrangler with interactive browser login on the runner host",
+                        "get": "Complete a one-time Wrangler browser login on the runner host so the private vector replay can open remote Workers preview sessions under your stored login without changing the Doppler token.",
+                        "give_up": "Requires your interactive browser consent now and stores a short-lived Wrangler session that can expire on long runs; the Doppler token stays narrower.",
+                        "undo": "Run Wrangler logout or delete the stored Wrangler config file on the runner host to clear the local session."
+                      },
+                      {
+                        "label": "Hold the private vector replay for now",
+                        "get": "Keeps the current Doppler token permissions untouched and leaves no stored Wrangler login on the runner while independent sprint work continues.",
+                        "give_up": "The private-stack remote vector replay stays blocked and cannot produce its fresh artifact until preview access is granted or you explicitly amend the proof.",
+                        "undo": "Grant Workers preview access later or reply with Option 1 or 2 to resume the private vector replay."
+                      }
+                    ],
+                    "recommendation": {
+                      "option": 1,
+                      "because": "An account API token with Workers Scripts Edit works non-interactively on the runner without browser login expiry or code changes, keeping the private vector replay intact."
+                    },
+                    "holds": {
+                      "use_case": "Watch the move and know it worked: The operator sees what will move before anything moves, watches counts match after the copy, and gates the switch on meaning-search parity with vectors re-created remotely beforehand.",
+                      "gate_steps": [
+                        "Wait for the embedding queue",
+                        "Check every vector by id, with no local database on the operator machine named",
+                        "Ask the rehearsal door for one migrated passage by its own re-created vector"
+                      ],
+                      "no_gate_step_why": null
+                    },
+                    "keeps_moving": "Independent sprint work continues in parallel, including repairing the checkpoint evidence binding for the live rehearsal vector check, landing that fix, and rerunning the live rehearsal command that already passes with the current token. Only the private-stack vector replay waits on Workers preview authorization.",
+                    "details": "qid: q-01-05 | sprint: oc-move-known-worked | task: MOVE-014 | UC-MIGR-01/AC-5 | flow: FLOW-MIGR01-vectors-remote-before-switch | obligation: IO-FLOW-MIGR01-vectors-remote-before-switch | head: 03cc534867b07c54c1d069b6800a93100347afd8 (MOVE-014 candidate 5b8ec3b9edaa836d9479772b98aaf81ffa844e08, merge 0d180e6b412790fc637d52998f2f1266b3644702). Probe 1 (pinned Wrangler 4.127.1): /home/user/Projects/holocron/.tmp/kb-outcome-tasks-plan/oc-move-known-worked/move-014-flow-probe.log — GET /accounts/d5110b1895ee190e145c0c8756f49879/workers/subdomain/edge-preview returned HTTP 403 Authentication error [code: 10000]. Probe 2 (disposable checkout with Wrangler 4.166.0): /home/user/Projects/holocron/.tmp/kb-outcome-tasks-plan/oc-move-known-worked/move-014-wrangler-probe.log — /accounts/d5110b1895ee190e145c0c8756f49879/workers/scripts/load005-load005-3237-ga7r/subdomain/edge-preview returned \"No access to the specified resource.\". Code site: packages/platform/tests/integration/migrate/load-reembed.test.ts:636-678 (openBindings -> getPlatformProxy({ configPath, remoteBindings: true }) with run-scoped throwaway script name load005-${stack.run} and remote DB, FILES, VECTORIZE, AI bindings). Prior audit: .spec/prds/archive-fulcrum-split/tasks/sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble/TASK-HUPD-001.md:548 confirmed the migrated .env -> Doppler holocron/dev CLOUDFLARE_API_TOKEN has no Workers Scripts permission. Checked sources/hosts: doppler projects -> holocron only; doppler configs -p holocron -> dev only; doppler secrets --only-names -p holocron -c dev -> only CLOUDFLARE_API_TOKEN; no Wrangler OAuth default.toml on runner or Mac holocron (ssh holocron@holocron -> holocron.tail011a51.ts.net); hc machine ls -> no other machines; AGENTS.md, packages/platform/config/secrets.example.yaml, .env.example, and kamino/projects/holocron.json document no alternate local Workers token. Live rehearsal CLI already passed with this token: gate-gate-move-014-vectors-remote.log exited 0 (220/220 vectors, 200/200 embedded documents). Parallel tracked items: q-01-04 (checkpoint evidence wiring repair for gate-move-014-vectors-remote) and q-01-03 (owner approval file /home/user/known-answers-approval.txt). Option 1 exact owner steps: In Cloudflare Dashboard (Account d5110b1895ee190e145c0c8756f49879 -> API Tokens), edit the token stored as CLOUDFLARE_API_TOKEN in Doppler holocron/dev (or issue a replacement) to include Account -> Workers Scripts: Edit and Workers AI: Read alongside existing D1: Edit, Workers R2 Storage: Edit, and Vectorize: Edit (account-wide, because load-reembed.test.ts uses throwaway script names load005-<run>); if replaced, store it with `doppler secrets set CLOUDFLARE_API_TOKEN -p holocron -c dev`. Option 2 exact owner steps: Run `npx wrangler login` (or `npx wrangler login --browser=false`) on the runner host to write ~/.wrangler/config/default.toml for account d5110b1895ee190e145c0c8756f49879; note that CLOUDFLARE_API_TOKEN in env overrides OAuth in both Wrangler and packages/platform/src/migrate/load/cf-api.ts:440, so the runner runs FLOW-MIGR01-vectors-remote-before-switch with CLOUDFLARE_API_TOKEN unset when using Option 2."
+                  },
+                  "record": [],
+                  "reversible": true,
+                  "inferred": true,
+                  "summary": "Escalate missing Cloudflare Workers preview authorization for the private vector replay to the owner; no existing token or local login has Workers Scripts permission."
+                },
+                "at": "2026-12-18T02:41:15+00:00"
+              }
+            ],
+            "handoffs": 0,
+            "return_visits": 0
+          }
+        },
+        {
+          "qid": "q-01-06",
+          "sprint": "oc-move-known-worked",
+          "task": "FIX-MOVE-014-GATE",
+          "role": "run",
+          "status": "answered",
+          "asked_at": "2026-12-18T02:53:51+00:00",
+          "cold_read": true,
+          "triage_failures": 0,
+          "seat": "engineering-manager",
+          "question": "How should the pending evidence repair bind to the current failed integration evidence after planner publication changed the checkpoint identity?",
+          "options": [],
+          "context": "q-01-04 was applied and the dedicated FIX-MOVE-014-GATE was published by the accepted planner in commit 24952d88310ef5bb9b13cd090ae936f3e1c1ddc0. That add changed the normalized source projection of original MOVE-014 and invalidated the failed checkpoint attempt run-20261218T022250948535Z-30b3a428 that the repair binds. No product files or original task contract bytes changed in the add; git diff 03cc534..24952d8 shows only SPRINT.md and the new FIX task. The identity payload differs only in contract_sha256 (plus the final payload digest), from 625cfb22fc1a212799dc7a1560fa19a584a39fb632f65280cab8e3049a0a2de4 to 7b39ea4da1383a8dad9b137df9781f8b055f36e98f25c751c885ee2fe3a4a2d2. The normal register-implementer repair exception refuses the old id; see /home/user/Projects/holocron/.tmp/kb-outcome-tasks-plan/oc-move-known-worked/repair-gate-implementer-registration.json. The unregistered implementer is paused with a clean worktree. A new exact checkpoint attempt run-20261218T025222681978Z-7608a40f is already running on current main (see /home/user/Projects/holocron/.kb-run-sprint/oc-move-known-worked/integration/IO-FLOW-MIGR01-vectors-remote-before-switch/attempts/run-20261218T025222681978Z-7608a40f/started.json and /home/user/Projects/holocron/.tmp/kb-outcome-tasks-plan/oc-move-known-worked/gate-repair-live-attempt-refresh.json once written). Read the result before giving a final ruling. If it is the same evidence-binding failure, rule on manager-authorized replan_target of this pending FIX with only integration_repair.finding_attempt_id changed to run-20261218T025222681978Z-7608a40f, preserving every other file permission, test, gate and prior handoff. No new product behavior, manual state changes, or Brain edits. If that scoped publication would itself change the original normalized MOVE-014 proof a second time, say exactly which supported recovery avoids that drift. This is a same-root evidence refresh, not a third code attempt.",
+          "recommendation": null,
+          "forwarded_at": null,
+          "parked_at": null,
+          "resolved_at": "2026-12-18T03:01:07+00:00",
+          "category": null,
+          "resolution": {
+            "option": null,
+            "text_sha256": "5623d1a23c35b4c80c1c5be14307eb8b91d7e2bff2c2a83b2f96047ba8647993",
+            "ref": "/home/user/Projects/holocron/.tmp/kb-outcome-tasks-plan/oc-move-known-worked/gate-repair-rebind-manager-ruling.json",
+            "reason": null,
+            "overturned": false,
+            "kind": "manager",
+            "by": "engineering-manager",
+            "ruling": {
+              "path": "/home/user/Projects/holocron/.tmp/kb-outcome-tasks-plan/oc-move-known-worked/gate-repair-rebind-manager-ruling.json",
+              "sha256": "58cb64de7f3829dd68cf507d9aebcf378109341b941fa68cc7027a394591a0bf"
+            }
+          },
+          "holds": null,
+          "delivered": "sent",
+          "manager": {
+            "seat": "engineering-manager",
+            "dispatch": "/home/user/Projects/holocron/.git/kb-run-prd/oc-move-known-worked/oc-move-known-worked/questions/manager/q-01-06.afd6deee-11ee-4fee-9370-587279da6851.dispatch.json",
+            "session_id": "afd6deee-11ee-4fee-9370-587279da6851",
+            "history": [
+              {
+                "seat": "engineering-manager",
+                "dispatch": "/home/user/Projects/holocron/.git/kb-run-prd/oc-move-known-worked/oc-move-known-worked/questions/manager/q-01-06.afd6deee-11ee-4fee-9370-587279da6851.dispatch.json",
+                "session_id": "afd6deee-11ee-4fee-9370-587279da6851",
+                "decision": "answered",
+                "ruling": {
+                  "schema": "kb-manager-ruling/v1",
+                  "qid": "q-01-06",
+                  "seat": "engineering-manager",
+                  "manager": {
+                    "agent": "engineering-manager",
+                    "model": "gemini-4-neon-xhigh",
+                    "session_id": "afd6deee-11ee-4fee-9370-587279da6851"
+                  },
+                  "decision": "answered",
+                  "row": "E2",
+                  "basis": [
+                    ".kb-run-sprint/oc-move-known-worked/integration/IO-FLOW-MIGR01-vectors-remote-before-switch/attempts/run-20261218T025222681978Z-7608a40f/result.json:1: \"result\":\"fail\", \"exit_code\":0, \"unwritten_outputs\":[\".tmp/oc-move-known-worked/e2e-evidence/FLOW-MIGR01-vectors-remote-before-switch.json\"], \"contract_sha256\":\"22414e03fb4314583eccd2500aa0b64af44f91a768a957ec95df8cba43a97519\", \"sha256\":\"7b39ea4da1383a8dad9b137df9781f8b055f36e98f25c751c885ee2fe3a4a2d2\" (refreshed attempt reproduces the exact same evidence-binding failure)",
+                    ".kb-run-sprint/oc-move-known-worked/integration/IO-FLOW-MIGR01-vectors-remote-before-switch/attempts/run-20261218T025222681978Z-7608a40f/gate-gate-move-014-vectors-remote.log:9-11: \"vectors: 220 of 220 passages, missing 0, extra 0\", \"made by: cf-bge-large-en-v1.5 (Workers AI) — 200 of 200 documents embedded in that space, none in any other\", \"@@GATE-EXIT=0@@\" (byte-identical sha256 8c5400e321a50ddcb57e1bf47ee070656dfd201e01678f36863613784588ddc4 to run-20261218T022250948535Z-30b3a428)",
+                    "tools/sprint-handoff/sprint_handoff.py:12765-12792, 13517-13572, 14000-14012: `_full_integration_plan` rebuilds unchanged sibling tasks via `_context_task_entry(Path(rel), raw.decode('utf-8'), sprint, rel, sha256_bytes(raw))`, which caused the one-time shift from initial-batch `MOVE-014` (`depends_on: []`, `publication_notes`, no `validation_source`) to canonical `_context_task_entry` form (`validation_source.sha256: 50ba659a...`); `MOVE-014` in `state.integration.task_plan.expanded_tasks` now equals `_context_task_entry` output identically (`cur_move == rederived_move` verified True), so a scoped `revise` touching only `TASK-FIX-MOVE-014-GATE.md` is idempotent on `MOVE-014`",
+                    "tools/gate-evidence/integration_checkpoint.py:1193, 1277-1314, 1543-1554, 1596-1602: `contract_sha256` hashes `schedule_version`, the obligation, its bound gate, and declaring task `MOVE-014` (never `FIX-MOVE-014-GATE`), and `_candidate_change_allows_reuse` classifies a commit touching only `.spec/tasks/oc-move-known-worked/TASK-FIX-MOVE-014-GATE.md` as `\"planning-metadata-only\"`, keeping `run-20261218T025222681978Z-7608a40f` as the active `current_attempt` (`identity_sha256: 7b39ea4da1383a8dad9b137df9781f8b055f36e98f25c751c885ee2fe3a4a2d2`) with zero second drift",
+                    "tools/gate-evidence/integration_checkpoint.py:1820-1848: `consumer_eligibility` grants `repair_exception` when `current.get(\"result\") == \"fail\" and current.get(\"run_id\") == planned_repair.get(\"finding_attempt_id\")` (verified in read-only simulation: updating `finding_attempt_id` to `run-20261218T025222681978Z-7608a40f` yields `eligible: true` and `ready_tasks: [\"FIX-MOVE-014-GATE\", \"FIX-RH-05\"]`)",
+                    "docs/KB-MANAGER-ROUTING.md:180 and skills/kb-run-sprint/SKILL.md:1699-1707, 2403: `replan_target` authorizes `record-decision --source-kind manager_ruling --input <decision>` then `record-ask` (`kind: \"revise\"`) and the task's planner (`templates/replan-prompt.md`) so the dedicated FIX carries `integration_repair` for the exact current failed attempt",
+                    "tools/sprint-handoff/sprint_handoff.py:8812-8866, 10855-10876, 11085-11096, 13973-14029, 3050-3053 and tools/prd-state/prd_state.py:1255-1290: `replan_target` backs `outcome: \"revise\"` on pending `FIX-MOVE-014-GATE`; `record-ask` omits `--fixes`, `--reviewer`, and `sequence`; `publish-plan` appends only a `revised` triage record without altering `MOVE-014`'s `status: \"completed\"`, `approved_sha`, `merge_sha`, or `task_inputs`, and `FIX-MOVE-014-GATE` keeps `fixes: \"MOVE-014\"` so `register-implementer` adds no attempt",
+                    ".spec/tasks/oc-move-known-worked/TASK-FIX-MOVE-014-GATE.md:258-261: `\"integration_repair\": {\"obligation_id\": \"IO-FLOW-MIGR01-vectors-remote-before-switch\", \"finding_attempt_id\": \"run-20261218T022250948535Z-30b3a428\"}`",
+                    ".spec/prds/archive-fulcrum-split/08-uc-migr.md:29: UC-MIGR-01/AC-5 \"System can re-create every search vector with the remote embedding service before the switch, so meaning search works from the first minute after cutover\" (unchanged)"
+                  ],
+                  "read": [
+                    ".kb-inbox/afd6deee-11ee-4fee-9370-587279da6851/dispatch.json",
+                    "/home/user/Projects/holocron/.git/kb-run-prd/oc-move-known-worked/oc-move-known-worked/questions/q-01-06.json",
+                    "/home/user/Projects/holocron/.git/kb-run-prd/oc-move-known-worked/oc-move-known-worked/questions/manager/q-01-06.afd6deee-11ee-4fee-9370-587279da6851.dispatch.json",
+                    "/home/user/Projects/holocron/.git/kb-run-prd/oc-move-known-worked/oc-move-known-worked/questions/q-01-05.json",
+                    "/home/user/Projects/holocron/.tmp/kb-outcome-tasks-plan/oc-move-known-worked/integration-artifact-manager-ruling.json",
+                    "/home/user/Projects/holocron/.tmp/kb-outcome-tasks-plan/oc-move-known-worked/repair-gate-decision.json",
+                    "/home/user/Projects/holocron/.tmp/kb-outcome-tasks-plan/oc-move-known-worked/repair-gate-plan-publication.json",
+                    "/home/user/Projects/holocron/.tmp/kb-outcome-tasks-plan/oc-move-known-worked/repair-gate-first-registration-refusal.json",
+                    "/home/user/Projects/holocron/.tmp/kb-outcome-tasks-plan/oc-move-known-worked/repair-gate-implementer-registration.json",
+                    "/home/user/Projects/holocron/.tmp/kb-outcome-tasks-plan/oc-move-known-worked/repair-gate-implementer-launch.json",
+                    "/home/user/Projects/holocron/.tmp/kb-outcome-tasks-plan/oc-move-known-worked/repair-gate-implementer-dispatch-receipt.json",
+                    "/home/user/Projects/holocron/.tmp/kb-outcome-tasks-plan/oc-move-known-worked/repair-gate-implementer-prompt.md",
+                    "/home/user/Projects/holocron/.tmp/kb-outcome-tasks-plan/oc-move-known-worked/repair-gate-planner-proposal.json",
+                    "/home/user/Projects/holocron/.tmp/kb-outcome-tasks-plan/oc-move-known-worked/publish-fresh.json",
+                    "/home/user/Projects/holocron/.tmp/kb-outcome-tasks-plan/oc-move-known-worked/gate-repair-live-attempt-refresh.json",
+                    "/home/user/Projects/holocron/.kb-run-sprint/oc-move-known-worked/integration/IO-FLOW-MIGR01-vectors-remote-before-switch/latest.json",
+                    "/home/user/Projects/holocron/.kb-run-sprint/oc-move-known-worked/integration/IO-FLOW-MIGR01-vectors-remote-before-switch/attempts/run-20261218T025222681978Z-7608a40f/started.json",
+                    "/home/user/Projects/holocron/.kb-run-sprint/oc-move-known-worked/integration/IO-FLOW-MIGR01-vectors-remote-before-switch/attempts/run-20261218T025222681978Z-7608a40f/result.json",
+                    "/home/user/Projects/holocron/.kb-run-sprint/oc-move-known-worked/integration/IO-FLOW-MIGR01-vectors-remote-before-switch/attempts/run-20261218T025222681978Z-7608a40f/gate-gate-move-014-vectors-remote.log",
+                    "/home/user/Projects/holocron/.kb-run-sprint/oc-move-known-worked/integration/IO-FLOW-MIGR01-vectors-remote-before-switch/attempts/run-20261218T025222681978Z-7608a40f/input-diff.json",
+                    "/home/user/Projects/holocron/.kb-run-sprint/oc-move-known-worked/integration/IO-FLOW-MIGR01-vectors-remote-before-switch/attempts/run-20261218T022250948535Z-30b3a428/result.json",
+                    "/home/user/Projects/holocron/.kb-run-sprint/oc-move-known-worked/integration/IO-FLOW-MIGR01-vectors-remote-before-switch/attempts/run-20261218T022250948535Z-30b3a428/gate-gate-move-014-vectors-remote.log",
+                    "/home/user/Projects/holocron/.kb-run-sprint/oc-move-known-worked/state.json",
+                    "/home/user/Projects/holocron/.kb-run-sprint/oc-move-known-worked/manager-decisions.md",
+                    "/home/user/Projects/holocron/.kb-run-sprint/oc-move-known-worked/rungs/FIX-MOVE-014-GATE.json",
+                    "/home/user/Projects/holocron/.spec/tasks/oc-move-known-worked/TASK-FIX-MOVE-014-GATE.md",
+                    "/home/user/Projects/holocron/.spec/tasks/oc-move-known-worked/TASK-MOVE-014.md",
+                    "/home/user/Projects/holocron/.spec/tasks/oc-move-known-worked/SPRINT.md",
+                    "/home/user/Projects/holocron/.spec/tasks/oc-move-known-worked/state.json",
+                    "/home/user/Projects/holocron/.spec/prds/archive-fulcrum-split/08-uc-migr.md",
+                    "/home/user/Projects/holocron/packages/platform/src/cli/commands/migrate.ts",
+                    "/home/user/Projects/holocron/packages/platform/tests/unit/migrate-vectors-local-fleet.test.ts",
+                    "/home/user/Projects/home-one/lib/brain/docs/KB-MANAGER-ROUTING.md",
+                    "/home/user/Projects/home-one/lib/brain/docs/VERIFICATION-HOSTS.md",
+                    "/home/user/Projects/home-one/lib/brain/skills/kb-run-sprint/SKILL.md",
+                    "/home/user/Projects/home-one/lib/brain/skills/kb-run-sprint/templates/replan-prompt.md",
+                    "/home/user/Projects/home-one/lib/brain/tools/manager-ruling/ruling.py",
+                    "/home/user/Projects/home-one/lib/brain/tools/sprint-handoff/sprint_handoff.py",
+                    "/home/user/Projects/home-one/lib/brain/tools/gate-evidence/integration_checkpoint.py",
+                    "/home/user/Projects/home-one/lib/brain/tools/prd-state/prd_state.py",
+                    "read-only git commands: git status --short, git log -n 5 --oneline, git diff --stat 03cc534..24952d8, git show --stat 24952d8, git diff 03cc534..24952d8 -- .spec/tasks/oc-move-known-worked/SPRINT.md, clean worktree check on FIX-MOVE-014-GATE",
+                    "read-only sprint_handoff.py integration-status and inspect --read-only --summary for oc-move-known-worked",
+                    "read-only Python verification of _context_task_entry idempotency on MOVE-014, _identity stability, consumer_eligibility simulation, and resolve_assignment on TASK-FIX-MOVE-014-GATE.md",
+                    "read-only sha256sum on TASK-FIX-MOVE-014-GATE.md, TASK-MOVE-014.md, SPRINT.md, human-flows.json, latest.json, result.json, and q-01-06 dispatch.json"
+                  ],
+                  "answer": {
+                    "option": null,
+                    "text": "Proceed with a manager-authorized `replan_target` (`outcome: \"revise\"`) of pending `FIX-MOVE-014-GATE` that updates only `integration_repair.finding_attempt_id` from `run-20261218T022250948535Z-30b3a428` to `run-20261218T025222681978Z-7608a40f` (leaving every requirement, file permission, test, gate, `MOVE-014` handoff, locked flow, and all 32 acceptance steps untouched). This scoped `revise` publication will **not** drift `MOVE-014`'s normalized proof or checkpoint identity a second time.\n\n1. **Verified refreshed attempt (`run-20261218T025222681978Z-7608a40f`):** Completed at `2026-12-18T02:53:31.139943+00:00` on `24952d88310ef5bb9b13cd090ae936f3e1c1ddc0` with the exact same evidence-binding failure (`result: \"fail\"`, `exit_code: 0`, byte-identical `gate-gate-move-014-vectors-remote.log` sha256 `8c5400e321a50ddcb57e1bf47ee070656dfd201e01678f36863613784588ddc4` showing `220 of 220 passages` / `200 of 200 documents`, `unwritten_outputs: [\".tmp/oc-move-known-worked/e2e-evidence/FLOW-MIGR01-vectors-remote-before-switch.json\"]`) and current identity `contract_sha256: 22414e03fb4314583eccd2500aa0b64af44f91a768a957ec95df8cba43a97519` / `identity_sha256: 7b39ea4da1383a8dad9b137df9781f8b055f36e98f25c751c885ee2fe3a4a2d2`.\n\n2. **Why `24952d8` drifted once and why a scoped `revise` causes zero second drift:**\n   - Before `24952d8`, `state.integration.task_plan` still carried `MOVE-014`'s initial-batch entry from `publish-fresh.json` (`depends_on: []`, `publication_notes`, no `validation_source`; `reproject` at `0d180e6` had preserved it unchanged). Publishing `ask-add-fix-move-014-gate` ran `_full_integration_plan` (`sprint_handoff.py:12765-12792`) -> `_context_task_entry` (`sprint_handoff.py:13517-13572`) on sibling `TASK-MOVE-014.md` (sha256 `50ba659a...`), canonicalizing `MOVE-014` once and changing `contract_sha256` (`005772db...` -> `22414e03...`) inside `_bound_proofs` (`integration_checkpoint.py:1193, 1277-1314`).\n   - `MOVE-014` in `state.integration.task_plan.expanded_tasks` is now already in exact `_context_task_entry` form (`cur_move == rederived_move` verified `True` against `24952d8:.spec/tasks/oc-move-known-worked/TASK-MOVE-014.md`). Because the `revise` ask touches only `.spec/tasks/oc-move-known-worked/TASK-FIX-MOVE-014-GATE.md`, `_full_integration_plan` emits the byte-identical `MOVE-014` entry.\n   - `integration_checkpoint.py:1193, 1277-1314` hashes only `schedule_version`, `IO-FLOW-MIGR01-vectors-remote-before-switch`, its bound gate, and declaring task `MOVE-014` (never `FIX-MOVE-014-GATE`), and `TASK-FIX-MOVE-014-GATE.md` is not in `recheck_paths`. Read-only simulation confirms `contract_sha256` stays `22414e03fb4314583eccd2500aa0b64af44f91a768a957ec95df8cba43a97519`, `identity_sha256` stays `7b39ea4da1383a8dad9b137df9781f8b055f36e98f25c751c885ee2fe3a4a2d2`, and `consumer_eligibility` returns `eligible: true` with `repair_exception` matching `run-20261218T025222681978Z-7608a40f`.\n   - `integration_checkpoint.py:1543-1554, 1596-1602`: a commit changing only `.spec/tasks/oc-move-known-worked/TASK-FIX-MOVE-014-GATE.md` is classified `\"planning-metadata-only\"` by `_candidate_change_allows_reuse`, keeping `run-20261218T025222681978Z-7608a40f` as `current_attempt` (`state: \"failed\"`) without invalidation.\n   - No extra code attempt is counted: `record-ask` forbids `--fixes` on `revise` (`sprint_handoff.py:10868`), `publish-plan` appends only a `revised` triage entry (`sprint_handoff.py:13973-13992`, `prd_state.py:1255-1290`) leaving `MOVE-014`'s `status: \"completed\"`, `approved_sha`, `merge_sha`, and `task_inputs` intact, and `FIX-MOVE-014-GATE` keeps `fixes: \"MOVE-014\"` (`sprint_handoff.py:3050-3053`) so `register-implementer` adds zero attempts.\n\n3. **Exact supported procedure (run from `/home/user/Projects/holocron`):**\n   1. Validate and record this ruling on `q-01-06`:\n      `python3 /home/user/Projects/home-one/lib/brain/skills/kb-run-prd/scripts/questions.py rule q-01-06 --root /home/user/Projects/holocron/.git/kb-run-prd/oc-move-known-worked --prd-dir /home/user/Projects/holocron/.spec/tasks/oc-move-known-worked --ruling <exact-ruling-path> --dispatch /home/user/Projects/holocron/.git/kb-run-prd/oc-move-known-worked/oc-move-known-worked/questions/manager/q-01-06.afd6deee-11ee-4fee-9370-587279da6851.dispatch.json`\n   2. Record the `manager_ruling` revise decision (`sprint_handoff.py record-decision --repo /home/user/Projects/holocron --sprint oc-move-known-worked --source-kind manager_ruling --input <decision.json>`):\n      - `item_id`: `\"manager_ruling:<ruling_sha256>:FIX-MOVE-014-GATE\"`\n      - `wave_id`: `\"wave-fix-move-014-gate-rebind\"`\n      - `source_kind`: `\"manager_ruling\"`\n      - `ruling`: `{\"path\": \"<exact-ruling-path>\", \"sha256\": \"<ruling_sha256>\"}`\n      - `dispatch`: `{\"path\": \".git/kb-run-prd/oc-move-known-worked/oc-move-known-worked/questions/manager/q-01-06.afd6deee-11ee-4fee-9370-587279da6851.dispatch.json\", \"sha256\": \"d64c27401d8880174c81bd10c6bec541e6f1949f4bb8f4af1df3fba2a4b9f6d6\"}`\n      - `item`: `{\"kind\": \"revise\", \"target\": \"FIX-MOVE-014-GATE\", \"change\": \"<exact verbatim actions[0].note from this ruling>\"}`\n      - `outcome`: `\"revise\"` (omit `remainder`).\n   3. Record the `revise` ask (omit `--fixes`, omit `--reviewer`, and omit `sequence` in `ask.json` — `sprint_handoff.py:10858, 10868, 10872`):\n      `python3 /home/user/Projects/home-one/lib/brain/tools/sprint-handoff/sprint_handoff.py record-ask --repo /home/user/Projects/holocron --sprint oc-move-known-worked --task-repo /home/user/Projects/holocron --roster /home/user/Projects/home-one/lib/brain/agents --input <ask.json>`\n      - `ask.json` exact 12 fields: `ask_id` (e.g. `\"ask-revise-fix-move-014-gate-rebind\"`), `wave_id`: `\"wave-fix-move-014-gate-rebind\"`, `kind`: `\"revise\"`, `source_item_ids`: `[\"manager_ruling:<ruling_sha256>:FIX-MOVE-014-GATE\"]`, `target`: `\"FIX-MOVE-014-GATE\"`, `task_id`: `\"FIX-MOVE-014-GATE\"`, `planner`: `\"mastra-planner\"`, `planner_session_id`, `planner_dispatch_handle`, `human_flows_path`: `\".spec/tasks/oc-move-known-worked/human-flows.json\"`, `input_hashes` covering `.spec/tasks/oc-move-known-worked/TASK-FIX-MOVE-014-GATE.md` (`e14af92163ee26b85d7385e9c5d6df9945e6a0a2c8f25cbf8500364d9fc214c8`), `.spec/tasks/oc-move-known-worked/TASK-MOVE-014.md` (`50ba659afa52ed80f85fd08ee0221f05cdfc99be93741f3c7760c405f7d56723`), `.spec/tasks/oc-move-known-worked/SPRINT.md` (`c7783a1faa5c08de4a21edffb49f08a6fe9e4ca8aed443aee08ac716835ac7a6`), `.spec/tasks/oc-move-known-worked/human-flows.json` (`a006b8585664ff436df8014b20c4014df8034e2a7193f20c93374be0e68d9fc0`), and `.kb-run-sprint/oc-move-known-worked/integration/IO-FLOW-MIGR01-vectors-remote-before-switch/latest.json` (`c5418da11174e2a8c6ebe4a52a0e8c897f60aa6338a88228777b1424444bbedc`), and `allowed_paths`: `[{\"path\": \".spec/tasks/oc-move-known-worked/TASK-FIX-MOVE-014-GATE.md\", \"expected_sha256\": \"e14af92163ee26b85d7385e9c5d6df9945e6a0a2c8f25cbf8500364d9fc214c8\"}]` (do NOT include `SPRINT.md`).\n   4. Dispatch `mastra-planner` to return complete revised `.spec/tasks/oc-move-known-worked/TASK-FIX-MOVE-014-GATE.md` changing only `integration_repair.finding_attempt_id` from `run-20261218T022250948535Z-30b3a428` to `run-20261218T025222681978Z-7608a40f` in `REQUIREMENT-CONTRACT v1` and `task_plan.expanded_tasks[0]` (keeping `task_plan.integration_schedule: {\"version\": \"1\"}` and every requirement, guardrail, test, verify command, and dependency identical; an optional brief `## Amendments` line citing `q-01-06` is fine). Run `record-result` and `publish-plan`.\n   5. Verify `sprint_handoff.py integration-status --repo /home/user/Projects/holocron --sprint oc-move-known-worked` shows `IO-FLOW-MIGR01-vectors-remote-before-switch` still `failed` on `run-20261218T025222681978Z-7608a40f` (`identity_sha256: 7b39ea4da1383a8dad9b137df9781f8b055f36e98f25c751c885ee2fe3a4a2d2`, `derived_drift: []`) and `FIX-MOVE-014-GATE` in `ready_tasks`.\n   6. Fast-forward the clean `FIX-MOVE-014-GATE` worktree branch (`kb-run-sprint/oc-move-known-worked/FIX-MOVE-014-GATE`) to the new `revise` publication commit on `main` (so `base_sha == main` and the worktree holds the revised `TASK-FIX-MOVE-014-GATE.md`), then run `register-implementer` with `--repair-obligation IO-FLOW-MIGR01-vectors-remote-before-switch --repair-attempt run-20261218T025222681978Z-7608a40f` (passing all four origin arguments together or omitting all four per `sprint_handoff.py:2983-2989`) and point the implementer at the revised task file and `gate-repair-live-attempt-refresh.json`. Finish through the normal reviewed pipeline (`prepare-review` -> `mastra-reviewer` -> `record-review` -> `check-review` -> `--no-ff` merge -> `transition-landed` with automatic `reproject` -> `record-handoff` -> `complete-task`) and rerun `integration-run` for `IO-FLOW-MIGR01-vectors-remote-before-switch`."
+                  },
+                  "actions": [
+                    {
+                      "do": "replan_target",
+                      "target": "FIX-MOVE-014-GATE",
+                      "note": "Revise pending FIX task FIX-MOVE-014-GATE so only integration_repair.finding_attempt_id updates from run-20261218T022250948535Z-30b3a428 to run-20261218T025222681978Z-7608a40f for obligation IO-FLOW-MIGR01-vectors-remote-before-switch (plus matching task_plan.expanded_tasks[0].integration_repair), preserving every requirement, write permission, test, gate, MOVE-014 handoff, locked flow, and all 32 acceptance steps."
+                    }
+                  ],
+                  "handoff": null,
+                  "evidence_needed": null,
+                  "escalation": null,
+                  "record": [
+                    {
+                      "file": ".kb-run-sprint/oc-move-known-worked/manager-decisions.md",
+                      "add": "q-01-06 (E2): Rebind pending FIX-MOVE-014-GATE integration_repair.finding_attempt_id from run-20261218T022250948535Z-30b3a428 to run-20261218T025222681978Z-7608a40f via manager_ruling revise; MOVE-014 normalized projection is already canonical so no second checkpoint identity drift occurs."
+                    }
+                  ],
+                  "reversible": true,
+                  "inferred": true,
+                  "summary": "Revise pending FIX-MOVE-014-GATE via manager_ruling to bind integration_repair to run-20261218T025222681978Z-7608a40f; MOVE-014's normalized projection is already stable so no second drift occurs."
+                },
+                "at": "2026-12-18T03:01:07+00:00"
               }
             ],
             "handoffs": 0,

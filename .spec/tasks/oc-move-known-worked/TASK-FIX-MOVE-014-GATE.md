@@ -484,3 +484,22 @@ DEPENDENCIES
   "version": "1"
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "FIX-MOVE-014-GATE",
+  "commit_sha": "c1c2293d33ffd40cfea121630e59f873b3642f04",
+  "done": "Rebound gate-move-014-vectors-remote.evidence_artifacts in .spec/tasks/oc-move-known-worked/TASK-MOVE-014.md (lines 319-321) from the unwritten untracked .tmp/oc-move-known-worked/e2e-evidence/FLOW-MIGR01-vectors-remote-before-switch.json path to the three git-tracked committed provenance files [\"bin/holo\", \"packages/platform/src/cli/commands/migrate.ts\", \"packages/platform/src/migrate/load/reembed.ts\"] while keeping every other line of TASK-MOVE-014.md (including command, expected assertions, no-Postgres setup, owner_bindings, flow_ref, 33 recheck_paths, 10 requirements, and MOVE-014 ## Handoff) byte-identical. Added strict red-first regression suites FIX-MOVE-014-GATE provenance (using real git ls-files --error-unmatch with an untracked .tmp negative control) and FIX-MOVE-014-GATE preservation (verifying TASK-MOVE-014.md, human-flows.json's 6 locked flows, and SPRINT.md's integration_schedule version 1 and 32 acceptance steps) to packages/platform/tests/unit/migrate-vectors-local-fleet.test.ts; all 45 unit tests (6 in migrate-vectors-local-fleet.test.ts and 39 in untouched migrate-flow-evidence-paths.test.ts), Biome, root and platform typechecks, and fallow boundaries passed.",
+  "deviations": [
+    "TC-3 (vectorVerdict) is a standing preservation check already passing on trunk; its pre-edit baseline receipt is stored at implementer-cycle-1/red/tc-3-vector-verdict.log (exit 0) while all new/repaired behavior requirements (AC-1, AC-2, TC-1, TC-2) carry exit-1 behavioral RED receipts captured before editing .spec/tasks/oc-move-known-worked/TASK-MOVE-014.md."
+  ],
+  "concerns": [],
+  "findings": [
+    "The host PATH lacked a preinstalled fallow binary for lefthook repo-boundaries and pnpm fallow:boundaries; prepending the cached npx fallow@3.20.0 bin directory (/home/user/.npm/_npx/45ad2e1284f5718d/node_modules/fallow/bin) allowed both pnpm fallow:boundaries and the real lefthook pre-commit hook to pass without bypassing hooks."
+  ],
+  "scope_impact": [],
+  "feedback": []
+}
+```
