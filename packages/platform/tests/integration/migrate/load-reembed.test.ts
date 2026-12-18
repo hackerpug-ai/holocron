@@ -1840,11 +1840,27 @@ describe('LOAD-005 — the vectors the new archive makes for itself', () => {
         expect(missingVector.report.complete).toBe(false);
         expect(missingVector.report.exitCode).toBe(1);
         expect(missingVector.report.reason).toBe('missing_vectors');
+        expect(missingVector.human).toContain(
+          `vectors: ${String(passageIds.length - 1)} of ${String(passageIds.length)} passages, missing 1, extra 0`
+        );
+        expect(missingVector.json).toMatchObject({
+          vectors: passageIds.length - 1,
+          passages: passageIds.length,
+        });
 
         const extraVector = await evaluate({ ids: [...passageIds, FOREIGN_VECTOR_ID] });
         expect(extraVector.report.complete).toBe(false);
         expect(extraVector.report.exitCode).toBe(1);
         expect(extraVector.report.reason).toBe('extra_vectors');
+        expect(extraVector.human).toContain(
+          `vectors: ${String(passageIds.length + 1)} of ${String(passageIds.length)} passages, missing 0, extra 1`
+        );
+        expect(extraVector.json).toMatchObject({
+          vectors: passageIds.length + 1,
+          passages: passageIds.length,
+        });
+
+        const expectedPinnedCountPrefix = `made by: ${space.spaceId} (Workers AI) — ${String(CORPUS_SIZE - 1)} of ${String(CORPUS_SIZE)} documents embedded in that space`;
 
         // 5. Foreign space 'openai-text-embedding-3-small'
         await api.batch(target.databaseId, [
@@ -1854,14 +1870,20 @@ describe('LOAD-005 — the vectors the new archive makes for itself', () => {
           },
         ]);
         const foreignSpace = await evaluate();
+        expect(foreignSpace.provenance.embeddedDocuments).toBe(CORPUS_SIZE - 1);
         expect(foreignSpace.provenance.otherSpaceJobs).toBe(1);
         expect(foreignSpace.provenance.otherSpaceDocuments).toBe(1);
         expect(foreignSpace.provenance.otherSpaces).toEqual(['openai-text-embedding-3-small']);
         expect(foreignSpace.report.complete).toBe(false);
         expect(foreignSpace.report.exitCode).toBe(1);
         expect(foreignSpace.report.reason).toBe('embedding_space_mismatch');
+        expect(foreignSpace.report.embeddedDocuments).toBe(CORPUS_SIZE - 1);
+        expect(foreignSpace.report.madeBy).toContain(expectedPinnedCountPrefix);
         expect(foreignSpace.report.madeBy).toContain('openai-text-embedding-3-small');
         expect(foreignSpace.report.madeBy).not.toContain('none in any other');
+        expect(foreignSpace.human).toContain(expectedPinnedCountPrefix);
+        expect(foreignSpace.json.embedded_documents).toBe(CORPUS_SIZE - 1);
+        expect(foreignSpace.json.made_by).toBe(foreignSpace.report.madeBy);
 
         // 6. NULL embedding_space_id on a complete job
         await api.batch(target.databaseId, [
@@ -1871,12 +1893,18 @@ describe('LOAD-005 — the vectors the new archive makes for itself', () => {
           },
         ]);
         const nullSpace = await evaluate();
+        expect(nullSpace.provenance.embeddedDocuments).toBe(CORPUS_SIZE - 1);
         expect(nullSpace.provenance.unattributedCompleteJobs).toBe(1);
         expect(nullSpace.report.complete).toBe(false);
         expect(nullSpace.report.exitCode).toBe(1);
         expect(nullSpace.report.reason).toBe('embedding_space_mismatch');
+        expect(nullSpace.report.embeddedDocuments).toBe(CORPUS_SIZE - 1);
+        expect(nullSpace.report.madeBy).toContain(expectedPinnedCountPrefix);
         expect(nullSpace.report.madeBy).toMatch(/unattributed|NULL/i);
         expect(nullSpace.report.madeBy).not.toContain('none in any other');
+        expect(nullSpace.human).toContain(expectedPinnedCountPrefix);
+        expect(nullSpace.json.embedded_documents).toBe(CORPUS_SIZE - 1);
+        expect(nullSpace.json.made_by).toBe(nullSpace.report.madeBy);
 
         // Restore space_id before next control
         await api.batch(target.databaseId, [

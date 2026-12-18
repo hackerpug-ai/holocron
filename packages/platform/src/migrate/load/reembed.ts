@@ -1156,7 +1156,7 @@ export function vectorReport(
   // Unformatted, exactly as gate step 19 reads it: `11895 of 11895`, never
   // `11,895 of 11,895`.
   const summary =
-    `vectors: ${String(facts.passageIds.length)} of ${String(facts.indexIds.length)} passages, ` +
+    `vectors: ${String(facts.indexIds.length)} of ${String(facts.passageIds.length)} passages, ` +
     `missing ${String(observation.missing.length)}, extra ${String(observation.extra.length)}`;
   const madeBy = formatMadeByLine(facts.space.spaceId, facts.provenance);
 
