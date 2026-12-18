@@ -1030,19 +1030,37 @@ export function emitVectorsReport(
  * or wrong-space jobs, empty archive, or missing namespace), 2 refused or
  * malformed, 4 could not check (a missing credential or unreadable D1/index).
  */
-async function runVectors(context: MigrateContext): Promise<number> {
+/** Narrow test seam for `runVectors`: real env, target resolution, and space loading stay live. */
+export interface VectorsCommandDeps {
+  readonly verify?: typeof verifyVectorCompleteness;
+  readonly emit?: typeof emitVectorsReport;
+  readonly writeStderr?: (text: string) => void;
+}
+
+export async function runVectors(
+  context: MigrateContext,
+  deps: VectorsCommandDeps = {}
+): Promise<number> {
+  const verify = deps.verify ?? verifyVectorCompleteness;
+  const emit = deps.emit ?? emitVectorsReport;
+  const writeStderr =
+    deps.writeStderr ??
+    ((text: string) => {
+      process.stderr.write(text);
+    });
+
   const { options, problem } = parseVectorsArgs(context.argv);
   if (problem !== null) {
-    process.stderr.write(`holo migrate vectors: ${problem}\n`);
+    writeStderr(`holo migrate vectors: ${problem}\n`);
     return MIGRATE_EXIT.refused;
   }
   if (options.env === null) {
-    process.stderr.write(`${PRODUCTION_REFUSAL}\n`);
+    writeStderr(`${PRODUCTION_REFUSAL}\n`);
     return MIGRATE_EXIT.refused;
   }
   if (options.env !== VECTORS_ENVIRONMENT) {
     // Refuse before any request: not even wrangler.jsonc is read for this name.
-    process.stderr.write(`${VECTORS_REFUSAL}\n`);
+    writeStderr(`${VECTORS_REFUSAL}\n`);
     return MIGRATE_EXIT.refused;
   }
 
@@ -1058,27 +1076,25 @@ async function runVectors(context: MigrateContext): Promise<number> {
       env: process.env,
     });
     if (refusal !== null || resolved === null) {
-      process.stderr.write(
+      writeStderr(
         `${refusal ?? 'holo migrate vectors: the target could not be resolved — nothing was read.'}\n`
       );
       return MIGRATE_EXIT.refused;
     }
     const target = resolved.target;
     const space = readEmbeddingSpace();
-    const report = await verifyVectorCompleteness(target, { space });
+    const report = await verify(target, { space });
     // One output site: the report's own lines, or the same report as JSON. Nothing
     // inside `verifyVectorCompleteness` prints for this command, so no line — the
     // retry advice included — can reach the operator twice.
-    emitVectorsReport(report, { json: context.json });
+    emit(report, { json: context.json });
     return report.exitCode;
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    const code = (error as { code?: unknown }).code;
-    const exitCode =
-      code === 'CF_API_AUTH' || code === 'CF_API_UNAVAILABLE'
-        ? MIGRATE_EXIT.couldNotCheck
-        : MIGRATE_EXIT.notDone;
-    throw new MigrateError(message, isMigrateFailure(error) ? error.exitCode : exitCode);
+    throw new MigrateError(
+      message,
+      isMigrateFailure(error) ? error.exitCode : MIGRATE_EXIT.couldNotCheck
+    );
   }
 }
 

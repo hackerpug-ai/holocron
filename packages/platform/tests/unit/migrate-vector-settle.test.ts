@@ -81,7 +81,7 @@
  * drives the candidate Worker's own scheduled entry and the real CLI before it
  * writes its artifact.
  */
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -89,9 +89,9 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 import * as migrateModule from '../../src/cli/commands/migrate.ts';
-import { parseJsonc } from '../../src/migrate/load/cf-api.ts';
+import { CfApiError, parseJsonc } from '../../src/migrate/load/cf-api.ts';
 import * as reembedModule from '../../src/migrate/load/reembed.ts';
-import { MIGRATE_EXIT } from '../../src/migrate/source.ts';
+import { MIGRATE_EXIT, MigrateError } from '../../src/migrate/source.ts';
 
 /** This file → unit → tests → platform → repo root. */
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -367,8 +367,16 @@ describe('vectorReport — an unsettled poll is not a complete index', () => {
     expect(report.complete).toBe(false);
     expect(report.exitCode).toBe(1);
     expect(report.reason).toBe('missing_vectors');
+    expect(report.lines.find((line) => line.startsWith('vectors: '))).toBe(
+      'vectors: 1 of 2 passages, missing 1, extra 0'
+    );
     expect(report.lines).toContain(`missing: ${String(PASSAGES[1])}`);
     expect(report.lines.at(-1)).toBe(reembedModule.NOT_COMPLETE_LINE);
+    expect(migrateModule.vectorsReportJson(report)).toMatchObject({
+      vectors: 1,
+      passages: 2,
+      exit_code: 1,
+    });
   });
 
   it('refuses a settled index that holds a foreign vector', () => {
@@ -382,8 +390,16 @@ describe('vectorReport — an unsettled poll is not a complete index', () => {
     expect(report.complete).toBe(false);
     expect(report.exitCode).toBe(1);
     expect(report.reason).toBe('extra_vectors');
+    expect(report.lines.find((line) => line.startsWith('vectors: '))).toBe(
+      'vectors: 3 of 2 passages, missing 0, extra 1'
+    );
     expect(report.lines).toContain('extra: zz-not-a-passage');
     expect(report.lines.at(-1)).toBe(reembedModule.NOT_COMPLETE_LINE);
+    expect(migrateModule.vectorsReportJson(report)).toMatchObject({
+      vectors: 3,
+      passages: 2,
+      exit_code: 1,
+    });
   });
 
   it('refuses a settled index when provenance has foreign or unattributed spaces, incomplete jobs, 0 documents, or missing namespace', () => {
@@ -691,7 +707,10 @@ describe('the Vectorize read boundary — both subprocess reads name the account
       process.env.USERPROFILE = home;
       delete process.env.XDG_CONFIG_HOME;
       process.env.CI = '1';
-      for (const [name, value] of Object.entries(overrides)) process.env[name] = value;
+      for (const [name, value] of Object.entries(overrides)) {
+        remember(name);
+        process.env[name] = value;
+      }
 
       // The in-process half of the same guard: no request this lane makes may
       // leave the machine, whatever a future implementation decides to call.
@@ -940,6 +959,337 @@ describe('the Vectorize read boundary — both subprocess reads name the account
       plan.dispose();
     }
     expect(existsSync(plan.cwd)).toBe(false);
+  });
+
+  describe('FIX-MOVE-014-VECTOR-OUTPUT exit classification', () => {
+    const RUN_TARGET: migrateModule.OwnedTarget = {
+      accountId: ACCOUNT,
+      databaseId: '33333333-3333-4333-8333-333333333333',
+      databaseName: 'holocron-archive-it-fix-move-014',
+      bucketName: 'holocron-files-it-fix-move-014',
+      indexName: INDEX,
+    };
+
+    function expectedTargetJson(): string {
+      return JSON.stringify({
+        account_id: RUN_TARGET.accountId,
+        database_id: RUN_TARGET.databaseId,
+        database_name: RUN_TARGET.databaseName,
+        bucket_name: RUN_TARGET.bucketName,
+        index_name: RUN_TARGET.indexName,
+      });
+    }
+
+    function writeConfig(
+      dir: string,
+      name: string,
+      overrides: Partial<migrateModule.OwnedTarget> = {}
+    ): string {
+      const path = join(dir, name);
+      writeFileSync(
+        path,
+        JSON.stringify({
+          account_id: overrides.accountId ?? RUN_TARGET.accountId,
+          env: {
+            rehearsal: {
+              d1_databases: [
+                {
+                  database_name: overrides.databaseName ?? RUN_TARGET.databaseName,
+                  database_id: overrides.databaseId ?? RUN_TARGET.databaseId,
+                },
+              ],
+              r2_buckets: [{ bucket_name: overrides.bucketName ?? RUN_TARGET.bucketName }],
+              vectorize: [{ index_name: overrides.indexName ?? RUN_TARGET.indexName }],
+            },
+          },
+        })
+      );
+      return path;
+    }
+
+    async function captureOutput(
+      run: () => Promise<number>
+    ): Promise<{ code: number; stdout: string; stderr: string }> {
+      let stdout = '';
+      let stderr = '';
+      const out = process.stdout.write.bind(process.stdout);
+      const err = process.stderr.write.bind(process.stderr);
+      const tap =
+        (sink: 'out' | 'err') =>
+        (chunk: string | Uint8Array): boolean => {
+          const text = typeof chunk === 'string' ? chunk : Buffer.from(chunk).toString('utf8');
+          if (sink === 'out') stdout += text;
+          else stderr += text;
+          return true;
+        };
+      process.stdout.write = tap('out') as typeof process.stdout.write;
+      process.stderr.write = tap('err') as typeof process.stderr.write;
+      try {
+        return { code: await run(), stdout, stderr };
+      } finally {
+        process.stdout.write = out;
+        process.stderr.write = err;
+      }
+    }
+
+    it('returns exit 4 from real runMigrateGroup on loopback D1 HTTP 400 CF_API_SQL and missing creds, and exit 2 on refusals', async () => {
+      const dir = mkdtempSync(join(tmpdir(), 'holocron-fix-move-014-exit-'));
+      const seenPaths: string[] = [];
+      const queryPath = `/accounts/${RUN_TARGET.accountId}/d1/database/${RUN_TARGET.databaseId}/query`;
+      const server = createServer((req, res) => {
+        const path = req.url ?? '/';
+        seenPaths.push(path);
+        const isD1Query = path.startsWith(queryPath);
+        res.writeHead(isD1Query ? 400 : 404, { 'content-type': 'application/json' });
+        res.end(
+          JSON.stringify({
+            success: false,
+            errors: [
+              isD1Query
+                ? { code: 7500, message: 'no such column: embedding_space_id' }
+                : { message: 'unexpected path' },
+            ],
+            messages: [],
+            result: [],
+          })
+        );
+      });
+      await new Promise<void>((ready) => {
+        server.listen(0, '127.0.0.1', ready);
+      });
+      const address = server.address();
+      const loopbackBase = `http://127.0.0.1:${String(address !== null && typeof address === 'object' ? address.port : 0)}`;
+
+      try {
+        const configPath = writeConfig(dir, 'run.jsonc');
+        const badConfigPath = writeConfig(dir, 'mismatch.jsonc', {
+          databaseId: '44444444-4444-4444-8444-444444444444',
+        });
+
+        const sqlError = await withoutCloudCredentials(
+          {
+            CLOUDFLARE_API_TOKEN: DUMMY_TOKEN,
+            [migrateModule.EXPECTED_TARGET_ENV]: expectedTargetJson(),
+          },
+          async () => {
+            const guardedFetch = globalThis.fetch;
+            const cfBase = 'https://api.cloudflare.com/client/v4';
+            globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
+              const url =
+                typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+              return url === cfBase || url.startsWith(`${cfBase}/`)
+                ? guardedFetch(`${loopbackBase}${url.slice(cfBase.length)}`, init)
+                : guardedFetch(input, init);
+            }) as typeof fetch;
+            try {
+              return await captureOutput(() =>
+                migrateModule.runMigrateGroup([
+                  'vectors',
+                  '--env',
+                  'rehearsal',
+                  '--config',
+                  configPath,
+                ])
+              );
+            } finally {
+              globalThis.fetch = guardedFetch;
+            }
+          }
+        );
+        expect(sqlError.code).toBe(MIGRATE_EXIT.couldNotCheck);
+        expect(sqlError.stdout).toBe('');
+        expect(sqlError.stderr).toContain('CF_API_SQL');
+        expect(sqlError.stderr).toContain('no such column: embedding_space_id');
+        expect(seenPaths.some((path) => path.startsWith(queryPath))).toBe(true);
+
+        const cliChecks: readonly {
+          argv: readonly string[];
+          code: number;
+          stderrMatch: string;
+        }[] = [
+          {
+            argv: ['vectors', '--env', 'production'],
+            code: MIGRATE_EXIT.refused,
+            stderrMatch: 'only the rehearsal archive can be checked',
+          },
+          {
+            argv: ['vectors', '--env', 'rehearsal', '--config', badConfigPath],
+            code: MIGRATE_EXIT.refused,
+            stderrMatch: '44444444-4444-4444-8444-444444444444',
+          },
+          {
+            argv: ['vectors', '--env', 'rehearsal', '--config', configPath],
+            code: MIGRATE_EXIT.couldNotCheck,
+            stderrMatch: 'CF_API_AUTH',
+          },
+        ];
+        for (const check of cliChecks) {
+          const outcome = await withoutCloudCredentials(
+            { [migrateModule.EXPECTED_TARGET_ENV]: expectedTargetJson() },
+            () => captureOutput(() => migrateModule.runMigrateGroup(check.argv))
+          );
+          expect(outcome.code, check.stderrMatch).toBe(check.code);
+          expect(outcome.stdout, check.stderrMatch).toBe('');
+          expect(outcome.stderr, check.stderrMatch).toContain(check.stderrMatch);
+        }
+      } finally {
+        await new Promise<void>((closed) => {
+          server.close(() => {
+            closed();
+          });
+        });
+        rmSync(dir, { recursive: true, force: true });
+      }
+    });
+
+    it('classifies thrown check errors in runVectors across exits 0, 1, 2, 3, and 4 using real target resolution', async () => {
+      const dir = mkdtempSync(join(tmpdir(), 'holocron-fix-move-014-deps-'));
+      try {
+        const configPath = writeConfig(dir, 'run.jsonc');
+        const badConfigPath = writeConfig(dir, 'mismatch.jsonc', { indexName: 'wrong-index' });
+        const context: migrateModule.MigrateContext = {
+          argv: ['--env', 'rehearsal', '--config', configPath],
+          json: false,
+        };
+
+        await withoutCloudCredentials(
+          { [migrateModule.EXPECTED_TARGET_ENV]: expectedTargetJson() },
+          async () => {
+            const thrownMatrix: readonly [string, Error, number][] = [
+              ['CF_API_SQL', new CfApiError('CF_API_SQL: bad column', 'CF_API_SQL'), 4],
+              [
+                'CF_API_REQUEST',
+                new CfApiError('CF_API_REQUEST: wrangler failed', 'CF_API_REQUEST'),
+                4,
+              ],
+              ['CF_API_AUTH', new CfApiError('CF_API_AUTH: missing token', 'CF_API_AUTH'), 4],
+              [
+                'CF_API_UNAVAILABLE',
+                new CfApiError('CF_API_UNAVAILABLE: 503', 'CF_API_UNAVAILABLE'),
+                4,
+              ],
+              ['SyntaxError', new SyntaxError('Unexpected token < in JSON'), 4],
+              ['generic Error', new Error('unclassified check error'), 4],
+              ['MigrateError(1)', new MigrateError('not done', 1), 1],
+              ['MigrateError(2)', new MigrateError('refused', 2), 2],
+              ['MigrateError(3)', new MigrateError('writing', 3), 3],
+              ['MigrateError(4)', new MigrateError('could not check', 4), 4],
+              [
+                'isMigrateFailure(2)',
+                Object.assign(new Error('custom refusal'), { exitCode: 2 }),
+                2,
+              ],
+            ];
+            for (const [label, failure, expectedExit] of thrownMatrix) {
+              let emitCalls = 0;
+              const caught = await migrateModule
+                .runVectors(context, {
+                  verify: async () => {
+                    throw failure;
+                  },
+                  emit: () => {
+                    emitCalls += 1;
+                  },
+                  writeStderr: () => {},
+                })
+                .then(
+                  () => null,
+                  (error: unknown) => error
+                );
+              expect(caught, label).toBeInstanceOf(MigrateError);
+              expect((caught as MigrateError).exitCode, label).toBe(expectedExit);
+              expect((caught as MigrateError).message, label).toContain(failure.message);
+              expect(emitCalls, label).toBe(0);
+            }
+
+            const refusals: readonly (readonly string[])[] = [
+              ['--env', 'production'],
+              [],
+              ['--env', 'rehearsal', '--config', badConfigPath],
+            ];
+            for (const argv of refusals) {
+              let verifyCalls = 0;
+              let emitCalls = 0;
+              let stderr = '';
+              const code = await migrateModule.runVectors(
+                { argv, json: false },
+                {
+                  verify: async () => {
+                    verifyCalls += 1;
+                    return reembedModule.vectorReport(settled, facts());
+                  },
+                  emit: () => {
+                    emitCalls += 1;
+                  },
+                  writeStderr: (text: string) => {
+                    stderr += text;
+                  },
+                }
+              );
+              expect(code).toBe(MIGRATE_EXIT.refused);
+              expect(verifyCalls).toBe(0);
+              expect(emitCalls).toBe(0);
+              expect(stderr.trim()).not.toBe('');
+            }
+
+            const incomplete = reembedModule.vectorReport(
+              { ...settled, missing: [PASSAGES[1] as string] },
+              facts({ indexIds: [PASSAGES[0] as string], vectorCount: 1 })
+            );
+            const emitted: string[] = [];
+            const incompleteExit = await migrateModule.runVectors(context, {
+              verify: async () => incomplete,
+              emit: (report, format) => {
+                migrateModule.emitVectorsReport(report, format, (text: string) => {
+                  emitted.push(text);
+                });
+              },
+              writeStderr: () => {},
+            });
+            expect(incompleteExit).toBe(MIGRATE_EXIT.notDone);
+            expect(emitted.join('')).toContain('vectors: 1 of 2 passages, missing 1, extra 0');
+
+            const jsonOut: string[] = [];
+            expect(
+              await migrateModule.runVectors(
+                { argv: context.argv, json: true },
+                {
+                  verify: async () => incomplete,
+                  emit: (report, format) => {
+                    migrateModule.emitVectorsReport(report, format, (text: string) => {
+                      jsonOut.push(text);
+                    });
+                  },
+                  writeStderr: () => {},
+                }
+              )
+            ).toBe(1);
+            expect(JSON.parse(jsonOut[0] as string)).toMatchObject({
+              vectors: 1,
+              passages: 2,
+              exit_code: 1,
+              reason: 'missing_vectors',
+            });
+
+            const cleanOut: string[] = [];
+            expect(
+              await migrateModule.runVectors(context, {
+                verify: async () => reembedModule.vectorReport(settled, facts()),
+                emit: (report, format) => {
+                  migrateModule.emitVectorsReport(report, format, (text: string) => {
+                    cleanOut.push(text);
+                  });
+                },
+                writeStderr: () => {},
+              })
+            ).toBe(MIGRATE_EXIT.ok);
+            expect(cleanOut.join('')).toContain('vectors: 2 of 2 passages, missing 0, extra 0');
+          }
+        );
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    });
   });
 });
 
@@ -1287,5 +1637,220 @@ describe('the candidate Worker the flow drives', () => {
       default?: { scheduled?: unknown };
     };
     expect(typeof imported.default?.scheduled).toBe('function');
+  });
+});
+
+describe('FIX-MOVE-014-VECTOR-OUTPUT summary counts', () => {
+  const BIG_PASSAGES = Array.from({ length: 11_895 }, (_, index) => `p-${String(index + 1)}`);
+
+  it('prints observed vectors before total passages when counts differ and preserves equal-count and verdict contracts', () => {
+    const cases: readonly {
+      label: string;
+      report: reembedModule.CompletenessReport;
+      expectedSummary: string;
+      forbidden: readonly string[];
+      expectedJson: Record<string, unknown>;
+      expectedMadeBy?: string;
+    }[] = [
+      {
+        label: 'missing 1 of 2',
+        report: reembedModule.vectorReport(
+          { ...settled, missing: [PASSAGES[1] as string] },
+          facts({ indexIds: [PASSAGES[0] as string], vectorCount: 1 })
+        ),
+        expectedSummary: 'vectors: 1 of 2 passages, missing 1, extra 0',
+        forbidden: ['vectors: 2 of 1 passages'],
+        expectedJson: {
+          vectors: 1,
+          passages: 2,
+          reason: 'missing_vectors',
+          complete: false,
+          exit_code: 1,
+        },
+      },
+      {
+        label: 'extra 1 (3 of 2)',
+        report: reembedModule.vectorReport(
+          { ...settled, extra: ['zz-not-a-passage'] },
+          facts({ indexIds: [...PASSAGES, 'zz-not-a-passage'], vectorCount: 3 })
+        ),
+        expectedSummary: 'vectors: 3 of 2 passages, missing 0, extra 1',
+        forbidden: ['vectors: 2 of 3 passages'],
+        expectedJson: {
+          vectors: 3,
+          passages: 2,
+          reason: 'extra_vectors',
+          complete: false,
+          exit_code: 1,
+        },
+      },
+      {
+        label: '0 of 11895',
+        report: reembedModule.vectorReport(
+          { ...settled, missing: BIG_PASSAGES },
+          facts({
+            passageIds: BIG_PASSAGES,
+            indexIds: [],
+            jobsByStatus: { pending: 1_886 },
+            provenance: cleanProvenance({
+              documents: 1_886,
+              embeddedDocuments: 0,
+              incompleteJobs: 1_886,
+            }),
+            vectorCount: 0,
+          })
+        ),
+        expectedSummary: 'vectors: 0 of 11895 passages, missing 11895, extra 0',
+        forbidden: ['vectors: 11895 of 0 passages', 'of 11,895'],
+        expectedJson: {
+          vectors: 0,
+          passages: 11_895,
+          reason: 'missing_vectors',
+          complete: false,
+          exit_code: 1,
+        },
+      },
+      {
+        label: 'swapped 2 of 2',
+        report: reembedModule.vectorReport(
+          { ...settled, missing: [PASSAGES[1] as string], extra: ['zz-not-a-passage'] },
+          facts({ indexIds: [PASSAGES[0] as string, 'zz-not-a-passage'], vectorCount: 2 })
+        ),
+        expectedSummary: 'vectors: 2 of 2 passages, missing 1, extra 1',
+        forbidden: [],
+        expectedJson: {
+          vectors: 2,
+          passages: 2,
+          reason: 'missing_vectors',
+          complete: false,
+          exit_code: 1,
+        },
+      },
+      {
+        label: 'settled 11895 of 11895',
+        report: reembedModule.vectorReport(
+          settled,
+          facts({
+            passageIds: BIG_PASSAGES,
+            indexIds: BIG_PASSAGES,
+            jobsByStatus: { complete: 1_886 },
+            provenance: cleanProvenance({ documents: 1_886, embeddedDocuments: 1_886 }),
+            vectorCount: 11_895,
+          })
+        ),
+        expectedSummary: 'vectors: 11895 of 11895 passages, missing 0, extra 0',
+        forbidden: ['11,895 of 11,895'],
+        expectedJson: {
+          vectors: 11_895,
+          passages: 11_895,
+          reason: null,
+          complete: true,
+          exit_code: 0,
+        },
+        expectedMadeBy:
+          'made by: cf-bge-large-en-v1.5 (Workers AI) — 1,886 of 1,886 documents embedded in that space, none in any other',
+      },
+    ];
+
+    for (const item of cases) {
+      const humanWrites: string[] = [];
+      migrateModule.emitVectorsReport(item.report, { json: false }, (text: string) => {
+        humanWrites.push(text);
+      });
+      const human = humanWrites.join('');
+      expect(humanWrites, item.label).toHaveLength(item.report.lines.length);
+      expect(
+        item.report.lines.find((line) => line.startsWith('vectors: ')),
+        item.label
+      ).toBe(item.expectedSummary);
+      expect(human.split(item.expectedSummary), item.label).toHaveLength(2);
+      expect(human, item.label).not.toContain('local-fleet');
+      for (const bad of item.forbidden) expect(human, item.label).not.toContain(bad);
+      if (item.expectedMadeBy !== undefined) {
+        expect(item.report.lines, item.label).toContain(item.expectedMadeBy);
+      }
+
+      const jsonWrites: string[] = [];
+      migrateModule.emitVectorsReport(item.report, { json: true }, (text: string) => {
+        jsonWrites.push(text);
+      });
+      expect(jsonWrites, item.label).toHaveLength(1);
+      const parsed = JSON.parse(jsonWrites[0] as string) as Record<string, unknown>;
+      expect(parsed, item.label).toMatchObject(item.expectedJson);
+      expect(
+        Object.keys(parsed).filter((key) => key.startsWith('local_fleet')),
+        item.label
+      ).toEqual([]);
+    }
+
+    const pollReport = reembedModule.verifyRemoteVectors(
+      {
+        ids: [PASSAGES[0] as string],
+        settled: true,
+        waitedMs: 1_000,
+        state: { vectorCount: 1, processedUpToMutation: 'mutation-8' },
+      },
+      {
+        target: facts().target,
+        space: SPACE,
+        namespace: 'ns-fix-move-014',
+        passageIds: PASSAGES,
+        jobsByStatus: { complete: 2 },
+        provenance: cleanProvenance(),
+        settleBudgetMs: 300_000,
+      }
+    );
+    expect(pollReport.lines.find((line) => line.startsWith('vectors: '))).toBe(
+      'vectors: 1 of 2 passages, missing 1, extra 0'
+    );
+    expect(pollReport.reason).toBe('missing_vectors');
+    expect(pollReport.exitCode).toBe(1);
+
+    const allBad = cleanProvenance({
+      documents: 2,
+      embeddedDocuments: 1,
+      incompleteJobs: 1,
+      otherSpaceDocuments: 1,
+      otherSpaceJobs: 1,
+      otherSpaces: ['openai-text-embedding-3-small'],
+    });
+    const precedence: readonly [
+      reembedModule.VectorVerdictInput,
+      reembedModule.VectorVerdictReason,
+    ][] = [
+      [
+        { settled: false, missing: 1, extra: 1, provenance: allBad, namespace: null },
+        'index_unsettled',
+      ],
+      [
+        { settled: true, missing: 1, extra: 1, provenance: allBad, namespace: null },
+        'missing_vectors',
+      ],
+      [
+        { settled: true, missing: 0, extra: 1, provenance: allBad, namespace: null },
+        'extra_vectors',
+      ],
+      [
+        { settled: true, missing: 0, extra: 0, provenance: allBad, namespace: null },
+        'embedding_space_mismatch',
+      ],
+      [
+        {
+          settled: true,
+          missing: 0,
+          extra: 0,
+          provenance: cleanProvenance({ documents: 2, embeddedDocuments: 1, incompleteJobs: 1 }),
+          namespace: null,
+        },
+        'embedding_jobs_incomplete',
+      ],
+      [
+        { settled: true, missing: 0, extra: 0, provenance: cleanProvenance(), namespace: null },
+        'missing_namespace',
+      ],
+    ];
+    for (const [input, expectedReason] of precedence) {
+      expect(reembedModule.vectorVerdict(input).reason).toBe(expectedReason);
+    }
   });
 });
