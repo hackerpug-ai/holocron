@@ -103,15 +103,15 @@ describe('monorepo packages/ layout (PKG-05)', () => {
     const deployPolicy = agents.slice(policyIdx, policyEnd);
     expect(deployPolicy).toMatch(/^### .*Workers.*$/m);
 
-    // Preview promotes first, production second. SHIP-001 replaced the manual
-    // `npx wrangler deploy` pair with one promotion command that uploads a version,
-    // judges it on its own URL and only then moves traffic, so the preview step is
-    // still the one that must appear before the production step.
-    const previewIdx = deployPolicy.indexOf('pnpm run promote -- --env preview');
-    const productionMatch = /^pnpm run promote$/m.exec(deployPolicy);
-    expect(previewIdx).toBeGreaterThan(-1);
-    expect(productionMatch).not.toBeNull();
-    expect(previewIdx).toBeLessThan(productionMatch?.index ?? -1);
+    // The policy names the gated release. The workflow owns the commands and
+    // makes production promotion wait for preview.
+    expect(deployPolicy).toContain('The archive Worker releases through `release-archive`.');
+    const release = read('.github/workflows/release-archive.yml');
+    const previewJob = /^ {2}deploy-preview:\n(?:^ {4}.*\n)*/m.exec(release)?.[0] ?? '';
+    const productionJob = /^ {2}deploy:\n(?:^ {4}.*\n)*/m.exec(release)?.[0] ?? '';
+    expect(previewJob).toMatch(/^ {8}pnpm run promote -- --env preview$/m);
+    expect(productionJob).toMatch(/^ {4}needs: \[gate, deploy-preview\]$/m);
+    expect(productionJob).toMatch(/^ {8}pnpm run promote$/m);
 
     // Rollback is a named procedure, not a hope.
     expect(deployPolicy).toContain('wrangler versions list');

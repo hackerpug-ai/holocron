@@ -86,6 +86,7 @@ For a new driver session, start the chat from the repository directory. **VERIFI
 - **Historical autorun completion** · Calling the sprint runner's historical `record-handoff` or `complete-task` for FIX-RH-05 does not recreate its missing native landing record. Use the existing landed entry and evidence.
 - **Final-cycle findings** · Full-size fake-clock evidence reproduced a settle deadline overrun and an unsettled result after a marker change. The injected Vectorize state-read test reproduced an immediate exit 4 on a transient error. The final red-hat cycle records these findings for the acceptance run. Route any actual gate failure through the usual repair path.
 - **Scope of Git evidence** · The branch carries the code, tracked plans, and this handoff. The original checkout's ignored files contain the run receipts, review artifacts, and stop record. If resuming on another machine, locate those files on the original runner and restore verified evidence through the tool's normal intake. A source checkout alone does not establish a passed gate.
+- **Handoff branch push check** · The pre-push suite exposed a stale assertion in `tests/monorepo-packages-layout.test.ts`. The branch updates it to assert both promotion commands and the production job's explicit dependency on preview in the actual archive release workflow. The sprint checkpoint remains the commit named above.
 
 ## 7. Blockers
 
