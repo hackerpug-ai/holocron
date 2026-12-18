@@ -980,8 +980,9 @@ export function vectorsReportJson(report: CompletenessReport): Record<string, un
  * `holo migrate vectors` without `--json` — the report's own lines, in order.
  *
  * The array the report built, not a second rendering of it: the summary line, the
- * retry advice when the poll did not settle, the interval, the figure and the
- * verdict. Nothing is re-derived here, so the two formats cannot disagree.
+ * retry advice when the poll did not settle, the destination embedding provenance
+ * (`made by:`) line and the verdict. Nothing is re-derived here, so the two
+ * formats cannot disagree.
  */
 export function vectorsReportLines(report: CompletenessReport): readonly string[] {
   return report.lines;
@@ -1176,8 +1177,8 @@ function parseReembedArgs(argv: readonly string[]): {
  * The key is read from the runner's environment and is never printed, stored or
  * echoed back. Exit codes (lead ruling F2): 0 every passage is in the new index,
  * 1 the index could be read and does not hold them, 2 refused or malformed, 4
- * could not check (a missing credential, an unreadable index, an unreachable
- * provider or Postgres).
+ * could not check (for example, Cloudflare authentication or unavailability, or
+ * an unreachable provider).
  */
 async function runReembed(context: MigrateContext): Promise<number> {
   const { options, problem } = parseReembedArgs(context.argv);
