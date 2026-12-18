@@ -62,7 +62,7 @@
           ]
         },
         "FIX-MOVE-014-GATE": {
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "0b8c252ffcdf4e74d5c3543e39d00969cb522674",
           "fixes": "MOVE-014",
           "triage": [
