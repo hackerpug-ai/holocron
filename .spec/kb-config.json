@@ -7,172 +7,593 @@
   "agents": {
     "outcome-manager": {
       "role": "manager",
-      "system_prompt": "~/Projects/brain/agents/outcome-manager/agent.md"
+      "system_prompt": "~/Projects/brain/agents/outcome-manager/agent.md",
+      "models": [
+        {
+          "harness": "codex",
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "effort": "medium"
+        }
+      ]
     },
     "mastra-planner": {
       "role": "planner",
       "system_prompt": "~/Projects/brain/agents/mastra-planner/agent.md",
-      "knowledge_graph": "~/Projects/brain/.rosetta/docs/mastra/fact-graph.json"
+      "knowledge_graph": "~/Projects/brain/.rosetta/docs/mastra/fact-graph.json",
+      "models": [
+        {
+          "harness": "antigravity",
+          "provider": "google",
+          "model": "gemini-4-neon-xhigh",
+          "effort": "xhigh"
+        }
+      ]
     },
     "cloudflare-workers-planner": {
       "role": "planner",
       "system_prompt": "~/Projects/brain/agents/cloudflare-workers-planner/agent.md",
-      "knowledge_graph": "~/Projects/brain/.rosetta/docs/cloudflare-workers/fact-graph.json"
+      "knowledge_graph": "~/Projects/brain/.rosetta/docs/cloudflare-workers/fact-graph.json",
+      "models": [
+        {
+          "harness": "antigravity",
+          "provider": "google",
+          "model": "gemini-4-neon-xhigh",
+          "effort": "xhigh"
+        }
+      ]
     },
     "mcp-planner": {
       "role": "planner",
-      "system_prompt": "~/Projects/brain/agents/mcp-planner/agent.md"
+      "system_prompt": "~/Projects/brain/agents/mcp-planner/agent.md",
+      "models": [
+        {
+          "harness": "antigravity",
+          "provider": "google",
+          "model": "gemini-4-neon-xhigh",
+          "effort": "xhigh"
+        }
+      ]
     },
     "nextjs-planner": {
       "role": "planner",
       "system_prompt": "~/Projects/brain/agents/nextjs-planner/agent.md",
-      "knowledge_graph": "~/Projects/brain/.rosetta/docs/nextjs/fact-graph.json"
+      "knowledge_graph": "~/Projects/brain/.rosetta/docs/nextjs/fact-graph.json",
+      "models": [
+        {
+          "harness": "antigravity",
+          "provider": "google",
+          "model": "gemini-4-neon-xhigh",
+          "effort": "xhigh"
+        }
+      ]
     },
     "trpc-planner": {
       "role": "planner",
       "system_prompt": "~/Projects/brain/agents/trpc-planner/agent.md",
-      "knowledge_graph": "~/Projects/brain/.rosetta/docs/trpc/fact-graph.json"
+      "knowledge_graph": "~/Projects/brain/.rosetta/docs/trpc/fact-graph.json",
+      "models": [
+        {
+          "harness": "antigravity",
+          "provider": "google",
+          "model": "gemini-4-neon-xhigh",
+          "effort": "xhigh"
+        }
+      ]
     },
     "aisdk-planner": {
       "role": "planner",
       "system_prompt": "~/Projects/brain/agents/aisdk-planner/agent.md",
-      "knowledge_graph": "~/Projects/brain/.rosetta/docs/ai-sdk/fact-graph.json"
+      "knowledge_graph": "~/Projects/brain/.rosetta/docs/ai-sdk/fact-graph.json",
+      "models": [
+        {
+          "harness": "antigravity",
+          "provider": "google",
+          "model": "gemini-4-neon-xhigh",
+          "effort": "xhigh"
+        }
+      ]
     },
     "betterauth-planner": {
       "role": "planner",
       "system_prompt": "~/Projects/brain/agents/betterauth-planner/agent.md",
-      "knowledge_graph": "~/Projects/brain/.rosetta/docs/betterauth/fact-graph.json"
+      "knowledge_graph": "~/Projects/brain/.rosetta/docs/betterauth/fact-graph.json",
+      "models": [
+        {
+          "harness": "antigravity",
+          "provider": "google",
+          "model": "gemini-4-neon-xhigh",
+          "effort": "xhigh"
+        }
+      ]
     },
     "shadcn-ai-elements-planner": {
       "role": "planner",
       "system_prompt": "~/Projects/brain/agents/shadcn-ai-elements-planner/agent.md",
-      "knowledge_graph": "~/Projects/brain/.rosetta/docs/shadcn-ai-elements/fact-graph.json"
+      "knowledge_graph": "~/Projects/brain/.rosetta/docs/shadcn-ai-elements/fact-graph.json",
+      "models": [
+        {
+          "harness": "antigravity",
+          "provider": "google",
+          "model": "gemini-4-neon-xhigh",
+          "effort": "xhigh"
+        }
+      ]
     },
     "react-native-ui-planner": {
       "role": "planner",
-      "system_prompt": "~/Projects/brain/agents/react-native-ui-planner/agent.md"
+      "system_prompt": "~/Projects/brain/agents/react-native-ui-planner/agent.md",
+      "models": [
+        {
+          "harness": "antigravity",
+          "provider": "google",
+          "model": "gemini-4-neon-xhigh",
+          "effort": "xhigh"
+        }
+      ]
     },
     "mastra-implementer": {
       "role": "implementer",
       "system_prompt": "~/Projects/brain/agents/mastra-implementer/agent.md",
-      "knowledge_graph": "~/Projects/brain/.rosetta/docs/mastra/fact-graph.json"
+      "knowledge_graph": "~/Projects/brain/.rosetta/docs/mastra/fact-graph.json",
+      "models": [
+        {
+          "harness": "antigravity",
+          "provider": "google",
+          "model": "gemini-4-neon-high",
+          "effort": "high"
+        },
+        {
+          "harness": "codex",
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "effort": "xhigh"
+        },
+        {
+          "harness": "codex",
+          "provider": "openai",
+          "model": "gpt-6.3-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "start": "first"
     },
     "mastra-evals-implementer": {
       "role": "implementer",
       "system_prompt": "~/Projects/brain/agents/mastra-evals-implementer/agent.md",
-      "knowledge_graph": "~/Projects/brain/.rosetta/docs/mastra/fact-graph.json"
+      "knowledge_graph": "~/Projects/brain/.rosetta/docs/mastra/fact-graph.json",
+      "models": [
+        {
+          "harness": "antigravity",
+          "provider": "google",
+          "model": "gemini-4-neon-high",
+          "effort": "high"
+        },
+        {
+          "harness": "codex",
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "effort": "xhigh"
+        },
+        {
+          "harness": "codex",
+          "provider": "openai",
+          "model": "gpt-6.3-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "start": "first"
     },
     "cloudflare-workers-implementer": {
       "role": "implementer",
       "system_prompt": "~/Projects/brain/agents/cloudflare-workers-implementer/agent.md",
-      "knowledge_graph": "~/Projects/brain/.rosetta/docs/cloudflare-workers/fact-graph.json"
+      "knowledge_graph": "~/Projects/brain/.rosetta/docs/cloudflare-workers/fact-graph.json",
+      "models": [
+        {
+          "harness": "antigravity",
+          "provider": "google",
+          "model": "gemini-4-neon-high",
+          "effort": "high"
+        },
+        {
+          "harness": "codex",
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "effort": "xhigh"
+        },
+        {
+          "harness": "codex",
+          "provider": "openai",
+          "model": "gpt-6.3-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "start": "first"
     },
     "mcp-implementer": {
       "role": "implementer",
-      "system_prompt": "~/Projects/brain/agents/mcp-implementer/agent.md"
+      "system_prompt": "~/Projects/brain/agents/mcp-implementer/agent.md",
+      "models": [
+        {
+          "harness": "antigravity",
+          "provider": "google",
+          "model": "gemini-4-neon-high",
+          "effort": "high"
+        },
+        {
+          "harness": "codex",
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "effort": "xhigh"
+        },
+        {
+          "harness": "codex",
+          "provider": "openai",
+          "model": "gpt-6.3-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "start": "first"
     },
     "nextjs-implementer": {
       "role": "implementer",
       "system_prompt": "~/Projects/brain/agents/nextjs-implementer/agent.md",
-      "knowledge_graph": "~/Projects/brain/.rosetta/docs/nextjs/fact-graph.json"
+      "knowledge_graph": "~/Projects/brain/.rosetta/docs/nextjs/fact-graph.json",
+      "models": [
+        {
+          "harness": "antigravity",
+          "provider": "google",
+          "model": "gemini-4-neon-high",
+          "effort": "high"
+        },
+        {
+          "harness": "codex",
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "effort": "xhigh"
+        },
+        {
+          "harness": "codex",
+          "provider": "openai",
+          "model": "gpt-6.3-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "start": "first"
     },
     "trpc-implementer": {
       "role": "implementer",
       "system_prompt": "~/Projects/brain/agents/trpc-implementer/agent.md",
-      "knowledge_graph": "~/Projects/brain/.rosetta/docs/trpc/fact-graph.json"
+      "knowledge_graph": "~/Projects/brain/.rosetta/docs/trpc/fact-graph.json",
+      "models": [
+        {
+          "harness": "antigravity",
+          "provider": "google",
+          "model": "gemini-4-neon-high",
+          "effort": "high"
+        },
+        {
+          "harness": "codex",
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "effort": "xhigh"
+        },
+        {
+          "harness": "codex",
+          "provider": "openai",
+          "model": "gpt-6.3-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "start": "first"
     },
     "aisdk-implementer": {
       "role": "implementer",
       "system_prompt": "~/Projects/brain/agents/aisdk-implementer/agent.md",
-      "knowledge_graph": "~/Projects/brain/.rosetta/docs/ai-sdk/fact-graph.json"
+      "knowledge_graph": "~/Projects/brain/.rosetta/docs/ai-sdk/fact-graph.json",
+      "models": [
+        {
+          "harness": "antigravity",
+          "provider": "google",
+          "model": "gemini-4-neon-high",
+          "effort": "high"
+        },
+        {
+          "harness": "codex",
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "effort": "xhigh"
+        },
+        {
+          "harness": "codex",
+          "provider": "openai",
+          "model": "gpt-6.3-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "start": "first"
     },
     "betterauth-implementer": {
       "role": "implementer",
       "system_prompt": "~/Projects/brain/agents/betterauth-implementer/agent.md",
-      "knowledge_graph": "~/Projects/brain/.rosetta/docs/betterauth/fact-graph.json"
+      "knowledge_graph": "~/Projects/brain/.rosetta/docs/betterauth/fact-graph.json",
+      "models": [
+        {
+          "harness": "antigravity",
+          "provider": "google",
+          "model": "gemini-4-neon-high",
+          "effort": "high"
+        },
+        {
+          "harness": "codex",
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "effort": "xhigh"
+        },
+        {
+          "harness": "codex",
+          "provider": "openai",
+          "model": "gpt-6.3-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "start": "first"
     },
     "shadcn-ai-elements-implementer": {
       "role": "implementer",
       "system_prompt": "~/Projects/brain/agents/shadcn-ai-elements-implementer/agent.md",
-      "knowledge_graph": "~/Projects/brain/.rosetta/docs/shadcn-ai-elements/fact-graph.json"
+      "knowledge_graph": "~/Projects/brain/.rosetta/docs/shadcn-ai-elements/fact-graph.json",
+      "models": [
+        {
+          "harness": "antigravity",
+          "provider": "google",
+          "model": "gemini-4-neon-high",
+          "effort": "high"
+        },
+        {
+          "harness": "codex",
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "effort": "xhigh"
+        },
+        {
+          "harness": "codex",
+          "provider": "openai",
+          "model": "gpt-6.3-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "start": "first"
     },
     "react-native-ui-implementer": {
       "role": "implementer",
-      "system_prompt": "~/Projects/brain/agents/react-native-ui-implementer/agent.md"
+      "system_prompt": "~/Projects/brain/agents/react-native-ui-implementer/agent.md",
+      "models": [
+        {
+          "harness": "antigravity",
+          "provider": "google",
+          "model": "gemini-4-neon-high",
+          "effort": "high"
+        },
+        {
+          "harness": "codex",
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "effort": "xhigh"
+        },
+        {
+          "harness": "codex",
+          "provider": "openai",
+          "model": "gpt-6.3-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "start": "first"
     },
     "frontend-designer": {
       "role": "implementer",
-      "system_prompt": "~/Projects/brain/agents/frontend-designer/agent.md"
+      "system_prompt": "~/Projects/brain/agents/frontend-designer/agent.md",
+      "models": [
+        {
+          "harness": "antigravity",
+          "provider": "google",
+          "model": "gemini-4-neon-high",
+          "effort": "high"
+        },
+        {
+          "harness": "codex",
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "effort": "xhigh"
+        },
+        {
+          "harness": "codex",
+          "provider": "openai",
+          "model": "gpt-6.3-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "start": "first"
     },
     "mastra-reviewer": {
       "role": "reviewer",
       "system_prompt": "~/Projects/brain/agents/mastra-reviewer/agent.md",
-      "knowledge_graph": "~/Projects/brain/.rosetta/docs/mastra/fact-graph.json"
+      "knowledge_graph": "~/Projects/brain/.rosetta/docs/mastra/fact-graph.json",
+      "models": [
+        {
+          "harness": "antigravity",
+          "provider": "google",
+          "model": "gemini-4-neon-xhigh",
+          "effort": "xhigh"
+        }
+      ]
     },
     "cloudflare-workers-reviewer": {
       "role": "reviewer",
       "system_prompt": "~/Projects/brain/agents/cloudflare-workers-reviewer/agent.md",
-      "knowledge_graph": "~/Projects/brain/.rosetta/docs/cloudflare-workers/fact-graph.json"
+      "knowledge_graph": "~/Projects/brain/.rosetta/docs/cloudflare-workers/fact-graph.json",
+      "models": [
+        {
+          "harness": "antigravity",
+          "provider": "google",
+          "model": "gemini-4-neon-xhigh",
+          "effort": "xhigh"
+        }
+      ]
     },
     "mcp-reviewer": {
       "role": "reviewer",
-      "system_prompt": "~/Projects/brain/agents/mcp-reviewer/agent.md"
+      "system_prompt": "~/Projects/brain/agents/mcp-reviewer/agent.md",
+      "models": [
+        {
+          "harness": "antigravity",
+          "provider": "google",
+          "model": "gemini-4-neon-xhigh",
+          "effort": "xhigh"
+        }
+      ]
     },
     "nextjs-reviewer": {
       "role": "reviewer",
       "system_prompt": "~/Projects/brain/agents/nextjs-reviewer/agent.md",
-      "knowledge_graph": "~/Projects/brain/.rosetta/docs/nextjs/fact-graph.json"
+      "knowledge_graph": "~/Projects/brain/.rosetta/docs/nextjs/fact-graph.json",
+      "models": [
+        {
+          "harness": "antigravity",
+          "provider": "google",
+          "model": "gemini-4-neon-xhigh",
+          "effort": "xhigh"
+        }
+      ]
     },
     "trpc-reviewer": {
       "role": "reviewer",
       "system_prompt": "~/Projects/brain/agents/trpc-reviewer/agent.md",
-      "knowledge_graph": "~/Projects/brain/.rosetta/docs/trpc/fact-graph.json"
+      "knowledge_graph": "~/Projects/brain/.rosetta/docs/trpc/fact-graph.json",
+      "models": [
+        {
+          "harness": "antigravity",
+          "provider": "google",
+          "model": "gemini-4-neon-xhigh",
+          "effort": "xhigh"
+        }
+      ]
     },
     "aisdk-reviewer": {
       "role": "reviewer",
       "system_prompt": "~/Projects/brain/agents/aisdk-reviewer/agent.md",
-      "knowledge_graph": "~/Projects/brain/.rosetta/docs/ai-sdk/fact-graph.json"
+      "knowledge_graph": "~/Projects/brain/.rosetta/docs/ai-sdk/fact-graph.json",
+      "models": [
+        {
+          "harness": "antigravity",
+          "provider": "google",
+          "model": "gemini-4-neon-xhigh",
+          "effort": "xhigh"
+        }
+      ]
     },
     "betterauth-reviewer": {
       "role": "reviewer",
       "system_prompt": "~/Projects/brain/agents/betterauth-reviewer/agent.md",
-      "knowledge_graph": "~/Projects/brain/.rosetta/docs/betterauth/fact-graph.json"
+      "knowledge_graph": "~/Projects/brain/.rosetta/docs/betterauth/fact-graph.json",
+      "models": [
+        {
+          "harness": "antigravity",
+          "provider": "google",
+          "model": "gemini-4-neon-xhigh",
+          "effort": "xhigh"
+        }
+      ]
     },
     "shadcn-ai-elements-reviewer": {
       "role": "reviewer",
       "system_prompt": "~/Projects/brain/agents/shadcn-ai-elements-reviewer/agent.md",
-      "knowledge_graph": "~/Projects/brain/.rosetta/docs/shadcn-ai-elements/fact-graph.json"
+      "knowledge_graph": "~/Projects/brain/.rosetta/docs/shadcn-ai-elements/fact-graph.json",
+      "models": [
+        {
+          "harness": "antigravity",
+          "provider": "google",
+          "model": "gemini-4-neon-xhigh",
+          "effort": "xhigh"
+        }
+      ]
     },
     "react-native-ui-reviewer": {
       "role": "reviewer",
-      "system_prompt": "~/Projects/brain/agents/react-native-ui-reviewer/agent.md"
+      "system_prompt": "~/Projects/brain/agents/react-native-ui-reviewer/agent.md",
+      "models": [
+        {
+          "harness": "antigravity",
+          "provider": "google",
+          "model": "gemini-4-neon-xhigh",
+          "effort": "xhigh"
+        }
+      ]
     },
     "security-reviewer": {
       "role": "reviewer",
-      "system_prompt": "~/Projects/brain/agents/security-reviewer/agent.md"
+      "system_prompt": "~/Projects/brain/agents/security-reviewer/agent.md",
+      "models": [
+        {
+          "harness": "antigravity",
+          "provider": "google",
+          "model": "gemini-4-neon-xhigh",
+          "effort": "xhigh"
+        }
+      ]
     },
     "judge": {
       "role": "judge",
-      "system_prompt": "You are this project's judge."
+      "system_prompt": "You are this project's judge.",
+      "models": [
+        {
+          "harness": "codex",
+          "provider": "openai",
+          "model": "gpt-6.3-astra",
+          "effort": "max"
+        }
+      ]
     },
     "reader": {
       "role": "reader",
-      "system_prompt": "~/Projects/brain/agents/engineering-manager/agent.md"
+      "system_prompt": "~/Projects/brain/agents/engineering-manager/agent.md",
+      "models": [
+        {
+          "harness": "codex",
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "effort": "medium"
+        }
+      ]
     },
     "holdout": {
       "role": "holdout",
-      "system_prompt": "~/Projects/brain/agents/product-manager/agent.md"
+      "system_prompt": "~/Projects/brain/agents/product-manager/agent.md",
+      "models": [
+        {
+          "harness": "codex",
+          "provider": "openai",
+          "model": "gpt-6.3-astra",
+          "effort": "xhigh"
+        }
+      ]
     }
   },
   "model_families": {
     "openai": {
       "gpt-6.1-sol": "openai",
-      "gpt-6-astra": "openai"
+      "gpt-6-astra": "openai",
+      "gpt-6.2-sol": "openai",
+      "gpt-6.3-astra": "openai"
     },
     "anthropic": {
       "claude-opus-5-5": "anthropic"
+    },
+    "google": {
+      "gemini-4-neon-xhigh": "google",
+      "gemini-4-neon-high": "google"
     }
   },
-  "x-routes": "Owner, 2026-11-21: agents take their role's route from the global kb-config (~/.config/kb/kb-config.json); pins removed. ",
-  "x-source": "Owner, 2026-12-09: judge, reader and holdout agents added with no models pin, so they follow the global roles.judge/reader/holdout routes. Why: holocron's open outcomes move onto the just-in-time planning route, whose post-batch checkpoint dispatches a configured judge each batch (a v2 file with no judge is refused: 'resolves no judge agent'); owner questions need a reader; every new-route task needs a holdout pack. Owner's words: 'given how the new planning system works how can we migrate our outcome system to it?' and approval of the re-scope plan's task T3."
+  "x-routes": "Holocron agents pin the owner-approved shared role routes from home-one a6321fdc.",
+  "x-source": "Owner, 2026-12-09: judge, reader and holdout agents added with no models pin, so they follow the global roles.judge/reader/holdout routes. Why: holocron's open outcomes move onto the just-in-time planning route, whose post-batch checkpoint dispatches a configured judge each batch (a v2 file with no judge is refused: 'resolves no judge agent'); owner questions need a reader; every new-route task needs a holdout pack. Owner's words: 'given how the new planning system works how can we migrate our outcome system to it?' and approval of the re-scope plan's task T3. Owner, 2026-12-18: 'then update .spec/kb-config.json based on what we need'. Copied the owner-approved shared role routes from home-one a6321fdc because the local shared link target disappeared during planner dispatch."
 }
