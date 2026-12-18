@@ -635,3 +635,22 @@ DEPENDENCIES
   "version": "1"
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "FIX-MOVE-014-VECTOR-OUTPUT",
+  "commit_sha": "e87cbfeb3154e590d1c4b39fb359c97027fa7ae8",
+  "done": "Fixed F-001 in packages/platform/src/migrate/load/reembed.ts so vectorReport renders observed vectors before total passages while preserving equal-count formatting, JSON fields, formatMadeByLine, vectorVerdict precedence, and verbatim EMBEDDING_PROVENANCE_SUMMARY_SQL; fixed F-002 in packages/platform/src/cli/commands/migrate.ts by exporting narrow VectorsCommandDeps ({ verify, emit, writeStderr }) and runVectors while keeping real process.env, resolveVectorsTarget, readEmbeddingSpace, MIGRATE_SUBCOMMANDS, and runMigrateGroup intact and classifying non-MigrateFailure thrown check failures as MIGRATE_EXIT.couldNotCheck (4) while preserving typed exits (1/2/3/4), preflight refusals (2), completed incomplete reports (1), and clean reports (0); and closed F-004 by tightening FIX-RH-02-LOCAL in packages/platform/tests/integration/migrate/load-reembed.test.ts to assert embeddedDocuments === 39 and exact 39-of-40 made-by text on foreign-space and NULL-space real local-D1 controls plus 138/139 and 140/139 unequal summary lines, verified RED under disposable Probe M1 SQL mutation and GREEN after verbatim restoration alongside all standing offline unit, integration, typecheck, Biome, and Fallow boundary checks.",
+  "deviations": [
+    "Narrowed exported VectorsCommandDeps in packages/platform/src/cli/commands/migrate.ts:1034-1038 to { verify, emit, writeStderr } per orchestrator review guidance so real process.env, resolveVectorsTarget, and readEmbeddingSpace stay live in runVectors."
+  ],
+  "concerns": [],
+  "findings": [
+    "fallow is not on the default shell PATH in this worker container (pnpm fallow:boundaries exited 127 with sh: 1: fallow: not found); running with cached /home/user/.npm/_npx/45ad2e1284f5718d/node_modules/.bin on PATH allowed the Lefthook repo-boundaries pre-commit hook and fallow dead-code --boundary-violations to pass with 0 issues."
+  ],
+  "scope_impact": [],
+  "feedback": []
+}
+```

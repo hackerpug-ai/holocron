@@ -49,6 +49,12 @@
               "kind": "ask_fix",
               "ref": "FIX-MOVE-014-GATE",
               "by": "sprint_handoff record-ask"
+            },
+            {
+              "at": "2026-12-18T04:13:44.209130Z",
+              "kind": "ask_fix",
+              "ref": "FIX-MOVE-014-VECTOR-OUTPUT",
+              "by": "sprint_handoff record-ask"
             }
           ],
           "triage": [
@@ -72,6 +78,23 @@
               "reason": "revise ask ask-revise-fix-move-014-gate-rebind published at 21b7ef62b33f9b60b73bb9fb2dfd4853c1376c21",
               "by": "sprint_handoff publish-plan",
               "covers": []
+            }
+          ]
+        },
+        "FIX-MOVE-014-VECTOR-OUTPUT": {
+          "status": "landed",
+          "merge_sha": "e37fb6fc5782001e05dd9d37a1479558c2718ba8",
+          "fixes": "MOVE-014"
+        },
+        "FIX-MIGR-PARITY-COUNT-FORMAT": {
+          "status": "in_progress",
+          "merge_sha": null,
+          "attempts": [
+            {
+              "at": "2026-12-18T04:42:20.298901Z",
+              "kind": "implementer",
+              "ref": "382ff2ee-a4ff-40ee-b8a1-afcd1a28bf01",
+              "by": "sprint_handoff register-implementer"
             }
           ]
         }
