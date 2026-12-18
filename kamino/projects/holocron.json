@@ -21,7 +21,7 @@
     },
     {
       "name": "install-pi",
-      "run": "set -eu\nexport PATH=\"$HOME/.local/bin:$HOME/.nix-profile/bin:$PATH:/nix/var/nix/profiles/default/bin\"\nshare=\"$HOME/.local/share/kamino\"\nlauncher=\"$HOME/.local/bin/pi\"\nwant=\"$(printf '#!/bin/sh\\nexec \"%s\" \"%s\" \"$@\"' \"$share/node/bin/node\" \"$share/npm/bin/pi\")\"\nmanaged=0\nif [ -f \"$launcher\" ] && [ ! -L \"$launcher\" ] && [ -x \"$share/node/bin/node\" ] && [ \"$(cat \"$launcher\")\" = \"$want\" ]; then managed=1; fi\nif [ \"$managed\" -ne 1 ] || ! \"$launcher\" -v >/dev/null 2>&1; then\n  mkdir -p \"$HOME/.local/bin\" \"$share\"\n  devenv shell -- env NPM_CONFIG_PREFIX=\"$share/npm\" npm install -g --ignore-scripts @earendil-works/pi-coding-agent\n  node=\"$(devenv shell -- node -p process.execPath)\"\n  node=\"${node##*$'\\n'}\"\n  nix-store --add-root \"$share/node\" --realise \"${node%/bin/node}\" >/dev/null\n  printf '%s\\n' \"$want\" > \"$launcher.$$\"\n  chmod 755 \"$launcher.$$\"\n  mv -f \"$launcher.$$\" \"$launcher\"\nfi\n\"$launcher\" -v >/dev/null"
+      "run": "set -eu\nexport PATH=\"$HOME/.local/bin:$HOME/.nix-profile/bin:$PATH:/nix/var/nix/profiles/default/bin\"\nshare=\"$HOME/.local/share/kamino\"\nlauncher=\"$HOME/.local/bin/pi\"\nwant=\"$(printf '#!/bin/sh\\npolicy=\"$HOME/.local/state/kamino/agent-policy\"\\nif [ -f \"$policy\" ]; then\\n  exec bash \"$policy\" pi-command \"%s\" \"%s\" \"$@\"\\nfi\\nexec \"%s\" \"%s\" \"$@\"' \"$share/node/bin/node\" \"$share/npm/bin/pi\" \"$share/node/bin/node\" \"$share/npm/bin/pi\")\"\nmanaged=0\nif [ -f \"$launcher\" ] && [ ! -L \"$launcher\" ] && [ -x \"$share/node/bin/node\" ] && [ \"$(cat \"$launcher\")\" = \"$want\" ]; then managed=1; fi\nif [ \"$managed\" -ne 1 ] || ! \"$launcher\" -v >/dev/null 2>&1; then\n  mkdir -p \"$HOME/.local/bin\" \"$share\"\n  devenv shell -- env NPM_CONFIG_PREFIX=\"$share/npm\" npm install -g --ignore-scripts @earendil-works/pi-coding-agent\n  node=\"$(devenv shell -- node -p process.execPath)\"\n  node=\"${node##*$'\\n'}\"\n  nix-store --add-root \"$share/node\" --realise \"${node%/bin/node}\" >/dev/null\n  printf '%s\\n' \"$want\" > \"$launcher.$$\"\n  chmod 755 \"$launcher.$$\"\n  mv -f \"$launcher.$$\" \"$launcher\"\nfi\n\"$launcher\" -v >/dev/null"
     },
     {
       "name": "install-pi-packages",
@@ -29,19 +29,27 @@
     },
     {
       "name": "install-opencode",
-      "run": "set -eu\nexport PATH=\"$HOME/.local/bin:$HOME/.opencode/bin:$HOME/.nix-profile/bin:$PATH:/nix/var/nix/profiles/default/bin\"\nif ! command -v opencode >/dev/null 2>&1; then\n  mkdir -p \"$HOME/.local/bin\"\n  curl --proto \"=https\" --tlsv1.2 -fsSL https://opencode.ai/install | bash\n  if [ -x \"$HOME/.opencode/bin/opencode\" ] && [ ! -e \"$HOME/.local/bin/opencode\" ]; then\n    ln -sfn \"$HOME/.opencode/bin/opencode\" \"$HOME/.local/bin/opencode\"\n  fi\nfi\ncommand -v opencode >/dev/null 2>&1"
+      "run": "set -eu\nexport PATH=\"$HOME/.local/bin:$HOME/.opencode/bin:$HOME/.nix-profile/bin:$PATH:/nix/var/nix/profiles/default/bin\"\npython3 - <<'PY'\nimport fcntl\nimport os\nimport re\nimport shutil\nimport subprocess\nimport tempfile\nfrom pathlib import Path\n\npin = \"2.5.1\"\nminimum = tuple(map(int, pin.split(\".\")))\nhome = Path.home()\nlauncher = home / \".local/bin/opencode\"\n\ndef usable(binary, *, exact=False):\n    try:\n        result = subprocess.run([binary, \"--version\"], capture_output=True, text=True, errors=\"replace\", timeout=30)\n    except (OSError, subprocess.TimeoutExpired):\n        return False\n    match = re.fullmatch(r\"(?:opencode )?v?(\\d+)\\.(\\d+)\\.(\\d+)(-[\\w.-]+)?(?:\\+[\\w.-]+)?\", result.stdout.strip())\n    if result.returncode or not match:\n        return False\n    version = tuple(map(int, match.group(1, 2, 3)))\n    stable_pin = version == minimum and match[4] is None\n    return stable_pin or (not exact and version > minimum)\n\nlauncher.parent.mkdir(parents=True, exist_ok=True)\nlock = os.open(launcher.parent, os.O_RDONLY)\nfcntl.flock(lock, fcntl.LOCK_EX)\nif shutil.which(\"opencode\") == str(launcher) and usable(\"opencode\"):\n    raise SystemExit(0)\n\nwith tempfile.TemporaryDirectory(prefix=\".opencode-\", dir=launcher.parent) as staging:\n    stage = Path(staging)\n    replacement = stage / \"opencode\"\n    for directory in os.get_exec_path():\n        candidate = Path(directory) / \"opencode\"\n        if candidate != launcher and candidate.is_relative_to(home) and usable(candidate):\n            replacement.symlink_to(candidate)\n            break\n    else:\n        installer = stage / \"install\"\n        subprocess.run([\"curl\", \"--proto\", \"=https\", \"--tlsv1.2\", \"-fsSL\", \"-o\", installer,\n                        \"https://opencode.ai/v2/install\"], check=True)\n        subprocess.run([\"bash\", installer, \"--version\", pin, \"--no-modify-path\"], check=True,\n                       env={**os.environ, \"HOME\": staging, \"TMPDIR\": staging, \"SHELL\": \"/bin/bash\",\n                            \"GITHUB_ACTIONS\": \"false\"})\n        replacement = stage / \".opencode/bin/opencode\"\n        if not usable(replacement, exact=True):\n            raise SystemExit(f\"kamino: staged OpenCode did not report v{pin}\")\n\n    backup = None\n    if launcher.is_symlink() or launcher.is_file():\n        backup = launcher.with_name(\"opencode.pre-kamino-\" + stage.name.removeprefix(\".opencode-\"))\n        os.link(launcher, backup, follow_symlinks=False)\n        print(f\"kamino: previous OpenCode saved at {backup}\", flush=True)\n    os.replace(replacement, launcher)\n    if shutil.which(\"opencode\") != str(launcher) or not usable(\"opencode\"):\n        if backup is None:\n            launcher.unlink()\n        else:\n            os.replace(backup, launcher)\n        raise SystemExit(f\"kamino: opencode on PATH failed the v{pin} minimum after activation\")\nPY"
     },
     {
       "name": "install-claude",
-      "run": "set -eu\nexport PATH=\"$HOME/.local/bin:$HOME/.nix-profile/bin:$PATH:/nix/var/nix/profiles/default/bin\"\nif ! command -v claude >/dev/null 2>&1; then\n  curl --proto \"=https\" --tlsv1.2 -fsSL https://claude.ai/install.sh | bash\nfi\nclaude_paths=\"$(type -aP claude 2>/dev/null | sort -u)\"\nclaude_count=\"$(printf '%s\\n' \"$claude_paths\" | awk 'NF { c++ } END { print c + 0 }')\"\nif [ \"$claude_count\" -ne 1 ]; then\n  printf 'kamino: expected a single claude binary on PATH, found %s:\\n%s\\n' \"$claude_count\" \"$claude_paths\" >&2\n  exit 1\nfi"
+      "run": "set -eu\nexport PATH=\"$HOME/.local/bin:$HOME/.nix-profile/bin:$PATH:/nix/var/nix/profiles/default/bin\"\nlauncher=\"$HOME/.local/bin/claude\"\nif [ ! -x \"$launcher\" ] || ! \"$launcher\" --version >/dev/null 2>&1; then\n  curl --proto \"=https\" --tlsv1.2 -fsSL https://claude.ai/install.sh | bash\nfi\ntest -x \"$launcher\"\n\"$launcher\" --version >/dev/null\n# The image ships extra claude copies (nvm, /usr/local); only the managed launcher may resolve.\n[ \"$(command -v claude)\" = \"$launcher\" ]"
+    },
+    {
+      "name": "install-agy",
+      "run": "set -eu\nexport PATH=\"$HOME/.local/bin:$HOME/.nix-profile/bin:$PATH:/nix/var/nix/profiles/default/bin\"\nif ! command -v agy >/dev/null 2>&1; then\n  curl --proto \"=https\" --tlsv1.2 -fsSL https://antigravity.google/cli/install.sh | bash\nfi\ncommand -v agy >/dev/null 2>&1"
+    },
+    {
+      "name": "update-harnesses",
+      "run": "set -euo pipefail\nexport PATH=\"$HOME/.local/bin:$HOME/.nix-profile/bin:$PATH\"\nbin=\"$HOME/.local/bin\"\nstage=\"$(mktemp -d \"$bin/.harnesses.XXXXXXXX\")\"\ntrap 'rm -rf \"$stage\"' EXIT\ndownload() {\n  curl --proto '=https' --tlsv1.2 --retry 3 -fsSL \"$1\"\n}\n\nopencode_version() {\n  \"$1\" --version | sed -E 's/^(opencode )?v?//'\n}\n\n# Home One pins a minimum OpenCode version and accepts preinstalled Claude and agy.\nlatest=\"$(download https://opencode.ai/update/api/latest/cli/npm | python3 -c 'import json, sys; print(json.load(sys.stdin)[\"version\"])')\"\nif [ \"$(opencode_version \"$bin/opencode\")\" != \"$latest\" ]; then\n  download https://opencode.ai/v2/install | HOME=\"$stage\" bash -s -- --version \"$latest\" --no-modify-path\n  test \"$(opencode_version \"$stage/.opencode/bin/opencode\")\" = \"$latest\"\n  mv -f \"$stage/.opencode/bin/opencode\" \"$bin/opencode\"\nfi\ndownload https://claude.ai/install.sh | bash -s -- stable\ndownload https://antigravity.google/cli/install.sh | bash -s -- --dir \"$stage\"\n\"$stage/agy\" --version\nmv -f \"$stage/agy\" \"$bin/agy\"\nhash -r\nfor tool in codex pi opencode claude agy; do\n  test \"$(command -v \"$tool\")\" = \"$bin/$tool\"\n  case \"$(readlink -f \"$bin/$tool\")\" in\n    /usr/local/lib/ascii-harnesses/*) printf 'kamino: %s resolves to the image copy\\n' \"$tool\" >&2; exit 1 ;;\n  esac\n  \"$tool\" --version\ndone\n\n# Brain discovers Pi through its extension directory.\nmkdir -p \"$HOME/.pi/agent/extensions\""
     },
     {
       "name": "install-claude-plugins",
       "run": "set -eu\nexport PATH=\"$HOME/.local/bin:$HOME/.nix-profile/bin:$PATH:/nix/var/nix/profiles/default/bin\"\nfor repo in anthropics/claude-plugins-official honeycombio/agent-skill paper-design/agent-plugins hackerpug-ai/pixel-perfect DietrichGebert/ponytail snarktank/ralph warpdotdev/claude-code-warp; do\n  claude plugin marketplace add \"$repo\"\ndone\nfor plugin in context7@claude-plugins-official feature-dev@claude-plugins-official figma@claude-plugins-official frontend-design@claude-plugins-official github@claude-plugins-official gopls-lsp@claude-plugins-official honeycomb@honeycomb-plugins linear@claude-plugins-official paper-desktop@paper pixel-perfect@pixel-perfect playground@claude-plugins-official plugin-dev@claude-plugins-official ponytail@ponytail ralph-loop@claude-plugins-official ralph-skills@ralph-marketplace sentry@anthropic-plugin-directory superpowers@claude-plugins-official swift-lsp@claude-plugins-official vercel@claude-plugins-official warp@claude-code-warp; do\n  claude plugin install \"$plugin\"\ndone\ngrep -q '\"ponytail@ponytail\"' \"$HOME/.claude/plugins/installed_plugins.json\""
     },
     {
-      "name": "install-agy",
-      "run": "set -eu\nexport PATH=\"$HOME/.local/bin:$HOME/.nix-profile/bin:$PATH:/nix/var/nix/profiles/default/bin\"\nif ! command -v agy >/dev/null 2>&1; then\n  curl --proto \"=https\" --tlsv1.2 -fsSL https://antigravity.google/cli/install.sh | bash\nfi\ncommand -v agy >/dev/null 2>&1"
+      "name": "install-brain-guards",
+      "run": "set -eu\nexport PATH=\"$HOME/.local/bin:$HOME/.nix-profile/bin:$PATH:/nix/var/nix/profiles/default/bin\"\npython3 \"$HOME/Projects/brain/tools/guards/install.py\"\ngrep -q claude_guard.py \"$HOME/.claude/settings.json\"\ngrep -q holdout_guard.py \"$HOME/.claude/settings.json\"\ngrep -q codex_guard.py \"$HOME/.codex/hooks.json\"\ngrep -q '\"./plugins/critical-file-guard.js\"' \"$HOME/.config/opencode/opencode.json\"\ntest -d \"$HOME/.pi/agent/extensions/critical-file-guard\""
     },
     {
       "name": "install-wrangler",
@@ -56,12 +64,16 @@
       "run": "set -eu\nexport PATH=\"$HOME/.local/bin:$PATH\"\nimage=\"pgvector/pgvector@sha256:691673308c99d2161ba298736f3147f1f22d79de2fb7ec93ae9b4afcab870b62\"\nname=\"holocron-postgres-dev\"\nif ! docker info >/dev/null 2>&1; then\n  printf 'kamino: no docker daemon reachable; %s not started (start a daemon and re-run setup)\\n' \"$name\" >&2\n  exit 0\nfi\ncase \"$(docker inspect -f '{{.State.Running}}' \"$name\" 2>/dev/null || true)\" in\n  true) exit 0 ;;\n  false) docker start \"$name\" >/dev/null ; exit 0 ;;\nesac\ndocker run -d --name \"$name\" --restart unless-stopped \\\n  -p 127.0.0.1:5432:5432 \\\n  -e POSTGRES_DB=holocron -e POSTGRES_USER=holocron -e POSTGRES_HOST_AUTH_METHOD=trust \\\n  -v holocron-postgres-laptop:/var/lib/postgresql \\\n  \"$image\" postgres -c wal_level=logical -c max_replication_slots=10 -c max_wal_senders=10 >/dev/null"
     },
     {
-      "name": "doppler-token",
-      "run": "set -eu\nexport PATH=\"$HOME/.local/bin:$HOME/.nix-profile/bin:$PATH\"\nif [ -z \"${DOPPLER_TOKEN:-}\" ]; then\n  printf 'kamino: DOPPLER_TOKEN is not set; store it to run gates under doppler run -p holocron -c dev --\\n' >&2\n  exit 0\nfi\ndoppler secrets --only-names --project holocron --config dev >/dev/null"
+      "name": "brain-python",
+      "run": "set -eu\nexport PATH=\"$HOME/.local/bin:$HOME/.nix-profile/bin:$PATH:/nix/var/nix/profiles/default/bin\"\nbrain=\"$HOME/Projects/brain\"\nvenv=\"$HOME/.local/share/brain-venv\"\ntest -f \"$brain/requirements.txt\"\npy=3.12\nif [ -x /usr/bin/python3 ] && /usr/bin/python3 -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 11) else 1)' 2>/dev/null; then\n  py=/usr/bin/python3\nfi\nuv venv --python \"$py\" --allow-existing \"$venv\"\nuv pip install --python \"$venv/bin/python\" -r \"$brain/requirements.txt\"\nline='export PATH=\"$HOME/.local/share/brain-venv/bin:$PATH\"  # kamino: brain tools Python'\nfor f in \"$HOME/.bashrc\" \"$HOME/.zshrc\"; do\n  touch \"$f\"\n  if ! grep -qxF \"$line\" \"$f\"; then\n    { printf '%s\\n' \"$line\"; cat \"$f\"; } > \"$f.kamino.$$\"\n    chmod 644 \"$f.kamino.$$\"\n    mv -f \"$f.kamino.$$\" \"$f\"\n  fi\n  grep -qxF \"$line\" \"$f\"\ndone\n\"$venv/bin/python\" -c \"import jsonschema, yaml, pytest\""
     },
     {
       "name": "load-kamino-env",
       "run": "set -eu\nline='[ -r \"$HOME/.kamino/env\" ] && . \"$HOME/.kamino/env\" && unset GITHUB_SSH_KEY KAMINO_BOOTSTRAP_ROOT KAMINO_BRAIN_TOKEN KAMINO_GITHUB_ENROLL  # kamino: the project env in every bash shell'\nf=\"$HOME/.bashrc\"\ntouch \"$f\"\nif ! grep -qxF \"$line\" \"$f\"; then\n  { printf '%s\\n' \"$line\"; cat \"$f\"; } > \"$f.kamino.$$\"\n  chmod 644 \"$f.kamino.$$\"\n  mv -f \"$f.kamino.$$\" \"$f\"\nfi\ngrep -qxF \"$line\" \"$f\""
+    },
+    {
+      "name": "wt-link",
+      "run": "set -eu\nexport PATH=\"$HOME/.local/bin:$HOME/.nix-profile/bin:$PATH:/nix/var/nix/profiles/default/bin\"\nsrc=\"$HOME/Projects/brain/tools/worktree/wt.py\"\ndest=\"$HOME/.local/bin/wt\"\nif [ ! -f \"$src\" ]; then\n  printf 'kamino: %s is missing, so %s cannot link to it\\n' \"$src\" \"$dest\" >&2\n  exit 1\nfi\nmkdir -p \"$HOME/.local/bin\"\nif [ -L \"$dest\" ] && [ \"$(readlink \"$dest\")\" = \"$src\" ]; then\n  :\nelif [ -e \"$dest\" ] || [ -L \"$dest\" ]; then\n  printf 'kamino: %s exists and is not a link to %s; this step never replaces a file it did not make. Move it away, then run setup again.\\n' \"$dest\" \"$src\" >&2\n  exit 1\nelse\n  ln -s \"$src\" \"$dest\"\nfi\nwt --help >/dev/null"
     },
     {
       "name": "git-defaults",
@@ -88,6 +100,10 @@
     {
       "name": "check-deps",
       "run": "test -x node_modules/.bin/tsgo && test -f packages/platform/src/cli/holo.ts"
+    },
+    {
+      "name": "doppler-token",
+      "run": "set -eu\n: \"${DOPPLER_TOKEN:?kamino: DOPPLER_TOKEN is missing for holocron/dev}\"\ndoppler secrets --only-names --project holocron --config dev >/dev/null"
     }
   ],
   "workspace": {
@@ -96,45 +112,11 @@
   "agents": {
     "model": {
       "pi": "openrouter/deepseek/deepseek-v4.1-flash-1017",
-      "opencode": "openrouter/deepseek/deepseek-v4.1-flash-1017"
+      "opencode": "openrouter/deepseek/deepseek-v4.1-flash-1214"
     }
   },
-  "mcp": [
-    {
-      "name": "kanban",
-      "url": "https://kanban.justin-d51.workers.dev/mcp",
-      "authHeader": "Authorization",
-      "authPrefix": "Bearer ",
-      "secretName": "KANBAN_MCP_TOKEN"
-    },
-    {
-      "name": "agent-content",
-      "url": "https://agent-content-mcp.justin-d51.workers.dev/mcp",
-      "authHeader": "Authorization",
-      "authPrefix": "Bearer ",
-      "secretName": "AGENT_CONTENT_MCP_TOKEN",
-      "userAgent": "kamino-mcp/2.0"
-    },
-    {
-      "name": "context7",
-      "url": "https://mcp.context7.com/mcp",
-      "authHeader": "CONTEXT7_API_KEY",
-      "authPrefix": "",
-      "secretName": "CONTEXT7_API_KEY"
-    },
-    {
-      "name": "jina",
-      "url": "https://mcp.jina.ai/v1",
-      "authHeader": "Authorization",
-      "authPrefix": "Bearer ",
-      "secretName": "JINA_API_KEY"
-    },
-    {
-      "name": "exa",
-      "url": "https://mcp.exa.ai/mcp?tools=web_search_exa,web_fetch_exa,web_search_advanced_exa",
-      "authHeader": "Authorization",
-      "authPrefix": "Bearer ",
-      "secretName": "EXA_API_KEY"
-    }
-  ]
+  "doppler": {
+    "project": "holocron",
+    "config": "dev"
+  }
 }
