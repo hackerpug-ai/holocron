@@ -2,7 +2,7 @@
   "schema": "kb-outcome-state/v1",
   "project": "holocron",
   "home_branch": "main",
-  "revision": 3070,
+  "revision": 3099,
   "outcomes": [
     {
       "id": "oc-key-opens-door",
@@ -462,7 +462,7 @@
           "closed_from": "pending"
         }
       },
-      "prd_commit": "e6455f79716534dc99c6b281c35d58bc3894235e",
+      "prd_commit": "b5689d81b831570d4a340cc3d8d41d99689443cf",
       "proven_commit": "beec0ddb7f36b861de87ed846f8a226e0dd4ab52",
       "proven_note": "Yes, as sprint 1's closeout records: the 36-step gate ran against the deployed preview and production doors on 2026-11-03, every step produced its promised result, and the owner ratified that evidence the same day. Reconciled on 2026-12-09 from the archive-fulcrum-split sprint records; the writer did not see the proof. The sprint's state record was created already completed (4bf11d1cd, 2026-11-04), so this is the earlier commit in ROADMAP.md's history that closed sprint 1. The gate was an operator-driven walk with no blind-judge recompute, which the owner accepted because this legacy sprint was never enrolled in integration scheduling. Two gate-step inputs (steps 25 and 34) were corrected before it passed, never an expected value, and the owner ratified both. The closeout marks FIX-CFW-007-1 completed, but this outcome records it unfinished with no merge: the two records disagree. No holdouts ran."
     },
@@ -782,7 +782,7 @@
           "from_file": ".spec/prds/archive-fulcrum-split/tasks/sprint-02-every-tool-name-an-agent-knew-still-answers-at-the-cloud-door/TASK-FIX-GATE-23-1.md"
         }
       },
-      "prd_commit": "e6455f79716534dc99c6b281c35d58bc3894235e",
+      "prd_commit": "b5689d81b831570d4a340cc3d8d41d99689443cf",
       "proven_commit": "357a79ee0fa535b6cedfc42c030c11d4152f325b",
       "proven_note": "Yes, as sprint 2's gate record states: at the cloud door all 49 pre-split tool names answered, 13 with a working result, 2 saying where they moved and 34 saying plainly they are retired, and none came back not found; all 43 gate steps passed and a blind judge recomputed 43 of 43 with no discrepancies. Reconciled on 2026-12-09 from the archive-fulcrum-split sprint state; the writer did not see the proof. This is the first commit that records sprint 2 completed; the judge tested 8fe31ee84 on 2026-11-08, an ancestor of it, and no code outside .spec changed between the two. Every holdout evaluation is recorded INCOMPLETE (shadow mode)."
     },
@@ -42382,7 +42382,7 @@
           }
         ]
       },
-      "prd_commit": "e6455f79716534dc99c6b281c35d58bc3894235e",
+      "prd_commit": "b5689d81b831570d4a340cc3d8d41d99689443cf",
       "x-sprint-result": {
         "sprint_id": "oc-move-known-worked",
         "sprint_dir": ".spec/tasks/oc-move-known-worked",
@@ -42422,60 +42422,95 @@
       "depends_on": [
         {
           "id": "oc-move-known-worked",
-          "why": "The check opens the share tokens, documents and figure bytes that outcome's `holo migrate snapshot` and `holo migrate rehearse` load into the rehearsal archive (`holocron-archive-rehearsal`: its D1 rows and R2 objects); without that loaded archive no circulating link can be opened from the cloud at all. Its gate also turns one carried link private there, the withdrawn-link shape the owner chose (q-oc-circ-withdrawn-shape, 2026-11-16). It also carries, through that outcome's production snapshot, the one share link that outcome's run manager makes at the production agent door before the snapshot (owner, 2026-12-09: \"move-known-worked makes it\"), recorded in `~/holocron-move-share.json` on the operator Mac. No document on the old system has a figure the public reader serves (0 `document_assets` rows on 2026-12-09), so that link is a document without figures (owner, 2026-12-09: \"Share a document without figures\"): it proves a carried share link opens, not the figure half."
+          "why": "The carried circulating-token sweep opens the share tokens, documents, file objects and any attached figure rows that outcome's `holo migrate snapshot` and `holo migrate rehearse` load into the rehearsal archive (`holocron-archive-rehearsal`: its D1 rows and R2 objects); without that loaded archive no circulating link can be opened from the cloud at all. Its gate also turns one carried link private there, the withdrawn-link shape the owner chose (q-oc-circ-withdrawn-shape, 2026-11-16). It also carries, through that outcome's production snapshot, the one share link that outcome's run manager makes at the production agent door before the snapshot (owner, 2026-12-09: \"move-known-worked makes it\"), recorded in `~/holocron-move-share.json` on the operator Mac. Because the old system holds no document with a figure the public reader serves (0 `document_assets` rows on 2026-12-09), that carried link is a document without figures (owner, 2026-12-09: \"Share a document without figures\"): it proves a carried share link opens, not the figure half, so figure serving and byte identity are proven separately on that same loaded rehearsal archive via a rehearsal-only figure-bearing sample with no production mutation or extra stop."
         }
       ],
       "gate": {
-        "entrypoint": "Public reader `/d/<token>` (PRD surface 1) on a non-production reader address bound to the snapshot-loaded rehearsal archive, checked with the operator CLI `holo` link list and link check (PRD surface 4); `docs.holocrnlib.com`, still served from the home device, supplies only the baseline.",
-        "x-promise": "Before any reader is sent to the cloud archive, the operator can list every public link and open each live one on a reader served from the cloud archive, seeing its own document with figure bytes identical to `docs.holocrnlib.com` at the same address, while every withdrawn or never-minted link shows the calm withdrawn page and the link check names any link that does not match."
+        "entrypoint": "Public reader `/d/<token>` and its token-gated figure route `/d/<token>/assets/<id>` on a non-production rehearsal reader bound to the snapshot-loaded rehearsal archive (`holocron-archive-rehearsal`), opened in a private desktop browser with no sign-in (PRD surface 1) and checked with the operator CLI `holo` link list and link/figure checks (PRD surface 4); `docs.holocrnlib.com`, still served from the home device, supplies only the baseline for carried circulating links.",
+        "x-promise": "Before any reader is sent to the cloud archive, the operator can list every public link from the rehearsal archive, verify every carried circulating link on the rehearsal reader against `docs.holocrnlib.com` at the same `/d/<token>` address (including `~/holocron-move-share.json`, checking document content, `x-holocron-origin: archive`, and any carried figure hashes while treating zero tested assets as insufficient figure evidence), verify at least one figure-bearing link on that same rehearsal reader whose `/d/<token>/assets/<id>` bytes stream from R2 with a sha256 identical to its committed source bytes (via a rehearsal-only door delivery when the snapshot carries zero `document_assets`, with no production mutation or extra stop), confirm both a carried plain link and the figure-bearing link render cleanly in a private desktop browser with no sign-in, and confirm every withdrawn or never-minted link returns `404` with the byte-identical calm withdrawn page (and `404` with zero bytes on unauthorized or withdrawn asset URLs) while the check names any mismatch and exits non-zero.",
+        "x-proposed-verification": {
+          "note": "Promotion blueprint for /kb-run when literalizing gate.before, gate.steps, and gate.first_contact against trunk. No phone steps (UC-MIGR-02 AC-4 moved out of scope by owner on 2026-12-09). No production writes, no extra production snapshot, and no breaking change to /mcp tool contracts.",
+          "prerequisites": [
+            "oc-move-known-worked has loaded `holocron-archive-rehearsal` (D1 `holocron-archive-rehearsal`, R2 `holocron-files-rehearsal`) from `~/holocron-snapshot`, and `~/holocron-move-share.json` on the operator Mac records the live pre-snapshot carried share link.",
+            "A non-production rehearsal reader deployment (`holocron-web-rehearsal`, never `docs.holocrnlib.com`) is deployed under the runner's Cloudflare authorization (q-oc-circ-cf-auth, 2026-11-16) and bound to `holocron-archive-rehearsal` over a service binding, while `docs.holocrnlib.com` remains on the device tunnel.",
+            "Operator/runner carries Cloudflare authorization (`CLOUDFLARE_API_TOKEN` via Doppler `holocron`/`dev` or logged-in wrangler) and an authorized desktop browser capable of opening a private window with no sign-in.",
+            "Owner ratifies the open question accepting the rehearsal-only figure-bearing sample on `holocron-archive-rehearsal` when carried snapshot tokens have zero `document_assets`."
+          ],
+          "before_observations_to_recheck_at_promotion": [
+            "`packages/web/wrangler.jsonc` declares no non-production rehearsal environment and binds only production (`ORIGIN_BASE_URL=https://origin-docs.holocrnlib.com`, `SELF`, `DB`, `CF_VERSION_METADATA`).",
+            "`packages/archive/src/index.ts` routes only `/mcp` and answers `404 not_found` to public article and asset requests.",
+            "`packages/web/lib/public-reader/origin.ts` fetches only `${ORIGIN_BASE_URL}/article/...` with CF Access headers and cannot read from the archive Worker.",
+            "No `holo` link-list command exists, and `packages/platform/src/web/circulating-tokens.ts` (`holo reader:verify-circulating-tokens`) counts withdrawn tokens as `TOKEN_NOT_FOUND` mismatch, checks no figure sha256 or zero-asset floor, reports no oversize line, and distinguishes readers only via `x-holocron-cache`."
+          ],
+          "phase_1_carried_circulating_sweep_read_only": [
+            "List links (`UC-MIGR-02 AC-1`): run the operator `holo` link-list command against `--env rehearsal` (reading `holocron-archive-rehearsal` D1 share state) and confirm every carried token appears once with its title and `live` or `withdrawn` status, matching the snapshot's share-token count and listing the document in `~/holocron-move-share.json` as `live` (exit 0).",
+            "Sweep carried tokens (`UC-MIGR-02 AC-2` document parity + carried-figure parity): run the `holo` circulating-link check comparing the rehearsal reader against `--baseline https://docs.holocrnlib.com` across every carried token; confirm all live tokens (including `~/holocron-move-share.json`) return HTTP `200`, `x-holocron-origin: archive` (absent on `docs.holocrnlib.com`), matching title/prose, and exact `sha256` equality for any carried document-local `/d/<token>/assets/<id>` assets; confirm the summary prints `figures_tested` explicitly and marks `figures_tested: 0` as insufficient figure evidence rather than a figure pass; confirm zero writes on either side.",
+            "Zero-asset refusal negative control: run the figure-required check mode against a plain carried token (such as `~/holocron-move-share.json` with 0 `document_assets`) and confirm it fails closed with a named refusal (`INSUFFICIENT_FIGURE_EVIDENCE`, non-zero exit, `figures_tested: 0`).",
+            "Withdrawn and never-minted 404 parity (`UC-MIGR-02 AC-3`, q-oc-circ-gate-status-wording & q-oc-circ-withdrawn-shape): ensure one kept-token private row (`share_token IS NOT NULL, is_public = 0`) exists on `holocron-archive-rehearsal` (if none exists because `oc-move-known-worked`'s gate restored its row, flip one carried row to `is_public = 0` on rehearsal only and restore it to `is_public = 1` immediately after this check); confirm link list marks it `withdrawn`, link check counts it as `withdrawn` (not `missing`), and GET + HEAD on both `/d/<withdrawn-token>` and `/d/mcp-00000000-0000-4000-8000-000000000000` return HTTP `404`, byte-identical calm withdrawn page HTML, identical `cache-control`, `x-holocron-origin: archive`, zero document content, and neither cached as a live document.",
+            "Mismatch, same-server, and oversize negative controls: (a) deliberately alter one rehearsal token's content/target on rehearsal (then restore) and confirm the check exits `1` naming that token while all others match; (b) run with `--baseline <rehearsal-reader-url>` and confirm non-zero exit printing `BASELINE_SAME_SERVER`; (c) verify an oversize rehearsal body case is reported on its own `oversize` summary line (not `missing`) and then restore."
+          ],
+          "phase_2_rehearsal_only_figure_sample_and_desktop_browser": [
+            "Create rehearsal-only figure sample (strictly on `holocron-archive-rehearsal`, after Phase 1, zero production writes): issue a temporary rehearsal client key (`holo clients issue links-figure-sample-<run> --scopes archive:read,archive:write,share:manage,research:operate --env rehearsal`), deliver one document with at least one real non-empty PNG figure (pre-computed source `sha256` recorded) via `research_deliver` at `https://holocron-archive-rehearsal.justin-d51.workers.dev/mcp` (preserving its 4-key confirmation `{deliveryId, documentId, status, deliveredAt}`), read the committed `file_objects.id` and `content_hash` from rehearsal D1 (`document_assets JOIN file_objects`), embed `![Rehearsal figure](<file_object_id>)` via `update_document`, and mint a live rehearsal-only token via `share_document`.",
+            "Verify figure serving and byte identity (`UC-MIGR-02 AC-2` figure half): run the `holo` figure check on the rehearsal-only token against its committed source `sha256` and rehearsal D1 `file_objects.content_hash`; confirm `GET /d/<rehearsal-figure-token>` returns HTTP `200`, `x-holocron-origin: archive`, and `<img src=\"/d/<rehearsal-figure-token>/assets/<file_object_id>\">`, and anonymous `GET /d/<rehearsal-figure-token>/assets/<file_object_id>` returns HTTP `200`, `content-type: image/png`, non-empty streamed bytes, `figures_tested >= 1`, and `sha256(served bytes) === sha256(source bytes) === file_objects.content_hash` (exit 0).",
+            "Verify asset token-gating isolation: confirm anonymous `GET /d/<carried-live-token>/assets/<file_object_id>` and `GET /d/mcp-00000000-0000-4000-8000-000000000000/assets/<file_object_id>` both return HTTP `404` with zero bytes.",
+            "Private desktop browser check (stranger's view, no sign-in, no phone): while the rehearsal-only figure link is live, open a private desktop browser window with no sign-in and load (a) the carried plain link from `~/holocron-move-share.json` on the rehearsal reader (renders document heading/prose, `x-holocron-origin: archive`, no sign-in prompt), (b) the live rehearsal-only figure-bearing link on the rehearsal reader (renders heading and inline figure with `naturalWidth > 0`, no `(image unavailable)` fallback, no sign-in prompt), and (c) a withdrawn link and a never-minted link (both render the calm withdrawn page at `404` with no document content and no sign-in prompt).",
+            "Verify withdrawn-figure revocation and clean up rehearsal share state: turn the rehearsal-only figure document private (`is_public = 0`, keeping `share_token`) on rehearsal and confirm (after the 60-second cache bound or purge) `/d/<rehearsal-figure-token>` answers `404` calm withdrawn page and `/d/<rehearsal-figure-token>/assets/<file_object_id>` answers `404` with zero bytes; then call `unshare_document` on the rehearsal-only document and `holo clients revoke links-figure-sample-<run> --env rehearsal` so the rehearsal link list returns to the exact carried snapshot set."
+          ],
+          "phase_3_first_contact": "On the operator's own Mac in a fresh login shell with no exported gate state: run the read-only `holo` link list and carried circulating-link check against `--env rehearsal --baseline https://docs.holocrnlib.com` (changing nothing on production or rehearsal; naming the carried match count and explicitly reporting `figures_tested`), and open the carried `~/holocron-move-share.json` link on the rehearsal reader in a private desktop browser window, quoting `UC-MIGR-02` verbatim and noting that `AC-4` (phone browser) was moved out of scope by the owner on 2026-12-09."
+        }
       },
       "in_scope": [
         "A non-production reader bound to the snapshot-loaded rehearsal archive: a `holocron-web` deployment on its own address, never `docs.holocrnlib.com`, deployed under the owner's Cloudflare authorization, which the runner machine carries (owner, 2026-11-16, q-oc-circ-cf-auth: \"Yes \u2014 the runner machine carries my Cloudflare authorization\"). Today `packages/web/wrangler.jsonc` declares no environment beyond production and the reader reads only `ORIGIN_BASE_URL` (the home device).",
-        "The public reader ported to the cloud archive: on that reader, `/d/<token>` and its token-gated figure route `/d/<token>/assets/<id>` read the document from the archive's D1 share state and each figure's bytes from its R2 object through the archive Worker, which stays the sole owner of its D1 and R2; figure bytes are streamed, not buffered. Production `docs.holocrnlib.com` keeps reading the device tunnel unchanged until the switch.",
-        "One response header naming which origin answered each `/d/<token>` request (for example `x-holocron-origin: archive`), so a check can tell from outside which side served a link.",
+        "The public reader ported to the cloud archive: on that reader, `/d/<token>` and its token-gated figure route `/d/<token>/assets/<id>` read the document from the archive's D1 share state and stream each figure's bytes from `file_objects.r2_key` (covering both migrated `files/<content_hash>` and delivered `deliveries/...` objects) through the archive Worker, which stays the sole owner of its D1 and R2 and enforces default-deny admission plus the `documents (share_token, is_public = 1)` + `document_assets` ownership join without changing any `/mcp` tool contract (including `research_deliver`'s strict 4-key confirmation); figure bytes are streamed, not buffered. Production `docs.holocrnlib.com` keeps reading the device tunnel unchanged until the switch.",
+        "One response header naming which origin answered each archive-served public reader request (for example `x-holocron-origin: archive`, never stamped on the device-tunnel path), so a check can tell from outside which side served a link or figure.",
         "The operator's list of every public link, read from the archive's own share state, each listed once with its title and `live` or `withdrawn`, so the set to check is known before the switch; no such command exists today (UC-MIGR-02 AC-1).",
-        "A link check of every circulating token on the cloud-served reader against `docs.holocrnlib.com` by content \u2014 the document and the sha256 of each figure's bytes \u2014 that counts a withdrawn token as the withdrawn page (not `missing`), reports oversize bodies on their own line, refuses a baseline that is the same server (`BASELINE_SAME_SERVER`), names every mismatched token and exits 1 on any; it only reads and changes nothing on either side. Today `holo reader:verify-circulating-tokens` counts a withdrawn token as `missing`, records no figure checksum and refuses when both readers stamp only `x-holocron-cache` (UC-MIGR-02 AC-2, AC-3).",
-        "A withdrawn token and a never-minted token answer the same calm withdrawn page with status `404`, the same body bytes and the same `cache-control`, and neither is stored as a document cache entry (owner, 2026-11-16, q-oc-circ-gate-status-wording: \"404 with the calm withdrawn page \u2014 fix step 7's wording\").",
-        "The withdrawn link the check opens is the kept-token private row (`share_token` present, `is_public = 0`), the shape oc-move-known-worked's gate makes when it turns one carried link private on the rehearsal archive (owner, 2026-11-16, q-oc-circ-withdrawn-shape: \"Yes, that shape; the move rehearsal's gate already turns one carried link private before the walk\"). That gate restores the link afterwards, so if no such row is on the rehearsal archive when the walk runs, the check makes one the same way first.",
-        "The link check opens the share link oc-move-known-worked's run manager makes at the production agent door before that outcome's gate takes the production snapshot, recorded in `~/holocron-move-share.json` and carried, still live, onto the rehearsal archive (owner, 2026-12-09: \"move-known-worked makes it\" and \"No extra stop of production\"). This outcome makes no share, takes no production snapshot of its own and stops nothing in production: if the rehearsal archive does not carry the recorded link when the walk runs, the check stops and names it. While the old system holds no document with a figure the public reader serves (0 `document_assets` rows on 2026-12-09), that link is a document without figures (owner, 2026-12-09: \"Share a document without figures\"): it proves the link carries over and nothing about figures, so this outcome's planner brings the owner the figure half (UC-MIGR-02 AC-2's \"with its figures\") when this outcome is picked.",
-        "A sample of figure-bearing and plain links opened as a stranger would: a private desktop browser window with no sign-in. The owner answered the phone questions \"phone is deprocated\" (q-oc-circ-gate-phone-slots) and \"phone is out of scope\" (q-oc-circ-second-share) on 2026-11-16, and on 2026-12-09 moved UC-MIGR-02 AC-4 out of scope (\"Move it out of scope (Recommended)\"), so the gate asks for no phone step.",
+        "A circulating-link check and figure-verification CLI separating two distinct checks: (1) the read-only carried circulating-token sweep against `docs.holocrnlib.com` by content \u2014 document title/prose and the sha256 of any carried document-local `/d/<token>/assets/<id>` figure bytes \u2014 that counts a withdrawn token as the withdrawn page (not `missing`), reports oversize bodies on their own line, refuses a baseline that is the same server (`BASELINE_SAME_SERVER`), names every mismatched token, exits `1` on any mismatch, and explicitly reports `figures_tested` while treating zero tested assets as insufficient figure evidence (refusing to pass a figure-required check with `INSUFFICIENT_FIGURE_EVIDENCE` when `figures_tested == 0`); and (2) a rehearsal-only figure-bearing check verifying `/d/<token>/assets/<id>` R2 streaming, exact `sha256` match against the committed source bytes and rehearsal D1 `file_objects.content_hash` (`figures_tested >= 1`), and `404` zero-byte refusals for cross-token, never-minted, and withdrawn asset requests without sending a rehearsal-only token to `docs.holocrnlib.com`. Today `holo reader:verify-circulating-tokens` (`packages/platform/src/web/circulating-tokens.ts`) counts a withdrawn token as `missing`, checks no figure checksums or zero-asset floor, reports no oversize line, and refuses when both readers stamp only `x-holocron-cache` (UC-MIGR-02 AC-2, AC-3).",
+        "A withdrawn token and a never-minted token answer the same calm withdrawn page with status `404`, the same body bytes and the same `cache-control`, and neither is stored as a document cache entry (owner, 2026-11-16, q-oc-circ-gate-status-wording: \"404 with the calm withdrawn page \u2014 fix step 7's wording\"); any `/d/<token>/assets/<id>` request for a withdrawn, never-minted, or non-owning live token answers `404` with zero bytes.",
+        "The withdrawn link the check opens is the kept-token private row (`share_token` present, `is_public = 0`), the shape oc-move-known-worked's gate makes when it turns one carried link private on the rehearsal archive (owner, 2026-11-16, q-oc-circ-withdrawn-shape: \"Yes, that shape; the move rehearsal's gate already turns one carried link private before the walk\"). That gate restores the link afterwards, so if no such row is on the rehearsal archive when the walk runs, the check temporarily flips one carried rehearsal row private for the withdrawn check and restores it afterwards.",
+        "The carried circulating-token sweep opens the share link oc-move-known-worked's run manager makes at the production agent door before that outcome's gate takes the production snapshot, recorded in `~/holocron-move-share.json` and carried, still live, onto the rehearsal archive (owner, 2026-12-09: \"move-known-worked makes it\" and \"No extra stop of production\"). This outcome makes no production share, writes nothing to production, takes no production snapshot of its own, and stops nothing in production: if the rehearsal archive does not carry the recorded link when the walk runs, the check stops and names it. Because the old system holds no document with a figure the public reader serves (0 `document_assets` rows on 2026-12-09; owner, 2026-12-09: \"Share a document without figures\"), that carried link proves link carryover and document parity only; the figure-serving and byte-identity half (`UC-MIGR-02 AC-2`) is verified separately on `holocron-archive-rehearsal` after the read-only carried sweep via one rehearsal-only figure-bearing document delivered through the rehearsal door's existing tools (`research_deliver` with known PNG bytes + `update_document` embedding `![...](<file_object_id>)` + `share_document`), then unshared via `unshare_document` (with its temporary rehearsal client key revoked) afterwards so the rehearsal public link list stays exact and repeatable.",
+        "A desktop stranger's-view sample opened in a private desktop browser window with no sign-in: the carried plain link (`~/holocron-move-share.json`), the live rehearsal-only figure-bearing link (figure rendering inline, no broken-figure fallback), and withdrawn/never-minted links (calm withdrawn page at `404`). The owner answered the phone questions \"phone is deprocated\" (q-oc-circ-gate-phone-slots) and \"phone is out of scope\" (q-oc-circ-second-share) on 2026-11-16, and on 2026-12-09 moved UC-MIGR-02 AC-4 out of scope (\"Move it out of scope (Recommended)\"), so the gate includes no phone step.",
         "Planned fresh against today's code (owner, 2026-12-09: \"Start fresh on new route\"): the gate steps and a few tasks at a time are written when this outcome is picked; the ten CIR- tasks of oc-circulating-links-open stay in that record and never run."
       ],
       "out_of_scope": [
         {
           "functionality": "Sending readers to the cloud archive: pointing `docs.holocrnlib.com` at it and flipping serving authority",
-          "why": "The switch is its own question; this outcome only proves every link opens there first. The owner holds the switch for Fulcrum (2026-12-09: \"Hold the switch for Fulcrum\").",
-          "moved_to": "oc-switch-never-breaks-links"
+          "moved_to": "oc-switch-never-breaks-links",
+          "why": "The switch is its own question; this outcome only proves every link opens there first. The owner holds the switch for Fulcrum (2026-12-09: \"Hold the switch for Fulcrum\")."
         },
         {
           "functionality": "The share link being sent to anyone",
-          "why": "The owner chose 'Claude picks and shares' on 2026-11-12: the link is sent to nobody; the owner can withdraw it after the move. The share exists only so the link check has a real carried share link to check.",
-          "moved_to": null
+          "moved_to": null,
+          "why": "The owner chose 'Claude picks and shares' on 2026-11-12: the link is sent to nobody; the owner can withdraw it after the move. The share exists only so the link check has a real carried share link to check."
         },
         {
           "functionality": "A second figure-bearing document shared so that a phone sample holds two figure-bearing links",
-          "why": "The owner answered \"phone is out of scope\" to that contingency on 2026-11-16 (q-oc-circ-second-share); one shared document is all this outcome makes.",
-          "moved_to": null
+          "moved_to": null,
+          "why": "The owner answered \"phone is out of scope\" to that contingency on 2026-11-16 (q-oc-circ-second-share); one carried share is made by oc-move-known-worked and one rehearsal-only figure sample is checked here."
         },
         {
           "functionality": "Checking that a link shared before the split keeps answering while the way back and the abandonment run",
-          "why": "It is the way back's own check, run on this outcome's reader (2026-11-22 answer to q-oc-way-back-reader-prerequisite, under the owner's standing instruction sid-002).",
-          "moved_to": "oc-archive-way-back"
+          "moved_to": "oc-archive-way-back",
+          "why": "It is the way back's own check, run on this outcome's reader (2026-11-22 answer to q-oc-way-back-reader-prerequisite, under the owner's standing instruction sid-002)."
         },
         {
           "functionality": "Opening a sample of the links from a phone browser (UC-MIGR-02 AC-4: \"Operator can open a sample of the links from a phone browser, as a stranger would\")",
-          "why": "The owner moved it out of scope on 2026-12-09 (\"Move it out of scope (Recommended)\"), matching the answers of 2026-11-16 (\"phone is deprocated\", \"phone is out of scope\"). The stranger's view is still checked, in a private desktop browser with no sign-in.",
-          "moved_to": null
+          "moved_to": null,
+          "why": "The owner moved it out of scope on 2026-12-09 (\"Move it out of scope (Recommended)\"), matching the answers of 2026-11-16 (\"phone is deprocated\", \"phone is out of scope\"). The stranger's view is still checked, in a private desktop browser with no sign-in."
         },
         {
           "functionality": "Sharing a document at the production agent door before the production snapshot",
-          "why": "The owner moved it on 2026-12-09: \"Before its gate takes the production snapshot, move-known-worked's run manager makes the share: it picks the document, sends the link to nobody, and tells you which one. No extra stop of production.\"",
-          "moved_to": "oc-move-known-worked"
+          "moved_to": "oc-move-known-worked",
+          "why": "The owner moved it on 2026-12-09: \"Before its gate takes the production snapshot, move-known-worked's run manager makes the share: it picks the document, sends the link to nobody, and tells you which one. No extra stop of production.\""
         },
         {
           "functionality": "Reloading the rehearsal archive from a fresh production snapshot, in a scheduler-stop window of its own, when the archive was loaded before the share",
-          "why": "The share is now made before the move's own snapshot, so the rehearsal archive already carries it, and the owner asked for no extra stop of production (2026-12-09: \"No extra stop of production\").",
-          "moved_to": null
+          "moved_to": null,
+          "why": "The share is now made before the move's own snapshot, so the rehearsal archive already carries it, and the owner asked for no extra stop of production (2026-12-09: \"No extra stop of production\")."
+        },
+        {
+          "functionality": "Writing a figure-bearing document to production or taking a second production snapshot so `docs.holocrnlib.com` itself serves a `/d/<token>/assets/<id>` figure baseline",
+          "moved_to": null,
+          "why": "Production held 0 `document_assets` rows on 2026-12-09 and the owner chose \"Share a document without figures\" and \"No extra stop of production\". Figure serving, R2 streaming, sha256 byte identity, token-gating, and withdrawn-asset 404 are instead proven on `holocron-archive-rehearsal` through a rehearsal-only figure-bearing sample delivered at the rehearsal door (while any carried figure found on a future snapshot is still hashed against `docs.holocrnlib.com`)."
         }
       ],
       "touches": [
@@ -42499,7 +42534,7 @@
         "nextjs-planner"
       ],
       "status": "planned",
-      "prd_commit": "e6455f79716534dc99c6b281c35d58bc3894235e"
+      "prd_commit": "b5689d81b831570d4a340cc3d8d41d99689443cf"
     },
     {
       "id": "oc-archive-way-back",
@@ -42611,7 +42646,7 @@
         "nextjs-planner"
       ],
       "status": "planned",
-      "prd_commit": "e6455f79716534dc99c6b281c35d58bc3894235e"
+      "prd_commit": "b5689d81b831570d4a340cc3d8d41d99689443cf"
     },
     {
       "id": "oc-updates-and-trouble",
@@ -43156,7 +43191,7 @@
         "holocron:AGENTS.md"
       ],
       "x-size-why": "The owner chose to keep this drill whole (\"Cut hive steps, keep it\"). Its 38 steps prove one sequence: a reader poll held at zero failures across refused and good promotions of both Workers and a rollback, then each production break raising exactly one named alert. Splitting the alert half from the promotion half would leave the poll's whole-drill count and the final one-alert-per-break tally unproven.",
-      "prd_commit": "e6455f79716534dc99c6b281c35d58bc3894235e"
+      "prd_commit": "b5689d81b831570d4a340cc3d8d41d99689443cf"
     },
     {
       "id": "oc-library-writer",
@@ -65295,7 +65330,7 @@
           }
         ]
       },
-      "prd_commit": "e6455f79716534dc99c6b281c35d58bc3894235e"
+      "prd_commit": "b5689d81b831570d4a340cc3d8d41d99689443cf"
     },
     {
       "id": "oc-switch-never-breaks-links",
@@ -65434,7 +65469,7 @@
       ],
       "status": "parked",
       "tasks": {},
-      "prd_commit": "e6455f79716534dc99c6b281c35d58bc3894235e"
+      "prd_commit": "b5689d81b831570d4a340cc3d8d41d99689443cf"
     },
     {
       "id": "oc-agent-repoints",
@@ -65526,7 +65561,7 @@
       ],
       "status": "parked",
       "tasks": {},
-      "prd_commit": "e6455f79716534dc99c6b281c35d58bc3894235e"
+      "prd_commit": "b5689d81b831570d4a340cc3d8d41d99689443cf"
     },
     {
       "id": "oc-cockpit-home-off",
@@ -65658,7 +65693,7 @@
       ],
       "status": "parked",
       "tasks": {},
-      "prd_commit": "e6455f79716534dc99c6b281c35d58bc3894235e"
+      "prd_commit": "b5689d81b831570d4a340cc3d8d41d99689443cf"
     },
     {
       "id": "oc-old-system-off",
@@ -65754,7 +65789,7 @@
       ],
       "status": "parked",
       "tasks": {},
-      "prd_commit": "e6455f79716534dc99c6b281c35d58bc3894235e"
+      "prd_commit": "b5689d81b831570d4a340cc3d8d41d99689443cf"
     },
     {
       "id": "oc-fulcrum-runs-on-own",
@@ -66046,7 +66081,7 @@
           "from_file": ".spec/prds/archive-fulcrum-split/tasks/sprint-03-fulcrum-runs-on-its-own/FIX-GATE-7-1.md"
         }
       },
-      "prd_commit": "e6455f79716534dc99c6b281c35d58bc3894235e",
+      "prd_commit": "b5689d81b831570d4a340cc3d8d41d99689443cf",
       "proven_commit": "1a8ba5f7df59be21d4cb2de15c1af91cd353b4d8",
       "proven_note": "Yes, as sprint 3's gate record states: all 26 gate steps passed with the hive on host kamino, and a blind judge recomputed 26 of 26 with no discrepancies. Reconciled on 2026-12-09 from the archive-fulcrum-split sprint state; the writer did not see the proof. This is the first commit that records sprint 3 completed; the judge tested f064fcaf2 on 2026-11-08, an ancestor of it, and no code outside .spec changed between the two. The task holdout for HIVE-002 is recorded FAIL and every other holdout evaluation INCOMPLETE (shadow mode, so none blocked the gate). The gate ran on kamino; running on inference1 was oc-hive-on-inference1's to prove, and that outcome is parked."
     },
@@ -100743,7 +100778,7 @@
           }
         ]
       },
-      "prd_commit": "e6455f79716534dc99c6b281c35d58bc3894235e"
+      "prd_commit": "b5689d81b831570d4a340cc3d8d41d99689443cf"
     },
     {
       "id": "oc-circulating-links-open",
@@ -106687,7 +106722,7 @@
           }
         ]
       },
-      "prd_commit": "e6455f79716534dc99c6b281c35d58bc3894235e",
+      "prd_commit": "b5689d81b831570d4a340cc3d8d41d99689443cf",
       "superseded_by": [
         "oc-links-open-on-cloud-archive"
       ]
@@ -115320,7 +115355,7 @@
           }
         ]
       },
-      "prd_commit": "e6455f79716534dc99c6b281c35d58bc3894235e",
+      "prd_commit": "b5689d81b831570d4a340cc3d8d41d99689443cf",
       "superseded_by": [
         "oc-archive-way-back"
       ]
@@ -142551,6 +142586,268 @@
         "oc-move-known-worked"
       ],
       "x-sprint": "oc-move-known-worked"
+    },
+    {
+      "at": "2026-12-18T00:08:49.848571+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution run-settings",
+      "revision": 3071,
+      "changed": [],
+      "x-op": "run-settings"
+    },
+    {
+      "at": "2026-12-18T00:09:02.198223+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution reserve",
+      "revision": 3072,
+      "changed": [],
+      "x-op": "reserve"
+    },
+    {
+      "at": "2026-12-18T00:09:27.414681+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution start",
+      "revision": 3073,
+      "changed": [],
+      "x-op": "start"
+    },
+    {
+      "at": "2026-12-18T00:09:41.669192+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution reserve",
+      "revision": 3074,
+      "changed": [],
+      "x-op": "reserve"
+    },
+    {
+      "at": "2026-12-18T00:10:09.390825+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution start",
+      "revision": 3075,
+      "changed": [],
+      "x-op": "start"
+    },
+    {
+      "at": "2026-12-18T00:10:23.672427+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution reserve",
+      "revision": 3076,
+      "changed": [],
+      "x-op": "reserve"
+    },
+    {
+      "at": "2026-12-18T00:10:47.044357+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution start",
+      "revision": 3077,
+      "changed": [],
+      "x-op": "start"
+    },
+    {
+      "at": "2026-12-18T00:11:04.450117+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution run-settings",
+      "revision": 3078,
+      "changed": [],
+      "x-op": "run-settings"
+    },
+    {
+      "at": "2026-12-18T00:11:19.082454+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution reserve",
+      "revision": 3079,
+      "changed": [],
+      "x-op": "reserve"
+    },
+    {
+      "at": "2026-12-18T00:11:47.780745+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution start",
+      "revision": 3080,
+      "changed": [],
+      "x-op": "start"
+    },
+    {
+      "at": "2026-12-18T00:12:03.244178+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution reserve",
+      "revision": 3081,
+      "changed": [],
+      "x-op": "reserve"
+    },
+    {
+      "at": "2026-12-18T00:12:11.456331+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution handoff",
+      "revision": 3082,
+      "changed": [],
+      "x-op": "handoff"
+    },
+    {
+      "at": "2026-12-18T00:12:28.204767+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution start",
+      "revision": 3083,
+      "changed": [],
+      "x-op": "start"
+    },
+    {
+      "at": "2026-12-18T00:12:39.431277+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution reserve",
+      "revision": 3084,
+      "changed": [],
+      "x-op": "reserve"
+    },
+    {
+      "at": "2026-12-18T00:13:04.086949+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution reserve",
+      "revision": 3085,
+      "changed": [],
+      "x-op": "reserve"
+    },
+    {
+      "at": "2026-12-18T00:13:23.776542+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution start",
+      "revision": 3086,
+      "changed": [],
+      "x-op": "start"
+    },
+    {
+      "at": "2026-12-18T00:13:29.192631+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution start",
+      "revision": 3087,
+      "changed": [],
+      "x-op": "start"
+    },
+    {
+      "at": "2026-12-18T00:19:12.408017+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution result",
+      "revision": 3088,
+      "changed": [],
+      "x-op": "result"
+    },
+    {
+      "at": "2026-12-18T00:20:42.375698+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution result",
+      "revision": 3089,
+      "changed": [],
+      "x-op": "result"
+    },
+    {
+      "at": "2026-12-18T00:20:55.747960+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution result",
+      "revision": 3090,
+      "changed": [],
+      "x-op": "result"
+    },
+    {
+      "at": "2026-12-18T00:22:16.154928+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution reserve",
+      "revision": 3091,
+      "changed": [],
+      "x-op": "reserve"
+    },
+    {
+      "at": "2026-12-18T00:23:07.933520+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution start",
+      "revision": 3092,
+      "changed": [],
+      "x-op": "start"
+    },
+    {
+      "at": "2026-12-18T00:23:47.388075+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution result",
+      "revision": 3093,
+      "changed": [],
+      "x-op": "result"
+    },
+    {
+      "at": "2026-12-18T00:26:31.766291+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution result",
+      "revision": 3094,
+      "changed": [],
+      "x-op": "result"
+    },
+    {
+      "at": "2026-12-18T00:31:38.317476+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution result",
+      "revision": 3095,
+      "changed": [],
+      "x-op": "result"
+    },
+    {
+      "at": "2026-12-18T00:32:15.637244+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution release-run",
+      "revision": 3096,
+      "changed": [],
+      "x-op": "release-run"
+    },
+    {
+      "at": "2026-12-18T00:34:08.890716+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution result",
+      "revision": 3097,
+      "changed": [],
+      "x-op": "result"
+    },
+    {
+      "at": "2026-12-18T00:34:26.793816+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution release-run",
+      "revision": 3098,
+      "changed": [],
+      "x-op": "release-run"
+    },
+    {
+      "revision": 3099,
+      "at": "2026-12-18T00:40:55Z",
+      "by": "kb-outcome-plan",
+      "kind": "replan",
+      "reason": "Owner request: \"fix outcome gate of oc-links-open-on-cloud-archive\"; owner answered \"approve\" to checking the carried links against production and using a rehearsal-only figure sample to verify reader bytes when carried links have no figures.",
+      "changed": [
+        "oc-links-open-on-cloud-archive"
+      ]
     }
   ],
   "x-migrated-standing": {
@@ -667675,6 +667972,1565 @@
         "availability": null,
         "created_at": "2026-12-09T20:39:02.694767Z",
         "scope": [],
+        "concurrency": {
+          "limit": 8,
+          "source": "runner.max_concurrency"
+        },
+        "config_limit": 8,
+        "planning": true
+      },
+      "plan-links-gate-20261218000846": {
+        "owner": "t16",
+        "jobs": {
+          "plan-56e0cb8f": {
+            "phase": "ended",
+            "dispatch": {
+              "agent": "cloudflare-workers-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-56e0cb8f",
+              "kind": "proposal",
+              "outcome_id": "oc-links-open-on-cloud-archive",
+              "parent": "t11",
+              "role": "planner",
+              "run_id": "plan-links-gate-20261218000846",
+              "task_id": null,
+              "route": {
+                "effort": "xhigh",
+                "harness": "antigravity",
+                "model": "gemini-4-neon-xhigh",
+                "provider": "google"
+              },
+              "worktree": "/home/user/Projects/holocron",
+              "attempt_notes": [],
+              "purpose": "planning",
+              "manifest": {
+                "path": "/home/user/Projects/holocron/.kb-run-outcome/plan-links-gate-20261218000846/dispatch/plan-56e0cb8f/manifest.json",
+                "sha256": "ab9b94799f14adff4d4d9cbe34cdf40ddb4cdb6d26e6c67a93cb161b5f898fea"
+              }
+            },
+            "route": {
+              "ok": true,
+              "harness": "antigravity",
+              "provider": "google",
+              "model": "gemini-4-neon-xhigh",
+              "effort": "xhigh",
+              "agent": "cloudflare-workers-planner",
+              "source": "kb-config",
+              "role_guessed": false,
+              "index": 0,
+              "kind": "antigravity",
+              "agent_args": [
+                "--model",
+                "gemini-4-neon-xhigh",
+                "--effort",
+                "xhigh"
+              ],
+              "system_prompt": {
+                "agent": "cloudflare-workers-planner"
+              },
+              "knowledge_graph": "/home/user/Projects/brain/.rosetta/docs/cloudflare-workers/fact-graph.json",
+              "knowledge_graphs": [
+                "/home/user/Projects/brain/.rosetta/docs/cloudflare-workers/fact-graph.json"
+              ],
+              "family": "google",
+              "role": "planner",
+              "route_source": "global",
+              "base_index": 0,
+              "task_effort": 0,
+              "config_sha256": "44b06101dd6d46e77841c5476bd5829ab0560251c51c21d984e41888241bba85"
+            },
+            "exclusive_resources": [],
+            "reserved_at": "2026-12-18T00:09:02.198199Z",
+            "pane": "t12",
+            "identity": {
+              "agent": "cloudflare-workers-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-56e0cb8f",
+              "kind": "proposal",
+              "outcome_id": "oc-links-open-on-cloud-archive",
+              "parent": "t11",
+              "role": "planner",
+              "run_id": "plan-links-gate-20261218000846",
+              "task_id": null,
+              "dispatch_dir": "/home/user/Projects/holocron/.kb-run-outcome/plan-links-gate-20261218000846/dispatch/plan-56e0cb8f",
+              "hc_context": {
+                "core": {
+                  "id": "47bba7e84d920d7a3e2c792d8a06c939",
+                  "name": "box-node-1fd572a540e41a17"
+                },
+                "session": null,
+                "socket": null
+              },
+              "manifest": "/home/user/Projects/holocron/.kb-run-outcome/plan-links-gate-20261218000846/dispatch/plan-56e0cb8f/manifest.json",
+              "manifest_sha256": "ab9b94799f14adff4d4d9cbe34cdf40ddb4cdb6d26e6c67a93cb161b5f898fea",
+              "pane": "t12",
+              "route": {
+                "effort": "xhigh",
+                "harness": "antigravity",
+                "model": "gemini-4-neon-xhigh",
+                "provider": "google"
+              }
+            },
+            "manifest": {
+              "path": "/home/user/Projects/holocron/.kb-run-outcome/plan-links-gate-20261218000846/dispatch/plan-56e0cb8f/manifest.json",
+              "sha256": "ab9b94799f14adff4d4d9cbe34cdf40ddb4cdb6d26e6c67a93cb161b5f898fea"
+            },
+            "launch_observation": {
+              "address": "t12",
+              "argv": [
+                "/home/user/.local/bin/agy",
+                "--model",
+                "gemini-4-neon-xhigh",
+                "--settings",
+                "/home/user/Projects/holocron/.kb-run-outcome/agy/plan-56e0cb8f/settings.json",
+                "--add-dir",
+                "/home/user/Projects/holocron/.kb-run-outcome/agy/plan-56e0cb8f",
+                "-i",
+                "Carry out the frozen outcome dispatch plan-56e0cb8f."
+              ],
+              "cols": 200,
+              "created_ms": 1797552554011,
+              "cwd": "/home/user/Projects/holocron",
+              "die_with_parent": false,
+              "exit_code": null,
+              "finished_ms": null,
+              "foreground": {
+                "argv": [
+                  "/home/user/.local/bin/agy",
+                  "--model",
+                  "gemini-4-neon-xhigh",
+                  "--settings",
+                  "/home/user/Projects/holocron/.kb-run-outcome/agy/plan-56e0cb8f/settings.json",
+                  "--add-dir",
+                  "/home/user/Projects/holocron/.kb-run-outcome/agy/plan-56e0cb8f",
+                  "-i",
+                  "Carry out the frozen outcome dispatch plan-56e0cb8f."
+                ],
+                "cwd": "/home/user/Projects/holocron",
+                "name": "agy",
+                "pid": 203947
+              },
+              "identity": "ghostty",
+              "keep": false,
+              "labels": {
+                "kb_outcome_dispatch_id": "plan-56e0cb8f",
+                "kb_outcome_run_id": "plan-links-gate-20261218000846"
+              },
+              "name": "cloudflare-plan-tasks",
+              "notify": false,
+              "parent": "t11",
+              "pid": 203947,
+              "reason": null,
+              "reported": true,
+              "rm": false,
+              "rows": 120,
+              "screen": "exact",
+              "signal": null,
+              "state": "live",
+              "status": {
+                "app": "antigravity",
+                "msg": "Frozen Outcome Dispatch Plan 56e0cb8f",
+                "state": "working"
+              },
+              "status_ms": 1797552556096,
+              "template": null,
+              "title": "",
+              "turn": 0
+            },
+            "effective_route": {
+              "provider": "google",
+              "model": "gemini-4-neon-xhigh",
+              "effort": "xhigh",
+              "native_session_id": "b35dc40c-08fd-4ecf-970c-566fb92a4446",
+              "instructions_sha256": "b84dd0b9255a3da4eb49c51986ece85c32a128faabaf04e60b12b98ffd8ea527",
+              "parts": 9
+            },
+            "checkout_changes": [
+              {
+                "checkout": "/home/user/Projects/holocron",
+                "head_at_launch": "b5689d81b831570d4a340cc3d8d41d99689443cf",
+                "head_now": "7dedf0536d21daf777291f8b7c66f81e4aa0c763",
+                "commits": [
+                  {
+                    "sha": "7dedf0536d21daf777291f8b7c66f81e4aa0c763",
+                    "subject": "docs: use holocron@holocron directly for migration and host operations",
+                    "files": [
+                      "AGENTS.md",
+                      "docs/ops/release-platform-origin-docs.md"
+                    ]
+                  }
+                ],
+                "edited": []
+              }
+            ],
+            "delivery": {
+              "path": "/home/user/Projects/holocron/.kb-run-outcome/plan-links-gate-20261218000846/deliveries/plan-56e0cb8f/sha256-c83164c2b14f7d904de2c690efb1a7e318a2ba32b10c20174093e65ed7b1b69c/delivery.json",
+              "sha256": "9fa529adb78e3b1e6665043df97ee634959d52be9933cd9326d248eee5deeda5"
+            },
+            "end": {
+              "path": "/home/user/Projects/holocron/.kb-run-outcome/plan-links-gate-20261218000846/lifecycle/plan-56e0cb8f/end.json",
+              "sha256": "1d6e85a60394985119c2770b1d857c4805fe3e03e54f4a02007e52a68efb3ec3"
+            }
+          },
+          "plan-4188b703": {
+            "phase": "ended",
+            "dispatch": {
+              "agent": "mastra-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-4188b703",
+              "kind": "proposal",
+              "outcome_id": "oc-links-open-on-cloud-archive",
+              "parent": "t11",
+              "role": "planner",
+              "run_id": "plan-links-gate-20261218000846",
+              "task_id": null,
+              "route": {
+                "effort": "xhigh",
+                "harness": "antigravity",
+                "model": "gemini-4-neon-xhigh",
+                "provider": "google"
+              },
+              "worktree": "/home/user/Projects/holocron",
+              "attempt_notes": [],
+              "purpose": "planning",
+              "manifest": {
+                "path": "/home/user/Projects/holocron/.kb-run-outcome/plan-links-gate-20261218000846/dispatch/plan-4188b703/manifest.json",
+                "sha256": "38b1856ca3a08cf75753778465674a9cda2b30f9b453cdee28c638e2450a1df9"
+              }
+            },
+            "route": {
+              "ok": true,
+              "harness": "antigravity",
+              "provider": "google",
+              "model": "gemini-4-neon-xhigh",
+              "effort": "xhigh",
+              "agent": "mastra-planner",
+              "source": "kb-config",
+              "role_guessed": false,
+              "index": 0,
+              "kind": "antigravity",
+              "agent_args": [
+                "--model",
+                "gemini-4-neon-xhigh",
+                "--effort",
+                "xhigh"
+              ],
+              "system_prompt": {
+                "agent": "mastra-planner"
+              },
+              "knowledge_graph": "/home/user/Projects/brain/.rosetta/docs/mastra/fact-graph.json",
+              "knowledge_graphs": [
+                "/home/user/Projects/brain/.rosetta/docs/mastra/fact-graph.json"
+              ],
+              "family": "google",
+              "role": "planner",
+              "route_source": "global",
+              "base_index": 0,
+              "task_effort": 0,
+              "config_sha256": "44b06101dd6d46e77841c5476bd5829ab0560251c51c21d984e41888241bba85"
+            },
+            "exclusive_resources": [],
+            "reserved_at": "2026-12-18T00:09:41.669131Z",
+            "pane": "t13",
+            "identity": {
+              "agent": "mastra-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-4188b703",
+              "kind": "proposal",
+              "outcome_id": "oc-links-open-on-cloud-archive",
+              "parent": "t11",
+              "role": "planner",
+              "run_id": "plan-links-gate-20261218000846",
+              "task_id": null,
+              "dispatch_dir": "/home/user/Projects/holocron/.kb-run-outcome/plan-links-gate-20261218000846/dispatch/plan-4188b703",
+              "hc_context": {
+                "core": {
+                  "id": "47bba7e84d920d7a3e2c792d8a06c939",
+                  "name": "box-node-1fd572a540e41a17"
+                },
+                "session": null,
+                "socket": null
+              },
+              "manifest": "/home/user/Projects/holocron/.kb-run-outcome/plan-links-gate-20261218000846/dispatch/plan-4188b703/manifest.json",
+              "manifest_sha256": "38b1856ca3a08cf75753778465674a9cda2b30f9b453cdee28c638e2450a1df9",
+              "pane": "t13",
+              "route": {
+                "effort": "xhigh",
+                "harness": "antigravity",
+                "model": "gemini-4-neon-xhigh",
+                "provider": "google"
+              }
+            },
+            "manifest": {
+              "path": "/home/user/Projects/holocron/.kb-run-outcome/plan-links-gate-20261218000846/dispatch/plan-4188b703/manifest.json",
+              "sha256": "38b1856ca3a08cf75753778465674a9cda2b30f9b453cdee28c638e2450a1df9"
+            },
+            "launch_observation": {
+              "address": "t13",
+              "argv": [
+                "/home/user/.local/bin/agy",
+                "--model",
+                "gemini-4-neon-xhigh",
+                "--settings",
+                "/home/user/Projects/holocron/.kb-run-outcome/agy/plan-4188b703/settings.json",
+                "--add-dir",
+                "/home/user/Projects/holocron/.kb-run-outcome/agy/plan-4188b703",
+                "-i",
+                "Carry out the frozen outcome dispatch plan-4188b703."
+              ],
+              "cols": 200,
+              "created_ms": 1797552595828,
+              "cwd": "/home/user/Projects/holocron",
+              "die_with_parent": false,
+              "exit_code": null,
+              "finished_ms": null,
+              "foreground": {
+                "argv": [
+                  "/home/user/.local/bin/agy",
+                  "--model",
+                  "gemini-4-neon-xhigh",
+                  "--settings",
+                  "/home/user/Projects/holocron/.kb-run-outcome/agy/plan-4188b703/settings.json",
+                  "--add-dir",
+                  "/home/user/Projects/holocron/.kb-run-outcome/agy/plan-4188b703",
+                  "-i",
+                  "Carry out the frozen outcome dispatch plan-4188b703."
+                ],
+                "cwd": "/home/user/Projects/holocron",
+                "name": "agy",
+                "pid": 205418
+              },
+              "identity": "ghostty",
+              "keep": false,
+              "labels": {
+                "kb_outcome_dispatch_id": "plan-4188b703",
+                "kb_outcome_run_id": "plan-links-gate-20261218000846"
+              },
+              "name": "mastra-plan-tasks",
+              "notify": false,
+              "parent": "t11",
+              "pid": 205418,
+              "reason": null,
+              "reported": true,
+              "rm": false,
+              "rows": 120,
+              "screen": "exact",
+              "signal": null,
+              "state": "live",
+              "status": {
+                "app": "antigravity",
+                "msg": "Frozen Outcome Dispatch Plan Execution",
+                "state": "working"
+              },
+              "status_ms": 1797552597813,
+              "template": null,
+              "title": "",
+              "turn": 0
+            },
+            "effective_route": {
+              "provider": "google",
+              "model": "gemini-4-neon-xhigh",
+              "effort": "xhigh",
+              "native_session_id": "675137ad-232c-41ab-81f0-dbec8311ce97",
+              "instructions_sha256": "c452d583211e94f47ce9708550c8d01b0948b6305b7ebb88c551530c6e57aa6a",
+              "parts": 8
+            },
+            "checkout_changes": [
+              {
+                "checkout": "/home/user/Projects/holocron",
+                "head_at_launch": "b5689d81b831570d4a340cc3d8d41d99689443cf",
+                "head_now": "7dedf0536d21daf777291f8b7c66f81e4aa0c763",
+                "commits": [
+                  {
+                    "sha": "7dedf0536d21daf777291f8b7c66f81e4aa0c763",
+                    "subject": "docs: use holocron@holocron directly for migration and host operations",
+                    "files": [
+                      "AGENTS.md",
+                      "docs/ops/release-platform-origin-docs.md"
+                    ]
+                  }
+                ],
+                "edited": []
+              }
+            ],
+            "delivery": {
+              "path": "/home/user/Projects/holocron/.kb-run-outcome/plan-links-gate-20261218000846/deliveries/plan-4188b703/sha256-b2efc6bf0566613bfbc6cf0832f312c729ecc6d372310208046430c745a3082e/delivery.json",
+              "sha256": "d0af9466d5044a972db23e0d90d966d56e653a30e9bf25a8d4c624101230b332"
+            },
+            "end": {
+              "path": "/home/user/Projects/holocron/.kb-run-outcome/plan-links-gate-20261218000846/lifecycle/plan-4188b703/end.json",
+              "sha256": "58d2bf3d0e542e41c772d95cd64bcd46580ff9f36d6904e9ba7eef4706728f4c"
+            }
+          },
+          "plan-ab12be10": {
+            "phase": "ended",
+            "dispatch": {
+              "agent": "mcp-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-ab12be10",
+              "kind": "proposal",
+              "outcome_id": "oc-links-open-on-cloud-archive",
+              "parent": "t11",
+              "role": "planner",
+              "run_id": "plan-links-gate-20261218000846",
+              "task_id": null,
+              "route": {
+                "effort": "xhigh",
+                "harness": "antigravity",
+                "model": "gemini-4-neon-xhigh",
+                "provider": "google"
+              },
+              "worktree": "/home/user/Projects/holocron",
+              "attempt_notes": [],
+              "purpose": "planning",
+              "manifest": {
+                "path": "/home/user/Projects/holocron/.kb-run-outcome/plan-links-gate-20261218000846/dispatch/plan-ab12be10/manifest.json",
+                "sha256": "f942d5d6f928a6f6357a563afcffa57847e1778021913c12ac0acca9cfa625bd"
+              }
+            },
+            "route": {
+              "ok": true,
+              "harness": "antigravity",
+              "provider": "google",
+              "model": "gemini-4-neon-xhigh",
+              "effort": "xhigh",
+              "agent": "mcp-planner",
+              "source": "kb-config",
+              "role_guessed": false,
+              "index": 0,
+              "kind": "antigravity",
+              "agent_args": [
+                "--model",
+                "gemini-4-neon-xhigh",
+                "--effort",
+                "xhigh"
+              ],
+              "system_prompt": {
+                "agent": "mcp-planner"
+              },
+              "knowledge_graph": null,
+              "knowledge_graphs": [],
+              "family": "google",
+              "role": "planner",
+              "route_source": "global",
+              "base_index": 0,
+              "task_effort": 0,
+              "config_sha256": "44b06101dd6d46e77841c5476bd5829ab0560251c51c21d984e41888241bba85"
+            },
+            "exclusive_resources": [],
+            "reserved_at": "2026-12-18T00:10:23.672363Z",
+            "pane": "t14",
+            "identity": {
+              "agent": "mcp-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-ab12be10",
+              "kind": "proposal",
+              "outcome_id": "oc-links-open-on-cloud-archive",
+              "parent": "t11",
+              "role": "planner",
+              "run_id": "plan-links-gate-20261218000846",
+              "task_id": null,
+              "dispatch_dir": "/home/user/Projects/holocron/.kb-run-outcome/plan-links-gate-20261218000846/dispatch/plan-ab12be10",
+              "hc_context": {
+                "core": {
+                  "id": "47bba7e84d920d7a3e2c792d8a06c939",
+                  "name": "box-node-1fd572a540e41a17"
+                },
+                "session": null,
+                "socket": null
+              },
+              "manifest": "/home/user/Projects/holocron/.kb-run-outcome/plan-links-gate-20261218000846/dispatch/plan-ab12be10/manifest.json",
+              "manifest_sha256": "f942d5d6f928a6f6357a563afcffa57847e1778021913c12ac0acca9cfa625bd",
+              "pane": "t14",
+              "route": {
+                "effort": "xhigh",
+                "harness": "antigravity",
+                "model": "gemini-4-neon-xhigh",
+                "provider": "google"
+              }
+            },
+            "manifest": {
+              "path": "/home/user/Projects/holocron/.kb-run-outcome/plan-links-gate-20261218000846/dispatch/plan-ab12be10/manifest.json",
+              "sha256": "f942d5d6f928a6f6357a563afcffa57847e1778021913c12ac0acca9cfa625bd"
+            },
+            "launch_observation": {
+              "address": "t14",
+              "argv": [
+                "/home/user/.local/bin/agy",
+                "--model",
+                "gemini-4-neon-xhigh",
+                "--settings",
+                "/home/user/Projects/holocron/.kb-run-outcome/agy/plan-ab12be10/settings.json",
+                "--add-dir",
+                "/home/user/Projects/holocron/.kb-run-outcome/agy/plan-ab12be10",
+                "-i",
+                "Carry out the frozen outcome dispatch plan-ab12be10."
+              ],
+              "cols": 200,
+              "created_ms": 1797552632059,
+              "cwd": "/home/user/Projects/holocron",
+              "die_with_parent": false,
+              "exit_code": null,
+              "finished_ms": null,
+              "foreground": {
+                "argv": [
+                  "/home/user/.local/bin/agy",
+                  "--model",
+                  "gemini-4-neon-xhigh",
+                  "--settings",
+                  "/home/user/Projects/holocron/.kb-run-outcome/agy/plan-ab12be10/settings.json",
+                  "--add-dir",
+                  "/home/user/Projects/holocron/.kb-run-outcome/agy/plan-ab12be10",
+                  "-i",
+                  "Carry out the frozen outcome dispatch plan-ab12be10."
+                ],
+                "cwd": "/home/user/Projects/holocron",
+                "name": "agy",
+                "pid": 207110
+              },
+              "identity": "ghostty",
+              "keep": false,
+              "labels": {
+                "kb_outcome_dispatch_id": "plan-ab12be10",
+                "kb_outcome_run_id": "plan-links-gate-20261218000846"
+              },
+              "name": "mcp-plan-tasks",
+              "notify": false,
+              "parent": "t11",
+              "pid": 207110,
+              "reason": null,
+              "reported": true,
+              "rm": false,
+              "rows": 120,
+              "screen": "exact",
+              "signal": null,
+              "state": "live",
+              "status": {
+                "app": "antigravity",
+                "msg": "Frozen Outcome Dispatch Plan",
+                "state": "working"
+              },
+              "status_ms": 1797552635016,
+              "template": null,
+              "title": "",
+              "turn": 0
+            },
+            "effective_route": {
+              "provider": "google",
+              "model": "gemini-4-neon-xhigh",
+              "effort": "xhigh",
+              "native_session_id": "c03f6a27-db83-48ff-81b7-f6b1a4cc8645",
+              "instructions_sha256": "4da3cfaf11cbfb1f5ee5e32c79a63ee51c6adc404155a03bd5a03d1f16be02d4",
+              "parts": 4
+            },
+            "checkout_changes": [
+              {
+                "checkout": "/home/user/Projects/holocron",
+                "head_at_launch": "b5689d81b831570d4a340cc3d8d41d99689443cf",
+                "head_now": "72f0352f3b85b53e333cdb47fee7c82e06a5e04b",
+                "commits": [
+                  {
+                    "sha": "7dedf0536d21daf777291f8b7c66f81e4aa0c763",
+                    "subject": "docs: use holocron@holocron directly for migration and host operations",
+                    "files": [
+                      "AGENTS.md",
+                      "docs/ops/release-platform-origin-docs.md"
+                    ]
+                  }
+                ],
+                "edited": []
+              }
+            ],
+            "delivery": {
+              "path": "/home/user/Projects/holocron/.kb-run-outcome/plan-links-gate-20261218000846/deliveries/plan-ab12be10/sha256-49c6fd1bf94cc41c57eb311f2bc812391f59a344131274d9ee22e79acde1a86f/delivery.json",
+              "sha256": "1b3910421835b116e3be96ba6f313fdc7afd24faf31b53eabbf85f347b16326c"
+            },
+            "end": {
+              "path": "/home/user/Projects/holocron/.kb-run-outcome/plan-links-gate-20261218000846/lifecycle/plan-ab12be10/end.json",
+              "sha256": "ae113e67b6f31239c6dfe80df7076b8b1576ed88d7ee7271c5b0d56a552e18b9"
+            }
+          },
+          "plan-017cb59d": {
+            "phase": "ended",
+            "dispatch": {
+              "agent": "nextjs-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-017cb59d",
+              "kind": "proposal",
+              "outcome_id": "oc-links-open-on-cloud-archive",
+              "parent": "t16",
+              "role": "planner",
+              "run_id": "plan-links-gate-20261218000846",
+              "task_id": null,
+              "route": {
+                "effort": "xhigh",
+                "harness": "antigravity",
+                "model": "gemini-4-neon-xhigh",
+                "provider": "google"
+              },
+              "worktree": "/home/user/Projects/holocron",
+              "attempt_notes": [],
+              "purpose": "planning",
+              "manifest": {
+                "path": "/home/user/Projects/holocron/.kb-run-outcome/plan-links-gate-20261218000846/dispatch/plan-017cb59d/manifest.json",
+                "sha256": "ef7045801d34d192aa8b29853baee696118ad86aee66516dbdcaa2882498d5fe"
+              }
+            },
+            "route": {
+              "ok": true,
+              "harness": "antigravity",
+              "provider": "google",
+              "model": "gemini-4-neon-xhigh",
+              "effort": "xhigh",
+              "agent": "nextjs-planner",
+              "source": "kb-config",
+              "role_guessed": false,
+              "index": 0,
+              "kind": "antigravity",
+              "agent_args": [
+                "--model",
+                "gemini-4-neon-xhigh",
+                "--effort",
+                "xhigh"
+              ],
+              "system_prompt": {
+                "agent": "nextjs-planner"
+              },
+              "knowledge_graph": "/home/user/Projects/brain/.rosetta/docs/nextjs/fact-graph.json",
+              "knowledge_graphs": [
+                "/home/user/Projects/brain/.rosetta/docs/nextjs/fact-graph.json"
+              ],
+              "family": "google",
+              "role": "planner",
+              "route_source": "global",
+              "base_index": 0,
+              "task_effort": 0,
+              "config_sha256": "44b06101dd6d46e77841c5476bd5829ab0560251c51c21d984e41888241bba85"
+            },
+            "exclusive_resources": [],
+            "reserved_at": "2026-12-18T00:12:39.431234Z",
+            "pane": "t18",
+            "identity": {
+              "agent": "nextjs-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-017cb59d",
+              "kind": "proposal",
+              "outcome_id": "oc-links-open-on-cloud-archive",
+              "parent": "t16",
+              "role": "planner",
+              "run_id": "plan-links-gate-20261218000846",
+              "task_id": null,
+              "dispatch_dir": "/home/user/Projects/holocron/.kb-run-outcome/plan-links-gate-20261218000846/dispatch/plan-017cb59d",
+              "hc_context": {
+                "core": {
+                  "id": "47bba7e84d920d7a3e2c792d8a06c939",
+                  "name": "box-node-1fd572a540e41a17"
+                },
+                "session": null,
+                "socket": null
+              },
+              "manifest": "/home/user/Projects/holocron/.kb-run-outcome/plan-links-gate-20261218000846/dispatch/plan-017cb59d/manifest.json",
+              "manifest_sha256": "ef7045801d34d192aa8b29853baee696118ad86aee66516dbdcaa2882498d5fe",
+              "pane": "t18",
+              "route": {
+                "effort": "xhigh",
+                "harness": "antigravity",
+                "model": "gemini-4-neon-xhigh",
+                "provider": "google"
+              }
+            },
+            "manifest": {
+              "path": "/home/user/Projects/holocron/.kb-run-outcome/plan-links-gate-20261218000846/dispatch/plan-017cb59d/manifest.json",
+              "sha256": "ef7045801d34d192aa8b29853baee696118ad86aee66516dbdcaa2882498d5fe"
+            },
+            "launch_observation": {
+              "address": "t18",
+              "argv": [
+                "/home/user/.local/bin/agy",
+                "--model",
+                "gemini-4-neon-xhigh",
+                "--settings",
+                "/home/user/Projects/holocron/.kb-run-outcome/agy/plan-017cb59d/settings.json",
+                "--add-dir",
+                "/home/user/Projects/holocron/.kb-run-outcome/agy/plan-017cb59d",
+                "-i",
+                "Carry out the frozen outcome dispatch plan-017cb59d."
+              ],
+              "cols": 200,
+              "created_ms": 1797552789098,
+              "cwd": "/home/user/Projects/holocron",
+              "die_with_parent": false,
+              "exit_code": null,
+              "finished_ms": null,
+              "foreground": {
+                "argv": [
+                  "/home/user/.local/bin/agy",
+                  "--model",
+                  "gemini-4-neon-xhigh",
+                  "--settings",
+                  "/home/user/Projects/holocron/.kb-run-outcome/agy/plan-017cb59d/settings.json",
+                  "--add-dir",
+                  "/home/user/Projects/holocron/.kb-run-outcome/agy/plan-017cb59d",
+                  "-i",
+                  "Carry out the frozen outcome dispatch plan-017cb59d."
+                ],
+                "cwd": "/home/user/Projects/holocron",
+                "name": "agy",
+                "pid": 214001
+              },
+              "identity": "ghostty",
+              "keep": false,
+              "labels": {
+                "kb_outcome_dispatch_id": "plan-017cb59d",
+                "kb_outcome_run_id": "plan-links-gate-20261218000846"
+              },
+              "name": "nextjs-plan-tasks",
+              "notify": false,
+              "parent": "t16",
+              "pid": 214001,
+              "reason": null,
+              "reported": true,
+              "rm": false,
+              "rows": 120,
+              "screen": "exact",
+              "signal": null,
+              "state": "live",
+              "status": {
+                "app": "antigravity",
+                "msg": "Frozen Outcome Dispatch Plan-017cb59d",
+                "state": "working"
+              },
+              "status_ms": 1797552790602,
+              "template": null,
+              "title": "",
+              "turn": 0
+            },
+            "effective_route": {
+              "provider": "google",
+              "model": "gemini-4-neon-xhigh",
+              "effort": "xhigh",
+              "native_session_id": "cfefff54-848b-4406-84a2-caf25c1ac430",
+              "instructions_sha256": "c39f63d465b2d0f3a1d8b38ec6f13499b57308c772fe91d35c488f0e1595762c",
+              "parts": 22
+            },
+            "checkout_changes": [
+              {
+                "checkout": "/home/user/Projects/holocron",
+                "head_at_launch": "b5689d81b831570d4a340cc3d8d41d99689443cf",
+                "head_now": "72f0352f3b85b53e333cdb47fee7c82e06a5e04b",
+                "commits": [
+                  {
+                    "sha": "7dedf0536d21daf777291f8b7c66f81e4aa0c763",
+                    "subject": "docs: use holocron@holocron directly for migration and host operations",
+                    "files": [
+                      "AGENTS.md",
+                      "docs/ops/release-platform-origin-docs.md"
+                    ]
+                  }
+                ],
+                "edited": []
+              }
+            ],
+            "delivery": {
+              "path": "/home/user/Projects/holocron/.kb-run-outcome/plan-links-gate-20261218000846/deliveries/plan-017cb59d/sha256-aabdec4a8ba3f67a7b60462a5bbdb9103d5a33669bd61f91851a31f9abd140c2/delivery.json",
+              "sha256": "cc8edbc7967023aee70442120ff3be7b9d576c3f02580d1c3edbd329ee46bd87"
+            },
+            "end": {
+              "path": "/home/user/Projects/holocron/.kb-run-outcome/plan-links-gate-20261218000846/lifecycle/plan-017cb59d/end.json",
+              "sha256": "600530fd4bde36220e34603cf72bfaadb17f0b3784d6d98c0efb0372b4ced4e7"
+            }
+          }
+        },
+        "availability": null,
+        "created_at": "2026-12-18T00:08:49.845586Z",
+        "scope": [
+          "oc-links-open-on-cloud-archive"
+        ],
+        "concurrency": {
+          "limit": 8,
+          "source": "runner.max_concurrency"
+        },
+        "config_limit": 8,
+        "planning": true,
+        "handoffs": [
+          {
+            "at": "2026-12-18T00:12:11.456303Z",
+            "from": "t11",
+            "to": "t16"
+          }
+        ]
+      },
+      "plan-way-back-gate.ypvx3k": {
+        "owner": "t8",
+        "jobs": {
+          "plan-19b4f03b": {
+            "phase": "ended",
+            "dispatch": {
+              "agent": "cloudflare-workers-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-19b4f03b",
+              "kind": "proposal",
+              "outcome_id": "project",
+              "parent": "t8",
+              "role": "planner",
+              "run_id": "plan-way-back-gate.ypvx3k",
+              "task_id": null,
+              "route": {
+                "effort": "xhigh",
+                "harness": "antigravity",
+                "model": "gemini-4-neon-xhigh",
+                "provider": "google"
+              },
+              "worktree": "/home/user/Projects/holocron",
+              "attempt_notes": [],
+              "purpose": "planning",
+              "manifest": {
+                "path": "/home/user/Projects/holocron/.kb-run-outcome/plan-way-back-gate.ypvx3k/dispatch/plan-19b4f03b/manifest.json",
+                "sha256": "261dd5729a0bb13caf2133717c23adc5d9aa7f257df6874270e078bd7ddfb4f9"
+              }
+            },
+            "route": {
+              "ok": true,
+              "harness": "antigravity",
+              "provider": "google",
+              "model": "gemini-4-neon-xhigh",
+              "effort": "xhigh",
+              "agent": "cloudflare-workers-planner",
+              "source": "kb-config",
+              "role_guessed": false,
+              "index": 0,
+              "kind": "antigravity",
+              "agent_args": [
+                "--model",
+                "gemini-4-neon-xhigh",
+                "--effort",
+                "xhigh"
+              ],
+              "system_prompt": {
+                "agent": "cloudflare-workers-planner"
+              },
+              "knowledge_graph": "/home/user/Projects/brain/.rosetta/docs/cloudflare-workers/fact-graph.json",
+              "knowledge_graphs": [
+                "/home/user/Projects/brain/.rosetta/docs/cloudflare-workers/fact-graph.json"
+              ],
+              "family": "google",
+              "role": "planner",
+              "route_source": "global",
+              "base_index": 0,
+              "task_effort": 0,
+              "config_sha256": "44b06101dd6d46e77841c5476bd5829ab0560251c51c21d984e41888241bba85"
+            },
+            "exclusive_resources": [],
+            "reserved_at": "2026-12-18T00:11:19.082410Z",
+            "pane": "t15",
+            "identity": {
+              "agent": "cloudflare-workers-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-19b4f03b",
+              "kind": "proposal",
+              "outcome_id": "project",
+              "parent": "t8",
+              "role": "planner",
+              "run_id": "plan-way-back-gate.ypvx3k",
+              "task_id": null,
+              "dispatch_dir": "/home/user/Projects/holocron/.kb-run-outcome/plan-way-back-gate.ypvx3k/dispatch/plan-19b4f03b",
+              "hc_context": {
+                "core": {
+                  "id": "47bba7e84d920d7a3e2c792d8a06c939",
+                  "name": "box-node-1fd572a540e41a17"
+                },
+                "session": null,
+                "socket": null
+              },
+              "manifest": "/home/user/Projects/holocron/.kb-run-outcome/plan-way-back-gate.ypvx3k/dispatch/plan-19b4f03b/manifest.json",
+              "manifest_sha256": "261dd5729a0bb13caf2133717c23adc5d9aa7f257df6874270e078bd7ddfb4f9",
+              "pane": "t15",
+              "route": {
+                "effort": "xhigh",
+                "harness": "antigravity",
+                "model": "gemini-4-neon-xhigh",
+                "provider": "google"
+              }
+            },
+            "manifest": {
+              "path": "/home/user/Projects/holocron/.kb-run-outcome/plan-way-back-gate.ypvx3k/dispatch/plan-19b4f03b/manifest.json",
+              "sha256": "261dd5729a0bb13caf2133717c23adc5d9aa7f257df6874270e078bd7ddfb4f9"
+            },
+            "launch_observation": {
+              "address": "t15",
+              "argv": [
+                "/home/user/.local/bin/agy",
+                "--model",
+                "gemini-4-neon-xhigh",
+                "--settings",
+                "/home/user/Projects/holocron/.kb-run-outcome/agy/plan-19b4f03b/settings.json",
+                "--add-dir",
+                "/home/user/Projects/holocron/.kb-run-outcome/agy/plan-19b4f03b",
+                "-i",
+                "Carry out the frozen outcome dispatch plan-19b4f03b."
+              ],
+              "cols": 200,
+              "created_ms": 1797552689770,
+              "cwd": "/home/user/Projects/holocron",
+              "die_with_parent": false,
+              "exit_code": null,
+              "finished_ms": null,
+              "foreground": {
+                "argv": [
+                  "/home/user/.local/bin/agy",
+                  "--model",
+                  "gemini-4-neon-xhigh",
+                  "--settings",
+                  "/home/user/Projects/holocron/.kb-run-outcome/agy/plan-19b4f03b/settings.json",
+                  "--add-dir",
+                  "/home/user/Projects/holocron/.kb-run-outcome/agy/plan-19b4f03b",
+                  "-i",
+                  "Carry out the frozen outcome dispatch plan-19b4f03b."
+                ],
+                "cwd": "/home/user/Projects/holocron",
+                "name": "agy",
+                "pid": 209056
+              },
+              "identity": "ghostty",
+              "keep": false,
+              "labels": {
+                "kb_outcome_dispatch_id": "plan-19b4f03b",
+                "kb_outcome_run_id": "plan-way-back-gate.ypvx3k",
+                "where": "holocron / 4"
+              },
+              "name": "cloudflare-plan-tasks-2",
+              "notify": false,
+              "parent": "t8",
+              "pid": 209056,
+              "reason": null,
+              "reported": true,
+              "rm": false,
+              "rows": 120,
+              "screen": "exact",
+              "signal": null,
+              "state": "live",
+              "status": {
+                "app": "antigravity",
+                "msg": "Frozen Outcome Dispatch Plan 19b4f03b",
+                "state": "working"
+              },
+              "status_ms": 1797552692002,
+              "template": null,
+              "title": "",
+              "turn": 0
+            },
+            "effective_route": {
+              "provider": "google",
+              "model": "gemini-4-neon-xhigh",
+              "effort": "xhigh",
+              "native_session_id": "97ce7a07-152f-4e72-834f-9dfcde0930f9",
+              "instructions_sha256": "5e70f36ca4b802f1a98828cc3c988077ed663eeda18f42293608761801063e59",
+              "parts": 12
+            },
+            "checkout_changes": [
+              {
+                "checkout": "/home/user/Projects/holocron",
+                "head_at_launch": "b5689d81b831570d4a340cc3d8d41d99689443cf",
+                "head_now": "7dedf0536d21daf777291f8b7c66f81e4aa0c763",
+                "commits": [
+                  {
+                    "sha": "7dedf0536d21daf777291f8b7c66f81e4aa0c763",
+                    "subject": "docs: use holocron@holocron directly for migration and host operations",
+                    "files": [
+                      "AGENTS.md",
+                      "docs/ops/release-platform-origin-docs.md"
+                    ]
+                  }
+                ],
+                "edited": []
+              }
+            ],
+            "delivery": {
+              "path": "/home/user/Projects/holocron/.kb-run-outcome/plan-way-back-gate.ypvx3k/deliveries/plan-19b4f03b/sha256-be0bdb9ff61394d26ac53b528317e9ed29130a2fb294208fd66496b8a5166bf2/delivery.json",
+              "sha256": "e7b7f74293c0899e81f257e3f933ceb8a0178e5d61597d2428a96a7b1239af88"
+            },
+            "end": {
+              "path": "/home/user/Projects/holocron/.kb-run-outcome/plan-way-back-gate.ypvx3k/lifecycle/plan-19b4f03b/end.json",
+              "sha256": "07623116af22512dbdd033b1084b25521a8cfe15b794517cec851be8f3be2a1b"
+            }
+          },
+          "plan-69aee7f9": {
+            "phase": "ended",
+            "dispatch": {
+              "agent": "mastra-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-69aee7f9",
+              "kind": "proposal",
+              "outcome_id": "project",
+              "parent": "t8",
+              "role": "planner",
+              "run_id": "plan-way-back-gate.ypvx3k",
+              "task_id": null,
+              "route": {
+                "effort": "xhigh",
+                "harness": "antigravity",
+                "model": "gemini-4-neon-xhigh",
+                "provider": "google"
+              },
+              "worktree": "/home/user/Projects/holocron",
+              "attempt_notes": [],
+              "purpose": "planning",
+              "manifest": {
+                "path": "/home/user/Projects/holocron/.kb-run-outcome/plan-way-back-gate.ypvx3k/dispatch/plan-69aee7f9/manifest.json",
+                "sha256": "69c9f93c4689993909659623b193b50be9d2de8f6a1df5caa8bc0eb94b617db6"
+              }
+            },
+            "route": {
+              "ok": true,
+              "harness": "antigravity",
+              "provider": "google",
+              "model": "gemini-4-neon-xhigh",
+              "effort": "xhigh",
+              "agent": "mastra-planner",
+              "source": "kb-config",
+              "role_guessed": false,
+              "index": 0,
+              "kind": "antigravity",
+              "agent_args": [
+                "--model",
+                "gemini-4-neon-xhigh",
+                "--effort",
+                "xhigh"
+              ],
+              "system_prompt": {
+                "agent": "mastra-planner"
+              },
+              "knowledge_graph": "/home/user/Projects/brain/.rosetta/docs/mastra/fact-graph.json",
+              "knowledge_graphs": [
+                "/home/user/Projects/brain/.rosetta/docs/mastra/fact-graph.json"
+              ],
+              "family": "google",
+              "role": "planner",
+              "route_source": "global",
+              "base_index": 0,
+              "task_effort": 0,
+              "config_sha256": "44b06101dd6d46e77841c5476bd5829ab0560251c51c21d984e41888241bba85"
+            },
+            "exclusive_resources": [],
+            "reserved_at": "2026-12-18T00:12:03.244124Z",
+            "pane": "t17",
+            "identity": {
+              "agent": "mastra-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-69aee7f9",
+              "kind": "proposal",
+              "outcome_id": "project",
+              "parent": "t8",
+              "role": "planner",
+              "run_id": "plan-way-back-gate.ypvx3k",
+              "task_id": null,
+              "dispatch_dir": "/home/user/Projects/holocron/.kb-run-outcome/plan-way-back-gate.ypvx3k/dispatch/plan-69aee7f9",
+              "hc_context": {
+                "core": {
+                  "id": "47bba7e84d920d7a3e2c792d8a06c939",
+                  "name": "box-node-1fd572a540e41a17"
+                },
+                "session": null,
+                "socket": null
+              },
+              "manifest": "/home/user/Projects/holocron/.kb-run-outcome/plan-way-back-gate.ypvx3k/dispatch/plan-69aee7f9/manifest.json",
+              "manifest_sha256": "69c9f93c4689993909659623b193b50be9d2de8f6a1df5caa8bc0eb94b617db6",
+              "pane": "t17",
+              "route": {
+                "effort": "xhigh",
+                "harness": "antigravity",
+                "model": "gemini-4-neon-xhigh",
+                "provider": "google"
+              }
+            },
+            "manifest": {
+              "path": "/home/user/Projects/holocron/.kb-run-outcome/plan-way-back-gate.ypvx3k/dispatch/plan-69aee7f9/manifest.json",
+              "sha256": "69c9f93c4689993909659623b193b50be9d2de8f6a1df5caa8bc0eb94b617db6"
+            },
+            "launch_observation": {
+              "address": "t17",
+              "argv": [
+                "/home/user/.local/bin/agy",
+                "--model",
+                "gemini-4-neon-xhigh",
+                "--settings",
+                "/home/user/Projects/holocron/.kb-run-outcome/agy/plan-69aee7f9/settings.json",
+                "--add-dir",
+                "/home/user/Projects/holocron/.kb-run-outcome/agy/plan-69aee7f9",
+                "-i",
+                "Carry out the frozen outcome dispatch plan-69aee7f9."
+              ],
+              "cols": 200,
+              "created_ms": 1797552733270,
+              "cwd": "/home/user/Projects/holocron",
+              "die_with_parent": false,
+              "exit_code": null,
+              "finished_ms": null,
+              "foreground": {
+                "argv": [
+                  "/home/user/.local/bin/agy",
+                  "--model",
+                  "gemini-4-neon-xhigh",
+                  "--settings",
+                  "/home/user/Projects/holocron/.kb-run-outcome/agy/plan-69aee7f9/settings.json",
+                  "--add-dir",
+                  "/home/user/Projects/holocron/.kb-run-outcome/agy/plan-69aee7f9",
+                  "-i",
+                  "Carry out the frozen outcome dispatch plan-69aee7f9."
+                ],
+                "cwd": "/home/user/Projects/holocron",
+                "name": "agy",
+                "pid": 211594
+              },
+              "identity": "ghostty",
+              "keep": false,
+              "labels": {
+                "kb_outcome_dispatch_id": "plan-69aee7f9",
+                "kb_outcome_run_id": "plan-way-back-gate.ypvx3k",
+                "where": "holocron / 4"
+              },
+              "name": "mastra-plan-tasks-2",
+              "notify": false,
+              "parent": "t8",
+              "pid": 211594,
+              "reason": null,
+              "reported": true,
+              "rm": false,
+              "rows": 120,
+              "screen": "exact",
+              "signal": null,
+              "state": "live",
+              "status": {
+                "app": "antigravity",
+                "msg": "Frozen Outcome Dispatch Plan-69aee7f9",
+                "state": "working"
+              },
+              "status_ms": 1797552734960,
+              "template": null,
+              "title": "",
+              "turn": 0
+            },
+            "effective_route": {
+              "provider": "google",
+              "model": "gemini-4-neon-xhigh",
+              "effort": "xhigh",
+              "native_session_id": "16e35397-061e-4017-96a4-09c801c6b9ad",
+              "instructions_sha256": "e207814f5c9a2542885f0ab8923a958f9049e80078acad7bc12d625c7a719487",
+              "parts": 11
+            },
+            "checkout_changes": [
+              {
+                "checkout": "/home/user/Projects/holocron",
+                "head_at_launch": "b5689d81b831570d4a340cc3d8d41d99689443cf",
+                "head_now": "72f0352f3b85b53e333cdb47fee7c82e06a5e04b",
+                "commits": [
+                  {
+                    "sha": "7dedf0536d21daf777291f8b7c66f81e4aa0c763",
+                    "subject": "docs: use holocron@holocron directly for migration and host operations",
+                    "files": [
+                      "AGENTS.md",
+                      "docs/ops/release-platform-origin-docs.md"
+                    ]
+                  }
+                ],
+                "edited": []
+              }
+            ],
+            "delivery": {
+              "path": "/home/user/Projects/holocron/.kb-run-outcome/plan-way-back-gate.ypvx3k/deliveries/plan-69aee7f9/sha256-02f132bfac526d267415f720a9b62eb6826cfb6090ecfd1a42af8be1b8af580c/delivery.json",
+              "sha256": "14e2f27db22fbbadef6d33a3ea3348072f38e58d988f95d958d95ec07e7bcfe2"
+            },
+            "end": {
+              "path": "/home/user/Projects/holocron/.kb-run-outcome/plan-way-back-gate.ypvx3k/lifecycle/plan-69aee7f9/end.json",
+              "sha256": "11c444af318ef6dfe746d769b21cc1dd8955d0b647cb7c3925766358a55c3983"
+            }
+          },
+          "plan-4712aaaf": {
+            "phase": "ended",
+            "dispatch": {
+              "agent": "mcp-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-4712aaaf",
+              "kind": "proposal",
+              "outcome_id": "project",
+              "parent": "t8",
+              "role": "planner",
+              "run_id": "plan-way-back-gate.ypvx3k",
+              "task_id": null,
+              "route": {
+                "effort": "xhigh",
+                "harness": "antigravity",
+                "model": "gemini-4-neon-xhigh",
+                "provider": "google"
+              },
+              "worktree": "/home/user/Projects/holocron",
+              "attempt_notes": [],
+              "purpose": "planning",
+              "manifest": {
+                "path": "/home/user/Projects/holocron/.kb-run-outcome/plan-way-back-gate.ypvx3k/dispatch/plan-4712aaaf/manifest.json",
+                "sha256": "fce24bd52f25e8ad60b40cbddca1cbde6626169ff21517d23772d36fdab79ca0"
+              }
+            },
+            "route": {
+              "ok": true,
+              "harness": "antigravity",
+              "provider": "google",
+              "model": "gemini-4-neon-xhigh",
+              "effort": "xhigh",
+              "agent": "mcp-planner",
+              "source": "kb-config",
+              "role_guessed": false,
+              "index": 0,
+              "kind": "antigravity",
+              "agent_args": [
+                "--model",
+                "gemini-4-neon-xhigh",
+                "--effort",
+                "xhigh"
+              ],
+              "system_prompt": {
+                "agent": "mcp-planner"
+              },
+              "knowledge_graph": null,
+              "knowledge_graphs": [],
+              "family": "google",
+              "role": "planner",
+              "route_source": "global",
+              "base_index": 0,
+              "task_effort": 0,
+              "config_sha256": "44b06101dd6d46e77841c5476bd5829ab0560251c51c21d984e41888241bba85"
+            },
+            "exclusive_resources": [],
+            "reserved_at": "2026-12-18T00:13:04.086912Z",
+            "pane": "t19",
+            "identity": {
+              "agent": "mcp-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-4712aaaf",
+              "kind": "proposal",
+              "outcome_id": "project",
+              "parent": "t8",
+              "role": "planner",
+              "run_id": "plan-way-back-gate.ypvx3k",
+              "task_id": null,
+              "dispatch_dir": "/home/user/Projects/holocron/.kb-run-outcome/plan-way-back-gate.ypvx3k/dispatch/plan-4712aaaf",
+              "hc_context": {
+                "core": {
+                  "id": "47bba7e84d920d7a3e2c792d8a06c939",
+                  "name": "box-node-1fd572a540e41a17"
+                },
+                "session": null,
+                "socket": null
+              },
+              "manifest": "/home/user/Projects/holocron/.kb-run-outcome/plan-way-back-gate.ypvx3k/dispatch/plan-4712aaaf/manifest.json",
+              "manifest_sha256": "fce24bd52f25e8ad60b40cbddca1cbde6626169ff21517d23772d36fdab79ca0",
+              "pane": "t19",
+              "route": {
+                "effort": "xhigh",
+                "harness": "antigravity",
+                "model": "gemini-4-neon-xhigh",
+                "provider": "google"
+              }
+            },
+            "manifest": {
+              "path": "/home/user/Projects/holocron/.kb-run-outcome/plan-way-back-gate.ypvx3k/dispatch/plan-4712aaaf/manifest.json",
+              "sha256": "fce24bd52f25e8ad60b40cbddca1cbde6626169ff21517d23772d36fdab79ca0"
+            },
+            "launch_observation": {
+              "address": "t19",
+              "argv": [
+                "/home/user/.local/bin/agy",
+                "--model",
+                "gemini-4-neon-xhigh",
+                "--settings",
+                "/home/user/Projects/holocron/.kb-run-outcome/agy/plan-4712aaaf/settings.json",
+                "--add-dir",
+                "/home/user/Projects/holocron/.kb-run-outcome/agy/plan-4712aaaf",
+                "-i",
+                "Carry out the frozen outcome dispatch plan-4712aaaf."
+              ],
+              "cols": 200,
+              "created_ms": 1797552790887,
+              "cwd": "/home/user/Projects/holocron",
+              "die_with_parent": false,
+              "exit_code": null,
+              "finished_ms": null,
+              "foreground": {
+                "argv": [
+                  "/home/user/.local/bin/agy",
+                  "--model",
+                  "gemini-4-neon-xhigh",
+                  "--settings",
+                  "/home/user/Projects/holocron/.kb-run-outcome/agy/plan-4712aaaf/settings.json",
+                  "--add-dir",
+                  "/home/user/Projects/holocron/.kb-run-outcome/agy/plan-4712aaaf",
+                  "-i",
+                  "Carry out the frozen outcome dispatch plan-4712aaaf."
+                ],
+                "cwd": "/home/user/Projects/holocron",
+                "name": "agy",
+                "pid": 214132
+              },
+              "identity": "ghostty",
+              "keep": false,
+              "labels": {
+                "kb_outcome_dispatch_id": "plan-4712aaaf",
+                "kb_outcome_run_id": "plan-way-back-gate.ypvx3k",
+                "where": "holocron / 4"
+              },
+              "name": "mcp-plan-tasks-2",
+              "notify": false,
+              "parent": "t8",
+              "pid": 214132,
+              "reason": null,
+              "reported": true,
+              "rm": false,
+              "rows": 120,
+              "screen": "exact",
+              "signal": null,
+              "state": "live",
+              "status": {
+                "app": "antigravity",
+                "msg": "Frozen Outcome Dispatch Plan 4712aaaf",
+                "state": "working"
+              },
+              "status_ms": 1797552792602,
+              "template": null,
+              "title": "",
+              "turn": 0
+            },
+            "effective_route": {
+              "provider": "google",
+              "model": "gemini-4-neon-xhigh",
+              "effort": "xhigh",
+              "native_session_id": "29a0758d-47d9-4ac1-b600-0467fc9127ad",
+              "instructions_sha256": "e3d010497e8a4eeb24eff8f3b1ce3a4ac163c9ed7361b3eeb2555ab8f9d4d1f8",
+              "parts": 7
+            },
+            "checkout_changes": [
+              {
+                "checkout": "/home/user/Projects/holocron",
+                "head_at_launch": "b5689d81b831570d4a340cc3d8d41d99689443cf",
+                "head_now": "72f0352f3b85b53e333cdb47fee7c82e06a5e04b",
+                "commits": [
+                  {
+                    "sha": "7dedf0536d21daf777291f8b7c66f81e4aa0c763",
+                    "subject": "docs: use holocron@holocron directly for migration and host operations",
+                    "files": [
+                      "AGENTS.md",
+                      "docs/ops/release-platform-origin-docs.md"
+                    ]
+                  }
+                ],
+                "edited": []
+              }
+            ],
+            "delivery": {
+              "path": "/home/user/Projects/holocron/.kb-run-outcome/plan-way-back-gate.ypvx3k/deliveries/plan-4712aaaf/sha256-375c51b7bdfcaedf53e845f0393365ef04b2626f5328813f775c2be1704153d3/delivery.json",
+              "sha256": "09ddd32cd9db9502d9039f63702e1eab52916837efcbd7c3ab62ad21de292a05"
+            },
+            "end": {
+              "path": "/home/user/Projects/holocron/.kb-run-outcome/plan-way-back-gate.ypvx3k/lifecycle/plan-4712aaaf/end.json",
+              "sha256": "6d1b34cc404efe0e721e3c247f6e6ec30e00d36748c3a10efb45f2285c28b6eb"
+            }
+          },
+          "plan-c1cd1c25": {
+            "phase": "ended",
+            "dispatch": {
+              "agent": "nextjs-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-c1cd1c25",
+              "kind": "proposal",
+              "outcome_id": "project",
+              "parent": "t8",
+              "role": "planner",
+              "run_id": "plan-way-back-gate.ypvx3k",
+              "task_id": null,
+              "route": {
+                "effort": "xhigh",
+                "harness": "antigravity",
+                "model": "gemini-4-neon-xhigh",
+                "provider": "google"
+              },
+              "worktree": "/home/user/Projects/holocron",
+              "attempt_notes": [],
+              "purpose": "planning",
+              "manifest": {
+                "path": "/home/user/Projects/holocron/.kb-run-outcome/plan-way-back-gate.ypvx3k/dispatch/plan-c1cd1c25/manifest.json",
+                "sha256": "6e014e9bbdce9517656c8461764272b7a70857e32a67ce9ff349fbdc1f9a88c7"
+              }
+            },
+            "route": {
+              "ok": true,
+              "harness": "antigravity",
+              "provider": "google",
+              "model": "gemini-4-neon-xhigh",
+              "effort": "xhigh",
+              "agent": "nextjs-planner",
+              "source": "kb-config",
+              "role_guessed": false,
+              "index": 0,
+              "kind": "antigravity",
+              "agent_args": [
+                "--model",
+                "gemini-4-neon-xhigh",
+                "--effort",
+                "xhigh"
+              ],
+              "system_prompt": {
+                "agent": "nextjs-planner"
+              },
+              "knowledge_graph": "/home/user/Projects/brain/.rosetta/docs/nextjs/fact-graph.json",
+              "knowledge_graphs": [
+                "/home/user/Projects/brain/.rosetta/docs/nextjs/fact-graph.json"
+              ],
+              "family": "google",
+              "role": "planner",
+              "route_source": "project",
+              "base_index": 0,
+              "task_effort": 0,
+              "config_sha256": "ba8131281f8fdebb8148d553be91dca4e719bbafded07b36dfb21dd15e30dc0f"
+            },
+            "exclusive_resources": [],
+            "reserved_at": "2026-12-18T00:22:16.154874Z",
+            "pane": "t1b",
+            "identity": {
+              "agent": "nextjs-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-c1cd1c25",
+              "kind": "proposal",
+              "outcome_id": "project",
+              "parent": "t8",
+              "role": "planner",
+              "run_id": "plan-way-back-gate.ypvx3k",
+              "task_id": null,
+              "dispatch_dir": "/home/user/Projects/holocron/.kb-run-outcome/plan-way-back-gate.ypvx3k/dispatch/plan-c1cd1c25",
+              "hc_context": {
+                "core": {
+                  "id": "47bba7e84d920d7a3e2c792d8a06c939",
+                  "name": "box-node-1fd572a540e41a17"
+                },
+                "session": null,
+                "socket": null
+              },
+              "manifest": "/home/user/Projects/holocron/.kb-run-outcome/plan-way-back-gate.ypvx3k/dispatch/plan-c1cd1c25/manifest.json",
+              "manifest_sha256": "6e014e9bbdce9517656c8461764272b7a70857e32a67ce9ff349fbdc1f9a88c7",
+              "pane": "t1b",
+              "route": {
+                "effort": "xhigh",
+                "harness": "antigravity",
+                "model": "gemini-4-neon-xhigh",
+                "provider": "google"
+              }
+            },
+            "manifest": {
+              "path": "/home/user/Projects/holocron/.kb-run-outcome/plan-way-back-gate.ypvx3k/dispatch/plan-c1cd1c25/manifest.json",
+              "sha256": "6e014e9bbdce9517656c8461764272b7a70857e32a67ce9ff349fbdc1f9a88c7"
+            },
+            "launch_observation": {
+              "address": "t1b",
+              "argv": [
+                "/home/user/.local/bin/agy",
+                "--model",
+                "gemini-4-neon-xhigh",
+                "--settings",
+                "/home/user/Projects/holocron/.kb-run-outcome/agy/plan-c1cd1c25/settings.json",
+                "--add-dir",
+                "/home/user/Projects/holocron/.kb-run-outcome/agy/plan-c1cd1c25",
+                "-i",
+                "Carry out the frozen outcome dispatch plan-c1cd1c25."
+              ],
+              "cols": 200,
+              "created_ms": 1797553369220,
+              "cwd": "/home/user/Projects/holocron",
+              "die_with_parent": false,
+              "exit_code": null,
+              "finished_ms": null,
+              "foreground": {
+                "argv": [
+                  "/home/user/.local/bin/agy",
+                  "--model",
+                  "gemini-4-neon-xhigh",
+                  "--settings",
+                  "/home/user/Projects/holocron/.kb-run-outcome/agy/plan-c1cd1c25/settings.json",
+                  "--add-dir",
+                  "/home/user/Projects/holocron/.kb-run-outcome/agy/plan-c1cd1c25",
+                  "-i",
+                  "Carry out the frozen outcome dispatch plan-c1cd1c25."
+                ],
+                "cwd": "/home/user/Projects/holocron",
+                "name": "agy",
+                "pid": 234089
+              },
+              "identity": "ghostty",
+              "keep": false,
+              "labels": {
+                "kb_outcome_dispatch_id": "plan-c1cd1c25",
+                "kb_outcome_run_id": "plan-way-back-gate.ypvx3k",
+                "where": "holocron / 4"
+              },
+              "name": "nextjs-plan-tasks-2",
+              "notify": false,
+              "parent": "t8",
+              "pid": 234089,
+              "reason": null,
+              "reported": true,
+              "rm": false,
+              "rows": 120,
+              "screen": "exact",
+              "signal": null,
+              "state": "live",
+              "status": {
+                "app": "antigravity",
+                "msg": "Frozen Outcome Dispatch Plan Execution",
+                "state": "working"
+              },
+              "status_ms": 1797553372361,
+              "template": null,
+              "title": "",
+              "turn": 0
+            },
+            "effective_route": {
+              "provider": "google",
+              "model": "gemini-4-neon-xhigh",
+              "effort": "xhigh",
+              "native_session_id": "503e6a7d-3d03-4f92-bde4-9f997642f28e",
+              "instructions_sha256": "88014b70ee1ba620304961aea59099ba0ae616ca95f6ab5d94e99a2867c2115d",
+              "parts": 25
+            },
+            "checkout_changes": [
+              {
+                "checkout": "/home/user/Projects/holocron",
+                "head_at_launch": "b5689d81b831570d4a340cc3d8d41d99689443cf",
+                "head_now": "72f0352f3b85b53e333cdb47fee7c82e06a5e04b",
+                "commits": [
+                  {
+                    "sha": "7dedf0536d21daf777291f8b7c66f81e4aa0c763",
+                    "subject": "docs: use holocron@holocron directly for migration and host operations",
+                    "files": [
+                      "AGENTS.md",
+                      "docs/ops/release-platform-origin-docs.md"
+                    ]
+                  }
+                ],
+                "edited": []
+              }
+            ],
+            "delivery": {
+              "path": "/home/user/Projects/holocron/.kb-run-outcome/plan-way-back-gate.ypvx3k/deliveries/plan-c1cd1c25/sha256-31f0f93b19096c0d56736526e712b596db2e65836ee580017a8769efde6a143b/delivery.json",
+              "sha256": "9788eab0ee9b5068b0987c41591dddee2e996314990c9ceb4fcc856d03309f41"
+            },
+            "end": {
+              "path": "/home/user/Projects/holocron/.kb-run-outcome/plan-way-back-gate.ypvx3k/lifecycle/plan-c1cd1c25/end.json",
+              "sha256": "18f280bf556d829aa47c1a0cb574a7a04d748527269dfccc613d829e7642671c"
+            }
+          }
+        },
+        "availability": null,
+        "created_at": "2026-12-18T00:11:04.447164Z",
+        "scope": [
+          "oc-archive-way-back"
+        ],
         "concurrency": {
           "limit": 8,
           "source": "runner.max_concurrency"
