@@ -27,6 +27,30 @@ Never disconnect the agent, host, simulator, or test device from the internet. D
 
 ---
 
+## Holocron migration host
+
+For migration, rehearsal and verification, connect directly to the **holocron** device
+with `ssh holocron@holocron`. The SSH alias `holocron` must select user `holocron` on
+`holocron.tail011a51.ts.net` so that `ssh holocron` and the CLI source `ssh://holocron`
+reach the same production stack. No laptop hop is required. Check Docker on the device:
+
+```sh
+ssh -o BatchMode=yes holocron@holocron 'export PATH=/usr/local/bin:/opt/homebrew/bin:$PATH
+docker ps --filter name=holocron-production --format "{{.Names}} {{.Status}}"'
+```
+
+Run `./bin/holo migrate` from the checkout under verification. In the migration gate,
+“operator Mac” refers to the operator shell for that step. Keep the snapshot, share note,
+known answers and approval record in the home directory of the user running the CLI.
+For a Mac-specific first-contact check use the holocron device with the candidate CLI.
+On holocron, port 44113 serves Zero Cache. The production edge listens on 44111.
+A client proxy address is local to the machine running that proxy.
+
+For `oc-move-known-worked`, verify the pre-move share and snapshot prerequisites
+before using the approved window. Pause only `holocron-production-scheduler-1` on
+holocron. Restart it immediately after the snapshot attempt, including on failure,
+and check its health before continuing.
+
 ## Secret index
 
 This is a value-free index. Never put secret values, tokens, passwords, or private keys in

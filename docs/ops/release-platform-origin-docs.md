@@ -8,8 +8,7 @@ Observed outputs are inline; the rollback section is battle-tested, not theoreti
 
 ## Topology (what you are releasing onto)
 
-- Host: `holocron` = `holocron.tail011a51.ts.net` (SSH alias `holocron`; hostname
-  `holocrons-MBP.lan`, arm64, Docker Desktop + Compose).
+- Host: `holocron` = `holocron.tail011a51.ts.net` (SSH as `holocron@holocron`, arm64, Docker Desktop + Compose).
 - Twelve-service production stack: compose project `holocron-production`
   (postgres, mastra, scheduler, zero-cache, edge, langfuse-web, langfuse-worker,
   langfuse-postgres, langfuse-clickhouse, langfuse-redis, langfuse-minio, otel-collector).
@@ -24,14 +23,14 @@ Observed outputs are inline; the rollback section is battle-tested, not theoreti
   `compose.yaml`, `pgbackrest.conf`.
 - Secrets: `~/Projects/holocron/services/platform/config/secrets.yaml` (mode 0600; store
   root = its directory). Operator env: `~/Projects/holocron/.env` (LANGFUSE_*, FLEET_URL, …).
-- Build happens ON the host (arm64); the operator laptop must NOT build locally — its
+- Build happens ON the host (arm64); the operator machine must NOT build locally — its
   `localhost:5000` is the wrong registry.
 
 ## Pre-flight (read-only)
 
 ```sh
-# from the operator laptop
-ssh -o BatchMode=yes holocron 'export PATH=/usr/local/bin:/opt/homebrew/bin:$PATH
+# from the operator machine
+ssh -o BatchMode=yes holocron@holocron 'export PATH=/usr/local/bin:/opt/homebrew/bin:$PATH
   docker ps --format "{{.Names}}|{{.Status}}" | grep holocron-production | sort
   docker inspect holocron-production-mastra-1 \
     --format "image={{.Config.Image}} revision={{index .Config.Labels \"org.opencontainers.image.revision\"}}"
@@ -44,7 +43,7 @@ Observed 2026-09-12 (pre-release): 12/12 up; mastra
 Verify the rollback anchor (the currently-running digest) is in the registry:
 
 ```sh
-ssh -o BatchMode=yes holocron 'export PATH=/usr/local/bin:/opt/homebrew/bin:$PATH
+ssh -o BatchMode=yes holocron@holocron 'export PATH=/usr/local/bin:/opt/homebrew/bin:$PATH
   docker buildx imagetools inspect --format "{{.Manifest.Digest}}" \
     localhost:5000/holocron-platform@sha256:<current-digest>'
 # observed: sha256:e3db189e9faf… (resolves — anchor present)
@@ -53,7 +52,7 @@ ssh -o BatchMode=yes holocron 'export PATH=/usr/local/bin:/opt/homebrew/bin:$PAT
 Record the pre-release behavior of the public origin (CF Access creds from `.env`):
 
 ```sh
-set -a; source ~/Projects/holocron/.env; set +a   # laptop: repo .env
+set -a; source ~/Projects/holocron/.env; set +a   # operator checkout
 TOKEN=<a real circulating token>
 curl -sS -D - -o /dev/null -H 'Accept: application/json' \
   -H "CF-Access-Client-Id: $CF_ACCESS_CLIENT_ID" \
@@ -66,20 +65,20 @@ Observed: `HTTP/2 200` + `content-type: text/html; charset=utf-8` (pre-PLAT-003 
 ## Stage the release (committed bytes only; build on the host)
 
 The repo stager `scripts/stage-holocron-release.sh` does exactly this when the operator
-machine has no Docker; because the operator laptop may have Docker Desktop up (which would
+machine has no Docker; because the operator machine may have Docker Desktop up (which would
 wrongly build locally), run the same documented steps explicitly against the host-side
 convention:
 
 ```sh
-# laptop, from a CLEAN checkout whose HEAD is the SHA you release
+# from a CLEAN operator checkout whose HEAD is the SHA you release
 SHA=$(git rev-parse HEAD)            # 2026-09-12: 237ddb85adf91c46a3a370cd2732fc24dc0e0aa8
 git archive --format=tar "$SHA" > "/tmp/holocron-$SHA.tar"
 
-ssh -o BatchMode=yes holocron \
+ssh -o BatchMode=yes holocron@holocron \
   "REL=\$HOME/Projects/holocron/.tmp/releases/$SHA; rm -rf \"\$REL\"; mkdir -p \"\$REL/src\" \"\$REL/out\"; echo \$REL"
-scp -o BatchMode=yes -q "/tmp/holocron-$SHA.tar" "holocron:Projects/holocron/.tmp/releases/$SHA/src.tar"
+scp -o BatchMode=yes -q "/tmp/holocron-$SHA.tar" "holocron@holocron:Projects/holocron/.tmp/releases/$SHA/src.tar"
 
-ssh -o BatchMode=yes holocron "REL=\$HOME/Projects/holocron/.tmp/releases/$SHA
+ssh -o BatchMode=yes holocron@holocron "REL=\$HOME/Projects/holocron/.tmp/releases/$SHA
   cd \"\$REL\" && tar -xf src.tar -C src && cd src
   export PATH=/usr/local/bin:/opt/homebrew/bin:/Users/holocron/.bun/bin:\$PATH
   export HOLO_OCI_REGISTRY=localhost:5000
@@ -117,7 +116,7 @@ host BEFORE the apply (the Docker image is unaffected — it installs its own de
 build). One-time per staged release:
 
 ```sh
-ssh -o BatchMode=yes holocron 'export PATH=/usr/local/bin:/opt/homebrew/bin:/Users/holocron/.bun/bin:$PATH
+ssh -o BatchMode=yes holocron@holocron 'export PATH=/usr/local/bin:/opt/homebrew/bin:/Users/holocron/.bun/bin:$PATH
   cd ~/Projects/holocron/.tmp/releases/<SHA>/src
   npx -y pnpm@9.15.4 install --frozen-lockfile --ignore-scripts'
 ```
@@ -130,7 +129,7 @@ graph must load, not native build tooling. Without this step the apply dies at
 Then the apply:
 
 ```sh
-ssh -o BatchMode=yes holocron 'export PATH=/usr/local/bin:/opt/homebrew/bin:/Users/holocron/.bun/bin:$PATH
+ssh -o BatchMode=yes holocron@holocron 'export PATH=/usr/local/bin:/opt/homebrew/bin:/Users/holocron/.bun/bin:$PATH
   REL="$HOME/Projects/holocron/.tmp/releases/<SHA>"
   cd "$REL/src"
   set -a; source "$HOME/Projects/holocron/.env"; set +a     # compose interpolation needs LANGFUSE_*, FLEET_URL, …
@@ -163,7 +162,7 @@ On success the command prints a deployment record (`"authorized": true`, twelve 
 
 ```sh
 # AC-3 — the running service IS the released build
-ssh -o BatchMode=yes holocron 'docker inspect holocron-production-mastra-1 \
+ssh -o BatchMode=yes holocron@holocron 'docker inspect holocron-production-mastra-1 \
   --format "image={{.Config.Image}} revision={{index .Config.Labels \"org.opencontainers.image.revision\"}}"'
 # expect: image = the lock's image, revision = the released SHA
 
@@ -184,7 +183,7 @@ curl -sS -D - -o /dev/null \
 ## Rollback (executed for real on 2026-09-12; ~1 minute, volumes preserved)
 
 ```sh
-ssh -o BatchMode=yes holocron 'export PATH=/usr/local/bin:/opt/homebrew/bin:/Users/holocron/.bun/bin:$PATH
+ssh -o BatchMode=yes holocron@holocron 'export PATH=/usr/local/bin:/opt/homebrew/bin:/Users/holocron/.bun/bin:$PATH
   OLD_REL="$HOME/Projects/holocron/.tmp/releases/<previous-SHA>"   # e.g. b712073c5609f494…
   cd "$OLD_REL/src"
   set -a; source "$HOME/Projects/holocron/.env"; set +a
