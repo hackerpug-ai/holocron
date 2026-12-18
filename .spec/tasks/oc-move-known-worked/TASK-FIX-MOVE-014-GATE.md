@@ -50,9 +50,9 @@ DONE WHEN
 CONTEXT
 --------------------------------------------------------------------------------
 
-Current state: Completed task `MOVE-014` landed at `0d180e6b412790fc637d52998f2f1266b3644702` (`5b8ec3b9edaa836d9479772b98aaf81ffa844e08`, handoff completed at `03cc534867b07c54c1d069b6800a93100347afd8`). When `integration-run` executed `IO-FLOW-MIGR01-vectors-remote-before-switch` in attempt `run-20261218T022250948535Z-30b3a428`, the live gate command `./bin/holo migrate vectors --env rehearsal` succeeded with exit 0 and printed `vectors: 220 of 220 passages, missing 0, extra 0` and `made by: cf-bge-large-en-v1.5 (Workers AI) — 200 of 200 documents embedded in that space, none in any other`, with zero `local-fleet` output. However, `_run_gate` in `tools/gate-evidence/integration_checkpoint.py` failed the attempt with `unwritten_outputs: [".tmp/oc-move-known-worked/e2e-evidence/FLOW-MIGR01-vectors-remote-before-switch.json"]` because `emitVectorsReport` (`packages/platform/src/cli/commands/migrate.ts:1001-1011`) prints to stdout only and never writes a `.tmp/...json` file (that JSON artifact is written only by the Vitest flow harness in `load-reembed.test.ts`).
+Current state: Completed task `MOVE-014` landed at `0d180e6b412790fc637d52998f2f1266b3644702` (`5b8ec3b9edaa836d9479772b98aaf81ffa844e08`, handoff completed at `03cc534867b07c54c1d069b6800a93100347afd8`). When `integration-run` executed `IO-FLOW-MIGR01-vectors-remote-before-switch` in attempt `run-20261218T022250948535Z-30b3a428` and again in refreshed attempt `run-20261218T025222681978Z-7608a40f` (on `24952d88310ef5bb9b13cd090ae936f3e1c1ddc0`, `identity_sha256: 7b39ea4da1383a8dad9b137df9781f8b055f36e98f25c751c885ee2fe3a4a2d2`), the live gate command `./bin/holo migrate vectors --env rehearsal` succeeded with exit 0 and printed `vectors: 220 of 220 passages, missing 0, extra 0` and `made by: cf-bge-large-en-v1.5 (Workers AI) — 200 of 200 documents embedded in that space, none in any other`, with zero `local-fleet` output (byte-identical gate log `8c5400e321a50ddcb57e1bf47ee070656dfd201e01678f36863613784588ddc4`). However, `_run_gate` in `tools/gate-evidence/integration_checkpoint.py` failed the attempt with `unwritten_outputs: [".tmp/oc-move-known-worked/e2e-evidence/FLOW-MIGR01-vectors-remote-before-switch.json"]` because `emitVectorsReport` (`packages/platform/src/cli/commands/migrate.ts:1001-1011`) prints to stdout only and never writes a `.tmp/...json` file (that JSON artifact is written only by the Vitest flow harness in `load-reembed.test.ts`).
 
-Gap: Per engineering-manager ruling `q-01-04` (row E2), `integration_checkpoint.py:930-964, 2068-2157` classifies committed tracked unchanged files in `evidence_artifacts` as `provenance_artifacts` (Issue #117), satisfying `fresh` on exit 0 alongside the always-retained `gate-gate-move-014-vectors-remote.log`. Because completed `MOVE-014` cannot take a direct `revise` ask once `state.integration` is enrolled, this dedicated `FIX` task carries `integration_repair` for `(IO-FLOW-MIGR01-vectors-remote-before-switch, run-20261218T022250948535Z-30b3a428)`, updates `gate-move-014-vectors-remote.evidence_artifacts` to `["bin/holo", "packages/platform/src/cli/commands/migrate.ts", "packages/platform/src/migrate/load/reembed.ts"]` under independent review, and lets `transition-landed` automatically run `reproject` so the subsequent `integration-run` certifies the exact same live gate cleanly.
+Gap: Per engineering-manager rulings `q-01-04` and `q-01-06` (row E2), `integration_checkpoint.py:930-964, 2068-2157` classifies committed tracked unchanged files in `evidence_artifacts` as `provenance_artifacts` (Issue #117), satisfying `fresh` on exit 0 alongside the always-retained `gate-gate-move-014-vectors-remote.log`. Because completed `MOVE-014` cannot take a direct `revise` ask once `state.integration` is enrolled, this dedicated `FIX` task carries `integration_repair` for `(IO-FLOW-MIGR01-vectors-remote-before-switch, run-20261218T025222681978Z-7608a40f)`, updates `gate-move-014-vectors-remote.evidence_artifacts` to `["bin/holo", "packages/platform/src/cli/commands/migrate.ts", "packages/platform/src/migrate/load/reembed.ts"]` under independent review, and lets `transition-landed` automatically run `reproject` so the subsequent `integration-run` certifies the exact same live gate cleanly.
 
 --------------------------------------------------------------------------------
 ACCEPTANCE CRITERIA (TDD Beads — ordered happy-path first)
@@ -236,6 +236,10 @@ DEPENDENCIES
 
 - **Depends on:** MOVE-014 (completed TASK-MOVE-014.md gate contract and migrate-vectors-local-fleet.test.ts destination-only provenance test file that this repair updates and guards)
 
+## Amendments
+
+- **2026-12-18 (`q-01-06` / `ask-revise-fix-move-014-gate-rebind`, `manager_ruling:58cb64de7f3829dd68cf507d9aebcf378109341b941fa68cc7027a394591a0bf:FIX-MOVE-014-GATE`):** Rebound `integration_repair.finding_attempt_id` for `IO-FLOW-MIGR01-vectors-remote-before-switch` from `run-20261218T022250948535Z-30b3a428` to refreshed current failed attempt `run-20261218T025222681978Z-7608a40f` (completed `2026-12-18T02:53:31.139943+00:00` on `24952d88310ef5bb9b13cd090ae936f3e1c1ddc0`, `contract_sha256: 22414e03fb4314583eccd2500aa0b64af44f91a768a957ec95df8cba43a97519`, `identity_sha256: 7b39ea4da1383a8dad9b137df9781f8b055f36e98f25c751c885ee2fe3a4a2d2`, reproducing the exact same `exit_code: 0` / `unwritten_outputs` evidence-binding failure and byte-identical gate log `8c5400e321a50ddcb57e1bf47ee070656dfd201e01678f36863613784588ddc4`). All requirements (`AC-1..AC-2`, `TC-1..TC-3`), write permissions, tests, verify commands, gate bindings, `MOVE-014` handoff, locked flows, and all 32 acceptance steps remain unchanged.
+
 <!-- REQUIREMENT-CONTRACT v1 -->
 <!--
 {
@@ -257,7 +261,7 @@ DEPENDENCIES
   },
   "integration_repair": {
     "obligation_id": "IO-FLOW-MIGR01-vectors-remote-before-switch",
-    "finding_attempt_id": "run-20261218T022250948535Z-30b3a428"
+    "finding_attempt_id": "run-20261218T025222681978Z-7608a40f"
   },
   "requirements": [
     {
