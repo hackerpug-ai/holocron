@@ -317,7 +317,9 @@ DEPENDENCIES
         {
           "command": "./bin/holo migrate vectors --env rehearsal",
           "evidence_artifacts": [
-            ".tmp/oc-move-known-worked/e2e-evidence/FLOW-MIGR01-vectors-remote-before-switch.json"
+            "bin/holo",
+            "packages/platform/src/cli/commands/migrate.ts",
+            "packages/platform/src/migrate/load/reembed.ts"
           ],
           "expected": [
             "stdout prints `vectors: <P> of <P> passages, missing 0, extra 0` matching the archive passage count",
