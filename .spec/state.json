@@ -2,7 +2,7 @@
   "schema": "kb-outcome-state/v1",
   "project": "holocron",
   "home_branch": "main",
-  "revision": 3114,
+  "revision": 3123,
   "outcomes": [
     {
       "id": "oc-key-opens-door",
@@ -41102,6 +41102,753 @@
             "dir": ".spec/tasks/oc-move-known-worked",
             "file": ".spec/tasks/oc-move-known-worked/TASK-FIX-RH-05.md"
           }
+        },
+        "MOVE-014": {
+          "id": "MOVE-014",
+          "title": "Verify migration vectors from destination Cloudflare D1 and Vectorize alone without local Postgres",
+          "type": "FEATURE",
+          "priority": "P0",
+          "points": 5,
+          "planner": "mastra-planner",
+          "implementer": "mastra-implementer",
+          "reviewer": "mastra-reviewer",
+          "proposed_by": "mastra-planner",
+          "effort": 2,
+          "effort_answers": {
+            "blast_radius": false,
+            "compounding": false,
+            "feedback_external": true,
+            "discovery": false,
+            "reach_narrow": false,
+            "shared": true
+          },
+          "effort_why": "Changing CompletenessReport, vectorVerdict, verifyVectorCompleteness and the CLI output contract affects rebuild-index.ts and five unit/integration test suites, and full Cloudflare D1/Vectorize/Workers AI replay runs post-integration.",
+          "outcome": "`env -u DATABASE_URL ./bin/holo migrate vectors --env rehearsal` verifies passage-ID equality, settled Vectorize state, namespace presence, and complete remote Workers AI embedding provenance from destination Cloudflare D1 and Vectorize alone \u2014 printing `vectors: P of P passages, missing 0, extra 0` and `made by: cf-bge-large-en-v1.5 (Workers AI) \u2014 <embedded> of <total> documents embedded in that space, none in any other` with no `local-fleet` line, no Postgres dependency, and all callers and tests updated.",
+          "critical_constraints": [
+            "NEVER import `postgres`, `resolveDatabaseUrl`, `inference_telemetry`, or read `DATABASE_URL` or any `PG*` env var inside `packages/platform/src/migrate/load/reembed.ts`; `holo migrate vectors` must read ONLY the destination Cloudflare D1 and Vectorize index.",
+            "NEVER print any `local-fleet` or `embedding window:` line in human output or emit any `local_fleet_*` key in `--json` output; emit `made by: ${space.spaceId} (Workers AI) \u2014 ${formatCount(embeddedDocuments)} of ${formatCount(documents)} documents embedded in that space, none in any other` ONLY when `documents > 0`, `embeddedDocuments === documents`, `incompleteJobs === 0`, `otherSpaceJobs === 0`, and `unattributedCompleteJobs === 0`.",
+            "NEVER weaken real passage-ID equality (`missing`, `extra` sorted ID arrays), settle gating (`VectorObservation.settled` required; `settled: false` exits 1 with `reason: 'index_unsettled'` and `UNSETTLED_RECHECK`), account-bound Vectorize reads (`vectorizeReadPlan` / `vectorizeReadEnv`), or `--env`/`--config`/`HOLO_MIGRATE_EXPECTED_TARGET` target guards.",
+            "NEVER treat an empty archive (`documents === 0`), missing `embedding_state` namespace, pending/failed/unqueued jobs, superseded or `last_error IS NOT NULL` jobs, or any job with a foreign or NULL `embedding_space_id` as complete; all must yield `complete: false` and exit 1 with explicit `reason` and accurate `made by:` line.",
+            "NEVER fetch live credentials, contact remote Cloudflare/Postgres services, touch production snapshots, or weaken `cliEnv`/`runHolo` pinning checked by `packages/platform/tests/unit/migrate-flow-evidence-paths.test.ts` during per-task implementation or verification."
+          ],
+          "done_when": [
+            "`packages/platform/src/migrate/load/reembed.ts` has zero `postgres`, `resolveDatabaseUrl`, `inference_telemetry`, or `DATABASE_URL` imports/references, exports `readEmbeddingProvenance` and `formatMadeByLine`, and passes real local-D1 integration tests (`load-reembed.test.ts -t \"FIX-RH-02-LOCAL\"`) with `DATABASE_URL` unset and `PGHOST=192.0.2.1`.",
+            "`vectorVerdict`, `vectorReport`, `verifyRemoteVectors`, `vectorsReportJson`, and `emitVectorsReport` pass all unit checks in `migrate-vector-settle.test.ts` and `migrate-vectors-local-fleet.test.ts`, enforcing precedence `index_unsettled` > `missing_vectors` > `extra_vectors` > `embedding_space_mismatch` > `embedding_jobs_incomplete` > `missing_namespace`, formatting 1,886 documents with commas, and emitting zero `local-fleet` / `local_fleet_*` output.",
+            "`packages/platform/src/migrate/load/rebuild-index.ts` and `packages/platform/src/cli/commands/migrate.ts` drop `databaseUrl`/`localFleetEmbeddingCalls` cleanly while preserving `rebuildIntoNewIndex`'s exact ID-equality `exitCode` (`missing.length === 0 && extra.length === 0`), and `pnpm typecheck`, `pnpm -C packages/platform run typecheck`, and `pnpm fallow:boundaries` exit 0.",
+            "`known-answers.test.ts` and `delta-time.test.ts` pass `FIX-RH-03-LOCAL` and `FIX-RH-05-LOCAL pinned launch`, checking the anchored `made by: cf-bge-large-en-v1.5 (Workers AI) \u2014 <n> of <n> documents embedded in that space, none in any other` line, rejecting incomplete/wrong-space/local-fleet output, and running `migrate vectors` with `DATABASE_URL`/`DATABASE_URL_OWNER`/`PG*` scrubbed.",
+            "`LOAD-EMBED-NO-FLEET-IMPORT`, `load-reembed.test.ts -t \"FIX-RH-05-LOCAL pinned launch\"`, `migrate-flow-evidence-paths.test.ts`, and `pnpm biome check` on all 8 touched files exit 0."
+          ],
+          "acceptance_criteria": [
+            {
+              "id": "AC-1",
+              "name": "Verify destination-only vector completeness and remote embedding provenance from real local D1 without Postgres",
+              "primary": true,
+              "given": "A run-owned local D1 migrated with archive migrations 0001-0003 and loaded with the 40-document corpus via `importExport` and `enqueueEmbeddingBackfill`, running with `DATABASE_URL` unset and `PGHOST=192.0.2.1` so no local Postgres can be reached.",
+              "when": "`readEmbeddingProvenance` reads destination D1 across unqueued, pending, partially complete, fully complete `cf-bge-large-en-v1.5`, foreign-space (`openai-text-embedding-3-small`), NULL-space, error/superseded-revision, missing-namespace, and 0-document states, feeding `verifyRemoteVectors`, `vectorsReportJson`, and `emitVectorsReport`, while the candidate `bin/holo migrate vectors` CLI enforces `--env`/`--config`/`HOLO_MIGRATE_EXPECTED_TARGET` guards.",
+              "then": "Only the settled, exact-ID, namespace-present state where all 40 documents have complete current-revision `cf-bge-large-en-v1.5` jobs with null `last_error` and zero foreign/unattributed jobs returns `complete: true`, `exitCode: 0`, `reason: null`, and `made by: cf-bge-large-en-v1.5 (Workers AI) \u2014 40 of 40 documents embedded in that space, none in any other` with zero `local-fleet`, `embedding window:`, or `local_fleet_*` output; every negative control returns `complete: false` and `exitCode: 1` with its exact reason token and never prints `none in any other` when foreign or unattributed spaces exist.",
+              "scenario_summary": "Real local D1 with 40 imported documents and no Postgres -> destination-only provenance read and report verdict across clean and broken job/space/namespace/settle/ID states -> clean exits 0 with exact `made by:` line and no `local-fleet` output; every broken control exits 1.",
+              "tdd_state": "none"
+            },
+            {
+              "id": "AC-2",
+              "name": "Update affected migration callers to validate destination-only `made by:` provenance without `DATABASE_URL`",
+              "primary": false,
+              "given": "The candidate `known-answers.test.ts` and `delta-time.test.ts` callers whose `isCleanVectors` / `pollCleanVectors` helpers gate rehearsal readiness on `holo migrate vectors --env rehearsal` output and launch `bin/holo` under isolated homes.",
+              "when": "`FIX-RH-03-LOCAL` runs in `known-answers.test.ts` and `delta-time.test.ts` against clean, prose-only, count-mismatch, incomplete-document, foreign-space, and legacy `local-fleet` outputs plus hostile-parent environment checks.",
+              "then": "`isCleanVectors` and `pollCleanVectors` advance ONLY on exit 0 with both anchored `vectors: <P> of <P> passages, missing 0, extra 0` and `made by: cf-bge-large-en-v1.5 (Workers AI) \u2014 <D> of <D> documents embedded in that space, none in any other` (with `<D> >= 1` and matching numerator/denominator) and zero `local-fleet` text; incomplete, foreign-space, prose, and legacy `local-fleet` outputs are rejected; and the `migrate vectors` poll environment leaves `DATABASE_URL`, `DATABASE_URL_OWNER`, and `PG*` absent while preserving all CLI pinning and approval refusals.",
+              "scenario_summary": "Affected callers (`known-answers.test.ts`, `delta-time.test.ts`) -> `FIX-RH-03-LOCAL` vector-readiness and env-scrubbing checks -> accept only clean destination-only `made by:` output without `DATABASE_URL` and reject incomplete/foreign-space/local-fleet output.",
+              "tdd_state": "none"
+            },
+            {
+              "id": "AC-3",
+              "name": "Keep loader modules free of local-fleet and Postgres imports while preserving pinned CLI launch guards",
+              "primary": false,
+              "given": "The workspace source tree under `packages/platform/src/migrate/load` beside the positive-control directory `packages/platform/src/etl`.",
+              "when": "`LOAD-EMBED-NO-FLEET-IMPORT` runs real ripgrep across `packages/platform/src/migrate/load` and `packages/platform/src/etl`, and `FIX-RH-05-LOCAL pinned launch` invokes candidate `bin/holo` under a poisoned parent environment.",
+              "then": "Ripgrep finds 0 matches for `inference/(embed|resolve-model|telemetry)` under `packages/platform/src/migrate/load` and at least 1 match under `packages/platform/src/etl`, `reembed.ts` contains zero `postgres`, `resolveDatabaseUrl`, `inference_telemetry`, or `DATABASE_URL` references, and candidate CLI pinning blocks every poisoned override (`BUN_BIN`, `HOLO_CLI`, `HOLO_PRIMARY_ROOT`, `HOLO_REPO_ROOT`, `HOLO_MIGRATIONS_DIR`, `PG*`).",
+              "scenario_summary": "Real repository source tree and candidate `bin/holo` -> `LOAD-EMBED-NO-FLEET-IMPORT` ripgrep + control and `FIX-RH-05-LOCAL pinned launch` -> zero fleet/Postgres imports in `reembed.ts`, positive control match in `etl`, and intact CLI pinning.",
+              "tdd_state": "none"
+            }
+          ],
+          "write_allowed": [
+            {
+              "path": "packages/platform/src/migrate/load/reembed.ts",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/platform/src/cli/commands/migrate.ts",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/platform/src/migrate/load/rebuild-index.ts",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/platform/tests/unit/migrate-vector-settle.test.ts",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/platform/tests/unit/migrate-vectors-local-fleet.test.ts",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/platform/tests/integration/migrate/load-reembed.test.ts",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/platform/tests/integration/migrate/delta-time.test.ts",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/platform/tests/integration/migrate/known-answers.test.ts",
+              "change": "MODIFY"
+            }
+          ],
+          "write_prohibited": [
+            {
+              "path": ".spec/state.json",
+              "why": "Outcome state is owned by the runner and outcome-state CLI."
+            },
+            {
+              "path": ".spec/outcomes/oc-move-known-worked/human-flows.json",
+              "why": "Locked flow manifest is updated via planner x-proof-files, never edited by implementer."
+            },
+            {
+              "path": "packages/archive/**",
+              "why": "Archive D1 schema and Workers AI embedding worker already stamp embedding_jobs.embedding_space_id = 'cf-bge-large-en-v1.5' and need no change."
+            },
+            {
+              "path": "packages/platform/tests/unit/migrate-flow-evidence-paths.test.ts",
+              "why": "Standing 39-case static pin and evidence-path guard must remain untouched and pass as-is."
+            },
+            {
+              "path": "packages/platform/src/inference/**",
+              "why": "Local inference/telemetry modules are never imported or changed by migration vector verification."
+            }
+          ],
+          "supersedes": [
+            "packages/platform/tests/unit/migrate-vector-settle.test.ts",
+            "packages/platform/tests/unit/migrate-vectors-local-fleet.test.ts",
+            "packages/platform/tests/integration/migrate/load-reembed.test.ts",
+            "packages/platform/tests/integration/migrate/delta-time.test.ts",
+            "packages/platform/tests/integration/migrate/known-answers.test.ts"
+          ],
+          "always": [
+            "Follow red-green TDD: update/write the failing tests first against the destination-only provenance contract, observe RED before editing `reembed.ts`/`migrate.ts`/`rebuild-index.ts`, then implement to GREEN.",
+            "Keep `packages/platform/src/migrate/load/reembed.ts` free of any import from `packages/archive/src/**` (read archive constants as data via `readEmbeddingSpace`) so `pnpm fallow:boundaries` exits 0.",
+            "Run `pnpm vitest run --project unit packages/platform/tests/unit/migrate-flow-evidence-paths.test.ts` and keep all 39 cases green; never weaken `cliEnv`, `hostedEnv`, or `runHolo` pinning.",
+            "Run `pnpm typecheck`, `pnpm -C packages/platform run typecheck`, `pnpm fallow:boundaries`, and `pnpm biome check` on all 8 touched files before claiming done; also confirm zero new errors in the 8 touched files under `pnpm -C packages/platform run typecheck:all`.",
+            "Keep all hosted Cloudflare replay assertions inside `FLOW-MIGR01-vectors-remote-before-switch` / `FLOW-MIGR01-parity-searches` / `MOVE-008` updated for destination-only `made by:` output and unset `DATABASE_URL`, while running only offline local/unit selectors during per-task verification."
+          ],
+          "ask_first": [
+            "Changing any D1 table or migration under `packages/archive/migrations/` (not needed: `documents.revision`, `embedding_jobs.embedding_space_id`, `embedding_jobs.last_error`, and `embedding_state` already exist in migrations 0001 and 0003).",
+            "Changing the exact gate step 19 human strings `vectors: P of P passages, missing 0, extra 0` or `made by: cf-bge-large-en-v1.5 (Workers AI) \u2014 <embedded> of <total> documents embedded in that space, none in any other`.",
+            "Changing any exit-code contract (`0` complete, `1` checked and incomplete, `2` refused/malformed, `4` could not check)."
+          ],
+          "deliverables": [
+            {
+              "path": "packages/platform/src/migrate/load/reembed.ts",
+              "change": "MODIFY",
+              "contributes": "Removes `postgres`, `resolveDatabaseUrl`, `LOCAL_FLEET_LINE`, `LOCAL_FLEET_EMBED_ROLE`, `embeddingWindowStart`, `countLocalFleetEmbeddingCalls`, `localFleetFigure`, and `databaseUrl`; adds destination-D1 `readEmbeddingProvenance(api, databaseId, space)` and `formatMadeByLine(spaceId, provenance)`; updates `VectorVerdictReason`, `VectorVerdictInput`, `VectorVerdict`, `VectorObservation`, `VectorReportFacts`, `RemoteVectorEvidence`, `CompletenessOptions`, `CompletenessReport`, `vectorVerdict`, `vectorReport`, `verifyRemoteVectors`, and `verifyVectorCompleteness` to judge completeness solely from destination D1 + Vectorize."
+            },
+            {
+              "path": "packages/platform/src/cli/commands/migrate.ts",
+              "change": "MODIFY",
+              "contributes": "Updates `vectorsReportJson` to serialize destination provenance fields (`documents`, `embedded_documents`, `incomplete_jobs`, `other_space_documents`, `other_space_jobs`, `other_spaces`, `unattributed_complete_jobs`, `jobs_by_space`, `made_by`) with zero `local_fleet_*` keys, updates `runVectors` doc comment, and removes `local_fleet_embedding_calls` from `runReembed`."
+            },
+            {
+              "path": "packages/platform/src/migrate/load/rebuild-index.ts",
+              "change": "MODIFY",
+              "contributes": "Drops `databaseUrl` from `RebuildOptions` and `verifyVectorCompleteness` call and drops `localFleetEmbeddingCalls` from `RebuildReport` while preserving `rebuildIntoNewIndex`'s exact ID-equality `exitCode` (`missing.length === 0 && extra.length === 0`) and withdrawn status."
+            },
+            {
+              "path": "packages/platform/tests/unit/migrate-vector-settle.test.ts",
+              "change": "MODIFY",
+              "contributes": "Updates unit fixtures/assertions from `localFleetEmbeddingCalls` / `embeddingWindowStart` to destination provenance (`made by: cf-bge-large-en-v1.5 (Workers AI) \u2014 ...`, 1,886 comma formatting, foreign/null space, incomplete jobs, missing namespace, 0 documents, zero `local-fleet`/`local_fleet_*`) while preserving settle, single-emission, account-bound Vectorize, `--config`, artifact-path, and Worker-export tests."
+            },
+            {
+              "path": "packages/platform/tests/unit/migrate-vectors-local-fleet.test.ts",
+              "change": "MODIFY",
+              "contributes": "Replaces retired local-fleet/window unit cases with exhaustive `vectorVerdict` failure-precedence and `formatMadeByLine` unit tests plus a static assertion that `reembed.ts` has no `postgres`, `resolveDatabaseUrl`, `inference_telemetry`, or `DATABASE_URL` reference."
+            },
+            {
+              "path": "packages/platform/tests/integration/migrate/load-reembed.test.ts",
+              "change": "MODIFY",
+              "contributes": "Replaces `FIX-RH-02-LOCAL` Postgres telemetry test with real local-D1 destination provenance tests (happy path + all bounded negative controls with `DATABASE_URL` unset and `PGHOST=192.0.2.1`), updates `FLOW-MIGR01-vectors-remote-before-switch` and `LOAD-005-REPORT-WINDOW` to drop `telemetryWorld`/`DATABASE_URL` and assert `made by:` with zero `local-fleet` output, and preserves `LOAD-EMBED-NO-FLEET-IMPORT`, rank/config checks, and `FIX-RH-05-LOCAL pinned launch`."
+            },
+            {
+              "path": "packages/platform/tests/integration/migrate/delta-time.test.ts",
+              "change": "MODIFY",
+              "contributes": "Updates `isCleanVectors`, `pollCleanVectors`, and `FIX-RH-03-LOCAL` to require the anchored `made by: cf-bge-large-en-v1.5 (Workers AI) \u2014 <D> of <D> documents embedded in that space, none in any other` line with zero `local-fleet` text and to scrub `DATABASE_URL`/`DATABASE_URL_OWNER`/`PG*` from the `migrate vectors` poll environment."
+            },
+            {
+              "path": "packages/platform/tests/integration/migrate/known-answers.test.ts",
+              "change": "MODIFY",
+              "contributes": "Updates `isCleanVectors`, `pollCleanVectors`, and `FIX-RH-03-LOCAL` to require the anchored `made by: cf-bge-large-en-v1.5 (Workers AI) \u2014 <D> of <D> documents embedded in that space, none in any other` line with zero `local-fleet` text and removes `DATABASE_URL` from the `migrate vectors` call while preserving `FIX-RH-05-LOCAL pinned launch`."
+            }
+          ],
+          "reading_list": [
+            {
+              "path": "packages/platform/src/migrate/load/reembed.ts",
+              "lines": "80-165,400-470,1115-1540",
+              "focus": "Existing `verifyVectorCompleteness`, `verifyRemoteVectors`, `vectorReport`, `vectorVerdict`, `readNamespace`, `waitForVectorizeSettled`, and the `localFleetFigure`/`postgres` code to replace with destination-D1 `readEmbeddingProvenance`.",
+              "primary_pattern": true
+            },
+            {
+              "path": "packages/platform/src/cli/commands/migrate.ts",
+              "lines": "940-1075,1215-1248",
+              "focus": "`vectorsReportJson`, `emitVectorsReport`, `runVectors`, `resolveVectorsTarget` guards, and `runReembed` caller of `rebuildIntoNewIndex`."
+            },
+            {
+              "path": "packages/archive/migrations/0003_embedding_and_research.sql",
+              "lines": "18-47",
+              "focus": "Exact destination D1 columns `embedding_jobs.embedding_space_id`, `embedding_jobs.last_error`, `documents.revision`, and `embedding_state` (`vector_namespace`), alongside camelCase `documentId`/`documentRevision` from `0001_door_v1.sql`."
+            },
+            {
+              "path": "packages/archive/src/embedding/worker.ts",
+              "lines": "316-444",
+              "focus": "How `closeComplete` stamps `status = 'complete'`, `embedding_space_id = COALESCE(embedding_space_id, EMBEDDING_SPACE_ID)` and `last_error` (`NULL` vs `DOCUMENT_MISSING` / `SUPERSEDED_BY_REVISION`)."
+            },
+            {
+              "path": "AGENTS.md",
+              "lines": "1-120",
+              "focus": "Project coding standards, package boundaries, network continuity, and secret-handling rules."
+            }
+          ],
+          "out_of_scope": [
+            "Editing `packages/archive` D1 migrations, Workers AI embedding worker, or MCP door tools.",
+            "Running live Cloudflare stacks, fetching Doppler credentials, connecting over SSH to `holocron`, or taking production snapshots during task implementation or review.",
+            "Fixing unrelated legacy baseline proof findings for `FLOW-MIGR01-inventory-before-move`, `FLOW-MIGR01-counts-side-by-side`, or `FLOW-MIGR01-share-links-carried`."
+          ],
+          "context": {
+            "current_state": "On trunk (`main`, with `FIX-RH-05` landed at `721237ed48373279c7f5ba2a3b12ea1bc21456f4` and `FIX-RH-04` covered by completed `FIX-RH-04B`), `packages/platform/src/migrate/load/reembed.ts` imports `postgres` and `resolveDatabaseUrl`, calls `localFleetFigure` inside `verifyVectorCompleteness` to query Postgres `inference_telemetry` via `DATABASE_URL`, and prints `embedding window:` and `local-fleet embedding calls: 0` (also serialized as `local_fleet_*` by `migrate.ts` and `rebuild-index.ts`, and checked by `migrate-vector-settle.test.ts`, `migrate-vectors-local-fleet.test.ts`, `load-reembed.test.ts`, `delta-time.test.ts`, and `known-answers.test.ts`). When run under gate step 19 (`env -u DATABASE_URL ./bin/holo migrate vectors --env rehearsal`), `verifyVectorCompleteness` fails or reads an operator-machine Postgres database that lacks `inference_telemetry`.",
+            "gap": "Gate step 19 requires `env -u DATABASE_URL ./bin/holo migrate vectors --env rehearsal` to read ONLY destination Cloudflare D1 and Vectorize, prove exact passage IDs, settled index state, namespace presence, and complete remote Workers AI embedding in `cf-bge-large-en-v1.5` with none in any other space, print `made by: cf-bge-large-en-v1.5 (Workers AI) \u2014 <embedded> of <total> documents embedded in that space, none in any other`, print no `local-fleet` line, and keep `rebuild-index.ts` and all 5 affected test files green."
+          },
+          "review": {
+            "must_pass": [
+              "`reembed.ts` contains zero `postgres`, `resolveDatabaseUrl`, `inference_telemetry`, or `DATABASE_URL` references and imports nothing from `packages/archive/src/**` (`pnpm fallow:boundaries` exits 0).",
+              "Exact gate step 19 human lines (`vectors: P of P passages, missing 0, extra 0` and `made by: cf-bge-large-en-v1.5 (Workers AI) \u2014 <formatted embedded> of <formatted total> documents embedded in that space, none in any other`) and JSON provenance fields come from the single `vectorReport` constructor, with zero `local-fleet`, `embedding window:`, or `local_fleet_*` output.",
+              "Provenance query in `readEmbeddingProvenance` verifies current-revision document coverage (`documents.id = embedding_jobs.documentId AND documents.revision = embedding_jobs.documentRevision AND status = 'complete' AND embedding_space_id = space.spaceId AND last_error IS NULL`), flags any non-complete job, any foreign `embedding_space_id`, any NULL/blank `embedding_space_id` on a complete job, missing `vector_namespace`, or empty 0-document archive as `complete: false` / exit 1.",
+              "Real ID equality (`missing`/`extra` sorted arrays), required `VectorObservation.settled` gating (`index_unsettled` precedence and `UNSETTLED_RECHECK`), account-bound Vectorize reads (`vectorizeReadPlan`/`vectorizeReadEnv`), `--env`/`--config`/`HOLO_MIGRATE_EXPECTED_TARGET` guards, and `rebuildIntoNewIndex`'s ID-equality exit code remain intact.",
+              "All offline unit and local-D1/CLI integration checks (`migrate-vector-settle.test.ts`, `migrate-vectors-local-fleet.test.ts`, `migrate-flow-evidence-paths.test.ts`, `load-reembed.test.ts` `FIX-RH-02-LOCAL`/`LOAD-EMBED-NO-FLEET-IMPORT`/`FIX-RH-05-LOCAL pinned launch`, `known-answers.test.ts` `FIX-RH-03-LOCAL`/`FIX-RH-05-LOCAL pinned launch`, `delta-time.test.ts` `FIX-RH-03-LOCAL`), `pnpm typecheck`, `pnpm -C packages/platform run typecheck`, and `pnpm biome check` pass with zero stubs or fake passes."
+            ],
+            "should_verify": [
+              "`formatCount` formats 1,886 as `1,886` in `made by:` while `vectors:` keeps unformatted integers (`11895 of 11895 passages, missing 0, extra 0`) per gate step 19.",
+              "`isCleanVectors` in both `known-answers.test.ts` and `delta-time.test.ts` rejects mismatched document counts (`3 of 4`), `0 of 0`, foreign spaces, and stray `local-fleet` lines using a single backreferenced regex plus negative check.",
+              "`FLOW-MIGR01-vectors-remote-before-switch` and `LOAD-005-REPORT-WINDOW` in `load-reembed.test.ts` no longer import or spin up Postgres `telemetryWorld` and leave `DATABASE_URL` unset when invoking `bin/holo migrate vectors`.",
+              "No unused imports or helpers remain (such as `bindFixtureDatabase` if no longer referenced in `delta-time.test.ts`, or `postgres` in `load-reembed.test.ts`).",
+              "Zero new type errors appear in the 8 touched files under `pnpm -C packages/platform run typecheck:all`."
+            ]
+          },
+          "depends_on": [
+            "LOAD-005",
+            "FIX-RH-02",
+            "FIX-RH-05"
+          ],
+          "x-depends-why": {
+            "LOAD-005": "Provides packages/platform/src/migrate/load/reembed.ts, verifyVectorCompleteness and the holo migrate vectors CLI entry point.",
+            "FIX-RH-02": "Provides the VectorObservation settled-bit contract, account-bound Vectorize reads, --config target validation and local D1 test harness in load-reembed.test.ts.",
+            "FIX-RH-05": "Provides the pinned cliEnv and runHolo launch helpers and FIX-RH-05-LOCAL checks preserved across load-reembed.test.ts and known-answers.test.ts."
+          },
+          "covers": [
+            "UC-MIGR-01/AC-5"
+          ],
+          "runtime_commands": {
+            "test": "pnpm vitest run --project unit packages/platform/tests/unit/migrate-vector-settle.test.ts packages/platform/tests/unit/migrate-vectors-local-fleet.test.ts packages/platform/tests/unit/migrate-flow-evidence-paths.test.ts",
+            "typecheck": "pnpm -C packages/platform run typecheck",
+            "lint": "pnpm biome check packages/platform/src/migrate/load/reembed.ts packages/platform/src/cli/commands/migrate.ts packages/platform/src/migrate/load/rebuild-index.ts packages/platform/tests/unit/migrate-vector-settle.test.ts packages/platform/tests/unit/migrate-vectors-local-fleet.test.ts packages/platform/tests/integration/migrate/load-reembed.test.ts packages/platform/tests/integration/migrate/delta-time.test.ts packages/platform/tests/integration/migrate/known-answers.test.ts",
+            "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-reembed.test.ts -t \"FIX-RH-02-LOCAL\""
+          },
+          "x-task-domain": {
+            "language": "ts-bun",
+            "layer": "data-migration",
+            "work_type": "change-existing",
+            "taxonomy_version": 1
+          },
+          "x-verification-hosts": [
+            {
+              "check": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-reembed.test.ts -t \"FIX-RH-02-LOCAL\"",
+              "needs": "portable (uses local wrangler d1 --local and candidate bin/holo; no Cloudflare token and no Postgres)",
+              "runs_on": "linux-or-macos-task-worker",
+              "stage": "this task",
+              "enforced_by": "AC-1 / TC-1"
+            },
+            {
+              "check": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/known-answers.test.ts -t \"FIX-RH-03-LOCAL\" and delta-time.test.ts -t \"FIX-RH-03-LOCAL\"",
+              "needs": "portable (local CLI refusals and pollCleanVectors controls; no Cloudflare token and no Postgres)",
+              "runs_on": "linux-or-macos-task-worker",
+              "stage": "this task",
+              "enforced_by": "AC-2 / TC-5"
+            },
+            {
+              "check": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-reembed.test.ts -t \"LOAD-EMBED-NO-FLEET-IMPORT\" and FIX-RH-05-LOCAL pinned launch in load-reembed.test.ts and known-answers.test.ts",
+              "needs": "portable (local ripgrep and local bin/holo under isolated temp HOME)",
+              "runs_on": "linux-or-macos-task-worker",
+              "stage": "this task",
+              "enforced_by": "AC-3 / TC-6 / TC-7"
+            },
+            {
+              "check": "pnpm vitest run --project unit packages/platform/tests/unit/migrate-vector-settle.test.ts packages/platform/tests/unit/migrate-vectors-local-fleet.test.ts packages/platform/tests/unit/migrate-flow-evidence-paths.test.ts",
+              "needs": "portable",
+              "runs_on": "linux-or-macos-task-worker",
+              "stage": "this task",
+              "enforced_by": "TC-2 / TC-3 / TC-4 / runtime_commands.test"
+            },
+            {
+              "check": "pnpm typecheck, pnpm -C packages/platform run typecheck, pnpm fallow:boundaries, and pnpm biome check on the 8 write_allowed files",
+              "needs": "portable",
+              "runs_on": "linux-or-macos-task-worker",
+              "stage": "this task",
+              "enforced_by": "runtime_commands.typecheck / runtime_commands.lint / always"
+            },
+            {
+              "check": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-reembed.test.ts -t \"FLOW-MIGR01-vectors-remote-before-switch\"",
+              "needs": "CLOUDFLARE_API_TOKEN and ephemeral private Cloudflare D1, R2, Vectorize, and Workers AI stack (no Postgres)",
+              "runs_on": "integration-replay-host-with-cloudflare-token",
+              "stage": "post-integration",
+              "enforced_by": "IO-FLOW-MIGR01-vectors-remote-before-switch"
+            },
+            {
+              "check": "env -u DATABASE_URL ./bin/holo migrate vectors --env rehearsal",
+              "needs": "CLOUDFLARE_API_TOKEN from Doppler holocron/dev and rehearsed holocron-archive-rehearsal stack after gate steps 11-18",
+              "runs_on": "operator-shell",
+              "stage": "gate step 19",
+              "enforced_by": "GS-19"
+            }
+          ],
+          "x-planner-notes": [
+            "Delta scope: single cohesive task MOVE-014 scoped strictly to making gate step 19 (`env -u DATABASE_URL ./bin/holo migrate vectors --env rehearsal`) judge vectors from destination Cloudflare D1 and Vectorize alone, plus updating its affected callers (`rebuild-index.ts`, `migrate.ts`) and 5 affected test suites.",
+            "Existing history untouched: all 25 completed tasks, unfinished FIX-RH-04 (covered by FIX-RH-04B), and landed FIX-RH-05 remain intact; GS-19.exercises adds MOVE-014 and FLOW-MIGR01-vectors-remote-before-switch.desc in human-flows.json is updated via x-proof-files without altering any flow id, run_cmd, test path, artifact, or literal gate wording.",
+            "IO-FLOW-MIGR01-vectors-remote-before-switch on MOVE-014 closes baseline-planning-check.json's OBLIGATION_COVERAGE_MISSING finding for FLOW-MIGR01-vectors-remote-before-switch.",
+            "Final reconciliation (2026-12-18): delivers specialist-scored rubric artifact `.spec/outcomes/oc-move-known-worked/rubric-move-014.json` via x-proof-files and updates `proof.planning.rubric` accordingly. Scores MOVE-014 (115/115 FEATURE), carries forward historical MOVE-012 and MOVE-013 scores verbatim (100/115 FEATURE each), and grounds all 8 legacy FIX tasks on their 100-point FIX scale without altering any historical record (CLEAN-MIGR-01: 75/100; CLEAN-MIGR-02, FIX-RH-01..05: 95/100 each). The driver binds `task_contract_sha256` and refreshes `proof.planning.rubric.sha256` after merge.",
+            "Unsupported pre-existing legacy proof gaps from check.json intentionally left explicit and unchanged outside this delta (no historical task records or unrelated flows modified): (1) OBLIGATION_COVERAGE_MISSING on FLOW-MIGR01-inventory-before-move (lacks MOVE-004 in available_after), FLOW-MIGR01-counts-side-by-side (lacks LOAD-003/MOVE-008/MOVE-013 in available_after), and FLOW-MIGR01-share-links-carried (no integration obligation); (2) BROAD_PROOF_COMMAND and FLOW_PROOF_UNOWNED on FLOW-MIGR01-share-links-carried; (3) Gate dry run has not been retained (driver records via gate_dry_run.py record outside offline planner dispatch); (4) pre-existing reported_only warnings (INFRA_WITHOUT_NAMED_VERIFICATION on FIX-RH-04/FIX-RH-05, DARK_SHARE_DECISION_REQUIRED on legacy FIX tasks, POSITIVE_EXAMPLE_MISSING and SUPERSEDE_UNDECLARED on started legacy tasks)."
+          ],
+          "requirement_contract": {
+            "version": "1",
+            "task_id": "MOVE-014",
+            "verification_policy": {
+              "requires_tests": true,
+              "requires_red_evidence": true,
+              "requires_seeded_evidence": true
+            },
+            "requirements": [
+              {
+                "id": "AC-1",
+                "type": "acceptance_criterion",
+                "maps_to_ac": null,
+                "name": "Verify destination-only vector completeness and remote embedding provenance from real local D1 without Postgres",
+                "description": "GIVEN a run-owned local D1 migrated with archive migrations 0001-0003 and loaded with the 40-document corpus via importExport and enqueueEmbeddingBackfill with DATABASE_URL unset and PGHOST=192.0.2.1 WHEN readEmbeddingProvenance reads destination D1 across unqueued, pending, partially complete, fully complete cf-bge-large-en-v1.5, foreign-space, NULL-space, error/superseded-revision, missing-namespace, and 0-document states feeding verifyRemoteVectors, vectorsReportJson, and emitVectorsReport, while candidate bin/holo migrate vectors enforces --env/--config/HOLO_MIGRATE_EXPECTED_TARGET guards THEN only the settled, exact-ID, namespace-present state where all 40 documents have complete current-revision cf-bge-large-en-v1.5 jobs with null last_error and zero foreign/unattributed jobs returns complete: true, exitCode: 0, reason: null, and `made by: cf-bge-large-en-v1.5 (Workers AI) \u2014 40 of 40 documents embedded in that space, none in any other` with zero local-fleet or local_fleet_* output; every negative control returns complete: false and exitCode: 1 with its exact reason token.",
+                "given": "A run-owned local D1 migrated with archive migrations 0001-0003 and loaded with the 40-document corpus via `importExport` and `enqueueEmbeddingBackfill`, running with `DATABASE_URL` unset and `PGHOST=192.0.2.1` so no local Postgres can be reached.",
+                "when": "`readEmbeddingProvenance` reads destination D1 across unqueued, pending, partially complete, fully complete `cf-bge-large-en-v1.5`, foreign-space (`openai-text-embedding-3-small`), NULL-space, error/superseded-revision, missing-namespace, and 0-document states, feeding `verifyRemoteVectors`, `vectorsReportJson`, and `emitVectorsReport`, while the candidate `bin/holo migrate vectors` CLI enforces `--env`/`--config`/`HOLO_MIGRATE_EXPECTED_TARGET` guards.",
+                "then": "Only the settled, exact-ID, namespace-present state where all 40 documents have complete current-revision `cf-bge-large-en-v1.5` jobs with null `last_error` and zero foreign/unattributed jobs returns `complete: true`, `exitCode: 0`, `reason: null`, and `made by: cf-bge-large-en-v1.5 (Workers AI) \u2014 40 of 40 documents embedded in that space, none in any other` with zero `local-fleet`, `embedding window:`, or `local_fleet_*` output; every negative control returns `complete: false` and `exitCode: 1` with its exact reason token and never prints `none in any other` when foreign or unattributed spaces exist.",
+                "primary": true,
+                "flow_ref": null,
+                "test_file": "packages/platform/tests/integration/migrate/load-reembed.test.ts",
+                "test_function": "FIX-RH-02-LOCAL",
+                "test_tier": "integration",
+                "verification_service": "Real local Cloudflare D1 migrated via pinned wrangler d1 migrations apply --local (0001-0003) loaded via importExport and enqueueEmbeddingBackfill, plus real candidate bin/holo CLI under Bun with DATABASE_URL unset and PGHOST=192.0.2.1",
+                "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-reembed.test.ts -t \"FIX-RH-02-LOCAL\"",
+                "proof": {
+                  "kind": "test",
+                  "file": "packages/platform/tests/integration/migrate/load-reembed.test.ts",
+                  "name": "FIX-RH-02-LOCAL"
+                },
+                "positive_example": "With all 40 local-D1 documents holding complete current-revision jobs in `cf-bge-large-en-v1.5`, null `last_error`, `vector_namespace` set, matching settled passage IDs, and `DATABASE_URL` unset, `verifyRemoteVectors` returns `complete: true`, `exitCode: 0`, `reason: null`, and `made by: cf-bge-large-en-v1.5 (Workers AI) \u2014 40 of 40 documents embedded in that space, none in any other` with zero `local-fleet` lines or `local_fleet_*` JSON keys.",
+                "scenario": {
+                  "id": "MOVE-014/AC-1",
+                  "tier": "visible",
+                  "primary": true,
+                  "test_tier": "integration",
+                  "verification_service": "Real local Cloudflare D1 migrated via pinned wrangler d1 migrations apply --local (0001-0003) loaded via importExport and enqueueEmbeddingBackfill, plus real candidate bin/holo CLI under Bun with DATABASE_URL unset and PGHOST=192.0.2.1",
+                  "given": "A run-owned local D1 migrated with archive migrations 0001-0003 and loaded with the 40-document corpus via importExport and enqueueEmbeddingBackfill, running with DATABASE_URL unset and PGHOST=192.0.2.1.",
+                  "when": "readEmbeddingProvenance reads destination D1 across unqueued, pending, partial, clean cf-bge-large-en-v1.5, foreign-space, NULL-space, error/superseded-revision, missing-namespace, and 0-document states feeding verifyRemoteVectors and vectorsReportJson, while candidate bin/holo migrate vectors checks --env/--config guards.",
+                  "then": "Clean state exits 0 with `made by: cf-bge-large-en-v1.5 (Workers AI) \u2014 40 of 40 documents embedded in that space, none in any other` and no local-fleet output; every negative control exits 1 with its exact reason token and never touches Postgres.",
+                  "build_proof": {
+                    "range": "Real local D1 schema and SQL provenance evaluation plus real candidate bin/holo CLI guards without any Postgres database or Cloudflare credentials",
+                    "examples": [
+                      "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-reembed.test.ts -t \"FIX-RH-02-LOCAL\""
+                    ]
+                  },
+                  "cases": [
+                    {
+                      "start_state": {
+                        "description": "A run-owned local D1 with archive migrations 0001-0003 applied via pinned wrangler, 40 documents and their passages imported through importExport, DATABASE_URL unset, and PGHOST set to 192.0.2.1.",
+                        "seed_method": "cli"
+                      },
+                      "action": {
+                        "actor": "operator",
+                        "steps": [
+                          "Run readEmbeddingProvenance and verifyRemoteVectors before backfill (0 jobs), after enqueueEmbeddingBackfill (40 pending), at 39 of 40 complete, and after all 40 jobs are complete in cf-bge-large-en-v1.5 with embedding_state.vector_namespace set.",
+                          "Mutate real local D1 rows one negative control at a time: foreign embedding_space_id 'openai-text-embedding-3-small', NULL embedding_space_id on a complete job, non-null last_error / bumped documents.revision, missing vector_namespace, and 0-document archive.",
+                          "Run candidate bin/holo migrate vectors CLI refusal and --config/HOLO_MIGRATE_EXPECTED_TARGET checks with DATABASE_URL unset."
+                        ]
+                      },
+                      "end_state": {
+                        "must_observe": [
+                          "Clean 40-document state returns `complete: true`, `exitCode: 0`, `reason: null`, `documents: 40`, `embeddedDocuments: 40`, `otherSpaceJobs: 0`, and line `made by: cf-bge-large-en-v1.5 (Workers AI) \u2014 40 of 40 documents embedded in that space, none in any other`.",
+                          "Before backfill (0 jobs), pending (40 pending), partial (39 of 40 complete), non-null `last_error`, bumped revision, and 0-document archive each return `complete: false`, `exitCode: 1`, and `reason: \"embedding_jobs_incomplete\"`.",
+                          "Foreign space `'openai-text-embedding-3-small'` and NULL `embedding_space_id` on a complete job each return `complete: false`, `exitCode: 1`, and `reason: \"embedding_space_mismatch\"` naming the unexpected space.",
+                          "Missing `vector_namespace` returns `complete: false`, `exitCode: 1`, and `reason: \"missing_namespace\"`, and `--config` target-mismatch checks still exit 2."
+                        ],
+                        "must_not_observe": [
+                          "No `local-fleet` line, no `embedding window:` line, and no `local_fleet_*` JSON key appears in any report.",
+                          "No Postgres connection attempt or `DATABASE_URL` error occurs when `DATABASE_URL` is empty or unset.",
+                          "No negative control prints `none in any other` when a foreign or unattributed space exists, and none exits 0."
+                        ]
+                      }
+                    }
+                  ],
+                  "evidence": {
+                    "forms": [
+                      "stdout"
+                    ],
+                    "required_capture": true
+                  },
+                  "negative_control": {
+                    "would_fail_if": [
+                      "Omit the `embedding_space_id = ?` or `last_error IS NULL` filter in `readEmbeddingProvenance`: the foreign-space or error-job control would falsely return `complete: true` and fail.",
+                      "Hardcode `complete: true` or omit the `documents > 0` / `namespace !== null` check: the 0-document or missing-namespace control fails.",
+                      "Leave `localFleetFigure` or `DATABASE_URL` lookup wired in `reembed.ts`: running with `DATABASE_URL` unset and `PGHOST=192.0.2.1` throws instead of returning destination provenance."
+                    ]
+                  }
+                }
+              },
+              {
+                "id": "AC-2",
+                "type": "acceptance_criterion",
+                "maps_to_ac": null,
+                "name": "Update affected migration callers to validate destination-only `made by:` provenance without `DATABASE_URL`",
+                "description": "GIVEN known-answers.test.ts and delta-time.test.ts whose isCleanVectors/pollCleanVectors helpers gate rehearsal readiness on holo migrate vectors output WHEN FIX-RH-03-LOCAL runs against clean, prose, count-mismatch, incomplete-document, foreign-space, and legacy local-fleet outputs plus hostile-parent environment checks THEN isCleanVectors/pollCleanVectors accept only exit 0 with anchored `vectors: P of P passages, missing 0, extra 0` and `made by: cf-bge-large-en-v1.5 (Workers AI) \u2014 D of D documents embedded in that space, none in any other` (D >= 1) and zero `local-fleet` text, reject all broken controls, and keep DATABASE_URL, DATABASE_URL_OWNER and PG* absent from the migrate vectors poll env.",
+                "given": "The candidate `known-answers.test.ts` and `delta-time.test.ts` callers whose `isCleanVectors` / `pollCleanVectors` helpers gate rehearsal readiness on `holo migrate vectors --env rehearsal` output and launch `bin/holo` under isolated homes.",
+                "when": "`FIX-RH-03-LOCAL` runs in `known-answers.test.ts` and `delta-time.test.ts` against clean, prose-only, count-mismatch, incomplete-document, foreign-space, and legacy `local-fleet` outputs plus hostile-parent environment checks.",
+                "then": "`isCleanVectors` and `pollCleanVectors` advance ONLY on exit 0 with both anchored `vectors: <P> of <P> passages, missing 0, extra 0` and `made by: cf-bge-large-en-v1.5 (Workers AI) \u2014 <D> of <D> documents embedded in that space, none in any other` (with `<D> >= 1` and matching numerator/denominator) and zero `local-fleet` text; incomplete, foreign-space, prose, and legacy `local-fleet` outputs are rejected; and the `migrate vectors` poll environment leaves `DATABASE_URL`, `DATABASE_URL_OWNER`, and `PG*` absent while preserving all CLI pinning and approval refusals.",
+                "primary": false,
+                "flow_ref": null,
+                "test_file": "packages/platform/tests/integration/migrate/known-answers.test.ts",
+                "test_function": "FIX-RH-03-LOCAL",
+                "test_tier": "integration",
+                "verification_service": "Candidate bin/holo running this checkout's CLI under Bun in isolated run-owned HOME directories plus real pollCleanVectors/isCleanVectors controls",
+                "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/known-answers.test.ts -t \"FIX-RH-03-LOCAL\"",
+                "proof": {
+                  "kind": "test",
+                  "file": "packages/platform/tests/integration/migrate/known-answers.test.ts",
+                  "name": "FIX-RH-03-LOCAL"
+                },
+                "positive_example": "All `FIX-RH-03-LOCAL` cases pass: `isCleanVectors` returns `true` for exit 0 with `vectors: 13 of 13 passages, missing 0, extra 0` + `made by: cf-bge-large-en-v1.5 (Workers AI) \u2014 4 of 4 documents embedded in that space, none in any other`, returns `false` for `3 of 4`, foreign space, prose, or `local-fleet` lines, and CLI refusals/pinning stay green.",
+                "scenario": {
+                  "id": "MOVE-014/AC-2",
+                  "tier": "visible",
+                  "primary": false,
+                  "test_tier": "integration",
+                  "verification_service": "Candidate bin/holo running this checkout's CLI under Bun in isolated run-owned HOME directories plus real pollCleanVectors/isCleanVectors controls",
+                  "given": "known-answers.test.ts and delta-time.test.ts with isolated run-owned HOME directories and hostile parent env variables.",
+                  "when": "FIX-RH-03-LOCAL runs the candidate CLI refusal/pinning checks and pollCleanVectors/isCleanVectors acceptance and rejection controls.",
+                  "then": "Only exit 0 carrying both anchored `vectors: 13 of 13 passages, missing 0, extra 0` and `made by: cf-bge-large-en-v1.5 (Workers AI) \u2014 4 of 4 documents embedded in that space, none in any other` with zero `local-fleet` text is accepted; incomplete, wrong-space, prose, and local-fleet answers are rejected; and DATABASE_URL/DATABASE_URL_OWNER/PG* stay absent from the vectors poll env.",
+                  "build_proof": {
+                    "range": "Real candidate bin/holo refusal/pinning executions and real pollCleanVectors/isCleanVectors state machine across positive and negative answers",
+                    "examples": [
+                      "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/known-answers.test.ts -t \"FIX-RH-03-LOCAL\"",
+                      "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/delta-time.test.ts -t \"FIX-RH-03-LOCAL\""
+                    ]
+                  },
+                  "cases": [
+                    {
+                      "start_state": {
+                        "description": "Isolated run-owned HOME directories (approved and empty) and hostile parent env carrying poisoned HOLO_CLI, BUN_BIN, DATABASE_URL, and PGHOST=192.0.2.1.",
+                        "seed_method": "cli"
+                      },
+                      "action": {
+                        "actor": "operator",
+                        "steps": [
+                          "Run `PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/known-answers.test.ts -t \"FIX-RH-03-LOCAL\"`.",
+                          "Run `PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/delta-time.test.ts -t \"FIX-RH-03-LOCAL\"`."
+                        ]
+                      },
+                      "end_state": {
+                        "must_observe": [
+                          "Every `FIX-RH-03-LOCAL` case in `known-answers.test.ts` (10 cases) and `delta-time.test.ts` (9 cases) passes with 0 failed.",
+                          "`isCleanVectors` returns `true` for exit 0 with `vectors: 13 of 13 passages, missing 0, extra 0` and `made by: cf-bge-large-en-v1.5 (Workers AI) \u2014 4 of 4 documents embedded in that space, none in any other`.",
+                          "`isCleanVectors` returns `false` for `3 of 4 documents embedded`, foreign space output, `0 of 0`, prose-only output, or any output containing `local-fleet`.",
+                          "The vectors poll environment in `delta-time.test.ts` has `DATABASE_URL`, `DATABASE_URL_OWNER`, and all `PG*` keys undefined even under a hostile parent."
+                        ],
+                        "must_not_observe": [
+                          "No `local-fleet embedding calls: 0` requirement remains in `isCleanVectors`, and no `DATABASE_URL` binding is passed to `holo migrate vectors`.",
+                          "No pinned CLI launch exits 127 or reads an approval record outside the isolated run-owned home."
+                        ]
+                      }
+                    }
+                  ],
+                  "evidence": {
+                    "forms": [
+                      "stdout"
+                    ],
+                    "required_capture": true
+                  },
+                  "negative_control": {
+                    "would_fail_if": [
+                      "Leave `VECTORS_FLEET_CLEAN = /^local-fleet embedding calls: 0$/m` unchanged: clean destination-only `made by:` output fails `isCleanVectors`.",
+                      "Omit the backreferenced document-count or no-local-fleet guard in `isCleanVectors`: the `3 of 4` or stray `local-fleet` control falsely passes.",
+                      "Keep `bindFixtureDatabase` passing `DATABASE_URL` into the `migrate vectors` poll env: the vectors-poll env-scrubbing assertion fails."
+                    ]
+                  }
+                }
+              },
+              {
+                "id": "AC-3",
+                "type": "acceptance_criterion",
+                "maps_to_ac": null,
+                "name": "Keep loader modules free of local-fleet and Postgres imports while preserving pinned CLI launch guards",
+                "description": "GIVEN packages/platform/src/migrate/load beside positive control packages/platform/src/etl WHEN LOAD-EMBED-NO-FLEET-IMPORT runs real ripgrep and FIX-RH-05-LOCAL pinned launch runs candidate bin/holo under poisoned parent env THEN ripgrep finds 0 lines matching inference/(embed|resolve-model|telemetry) under migrate/load and >= 1 line under etl, reembed.ts has 0 references to postgres/resolveDatabaseUrl/inference_telemetry/DATABASE_URL, and poisoned overrides are never invoked.",
+                "given": "The workspace source tree under `packages/platform/src/migrate/load` beside the positive-control directory `packages/platform/src/etl`.",
+                "when": "`LOAD-EMBED-NO-FLEET-IMPORT` runs real ripgrep across `packages/platform/src/migrate/load` and `packages/platform/src/etl`, and `FIX-RH-05-LOCAL pinned launch` invokes candidate `bin/holo` under a poisoned parent environment.",
+                "then": "Ripgrep finds 0 matches for `inference/(embed|resolve-model|telemetry)` under `packages/platform/src/migrate/load` and at least 1 match under `packages/platform/src/etl`, `reembed.ts` contains zero `postgres`, `resolveDatabaseUrl`, `inference_telemetry`, or `DATABASE_URL` references, and candidate CLI pinning blocks every poisoned override (`BUN_BIN`, `HOLO_CLI`, `HOLO_PRIMARY_ROOT`, `HOLO_REPO_ROOT`, `HOLO_MIGRATIONS_DIR`, `PG*`).",
+                "primary": false,
+                "flow_ref": null,
+                "test_file": "packages/platform/tests/integration/migrate/load-reembed.test.ts",
+                "test_function": "LOAD-EMBED-NO-FLEET-IMPORT",
+                "test_tier": "integration",
+                "verification_service": "Real ripgrep over the repository tree plus candidate bin/holo under Bun in isolated temp HOME",
+                "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-reembed.test.ts -t \"LOAD-EMBED-NO-FLEET-IMPORT\"",
+                "proof": {
+                  "kind": "test",
+                  "file": "packages/platform/tests/integration/migrate/load-reembed.test.ts",
+                  "name": "LOAD-EMBED-NO-FLEET-IMPORT"
+                },
+                "positive_example": "`rg` over `packages/platform/src/migrate/load` exits 1 with 0 lines for `inference/(embed|resolve-model|telemetry)`, `rg` over `packages/platform/src/etl` exits 0 with >= 1 control match, and `reembed.ts` has 0 lines matching `postgres|resolveDatabaseUrl|inference_telemetry|DATABASE_URL`.",
+                "scenario": {
+                  "id": "MOVE-014/AC-3",
+                  "tier": "visible",
+                  "primary": false,
+                  "test_tier": "integration",
+                  "verification_service": "Real ripgrep over the repository tree plus candidate bin/holo under Bun in isolated temp HOME",
+                  "given": "Repository tree containing packages/platform/src/migrate/load/reembed.ts and control directory packages/platform/src/etl.",
+                  "when": "LOAD-EMBED-NO-FLEET-IMPORT searches migrate/load and etl with real ripgrep and verifies reembed.ts contains no Postgres or local-fleet telemetry dependency.",
+                  "then": "Zero matches in packages/platform/src/migrate/load, >= 1 control match in packages/platform/src/etl, and zero postgres/resolveDatabaseUrl/inference_telemetry/DATABASE_URL matches in reembed.ts.",
+                  "build_proof": {
+                    "range": "Real ripgrep scan against the workspace source tree with a non-empty positive control directory",
+                    "examples": [
+                      "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-reembed.test.ts -t \"LOAD-EMBED-NO-FLEET-IMPORT\""
+                    ]
+                  },
+                  "cases": [
+                    {
+                      "start_state": {
+                        "description": "Checked-out repository tree containing packages/platform/src/migrate/load/reembed.ts and packages/platform/src/etl.",
+                        "seed_method": "cli"
+                      },
+                      "action": {
+                        "actor": "operator",
+                        "steps": [
+                          "Run `PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-reembed.test.ts -t \"LOAD-EMBED-NO-FLEET-IMPORT\"`."
+                        ]
+                      },
+                      "end_state": {
+                        "must_observe": [
+                          "Ripgrep over `packages/platform/src/migrate/load` finds 0 matches for `inference/(embed|resolve-model|telemetry)`.",
+                          "Control ripgrep over `packages/platform/src/etl` finds at least 1 match so the pattern is proven non-vacuous.",
+                          "`packages/platform/src/migrate/load/reembed.ts` contains 0 references to `postgres`, `resolveDatabaseUrl`, `inference_telemetry`, or `DATABASE_URL`."
+                        ],
+                        "must_not_observe": [
+                          "No import from `postgres`, `db/connection`, or `inference/telemetry` exists in `reembed.ts`.",
+                          "Control scan over `packages/platform/src/etl` never returns 0 empty matches."
+                        ]
+                      }
+                    }
+                  ],
+                  "evidence": {
+                    "forms": [
+                      "stdout"
+                    ],
+                    "required_capture": true
+                  },
+                  "negative_control": {
+                    "would_fail_if": [
+                      "Leave `import postgres from 'postgres'` or `resolveDatabaseUrl` in `reembed.ts`: the no-Postgres check fails.",
+                      "Use a broken or empty ripgrep pattern: the positive control scan over `packages/platform/src/etl` finds 0 lines and fails."
+                    ]
+                  }
+                }
+              },
+              {
+                "id": "TC-1",
+                "type": "test_criterion",
+                "maps_to_ac": "AC-1",
+                "description": "Local D1 integration test proves readEmbeddingProvenance + verifyRemoteVectors + vectorsReportJson return exit 0 with exact `made by:` line on clean 40-doc state and exit 1 on all bounded negative controls (0 jobs, partial/pending/failed jobs, foreign space, NULL space, non-null last_error, superseded revision, missing namespace, 0 documents) with DATABASE_URL unset and PGHOST=192.0.2.1.",
+                "test_file": "packages/platform/tests/integration/migrate/load-reembed.test.ts",
+                "test_function": "FIX-RH-02-LOCAL",
+                "test_tier": "integration",
+                "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-reembed.test.ts -t \"FIX-RH-02-LOCAL\"",
+                "proof": {
+                  "kind": "test",
+                  "file": "packages/platform/tests/integration/migrate/load-reembed.test.ts",
+                  "name": "FIX-RH-02-LOCAL"
+                },
+                "positive_example": "All 4 `FIX-RH-02-LOCAL` tests pass with clean 40-of-40 provenance, all negative controls exiting 1, rank preservation, and `--config` target refusals exiting 2."
+              },
+              {
+                "id": "TC-2",
+                "type": "test_criterion",
+                "maps_to_ac": "AC-1",
+                "description": "Unit tests for vectorReport, verifyRemoteVectors, vectorsReportJson and emitVectorsReport prove settled:false still refuses equal IDs with reason `index_unsettled` and UNSETTLED_RECHECK, clean settled reports format 1,886 documents with commas (`1,886 of 1,886`), and neither human nor JSON format emits `local-fleet`, `embedding window:`, or `local_fleet_*`.",
+                "test_file": "packages/platform/tests/unit/migrate-vector-settle.test.ts",
+                "test_function": "vectorReport",
+                "test_tier": "unit",
+                "verify": "pnpm vitest run --project unit packages/platform/tests/unit/migrate-vector-settle.test.ts -t \"vectorReport\"",
+                "proof": {
+                  "kind": "test",
+                  "file": "packages/platform/tests/unit/migrate-vector-settle.test.ts",
+                  "name": "vectorReport"
+                },
+                "positive_example": "`vectorReport` settled case outputs `made by: cf-bge-large-en-v1.5 (Workers AI) \u2014 1,886 of 1,886 documents embedded in that space, none in any other`, `complete: true`, `exitCode: 0`, and unsettled/missing/extra/provenance-failure cases exit 1 with exact `reason`."
+              },
+              {
+                "id": "TC-3",
+                "type": "test_criterion",
+                "maps_to_ac": "AC-1",
+                "description": "Unit tests for resolveVectorsTarget confirm `--config` private-stack and HOLO_MIGRATE_EXPECTED_TARGET guards remain closed and single-read after removing local-fleet dependencies.",
+                "test_file": "packages/platform/tests/unit/migrate-vector-settle.test.ts",
+                "test_function": "resolveVectorsTarget",
+                "test_tier": "unit",
+                "verify": "pnpm vitest run --project unit packages/platform/tests/unit/migrate-vector-settle.test.ts -t \"resolveVectorsTarget\"",
+                "proof": {
+                  "kind": "test",
+                  "file": "packages/platform/tests/unit/migrate-vector-settle.test.ts",
+                  "name": "resolveVectorsTarget"
+                },
+                "positive_example": "All 9 `resolveVectorsTarget` cases pass, admitting the run's exact 5 identities once and refusing foreign account, mismatched D1/bucket/index, shared stack reuse, or absent expected-target binding."
+              },
+              {
+                "id": "TC-4",
+                "type": "test_criterion",
+                "maps_to_ac": "AC-1",
+                "description": "Unit tests in migrate-vectors-local-fleet.test.ts prove deterministic vectorVerdict precedence (`index_unsettled` > `missing_vectors` > `extra_vectors` > `embedding_space_mismatch` > `embedding_jobs_incomplete` > `missing_namespace`), comma-formatted `1,886 of 1,886` output, and static absence of postgres/resolveDatabaseUrl/inference_telemetry/DATABASE_URL in reembed.ts.",
+                "test_file": "packages/platform/tests/unit/migrate-vectors-local-fleet.test.ts",
+                "test_function": "vectorVerdict",
+                "test_tier": "unit",
+                "verify": "pnpm vitest run --project unit packages/platform/tests/unit/migrate-vectors-local-fleet.test.ts -t \"vectorVerdict\"",
+                "proof": {
+                  "kind": "test",
+                  "file": "packages/platform/tests/unit/migrate-vectors-local-fleet.test.ts",
+                  "name": "vectorVerdict"
+                },
+                "positive_example": "`vectorVerdict` returns `complete: true, exitCode: 0, reason: null` for clean settled provenance and exact `reason` tokens with `exitCode: 1` for every negative case."
+              },
+              {
+                "id": "TC-5",
+                "type": "test_criterion",
+                "maps_to_ac": "AC-2",
+                "description": "delta-time.test.ts FIX-RH-03-LOCAL proves isCleanVectors/pollCleanVectors accept destination-only `made by:` output, reject incomplete/foreign-space/local-fleet output, and scrub DATABASE_URL, DATABASE_URL_OWNER and PG* from the migrate vectors poll environment.",
+                "test_file": "packages/platform/tests/integration/migrate/delta-time.test.ts",
+                "test_function": "FIX-RH-03-LOCAL",
+                "test_tier": "integration",
+                "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/delta-time.test.ts -t \"FIX-RH-03-LOCAL\"",
+                "proof": {
+                  "kind": "test",
+                  "file": "packages/platform/tests/integration/migrate/delta-time.test.ts",
+                  "name": "FIX-RH-03-LOCAL"
+                },
+                "positive_example": "All 9 `FIX-RH-03-LOCAL` cases in `delta-time.test.ts` pass, accepting clean destination-only `made by:` output and verifying `DATABASE_URL`/`DATABASE_URL_OWNER`/`PG*` are undefined in the vectors poll env."
+              },
+              {
+                "id": "TC-6",
+                "type": "test_criterion",
+                "maps_to_ac": "AC-2",
+                "description": "known-answers.test.ts preserves FIX-RH-05-LOCAL pinned launch under poisoned BUN_BIN, HOLO_CLI, HOLO_PRIMARY_ROOT, HOLO_REPO_ROOT, HOLO_MIGRATIONS_DIR and PG* overrides.",
+                "test_file": "packages/platform/tests/integration/migrate/known-answers.test.ts",
+                "test_function": "FIX-RH-05-LOCAL pinned launch",
+                "test_tier": "integration",
+                "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/known-answers.test.ts -t \"FIX-RH-05-LOCAL pinned launch\"",
+                "proof": {
+                  "kind": "test",
+                  "file": "packages/platform/tests/integration/migrate/known-answers.test.ts",
+                  "name": "FIX-RH-05-LOCAL pinned launch"
+                },
+                "positive_example": "`FIX-RH-05-LOCAL pinned launch` in `known-answers.test.ts` exits 0 with the poisoned interpreter marker never created."
+              },
+              {
+                "id": "TC-7",
+                "type": "test_criterion",
+                "maps_to_ac": "AC-3",
+                "description": "load-reembed.test.ts preserves FIX-RH-05-LOCAL pinned launch under poisoned BUN_BIN, HOLO_CLI, HOLO_PRIMARY_ROOT, HOLO_REPO_ROOT, HOLO_MIGRATIONS_DIR and PG* overrides.",
+                "test_file": "packages/platform/tests/integration/migrate/load-reembed.test.ts",
+                "test_function": "FIX-RH-05-LOCAL pinned launch",
+                "test_tier": "integration",
+                "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-reembed.test.ts -t \"FIX-RH-05-LOCAL pinned launch\"",
+                "proof": {
+                  "kind": "test",
+                  "file": "packages/platform/tests/integration/migrate/load-reembed.test.ts",
+                  "name": "FIX-RH-05-LOCAL pinned launch"
+                },
+                "positive_example": "`FIX-RH-05-LOCAL pinned launch` in `load-reembed.test.ts` exits 0 with `--env production` exiting 2 and the poisoned interpreter marker never created."
+              }
+            ]
+          },
+          "integration_obligations": [
+            {
+              "id": "IO-FLOW-MIGR01-vectors-remote-before-switch",
+              "flow_ref": "FLOW-MIGR01-vectors-remote-before-switch",
+              "mandatory": true,
+              "phase": "post-integration",
+              "owner_task_id": "MOVE-014",
+              "available_after": [
+                "LOAD-001",
+                "LOAD-002",
+                "LOAD-004",
+                "LOAD-005",
+                "MOVE-005",
+                "MOVE-011",
+                "MOVE-014"
+              ],
+              "required_by": [],
+              "recheck_on": [],
+              "build_identity": {
+                "kind": "interpreted-source"
+              },
+              "recheck_paths": [
+                "packages/platform/src/migrate/load/reembed.ts",
+                "packages/platform/src/cli/commands/migrate.ts",
+                "packages/platform/src/migrate/load/rebuild-index.ts",
+                "packages/platform/tests/unit/migrate-vector-settle.test.ts",
+                "packages/platform/tests/unit/migrate-vectors-local-fleet.test.ts",
+                "packages/platform/tests/integration/migrate/load-reembed.test.ts",
+                "packages/platform/tests/integration/migrate/delta-time.test.ts",
+                "packages/platform/tests/integration/migrate/known-answers.test.ts"
+              ],
+              "completion_rule": "The destination-only remote vectors flow is integrated when post-integration replay runs FLOW-MIGR01-vectors-remote-before-switch on a private Cloudflare stack and ./bin/holo migrate vectors --env rehearsal with DATABASE_URL unset prints `vectors: P of P passages, missing 0, extra 0` and `made by: cf-bge-large-en-v1.5 (Workers AI) \u2014 <embedded> of <total> documents embedded in that space, none in any other`, with zero `local-fleet` output and exit 0.",
+              "requirements": [],
+              "verification_gates": [
+                {
+                  "id": "gate-move-014-vectors-remote",
+                  "kind": "runtime_command",
+                  "phase": "post-integration",
+                  "owner_task_id": "MOVE-014",
+                  "command": "./bin/holo migrate vectors --env rehearsal",
+                  "setup": [
+                    "Unset DATABASE_URL in the operator shell so no local Postgres database is named and export CLOUDFLARE_API_TOKEN from Doppler holocron/dev.",
+                    "Complete rehearsal copy and wait until every embedding_jobs row in holocron-archive-rehearsal is complete in cf-bge-large-en-v1.5 (gate steps 11-18), or run serial replay of FLOW-MIGR01-vectors-remote-before-switch in packages/platform/tests/integration/migrate/load-reembed.test.ts against a private Cloudflare stack."
+                  ],
+                  "expected": [
+                    "stdout prints `vectors: <P> of <P> passages, missing 0, extra 0` matching the archive passage count",
+                    "stdout prints `made by: cf-bge-large-en-v1.5 (Workers AI) \u2014 <D> of <D> documents embedded in that space, none in any other` matching the formatted document count",
+                    "stdout contains no `local-fleet` line and no `embedding window:` line and process exits 0"
+                  ],
+                  "evidence_artifacts": [
+                    ".tmp/oc-move-known-worked/e2e-evidence/FLOW-MIGR01-vectors-remote-before-switch.json"
+                  ],
+                  "observation_source": "Candidate ./bin/holo CLI reading only Cloudflare D1 (holocron-archive-rehearsal) and Vectorize (holocron-archive-passages-rehearsal) with DATABASE_URL unset, corroborated by serial replay of FLOW-MIGR01-vectors-remote-before-switch",
+                  "positive_example": "With DATABASE_URL unset on a rehearsed archive whose embedding jobs are all complete in cf-bge-large-en-v1.5, `./bin/holo migrate vectors --env rehearsal` prints `vectors: 11895 of 11895 passages, missing 0, extra 0` and `made by: cf-bge-large-en-v1.5 (Workers AI) \u2014 1,886 of 1,886 documents embedded in that space, none in any other`, prints no `local-fleet` line, and exits 0."
+                }
+              ],
+              "owner_bindings": [
+                {
+                  "owner_task_id": "MOVE-014",
+                  "gate_ref": "gate-move-014-vectors-remote"
+                }
+              ]
+            }
+          ],
+          "status": "pending",
+          "merge_sha": null
         }
       },
       "proof": {
@@ -41325,7 +42072,8 @@
           {
             "exercises": [
               "LOAD-001",
-              "LOAD-005"
+              "LOAD-005",
+              "MOVE-014"
             ],
             "flow_ids": [
               "FLOW-MIGR01-vectors-remote-before-switch"
@@ -41504,8 +42252,8 @@
         "journey_proofs": [],
         "planning": {
           "rubric": {
-            "path": ".spec/outcomes/oc-move-known-worked/rubric.json",
-            "sha256": "6f2872887093d93f0ab1949fc0ed939548b5e4c7d0a63804d1ff526656648d15"
+            "path": ".spec/outcomes/oc-move-known-worked/rubric-move-014.json",
+            "sha256": "d7e0e2fea8c23974e2fff91d24cca471da911f985c32e49562092740d30c93ad"
           }
         },
         "redhat_threshold": [
@@ -142989,6 +143737,88 @@
         "oc-links-open-on-cloud-archive"
       ],
       "reason": "Owner request \"$kb-outcome-update... approve\". Earlier instruction \"please clarify all instructions to use device holocron, docker is running... approve snapshot window\". Owner approved direct holocron@holocron, verifying the existing public Test Document across both outcomes, and the recovered 27-query baseline including 17 inferred mappings. Retain the full rehearsal, scheduler recovery and parity checks."
+    },
+    {
+      "at": "2026-12-18T01:13:12.622482+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution handoff",
+      "revision": 3115,
+      "changed": [],
+      "x-op": "handoff"
+    },
+    {
+      "at": "2026-12-18T01:13:53.751271+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution reserve",
+      "revision": 3116,
+      "changed": [],
+      "x-op": "reserve"
+    },
+    {
+      "at": "2026-12-18T01:14:19.658763+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution start",
+      "revision": 3117,
+      "changed": [],
+      "x-op": "start"
+    },
+    {
+      "at": "2026-12-18T01:28:05.336974+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution result",
+      "revision": 3118,
+      "changed": [],
+      "x-op": "result"
+    },
+    {
+      "at": "2026-12-18T01:29:21.646556+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution reserve",
+      "revision": 3119,
+      "changed": [],
+      "x-op": "reserve"
+    },
+    {
+      "at": "2026-12-18T01:29:51.073949+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution start",
+      "revision": 3120,
+      "changed": [],
+      "x-op": "start"
+    },
+    {
+      "at": "2026-12-18T01:37:06.264528+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution result",
+      "revision": 3121,
+      "changed": [],
+      "x-op": "result"
+    },
+    {
+      "at": "2026-12-18T01:37:44Z",
+      "by": "kb-outcome-tasks-plan",
+      "kind": "tasks",
+      "reason": "planned 1 tasks for oc-move-known-worked",
+      "revision": 3122,
+      "changed": [
+        "oc-move-known-worked"
+      ]
+    },
+    {
+      "at": "2026-12-18T01:37:49.098806+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution release-run",
+      "revision": 3123,
+      "changed": [],
+      "x-op": "release-run"
     }
   ],
   "x-migrated-standing": {
@@ -443622,7 +444452,7 @@
         ]
       },
       "exec-oc-move-known-worked-1116": {
-        "owner": "t106w",
+        "owner": "t5",
         "jobs": {
           "impl-move-012-8cc996bb": {
             "phase": "ended",
@@ -654419,6 +655249,354 @@
               "path": "/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-move-known-worked-1116/lifecycle/impl-fix-rh-05-2bf2e8de/end.json",
               "sha256": "c1e4ce2697ad00db49529884033d79865ea08b2c1cb402ec5251f235ceffc952"
             }
+          },
+          "plan-7df83e9a": {
+            "phase": "ended",
+            "dispatch": {
+              "agent": "mastra-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-7df83e9a",
+              "kind": "proposal",
+              "outcome_id": "oc-move-known-worked",
+              "parent": "t5",
+              "role": "planner",
+              "run_id": "exec-oc-move-known-worked-1116",
+              "task_id": null,
+              "route": {
+                "effort": "xhigh",
+                "harness": "antigravity",
+                "model": "gemini-4-neon-xhigh",
+                "provider": "google"
+              },
+              "worktree": "/home/user/Projects/holocron",
+              "attempt_notes": [],
+              "purpose": "planning",
+              "manifest": {
+                "path": "/home/user/Projects/holocron/.kb-run-outcome/exec-oc-move-known-worked-1116/dispatch/plan-7df83e9a/manifest.json",
+                "sha256": "dc208575c4db16dce618388a0df6720c977ad1829599f4fa1b5e6f0837e10586"
+              }
+            },
+            "route": {
+              "ok": true,
+              "harness": "antigravity",
+              "provider": "google",
+              "model": "gemini-4-neon-xhigh",
+              "effort": "xhigh",
+              "agent": "mastra-planner",
+              "source": "kb-config",
+              "role_guessed": false,
+              "index": 0,
+              "kind": "antigravity",
+              "agent_args": [
+                "--model",
+                "gemini-4-neon-xhigh",
+                "--effort",
+                "xhigh"
+              ],
+              "system_prompt": {
+                "agent": "mastra-planner"
+              },
+              "knowledge_graph": "/home/user/Projects/brain/.rosetta/docs/mastra/fact-graph.json",
+              "knowledge_graphs": [
+                "/home/user/Projects/brain/.rosetta/docs/mastra/fact-graph.json"
+              ],
+              "family": "google",
+              "role": "planner",
+              "route_source": "project",
+              "base_index": 0,
+              "task_effort": 0,
+              "config_sha256": "ba8131281f8fdebb8148d553be91dca4e719bbafded07b36dfb21dd15e30dc0f"
+            },
+            "exclusive_resources": [],
+            "reserved_at": "2026-12-18T01:13:53.751244Z",
+            "pane": "t1x",
+            "identity": {
+              "agent": "mastra-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-7df83e9a",
+              "kind": "proposal",
+              "outcome_id": "oc-move-known-worked",
+              "parent": "t5",
+              "role": "planner",
+              "run_id": "exec-oc-move-known-worked-1116",
+              "task_id": null,
+              "dispatch_dir": "/home/user/Projects/holocron/.kb-run-outcome/exec-oc-move-known-worked-1116/dispatch/plan-7df83e9a",
+              "hc_context": {
+                "core": {
+                  "id": "47bba7e84d920d7a3e2c792d8a06c939",
+                  "name": "box-node-1fd572a540e41a17"
+                },
+                "session": null,
+                "socket": null
+              },
+              "manifest": "/home/user/Projects/holocron/.kb-run-outcome/exec-oc-move-known-worked-1116/dispatch/plan-7df83e9a/manifest.json",
+              "manifest_sha256": "dc208575c4db16dce618388a0df6720c977ad1829599f4fa1b5e6f0837e10586",
+              "pane": "t1x",
+              "route": {
+                "effort": "xhigh",
+                "harness": "antigravity",
+                "model": "gemini-4-neon-xhigh",
+                "provider": "google"
+              }
+            },
+            "manifest": {
+              "path": "/home/user/Projects/holocron/.kb-run-outcome/exec-oc-move-known-worked-1116/dispatch/plan-7df83e9a/manifest.json",
+              "sha256": "dc208575c4db16dce618388a0df6720c977ad1829599f4fa1b5e6f0837e10586"
+            },
+            "launch_observation": {
+              "address": "t1x",
+              "argv": [
+                "/home/user/.local/bin/agy",
+                "--model",
+                "gemini-4-neon-xhigh",
+                "--settings",
+                "/home/user/Projects/holocron/.kb-run-outcome/agy/plan-7df83e9a/settings.json",
+                "--add-dir",
+                "/home/user/Projects/holocron/.kb-run-outcome/agy/plan-7df83e9a",
+                "-i",
+                "Carry out the frozen outcome dispatch plan-7df83e9a."
+              ],
+              "cols": 200,
+              "created_ms": 1797556443850,
+              "cwd": "/home/user/Projects/holocron",
+              "die_with_parent": false,
+              "exit_code": null,
+              "finished_ms": null,
+              "foreground": {
+                "argv": [
+                  "/home/user/.local/bin/agy",
+                  "--model",
+                  "gemini-4-neon-xhigh",
+                  "--settings",
+                  "/home/user/Projects/holocron/.kb-run-outcome/agy/plan-7df83e9a/settings.json",
+                  "--add-dir",
+                  "/home/user/Projects/holocron/.kb-run-outcome/agy/plan-7df83e9a",
+                  "-i",
+                  "Carry out the frozen outcome dispatch plan-7df83e9a."
+                ],
+                "cwd": "/home/user/Projects/holocron",
+                "name": "agy",
+                "pid": 281082
+              },
+              "identity": "ghostty",
+              "keep": false,
+              "labels": {
+                "kb_outcome_dispatch_id": "plan-7df83e9a",
+                "kb_outcome_run_id": "exec-oc-move-known-worked-1116",
+                "where": "holocron / oc-move-known-worked"
+              },
+              "name": "mastra-plan-tasks",
+              "notify": false,
+              "parent": "t5",
+              "pid": 281082,
+              "reason": null,
+              "reported": true,
+              "rm": false,
+              "rows": 120,
+              "screen": "exact",
+              "signal": null,
+              "state": "live",
+              "status": {
+                "app": "antigravity",
+                "msg": "Frozen Outcome Dispatch Plan Execution",
+                "state": "working"
+              },
+              "status_ms": 1797556445541,
+              "template": null,
+              "title": "",
+              "turn": 0
+            },
+            "effective_route": {
+              "provider": "google",
+              "model": "gemini-4-neon-xhigh",
+              "effort": "xhigh",
+              "native_session_id": "5894fad3-797e-4838-ac2e-db8f4fbc28ed",
+              "instructions_sha256": "5a7c376684dcb6124d925338d78855d9ca1e9325eb976f97cc5a6d943a0073ef",
+              "parts": 11
+            },
+            "checkout_changes": [],
+            "delivery": {
+              "path": "/home/user/Projects/holocron/.kb-run-outcome/exec-oc-move-known-worked-1116/deliveries/plan-7df83e9a/sha256-0ea86277a4666d975879e51c80525c67682c82f1067e43fed77cdc03c688ad6e/delivery.json",
+              "sha256": "dd5484d6bfb2a022bdc1a2429ec4ad8473757430dd72c196de127f15e2a2377d"
+            },
+            "end": {
+              "path": "/home/user/Projects/holocron/.kb-run-outcome/exec-oc-move-known-worked-1116/lifecycle/plan-7df83e9a/end.json",
+              "sha256": "c78aed61e508bd5e48f42dd7507be57fc5f2594ab7c1cc82e378a75ee717e7b5"
+            }
+          },
+          "plan-c7458ee2": {
+            "phase": "ended",
+            "dispatch": {
+              "agent": "mastra-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-c7458ee2",
+              "kind": "proposal",
+              "outcome_id": "oc-move-known-worked",
+              "parent": "t5",
+              "role": "planner",
+              "run_id": "exec-oc-move-known-worked-1116",
+              "task_id": null,
+              "route": {
+                "effort": "xhigh",
+                "harness": "antigravity",
+                "model": "gemini-4-neon-xhigh",
+                "provider": "google"
+              },
+              "worktree": "/home/user/Projects/holocron",
+              "attempt_notes": [],
+              "purpose": "planning",
+              "manifest": {
+                "path": "/home/user/Projects/holocron/.kb-run-outcome/exec-oc-move-known-worked-1116/dispatch/plan-c7458ee2/manifest.json",
+                "sha256": "ff406c7b3b55d0e04309e7eadfccc16e38303d866361ea1fb545ce3dfb6b6cad"
+              }
+            },
+            "route": {
+              "ok": true,
+              "harness": "antigravity",
+              "provider": "google",
+              "model": "gemini-4-neon-xhigh",
+              "effort": "xhigh",
+              "agent": "mastra-planner",
+              "source": "kb-config",
+              "role_guessed": false,
+              "index": 0,
+              "kind": "antigravity",
+              "agent_args": [
+                "--model",
+                "gemini-4-neon-xhigh",
+                "--effort",
+                "xhigh"
+              ],
+              "system_prompt": {
+                "agent": "mastra-planner"
+              },
+              "knowledge_graph": "/home/user/Projects/brain/.rosetta/docs/mastra/fact-graph.json",
+              "knowledge_graphs": [
+                "/home/user/Projects/brain/.rosetta/docs/mastra/fact-graph.json"
+              ],
+              "family": "google",
+              "role": "planner",
+              "route_source": "project",
+              "base_index": 0,
+              "task_effort": 0,
+              "config_sha256": "ba8131281f8fdebb8148d553be91dca4e719bbafded07b36dfb21dd15e30dc0f"
+            },
+            "exclusive_resources": [],
+            "reserved_at": "2026-12-18T01:29:21.646485Z",
+            "pane": "t21",
+            "identity": {
+              "agent": "mastra-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-c7458ee2",
+              "kind": "proposal",
+              "outcome_id": "oc-move-known-worked",
+              "parent": "t5",
+              "role": "planner",
+              "run_id": "exec-oc-move-known-worked-1116",
+              "task_id": null,
+              "dispatch_dir": "/home/user/Projects/holocron/.kb-run-outcome/exec-oc-move-known-worked-1116/dispatch/plan-c7458ee2",
+              "hc_context": {
+                "core": {
+                  "id": "47bba7e84d920d7a3e2c792d8a06c939",
+                  "name": "box-node-1fd572a540e41a17"
+                },
+                "session": null,
+                "socket": null
+              },
+              "manifest": "/home/user/Projects/holocron/.kb-run-outcome/exec-oc-move-known-worked-1116/dispatch/plan-c7458ee2/manifest.json",
+              "manifest_sha256": "ff406c7b3b55d0e04309e7eadfccc16e38303d866361ea1fb545ce3dfb6b6cad",
+              "pane": "t21",
+              "route": {
+                "effort": "xhigh",
+                "harness": "antigravity",
+                "model": "gemini-4-neon-xhigh",
+                "provider": "google"
+              }
+            },
+            "manifest": {
+              "path": "/home/user/Projects/holocron/.kb-run-outcome/exec-oc-move-known-worked-1116/dispatch/plan-c7458ee2/manifest.json",
+              "sha256": "ff406c7b3b55d0e04309e7eadfccc16e38303d866361ea1fb545ce3dfb6b6cad"
+            },
+            "launch_observation": {
+              "address": "t21",
+              "argv": [
+                "/home/user/.local/bin/agy",
+                "--model",
+                "gemini-4-neon-xhigh",
+                "--settings",
+                "/home/user/Projects/holocron/.kb-run-outcome/agy/plan-c7458ee2/settings.json",
+                "--add-dir",
+                "/home/user/Projects/holocron/.kb-run-outcome/agy/plan-c7458ee2",
+                "-i",
+                "Carry out the frozen outcome dispatch plan-c7458ee2."
+              ],
+              "cols": 200,
+              "created_ms": 1797557377342,
+              "cwd": "/home/user/Projects/holocron",
+              "die_with_parent": false,
+              "exit_code": null,
+              "finished_ms": null,
+              "foreground": {
+                "argv": [
+                  "/home/user/.local/bin/agy",
+                  "--model",
+                  "gemini-4-neon-xhigh",
+                  "--settings",
+                  "/home/user/Projects/holocron/.kb-run-outcome/agy/plan-c7458ee2/settings.json",
+                  "--add-dir",
+                  "/home/user/Projects/holocron/.kb-run-outcome/agy/plan-c7458ee2",
+                  "-i",
+                  "Carry out the frozen outcome dispatch plan-c7458ee2."
+                ],
+                "cwd": "/home/user/Projects/holocron",
+                "name": "agy",
+                "pid": 294328
+              },
+              "identity": "ghostty",
+              "keep": false,
+              "labels": {
+                "kb_outcome_dispatch_id": "plan-c7458ee2",
+                "kb_outcome_run_id": "exec-oc-move-known-worked-1116",
+                "where": "holocron / oc-move-known-worked"
+              },
+              "name": "mastra-plan-tasks",
+              "notify": false,
+              "parent": "t5",
+              "pid": 294328,
+              "reason": null,
+              "reported": true,
+              "rm": false,
+              "rows": 120,
+              "screen": "exact",
+              "signal": null,
+              "state": "live",
+              "status": {
+                "app": "antigravity",
+                "msg": "Frozen Outcome Dispatch Plan C7458ee2",
+                "state": "working"
+              },
+              "status_ms": 1797557379693,
+              "template": null,
+              "title": "",
+              "turn": 0
+            },
+            "effective_route": {
+              "provider": "google",
+              "model": "gemini-4-neon-xhigh",
+              "effort": "xhigh",
+              "native_session_id": "a96c7007-f84d-42c1-9f12-0d0d10d22c7e",
+              "instructions_sha256": "a7e1aa553e1f27bb9e23668ee2f67bca5c5a1663ae2b3c3e3dcd98f805ed210b",
+              "parts": 10
+            },
+            "checkout_changes": [],
+            "delivery": {
+              "path": "/home/user/Projects/holocron/.kb-run-outcome/exec-oc-move-known-worked-1116/deliveries/plan-c7458ee2/sha256-2086eb9d68ec3c2de826dfe10d48e6dec42082282f4abc56bd2fa50c94d12969/delivery.json",
+              "sha256": "3a60e9fbab257ee875e4df8c536031cbd7e53b98d0dc26afc665149563346f75"
+            },
+            "end": {
+              "path": "/home/user/Projects/holocron/.kb-run-outcome/exec-oc-move-known-worked-1116/lifecycle/plan-c7458ee2/end.json",
+              "sha256": "4ea9c54585330128adb74103f66c6d52ec09b6e6985063f2e54df2cdc1296327"
+            }
           }
         },
         "availability": null,
@@ -654466,6 +655644,11 @@
             "at": "2026-11-27T17:24:34.664942Z",
             "from": "t1057",
             "to": "t106w"
+          },
+          {
+            "at": "2026-12-18T01:13:12.622454Z",
+            "from": "t106w",
+            "to": "t5"
           }
         ]
       },
@@ -670388,9 +671571,7 @@
         "planning": true
       }
     },
-    "live_runs": [
-      "exec-oc-move-known-worked-1116"
-    ]
+    "live_runs": []
   },
   "x-owner-channel": {
     "standing": [

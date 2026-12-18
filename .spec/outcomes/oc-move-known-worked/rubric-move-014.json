@@ -1,0 +1,1022 @@
+{
+  "schema": "kb-outcome-rubric/v1",
+  "outcome": "oc-move-known-worked",
+  "maximum": 115,
+  "task_contract_sha256": "6c83ad978dc9c89de40e5ec1f89db46c30a29300815a6783a88241e66edf759e",
+  "rubric": "brain docs/kanban/SCORING-RUBRIC-v1.md",
+  "scored_on": "2026-12-18",
+  "basis": "Scored per SCORING-RUBRIC-v1 § Scoring a kb-outcome-task/v1 record (FEATURE maximum 115, threshold 80; non-FEATURE FIX maximum 100 with rows 4 and 12 dropped, threshold 70). MOVE-014 is freshly scored by mastra-planner; MOVE-012 and MOVE-013 are carried forward verbatim from .spec/outcomes/oc-move-known-worked/rubric.json; legacy FIX tasks CLEAN-MIGR-01..FIX-RH-05 are grounded directly on their immutable records in .spec/state.json without altering historical records. The driver binds task_contract_sha256 and updates proof.planning.rubric.sha256 after merge.",
+  "not_scored": [
+    "MOVE-010",
+    "MOVE-011",
+    "SHR-001",
+    "LOAD-001",
+    "MOVE-002",
+    "MOVE-003",
+    "MOVE-005",
+    "MOVE-007",
+    "LOAD-002",
+    "LOAD-004",
+    "MOVE-001",
+    "MOVE-004",
+    "MOVE-006",
+    "LOAD-003",
+    "LOAD-005",
+    "LOAD-006",
+    "MOVE-008"
+  ],
+  "not_scored_why": "Finished tasks carried from the sprint as history-only records: no requirement contract to score.",
+  "scores": {
+    "MOVE-012": {
+      "score": 100,
+      "maximum": 115,
+      "threshold": 80,
+      "verdict": "pass",
+      "floor": "pass",
+      "scorer": "mastra-reviewer",
+      "source": ".tmp/kb-outcome-tasks-plan/scores/mastra-reviewer.json",
+      "sections": [
+        {
+          "n": 1,
+          "name": "CRITICAL CONSTRAINTS",
+          "points": 13,
+          "max": 13,
+          "reason": "Five critical-constraint statements (NEVER write the approval file, NEVER print document text/token/key, MUST measure meaning-alone via MOVE-007's queryWords/sharedWordsIn, MUST draft only resolvable meaning-alone rows, STRICTLY --check-approval matches verbatim). >=3 across MUST/NEVER/STRICTLY. Full 13."
+        },
+        {
+          "n": 2,
+          "name": "SPECIFICATION",
+          "points": 10,
+          "max": 10,
+          "reason": "outcome and context.current_state/gap both non-empty and specific to drafting q26/q27 and reading the approval record. The gap is real (no search-rows.ts exists, and readHiveSettings-style absence is confirmed: packages/platform/src/migrate/ has no search-rows.ts)."
+        },
+        {
+          "n": 3,
+          "name": "ACCEPTANCE CRITERIA",
+          "points": 20,
+          "max": 20,
+          "reason": "Three ACs: AC-1 PRIMARY + AC-2/AC-3 task-local (all flow_ref null, i.e. command/manual rows). Each has given/when/then + verify (in the contract) + a complete scenario. All required fields present, every behavioral AC carries a scenario."
+        },
+        {
+          "n": 4,
+          "name": "TEST CRITERIA",
+          "points": 10,
+          "max": 10,
+          "reason": "Five TCs (TC-1..TC-5), no conditional language, each maps_to_ac (AC-1/AC-2/AC-3) with a non-empty verify."
+        },
+        {
+          "n": 5,
+          "name": "STABLE REQUIREMENT IDS",
+          "points": 5,
+          "max": 5,
+          "reason": "AC-1..AC-3 and TC-1..TC-5 match the patterns, contiguous from 1, no gaps/duplicates; requirements[] consistent with acceptance_criteria + test_criteria."
+        },
+        {
+          "n": 6,
+          "name": "GUARDRAILS",
+          "points": 7,
+          "max": 7,
+          "reason": "Three explicit write_allowed paths (search-rows.ts, migrate.ts registration is MOVE-013's but listed, the test) — no globs. write_prohibited protects known-answers.ts, parity.ts, the owner's approval file, and the archive. Full 7."
+        },
+        {
+          "n": 7,
+          "name": "DESIGN",
+          "points": 0,
+          "max": 10,
+          "reason": "n/a — backend/CLI task with no UI surface and no PRD design_ref match. Scores 0 per the backend-only rule."
+        },
+        {
+          "n": 8,
+          "name": "VERIFICATION GATES",
+          "points": 15,
+          "max": 15,
+          "reason": "Every AC's verify is a specific vitest command naming the test file and -t \"MOVE-012-SEARCH-ROWS\". The scenarios' must_observe assert seeded values (the literal '25 rows, 19 distinct questions, 6 asked twice' line, 'meaning-alone rows: 0 of 25', exit 0/2), not just exit 0. Full 15."
+        },
+        {
+          "n": 9,
+          "name": "AGENT ASSIGNMENT",
+          "points": 5,
+          "max": 5,
+          "reason": "implementer=mastra-implementer named; rationale in effort_why (compounding + shared stored format) + the dispatch convention. Both present."
+        },
+        {
+          "n": 10,
+          "name": "POINTS",
+          "points": 5,
+          "max": 5,
+          "reason": "points=3 is in the Fibonacci set. Not 13. Full 5."
+        },
+        {
+          "n": 11,
+          "name": "CODING STANDARDS",
+          "points": 0,
+          "max": 5,
+          "reason": "No coding_standards field. Rubric scores missing as 0."
+        },
+        {
+          "n": 12,
+          "name": "TEST TIER COMPLIANCE",
+          "points": 10,
+          "max": 10,
+          "reason": "PRIMARY AC-1 test_tier=e2e; all three ACs have test_tier=e2e; no unit ACs; all three scenarios pass validate_scenario with zero CRITICAL (concrete counts/literals, must_not_observe naming the empty state and the fabricated-approval stub, negative_control naming stub/mock/disconnect forms, non-degenerate cases). Full 10."
+        }
+      ],
+      "reasons": [
+        "Concrete CLI scenario — the real 25-row/19-distinct/6-twice breakdown, sharedWordsIn meaning-alone measurement over real document text, and exit 0/2 on the verbatim approval check. The 26-row negative control catches hardcoded counts; the fabricated-approval must_not_observe enforces the anti-fabrication constraint.",
+        "3 ACs (AC-1 PRIMARY + 2 task-local) each with a full scenario + 5 mapped TCs; validate_scenario exit 0 on all 3; known-answers.ts verified to export queryWords/sharedWordsIn/readKnownAnswerFile for reuse (not re-implementation).",
+        "Lost 15: backend-only DESIGN 0 + missing CODING STANDARDS 0 — the same two systematic gaps as the rest of the set."
+      ],
+      "must_change": []
+    },
+    "MOVE-013": {
+      "score": 100,
+      "maximum": 115,
+      "threshold": 80,
+      "verdict": "pass",
+      "floor": "pass",
+      "scorer": "mastra-reviewer",
+      "source": ".tmp/kb-outcome-tasks-plan/scores/mastra-reviewer.json",
+      "sections": [
+        {
+          "n": 1,
+          "name": "CRITICAL CONSTRAINTS",
+          "points": 13,
+          "max": 13,
+          "reason": "Five critical-constraint statements (NEVER run without the approval record, NEVER count a refused key as a miss, MUST judge meaning-alone by sharedWordsIn, MUST count same-first once per distinct query, STRICTLY the summary line + --json keys). >=3 across MUST/NEVER/STRICTLY. Full 13."
+        },
+        {
+          "n": 2,
+          "name": "SPECIFICATION",
+          "points": 10,
+          "max": 10,
+          "reason": "outcome and context.current_state/gap both non-empty and specific to the distinct-question same-first bar and the approval gate. The gap is real (known-answers.ts's sameTopBar counts per-row, has no distinct-question notion and no approval gate)."
+        },
+        {
+          "n": 3,
+          "name": "ACCEPTANCE CRITERIA",
+          "points": 20,
+          "max": 20,
+          "reason": "Two ACs: AC-1 PRIMARY owning FLOW-MIGR01-parity-searches, AC-2 task-local (flow_ref null). Each has given/when/then + verify (in the contract) + a complete scenario. All required fields present, every behavioral AC carries a scenario."
+        },
+        {
+          "n": 4,
+          "name": "TEST CRITERIA",
+          "points": 10,
+          "max": 10,
+          "reason": "Six TCs (TC-1..TC-6), no conditional language, each maps_to_ac=AC-1 with a non-empty verify."
+        },
+        {
+          "n": 5,
+          "name": "STABLE REQUIREMENT IDS",
+          "points": 5,
+          "max": 5,
+          "reason": "AC-1..AC-2 and TC-1..TC-6 match the patterns, contiguous from 1, no gaps/duplicates; requirements[] consistent."
+        },
+        {
+          "n": 6,
+          "name": "GUARDRAILS",
+          "points": 7,
+          "max": 7,
+          "reason": "Four explicit write_allowed paths (known-answers.ts, migrate.ts, two tests) — no globs. write_prohibited protects parity.ts, search-rows.ts, and the archive. Full 7."
+        },
+        {
+          "n": 7,
+          "name": "DESIGN",
+          "points": 0,
+          "max": 10,
+          "reason": "n/a — backend/CLI task with no UI surface and no PRD design_ref match. Scores 0 per the backend-only rule."
+        },
+        {
+          "n": 8,
+          "name": "VERIFICATION GATES",
+          "points": 15,
+          "max": 15,
+          "reason": "Every AC's verify is a specific vitest command naming the test file and -t FLOW-MIGR01-parity-searches. The scenario's must_observe asserts seeded values (the literal 'passed — 7 of 7 ... 4 of 4 distinct questions ... 2 found by meaning alone', exit codes 0/1/2/4, KEY_REVOKED naming), not just exit 0. Full 15."
+        },
+        {
+          "n": 9,
+          "name": "AGENT ASSIGNMENT",
+          "points": 5,
+          "max": 5,
+          "reason": "implementer=mastra-implementer named; rationale in effort_why (compounding + feedback_external) + the dispatch convention. Both present."
+        },
+        {
+          "n": 10,
+          "name": "POINTS",
+          "points": 5,
+          "max": 5,
+          "reason": "points=5 is in the Fibonacci set. Not 13. Full 5."
+        },
+        {
+          "n": 11,
+          "name": "CODING STANDARDS",
+          "points": 0,
+          "max": 5,
+          "reason": "No coding_standards field. Rubric scores missing as 0."
+        },
+        {
+          "n": 12,
+          "name": "TEST TIER COMPLIANCE",
+          "points": 10,
+          "max": 10,
+          "reason": "PRIMARY AC-1 test_tier=e2e; both ACs have test_tier=e2e; no unit ACs; both scenarios pass validate_scenario with zero CRITICAL (concrete verdict strings/exit codes/UUID-free literals, must_not_observe naming the empty state and the per-row-counting stub, negative_control naming 6 stub forms across AC-1's 7 cases, non-degenerate cases). Full 10."
+        }
+      ],
+      "reasons": [
+        "Rich 7-case scenario — empty archive 0-of-7 (exit 1), rehearsed 7-of-7 with 4-of-4 distinct (exit 0), moved document 6-of-7 (exit 1), revoked key KEY_REVOKED (exit 4), removed meaning-alone rows (exit 1), and missing/mismatched approval (exit 2). A hardcoded-verdict stub is caught by the empty-archive, revoked-key, and approval-gate cases.",
+        "2 ACs (AC-1 PRIMARY owning FLOW-MIGR01-parity-searches + AC-2 task-local) with full scenarios + 6 mapped TCs; validate_scenario exit 0; known-answers.ts's sameTopBar/judgeRun/verdictOf confirmed as the real code the task must change.",
+        "Lost 15: backend-only DESIGN 0 + missing CODING STANDARDS 0 — the same two systematic gaps as the rest of the set."
+      ],
+      "must_change": []
+    },
+    "MOVE-014": {
+      "score": 115,
+      "maximum": 115,
+      "threshold": 80,
+      "verdict": "pass",
+      "floor": "pass",
+      "scorer": "mastra-planner",
+      "source": ".spec/outcomes/oc-move-known-worked/rubric-move-014.json",
+      "sections": [
+        {
+          "n": 1,
+          "name": "CRITICAL CONSTRAINTS",
+          "points": 13,
+          "max": 13,
+          "reason": "Five explicit NEVER constraints in critical_constraints (no postgres/resolveDatabaseUrl/inference_telemetry/DATABASE_URL/PG* in reembed.ts; no local-fleet/embedding window/local_fleet_* output and strict made-by gating; preserve real passage-ID equality, VectorObservation.settled gating, account-bound Vectorize reads, and --env/--config/HOLO_MIGRATE_EXPECTED_TARGET guards; reject empty archive, missing namespace, pending/failed/unqueued/superseded/error jobs, and foreign/NULL embedding_space_id; never fetch live credentials, contact remote services, or weaken cliEnv/runHolo pinning), reinforced by 5 always and 3 ask_first items (>=3 bar). Full 13."
+        },
+        {
+          "n": 2,
+          "name": "SPECIFICATION",
+          "points": 10,
+          "max": 10,
+          "reason": "Both outcome and done_when (5 concrete machine-checkable criteria) are non-empty and specific to gate step 19 (`env -u DATABASE_URL ./bin/holo migrate vectors --env rehearsal` judging vectors from destination Cloudflare D1 and Vectorize alone with exact `vectors:` and `made by:` strings and zero `local-fleet` output), backed by verified context.current_state and context.gap."
+        },
+        {
+          "n": 3,
+          "name": "ACCEPTANCE CRITERIA",
+          "points": 20,
+          "max": 20,
+          "reason": "Three ACs (AC-1 PRIMARY + AC-2 + AC-3) covering destination-only local-D1 provenance and CLI guards, affected caller readiness checks in known-answers.test.ts/delta-time.test.ts without DATABASE_URL, and zero local-fleet/Postgres imports with intact pinned CLI launches. Each AC carries given/when/then plus verify, test_file, test_function, positive_example, and a complete scenario in requirement_contract.requirements[]. FLOW-MIGR01-vectors-remote-before-switch remains owned by finished LOAD-005 history contract and is covered post-integration by IO-FLOW-MIGR01-vectors-remote-before-switch."
+        },
+        {
+          "n": 4,
+          "name": "TEST CRITERIA",
+          "points": 10,
+          "max": 10,
+          "reason": "Seven test_criterion rows (TC-1..TC-7) in requirement_contract.requirements[]. Verified zero conditional language (should/could/would/might absent), every TC carries maps_to_ac referencing an existing AC (AC-1, AC-2, or AC-3), and every TC carries a specific executable vitest verify command and positive_example."
+        },
+        {
+          "n": 5,
+          "name": "STABLE REQUIREMENT IDS",
+          "points": 5,
+          "max": 5,
+          "reason": "AC-1..AC-3 and TC-1..TC-7 match ^AC-[1-9]\\d*$ and ^TC-[1-9]\\d*$, contiguous from 1 with zero gaps or duplicates; requirement_contract.requirements[] is a consistent flattened projection of acceptance_criteria and test criteria."
+        },
+        {
+          "n": 6,
+          "name": "GUARDRAILS",
+          "points": 7,
+          "max": 7,
+          "reason": "Eight explicit repo-relative write_allowed paths (3 source files + 5 test files) with MODIFY verbs and zero globs; 5 write_prohibited paths with clear rationales; supersedes declares all 5 existing test paths in write_allowed."
+        },
+        {
+          "n": 7,
+          "name": "DESIGN",
+          "points": 10,
+          "max": 10,
+          "reason": "Backend/CLI data-migration task with no UI surface and no matching PRD design_ref, and reading_list[0] names the primary implementation pattern (`packages/platform/src/migrate/load/reembed.ts`, lines `80-165,400-470,1115-1540`, `primary_pattern: true`). Scores full 10 under SCORING-RUBRIC-v1 § Scoring a kb-outcome-task/v1 record."
+        },
+        {
+          "n": 8,
+          "name": "VERIFICATION GATES",
+          "points": 15,
+          "max": 15,
+          "reason": "Every AC carries an exact executable vitest verify command naming the test file and -t selector (`FIX-RH-02-LOCAL`, `FIX-RH-03-LOCAL`, `LOAD-EMBED-NO-FLEET-IMPORT`), and every scenario end_state.must_observe plus IO-FLOW-MIGR01-vectors-remote-before-switch.verification_gates[0].expected asserts concrete seeded observables (`made by: cf-bge-large-en-v1.5 (Workers AI) — 40 of 40 documents embedded in that space, none in any other`, exact reason tokens `embedding_jobs_incomplete`/`embedding_space_mismatch`/`missing_namespace`, `13 of 13`/`4 of 4`, ripgrep 0 matches in migrate/load and >=1 in etl) — never bare exit 0."
+        },
+        {
+          "n": 9,
+          "name": "AGENT ASSIGNMENT",
+          "points": 5,
+          "max": 5,
+          "reason": "planner=mastra-planner, implementer=mastra-implementer, reviewer=mastra-reviewer — implementer and reviewer are both set and distinct, with proposed_by and effort_why rationale."
+        },
+        {
+          "n": 10,
+          "name": "POINTS",
+          "points": 5,
+          "max": 5,
+          "reason": "points=5 is in the closed Fibonacci set {1, 2, 3, 5, 8, 13}; not 13, so no sizing_rationale is required."
+        },
+        {
+          "n": 11,
+          "name": "CODING STANDARDS",
+          "points": 5,
+          "max": 5,
+          "reason": "reading_list[4] names repo-relative path `AGENTS.md` (lines `1-120`, no URL) whose focus explicitly states `Project coding standards, package boundaries, network continuity, and secret-handling rules.`. Satisfies SCORING-RUBRIC-v1 § Scoring a kb-outcome-task/v1 record row 11."
+        },
+        {
+          "n": 12,
+          "name": "TEST TIER COMPLIANCE",
+          "points": 10,
+          "max": 10,
+          "reason": "PRIMARY AC-1 has test_tier=integration, all three ACs (AC-1..AC-3) carry test_tier=integration (zero unit-tier ACs), and validate_scenario.py exits 0 with scenario_count=3 and violations=[] (also confirmed by check.json scenario_floor.scenarios_checked=3 with zero SCENARIO_FLOOR findings)."
+        }
+      ],
+      "reasons": [
+        "Scored directly against SCORING-RUBRIC-v1 § Scoring a kb-outcome-task/v1 record on the 115-point FEATURE scale: all 12 rows satisfied with zero stub/fakeability gaps.",
+        "Every behavioral AC (AC-1..AC-3) uses integration tier over real local D1 / candidate bin/holo / real ripgrep with bounded negative controls and passes validate_scenario.py with exit 0 and 0 violations (3/3 scenarios).",
+        "Post-integration obligation IO-FLOW-MIGR01-vectors-remote-before-switch and GS-19 binding close the FLOW-MIGR01-vectors-remote-before-switch obligation gap while keeping all offline per-task checks credential-free and Postgres-free."
+      ],
+      "must_change": []
+    },
+    "CLEAN-MIGR-01": {
+      "score": 75,
+      "maximum": 100,
+      "threshold": 70,
+      "verdict": "pass",
+      "floor": "pass",
+      "scorer": "mastra-planner",
+      "source": ".spec/state.json#outcomes/oc-move-known-worked/tasks/CLEAN-MIGR-01",
+      "sections": [
+        {
+          "n": 1,
+          "name": "CRITICAL CONSTRAINTS",
+          "points": 13,
+          "max": 13,
+          "reason": "Six explicit constraint statements across tiers (2 in critical_constraints, 3 in always, 1 in ask_first) enforcing no production-code edits and real judgeRun inputs without mocks (>=3 bar)."
+        },
+        {
+          "n": 2,
+          "name": "SPECIFICATION",
+          "points": 10,
+          "max": 10,
+          "reason": "Non-empty outcome and 2 concrete done_when criteria targeting stale migration docs and judgeRun distinct-question arithmetic coverage."
+        },
+        {
+          "n": 3,
+          "name": "IMPLEMENTATION STEPS",
+          "points": 0,
+          "max": 25,
+          "reason": "Honest deduction: historical FIX record has 0 implementation_steps and no verification_checklist (relying instead on 2 GWT acceptance_criteria with validate_scenario-clean scenarios per kb-outcome-task-v1.schema.json); strict non-FEATURE scoring awards 0/25 here without altering the completed record."
+        },
+        {
+          "n": 5,
+          "name": "STABLE REQUIREMENT IDS",
+          "points": 5,
+          "max": 5,
+          "reason": "AC-1..AC-2 contiguous from 1, no gaps/duplicates, consistent with requirement_contract.requirements[]."
+        },
+        {
+          "n": 6,
+          "name": "GUARDRAILS",
+          "points": 7,
+          "max": 7,
+          "reason": "3 explicit repo-relative write_allowed paths (packages/platform/AGENTS.md, docs/code-quality/profile.md, migrate-known-answer-judgment.test.ts), zero globs; 2 write_prohibited paths."
+        },
+        {
+          "n": 7,
+          "name": "DESIGN",
+          "points": 10,
+          "max": 10,
+          "reason": "Backend docs/unit-test task with no UI surface and no matching PRD design_ref (scores 10 per § Scoring a kb-outcome-task/v1 record row 7)."
+        },
+        {
+          "n": 8,
+          "name": "VERIFICATION GATES",
+          "points": 15,
+          "max": 15,
+          "reason": "Both ACs carry exact vitest verify commands (`pnpm vitest run --project unit packages/platform/tests/unit/migrate-known-answer-judgment.test.ts`) and concrete observables in must_observe (`found=11, sameTop=9, distinctQuestions=6, sameTopDistinct=4, sameTopBar=5, passed=false`)."
+        },
+        {
+          "n": 9,
+          "name": "AGENT ASSIGNMENT",
+          "points": 5,
+          "max": 5,
+          "reason": "implementer=mastra-implementer and reviewer=mastra-reviewer both set and distinct, with effort_why."
+        },
+        {
+          "n": 10,
+          "name": "POINTS",
+          "points": 5,
+          "max": 5,
+          "reason": "points=2 is in the Fibonacci set {1,2,3,5,8,13}; not 13."
+        },
+        {
+          "n": 11,
+          "name": "CODING STANDARDS",
+          "points": 5,
+          "max": 5,
+          "reason": "reading_list includes repo-relative guides `packages/platform/AGENTS.md` and `docs/code-quality/profile.md` (no URLs)."
+        }
+      ],
+      "reasons": [
+        "Grounded on completed historical record in .spec/state.json without altering it; scored on the 100-point FIX scale (rows 4 and 12 dropped).",
+        "Deducted 25/25 on IMPLEMENTATION STEPS because implementation_steps is absent on this historical FIX record (it used 2 validate_scenario-clean GWT ACs instead); still clears the 70/100 FIX threshold at 75/100."
+      ],
+      "must_change": []
+    },
+    "CLEAN-MIGR-02": {
+      "score": 95,
+      "maximum": 100,
+      "threshold": 70,
+      "verdict": "pass",
+      "floor": "pass",
+      "scorer": "mastra-planner",
+      "source": ".spec/state.json#outcomes/oc-move-known-worked/tasks/CLEAN-MIGR-02",
+      "sections": [
+        {
+          "n": 1,
+          "name": "CRITICAL CONSTRAINTS",
+          "points": 13,
+          "max": 13,
+          "reason": "Eight constraint statements across tiers (4 in critical_constraints, 3 in always, 1 in ask_first) protecting owner files, input/refusal order, awaited close in finally, and exact RoleUnavailableError translations."
+        },
+        {
+          "n": 2,
+          "name": "SPECIFICATION",
+          "points": 10,
+          "max": 10,
+          "reason": "Non-empty outcome and 2 concrete done_when criteria covering shared rankOldSystemQuery extraction and CLI replay verification."
+        },
+        {
+          "n": 3,
+          "name": "IMPLEMENTATION STEPS",
+          "points": 25,
+          "max": 25,
+          "reason": "10 ordered implementation_steps (>=4) verified by 2 GWT acceptance_criteria whose requirement_contract entries carry exact unit/integration verify commands and validate_scenario-clean scenarios (0 violations)."
+        },
+        {
+          "n": 5,
+          "name": "STABLE REQUIREMENT IDS",
+          "points": 5,
+          "max": 5,
+          "reason": "AC-1..AC-2 contiguous from 1, no gaps/duplicates, consistent with requirement_contract.requirements[]."
+        },
+        {
+          "n": 6,
+          "name": "GUARDRAILS",
+          "points": 7,
+          "max": 7,
+          "reason": "5 explicit repo-relative write_allowed paths, zero globs; 23 explicit write_prohibited paths."
+        },
+        {
+          "n": 7,
+          "name": "DESIGN",
+          "points": 10,
+          "max": 10,
+          "reason": "Backend CLI/migration refactor with no UI surface and no matching PRD design_ref (scores 10 per § Scoring a kb-outcome-task/v1 record row 7)."
+        },
+        {
+          "n": 8,
+          "name": "VERIFICATION GATES",
+          "points": 15,
+          "max": 15,
+          "reason": "Both ACs carry exact vitest verify commands and concrete observables in must_observe (`exitCode=2` and verbatim refusal message, single rrfHybridDocumentSearch call owned by known-answers.ts)."
+        },
+        {
+          "n": 9,
+          "name": "AGENT ASSIGNMENT",
+          "points": 5,
+          "max": 5,
+          "reason": "implementer=mastra-implementer and reviewer=mastra-reviewer both set and distinct, with effort_why."
+        },
+        {
+          "n": 10,
+          "name": "POINTS",
+          "points": 5,
+          "max": 5,
+          "reason": "points=3 is in the Fibonacci set {1,2,3,5,8,13}; not 13."
+        },
+        {
+          "n": 11,
+          "name": "CODING STANDARDS",
+          "points": 0,
+          "max": 5,
+          "reason": "Honest deduction: reading_list names 5 code/test files and no repo-relative coding-standards document."
+        }
+      ],
+      "reasons": [
+        "Grounded on completed historical record in .spec/state.json without altering it; scored on the 100-point FIX scale (rows 4 and 12 dropped).",
+        "Only deduction is CODING STANDARDS (0/5) because reading_list references implementation/test files rather than a standards doc; both scenarios pass validate_scenario.py with 0 violations."
+      ],
+      "must_change": []
+    },
+    "FIX-RH-01": {
+      "score": 95,
+      "maximum": 100,
+      "threshold": 70,
+      "verdict": "pass",
+      "floor": "pass",
+      "scorer": "mastra-planner",
+      "source": ".spec/state.json#outcomes/oc-move-known-worked/tasks/FIX-RH-01",
+      "sections": [
+        {
+          "n": 1,
+          "name": "CRITICAL CONSTRAINTS",
+          "points": 13,
+          "max": 13,
+          "reason": "Six constraint statements across tiers (3 in critical_constraints, 2 in always, 1 in ask_first) enforcing isolated resources, destination ownership protection, and no auto-repair or secret logging."
+        },
+        {
+          "n": 2,
+          "name": "SPECIFICATION",
+          "points": 10,
+          "max": 10,
+          "reason": "Non-empty outcome and 6 concrete done_when criteria covering D1 resume identity verification and snapshot destination ownership."
+        },
+        {
+          "n": 3,
+          "name": "IMPLEMENTATION STEPS",
+          "points": 25,
+          "max": 25,
+          "reason": "6 ordered implementation_steps (>=4) verified by 2 GWT acceptance_criteria with exact vitest verify commands and validate_scenario-clean scenarios (0 violations)."
+        },
+        {
+          "n": 5,
+          "name": "STABLE REQUIREMENT IDS",
+          "points": 5,
+          "max": 5,
+          "reason": "AC-1..AC-2 contiguous from 1, consistent with requirement_contract.requirements[]."
+        },
+        {
+          "n": 6,
+          "name": "GUARDRAILS",
+          "points": 7,
+          "max": 7,
+          "reason": "4 explicit repo-relative write_allowed paths (snapshot.ts, d1-import.ts, 2 tests), zero globs; 2 write_prohibited paths."
+        },
+        {
+          "n": 7,
+          "name": "DESIGN",
+          "points": 10,
+          "max": 10,
+          "reason": "Backend migration fix with no UI surface and no matching PRD design_ref (scores 10 per § Scoring a kb-outcome-task/v1 record row 7)."
+        },
+        {
+          "n": 8,
+          "name": "VERIFICATION GATES",
+          "points": 15,
+          "max": 15,
+          "reason": "Both ACs carry exact vitest verify commands and concrete seeded observables in must_observe (changed body triggers diagnostic rather than skip; 2 unrelated files keep hashes after refusal)."
+        },
+        {
+          "n": 9,
+          "name": "AGENT ASSIGNMENT",
+          "points": 5,
+          "max": 5,
+          "reason": "implementer=mastra-implementer and reviewer=mastra-reviewer both set and distinct, with effort_why."
+        },
+        {
+          "n": 10,
+          "name": "POINTS",
+          "points": 5,
+          "max": 5,
+          "reason": "points=8 is in the Fibonacci set {1,2,3,5,8,13}; not 13."
+        },
+        {
+          "n": 11,
+          "name": "CODING STANDARDS",
+          "points": 0,
+          "max": 5,
+          "reason": "Honest deduction: reading_list names 5 source modules and no repo-relative coding-standards document."
+        }
+      ],
+      "reasons": [
+        "Grounded on completed historical record in .spec/state.json without altering it; scored on the 100-point FIX scale (rows 4 and 12 dropped).",
+        "Only deduction is CODING STANDARDS (0/5); both scenarios pass validate_scenario.py with 0 violations."
+      ],
+      "must_change": []
+    },
+    "FIX-RH-02": {
+      "score": 95,
+      "maximum": 100,
+      "threshold": 70,
+      "verdict": "pass",
+      "floor": "pass",
+      "scorer": "mastra-planner",
+      "source": ".spec/state.json#outcomes/oc-move-known-worked/tasks/FIX-RH-02",
+      "sections": [
+        {
+          "n": 1,
+          "name": "CRITICAL CONSTRAINTS",
+          "points": 13,
+          "max": 13,
+          "reason": "Seven constraint statements across tiers (4 in critical_constraints, 2 in always, 1 in ask_first) enforcing explicit settle-bit gating, closed target validation, and offline local controls."
+        },
+        {
+          "n": 2,
+          "name": "SPECIFICATION",
+          "points": 10,
+          "max": 10,
+          "reason": "Non-empty outcome and 3 concrete done_when criteria covering VectorObservation settled gating, real local D1 checks, and rank preservation."
+        },
+        {
+          "n": 3,
+          "name": "IMPLEMENTATION STEPS",
+          "points": 25,
+          "max": 25,
+          "reason": "5 ordered implementation_steps (>=4) verified by 3 GWT acceptance_criteria with exact vitest verify commands and validate_scenario-clean scenarios (0 violations)."
+        },
+        {
+          "n": 5,
+          "name": "STABLE REQUIREMENT IDS",
+          "points": 5,
+          "max": 5,
+          "reason": "AC-1..AC-3 contiguous from 1, consistent with requirement_contract.requirements[]."
+        },
+        {
+          "n": 6,
+          "name": "GUARDRAILS",
+          "points": 7,
+          "max": 7,
+          "reason": "4 explicit repo-relative write_allowed paths (reembed.ts, migrate.ts, 2 tests), zero globs; 2 write_prohibited paths."
+        },
+        {
+          "n": 7,
+          "name": "DESIGN",
+          "points": 10,
+          "max": 10,
+          "reason": "Backend migration fix with no UI surface and no matching PRD design_ref (scores 10 per § Scoring a kb-outcome-task/v1 record row 7)."
+        },
+        {
+          "n": 8,
+          "name": "VERIFICATION GATES",
+          "points": 15,
+          "max": 15,
+          "reason": "All 3 ACs carry exact vitest verify commands and concrete observables in must_observe (`complete:false`, exit 1, unsettled retry reason; rank-2 witness preserved)."
+        },
+        {
+          "n": 9,
+          "name": "AGENT ASSIGNMENT",
+          "points": 5,
+          "max": 5,
+          "reason": "implementer=mastra-implementer and reviewer=mastra-reviewer both set and distinct, with effort_why."
+        },
+        {
+          "n": 10,
+          "name": "POINTS",
+          "points": 5,
+          "max": 5,
+          "reason": "points=8 is in the Fibonacci set {1,2,3,5,8,13}; not 13."
+        },
+        {
+          "n": 11,
+          "name": "CODING STANDARDS",
+          "points": 0,
+          "max": 5,
+          "reason": "Honest deduction: reading_list names 5 code/flow files and no repo-relative coding-standards document."
+        }
+      ],
+      "reasons": [
+        "Grounded on completed historical record in .spec/state.json without altering it; scored on the 100-point FIX scale (rows 4 and 12 dropped).",
+        "Only deduction is CODING STANDARDS (0/5); all 3 scenarios pass validate_scenario.py with 0 violations."
+      ],
+      "must_change": []
+    },
+    "FIX-RH-03": {
+      "score": 95,
+      "maximum": 100,
+      "threshold": 70,
+      "verdict": "pass",
+      "floor": "pass",
+      "scorer": "mastra-planner",
+      "source": ".spec/state.json#outcomes/oc-move-known-worked/tasks/FIX-RH-03",
+      "sections": [
+        {
+          "n": 1,
+          "name": "CRITICAL CONSTRAINTS",
+          "points": 13,
+          "max": 13,
+          "reason": "Six constraint statements across tiers (3 in critical_constraints, 2 in always, 1 in ask_first) protecting approval semantics, cohort arithmetic, 10-minute bound, and isolated HOME."
+        },
+        {
+          "n": 2,
+          "name": "SPECIFICATION",
+          "points": 10,
+          "max": 10,
+          "reason": "Non-empty outcome and 3 concrete done_when criteria covering agreed leader title formatting, CLI refusal diagnostics, and delta-time boundary judgment."
+        },
+        {
+          "n": 3,
+          "name": "IMPLEMENTATION STEPS",
+          "points": 25,
+          "max": 25,
+          "reason": "5 ordered implementation_steps (>=4) verified by 3 GWT acceptance_criteria with exact vitest verify commands and validate_scenario-clean scenarios (0 violations)."
+        },
+        {
+          "n": 5,
+          "name": "STABLE REQUIREMENT IDS",
+          "points": 5,
+          "max": 5,
+          "reason": "AC-1..AC-3 contiguous from 1, consistent with requirement_contract.requirements[]."
+        },
+        {
+          "n": 6,
+          "name": "GUARDRAILS",
+          "points": 7,
+          "max": 7,
+          "reason": "4 explicit repo-relative write_allowed paths (known-answers.ts, 3 tests), zero globs; 2 write_prohibited paths."
+        },
+        {
+          "n": 7,
+          "name": "DESIGN",
+          "points": 10,
+          "max": 10,
+          "reason": "Backend migration fix with no UI surface and no matching PRD design_ref (scores 10 per § Scoring a kb-outcome-task/v1 record row 7)."
+        },
+        {
+          "n": 8,
+          "name": "VERIFICATION GATES",
+          "points": 15,
+          "max": 15,
+          "reason": "All 3 ACs carry exact vitest verify commands and concrete observables in must_observe (agreed title phrase, refusal diagnostic rather than exit 127, 599/600/601 boundary results)."
+        },
+        {
+          "n": 9,
+          "name": "AGENT ASSIGNMENT",
+          "points": 5,
+          "max": 5,
+          "reason": "implementer=mastra-implementer and reviewer=mastra-reviewer both set and distinct, with effort_why."
+        },
+        {
+          "n": 10,
+          "name": "POINTS",
+          "points": 5,
+          "max": 5,
+          "reason": "points=8 is in the Fibonacci set {1,2,3,5,8,13}; not 13."
+        },
+        {
+          "n": 11,
+          "name": "CODING STANDARDS",
+          "points": 0,
+          "max": 5,
+          "reason": "Honest deduction: reading_list names 5 source/test files and no repo-relative coding-standards document."
+        }
+      ],
+      "reasons": [
+        "Grounded on completed historical record in .spec/state.json without altering it; scored on the 100-point FIX scale (rows 4 and 12 dropped).",
+        "Only deduction is CODING STANDARDS (0/5); all 3 scenarios pass validate_scenario.py with 0 violations."
+      ],
+      "must_change": []
+    },
+    "FIX-RH-04": {
+      "score": 95,
+      "maximum": 100,
+      "threshold": 70,
+      "verdict": "pass",
+      "floor": "pass",
+      "scorer": "mastra-planner",
+      "source": ".spec/state.json#outcomes/oc-move-known-worked/tasks/FIX-RH-04",
+      "sections": [
+        {
+          "n": 1,
+          "name": "CRITICAL CONSTRAINTS",
+          "points": 13,
+          "max": 13,
+          "reason": "Seven constraint statements across tiers (4 in critical_constraints, 2 in always, 1 in ask_first) prohibiting manufactured matching rows, widened policy, or hosted execution in task checks."
+        },
+        {
+          "n": 2,
+          "name": "SPECIFICATION",
+          "points": 10,
+          "max": 10,
+          "reason": "Non-empty outcome and 3 concrete done_when criteria covering evidence-path AST verification, independent SQL counts, and isolated share-link parity."
+        },
+        {
+          "n": 3,
+          "name": "IMPLEMENTATION STEPS",
+          "points": 25,
+          "max": 25,
+          "reason": "5 ordered implementation_steps (>=4) verified by 3 GWT acceptance_criteria with exact vitest + e2e-surface/coldboot verify commands and validate_scenario-clean scenarios (0 violations)."
+        },
+        {
+          "n": 5,
+          "name": "STABLE REQUIREMENT IDS",
+          "points": 5,
+          "max": 5,
+          "reason": "AC-1..AC-3 contiguous from 1, consistent with requirement_contract.requirements[]."
+        },
+        {
+          "n": 6,
+          "name": "GUARDRAILS",
+          "points": 7,
+          "max": 7,
+          "reason": "4 explicit repo-relative write_allowed paths (inventory/counts/share-links tests + migrate-flow-evidence-paths.test.ts), zero globs; 2 write_prohibited paths."
+        },
+        {
+          "n": 7,
+          "name": "DESIGN",
+          "points": 10,
+          "max": 10,
+          "reason": "Backend test/harness fix with no UI surface and no matching PRD design_ref (scores 10 per § Scoring a kb-outcome-task/v1 record row 7)."
+        },
+        {
+          "n": 8,
+          "name": "VERIFICATION GATES",
+          "points": 15,
+          "max": 15,
+          "reason": "All 3 ACs carry exact vitest and e2e-surface/coldboot verify commands and concrete observables in must_observe (`identical:5`, live 4/4, 6 independent SQL counts, 4 writer targets)."
+        },
+        {
+          "n": 9,
+          "name": "AGENT ASSIGNMENT",
+          "points": 5,
+          "max": 5,
+          "reason": "implementer=mastra-implementer and reviewer=mastra-reviewer both set and distinct, with effort_why."
+        },
+        {
+          "n": 10,
+          "name": "POINTS",
+          "points": 5,
+          "max": 5,
+          "reason": "points=8 is in the Fibonacci set {1,2,3,5,8,13}; not 13."
+        },
+        {
+          "n": 11,
+          "name": "CODING STANDARDS",
+          "points": 0,
+          "max": 5,
+          "reason": "Honest deduction: reading_list names 5 code/flow files and no repo-relative coding-standards document."
+        }
+      ],
+      "reasons": [
+        "Grounded on unfinished/scope-cut historical record in .spec/state.json without altering it (cut per proof.scope_cuts; superseded and completed by FIX-RH-04B); scored on the 100-point FIX scale (rows 4 and 12 dropped).",
+        "Only deduction is CODING STANDARDS (0/5); all 3 scenarios pass validate_scenario.py with 0 violations."
+      ],
+      "must_change": []
+    },
+    "FIX-RH-04B": {
+      "score": 95,
+      "maximum": 100,
+      "threshold": 70,
+      "verdict": "pass",
+      "floor": "pass",
+      "scorer": "mastra-planner",
+      "source": ".spec/state.json#outcomes/oc-move-known-worked/tasks/FIX-RH-04B",
+      "sections": [
+        {
+          "n": 1,
+          "name": "CRITICAL CONSTRAINTS",
+          "points": 13,
+          "max": 13,
+          "reason": "Eight constraint statements across tiers (5 in critical_constraints, 2 in always, 1 in ask_first) enforcing localhost/127.0.0.1 holocron_test-prefixed DB guard, isolated stores, and no manufactured rows."
+        },
+        {
+          "n": 2,
+          "name": "SPECIFICATION",
+          "points": 10,
+          "max": 10,
+          "reason": "Non-empty outcome and 8 concrete done_when criteria covering seed-e2e/holo/fixture-world safety and independent share-link/inventory/evidence-path verification."
+        },
+        {
+          "n": 3,
+          "name": "IMPLEMENTATION STEPS",
+          "points": 25,
+          "max": 25,
+          "reason": "7 ordered implementation_steps (>=4) verified by 3 GWT acceptance_criteria with exact vitest verify commands and validate_scenario-clean scenarios (0 violations)."
+        },
+        {
+          "n": 5,
+          "name": "STABLE REQUIREMENT IDS",
+          "points": 5,
+          "max": 5,
+          "reason": "AC-1..AC-3 contiguous from 1, consistent with requirement_contract.requirements[]."
+        },
+        {
+          "n": 6,
+          "name": "GUARDRAILS",
+          "points": 7,
+          "max": 7,
+          "reason": "7 explicit repo-relative write_allowed paths (seed-e2e.ts, holo.ts, fixture-world.ts, 4 tests), zero globs; 2 write_prohibited paths."
+        },
+        {
+          "n": 7,
+          "name": "DESIGN",
+          "points": 10,
+          "max": 10,
+          "reason": "Backend migration/harness fix with no UI surface and no matching PRD design_ref (scores 10 per § Scoring a kb-outcome-task/v1 record row 7)."
+        },
+        {
+          "n": 8,
+          "name": "VERIFICATION GATES",
+          "points": 15,
+          "max": 15,
+          "reason": "All 3 ACs carry exact vitest verify commands and concrete seeded observables in must_observe (`identical:5`, live 4/4, 6 independent counts, 4 writer targets)."
+        },
+        {
+          "n": 9,
+          "name": "AGENT ASSIGNMENT",
+          "points": 5,
+          "max": 5,
+          "reason": "implementer=mastra-implementer and reviewer=mastra-reviewer both set and distinct, with effort_why."
+        },
+        {
+          "n": 10,
+          "name": "POINTS",
+          "points": 5,
+          "max": 5,
+          "reason": "points=8 is in the Fibonacci set {1,2,3,5,8,13}; not 13."
+        },
+        {
+          "n": 11,
+          "name": "CODING STANDARDS",
+          "points": 0,
+          "max": 5,
+          "reason": "Honest deduction: reading_list names 5 code/flow files and no repo-relative coding-standards document."
+        }
+      ],
+      "reasons": [
+        "Grounded on completed historical record in .spec/state.json without altering it; scored on the 100-point FIX scale (rows 4 and 12 dropped).",
+        "Only deduction is CODING STANDARDS (0/5); all 3 scenarios pass validate_scenario.py with 0 violations."
+      ],
+      "must_change": []
+    },
+    "FIX-RH-05": {
+      "score": 95,
+      "maximum": 100,
+      "threshold": 70,
+      "verdict": "pass",
+      "floor": "pass",
+      "scorer": "mastra-planner",
+      "source": ".spec/state.json#outcomes/oc-move-known-worked/tasks/FIX-RH-05",
+      "sections": [
+        {
+          "n": 1,
+          "name": "CRITICAL CONSTRAINTS",
+          "points": 13,
+          "max": 13,
+          "reason": "Ten constraint statements across tiers (5 in critical_constraints, 3 in always, 2 in ask_first) protecting the unmodified analyzer oracle, locked flow selectors, offline-only execution, and explicit named deletes."
+        },
+        {
+          "n": 2,
+          "name": "SPECIFICATION",
+          "points": 10,
+          "max": 10,
+          "reason": "Non-empty outcome and 5 concrete done_when criteria covering pinned cliEnv/runHolo builders in load-reembed.test.ts and known-answers.test.ts."
+        },
+        {
+          "n": 3,
+          "name": "IMPLEMENTATION STEPS",
+          "points": 25,
+          "max": 25,
+          "reason": "8 ordered implementation_steps (>=4) verified by 3 GWT acceptance_criteria with exact vitest verify commands and validate_scenario-clean scenarios (0 violations)."
+        },
+        {
+          "n": 5,
+          "name": "STABLE REQUIREMENT IDS",
+          "points": 5,
+          "max": 5,
+          "reason": "AC-1..AC-3 contiguous from 1, consistent with requirement_contract.requirements[]."
+        },
+        {
+          "n": 6,
+          "name": "GUARDRAILS",
+          "points": 7,
+          "max": 7,
+          "reason": "2 explicit repo-relative write_allowed paths (load-reembed.test.ts, known-answers.test.ts), zero globs; 8 explicit write_prohibited paths."
+        },
+        {
+          "n": 7,
+          "name": "DESIGN",
+          "points": 10,
+          "max": 10,
+          "reason": "Backend test-harness fix with no UI surface and no matching PRD design_ref, plus reading_list[1] marks `inventory.test.ts` lines `120-145, 1727-1744` as `primary_pattern: true` (scores 10 per § Scoring a kb-outcome-task/v1 record row 7)."
+        },
+        {
+          "n": 8,
+          "name": "VERIFICATION GATES",
+          "points": 15,
+          "max": 15,
+          "reason": "All 3 ACs carry exact vitest verify commands and concrete observables in must_observe (`HOLO_CLI` exact path, 0 `^PG[A-Z]` keys, 4 `FIX-RH-02-LOCAL` and 10 `FIX-RH-03-LOCAL` cases pass with 0 skipped)."
+        },
+        {
+          "n": 9,
+          "name": "AGENT ASSIGNMENT",
+          "points": 5,
+          "max": 5,
+          "reason": "implementer=mastra-implementer and reviewer=mastra-reviewer both set and distinct, with effort_why."
+        },
+        {
+          "n": 10,
+          "name": "POINTS",
+          "points": 5,
+          "max": 5,
+          "reason": "points=3 is in the Fibonacci set {1,2,3,5,8,13}; not 13."
+        },
+        {
+          "n": 11,
+          "name": "CODING STANDARDS",
+          "points": 0,
+          "max": 5,
+          "reason": "Honest deduction: reading_list names 5 code/test files (no AGENTS.md or standards doc entry, though always[2] cites the AGENTS.md exit-capture pattern)."
+        }
+      ],
+      "reasons": [
+        "Grounded on landed historical record in .spec/state.json (`merge_sha: 721237ed48373279c7f5ba2a3b12ea1bc21456f4`) without altering it; scored on the 100-point FIX scale (rows 4 and 12 dropped).",
+        "Only deduction is CODING STANDARDS (0/5); all 3 scenarios pass validate_scenario.py with 0 violations."
+      ],
+      "must_change": []
+    }
+  }
+}
