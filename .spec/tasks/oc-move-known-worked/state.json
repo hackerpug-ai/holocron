@@ -87,7 +87,7 @@
           "fixes": "MOVE-014"
         },
         "FIX-MIGR-PARITY-COUNT-FORMAT": {
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "e361eebd7b7e3d849751b8f906c3fb7e5b1d2efa",
           "attempts": [
             {
