@@ -351,9 +351,9 @@ export interface CompletenessReport {
   readonly index: string;
   /** `EMBEDDING_SPACE_ID` — the space every counted vector must carry. */
   readonly spaceId: string;
-  /** `SELECT count(*) FROM passages` — the letter P of the report line. */
+  /** Total passage count (`facts.passageIds.length`), printed after `'of'` in the `'vectors:'` line. */
   readonly passages: number;
-  /** How many ids the index listed — the letter Q of the report line. */
+  /** Observed vector count (`facts.indexIds.length`), printed before `'of'` in the `'vectors:'` line. */
   readonly vectors: number;
   /** Passage ids the index does not hold, sorted. */
   readonly missing: readonly string[];
