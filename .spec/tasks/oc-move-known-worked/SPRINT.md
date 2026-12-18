@@ -56,6 +56,7 @@ The operator sees what will move before anything moves, watches counts match aft
 |---|---|---|---|---|
 | MOVE-014 | [Verify migration vectors from destination Cloudflare D1 and Vectorize alone without local Postgres](TASK-MOVE-014.md) | mastra-implementer | 5 | A |
 | FIX-MOVE-014-GATE | [Rebind gate-move-014-vectors-remote evidence_artifacts in TASK-MOVE-014.md to committed provenance](TASK-FIX-MOVE-014-GATE.md) | mastra-implementer | 2 | B |
+| FIX-MOVE-014-VECTOR-OUTPUT | [Fix vectors summary counts, unreadable-check exit 4 classification, and local-D1 provenance filter controls](TASK-FIX-MOVE-014-VECTOR-OUTPUT.md) | mastra-implementer | 3 | C |
 
 Already landed in this outcome, not part of this sprint: CLEAN-MIGR-01, CLEAN-MIGR-02, FIX-RH-01, FIX-RH-02, FIX-RH-03, FIX-RH-04B, FIX-RH-05, LOAD-001, LOAD-002, LOAD-003, LOAD-004, LOAD-005, LOAD-006, MOVE-001, MOVE-002, MOVE-003, MOVE-004, MOVE-005, MOVE-006, MOVE-007, MOVE-008, MOVE-010, MOVE-011, MOVE-012, MOVE-013, SHR-001.
 
@@ -63,6 +64,7 @@ Already landed in this outcome, not part of this sprint: CLEAN-MIGR-01, CLEAN-MI
 
 - **MOVE-014** depends on: none
 - **FIX-MOVE-014-GATE** depends on: MOVE-014 (completed TASK-MOVE-014.md gate contract and migrate-vectors-local-fleet.test.ts destination-only provenance test file that this repair updates and guards)
+- **FIX-MOVE-014-VECTOR-OUTPUT** depends on: MOVE-014 (destination-only vectors report, CLI exit handling, and local-D1 provenance controls that this fix repairs), FIX-MOVE-014-GATE (committed provenance gate binding already landed on TASK-MOVE-014.md that must remain preserved)
 
 ## Human Testing Gate
 
@@ -113,3 +115,4 @@ Holdouts: opted out — owner opt-out (/Users/justinrich/Projects/holocron/.git/
 
 - [TASK-MOVE-014.md](TASK-MOVE-014.md)
 - [TASK-FIX-MOVE-014-GATE.md](TASK-FIX-MOVE-014-GATE.md)
+- [TASK-FIX-MOVE-014-VECTOR-OUTPUT.md](TASK-FIX-MOVE-014-VECTOR-OUTPUT.md)
