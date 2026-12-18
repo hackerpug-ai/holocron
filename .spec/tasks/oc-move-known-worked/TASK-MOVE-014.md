@@ -714,3 +714,25 @@ DEPENDENCIES
   "version": "1"
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "MOVE-014",
+  "commit_sha": "5b8ec3b9edaa836d9479772b98aaf81ffa844e08",
+  "done": "Replaced local-fleet Postgres inference_telemetry verification in holo migrate vectors with destination-only Cloudflare D1 and Vectorize provenance verification. Removed postgres, resolveDatabaseUrl, inference_telemetry, localFleetFigure, and embeddingWindowStart from packages/platform/src/migrate/load/reembed.ts; added readEmbeddingProvenance and formatMadeByLine; updated VectorVerdictReason, vectorVerdict, vectorReport, verifyRemoteVectors, verifyVectorCompleteness, vectorsReportJson (migrate.ts), and rebuildIntoNewIndex (rebuild-index.ts); and updated all five unit and integration test suites to enforce the destination-only made by: provenance contract with DATABASE_URL unset while preserving settle gating, exact ID equality, account-bound Vectorize reads, --config target guards, and FIX-RH-05 CLI launch pinning.",
+  "deviations": [
+    "TC-3 (resolveVectorsTarget), TC-6 (known-answers.test.ts FIX-RH-05-LOCAL pinned launch), and TC-7 (load-reembed.test.ts FIX-RH-05-LOCAL pinned launch) are standing preservation checks already passing on trunk; their pre-edit baseline receipts are stored under implementer-cycle-1/red/ with exit 0 while all seven new/modified behavior requirements (AC-1, AC-2, AC-3, TC-1, TC-2, TC-4, TC-5) carry exit-1 behavioral RED receipts captured before production edits."
+  ],
+  "concerns": [
+    "Hosted Cloudflare replay (FLOW-MIGR01-vectors-remote-before-switch and LOAD-005-REPORT-WINDOW in packages/platform/tests/integration/migrate/load-reembed.test.ts) was updated for destination-only provenance and typechecked/linted, and remains pending post-integration replay on a host with CLOUDFLARE_API_TOKEN per VERIFICATION HOSTS."
+  ],
+  "findings": [
+    "The host PATH did not include a preinstalled fallow binary required by package.json fallow:boundaries and lefthook.yml repo-boundaries; running CI's documented npx --yes fallow@3.20.0 dead-code --boundary-violations (from .github/workflows/ci-fast.yml:48) provided the real fallow@3.20.0 binary so both pnpm fallow:boundaries and the real lefthook pre-commit hook executed and passed without bypassing hooks.",
+    "In packages/platform/tests/integration/migrate/known-answers.test.ts:1229, wrapping hostedEnv(runHome) in a custom helper triggered migrate-flow-evidence-paths.test.ts static env-tracing; scrubbing DATABASE_URL and DATABASE_URL_OWNER inside cliEnv (matching load-reembed.test.ts) kept all 39 cases in migrate-flow-evidence-paths.test.ts green."
+  ],
+  "scope_impact": [],
+  "feedback": []
+}
+```

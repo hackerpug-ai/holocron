@@ -14,12 +14,17 @@
       "title": "Watch the move and know it worked",
       "dir": ".",
       "depends_on": [],
-      "status": "planned",
+      "status": "in_progress",
       "history": [
         {
           "status": "planned",
           "at": "2026-12-17T19:23:24Z",
           "by": "kb-outcome-tasks-plan"
+        },
+        {
+          "status": "in_progress",
+          "at": "2026-12-18T01:52:01Z",
+          "by": "sprint_handoff register-implementer"
         }
       ],
       "branch": null,
@@ -30,8 +35,16 @@
           "merge_sha": "721237ed48373279c7f5ba2a3b12ea1bc21456f4"
         },
         "MOVE-014": {
-          "status": "pending",
-          "merge_sha": null
+          "status": "landed",
+          "merge_sha": "0d180e6b412790fc637d52998f2f1266b3644702",
+          "attempts": [
+            {
+              "at": "2026-12-18T01:52:01.789025Z",
+              "kind": "implementer",
+              "ref": "f8f2fbf1-4bc9-4a9f-b06d-953979bfb27e",
+              "by": "sprint_handoff register-implementer"
+            }
+          ]
         }
       },
       "questions": [
@@ -340,6 +353,161 @@
                   "summary": "Keep FIX-RH-05 as landed with its independent review evidence; do not reimplement or force a substitute handoff, and finish oc-move-known-worked through the sprint gate and sync-sprint."
                 },
                 "at": "2026-12-18T01:29:59+00:00"
+              }
+            ],
+            "handoffs": 0,
+            "return_visits": 0
+          }
+        },
+        {
+          "qid": "q-01-03",
+          "sprint": "oc-move-known-worked",
+          "task": null,
+          "role": "run",
+          "status": "forwarded",
+          "asked_at": "2026-12-18T01:54:53+00:00",
+          "cold_read": true,
+          "triage_failures": 0,
+          "seat": "engineering-manager",
+          "question": "How should the runner get the owner-authored known-answer approval record required by step 21?",
+          "options": [],
+          "context": "Step 21 of the currently approved 32-check gate requires the actual approval file $HOME/known-answers-approval.txt in the runner's home. A check on this workspace finds it absent. The protected baseline (27 rows) is already present in /home/user/known-answers.json and the owner already approved its contents in chat, recorded by .spec/state.json revision 3114. A separate earlier owner decision q-oc-move-known-worked-approval-record literally says 'Owner writes ~/known-answers-approval.txt by hand once MOVE-012 drafts q26/q27'. The executable parser packages/platform/src/migrate/known-answers.ts checkApprovalRecord consumes exact row lines and an owner/date line, and the gate cannot run searches before it. This is asking for the authorized artifact only, not for fresh approval. Read the decided question in the state and the actual gate. The required row lines are:\nq26: avoiding polite flattery probing prospective buyers -> 019cc0a0-b0ac-75f7-9d10-17a81d7bb9ae\nq27: restoring insertion keystroke apple wrapper -> 019cc0a0-4e6f-7821-9591-e8851195b54e\nThe date of the current approval on this runner is 2026-12-18 UTC. The final field is formatted approved by <owner name> 2026-12-18. Do not write an approval record in the owner's name. State if the owner must deliver this file before the full gate. The implementation and review can continue in parallel.\nRun mode: headless. No person is available during this run.",
+          "recommendation": null,
+          "forwarded_at": "2026-12-18T02:00:57+00:00",
+          "parked_at": null,
+          "resolved_at": null,
+          "category": null,
+          "resolution": null,
+          "holds": {
+            "use_case": "Watch the move and know it worked: The operator sees what will move before anything moves, watches counts match after the copy, and gates the switch on meaning-search parity with vectors re-created remotely beforehand.",
+            "gate_steps": [
+              "Before running the searches, confirm the owner-approved approval record",
+              "known-answer searches: passed — 27 of 27 found their document on the new archive",
+              "move: done"
+            ],
+            "no_gate_step_why": null
+          },
+          "delivered": null,
+          "manager": {
+            "seat": "engineering-manager",
+            "dispatch": "/home/user/Projects/holocron/.git/kb-run-prd/oc-move-known-worked/oc-move-known-worked/questions/manager/q-01-03.74fc4928-9aa4-42f4-b17f-ae0f48bccfc2.dispatch.json",
+            "session_id": "74fc4928-9aa4-42f4-b17f-ae0f48bccfc2",
+            "history": [
+              {
+                "seat": "engineering-manager",
+                "dispatch": "/home/user/Projects/holocron/.git/kb-run-prd/oc-move-known-worked/oc-move-known-worked/questions/manager/q-01-03.74fc4928-9aa4-42f4-b17f-ae0f48bccfc2.dispatch.json",
+                "session_id": "74fc4928-9aa4-42f4-b17f-ae0f48bccfc2",
+                "decision": "escalate",
+                "ruling": {
+                  "schema": "kb-manager-ruling/v1",
+                  "qid": "q-01-03",
+                  "seat": "engineering-manager",
+                  "manager": {
+                    "agent": "engineering-manager",
+                    "model": "gemini-4-neon-xhigh",
+                    "session_id": "74fc4928-9aa4-42f4-b17f-ae0f48bccfc2"
+                  },
+                  "decision": "escalate",
+                  "row": "E0",
+                  "basis": [
+                    ".spec/state.json (oc-move-known-worked, x-owner-channel.questions, q-oc-move-known-worked-approval-record, answered 2026-11-16, by owner): option 1 \"Owner writes ~/known-answers-approval.txt by hand once MOVE-012 drafts q26/q27\"; context: \"The tool never writes this record: a tool-written approval is fabricated authorization. Only the owner can write it.\"",
+                    ".spec/state.json (rev 3114, 2026-12-18T01:04:02Z, commit 27e5db0): \"Owner approved direct holocron@holocron, verifying the existing public Test Document across both outcomes, and the recovered 27-query baseline including 17 inferred mappings. Retain the full rehearsal, scheduler recovery and parity checks.\"",
+                    ".spec/tasks/oc-move-known-worked/SPRINT.md:38: \"gated on the required approval record ~/known-answers-approval.txt in $HOME matching q26 and q27 verbatim plus one approved by <owner> <YYYY-MM-DD> line (owner approval came through conversation — never claim handwritten evidence already exists on disk or forge it)\"",
+                    ".spec/tasks/oc-move-known-worked/SPRINT.md:92 (Gate Step 21): \"Owner approval of the reconstructed 27-query baseline ... was given in conversation — do not claim handwritten evidence already exists on disk or forge the record. If $HOME/known-answers-approval.txt is absent, the step prints cat: <your $HOME>/known-answers-approval.txt: No such file or directory and exit=1, and step 22 refuses and must not run until the required approval record is in place.\"",
+                    "packages/platform/src/migrate/known-answers.ts:967,1146,1151-1168: \"The tool never writes this file.\" / \"The owner's hand-written record; never created or changed by this run.\" — runKnownAnswerSearches reads join(homedir(), 'known-answers-approval.txt') and calls requireApprovedRows before checking keys or opening stores, exiting 2 (MIGRATE_EXIT.refused) when absent.",
+                    "packages/platform/src/migrate/search-rows.ts:33-35: \"The tool never writes that file: the owner writes the record by hand (gate step 21 reads it as cat ~/known-answers-approval.txt), and a tool-written approval is a fabricated authorization.\"",
+                    "packages/platform/src/migrate/parity.ts:307-314 & packages/platform/src/cli/commands/migrate.ts:147-152: both holo migrate searches (gate steps 22, 23, 25) and holo migrate parity --searches (gate steps 10, 15, 26-31) invoke runKnownAnswerSearches against join(homedir(), 'known-answers-approval.txt').",
+                    "/home/user/known-answers.json:102-109, sha256sum, and find /home/user -maxdepth 3 -name '*known-answers*': /home/user/known-answers.json is present (mode 0600, sha256 e34af3cae082a82ba96883f5f50c748892c67621013290321aa16d7827400b5a) with q26 ('avoiding polite flattery probing prospective buyers' -> '019cc0a0-b0ac-75f7-9d10-17a81d7bb9ae') and q27 ('restoring insertion keystroke apple wrapper' -> '019cc0a0-4e6f-7821-9591-e8851195b54e'); /home/user/known-answers-approval.txt is absent.",
+                    ".spec/prds/archive-fulcrum-split/08-uc-migr.md:21,28 (UC-MIGR-01/AC-4): \"Operator can run meaning searches he knows the answers to and see the known documents found on the new archive before the switch\"",
+                    ".spec/tasks/oc-move-known-worked/TASK-MOVE-014.md:118-122 & packages/platform/tests/integration/migrate/known-answers.test.ts:1031-1065: MOVE-014 local/unit checks and FLOW-MIGR01-* test flows use isolated temp HOME directories and do not read /home/user/known-answers-approval.txt, so MOVE-014 implementation, review, landing, and automated test replays continue unaffected in parallel.",
+                    "agents/engineering-manager/agent.md:83,126-127, docs/KB-MANAGER-ROUTING.md:222,254-260, and skills/kb-run-sprint/SKILL.md:1482-1489: Row E0 escalates anything that needs the owner's hands or would weaken what a gate proves; in a headless sprint, rule forwards the escalation, the runner parks q-01-03 while unaffected work keeps moving, and the watcher alerts the owner once in Herdr when nothing else can move before the full gate."
+                  ],
+                  "read": [
+                    ".kb-inbox/74fc4928-9aa4-42f4-b17f-ae0f48bccfc2/dispatch.json",
+                    ".kb-inbox/74fc4928-9aa4-42f4-b17f-ae0f48bccfc2/task.md",
+                    "/home/user/Projects/holocron/.git/kb-run-prd/oc-move-known-worked/oc-move-known-worked/questions/q-01-03.json",
+                    "/home/user/Projects/holocron/.git/kb-run-prd/oc-move-known-worked/oc-move-known-worked/questions/manager/q-01-03.74fc4928-9aa4-42f4-b17f-ae0f48bccfc2.dispatch.json",
+                    "/home/user/Projects/holocron/.tmp/kb-outcome-tasks-plan/oc-move-known-worked/approval-file-event.json",
+                    "/home/user/Projects/holocron/.tmp/kb-outcome-tasks-plan/oc-move-known-worked/approval-manager-request.json",
+                    "/home/user/Projects/holocron/.tmp/kb-outcome-tasks-plan/oc-move-known-worked/replan-handoff.json",
+                    ".spec/tasks/oc-move-known-worked/SPRINT.md",
+                    ".spec/tasks/oc-move-known-worked/TASK-MOVE-014.md",
+                    "/home/user/Projects/holocron/.spec/tasks/oc-move-known-worked/state.json",
+                    "/home/user/Projects/holocron/.kb-run-sprint/oc-move-known-worked/state.json",
+                    "/home/user/Projects/holocron/.kb-run-sprint/oc-move-known-worked/manager-decisions.md",
+                    "/home/user/Projects/holocron/.kb-run-sprint/oc-move-known-worked/stop.json",
+                    ".spec/outcomes/oc-move-known-worked/human-flows.json",
+                    ".spec/state.json (rev 3123: oc-move-known-worked gate, in_scope, history rev 3110-3123, x-owner-channel questions including q-oc-move-known-worked-approval-record and q-oc-move-known-worked-gate-inputs-and-reconciliation, standing instructions)",
+                    ".spec/prds/archive-fulcrum-split/08-uc-migr.md",
+                    "/home/user/known-answers.json",
+                    "packages/platform/src/migrate/known-answers.ts",
+                    "packages/platform/src/migrate/search-rows.ts",
+                    "packages/platform/src/migrate/parity.ts",
+                    "packages/platform/src/cli/commands/migrate.ts",
+                    "packages/platform/tests/integration/migrate/known-answers.test.ts",
+                    "/home/user/Projects/home-one/lib/brain/docs/KB-MANAGER-ROUTING.md",
+                    "/home/user/Projects/home-one/lib/brain/docs/VERIFICATION-HOSTS.md",
+                    "/home/user/Projects/home-one/lib/brain/agents/engineering-manager/agent.md",
+                    "/home/user/Projects/home-one/lib/brain/tools/manager-ruling/ruling.py",
+                    "/home/user/Projects/home-one/lib/brain/skills/kb-run-sprint/SKILL.md",
+                    "/home/user/Projects/home-one/lib/brain/skills/kb-run-prd/scripts/questions.py",
+                    "/home/user/Projects/home-one/lib/brain/tools/prd-state/prd_state.py",
+                    "git log -n 5 --oneline",
+                    "git show 27e5db0 -- .spec/state.json",
+                    "git log --all --stat -- '*known-answers*'",
+                    "sha256sum /home/user/known-answers.json /home/user/known-answers.recovered-draft.json",
+                    "find /home/user -maxdepth 3 -name '*known-answers*'",
+                    "cmp .kb-inbox/74fc4928-9aa4-42f4-b17f-ae0f48bccfc2/task.md /home/user/Projects/holocron/.git/kb-run-prd/oc-move-known-worked/oc-move-known-worked/questions/manager/q-01-03.74fc4928-9aa4-42f4-b17f-ae0f48bccfc2.dispatch.json"
+                  ],
+                  "answer": null,
+                  "actions": [],
+                  "handoff": null,
+                  "evidence_needed": null,
+                  "escalation": {
+                    "question": "How should the runner obtain your required known-answer approval file before running the full migration rehearsal gate?",
+                    "what_happened": "You already approved the reconstructed 27-query search baseline in chat, and the baseline file is staged in the runner home folder. However, the required approval text file is absent from the runner home folder. Both the migration search command and the parity command refuse to run without that file, and the approved rehearsal gate checks it directly before running search parity. Your earlier ruling and the updated gate both require that only you write that approval file by hand and forbid any agent or tool from forging it. Because the runner cannot lawfully create the file itself or weaken the check, it needs either your hand-written file or your explicit authorization before the full rehearsal gate can run.",
+                    "options": [
+                      {
+                        "label": "Write the approval file yourself on the runner host",
+                        "get": "1) Open the runner home folder. 2) Create the approval text file with the two meaning-only row lines and your approval date line from Details. 3) Reply done so the full rehearsal gate can run.",
+                        "give_up": "Requires you to write the three-line file yourself before the rehearsal gate can pass search and parity checks.",
+                        "undo": "Edit or delete that file in the runner home folder at any time; nothing in production or the repository changes."
+                      },
+                      {
+                        "label": "Authorize the runner to write the file from your chat approval",
+                        "get": "Reply authorizing the runner to transcribe your recorded baseline approval into the approval file with your name and today's date, unblocking the rehearsal gate without manual file entry.",
+                        "give_up": "Relaxes your earlier rule that only your own hands write the approval file, relying instead on your recorded chat approval plus this authorization.",
+                        "undo": "Delete the generated approval file or replace it with your own hand-written copy before running the gate."
+                      },
+                      {
+                        "label": "Hold the full rehearsal gate for now",
+                        "get": "Keeps the hand-written approval rule untouched and leaves the approval file absent until you choose to supply or revise the meaning-only search rows later.",
+                        "give_up": "The full migration rehearsal gate stays blocked at its search and parity steps and this move outcome cannot close until the file exists.",
+                        "undo": "Deliver the approval file later or reply with Option 1 or 2 to resume the rehearsal gate."
+                      }
+                    ],
+                    "recommendation": {
+                      "option": 1,
+                      "because": "Writing the three-line file yourself preserves your existing hand-written approval rule and the current gate without weakening what the approval check proves."
+                    },
+                    "holds": {
+                      "use_case": "Watch the move and know it worked: The operator sees what will move before anything moves, watches counts match after the copy, and gates the switch on meaning-search parity with vectors re-created remotely beforehand.",
+                      "gate_steps": [
+                        "Before running the searches, confirm the owner-approved approval record",
+                        "known-answer searches: passed — 27 of 27 found their document on the new archive",
+                        "move: done"
+                      ],
+                      "no_gate_step_why": null
+                    },
+                    "keeps_moving": "The remaining destination-only vector verification implementation, independent review, landing, and isolated automated test replays do not read your home approval file and continue in parallel. Only the full live migration rehearsal gate waits on this file.",
+                    "details": "qid: q-01-03 | sprint: oc-move-known-worked | UC-MIGR-01 | held gate steps: 10, 15, 21-31 (holo migrate parity --searches and holo migrate searches both invoke runKnownAnswerSearches -> requireApprovedRows -> checkApprovalRecord before searching, and step 21 runs cat ~/known-answers-approval.txt). Unaffected work continuing in parallel: MOVE-014 (implementation, independent review, landing, and isolated-HOME integration flows). Staged baseline on runner: /home/user/known-answers.json (mode 0600, SHA256 e34af3cae082a82ba96883f5f50c748892c67621013290321aa16d7827400b5a, identical to /home/user/known-answers.recovered-draft.json; 27 rows, 21 distinct questions). Missing file: /home/user/known-answers-approval.txt ($HOME/known-answers-approval.txt). Prior owner records: .spec/state.json rev 3114 (2026-12-18 chat approval of the 27-query baseline) and q-oc-move-known-worked-approval-record (2026-11-16: 'Owner writes ~/known-answers-approval.txt by hand once MOVE-012 drafts q26/q27'). Code: packages/platform/src/migrate/known-answers.ts (checkApprovalRecord, runKnownAnswerSearches), packages/platform/src/migrate/search-rows.ts, packages/platform/src/migrate/parity.ts, packages/platform/src/cli/commands/migrate.ts. Exact 3-line file content for /home/user/known-answers-approval.txt (replace <owner> with your name, e.g. owner or Justin Rich):\nq26: avoiding polite flattery probing prospective buyers -> 019cc0a0-b0ac-75f7-9d10-17a81d7bb9ae\nq27: restoring insertion keystroke apple wrapper -> 019cc0a0-4e6f-7821-9591-e8851195b54e\napproved by <owner> 2026-12-18"
+                  },
+                  "record": [],
+                  "reversible": true,
+                  "inferred": true,
+                  "summary": "Escalate the missing known-answer approval file to the owner; the runner cannot forge it, while the remaining implementation and review continue in parallel."
+                },
+                "at": "2026-12-18T02:00:57+00:00"
               }
             ],
             "handoffs": 0,
