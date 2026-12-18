@@ -14,41 +14,48 @@
  * What is pinned here, in order:
  *
  * 1. The PRE-EXISTING verdict helper first — `vectorVerdict`, which exists on the
- *    base commit — receiving a typed equal-ID observation with `settled: false`
- *    and zero missing, extra and local-fleet numbers. That observation is a
+ *    base commit — receiving a typed equal-ID observation with `settled: false`,
+ *    clean destination provenance and a present namespace. That observation is a
  *    variable, not an inline literal, so no excess-property check can turn a
  *    behavioural counterexample into a compile error: on the base code this
  *    assertion RUNS and fails by returning `complete: true`, which is the failure
  *    the review asked to see.
  * 2. The production report constructor `vectorReport` (the one
  *    `verifyVectorCompleteness` assembles), with `VectorObservation.settled`
- *    required — so the production path cannot fall back to "assume it settled";
- * 3. Both presentations: the report's human lines and the `--json` object
- *    `vectorsReportJson` serializes, through the CLI's one emission function, with
- *    the retry advice emitted exactly once;
- * 4. The controls that must keep failing while the index IS settled — one missing
- *    id, one extra id, one local-fleet call — so the new bit is not the only thing
- *    making the report refuse;
- * 5. The queue window's calendar validation: an ISO-shaped date the calendar does
- *    not have (`2026-02-30`) is refused rather than normalized;
- * 6. The `--config` target check: a block labelled `env.rehearsal` that resolves
- *    to production, preview or the shared rehearsal archive is refused;
- * 7. The registered vector evidence path `human-flows.json` declares (F-009);
- * 8. The poll-to-constructor boundary `verifyRemoteVectors`, which must forward
+ *    required — refusing equal IDs when unsettled, passing settled 1,886-document
+ *    reports with comma-formatted `made by:` and unformatted `vectors:`, and
+ *    keeping settled and unsettled reports identical except for the settle;
+ * 3. The settled controls that must keep failing while the index IS settled — one
+ *    missing id, one extra id, foreign or unattributed embedding spaces,
+ *    incomplete jobs, an empty 0-document archive, and a missing namespace — plus
+ *    an incomplete-provenance fixture with distinct counts and two foreign spaces
+ *    emitted through `emitVectorsReport` (exact `made by:` line, refusal exit 1,
+ *    distinct JSON provenance fields, and zero `local_fleet*` keys), and omitting
+ *    an unknown wait duration when `settledAfterMs` is absent;
+ * 4. The poll-to-constructor boundary `verifyRemoteVectors`, which must forward
  *    the poll's own `settled` bit rather than hardcoding success;
- * 9. The queue stamp's UTC offset: `+00:99` and `-25:00` are refused before any
- *    offset arithmetic, not normalized into a window;
- * 10. The single validated `--config` snapshot: the override is read ONCE, and
- *    the account, D1 id/name, bucket and index are checked against the run's own
- *    `HOLO_MIGRATE_EXPECTED_TARGET` binding before any read;
- * 11. The Vectorize read boundary: the account a validated target resolves to is
+ * 5. Both presentations: the report's human lines and the `--json` object
+ *    `vectorsReportJson` serializes, through the CLI's one emission function
+ *    `emitVectorsReport`, with the retry advice emitted exactly once and zero
+ *    local-fleet output;
+ * 6. The Vectorize read boundary: the account a validated target resolves to is
  *    the account each subprocess read runs under. The child environment names it,
  *    `CLOUDFLARE_ACCOUNT_ID` and the read's own `--config` agree on it, the config
  *    is a scratch file outside `packages/archive` that is removed afterwards — and
  *    the REAL pinned wrangler is observed resolving it, through a loopback API,
  *    while the tracked `packages/archive/wrangler.jsonc` names a different
  *    account. A read with no account refuses rather than following whatever login
- *    the surrounding shell held.
+ *    the surrounding shell held;
+ * 7. The `--config` target check (`privateStackRefusal`): a block labelled
+ *    `env.rehearsal` that resolves to production, preview or the shared rehearsal
+ *    archive (or omits a required binding) is refused;
+ * 8. The single validated `--config` snapshot (`resolveVectorsTarget`): the
+ *    override is read ONCE, and the account, D1 id/name, bucket and index are
+ *    checked against the run's own `HOLO_MIGRATE_EXPECTED_TARGET` binding before
+ *    any read;
+ * 9. The registered vector evidence path `human-flows.json` declares (F-009) and
+ *    the candidate Worker's `scheduled` export from the entry the tracked config
+ *    deploys.
  *
  * Every provider case runs inside `withoutCloudCredentials`: the runner's mutation
  * pass reverts `reembed.ts` to the base commit while keeping this file, and the
@@ -456,6 +463,78 @@ describe('vectorReport — an unsettled poll is not a complete index', () => {
     expect(missingNamespace.complete).toBe(false);
     expect(missingNamespace.exitCode).toBe(1);
     expect(missingNamespace.reason).toBe('missing_namespace');
+  });
+
+  it('emits exact incomplete-provenance text and distinct JSON provenance fields when passage IDs match', () => {
+    const report = reembedModule.vectorReport(
+      settled,
+      facts({
+        passageIds: PASSAGES,
+        indexIds: PASSAGES,
+        jobsByStatus: { complete: 1_018, failed: 5, pending: 6 },
+        provenance: cleanProvenance({
+          documents: 1_020,
+          embeddedDocuments: 1_003,
+          incompleteJobs: 11,
+          otherSpaceDocuments: 4,
+          otherSpaceJobs: 6,
+          otherSpaces: ['cohere-embed-english-v3', 'openai-text-embedding-3-small'],
+          unattributedCompleteJobs: 9,
+          jobsBySpace: {
+            '(unassigned)': 20,
+            'cf-bge-large-en-v1.5': 1_003,
+            'cohere-embed-english-v3': 2,
+            'openai-text-embedding-3-small': 4,
+          },
+        }),
+        vectorCount: PASSAGES.length,
+      })
+    );
+
+    const expectedMadeBy =
+      'made by: cf-bge-large-en-v1.5 (Workers AI) — 1,003 of 1,020 documents embedded in that space; ' +
+      '6 job(s) in other space(s): cohere-embed-english-v3, openai-text-embedding-3-small; ' +
+      '9 complete job(s) with unattributed (NULL) embedding_space_id; ' +
+      '17 document(s) not embedded at current revision; ' +
+      '11 incomplete or errored job(s)';
+
+    const humanWrites: string[] = [];
+    migrateModule.emitVectorsReport(report, { json: false }, (text: string) => {
+      humanWrites.push(text);
+    });
+    const madeByLines = humanWrites
+      .map((line) => line.replace(/\n$/, ''))
+      .filter((line) => line.startsWith('made by: '));
+    expect(madeByLines).toEqual([expectedMadeBy]);
+    expect(humanWrites.at(-1)).toBe(`${reembedModule.NOT_COMPLETE_LINE}\n`);
+
+    const jsonWrites: string[] = [];
+    migrateModule.emitVectorsReport(report, { json: true }, (text: string) => {
+      jsonWrites.push(text);
+    });
+    expect(jsonWrites).toHaveLength(1);
+    const parsed = JSON.parse(jsonWrites[0] as string) as Record<string, unknown>;
+    expect(parsed.documents).toBe(1_020);
+    expect(parsed.embedded_documents).toBe(1_003);
+    expect(parsed.incomplete_jobs).toBe(11);
+    expect(parsed.other_space_documents).toBe(4);
+    expect(parsed.other_space_jobs).toBe(6);
+    expect(parsed.other_spaces).toEqual([
+      'cohere-embed-english-v3',
+      'openai-text-embedding-3-small',
+    ]);
+    expect(parsed.unattributed_complete_jobs).toBe(9);
+    expect(parsed.jobs_by_space).toEqual({
+      '(unassigned)': 20,
+      'cf-bge-large-en-v1.5': 1_003,
+      'cohere-embed-english-v3': 2,
+      'openai-text-embedding-3-small': 4,
+    });
+    expect(parsed.made_by).toBe(expectedMadeBy);
+    expect(parsed.complete).toBe(false);
+    expect(parsed.reason).toBe('embedding_space_mismatch');
+    expect(parsed.exit_code).toBe(1);
+    expect(Object.keys(parsed).filter((key) => key.startsWith('local_fleet'))).toEqual([]);
   });
 
   it('names no wait it was not given, instead of inventing one', () => {

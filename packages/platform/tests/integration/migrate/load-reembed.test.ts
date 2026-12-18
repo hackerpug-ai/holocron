@@ -22,14 +22,16 @@
  *   to prove the rank cannot come from SQL order. Finally it deletes one vector
  *   and adds one foreign vector and requires the CLI's `--json` answer to read
  *   `not complete`, exit 1, with the deleted id missing and the stranger extra.
- * - `FIX-RH-02-LOCAL` (F-012/013) counts the local fleet's embedding calls from a
- *   run-owned LOCAL D1 — the archive's own migrations applied by the pinned
- *   `wrangler d1 migrations apply --local` — filled through the real bundle
- *   loader and queued by the real backfill, with a private loopback PostgreSQL 18
- *   holding the platform's ledger. It refuses a malformed, future, impossible-day
- *   and impossible-offset queue stamp from real D1 rows, and content dated AFTER
- *   the check (an archive whose age cannot be measured must not stand the age
- *   floor down). It refuses a `--config` whose resolved account, D1 id/name,
+ * - `FIX-RH-02-LOCAL` (F-012/013) verifies destination-only embedding provenance
+ *   against a run-owned LOCAL D1 — the archive's own migrations applied by the
+ *   pinned `wrangler d1 migrations apply --local` — filled through the real bundle
+ *   loader and queued by the real backfill, with `DATABASE_URL` /
+ *   `DATABASE_URL_OWNER` unset and `PGHOST=192.0.2.1` so no Postgres is ever
+ *   reached. It exercises clean Workers AI completion alongside every destination
+ *   refusal (unqueued, pending, partial, failed, unsettled, missing/extra vector,
+ *   foreign or NULL space, non-null `last_error`, superseded revision, missing
+ *   `vector_namespace`, and empty archive), pins rank/artifact guards, and refuses
+ *   a `--config` that reuses a shared stack or whose resolved account, D1 id/name,
  *   bucket or index is not the run's own `HOLO_MIGRATE_EXPECTED_TARGET` — with a
  *   resolver proof that the override is read exactly once, and with the resolved
  *   account followed all the way to the Vectorize read boundary
@@ -37,15 +39,15 @@
  *   is handed), so an inherited account can never answer for this one. Its CLI
  *   refusals run under a private `HOME` with no Cloudflare credential, so a
  *   target-guard regression fails on this machine instead of reading a shared
- *   archive. No Cloudflare resource is touched, so this is the per-task control
- *   for the window while the flow above is the serial one.
+ *   archive. No Cloudflare resource and no Postgres are touched, so these are the
+ *   per-task local controls while the flow above is the serial hosted one.
  * - `LOAD-EMBED-NO-FLEET-IMPORT` runs the real ripgrep over this task's own module
  *   directory and, as a control, over the device's ETL module directory, so the
  *   search is proven able to see the local fleet's embedding imports at all before
  *   its silence under `migrate/load` is believed.
  * - `LOAD-005-REPORT-WINDOW` pins `verifyVectorCompleteness` itself against a real
- *   private D1 holding queued jobs and a real Postgres holding foreign `embed`
- *   rows.
+ *   private D1 holding queued jobs with `DATABASE_URL` unset and no Postgres,
+ *   verifying destination-only provenance reporting.
  *
  * Both kinds write their observations to `.tmp/LOAD-005/<case>.log`, and the flow
  * case writes its declared artifact
@@ -149,8 +151,9 @@ const EVIDENCE_ROOT = join(REPO_ROOT, '.tmp', 'oc-move-known-worked', 'e2e-evide
 const FLOW = 'FLOW-MIGR01-vectors-remote-before-switch';
 const NO_FLEET = 'LOAD-EMBED-NO-FLEET-IMPORT';
 /**
- * The local window proof: the local fleet's figure counted from a real queued D1,
- * scoped to this move. It needs a local D1 and a loopback Postgres, no Cloudflare.
+ * The local destination-only controls: embedding provenance from a real queued
+ * local D1, rank/artifact guards, and `--config`/account-boundary refusals.
+ * Uses only local D1 and candidate `bin/holo` — no Postgres and no Cloudflare.
  */
 const LOCAL = 'FIX-RH-02-LOCAL';
 /** The report-path pin: `verifyVectorCompleteness` against a real private D1. */
@@ -294,12 +297,8 @@ function sourceId(index: number): string {
 /**
  * The instant the fixture corpus was written: a week before this run.
  *
- * Deliberately in the PAST, and derived from the clock rather than a literal, so
- * the content always predates the queue that embeds it. The local window's age
- * floor is the archive's own oldest content, and content dated after the check
- * has no age to measure — the report refuses that archive rather than standing
- * the floor down, so a fixture dated ahead of its own queue could only ever
- * exercise the refusal.
+ * Deliberately in the past, and derived from the clock rather than a literal, so
+ * imported document timestamps always predate the embedding jobs queued for them.
  */
 const CORPUS_EPOCH_MS = Date.now() - 7 * 24 * 60 * 60 * 1000;
 
