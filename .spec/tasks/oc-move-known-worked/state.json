@@ -1,0 +1,352 @@
+{
+  "schema": "kb-prd-state/v1",
+  "prd": "oc-move-known-worked",
+  "home_branch": "main",
+  "pr_sequencing": false,
+  "concurrency": {
+    "max_running": 2,
+    "plan_ahead": 1
+  },
+  "sprints": [
+    {
+      "id": "oc-move-known-worked",
+      "number": 1,
+      "title": "Watch the move and know it worked",
+      "dir": ".",
+      "depends_on": [],
+      "status": "planned",
+      "history": [
+        {
+          "status": "planned",
+          "at": "2026-12-17T19:23:24Z",
+          "by": "kb-outcome-tasks-plan"
+        }
+      ],
+      "branch": null,
+      "pr": null,
+      "tasks": {
+        "FIX-RH-05": {
+          "status": "landed",
+          "merge_sha": "721237ed48373279c7f5ba2a3b12ea1bc21456f4"
+        },
+        "MOVE-014": {
+          "status": "pending",
+          "merge_sha": null
+        }
+      },
+      "questions": [
+        {
+          "qid": "q-01-01",
+          "sprint": "oc-move-known-worked",
+          "task": "FIX-RH-05",
+          "role": "run",
+          "status": "answered",
+          "asked_at": "2026-12-17T19:25:07+00:00",
+          "cold_read": true,
+          "triage_failures": 0,
+          "seat": "engineering-manager",
+          "question": "How should this sprint recover the prior FIX-RH-05 candidate and finish the missing test-inclusive typecheck evidence before another implementation attempt?",
+          "options": [],
+          "context": "Source .spec/state.json revision 3069 records two candidates and one NEEDS_FIXES review. First candidate e2f68955ec1adf30be6acdb30a0efa5c9cba15c8 had temp-directory cleanup and missing test-inclusive typecheck comparison findings. Second candidate ac814f7ca812c69381b68fbf4667f04dc038a772 reports fixing cleanup and still lacks the required baseline/candidate typecheck:all comparison. No second review approval is recorded. git cat-file cannot resolve the second candidate here and git fetch origin by SHA returned not our ref. Original artifacts use the operator Mac checkout; hc machine ls returns no remote machines. Exported sprint files seed an empty sprint tracker. The task also has absolute Mac Brain checker paths. Preserve the contract and suggest the narrowest recovery and its owner.\nRun mode: headless. No person is available during this run.",
+          "recommendation": null,
+          "forwarded_at": null,
+          "parked_at": null,
+          "resolved_at": "2026-12-17T19:37:11+00:00",
+          "category": null,
+          "resolution": {
+            "option": null,
+            "text_sha256": "9a157e37722c6ca8b076b63401227934107e1997783909c7b6b0b4d1ab23300e",
+            "ref": "/home/user/Projects/holocron/.kb-run-sprint/worktrees/oc-move-known-worked/recovery-manager/.kb-inbox/45c54268-0a59-4183-83e6-a9232cc03924/ruling.json",
+            "reason": null,
+            "overturned": false,
+            "kind": "manager",
+            "by": "engineering-manager",
+            "ruling": {
+              "path": "/home/user/Projects/holocron/.kb-run-sprint/worktrees/oc-move-known-worked/recovery-manager/.kb-inbox/45c54268-0a59-4183-83e6-a9232cc03924/ruling.json",
+              "sha256": "0b830df0d3f45485e76750bc946d85775c4c080a6f571114aa960f7c89d5e3dd"
+            }
+          },
+          "holds": null,
+          "delivered": "sent",
+          "manager": {
+            "seat": "engineering-manager",
+            "dispatch": "/home/user/Projects/holocron/.git/kb-run-prd/oc-move-known-worked/oc-move-known-worked/questions/manager/q-01-01.45c54268-0a59-4183-83e6-a9232cc03924.dispatch.json",
+            "session_id": "45c54268-0a59-4183-83e6-a9232cc03924",
+            "history": [
+              {
+                "seat": "engineering-manager",
+                "dispatch": "/home/user/Projects/holocron/.git/kb-run-prd/oc-move-known-worked/oc-move-known-worked/questions/manager/q-01-01.45c54268-0a59-4183-83e6-a9232cc03924.dispatch.json",
+                "session_id": "45c54268-0a59-4183-83e6-a9232cc03924",
+                "decision": "answered",
+                "ruling": {
+                  "schema": "kb-manager-ruling/v1",
+                  "qid": "q-01-01",
+                  "seat": "engineering-manager",
+                  "manager": {
+                    "agent": "engineering-manager",
+                    "model": "gemini-4-neon-xhigh",
+                    "session_id": "45c54268-0a59-4183-83e6-a9232cc03924"
+                  },
+                  "decision": "answered",
+                  "row": "E2",
+                  "basis": [
+                    "kb-run-sprint/references/repeated-failures.md:99-100: \"Stop repeating that operation. Do not launch a third full attempt yet.\"",
+                    "kb-run-sprint/references/repeated-failures.md:154-160: \"Prove the repair narrowly before the full retry. Check shared prerequisites such as real provider access, fixtures and resource isolation first... A diagnostic selection never replaces required full verification. Let an independent reviewer check the repair and coverage through the existing review path before another full attempt.\"",
+                    "kb-run-sprint/SKILL.md:103-104: \"The reviewer is never the implementer. Every implementer turn is followed by a reviewer turn from a different specialist. Nothing is approved on the implementer's word, or on yours.\"",
+                    "tools/prd-state/CONTRACT.md:80: \"seed-tasks | --sprint ID --task T … [--prune] | Adds missing tasks as pending; never resets one.\"",
+                    ".spec/state.json (revision 3069, oc-move-known-worked FIX-RH-05, cycle-1 F-FIX-RH-05-2): \"change\": \"Attach the baseline and candidate test-inclusive comparison required by the task.\", \"suggested_owner\": \"orchestrator\"",
+                    ".spec/state.json (revision 3069, oc-move-known-worked FIX-RH-05, attempt 2 summary): \"Two commits on kb-run-outcome/oc-move-known-worked/FIX-RH-05: eedf684e1 (try/finally moved before setup) and ac814f7ca (map declaration moved above mkdtemp so the try is the first statement after it)... Remaining for the orchestrator, not the implementer: F-FIX-RH-05-2 asks for the platform test-inclusive typecheck baseline/candidate comparison (`pnpm -C packages/platform run typecheck:all`).\"",
+                    "git show --stat 721237ed48373279c7f5ba2a3b12ea1bc21456f4 (2026-12-09 16:38:06 -0700, 3h after state.json rev 3069 in 92e89b9): \"fix(migrate): pin every CLI launch in the vector and known-answer flows\" — touches only packages/platform/tests/integration/migrate/known-answers.test.ts and load-reembed.test.ts (2 files changed, 268 insertions(+), 60 deletions(-)); git diff --stat bd8e0abe1..721237e~1 and git diff --stat 721237e..HEAD on both files are empty.",
+                    "packages/platform/tests/integration/migrate/load-reembed.test.ts:2467-2472 (at 721237e and HEAD 94bd6cb): \"const saved = new Map<string, string | undefined>(); const root = mkdtempSync(join(tmpdir(), 'fix-rh-05-load-')); ... try {\" — confirms F-FIX-RH-05-1 cleanup fix is already on main.",
+                    "sha256sum on HEAD 94bd6cb: migrate-flow-evidence-paths.test.ts = bc17e14946680d88fad1cac44a1d442c9ad381cb2abebb7b12b1bf2e176b0fa7 and fixture-world.ts = 739350179cb7c61cc51efa678b2b0b1dc93c0968bb6a1fc373448be8a8348ea4 (exact match to TASK-FIX-RH-05.md:228-237).",
+                    "TASK-FIX-RH-05.md:16-22,49,187: RUNTIME_COMMANDS hardcodes /Users/justinrich/Projects/brain/tools/e2e-surface/{e2e_surface_check.py,coldboot_check.py} (absent here; both scripts exist at /home/user/Projects/brain/tools/e2e-surface/ and node_modules/.bin/tsgo exists locally); DONE WHEN requires `pnpm -C packages/platform run typecheck:all` to print no error line naming load-reembed.test.ts or known-answers.test.ts and no new error line elsewhere; Review Criteria requires the product mutation check.",
+                    ".spec/prds/archive-fulcrum-split/08-uc-migr.md:21,28 (UC-MIGR-01/AC-4): \"Operator can run meaning searches he knows the answers to and see the known documents found on the new archive before the switch\"",
+                    "tools/sprint-handoff/sprint_handoff.py:5295-5304,6427-6452: check-review requires trunk_sha == base_sha (or task-file-only trunk changes) and transition-landed requires a 2-parent merge at trunk tip, so already-on-main commit 721237e cannot be re-merged as a new 2-parent merge without a tooling reconciliation.",
+                    "engineering-manager/agent.md § Headless Runs: \"The evidence I need sits on a machine the dispatch shows the run cannot reach | Not need_evidence. Rule from what I can read, or give steps around it.\""
+                  ],
+                  "read": [
+                    ".spec/tasks/oc-move-known-worked/TASK-FIX-RH-05.md",
+                    ".spec/tasks/oc-move-known-worked/SPRINT.md",
+                    ".spec/tasks/oc-move-known-worked/state.json",
+                    ".spec/state.json (revision 3069: oc-move-known-worked tasks, FIX-RH-05 execution/attempts/reviews/findings, history)",
+                    ".spec/outcomes/oc-move-known-worked/human-flows.json",
+                    ".spec/outcomes/oc-move-known-worked/rubric.json",
+                    ".spec/prds/archive-fulcrum-split/08-uc-migr.md",
+                    ".spec/kb-config.json",
+                    ".kb-run-sprint/oc-move-known-worked/recovery-evidence.txt",
+                    ".git/kb-run-prd/oc-move-known-worked/oc-move-known-worked/questions/q-01-01.json",
+                    ".git/kb-run-prd/oc-move-known-worked/oc-move-known-worked/questions/manager/q-01-01.45c54268-0a59-4183-83e6-a9232cc03924.dispatch.json",
+                    ".git/kb-run-prd/oc-move-known-worked/oc-move-known-worked/recovery-event.json",
+                    ".git/kb-run-sprint/oc-move-known-worked/leaves.jsonl",
+                    "packages/platform/tests/integration/migrate/load-reembed.test.ts",
+                    "packages/platform/tests/integration/migrate/known-answers.test.ts",
+                    "packages/platform/tests/unit/migrate-flow-evidence-paths.test.ts",
+                    "packages/platform/src/migrate/local-cluster.ts",
+                    "packages/platform/package.json",
+                    "packages/platform/tsconfig.json",
+                    "kamino/shared.json",
+                    "kamino/projects/holocron.json",
+                    "/home/user/Projects/brain/skills/kb-run-sprint/SKILL.md",
+                    "/home/user/Projects/brain/skills/kb-run-sprint/references/repeated-failures.md",
+                    "/home/user/Projects/brain/skills/kb-run-sprint/adapters/hc.md",
+                    "/home/user/Projects/brain/skills/kb-run-outcome/SKILL.md",
+                    "/home/user/Projects/brain/docs/KB-MANAGER-ROUTING.md",
+                    "/home/user/Projects/brain/docs/VERIFICATION-HOSTS.md",
+                    "/home/user/Projects/brain/agents/engineering-manager/agent.md",
+                    "/home/user/Projects/brain/tools/manager-ruling/ruling.py",
+                    "/home/user/Projects/brain/tools/sprint-handoff/sprint_handoff.py",
+                    "/home/user/Projects/brain/tools/sprint-handoff/CONTRACT.md",
+                    "/home/user/Projects/brain/tools/prd-state/prd_state.py",
+                    "/home/user/Projects/brain/tools/prd-state/CONTRACT.md",
+                    "/home/user/Projects/brain/tools/outcome-state/outcome_state.py",
+                    "/home/user/Projects/brain/skills/kb-run-prd/scripts/questions.py",
+                    "git log -n 15 --format='%h %ai %s'",
+                    "git show 721237ed48373279c7f5ba2a3b12ea1bc21456f4",
+                    "git diff --stat bd8e0abe1..721237e~1 and 721237e..HEAD on write_allowed files",
+                    "git cat-file -t e2f68955ec1adf30be6acdb30a0efa5c9cba15c8 and ac814f7ca812c69381b68fbf4667f04dc038a772",
+                    "sha256sum migrate-flow-evidence-paths.test.ts fixture-world.ts",
+                    "ls -la /home/user/Projects/brain/tools/e2e-surface/ node_modules/.bin/tsgo",
+                    "which initdb postgres pg_ctl psql wrangler nix devenv docker",
+                    "hc machine ls",
+                    "sprint_handoff.py inspect --read-only --summary",
+                    "prd_state.py attempts",
+                    "sprint_graph.py check",
+                    "outcome_state.py sync-sprint --dry-run"
+                  ],
+                  "answer": {
+                    "option": null,
+                    "text": "Do not launch a new mastra-implementer attempt yet and do not try to fetch ac814f7ca812c69381b68fbf4667f04dc038a772 from the operator Mac. Commit 721237ed48373279c7f5ba2a3b12ea1bc21456f4 (2026-12-09, 3 hours after .spec/state.json rev 3069 in 92e89b9) already landed the FIX-RH-05 changes — including Attempt 2's F-FIX-RH-05-1 try/finally cleanup fix in load-reembed.test.ts:2467-2531 — onto main. Both write-allowed files are byte-identical between bd8e0abe1 and 721237e~1 (92e89b9), and byte-identical between 721237e and HEAD (94bd6cb); both read-only oracle/harness SHA-256 digests still match TASK-FIX-RH-05.md. Per kb-run-sprint/references/repeated-failures.md § At the second failure (steps 1, 3, 4) and Cycle 1 finding F-FIX-RH-05-2 (suggested_owner: orchestrator), execute this narrow recovery in order:\n\n1. Seed the empty sprint tracker (owner: orchestrator): run `python3 \"$BRAIN_ROOT/tools/prd-state/prd_state.py\" seed-tasks --sprint-dir .spec/tasks/oc-move-known-worked --sprint oc-move-known-worked --task FIX-RH-05`. Never hand-edit state.json.\n2. Produce the missing baseline-vs-candidate test-inclusive typecheck comparison locally (owner: orchestrator, closing F-FIX-RH-05-2): in disposable detached worktrees at baseline 92e89b9abb6daa8064f89b1f11daf88749fe0d37 (721237e~1) and candidate 721237ed48373279c7f5ba2a3b12ea1bc21456f4 — plus current HEAD 94bd6cbde44ef0787e55a18e61b0c9af8c5f4906 — run `pnpm -C packages/platform run typecheck:all` (local `node_modules/.bin/tsgo` is installed) and save full logs and normalized diff under `.kb-run-sprint/oc-move-known-worked/FIX-RH-05/evidence/`. Confirm all 6 baseline diagnostics naming load-reembed.test.ts or known-answers.test.ts disappeared at 721237e and HEAD with 0 new diagnostic lines elsewhere.\n3. Verify all remaining contract checks at HEAD (94bd6cb) locally (owner: orchestrator): run the unmodified pin oracle (`pnpm vitest run --project unit packages/platform/tests/unit/migrate-flow-evidence-paths.test.ts`, 39/39, unchanged sha256 bc17e149...), AC-1 (`-t \"pinned launch\"`), AC-3 (`-t FIX-RH-03-LOCAL`), `pnpm typecheck`, `pnpm -C packages/platform run typecheck`, biome check on both files, and the four `--governed` e2e_surface_check.py / coldboot_check.py commands using local `$BRAIN_ROOT/tools/e2e-surface/` (`/home/user/Projects/brain/tools/e2e-surface/`) in place of the hardcoded `/Users/justinrich/Projects/brain/` prefix against the exact same `.spec/e2e-policy/*.json` policies. For AC-2 (`-t FIX-RH-02-LOCAL`), local-cluster.ts requires PostgreSQL 18 (`PG_BIN` or `PATH`), which is not currently on PATH on this Linux host; check if local `nix`/`devenv` provides PostgreSQL 18 for `PG_BIN`, and if not, keep AC-2 explicitly unproven (never skip or weaken it) and route that host gap separately under VERIFICATION-HOSTS.md § 4-5.\n4. Branch on the observed evidence (preserving Principle 3 — never self-approve and never manufacture a cosmetic edit):\n   - If Step 2 or Step 3 exposes a real type, lint, oracle, or test defect in load-reembed.test.ts or known-answers.test.ts: dispatch `mastra-implementer` into a fresh worktree from main (94bd6cb) with only that evidenced defect, then run independent `mastra-reviewer` review, landing, and completion as usual.\n   - If 721237e / HEAD (94bd6cb) passes every check including typecheck:all and AC-2 with zero code defects: dispatch an independent `mastra-reviewer` leaf to review 92e89b9..721237e (and confirm byte parity with HEAD 94bd6cb) using the fresh typecheck:all comparison, all check logs, and the required product mutation check (TASK-FIX-RH-05.md:187) in a disposable detached review worktree. Because 721237e is already on main 9 commits behind HEAD and sprint_handoff.py check-review/transition-landed require a 2-parent merge at trunk tip, do not fabricate a no-op commit or hand-edit .spec/state.json; if the helper refuses recording the already-on-main commit after independent APPROVED review, retain the exact refusal and approval bundle and route the runner gap per kb-run-sprint § A broken tool is fixed where it lives."
+                  },
+                  "actions": [
+                    {
+                      "do": "none",
+                      "target": "FIX-RH-05",
+                      "note": "No implementer attempt or planner amendment door is opened yet; per kb-run-sprint/references/repeated-failures.md § At the second failure and F-FIX-RH-05-2 (suggested_owner: orchestrator), seed the tracker and run the narrow baseline-vs-candidate typecheck:all comparison and local contract checks on already-landed commit 721237e / HEAD 94bd6cb first, then route to mastra-reviewer (if clean) or mastra-implementer (if a real defect is found)."
+                    }
+                  ],
+                  "handoff": null,
+                  "evidence_needed": null,
+                  "escalation": null,
+                  "record": [
+                    {
+                      "file": ".kb-run-sprint/oc-move-known-worked/recovery-evidence.txt",
+                      "add": "Manager ruling q-01-01 (E2): commit 721237ed48373279c7f5ba2a3b12ea1bc21456f4 on main matches FIX-RH-05 attempt 2 (including F-FIX-RH-05-1 try/finally cleanup at load-reembed.test.ts:2467-2472) and is byte-identical at HEAD 94bd6cb; baseline is 721237e~1 (92e89b9). Substitute /Users/justinrich/Projects/brain/ with $BRAIN_ROOT (/home/user/Projects/brain/) for the four governed e2e-surface/coldboot commands; note for any future planner revision to replace absolute Mac Brain paths with $BRAIN_ROOT. Host probe: node_modules/.bin/tsgo is present; initdb/postgres for AC-2 PostgreSQL 18 is not on PATH (check nix/devenv PG_BIN before declaring AC-2 host-blocked)."
+                    }
+                  ],
+                  "reversible": true,
+                  "inferred": true,
+                  "summary": "Do not re-implement FIX-RH-05 yet; its code is already on main, so seed the tracker, run the missing typecheck:all and contract checks locally with local Brain paths, then route to review or fix."
+                },
+                "at": "2026-12-17T19:37:11+00:00"
+              }
+            ],
+            "handoffs": 0,
+            "return_visits": 0
+          }
+        },
+        {
+          "qid": "q-01-02",
+          "sprint": "oc-move-known-worked",
+          "task": "FIX-RH-05",
+          "role": "run",
+          "status": "answered",
+          "asked_at": "2026-12-18T01:18:26+00:00",
+          "cold_read": true,
+          "triage_failures": 0,
+          "seat": "engineering-manager",
+          "question": "How can the sprint finish recording the landed FIX-RH-05 when the original implementer report is absent?",
+          "options": [],
+          "context": "FIX-RH-05 landed on main as 721237ed48373279c7f5ba2a3b12ea1bc21456f4, with independent review and reconciliation evidence in .kb-run-sprint/oc-move-known-worked/FIX-RH-05/evidence/ (historical-review-intake, reconciliation-validation and independent-mutation). The tracker reflects landed. The original task author report and identity bundle are not on this workspace or the Holocron checkout. The outcome records its prior maker checkpoint and handoff on the old operator path. Please decide the admissible recovery for missing post-merge handoff testimony under tools/sprint-handoff/CONTRACT.md § Substitute-author post-merge handoff. Preserve FIX-RH-05's reviewed code and prior work. Avoid reimplementation and avoid weakening or waiving the product gate. The approved step 19 vector repair is a different task in planning.\nRun mode: headless. No person is available during this run.",
+          "recommendation": null,
+          "forwarded_at": null,
+          "parked_at": null,
+          "resolved_at": "2026-12-18T01:29:59+00:00",
+          "category": null,
+          "resolution": {
+            "option": null,
+            "text_sha256": "988378fb9de546f51abfbd193b1869e7082b37598f369f1336a90d079a3bd86e",
+            "ref": "/home/user/Projects/holocron/.tmp/kb-outcome-tasks-plan/oc-move-known-worked/handoff-manager-ruling.json",
+            "reason": null,
+            "overturned": false,
+            "kind": "manager",
+            "by": "engineering-manager",
+            "ruling": {
+              "path": "/home/user/Projects/holocron/.tmp/kb-outcome-tasks-plan/oc-move-known-worked/handoff-manager-ruling.json",
+              "sha256": "95b3cc96fe8df5629fdfccb6763818c04a046245ef7d53feb3489ad9e1d02b66"
+            }
+          },
+          "holds": null,
+          "delivered": "sent",
+          "manager": {
+            "seat": "engineering-manager",
+            "dispatch": "/home/user/Projects/holocron/.git/kb-run-prd/oc-move-known-worked/oc-move-known-worked/questions/manager/q-01-02.999fbb0c-c6ce-47f4-b6e9-e0000cfce810.dispatch.json",
+            "session_id": "999fbb0c-c6ce-47f4-b6e9-e0000cfce810",
+            "history": [
+              {
+                "seat": "engineering-manager",
+                "dispatch": "/home/user/Projects/holocron/.git/kb-run-prd/oc-move-known-worked/oc-move-known-worked/questions/manager/q-01-02.999fbb0c-c6ce-47f4-b6e9-e0000cfce810.dispatch.json",
+                "session_id": "999fbb0c-c6ce-47f4-b6e9-e0000cfce810",
+                "decision": "answered",
+                "ruling": {
+                  "schema": "kb-manager-ruling/v1",
+                  "qid": "q-01-02",
+                  "seat": "engineering-manager",
+                  "manager": {
+                    "agent": "engineering-manager",
+                    "model": "gemini-4-neon-xhigh",
+                    "session_id": "999fbb0c-c6ce-47f4-b6e9-e0000cfce810"
+                  },
+                  "decision": "answered",
+                  "row": "E2",
+                  "basis": [
+                    "kb-run-sprint/SKILL.md:365 (Picking up after another driver): \"`landed`, handoff not yet recorded | It already counts as met for dependents. ... otherwise keep it `landed` and, at END, route an `owner_question` for `record-handoff --substitute-authorization` to engineering-manager (Questions go to a manager first), and never write its decision record yourself. *Why:* the handoff is testimony about the commit, but nobody else's work needs to wait for it.\"",
+                    "kb-run-sprint/SKILL.md:1534-1538 (A broken tool is fixed where it lives, Rungs 1-2): \"1. Does the fix need to exist for this sprint? Usually no. Why: the run is about the product, and the tasks that do not touch the tool can still land. 2. Is there already a route? ... Why: those routes exist so that a refusal never needs a code change.\"",
+                    "kb-run-sprint/SKILL.md:1255 (Outcome-derived sprints): \"A clean `prd_state.py close` (`gate`, `judge`, or `goal_state`, verified live through `sprint_handoff.py check-close`) moves the outcome to `proven` with `proven_commit` and `proven_note` ... Do not hand-edit `.spec/state.json` or call `outcome_state.py publish` to bypass a refusal.\"",
+                    "tools/sprint-handoff/CONTRACT.md:1076-1136 (Substitute-author post-merge handoff): \"An owner may authorize a substitute author instead. The substitute's record is not the original author's testimony and must never be mistakable for it ... An unregistered task can record its handoff only through a substitute envelope, and the response receipt binds to the implementer named in the task's planner `assignment` (a task that names none is refused). ... `complete-task` refuses a task with no registered session unless its record says `unregistered` and carries its substitute envelope, and binds `--task-path` to the task's recorded `task_path`\"",
+                    "tools/sprint-handoff/sprint_handoff.py:1547-1554,6479-6510,6893-6977,14580-14611 + sprint_handoff.py inspect --read-only + .kb-run-sprint/oc-move-known-worked/FIX-RH-05/evidence/historical-review-intake.json:1: `.kb-run-sprint/oc-move-known-worked/state.json` does not exist (`tasks: {}`), so `record-handoff --substitute-authorization` exits 3 with `task FIX-RH-05 is absent from sprint state`, also lacks `approved_sha`/`assignment`/`landing`/`task_path`, and `transition-landed` refuses already-on-main commit 721237e (14 commits behind HEAD 27e5db0) without a registered `implementer_session` and trunk-tip merge.",
+                    "tools/sprint-handoff/sprint_handoff.py:15004-15226 & tools/prd-state/prd_state.py:76,1731-1780: `LANDED = (\"landed\", \"completed\")`; in this non-isolated repo (`agent.worktrees` unset, sprint `branch: null`), `prd_state.py close` calls plain `check-close`, which verifies `_gate_close` (the full Product Verification Gate / judge) and `off_main`, and does not require `FIX-RH-05` to carry `status: completed` or a sprint handoff.",
+                    "tools/outcome-state/outcome_state.py:132-133,620-622,2539-2556,2699-2774,3303-3305,3714 + `outcome_state.py export-sprint .spec/state.json --outcome oc-move-known-worked --dry-run`: `TASK_DONE = {\"landed\", \"completed\"}` and `TASK_CLOSED = TASK_DONE | {\"unfinished\"}`; live dry-run returns `{\"ok\": true, \"tasks\": [], \"note\": \"No unfinished task to run; no folder written.\"}`, proving `FIX-RH-05` at `status: landed` is already closed for export, passes `sync-sprint` without `DONE_WITH_OPEN_TASKS`, and preserves all prior `execution` history.",
+                    "tools/outcome-run/review.py:5744-5755 & tools/outcome-run/proof.py:2080-2158 & `outcome_run.py inspect --read-only`: `outcome_run.py close` requires `status == \"completed\"` and local verification of `completion.handoff` and `proof.holdout.owner_ref`, all of which point to unreachable `/Users/justinrich/Projects/holocron/...` paths on this Linux host (for `MOVE-012`..`FIX-RH-04B` and `owner-words-20261115T022705Z.md` as well as `FIX-RH-05`).",
+                    ".spec/tasks/oc-move-known-worked/state.json:28-31, .spec/state.json (rev 3117, reconciled at b5689d81 rev 3070), .kb-run-sprint/oc-move-known-worked/FIX-RH-05/evidence/independent-review-verdict.json:6-7, independent-mutation.log:108-109, `git merge-base --is-ancestor 721237e HEAD` (`ANCESTOR=true`), `git diff --stat 721237e..HEAD` (empty on owned and read-only files): `FIX-RH-05` is already honestly recorded as `landed` at `721237ed48373279c7f5ba2a3b12ea1bc21456f4` with independent `mastra-reviewer` `APPROVED` and mutation evidence intact.",
+                    ".spec/prds/archive-fulcrum-split/08-uc-migr.md:21,28 (UC-MIGR-01/AC-4) & .spec/tasks/oc-move-known-worked/TASK-FIX-RH-05.md:29,45-49: all task criteria are satisfied on main and the 32-step Product Verification Gate remains mandatory and unweakened.",
+                    "docs/KB-MANAGER-ROUTING.md:212-213 & agents/engineering-manager/agent.md:117-128 (Headless Runs): never order an unchanged retry against an already-observed refusal; answer with runnable numbered steps using existing access and put out-of-reach follow-up items in `record`."
+                  ],
+                  "read": [
+                    ".kb-inbox/999fbb0c-c6ce-47f4-b6e9-e0000cfce810/dispatch.json",
+                    ".kb-inbox/999fbb0c-c6ce-47f4-b6e9-e0000cfce810/task.md",
+                    "/home/user/Projects/holocron/.git/kb-run-prd/oc-move-known-worked/oc-move-known-worked/questions/q-01-02.json",
+                    "/home/user/Projects/holocron/.git/kb-run-prd/oc-move-known-worked/oc-move-known-worked/questions/manager/q-01-02.999fbb0c-c6ce-47f4-b6e9-e0000cfce810.dispatch.json",
+                    "/home/user/Projects/holocron/.spec/tasks/oc-move-known-worked/SPRINT.md",
+                    "/home/user/Projects/holocron/.spec/tasks/oc-move-known-worked/TASK-FIX-RH-05.md",
+                    "/home/user/Projects/holocron/.spec/tasks/oc-move-known-worked/state.json",
+                    "/home/user/Projects/holocron/.spec/state.json (rev 3117: oc-move-known-worked proof, tasks, FIX-RH-05 execution, live runs)",
+                    "/home/user/Projects/holocron/.spec/outcomes/oc-move-known-worked/human-flows.json",
+                    "/home/user/Projects/holocron/.spec/prds/archive-fulcrum-split/08-uc-migr.md",
+                    "/home/user/Projects/holocron/.kb-run-sprint/oc-move-known-worked/manager-decisions.md",
+                    "/home/user/Projects/holocron/.kb-run-sprint/oc-move-known-worked/recovery-evidence.txt",
+                    "/home/user/Projects/holocron/.kb-run-sprint/oc-move-known-worked/stop.json",
+                    "/home/user/Projects/holocron/.kb-run-sprint/oc-move-known-worked/FIX-RH-05/evidence/runner-gap.md",
+                    "/home/user/Projects/holocron/.kb-run-sprint/oc-move-known-worked/FIX-RH-05/evidence/historical-prepare-review.json",
+                    "/home/user/Projects/holocron/.kb-run-sprint/oc-move-known-worked/FIX-RH-05/evidence/historical-review-intake.json",
+                    "/home/user/Projects/holocron/.kb-run-sprint/oc-move-known-worked/FIX-RH-05/evidence/independent-review-verdict.json",
+                    "/home/user/Projects/holocron/.kb-run-sprint/oc-move-known-worked/FIX-RH-05/evidence/independent-review-dispatch.json",
+                    "/home/user/Projects/holocron/.kb-run-sprint/oc-move-known-worked/FIX-RH-05/evidence/independent-review-sha256.txt",
+                    "/home/user/Projects/holocron/.kb-run-sprint/oc-move-known-worked/FIX-RH-05/evidence/independent-mutation.log",
+                    "/home/user/Projects/holocron/.kb-run-sprint/oc-move-known-worked/FIX-RH-05/evidence/reviewer-launch.json",
+                    "/home/user/Projects/holocron/.kb-run-sprint/oc-move-known-worked/FIX-RH-05/evidence/verification-summary.txt",
+                    "/home/user/Projects/holocron/.kb-run-sprint/oc-move-known-worked/FIX-RH-05/evidence/reconciliation-before.json",
+                    "/home/user/Projects/holocron/.kb-run-sprint/oc-move-known-worked/FIX-RH-05/evidence/reconciliation-task.json",
+                    "/home/user/Projects/holocron/.kb-run-sprint/oc-move-known-worked/FIX-RH-05/evidence/reconciliation-preview.json",
+                    "/home/user/Projects/holocron/.kb-run-sprint/oc-move-known-worked/FIX-RH-05/evidence/reconciliation-sync.json",
+                    "/home/user/Projects/holocron/.kb-run-sprint/oc-move-known-worked/FIX-RH-05/evidence/reconciliation-validation.json",
+                    "/home/user/Projects/holocron/.kb-run-sprint/oc-move-known-worked/FIX-RH-05/evidence/reconciliation-current.json",
+                    "/home/user/Projects/holocron/.kb-run-sprint/oc-move-known-worked/FIX-RH-05/evidence/reconciliation-close.json",
+                    "/home/user/Projects/holocron/.kb-run-sprint/oc-move-known-worked/FIX-RH-05/evidence/sprint-inspect.json",
+                    "/home/user/Projects/holocron/.kb-run-sprint/oc-move-known-worked/FIX-RH-05/evidence/check-close.json",
+                    "/home/user/Projects/holocron/.git/kb-run-sprint/oc-move-known-worked/leaves.jsonl",
+                    "/home/user/Projects/holocron/.kb-run-outcome/exec-oc-move-known-worked-1116/dispatch/plan-7df83e9a/task.txt",
+                    "/home/user/Projects/holocron/.tmp/kb-outcome-tasks-plan/oc-move-known-worked/baseline-planning-check.json",
+                    "/home/user/Projects/holocron/.tmp/kb-outcome-tasks-plan/oc-move-known-worked/replan-handoff.json",
+                    "/home/user/Projects/brain/docs/KB-MANAGER-ROUTING.md",
+                    "/home/user/Projects/brain/docs/VERIFICATION-HOSTS.md",
+                    "/home/user/Projects/brain/agents/engineering-manager/agent.md",
+                    "/home/user/Projects/brain/tools/manager-ruling/ruling.py",
+                    "/home/user/Projects/brain/tools/sprint-handoff/CONTRACT.md",
+                    "/home/user/Projects/brain/tools/sprint-handoff/sprint_handoff.py",
+                    "/home/user/Projects/brain/tools/prd-state/prd_state.py",
+                    "/home/user/Projects/brain/tools/outcome-state/outcome_state.py",
+                    "/home/user/Projects/brain/tools/outcome-run/outcome_run.py",
+                    "/home/user/Projects/brain/tools/outcome-run/review.py",
+                    "/home/user/Projects/brain/tools/outcome-run/proof.py",
+                    "/home/user/Projects/brain/tools/gate-evidence/gate_evidence_check.py",
+                    "/home/user/Projects/brain/skills/kb-run-sprint/SKILL.md",
+                    "/home/user/Projects/brain/skills/kb-run-sprint/templates/handoff-prompt.md",
+                    "/home/user/Projects/brain/skills/kb-run-outcome/SKILL.md",
+                    "git -C /home/user/Projects/holocron log -n 15 --format='%H %ai %s'",
+                    "git -C /home/user/Projects/holocron show --stat b5689d81 27e5db0c 721237ed",
+                    "git -C /home/user/Projects/holocron show b5689d81b831570d4a340cc3d8d41d99689443cf",
+                    "git -C /home/user/Projects/holocron diff 92e89b9abb6daa8064f89b1f11daf88749fe0d37..721237ed48373279c7f5ba2a3b12ea1bc21456f4",
+                    "git -C /home/user/Projects/holocron diff --stat 721237ed48373279c7f5ba2a3b12ea1bc21456f4..HEAD (owned and read-only files)",
+                    "git -C /home/user/Projects/holocron merge-base --is-ancestor 721237ed48373279c7f5ba2a3b12ea1bc21456f4 HEAD",
+                    "git -C /home/user/Projects/holocron status --short && worktree list && config --get agent.worktrees",
+                    "sprint_handoff.py inspect --repo /home/user/Projects/holocron --sprint oc-move-known-worked --read-only",
+                    "prd_state.py attempts --sprint-dir /home/user/Projects/holocron/.spec/tasks/oc-move-known-worked --sprint oc-move-known-worked --task FIX-RH-05",
+                    "outcome_run.py inspect --project /home/user/Projects/holocron --scope oc-move-known-worked --read-only",
+                    "outcome_state.py export-sprint /home/user/Projects/holocron/.spec/state.json --outcome oc-move-known-worked --dry-run",
+                    "outcome_state.py sync-sprint --sprint-dir /home/user/Projects/holocron/.spec/tasks/oc-move-known-worked --dry-run"
+                  ],
+                  "answer": {
+                    "option": null,
+                    "text": "Do NOT attempt `sprint_handoff.py record-handoff --substitute-authorization`, `complete-task`, a Brain tool edit, or any reimplementation of FIX-RH-05. Keep FIX-RH-05 recorded honestly as `status: \"landed\"` at `merge_sha: \"721237ed48373279c7f5ba2a3b12ea1bc21456f4\"` — which both `.spec/tasks/oc-move-known-worked/state.json` and `.spec/state.json` already hold — backed by its retained independent review and mutation bundle in `.kb-run-sprint/oc-move-known-worked/FIX-RH-05/evidence/`. Why: (a) `.kb-run-sprint/oc-move-known-worked/state.json` does not exist (`tasks: {}`), so `record-handoff` immediately exits 3 (`task FIX-RH-05 is absent from sprint state`) and `complete-task` requires a `landing` record that `transition-landed` refuses for an already-on-main commit 14 commits behind HEAD (`sprint_handoff.py:1547-1554, 6479-6510, 6893-6977, 14580-14611`); (b) under `kb-run-sprint/SKILL.md:365` and `1534-1538` (`A broken tool is fixed where it lives`, Rungs 1-2), no substitute handoff or Brain tool fix is needed for this sprint because every sprint-lane door (`export-sprint`, `check-close`, `prd_state.py close`, `outcome_state.py sync-sprint`) already treats `status: \"landed\"` with `merge_sha` on `main` as closed/done (`TASK_DONE` / `TASK_CLOSED` / `LANDED`).\n\nExecute these steps in order:\n1. Leave FIX-RH-05 untouched at `status: \"landed\"`, `merge_sha: \"721237ed48373279c7f5ba2a3b12ea1bc21456f4\"` in both `.spec/tasks/oc-move-known-worked/state.json` and `.spec/state.json`. Do not hand-edit `.kb-run-sprint/oc-move-known-worked/state.json`, do not synthesize an implementer receipt or substitute-author envelope, and do not add a no-op commit to re-run `register-implementer`/`transition-landed`.\n2. Retain `.kb-run-sprint/oc-move-known-worked/FIX-RH-05/evidence/` (`independent-review-verdict.json`, `independent-review-dispatch.json`, `independent-mutation.log`, `verification-summary.txt`, `historical-review-intake.json`, `reconciliation-sync.json`, `runner-gap.md`) as the durable audit record of FIX-RH-05's independent verification and the absence of the macOS original-author report.\n3. Let the in-flight step-19 vector repair planning job (`plan-7df83e9a`) complete, publish its new pending task(s) to `.spec/state.json`, and end/release the `kb-run-outcome` run lease (`exec-oc-move-known-worked-1116`) so no active outcome job blocks `sync-sprint` (`outcome_state.py:2699-2710`).\n4. Re-export the sprint via `python3 \"$BRAIN_ROOT/tools/outcome-state/outcome_state.py\" export-sprint .spec/state.json --outcome oc-move-known-worked`. Because `FIX-RH-05` is `landed` (`TASK_CLOSED`), `export-sprint` automatically lists it under \"Already landed in this outcome, not part of this sprint\" (already verified via `--dry-run` returning `tasks: []`), writes only the new step-19 task(s) into `.spec/tasks/oc-move-known-worked/`, and refreshes `SPRINT.md`'s `planned_at` past the rev-3114 replan (preventing `OUTCOME_CHANGED_SINCE_PLAN`).\n5. Run the new step-19 task(s) through the normal `/kb-run-sprint` implement -> independent review -> merge -> `record-handoff` -> `complete-task` flow (`prd_state.set_tasks` preserves FIX-RH-05's `landed` entry untouched), then run the full unweakened 32-step Product Verification Gate (`/kb-run-product-verification oc-move-known-worked`) on `main`.\n6. Close through the sprint lane — NOT `outcome_run.py close`: run `prd_state.py close --sprint-dir .spec/tasks/oc-move-known-worked --sprint oc-move-known-worked` (which runs plain `sprint_handoff.py check-close` and accepts `FIX-RH-05` as `landed` on `main` once the 32-step gate passes), then run `outcome_state.py sync-sprint --sprint-dir .spec/tasks/oc-move-known-worked --note-file <proven-note-file>` and commit `.spec/state.json`. Do NOT try to close via `outcome_run.py close` on this Linux host: `review.py:5744-5755` and `proof.py:2080-2158` fail closed on unreachable macOS `/Users/justinrich/Projects/holocron/...` handoff and `owner-words` paths across `MOVE-012`..`FIX-RH-04B`, `FIX-RH-05`, and `proof.holdout`.\n7. Undo / later upgrade: this ruling changes no code or state; if the owner later wants FIX-RH-05 promoted from `landed` to `completed` with first-person or substitute-author handoff testimony, they can either import the original macOS handoff from `/Users/justinrich/Projects/holocron/.kb-run-outcome/exec-oc-move-known-worked-1116/` or open a separate non-blocking Brain PR (`runner-gap.md`) adding historical already-on-main landing reconciliation to `sprint_handoff.py`."
+                  },
+                  "actions": [
+                    {
+                      "do": "none",
+                      "target": "FIX-RH-05",
+                      "note": "No implementer, review, replan, or substitute-handoff command runs on FIX-RH-05: it is already honestly recorded as status=landed at 721237ed48373279c7f5ba2a3b12ea1bc21456f4 in both .spec/tasks/oc-move-known-worked/state.json and .spec/state.json with retained independent review evidence, sprint_handoff.py record-handoff exits 3 because .kb-run-sprint/oc-move-known-worked/state.json is absent, and export-sprint, check-close, prd_state.py close, and outcome_state.py sync-sprint all complete cleanly with FIX-RH-05 remaining landed once the step-19 task and full 32-step Product Verification Gate pass."
+                    }
+                  ],
+                  "handoff": null,
+                  "evidence_needed": null,
+                  "escalation": null,
+                  "record": [
+                    {
+                      "file": ".kb-run-sprint/oc-move-known-worked/recovery-evidence.txt",
+                      "add": "Manager ruling q-01-02 (E2): Keep FIX-RH-05 honestly recorded as status=landed at merge_sha 721237ed48373279c7f5ba2a3b12ea1bc21456f4 (backed by .kb-run-sprint/oc-move-known-worked/FIX-RH-05/evidence/ independent APPROVED verdict and mutation log). Do not force sprint_handoff.py record-handoff --substitute-authorization (absent sprint run-state exits 3) or reimplement, and close oc-move-known-worked through export-sprint -> /kb-run-sprint (step-19 task + full 32-step gate) -> prd_state.py close -> outcome_state.py sync-sprint rather than outcome_run.py close (blocked on unreachable macOS /Users/justinrich/ paths). Non-blocking follow-up: file a Brain PR per runner-gap.md only if historical already-on-main landing + substitute-author completion in sprint_handoff.py is desired later."
+                    }
+                  ],
+                  "reversible": true,
+                  "inferred": true,
+                  "summary": "Keep FIX-RH-05 as landed with its independent review evidence; do not reimplement or force a substitute handoff, and finish oc-move-known-worked through the sprint gate and sync-sprint."
+                },
+                "at": "2026-12-18T01:29:59+00:00"
+              }
+            ],
+            "handoffs": 0,
+            "return_visits": 0
+          }
+        }
+      ]
+    }
+  ]
+}
