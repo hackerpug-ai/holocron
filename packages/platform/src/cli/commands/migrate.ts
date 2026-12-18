@@ -1011,6 +1011,13 @@ export function emitVectorsReport(
   for (const line of vectorsReportLines(report)) write(`${line}\n`);
 }
 
+/** Narrow test seam for `runVectors`: real env, target resolution, and space loading stay live. */
+export interface VectorsCommandDeps {
+  readonly verify?: typeof verifyVectorCompleteness;
+  readonly emit?: typeof emitVectorsReport;
+  readonly writeStderr?: (text: string) => void;
+}
+
 /**
  * `holo migrate vectors --env <name> [--config <path>]` — the vectors the new
  * archive made for itself (LOAD-005).
@@ -1030,13 +1037,6 @@ export function emitVectorsReport(
  * or wrong-space jobs, empty archive, or missing namespace), 2 refused or
  * malformed, 4 could not check (a missing credential or unreadable D1/index).
  */
-/** Narrow test seam for `runVectors`: real env, target resolution, and space loading stay live. */
-export interface VectorsCommandDeps {
-  readonly verify?: typeof verifyVectorCompleteness;
-  readonly emit?: typeof emitVectorsReport;
-  readonly writeStderr?: (text: string) => void;
-}
-
 export async function runVectors(
   context: MigrateContext,
   deps: VectorsCommandDeps = {}
