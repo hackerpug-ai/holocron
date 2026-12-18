@@ -392,8 +392,17 @@ verification and operator approval, the session dispatches that exact commit. Th
 
 Set up the main-only GitHub environments `archive-preview` and `archive-production`. Each needs a
 `CLOUDFLARE_API_TOKEN` scoped to the target and its own `PROMOTE_KEY` with `archive:read`.
-The release runs `pnpm run promote -- --env preview` in `packages/archive` and runs
-`pnpm run promote` for production only after preview passes. The promotion checks the remote
+The release workflow runs these commands in separate jobs in `packages/archive`.
+The production job starts only after preview passes.
+
+```bash
+# Preview job
+pnpm run promote -- --env preview
+# Production job
+pnpm run promote
+```
+
+The promotion checks the remote
 migration state before uploading. An operator can check it directly with
 `pnpm -C packages/archive run check:deploy-migrations`.
 
@@ -444,7 +453,7 @@ npx wrangler versions list
 npx wrangler rollback
 ```
 
-**Live verification at the door is part of the deploy.** The promotion's check is that verification
+**Every release must be verified live at the door.** The promotion's check is that verification
 for the contract the door owes every caller — it lists tools, compiles every advertised outputSchema
 and compares the set with this checkout's catalog on the promoted address. A changed tool still has
 to be read back by hand, with a real key, to see the behavior you changed:
