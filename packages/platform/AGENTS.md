@@ -24,17 +24,24 @@ thing that decides whether a stage may be skipped.
 `src/cli/holo.ts` hands `migrate …` off to `runMigrateGroup` before its global parser runs, so the
 group owns its own flags and `holo.ts` never learns a subcommand's grammar.
 
-## The rule that stops a repeat
+## Review rules
 
-A new stage or subcommand is one entry in that table — never a second registry. Run order and
-`holo migrate`'s own help are both built from the table alone, so a second list would silently
-disagree with the one the runner and the usage text read.
+- **Single migrate registry.** Refuse a second stage or subcommand registry alongside `STAGES` in
+  `src/migrate/stage-list.ts` or `MIGRATE_SUBCOMMANDS` in `src/cli/commands/migrate.ts`. A new
+  stage or subcommand is one entry in that existing table. Why: run order (`src/migrate/stages.ts`)
+  and `holo migrate`'s own help (`migrateUsageLines` in `src/cli/commands/migrate.ts`) are both
+  built from those tables alone, so a second list would silently disagree with the one the runner
+  and the usage text read. Check: inspect the diff against `src/migrate/stage-list.ts`,
+  `src/migrate/stages.ts`, and `src/cli/commands/migrate.ts` to verify no parallel stage or
+  subcommand list was added and that the runner and `migrateUsageLines` still read only `STAGES`
+  and `MIGRATE_SUBCOMMANDS`, and run
+  `pnpm exec vitest run --project unit packages/platform/tests/unit/migrate-known-answer-judgment.test.ts`.
 
 ## Test lanes
 
 The migrate integration tests in `tests/integration/migrate/` need `PLATFORM_IT=1` and live
-services; without it each lane throws its named refusal rather than skipping. The unit lane covers
-the pure helpers in `src/migrate/`: `tests/unit/migrate-proc.test.ts` pins `runProcess` and
-`firstLine` from `source.ts`, and `tests/unit/migrate-count-format.test.ts` pins `formatCount` from
-`export.ts`. The unit lane excludes `packages/platform/tests/integration/**`, which the integration
-lane owns.
+services; without it each lane throws its named refusal rather than skipping. The unit lane
+(`tests/unit/migrate-*.test.ts`) covers the pure helpers in `src/migrate/`: for example,
+`tests/unit/migrate-proc.test.ts` pins `runProcess` and `firstLine` from `src/migrate/proc.ts`,
+and `tests/unit/migrate-count-format.test.ts` pins `formatCount` from `export.ts`. The unit lane
+excludes `packages/platform/tests/integration/**`, which the integration lane owns.
