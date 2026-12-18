@@ -539,3 +539,20 @@ DEPENDENCIES
   "version": "1"
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "FIX-MIGR-PARITY-COUNT-FORMAT",
+  "commit_sha": "6eeeebe44cc4af819a90e4a9c8a003a650c72c0c",
+  "done": "Updated the three report-table count-mismatch clauses in parityReasons (packages/platform/src/migrate/parity.ts:96, 112, 126) to format source and destination counts via the already-imported formatCount helper from export.ts while leaving creation-writer, share-identity, vector-ID, known-answer clauses, comparison order, and parityJson schema and raw numeric count fields untouched. Added red-first, table-driven unit tests in packages/platform/tests/unit/migrate-parity-identity.test.ts reusing sides and PASSED_SEARCHES to verify Gate Steps 10 and 27, >=1,000 share-token and search-vector count mismatches, comma-free sub-1,000 counts, untouched clause preservation and ordering, parityJson schema/integers, and matching production-scale move: done; verified all four migrate unit suites (59/59 passed), Biome, root and platform typecheck, and fallow boundaries.",
+  "deviations": [],
+  "concerns": [],
+  "findings": [
+    "fallow is not on the default container PATH; running npx --yes fallow@3.20.0 populated /home/user/.npm/_npx/45ad2e1284f5718d/node_modules/.bin/fallow so the lefthook repo-boundaries pre-commit hook ran and passed without bypassing hooks."
+  ],
+  "scope_impact": [],
+  "feedback": []
+}
+```

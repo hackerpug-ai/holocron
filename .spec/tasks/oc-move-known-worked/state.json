@@ -82,13 +82,13 @@
           ]
         },
         "FIX-MOVE-014-VECTOR-OUTPUT": {
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "e37fb6fc5782001e05dd9d37a1479558c2718ba8",
           "fixes": "MOVE-014"
         },
         "FIX-MIGR-PARITY-COUNT-FORMAT": {
-          "status": "in_progress",
-          "merge_sha": null,
+          "status": "landed",
+          "merge_sha": "e361eebd7b7e3d849751b8f906c3fb7e5b1d2efa",
           "attempts": [
             {
               "at": "2026-12-18T04:42:20.298901Z",
