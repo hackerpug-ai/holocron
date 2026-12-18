@@ -186,6 +186,41 @@ function facts(
   };
 }
 
+/** The explicit expected-target binding a private run passes to the CLI. */
+function expectedEnv(target: migrateModule.OwnedTarget): Record<string, string> {
+  return {
+    [migrateModule.EXPECTED_TARGET_ENV]: JSON.stringify({
+      account_id: target.accountId,
+      database_id: target.databaseId,
+      database_name: target.databaseName,
+      bucket_name: target.bucketName,
+      index_name: target.indexName,
+    }),
+  };
+}
+
+/** A run-owned copy of the config naming exactly one private stack. */
+function privateConfig(
+  base: migrateModule.OwnedTarget,
+  overrides: Partial<migrateModule.OwnedTarget> = {}
+): Record<string, unknown> {
+  return {
+    account_id: overrides.accountId ?? base.accountId,
+    env: {
+      rehearsal: {
+        d1_databases: [
+          {
+            database_name: overrides.databaseName ?? base.databaseName,
+            database_id: overrides.databaseId ?? base.databaseId,
+          },
+        ],
+        r2_buckets: [{ bucket_name: overrides.bucketName ?? base.bucketName }],
+        vectorize: [{ index_name: overrides.indexName ?? base.indexName }],
+      },
+    },
+  };
+}
+
 describe('vectorVerdict — the pre-existing helper refuses a timed-out poll', () => {
   it('refuses equal IDs when the poll did not settle', () => {
     const verdict = reembedModule.vectorVerdict(timedOutNumbers);
@@ -970,40 +1005,13 @@ describe('the Vectorize read boundary — both subprocess reads name the account
       indexName: INDEX,
     };
 
-    function expectedTargetJson(): string {
-      return JSON.stringify({
-        account_id: RUN_TARGET.accountId,
-        database_id: RUN_TARGET.databaseId,
-        database_name: RUN_TARGET.databaseName,
-        bucket_name: RUN_TARGET.bucketName,
-        index_name: RUN_TARGET.indexName,
-      });
-    }
-
     function writeConfig(
       dir: string,
       name: string,
       overrides: Partial<migrateModule.OwnedTarget> = {}
     ): string {
       const path = join(dir, name);
-      writeFileSync(
-        path,
-        JSON.stringify({
-          account_id: overrides.accountId ?? RUN_TARGET.accountId,
-          env: {
-            rehearsal: {
-              d1_databases: [
-                {
-                  database_name: overrides.databaseName ?? RUN_TARGET.databaseName,
-                  database_id: overrides.databaseId ?? RUN_TARGET.databaseId,
-                },
-              ],
-              r2_buckets: [{ bucket_name: overrides.bucketName ?? RUN_TARGET.bucketName }],
-              vectorize: [{ index_name: overrides.indexName ?? RUN_TARGET.indexName }],
-            },
-          },
-        })
-      );
+      writeFileSync(path, JSON.stringify(privateConfig(RUN_TARGET, overrides)));
       return path;
     }
 
@@ -1069,7 +1077,7 @@ describe('the Vectorize read boundary — both subprocess reads name the account
         const sqlError = await withoutCloudCredentials(
           {
             CLOUDFLARE_API_TOKEN: DUMMY_TOKEN,
-            [migrateModule.EXPECTED_TARGET_ENV]: expectedTargetJson(),
+            ...expectedEnv(RUN_TARGET),
           },
           async () => {
             const guardedFetch = globalThis.fetch;
@@ -1124,9 +1132,8 @@ describe('the Vectorize read boundary — both subprocess reads name the account
           },
         ];
         for (const check of cliChecks) {
-          const outcome = await withoutCloudCredentials(
-            { [migrateModule.EXPECTED_TARGET_ENV]: expectedTargetJson() },
-            () => captureOutput(() => migrateModule.runMigrateGroup(check.argv))
+          const outcome = await withoutCloudCredentials(expectedEnv(RUN_TARGET), () =>
+            captureOutput(() => migrateModule.runMigrateGroup(check.argv))
           );
           expect(outcome.code, check.stderrMatch).toBe(check.code);
           expect(outcome.stdout, check.stderrMatch).toBe('');
@@ -1152,140 +1159,133 @@ describe('the Vectorize read boundary — both subprocess reads name the account
           json: false,
         };
 
-        await withoutCloudCredentials(
-          { [migrateModule.EXPECTED_TARGET_ENV]: expectedTargetJson() },
-          async () => {
-            const thrownMatrix: readonly [string, Error, number][] = [
-              ['CF_API_SQL', new CfApiError('CF_API_SQL: bad column', 'CF_API_SQL'), 4],
-              [
-                'CF_API_REQUEST',
-                new CfApiError('CF_API_REQUEST: wrangler failed', 'CF_API_REQUEST'),
-                4,
-              ],
-              ['CF_API_AUTH', new CfApiError('CF_API_AUTH: missing token', 'CF_API_AUTH'), 4],
-              [
-                'CF_API_UNAVAILABLE',
-                new CfApiError('CF_API_UNAVAILABLE: 503', 'CF_API_UNAVAILABLE'),
-                4,
-              ],
-              ['SyntaxError', new SyntaxError('Unexpected token < in JSON'), 4],
-              ['generic Error', new Error('unclassified check error'), 4],
-              ['MigrateError(1)', new MigrateError('not done', 1), 1],
-              ['MigrateError(2)', new MigrateError('refused', 2), 2],
-              ['MigrateError(3)', new MigrateError('writing', 3), 3],
-              ['MigrateError(4)', new MigrateError('could not check', 4), 4],
-              [
-                'isMigrateFailure(2)',
-                Object.assign(new Error('custom refusal'), { exitCode: 2 }),
-                2,
-              ],
-            ];
-            for (const [label, failure, expectedExit] of thrownMatrix) {
-              let emitCalls = 0;
-              const caught = await migrateModule
-                .runVectors(context, {
-                  verify: async () => {
-                    throw failure;
-                  },
-                  emit: () => {
-                    emitCalls += 1;
-                  },
-                  writeStderr: () => {},
-                })
-                .then(
-                  () => null,
-                  (error: unknown) => error
-                );
-              expect(caught, label).toBeInstanceOf(MigrateError);
-              expect((caught as MigrateError).exitCode, label).toBe(expectedExit);
-              expect((caught as MigrateError).message, label).toContain(failure.message);
-              expect(emitCalls, label).toBe(0);
-            }
-
-            const refusals: readonly (readonly string[])[] = [
-              ['--env', 'production'],
-              [],
-              ['--env', 'rehearsal', '--config', badConfigPath],
-            ];
-            for (const argv of refusals) {
-              let verifyCalls = 0;
-              let emitCalls = 0;
-              let stderr = '';
-              const code = await migrateModule.runVectors(
-                { argv, json: false },
-                {
-                  verify: async () => {
-                    verifyCalls += 1;
-                    return reembedModule.vectorReport(settled, facts());
-                  },
-                  emit: () => {
-                    emitCalls += 1;
-                  },
-                  writeStderr: (text: string) => {
-                    stderr += text;
-                  },
-                }
-              );
-              expect(code).toBe(MIGRATE_EXIT.refused);
-              expect(verifyCalls).toBe(0);
-              expect(emitCalls).toBe(0);
-              expect(stderr.trim()).not.toBe('');
-            }
-
-            const incomplete = reembedModule.vectorReport(
-              { ...settled, missing: [PASSAGES[1] as string] },
-              facts({ indexIds: [PASSAGES[0] as string], vectorCount: 1 })
-            );
-            const emitted: string[] = [];
-            const incompleteExit = await migrateModule.runVectors(context, {
-              verify: async () => incomplete,
-              emit: (report, format) => {
-                migrateModule.emitVectorsReport(report, format, (text: string) => {
-                  emitted.push(text);
-                });
-              },
-              writeStderr: () => {},
-            });
-            expect(incompleteExit).toBe(MIGRATE_EXIT.notDone);
-            expect(emitted.join('')).toContain('vectors: 1 of 2 passages, missing 1, extra 0');
-
-            const jsonOut: string[] = [];
-            expect(
-              await migrateModule.runVectors(
-                { argv: context.argv, json: true },
-                {
-                  verify: async () => incomplete,
-                  emit: (report, format) => {
-                    migrateModule.emitVectorsReport(report, format, (text: string) => {
-                      jsonOut.push(text);
-                    });
-                  },
-                  writeStderr: () => {},
-                }
-              )
-            ).toBe(1);
-            expect(JSON.parse(jsonOut[0] as string)).toMatchObject({
-              vectors: 1,
-              passages: 2,
-              exit_code: 1,
-              reason: 'missing_vectors',
-            });
-
-            const cleanOut: string[] = [];
-            expect(
-              await migrateModule.runVectors(context, {
-                verify: async () => reembedModule.vectorReport(settled, facts()),
-                emit: (report, format) => {
-                  migrateModule.emitVectorsReport(report, format, (text: string) => {
-                    cleanOut.push(text);
-                  });
+        await withoutCloudCredentials(expectedEnv(RUN_TARGET), async () => {
+          const thrownMatrix: readonly [string, Error, number][] = [
+            ['CF_API_SQL', new CfApiError('CF_API_SQL: bad column', 'CF_API_SQL'), 4],
+            [
+              'CF_API_REQUEST',
+              new CfApiError('CF_API_REQUEST: wrangler failed', 'CF_API_REQUEST'),
+              4,
+            ],
+            ['CF_API_AUTH', new CfApiError('CF_API_AUTH: missing token', 'CF_API_AUTH'), 4],
+            [
+              'CF_API_UNAVAILABLE',
+              new CfApiError('CF_API_UNAVAILABLE: 503', 'CF_API_UNAVAILABLE'),
+              4,
+            ],
+            ['SyntaxError', new SyntaxError('Unexpected token < in JSON'), 4],
+            ['generic Error', new Error('unclassified check error'), 4],
+            ['MigrateError(1)', new MigrateError('not done', 1), 1],
+            ['MigrateError(2)', new MigrateError('refused', 2), 2],
+            ['MigrateError(3)', new MigrateError('writing', 3), 3],
+            ['MigrateError(4)', new MigrateError('could not check', 4), 4],
+            ['isMigrateFailure(2)', Object.assign(new Error('custom refusal'), { exitCode: 2 }), 2],
+          ];
+          for (const [label, failure, expectedExit] of thrownMatrix) {
+            let emitCalls = 0;
+            const caught = await migrateModule
+              .runVectors(context, {
+                verify: async () => {
+                  throw failure;
+                },
+                emit: () => {
+                  emitCalls += 1;
                 },
                 writeStderr: () => {},
               })
-            ).toBe(MIGRATE_EXIT.ok);
-            expect(cleanOut.join('')).toContain('vectors: 2 of 2 passages, missing 0, extra 0');
+              .then(
+                () => null,
+                (error: unknown) => error
+              );
+            expect(caught, label).toBeInstanceOf(MigrateError);
+            expect((caught as MigrateError).exitCode, label).toBe(expectedExit);
+            expect((caught as MigrateError).message, label).toContain(failure.message);
+            expect(emitCalls, label).toBe(0);
           }
-        );
+
+          const refusals: readonly (readonly string[])[] = [
+            ['--env', 'production'],
+            [],
+            ['--env', 'rehearsal', '--config', badConfigPath],
+          ];
+          for (const argv of refusals) {
+            let verifyCalls = 0;
+            let emitCalls = 0;
+            let stderr = '';
+            const code = await migrateModule.runVectors(
+              { argv, json: false },
+              {
+                verify: async () => {
+                  verifyCalls += 1;
+                  return reembedModule.vectorReport(settled, facts());
+                },
+                emit: () => {
+                  emitCalls += 1;
+                },
+                writeStderr: (text: string) => {
+                  stderr += text;
+                },
+              }
+            );
+            expect(code).toBe(MIGRATE_EXIT.refused);
+            expect(verifyCalls).toBe(0);
+            expect(emitCalls).toBe(0);
+            expect(stderr.trim()).not.toBe('');
+          }
+
+          const incomplete = reembedModule.vectorReport(
+            { ...settled, missing: [PASSAGES[1] as string] },
+            facts({ indexIds: [PASSAGES[0] as string], vectorCount: 1 })
+          );
+          const emitted: string[] = [];
+          const incompleteExit = await migrateModule.runVectors(context, {
+            verify: async () => incomplete,
+            emit: (report, format) => {
+              migrateModule.emitVectorsReport(report, format, (text: string) => {
+                emitted.push(text);
+              });
+            },
+            writeStderr: () => {},
+          });
+          expect(incompleteExit).toBe(MIGRATE_EXIT.notDone);
+          expect(emitted.join('')).toContain('vectors: 1 of 2 passages, missing 1, extra 0');
+
+          const jsonOut: string[] = [];
+          expect(
+            await migrateModule.runVectors(
+              { argv: context.argv, json: true },
+              {
+                verify: async () => incomplete,
+                emit: (report, format) => {
+                  migrateModule.emitVectorsReport(report, format, (text: string) => {
+                    jsonOut.push(text);
+                  });
+                },
+                writeStderr: () => {},
+              }
+            )
+          ).toBe(1);
+          expect(JSON.parse(jsonOut[0] as string)).toMatchObject({
+            vectors: 1,
+            passages: 2,
+            exit_code: 1,
+            reason: 'missing_vectors',
+          });
+
+          const cleanOut: string[] = [];
+          expect(
+            await migrateModule.runVectors(context, {
+              verify: async () => reembedModule.vectorReport(settled, facts()),
+              emit: (report, format) => {
+                migrateModule.emitVectorsReport(report, format, (text: string) => {
+                  cleanOut.push(text);
+                });
+              },
+              writeStderr: () => {},
+            })
+          ).toBe(MIGRATE_EXIT.ok);
+          expect(cleanOut.join('')).toContain('vectors: 2 of 2 passages, missing 0, extra 0');
+        });
       } finally {
         rmSync(dir, { recursive: true, force: true });
       }
@@ -1413,49 +1413,9 @@ describe('resolveVectorsTarget — one validated snapshot is the read target', (
     indexName: 'it-run-index',
   };
 
-  /** The explicit expected-target binding a private run passes to the CLI. */
-  function expectedEnv(target: migrateModule.OwnedTarget = RUN): Record<string, string> {
-    return {
-      [migrateModule.EXPECTED_TARGET_ENV]: JSON.stringify({
-        account_id: target.accountId,
-        database_id: target.databaseId,
-        database_name: target.databaseName,
-        bucket_name: target.bucketName,
-        index_name: target.indexName,
-      }),
-    };
-  }
-
-  interface PrivateOverrides {
-    accountId?: string;
-    databaseId?: string;
-    databaseName?: string;
-    bucketName?: string;
-    indexName?: string;
-  }
-
-  /** A run-owned copy of the config naming exactly one private stack. */
-  function privateConfig(overrides: PrivateOverrides = {}): Record<string, unknown> {
-    return {
-      account_id: overrides.accountId ?? RUN.accountId,
-      env: {
-        rehearsal: {
-          d1_databases: [
-            {
-              database_name: overrides.databaseName ?? RUN.databaseName,
-              database_id: overrides.databaseId ?? RUN.databaseId,
-            },
-          ],
-          r2_buckets: [{ bucket_name: overrides.bucketName ?? RUN.bucketName }],
-          vectorize: [{ index_name: overrides.indexName ?? RUN.indexName }],
-        },
-      },
-    };
-  }
-
   function resolve(
     config: Record<string, unknown>,
-    env: Record<string, string> = expectedEnv()
+    env: Record<string, string> = expectedEnv(RUN)
   ): {
     resolved: migrateModule.ResolvedVectorsTarget | null;
     refusal: string | null;
@@ -1479,7 +1439,7 @@ describe('resolveVectorsTarget — one validated snapshot is the read target', (
   }
 
   it('admits the run’s exact five identities and reads the override once', () => {
-    const { resolved, refusal, reads } = resolve(privateConfig());
+    const { resolved, refusal, reads } = resolve(privateConfig(RUN));
 
     expect(refusal).toBeNull();
     expect(reads.get('run.jsonc')).toBe(1);
@@ -1498,12 +1458,12 @@ describe('resolveVectorsTarget — one validated snapshot is the read target', (
     // The first read is the run's stack; a second read would see a different
     // stack (and be refused, or resolve the stranger). One read is the proof
     // that the data validated is the data used.
-    const good = JSON.stringify(privateConfig());
-    const foreign = JSON.stringify(privateConfig({ databaseId: 'another-db-id' }));
+    const good = JSON.stringify(privateConfig(RUN));
+    const foreign = JSON.stringify(privateConfig(RUN, { databaseId: 'another-db-id' }));
     let overrideReads = 0;
     const outcome = migrateModule.resolveVectorsTarget({
       configPath: 'run.jsonc',
-      env: expectedEnv(),
+      env: expectedEnv(RUN),
       trackedPath: 'tracked.jsonc',
       readText: (path: string) => {
         if (path === 'run.jsonc') {
@@ -1520,35 +1480,35 @@ describe('resolveVectorsTarget — one validated snapshot is the read target', (
   });
 
   it('refuses a config from another account', () => {
-    const { resolved, refusal } = resolve(privateConfig({ accountId: 'another-account' }));
+    const { resolved, refusal } = resolve(privateConfig(RUN, { accountId: 'another-account' }));
 
     expect(resolved).toBeNull();
     expect(refusal ?? '').toContain('account_id another-account is not this run');
   });
 
   it('refuses a D1 name and id that belong to different stacks', () => {
-    const foreignId = resolve(privateConfig({ databaseId: 'another-db-id' }));
+    const foreignId = resolve(privateConfig(RUN, { databaseId: 'another-db-id' }));
     expect(foreignId.resolved).toBeNull();
     expect(foreignId.refusal ?? '').toContain('database_id another-db-id is not this run');
 
-    const foreignName = resolve(privateConfig({ databaseName: 'another-db-name' }));
+    const foreignName = resolve(privateConfig(RUN, { databaseName: 'another-db-name' }));
     expect(foreignName.resolved).toBeNull();
     expect(foreignName.refusal ?? '').toContain('database_name another-db-name is not this run');
     expect(foreignName.refusal ?? '').toContain('different D1s are not one target');
   });
 
   it('refuses a foreign bucket or a foreign Vectorize index', () => {
-    const bucket = resolve(privateConfig({ bucketName: 'another-files' }));
+    const bucket = resolve(privateConfig(RUN, { bucketName: 'another-files' }));
     expect(bucket.resolved).toBeNull();
     expect(bucket.refusal ?? '').toContain('bucket_name another-files is not this run');
 
-    const index = resolve(privateConfig({ indexName: 'another-index' }));
+    const index = resolve(privateConfig(RUN, { indexName: 'another-index' }));
     expect(index.resolved).toBeNull();
     expect(index.refusal ?? '').toContain('index_name another-index is not this run');
   });
 
   it('still refuses a config that reuses a tracked shared stack', () => {
-    const { resolved, refusal } = resolve(privateConfig({ databaseId: 'tracked-prod-db' }));
+    const { resolved, refusal } = resolve(privateConfig(RUN, { databaseId: 'tracked-prod-db' }));
 
     expect(resolved).toBeNull();
     expect(refusal ?? '').toContain("reuses the shared production archive's database_id");
@@ -1556,7 +1516,7 @@ describe('resolveVectorsTarget — one validated snapshot is the read target', (
 
   it('refuses a private override with no expected-target binding at all', () => {
     // Collision-checked first, so this reaches the binding's own refusal.
-    const { resolved, refusal } = resolve(privateConfig(), {});
+    const { resolved, refusal } = resolve(privateConfig(RUN), {});
 
     expect(resolved).toBeNull();
     expect(refusal ?? '').toContain('HOLO_MIGRATE_EXPECTED_TARGET');
@@ -1577,7 +1537,7 @@ describe('resolveVectorsTarget — one validated snapshot is the read target', (
   });
 
   it('refuses a config that is not one D1, one bucket and one index', () => {
-    const config = privateConfig();
+    const config = privateConfig(RUN);
     const block = (config.env as Record<string, Record<string, unknown>>).rehearsal as Record<
       string,
       unknown
