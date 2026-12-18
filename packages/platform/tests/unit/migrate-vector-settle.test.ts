@@ -107,12 +107,24 @@ const SPACE: reembedModule.EmbeddingSpaceFacts = {
   namespaceKey: 'vector-archive-v1',
 };
 
-/** The archive's own window: one first job, one read of the ledger. */
-const FLEET: reembedModule.LocalFleetFigure = {
-  since: '2026-11-10T10:31:45.123Z',
-  until: '2026-11-10T11:31:45.123Z',
-  calls: 0,
-};
+/** Clean destination provenance: every document embedded in the pinned space, none in any other. */
+function cleanProvenance(
+  overrides: Partial<reembedModule.EmbeddingProvenance> = {}
+): reembedModule.EmbeddingProvenance {
+  const documents = overrides.documents ?? 2;
+  const embeddedDocuments = overrides.embeddedDocuments ?? documents;
+  return {
+    documents,
+    embeddedDocuments,
+    incompleteJobs: 0,
+    otherSpaceDocuments: 0,
+    otherSpaceJobs: 0,
+    otherSpaces: [],
+    unattributedCompleteJobs: 0,
+    jobsBySpace: documents > 0 ? { [SPACE.spaceId]: embeddedDocuments } : {},
+    ...overrides,
+  };
+}
 
 /** Two passages, and the ids the index lists for them. */
 const PASSAGES: readonly string[] = [
@@ -123,23 +135,12 @@ const PASSAGES: readonly string[] = [
 /**
  * The numbers a timed-out poll produces: every count matches, and the poll still
  * never saw the index settle.
- *
- * Its own interface, not `VectorVerdictInput`, so this value can be handed to the
- * BASE helper too: an extra `settled` property on a variable is not an error, and
- * that is what makes the base run a behavioural failure instead of a compile one.
  */
-interface SettleObservation {
-  readonly missing: number;
-  readonly extra: number;
-  readonly localFleetEmbeddingCalls: number;
-  readonly settled: boolean;
-  readonly settledAfterMs?: number;
-}
-
-const timedOutNumbers: SettleObservation = {
+const timedOutNumbers: reembedModule.VectorVerdictInput = {
   missing: 0,
   extra: 0,
-  localFleetEmbeddingCalls: 0,
+  provenance: cleanProvenance(),
+  namespace: 'ns-fix-rh-02',
   settled: false,
   settledAfterMs: 300_000,
 };
@@ -148,7 +149,6 @@ const timedOutNumbers: SettleObservation = {
 const timedOut: reembedModule.VectorObservation = {
   missing: [],
   extra: [],
-  localFleetEmbeddingCalls: 0,
   settled: false,
   settledAfterMs: 300_000,
 };
@@ -156,7 +156,7 @@ const timedOut: reembedModule.VectorObservation = {
 /** The same observation, one bit later: the poll did see the index settle. */
 const settled: reembedModule.VectorObservation = { ...timedOut, settled: true };
 
-/** The facts the report presents; only the observation decides. */
+/** The facts the report presents; destination provenance and namespace arrive here. */
 function facts(
   overrides: Partial<reembedModule.VectorReportFacts> = {}
 ): reembedModule.VectorReportFacts {
@@ -171,7 +171,7 @@ function facts(
     passageIds: PASSAGES,
     indexIds: PASSAGES,
     jobsByStatus: { complete: 2 },
-    localFleet: FLEET,
+    provenance: cleanProvenance(),
     vectorCount: 2,
     processedUpToMutation: 'mutation-7',
     settleBudgetMs: 300_000,
@@ -180,23 +180,29 @@ function facts(
 }
 
 describe('vectorVerdict — the pre-existing helper refuses a timed-out poll', () => {
-  it('runs the base helper first and fails behaviourally when the settle bit is dropped', () => {
-    // FIRST, before `vectorReport`, `vectorsReportJson` or any formatter: an
-    // equal-ID observation with settled:false and no other defect. On the base
-    // code, `settled` is ignored and this assertion fails with "expected true to
-    // be false" — the false-success the review asked to see, not an import error.
+  it('refuses equal IDs when the poll did not settle', () => {
     const verdict = reembedModule.vectorVerdict(timedOutNumbers);
 
     expect(verdict.complete).toBe(false);
     expect(verdict.exitCode).toBe(MIGRATE_EXIT.notDone);
     expect(verdict.exitCode).toBe(1);
+    expect(verdict.reason).toBe('index_unsettled');
   });
 
   it('reports an unsettled poll first, whatever else is wrong', () => {
     const verdict = reembedModule.vectorVerdict({
       missing: 1,
       extra: 1,
-      localFleetEmbeddingCalls: 1,
+      provenance: cleanProvenance({
+        documents: 2,
+        embeddedDocuments: 0,
+        incompleteJobs: 1,
+        otherSpaceDocuments: 1,
+        otherSpaceJobs: 1,
+        otherSpaces: ['openai-text-embedding-3-small'],
+        unattributedCompleteJobs: 1,
+      }),
+      namespace: null,
       settled: false,
       settledAfterMs: 300_000,
     });
@@ -211,7 +217,7 @@ describe('vectorVerdict — the pre-existing helper refuses a timed-out poll', (
 });
 
 describe('vectorReport — an unsettled poll is not a complete index', () => {
-  it('refuses equal IDs when the poll did not settle', () => {
+  it('refuses equal IDs when the poll did not settle and emits zero local-fleet output', () => {
     const report = reembedModule.vectorReport(timedOut, facts());
 
     // The ids really do match: this is not a missing-vector case.
@@ -231,20 +237,24 @@ describe('vectorReport — an unsettled poll is not a complete index', () => {
     expect(report.recheck).toContain('300 s');
     expect(report.settledAfterMs).toBe(300_000);
 
-    // The human lines: the summary the gate greps, the wait named, the advice,
-    // and the verdict last.
+    // The human lines: summary, settle advice, made by, verdict last; no local-fleet or window.
+    const humanText = report.lines.join('\n');
     expect(report.lines).toContain(
       `vectors: ${String(PASSAGES.length)} of ${String(PASSAGES.length)} passages, missing 0, extra 0`
     );
     expect(report.lines).toContain('vectorCount: 2 (the index did not settle)');
-    expect(report.lines.join('\n')).toContain(reembedModule.UNSETTLED_RECHECK);
+    expect(humanText).toContain(reembedModule.UNSETTLED_RECHECK);
     expect(report.lines).toContain(
       `vectors: the index did not settle after 300 s — ${reembedModule.UNSETTLED_RECHECK}`
     );
+    expect(report.lines).toContain(
+      'made by: cf-bge-large-en-v1.5 (Workers AI) — 2 of 2 documents embedded in that space, none in any other'
+    );
+    expect(humanText).not.toContain('local-fleet');
+    expect(humanText).not.toContain('embedding window:');
     expect(report.lines.at(-1)).toBe(reembedModule.NOT_COMPLETE_LINE);
-    expect(report.lines).toContain('local-fleet embedding calls: 0');
 
-    // The JSON: the same verdict, in the group's snake_case keys.
+    // The JSON: the same verdict and destination provenance, with zero local_fleet_* keys.
     const json = migrateModule.vectorsReportJson(report);
     expect(json.complete).toBe(false);
     expect(json.exit_code).toBe(1);
@@ -256,6 +266,18 @@ describe('vectorReport — an unsettled poll is not a complete index', () => {
     expect(json.vectors).toBe(PASSAGES.length);
     expect(json.missing).toEqual([]);
     expect(json.extra).toEqual([]);
+    expect(json.documents).toBe(2);
+    expect(json.embedded_documents).toBe(2);
+    expect(json.incomplete_jobs).toBe(0);
+    expect(json.other_space_documents).toBe(0);
+    expect(json.other_space_jobs).toBe(0);
+    expect(json.other_spaces).toEqual([]);
+    expect(json.unattributed_complete_jobs).toBe(0);
+    expect(json.jobs_by_space).toEqual({ 'cf-bge-large-en-v1.5': 2 });
+    expect(json.made_by).toBe(
+      'made by: cf-bge-large-en-v1.5 (Workers AI) — 2 of 2 documents embedded in that space, none in any other'
+    );
+    expect(Object.keys(json).filter((key) => key.startsWith('local_fleet'))).toEqual([]);
 
     // The CLI's human presentation is the report's own lines, not a second one.
     expect(migrateModule.vectorsReportLines(report)).toEqual(report.lines);
@@ -264,11 +286,21 @@ describe('vectorReport — an unsettled poll is not a complete index', () => {
     );
   });
 
-  it('passes the same IDs once the poll settles, and exits 0', () => {
-    const report = reembedModule.vectorReport(settled, facts());
+  it('passes settled 1,886-document reports with comma-formatted made by and unformatted vectors', () => {
+    const bigPassages = Array.from({ length: 11_895 }, (_, index) => `p-${String(index + 1)}`);
+    const report = reembedModule.vectorReport(
+      settled,
+      facts({
+        passageIds: bigPassages,
+        indexIds: bigPassages,
+        jobsByStatus: { complete: 1_886 },
+        provenance: cleanProvenance({ documents: 1_886, embeddedDocuments: 1_886 }),
+        vectorCount: 11_895,
+      })
+    );
 
-    expect(report.passages).toBe(PASSAGES.length);
-    expect(report.vectors).toBe(PASSAGES.length);
+    expect(report.passages).toBe(11_895);
+    expect(report.vectors).toBe(11_895);
     expect(report.missing).toEqual([]);
     expect(report.extra).toEqual([]);
     expect(report.settled).toBe(true);
@@ -279,7 +311,13 @@ describe('vectorReport — an unsettled poll is not a complete index', () => {
     expect(report.recheck).toBeNull();
     expect(report.lines).not.toContain(reembedModule.NOT_COMPLETE_LINE);
     expect(report.lines.join('\n')).not.toContain(reembedModule.UNSETTLED_RECHECK);
-    expect(report.lines).toContain('vectorCount: 2');
+    expect(report.lines).toContain('vectorCount: 11,895');
+    expect(report.lines).toContain('vectors: 11895 of 11895 passages, missing 0, extra 0');
+    expect(report.lines).toContain(
+      'made by: cf-bge-large-en-v1.5 (Workers AI) — 1,886 of 1,886 documents embedded in that space, none in any other'
+    );
+    expect(report.lines.join('\n')).not.toContain('local-fleet');
+    expect(report.lines.join('\n')).not.toContain('embedding window:');
 
     const json = migrateModule.vectorsReportJson(report);
     expect(json.complete).toBe(true);
@@ -287,6 +325,12 @@ describe('vectorReport — an unsettled poll is not a complete index', () => {
     expect(json.settled).toBe(true);
     expect(json.reason).toBeNull();
     expect(json.recheck).toBeNull();
+    expect(json.documents).toBe(1_886);
+    expect(json.embedded_documents).toBe(1_886);
+    expect(json.made_by).toBe(
+      'made by: cf-bge-large-en-v1.5 (Workers AI) — 1,886 of 1,886 documents embedded in that space, none in any other'
+    );
+    expect(Object.keys(json).filter((key) => key.startsWith('local_fleet'))).toEqual([]);
   });
 
   it('keeps the settled and unsettled reports identical except for the settle', () => {
@@ -297,9 +341,9 @@ describe('vectorReport — an unsettled poll is not a complete index', () => {
     expect(passed.vectors).toBe(refused.vectors);
     expect(passed.missing).toEqual(refused.missing);
     expect(passed.extra).toEqual(refused.extra);
-    expect(passed.localFleetEmbeddingCalls).toBe(refused.localFleetEmbeddingCalls);
-    expect(passed.localFleetWindowStart).toBe(refused.localFleetWindowStart);
-    expect(passed.localFleetWindowEnd).toBe(refused.localFleetWindowEnd);
+    expect(passed.documents).toBe(refused.documents);
+    expect(passed.embeddedDocuments).toBe(refused.embeddedDocuments);
+    expect(passed.madeBy).toBe(refused.madeBy);
     expect(passed.lines.length).toBe(refused.lines.length - 2);
   });
 
@@ -335,26 +379,89 @@ describe('vectorReport — an unsettled poll is not a complete index', () => {
     expect(report.lines.at(-1)).toBe(reembedModule.NOT_COMPLETE_LINE);
   });
 
-  it('refuses a settled index when the local fleet made a call', () => {
-    const withFleetCall: reembedModule.VectorObservation = {
-      ...settled,
-      localFleetEmbeddingCalls: 1,
-    };
-    const report = reembedModule.vectorReport(withFleetCall, facts());
-
-    expect(report.complete).toBe(false);
-    expect(report.exitCode).toBe(1);
-    expect(report.reason).toBe('local_fleet_embedding_calls');
-    expect(report.lines).toContain(
-      'local-fleet embedding calls: 1 — the archive must embed through Workers AI, not the local fleet'
+  it('refuses a settled index when provenance has foreign or unattributed spaces, incomplete jobs, 0 documents, or missing namespace', () => {
+    const foreignSpace = reembedModule.vectorReport(
+      settled,
+      facts({
+        provenance: cleanProvenance({
+          documents: 2,
+          embeddedDocuments: 1,
+          otherSpaceDocuments: 1,
+          otherSpaceJobs: 1,
+          otherSpaces: ['openai-text-embedding-3-small'],
+          jobsBySpace: {
+            'cf-bge-large-en-v1.5': 1,
+            'openai-text-embedding-3-small': 1,
+          },
+        }),
+      })
     );
+    expect(foreignSpace.complete).toBe(false);
+    expect(foreignSpace.exitCode).toBe(1);
+    expect(foreignSpace.reason).toBe('embedding_space_mismatch');
+    expect(foreignSpace.madeBy).toContain('openai-text-embedding-3-small');
+    expect(foreignSpace.madeBy).not.toContain('none in any other');
+    expect(foreignSpace.lines.join('\n')).not.toContain('local-fleet');
+
+    const unattributed = reembedModule.vectorReport(
+      settled,
+      facts({
+        provenance: cleanProvenance({
+          documents: 2,
+          embeddedDocuments: 1,
+          unattributedCompleteJobs: 1,
+          jobsBySpace: {
+            'cf-bge-large-en-v1.5': 1,
+            '(unassigned)': 1,
+          },
+        }),
+      })
+    );
+    expect(unattributed.complete).toBe(false);
+    expect(unattributed.exitCode).toBe(1);
+    expect(unattributed.reason).toBe('embedding_space_mismatch');
+    expect(unattributed.madeBy).not.toContain('none in any other');
+
+    const incomplete = reembedModule.vectorReport(
+      settled,
+      facts({
+        provenance: cleanProvenance({
+          documents: 2,
+          embeddedDocuments: 1,
+          incompleteJobs: 1,
+        }),
+      })
+    );
+    expect(incomplete.complete).toBe(false);
+    expect(incomplete.exitCode).toBe(1);
+    expect(incomplete.reason).toBe('embedding_jobs_incomplete');
+    expect(incomplete.madeBy).not.toContain('none in any other');
+
+    const emptyArchive = reembedModule.vectorReport(
+      settled,
+      facts({
+        passageIds: [],
+        indexIds: [],
+        jobsByStatus: {},
+        provenance: cleanProvenance({ documents: 0, embeddedDocuments: 0 }),
+        vectorCount: 0,
+      })
+    );
+    expect(emptyArchive.complete).toBe(false);
+    expect(emptyArchive.exitCode).toBe(1);
+    expect(emptyArchive.reason).toBe('embedding_jobs_incomplete');
+    expect(emptyArchive.madeBy).not.toContain('none in any other');
+
+    const missingNamespace = reembedModule.vectorReport(settled, facts({ namespace: null }));
+    expect(missingNamespace.complete).toBe(false);
+    expect(missingNamespace.exitCode).toBe(1);
+    expect(missingNamespace.reason).toBe('missing_namespace');
   });
 
   it('names no wait it was not given, instead of inventing one', () => {
     const noWait: reembedModule.VectorObservation = {
       missing: [],
       extra: [],
-      localFleetEmbeddingCalls: 0,
       settled: false,
     };
     const report = reembedModule.vectorReport(noWait, facts());
@@ -386,24 +493,23 @@ describe('verifyRemoteVectors — the poll’s own settle bit reaches the report
     namespace: 'ns-fix-rh-02',
     passageIds: PASSAGES,
     jobsByStatus: { complete: 2 },
-    localFleet: FLEET,
+    provenance: cleanProvenance(),
     settleBudgetMs: 300_000,
   };
 
   it('forwards settled:false from the poll instead of hardcoding success', () => {
-    // The boundary `verifyVectorCompleteness` uses for the real poll. The ids are
-    // equal and nothing else is wrong; only the poll's own bit can refuse this.
-    // Replacing `settled: poll.settled` with a literal `true` makes this fail.
     const report = reembedModule.verifyRemoteVectors(EQUAL_IDS_TIMEOUT, EVIDENCE);
 
     expect(report.missing).toEqual([]);
     expect(report.extra).toEqual([]);
-    expect(report.localFleetEmbeddingCalls).toBe(0);
+    expect(report.documents).toBe(2);
+    expect(report.embeddedDocuments).toBe(2);
     expect(report.settled).toBe(false);
     expect(report.complete).toBe(false);
     expect(report.reason).toBe('index_unsettled');
     expect(report.exitCode).toBe(1);
     expect(report.recheck).toContain(reembedModule.UNSETTLED_RECHECK);
+    expect(report.lines.join('\n')).not.toContain('local-fleet');
 
     // The paired observation: the same poll, one bit later, is a passing report.
     const passed = reembedModule.verifyRemoteVectors(
@@ -414,11 +520,14 @@ describe('verifyRemoteVectors — the poll’s own settle bit reaches the report
     expect(passed.complete).toBe(true);
     expect(passed.reason).toBeNull();
     expect(passed.exitCode).toBe(0);
+    expect(passed.madeBy).toBe(
+      'made by: cf-bge-large-en-v1.5 (Workers AI) — 2 of 2 documents embedded in that space, none in any other'
+    );
   });
 });
 
 describe('the CLI — one output site, one copy of every line', () => {
-  it('emits the timed-out report exactly once, retry advice included', () => {
+  it('emits the timed-out report exactly once, retry advice included, with zero local-fleet output', () => {
     const report = reembedModule.vectorReport(timedOut, facts());
 
     const written: string[] = [];
@@ -435,25 +544,26 @@ describe('the CLI — one output site, one copy of every line', () => {
     // The retry advice is in exactly one of those lines.
     expect(printed.split(reembedModule.UNSETTLED_RECHECK)).toHaveLength(2);
     expect(printed.split('vectors: not complete')).toHaveLength(2);
+    expect(printed).not.toContain('local-fleet');
+    expect(printed).not.toContain('embedding window:');
 
     // The JSON presentation is one document, carrying the same reason and the
-    // bounded retry advice as a field.
+    // bounded retry advice as a field, and zero local_fleet_* keys.
     const jsonWrites: string[] = [];
     migrateModule.emitVectorsReport(report, { json: true }, (text: string) => {
       jsonWrites.push(text);
     });
     expect(jsonWrites).toHaveLength(1);
-    const parsed = JSON.parse(jsonWrites[0] as string) as {
-      reason?: unknown;
-      recheck?: unknown;
-      exit_code?: unknown;
-      settled?: unknown;
-    };
+    const parsed = JSON.parse(jsonWrites[0] as string) as Record<string, unknown>;
     expect(parsed.reason).toBe('index_unsettled');
     expect(String(parsed.recheck)).toContain(reembedModule.UNSETTLED_RECHECK);
     expect(String(parsed.recheck)).toContain('300 s');
     expect(parsed.exit_code).toBe(1);
     expect(parsed.settled).toBe(false);
+    expect(parsed.made_by).toBe(
+      'made by: cf-bge-large-en-v1.5 (Workers AI) — 2 of 2 documents embedded in that space, none in any other'
+    );
+    expect(Object.keys(parsed).filter((key) => key.startsWith('local_fleet'))).toEqual([]);
   });
 });
 
@@ -751,79 +861,6 @@ describe('the Vectorize read boundary — both subprocess reads name the account
       plan.dispose();
     }
     expect(existsSync(plan.cwd)).toBe(false);
-  });
-});
-
-describe('embeddingWindowStart — the calendar, not merely the shape', () => {
-  const NOW = new Date('2026-12-01T00:00:00.000Z');
-
-  it('reads a real leap day and an offset stamp as the instants they name', () => {
-    expect(
-      reembedModule.embeddingWindowStart({
-        jobs: 32,
-        firstJobAt: '2024-02-29T12:00:00.000Z',
-        contentSince: '2024-01-05T00:00:00.000Z',
-        now: NOW,
-      })
-    ).toBe('2024-02-29T12:00:00.000Z');
-
-    expect(
-      reembedModule.embeddingWindowStart({
-        jobs: 32,
-        firstJobAt: '2026-11-10T10:31:45.123+02:00',
-        contentSince: '2026-01-05T00:00:00.000Z',
-        now: NOW,
-      })
-    ).toBe('2026-11-10T08:31:45.123Z');
-  });
-
-  it('refuses an ISO-shaped date the calendar does not have', () => {
-    // `Date.parse` (and SQLite) would move this to 2 March and let a window open
-    // on a day nobody queued anything. The round trip refuses it by name.
-    const refusal = (() => {
-      try {
-        reembedModule.embeddingWindowStart({
-          jobs: 32,
-          firstJobAt: '2026-02-30T00:00:00.000Z',
-          contentSince: '2026-01-05T00:00:00.000Z',
-          now: NOW,
-        });
-        return null;
-      } catch (error) {
-        return error as { message?: string; exitCode?: unknown };
-      }
-    })();
-
-    expect(refusal, 'an impossible calendar date must refuse').not.toBeNull();
-    expect(refusal?.message ?? '').toContain(
-      'carries no usable instant (2026-02-30T00:00:00.000Z)'
-    );
-    expect(refusal?.exitCode).toBe(MIGRATE_EXIT.couldNotCheck);
-  });
-
-  it('refuses an impossible UTC offset instead of doing arithmetic on it', () => {
-    // The date components are valid, so the calendar round trip alone would not
-    // see these; `+00:99` used to add 99 minutes and `-25:00` 25 hours, turning a
-    // stamp no writer produced into a finite instant. Both are refused by name.
-    for (const stamp of ['2026-11-10T10:31:45.123+00:99', '2026-11-10T10:31:45.123-25:00']) {
-      const refusal = (() => {
-        try {
-          reembedModule.embeddingWindowStart({
-            jobs: 32,
-            firstJobAt: stamp,
-            contentSince: '2026-01-05T00:00:00.000Z',
-            now: NOW,
-          });
-          return null;
-        } catch (error) {
-          return error as { message?: string; exitCode?: unknown };
-        }
-      })();
-
-      expect(refusal, `${stamp} must refuse`).not.toBeNull();
-      expect(refusal?.message ?? '').toContain(`carries no usable instant (${stamp})`);
-      expect(refusal?.exitCode).toBe(MIGRATE_EXIT.couldNotCheck);
-    }
   });
 });
 

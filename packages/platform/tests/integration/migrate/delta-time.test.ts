@@ -445,32 +445,34 @@ function fakeClock(start = 0): { now: () => number; sleep: (ms: number) => Promi
 /**
  * The exact structured line a clean vectors answer carries.
  *
- * `reembed.ts` prints `vectors: P of Q passages, missing m, extra x` on a line of
+ * `reembed.ts` prints `vectors: P of P passages, missing 0, extra 0` on a line of
  * its own, unformatted. The WHOLE line is matched and anchored: prose that merely
- * mentions `missing 0, extra 0` is not a verdict, and neither is a different
+ * mentions `missing 0, extra 0` is not a verdict, and neither is a mismatched
  * passage count printed beside the right words.
  */
-const VECTORS_CLEAN = /^vectors: \d+ of \d+ passages, missing 0, extra 0$/m;
-/** The line a clean answer must also carry; `vectorVerdict` exits 0 only with it. */
-const VECTORS_FLEET_CLEAN = /^local-fleet embedding calls: 0$/m;
+const VECTORS_CLEAN = /^vectors: (\d+) of \1 passages, missing 0, extra 0$/m;
+/** The destination-only provenance line a clean answer must also carry (`<D> >= 1`, matching counts). */
+const VECTORS_MADE_BY_CLEAN =
+  /^made by: cf-bge-large-en-v1\.5 \(Workers AI\) — ([1-9]\d{0,2}(?:,\d{3})*) of \1 documents embedded in that space, none in any other$/m;
+/** Legacy local-fleet output must never appear in a clean destination-only vectors report. */
+const VECTORS_LOCAL_FLEET = /local-fleet/i;
 
 /** The summary line one complete successful answer carries. */
 const VECTORS_SUCCESS_SUMMARY = 'vectors: 13 of 13 passages, missing 0, extra 0';
-/** The fleet line a complete successful answer must also carry. */
-const VECTORS_SUCCESS_FLEET = 'local-fleet embedding calls: 0';
+/** The destination provenance line a complete successful answer must also carry. */
+const VECTORS_SUCCESS_MADE_BY =
+  'made by: cf-bge-large-en-v1.5 (Workers AI) — 4 of 4 documents embedded in that space, none in any other';
 
 /**
  * The ONE complete successful response every vector-poll control starts from.
  *
- * It carries the whole summary line and the zero-fleet line, so a control can
- * change exactly one thing: the process status for the nonzero-exit case, or the
- * vector summary line for the mismatch and misleading-prose cases. That is what
- * proves each control rejects for the guard under test — remove only that guard
- * and the control would pass.
+ * It carries the whole summary line and the destination `made by:` line, so a
+ * control can change exactly one thing: the process status for the nonzero-exit
+ * case, or the vector summary line for the mismatch and misleading-prose cases.
  */
 const VECTORS_SUCCESS: HoloRun = {
   status: MIGRATE_EXIT.ok,
-  stdout: `${VECTORS_SUCCESS_SUMMARY}\n${VECTORS_SUCCESS_FLEET}`,
+  stdout: `${VECTORS_SUCCESS_SUMMARY}\n${VECTORS_SUCCESS_MADE_BY}`,
   stderr: '',
 };
 
@@ -478,7 +480,7 @@ const VECTORS_SUCCESS: HoloRun = {
 function vectorsWithSummary(summary: string): HoloRun {
   return {
     ...VECTORS_SUCCESS,
-    stdout: `${summary}\n${VECTORS_SUCCESS_FLEET}`,
+    stdout: `${summary}\n${VECTORS_SUCCESS_MADE_BY}`,
   };
 }
 
@@ -493,12 +495,13 @@ function vectorsWithSummary(summary: string): HoloRun {
  */
 const VECTORS_CALL_TIMEOUT_MS = VECTORIZE_SETTLE_BUDGET_MS + 120_000;
 
-/** True only for a clean process whose entire vector summary line is the clean one. */
+/** True only for a clean destination-only vectors report at exit 0. */
 function isCleanVectors(run: HoloRun): boolean {
   return (
     run.status === MIGRATE_EXIT.ok &&
     VECTORS_CLEAN.test(run.stdout) &&
-    VECTORS_FLEET_CLEAN.test(run.stdout)
+    VECTORS_MADE_BY_CLEAN.test(run.stdout) &&
+    !VECTORS_LOCAL_FLEET.test(run.stdout)
   );
 }
 
@@ -572,29 +575,19 @@ async function pollCleanVectors(options: {
 }
 
 /**
- * The database one `holo migrate vectors` child reads its telemetry from.
+ * Remove every Postgres/database variable before running `holo migrate vectors`.
  *
- * That command counts the local fleet's embedding calls from `inference_telemetry`
- * through `resolveDatabaseUrl`, which prefers `DATABASE_URL` and otherwise falls
- * back to a machine-wide nonprod default. Neither is this run's database: the
- * fixture world built its own throwaway Postgres cluster, the seed wrote the
- * telemetry there, and the snapshot under test was made from it. The poll is
- * therefore bound to the run-owned fixture URL — the same binding the known-answer
- * lane uses — and `DATABASE_URL_OWNER` is bound with it.
- *
- * Every `PG*` name is dropped first: libpq reads `PGHOST`, `PGPORT`, `PGDATABASE`
- * and their neighbours beside a URL, so an inherited one could still point a child
- * at a database this run does not own. The fixture URL is written last, so no
- * inherited value can survive, and a blank pair is replaced rather than allowed to
- * fall through to the machine-wide default.
+ * `holo migrate vectors` reads ONLY destination Cloudflare D1 and Vectorize.
+ * Scrubbing `DATABASE_URL`, `DATABASE_URL_OWNER`, and every `PG*` variable
+ * proves the rehearsal poll never inherits or depends on any local Postgres.
  */
-function bindFixtureDatabase(base: NodeJS.ProcessEnv, databaseUrl: string): NodeJS.ProcessEnv {
+function scrubDatabaseEnv(base: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = { ...base };
+  delete env.DATABASE_URL;
+  delete env.DATABASE_URL_OWNER;
   for (const name of Object.keys(env)) {
     if (name.startsWith('PG')) delete env[name];
   }
-  env.DATABASE_URL = databaseUrl;
-  env.DATABASE_URL_OWNER = databaseUrl;
   return env;
 }
 
@@ -1128,14 +1121,12 @@ describe('MOVE-DELTA-TIME', () => {
       deadlineMs: VECTORS_TIMEOUT_MS,
       pollMs: VECTORS_POLL_MS,
       scrub: (text) => redact(text, [key, process.env.HOLO_ARCHIVE_KEY ?? '']),
-      // The telemetry read is bound to this run's own fixture Postgres — never an
-      // inherited DATABASE_URL and never the machine-wide default — and the poll
-      // hands each call the remaining budget, so a healthy settle window is never
-      // cut short by this lane.
+      // Destination-only: scrub DATABASE_URL, DATABASE_URL_OWNER, and PG* so
+      // `holo migrate vectors` reads only Cloudflare D1 and Vectorize.
       run: (timeoutMs) =>
         runHolo(
           ['migrate', 'vectors', '--env', ENV],
-          bindFixtureDatabase(hostedEnv(runHome), fixture.databaseUrl),
+          scrubDatabaseEnv(hostedEnv(runHome)),
           timeoutMs
         ),
     });
@@ -1488,26 +1479,19 @@ describe('FIX-RH-03-LOCAL delta fixture isolation', () => {
     });
   });
 
-  it('FIX-RH-03-LOCAL binds the vectors poll to the run-owned fixture database', async () => {
-    // A URL only this test names: the binding writes it over whatever the parent
-    // exported, so the child cannot read a database the run does not own.
-    const fixtureUrl =
-      'postgres://postgres@127.0.0.1:55432/holocron_test_migrate_fix_rh_03_fixture';
+  it('FIX-RH-03-LOCAL scrubs DATABASE_URL, DATABASE_URL_OWNER, and PG* from the vectors poll environment', async () => {
     const hostileRoot = join(runDir, 'hostile-database');
     mkdirSync(join(hostileRoot, 'home'), { recursive: true });
 
-    // The hostile parent names another database in every way it can: both URLs
-    // and the libpq names beside them. The vectors environment the real poll
-    // builds is bound to the fixture instead, and no PG* name survives.
+    // Even under a hostile parent exporting DATABASE_URL, DATABASE_URL_OWNER,
+    // and PG*, the vectors poll environment must leave all of them undefined.
     await withHostileParent(hostileRoot, async () => {
-      const bound = bindFixtureDatabase(cliEnv(approvedHome), fixtureUrl);
-      expect(bound.DATABASE_URL).toBe(fixtureUrl);
-      expect(bound.DATABASE_URL_OWNER).toBe(fixtureUrl);
-      expect(Object.keys(bound).filter((name) => name.startsWith('PG'))).toEqual([]);
+      const env = scrubDatabaseEnv(cliEnv(approvedHome));
+      expect(env.DATABASE_URL).toBeUndefined();
+      expect(env.DATABASE_URL_OWNER).toBeUndefined();
+      expect(Object.keys(env).filter((name) => name.startsWith('PG'))).toEqual([]);
     });
 
-    // A blank inherited pair is replaced exactly as a conflicting one is: it never
-    // falls through to the machine-wide default, and an absent pair is bound too.
     const inheritedCases: NodeJS.ProcessEnv[] = [
       {},
       { DATABASE_URL: 'postgres://operator@127.0.0.1:5432/holocron' },
@@ -1523,11 +1507,11 @@ describe('FIX-RH-03-LOCAL delta fixture isolation', () => {
       },
     ];
     for (const inherited of inheritedCases) {
-      const bound = bindFixtureDatabase(inherited, fixtureUrl);
-      expect(bound.DATABASE_URL, JSON.stringify(inherited)).toBe(fixtureUrl);
-      expect(bound.DATABASE_URL_OWNER, JSON.stringify(inherited)).toBe(fixtureUrl);
+      const scrubbed = scrubDatabaseEnv(inherited);
+      expect(scrubbed.DATABASE_URL, JSON.stringify(inherited)).toBeUndefined();
+      expect(scrubbed.DATABASE_URL_OWNER, JSON.stringify(inherited)).toBeUndefined();
       expect(
-        Object.keys(bound).filter((name) => name.startsWith('PG')),
+        Object.keys(scrubbed).filter((name) => name.startsWith('PG')),
         JSON.stringify(inherited)
       ).toEqual([]);
     }
@@ -1742,9 +1726,9 @@ describe('FIX-RH-03-LOCAL delta fixture isolation', () => {
     const unequal = fakeClock();
     let unequalPolls = 0;
     const mismatched = vectorsWithSummary('vectors: 13 of 14 passages, missing 1, extra 0');
-    // Exit 0 and the zero-fleet line are both intact: only the summary differs.
+    // Exit 0 and the made-by line are both intact: only the summary differs.
     expect(mismatched.status).toBe(MIGRATE_EXIT.ok);
-    expect(mismatched.stdout).toContain(VECTORS_SUCCESS_FLEET);
+    expect(mismatched.stdout).toContain(VECTORS_SUCCESS_MADE_BY);
     expect(isCleanVectors(mismatched)).toBe(false);
     await expect(
       pollCleanVectors({
@@ -1841,11 +1825,31 @@ describe('FIX-RH-03-LOCAL delta fixture isolation', () => {
     expect(lateMessage).not.toContain('never answered');
   });
 
-  it('FIX-RH-03-LOCAL matches the whole summary line, never prose or a partial answer', async () => {
-    // Exit 0 and the zero-fleet line are intact; ONLY the vector summary line
+  it('FIX-RH-03-LOCAL matches the whole summary and made-by lines, rejecting prose, partial, foreign-space, or local-fleet answers', async () => {
+    const cleanMadeBy: HoloRun = {
+      status: MIGRATE_EXIT.ok,
+      stdout:
+        'vectors: 13 of 13 passages, missing 0, extra 0\nmade by: cf-bge-large-en-v1.5 (Workers AI) — 4 of 4 documents embedded in that space, none in any other',
+      stderr: '',
+    };
+    expect(isCleanVectors(cleanMadeBy)).toBe(true);
+
+    const commaMadeBy: HoloRun = {
+      status: MIGRATE_EXIT.ok,
+      stdout:
+        'vectors: 11895 of 11895 passages, missing 0, extra 0\nmade by: cf-bge-large-en-v1.5 (Workers AI) — 1,886 of 1,886 documents embedded in that space, none in any other',
+      stderr: '',
+    };
+    expect(isCleanVectors(commaMadeBy)).toBe(true);
+
+    // Exit 0 and the made-by line are intact; ONLY the vector summary line
     // changed to prose that names the right counts.
-    const prose = vectorsWithSummary('note: a complete index prints missing 0, extra 0');
-    expect(prose.stdout).toContain(VECTORS_SUCCESS_FLEET);
+    const prose: HoloRun = {
+      status: MIGRATE_EXIT.ok,
+      stdout:
+        'note: a complete index prints missing 0, extra 0\nmade by: cf-bge-large-en-v1.5 (Workers AI) — 4 of 4 documents embedded in that space, none in any other',
+      stderr: '',
+    };
     expect(isCleanVectors(prose)).toBe(false);
 
     const clock = fakeClock();
@@ -1863,19 +1867,55 @@ describe('FIX-RH-03-LOCAL delta fixture isolation', () => {
     ).rejects.toThrow(/never answered[\s\S]*note: a complete index prints missing 0, extra 0/);
     expect(polls).toBe(3);
 
-    // The fleet line is part of the clean answer, not a footnote beside it.
-    const fleetAnswer: HoloRun = {
-      ...VECTORS_SUCCESS,
-      stdout: `${VECTORS_SUCCESS_SUMMARY}\nlocal-fleet embedding calls: 1`,
-    };
-    expect(isCleanVectors(fleetAnswer)).toBe(false);
-    const fleet = fakeClock();
+    // Incomplete document count (3 of 4), 0 of 0, foreign space, and legacy local-fleet lines are all rejected.
+    const rejectedAnswers: readonly HoloRun[] = [
+      {
+        status: MIGRATE_EXIT.ok,
+        stdout:
+          'vectors: 13 of 13 passages, missing 0, extra 0\nmade by: cf-bge-large-en-v1.5 (Workers AI) — 3 of 4 documents embedded in that space, none in any other',
+        stderr: '',
+      },
+      {
+        status: MIGRATE_EXIT.ok,
+        stdout:
+          'vectors: 0 of 0 passages, missing 0, extra 0\nmade by: cf-bge-large-en-v1.5 (Workers AI) — 0 of 0 documents embedded in that space, none in any other',
+        stderr: '',
+      },
+      {
+        status: MIGRATE_EXIT.ok,
+        stdout:
+          'vectors: 13 of 13 passages, missing 0, extra 0\nmade by: openai-text-embedding-3-small (Workers AI) — 4 of 4 documents embedded in that space, none in any other',
+        stderr: '',
+      },
+      {
+        status: MIGRATE_EXIT.ok,
+        stdout:
+          'vectors: 13 of 13 passages, missing 0, extra 0\nmade by: cf-bge-large-en-v1.5 (Workers AI) — 4 of 4 documents embedded in that space; 1 job(s) in other space(s): openai-text-embedding-3-small',
+        stderr: '',
+      },
+      {
+        status: MIGRATE_EXIT.ok,
+        stdout: 'vectors: 13 of 13 passages, missing 0, extra 0\nlocal-fleet embedding calls: 0',
+        stderr: '',
+      },
+      {
+        status: MIGRATE_EXIT.ok,
+        stdout:
+          'vectors: 13 of 13 passages, missing 0, extra 0\nmade by: cf-bge-large-en-v1.5 (Workers AI) — 4 of 4 documents embedded in that space, none in any other\nlocal-fleet embedding calls: 0',
+        stderr: '',
+      },
+    ];
+    for (const answer of rejectedAnswers) {
+      expect(isCleanVectors(answer), answer.stdout).toBe(false);
+    }
+
+    const fleetClock = fakeClock();
     await expect(
       pollCleanVectors({
-        ...fleet,
+        ...fleetClock,
         deadlineMs: 30_000,
         pollMs: 10_000,
-        run: async () => fleetAnswer,
+        run: async () => rejectedAnswers[5] as HoloRun,
       })
     ).rejects.toThrow(/never answered/);
   });

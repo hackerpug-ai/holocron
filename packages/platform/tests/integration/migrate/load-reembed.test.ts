@@ -75,7 +75,6 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import postgres from 'postgres';
 import { afterAll, describe, expect, it } from 'vitest';
 
 import { toFtsQuery } from '../../../../archive/src/door/tools/search.ts';
@@ -92,7 +91,6 @@ import { MAX_JOBS_PER_PASS } from '../../../../archive/src/embedding/worker.ts';
 import { chunkDocument } from '../../../../archive/src/ingest/chunk.ts';
 import { createLocalArchive } from '../../../../archive/tests/harness/door-harness.ts';
 import * as migrateModule from '../../../src/cli/commands/migrate.ts';
-import { applyMigrations } from '../../../src/db/migrate.ts';
 import { writeBundle } from '../../../src/migrate/bundle.ts';
 import {
   ARCHIVE_CONFIG_PATH,
@@ -103,22 +101,19 @@ import {
   parseJsonc,
 } from '../../../src/migrate/load/cf-api.ts';
 import { importExport } from '../../../src/migrate/load/d1-import.ts';
+import * as reembedModule from '../../../src/migrate/load/reembed.ts';
 import {
-  countLocalFleetEmbeddingCalls,
   EMBED_QUEUE_STAGE_NAME,
   EMBED_QUEUE_STAGE_ORDER,
   EMBEDDING_SPACE_PATH,
   embedQueueStage,
   enqueueEmbeddingBackfill,
-  LOCAL_FLEET_LINE,
-  localFleetFigure,
   type ReembedTarget,
+  readEmbeddingSpace,
   readVectorizeState,
   vectorizeReadEnv,
-  vectorVerdict,
   verifyVectorCompleteness,
 } from '../../../src/migrate/load/reembed.ts';
-import { startCluster } from '../../../src/migrate/local-cluster.ts';
 import { STAGES } from '../../../src/migrate/stage-list.ts';
 import { requirePlatformIt } from '../helpers/require-platform-it.ts';
 import { createPrivateStack, type PrivateStack } from './harness/private-stack.ts';
@@ -178,7 +173,7 @@ const FOREIGN_TEXT = 'an unrelated sentence that is not in the corpus';
 const FLOW_TIMEOUT_MS = 780_000;
 /** The ripgrep case needs no stack; it only needs a directory walk. */
 const NO_FLEET_TIMEOUT_MS = 60_000;
-/** The local window case starts a private Postgres 18 and a local D1. */
+/** The local D1 provenance case uses only local wrangler D1 and candidate bin/holo. */
 const LOCAL_TIMEOUT_MS = 300_000;
 /** The report-path case builds a private Cloudflare stack, imports 40 documents and queues them. */
 const REPORT_WINDOW_TIMEOUT_MS = 600_000;
@@ -452,61 +447,6 @@ function buildExportCorpus(dir: string): Corpus {
     targetDocumentId,
     targetFilePath: TARGET_DOCUMENT,
   };
-}
-
-// ── the private Postgres the telemetry read goes to ────────────────────────
-
-interface TelemetryWorld {
-  readonly databaseUrl: string;
-  stop(): Promise<void>;
-}
-
-/** A private Postgres 18 with the platform's own schema, so `inference_telemetry` is real. */
-async function openTelemetryWorld(runId: string): Promise<TelemetryWorld> {
-  const root = mkdtempSync(join(tmpdir(), 'load005-pg-'));
-  const cluster = await startCluster(join(root, 'pg'));
-  const database = `holocron_test_load005_${runId.replace(/[^a-z0-9]+/gi, '_')}`;
-  const admin = postgres(cluster.url, { max: 1, prepare: false, onnotice: () => {} });
-  try {
-    await admin.unsafe(`CREATE DATABASE "${database}"`);
-  } finally {
-    await admin.end({ timeout: 5 }).catch(() => undefined);
-  }
-  const databaseUrl = `${cluster.url.slice(0, cluster.url.lastIndexOf('/'))}/${database}`;
-  const migrated = await applyMigrations({ databaseUrl });
-  if (!migrated.ok) {
-    throw new Error(
-      `the private Postgres refused the platform's migrations: ${migrated.errors.join('; ')}`
-    );
-  }
-  return { databaseUrl, stop: () => cluster.stop() };
-}
-
-/**
- * `count` telemetry rows for one role, every one stamped at `createdAt`.
- *
- * Written through the platform's own table with an explicit `created_at`, because
- * the window the local-fleet figure is counted from is a time, and a fixture that
- * could only write "now" could not tell this move's calls from the platform's
- * history.
- */
-async function insertTelemetryRowsAt(
-  databaseUrl: string,
-  role: string,
-  createdAt: Date,
-  count = 1
-): Promise<void> {
-  const sql = postgres(databaseUrl, { max: 1, prepare: false, onnotice: () => {} });
-  try {
-    await sql.unsafe(
-      `INSERT INTO inference_telemetry (role, provider, endpoint, model_id, wall_ms, status, created_at)
-       SELECT $1::text, 'fleet', 'control', 'control', 1, 'success', $2::timestamptz
-         FROM generate_series(1, $3::int)`,
-      [role, createdAt.toISOString(), count]
-    );
-  } finally {
-    await sql.end({ timeout: 5 });
-  }
 }
 
 // ── the run-owned LOCAL D1 (FIX-RH-02-LOCAL) ───────────────────────────────
@@ -998,6 +938,8 @@ function cliEnv(
   delete env.HOLO_MIGRATIONS_DIR;
   delete env.HOLO_TS;
   delete env.BUN_BIN;
+  if (!('DATABASE_URL' in extra)) delete env.DATABASE_URL;
+  if (!('DATABASE_URL_OWNER' in extra)) delete env.DATABASE_URL_OWNER;
   for (const name of Object.keys(env)) {
     if (/^PG[A-Z]/.test(name)) delete env[name];
   }
@@ -1054,18 +996,17 @@ function witnessRank(
   return { rank: 0, passage: null };
 }
 
-// ── the stack and cluster this file built ──────────────────────────────────
+// ── the stacks this file built ─────────────────────────────────────────────
 
 const stacks: PrivateStack[] = [];
-const clusters: TelemetryWorld[] = [];
 
 /**
  * Every live binding session / D1 proxy, registered the moment it opens.
  *
  * A case that failed between opening a proxy and its explicit `dispose()` used to
  * leave the session running while `afterAll` deleted the very stack it was bound
- * to. The registry runs BEFORE the stack and cluster teardown, and each entry is
- * idempotent, so an assertion failure anywhere still tears the session down first.
+ * to. The registry runs BEFORE stack teardown, and each entry is idempotent, so
+ * an assertion failure anywhere still tears the session down first.
  */
 const disposers: { readonly label: string; run(): Promise<void> }[] = [];
 
@@ -1095,12 +1036,6 @@ async function destroyStack(stack: PrivateStack): Promise<void> {
   await stack.destroy();
 }
 
-async function telemetryWorld(runId: string): Promise<TelemetryWorld> {
-  const world = await openTelemetryWorld(runId);
-  clusters.push(world);
-  return world;
-}
-
 afterAll(async () => {
   const failures: string[] = [];
   for (const entry of disposers.splice(0).reverse()) {
@@ -1113,13 +1048,6 @@ afterAll(async () => {
   for (const stack of stacks.splice(0)) {
     try {
       await stack.destroy();
-    } catch (error) {
-      failures.push(error instanceof Error ? error.message : String(error));
-    }
-  }
-  for (const world of clusters.splice(0)) {
-    try {
-      await world.stop();
     } catch (error) {
       failures.push(error instanceof Error ? error.message : String(error));
     }
@@ -1171,31 +1099,30 @@ describe('LOAD-005 — the vectors the new archive makes for itself', () => {
       expect(jobsAtStart).toBe(0);
       expect(indexAtStart.vectorCount).toBe(0);
 
-      // ── an archive that has queued nothing: the report refuses, and says why ──
-      //
-      // This is the prerequisite `holo migrate reembed` inherits: the rebuild's
-      // verdict is `verifyVectorCompleteness`, whose local-fleet figure is counted
-      // from the archive's own first queued job, so an archive on which
-      // `embed-queue` never ran has no window to count in and refuses (exit 4)
-      // instead of reporting a figure it did not measure. Nothing is weakened for
-      // `holo migrate vectors`: the same refusal is what keeps its gate honest.
-      //
-      // The database URL names a port nothing listens on, so a refusal that got as
-      // far as the ledger would surface as a telemetry error rather than the
-      // window's own sentence, and the settle budget is one millisecond so a
-      // regression cannot sit for five minutes.
-      const jobsLess = await verifyVectorCompleteness(stack.target, {
-        databaseUrl: 'postgres://127.0.0.1:1/never-opened',
-        settleBudgetMs: 1,
-      }).then(
-        () => null,
-        (error: unknown) => error as { message?: string; exitCode?: unknown }
+      // ── an archive that has queued nothing: incomplete from destination D1 alone ──
+      const space = readEmbeddingSpace();
+      const unqueuedProvenance = await reembedModule.readEmbeddingProvenance(
+        api,
+        stack.databaseId,
+        space
       );
-      log.line(`archive with no queued job: ${jobsLess?.message ?? '(it did not refuse)'}`);
-      expect(jobsLess, 'an archive with no queued job must refuse, not report').not.toBeNull();
-      expect(jobsLess?.message ?? '').toMatch(/has queued no embedding job, so there is no window/);
-      expect(jobsLess?.message ?? '').toMatch(/run `holo migrate rehearse`/);
-      expect(jobsLess?.exitCode).toBe(4);
+      log.line(`archive with no queued job provenance: ${JSON.stringify(unqueuedProvenance)}`);
+      expect(unqueuedProvenance.documents).toBe(CORPUS_SIZE);
+      expect(unqueuedProvenance.embeddedDocuments).toBe(0);
+      expect(unqueuedProvenance.incompleteJobs).toBe(0);
+      expect(unqueuedProvenance.otherSpaceJobs).toBe(0);
+      expect(unqueuedProvenance.unattributedCompleteJobs).toBe(0);
+
+      const jobsLess = await verifyVectorCompleteness(stack.target, {
+        settleBudgetMs: 1,
+      });
+      log.line(
+        `archive with no queued job verdict: exit ${String(jobsLess.exitCode)}, reason ${String(jobsLess.reason)}, madeBy ${jobsLess.madeBy}`
+      );
+      expect(jobsLess.complete).toBe(false);
+      expect(jobsLess.exitCode).toBe(1);
+      expect(jobsLess.lines.join('\n')).not.toContain('local-fleet');
+      expect(jobsLess.lines.join('\n')).not.toContain('embedding window:');
 
       // ── the backfill: one pending job per document, and it can run twice ──
       const enqueued = await enqueueEmbeddingBackfill(stack.target, {
@@ -1329,31 +1256,14 @@ describe('LOAD-005 — the vectors the new archive makes for itself', () => {
 
       // ── the report, through the real CLI on the same private archive ────
       //
-      // The ledger this report reads is made to look like the device's: 321
-      // `embed` rows the platform wrote for its own work, days before this
-      // archive queued anything. The CLI's figure must stay 0 anyway, because the
-      // archive's window excludes them — an unscoped count here reads 321, which
-      // is the failure gate step 19 hit on 2026-11-10.
-      const telemetry = await telemetryWorld(`load005_${stack.run}`);
-      const HISTORY_ROWS = 321;
-      await insertTelemetryRowsAt(
-        telemetry.databaseUrl,
-        'embed',
-        new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
-        HISTORY_ROWS
-      );
-      await insertTelemetryRowsAt(telemetry.databaseUrl, 'convergent', new Date());
-      log.line(
-        `telemetry world: ${String(HISTORY_ROWS)} embed rows written two days before this archive queued its first job, plus one other-role row`
-      );
-
+      // Destination-only: DATABASE_URL is unset and no Postgres is started.
       const trackedBefore = createHash('sha256')
         .update(readFileSync(ARCHIVE_CONFIG_PATH))
         .digest('hex');
       const rehearsalConfig = writeRehearsalConfig(stack, caseDir);
       const settledRun = await runHolo(
         ['migrate', 'vectors', '--env', 'rehearsal', '--config', rehearsalConfig],
-        { env: { DATABASE_URL: telemetry.databaseUrl, ...expectedTargetEnv(stack) } }
+        { env: { ...expectedTargetEnv(stack) } }
       );
       const trackedAfter = createHash('sha256')
         .update(readFileSync(ARCHIVE_CONFIG_PATH))
@@ -1371,6 +1281,8 @@ describe('LOAD-005 — the vectors the new archive makes for itself', () => {
       );
       expect(passageRows.length).toBe(corpus.passages);
 
+      const expectedMadeBy = `made by: ${EMBEDDING_SPACE_ID} (Workers AI) — ${String(CORPUS_SIZE)} of ${String(CORPUS_SIZE)} documents embedded in that space, none in any other`;
+
       // The one negative control on the command's own targeting: the tracked
       // config is read, never written, and the run names the private stack.
       expect(trackedAfter).toBe(trackedBefore);
@@ -1381,11 +1293,10 @@ describe('LOAD-005 — the vectors the new archive makes for itself', () => {
       expect(settledRun.stdout).toContain(
         `vectors: ${String(passageRows.length)} of ${String(passageRows.length)} passages, missing 0, extra 0`
       );
-      expect(settledRun.stdout).toContain(LOCAL_FLEET_LINE);
+      expect(settledRun.stdout).toContain(expectedMadeBy);
       expect(settledRun.stdout).toContain(`embedding jobs: complete ${String(CORPUS_SIZE)}`);
-      expect(settledRun.stdout).toMatch(
-        /embedding window: since \S+ until \S+ — the first job this archive queued/
-      );
+      expect(settledRun.stdout).not.toContain('local-fleet');
+      expect(settledRun.stdout).not.toContain('embedding window:');
       expect(settledRun.stdout).not.toContain('vectors: not complete');
       expect(settledRun.stdout).not.toContain('retry after the index settles');
       const reportLine =
@@ -1550,13 +1461,13 @@ describe('LOAD-005 — the vectors the new archive makes for itself', () => {
 
       const tamperedRun = await runHolo(
         ['migrate', 'vectors', '--env', 'rehearsal', '--config', rehearsalConfig, '--json'],
-        { env: { DATABASE_URL: telemetry.databaseUrl, ...expectedTargetEnv(stack) } }
+        { env: { ...expectedTargetEnv(stack) } }
       );
       log.line(
         `cli (json, tampered): exit ${String(tamperedRun.code)}; stdout: ${tamperedRun.stdout.trim()}; stderr: ${tamperedRun.stderr.trim()}`
       );
       expect(tamperedRun.code).toBe(1);
-      const tampered = JSON.parse(tamperedRun.stdout) as {
+      const tampered = JSON.parse(tamperedRun.stdout) as Record<string, unknown> & {
         readonly archive: string;
         readonly database: string;
         readonly index: string;
@@ -1564,11 +1475,15 @@ describe('LOAD-005 — the vectors the new archive makes for itself', () => {
         readonly vectors: number;
         readonly missing: readonly string[];
         readonly extra: readonly string[];
+        readonly documents: number;
+        readonly embedded_documents: number;
+        readonly other_space_jobs: number;
+        readonly unattributed_complete_jobs: number;
+        readonly made_by: string;
         readonly settled: boolean;
         readonly complete: boolean;
         readonly reason: string | null;
         readonly recheck: string | null;
-        readonly local_fleet_embedding_calls: number;
         readonly exit_code: number;
       };
       expect(tampered.archive).toBe('rehearsal');
@@ -1578,12 +1493,17 @@ describe('LOAD-005 — the vectors the new archive makes for itself', () => {
       expect(tampered.vectors).toBe(passageRows.length);
       expect(tampered.missing).toEqual([victim]);
       expect(tampered.extra).toEqual([FOREIGN_VECTOR_ID]);
+      expect(tampered.documents).toBe(CORPUS_SIZE);
+      expect(tampered.embedded_documents).toBe(CORPUS_SIZE);
+      expect(tampered.other_space_jobs).toBe(0);
+      expect(tampered.unattributed_complete_jobs).toBe(0);
+      expect(tampered.made_by).toBe(expectedMadeBy);
+      expect(Object.keys(tampered).filter((key) => key.startsWith('local_fleet'))).toEqual([]);
       expect(tampered.settled).toBe(true);
       expect(tampered.complete).toBe(false);
       expect(tampered.exit_code).toBe(1);
       expect(tampered.reason).toBe('missing_vectors');
       expect(tampered.recheck).toBeNull();
-      expect(tampered.local_fleet_embedding_calls).toBe(0);
 
       // ── the receipt `run_flow.py` fingerprints ─────────────────────────
       //
@@ -1600,6 +1520,7 @@ describe('LOAD-005 — the vectors the new archive makes for itself', () => {
         vectorCount: restored.vectorCount,
         jobsByStatus: { complete: CORPUS_SIZE },
         reportLine,
+        madeBy: expectedMadeBy,
         cli: {
           archive: 'rehearsal',
           database: stack.databaseName,
@@ -1607,7 +1528,7 @@ describe('LOAD-005 — the vectors the new archive makes for itself', () => {
           entry: CLI_ENTRY,
           sourceSha256: CLI_ENTRY_SHA256,
           exitCode: settledRun.code,
-          localFleet: 0,
+          madeBy: expectedMadeBy,
         },
         candidate: {
           entry: candidate.entry,
@@ -1620,7 +1541,6 @@ describe('LOAD-005 — the vectors the new archive makes for itself', () => {
           reversedHydrationRank: reordered.rank,
           passage: ranked.passage,
         },
-        localFleetHistoryRows: HISTORY_ROWS,
         meaningAlone: {
           targetDocument: corpus.targetFilePath,
           rank: ranked.rank,
@@ -1650,7 +1570,6 @@ describe('LOAD-005 — the vectors the new archive makes for itself', () => {
 
       await opened.dispose();
       await destroyStack(stack);
-      await telemetry.stop().catch(() => undefined);
     },
     FLOW_TIMEOUT_MS
   );
@@ -1680,6 +1599,23 @@ describe('LOAD-005 — the vectors the new archive makes for itself', () => {
       expect(loader.code).toBe(1);
       expect(loaderLines).toHaveLength(0);
 
+      // MOVE-014: reembed.ts must carry zero Postgres or local-fleet telemetry references.
+      const reembedFile = join(LOAD_MODULE_DIR, 'reembed.ts');
+      const pgControlFile = join(REPO_ROOT, 'packages', 'platform', 'src', 'db', 'connection.ts');
+      const pgPattern = 'postgres|resolveDatabaseUrl|inference_telemetry|DATABASE_URL';
+      const pgControl = runRipgrep(['-n', pgPattern, pgControlFile]);
+      const pgReembed = runRipgrep(['-n', pgPattern, reembedFile]);
+      const pgControlLines = pgControl.stdout.split('\n').filter((line) => line.trim() !== '');
+      const pgReembedLines = pgReembed.stdout.split('\n').filter((line) => line.trim() !== '');
+      log.line(
+        `pg control (${pgControlFile}) exit ${String(pgControl.code)}:\n${pgControl.stdout}`
+      );
+      log.line(`pg reembed (${reembedFile}) exit ${String(pgReembed.code)}:\n${pgReembed.stdout}`);
+      expect(pgControl.code).toBe(0);
+      expect(pgControlLines.length).toBeGreaterThan(0);
+      expect(pgReembed.code).toBe(1);
+      expect(pgReembedLines).toHaveLength(0);
+
       // And the module this task added is on disk where the search looked.
       expect(existsSync(EMBEDDING_SPACE_PATH)).toBe(true);
       expect(readFileSync(EMBEDDING_SPACE_PATH, 'utf8')).toContain('EMBEDDING_SPACE_ID');
@@ -1688,295 +1624,374 @@ describe('LOAD-005 — the vectors the new archive makes for itself', () => {
   );
 
   it(
-    `${LOCAL} counts from real queued D1 jobs`,
+    `${LOCAL} verifies destination-only embedding provenance from real local D1 without Postgres`,
     async () => {
       const log = openCaseLog(LOCAL);
       const caseDir = join(LOG_ROOT, LOCAL);
       rmSync(caseDir, { recursive: true, force: true });
       mkdirSync(caseDir, { recursive: true });
 
-      // A real D1 on this machine: the archive's own migrations, applied by the
-      // pinned CLI, and a bundle loaded through the real importer. No Cloudflare
-      // resource is touched, so this is the per-task control for the window.
-      const archive = await openLocalArchive();
-      const api = archive.api;
-      // Typed as the module's own target slice, so a missing identity field is a
-      // compile error rather than a runtime hole; `indexName` is inert here (the
-      // local adapter has no Vectorize) but is part of the target the module takes.
-      const target: ReembedTarget = {
-        label: 'fix-rh-02-local',
-        accountId: 'local-d1',
-        databaseId: 'local-d1',
-        databaseName: 'holocron-archive',
-        indexName: 'local-d1',
-      };
-      const corpus = buildExportCorpus(join(caseDir, 'bundle'));
-      log.line(
-        `run-owned local D1: the archive's own migrations applied to ${LOG_ROOT}, then ${String(corpus.documents)} documents and ${String(corpus.passages)} passages loaded through the real importer`
-      );
-      const imported = await importExport(corpus.dir, target, {
-        api,
-        print: (line: string) => log.line(`import: ${line}`),
-      });
-      const passageCount = await countRows(api, target.databaseId, 'passages');
-      expect(passageCount).toBe(imported.rows.passages);
-      expect(passageCount).toBe(corpus.passages);
+      const savedDbUrl = process.env.DATABASE_URL;
+      const savedDbOwner = process.env.DATABASE_URL_OWNER;
+      const savedPgHost = process.env.PGHOST;
+      delete process.env.DATABASE_URL;
+      delete process.env.DATABASE_URL_OWNER;
+      process.env.PGHOST = '192.0.2.1';
 
-      // A private loopback PostgreSQL 18 carrying the platform's own ledger.
-      const world = await telemetryWorld(`fix_rh_02_local_${stamp()}`);
-
-      // ── missing evidence: content, no queued job, no window ────────────
-      //
-      // The URL names a port nothing listens on, so a refusal that reached the
-      // ledger would surface as a telemetry error rather than the window's own
-      // sentence: this proves the queue is read before the ledger is.
-      const unqueued = await localFleetFigure(api, target.databaseId, {
-        databaseUrl: 'postgres://127.0.0.1:1/never-opened',
-      }).then(
-        () => null,
-        (error: unknown) => error as { message?: string; exitCode?: unknown }
-      );
-      log.line(`archive with no queued job: ${unqueued?.message ?? '(it did not refuse)'}`);
-      expect(unqueued, 'an empty queue is not zero calls: it must refuse').not.toBeNull();
-      expect(unqueued?.message ?? '').toMatch(/has queued no embedding job, so there is no window/);
-      expect(unqueued?.exitCode).toBe(4);
-
-      // ── the real backfill queues one job per document ──────────────────
-      const enqueued = await enqueueEmbeddingBackfill(target, {
-        api,
-        print: (line: string) => log.line(line),
-      });
-      expect(enqueued.queued).toBe(CORPUS_SIZE);
-      const jobs = await countRows(api, target.databaseId, 'embedding_jobs');
-      expect(jobs).toBe(CORPUS_SIZE);
-
-      // The queue's own lower bound, read independently of `localFleetFigure`:
-      // the production read orders by the parsed instant, this one by the stored
-      // text, and both must name the same job.
-      const firstJob = await scalar<{ at: string; id: string }>(
-        api,
-        target.databaseId,
-        'SELECT createdAt AS at, id FROM embedding_jobs ORDER BY createdAt, id LIMIT 1'
-      );
-      expect(firstJob).toBeDefined();
-      const firstQueuedAt = String(firstJob?.at);
-
-      // ── the ledger as the platform really holds it ─────────────────────
-      const checkedAt = new Date(Date.parse(firstQueuedAt) + 60 * 60 * 1000);
-      const HISTORY_ROWS = 321;
-      const historyAt = new Date(Date.parse(firstQueuedAt) - 2 * 24 * 60 * 60 * 1000);
-      await insertTelemetryRowsAt(world.databaseUrl, 'embed', historyAt, HISTORY_ROWS);
-      // Two calls made after this move queued its first job: attributable to it.
-      await insertTelemetryRowsAt(
-        world.databaseUrl,
-        'embed',
-        new Date(Date.parse(firstQueuedAt) + 5 * 60_000),
-        2
-      );
-      // A call of another role inside the same window: never the fleet's embeddings.
-      await insertTelemetryRowsAt(
-        world.databaseUrl,
-        'convergent',
-        new Date(Date.parse(firstQueuedAt) + 6 * 60_000)
-      );
-
-      const figure = await localFleetFigure(api, target.databaseId, {
-        databaseUrl: world.databaseUrl,
-        now: () => checkedAt,
-      });
-      log.line(
-        `real D1 + real Postgres: first queued job ${firstQueuedAt}; figure [${figure.since} until ${figure.until}]: ${String(figure.calls)}; ledger held ${String(HISTORY_ROWS)} embed rows at ${historyAt.toISOString()}, 2 inside the window, 1 other role inside it`
-      );
-      expect(figure.since).toBe(new Date(firstQueuedAt).toISOString());
-      expect(figure.since).toBe(firstQueuedAt);
-      expect(figure.until).toBe(checkedAt.toISOString());
-      expect(figure.calls).toBe(2);
-
-      // The verdict the report prints from that figure: a call attributable to
-      // this move still fails it and exits 1, with the prefix the gate greps.
-      const failed = vectorVerdict({
-        missing: 0,
-        extra: 0,
-        localFleetEmbeddingCalls: figure.calls,
-        settled: true,
-      });
-      expect(failed.complete).toBe(false);
-      expect(failed.exitCode).toBe(1);
-      expect(failed.localFleetLine.startsWith('local-fleet embedding calls: ')).toBe(true);
-
-      // ── remove only the two in-window embed records, and repeat ────────
-      const ledger = postgres(world.databaseUrl, { max: 1, prepare: false, onnotice: () => {} });
-      let removed = 0;
-      let remaining = 0;
+      let archive: Awaited<ReturnType<typeof openLocalArchive>> | null = null;
       try {
-        const deleted = await ledger`
-          DELETE FROM inference_telemetry
-           WHERE role = 'embed'
-             AND created_at > ${figure.since}::timestamptz
-             AND created_at <= ${figure.until}::timestamptz
-          RETURNING id`;
-        removed = deleted.length;
-        const left = await ledger`SELECT count(*)::int AS n FROM inference_telemetry`;
-        remaining = Number(left[0]?.n ?? -1);
+        // Real local Cloudflare D1 migrated via pinned wrangler (0001-0003) and
+        // loaded with the 40-document corpus via importExport, with DATABASE_URL
+        // unset and PGHOST=192.0.2.1 so no local Postgres can ever be reached.
+        archive = await openLocalArchive();
+        const api = archive.api;
+        const space = readEmbeddingSpace();
+        const target: ReembedTarget = {
+          label: 'rehearsal',
+          accountId: 'local-d1',
+          databaseId: 'local-d1',
+          databaseName: 'holocron-archive',
+          indexName: 'local-d1',
+        };
+        const corpus = buildExportCorpus(join(caseDir, 'bundle'));
+        const imported = await importExport(corpus.dir, target, {
+          api,
+          print: (line: string) => log.line(`import: ${line}`),
+        });
+        const passageRows = await api.rows<{ id: string }>(
+          target.databaseId,
+          'SELECT id FROM passages ORDER BY id'
+        );
+        const passageIds = passageRows.map((row) => String(row.id));
+        expect(passageIds.length).toBe(imported.rows.passages);
+        expect(passageIds.length).toBe(corpus.passages);
+
+        const evaluate = async (
+          overrides: {
+            readonly settled?: boolean;
+            readonly ids?: readonly string[];
+            readonly passageIds?: readonly string[];
+          } = {}
+        ) => {
+          const nsRows = await api.rows<{ value: string }>(
+            target.databaseId,
+            'SELECT value FROM embedding_state WHERE key = ?',
+            [space.namespaceKey]
+          );
+          const rawNs = nsRows[0]?.value;
+          const namespace = typeof rawNs === 'string' && rawNs !== '' ? rawNs : null;
+          const jobRows = await api.rows<{ status: string; n: number }>(
+            target.databaseId,
+            'SELECT status, count(*) AS n FROM embedding_jobs GROUP BY status'
+          );
+          const jobsByStatus: Record<string, number> = {};
+          for (const row of jobRows) jobsByStatus[String(row.status)] = Number(row.n);
+          const provenance = await reembedModule.readEmbeddingProvenance(
+            api,
+            target.databaseId,
+            space
+          );
+          const expectedPassages = overrides.passageIds ?? passageIds;
+          const indexIds = overrides.ids ?? expectedPassages;
+          const report = reembedModule.verifyRemoteVectors(
+            {
+              ids: indexIds,
+              settled: overrides.settled ?? true,
+              waitedMs: 1_000,
+              state: { vectorCount: indexIds.length, processedUpToMutation: 'mut-local-1' },
+            },
+            {
+              target,
+              space,
+              namespace,
+              passageIds: expectedPassages,
+              jobsByStatus,
+              provenance,
+              settleBudgetMs: 300_000,
+            }
+          );
+          const json = migrateModule.vectorsReportJson(report);
+          const humanChunks: string[] = [];
+          migrateModule.emitVectorsReport(report, { json: false }, (text) =>
+            humanChunks.push(text)
+          );
+          const human = humanChunks.join('');
+          expect(human).not.toContain('local-fleet');
+          expect(human).not.toContain('embedding window:');
+          expect(Object.keys(json).filter((key) => key.startsWith('local_fleet'))).toEqual([]);
+          return { provenance, report, json, human };
+        };
+
+        // 1. Before backfill (0 jobs, namespace not yet set)
+        const beforeBackfill = await evaluate();
+        expect(beforeBackfill.provenance.documents).toBe(CORPUS_SIZE);
+        expect(beforeBackfill.provenance.embeddedDocuments).toBe(0);
+        expect(beforeBackfill.provenance.incompleteJobs).toBe(0);
+        expect(beforeBackfill.report.complete).toBe(false);
+        expect(beforeBackfill.report.exitCode).toBe(1);
+        expect(beforeBackfill.report.reason).toBe('embedding_jobs_incomplete');
+        expect(beforeBackfill.report.madeBy).not.toContain('none in any other');
+
+        // 2. After enqueueEmbeddingBackfill (40 pending jobs)
+        const enqueued = await enqueueEmbeddingBackfill(target, {
+          api,
+          print: (line: string) => log.line(line),
+        });
+        expect(enqueued.queued).toBe(CORPUS_SIZE);
+        await api.batch(target.databaseId, [
+          {
+            sql: 'INSERT INTO embedding_state (key, value) VALUES (?, ?)',
+            params: [space.namespaceKey, 'ns-fix-rh-02-local'],
+          },
+        ]);
+        const pendingAll = await evaluate();
+        expect(pendingAll.provenance.documents).toBe(CORPUS_SIZE);
+        expect(pendingAll.provenance.embeddedDocuments).toBe(0);
+        expect(pendingAll.provenance.incompleteJobs).toBe(CORPUS_SIZE);
+        expect(pendingAll.provenance.otherSpaceJobs).toBe(0);
+        expect(pendingAll.provenance.unattributedCompleteJobs).toBe(0);
+        expect(pendingAll.report.complete).toBe(false);
+        expect(pendingAll.report.exitCode).toBe(1);
+        expect(pendingAll.report.reason).toBe('embedding_jobs_incomplete');
+
+        // 3. Partially complete: 39 of 40 complete in cf-bge-large-en-v1.5, 1 pending
+        const allJobs = await api.rows<{ id: string; documentId: string }>(
+          target.databaseId,
+          'SELECT id, documentId FROM embedding_jobs ORDER BY id'
+        );
+        expect(allJobs).toHaveLength(CORPUS_SIZE);
+        const firstJob = allJobs[0] as { id: string; documentId: string };
+        await api.batch(target.databaseId, [
+          {
+            sql: `UPDATE embedding_jobs
+                     SET status = 'complete',
+                         embedding_space_id = ?,
+                         last_error = NULL,
+                         completed_at = ?
+                   WHERE id != ?`,
+            params: [space.spaceId, new Date().toISOString(), firstJob.id],
+          },
+        ]);
+        const partial = await evaluate();
+        expect(partial.provenance.documents).toBe(CORPUS_SIZE);
+        expect(partial.provenance.embeddedDocuments).toBe(CORPUS_SIZE - 1);
+        expect(partial.provenance.incompleteJobs).toBe(1);
+        expect(partial.report.complete).toBe(false);
+        expect(partial.report.exitCode).toBe(1);
+        expect(partial.report.reason).toBe('embedding_jobs_incomplete');
+        expect(partial.report.madeBy).not.toContain('none in any other');
+
+        // 3b. Failed job (39 complete, 1 failed)
+        await api.batch(target.databaseId, [
+          {
+            sql: "UPDATE embedding_jobs SET status = 'failed', last_error = 'MODEL_TIMEOUT' WHERE id = ?",
+            params: [firstJob.id],
+          },
+        ]);
+        const withFailed = await evaluate();
+        expect(withFailed.report.complete).toBe(false);
+        expect(withFailed.report.exitCode).toBe(1);
+        expect(withFailed.report.reason).toBe('embedding_jobs_incomplete');
+
+        // 4. Clean 40 of 40 complete in cf-bge-large-en-v1.5 with last_error IS NULL and namespace set
+        await api.batch(target.databaseId, [
+          {
+            sql: `UPDATE embedding_jobs
+                     SET status = 'complete',
+                         embedding_space_id = ?,
+                         last_error = NULL,
+                         completed_at = ?
+                   WHERE id = ?`,
+            params: [space.spaceId, new Date().toISOString(), firstJob.id],
+          },
+        ]);
+        const clean = await evaluate();
+        const expectedCleanMadeBy = `made by: ${space.spaceId} (Workers AI) — ${String(CORPUS_SIZE)} of ${String(CORPUS_SIZE)} documents embedded in that space, none in any other`;
+        expect(clean.provenance.documents).toBe(CORPUS_SIZE);
+        expect(clean.provenance.embeddedDocuments).toBe(CORPUS_SIZE);
+        expect(clean.provenance.incompleteJobs).toBe(0);
+        expect(clean.provenance.otherSpaceDocuments).toBe(0);
+        expect(clean.provenance.otherSpaceJobs).toBe(0);
+        expect(clean.provenance.otherSpaces).toEqual([]);
+        expect(clean.provenance.unattributedCompleteJobs).toBe(0);
+        expect(clean.provenance.jobsBySpace).toEqual({ [space.spaceId]: CORPUS_SIZE });
+        expect(clean.report.complete).toBe(true);
+        expect(clean.report.exitCode).toBe(0);
+        expect(clean.report.reason).toBeNull();
+        expect(clean.report.documents).toBe(CORPUS_SIZE);
+        expect(clean.report.embeddedDocuments).toBe(CORPUS_SIZE);
+        expect(clean.report.otherSpaceJobs).toBe(0);
+        expect(clean.report.madeBy).toBe(expectedCleanMadeBy);
+        expect(clean.human).toContain(
+          `vectors: ${String(passageIds.length)} of ${String(passageIds.length)} passages, missing 0, extra 0`
+        );
+        expect(clean.human).toContain(expectedCleanMadeBy);
+        expect(clean.json.documents).toBe(CORPUS_SIZE);
+        expect(clean.json.embedded_documents).toBe(CORPUS_SIZE);
+        expect(clean.json.other_space_jobs).toBe(0);
+        expect(clean.json.made_by).toBe(expectedCleanMadeBy);
+
+        // 4b. Unsettled poll / missing / extra vector controls on clean D1
+        const unsettled = await evaluate({ settled: false });
+        expect(unsettled.report.complete).toBe(false);
+        expect(unsettled.report.exitCode).toBe(1);
+        expect(unsettled.report.reason).toBe('index_unsettled');
+
+        const missingVector = await evaluate({ ids: passageIds.slice(1) });
+        expect(missingVector.report.complete).toBe(false);
+        expect(missingVector.report.exitCode).toBe(1);
+        expect(missingVector.report.reason).toBe('missing_vectors');
+
+        const extraVector = await evaluate({ ids: [...passageIds, FOREIGN_VECTOR_ID] });
+        expect(extraVector.report.complete).toBe(false);
+        expect(extraVector.report.exitCode).toBe(1);
+        expect(extraVector.report.reason).toBe('extra_vectors');
+
+        // 5. Foreign space 'openai-text-embedding-3-small'
+        await api.batch(target.databaseId, [
+          {
+            sql: 'UPDATE embedding_jobs SET embedding_space_id = ? WHERE id = ?',
+            params: ['openai-text-embedding-3-small', firstJob.id],
+          },
+        ]);
+        const foreignSpace = await evaluate();
+        expect(foreignSpace.provenance.otherSpaceJobs).toBe(1);
+        expect(foreignSpace.provenance.otherSpaceDocuments).toBe(1);
+        expect(foreignSpace.provenance.otherSpaces).toEqual(['openai-text-embedding-3-small']);
+        expect(foreignSpace.report.complete).toBe(false);
+        expect(foreignSpace.report.exitCode).toBe(1);
+        expect(foreignSpace.report.reason).toBe('embedding_space_mismatch');
+        expect(foreignSpace.report.madeBy).toContain('openai-text-embedding-3-small');
+        expect(foreignSpace.report.madeBy).not.toContain('none in any other');
+
+        // 6. NULL embedding_space_id on a complete job
+        await api.batch(target.databaseId, [
+          {
+            sql: 'UPDATE embedding_jobs SET embedding_space_id = NULL WHERE id = ?',
+            params: [firstJob.id],
+          },
+        ]);
+        const nullSpace = await evaluate();
+        expect(nullSpace.provenance.unattributedCompleteJobs).toBe(1);
+        expect(nullSpace.report.complete).toBe(false);
+        expect(nullSpace.report.exitCode).toBe(1);
+        expect(nullSpace.report.reason).toBe('embedding_space_mismatch');
+        expect(nullSpace.report.madeBy).toMatch(/unattributed|NULL/i);
+        expect(nullSpace.report.madeBy).not.toContain('none in any other');
+
+        // Restore space_id before next control
+        await api.batch(target.databaseId, [
+          {
+            sql: 'UPDATE embedding_jobs SET embedding_space_id = ? WHERE id = ?',
+            params: [space.spaceId, firstJob.id],
+          },
+        ]);
+
+        // 7. Non-null last_error on a complete job
+        await api.batch(target.databaseId, [
+          {
+            sql: "UPDATE embedding_jobs SET last_error = 'SUPERSEDED_BY_REVISION 2' WHERE id = ?",
+            params: [firstJob.id],
+          },
+        ]);
+        const withError = await evaluate();
+        expect(withError.provenance.embeddedDocuments).toBe(CORPUS_SIZE - 1);
+        expect(withError.provenance.incompleteJobs).toBe(1);
+        expect(withError.report.complete).toBe(false);
+        expect(withError.report.exitCode).toBe(1);
+        expect(withError.report.reason).toBe('embedding_jobs_incomplete');
+        expect(withError.report.madeBy).not.toContain('none in any other');
+
+        // Restore last_error = NULL
+        await api.batch(target.databaseId, [
+          {
+            sql: 'UPDATE embedding_jobs SET last_error = NULL WHERE id = ?',
+            params: [firstJob.id],
+          },
+        ]);
+
+        // 8. Bumped documents.revision (superseded revision)
+        await api.batch(target.databaseId, [
+          {
+            sql: 'UPDATE documents SET revision = revision + 1 WHERE id = ?',
+            params: [firstJob.documentId],
+          },
+        ]);
+        const bumpedRev = await evaluate();
+        expect(bumpedRev.provenance.embeddedDocuments).toBe(CORPUS_SIZE - 1);
+        expect(bumpedRev.report.complete).toBe(false);
+        expect(bumpedRev.report.exitCode).toBe(1);
+        expect(bumpedRev.report.reason).toBe('embedding_jobs_incomplete');
+        expect(bumpedRev.report.madeBy).not.toContain('none in any other');
+
+        // Restore documents.revision
+        await api.batch(target.databaseId, [
+          {
+            sql: 'UPDATE documents SET revision = revision - 1 WHERE id = ?',
+            params: [firstJob.documentId],
+          },
+        ]);
+
+        // 9. Missing vector_namespace
+        await api.batch(target.databaseId, [
+          { sql: 'DELETE FROM embedding_state WHERE key = ?', params: [space.namespaceKey] },
+        ]);
+        const missingNs = await evaluate();
+        expect(missingNs.report.namespace).toBeNull();
+        expect(missingNs.report.complete).toBe(false);
+        expect(missingNs.report.exitCode).toBe(1);
+        expect(missingNs.report.reason).toBe('missing_namespace');
+
+        // Restore namespace, then test 10. Empty 0-document archive
+        await api.batch(target.databaseId, [
+          {
+            sql: 'INSERT INTO embedding_state (key, value) VALUES (?, ?)',
+            params: [space.namespaceKey, 'ns-fix-rh-02-local'],
+          },
+          { sql: 'DELETE FROM embedding_jobs' },
+          { sql: 'DELETE FROM passages' },
+          { sql: 'DELETE FROM documents' },
+        ]);
+        const emptyArchive = await evaluate({ passageIds: [], ids: [] });
+        expect(emptyArchive.provenance.documents).toBe(0);
+        expect(emptyArchive.provenance.embeddedDocuments).toBe(0);
+        expect(emptyArchive.report.complete).toBe(false);
+        expect(emptyArchive.report.exitCode).toBe(1);
+        expect(emptyArchive.report.reason).toBe('embedding_jobs_incomplete');
+        expect(emptyArchive.report.madeBy).not.toContain('none in any other');
+
+        observe(log, LOCAL, {
+          documents: CORPUS_SIZE,
+          passages: passageIds.length,
+          cleanExitCode: clean.report.exitCode,
+          cleanMadeBy: clean.report.madeBy,
+          negativeReasons: {
+            beforeBackfill: beforeBackfill.report.reason,
+            pendingAll: pendingAll.report.reason,
+            partial: partial.report.reason,
+            withFailed: withFailed.report.reason,
+            unsettled: unsettled.report.reason,
+            missingVector: missingVector.report.reason,
+            extraVector: extraVector.report.reason,
+            foreignSpace: foreignSpace.report.reason,
+            nullSpace: nullSpace.report.reason,
+            withError: withError.report.reason,
+            bumpedRev: bumpedRev.report.reason,
+            missingNs: missingNs.report.reason,
+            emptyArchive: emptyArchive.report.reason,
+          },
+          databaseUrlUnset: process.env.DATABASE_URL === undefined,
+          pgHostUnroutable: process.env.PGHOST === '192.0.2.1',
+        });
       } finally {
-        await ledger.end({ timeout: 5 }).catch(() => undefined);
+        if (archive !== null) await archive.dispose();
+        if (savedDbUrl === undefined) delete process.env.DATABASE_URL;
+        else process.env.DATABASE_URL = savedDbUrl;
+        if (savedDbOwner === undefined) delete process.env.DATABASE_URL_OWNER;
+        else process.env.DATABASE_URL_OWNER = savedDbOwner;
+        if (savedPgHost === undefined) delete process.env.PGHOST;
+        else process.env.PGHOST = savedPgHost;
       }
-      expect(removed).toBe(2);
-      // The 321 history rows and the other role's row are still there: exactly
-      // two records went, so the 0 below is the interval's doing.
-      expect(remaining).toBe(HISTORY_ROWS + 1);
-
-      const emptied = await localFleetFigure(api, target.databaseId, {
-        databaseUrl: world.databaseUrl,
-        now: () => checkedAt,
-      });
-      log.line(
-        `after deleting only the ${String(removed)} in-window embed records, the figure is ${String(emptied.calls)} and the ledger still holds ${String(remaining)} rows`
-      );
-      expect(emptied.since).toBe(figure.since);
-      expect(emptied.calls).toBe(0);
-
-      // ── malformed archive evidence cannot become a clean report ────────
-      await api.batch(target.databaseId, [
-        {
-          sql: 'UPDATE embedding_jobs SET createdAt = ? WHERE id = ?',
-          params: ['not-a-time', firstJob?.id],
-        },
-      ]);
-      const malformed = await localFleetFigure(api, target.databaseId, {
-        databaseUrl: world.databaseUrl,
-        now: () => checkedAt,
-      }).then(
-        () => null,
-        (error: unknown) => error as { message?: string; exitCode?: unknown }
-      );
-      log.line(`malformed first job: ${malformed?.message ?? '(it did not refuse)'}`);
-      expect(malformed, 'a stamp nothing can place in time must refuse').not.toBeNull();
-      expect(malformed?.message ?? '').toMatch(/carries no usable instant \(not-a-time\)/);
-      expect(malformed?.exitCode).toBe(4);
-
-      // ── future archive evidence cannot become a clean report either ────
-      //
-      // A queue stamped after this check has not happened: its window is empty,
-      // and an empty window would print 0 calls for evidence that is broken.
-      await api.batch(target.databaseId, [
-        { sql: 'UPDATE embedding_jobs SET createdAt = ?', params: ['2999-01-01T00:00:00.000Z'] },
-      ]);
-      const future = await localFleetFigure(api, target.databaseId, {
-        databaseUrl: world.databaseUrl,
-        now: () => checkedAt,
-      }).then(
-        () => null,
-        (error: unknown) => error as { message?: string; exitCode?: unknown }
-      );
-      log.line(`future first job: ${future?.message ?? '(it did not refuse)'}`);
-      expect(future, 'a queue stamped in the future must refuse').not.toBeNull();
-      expect(future?.message ?? '').toMatch(/after this check/);
-      expect(future?.exitCode).toBe(4);
-
-      // ── an ISO-shaped day the calendar does not have refuses too ───────
-      //
-      // `Date.parse` normalizes 30 February to 2 March, and SQLite's `julianday`
-      // does the same, so a shape-only check would open the window on a day
-      // nobody queued anything. The row is a REAL queued D1 row: the calendar
-      // round trip is what refuses it, before the ledger is read.
-      await api.batch(target.databaseId, [
-        { sql: 'UPDATE embedding_jobs SET createdAt = ?', params: ['2026-02-30T00:00:00.000Z'] },
-      ]);
-      const impossible = await localFleetFigure(api, target.databaseId, {
-        databaseUrl: world.databaseUrl,
-        now: () => checkedAt,
-      }).then(
-        () => null,
-        (error: unknown) => error as { message?: string; exitCode?: unknown }
-      );
-      log.line(`impossible first job: ${impossible?.message ?? '(it did not refuse)'}`);
-      expect(impossible, 'a day the calendar does not have must refuse').not.toBeNull();
-      expect(impossible?.message ?? '').toContain(
-        'carries no usable instant (2026-02-30T00:00:00.000Z)'
-      );
-      expect(impossible?.exitCode).toBe(4);
-
-      // ── an impossible UTC offset refuses too ───────────────────────────
-      //
-      // The calendar date is valid, so only the offset validation can refuse
-      // this. With `+00:99` treated as arithmetic it would name an instant 99
-      // minutes before its literal — inside this test's own valid window (after
-      // the 321 history rows, before `checkedAt`) — so a malformed queue stamp
-      // would open a window like any real one. Every queued row is a REAL D1
-      // row and carries the stamp, so the first job the production read selects
-      // is the malformed one whichever way SQLite's `julianday` sorts it.
-      const literal = firstQueuedAt.replace(/Z$/, '');
-      const malformedOffset = `${literal}+00:99`;
-      const naiveInstant = Date.parse(`${literal}Z`) - 99 * 60_000;
-      expect(naiveInstant).toBeGreaterThan(historyAt.getTime());
-      expect(naiveInstant).toBeLessThanOrEqual(checkedAt.getTime());
-      await api.batch(target.databaseId, [
-        { sql: 'UPDATE embedding_jobs SET createdAt = ?', params: [malformedOffset] },
-      ]);
-      const badOffset = await localFleetFigure(api, target.databaseId, {
-        databaseUrl: world.databaseUrl,
-        now: () => checkedAt,
-      }).then(
-        () => null,
-        (error: unknown) => error as { message?: string; exitCode?: unknown }
-      );
-      log.line(
-        `impossible offset first job: ${badOffset?.message ?? '(it did not refuse)'} (naive arithmetic would have opened ${new Date(naiveInstant).toISOString()})`
-      );
-      expect(badOffset, 'a stamp with an impossible UTC offset must refuse').not.toBeNull();
-      expect(badOffset?.message ?? '').toContain(`carries no usable instant (${malformedOffset})`);
-      expect(badOffset?.exitCode).toBe(4);
-
-      // ── future content cannot stand the age floor down ─────────────────
-      //
-      // A valid queue stamp beside content dated AFTER the check: the queue
-      // itself is plausible, but the archive's age cannot be measured, so the
-      // floor the queue is held to cannot be applied. Standing the floor down is
-      // exactly how a broken archive printed `local-fleet embedding calls: 0`
-      // and exited 0 — so the reader refuses before any count is taken, naming
-      // the content stamp. The job stamps are restored first, so the refusal
-      // below can only be about the content.
-      const FUTURE_CONTENT = '2999-01-01T00:00:00.000Z';
-      await api.batch(target.databaseId, [
-        { sql: 'UPDATE embedding_jobs SET createdAt = ?', params: [firstQueuedAt] },
-        { sql: 'UPDATE documents SET created_at = ?', params: [FUTURE_CONTENT] },
-        { sql: 'UPDATE passages SET created_at = ?', params: [FUTURE_CONTENT] },
-      ]);
-      const futureContent = await localFleetFigure(api, target.databaseId, {
-        databaseUrl: world.databaseUrl,
-        now: () => checkedAt,
-      }).then(
-        () => null,
-        (error: unknown) => error as { message?: string; exitCode?: unknown }
-      );
-      log.line(`future content: ${futureContent?.message ?? '(it did not refuse)'}`);
-      expect(
-        futureContent,
-        'content dated after the check must refuse, not stand the floor down'
-      ).not.toBeNull();
-      expect(futureContent?.message ?? '').toMatch(
-        /oldest content is stamped \S+ after this check/
-      );
-      expect(futureContent?.exitCode).toBe(4);
-
-      observe(log, LOCAL, {
-        firstQueuedAt,
-        firstWindow: { since: figure.since, until: figure.until, calls: figure.calls },
-        afterDeletingInWindowRecords: { calls: emptied.calls, remainingRows: remaining },
-        historyRows: HISTORY_ROWS,
-        historyAt: historyAt.toISOString(),
-        malformedRefused: malformed !== null,
-        futureRefused: future !== null,
-        impossibleDateRefused: impossible !== null,
-        impossibleOffsetRefused: badOffset !== null,
-        impossibleOffsetNaiveInstant: new Date(naiveInstant).toISOString(),
-        futureContentRefused: futureContent !== null,
-        futureContentStamp: FUTURE_CONTENT,
-      });
-
-      await archive.dispose();
-      await world.stop().catch(() => undefined);
     },
     LOCAL_TIMEOUT_MS
   );
@@ -2109,17 +2124,11 @@ describe('LOAD-005 — the vectors the new archive makes for itself', () => {
     const configPath = join(caseDir, 'wrangler.mislabeled.jsonc');
     writeFileSync(configPath, `${JSON.stringify(mislabeled, null, 2)}\n`, 'utf8');
 
-    // DATABASE_URL names a port nothing listens on: if the command read anything
-    // before validating the target, this would be a telemetry error (exit 4),
-    // not the refusal below. The HOME is run-owned and no Cloudflare credential
-    // is inherited, so a guard regression fails HERE instead of reading the
-    // shared preview archive.
     const isolatedHome = join(caseDir, 'home');
     mkdirSync(isolatedHome, { recursive: true });
     const refused = await runHolo(
       ['migrate', 'vectors', '--env', 'rehearsal', '--config', configPath],
       {
-        env: { DATABASE_URL: 'postgres://127.0.0.1:1/never-opened' },
         isolatedHome,
       }
     );
@@ -2251,7 +2260,7 @@ describe('LOAD-005 — the vectors the new archive makes for itself', () => {
       const refused = await runHolo(
         ['migrate', 'vectors', '--env', 'rehearsal', '--config', entry.config],
         {
-          env: { DATABASE_URL: 'postgres://127.0.0.1:1/never-opened', ...expectedGlobals },
+          env: { ...expectedGlobals },
           isolatedHome,
         }
       );
@@ -2269,7 +2278,7 @@ describe('LOAD-005 — the vectors the new archive makes for itself', () => {
     // No binding at all: a private config is not trusted by declaration alone.
     const unbound = await runHolo(
       ['migrate', 'vectors', '--env', 'rehearsal', '--config', configFor()],
-      { env: { DATABASE_URL: 'postgres://127.0.0.1:1/never-opened' }, isolatedHome }
+      { isolatedHome }
     );
     log.line(`no expected binding: exit ${String(unbound.code)}; stderr: ${unbound.stderr.trim()}`);
     expect(unbound.code).toBe(2);
@@ -2376,7 +2385,6 @@ describe('LOAD-005 — the vectors the new archive makes for itself', () => {
       // No Workers binding is opened, so this case runs where a remote-binding
       // session cannot be created; the report never needs one.
       const stack = await privateStack(`load005-report-${stamp()}`);
-      const api = createCfApi({ accountId: stack.accountId });
       log.line(`private stack: d1=${stack.databaseName} index=${stack.indexName}`);
       const corpus = buildExportCorpus(join(caseDir, 'bundle'));
       await importExport(corpus.dir, stack.target, {
@@ -2387,63 +2395,42 @@ describe('LOAD-005 — the vectors the new archive makes for itself', () => {
       });
       expect(enqueued.queued).toBe(CORPUS_SIZE);
 
-      // A real Postgres holding the platform's ledger: 321 `embed` rows written
-      // two days ago, for work that has nothing to do with this archive. This is
-      // the exact database shape that made a correct rehearsal read
-      // `local-fleet embedding calls: 321` and exit 1.
-      const world = await telemetryWorld(`load005_report_${stamp()}`);
-      const HISTORY_ROWS = 321;
-      const historyAt = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000);
-      await insertTelemetryRowsAt(world.databaseUrl, 'embed', historyAt, HISTORY_ROWS);
+      // Destination-only report with DATABASE_URL unset: no Postgres is opened.
+      const savedDbUrl = process.env.DATABASE_URL;
+      delete process.env.DATABASE_URL;
+      try {
+        const report = await verifyVectorCompleteness(stack.target, {
+          settleBudgetMs: 2_000,
+          print: (line: string) => log.line(`report: ${line}`),
+        });
+        log.line(
+          `report provenance: ${String(report.embeddedDocuments)} of ${String(report.documents)} documents, incomplete ${String(report.incompleteJobs)}, madeBy ${report.madeBy}`
+        );
 
-      // The archive's own first job, read independently of the report.
-      const firstJob = await scalar<{ at: string }>(
-        api,
-        stack.databaseId,
-        'SELECT min(createdAt) AS at FROM embedding_jobs'
-      );
+        expect(report.documents).toBe(CORPUS_SIZE);
+        expect(report.embeddedDocuments).toBe(0);
+        expect(report.incompleteJobs).toBe(CORPUS_SIZE);
+        expect(report.otherSpaceJobs).toBe(0);
+        expect(report.complete).toBe(false);
+        expect(report.exitCode).toBe(1);
+        expect(report.madeBy).toContain(
+          `made by: ${EMBEDDING_SPACE_ID} (Workers AI) — 0 of ${String(CORPUS_SIZE)} documents embedded in that space`
+        );
+        expect(report.madeBy).not.toContain('none in any other');
+        expect(report.lines.join('\n')).not.toContain('local-fleet');
+        expect(report.lines.join('\n')).not.toContain('embedding window:');
 
-      // The report itself. Its vectors are not made yet, so it is not complete —
-      // this case is about the fleet figure, which is the thing that used to be
-      // wrong; a two-second settle budget keeps the wait off the clock.
-      const report = await verifyVectorCompleteness(stack.target, {
-        databaseUrl: world.databaseUrl,
-        settleBudgetMs: 2_000,
-        print: (line: string) => log.line(`report: ${line}`),
-      });
-      log.line(
-        `report figure: ${String(report.localFleetEmbeddingCalls)} inside [${report.localFleetWindowStart} until ${report.localFleetWindowEnd}], against a ledger holding ${String(HISTORY_ROWS)} embed rows at ${historyAt.toISOString()}`
-      );
+        observe(log, REPORT_WINDOW, {
+          documents: report.documents,
+          embeddedDocuments: report.embeddedDocuments,
+          incompleteJobs: report.incompleteJobs,
+          madeBy: report.madeBy,
+          reason: report.reason,
+        });
+      } finally {
+        if (savedDbUrl !== undefined) process.env.DATABASE_URL = savedDbUrl;
+      }
 
-      // The report passes the archive's own window — not the epoch, not "now" —
-      // into the count, so the history is excluded and the figure is 0.
-      expect(report.localFleetWindowStart).toBe(firstJob?.at ?? '');
-      expect(Date.parse(report.localFleetWindowStart)).toBeGreaterThan(historyAt.getTime());
-      expect(report.localFleetEmbeddingCalls).toBe(0);
-      expect(report.lines).toContain(LOCAL_FLEET_LINE);
-      expect(report.lines).toContain(
-        `embedding window: since ${report.localFleetWindowStart} until ${report.localFleetWindowEnd} — the first job this archive queued, to the moment this report read the ledger`
-      );
-
-      // The control: the same database read without the window's opening instant
-      // returns every one of those rows. The 0 above is the interval's doing.
-      const unscoped = await countLocalFleetEmbeddingCalls({
-        since: new Date(0).toISOString(),
-        until: new Date().toISOString(),
-        databaseUrl: world.databaseUrl,
-      });
-      log.line(`control: the same ledger read from the epoch holds ${String(unscoped)} embed rows`);
-      expect(unscoped).toBe(HISTORY_ROWS);
-
-      observe(log, REPORT_WINDOW, {
-        historyRows: unscoped,
-        historyAt: historyAt.toISOString(),
-        reportFigure: report.localFleetEmbeddingCalls,
-        window: { since: report.localFleetWindowStart, until: report.localFleetWindowEnd },
-        firstJobAt: firstJob?.at ?? null,
-      });
-
-      await world.stop().catch(() => undefined);
       await destroyStack(stack);
     },
     REPORT_WINDOW_TIMEOUT_MS
