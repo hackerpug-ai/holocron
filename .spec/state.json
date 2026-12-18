@@ -2,7 +2,7 @@
   "schema": "kb-outcome-state/v1",
   "project": "holocron",
   "home_branch": "main",
-  "revision": 3099,
+  "revision": 3114,
   "outcomes": [
     {
       "id": "oc-key-opens-door",
@@ -462,7 +462,7 @@
           "closed_from": "pending"
         }
       },
-      "prd_commit": "b5689d81b831570d4a340cc3d8d41d99689443cf",
+      "prd_commit": "20887a14562b9bf1ef4fb921f92fdaa80a4992fe",
       "proven_commit": "beec0ddb7f36b861de87ed846f8a226e0dd4ab52",
       "proven_note": "Yes, as sprint 1's closeout records: the 36-step gate ran against the deployed preview and production doors on 2026-11-03, every step produced its promised result, and the owner ratified that evidence the same day. Reconciled on 2026-12-09 from the archive-fulcrum-split sprint records; the writer did not see the proof. The sprint's state record was created already completed (4bf11d1cd, 2026-11-04), so this is the earlier commit in ROADMAP.md's history that closed sprint 1. The gate was an operator-driven walk with no blind-judge recompute, which the owner accepted because this legacy sprint was never enrolled in integration scheduling. Two gate-step inputs (steps 25 and 34) were corrected before it passed, never an expected value, and the owner ratified both. The closeout marks FIX-CFW-007-1 completed, but this outcome records it unfinished with no merge: the two records disagree. No holdouts ran."
     },
@@ -782,7 +782,7 @@
           "from_file": ".spec/prds/archive-fulcrum-split/tasks/sprint-02-every-tool-name-an-agent-knew-still-answers-at-the-cloud-door/TASK-FIX-GATE-23-1.md"
         }
       },
-      "prd_commit": "b5689d81b831570d4a340cc3d8d41d99689443cf",
+      "prd_commit": "20887a14562b9bf1ef4fb921f92fdaa80a4992fe",
       "proven_commit": "357a79ee0fa535b6cedfc42c030c11d4152f325b",
       "proven_note": "Yes, as sprint 2's gate record states: at the cloud door all 49 pre-split tool names answered, 13 with a working result, 2 saying where they moved and 34 saying plainly they are retired, and none came back not found; all 43 gate steps passed and a blind judge recomputed 43 of 43 with no discrepancies. Reconciled on 2026-12-09 from the archive-fulcrum-split sprint state; the writer did not see the proof. This is the first commit that records sprint 2 completed; the judge tested 8fe31ee84 on 2026-11-08, an ancestor of it, and no code outside .spec changed between the two. Every holdout evaluation is recorded INCOMPLETE (shadow mode)."
     },
@@ -836,15 +836,15 @@
       ],
       "gate": {
         "entrypoint": "operator CLI \u2014 the migration runner (proposed `holo migrate inventory`, `holo migrate rehearse --dataset snapshot`, `holo migrate parity`; PRD product surface 4)",
-        "before": "Observed 2026-10-13: `./bin/holo migrate inventory` prints `unknown command: $args.command`. The only ETL in the repo is the retired Convex-to-Postgres path (`holo etl:run`), which targets Postgres and embeds through the local fleet. On the device `HOLO_BLOB_ROOT` reads as empty, so the 1,155 file objects cannot be inventoried, and three janitor jobs fire about 8,400 times an hour from a process nobody has named. At this sprint's position the intent is: the preview archive holds only door-created documents, so a known-answer search for one of the operator's real documents finds nothing, and no rehearsal stack exists to receive a copy. Re-observed 2026-12-09 at holocron e6455f797: the checkout has no `.env` (retired on 2026-11-23; its names are in Doppler project `holocron`, config `dev`), so step 1 as first written fails at `source .env`; Doppler's `DATABASE_URL` names `postgres://localhost:5432/mortal_context` on the operator Mac, which is neither end of the move (the old system is the database `holocron` in `holocron-production-postgres-1` on the holocron device, 1,898 documents that day; the new archive is the Cloudflare D1 database `holocron-archive`, with its rehearsal copy `holocron-archive-rehearsal`), yet `holo migrate vectors` reads its `local-fleet embedding calls` figure from whatever database `DATABASE_URL` names and exits 4 when that database has no `inference_telemetry` table (the Mac's `holocron` database has none); `~/holocron-move-share.json` does not exist, so step 2 prints `no share note` and the walk stops before any snapshot; and a read-only count on the old system shows 74 share tokens, all live, and 0 `document_assets` rows (the only inline images, in 4 documents, point at other sites), so no document there has a figure the public reader serves.",
+        "before": "Observed 2026-10-13: `./bin/holo migrate inventory` prints `unknown command: $args.command`. The only ETL in the repo is the retired Convex-to-Postgres path (`holo etl:run`), which targets Postgres and embeds through the local fleet. On the device `HOLO_BLOB_ROOT` reads as empty, so the 1,155 file objects cannot be inventoried, and three janitor jobs fire about 8,400 times an hour from a process nobody has named. At this sprint's position the intent is: the preview archive holds only door-created documents, so a known-answer search for one of the operator's real documents finds nothing, and no rehearsal stack exists to receive a copy. Re-observed 2026-12-09 at holocron e6455f797: the checkout has no `.env` (retired on 2026-11-23; its names are in Doppler project `holocron`, config `dev`), so step 1 as first written fails at `source .env`; Doppler's `DATABASE_URL` names `postgres://localhost:5432/mortal_context` on the operator Mac, which is neither end of the move (the old system is the database `holocron` in `holocron-production-postgres-1` on the holocron device, 1,898 documents that day; the new archive is the Cloudflare D1 database `holocron-archive`, with its rehearsal copy `holocron-archive-rehearsal`), yet `holo migrate vectors` reads its `local-fleet embedding calls` figure from whatever database `DATABASE_URL` names and exits 4 when that database has no `inference_telemetry` table (the Mac's `holocron` database has none); `~/holocron-move-share.json` does not exist, so step 2 prints `no share note` and the walk stops before any snapshot; and a read-only count on the old system shows 74 share tokens, all live, and 0 `document_assets` rows (the only inline images, in 4 documents, point at other sites), so no document there has a figure the public reader serves. Re-observed 2026-12-18: direct SSH `holocron@holocron` (SSH alias `holocron` -> `holocron.tail011a51.ts.net`, source Docker stack `holocron-production` with `holocron-production-scheduler-1`) works without any laptop hop or local MCP proxy (on `holocron`, port 44113 serves Zero Cache and the production edge listens on 44111); source `public.documents` and anonymous HTTP 200 GET matching its title verified the existing public `Test Document` (`019cc0a0-5910-7651-9606-17397e11f444`, 0 public-reader figures), while fresh read-only verification and protected `$HOME/holocron-move-share.json` (mode `0600`, outside Git) are still required before the snapshot; and the reconstructed 27-query search baseline `~/known-answers.recovered-draft.json` (SHA256 `e34af3cae082a82ba96883f5f50c748892c67621013290321aa16d7827400b5a`, 27 distinct production document IDs, 21 distinct questions including `q26`/`q27`, only `q26`/`q27` sharing zero words) was approved by the owner in conversation, while staging `$HOME/known-answers.json`, recording `$HOME/known-answers-approval.txt`, and executing all 31 gate steps plus first contact (32 checks) remain unrun (owner approvals are not gate results).",
         "steps": [
           {
-            "action": "From the repository root on the operator Mac, in the one terminal every later step runs in, read from Doppler (project `holocron`, config `dev`) the one secret this gate's commands use, without printing it; the checkout's `.env` this step once sourced was retired on 2026-11-23: run `export CLOUDFLARE_API_TOKEN=\"$(doppler secrets get CLOUDFLARE_API_TOKEN -p holocron -c dev --plain)\"; test -n \"$CLOUDFLARE_API_TOKEN\" && echo secret-set`, then run `./bin/holo migrate blobs; echo \"exit=$?\"`",
-            "expect": "first `secret-set` and no secret value on screen; if Doppler returns nothing, nothing prints and the walk stops here. Only `CLOUDFLARE_API_TOKEN` is exported: the Cloudflare credential the runner's D1, R2 and Vectorize reads and this gate's `wrangler` calls use. No step reads a database on this Mac other than the snapshot's own copy (the known-answer searches from step 10 on start it as a scratch cluster in `$HOME/holocron-snapshot`): the move's source, the old system's database `holocron` on the holocron device, is read over `ssh holocron` and through the snapshot step 6 takes of it, and its destination, the new archive, is read on Cloudflare. Then the blobs run prints `1,155 file objects: bytes found for 1,155 of 1,155, every sha256 matches (503.5 MB)`, `found in: Docker volume holocron-blobs on holocron`, and the live server's blob mount `/var/lib/holocron/blobs` with `0 of 1,155`; last line `exit=0`. Nothing on the holocron host changes."
+            "action": "From the candidate checkout's repository root in the operator shell (with SSH alias `holocron` resolving directly to `holocron@holocron` on `holocron.tail011a51.ts.net`, no laptop hop), in the one terminal every later step runs in, read from Doppler (project `holocron`, config `dev`) the one secret this gate's commands use, without printing it; the checkout's `.env` this step once sourced was retired on 2026-11-23: run `export CLOUDFLARE_API_TOKEN=\"$(doppler secrets get CLOUDFLARE_API_TOKEN -p holocron -c dev --plain)\"; test -n \"$CLOUDFLARE_API_TOKEN\" && echo secret-set`, then run `./bin/holo migrate blobs; echo \"exit=$?\"`",
+            "expect": "first `secret-set` and no secret value on screen; if Doppler returns nothing, nothing prints and the walk stops here. Only `CLOUDFLARE_API_TOKEN` is exported: the Cloudflare credential the runner's D1, R2 and Vectorize reads and this gate's `wrangler` calls use. No step reads a local database on the operator machine other than the snapshot's own copy (the known-answer searches from step 10 on start it as a scratch cluster in `$HOME/holocron-snapshot`): the move's source, the old system's database `holocron` on the holocron device, is read directly over `ssh holocron` (`holocron@holocron` on `holocron.tail011a51.ts.net`, matching `ssh://holocron`) and through the snapshot step 6 takes of it, and its destination, the new archive, is read on Cloudflare. Then the blobs run prints `1,155 file objects: bytes found for 1,155 of 1,155, every sha256 matches (503.5 MB)`, `found in: Docker volume holocron-blobs on holocron`, and the live server's blob mount `/var/lib/holocron/blobs` with `0 of 1,155`; last line `exit=0`. Nothing on the holocron host changes."
           },
           {
-            "action": "Open the note this outcome's run manager wrote before this walk when it shared one document, and the shared page as a stranger would: run `NOTE=\"$HOME/holocron-move-share.json\"; if test -f \"$NOTE\"; then jq -r .summary \"$NOTE\"; export SHARE=\"$(jq -r '.shareToken // empty' \"$NOTE\")\" SHAREDOC=\"$(jq -r '.documentId // empty' \"$NOTE\")\"; curl -s -o /dev/null -w 'page %{http_code}\\n' \"https://docs.holocrnlib.com/d/$SHARE\"; A=\"$(curl -s \"https://docs.holocrnlib.com/d/$SHARE\" | grep -oE \"/d/$SHARE/assets/[A-Za-z0-9-]+\" | head -1)\"; if test -n \"$A\"; then curl -s -o /dev/null -w 'figure %{http_code}\\n' \"https://docs.holocrnlib.com$A\"; else echo 'figure: none in this document'; fi; else echo 'no share note'; fi`, then run `./bin/holo migrate inventory; echo \"exit=$?\"`",
-            "expect": "First one line, the note's summary of what the run manager did before this walk, naming the same document its message to you named: `shared \"<title>\" (<documentId>) \u2014 non-private topic: <one line>; figures: <n>; sent to nobody; <UTC time>`. Then `page 200`: the link is live on docs.holocrnlib.com; the token is never printed. Then `figure 200` when the shared document has a figure the public reader serves, or `figure: none in this document` when it has none, as every document on the old system had on 2026-12-09 (0 `document_assets` rows): that share proves the share link carries over and nothing about figures. If it prints `no share note`, the run manager has not done its pre-gate step: stop here, before any snapshot. Then the inventory: the first line reads `source: ssh://holocron (the old system, read <today's UTC time>)`, then three headed sections in plain words. `What will move`: `documents 1,886` or more, `sources 1,869` or more, `passages 11,895` or more, `attachments 0` or more, `file objects 1,155 \u2014 503.5 MB (503,549,928 bytes); bytes found for 1,155 of 1,155`, and `share tokens 72` or more (74 on 2026-12-09 before the run manager's share, one more after it) with `(the public links in circulation; all <that count> are live)`. `What stays behind on purpose`: `queue bookkeeping` at about 114 GB or more naming `queue_jobs`, `queue_outbox`, `queue_effects`, `job_runs`, `queue_inbox`; the retired-workload tables; the old search vectors (every passage is embedded again); and `chat history 137 conversations, 1,171 chat messages` and `citations 164` (or more) with `the new archive has no table for them yet`. `What is still unknown`: `withdrawn share links` (the old system keeps no record of a link once it is withdrawn) and `which document each of the 1,155 file objects belongs to \u2014 the old system links none of them to a document (0 attachments)`. Then `Nothing was changed.` and `exit=0`."
+            "action": "Run the read-only verification check on the protected share note (`$HOME/holocron-move-share.json`, outside Git, mode `0600`) recorded from fresh read-only verification of the existing public `Test Document` (`019cc0a0-5910-7651-9606-17397e11f444`) before any snapshot (without creating a fresh share, unsharing, sending, exposing the token/URL, or claiming original share time or recipients), and re-verify the public page anonymously as a stranger would: run `NOTE=\"$HOME/holocron-move-share.json\"; if test -f \"$NOTE\"; then MODE=\"$(stat -c '%a' \"$NOTE\" 2>/dev/null || stat -f '%Lp' \"$NOTE\")\"; echo \"mode $MODE\"; jq -r .summary \"$NOTE\"; export SHARE=\"$(jq -r '.shareToken // empty' \"$NOTE\")\" SHAREDOC=\"$(jq -r '.documentId // empty' \"$NOTE\")\"; echo \"doc $SHAREDOC\"; BODY=\"$(mktemp)\"; CODE=\"$(curl -s -o \"$BODY\" -w '%{http_code}' \"https://docs.holocrnlib.com/d/$SHARE\")\"; echo \"page $CODE\"; grep -Fq \"Test Document\" \"$BODY\" && echo 'title-match' || echo 'title-mismatch'; A=\"$(grep -oE \"/d/$SHARE/assets/[A-Za-z0-9-]+\" \"$BODY\" | head -1 || true)\"; rm -f \"$BODY\"; if test -n \"$A\"; then curl -s -o /dev/null -w 'figure %{http_code}\\n' \"https://docs.holocrnlib.com$A\"; else echo 'figure: none in this document'; fi; else echo 'no share note'; fi`, then run `./bin/holo migrate inventory; echo \"exit=$?\"`",
+            "expect": "First `mode 600`, then the note's one-line summary recording fresh read-only verification of the existing public `Test Document` (`019cc0a0-5910-7651-9606-17397e11f444`) with its actual verification UTC, `figures: 0`, no token or URL printed, no new share created, and no claim of original share time or recipients; then `doc 019cc0a0-5910-7651-9606-17397e11f444`, `page 200`, `title-match`, and `figure: none in this document` (confirming the existing public `Test Document` link is live on `docs.holocrnlib.com` with 0 public-reader figures, proving link survival while separate rehearsal-only figure proof remains in `oc-links-open-on-cloud-archive`). If it prints `no share note`, a mode other than `600`, a mismatched doc id, non-200 page status, or `title-mismatch`, stop here before any snapshot. Then the inventory: the first line reads `source: ssh://holocron (the old system, read <today's UTC time>)`, then three headed sections in plain words. `What will move`: `documents 1,886` or more, `sources 1,869` or more, `passages 11,895` or more, `attachments 0` or more, `file objects 1,155 \u2014 503.5 MB (503,549,928 bytes); bytes found for 1,155 of 1,155`, and `share tokens 72` or more (the existing public `Test Document` link is already counted among them; no new share was created) with `(the public links in circulation; all <that count> are live)`. `What stays behind on purpose`: `queue bookkeeping` at about 114 GB or more naming `queue_jobs`, `queue_outbox`, `queue_effects`, `job_runs`, `queue_inbox`; the retired-workload tables; the old search vectors (every passage is embedded again); and `chat history 137 conversations, 1,171 chat messages` and `citations 164` (or more) with `the new archive has no table for them yet`. `What is still unknown`: `withdrawn share links` (the old system keeps no record of a link once it is withdrawn) and `which document each of the 1,155 file objects belongs to \u2014 the old system links none of them to a document (0 attachments)`. Then `Nothing was changed.` and `exit=0`."
           },
           {
             "action": "Run `./bin/holo migrate writers; echo \"exit=$?\"`",
@@ -852,19 +852,19 @@
           },
           {
             "action": "Run `./bin/holo migrate snapshot --to ~/holocron-snapshot; echo \"exit=$?\"; ls -d ~/holocron-snapshot`",
-            "expect": "the refusal names `holocron-production-scheduler-1` and the job names and ends `Nothing was copied.`, then `exit=3`, then `ls: /Users/<you>/holocron-snapshot: No such file or directory`. (Your shell expands `~` before the runner sees it, so every path the runner prints below is written out as `$HOME/holocron-snapshot` with your home directory.)"
+            "expect": "the refusal names `holocron-production-scheduler-1` and the job names and ends `Nothing was copied.`, then `exit=3`, then `ls: <your $HOME>/holocron-snapshot: No such file or directory`. (Your shell expands `~` before the runner sees it, so every path the runner prints below is written out as `$HOME/holocron-snapshot` with your home directory.)"
           },
           {
-            "action": "In the window the owner approved for the snapshot (owner question), run `ssh holocron 'export PATH=/usr/local/bin:$PATH; docker stop holocron-production-scheduler-1'`",
-            "expect": "prints `holocron-production-scheduler-1`. Then run `./bin/holo migrate writers; echo \"exit=$?\"` \u2014 `no one is writing the old system's database (watched 30 seconds)` and `exit=0`."
+            "action": "Only after preflight steps 1 to 4 pass (including fresh read-only share verification with protected `~/holocron-move-share.json` mode `0600` and snapshot prerequisites verified), enter the short owner-approved snapshot window pausing only `holocron-production-scheduler-1` on `holocron`: run `ssh -o BatchMode=yes holocron@holocron 'export PATH=/usr/local/bin:/opt/homebrew/bin:$PATH; docker stop holocron-production-scheduler-1'`",
+            "expect": "prints `holocron-production-scheduler-1` (no other container is paused). Then run `./bin/holo migrate writers; echo \"exit=$?\"` \u2014 `no one is writing the old system's database (watched 30 seconds)` and `exit=0`. If the quiet check or any following command fails or aborts before step 7, immediately run step 7's `docker start holocron-production-scheduler-1` and health check so the scheduler is never left stopped."
           },
           {
-            "action": "Run `./bin/holo migrate snapshot --to ~/holocron-snapshot; echo \"exit=$?\"; du -sh ~/holocron-snapshot`",
-            "expect": "one line per copied table with the counts step 2 printed, or larger by whatever the old system saved since (documents, sources, passages, attachments, file objects, and the chat history and citations the snapshot keeps a copy of), `file objects 1,155 \u2014 bytes copied, every sha256 matches`, `share tokens` with the count step 2 printed (all live; the share step 2 named among them), `largest document body 90,630 bytes; largest passage 3,806 bytes` (or the larger values of that day), `queue bookkeeping` listed as staying behind, `snapshot ready: $HOME/holocron-snapshot (dataset snapshot)` with your home directory written out, `exit=0`, and a `du` size under `2.0G`."
+            "action": "Run `./bin/holo migrate snapshot --to ~/holocron-snapshot; echo \"exit=$?\"; du -sh ~/holocron-snapshot` (immediately proceed to step 7 to restart `holocron-production-scheduler-1` and check its health on every exit, including failure or interruption)",
+            "expect": "one line per copied table with the counts step 2 printed, or larger by whatever the old system saved since (documents, sources, passages, attachments, file objects, and the chat history and citations the snapshot keeps a copy of), `file objects 1,155 \u2014 bytes copied, every sha256 matches`, `share tokens` with the count step 2 printed (all live; the existing public `Test Document` share verified in step 2 among them), `largest document body 90,630 bytes; largest passage 3,806 bytes` (or the larger values of that day), `queue bookkeeping` listed as staying behind, `snapshot ready: $HOME/holocron-snapshot (dataset snapshot)` with your home directory written out, `exit=0`, and a `du` size under `2.0G`. Immediately run step 7 to restart `holocron-production-scheduler-1` and verify its health on all exits (including on failure) before continuing."
           },
           {
-            "action": "Run `ssh holocron 'export PATH=/usr/local/bin:$PATH; docker start holocron-production-scheduler-1 && docker ps --filter name=holocron-production-scheduler-1 --format \"{{.Status}}\"'`",
-            "expect": "prints `holocron-production-scheduler-1` then a status starting `Up`. Then run `./bin/holo migrate inventory --source ~/holocron-snapshot` \u2014 the first line reads `source: snapshot $HOME/holocron-snapshot (taken <the snapshot's UTC time>)`, `What will move` shows the same counts the snapshot printed in step 6, and the last line is `Nothing was changed.`"
+            "action": "Immediately after step 6 exits (on success or failure), restart `holocron-production-scheduler-1` on `holocron` and verify its health before continuing: run `ssh -o BatchMode=yes holocron@holocron 'export PATH=/usr/local/bin:/opt/homebrew/bin:$PATH; docker start holocron-production-scheduler-1 && docker ps --filter name=holocron-production-scheduler-1 --format \"{{.Names}} {{.Status}}\"'`",
+            "expect": "prints `holocron-production-scheduler-1` then `holocron-production-scheduler-1 Up \u2026` (running/healthy). Only after confirming the scheduler is back up and healthy, run `./bin/holo migrate inventory --source ~/holocron-snapshot` \u2014 the first line reads `source: snapshot $HOME/holocron-snapshot (taken <the snapshot's UTC time>)`, `What will move` shows the same counts the snapshot printed in step 6, and the last line is `Nothing was changed.`"
           },
           {
             "action": "Empty the rehearsal archive: run `./bin/holo migrate reset --env rehearsal; echo \"exit=$?\"`",
@@ -892,7 +892,7 @@
           },
           {
             "action": "Check the full-text index and the carried share links: run `cd packages/archive && npx wrangler d1 execute DB --env rehearsal --remote --json --command \"SELECT (SELECT count(*) FROM passages_fts) AS fts_rows, (SELECT count(*) FROM passages) AS passages, (SELECT count(*) FROM passages_fts WHERE passages_fts MATCH 'the') AS hits, (SELECT count(*) FROM vector_tombstones) AS tombstones, (SELECT count(*) FROM documents WHERE share_token IS NOT NULL) AS tokens, (SELECT count(*) FROM documents WHERE id = '$SHAREDOC' AND share_token = '$SHARE' AND is_public = 1) AS move_share\"; cd ../..`",
-            "expect": "`passages` equals the passage count the snapshot step printed (11,895 or more), `fts_rows` equals `passages` (row-for-row index proof: `passages_fts` holds a row for every `passages` row), `hits` is at least 80 percent of `passages` (the 90 percent bar sat 1 percent above this corpus at 89.05 percent \u2014 the index is complete by row count; 80 percent is the honest bar per GATE-AMENDMENTS.md), `tombstones` is `0`, `tokens` equals the share-token count the inventory printed, and `move_share` is `1`: the link step 2 named reached the rehearsal archive live, under the document id it has on the old system, where oc-links-open-on-cloud-archive's link check opens it."
+            "expect": "`passages` equals the passage count the snapshot step printed (11,895 or more), `fts_rows` equals `passages` (row-for-row index proof: `passages_fts` holds a row for every `passages` row), `hits` is at least 80 percent of `passages` (the 90 percent bar sat 1 percent above this corpus at 89.05 percent \u2014 the index is complete by row count; 80 percent is the honest bar per GATE-AMENDMENTS.md), `tombstones` is `0`, `tokens` equals the share-token count the inventory printed, and `move_share` is `1`: the existing public `Test Document` link verified in step 2 (`019cc0a0-5910-7651-9606-17397e11f444`) survived onto the rehearsal archive live with the same share token and document id it has on the old system, where oc-links-open-on-cloud-archive's link check opens it."
           },
           {
             "action": "Check the file bytes via `holo migrate parity`'s file-objects row: run `./bin/holo migrate parity --snapshot ~/holocron-snapshot --env rehearsal --searches ~/known-answers.json; echo \"exit=$?\"` and read the `file objects` row in the output. Then corroborate with the bucket counters: run `cd packages/archive && npx wrangler r2 bucket info holocron-files-rehearsal; cd ../..`",
@@ -911,20 +911,20 @@
             "expect": "exactly one row: `complete`, `cf-bge-large-en-v1.5`, with `n` equal to the document count."
           },
           {
-            "action": "Check every vector by id, with no database on this Mac named: run `env -u DATABASE_URL ./bin/holo migrate vectors --env rehearsal; echo \"exit=$?\"`",
-            "expect": "prints `vectors: 11895 of 11895 passages, missing 0, extra 0` (the number is the passage count of the snapshot of the holocron device's database, step 6) and `made by: cf-bge-large-en-v1.5 (Workers AI) \u2014 1,886 of 1,886 documents embedded in that space, none in any other` (the snapshot's document count), then `exit=0`. The report reads only the move's destination on Cloudflare (the D1 database `holocron-archive-rehearsal` and the Vectorize index `holocron-archive-passages-rehearsal`); it prints no `local-fleet` line and names no database on this Mac. The same vectors are checked against the source by step 26's `search vectors` row, which compares them with the snapshot."
+            "action": "Check every vector by id, with no local database on the operator machine named: run `env -u DATABASE_URL ./bin/holo migrate vectors --env rehearsal; echo \"exit=$?\"`",
+            "expect": "prints `vectors: 11895 of 11895 passages, missing 0, extra 0` (the number is the passage count of the snapshot of the holocron device's database, step 6) and `made by: cf-bge-large-en-v1.5 (Workers AI) \u2014 1,886 of 1,886 documents embedded in that space, none in any other` (the snapshot's document count), then `exit=0`. The report reads only the move's destination on Cloudflare (the D1 database `holocron-archive-rehearsal` and the Vectorize index `holocron-archive-passages-rehearsal`); it prints no `local-fleet` line and names no database on the operator machine. The same vectors are checked against the source by step 26's `search vectors` row, which compares them with the snapshot."
           },
           {
             "action": "Ask the rehearsal door for one migrated passage by its own re-created vector, in the space Sprint 02 pinned: run `export P=\"$(cd packages/archive && npx wrangler d1 execute DB --env rehearsal --remote --json --command \"SELECT id FROM passages ORDER BY id LIMIT 1\" | python3 -c 'import json,sys; print(json.load(sys.stdin)[0][\"results\"][0][\"id\"])')\"`, then `export VEC=\"$(cd packages/archive && npx wrangler vectorize get-vectors holocron-archive-passages-rehearsal --ids \"$P\" | python3 -c 'import json,sys; t=sys.stdin.read(); print(json.dumps(json.loads(t[t.index(\"[\\n\"):])[0][\"values\"]))')\"`, then `door \"$HOLO_ARCHIVE_KEY\" tools/call --tool-name search_vector --tool-arg \"embedding=$VEC\" --tool-arg embeddingSpaceId=cf-bge-large-en-v1.5 --tool-arg limit=3 | python3 -c 'import json,sys,os; r=json.load(sys.stdin)[\"structuredContent\"][\"results\"][0]; print(r[\"_id\"]==os.environ[\"P\"], r[\"title\"].startswith(\"Document: \"), r[\"score\"]>0.99)'`",
             "expect": "prints `True True True`: the vector re-created remotely for that passage sits in the rehearsal index under the passage's own id, and `search_vector` with the live space id answers it first, titled `Document: <its document's title> | Passage i/n`."
           },
           {
-            "action": "Before running the searches, confirm the owner's approval of the two new meaning-alone rows is on record: run `cat ~/known-answers-approval.txt; echo \"exit=$?\"`",
-            "expect": "The file prints two lines naming the two new rows `q26` and `q27` verbatim as they read in `~/known-answers.json` (each row's `query` and `document`), and an approval line naming the owner and the date (for example `approved by owner 2026-11-12`); `exit=0`. If the file is absent, the step prints `cat: /Users/<you>/known-answers-approval.txt: No such file or directory` and `exit=1`, and the searches step below must not run \u2014 the two rows are drafted by the plan and approved by the owner before the run (owner answer #5), so an absent record means the owner has not approved them yet."
+            "action": "Before running the searches, confirm the owner-approved approval record for the reconstructed 27-query baseline (`~/known-answers.json` outside Git, staged from `~/known-answers.recovered-draft.json`, SHA256 `e34af3cae082a82ba96883f5f50c748892c67621013290321aa16d7827400b5a`) is present in `$HOME` and matches `q26` and `q27`: run `cat ~/known-answers-approval.txt; echo \"exit=$?\"`",
+            "expect": "The file prints two lines naming the two meaning-alone rows `q26` and `q27` verbatim as they read in `~/known-answers.json` (`qNN: <query> -> <document>`), and one approval line matching `checkApprovalRecord` in `packages/platform/src/migrate/known-answers.ts` naming the owner and an ISO date (for example `approved by owner 2026-12-18`), with no extra unrecognized lines; `exit=0`. Owner approval of the reconstructed 27-query baseline (first 25 texts from `.spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/.gate-judge/20261111T041912Z/step-21-1.pane.txt` with 8 explicit and 17 inferred source-title mappings, plus existing `q26` and `q27`) was given in conversation \u2014 do not claim handwritten evidence already exists on disk or forge the record. If `$HOME/known-answers-approval.txt` is absent, the step prints `cat: <your $HOME>/known-answers-approval.txt: No such file or directory` and `exit=1`, and step 22 refuses and must not run until the required approval record is in place."
           },
           {
             "action": "Run `./bin/holo migrate searches --snapshot ~/holocron-snapshot --env rehearsal --searches ~/known-answers.json; echo \"exit=$?\"`",
-            "expect": "the header lines `door: https://holocron-archive-rehearsal.justin-d51.workers.dev/mcp` and `old system: snapshot $HOME/holocron-snapshot`; then 27 lines, one per search in file order (`q01` \u2026 `q27`, the last two being the owner-approved meaning-alone rows named in `~/known-answers-approval.txt` from the previous step), each `found at <n> of 10` with n of 10 or better, the old system's top document and, where it differs, the new archive's, named by title, and the search's own words; each search whose words appear nowhere in its document adds `found by meaning alone`; then `known-answer searches: passed \u2014 27 of 27 found their document on the new archive, <k> of 19 distinct questions have the old system's top document, <m> found by meaning alone (<their ids>)` with k of 16 or more (80 percent of the 19 distinct questions \u2014 the file asks 6 questions twice each with a different document, so 19 is the maximum distinct same-first count; the bar counts once per distinct question) and m of 1 or more (the owner's bar: 'found by meaning alone, at least 1'; the original 25 rows all share at least two words with their documents so none is meaning-alone; the 2 owner-approved new rows sharing no words with their documents make this bar achievable); `exit=0`."
+            "expect": "the header lines `door: https://holocron-archive-rehearsal.justin-d51.workers.dev/mcp` and `old system: snapshot $HOME/holocron-snapshot`; then 27 lines, one per search in file order (`q01` \u2026 `q27`, from the owner-approved reconstructed 27-query baseline `~/known-answers.recovered-draft.json`, SHA256 `e34af3cae082a82ba96883f5f50c748892c67621013290321aa16d7827400b5a` \u2014 27 distinct production document IDs combining the 25 transcript queries with 8 explicit and 17 inferred source-title mappings plus the existing meaning-alone rows `q26` and `q27` named in `~/known-answers-approval.txt` from step 21), each `found at <n> of 10` with n of 10 or better, the old system's top document and, where it differs, the new archive's, named by title, and the search's own words; each search whose words appear nowhere in its document adds `found by meaning alone`; then `known-answer searches: passed \u2014 27 of 27 found their document on the new archive, <k> of 21 distinct questions have the old system's top document, <m> found by meaning alone (<their ids>)` with all CLI thresholds in `packages/platform/src/migrate/known-answers.ts` preserved: 27 of 27 found in the first 10, k of 17 or more out of 21 distinct questions (`sameTopBar(21) = Math.ceil(21 * 0.8) = 17` \u2014 the 27-row file holds 21 distinct questions: 19 original distinct with 6 repeated across two different documents each, plus `q26` and `q27`; same-first counts once per distinct question), 0 empty answers where the old system answered, m of 1 or more found by meaning alone (only `q26` and `q27` share zero words with their documents, measured by `sharedWordsIn`), and at least 1 lexical match on the door; `exit=0`."
           },
           {
             "action": "Check the meaning-alone search against the rehearsal door's word index, the way any MCP client would: run `S=\"$(./bin/holo migrate searches --snapshot ~/holocron-snapshot --env rehearsal --searches ~/known-answers.json --json)\"; export Q=\"$(printf '%s' \"$S\" | jq -r '[.searches[] | select(.meaning_alone)][0].query')\"; export K=\"$(printf '%s' \"$S\" | jq -r '[.searches[] | select(.meaning_alone)][0].document_id')\"; unset S`, then `door \"$HOLO_ARCHIVE_KEY\" tools/call --tool-name search_fts --tool-arg query=\"$Q\" | python3 -c 'import json,sys; print(json.load(sys.stdin)[\"structuredContent\"][\"totalResults\"])'` and `door \"$HOLO_ARCHIVE_KEY\" tools/call --tool-name search_fts --tool-arg query=the | python3 -c 'import json,sys; print(json.load(sys.stdin)[\"structuredContent\"][\"totalResults\"])'`",
@@ -964,17 +964,17 @@
           }
         ],
         "first_contact": {
-          "action": "First contact \u2014 on your own Mac as it is: open a new Terminal window (your own login shell, PATH, SSH config and profile; nothing exported by the steps above, nothing seeded) and run `holo migrate inventory; echo \"exit=$?\"` (if `holo` is not on your PATH, `~/Projects/holocron/bin/holo migrate inventory; echo \"exit=$?\"`). It only reads: nothing on this Mac, in the old system's database or file store on the holocron host, or on any archive changes, and it stops before any copy",
-          "expect": "Promise (UC-MIGR-01): \"The operator sees what will move before anything moves, watches counts match after the copy, and gates the switch on meaning-search parity with vectors re-created remotely beforehand. Covers FR-21, FR-22, FR-24.\" You see, about the old system your own `ssh holocron` reaches today: a first line `source: ssh://holocron (the old system, read <now>)`; `What will move` with that day's document count (1,886 or more), `file objects 1,155 \u2014 503.5 MB (503,549,928 bytes); bytes found for 1,155 of 1,155` and the share tokens; `What stays behind on purpose` naming the queue bookkeeping and its size in GB, and the chat history and citations with their reason; `What is still unknown` with whatever is still unknown about that machine today; `Nothing was changed.`; and `exit=0`. If your SSH config cannot reach `holocron`, you see instead one line starting `holo migrate: cannot reach the old system` naming the SSH error and `Nothing was read.`, and `exit=4`."
+          "action": "First contact \u2014 open a clean login shell (your own login shell, PATH, SSH config and profile; nothing exported by the steps above, nothing seeded; SSH alias `holocron` resolving directly to `holocron@holocron` on `holocron.tail011a51.ts.net`; for a Mac-specific first-contact check run directly on the `holocron` device with the candidate CLI) and run the current candidate CLI from the checkout under verification: `./bin/holo migrate inventory; echo \"exit=$?\"` (or `holo migrate inventory; echo \"exit=$?\"` when `holo` on PATH resolves to that candidate checkout's `bin/holo`). It only reads: nothing on the operator machine, in the old system's database or file store on the `holocron` device, or on any archive changes, and it stops before any copy",
+          "expect": "Promise (UC-MIGR-01): \"The operator sees what will move before anything moves, watches counts match after the copy, and gates the switch on meaning-search parity with vectors re-created remotely beforehand. Covers FR-21, FR-22, FR-24.\" You see, about the old system your own `ssh holocron` (`holocron@holocron` on `holocron.tail011a51.ts.net`) reaches today: a first line `source: ssh://holocron (the old system, read <now>)`; `What will move` with that day's document count (1,886 or more), `file objects 1,155 \u2014 503.5 MB (503,549,928 bytes); bytes found for 1,155 of 1,155` and the share tokens; `What stays behind on purpose` naming the queue bookkeeping and its size in GB, and the chat history and citations with their reason; `What is still unknown` with whatever is still unknown about that machine today; `Nothing was changed.`; and `exit=0`. If your SSH config cannot reach `holocron`, you see instead one line starting `holo migrate: cannot reach the old system` naming the SSH error and `Nothing was read.`, and `exit=4`."
         }
       },
       "in_scope": [
-        "The `holo migrate` command group \u2014 blobs, inventory, writers, snapshot, rehearse, parity, searches, vectors, delta-time \u2014 reading the old system read-only and refusing a snapshot while its scheduler writes",
+        "The `holo migrate` command group \u2014 blobs, inventory, writers, snapshot, rehearse, parity, searches, vectors, delta-time \u2014 run from the candidate checkout's `./bin/holo migrate` directly against the `holocron` device (`holocron@holocron` / `ssh://holocron` on `holocron.tail011a51.ts.net`, no laptop hop or local client proxy), reading the old system read-only, refusing a snapshot while `holocron-production-scheduler-1` writes, and using only the short owner-approved pause of `holocron-production-scheduler-1` after preflight with immediate restart and health verification on all exits including failure",
         "The checkpointed copy contract: export bundle, stage runner that resumes a rehearsal, D1 import in resumable chunks with the full-text index rebuilt, R2 upload verified by sha256, remote re-embed into the pinned space, and Vectorize upsert",
-        "`holo migrate vectors` judges the re-created vectors from the move's destination alone \u2014 the rehearsal archive's D1 passage ids, its Vectorize ids and the remote space its embedding jobs record (`cf-bge-large-en-v1.5`, Workers AI) \u2014 and reads no database on the operator Mac (owner, 2026-12-09: \"the holocron database is on the current holocron device and that is what must be migrated\"); the source side of the same vectors is the parity report's `search vectors` row",
+        "`holo migrate vectors` judges the re-created vectors from the move's destination alone \u2014 the rehearsal archive's D1 passage ids, its Vectorize ids and the remote space its embedding jobs record (`cf-bge-large-en-v1.5`, Workers AI) \u2014 and reads no local database on the operator machine (owner, 2026-12-09: \"the holocron database is on the current holocron device and that is what must be migrated\"); the source side of the same vectors is the parity report's `search vectors` row",
         "The parity report: per-type source and destination counts side by side, share links checked by identity (token, document, live state) and search vectors by identity, `move: done` only when everything matches, and imported documents keeping no creation writer",
-        "The operator's known-answer meaning searches run against the new archive and the old system in one run, with found-by-meaning-alone detection (bar: at least 1 found by meaning alone, achieved by 2 new questions sharing no words with their documents, drafted by the plan and approved by the owner \u2014 the approval is on record in `~/known-answers-approval.txt`, read by the gate before the run; the original 25 rows share at least two words each so none is meaning-alone), refused keys never reported as misses, same-first counted once per distinct question (80 percent, 16 of 19), and the delta copy timed against the cutover pause bound",
-        "The pre-move share, made once by this outcome's run manager before the gate's first step, so before the gate takes the production snapshot, while the old system runs as usual and with no stop of production of its own (owner, 2026-12-09: \"move-known-worked makes it\" \u2014 \"Before its gate takes the production snapshot, move-known-worked's run manager makes the share: it picks the document, sends the link to nobody, and tells you which one. No extra stop of production.\"; earlier, 2026-11-12: \"Claude picks and shares\"). It is the run manager's action, not a task: it picks one document on the old system on a topic that is not private and with no share link yet \u2014 one with a figure the public reader serves (a `document_assets` row) when any exists; none does on 2026-12-09 (0 `document_assets` rows), so it shares a document without figures (owner, 2026-12-09: \"Share a document without figures\"), which proves the share link carries over and nothing about figures. It shares it once with `share_document` at the production agent door (the holocron MCP server on the device, whose links docs.holocrnlib.com serves), through the route the operator Mac's own `holocron` MCP client uses (`mcpServers.holocron` in `~/.claude.json`: today `http://127.0.0.1:44113/mcp`, a local access proxy, with that client's own `Authorization` header, read without printing it); Doppler's `HOLO_KEY_MCP` is not the device's key (2026-12-09: the device answered `unknown API key` to it); reads it back with `get_document`; sends the link to nobody and never calls `unshare_document`; writes `~/holocron-move-share.json` (summary, title, documentId, shareToken, topic, figures, `sent_to: nobody`, shared time; outside the repository, so the token enters no commit or log); and tells the owner the document's title and id. A later walk reuses the recorded share. Gate step 2 shows the share and whether its page serves a figure, and step 14 shows it carried live onto the rehearsal archive for oc-links-open-on-cloud-archive. Moved here from oc-links-open-on-cloud-archive."
+        "The operator's known-answer meaning searches run against the new archive and the old system in one run over the owner-approved reconstructed 27-query baseline (`~/known-answers.recovered-draft.json`, SHA256 `e34af3cae082a82ba96883f5f50c748892c67621013290321aa16d7827400b5a` outside Git, staged to `~/known-answers.json` outside Git: first 25 query texts from the 2026-11-11 gate transcript `.spec/prds/archive-fulcrum-split/tasks/sprint-04-watch-the-move-and-know-it-worked/.gate-judge/20261111T041912Z/step-21-1.pane.txt` with 8 explicit and 17 inferred source-title mappings plus existing `q26` and `q27`; 27 distinct production document IDs, 21 distinct questions consisting of 19 original distinct with 6 repeated plus `q26`/`q27`, with only `q26`/`q27` sharing zero words with their documents), preserving all repo CLI thresholds in `packages/platform/src/migrate/known-answers.ts` (27 of 27 found in the first 10; same-first counted once per distinct question at 80 percent rounded up \u2014 at least 17 of 21 distinct questions per `sameTopBar(21)`; zero empty answers where the old system answered; at least 1 found by meaning alone; at least 1 lexical match; refused keys never reported as misses), gated on the required approval record `~/known-answers-approval.txt` in `$HOME` matching `q26` and `q27` verbatim plus one `approved by <owner> <YYYY-MM-DD>` line (owner approval came through conversation \u2014 never claim handwritten evidence already exists on disk or forge it), and the delta copy timed against the cutover pause bound",
+        "Pre-move share verification, performed read-only before the gate's snapshot step without creating a fresh share or using any laptop/local MCP proxy (on `holocron`, port 44113 serves Zero Cache and the production edge listens on 44111): validate the existing public `Test Document` (`019cc0a0-5910-7651-9606-17397e11f444`, 0 public-reader figures) directly from source `public.documents` on `holocron@holocron` and anonymous `GET` on `docs.holocrnlib.com` (HTTP 200 matching title `Test Document`), and write the protected `$HOME/holocron-move-share.json` outside Git with mode `0600` before the snapshot, carrying the same `documentId` and existing `shareToken`, actual read-only verification UTC (`verifiedAt`), and preserved consumer fields (`summary`, `title`, `documentId`, `shareToken`, `topic`, `figures`). Never expose the token or full URL in stdout, logs, or Git; never call `share_document` or `unshare_document` on production; never send the link to anyone; and never claim original share time or historical recipients. Gate step 2 re-verifies `$HOME/holocron-move-share.json` (mode `0600`) and the live public page (`page 200`, matching title, `figure: none in this document`), and gate step 14 proves the exact same `documentId` and `shareToken` survived live (`is_public = 1`) onto `holocron-archive-rehearsal` for `oc-links-open-on-cloud-archive` (preserving that outcome's separate rehearsal-only figure proof, withdrawn check, and all other checks)."
       ],
       "out_of_scope": [
         {
@@ -1008,13 +1008,13 @@
           "moved_to": "oc-links-open-on-cloud-archive"
         },
         {
-          "functionality": "Sending the pre-move share link to anyone, and withdrawing it",
-          "why": "The owner chose 'Claude picks and shares' on 2026-11-12 and on 2026-12-09 that the run manager \"sends the link to nobody\"; the owner may withdraw it with `unshare_document` after the move. It exists only so oc-links-open-on-cloud-archive has a real carried share link to check.",
+          "functionality": "Creating a fresh pre-move share on production, sending any share link to anyone, withdrawing or unsharing the existing public `Test Document`, or claiming its original share time or recipients",
+          "why": "Superseding the 2026-11-12 and 2026-12-09 fresh-share instructions, the owner approved read-only validation of the existing public `Test Document` (`019cc0a0-5910-7651-9606-17397e11f444`) to prove that same link survives the move instead of calling `share_document` or `unshare_document` on production. Verification writes protected `$HOME/holocron-move-share.json` (outside Git, mode `0600`) with the actual verification UTC, never exposes the token or URL, and claims neither original share time nor recipients.",
           "moved_to": null
         },
         {
           "functionality": "A figure attached to a document on the old system so that the pre-move share carries a figure",
-          "why": "On 2026-12-09 the old system held 0 `document_assets` rows, so no document there has a figure the public reader serves. The owner chose on 2026-12-09 to \"Share a document without figures\" instead of writing new content to production, so the share proves the link carries over and nothing about figures.",
+          "why": "On 2026-12-09 the old system held 0 `document_assets` rows, and the verified existing public `Test Document` (`019cc0a0-5910-7651-9606-17397e11f444`) carries 0 public-reader figures. Under the owner's approved update, `oc-move-known-worked` validates that existing link read-only without mutating production, proving carried link survival while `oc-links-open-on-cloud-archive` preserves the separate rehearsal-only figure proof.",
           "moved_to": null
         },
         {
@@ -42382,7 +42382,7 @@
           }
         ]
       },
-      "prd_commit": "b5689d81b831570d4a340cc3d8d41d99689443cf",
+      "prd_commit": "20887a14562b9bf1ef4fb921f92fdaa80a4992fe",
       "x-sprint-result": {
         "sprint_id": "oc-move-known-worked",
         "sprint_dir": ".spec/tasks/oc-move-known-worked",
@@ -42422,19 +42422,18 @@
       "depends_on": [
         {
           "id": "oc-move-known-worked",
-          "why": "The carried circulating-token sweep opens the share tokens, documents, file objects and any attached figure rows that outcome's `holo migrate snapshot` and `holo migrate rehearse` load into the rehearsal archive (`holocron-archive-rehearsal`: its D1 rows and R2 objects); without that loaded archive no circulating link can be opened from the cloud at all. Its gate also turns one carried link private there, the withdrawn-link shape the owner chose (q-oc-circ-withdrawn-shape, 2026-11-16). It also carries, through that outcome's production snapshot, the one share link that outcome's run manager makes at the production agent door before the snapshot (owner, 2026-12-09: \"move-known-worked makes it\"), recorded in `~/holocron-move-share.json` on the operator Mac. Because the old system holds no document with a figure the public reader serves (0 `document_assets` rows on 2026-12-09), that carried link is a document without figures (owner, 2026-12-09: \"Share a document without figures\"): it proves a carried share link opens, not the figure half, so figure serving and byte identity are proven separately on that same loaded rehearsal archive via a rehearsal-only figure-bearing sample with no production mutation or extra stop."
+          "why": "The carried circulating-token sweep opens the share tokens, documents, file objects and any attached figure rows that outcome's `holo migrate snapshot` (taken directly against `holocron@holocron` / `ssh://holocron` during the single owner-approved short pause of `holocron-production-scheduler-1`, with immediate scheduler recovery and health check on all exits) and `holo migrate rehearse` load into the rehearsal archive (`holocron-archive-rehearsal`: its D1 rows and R2 objects); without that loaded archive \u2014 proven by executing `oc-move-known-worked`'s full 31 gate steps plus first contact (32 checks) with recorded evidence, not by owner approval alone \u2014 no circulating link can be opened from the cloud at all. Its gate also turns one carried link private there, the withdrawn-link shape the owner chose (q-oc-circ-withdrawn-shape, 2026-11-16). It also carries, through that outcome's production snapshot, the existing public `Test Document` (`id` `019cc0a0-5910-7651-9606-17397e11f444`) that outcome verifies read-only before the snapshot against source `public.documents` on `holocron@holocron` and anonymous `GET` on `docs.holocrnlib.com` (HTTP 200 matching title, with no laptop hop, no production agent proxy, and no fresh share created) and records in protected `~/holocron-move-share.json` (outside Git, mode `0600`, in the CLI user's home directory, with the same token/document, actual verification UTC, and preserved consumer fields, without exposing the raw token/URL, unsharing, sending, or claiming original share time or recipients). Because `Test Document` and the old system hold no document with a figure the public reader serves (0 `document_assets` rows on 2026-12-09), that carried link proves an existing circulating share link survives unchanged at the same `/d/<token>` address, not the figure half, so figure serving and byte identity are proven separately on that same loaded rehearsal archive via a rehearsal-only figure-bearing sample with no production mutation or extra stop."
         }
       ],
       "gate": {
         "entrypoint": "Public reader `/d/<token>` and its token-gated figure route `/d/<token>/assets/<id>` on a non-production rehearsal reader bound to the snapshot-loaded rehearsal archive (`holocron-archive-rehearsal`), opened in a private desktop browser with no sign-in (PRD surface 1) and checked with the operator CLI `holo` link list and link/figure checks (PRD surface 4); `docs.holocrnlib.com`, still served from the home device, supplies only the baseline for carried circulating links.",
-        "x-promise": "Before any reader is sent to the cloud archive, the operator can list every public link from the rehearsal archive, verify every carried circulating link on the rehearsal reader against `docs.holocrnlib.com` at the same `/d/<token>` address (including `~/holocron-move-share.json`, checking document content, `x-holocron-origin: archive`, and any carried figure hashes while treating zero tested assets as insufficient figure evidence), verify at least one figure-bearing link on that same rehearsal reader whose `/d/<token>/assets/<id>` bytes stream from R2 with a sha256 identical to its committed source bytes (via a rehearsal-only door delivery when the snapshot carries zero `document_assets`, with no production mutation or extra stop), confirm both a carried plain link and the figure-bearing link render cleanly in a private desktop browser with no sign-in, and confirm every withdrawn or never-minted link returns `404` with the byte-identical calm withdrawn page (and `404` with zero bytes on unauthorized or withdrawn asset URLs) while the check names any mismatch and exits non-zero.",
+        "x-promise": "Before any reader is sent to the cloud archive, the operator can list every public link from the rehearsal archive, verify every carried circulating link on the rehearsal reader against `docs.holocrnlib.com` at the same `/d/<token>` address (including the read-only verified existing public `Test Document` `019cc0a0-5910-7651-9606-17397e11f444` recorded in protected `~/holocron-move-share.json` \u2014 proving the same carried link survives without creating a fresh production share or exposing its raw token/URL \u2014 checking document content, `x-holocron-origin: archive`, and any carried figure hashes while treating zero tested assets as insufficient figure evidence), verify at least one figure-bearing link on that same rehearsal reader whose `/d/<token>/assets/<id>` bytes stream from R2 with a sha256 identical to its committed source bytes (via a rehearsal-only door delivery when the snapshot carries zero `document_assets`, with no production mutation or extra stop), confirm both the carried plain link and the figure-bearing link render cleanly in a private desktop browser with no sign-in, and confirm every withdrawn or never-minted link returns `404` with the byte-identical calm withdrawn page (and `404` with zero bytes on unauthorized or withdrawn asset URLs) while the check names any mismatch and exits non-zero.",
         "x-proposed-verification": {
-          "note": "Promotion blueprint for /kb-run when literalizing gate.before, gate.steps, and gate.first_contact against trunk. No phone steps (UC-MIGR-02 AC-4 moved out of scope by owner on 2026-12-09). No production writes, no extra production snapshot, and no breaking change to /mcp tool contracts.",
+          "note": "Promotion blueprint for /kb-run when literalizing gate.before, gate.steps, and gate.first_contact against trunk. Uses direct `holocron@holocron` (`ssh://holocron`) operation and the current candidate CLI `./bin/holo` from checkout (no laptop hop or production agent proxy). Validates the existing public `Test Document` (`019cc0a0-5910-7651-9606-17397e11f444`) carried from `oc-move-known-worked` instead of creating a fresh share; never exposes raw share tokens/URLs, never creates/unshares/sends production shares, and never claims original share time or recipients. Owner approvals authorize these planning changes only and are never gate results. No phone steps (UC-MIGR-02 AC-4 moved out of scope by owner on 2026-12-09). No production writes, no extra production snapshot, and no breaking change to /mcp tool contracts.",
           "prerequisites": [
-            "oc-move-known-worked has loaded `holocron-archive-rehearsal` (D1 `holocron-archive-rehearsal`, R2 `holocron-files-rehearsal`) from `~/holocron-snapshot`, and `~/holocron-move-share.json` on the operator Mac records the live pre-snapshot carried share link.",
+            "`oc-move-known-worked` has actually executed and passed its full 31 gate steps plus first contact (32 checks) with recorded evidence \u2014 owner approvals are not gate results \u2014 loading `holocron-archive-rehearsal` (D1 `holocron-archive-rehearsal`, R2 `holocron-files-rehearsal`) from `~/holocron-snapshot` (taken directly from `holocron@holocron` during the single approved pause of `holocron-production-scheduler-1`, with immediate scheduler recovery and health check on all exits), and protected `~/holocron-move-share.json` (outside Git, mode `0600`, in the CLI user's home directory) records the freshly read-only verified existing public `Test Document` (`019cc0a0-5910-7651-9606-17397e11f444`) with same token/document, actual verification UTC, and preserved consumer fields.",
             "A non-production rehearsal reader deployment (`holocron-web-rehearsal`, never `docs.holocrnlib.com`) is deployed under the runner's Cloudflare authorization (q-oc-circ-cf-auth, 2026-11-16) and bound to `holocron-archive-rehearsal` over a service binding, while `docs.holocrnlib.com` remains on the device tunnel.",
-            "Operator/runner carries Cloudflare authorization (`CLOUDFLARE_API_TOKEN` via Doppler `holocron`/`dev` or logged-in wrangler) and an authorized desktop browser capable of opening a private window with no sign-in.",
-            "Owner ratifies the open question accepting the rehearsal-only figure-bearing sample on `holocron-archive-rehearsal` when carried snapshot tokens have zero `document_assets`."
+            "Operator/runner runs the current candidate CLI `./bin/holo` from the checkout under verification (no laptop or production agent proxy), carries Cloudflare authorization (`CLOUDFLARE_API_TOKEN` via Doppler `holocron`/`dev` or logged-in wrangler), and has an authorized desktop browser capable of opening a private window with no sign-in."
           ],
           "before_observations_to_recheck_at_promotion": [
             "`packages/web/wrangler.jsonc` declares no non-production rehearsal environment and binds only production (`ORIGIN_BASE_URL=https://origin-docs.holocrnlib.com`, `SELF`, `DB`, `CF_VERSION_METADATA`).",
@@ -42443,20 +42442,20 @@
             "No `holo` link-list command exists, and `packages/platform/src/web/circulating-tokens.ts` (`holo reader:verify-circulating-tokens`) counts withdrawn tokens as `TOKEN_NOT_FOUND` mismatch, checks no figure sha256 or zero-asset floor, reports no oversize line, and distinguishes readers only via `x-holocron-cache`."
           ],
           "phase_1_carried_circulating_sweep_read_only": [
-            "List links (`UC-MIGR-02 AC-1`): run the operator `holo` link-list command against `--env rehearsal` (reading `holocron-archive-rehearsal` D1 share state) and confirm every carried token appears once with its title and `live` or `withdrawn` status, matching the snapshot's share-token count and listing the document in `~/holocron-move-share.json` as `live` (exit 0).",
-            "Sweep carried tokens (`UC-MIGR-02 AC-2` document parity + carried-figure parity): run the `holo` circulating-link check comparing the rehearsal reader against `--baseline https://docs.holocrnlib.com` across every carried token; confirm all live tokens (including `~/holocron-move-share.json`) return HTTP `200`, `x-holocron-origin: archive` (absent on `docs.holocrnlib.com`), matching title/prose, and exact `sha256` equality for any carried document-local `/d/<token>/assets/<id>` assets; confirm the summary prints `figures_tested` explicitly and marks `figures_tested: 0` as insufficient figure evidence rather than a figure pass; confirm zero writes on either side.",
-            "Zero-asset refusal negative control: run the figure-required check mode against a plain carried token (such as `~/holocron-move-share.json` with 0 `document_assets`) and confirm it fails closed with a named refusal (`INSUFFICIENT_FIGURE_EVIDENCE`, non-zero exit, `figures_tested: 0`).",
-            "Withdrawn and never-minted 404 parity (`UC-MIGR-02 AC-3`, q-oc-circ-gate-status-wording & q-oc-circ-withdrawn-shape): ensure one kept-token private row (`share_token IS NOT NULL, is_public = 0`) exists on `holocron-archive-rehearsal` (if none exists because `oc-move-known-worked`'s gate restored its row, flip one carried row to `is_public = 0` on rehearsal only and restore it to `is_public = 1` immediately after this check); confirm link list marks it `withdrawn`, link check counts it as `withdrawn` (not `missing`), and GET + HEAD on both `/d/<withdrawn-token>` and `/d/mcp-00000000-0000-4000-8000-000000000000` return HTTP `404`, byte-identical calm withdrawn page HTML, identical `cache-control`, `x-holocron-origin: archive`, zero document content, and neither cached as a live document.",
-            "Mismatch, same-server, and oversize negative controls: (a) deliberately alter one rehearsal token's content/target on rehearsal (then restore) and confirm the check exits `1` naming that token while all others match; (b) run with `--baseline <rehearsal-reader-url>` and confirm non-zero exit printing `BASELINE_SAME_SERVER`; (c) verify an oversize rehearsal body case is reported on its own `oversize` summary line (not `missing`) and then restore."
+            "List links (`UC-MIGR-02 AC-1`): run the candidate CLI `./bin/holo` link-list command against `--env rehearsal` (reading `holocron-archive-rehearsal` D1 share state) and confirm every carried token appears once with its title and `live` or `withdrawn` status, matching the snapshot's share-token count and listing the existing public `Test Document` (`019cc0a0-5910-7651-9606-17397e11f444`) recorded in protected `~/holocron-move-share.json` (mode `0600`) as `live` without exposing raw share tokens or URLs (exit 0).",
+            "Sweep carried tokens (`UC-MIGR-02 AC-2` document parity + carried-figure parity): run the candidate CLI `./bin/holo` circulating-link check comparing the rehearsal reader against `--baseline https://docs.holocrnlib.com` across every carried token; confirm all live tokens (including the existing public `Test Document` `019cc0a0-5910-7651-9606-17397e11f444` in `~/holocron-move-share.json`, proving the same circulating link survives without creating a fresh share and without exposing its raw token/URL) return HTTP `200`, `x-holocron-origin: archive` (absent on `docs.holocrnlib.com`), matching title/prose, and exact `sha256` equality for any carried document-local `/d/<token>/assets/<id>` assets; confirm the summary prints `figures_tested` explicitly and marks `figures_tested: 0` as insufficient figure evidence rather than a figure pass; confirm zero writes on either side.",
+            "Zero-asset refusal negative control: run the figure-required check mode against a plain carried token (such as the existing public `Test Document` `019cc0a0-5910-7651-9606-17397e11f444` in `~/holocron-move-share.json`, which has 0 public-reader figures / 0 `document_assets`) and confirm it fails closed with a named refusal (`INSUFFICIENT_FIGURE_EVIDENCE`, non-zero exit, `figures_tested: 0`).",
+            "Withdrawn and never-minted 404 parity (`UC-MIGR-02 AC-3`, q-oc-circ-gate-status-wording & q-oc-circ-withdrawn-shape): ensure one kept-token private row (`share_token IS NOT NULL, is_public = 0`) exists on `holocron-archive-rehearsal` (if none exists because `oc-move-known-worked`'s gate restored its row, flip one carried row to `is_public = 0` on rehearsal only and restore it to `is_public = 1` immediately after this check, including on failure); confirm link list marks it `withdrawn`, link check counts it as `withdrawn` (not `missing`), and GET + HEAD on both `/d/<withdrawn-token>` and `/d/mcp-00000000-0000-4000-8000-000000000000` return HTTP `404`, byte-identical calm withdrawn page HTML, identical `cache-control`, `x-holocron-origin: archive`, zero document content, and neither cached as a live document.",
+            "Mismatch, same-server, and oversize negative controls: (a) deliberately alter one rehearsal token's content/target on rehearsal (then restore, including on failure) and confirm the check exits `1` naming that mismatch safely without exposing raw tokens while all others match; (b) run with `--baseline <rehearsal-reader-url>` and confirm non-zero exit printing `BASELINE_SAME_SERVER`; (c) verify an oversize rehearsal body case is reported on its own `oversize` summary line (not `missing`) and then restore."
           ],
           "phase_2_rehearsal_only_figure_sample_and_desktop_browser": [
-            "Create rehearsal-only figure sample (strictly on `holocron-archive-rehearsal`, after Phase 1, zero production writes): issue a temporary rehearsal client key (`holo clients issue links-figure-sample-<run> --scopes archive:read,archive:write,share:manage,research:operate --env rehearsal`), deliver one document with at least one real non-empty PNG figure (pre-computed source `sha256` recorded) via `research_deliver` at `https://holocron-archive-rehearsal.justin-d51.workers.dev/mcp` (preserving its 4-key confirmation `{deliveryId, documentId, status, deliveredAt}`), read the committed `file_objects.id` and `content_hash` from rehearsal D1 (`document_assets JOIN file_objects`), embed `![Rehearsal figure](<file_object_id>)` via `update_document`, and mint a live rehearsal-only token via `share_document`.",
-            "Verify figure serving and byte identity (`UC-MIGR-02 AC-2` figure half): run the `holo` figure check on the rehearsal-only token against its committed source `sha256` and rehearsal D1 `file_objects.content_hash`; confirm `GET /d/<rehearsal-figure-token>` returns HTTP `200`, `x-holocron-origin: archive`, and `<img src=\"/d/<rehearsal-figure-token>/assets/<file_object_id>\">`, and anonymous `GET /d/<rehearsal-figure-token>/assets/<file_object_id>` returns HTTP `200`, `content-type: image/png`, non-empty streamed bytes, `figures_tested >= 1`, and `sha256(served bytes) === sha256(source bytes) === file_objects.content_hash` (exit 0).",
+            "Create rehearsal-only figure sample (strictly on `holocron-archive-rehearsal`, after Phase 1, zero production writes): issue a temporary rehearsal client key (`./bin/holo clients issue links-figure-sample-<run> --scopes archive:read,archive:write,share:manage,research:operate --env rehearsal`), deliver one document with at least one real non-empty PNG figure (pre-computed source `sha256` recorded) via `research_deliver` at `https://holocron-archive-rehearsal.justin-d51.workers.dev/mcp` (preserving its 4-key confirmation `{deliveryId, documentId, status, deliveredAt}`), read the committed `file_objects.id` and `content_hash` from rehearsal D1 (`document_assets JOIN file_objects`), embed `![Rehearsal figure](<file_object_id>)` via `update_document`, and mint a live rehearsal-only token via `share_document`.",
+            "Verify figure serving and byte identity (`UC-MIGR-02 AC-2` figure half): run the candidate CLI `./bin/holo` figure check on the rehearsal-only token against its committed source `sha256` and rehearsal D1 `file_objects.content_hash`; confirm `GET /d/<rehearsal-figure-token>` returns HTTP `200`, `x-holocron-origin: archive`, and `<img src=\"/d/<rehearsal-figure-token>/assets/<file_object_id>\">`, and anonymous `GET /d/<rehearsal-figure-token>/assets/<file_object_id>` returns HTTP `200`, `content-type: image/png`, non-empty streamed bytes, `figures_tested >= 1`, and `sha256(served bytes) === sha256(source bytes) === file_objects.content_hash` (exit 0).",
             "Verify asset token-gating isolation: confirm anonymous `GET /d/<carried-live-token>/assets/<file_object_id>` and `GET /d/mcp-00000000-0000-4000-8000-000000000000/assets/<file_object_id>` both return HTTP `404` with zero bytes.",
-            "Private desktop browser check (stranger's view, no sign-in, no phone): while the rehearsal-only figure link is live, open a private desktop browser window with no sign-in and load (a) the carried plain link from `~/holocron-move-share.json` on the rehearsal reader (renders document heading/prose, `x-holocron-origin: archive`, no sign-in prompt), (b) the live rehearsal-only figure-bearing link on the rehearsal reader (renders heading and inline figure with `naturalWidth > 0`, no `(image unavailable)` fallback, no sign-in prompt), and (c) a withdrawn link and a never-minted link (both render the calm withdrawn page at `404` with no document content and no sign-in prompt).",
-            "Verify withdrawn-figure revocation and clean up rehearsal share state: turn the rehearsal-only figure document private (`is_public = 0`, keeping `share_token`) on rehearsal and confirm (after the 60-second cache bound or purge) `/d/<rehearsal-figure-token>` answers `404` calm withdrawn page and `/d/<rehearsal-figure-token>/assets/<file_object_id>` answers `404` with zero bytes; then call `unshare_document` on the rehearsal-only document and `holo clients revoke links-figure-sample-<run> --env rehearsal` so the rehearsal link list returns to the exact carried snapshot set."
+            "Private desktop browser check (stranger's view, no sign-in, no phone): while the rehearsal-only figure link is live, open a private desktop browser window with no sign-in and load (a) the carried plain link for existing public `Test Document` (`019cc0a0-5910-7651-9606-17397e11f444`) from protected `~/holocron-move-share.json` on the rehearsal reader (renders document heading/prose, `x-holocron-origin: archive`, no sign-in prompt, without exposing raw token/URL in logs or artifacts), (b) the live rehearsal-only figure-bearing link on the rehearsal reader (renders heading and inline figure with `naturalWidth > 0`, no `(image unavailable)` fallback, no sign-in prompt), and (c) a withdrawn link and a never-minted link (both render the calm withdrawn page at `404` with no document content and no sign-in prompt).",
+            "Verify withdrawn-figure revocation and clean up rehearsal share state: turn the rehearsal-only figure document private (`is_public = 0`, keeping `share_token`) on rehearsal and confirm (after the 60-second cache bound or purge) `/d/<rehearsal-figure-token>` answers `404` calm withdrawn page and `/d/<rehearsal-figure-token>/assets/<file_object_id>` answers `404` with zero bytes; then call `unshare_document` on the rehearsal-only document and `./bin/holo clients revoke links-figure-sample-<run> --env rehearsal` (including on failure) so the rehearsal link list returns to the exact carried snapshot set."
           ],
-          "phase_3_first_contact": "On the operator's own Mac in a fresh login shell with no exported gate state: run the read-only `holo` link list and carried circulating-link check against `--env rehearsal --baseline https://docs.holocrnlib.com` (changing nothing on production or rehearsal; naming the carried match count and explicitly reporting `figures_tested`), and open the carried `~/holocron-move-share.json` link on the rehearsal reader in a private desktop browser window, quoting `UC-MIGR-02` verbatim and noting that `AC-4` (phone browser) was moved out of scope by the owner on 2026-12-09."
+          "phase_3_first_contact": "In a fresh, clean login shell with no exported gate state, using the current candidate CLI `./bin/holo` from the checkout under verification (and on the `holocron` device with the candidate CLI for any Mac-specific first-contact check \u2014 no laptop hop or production agent proxy, with protected `~/holocron-move-share.json` in the CLI user's home directory): run the read-only `./bin/holo` link list and carried circulating-link check against `--env rehearsal --baseline https://docs.holocrnlib.com` (changing nothing on production or rehearsal; naming the carried match count and explicitly reporting `figures_tested`, without exposing raw tokens or URLs), and open the carried `Test Document` (`019cc0a0-5910-7651-9606-17397e11f444`) link from `~/holocron-move-share.json` on the rehearsal reader in a private desktop browser window with no sign-in (without exposing raw token/URL), quoting `UC-MIGR-02` verbatim and noting that `AC-4` (phone browser) was moved out of scope by the owner on 2026-12-09."
         }
       },
       "in_scope": [
@@ -42467,8 +42466,8 @@
         "A circulating-link check and figure-verification CLI separating two distinct checks: (1) the read-only carried circulating-token sweep against `docs.holocrnlib.com` by content \u2014 document title/prose and the sha256 of any carried document-local `/d/<token>/assets/<id>` figure bytes \u2014 that counts a withdrawn token as the withdrawn page (not `missing`), reports oversize bodies on their own line, refuses a baseline that is the same server (`BASELINE_SAME_SERVER`), names every mismatched token, exits `1` on any mismatch, and explicitly reports `figures_tested` while treating zero tested assets as insufficient figure evidence (refusing to pass a figure-required check with `INSUFFICIENT_FIGURE_EVIDENCE` when `figures_tested == 0`); and (2) a rehearsal-only figure-bearing check verifying `/d/<token>/assets/<id>` R2 streaming, exact `sha256` match against the committed source bytes and rehearsal D1 `file_objects.content_hash` (`figures_tested >= 1`), and `404` zero-byte refusals for cross-token, never-minted, and withdrawn asset requests without sending a rehearsal-only token to `docs.holocrnlib.com`. Today `holo reader:verify-circulating-tokens` (`packages/platform/src/web/circulating-tokens.ts`) counts a withdrawn token as `missing`, checks no figure checksums or zero-asset floor, reports no oversize line, and refuses when both readers stamp only `x-holocron-cache` (UC-MIGR-02 AC-2, AC-3).",
         "A withdrawn token and a never-minted token answer the same calm withdrawn page with status `404`, the same body bytes and the same `cache-control`, and neither is stored as a document cache entry (owner, 2026-11-16, q-oc-circ-gate-status-wording: \"404 with the calm withdrawn page \u2014 fix step 7's wording\"); any `/d/<token>/assets/<id>` request for a withdrawn, never-minted, or non-owning live token answers `404` with zero bytes.",
         "The withdrawn link the check opens is the kept-token private row (`share_token` present, `is_public = 0`), the shape oc-move-known-worked's gate makes when it turns one carried link private on the rehearsal archive (owner, 2026-11-16, q-oc-circ-withdrawn-shape: \"Yes, that shape; the move rehearsal's gate already turns one carried link private before the walk\"). That gate restores the link afterwards, so if no such row is on the rehearsal archive when the walk runs, the check temporarily flips one carried rehearsal row private for the withdrawn check and restores it afterwards.",
-        "The carried circulating-token sweep opens the share link oc-move-known-worked's run manager makes at the production agent door before that outcome's gate takes the production snapshot, recorded in `~/holocron-move-share.json` and carried, still live, onto the rehearsal archive (owner, 2026-12-09: \"move-known-worked makes it\" and \"No extra stop of production\"). This outcome makes no production share, writes nothing to production, takes no production snapshot of its own, and stops nothing in production: if the rehearsal archive does not carry the recorded link when the walk runs, the check stops and names it. Because the old system holds no document with a figure the public reader serves (0 `document_assets` rows on 2026-12-09; owner, 2026-12-09: \"Share a document without figures\"), that carried link proves link carryover and document parity only; the figure-serving and byte-identity half (`UC-MIGR-02 AC-2`) is verified separately on `holocron-archive-rehearsal` after the read-only carried sweep via one rehearsal-only figure-bearing document delivered through the rehearsal door's existing tools (`research_deliver` with known PNG bytes + `update_document` embedding `![...](<file_object_id>)` + `share_document`), then unshared via `unshare_document` (with its temporary rehearsal client key revoked) afterwards so the rehearsal public link list stays exact and repeatable.",
-        "A desktop stranger's-view sample opened in a private desktop browser window with no sign-in: the carried plain link (`~/holocron-move-share.json`), the live rehearsal-only figure-bearing link (figure rendering inline, no broken-figure fallback), and withdrawn/never-minted links (calm withdrawn page at `404`). The owner answered the phone questions \"phone is deprocated\" (q-oc-circ-gate-phone-slots) and \"phone is out of scope\" (q-oc-circ-second-share) on 2026-11-16, and on 2026-12-09 moved UC-MIGR-02 AC-4 out of scope (\"Move it out of scope (Recommended)\"), so the gate includes no phone step.",
+        "The carried circulating-token sweep opens the existing public `Test Document` (`id` `019cc0a0-5910-7651-9606-17397e11f444`) share link that `oc-move-known-worked` verifies read-only before its owner-approved snapshot window directly on `holocron@holocron` (`ssh://holocron`, source `public.documents`) and anonymous `GET` on `docs.holocrnlib.com` (HTTP 200 matching title, with no laptop hop, no production agent proxy, and no fresh share created), recorded in protected `~/holocron-move-share.json` (outside Git, mode `0600`, in the CLI user's home directory, with the same token/document, actual verification UTC, and preserved consumer fields, without exposing the raw token/URL, unsharing, sending, or claiming original share time or recipients) and carried, still live, onto the rehearsal archive. This outcome makes no production share, writes nothing to production, takes no production snapshot of its own, and stops nothing in production: if the rehearsal archive does not carry the recorded link when the walk runs, the check stops and identifies the missing document without exposing the raw token/URL. Because `Test Document` (`019cc0a0-5910-7651-9606-17397e11f444`) and the old system hold no document with a figure the public reader serves (0 `document_assets` rows on 2026-12-09), that carried link proves link carryover and document parity only; the figure-serving and byte-identity half (`UC-MIGR-02 AC-2`) is verified separately on `holocron-archive-rehearsal` after the read-only carried sweep via one rehearsal-only figure-bearing document delivered through the rehearsal door's existing tools (`research_deliver` with known PNG bytes + `update_document` embedding `![...](<file_object_id>)` + `share_document`), then unshared via `unshare_document` (with its temporary rehearsal client key revoked) afterwards so the rehearsal public link list stays exact and repeatable.",
+        "A desktop stranger's-view sample opened in a private desktop browser window with no sign-in: the carried plain link for existing public `Test Document` (`019cc0a0-5910-7651-9606-17397e11f444`, read from protected `~/holocron-move-share.json` without exposing its raw token/URL), the live rehearsal-only figure-bearing link (figure rendering inline, no broken-figure fallback), and withdrawn/never-minted links (calm withdrawn page at `404`). The owner answered the phone questions \"phone is deprocated\" (q-oc-circ-gate-phone-slots) and \"phone is out of scope\" (q-oc-circ-second-share) on 2026-11-16, and on 2026-12-09 moved UC-MIGR-02 AC-4 out of scope (\"Move it out of scope (Recommended)\"), so the gate includes no phone step.",
         "Planned fresh against today's code (owner, 2026-12-09: \"Start fresh on new route\"): the gate steps and a few tasks at a time are written when this outcome is picked; the ten CIR- tasks of oc-circulating-links-open stay in that record and never run."
       ],
       "out_of_scope": [
@@ -42478,14 +42477,14 @@
           "why": "The switch is its own question; this outcome only proves every link opens there first. The owner holds the switch for Fulcrum (2026-12-09: \"Hold the switch for Fulcrum\")."
         },
         {
-          "functionality": "The share link being sent to anyone",
+          "functionality": "Sending, exposing, or withdrawing the carried production share link",
           "moved_to": null,
-          "why": "The owner chose 'Claude picks and shares' on 2026-11-12: the link is sent to nobody; the owner can withdraw it after the move. The share exists only so the link check has a real carried share link to check."
+          "why": "The verified existing public `Test Document` (`019cc0a0-5910-7651-9606-17397e11f444`) is checked read-only: neither outcome creates a new share, unshares or withdraws it on production, exposes its raw token or URL, sends it to anyone, or claims its original share time or recipients. It is read only to prove an existing circulating link survives unchanged on the cloud archive."
         },
         {
           "functionality": "A second figure-bearing document shared so that a phone sample holds two figure-bearing links",
           "moved_to": null,
-          "why": "The owner answered \"phone is out of scope\" to that contingency on 2026-11-16 (q-oc-circ-second-share); one carried share is made by oc-move-known-worked and one rehearsal-only figure sample is checked here."
+          "why": "The owner answered \"phone is out of scope\" to that contingency on 2026-11-16 (q-oc-circ-second-share); `oc-move-known-worked` validates the existing public `Test Document` (`019cc0a0-5910-7651-9606-17397e11f444`) read-only instead of creating a fresh share, and one rehearsal-only figure sample is checked here."
         },
         {
           "functionality": "Checking that a link shared before the split keeps answering while the way back and the abandonment run",
@@ -42498,19 +42497,24 @@
           "why": "The owner moved it out of scope on 2026-12-09 (\"Move it out of scope (Recommended)\"), matching the answers of 2026-11-16 (\"phone is deprocated\", \"phone is out of scope\"). The stranger's view is still checked, in a private desktop browser with no sign-in."
         },
         {
-          "functionality": "Sharing a document at the production agent door before the production snapshot",
+          "functionality": "Creating a fresh share at the production agent door (or via a laptop/agent proxy) before the production snapshot",
+          "moved_to": null,
+          "why": "The owner superseded the earlier fresh-share plan by approving read-only validation of the existing public `Test Document` (`019cc0a0-5910-7651-9606-17397e11f444`) directly against `holocron@holocron` and `docs.holocrnlib.com` so the same existing circulating link is proven to survive with no production mutation, no fresh share, no unshare, and no laptop or production agent proxy."
+        },
+        {
+          "functionality": "Pre-snapshot read-only verification of the existing public `Test Document` (`019cc0a0-5910-7651-9606-17397e11f444`) and writing protected `~/holocron-move-share.json`",
           "moved_to": "oc-move-known-worked",
-          "why": "The owner moved it on 2026-12-09: \"Before its gate takes the production snapshot, move-known-worked's run manager makes the share: it picks the document, sends the link to nobody, and tells you which one. No extra stop of production.\""
+          "why": "`oc-move-known-worked` performs the fresh read-only verification against source `public.documents` on `holocron@holocron` and anonymous `GET` on `docs.holocrnlib.com` and writes protected `~/holocron-move-share.json` (outside Git, mode `0600`, in the CLI user's home directory, with actual verification UTC and preserved consumer fields, without exposing the token/URL or claiming original share time/recipients) before its single approved snapshot window, so this outcome consumes that record without touching production or running another snapshot."
         },
         {
           "functionality": "Reloading the rehearsal archive from a fresh production snapshot, in a scheduler-stop window of its own, when the archive was loaded before the share",
           "moved_to": null,
-          "why": "The share is now made before the move's own snapshot, so the rehearsal archive already carries it, and the owner asked for no extra stop of production (2026-12-09: \"No extra stop of production\")."
+          "why": "The existing public `Test Document` (`019cc0a0-5910-7651-9606-17397e11f444`) is already live on production and is verified read-only before `oc-move-known-worked`'s single owner-approved snapshot window (with immediate `holocron-production-scheduler-1` recovery and health check on all exits), so the rehearsal archive already carries it and no second production snapshot or extra stop is taken (owner, 2026-12-09: \"No extra stop of production\")."
         },
         {
           "functionality": "Writing a figure-bearing document to production or taking a second production snapshot so `docs.holocrnlib.com` itself serves a `/d/<token>/assets/<id>` figure baseline",
           "moved_to": null,
-          "why": "Production held 0 `document_assets` rows on 2026-12-09 and the owner chose \"Share a document without figures\" and \"No extra stop of production\". Figure serving, R2 streaming, sha256 byte identity, token-gating, and withdrawn-asset 404 are instead proven on `holocron-archive-rehearsal` through a rehearsal-only figure-bearing sample delivered at the rehearsal door (while any carried figure found on a future snapshot is still hashed against `docs.holocrnlib.com`)."
+          "why": "Production held 0 `document_assets` rows on 2026-12-09 (and the verified existing public `Test Document` `019cc0a0-5910-7651-9606-17397e11f444` carries no public-reader figures), and the owner approved validating that existing document read-only with no production mutation and no extra stop of production. Figure serving, R2 streaming, sha256 byte identity, token-gating, and withdrawn-asset 404 are instead proven on `holocron-archive-rehearsal` through a rehearsal-only figure-bearing sample delivered at the rehearsal door (while any carried figure found on a future snapshot is still hashed against `docs.holocrnlib.com`)."
         }
       ],
       "touches": [
@@ -42534,7 +42538,7 @@
         "nextjs-planner"
       ],
       "status": "planned",
-      "prd_commit": "b5689d81b831570d4a340cc3d8d41d99689443cf"
+      "prd_commit": "20887a14562b9bf1ef4fb921f92fdaa80a4992fe"
     },
     {
       "id": "oc-archive-way-back",
@@ -42646,7 +42650,7 @@
         "nextjs-planner"
       ],
       "status": "planned",
-      "prd_commit": "b5689d81b831570d4a340cc3d8d41d99689443cf"
+      "prd_commit": "20887a14562b9bf1ef4fb921f92fdaa80a4992fe"
     },
     {
       "id": "oc-updates-and-trouble",
@@ -43191,7 +43195,7 @@
         "holocron:AGENTS.md"
       ],
       "x-size-why": "The owner chose to keep this drill whole (\"Cut hive steps, keep it\"). Its 38 steps prove one sequence: a reader poll held at zero failures across refused and good promotions of both Workers and a rollback, then each production break raising exactly one named alert. Splitting the alert half from the promotion half would leave the poll's whole-drill count and the final one-alert-per-break tally unproven.",
-      "prd_commit": "b5689d81b831570d4a340cc3d8d41d99689443cf"
+      "prd_commit": "20887a14562b9bf1ef4fb921f92fdaa80a4992fe"
     },
     {
       "id": "oc-library-writer",
@@ -65330,7 +65334,7 @@
           }
         ]
       },
-      "prd_commit": "b5689d81b831570d4a340cc3d8d41d99689443cf"
+      "prd_commit": "20887a14562b9bf1ef4fb921f92fdaa80a4992fe"
     },
     {
       "id": "oc-switch-never-breaks-links",
@@ -65469,7 +65473,7 @@
       ],
       "status": "parked",
       "tasks": {},
-      "prd_commit": "b5689d81b831570d4a340cc3d8d41d99689443cf"
+      "prd_commit": "20887a14562b9bf1ef4fb921f92fdaa80a4992fe"
     },
     {
       "id": "oc-agent-repoints",
@@ -65561,7 +65565,7 @@
       ],
       "status": "parked",
       "tasks": {},
-      "prd_commit": "b5689d81b831570d4a340cc3d8d41d99689443cf"
+      "prd_commit": "20887a14562b9bf1ef4fb921f92fdaa80a4992fe"
     },
     {
       "id": "oc-cockpit-home-off",
@@ -65693,7 +65697,7 @@
       ],
       "status": "parked",
       "tasks": {},
-      "prd_commit": "b5689d81b831570d4a340cc3d8d41d99689443cf"
+      "prd_commit": "20887a14562b9bf1ef4fb921f92fdaa80a4992fe"
     },
     {
       "id": "oc-old-system-off",
@@ -65789,7 +65793,7 @@
       ],
       "status": "parked",
       "tasks": {},
-      "prd_commit": "b5689d81b831570d4a340cc3d8d41d99689443cf"
+      "prd_commit": "20887a14562b9bf1ef4fb921f92fdaa80a4992fe"
     },
     {
       "id": "oc-fulcrum-runs-on-own",
@@ -66081,7 +66085,7 @@
           "from_file": ".spec/prds/archive-fulcrum-split/tasks/sprint-03-fulcrum-runs-on-its-own/FIX-GATE-7-1.md"
         }
       },
-      "prd_commit": "b5689d81b831570d4a340cc3d8d41d99689443cf",
+      "prd_commit": "20887a14562b9bf1ef4fb921f92fdaa80a4992fe",
       "proven_commit": "1a8ba5f7df59be21d4cb2de15c1af91cd353b4d8",
       "proven_note": "Yes, as sprint 3's gate record states: all 26 gate steps passed with the hive on host kamino, and a blind judge recomputed 26 of 26 with no discrepancies. Reconciled on 2026-12-09 from the archive-fulcrum-split sprint state; the writer did not see the proof. This is the first commit that records sprint 3 completed; the judge tested f064fcaf2 on 2026-11-08, an ancestor of it, and no code outside .spec changed between the two. The task holdout for HIVE-002 is recorded FAIL and every other holdout evaluation INCOMPLETE (shadow mode, so none blocked the gate). The gate ran on kamino; running on inference1 was oc-hive-on-inference1's to prove, and that outcome is parked."
     },
@@ -100778,7 +100782,7 @@
           }
         ]
       },
-      "prd_commit": "b5689d81b831570d4a340cc3d8d41d99689443cf"
+      "prd_commit": "20887a14562b9bf1ef4fb921f92fdaa80a4992fe"
     },
     {
       "id": "oc-circulating-links-open",
@@ -106722,7 +106726,7 @@
           }
         ]
       },
-      "prd_commit": "b5689d81b831570d4a340cc3d8d41d99689443cf",
+      "prd_commit": "20887a14562b9bf1ef4fb921f92fdaa80a4992fe",
       "superseded_by": [
         "oc-links-open-on-cloud-archive"
       ]
@@ -115355,7 +115359,7 @@
           }
         ]
       },
-      "prd_commit": "b5689d81b831570d4a340cc3d8d41d99689443cf",
+      "prd_commit": "20887a14562b9bf1ef4fb921f92fdaa80a4992fe",
       "superseded_by": [
         "oc-archive-way-back"
       ]
@@ -142848,6 +142852,143 @@
       "changed": [
         "oc-links-open-on-cloud-archive"
       ]
+    },
+    {
+      "at": "2026-12-18T00:43:51.309978+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution run-settings",
+      "revision": 3100,
+      "changed": [],
+      "x-op": "run-settings"
+    },
+    {
+      "at": "2026-12-18T00:44:27.895862+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution reserve",
+      "revision": 3101,
+      "changed": [],
+      "x-op": "reserve"
+    },
+    {
+      "at": "2026-12-18T00:44:54.038847+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution start",
+      "revision": 3102,
+      "changed": [],
+      "x-op": "start"
+    },
+    {
+      "at": "2026-12-18T00:45:01.469281+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution reserve",
+      "revision": 3103,
+      "changed": [],
+      "x-op": "reserve"
+    },
+    {
+      "at": "2026-12-18T00:45:26.071550+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution start",
+      "revision": 3104,
+      "changed": [],
+      "x-op": "start"
+    },
+    {
+      "at": "2026-12-18T00:51:59.253767+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution result",
+      "revision": 3105,
+      "changed": [],
+      "x-op": "result"
+    },
+    {
+      "at": "2026-12-18T00:52:21.747047+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution reserve",
+      "revision": 3106,
+      "changed": [],
+      "x-op": "reserve"
+    },
+    {
+      "at": "2026-12-18T00:53:13.327780+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution start",
+      "revision": 3107,
+      "changed": [],
+      "x-op": "start"
+    },
+    {
+      "at": "2026-12-18T00:56:37.724003+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution result",
+      "revision": 3108,
+      "changed": [],
+      "x-op": "result"
+    },
+    {
+      "at": "2026-12-18T00:56:47.465895+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution reserve",
+      "revision": 3109,
+      "changed": [],
+      "x-op": "reserve"
+    },
+    {
+      "at": "2026-12-18T00:57:09.113710+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution start",
+      "revision": 3110,
+      "changed": [],
+      "x-op": "start"
+    },
+    {
+      "at": "2026-12-18T00:59:12.797064+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution result",
+      "revision": 3111,
+      "changed": [],
+      "x-op": "result"
+    },
+    {
+      "at": "2026-12-18T01:03:42.107363+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution result",
+      "revision": 3112,
+      "changed": [],
+      "x-op": "result"
+    },
+    {
+      "at": "2026-12-18T01:03:52.885657+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution release-run",
+      "revision": 3113,
+      "changed": [],
+      "x-op": "release-run"
+    },
+    {
+      "revision": 3114,
+      "kind": "replan",
+      "by": "kb-outcome-update",
+      "at": "2026-12-18T01:04:02Z",
+      "changed": [
+        "oc-move-known-worked",
+        "oc-links-open-on-cloud-archive"
+      ],
+      "reason": "Owner request \"$kb-outcome-update... approve\". Earlier instruction \"please clarify all instructions to use device holocron, docker is running... approve snapshot window\". Owner approved direct holocron@holocron, verifying the existing public Test Document across both outcomes, and the recovered 27-query baseline including 17 inferred mappings. Retain the full rehearsal, scheduler recovery and parity checks."
     }
   ],
   "x-migrated-standing": {
@@ -669531,6 +669672,714 @@
         "scope": [
           "oc-archive-way-back"
         ],
+        "concurrency": {
+          "limit": 8,
+          "source": "runner.max_concurrency"
+        },
+        "config_limit": 8,
+        "planning": true
+      },
+      "plan-holocron-migr-r3100": {
+        "owner": "t5",
+        "jobs": {
+          "plan-83b8b1c8": {
+            "phase": "ended",
+            "dispatch": {
+              "agent": "mastra-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-83b8b1c8",
+              "kind": "proposal",
+              "outcome_id": "project",
+              "parent": "t5",
+              "role": "planner",
+              "run_id": "plan-holocron-migr-r3100",
+              "task_id": null,
+              "route": {
+                "effort": "xhigh",
+                "harness": "antigravity",
+                "model": "gemini-4-neon-xhigh",
+                "provider": "google"
+              },
+              "worktree": "/home/user/Projects/holocron",
+              "attempt_notes": [],
+              "purpose": "planning",
+              "manifest": {
+                "path": "/home/user/Projects/holocron/.kb-run-outcome/plan-holocron-migr-r3100/dispatch/plan-83b8b1c8/manifest.json",
+                "sha256": "8dadab863af829b2c5d295285f4c559fe08ac436ea75497d51eb4d199e5450de"
+              }
+            },
+            "route": {
+              "ok": true,
+              "harness": "antigravity",
+              "provider": "google",
+              "model": "gemini-4-neon-xhigh",
+              "effort": "xhigh",
+              "agent": "mastra-planner",
+              "source": "kb-config",
+              "role_guessed": false,
+              "index": 0,
+              "kind": "antigravity",
+              "agent_args": [
+                "--model",
+                "gemini-4-neon-xhigh",
+                "--effort",
+                "xhigh"
+              ],
+              "system_prompt": {
+                "agent": "mastra-planner"
+              },
+              "knowledge_graph": "/home/user/Projects/brain/.rosetta/docs/mastra/fact-graph.json",
+              "knowledge_graphs": [
+                "/home/user/Projects/brain/.rosetta/docs/mastra/fact-graph.json"
+              ],
+              "family": "google",
+              "role": "planner",
+              "route_source": "project",
+              "base_index": 0,
+              "task_effort": 0,
+              "config_sha256": "ba8131281f8fdebb8148d553be91dca4e719bbafded07b36dfb21dd15e30dc0f"
+            },
+            "exclusive_resources": [],
+            "reserved_at": "2026-12-18T00:44:27.895826Z",
+            "pane": "t1s",
+            "identity": {
+              "agent": "mastra-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-83b8b1c8",
+              "kind": "proposal",
+              "outcome_id": "project",
+              "parent": "t5",
+              "role": "planner",
+              "run_id": "plan-holocron-migr-r3100",
+              "task_id": null,
+              "dispatch_dir": "/home/user/Projects/holocron/.kb-run-outcome/plan-holocron-migr-r3100/dispatch/plan-83b8b1c8",
+              "hc_context": {
+                "core": {
+                  "id": "47bba7e84d920d7a3e2c792d8a06c939",
+                  "name": "box-node-1fd572a540e41a17"
+                },
+                "session": null,
+                "socket": null
+              },
+              "manifest": "/home/user/Projects/holocron/.kb-run-outcome/plan-holocron-migr-r3100/dispatch/plan-83b8b1c8/manifest.json",
+              "manifest_sha256": "8dadab863af829b2c5d295285f4c559fe08ac436ea75497d51eb4d199e5450de",
+              "pane": "t1s",
+              "route": {
+                "effort": "xhigh",
+                "harness": "antigravity",
+                "model": "gemini-4-neon-xhigh",
+                "provider": "google"
+              }
+            },
+            "manifest": {
+              "path": "/home/user/Projects/holocron/.kb-run-outcome/plan-holocron-migr-r3100/dispatch/plan-83b8b1c8/manifest.json",
+              "sha256": "8dadab863af829b2c5d295285f4c559fe08ac436ea75497d51eb4d199e5450de"
+            },
+            "launch_observation": {
+              "address": "t1s",
+              "argv": [
+                "/home/user/.local/bin/agy",
+                "--model",
+                "gemini-4-neon-xhigh",
+                "--settings",
+                "/home/user/Projects/holocron/.kb-run-outcome/agy/plan-83b8b1c8/settings.json",
+                "--add-dir",
+                "/home/user/Projects/holocron/.kb-run-outcome/agy/plan-83b8b1c8",
+                "-i",
+                "Carry out the frozen outcome dispatch plan-83b8b1c8."
+              ],
+              "cols": 200,
+              "created_ms": 1797554679319,
+              "cwd": "/home/user/Projects/holocron",
+              "die_with_parent": false,
+              "exit_code": null,
+              "finished_ms": null,
+              "foreground": {
+                "argv": [
+                  "/home/user/.local/bin/agy",
+                  "--model",
+                  "gemini-4-neon-xhigh",
+                  "--settings",
+                  "/home/user/Projects/holocron/.kb-run-outcome/agy/plan-83b8b1c8/settings.json",
+                  "--add-dir",
+                  "/home/user/Projects/holocron/.kb-run-outcome/agy/plan-83b8b1c8",
+                  "-i",
+                  "Carry out the frozen outcome dispatch plan-83b8b1c8."
+                ],
+                "cwd": "/home/user/Projects/holocron",
+                "name": "agy",
+                "pid": 255503
+              },
+              "identity": "ghostty",
+              "keep": false,
+              "labels": {
+                "kb_outcome_dispatch_id": "plan-83b8b1c8",
+                "kb_outcome_run_id": "plan-holocron-migr-r3100",
+                "where": "holocron / oc-move-known-worked"
+              },
+              "name": "mastra-plan-tasks",
+              "notify": false,
+              "parent": "t5",
+              "pid": 255503,
+              "reason": null,
+              "reported": true,
+              "rm": false,
+              "rows": 120,
+              "screen": "exact",
+              "signal": null,
+              "state": "live",
+              "status": {
+                "app": "antigravity",
+                "msg": "Frozen Outcome Dispatch Plan-83b8b1c8",
+                "state": "working"
+              },
+              "status_ms": 1797554681003,
+              "template": null,
+              "title": "",
+              "turn": 0
+            },
+            "effective_route": {
+              "provider": "google",
+              "model": "gemini-4-neon-xhigh",
+              "effort": "xhigh",
+              "native_session_id": "d7332463-dfb0-4ba9-9544-b86c099bbe96",
+              "instructions_sha256": "d1e7fea102e261784f416c62300d283b12c81e448f7ef64a1fd0b414683141c4",
+              "parts": 8
+            },
+            "checkout_changes": [],
+            "delivery": {
+              "path": "/home/user/Projects/holocron/.kb-run-outcome/plan-holocron-migr-r3100/deliveries/plan-83b8b1c8/sha256-d14df9a63db3178871a3b95e7dea0185df5c35bc6d0a03655fccc3e77bbbdca1/delivery.json",
+              "sha256": "2739197eb5ce56a2d6e01f1c6f00bba1f0768ede1aa7778cce39f213486ff847"
+            },
+            "end": {
+              "path": "/home/user/Projects/holocron/.kb-run-outcome/plan-holocron-migr-r3100/lifecycle/plan-83b8b1c8/end.json",
+              "sha256": "1bab08cd634108ddf7057201ac7f92796f6f841037cbe560229645ec8506db4d"
+            }
+          },
+          "plan-994fc6a3": {
+            "phase": "ended",
+            "dispatch": {
+              "agent": "cloudflare-workers-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-994fc6a3",
+              "kind": "proposal",
+              "outcome_id": "project",
+              "parent": "t5",
+              "role": "planner",
+              "run_id": "plan-holocron-migr-r3100",
+              "task_id": null,
+              "route": {
+                "effort": "xhigh",
+                "harness": "antigravity",
+                "model": "gemini-4-neon-xhigh",
+                "provider": "google"
+              },
+              "worktree": "/home/user/Projects/holocron",
+              "attempt_notes": [],
+              "purpose": "planning",
+              "manifest": {
+                "path": "/home/user/Projects/holocron/.kb-run-outcome/plan-holocron-migr-r3100/dispatch/plan-994fc6a3/manifest.json",
+                "sha256": "fcf6c97a8baf45fa28e6c7f3ea27b5fd0cfd558abb9a02e4fb7099ceb99897bf"
+              }
+            },
+            "route": {
+              "ok": true,
+              "harness": "antigravity",
+              "provider": "google",
+              "model": "gemini-4-neon-xhigh",
+              "effort": "xhigh",
+              "agent": "cloudflare-workers-planner",
+              "source": "kb-config",
+              "role_guessed": false,
+              "index": 0,
+              "kind": "antigravity",
+              "agent_args": [
+                "--model",
+                "gemini-4-neon-xhigh",
+                "--effort",
+                "xhigh"
+              ],
+              "system_prompt": {
+                "agent": "cloudflare-workers-planner"
+              },
+              "knowledge_graph": "/home/user/Projects/brain/.rosetta/docs/cloudflare-workers/fact-graph.json",
+              "knowledge_graphs": [
+                "/home/user/Projects/brain/.rosetta/docs/cloudflare-workers/fact-graph.json"
+              ],
+              "family": "google",
+              "role": "planner",
+              "route_source": "project",
+              "base_index": 0,
+              "task_effort": 0,
+              "config_sha256": "ba8131281f8fdebb8148d553be91dca4e719bbafded07b36dfb21dd15e30dc0f"
+            },
+            "exclusive_resources": [],
+            "reserved_at": "2026-12-18T00:45:01.469239Z",
+            "pane": "t1t",
+            "identity": {
+              "agent": "cloudflare-workers-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-994fc6a3",
+              "kind": "proposal",
+              "outcome_id": "project",
+              "parent": "t5",
+              "role": "planner",
+              "run_id": "plan-holocron-migr-r3100",
+              "task_id": null,
+              "dispatch_dir": "/home/user/Projects/holocron/.kb-run-outcome/plan-holocron-migr-r3100/dispatch/plan-994fc6a3",
+              "hc_context": {
+                "core": {
+                  "id": "47bba7e84d920d7a3e2c792d8a06c939",
+                  "name": "box-node-1fd572a540e41a17"
+                },
+                "session": null,
+                "socket": null
+              },
+              "manifest": "/home/user/Projects/holocron/.kb-run-outcome/plan-holocron-migr-r3100/dispatch/plan-994fc6a3/manifest.json",
+              "manifest_sha256": "fcf6c97a8baf45fa28e6c7f3ea27b5fd0cfd558abb9a02e4fb7099ceb99897bf",
+              "pane": "t1t",
+              "route": {
+                "effort": "xhigh",
+                "harness": "antigravity",
+                "model": "gemini-4-neon-xhigh",
+                "provider": "google"
+              }
+            },
+            "manifest": {
+              "path": "/home/user/Projects/holocron/.kb-run-outcome/plan-holocron-migr-r3100/dispatch/plan-994fc6a3/manifest.json",
+              "sha256": "fcf6c97a8baf45fa28e6c7f3ea27b5fd0cfd558abb9a02e4fb7099ceb99897bf"
+            },
+            "launch_observation": {
+              "address": "t1t",
+              "argv": [
+                "/home/user/.local/bin/agy",
+                "--model",
+                "gemini-4-neon-xhigh",
+                "--settings",
+                "/home/user/Projects/holocron/.kb-run-outcome/agy/plan-994fc6a3/settings.json",
+                "--add-dir",
+                "/home/user/Projects/holocron/.kb-run-outcome/agy/plan-994fc6a3",
+                "-i",
+                "Carry out the frozen outcome dispatch plan-994fc6a3."
+              ],
+              "cols": 200,
+              "created_ms": 1797554711283,
+              "cwd": "/home/user/Projects/holocron",
+              "die_with_parent": false,
+              "exit_code": null,
+              "finished_ms": null,
+              "foreground": {
+                "argv": [
+                  "/home/user/.local/bin/agy",
+                  "--model",
+                  "gemini-4-neon-xhigh",
+                  "--settings",
+                  "/home/user/Projects/holocron/.kb-run-outcome/agy/plan-994fc6a3/settings.json",
+                  "--add-dir",
+                  "/home/user/Projects/holocron/.kb-run-outcome/agy/plan-994fc6a3",
+                  "-i",
+                  "Carry out the frozen outcome dispatch plan-994fc6a3."
+                ],
+                "cwd": "/home/user/Projects/holocron",
+                "name": "agy",
+                "pid": 256513
+              },
+              "identity": "ghostty",
+              "keep": false,
+              "labels": {
+                "kb_outcome_dispatch_id": "plan-994fc6a3",
+                "kb_outcome_run_id": "plan-holocron-migr-r3100",
+                "where": "holocron / oc-move-known-worked"
+              },
+              "name": "cloudflare-plan-tasks",
+              "notify": false,
+              "parent": "t5",
+              "pid": 256513,
+              "reason": null,
+              "reported": true,
+              "rm": false,
+              "rows": 120,
+              "screen": "exact",
+              "signal": null,
+              "state": "live",
+              "status": {
+                "app": "antigravity",
+                "msg": "Frozen Outcome Dispatch Plan Execution",
+                "state": "working"
+              },
+              "status_ms": 1797554713189,
+              "template": null,
+              "title": "",
+              "turn": 0
+            },
+            "effective_route": {
+              "provider": "google",
+              "model": "gemini-4-neon-xhigh",
+              "effort": "xhigh",
+              "native_session_id": "44552a7d-a578-43cf-a0e2-48b8e0a2e6d5",
+              "instructions_sha256": "6d8d6002081ca17b6aa571e40e338dce43b1eaba919ff331066c073d877d17a0",
+              "parts": 9
+            },
+            "checkout_changes": [],
+            "delivery": {
+              "path": "/home/user/Projects/holocron/.kb-run-outcome/plan-holocron-migr-r3100/deliveries/plan-994fc6a3/sha256-ef9cd56c4166c2c867e9c8e6a10b4089587c974fcefdbecc0864495cb9c81446/delivery.json",
+              "sha256": "d245552eda56b33d899f3526a40b846caf797e71039ba3a9328e83de85e80328"
+            },
+            "end": {
+              "path": "/home/user/Projects/holocron/.kb-run-outcome/plan-holocron-migr-r3100/lifecycle/plan-994fc6a3/end.json",
+              "sha256": "31e847cbed23373c8bf83edfc75380491bf4c763342252a388ad8aa51e03c7b2"
+            }
+          },
+          "plan-0c5c3aac": {
+            "phase": "ended",
+            "dispatch": {
+              "agent": "nextjs-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-0c5c3aac",
+              "kind": "proposal",
+              "outcome_id": "project",
+              "parent": "t5",
+              "role": "planner",
+              "run_id": "plan-holocron-migr-r3100",
+              "task_id": null,
+              "route": {
+                "effort": "xhigh",
+                "harness": "antigravity",
+                "model": "gemini-4-neon-xhigh",
+                "provider": "google"
+              },
+              "worktree": "/home/user/Projects/holocron",
+              "attempt_notes": [],
+              "purpose": "planning",
+              "manifest": {
+                "path": "/home/user/Projects/holocron/.kb-run-outcome/plan-holocron-migr-r3100/dispatch/plan-0c5c3aac/manifest.json",
+                "sha256": "a725ba233f6a61641137e754c72c22823b89feab9ddf9a872da2607622c5c548"
+              }
+            },
+            "route": {
+              "ok": true,
+              "harness": "antigravity",
+              "provider": "google",
+              "model": "gemini-4-neon-xhigh",
+              "effort": "xhigh",
+              "agent": "nextjs-planner",
+              "source": "kb-config",
+              "role_guessed": false,
+              "index": 0,
+              "kind": "antigravity",
+              "agent_args": [
+                "--model",
+                "gemini-4-neon-xhigh",
+                "--effort",
+                "xhigh"
+              ],
+              "system_prompt": {
+                "agent": "nextjs-planner"
+              },
+              "knowledge_graph": "/home/user/Projects/brain/.rosetta/docs/nextjs/fact-graph.json",
+              "knowledge_graphs": [
+                "/home/user/Projects/brain/.rosetta/docs/nextjs/fact-graph.json"
+              ],
+              "family": "google",
+              "role": "planner",
+              "route_source": "project",
+              "base_index": 0,
+              "task_effort": 0,
+              "config_sha256": "ba8131281f8fdebb8148d553be91dca4e719bbafded07b36dfb21dd15e30dc0f"
+            },
+            "exclusive_resources": [],
+            "reserved_at": "2026-12-18T00:52:21.746982Z",
+            "pane": "t1v",
+            "identity": {
+              "agent": "nextjs-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-0c5c3aac",
+              "kind": "proposal",
+              "outcome_id": "project",
+              "parent": "t5",
+              "role": "planner",
+              "run_id": "plan-holocron-migr-r3100",
+              "task_id": null,
+              "dispatch_dir": "/home/user/Projects/holocron/.kb-run-outcome/plan-holocron-migr-r3100/dispatch/plan-0c5c3aac",
+              "hc_context": {
+                "core": {
+                  "id": "47bba7e84d920d7a3e2c792d8a06c939",
+                  "name": "box-node-1fd572a540e41a17"
+                },
+                "session": null,
+                "socket": null
+              },
+              "manifest": "/home/user/Projects/holocron/.kb-run-outcome/plan-holocron-migr-r3100/dispatch/plan-0c5c3aac/manifest.json",
+              "manifest_sha256": "a725ba233f6a61641137e754c72c22823b89feab9ddf9a872da2607622c5c548",
+              "pane": "t1v",
+              "route": {
+                "effort": "xhigh",
+                "harness": "antigravity",
+                "model": "gemini-4-neon-xhigh",
+                "provider": "google"
+              }
+            },
+            "manifest": {
+              "path": "/home/user/Projects/holocron/.kb-run-outcome/plan-holocron-migr-r3100/dispatch/plan-0c5c3aac/manifest.json",
+              "sha256": "a725ba233f6a61641137e754c72c22823b89feab9ddf9a872da2607622c5c548"
+            },
+            "launch_observation": {
+              "address": "t1v",
+              "argv": [
+                "/home/user/.local/bin/agy",
+                "--model",
+                "gemini-4-neon-xhigh",
+                "--settings",
+                "/home/user/Projects/holocron/.kb-run-outcome/agy/plan-0c5c3aac/settings.json",
+                "--add-dir",
+                "/home/user/Projects/holocron/.kb-run-outcome/agy/plan-0c5c3aac",
+                "-i",
+                "Carry out the frozen outcome dispatch plan-0c5c3aac."
+              ],
+              "cols": 200,
+              "created_ms": 1797555176921,
+              "cwd": "/home/user/Projects/holocron",
+              "die_with_parent": false,
+              "exit_code": null,
+              "finished_ms": null,
+              "foreground": {
+                "argv": [
+                  "/home/user/.local/bin/agy",
+                  "--model",
+                  "gemini-4-neon-xhigh",
+                  "--settings",
+                  "/home/user/Projects/holocron/.kb-run-outcome/agy/plan-0c5c3aac/settings.json",
+                  "--add-dir",
+                  "/home/user/Projects/holocron/.kb-run-outcome/agy/plan-0c5c3aac",
+                  "-i",
+                  "Carry out the frozen outcome dispatch plan-0c5c3aac."
+                ],
+                "cwd": "/home/user/Projects/holocron",
+                "name": "agy",
+                "pid": 263214
+              },
+              "identity": "ghostty",
+              "keep": false,
+              "labels": {
+                "kb_outcome_dispatch_id": "plan-0c5c3aac",
+                "kb_outcome_run_id": "plan-holocron-migr-r3100",
+                "where": "holocron / oc-move-known-worked"
+              },
+              "name": "nextjs-plan-tasks",
+              "notify": false,
+              "parent": "t5",
+              "pid": 263214,
+              "reason": null,
+              "reported": true,
+              "rm": false,
+              "rows": 120,
+              "screen": "exact",
+              "signal": null,
+              "state": "live",
+              "status": {
+                "app": "antigravity",
+                "msg": "Frozen Outcome Dispatch Plan Execution",
+                "state": "working"
+              },
+              "status_ms": 1797555179042,
+              "template": null,
+              "title": "",
+              "turn": 0
+            },
+            "effective_route": {
+              "provider": "google",
+              "model": "gemini-4-neon-xhigh",
+              "effort": "xhigh",
+              "native_session_id": "4379f524-87ae-439e-a6f3-fcb87b30ed8e",
+              "instructions_sha256": "1b81e4cb7cd6997f32d3debfb35b8a3c6fcb80c4d161779d8aea74b8df425b22",
+              "parts": 22
+            },
+            "checkout_changes": [],
+            "delivery": {
+              "path": "/home/user/Projects/holocron/.kb-run-outcome/plan-holocron-migr-r3100/deliveries/plan-0c5c3aac/sha256-5492df09302ce85a3a8e7e90769b1812c8e5a41609fd489bb10ae9692d82d974/delivery.json",
+              "sha256": "ad49d11ccf266a2781c1267888a210983206e1d05f1c97a5435bf4e69838efbb"
+            },
+            "end": {
+              "path": "/home/user/Projects/holocron/.kb-run-outcome/plan-holocron-migr-r3100/lifecycle/plan-0c5c3aac/end.json",
+              "sha256": "3a4e2fe06c066c783d2c06e994741d914204ce7f280b65eb9def4d4261de9d8f"
+            }
+          },
+          "plan-ccbef855": {
+            "phase": "ended",
+            "dispatch": {
+              "agent": "mcp-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-ccbef855",
+              "kind": "proposal",
+              "outcome_id": "project",
+              "parent": "t5",
+              "role": "planner",
+              "run_id": "plan-holocron-migr-r3100",
+              "task_id": null,
+              "route": {
+                "effort": "xhigh",
+                "harness": "antigravity",
+                "model": "gemini-4-neon-xhigh",
+                "provider": "google"
+              },
+              "worktree": "/home/user/Projects/holocron",
+              "attempt_notes": [],
+              "purpose": "planning",
+              "manifest": {
+                "path": "/home/user/Projects/holocron/.kb-run-outcome/plan-holocron-migr-r3100/dispatch/plan-ccbef855/manifest.json",
+                "sha256": "e1eaee5e79af8d0b49c4978fc3214c930374fd3d75fc906f5e5ae99985867c3a"
+              }
+            },
+            "route": {
+              "ok": true,
+              "harness": "antigravity",
+              "provider": "google",
+              "model": "gemini-4-neon-xhigh",
+              "effort": "xhigh",
+              "agent": "mcp-planner",
+              "source": "kb-config",
+              "role_guessed": false,
+              "index": 0,
+              "kind": "antigravity",
+              "agent_args": [
+                "--model",
+                "gemini-4-neon-xhigh",
+                "--effort",
+                "xhigh"
+              ],
+              "system_prompt": {
+                "agent": "mcp-planner"
+              },
+              "knowledge_graph": null,
+              "knowledge_graphs": [],
+              "family": "google",
+              "role": "planner",
+              "route_source": "project",
+              "base_index": 0,
+              "task_effort": 0,
+              "config_sha256": "ba8131281f8fdebb8148d553be91dca4e719bbafded07b36dfb21dd15e30dc0f"
+            },
+            "exclusive_resources": [],
+            "reserved_at": "2026-12-18T00:56:47.465860Z",
+            "pane": "t1w",
+            "identity": {
+              "agent": "mcp-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-ccbef855",
+              "kind": "proposal",
+              "outcome_id": "project",
+              "parent": "t5",
+              "role": "planner",
+              "run_id": "plan-holocron-migr-r3100",
+              "task_id": null,
+              "dispatch_dir": "/home/user/Projects/holocron/.kb-run-outcome/plan-holocron-migr-r3100/dispatch/plan-ccbef855",
+              "hc_context": {
+                "core": {
+                  "id": "47bba7e84d920d7a3e2c792d8a06c939",
+                  "name": "box-node-1fd572a540e41a17"
+                },
+                "session": null,
+                "socket": null
+              },
+              "manifest": "/home/user/Projects/holocron/.kb-run-outcome/plan-holocron-migr-r3100/dispatch/plan-ccbef855/manifest.json",
+              "manifest_sha256": "e1eaee5e79af8d0b49c4978fc3214c930374fd3d75fc906f5e5ae99985867c3a",
+              "pane": "t1w",
+              "route": {
+                "effort": "xhigh",
+                "harness": "antigravity",
+                "model": "gemini-4-neon-xhigh",
+                "provider": "google"
+              }
+            },
+            "manifest": {
+              "path": "/home/user/Projects/holocron/.kb-run-outcome/plan-holocron-migr-r3100/dispatch/plan-ccbef855/manifest.json",
+              "sha256": "e1eaee5e79af8d0b49c4978fc3214c930374fd3d75fc906f5e5ae99985867c3a"
+            },
+            "launch_observation": {
+              "address": "t1w",
+              "argv": [
+                "/home/user/.local/bin/agy",
+                "--model",
+                "gemini-4-neon-xhigh",
+                "--settings",
+                "/home/user/Projects/holocron/.kb-run-outcome/agy/plan-ccbef855/settings.json",
+                "--add-dir",
+                "/home/user/Projects/holocron/.kb-run-outcome/agy/plan-ccbef855",
+                "-i",
+                "Carry out the frozen outcome dispatch plan-ccbef855."
+              ],
+              "cols": 200,
+              "created_ms": 1797555413225,
+              "cwd": "/home/user/Projects/holocron",
+              "die_with_parent": false,
+              "exit_code": null,
+              "finished_ms": null,
+              "foreground": {
+                "argv": [
+                  "/home/user/.local/bin/agy",
+                  "--model",
+                  "gemini-4-neon-xhigh",
+                  "--settings",
+                  "/home/user/Projects/holocron/.kb-run-outcome/agy/plan-ccbef855/settings.json",
+                  "--add-dir",
+                  "/home/user/Projects/holocron/.kb-run-outcome/agy/plan-ccbef855",
+                  "-i",
+                  "Carry out the frozen outcome dispatch plan-ccbef855."
+                ],
+                "cwd": "/home/user/Projects/holocron",
+                "name": "agy",
+                "pid": 267193
+              },
+              "identity": "ghostty",
+              "keep": false,
+              "labels": {
+                "kb_outcome_dispatch_id": "plan-ccbef855",
+                "kb_outcome_run_id": "plan-holocron-migr-r3100",
+                "where": "holocron / oc-move-known-worked"
+              },
+              "name": "mcp-plan-tasks",
+              "notify": false,
+              "parent": "t5",
+              "pid": 267193,
+              "reason": null,
+              "reported": true,
+              "rm": false,
+              "rows": 120,
+              "screen": "exact",
+              "signal": null,
+              "state": "live",
+              "status": {
+                "app": "antigravity",
+                "msg": "Frozen Outcome Dispatch Plan Execution",
+                "state": "working"
+              },
+              "status_ms": 1797555414886,
+              "template": null,
+              "title": "",
+              "turn": 0
+            },
+            "effective_route": {
+              "provider": "google",
+              "model": "gemini-4-neon-xhigh",
+              "effort": "xhigh",
+              "native_session_id": "3a12259a-aff7-4854-b027-3a85277df861",
+              "instructions_sha256": "9aef4bad225e63350ba59659e3611c5aa3a473a7a23cdb000412917ea8d1af90",
+              "parts": 4
+            },
+            "checkout_changes": [],
+            "delivery": {
+              "path": "/home/user/Projects/holocron/.kb-run-outcome/plan-holocron-migr-r3100/deliveries/plan-ccbef855/sha256-b0fbe522d40dafa63b8632bfe997d57da3d3467aadb668c5f6776f68a1522e35/delivery.json",
+              "sha256": "3089d7bcb3c1ab21de828eaea5056fa14322542ead4551840470e08a20969784"
+            },
+            "end": {
+              "path": "/home/user/Projects/holocron/.kb-run-outcome/plan-holocron-migr-r3100/lifecycle/plan-ccbef855/end.json",
+              "sha256": "a75a737335c671f70c8ee5c60dfd8c6fb69e17c56f8fbae3aeac5360132d72ff"
+            }
+          }
+        },
+        "availability": null,
+        "created_at": "2026-12-18T00:43:51.306128Z",
+        "scope": [],
         "concurrency": {
           "limit": 8,
           "source": "runner.max_concurrency"
