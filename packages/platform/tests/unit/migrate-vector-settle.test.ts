@@ -458,6 +458,78 @@ describe('vectorReport — an unsettled poll is not a complete index', () => {
     expect(missingNamespace.reason).toBe('missing_namespace');
   });
 
+  it('emits exact incomplete-provenance text and distinct JSON provenance fields when passage IDs match', () => {
+    const report = reembedModule.vectorReport(
+      settled,
+      facts({
+        passageIds: PASSAGES,
+        indexIds: PASSAGES,
+        jobsByStatus: { complete: 1_018, failed: 5, pending: 6 },
+        provenance: cleanProvenance({
+          documents: 1_020,
+          embeddedDocuments: 1_003,
+          incompleteJobs: 11,
+          otherSpaceDocuments: 4,
+          otherSpaceJobs: 6,
+          otherSpaces: ['cohere-embed-english-v3', 'openai-text-embedding-3-small'],
+          unattributedCompleteJobs: 9,
+          jobsBySpace: {
+            '(unassigned)': 20,
+            'cf-bge-large-en-v1.5': 1_003,
+            'cohere-embed-english-v3': 2,
+            'openai-text-embedding-3-small': 4,
+          },
+        }),
+        vectorCount: PASSAGES.length,
+      })
+    );
+
+    const expectedMadeBy =
+      'made by: cf-bge-large-en-v1.5 (Workers AI) — 1,003 of 1,020 documents embedded in that space; ' +
+      '6 job(s) in other space(s): cohere-embed-english-v3, openai-text-embedding-3-small; ' +
+      '9 complete job(s) with unattributed (NULL) embedding_space_id; ' +
+      '17 document(s) not embedded at current revision; ' +
+      '11 incomplete or errored job(s)';
+
+    const humanWrites: string[] = [];
+    migrateModule.emitVectorsReport(report, { json: false }, (text: string) => {
+      humanWrites.push(text);
+    });
+    const madeByLines = humanWrites
+      .map((line) => line.replace(/\n$/, ''))
+      .filter((line) => line.startsWith('made by: '));
+    expect(madeByLines).toEqual([expectedMadeBy]);
+    expect(humanWrites.at(-1)).toBe(`${reembedModule.NOT_COMPLETE_LINE}\n`);
+
+    const jsonWrites: string[] = [];
+    migrateModule.emitVectorsReport(report, { json: true }, (text: string) => {
+      jsonWrites.push(text);
+    });
+    expect(jsonWrites).toHaveLength(1);
+    const parsed = JSON.parse(jsonWrites[0] as string) as Record<string, unknown>;
+    expect(parsed.documents).toBe(1_020);
+    expect(parsed.embedded_documents).toBe(1_003);
+    expect(parsed.incomplete_jobs).toBe(11);
+    expect(parsed.other_space_documents).toBe(4);
+    expect(parsed.other_space_jobs).toBe(6);
+    expect(parsed.other_spaces).toEqual([
+      'cohere-embed-english-v3',
+      'openai-text-embedding-3-small',
+    ]);
+    expect(parsed.unattributed_complete_jobs).toBe(9);
+    expect(parsed.jobs_by_space).toEqual({
+      '(unassigned)': 20,
+      'cf-bge-large-en-v1.5': 1_003,
+      'cohere-embed-english-v3': 2,
+      'openai-text-embedding-3-small': 4,
+    });
+    expect(parsed.made_by).toBe(expectedMadeBy);
+    expect(parsed.complete).toBe(false);
+    expect(parsed.reason).toBe('embedding_space_mismatch');
+    expect(parsed.exit_code).toBe(1);
+    expect(Object.keys(parsed).filter((key) => key.startsWith('local_fleet'))).toEqual([]);
+  });
+
   it('names no wait it was not given, instead of inventing one', () => {
     const noWait: reembedModule.VectorObservation = {
       missing: [],
