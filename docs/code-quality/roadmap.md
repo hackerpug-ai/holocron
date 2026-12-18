@@ -1,6 +1,6 @@
 # Code-quality roadmap — holocron
 
-Last run: 2026-12-18 — `clean-code-plan sprint oc-move-known-worked --go` (start `02c61c2b5`, end `15ff074b4`).
+Last run: 2026-12-18 — `clean-code-plan sprint oc-move-known-worked --go` (start `91aa4c920`, end `4b427e49b`).
 
 Previous run: 2026-11-08 — `clean-code-plan sprint sprint-03-fulcrum-runs-on-its-own --go` (start `ef9791ce2`, end `8897dd1cf`); before that, sprint-02 (`32d20afcd`..`9e19367a9`), then 2026-11-06 (`23b656152`..`28f6c45d6`).
 
@@ -26,6 +26,8 @@ disagree about `--flag=value`. The sprint-03 units the previous run left open ar
 plan. Restore private Workers preview access before restructuring the migration proof producers.
 
 ## Log
+
+- 2026-12-18 — `oc-move-known-worked` post-repair cleanup (`91aa4c920..4b427e49b`), one unit merged. The vector tests share rehearsal fixture builders, and two comments describe the implemented report and command. Platform unit tests passed 239 with one skipped before and after the unit. Biome, both typechecks, and Fallow boundaries passed. Closing quality PASS. Known problems added 1, removed one fixed vectors exit-code finding. Zero directory prompts or review rules edited. Ran with `--go` without separate plan confirmation.
 
 - 2026-12-18 — `oc-move-known-worked` cleanup, 2/2 units merged (15ff074b4, dcc19f228). The incomplete vector provenance regression catches a swapped count, and source comments describe the destination-only check. One directory prompt and one rule move in `packages/platform/AGENTS.md`. Platform unit tests 228 to 229 passed with one skipped. Lint, typecheck, and boundaries passed. Closing quality: PASS. The rule edit was accepted. Applied through `--go` without a separate plan confirmation.
 
