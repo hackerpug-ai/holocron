@@ -1,6 +1,6 @@
 {
   "projectKey": "hackerpug-ai/holocron",
-  "profilePackages": ["nodejs_22", "pnpm", "bun", "doppler", "gh"],
+  "profilePackages": ["nodejs_22", "pnpm", "bun", "doppler", "gh", "uv"],
   "secrets": [
     "DOPPLER_TOKEN",
     "OPENROUTER_API_KEY",
