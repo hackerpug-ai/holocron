@@ -1,6 +1,6 @@
 # Code-quality roadmap — holocron
 
-Last run: 2026-11-10 — `clean-code-plan sprint sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble --go` (start `8b424f18f`, end `a541d2825`).
+Last run: 2026-12-18 — `clean-code-plan sprint oc-move-known-worked --go` (start `02c61c2b5`, end `15ff074b4`).
 
 Previous run: 2026-11-08 — `clean-code-plan sprint sprint-03-fulcrum-runs-on-its-own --go` (start `ef9791ce2`, end `8897dd1cf`); before that, sprint-02 (`32d20afcd`..`9e19367a9`), then 2026-11-06 (`23b656152`..`28f6c45d6`).
 
@@ -21,11 +21,13 @@ Sprint-04's cleanup left the migration runner's structural debt in `known-proble
 (the access layer exists three times and has already drifted — two `readArchiveConfig`, three JSONC
 readers, two credential rules, and a `--cursor` form that breaks reset/vectors but not parity), then
 **`holo migrate rehearse --env preview`**, which is accepted today and writes the stack every sibling
-command refuses. After those, the 829-line `holo migrate` group file and the three flag grammars that
+command refuses. After those, the `holo migrate` group file and the three flag grammars that
 disagree about `--flag=value`. The sprint-03 units the previous run left open are still open in its own
-plan.
+plan. Restore private Workers preview access before restructuring the migration proof producers.
 
 ## Log
+
+- 2026-12-18 — `oc-move-known-worked` cleanup, 2/2 units merged (15ff074b4, dcc19f228). The incomplete vector provenance regression catches a swapped count, and source comments describe the destination-only check. One directory prompt and one rule move in `packages/platform/AGENTS.md`. Platform unit tests 228 to 229 passed with one skipped. Lint, typecheck, and boundaries passed. Closing quality: PASS. The rule edit was accepted. Applied through `--go` without a separate plan confirmation.
 
 - 2026-11-09 — sprint-04 cleanup (`--go`), 4/4 units merged plus 2 repairs (`U1` `1077a40ce`, `U2` `e6f8a2cc7`, `U3` `66e1c47fa`, `U4` `de1cae776`; repairs `03b6fb08b`, `b721a2ac4`).
   - U1: `runProcess`, `firstLine` and `sleep` moved to `src/migrate/proc.ts` (four, four and three copies became one each), with a new pin that proves a hung command is still SIGKILLed. The repair removed the two `sleep` copies the closing review caught and dropped a re-export kept only for a test.
