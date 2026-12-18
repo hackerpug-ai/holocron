@@ -30,32 +30,16 @@
  *    joins it: the verdict's ids are a listing that stayed unchanged for that
  *    window AND agreed with the count the index reports, never one read taken
  *    while the index was still propagating. Then it compares D1's passage ids
- *    with that listing, one id at a time. Equal counts
- *    never pass: one deleted vector and one foreign vector read as `missing 1,
- *    extra 1` and `vectors: not complete`, exit 1. The last figure is the local
- *    fleet's own telemetry row count for role `embed`, read from the platform's
- *    Postgres — the archive's embedding service is Workers AI, so this number must
- *    be 0, and a nonzero one fails the verdict (it is part of `complete`, not a
- *    footnote beside it). It is counted from THIS archive and no other: the
- *    platform's ledger holds every `embed` row it has ever written, so an
- *    unscoped count is a property of which database `DATABASE_URL` names rather
- *    than of the move (measured 2026-11-10: 321 rows on a rehearsal that embedded
- *    all 220 passages through Workers AI). The window opens at the first job this
- *    archive queued — `embed-queue` is the LAST stage (order 40), every stage that
- *    writes content runs before it, and nothing under `load/` may call the fleet's
- *    embed client, so no embedding of this move can predate its own queue — and it
- *    closes at the instant the report reads the ledger, so the line names the
- *    whole interval a nonzero figure would have to come from. An archive that has
- *    queued no job has no window, and this report refuses (exit 4) rather than
- *    printing a zero it did not measure; so does a start older than the archive's
- *    own oldest content, because an instant that merely parses (1970, say) would
- *    count the platform's entire history; and so does a start later than the
- *    check itself, because a queue stamped in the future has not happened and its
- *    window is empty for a reason that has nothing to do with this move. So does
- *    content stamped AFTER the check: that archive's age cannot be measured, so
- *    the floor the queue is held to cannot be applied, and an unapplied floor is
- *    exactly how the platform's whole ledger gets counted — which is why the
- *    reader refuses such an archive instead of standing the floor down.
+ *    with that listing, one id at a time, and reads remote embedding provenance
+ *    solely from destination Cloudflare D1 (`documents`, `embedding_jobs`, and
+ *    `embedding_state`). Equal counts never pass: one deleted vector and one
+ *    foreign vector read as `missing 1, extra 1` and `vectors: not complete`,
+ *    exit 1. Remote provenance is part of `complete`, not a footnote beside it:
+ *    every document in the destination archive (with at least one document
+ *    present) must have a current-revision `complete` job in the pinned Workers
+ *    AI space with `last_error IS NULL`, zero incomplete/errored jobs, zero jobs
+ *    in any foreign space, zero complete jobs with NULL/blank space, and a
+ *    present `vector_namespace`.
  *
  * **Every Vectorize read names its account twice, and neither is the archive's.**
  * The counters (`wrangler vectorize info`) and the id listing (`wrangler vectorize
@@ -79,19 +63,18 @@
  *
  * What this module never does: import the local fleet's embedding client, its
  * model resolver or its telemetry writer (a search of this directory for those
- * imports must find nothing), wait for an embedding inside the rehearsal, or
- * accept a count match as proof. The archive package is read as DATA — its pinned
- * space id, its namespace state key and the door's "unassigned" space revision —
- * because this zone may not import that package's source.
+ * imports must find nothing), read any local database, wait for an embedding
+ * inside the rehearsal, or accept a count match as proof. The archive package is
+ * read as DATA — its pinned space id, its namespace state key and the door's
+ * "unassigned" space revision — because this zone may not import that package's
+ * source.
  */
 import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import postgres from 'postgres';
 
-import { resolveDatabaseUrl } from '../../db/connection.ts';
 import { formatCount } from '../export.ts';
 import { MIGRATE_EXIT, MigrateError } from '../source.ts';
 import type { Stage, StageContext, StageResult } from '../stages.ts';
@@ -128,9 +111,7 @@ export const EMBED_QUEUE_STAGE_NAME = 'embed-queue';
 export const EMBED_QUEUE_STAGE_ORDER = 40;
 /** The line the backfill prints: the number of jobs it inserted. */
 export const QUEUED_LINE_PREFIX = 'embedding jobs queued: ';
-/** The line the report prints when the local fleet was asked for no embedding. */
-export const LOCAL_FLEET_LINE = 'local-fleet embedding calls: 0';
-/** The verdict line a report prints when any id is missing or extra. */
+/** The verdict line a report prints when any id, settle, namespace, or provenance check fails. */
 export const NOT_COMPLETE_LINE = 'vectors: not complete';
 /** How long Vectorize gets to apply its writes before a vector is called missing. */
 export const VECTORIZE_SETTLE_BUDGET_MS = 300_000;
@@ -159,85 +140,6 @@ export const VECTORIZE_STABLE_POLLS = 3;
 export const VECTORIZE_QUIET_MS = 45_000;
 /** How long one `wrangler vectorize info` call may take. */
 const WRANGLER_TIMEOUT_MS = 120_000;
-/** The role whose rows are the local fleet's embedding calls. */
-export const LOCAL_FLEET_EMBED_ROLE = 'embed';
-/**
- * An ISO 8601 instant, as this archive's own rows spell one.
- *
- * Every writer of `embedding_jobs.createdAt` stamps `new Date().toISOString()`,
- * so anything else is a value this module cannot place in time. A shape this
- * strict refuses a guess: `Date.parse` happily reads `2026` as the first of
- * January, which would widen the window back over the platform's whole ledger.
- * The capture groups are there because the SHAPE alone is not enough: both
- * `Date.parse` and SQLite normalize an impossible calendar date (`2026-02-30`
- * becomes 2 March), so `parsedInstant` round-trips every component through
- * `Date.UTC` and refuses a stamp the calendar does not have instead of silently
- * moving it. A window opened by a normalized date would be a window nobody wrote.
- *
- * Two things this shape does NOT buy, both of which the report states rather than
- * hides. (a) The D1 read that selects the first job sorts by the instant SQLite
- * parses out of the stamp rather than by the raw text, so an offset-bearing row is
- * placed where it belongs — but a stamp SQLite cannot parse sorts FIRST (a NULL
- * key), which is deliberate: the unreadable row is handed to `instantOf` and
- * refused by name instead of being quietly skipped for a later, readable one. (b)
- * An instant this module can read is not automatically this archive's:
- * `1970-01-01T00:00:00.000Z` parses, so the content floor below is what refuses
- * it, and a stamp later than the check itself is refused for the same reason.
- */
-const ISO_INSTANT =
-  /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d+))?(Z|[+-]\d{2}:\d{2})$/;
-
-/**
- * The instant one ISO stamp names, or `NaN` when the calendar does not have it.
- *
- * `Date.UTC` normalizes an out-of-range component the same way `Date.parse` does,
- * so the check is a round trip: build the instant from the written components and
- * ask the resulting `Date` for those same components. February 30 answers March 2
- * and is refused; so is hour 24, minute 60 and a `-00:00`-free offset that is not
- * a real zone shape (the regex already pins the shape). Only a stamp whose every
- * written component survives the round trip is an instant this module will use.
- *
- * The UTC OFFSET is not a date component, so the round trip above cannot see it:
- * `2026-11-10T10:31:45.123+00:99` has a perfectly valid calendar date and would
- * be turned into a finite instant by offset arithmetic, which is a stamp no
- * writer ever produced. A zone offset's hour is 00–23 and its minute 00–59, so
- * both are validated before any arithmetic — an impossible offset is refused
- * exactly like an impossible date, never normalized into a window.
- */
-function parsedInstant(match: RegExpExecArray): number {
-  const year = Number(match[1]);
-  const month = Number(match[2]);
-  const day = Number(match[3]);
-  const hour = Number(match[4]);
-  const minute = Number(match[5]);
-  const second = Number(match[6]);
-  const fraction = match[7];
-  const millis = fraction === undefined ? 0 : Number(fraction.padEnd(3, '0').slice(0, 3));
-  const literal = Date.UTC(year, month - 1, day, hour, minute, second, millis);
-  const probe = new Date(literal);
-  if (
-    probe.getUTCFullYear() !== year ||
-    probe.getUTCMonth() !== month - 1 ||
-    probe.getUTCDate() !== day ||
-    probe.getUTCHours() !== hour ||
-    probe.getUTCMinutes() !== minute ||
-    probe.getUTCSeconds() !== second ||
-    probe.getUTCMilliseconds() !== millis
-  ) {
-    return Number.NaN;
-  }
-  const zone = match[8] ?? 'Z';
-  if (zone === 'Z') return literal;
-  const offsetHours = Number(zone.slice(1, 3));
-  const offsetMinutes = Number(zone.slice(4, 6));
-  // A UTC offset is not a date component, so the calendar round trip above never
-  // sees it: `+00:99` would add 99 minutes and make a finite instant out of a
-  // stamp no writer produced. Validate the offset itself before the arithmetic.
-  if (offsetHours > 23 || offsetMinutes > 59) return Number.NaN;
-  const sign = zone.startsWith('-') ? -1 : 1;
-  const offsetMs = (offsetHours * 60 + offsetMinutes) * 60_000;
-  return literal - sign * offsetMs;
-}
 
 /** What this module needs to know from the archive package, read as data. */
 export interface EmbeddingSpaceFacts {
@@ -398,12 +300,33 @@ export interface VectorizeState {
   readonly processedUpToMutation: string | null;
 }
 
+/** Remote embedding provenance read solely from destination Cloudflare D1. */
+export interface EmbeddingProvenance {
+  /** Total documents in destination D1 (`SELECT count(*) FROM documents`). */
+  readonly documents: number;
+  /**
+   * Distinct documents that have a clean `complete` job at their current
+   * revision in the pinned space with `last_error IS NULL`.
+   */
+  readonly embeddedDocuments: number;
+  /** Jobs that are not `complete` or carry a non-null `last_error`. */
+  readonly incompleteJobs: number;
+  /** Distinct documents that have any job attributed to a foreign space. */
+  readonly otherSpaceDocuments: number;
+  /** Jobs attributed to any non-blank `embedding_space_id` other than the pinned space. */
+  readonly otherSpaceJobs: number;
+  /** Sorted distinct foreign `embedding_space_id` values present in `embedding_jobs`. */
+  readonly otherSpaces: readonly string[];
+  /** Complete jobs whose `embedding_space_id` is NULL or blank. */
+  readonly unattributedCompleteJobs: number;
+  /** Every `embedding_jobs` row, counted by `embedding_space_id` (`(unassigned)` when NULL/blank). */
+  readonly jobsBySpace: Readonly<Record<string, number>>;
+}
+
 /** What `verifyVectorCompleteness` is given. */
 export interface CompletenessOptions {
   /** A client to reuse; one is created for the target's account when omitted. */
   readonly api?: CfApi;
-  /** The platform Postgres holding `inference_telemetry`; resolved from the environment when omitted. */
-  readonly databaseUrl?: string;
   /** How long Vectorize gets to catch up (five minutes by contract). */
   readonly settleBudgetMs?: number;
   /** How often the settle poll reads the index. */
@@ -438,12 +361,24 @@ export interface CompletenessReport {
   readonly extra: readonly string[];
   /** Every `embedding_jobs` row, counted by status. */
   readonly jobsByStatus: Readonly<Record<string, number>>;
-  /** `inference_telemetry` rows with role `embed`: the local fleet's calls, counted from the window below. */
-  readonly localFleetEmbeddingCalls: number;
-  /** The instant the local-fleet figure is counted from: this archive's first queued job. */
-  readonly localFleetWindowStart: string;
-  /** The instant the local-fleet figure stops: the moment it was read. */
-  readonly localFleetWindowEnd: string;
+  /** Total documents in destination D1. */
+  readonly documents: number;
+  /** Documents with a clean current-revision complete job in the pinned space. */
+  readonly embeddedDocuments: number;
+  /** Jobs that are pending, failed, or carry a non-null `last_error`. */
+  readonly incompleteJobs: number;
+  /** Distinct documents that have any job in a foreign embedding space. */
+  readonly otherSpaceDocuments: number;
+  /** Jobs attributed to any foreign embedding space. */
+  readonly otherSpaceJobs: number;
+  /** Sorted distinct foreign embedding spaces observed in `embedding_jobs`. */
+  readonly otherSpaces: readonly string[];
+  /** Complete jobs with NULL or blank `embedding_space_id`. */
+  readonly unattributedCompleteJobs: number;
+  /** Every `embedding_jobs` row, counted by `embedding_space_id`. */
+  readonly jobsBySpace: Readonly<Record<string, number>>;
+  /** The human `made by:` provenance line rendered from destination D1 alone. */
+  readonly madeBy: string;
   /** This D1's Vectorize namespace, from `embedding_state`. */
   readonly namespace: string | null;
   /** `wrangler vectorize info`'s `vectorCount` after the index settled. */
@@ -460,7 +395,7 @@ export interface CompletenessReport {
   readonly recheck: string | null;
   /** Every line the command prints, in order. */
   readonly lines: readonly string[];
-  /** True only when both id lists are empty, the local fleet made no call, AND the poll settled. */
+  /** True only when settled, IDs match, namespace exists, and destination provenance is complete. */
   readonly complete: boolean;
   /** 0 when complete, else 1 — the number `holo migrate` exits with. */
   readonly exitCode: number;
@@ -860,276 +795,167 @@ async function readNamespace(
   return typeof value === 'string' && value !== '' ? value : null;
 }
 
-/**
- * The D1's own account of when this archive's embedding work began.
- *
- * `count(*)` is read beside the first job so "no job yet" and "a job whose
- * timestamp cannot be placed" are different answers: the first is an archive that
- * has queued nothing, the second is an archive whose evidence is broken. Both
- * refuse, and each names itself. The oldest content stamp comes along because an
- * instant that parses is not yet an instant this archive could have queued: a
- * `createdAt` of 1970 would otherwise open the window over the platform's whole
- * ledger.
- *
- * The first job is selected by the instant SQLite parses out of the text, not by
- * the text itself: `createdAt` is a TEXT column, so `min(createdAt)` is a
- * lexicographic minimum and a stamp carrying an offset can sort on the wrong side
- * of a `Z` stamp it actually precedes. `julianday` places both correctly, and a
- * stamp it cannot parse sorts first as a NULL key — so the unreadable row is the
- * one handed back and refused, never skipped.
- */
-const EMBEDDING_WINDOW_SQL = `SELECT (SELECT count(*) FROM embedding_jobs) AS n,
-       (SELECT createdAt FROM embedding_jobs
-         ORDER BY julianday(createdAt), rowid
-         LIMIT 1) AS at,
-       (SELECT min(stamped) FROM (
-          SELECT min(created_at) AS stamped FROM documents
-           UNION ALL
-          SELECT min(created_at) AS stamped FROM passages)) AS content_since`;
+/** Destination-D1 provenance summary: document coverage, incomplete/errored jobs, and space attribution. */
+const EMBEDDING_PROVENANCE_SUMMARY_SQL = `SELECT (SELECT count(*) FROM documents) AS documents,
+       (SELECT count(DISTINCT d.id)
+          FROM documents d
+          JOIN embedding_jobs j
+            ON j.documentId = d.id
+           AND j.documentRevision = d.revision
+         WHERE j.status = 'complete'
+           AND j.embedding_space_id = ?
+           AND j.last_error IS NULL) AS embedded_documents,
+       (SELECT count(*)
+          FROM embedding_jobs
+         WHERE status != 'complete'
+            OR last_error IS NOT NULL) AS incomplete_jobs,
+       (SELECT count(DISTINCT documentId)
+          FROM embedding_jobs
+         WHERE embedding_space_id IS NOT NULL
+           AND trim(embedding_space_id) != ''
+           AND embedding_space_id != ?) AS other_space_documents,
+       (SELECT count(*)
+          FROM embedding_jobs
+         WHERE embedding_space_id IS NOT NULL
+           AND trim(embedding_space_id) != ''
+           AND embedding_space_id != ?) AS other_space_jobs,
+       (SELECT count(*)
+          FROM embedding_jobs
+         WHERE status = 'complete'
+           AND (embedding_space_id IS NULL OR trim(embedding_space_id) = '')) AS unattributed_complete_jobs`;
 
-/** What `embeddingWindowStart` is given: a job count, its earliest stamp, and the floor. */
-export interface EmbeddingWindowFacts {
-  /** `SELECT count(*) FROM embedding_jobs` — every job this archive queued. */
-  readonly jobs: unknown;
-  /** `SELECT min(createdAt) FROM embedding_jobs` — the first of them. */
-  readonly firstJobAt: unknown;
-  /**
-   * The archive's oldest content stamp — `min(created_at)` over documents and
-   * passages. The floor the queued-at instant is held to.
-   */
-  readonly contentSince: unknown;
-  /** The instant this check is made; the archive's content clock may run ahead of it. */
-  readonly now: Date;
-}
+/** Jobs grouped by `embedding_space_id` so every foreign or unassigned space is visible. */
+const EMBEDDING_JOBS_BY_SPACE_SQL = `SELECT embedding_space_id AS space_id, count(*) AS n
+  FROM embedding_jobs
+ GROUP BY embedding_space_id
+ ORDER BY embedding_space_id`;
 
-/** One value read as an ISO instant, or the refusal naming which value it was. */
-function instantOf(value: unknown, what: string): number {
-  const text = typeof value === 'string' ? value.trim() : '';
-  const match = ISO_INSTANT.exec(text);
-  const at = match === null ? Number.NaN : parsedInstant(match);
-  if (!Number.isFinite(at)) {
-    throw new MigrateError(
-      `holo migrate vectors: ${what} carries no usable instant (${text === '' ? 'empty' : text}), so the local fleet\u2019s calls cannot be scoped to this move`,
-      MIGRATE_EXIT.couldNotCheck
-    );
-  }
-  return at;
-}
-
-/**
- * The instant this archive's own embedding work began.
- *
- * This is the window the local fleet's figure is counted from, and it comes from
- * the archive itself rather than from the platform's ledger: the ledger holds
- * every `embed` row the platform ever wrote, for every piece of work, and has no
- * column naming an archive. The rehearsal's job table does name the moment the
- * move asked for embeddings, so a fleet call that served this move cannot precede
- * it — `embed-queue` is the last stage (order 40), so the content it queues is
- * already in place, and no module under `load/` may call the fleet's embedding
- * client at all.
- *
- * Fails closed, four ways. Zero jobs is not "zero calls": with no window there is
- * nothing to scope the figure to, and this module refuses rather than printing a
- * zero it did not measure. A stamp this module cannot place in time — a blank, a
- * number, a spelling that is not ISO 8601, or an ISO-shaped date the calendar does
- * not have (`2026-02-30`, which both `Date.parse` and SQLite would quietly move to
- * 2 March) — refuses for the same reason. A start
- * older than the archive's own oldest content refuses, because an archive cannot
- * have queued an embedding before it held anything to embed: that floor is what
- * stops `1970-01-01T00:00:00.000Z`, which parses perfectly, from silently
- * widening the window back over the platform's entire history. And a start later
- * than the check itself refuses, because a queue stamped in the future has not
- * happened yet: the interval it opens is empty, and an empty interval would report
- * zero calls for evidence that cannot be trusted — the one answer this report must
- * never print for a broken archive.
- *
- * The floor has one shape this function cannot express, and it is NOT a gap any
- * more: a corpus whose own content stamps lie after `now` has no measurable age,
- * so the floor would be unapplied — and an unapplied floor is how the platform's
- * whole ledger gets counted. `readEmbeddingWindowStart` refuses such an archive
- * with the content stamp named, BEFORE it calls this function, so no production
- * path reaches the stand-down below. Only a caller holding facts of its own can.
- */
-export function embeddingWindowStart(facts: EmbeddingWindowFacts): string {
-  const { jobs, firstJobAt } = facts;
-  // An empty string from `count(*)` is not the answer zero; it is no answer.
-  const queued =
-    typeof jobs === 'number'
-      ? jobs
-      : typeof jobs === 'string' && jobs.trim() !== ''
-        ? Number(jobs)
+/** Non-negative integer read from a D1 scalar column, failing closed when unreadable. */
+function nonNegativeCount(value: unknown, column: string): number {
+  const n =
+    typeof value === 'number'
+      ? value
+      : typeof value === 'string' && value.trim() !== ''
+        ? Number(value)
         : Number.NaN;
-  if (!Number.isFinite(queued) || queued < 0) {
+  if (!Number.isFinite(n) || n < 0 || !Number.isInteger(n)) {
     throw new MigrateError(
-      'holo migrate vectors: this archive could not say how many embedding jobs it has queued, so the local fleet\u2019s calls cannot be scoped to this move',
+      `holo migrate vectors: destination D1 answered no valid count for ${column}`,
       MIGRATE_EXIT.couldNotCheck
     );
   }
-  if (queued === 0) {
-    throw new MigrateError(
-      'holo migrate vectors: this archive has queued no embedding job, so there is no window to count the local fleet\u2019s calls in — run `holo migrate rehearse` (its own stage queues the jobs) before asking whether every passage has a vector',
-      MIGRATE_EXIT.couldNotCheck
-    );
-  }
-  const start = instantOf(firstJobAt, 'this archive\u2019s first embedding job');
-  // A queue stamped after this check has not happened. Its interval is empty, so
-  // every count taken from it would be 0 for a reason that is not the move's — the
-  // clean report a corrupt stamp must never produce.
-  if (start > facts.now.getTime()) {
-    throw new MigrateError(
-      `holo migrate vectors: this archive\u2019s first embedding job is stamped ${new Date(start).toISOString()}, after this check (${facts.now.toISOString()}) — a queue that has not happened yet cannot open the window this move\u2019s calls are counted in`,
-      MIGRATE_EXIT.couldNotCheck
-    );
-  }
-  const floor = instantOf(facts.contentSince, 'this archive\u2019s oldest content');
-  if (floor <= facts.now.getTime() && start < floor) {
-    throw new MigrateError(
-      `holo migrate vectors: this archive queued its first embedding job at ${new Date(start).toISOString()}, before its own oldest content (${new Date(floor).toISOString()}) — a start that old would count the platform\u2019s whole ledger, so this report cannot say how many of those calls were this move\u2019s`,
-      MIGRATE_EXIT.couldNotCheck
-    );
-  }
-  return new Date(start).toISOString();
+  return n;
 }
 
 /**
- * This archive's first queued job and its oldest content stamp, read from its own D1.
+ * Reads remote embedding provenance solely from destination Cloudflare D1.
  *
- * The age floor is validated HERE, on the observation, and not merely inside the
- * pure helper: content stamped after this check is not a corpus whose age can be
- * measured, so the floor cannot be applied, and a window with no floor counts the
- * platform's entire ledger. Observed on the previous candidate: the fixture's own
- * content was dated ahead of the check, the floor stood down, and the reader
- * returned a clean zero for an archive whose evidence could not be placed in
- * time. Refusing is the only answer that is not a figure nobody measured.
+ * Verifies current-revision document coverage (`documents.id = embedding_jobs.documentId
+ * AND documents.revision = embedding_jobs.documentRevision AND status = 'complete'
+ * AND embedding_space_id = space.spaceId AND last_error IS NULL`), non-complete or
+ * errored/superseded jobs, any foreign `embedding_space_id`, and any complete job with
+ * a NULL or blank `embedding_space_id`.
  */
-async function readEmbeddingWindowStart(
+export async function readEmbeddingProvenance(
   api: CfApi,
   databaseId: string,
-  now: Date
-): Promise<string> {
-  const rows = await api.rows<{ n: unknown; at: unknown; content_since: unknown }>(
+  space: EmbeddingSpaceFacts
+): Promise<EmbeddingProvenance> {
+  const summaryRows = await api.rows<{
+    documents: unknown;
+    embedded_documents: unknown;
+    incomplete_jobs: unknown;
+    other_space_documents: unknown;
+    other_space_jobs: unknown;
+    unattributed_complete_jobs: unknown;
+  }>(databaseId, EMBEDDING_PROVENANCE_SUMMARY_SQL, [space.spaceId, space.spaceId, space.spaceId]);
+
+  const summary = summaryRows[0];
+  if (summary === undefined) {
+    throw new MigrateError(
+      'holo migrate vectors: destination D1 answered no embedding provenance summary',
+      MIGRATE_EXIT.couldNotCheck
+    );
+  }
+
+  const spaceRows = await api.rows<{ space_id: unknown; n: unknown }>(
     databaseId,
-    EMBEDDING_WINDOW_SQL
+    EMBEDDING_JOBS_BY_SPACE_SQL
   );
-  const contentSince = rows[0]?.content_since ?? null;
-  const floor = instantOf(contentSince, 'this archive\u2019s oldest content');
-  if (floor > now.getTime()) {
-    throw new MigrateError(
-      `holo migrate vectors: this archive\u2019s oldest content is stamped ${new Date(floor).toISOString()}, after this check (${now.toISOString()}) — content dated in the future has no age to measure, so the floor this move\u2019s queue is held to cannot be applied and this report cannot say which of the platform\u2019s calls were this move\u2019s`,
-      MIGRATE_EXIT.couldNotCheck
-    );
-  }
-  return embeddingWindowStart({
-    jobs: rows[0]?.n ?? null,
-    firstJobAt: rows[0]?.at ?? null,
-    contentSince,
-    now,
-  });
-}
-
-/** What `countLocalFleetEmbeddingCalls` is given. */
-export interface LocalFleetEmbeddingCallsQuery {
-  /**
-   * The instant this move's embedding work began — `embeddingWindowStart`.
-   *
-   * Required, and structurally so: the platform's ledger holds every `embed` row
-   * it has ever written, so a count without a window is a count of somebody
-   * else's work. Measured 2026-11-10: 321 rows on a rehearsal whose index was
-   * correct, which is why the figure is scoped rather than global.
-   */
-  readonly since: string;
-  /**
-   * The instant the figure stops.
-   *
-   * Required for the same reason as `since`: the ledger keeps being written by the
-   * platform's own work, so "until now, whenever now was" is not a figure anyone
-   * can check afterwards. The report prints both ends, which is the interval an
-   * operator with a nonzero figure has to look at.
-   */
-  readonly until: string;
-  /** The platform Postgres holding `inference_telemetry`; resolved from the environment when omitted. */
-  readonly databaseUrl?: string;
-}
-
-/**
- * The local fleet's embedding calls made during this move: `inference_telemetry`
- * rows with role `embed`, created inside the interval the archive's own queue
- * opened and the moment this report closed.
- *
- * Fails closed. A missing database or a refused query is "could not check" (exit
- * 4), never the figure 0: a zero nobody measured is the one answer this report
- * must never print.
- *
- * The read runs in a read-only transaction, which is what the group's usage text
- * promises of every read it makes: concluding a rehearsal must never be able to
- * write to the platform's ledger.
- */
-export async function countLocalFleetEmbeddingCalls(
-  query: LocalFleetEmbeddingCallsQuery
-): Promise<number> {
-  const url = query.databaseUrl ?? resolveDatabaseUrl({ preferHolocron: true });
-  const sql = postgres(url, { max: 1, prepare: false, onnotice: () => {} });
-  try {
-    const rows = await sql.begin('read only', async (transaction) => {
-      return await transaction<{ n: number }[]>`
-        SELECT count(*)::int AS n
-          FROM inference_telemetry
-         WHERE role = ${LOCAL_FLEET_EMBED_ROLE}
-           AND created_at >= ${query.since}::timestamptz
-           AND created_at <= ${query.until}::timestamptz
-      `;
-    });
-    const count = Number(rows[0]?.n);
-    if (!Number.isFinite(count) || count < 0) {
-      throw new Error('the telemetry read answered no count');
+  const jobsBySpace: Record<string, number> = {};
+  const otherSpaceSet = new Set<string>();
+  for (const row of spaceRows) {
+    const count = nonNegativeCount(row.n, 'embedding_jobs.n');
+    const raw = typeof row.space_id === 'string' ? row.space_id : null;
+    const isBlank = raw === null || raw.trim() === '';
+    const key = isBlank ? '(unassigned)' : raw;
+    jobsBySpace[key] = (jobsBySpace[key] ?? 0) + count;
+    if (!isBlank && raw !== space.spaceId) {
+      otherSpaceSet.add(raw);
     }
-    return count;
-  } catch (error) {
-    const detail = error instanceof Error ? error.message : String(error);
-    throw new MigrateError(
-      `holo migrate vectors: the local fleet's telemetry could not be read (${detail.split(url).join('<database>')})`,
-      MIGRATE_EXIT.couldNotCheck
-    );
-  } finally {
-    await sql.end({ timeout: 5 }).catch(() => undefined);
   }
-}
 
-/** The figure the report's local-fleet line carries, and the interval it covers. */
-export interface LocalFleetFigure {
-  /** The open of the interval: this archive's first queued job. */
-  readonly since: string;
-  /** The close of the interval: the instant the count was taken. */
-  readonly until: string;
-  /** `inference_telemetry` rows with role `embed` created inside the interval. */
-  readonly calls: number;
+  return {
+    documents: nonNegativeCount(summary.documents, 'documents'),
+    embeddedDocuments: nonNegativeCount(summary.embedded_documents, 'embedded_documents'),
+    incompleteJobs: nonNegativeCount(summary.incomplete_jobs, 'incomplete_jobs'),
+    otherSpaceDocuments: nonNegativeCount(summary.other_space_documents, 'other_space_documents'),
+    otherSpaceJobs: nonNegativeCount(summary.other_space_jobs, 'other_space_jobs'),
+    otherSpaces: [...otherSpaceSet].sort((left, right) => left.localeCompare(right)),
+    unattributedCompleteJobs: nonNegativeCount(
+      summary.unattributed_complete_jobs,
+      'unattributed_complete_jobs'
+    ),
+    jobsBySpace,
+  };
 }
 
 /**
- * The whole figure: open the window from the archive's own first job, close it at
- * the instant of the read, and count the ledger inside it.
+ * Renders the human `made by:` line from destination D1 provenance.
  *
- * One function so the two steps cannot come apart. Wiring them separately is how
- * an unscoped count (or a `since` of the epoch) can sit behind a passing report:
- * a caller would have to be the thing that decides the window, and no caller
- * decides it — the archive does. `verifyVectorCompleteness` calls this and nothing
- * else, and the integration case `FIX-RH-02-LOCAL` drives it against a real local
- * D1 whose queue it reads independently.
+ * Emits `none in any other` ONLY when `documents > 0`, `embeddedDocuments === documents`,
+ * `incompleteJobs === 0`, `otherSpaceJobs === 0`, and `unattributedCompleteJobs === 0`.
+ * Otherwise names every foreign/unattributed space or incomplete/empty condition explicitly.
  */
-export async function localFleetFigure(
-  api: CfApi,
-  databaseId: string,
-  options: { readonly databaseUrl?: string; readonly now?: () => Date } = {}
-): Promise<LocalFleetFigure> {
-  const now = (options.now ?? (() => new Date()))();
-  const since = await readEmbeddingWindowStart(api, databaseId, now);
-  const until = now.toISOString();
-  const calls = await countLocalFleetEmbeddingCalls({
-    since,
-    until,
-    ...(options.databaseUrl === undefined ? {} : { databaseUrl: options.databaseUrl }),
-  });
-  return { since, until, calls };
+export function formatMadeByLine(spaceId: string, provenance: EmbeddingProvenance): string {
+  const base = `made by: ${spaceId} (Workers AI) \u2014 ${formatCount(
+    provenance.embeddedDocuments
+  )} of ${formatCount(provenance.documents)} documents embedded in that space`;
+  const clean =
+    provenance.documents > 0 &&
+    provenance.embeddedDocuments === provenance.documents &&
+    provenance.incompleteJobs === 0 &&
+    provenance.otherSpaceJobs === 0 &&
+    provenance.unattributedCompleteJobs === 0;
+  if (clean) {
+    return `${base}, none in any other`;
+  }
+
+  const issues: string[] = [];
+  if (provenance.otherSpaceJobs > 0) {
+    const spaces =
+      provenance.otherSpaces.length > 0 ? provenance.otherSpaces.join(', ') : '(unknown space)';
+    issues.push(`${formatCount(provenance.otherSpaceJobs)} job(s) in other space(s): ${spaces}`);
+  }
+  if (provenance.unattributedCompleteJobs > 0) {
+    issues.push(
+      `${formatCount(provenance.unattributedCompleteJobs)} complete job(s) with unattributed (NULL) embedding_space_id`
+    );
+  }
+  if (provenance.documents === 0) {
+    issues.push('archive holds no documents');
+  } else if (provenance.embeddedDocuments < provenance.documents) {
+    issues.push(
+      `${formatCount(provenance.documents - provenance.embeddedDocuments)} document(s) not embedded at current revision`
+    );
+  }
+  if (provenance.incompleteJobs > 0) {
+    issues.push(`${formatCount(provenance.incompleteJobs)} incomplete or errored job(s)`);
+  }
+  if (issues.length === 0) {
+    issues.push('embedding provenance incomplete');
+  }
+  return `${base}; ${issues.join('; ')}`;
 }
 
 /** The `embedding jobs` figure: every row counted by status, in a stable order. */
@@ -1152,16 +978,17 @@ function sameIds(left: readonly string[], right: readonly string[]): boolean {
 /**
  * Why a report is not complete, as one stable token instead of prose.
  *
- * The human lines carry the reason in words; this token is what a script reads,
- * so it never changes shape with the wording. The order below is also the
- * precedence `vectorVerdict` reports them in: an unsettled poll comes first
- * because it is the one reason that can make every other reading meaningless.
+ * The order below is also the exact precedence `vectorVerdict` reports them in:
+ * `index_unsettled` > `missing_vectors` > `extra_vectors` >
+ * `embedding_space_mismatch` > `embedding_jobs_incomplete` > `missing_namespace`.
  */
 export type VectorVerdictReason =
   | 'index_unsettled'
-  | 'local_fleet_embedding_calls'
   | 'missing_vectors'
-  | 'extra_vectors';
+  | 'extra_vectors'
+  | 'embedding_space_mismatch'
+  | 'embedding_jobs_incomplete'
+  | 'missing_namespace';
 
 /**
  * What an incomplete report tells the operator to do about an unsettled index.
@@ -1193,10 +1020,8 @@ export function unsettledReportLine(waitedMs: number): string {
 
 /** What the report's verdict is, and the lines that carry it. */
 export interface VectorVerdict {
-  /** True only when both id lists are empty, the local fleet made no call, AND the poll settled. */
+  /** True only when settled, IDs match, namespace is set, and destination provenance is complete. */
   readonly complete: boolean;
-  /** The `local-fleet embedding calls:` line, with the reason when it is not 0. */
-  readonly localFleetLine: string;
   /** The line naming an unsettled index and the advice; null when the poll settled. */
   readonly unsettledLine: string | null;
   /** The stable token naming why this report is incomplete; null when it is complete. */
@@ -1209,14 +1034,21 @@ export interface VectorVerdict {
 export interface VectorVerdictInput {
   readonly missing: number;
   readonly extra: number;
-  readonly localFleetEmbeddingCalls: number;
+  readonly provenance: Pick<
+    EmbeddingProvenance,
+    | 'documents'
+    | 'embeddedDocuments'
+    | 'incompleteJobs'
+    | 'otherSpaceJobs'
+    | 'unattributedCompleteJobs'
+  >;
+  readonly namespace: string | null;
   /**
    * Whether the settle poll believed the index.
    *
-   * Optional ONLY so the pure helper's older callers keep their shape. The
-   * production boundary does not use this overload: `vectorReport` takes a
-   * `VectorObservation`, where `settled` is required, so no report can be
-   * assembled by leaving the bit out — `tsc` refuses the object.
+   * Optional ONLY for direct unit callers; `vectorReport` takes a
+   * `VectorObservation` where `settled` is required, so no production report can
+   * omit the bit.
    */
   readonly settled?: boolean;
   /** How long the poll waited, when the caller has a wait to report. */
@@ -1224,44 +1056,37 @@ export interface VectorVerdictInput {
 }
 
 /**
- * The verdict, from the numbers that decide it.
- *
- * The local fleet's figure is part of the verdict, not a footnote beside it: the
- * archive embeds through Workers AI, so one call through the local fleet means
- * the corpus was not embedded the way the gate requires. A count that only
- * printed would let exactly the condition the gate forbids pass silently — which
- * is what it did, at 321 calls and exit 0.
- *
- * The settle bit is part of the verdict for the same reason, and it is the one the
- * gate cannot see from the outside: a poll that timed out with every id matching
- * prints `missing 0, extra 0` and would read as a pass, while the index was never
- * observed settled at all. Equal ids are not evidence on their own, so an
- * unsettled poll is incomplete with the advice to retry.
- *
- * The line keeps its `local-fleet embedding calls: ` prefix whatever the number,
- * because the gate greps that prefix; the reason is appended after the figure.
+ * The verdict, decided solely from destination Vectorize settle/ID equality and
+ * destination D1 provenance + namespace state.
  */
 export function vectorVerdict(input: VectorVerdictInput): VectorVerdict {
   const settled = input.settled ?? true;
-  const localFleetClean = input.localFleetEmbeddingCalls === 0;
   const missingClean = input.missing === 0;
   const extraClean = input.extra === 0;
-  const complete = settled && missingClean && extraClean && localFleetClean;
-  const figure = `local-fleet embedding calls: ${String(input.localFleetEmbeddingCalls)}`;
+  const spaceClean =
+    input.provenance.otherSpaceJobs === 0 && input.provenance.unattributedCompleteJobs === 0;
+  const jobsClean =
+    input.provenance.documents > 0 &&
+    input.provenance.embeddedDocuments === input.provenance.documents &&
+    input.provenance.incompleteJobs === 0;
+  const namespaceClean = input.namespace !== null && input.namespace.trim() !== '';
+
   const reason: VectorVerdictReason | null = !settled
     ? 'index_unsettled'
-    : !localFleetClean
-      ? 'local_fleet_embedding_calls'
-      : !missingClean
-        ? 'missing_vectors'
-        : !extraClean
-          ? 'extra_vectors'
-          : null;
+    : !missingClean
+      ? 'missing_vectors'
+      : !extraClean
+        ? 'extra_vectors'
+        : !spaceClean
+          ? 'embedding_space_mismatch'
+          : !jobsClean
+            ? 'embedding_jobs_incomplete'
+            : !namespaceClean
+              ? 'missing_namespace'
+              : null;
+  const complete = reason === null;
   return {
     complete,
-    localFleetLine: localFleetClean
-      ? figure
-      : `${figure} — the archive must embed through Workers AI, not the local fleet`,
     unsettledLine: settled
       ? null
       : input.settledAfterMs === undefined
@@ -1286,8 +1111,6 @@ export interface VectorObservation {
   readonly missing: readonly string[];
   /** Index ids that are not passages. */
   readonly extra: readonly string[];
-  /** `inference_telemetry` rows with role `embed`, inside the archive's window. */
-  readonly localFleetEmbeddingCalls: number;
   /** Whether the settle poll believed the index. Never inferred from the ids. */
   readonly settled: boolean;
   /** How long the poll waited before it answered. */
@@ -1302,7 +1125,7 @@ export interface VectorReportFacts {
   readonly passageIds: readonly string[];
   readonly indexIds: readonly string[];
   readonly jobsByStatus: Readonly<Record<string, number>>;
-  readonly localFleet: LocalFleetFigure;
+  readonly provenance: EmbeddingProvenance;
   readonly vectorCount: number;
   readonly processedUpToMutation: string | null;
   /** The budget the poll ran under, named in the retry advice. */
@@ -1311,13 +1134,6 @@ export interface VectorReportFacts {
 
 /**
  * The report `holo migrate vectors` prints, assembled from one observation.
- *
- * The order is the contract: the archive and the index it read, the jobs, then
- * the one line the gate greps (`vectors: P of Q passages, missing m, extra x`),
- * the ids behind the two counts when there are any, the retry advice when the poll
- * did not settle, the interval the local fleet's figure covers, that figure, and
- * the verdict last. Exit 0 only when both id lists are empty, the local fleet made
- * no embedding call inside the interval, AND the index was observed settled.
  *
  * `vectorReport` is the one constructor both presentations read, so the CLI's
  * human lines and its JSON cannot disagree about the verdict: `lines` and the
@@ -1330,7 +1146,8 @@ export function vectorReport(
   const verdict = vectorVerdict({
     missing: observation.missing.length,
     extra: observation.extra.length,
-    localFleetEmbeddingCalls: observation.localFleetEmbeddingCalls,
+    provenance: facts.provenance,
+    namespace: facts.namespace,
     settled: observation.settled,
     ...(observation.settledAfterMs === undefined
       ? {}
@@ -1341,6 +1158,7 @@ export function vectorReport(
   const summary =
     `vectors: ${String(facts.passageIds.length)} of ${String(facts.indexIds.length)} passages, ` +
     `missing ${String(observation.missing.length)}, extra ${String(observation.extra.length)}`;
+  const madeBy = formatMadeByLine(facts.space.spaceId, facts.provenance);
 
   const lines: string[] = [
     `archive: ${facts.target.label} (${facts.target.databaseName})`,
@@ -1358,10 +1176,7 @@ export function vectorReport(
   }
   if (observation.extra.length > 0) lines.push(`extra: ${observation.extra.join(', ')}`);
   if (verdict.unsettledLine !== null) lines.push(verdict.unsettledLine);
-  lines.push(
-    `embedding window: since ${facts.localFleet.since} until ${facts.localFleet.until} — the first job this archive queued, to the moment this report read the ledger`
-  );
-  lines.push(verdict.localFleetLine);
+  lines.push(madeBy);
   if (!verdict.complete) lines.push(NOT_COMPLETE_LINE);
 
   return {
@@ -1374,9 +1189,15 @@ export function vectorReport(
     missing: observation.missing,
     extra: observation.extra,
     jobsByStatus: facts.jobsByStatus,
-    localFleetEmbeddingCalls: observation.localFleetEmbeddingCalls,
-    localFleetWindowStart: facts.localFleet.since,
-    localFleetWindowEnd: facts.localFleet.until,
+    documents: facts.provenance.documents,
+    embeddedDocuments: facts.provenance.embeddedDocuments,
+    incompleteJobs: facts.provenance.incompleteJobs,
+    otherSpaceDocuments: facts.provenance.otherSpaceDocuments,
+    otherSpaceJobs: facts.provenance.otherSpaceJobs,
+    otherSpaces: facts.provenance.otherSpaces,
+    unattributedCompleteJobs: facts.provenance.unattributedCompleteJobs,
+    jobsBySpace: facts.provenance.jobsBySpace,
+    madeBy,
     namespace: facts.namespace,
     vectorCount: facts.vectorCount,
     processedUpToMutation: facts.processedUpToMutation,
@@ -1409,7 +1230,7 @@ export interface RemoteVectorEvidence {
   readonly namespace: string | null;
   readonly passageIds: readonly string[];
   readonly jobsByStatus: Readonly<Record<string, number>>;
-  readonly localFleet: LocalFleetFigure;
+  readonly provenance: EmbeddingProvenance;
   /** The budget the poll ran under, named in the retry advice. */
   readonly settleBudgetMs: number;
 }
@@ -1439,7 +1260,6 @@ export function verifyRemoteVectors(
     {
       missing,
       extra,
-      localFleetEmbeddingCalls: evidence.localFleet.calls,
       settled: poll.settled,
       settledAfterMs: poll.waitedMs,
     },
@@ -1450,7 +1270,7 @@ export function verifyRemoteVectors(
       passageIds: evidence.passageIds,
       indexIds: poll.ids,
       jobsByStatus: evidence.jobsByStatus,
-      localFleet: evidence.localFleet,
+      provenance: evidence.provenance,
       vectorCount: poll.state.vectorCount,
       processedUpToMutation: poll.state.processedUpToMutation,
       settleBudgetMs: evidence.settleBudgetMs,
@@ -1461,10 +1281,11 @@ export function verifyRemoteVectors(
 /**
  * The report `holo migrate vectors --env rehearsal` prints.
  *
- * Everything this function does is gather: the D1 rows, the settle poll, the
- * ledger window. The decision and both presentations belong to
- * `verifyRemoteVectors`, which takes the poll's own `settled` bit — there is no
- * path here that recomputes the settle from the ids, and none that can omit it.
+ * Reads ONLY destination Cloudflare D1 and Vectorize. Everything this function
+ * does is gather: the D1 rows, the settle poll, and destination D1 embedding
+ * provenance. The decision and both presentations belong to `verifyRemoteVectors`,
+ * which takes the poll's own `settled` bit — there is no path here that recomputes
+ * the settle from the ids, and none that can omit it.
  */
 export async function verifyVectorCompleteness(
   target: ReembedTarget,
@@ -1475,23 +1296,11 @@ export async function verifyVectorCompleteness(
   const space = options.space ?? readEmbeddingSpace();
   const settleBudgetMs = options.settleBudgetMs ?? VECTORIZE_SETTLE_BUDGET_MS;
 
-  const namespace = await readNamespace(api, target.databaseId, space);
-
   const passageRows = await api.rows<{ id: string }>(
     target.databaseId,
     'SELECT id FROM passages ORDER BY id'
   );
   const passageIds = passageRows.map((row) => String(row.id));
-
-  // The window this report's fleet figure belongs to, and the figure itself, read
-  // BEFORE the settle wait: an archive that has queued no job has no window to
-  // count in and refuses here, immediately, rather than after five minutes of
-  // waiting on an index nothing was ever asked to fill. The interval closes at the
-  // instant of the read, so a nonzero figure names the stretch an operator has to
-  // look at.
-  const localFleet = await localFleetFigure(api, target.databaseId, {
-    ...(options.databaseUrl === undefined ? {} : { databaseUrl: options.databaseUrl }),
-  });
 
   // Every verdict passes through the settle wait, and its ids come from the poll
   // that settled: Vectorize's listing lags its own counters, so a read taken
@@ -1521,6 +1330,9 @@ export async function verifyVectorCompleteness(
     ...(options.sleep === undefined ? {} : { sleep: options.sleep }),
   });
 
+  const namespace = await readNamespace(api, target.databaseId, space);
+  const provenance = await readEmbeddingProvenance(api, target.databaseId, space);
+
   const jobRows = await api.rows<{ status: string; n: number }>(
     target.databaseId,
     'SELECT status, count(*) AS n FROM embedding_jobs GROUP BY status'
@@ -1530,7 +1342,7 @@ export async function verifyVectorCompleteness(
 
   const report = verifyRemoteVectors(
     { ids: poll.ids, settled: poll.settled, waitedMs: poll.waitedMs, state: poll.state },
-    { target, space, namespace, passageIds, jobsByStatus, localFleet, settleBudgetMs }
+    { target, space, namespace, passageIds, jobsByStatus, provenance, settleBudgetMs }
   );
 
   for (const line of report.lines) print(line);

@@ -1,181 +1,252 @@
 /**
- * Pins the local fleet's embedding count as part of the vectors verdict, and the
- * window that count is scoped to.
+ * MOVE-014 — destination-only vector verdict precedence, `formatMadeByLine`
+ * formatting, and static absence of Postgres/local-fleet references in
+ * `reembed.ts`.
  *
- * Gate step 19 requires `local-fleet embedding calls: 0` and exit 0. Measured on
- * the live rehearsal, the report printed `local-fleet embedding calls: 321` and
- * still exited 0: the count was printed beside the verdict and never reached it,
- * so exactly the condition the gate forbids passed silently. The verdict is now
- * computed from the three numbers that decide it, and this file pins that a
- * nonzero count makes the report not complete and the exit code non-zero, while
- * zero keeps it complete. The line keeps its `local-fleet embedding calls: `
- * prefix whatever the number, because the gate greps that prefix.
- *
- * The second half pins the window. The platform's `inference_telemetry` holds
- * every `embed` row it has ever written — 321 of them on 2026-11-10, for work that
- * had nothing to do with the rehearsal — so the figure is counted from the instant
- * this archive queued its first embedding job, and it refuses rather than
- * widening: no queued job is no window, a stamp that is not ISO 8601 is not a
- * window either, and a start older than the archive's own oldest content is
- * refused because it could only be a corrupt stamp counting the whole ledger.
- *
- * UNIT_TEST_JUSTIFIED: `vectorVerdict` and `embeddingWindowStart` are pure
- * functions — no I/O, no state. What is NOT pinned here: the scoped SQL, and the
- * wiring that makes the report pass the archive's own window into it. Both are
- * integration facts and both are pinned there —
- * `LOAD-005-LOCAL-FLEET-WINDOW` runs the two-step figure against a real Postgres
- * holding 321 pre-window `embed` rows and then against a window placed before
- * them, and `FLOW-MIGR01-vectors-remote-before-switch` runs the report itself with
- * the same pre-window rows in its telemetry world and requires the figure to be 0.
+ * UNIT_TEST_JUSTIFIED: `vectorVerdict` and `formatMadeByLine` are pure
+ * functions — no I/O, no state. Real local-D1 provenance queries are exercised
+ * by `FIX-RH-02-LOCAL` in `packages/platform/tests/integration/migrate/load-reembed.test.ts`.
  */
+import { readFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { embeddingWindowStart, vectorVerdict } from '../../src/migrate/load/reembed.ts';
+
+import * as reembedModule from '../../src/migrate/load/reembed.ts';
 import { MIGRATE_EXIT } from '../../src/migrate/source.ts';
 
-/** The instant this check is made: after every stamp in these fixtures. */
-const NOW = new Date('2026-11-10T12:00:00.000Z');
-/** The archive's own oldest content: a corpus imported months earlier. */
-const CONTENT_SINCE = '2026-08-02T00:00:00.000Z';
+const HERE = dirname(fileURLToPath(import.meta.url));
+const REEMBED_SOURCE_PATH = resolve(HERE, '../../src/migrate/load/reembed.ts');
+const SPACE_ID = 'cf-bge-large-en-v1.5';
 
-describe('vectorVerdict — the local fleet count decides the verdict', () => {
-  it('is complete and exits 0 when both id lists are empty and no call was made', () => {
-    const verdict = vectorVerdict({ missing: 0, extra: 0, localFleetEmbeddingCalls: 0 });
+function provenance(
+  overrides: Partial<reembedModule.EmbeddingProvenance> = {}
+): reembedModule.EmbeddingProvenance {
+  const documents = overrides.documents ?? 1_886;
+  const embeddedDocuments = overrides.embeddedDocuments ?? documents;
+  return {
+    documents,
+    embeddedDocuments,
+    incompleteJobs: 0,
+    otherSpaceDocuments: 0,
+    otherSpaceJobs: 0,
+    otherSpaces: [],
+    unattributedCompleteJobs: 0,
+    jobsBySpace: documents > 0 ? { [SPACE_ID]: embeddedDocuments } : {},
+    ...overrides,
+  };
+}
+
+describe('vectorVerdict — destination-only provenance precedence and made-by formatting', () => {
+  it('is complete and exits 0 when settled, IDs match, namespace is set, and all documents are embedded in the pinned space', () => {
+    const verdict = reembedModule.vectorVerdict({
+      missing: 0,
+      extra: 0,
+      provenance: provenance(),
+      namespace: 'ns-rehearsal',
+      settled: true,
+    });
 
     expect(verdict.complete).toBe(true);
     expect(verdict.exitCode).toBe(MIGRATE_EXIT.ok);
     expect(verdict.exitCode).toBe(0);
-    expect(verdict.localFleetLine).toBe('local-fleet embedding calls: 0');
+    expect(verdict.reason).toBeNull();
+    expect(verdict.unsettledLine).toBeNull();
   });
 
-  it('is not complete and exits non-zero when the local fleet made 321 calls', () => {
-    const verdict = vectorVerdict({ missing: 0, extra: 0, localFleetEmbeddingCalls: 321 });
+  it('enforces exact failure precedence: index_unsettled > missing_vectors > extra_vectors > embedding_space_mismatch > embedding_jobs_incomplete > missing_namespace', () => {
+    const brokenProvenance = provenance({
+      documents: 40,
+      embeddedDocuments: 39,
+      incompleteJobs: 1,
+      otherSpaceDocuments: 1,
+      otherSpaceJobs: 1,
+      otherSpaces: ['openai-text-embedding-3-small'],
+      unattributedCompleteJobs: 1,
+    });
 
-    expect(verdict.complete).toBe(false);
-    expect(verdict.exitCode).toBe(MIGRATE_EXIT.notDone);
-    expect(verdict.exitCode).not.toBe(0);
+    // 1. index_unsettled beats everything
+    const unsettled = reembedModule.vectorVerdict({
+      missing: 1,
+      extra: 1,
+      provenance: brokenProvenance,
+      namespace: null,
+      settled: false,
+      settledAfterMs: 300_000,
+    });
+    expect(unsettled.complete).toBe(false);
+    expect(unsettled.exitCode).toBe(MIGRATE_EXIT.notDone);
+    expect(unsettled.reason).toBe('index_unsettled');
+
+    // 2. missing_vectors beats extra_vectors, space mismatch, incomplete jobs, missing namespace
+    const missing = reembedModule.vectorVerdict({
+      missing: 1,
+      extra: 1,
+      provenance: brokenProvenance,
+      namespace: null,
+      settled: true,
+    });
+    expect(missing.complete).toBe(false);
+    expect(missing.exitCode).toBe(MIGRATE_EXIT.notDone);
+    expect(missing.reason).toBe('missing_vectors');
+
+    // 3. extra_vectors beats space mismatch, incomplete jobs, missing namespace
+    const extra = reembedModule.vectorVerdict({
+      missing: 0,
+      extra: 1,
+      provenance: brokenProvenance,
+      namespace: null,
+      settled: true,
+    });
+    expect(extra.complete).toBe(false);
+    expect(extra.exitCode).toBe(MIGRATE_EXIT.notDone);
+    expect(extra.reason).toBe('extra_vectors');
+
+    // 4a. embedding_space_mismatch (otherSpaceJobs) beats incomplete jobs and missing namespace
+    const otherSpace = reembedModule.vectorVerdict({
+      missing: 0,
+      extra: 0,
+      provenance: provenance({
+        documents: 40,
+        embeddedDocuments: 39,
+        incompleteJobs: 1,
+        otherSpaceDocuments: 1,
+        otherSpaceJobs: 1,
+        otherSpaces: ['openai-text-embedding-3-small'],
+      }),
+      namespace: null,
+      settled: true,
+    });
+    expect(otherSpace.complete).toBe(false);
+    expect(otherSpace.exitCode).toBe(MIGRATE_EXIT.notDone);
+    expect(otherSpace.reason).toBe('embedding_space_mismatch');
+
+    // 4b. embedding_space_mismatch (unattributedCompleteJobs) beats incomplete jobs and missing namespace
+    const unattributed = reembedModule.vectorVerdict({
+      missing: 0,
+      extra: 0,
+      provenance: provenance({
+        documents: 40,
+        embeddedDocuments: 39,
+        incompleteJobs: 1,
+        unattributedCompleteJobs: 1,
+      }),
+      namespace: null,
+      settled: true,
+    });
+    expect(unattributed.complete).toBe(false);
+    expect(unattributed.exitCode).toBe(MIGRATE_EXIT.notDone);
+    expect(unattributed.reason).toBe('embedding_space_mismatch');
+
+    // 5a. embedding_jobs_incomplete (partial docs) beats missing namespace
+    const partialDocs = reembedModule.vectorVerdict({
+      missing: 0,
+      extra: 0,
+      provenance: provenance({ documents: 40, embeddedDocuments: 39, incompleteJobs: 0 }),
+      namespace: null,
+      settled: true,
+    });
+    expect(partialDocs.complete).toBe(false);
+    expect(partialDocs.exitCode).toBe(MIGRATE_EXIT.notDone);
+    expect(partialDocs.reason).toBe('embedding_jobs_incomplete');
+
+    // 5b. embedding_jobs_incomplete (incompleteJobs > 0) beats missing namespace
+    const incompleteJobs = reembedModule.vectorVerdict({
+      missing: 0,
+      extra: 0,
+      provenance: provenance({ documents: 40, embeddedDocuments: 40, incompleteJobs: 1 }),
+      namespace: null,
+      settled: true,
+    });
+    expect(incompleteJobs.complete).toBe(false);
+    expect(incompleteJobs.exitCode).toBe(MIGRATE_EXIT.notDone);
+    expect(incompleteJobs.reason).toBe('embedding_jobs_incomplete');
+
+    // 5c. embedding_jobs_incomplete (0 documents) beats missing namespace
+    const emptyArchive = reembedModule.vectorVerdict({
+      missing: 0,
+      extra: 0,
+      provenance: provenance({ documents: 0, embeddedDocuments: 0 }),
+      namespace: null,
+      settled: true,
+    });
+    expect(emptyArchive.complete).toBe(false);
+    expect(emptyArchive.exitCode).toBe(MIGRATE_EXIT.notDone);
+    expect(emptyArchive.reason).toBe('embedding_jobs_incomplete');
+
+    // 6. missing_namespace when everything else is clean
+    for (const namespace of [null, '', '   ']) {
+      const noNs = reembedModule.vectorVerdict({
+        missing: 0,
+        extra: 0,
+        provenance: provenance({ documents: 40, embeddedDocuments: 40 }),
+        namespace,
+        settled: true,
+      });
+      expect(noNs.complete).toBe(false);
+      expect(noNs.exitCode).toBe(MIGRATE_EXIT.notDone);
+      expect(noNs.reason).toBe('missing_namespace');
+    }
   });
 
-  it('names the reason on the local-fleet line, keeping the prefix the gate greps', () => {
-    const verdict = vectorVerdict({ missing: 0, extra: 0, localFleetEmbeddingCalls: 321 });
-
-    expect(verdict.localFleetLine).toBe(
-      'local-fleet embedding calls: 321 — the archive must embed through Workers AI, not the local fleet'
+  it('formats made by with comma-grouped 1,886 of 1,886 and refuses none-in-any-other on every negative control', () => {
+    expect(reembedModule.formatMadeByLine(SPACE_ID, provenance({ documents: 1_886 }))).toBe(
+      'made by: cf-bge-large-en-v1.5 (Workers AI) — 1,886 of 1,886 documents embedded in that space, none in any other'
     );
-    expect(verdict.localFleetLine.startsWith('local-fleet embedding calls: ')).toBe(true);
-  });
-
-  it('is not complete when a passage is missing, whatever the local fleet did', () => {
-    const verdict = vectorVerdict({ missing: 1, extra: 0, localFleetEmbeddingCalls: 0 });
-
-    expect(verdict.complete).toBe(false);
-    expect(verdict.exitCode).toBe(MIGRATE_EXIT.notDone);
-  });
-
-  it('is not complete when the index holds a foreign vector, whatever the local fleet did', () => {
-    const verdict = vectorVerdict({ missing: 0, extra: 1, localFleetEmbeddingCalls: 0 });
-
-    expect(verdict.complete).toBe(false);
-    expect(verdict.exitCode).toBe(MIGRATE_EXIT.notDone);
-  });
-
-  it('is not complete when both a gap and a local-fleet call are present', () => {
-    const verdict = vectorVerdict({ missing: 1, extra: 1, localFleetEmbeddingCalls: 1 });
-
-    expect(verdict.complete).toBe(false);
-    expect(verdict.exitCode).toBe(MIGRATE_EXIT.notDone);
-  });
-});
-
-describe('embeddingWindowStart — the window the fleet figure is counted from', () => {
-  /** The facts of a normal rehearsal: content imported in August, jobs queued today. */
-  function facts(overrides: Partial<Parameters<typeof embeddingWindowStart>[0]> = {}) {
-    return {
-      jobs: 200,
-      firstJobAt: '2026-11-10T10:31:45.123Z',
-      contentSince: CONTENT_SINCE,
-      now: NOW,
-      ...overrides,
-    };
-  }
-
-  it('is the first job this archive queued, normalized to one UTC instant', () => {
-    expect(embeddingWindowStart(facts())).toBe('2026-11-10T10:31:45.123Z');
-    expect(embeddingWindowStart(facts({ firstJobAt: '2026-11-10T10:31:45+02:00' }))).toBe(
-      '2026-11-10T08:31:45.000Z'
+    expect(reembedModule.formatMadeByLine(SPACE_ID, provenance({ documents: 40 }))).toBe(
+      'made by: cf-bge-large-en-v1.5 (Workers AI) — 40 of 40 documents embedded in that space, none in any other'
     );
-  });
 
-  it('takes a count D1 answered as a string, because D1 answers counts either way', () => {
-    expect(embeddingWindowStart(facts({ jobs: '200' }))).toBe('2026-11-10T10:31:45.123Z');
-  });
-
-  it('accepts a start at exactly the archive\u2019s oldest content', () => {
-    expect(embeddingWindowStart(facts({ firstJobAt: CONTENT_SINCE }))).toBe(CONTENT_SINCE);
-  });
-
-  it('refuses an archive that has queued no job — no window is not the figure zero', () => {
-    expect(() => embeddingWindowStart(facts({ jobs: 0, firstJobAt: null }))).toThrowError(
-      /has queued no embedding job, so there is no window/
+    const foreignLine = reembedModule.formatMadeByLine(
+      SPACE_ID,
+      provenance({
+        documents: 40,
+        embeddedDocuments: 39,
+        otherSpaceDocuments: 1,
+        otherSpaceJobs: 1,
+        otherSpaces: ['openai-text-embedding-3-small'],
+      })
     );
-    try {
-      embeddingWindowStart(facts({ jobs: 0, firstJobAt: null }));
-    } catch (error) {
-      expect((error as { exitCode?: unknown }).exitCode).toBe(MIGRATE_EXIT.couldNotCheck);
-    }
+    expect(foreignLine).toContain('openai-text-embedding-3-small');
+    expect(foreignLine).not.toContain('none in any other');
+    expect(foreignLine).not.toContain('local-fleet');
+
+    const unattributedLine = reembedModule.formatMadeByLine(
+      SPACE_ID,
+      provenance({
+        documents: 40,
+        embeddedDocuments: 39,
+        unattributedCompleteJobs: 1,
+      })
+    );
+    expect(unattributedLine).toMatch(/unattributed|NULL/i);
+    expect(unattributedLine).not.toContain('none in any other');
+
+    const partialLine = reembedModule.formatMadeByLine(
+      SPACE_ID,
+      provenance({ documents: 40, embeddedDocuments: 39, incompleteJobs: 1 })
+    );
+    expect(partialLine).toContain('39 of 40 documents embedded in that space');
+    expect(partialLine).not.toContain('none in any other');
+
+    const emptyLine = reembedModule.formatMadeByLine(
+      SPACE_ID,
+      provenance({ documents: 0, embeddedDocuments: 0 })
+    );
+    expect(emptyLine).toContain('0 of 0 documents embedded in that space');
+    expect(emptyLine).not.toContain('none in any other');
   });
 
-  it('refuses a job count it could not read', () => {
-    for (const jobs of [null, undefined, '', 'many', '-1']) {
-      expect(() => embeddingWindowStart(facts({ jobs }))).toThrowError(
-        /could not say how many embedding jobs/
-      );
-    }
-  });
-
-  it('refuses a queued-at instant it cannot place in time, rather than widening the window', () => {
-    for (const firstJobAt of [null, '', '   ', 1699612305123, '2026', 'yesterday']) {
-      expect(() => embeddingWindowStart(facts({ firstJobAt }))).toThrowError(
-        /carries no usable instant/
-      );
-    }
-  });
-
-  it('refuses a start older than the archive\u2019s own oldest content', () => {
-    // 1970 parses as ISO 8601, so it would pass a shape check alone and open the
-    // window over the platform's entire ledger — the false failure this commit
-    // exists to end, reachable from the record side.
-    expect(() =>
-      embeddingWindowStart(facts({ firstJobAt: '1970-01-01T00:00:00.000Z' }))
-    ).toThrowError(/before its own oldest content \(2026-08-02T00:00:00.000Z\)/);
-    try {
-      embeddingWindowStart(facts({ firstJobAt: '1970-01-01T00:00:00.000Z' }));
-    } catch (error) {
-      expect((error as { exitCode?: unknown }).exitCode).toBe(MIGRATE_EXIT.couldNotCheck);
-    }
-  });
-
-  it('refuses an archive whose oldest content stamp cannot be read', () => {
-    for (const contentSince of [null, undefined, '', 'the beginning']) {
-      expect(() => embeddingWindowStart(facts({ contentSince }))).toThrowError(
-        /oldest content carries no usable instant/
-      );
-    }
-  });
-
-  it('cannot apply the floor when the content clock runs ahead of the check', () => {
-    // A synthetic corpus (or a host clock that is ahead) stamps content in the
-    // future; that is not evidence about wall time, so the floor stands down and
-    // the ISO check is what remains. Stated in the module, pinned here.
+  it('keeps reembed.ts statically free of postgres, resolveDatabaseUrl, inference_telemetry, and DATABASE_URL', () => {
+    const source = readFileSync(REEMBED_SOURCE_PATH, 'utf8');
+    const forbidden = /\b(?:postgres|resolveDatabaseUrl|inference_telemetry|DATABASE_URL)\b/;
+    const matches = source
+      .split('\n')
+      .map((line, index) => ({ line, number: index + 1 }))
+      .filter(({ line }) => forbidden.test(line));
     expect(
-      embeddingWindowStart(
-        facts({ contentSince: '2026-12-01T00:00:00.000Z', firstJobAt: '2026-11-10T10:31:45.000Z' })
-      )
-    ).toBe('2026-11-10T10:31:45.000Z');
-  });
-
-  it('names the unreadable stamp in its refusal, so an operator can see what broke', () => {
-    expect(() => embeddingWindowStart(facts({ firstJobAt: '2026-11-10 10:31:45' }))).toThrowError(
-      /\(2026-11-10 10:31:45\)/
-    );
+      matches,
+      `${join('packages/platform/src/migrate/load/reembed.ts')} must not reference Postgres or local-fleet telemetry`
+    ).toEqual([]);
   });
 });

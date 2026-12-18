@@ -956,9 +956,15 @@ export function vectorsReportJson(report: CompletenessReport): Record<string, un
     missing: report.missing,
     extra: report.extra,
     jobs_by_status: report.jobsByStatus,
-    local_fleet_embedding_calls: report.localFleetEmbeddingCalls,
-    local_fleet_window_start: report.localFleetWindowStart,
-    local_fleet_window_end: report.localFleetWindowEnd,
+    documents: report.documents,
+    embedded_documents: report.embeddedDocuments,
+    incomplete_jobs: report.incompleteJobs,
+    other_space_documents: report.otherSpaceDocuments,
+    other_space_jobs: report.otherSpaceJobs,
+    other_spaces: report.otherSpaces,
+    unattributed_complete_jobs: report.unattributedCompleteJobs,
+    jobs_by_space: report.jobsBySpace,
+    made_by: report.madeBy,
     vector_count: report.vectorCount,
     processed_up_to_mutation: report.processedUpToMutation,
     settled: report.settled,
@@ -1017,10 +1023,11 @@ export function emitVectorsReport(
  * config from another account or run — or a D1 name paired with a different D1's
  * id — is refused (exit 2) before any read, and the validated snapshot is the one
  * every read below uses. Exit codes (lead ruling F2): 0 every passage has its
- * own vector and the index was observed settled, 1 checked and not complete (a
- * missing or extra id, a local-fleet call, or a poll that timed out), 2 refused or
- * malformed, 4 could not check (a missing credential, an unreadable index, an
- * unreachable Postgres).
+ * own vector, the index was observed settled, the namespace is set, and every
+ * document is embedded in the pinned Workers AI space with none in any other, 1
+ * checked and not complete (a missing or extra id, an unsettled poll, incomplete
+ * or wrong-space jobs, empty archive, or missing namespace), 2 refused or
+ * malformed, 4 could not check (a missing credential or unreadable D1/index).
  */
 async function runVectors(context: MigrateContext): Promise<number> {
   const { options, problem } = parseVectorsArgs(context.argv);
@@ -1234,7 +1241,6 @@ async function runReembed(context: MigrateContext): Promise<number> {
           rebuilt: report.rebuilt,
           missing: report.missing,
           extra: report.extra,
-          local_fleet_embedding_calls: report.localFleetEmbeddingCalls,
           exit_code: report.exitCode,
         })}\n`
       );

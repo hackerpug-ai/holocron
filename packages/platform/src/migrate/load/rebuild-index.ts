@@ -178,8 +178,6 @@ export interface RebuildOptions {
   readonly baseUrl?: string;
   /** Where each report line goes; silent by default. */
   readonly print?: (line: string) => void;
-  /** The platform Postgres the verifier's telemetry read goes to. */
-  readonly databaseUrl?: string;
   /** The archive facts; read from the archive package when omitted. */
   readonly space?: EmbeddingSpaceFacts;
   /** Where the ndjson upsert payloads are written; a run directory by default. */
@@ -200,8 +198,6 @@ export interface RebuildReport {
   readonly missing: readonly string[];
   /** Index ids that are not passages, sorted. */
   readonly extra: readonly string[];
-  /** The smallest local-fleet embedding figure the verifier could read. */
-  readonly localFleetEmbeddingCalls: number;
   /** Every line this run printed, in order. */
   readonly lines: readonly string[];
   /** 0 when the ids agree, else 1 — the number `holo migrate` exits with. */
@@ -771,13 +767,6 @@ export async function rebuildIntoNewIndex(
   }
 
   // The verdict is the verifier's, on the new index: exact ids, not a count.
-  //
-  // It is LOAD-005's verifier unchanged, so it brings LOAD-005's local-fleet
-  // figure with it — counted from the archive's own first queued embedding job,
-  // which means an archive on which `embed-queue` never ran has no window and the
-  // verifier refuses (exit 4) instead of printing a figure it did not measure.
-  // That prerequisite is recorded in `TASK-LOAD-006.md`: rehearse the archive
-  // before rebuilding it. Nothing here relaxes it for `holo migrate vectors`.
   const verdict = await verdictWithRetry(() =>
     verifyVectorCompleteness(
       { ...target, indexName: newIndex },
@@ -785,7 +774,6 @@ export async function rebuildIntoNewIndex(
         api,
         space: { ...space, spaceId: OPENAI_EMBEDDING_SPACE_ID },
         print,
-        ...(options.databaseUrl === undefined ? {} : { databaseUrl: options.databaseUrl }),
       }
     )
   );
@@ -803,7 +791,6 @@ export async function rebuildIntoNewIndex(
     rebuilt,
     missing: verdict.missing,
     extra: verdict.extra,
-    localFleetEmbeddingCalls: verdict.localFleetEmbeddingCalls,
     lines,
     exitCode:
       verdict.missing.length === 0 && verdict.extra.length === 0

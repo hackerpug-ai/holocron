@@ -360,6 +360,8 @@ function cliEnv(home: string, extra: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv 
   delete env.HOLO_REPO_ROOT;
   delete env.HOLO_MIGRATIONS_DIR;
   delete env.BUN_BIN;
+  if (!('DATABASE_URL' in extra)) delete env.DATABASE_URL;
+  if (!('DATABASE_URL_OWNER' in extra)) delete env.DATABASE_URL_OWNER;
   for (const name of Object.keys(env)) {
     if (/^PG[A-Z]/.test(name)) delete env[name];
   }
@@ -566,32 +568,34 @@ function fakeClock(start = 0): { now: () => number; sleep: (ms: number) => Promi
 /**
  * The exact structured line a clean vectors answer carries.
  *
- * `reembed.ts` prints `vectors: P of Q passages, missing m, extra x` on a line of
+ * `reembed.ts` prints `vectors: P of P passages, missing 0, extra 0` on a line of
  * its own, unformatted. The WHOLE line is matched and anchored: prose that merely
- * mentions `missing 0, extra 0` is not a verdict, and neither is a different
+ * mentions `missing 0, extra 0` is not a verdict, and neither is a mismatched
  * passage count printed beside the right words.
  */
-const VECTORS_CLEAN = /^vectors: \d+ of \d+ passages, missing 0, extra 0$/m;
-/** The line a clean answer must also carry; `vectorVerdict` exits 0 only with it. */
-const VECTORS_FLEET_CLEAN = /^local-fleet embedding calls: 0$/m;
+const VECTORS_CLEAN = /^vectors: (\d+) of \1 passages, missing 0, extra 0$/m;
+/** The destination-only provenance line a clean answer must also carry (`<D> >= 1`, matching counts). */
+const VECTORS_MADE_BY_CLEAN =
+  /^made by: cf-bge-large-en-v1\.5 \(Workers AI\) — ([1-9]\d{0,2}(?:,\d{3})*) of \1 documents embedded in that space, none in any other$/m;
+/** Legacy local-fleet output must never appear in a clean destination-only vectors report. */
+const VECTORS_LOCAL_FLEET = /local-fleet/i;
 
 /** The summary line one complete successful answer carries. */
 const VECTORS_SUCCESS_SUMMARY = 'vectors: 13 of 13 passages, missing 0, extra 0';
-/** The fleet line a complete successful answer must also carry. */
-const VECTORS_SUCCESS_FLEET = 'local-fleet embedding calls: 0';
+/** The destination provenance line a complete successful answer must also carry. */
+const VECTORS_SUCCESS_MADE_BY =
+  'made by: cf-bge-large-en-v1.5 (Workers AI) — 4 of 4 documents embedded in that space, none in any other';
 
 /**
  * The ONE complete successful response every vector-poll control starts from.
  *
- * It carries the whole summary line and the zero-fleet line, so a control can
- * change exactly one thing: the process status for the nonzero-exit case, or the
- * vector summary line for the mismatch and misleading-prose cases. That is what
- * proves each control rejects for the guard under test — remove only that guard
- * and the control would pass.
+ * It carries the whole summary line and the destination `made by:` line, so a
+ * control can change exactly one thing: the process status for the nonzero-exit
+ * case, or the vector summary line for the mismatch and misleading-prose cases.
  */
 const VECTORS_SUCCESS: HoloRun = {
   status: MIGRATE_EXIT.ok,
-  stdout: `${VECTORS_SUCCESS_SUMMARY}\n${VECTORS_SUCCESS_FLEET}`,
+  stdout: `${VECTORS_SUCCESS_SUMMARY}\n${VECTORS_SUCCESS_MADE_BY}`,
   stderr: '',
 };
 
@@ -599,7 +603,7 @@ const VECTORS_SUCCESS: HoloRun = {
 function vectorsWithSummary(summary: string): HoloRun {
   return {
     ...VECTORS_SUCCESS,
-    stdout: `${summary}\n${VECTORS_SUCCESS_FLEET}`,
+    stdout: `${summary}\n${VECTORS_SUCCESS_MADE_BY}`,
   };
 }
 
@@ -614,12 +618,13 @@ function vectorsWithSummary(summary: string): HoloRun {
  */
 const VECTORS_CALL_TIMEOUT_MS = VECTORIZE_SETTLE_BUDGET_MS + 120_000;
 
-/** True only for a clean process whose entire vector summary line is the clean one. */
+/** True only for a clean destination-only vectors report at exit 0. */
 function isCleanVectors(run: HoloRun): boolean {
   return (
     run.status === MIGRATE_EXIT.ok &&
     VECTORS_CLEAN.test(run.stdout) &&
-    VECTORS_FLEET_CLEAN.test(run.stdout)
+    VECTORS_MADE_BY_CLEAN.test(run.stdout) &&
+    !VECTORS_LOCAL_FLEET.test(run.stdout)
   );
 }
 
@@ -1214,21 +1219,14 @@ describe('FLOW-MIGR01-parity-searches', () => {
       expect(rehearsed.status).toBe(0);
       expect(rehearsed.stdout).toContain('rehearsal copied');
 
-      const fixtureWorld = world;
-      if (fixtureWorld === null) throw new Error('the fixture world did not build');
       const vectors = await pollCleanVectors({
         deadlineMs: VECTORS_TIMEOUT_MS,
         pollMs: VECTORS_POLL_MS,
         scrub: (text) => redact(text, [key, process.env.HOLO_ARCHIVE_KEY ?? '']),
-        // Read the real fixture world's telemetry, not the host's default DB. The
-        // poll hands each call the remaining budget, so a healthy settle window is
-        // never cut short by this lane.
+        // Destination-only: `cliEnv` scrubs DATABASE_URL, DATABASE_URL_OWNER and PG*
+        // so `holo migrate vectors` reads only Cloudflare D1 and Vectorize.
         run: (timeoutMs) =>
-          runHolo(
-            ['migrate', 'vectors', '--env', ENV],
-            hostedEnv(runHome, { DATABASE_URL: fixtureWorld.databaseUrl }),
-            timeoutMs
-          ),
+          runHolo(['migrate', 'vectors', '--env', ENV], hostedEnv(runHome), timeoutMs),
       });
       expect(vectors).toContain('missing 0, extra 0');
       observation.cases.vectors = { output: redact(vectors, [key]) };
@@ -1805,9 +1803,9 @@ describe('FIX-RH-03-LOCAL known-answer CLI and vector wait', () => {
     const clock = fakeClock();
     let polls = 0;
     const mismatched = vectorsWithSummary('vectors: 13 of 14 passages, missing 1, extra 0');
-    // Exit 0 and the zero-fleet line are both intact: only the summary differs.
+    // Exit 0 and the made-by line are both intact: only the summary differs.
     expect(mismatched.status).toBe(MIGRATE_EXIT.ok);
-    expect(mismatched.stdout).toContain(VECTORS_SUCCESS_FLEET);
+    expect(mismatched.stdout).toContain(VECTORS_SUCCESS_MADE_BY);
     expect(isCleanVectors(mismatched)).toBe(false);
     await expect(
       pollCleanVectors({
@@ -1927,11 +1925,31 @@ describe('FIX-RH-03-LOCAL known-answer CLI and vector wait', () => {
     expect(lateMessage).not.toContain('never answered');
   });
 
-  it('FIX-RH-03-LOCAL matches the whole summary line, never prose or a partial answer', async () => {
-    // Exit 0 and the zero-fleet line are intact; ONLY the vector summary line
+  it('FIX-RH-03-LOCAL matches the whole summary and made-by lines, rejecting prose, partial, foreign-space, or local-fleet answers', async () => {
+    const cleanMadeBy: HoloRun = {
+      status: MIGRATE_EXIT.ok,
+      stdout:
+        'vectors: 13 of 13 passages, missing 0, extra 0\nmade by: cf-bge-large-en-v1.5 (Workers AI) — 4 of 4 documents embedded in that space, none in any other',
+      stderr: '',
+    };
+    expect(isCleanVectors(cleanMadeBy)).toBe(true);
+
+    const commaMadeBy: HoloRun = {
+      status: MIGRATE_EXIT.ok,
+      stdout:
+        'vectors: 11895 of 11895 passages, missing 0, extra 0\nmade by: cf-bge-large-en-v1.5 (Workers AI) — 1,886 of 1,886 documents embedded in that space, none in any other',
+      stderr: '',
+    };
+    expect(isCleanVectors(commaMadeBy)).toBe(true);
+
+    // Exit 0 and the made-by line are intact; ONLY the vector summary line
     // changed to prose that names the right counts.
-    const prose = vectorsWithSummary('note: a complete index prints missing 0, extra 0');
-    expect(prose.stdout).toContain(VECTORS_SUCCESS_FLEET);
+    const prose: HoloRun = {
+      status: MIGRATE_EXIT.ok,
+      stdout:
+        'note: a complete index prints missing 0, extra 0\nmade by: cf-bge-large-en-v1.5 (Workers AI) — 4 of 4 documents embedded in that space, none in any other',
+      stderr: '',
+    };
     expect(isCleanVectors(prose)).toBe(false);
 
     const clock = fakeClock();
@@ -1949,19 +1967,55 @@ describe('FIX-RH-03-LOCAL known-answer CLI and vector wait', () => {
     ).rejects.toThrow(/never answered[\s\S]*note: a complete index prints missing 0, extra 0/);
     expect(polls).toBe(3);
 
-    // The fleet line is part of the clean answer, not a footnote beside it.
-    const fleetAnswer: HoloRun = {
-      ...VECTORS_SUCCESS,
-      stdout: `${VECTORS_SUCCESS_SUMMARY}\nlocal-fleet embedding calls: 1`,
-    };
-    expect(isCleanVectors(fleetAnswer)).toBe(false);
-    const fleet = fakeClock();
+    // Incomplete document count (3 of 4), 0 of 0, foreign space, and legacy local-fleet lines are all rejected.
+    const rejectedAnswers: readonly HoloRun[] = [
+      {
+        status: MIGRATE_EXIT.ok,
+        stdout:
+          'vectors: 13 of 13 passages, missing 0, extra 0\nmade by: cf-bge-large-en-v1.5 (Workers AI) — 3 of 4 documents embedded in that space, none in any other',
+        stderr: '',
+      },
+      {
+        status: MIGRATE_EXIT.ok,
+        stdout:
+          'vectors: 0 of 0 passages, missing 0, extra 0\nmade by: cf-bge-large-en-v1.5 (Workers AI) — 0 of 0 documents embedded in that space, none in any other',
+        stderr: '',
+      },
+      {
+        status: MIGRATE_EXIT.ok,
+        stdout:
+          'vectors: 13 of 13 passages, missing 0, extra 0\nmade by: openai-text-embedding-3-small (Workers AI) — 4 of 4 documents embedded in that space, none in any other',
+        stderr: '',
+      },
+      {
+        status: MIGRATE_EXIT.ok,
+        stdout:
+          'vectors: 13 of 13 passages, missing 0, extra 0\nmade by: cf-bge-large-en-v1.5 (Workers AI) — 4 of 4 documents embedded in that space; 1 job(s) in other space(s): openai-text-embedding-3-small',
+        stderr: '',
+      },
+      {
+        status: MIGRATE_EXIT.ok,
+        stdout: 'vectors: 13 of 13 passages, missing 0, extra 0\nlocal-fleet embedding calls: 0',
+        stderr: '',
+      },
+      {
+        status: MIGRATE_EXIT.ok,
+        stdout:
+          'vectors: 13 of 13 passages, missing 0, extra 0\nmade by: cf-bge-large-en-v1.5 (Workers AI) — 4 of 4 documents embedded in that space, none in any other\nlocal-fleet embedding calls: 0',
+        stderr: '',
+      },
+    ];
+    for (const answer of rejectedAnswers) {
+      expect(isCleanVectors(answer), answer.stdout).toBe(false);
+    }
+
+    const fleetClock = fakeClock();
     await expect(
       pollCleanVectors({
-        ...fleet,
+        ...fleetClock,
         deadlineMs: 30_000,
         pollMs: 10_000,
-        run: async () => fleetAnswer,
+        run: async () => rejectedAnswers[5] as HoloRun,
       })
     ).rejects.toThrow(/never answered/);
   });
