@@ -93,7 +93,7 @@ export function parityReasons(counts: CountSides, searches: KnownAnswerRun | nul
     if (row.type === 'share tokens') {
       if (row.source !== row.destination) {
         reasons.push(
-          `${row.type} differ: source ${String(row.source)}, destination ${String(row.destination)}`
+          `${row.type} differ: source ${formatCount(row.source)}, destination ${formatCount(row.destination)}`
         );
       } else if (!counts.shareLinks.matches) {
         const changed = counts.shareLinks.differences.length;
@@ -109,7 +109,7 @@ export function parityReasons(counts: CountSides, searches: KnownAnswerRun | nul
     if (row.type === 'search vectors') {
       if (row.source !== row.destination) {
         reasons.push(
-          `${row.type} differ: source ${String(row.source)}, destination ${String(row.destination)}`
+          `${row.type} differ: source ${formatCount(row.source)}, destination ${formatCount(row.destination)}`
         );
       } else if (counts.vectors.missing.length > 0 || counts.vectors.extra.length > 0) {
         reasons.push(
@@ -123,7 +123,7 @@ export function parityReasons(counts: CountSides, searches: KnownAnswerRun | nul
 
     if (!row.same) {
       reasons.push(
-        `${row.type} differ: source ${String(row.source)}, destination ${String(row.destination)}`
+        `${row.type} differ: source ${formatCount(row.source)}, destination ${formatCount(row.destination)}`
       );
     }
   }
