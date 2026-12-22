@@ -107,6 +107,12 @@
     }
   ],
   "workspace": {
+    "placement": {
+      "provider": "hetzner",
+      "hetznerProjectId": 17244847,
+      "location": "ash",
+      "serverType": "ccx13"
+    },
     "credentials": ["codex", "antigravity"]
   },
   "agents": {
