@@ -137,25 +137,34 @@ test("AC-1/4 dry run rebuilds for rehearsal and workerd serves the withdrawn pag
   assert.equal(target.version_metadata.binding, "CF_VERSION_METADATA");
   assert.equal(existsSync(join(cwd, "dist/server/.dev.vars")), false);
 
-  const server = await unstable_dev(join(cwd, "dist/server", target.main), {
-    config,
-    local: true,
-    port: 0,
-    persist: false,
-    experimental: {
-      disableDevRegistry: true,
-      disableExperimentalWarning: true,
-    },
-  });
+  // An empty registry lets ARCHIVE stay disconnected. Disabling the registry
+  // entirely makes Wrangler require every service to be in this process.
+  const previousRegistry = process.env.WRANGLER_REGISTRY_PATH;
+  process.env.WRANGLER_REGISTRY_PATH = join(cwd, ".wrangler/registry");
+  let server;
   try {
-    const response = await server.fetch("/d/malformed", { redirect: "manual" });
+    server = await unstable_dev(join(cwd, "dist/server", target.main), {
+      config,
+      local: true,
+      port: 0,
+      persist: false,
+      logLevel: "error",
+      experimental: { disableExperimentalWarning: true },
+    });
+    const response = await server.fetch("/d/malformed", {
+      redirect: "manual",
+      signal: AbortSignal.timeout(15_000),
+    });
     assert.equal(response.status, 404);
     assert.match(response.headers.get("content-type"), /text\/html/);
     const page = await response.text();
     assert.match(page, /<h1[^>]*>This document is no longer shared\.<\/h1>/);
     assert.match(page, /The author has withdrawn it from public sharing\./);
   } finally {
-    await server.stop();
+    if (previousRegistry === undefined)
+      delete process.env.WRANGLER_REGISTRY_PATH;
+    else process.env.WRANGLER_REGISTRY_PATH = previousRegistry;
+    await server?.stop();
   }
 });
 
@@ -219,4 +228,16 @@ test("AC-2 refuses missing bindings and origin on an otherwise rehearsal build",
     "CF_VERSION_METADATA",
     "PUBLIC_DOCS_ORIGIN",
   ]);
+});
+
+test("AC-2 never forwards a command-line target override to Wrangler", () => {
+  const { status, output } = run(
+    "deploy:rehearsal",
+    "--dry-run",
+    "--name",
+    "holocron-web",
+  );
+  assert.equal(status, 1);
+  assert.match(output, /Usage: .*deploy:rehearsal \[--dry-run\]/);
+  assert.doesNotMatch(output, /Building the rehearsal reader/);
 });
