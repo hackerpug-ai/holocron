@@ -76,8 +76,8 @@ describe('AC-2: consolidated secrets + Convex env alias detection (real CLI + re
           '!**/cutover/**',
           '-e',
           'CONVEX_URL|HOLOCRON_URL|EXPO_PUBLIC_CONVEX_URL|CONVEX_DEPLOY_KEY',
-          'app',
-          'holocron-mcp',
+          'packages/mobile',
+          'packages/mcp',
           'packages/platform/src',
         ],
         { cwd: REPO_ROOT }

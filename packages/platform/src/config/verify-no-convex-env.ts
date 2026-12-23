@@ -1,7 +1,7 @@
 /**
  * Build gate (T-PLAT-017): grep real repo surfaces for banned Convex env aliases.
  *
- * Scans: app/, holocron-mcp/, packages/platform/
+ * Scans: packages/mobile/, packages/mcp/, packages/platform/
  * Excludes: .git, node_modules, .spec, tests, and the temporary cutover adapter.
  * (matches RED suite independent rg so doctor/test literals do not false-positive)
  *
@@ -45,7 +45,7 @@ const RG_GLOBS = [
   '!packages/platform/src/cutover/**',
 ] as const;
 
-const SCAN_ROOTS = ['app', 'holocron-mcp', 'packages/platform'] as const;
+const SCAN_ROOTS = ['packages/mobile', 'packages/mcp', 'packages/platform'] as const;
 
 /**
  * Identify which banned token appears in a line (for reporting).
