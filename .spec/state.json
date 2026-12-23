@@ -2,7 +2,7 @@
   "schema": "kb-outcome-state/v1",
   "project": "holocron",
   "home_branch": "main",
-  "revision": 3071,
+  "revision": 3074,
   "outcomes": [
     {
       "id": "oc-key-opens-door",
@@ -143822,6 +143822,32 @@
         "oc-move-known-worked"
       ],
       "x-sprint": "oc-move-known-worked"
+    },
+    {
+      "at": "2026-12-23T22:30:27.659486+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution handoff",
+      "revision": 3072,
+      "changed": [],
+      "x-op": "handoff"
+    },
+    {
+      "at": "2026-12-23T22:30:32.443038+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution release-run",
+      "revision": 3073,
+      "changed": [],
+      "x-op": "release-run"
+    },
+    {
+      "at": "2026-12-23T22:30:56Z",
+      "by": "kb-outcome-update",
+      "kind": "note",
+      "changed": [],
+      "revision": 3074,
+      "reason": "Status notes in the plan the owner approved 2026-12-23, on their request: \"plan to resolve all the actions the plan needs with little human interventions ... use hc agents as necessary\". oc-updates-and-trouble: all 14 tasks are completed and all 14 merge commits were checked as ancestors of origin/main on 2026-12-23, so its implementation is on main. Its status stays in_progress because publish refuses a landing status (RECORD_CHANGED) and recover-sprint-landing needs a completed sprint, which it never had. oc-hive-on-inference1 stays parked: its 6 completed tasks have code only on branch outcome/oc-hive-on-inference1 on the owner's Mac (holocron and models repositories), absent from GitHub on 2026-12-23; recover or rebuild that work before unparking it."
     }
   ],
   "x-migrated-standing": {
@@ -444455,7 +444481,7 @@
         ]
       },
       "exec-oc-move-known-worked-1116": {
-        "owner": "t106w",
+        "owner": "t1",
         "jobs": {
           "impl-move-012-8cc996bb": {
             "phase": "ended",
@@ -655299,6 +655325,11 @@
             "at": "2026-11-27T17:24:34.664942Z",
             "from": "t1057",
             "to": "t106w"
+          },
+          {
+            "at": "2026-12-23T22:30:27.659455Z",
+            "from": "t106w",
+            "to": "t1"
           }
         ]
       },
@@ -668954,9 +668985,7 @@
         "planning": true
       }
     },
-    "live_runs": [
-      "exec-oc-move-known-worked-1116"
-    ]
+    "live_runs": []
   },
   "x-owner-channel": {
     "standing": [
