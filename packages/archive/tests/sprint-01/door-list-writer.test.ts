@@ -1,5 +1,6 @@
 /** LNW-001 — creation writers through the local MCP door, including edits and revocation. */
 import { execFileSync } from 'node:child_process';
+import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { expect, it } from 'vitest';
@@ -8,7 +9,7 @@ import { connectClient, createLocalArchive, startDoor } from '../harness/door-ha
 import { holo } from '../harness/holo-cli';
 
 const BEFORE_SPLIT = '00000000-0000-4000-8000-000000000001';
-const WRITERS = ['fulcrum', 'laptop'];
+const WRITERS = ['fulcrum', 'laptop'] as const;
 
 function seedBeforeSplit(persistTo: string) {
   // q-libw-surface-policy-insert grants a written exception for this one local
@@ -30,7 +31,7 @@ function seedBeforeSplit(persistTo: string) {
       sql,
     ],
     {
-      cwd: new URL('../../', import.meta.url),
+      cwd: path.resolve(import.meta.dirname, '../..'),
       timeout: 60_000,
     }
   );
@@ -54,8 +55,9 @@ async function onReset<T>(send: () => Promise<T>): Promise<T> {
     if (
       !(error instanceof Error && /^(fetch failed|socket hang up)$/i.test(error.message)) &&
       !['ECONNRESET', 'ECONNREFUSED', 'ECONNABORTED', 'ETIMEDOUT'].includes(code ?? '')
-    )
+    ) {
       throw error;
+    }
     return send();
   }
 }
