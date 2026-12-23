@@ -14,17 +14,35 @@
       "title": "Watch the move and know it worked",
       "dir": ".",
       "depends_on": [],
-      "status": "planned",
+      "status": "in_progress",
       "history": [
         {
           "status": "planned",
           "at": "2026-12-23T21:30:03Z",
           "by": "kb-outcome-tasks-plan"
+        },
+        {
+          "status": "in_progress",
+          "at": "2026-12-23T21:37:44Z",
+          "by": "sprint_handoff register-implementer"
         }
       ],
       "branch": null,
       "pr": null,
-      "tasks": {}
+      "tasks": {
+        "FIX-RH-05": {
+          "status": "landed",
+          "merge_sha": "c5ce1d4ac9394766a90e5df76ba23eb7156d3787",
+          "attempts": [
+            {
+              "at": "2026-12-23T21:37:44.375895Z",
+              "kind": "implementer",
+              "ref": "01a2a4d6-4fb2-7de0-ac46-56293ad48a0f",
+              "by": "sprint_handoff register-implementer"
+            }
+          ]
+        }
+      }
     }
   ]
 }

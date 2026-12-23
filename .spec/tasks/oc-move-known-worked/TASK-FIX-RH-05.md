@@ -460,3 +460,124 @@ DEPENDENCIES
   "x-implementation-protocol": "kb-implementation/v1"
 }
 -->
+
+## Handoff
+
+```json
+{
+  "commit_sha": "846b8a33406b1e46eed3d6605f7949b6db1b9373",
+  "task": "FIX-RH-05",
+  "test_summary": {
+    "changed_files": [
+      "packages/platform/tests/integration/migrate/load-reembed.test.ts",
+      "packages/platform/tests/integration/migrate/known-answers.test.ts"
+    ],
+    "risks": [
+      "pnpm install --frozen-lockfile installed 2,550 packages, then prepare exited 1 because Lefthook detected Kamino's global hooks path. The installation checks and commit hooks passed.",
+      "Historical RED at bd8e0abe1 exited 1 with 38 passing and 1 failing analyzer test. The unresolved executable or environment was at load-reembed.test.ts line 939.",
+      "Before the fixture fix, the pinned launch run exited 1 with 2 passing and 1 failing test. The new in-process check found the poisoned BUN_BIN.",
+      "pnpm -C packages/platform run typecheck:all exited 2 on historical base bd8e0abe1 with 602 errors, including six in scope. Assigned base 8748c3da5, the stashed rerun and candidate 846b8a334 each exited 2 with the same 596 out-of-scope error lines. Their SHA-256 was 3154657e3ddb042a3eefcac82c6027db57f0af7179648eaa3fa60ec7d876d72e.",
+      "Used the installed Linux Brain policy scripts. Kamino's global Git hooks remained active.",
+      "Hosted flows were excluded. Prior review reported both controls caught the product mutation. Independent review of this commit remains with the sprint runner because specialist delegation is disabled."
+    ],
+    "summary": "Recovered the existing CLI pins from 721237ed4. Applied the same pins to in-process fixture setup, checked parent restoration and temporary directory cleanup, and tested inherited and explicit interpreter overrides. Only the two migration test files changed.",
+    "tests": [
+      {
+        "command": "test -d node_modules/.pnpm && test -x node_modules/.bin/tsgo",
+        "output": "Exit 0. Both Kamino installation checks passed.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm vitest run --project unit packages/platform/tests/unit/migrate-flow-evidence-paths.test.ts",
+        "output": "39/39 passed, including all six registered producers.",
+        "result": "pass"
+      },
+      {
+        "command": "sha256sum packages/platform/tests/unit/migrate-flow-evidence-paths.test.ts packages/platform/tests/integration/migrate/harness/fixture-world.ts",
+        "output": "Analyzer bc17e14946680d88fad1cac44a1d442c9ad381cb2abebb7b12b1bf2e176b0fa7 and fixture 739350179cb7c61cc51efa678b2b0b1dc93c0968bb6a1fc373448be8a8348ea4 matched.",
+        "result": "pass"
+      },
+      {
+        "command": "PLATFORM_IT=1 pnpm vitest run --project unit --project integration packages/platform/tests/unit/migrate-flow-evidence-paths.test.ts packages/platform/tests/integration/migrate/load-reembed.test.ts packages/platform/tests/integration/migrate/known-answers.test.ts -t \"pinned launch\"",
+        "output": "3 passed. Both bin/holo launches exited 2 with the rehearsal-only refusal, empty stdout and no marker.",
+        "result": "pass"
+      },
+      {
+        "command": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-reembed.test.ts -t FIX-RH-02-LOCAL",
+        "output": "4/4 selected passed using Wrangler local D1 and private PostgreSQL 18.7. Vitest filtered out 4 other tests.",
+        "result": "pass"
+      },
+      {
+        "command": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/known-answers.test.ts -t FIX-RH-03-LOCAL",
+        "output": "10/10 selected passed. Vitest filtered out 14 other tests.",
+        "result": "pass"
+      },
+      {
+        "command": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-reembed.test.ts packages/platform/tests/integration/migrate/known-answers.test.ts -t 'FIX-RH-0[235]-LOCAL' --reporter=json --outputFile=/tmp/rh05-dXQrqIyv/selected.json",
+        "output": "JSON results confirmed 4 vector, 10 known-answer and 2 pinned-launch tests passed with no selected skips.",
+        "result": "pass"
+      },
+      {
+        "command": "python3 /home/kamino/Projects/home-one/lib/brain/tools/e2e-surface/e2e_surface_check.py --test packages/platform/tests/integration/migrate/load-reembed.test.ts --policy .spec/e2e-policy/migrate-load-surface.json --governed",
+        "output": "surface_ok=true",
+        "result": "pass"
+      },
+      {
+        "command": "python3 /home/kamino/Projects/home-one/lib/brain/tools/e2e-surface/coldboot_check.py --test packages/platform/tests/integration/migrate/load-reembed.test.ts --policy .spec/e2e-policy/migrate-load-coldboot.json --governed",
+        "output": "coldboot_ok=true",
+        "result": "pass"
+      },
+      {
+        "command": "python3 /home/kamino/Projects/home-one/lib/brain/tools/e2e-surface/e2e_surface_check.py --test packages/platform/tests/integration/migrate/known-answers.test.ts --policy .spec/e2e-policy/migration-runner-surface.json --governed",
+        "output": "surface_ok=true",
+        "result": "pass"
+      },
+      {
+        "command": "python3 /home/kamino/Projects/home-one/lib/brain/tools/e2e-surface/coldboot_check.py --test packages/platform/tests/integration/migrate/known-answers.test.ts --policy .spec/e2e-policy/migration-runner-coldboot.json --governed",
+        "output": "coldboot_ok=true",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm typecheck",
+        "output": "Exit 0.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/platform run typecheck",
+        "output": "Exit 0.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm exec biome check packages/platform/tests/integration/migrate/load-reembed.test.ts packages/platform/tests/integration/migrate/known-answers.test.ts",
+        "output": "2 files checked, no fixes or warnings.",
+        "result": "pass"
+      },
+      {
+        "command": "diff -u <(grep 'error TS' /tmp/rh05-dXQrqIyv/allbase.log) <(grep 'error TS' /tmp/rh05-dXQrqIyv/allfinal.log)",
+        "output": "Exit 0, empty diff. All 596 TypeScript error lines matched byte for byte. Zero new errors and zero in either edited file.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm run lint",
+        "output": "Exit 0. 1,827 files checked, 739 warnings and 219 infos.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm fallow:boundaries",
+        "output": "Exit 0. No boundary violations.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm test:unit",
+        "output": "811 passed, 31 skipped, 0 failed.",
+        "result": "pass"
+      },
+      {
+        "command": "git diff HEAD^ HEAD --check",
+        "output": "Exit 0. Commit matched the tested patch. All applicable commit hooks passed.",
+        "result": "pass"
+      }
+    ]
+  }
+}
+```
