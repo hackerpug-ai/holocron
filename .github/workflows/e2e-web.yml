@@ -37,7 +37,8 @@ jobs:
     timeout-minutes: 45
     services:
       postgres:
-        image: postgres:16
+        # postgres:16 has no pgvector, which the seed needs; same pin as compose.yaml.
+        image: pgvector/pgvector@sha256:691673308c99d2161ba298736f3147f1f22d79de2fb7ec93ae9b4afcab870b62
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
