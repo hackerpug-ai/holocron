@@ -2,7 +2,7 @@
   "schema": "kb-outcome-state/v1",
   "project": "holocron",
   "home_branch": "main",
-  "revision": 3113,
+  "revision": 3121,
   "outcomes": [
     {
       "id": "oc-key-opens-door",
@@ -43598,9 +43598,1733 @@
         "mcp-planner",
         "nextjs-planner"
       ],
-      "status": "planned",
+      "status": "tasked",
       "prd_commit": "03b532a47426c37fd114798dcfda5da4a57a6707",
-      "x-implementation-protocol": "kb-implementation/v1"
+      "x-implementation-protocol": "kb-implementation/v1",
+      "tasks": {
+        "LOC-001": {
+          "x-implementation-protocol": "kb-implementation/v1",
+          "id": "LOC-001",
+          "title": "Let a bound reader open shared documents and figures from the archive Worker",
+          "type": "FEATURE",
+          "priority": "P0",
+          "points": 5,
+          "planner": "cloudflare-workers-planner",
+          "implementer": "cloudflare-workers-implementer",
+          "reviewer": "cloudflare-workers-reviewer",
+          "proposed_by": "cloudflare-workers-planner",
+          "effort": 2,
+          "effort_answers": {
+            "blast_radius": false,
+            "compounding": false,
+            "feedback_external": false,
+            "discovery": false,
+            "reach_narrow": false,
+            "shared": true
+          },
+          "effort_why": "The rule gives 1 (additive, several files, checked locally in workerd); rated 2 because one wrong liveness check here would hand a withdrawn document to a reader.",
+          "outcome": "A Worker bound to the archive's PublicReader entrypoint can read a shared document and stream its figures by share token, while the archive's public address still serves only /mcp.",
+          "acceptance_criteria": [
+            {
+              "id": "AC-1",
+              "name": "A live link returns its document",
+              "primary": true,
+              "given": "an archive holding a document shared with a token, with some optional fields empty",
+              "when": "a Worker bound to PublicReader asks GET /article/<token>",
+              "then": "it gets 200 and the JSON described in context.x-interface, with the stored title, content and category, the dates in the stated formats, and empty optional fields left out"
+            },
+            {
+              "id": "AC-2",
+              "name": "A live document's figure arrives as stored, streamed",
+              "primary": false,
+              "given": "a live document with an attached figure whose bytes are in the file store, including one of tens of megabytes",
+              "when": "the bound Worker asks GET /article/<token>/assets/<fileObjectId>",
+              "then": "it gets 200, bytes whose sha256 equals the stored file's, the stored content type, the object's length and Cache-Control: no-store, and the archive passes the body through without reading it whole into memory"
+            },
+            {
+              "id": "AC-3",
+              "name": "A link that is not live gives one answer",
+              "primary": false,
+              "given": "a private document that kept its token, a document whose token was cleared, a token never minted, a malformed token, and a figure attached to a different document",
+              "when": "the bound Worker asks for each document, and for a figure under each",
+              "then": "every document request gets 404 with the same bytes, every figure request gets 404 with the same bytes, and nothing in either says which case it was or names the document"
+            },
+            {
+              "id": "AC-4",
+              "name": "Lost data is a failure, never a withdrawn link",
+              "primary": false,
+              "given": "a live document whose figure row has no stored bytes, or a database or file store that fails",
+              "when": "the bound Worker asks for the figure or the document",
+              "then": "it gets figure_bytes_missing with 500 or archive_unavailable with 503, and never a 404 or an empty 200"
+            },
+            {
+              "id": "AC-5",
+              "name": "The public address gains nothing and reading changes nothing",
+              "primary": false,
+              "given": "the archive Worker running in read-only mode",
+              "when": "a stranger asks its public address for /article/<token> and the figure path, and the bound Worker reads documents and figures",
+              "then": "the stranger gets the same 404 not_found as for any other path, /mcp answers as before, and the reads write no row or object and start no embedding work"
+            }
+          ],
+          "requirement_contract": {
+            "version": "1",
+            "task_id": "LOC-001",
+            "requirements": [
+              {
+                "id": "AC-1",
+                "type": "acceptance_criterion",
+                "description": "GET /article/<token> on PublicReader returns a live document in the same JSON shape the home device returns: same field names and types, empty string for a missing title, content or category, optional fields left out when empty."
+              },
+              {
+                "id": "AC-2",
+                "type": "acceptance_criterion",
+                "description": "GET /article/<token>/assets/<fileObjectId> streams the stored bytes unchanged with their content type and length, and never buffers a whole figure."
+              },
+              {
+                "id": "AC-3",
+                "type": "acceptance_criterion",
+                "description": "Withdrawn, cleared, never-minted and malformed tokens get byte-identical 404 answers, and a figure is served only through a live document it is attached to."
+              },
+              {
+                "id": "AC-4",
+                "type": "acceptance_criterion",
+                "description": "Missing figure bytes answer 500 figure_bytes_missing and a storage failure answers 503 archive_unavailable, so a data loss cannot pass for a withdrawn link."
+              },
+              {
+                "id": "AC-5",
+                "type": "acceptance_criterion",
+                "description": "Only /mcp is served on the archive's public address; PublicReader works in read-only mode, writes nothing and starts no background work."
+              }
+            ],
+            "x-implementation-protocol": "kb-implementation/v1"
+          },
+          "x-task-domain": {
+            "language": "ts-node",
+            "layer": "backend-service",
+            "work_type": "change-existing",
+            "taxonomy_version": 1
+          },
+          "critical_constraints": [
+            "Never return a document or figure unless its share token matches and is_public is 1 at the moment of the request.",
+            "Never serve these paths on the archive's public address; only a service binding may reach them.",
+            "Never write to D1 or R2 from this path.",
+            "Never read a whole figure into memory: files up to about 90 MB exist and the Worker has 128 MB.",
+            "Never put a share token in a log line or an answer body."
+          ],
+          "done_when": [
+            "A bound Worker reads a live document in the agreed JSON shape.",
+            "A figure's streamed bytes match the stored sha256.",
+            "Withdrawn, cleared, never-minted and malformed tokens get the same 404 bytes.",
+            "Missing bytes and storage failures answer 500 and 503 with their named codes.",
+            "The public address still answers 404 not_found for everything except /mcp, and the existing archive tests pass."
+          ],
+          "write_allowed": [
+            {
+              "path": "packages/archive/src/door/public-reader.ts",
+              "change": "NEW"
+            },
+            {
+              "path": "packages/archive/src/index.ts",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/archive/tests/workerd/public-reader.test.ts",
+              "change": "NEW"
+            },
+            {
+              "path": "packages/archive/vitest.workers.config.ts",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/archive/README.md",
+              "change": "MODIFY"
+            }
+          ],
+          "write_prohibited": [
+            {
+              "path": "packages/archive/wrangler.jsonc",
+              "why": "The entrypoint needs no binding, route or environment change on the archive side."
+            },
+            {
+              "path": "packages/archive/migrations/",
+              "why": "The tables and the index on share_token already exist."
+            },
+            {
+              "path": "packages/platform/",
+              "why": "The home device's reader is the contract to match, not to change."
+            },
+            {
+              "path": "packages/web/",
+              "why": "The reader side is LOC-002, LOC-003 and nextjs-planner's tasks."
+            }
+          ],
+          "always": [
+            "Follow docs/code-quality/profile.md: request handling lives under packages/archive/src/door/.",
+            "Keep Env and binding types local and structural, as src/index.ts explains, so the root typecheck covers the package.",
+            "Run against real local D1 and R2 in workerd; mock neither.",
+            "Pass the commit hooks and commit the work."
+          ],
+          "ask_first": [
+            "Changing any name, path, status or field in context.x-interface: two other planners build on it.",
+            "Adding a migration or an index."
+          ],
+          "deliverables": [
+            {
+              "path": "packages/archive/src/door/public-reader.ts",
+              "change": "NEW",
+              "contributes": "Resolves a share token, returns its document and streams its figures"
+            },
+            {
+              "path": "packages/archive/src/index.ts",
+              "change": "MODIFY",
+              "contributes": "Exports the PublicReader entrypoint; the default handler stays as it is"
+            },
+            {
+              "path": "packages/archive/tests/workerd/public-reader.test.ts",
+              "change": "NEW",
+              "contributes": "Checks the interface against real local D1 and R2"
+            },
+            {
+              "path": "packages/archive/vitest.workers.config.ts",
+              "change": "MODIFY",
+              "contributes": "Only if the tests need a binding to the entrypoint"
+            },
+            {
+              "path": "packages/archive/README.md",
+              "change": "MODIFY",
+              "contributes": "Says what PublicReader serves and that only a binding reaches it"
+            }
+          ],
+          "reading_list": [
+            {
+              "path": "packages/platform/src/http/article.ts",
+              "lines": "1-75",
+              "focus": "The JSON shape and the live-link and figure queries to match",
+              "primary_pattern": true
+            },
+            {
+              "path": "packages/platform/src/http/hono-app.ts",
+              "lines": "215-300",
+              "focus": "The device's statuses, bodies and headers for the document and the figure"
+            },
+            {
+              "path": "packages/archive/src/index.ts",
+              "focus": "The entry to extend and why its types are local"
+            },
+            {
+              "path": "packages/archive/migrations/0001_door_v1.sql",
+              "focus": "documents, document_assets, file_objects and the unique index on share_token"
+            },
+            {
+              "path": "packages/archive/tests/sprint-01/cfw007-write-lock.e2e.test.ts",
+              "focus": "How a test in the workerd lane uses the real local D1 and R2"
+            }
+          ],
+          "out_of_scope": [
+            "Any reader route or page (nextjs-planner)",
+            "The list of public links and the link check (mastra-planner)",
+            "Deploying the archive Worker anywhere",
+            "Range requests, resizing or caching of figures"
+          ],
+          "context": {
+            "current_state": "The archive Worker answers only /mcp and gives 404 not_found for every other path. Its D1 holds share tokens, documents and figure rows, and its R2 holds the bytes, but no reader can ask for them.",
+            "gap": "The reader must not touch the archive's D1 or R2 itself, so the archive needs an entrypoint that only a bound Worker can call.",
+            "x-interface": {
+              "name": "PublicReader: a named entrypoint of the archive Worker (packages/archive), called with fetch over a service binding. It has no public address.",
+              "document": "GET /article/<token> -> 200 application/json {title, content, category, date?, createdAt (epoch milliseconds), researchType?, publishedAt? (ISO), updatedAt? (ISO)}. Missing title, content or category is an empty string; a missing optional field is left out. Same shape as ArticleDoc in packages/platform/src/http/article.ts.",
+              "figure": "GET /article/<token>/assets/<fileObjectId> -> 200 with the stored bytes, streamed; Content-Type is the stored type, or application/octet-stream when none is stored; Content-Length is the stored object's size; Cache-Control: no-store.",
+              "not_available": "404 {\"error\":\"not_found\",\"message\":\"article not found\"} or 404 {\"error\":\"not_found\",\"message\":\"article asset not found\"}. The bytes do not depend on why: withdrawn with the token kept, token cleared, never minted, malformed.",
+              "failure": "500 {\"error\":\"figure_bytes_missing\"} when the archive lists the figure on a live document but holds no bytes for it; 503 {\"error\":\"archive_unavailable\"} when the database or the file store fails. A caller must show either as a failure (the reader's 502, no-store), never as the withdrawn page.",
+              "other": "A method other than GET -> 405. Any other path -> 404. The document answer also carries Cache-Control: no-store.",
+              "live_rule": "live = share_token matches AND is_public = 1. withdrawn = share_token present AND is_public = 0. A token cleared by the door's unshare leaves nothing to list and reads as never minted."
+            },
+            "x-notes": [
+              "r2_key on file_objects stays null until the upload stage has proved the bytes: treat null as figure_bytes_missing.",
+              "The local CleanupFiles type has no streaming body, so the reader needs its own small type for the file store.",
+              "A plain exported object with a fetch handler and a class extending WorkerEntrypoint should both work as a named entrypoint; I have not run either here. src/door/tools/deliver.ts shows how the package imports cloudflare:workers today."
+            ],
+            "x-existing-tests": "I found none that this change should fail. These assert 404 not_found on other paths and must stay green: tests/sprint-01/door-endpoint.test.ts, door-admission.test.ts, door002-scaffold.e2e, door018-reference-flow.e2e, door021-preview.e2e, and tests/harness/harness-boot.test.ts.",
+            "x-starts-from": "Everything it needs is in the repository; tests create their own rows and objects locally. The private row that keeps its token has to be set directly in D1, because the door's unshare clears the token.",
+            "x-operations": {
+              "OPS-02": "One indexed document lookup, or one figure lookup plus one object read, per request.",
+              "OPS-11, OPS-12, OPS-13": "Reads go through the share_token index and the document_assets key; check rows read on an archive with many documents.",
+              "OPS-17": "Failures have their own codes, so they are not counted as withdrawn links.",
+              "note": "The cloudflare-operations guide files are not on this machine (searched the home folder on 2026-12-23), so this mapping comes from the rule list alone; no request budget for the reader is on record."
+            },
+            "x-test-advice": "Recommended: call the entrypoint through a real binding in workerd, compare sha256 of a multi-megabyte figure, and compare the 404 bodies byte for byte."
+          },
+          "review": {
+            "must_pass": [
+              "No path returns a document or figure when is_public is 0 or the token does not match.",
+              "The archive's public address serves nothing new.",
+              "Figure bodies are streamed.",
+              "Withdrawn and never-minted answers are byte-identical.",
+              "Missing bytes and storage failures are never a 404."
+            ],
+            "should_verify": [
+              "The JSON matches the device's shape, including which fields are left out.",
+              "Lookups use the existing indexes.",
+              "No token reaches a log.",
+              "The interface in context.x-interface is implemented by name."
+            ]
+          },
+          "depends_on": [],
+          "covers": [
+            "UC-MIGR-02/AC-2",
+            "UC-MIGR-02/AC-3"
+          ],
+          "x-depends-why": {},
+          "status": "pending",
+          "merge_sha": null
+        },
+        "LOC-002": {
+          "x-implementation-protocol": "kb-implementation/v1",
+          "id": "LOC-002",
+          "title": "Add the rehearsal reader's environment and a deploy command that refuses a wrong target",
+          "type": "CONFIGURATION",
+          "priority": "P0",
+          "points": 3,
+          "planner": "cloudflare-workers-planner",
+          "implementer": "cloudflare-workers-implementer",
+          "reviewer": "cloudflare-workers-reviewer",
+          "proposed_by": "cloudflare-workers-planner",
+          "effort": 3,
+          "effort_answers": {
+            "blast_radius": true,
+            "compounding": false,
+            "feedback_external": false,
+            "discovery": false,
+            "reach_narrow": false,
+            "shared": true
+          },
+          "effort_why": "Blast radius: an environment without its own routes inherits docs.holocrnlib.com, so a wrong config would move production readers to the rehearsal reader when it is deployed.",
+          "outcome": "The reader can be built as holocron-web-rehearsal, on its own address and bound only to the rehearsal archive, and its deploy command refuses any other target before uploading.",
+          "acceptance_criteria": [
+            {
+              "id": "AC-1",
+              "name": "The rehearsal build points only at the rehearsal archive",
+              "primary": true,
+              "given": "the rehearsal environment in the reader's Wrangler config",
+              "when": "the operator runs the rehearsal command as a dry run",
+              "then": "it builds and prints the target: worker holocron-web-rehearsal, its workers.dev address, no route, SELF bound to itself, ARCHIVE bound to holocron-archive-rehearsal's PublicReader, no home-device address and no D1 or R2, and it uploads nothing"
+            },
+            {
+              "id": "AC-2",
+              "name": "A wrong target is refused before upload",
+              "primary": false,
+              "given": "a build that is the production reader, or that claims any route, or whose SELF or ARCHIVE is missing or names another Worker or entrypoint, or that carries a home-device address or a D1 or R2 binding",
+              "when": "the operator runs the rehearsal command",
+              "then": "it exits non-zero, names each wrong setting, and uploads nothing"
+            },
+            {
+              "id": "AC-3",
+              "name": "Production is untouched",
+              "primary": false,
+              "given": "the reader built with no environment chosen, before and after this change",
+              "when": "the two built configs and the existing deploy commands are compared",
+              "then": "name, route, bindings and variables are the same, and the existing deploy and deploy:preview commands still target holocron-web"
+            },
+            {
+              "id": "AC-4",
+              "name": "The rehearsal reader starts and shows the withdrawn page",
+              "primary": false,
+              "given": "the rehearsal build running locally with no secrets and no sign-in database",
+              "when": "a visitor opens /d/ with a malformed token",
+              "then": "they get 404 with the calm withdrawn page, and the reader makes no request to the home device"
+            }
+          ],
+          "requirement_contract": {
+            "version": "1",
+            "task_id": "LOC-002",
+            "requirements": [
+              {
+                "id": "AC-1",
+                "type": "acceptance_criterion",
+                "description": "The built rehearsal reader has the name, address, bindings and variables in context.x-interface, claims no route, and has no home-device address, sign-in database or direct D1 or R2 access."
+              },
+              {
+                "id": "AC-2",
+                "type": "acceptance_criterion",
+                "description": "The rehearsal deploy command checks the config that was actually built and refuses, naming the setting and uploading nothing, whenever it differs from the agreed target."
+              },
+              {
+                "id": "AC-3",
+                "type": "acceptance_criterion",
+                "description": "The production block, the production build's settings and the existing deploy commands do not change."
+              },
+              {
+                "id": "AC-4",
+                "type": "acceptance_criterion",
+                "description": "The rehearsal build starts without secrets or a sign-in database and answers a malformed token with the calm withdrawn page and status 404."
+              }
+            ],
+            "x-implementation-protocol": "kb-implementation/v1"
+          },
+          "x-task-domain": {
+            "language": "ts-node",
+            "layer": "infra-ci",
+            "work_type": "change-existing",
+            "taxonomy_version": 1
+          },
+          "critical_constraints": [
+            "Never let the rehearsal environment claim docs.holocrnlib.com or any route: routes is inherited unless the environment sets its own empty list.",
+            "Never upload or deploy anything in this task; it ends with a dry run and local proof.",
+            "Never bind the rehearsal reader to holocron-archive, holocron-files, holocron-web or holocron-web-auth.",
+            "Never change the top-level production block or what the existing deploy commands do.",
+            "Never put a secret value in the config, the script or its output."
+          ],
+          "done_when": [
+            "A dry run prints the agreed rehearsal target and uploads nothing.",
+            "Each wrong target is refused by name with a non-zero exit and no upload.",
+            "The production build's settings are the same before and after.",
+            "The rehearsal build runs locally and answers a malformed token with the withdrawn page and 404."
+          ],
+          "write_allowed": [
+            {
+              "path": "packages/web/wrangler.jsonc",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/web/package.json",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/web/scripts/deploy-rehearsal-reader.mjs",
+              "change": "NEW"
+            },
+            {
+              "path": "packages/web/e2e/oc-links-open-on-cloud-archive/rehearsal-reader.test.mjs",
+              "change": "NEW"
+            },
+            {
+              "path": "packages/web/README.md",
+              "change": "MODIFY"
+            }
+          ],
+          "write_prohibited": [
+            {
+              "path": "packages/web/scripts/promote-web-version.mjs",
+              "why": "It is the production release path."
+            },
+            {
+              "path": "packages/web/vite.config.ts",
+              "why": "The build already picks the environment from CLOUDFLARE_ENV."
+            },
+            {
+              "path": "packages/web/proxy.ts",
+              "why": "LOC-003 changes it."
+            },
+            {
+              "path": "packages/archive/",
+              "why": "The archive side is LOC-001."
+            },
+            {
+              "path": ".github/workflows/",
+              "why": "The rehearsal reader is not a release target."
+            }
+          ],
+          "always": [
+            "Check the config the build produced, not the source file.",
+            "Rebuild before every check, because both environments build into the same folder.",
+            "Set workers_dev on and preview addresses off explicitly in the environment.",
+            "Pass the commit hooks and commit the work."
+          ],
+          "ask_first": [
+            "Changing a name, address, binding or variable in context.x-interface.",
+            "Any command that would contact Cloudflare with write access."
+          ],
+          "deliverables": [
+            {
+              "path": "packages/web/wrangler.jsonc",
+              "change": "MODIFY",
+              "contributes": "The rehearsal environment"
+            },
+            {
+              "path": "packages/web/scripts/deploy-rehearsal-reader.mjs",
+              "change": "NEW",
+              "contributes": "Builds, checks the built target, then uploads, or stops there on a dry run"
+            },
+            {
+              "path": "packages/web/package.json",
+              "change": "MODIFY",
+              "contributes": "The deploy:rehearsal command"
+            },
+            {
+              "path": "packages/web/e2e/oc-links-open-on-cloud-archive/rehearsal-reader.test.mjs",
+              "change": "NEW",
+              "contributes": "Checks the target, the refusals, production's settings and the local start"
+            },
+            {
+              "path": "packages/web/README.md",
+              "change": "MODIFY",
+              "contributes": "How to dry-run and deploy the rehearsal reader, and what must be true first"
+            }
+          ],
+          "reading_list": [
+            {
+              "path": "packages/web/wrangler.jsonc",
+              "focus": "The production block and why each binding exists",
+              "primary_pattern": true
+            },
+            {
+              "path": "packages/archive/wrangler.jsonc",
+              "focus": "env.rehearsal: the archive this reader binds to, and how that file writes an environment"
+            },
+            {
+              "path": "packages/web/scripts/promote-web-version.mjs",
+              "focus": "How the production command builds, calls Wrangler and refuses"
+            },
+            {
+              "path": "packages/web/lib/env.server.ts",
+              "focus": "Which variables the reader expects and what it does when they are missing"
+            },
+            {
+              "path": "packages/web/proxy.ts",
+              "lines": "120-330",
+              "focus": "How SELF, PUBLIC_DOCS_ORIGIN and CF_VERSION_METADATA are used"
+            }
+          ],
+          "out_of_scope": [
+            "Deploying the rehearsal reader (waits for the owner's Cloudflare permission)",
+            "Reading documents through ARCHIVE (nextjs-planner)",
+            "Cache behavior (LOC-003)",
+            "Sign-in on the rehearsal reader"
+          ],
+          "context": {
+            "current_state": "packages/web/wrangler.jsonc has only the production reader: docs.holocrnlib.com, the home-device address and the sign-in database. It has no other environment.",
+            "gap": "There is no way to build or deploy a reader on another address, and an environment added carelessly would inherit the production domain.",
+            "x-interface": {
+              "environment": "env.rehearsal in packages/web/wrangler.jsonc, chosen when the reader is built (CLOUDFLARE_ENV=rehearsal)",
+              "worker": "holocron-web-rehearsal",
+              "address": "https://holocron-web-rehearsal.justin-d51.workers.dev",
+              "bindings": {
+                "SELF": "holocron-web-rehearsal",
+                "ARCHIVE": "holocron-archive-rehearsal, entrypoint PublicReader",
+                "CF_VERSION_METADATA": "version metadata",
+                "ASSETS": "static assets"
+              },
+              "vars": {
+                "PUBLIC_DOCS_ORIGIN": "https://holocron-web-rehearsal.justin-d51.workers.dev"
+              },
+              "absent": "ORIGIN_BASE_URL, BETTER_AUTH_URL, the CF Access pair, HOLO_KEY_WEB, every D1 and R2 binding, every route",
+              "commands": "pnpm -C packages/web run deploy:rehearsal builds, checks and uploads; pnpm -C packages/web run deploy:rehearsal --dry-run builds and checks and uploads nothing"
+            },
+            "x-notes": [
+              "Read in the installed Wrangler 4.127.1: routes, workers_dev, main and assets are inherited by an environment; vars, services and version_metadata are not.",
+              "The Cloudflare Vite plugin picks the environment at build time from CLOUDFLARE_ENV and writes a flattened config. Passing --env to Wrangler after a production build is refused, so the environment must be chosen for the build.",
+              "Wrangler warns that d1_databases is set at the top level but not in the environment. That is expected: the rehearsal reader has no sign-in database.",
+              "PUBLIC_DOCS_ORIGIN is the rehearsal address so that the page, its cache key and its render request never name production. mastra-planner's link check can read the reader's address from this variable."
+            ],
+            "x-existing-tests": "The production deploy checks e2e/sprint-12/edge12-deploy-live.test.mjs and e2e/sprint-13/edge13-deploy-live.test.mjs each have a case that fails while packages/web/wrangler.jsonc differs from main, so those cases fail on this branch and pass again once it lands. Both run only with HOLO_DEPLOY_LIVE=1; do not edit them. I found no ordinary test that this change should fail. Tests that open the config without an environment keep getting the production block.",
+            "x-starts-from": "Everything it needs is in the repository. It does not need LOC-001's code: it only names the entrypoint, and a local reader starts without the archive running.",
+            "x-operations": {
+              "OPS-16": "The rehearsal reader has no canary; the link check is its judge.",
+              "OPS-19": "It stores nothing. Undo is deleting the Worker.",
+              "note": "The cloudflare-operations guide files are not on this machine (searched the home folder on 2026-12-23), so this mapping comes from the rule list alone; no request budget for the reader is on record."
+            },
+            "x-test-advice": "Recommended: run the real build for both environments and read the configs it wrote, then start the rehearsal build with a real local wrangler dev."
+          },
+          "rollback_plan": [
+            "Before any deploy: revert the commit.",
+            "After a later deploy: delete the holocron-web-rehearsal Worker. It holds no data and no reader depends on it."
+          ],
+          "review": {
+            "must_pass": [
+              "The built rehearsal config claims no route.",
+              "Every wrong target in AC-2 is refused before any upload.",
+              "The production block and commands are unchanged.",
+              "The task ran no upload."
+            ],
+            "should_verify": [
+              "The check reads the built config, not the source.",
+              "No production resource name appears in the rehearsal environment.",
+              "The README says the archive code must be on the rehearsal archive before the reader is deployed."
+            ]
+          },
+          "depends_on": [],
+          "covers": [
+            "UC-MIGR-02/AC-2"
+          ],
+          "x-depends-why": {},
+          "status": "pending",
+          "merge_sha": null
+        },
+        "LOC-003": {
+          "x-implementation-protocol": "kb-implementation/v1",
+          "id": "LOC-003",
+          "title": "Keep the withdrawn page out of the archive-backed reader's cache",
+          "type": "FEATURE",
+          "priority": "P1",
+          "points": 3,
+          "planner": "cloudflare-workers-planner",
+          "implementer": "cloudflare-workers-implementer",
+          "reviewer": "cloudflare-workers-reviewer",
+          "proposed_by": "cloudflare-workers-planner",
+          "effort": 2,
+          "effort_answers": {
+            "blast_radius": false,
+            "compounding": true,
+            "feedback_external": false,
+            "discovery": false,
+            "reach_narrow": true,
+            "shared": true
+          },
+          "effort_why": "Compounding: a page stored by mistake outlives its request and answers later visitors, in a file the production reader also runs.",
+          "outcome": "On a reader bound to the archive, the withdrawn page is never stored, live documents still are, and the production reader's caching is unchanged.",
+          "acceptance_criteria": [
+            {
+              "id": "AC-1",
+              "name": "The withdrawn page is never stored",
+              "primary": true,
+              "given": "a reader bound to the archive and a token that shows the withdrawn page",
+              "when": "a visitor opens the link twice, and once with HEAD",
+              "then": "every answer is 404 with cache-control public, max-age=60, s-maxage=60 and no cache-hit or cache-miss header, each request is rendered again, and no cache entry exists for that link"
+            },
+            {
+              "id": "AC-2",
+              "name": "A link that becomes live is not hidden by an earlier 404",
+              "primary": false,
+              "given": "a reader bound to the archive that has just shown the withdrawn page for a link",
+              "when": "the same address next renders a document",
+              "then": "the visitor gets the document at once with status 200"
+            },
+            {
+              "id": "AC-3",
+              "name": "Live documents are still cached and failures are not",
+              "primary": false,
+              "given": "a reader bound to the archive",
+              "when": "a document renders with 200, and separately a render fails",
+              "then": "the document is stored for 60 seconds and reported as a miss and then a hit, and the failure is no-store, not stored and carries no cache header"
+            },
+            {
+              "id": "AC-4",
+              "name": "The production reader's caching does not change",
+              "primary": false,
+              "given": "a reader with no archive binding, as production is",
+              "when": "a live link and a withdrawn link are each opened twice",
+              "then": "both report a miss and then a hit with today's headers, and the existing cache tests pass unedited"
+            }
+          ],
+          "requirement_contract": {
+            "version": "1",
+            "task_id": "LOC-003",
+            "requirements": [
+              {
+                "id": "AC-1",
+                "type": "acceptance_criterion",
+                "description": "On the archive-backed reader a 404 page is never put in the shared cache, carries neither x-holocron-cache nor cf-cache-status, tells Cloudflare's own cache not to store it, and keeps cache-control public, max-age=60, s-maxage=60."
+              },
+              {
+                "id": "AC-2",
+                "type": "acceptance_criterion",
+                "description": "An earlier withdrawn answer never delays or replaces a document at the same address."
+              },
+              {
+                "id": "AC-3",
+                "type": "acceptance_criterion",
+                "description": "On the archive-backed reader, 200 documents are cached for 60 seconds with the same miss and hit headers as today, and failures stay no-store and unstored."
+              },
+              {
+                "id": "AC-4",
+                "type": "acceptance_criterion",
+                "description": "Without the ARCHIVE binding the reader caches 200 and 404 pages exactly as it does today."
+              }
+            ],
+            "x-implementation-protocol": "kb-implementation/v1"
+          },
+          "x-task-domain": {
+            "language": "ts-node",
+            "layer": "backend-service",
+            "work_type": "change-existing",
+            "taxonomy_version": 1
+          },
+          "critical_constraints": [
+            "Never change what a reader without the ARCHIVE binding stores, stamps or answers.",
+            "Never store a failure or a 404 page on the archive-backed reader.",
+            "Never let an archive-backed reader fall back to the home device.",
+            "Never decide the mode from anything in the request; only the binding decides."
+          ],
+          "done_when": [
+            "Repeated requests for a withdrawn link on the archive-backed reader are rendered each time, with no stored entry and no cache header.",
+            "A document at that address is served at once.",
+            "Live documents still report a miss and then a hit; failures are no-store.",
+            "The existing public-cache checks pass unedited for the device-backed reader."
+          ],
+          "write_allowed": [
+            {
+              "path": "packages/web/proxy.ts",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/web/lib/env.server.ts",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/web/e2e/oc-links-open-on-cloud-archive/withdrawn-not-stored.test.mjs",
+              "change": "NEW"
+            }
+          ],
+          "write_prohibited": [
+            {
+              "path": "packages/web/wrangler.jsonc",
+              "why": "LOC-002 owns the environment; no new variable is needed."
+            },
+            {
+              "path": "packages/web/e2e/sprint-05/withdrawn-edge-cache.spec.ts",
+              "why": "It fixes the production reader's caching, which must not change."
+            },
+            {
+              "path": "packages/web/scripts/verify-public-cache.mjs",
+              "why": "Same reason."
+            },
+            {
+              "path": "packages/web/app/",
+              "why": "The reader's routes and pages are nextjs-planner's."
+            },
+            {
+              "path": "packages/web/worker/",
+              "why": "It already makes the withdrawn page's bytes the same for every token."
+            }
+          ],
+          "always": [
+            "Keep PUBLIC_CACHE_CONTROL and PUBLIC_CDN_CACHE_CONTROL as they are in proxy.ts: e2e/sprint-12/bff-012-share-mutations.test.mjs reads them from the file.",
+            "Read the ARCHIVE binding in one place, lib/env.server.ts.",
+            "Test against the built reader in a real local wrangler dev.",
+            "Pass the commit hooks and commit the work."
+          ],
+          "ask_first": [
+            "Any change to the production reader's cache times or headers.",
+            "Adding the x-holocron-origin header here: it is nextjs-planner's task."
+          ],
+          "deliverables": [
+            {
+              "path": "packages/web/lib/env.server.ts",
+              "change": "MODIFY",
+              "contributes": "The one accessor that says whether this reader is bound to the archive"
+            },
+            {
+              "path": "packages/web/proxy.ts",
+              "change": "MODIFY",
+              "contributes": "The rule that keeps 404 pages out of the archive-backed reader's cache"
+            },
+            {
+              "path": "packages/web/e2e/oc-links-open-on-cloud-archive/withdrawn-not-stored.test.mjs",
+              "change": "NEW",
+              "contributes": "Checks both kinds of reader"
+            }
+          ],
+          "reading_list": [
+            {
+              "path": "packages/web/proxy.ts",
+              "lines": "225-560",
+              "focus": "The cache lookup, the store step and the headers",
+              "primary_pattern": true
+            },
+            {
+              "path": "packages/web/lib/env.server.ts",
+              "focus": "How bindings are read"
+            },
+            {
+              "path": "packages/web/e2e/sprint-05/withdrawn-edge-cache.spec.ts",
+              "focus": "The production behavior that must stay"
+            },
+            {
+              "path": "packages/web/scripts/verify-public-cache.mjs",
+              "focus": "How the cache is observed against a real local Worker"
+            },
+            {
+              "path": "packages/web/worker/document-response.ts",
+              "focus": "How the withdrawn page is made the same for every token"
+            }
+          ],
+          "out_of_scope": [
+            "Loading documents from the archive (nextjs-planner)",
+            "The x-holocron-origin header (nextjs-planner)",
+            "Caching of figures and preview images",
+            "Clearing a document cached just before its link was withdrawn"
+          ],
+          "context": {
+            "current_state": "proxy.ts stores both 200 and 404 pages for 60 seconds and stamps a miss or hit header on both. Production's checks require that.",
+            "gap": "The owner's rule for the cloud-served reader is that a withdrawn or never-minted link is never stored as a document entry, and today's code would store it.",
+            "x-interface": {
+              "mode": "A reader whose ARCHIVE binding is present is archive-backed. It never falls back to the home device. A reader without it is device-backed, as production is today.",
+              "accessor": "lib/env.server.ts is the one place that reads the ARCHIVE binding; LOC-003 adds it there and proxy.ts uses it. It returns the binding itself, an object with a fetch method, or null when there is none, and it reads the binding on every call. nextjs-planner's routes use the same one.",
+              "origin_header": "x-holocron-origin with the value archive or device on every /d/<token> response, cached ones included. nextjs-planner owns it. It changes proxy.ts, so that task depends on LOC-003.",
+              "cache_rule": "Archive-backed reader: only a 200 document may enter caches.default. A 404 page never does and carries neither x-holocron-cache nor cf-cache-status. Its cache-control stays public, max-age=60, s-maxage=60. A failure is no-store. Device-backed reader: unchanged."
+            },
+            "x-notes": [
+              "The cache key already carries the Worker version and the reader's own address, so the rehearsal reader cannot share entries with production and needs no new key.",
+              "vinext has a page cache of its own, described above cacheKeyRequest in proxy.ts. Make sure it does not answer the second request for a withdrawn link either.",
+              "A document cached before its link was withdrawn can be served for up to 60 more seconds. That is today's rule and stays.",
+              "From memory, Cloudflare's Cache API may do nothing on workers.dev addresses; I could not check it here because web search is blocked. If so, the deployed rehearsal reader may never report a hit, so prove hits locally and do not make the walk depend on them."
+            ],
+            "x-existing-tests": "None should fail. e2e/sprint-05/withdrawn-edge-cache.spec.ts and scripts/verify-public-cache.mjs require the device-backed reader to store the withdrawn 404 and must pass unedited.",
+            "x-starts-from": "LOC-002's environment. A malformed token shows the withdrawn page without asking any origin, so the withdrawn half can be proved before nextjs-planner's routes land. For the 200 and failure cases, the test must supply the render itself, for example through the SELF binding.",
+            "x-operations": {
+              "OPS-02": "Every visit to a dead link on this reader costs one render and at most one archive lookup, because nothing is stored. That is acceptable for a rehearsal reader; the rate under abuse is unknown and is worth deciding before the switch.",
+              "OPS-17": "A withdrawn page never reports a cache hit, so it cannot be mistaken for a served document.",
+              "note": "The cloudflare-operations guide files are not on this machine (searched the home folder on 2026-12-23), so this mapping comes from the rule list alone; no request budget for the reader is on record."
+            }
+          },
+          "review": {
+            "must_pass": [
+              "No 404 page enters the cache on the archive-backed reader, by this code or by the framework's cache.",
+              "The device-backed reader behaves exactly as before and its tests are unedited.",
+              "The mode comes only from the binding.",
+              "Failures are never stored."
+            ],
+            "should_verify": [
+              "HEAD and GET agree.",
+              "The binding is read in one place.",
+              "Live documents are still cached on the archive-backed reader."
+            ]
+          },
+          "depends_on": [
+            "LOC-002"
+          ],
+          "covers": [
+            "UC-MIGR-02/AC-3"
+          ],
+          "x-depends-why": {
+            "LOC-002": "The rehearsal build that carries the ARCHIVE binding, which is the only archive-backed reader this rule can run on"
+          },
+          "status": "pending",
+          "merge_sha": null
+        },
+        "LRD-001": {
+          "x-implementation-protocol": "kb-implementation/v1",
+          "id": "LRD-001",
+          "title": "Open shared links, figures and preview images from the archive on a reader bound to it",
+          "type": "FEATURE",
+          "priority": "P0",
+          "points": 5,
+          "planner": "nextjs-planner",
+          "implementer": "nextjs-implementer",
+          "reviewer": "nextjs-reviewer",
+          "proposed_by": "nextjs-planner",
+          "effort": 2,
+          "effort_answers": {
+            "blast_radius": false,
+            "compounding": false,
+            "feedback_external": false,
+            "discovery": false,
+            "reach_narrow": false,
+            "shared": true
+          },
+          "effort_why": "The rule gives 1 (a few named files, checked locally); rated 2 because the production reader runs the same origin client and proxy, and the proof needs the reader and the archive running together.",
+          "outcome": "On a reader with the ARCHIVE binding, /d/<token>, its figures and its preview image come only from the archive, dead links all look the same, and every /d/<token> answer names its origin; a reader without the binding still reads the home device as before.",
+          "acceptance_criteria": [
+            {
+              "id": "AC-1",
+              "name": "A live link opens its own document from the archive",
+              "primary": true,
+              "given": "a reader bound to an archive that holds two different documents shared with tokens, one with a figure and one without, and no home-device address configured",
+              "when": "a visitor with no sign-in opens /d/<token> for each, and then each preview image",
+              "then": "each page answers 200 with that document's own title, text, category and date, its figure addresses stay under /d/<token>/assets/, and each preview image is a PNG made from that document's own title and first figure, or from the title alone when it has no figure"
+            },
+            {
+              "id": "AC-2",
+              "name": "A figure arrives with the stored bytes, streamed",
+              "primary": false,
+              "given": "a live link whose document has a small figure and one of tens of megabytes stored in the archive",
+              "when": "a visitor opens each figure's address, and reads the large one slowly enough that it takes more than 10 seconds",
+              "then": "each answers 200 with the stored content type and bytes whose sha256 equals the stored file's, the large one is not cut off, and the reader never holds a whole figure in memory to serve it"
+            },
+            {
+              "id": "AC-3",
+              "name": "Withdrawn and never-minted links cannot be told apart",
+              "primary": false,
+              "given": "a reader bound to the archive, and links not opened in the last minute: one private document that kept its token, one whose token was cleared, one token never minted and one malformed token",
+              "when": "a visitor opens each link, and a real figure id under each",
+              "then": "every link answers 404 with the calm withdrawn page, the same body bytes and cache-control public, max-age=60, s-maxage=60, none is stored as a document, every figure answers the same empty 404, and the preview image of the first three is the same neutral card with no title"
+            },
+            {
+              "id": "AC-4",
+              "name": "An archive failure is shown as a failure and never falls back",
+              "primary": false,
+              "given": "a reader bound to the archive that also has a working home-device address configured, where the same token is live on the device",
+              "when": "the archive answers figure_bytes_missing or archive_unavailable, gives an unusable answer, does not answer within 10 seconds, or cannot be reached",
+              "then": "the page, the figure or the preview image that needed that answer is 502 with cache-control no-store, never the withdrawn page and never stored, and the home device receives no request; a preview whose document loads but whose figure does not is drawn without the figure, as today"
+            },
+            {
+              "id": "AC-5",
+              "name": "Every document answer names its origin",
+              "primary": false,
+              "given": "one reader bound to the archive and one without the binding",
+              "when": "a visitor sends GET and HEAD to /d/<token> for a live link twice, a withdrawn link, a malformed token and a link whose origin fails",
+              "then": "every answer carries exactly one x-holocron-origin header, archive on the bound reader and device on the other, cached and failed answers included, and nothing the visitor sends changes the value"
+            },
+            {
+              "id": "AC-6",
+              "name": "A reader without the binding keeps working as it does today",
+              "primary": false,
+              "given": "a reader with no ARCHIVE binding, as production is, before and after this change",
+              "when": "live, withdrawn, never-minted and malformed links, figures and preview images are opened, with the home device up and then down",
+              "then": "statuses, bodies, caching, the single authenticated device request per page and all other headers are the same, the only addition is x-holocron-origin: device on /d/<token>, and the existing public-reader tests pass unedited"
+            }
+          ],
+          "requirement_contract": {
+            "version": "1",
+            "task_id": "LRD-001",
+            "requirements": [
+              {
+                "id": "AC-1",
+                "type": "acceptance_criterion",
+                "description": "With the ARCHIVE binding, /d/<token> and its preview image are built from the document the archive's PublicReader returns for that token, at the same addresses and with the same page as today, and need no home-device address or credentials."
+              },
+              {
+                "id": "AC-2",
+                "type": "acceptance_criterion",
+                "description": "With the ARCHIVE binding, /d/<token>/assets/<id> streams the archive's bytes unchanged with their content type; the 10-second limit covers waiting for the archive to answer, not sending the figure to the visitor."
+              },
+              {
+                "id": "AC-3",
+                "type": "acceptance_criterion",
+                "description": "With the ARCHIVE binding, withdrawn, cleared, never-minted and malformed tokens get the same 404 withdrawn page with the same bytes and cache-control, none is stored as a document, no figure is served under them, and no title appears in a preview image."
+              },
+              {
+                "id": "AC-4",
+                "type": "acceptance_criterion",
+                "description": "With the ARCHIVE binding, an archive answer other than a usable 200 or a 404 becomes 502 with no-store, and the reader never asks the home device, even when its address and credentials are configured."
+              },
+              {
+                "id": "AC-5",
+                "type": "acceptance_criterion",
+                "description": "Every GET and HEAD answer on /d/<token> carries one x-holocron-origin header, archive or device, decided only by the binding."
+              },
+              {
+                "id": "AC-6",
+                "type": "acceptance_criterion",
+                "description": "Without the ARCHIVE binding the reader's device requests, pages, figures, preview images and caching do not change, apart from the added x-holocron-origin: device header on /d/<token>."
+              }
+            ],
+            "x-implementation-protocol": "kb-implementation/v1"
+          },
+          "x-task-domain": {
+            "language": "ts-node",
+            "layer": "frontend-ui",
+            "work_type": "change-existing",
+            "taxonomy_version": 1
+          },
+          "critical_constraints": [
+            "Never ask the home device for anything on /d/ when the ARCHIVE binding is present, whatever the archive answers.",
+            "Never show an archive failure as the withdrawn page, and never show anything that tells a withdrawn link from one that never existed.",
+            "Never change what a reader without the ARCHIVE binding requests, serves or stores; the one addition is x-holocron-origin: device.",
+            "Never give the reader its own D1 or R2 access to the archive; it asks PublicReader through the binding only.",
+            "Never put a share token, an archive error code or an internal address in a header, a failure body or a log line."
+          ],
+          "done_when": [
+            "Two live links open their own documents and preview images from the archive with no home-device address configured.",
+            "Figure bytes match the stored sha256, and a large figure read slowly arrives whole.",
+            "Withdrawn, cleared, never-minted and malformed links answer the same 404 bytes and cache-control, and no figure is served under them.",
+            "Each archive failure answers 502 no-store while a working home device receives no request.",
+            "GET and HEAD on /d/<token> carry one x-holocron-origin header with the right value in every case in AC-5.",
+            "The existing public-reader tests pass unedited on a reader without the binding."
+          ],
+          "write_allowed": [
+            {
+              "path": "packages/web/lib/public-reader/origin.ts",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/web/lib/env.server.ts",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/web/proxy.ts",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/web/app/(public)/d/[token]/page.tsx",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/web/app/(public)/d/[token]/assets/[id]/route.ts",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/web/app/(public)/d/[token]/opengraph-image/route.ts",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/web/e2e/oc-links-open-on-cloud-archive/archive-reader.test.mjs",
+              "change": "NEW"
+            },
+            {
+              "path": "packages/web/e2e/oc-links-open-on-cloud-archive/fixtures/",
+              "change": "NEW"
+            }
+          ],
+          "write_prohibited": [
+            {
+              "path": "packages/web/wrangler.jsonc",
+              "why": "LOC-002 owns the rehearsal environment; no new binding or variable is needed."
+            },
+            {
+              "path": "packages/archive/",
+              "why": "LOC-001 owns the archive side; its interface is fixed for three planners."
+            },
+            {
+              "path": "packages/platform/",
+              "why": "The home device's answers do not change, and the link list and link check are mastra-planner's."
+            },
+            {
+              "path": "packages/web/worker/",
+              "why": "It already makes the withdrawn page's bytes the same for every token and turns a failed render into a 502."
+            },
+            {
+              "path": "packages/web/server/device/",
+              "why": "The signed-in library's device requests are not part of the public reader."
+            }
+          ],
+          "always": [
+            "Read packages/web/AGENTS.md and the bundled Next.js guide it points to before writing code.",
+            "Read the binding only through the accessor in lib/env.server.ts, once per request, never at module load.",
+            "Keep relative imports in lib/public-reader/origin.ts: scripts/verify-origin-boundary.mjs bundles that file outside the app build.",
+            "Test the built reader against the real archive Worker with real local D1 and R2; mock neither.",
+            "Pass the commit hooks and commit the work."
+          ],
+          "ask_first": [
+            "Changing the name or values of x-holocron-origin, or any status, body or cache-control on /d/: mastra-planner's link check reads them.",
+            "Needing anything from PublicReader that LOC-001's interface does not give.",
+            "Any command that would contact Cloudflare with write access."
+          ],
+          "deliverables": [
+            {
+              "path": "packages/web/lib/public-reader/origin.ts",
+              "change": "MODIFY",
+              "contributes": "The one place that chooses the archive or the home device; the page, the figure route and the preview image already load through it"
+            },
+            {
+              "path": "packages/web/proxy.ts",
+              "change": "MODIFY",
+              "contributes": "The x-holocron-origin header on every /d/<token> answer"
+            },
+            {
+              "path": "packages/web/lib/env.server.ts",
+              "change": "MODIFY",
+              "contributes": "Only if LOC-003's accessor does not return the binding itself"
+            },
+            {
+              "path": "packages/web/app/(public)/d/[token]/page.tsx",
+              "change": "MODIFY",
+              "contributes": "Only comments that would otherwise be wrong, or a change the archive path proves necessary"
+            },
+            {
+              "path": "packages/web/app/(public)/d/[token]/assets/[id]/route.ts",
+              "change": "MODIFY",
+              "contributes": "Same condition"
+            },
+            {
+              "path": "packages/web/app/(public)/d/[token]/opengraph-image/route.ts",
+              "change": "MODIFY",
+              "contributes": "Same condition"
+            },
+            {
+              "path": "packages/web/e2e/oc-links-open-on-cloud-archive/archive-reader.test.mjs",
+              "change": "NEW",
+              "contributes": "Checks the bound reader end to end, and the origin header and unchanged answers on a reader without the binding"
+            },
+            {
+              "path": "packages/web/e2e/oc-links-open-on-cloud-archive/fixtures/",
+              "change": "NEW",
+              "contributes": "Only if the test needs its own local archive config or seed files"
+            }
+          ],
+          "reading_list": [
+            {
+              "path": "packages/web/lib/public-reader/origin.ts",
+              "focus": "The two loaders, what each failure becomes, the 10-second limit and the one-request-per-page rule",
+              "primary_pattern": true
+            },
+            {
+              "path": "packages/web/proxy.ts",
+              "lines": "250-560",
+              "focus": "Every branch that answers /d/<token>; stampServingVersion marks each one already and is the pattern for the new header"
+            },
+            {
+              "path": "packages/web/app/(public)/d/[token]/opengraph-image/route.ts",
+              "focus": "How the preview image loads the document and first figure, and what it does when either is missing"
+            },
+            {
+              "path": "packages/web/scripts/verify-origin-boundary.mjs",
+              "focus": "How the origin client is run in real workerd and how device requests are counted"
+            },
+            {
+              "path": "packages/archive/tests/harness/door-harness.ts",
+              "focus": "How the archive is started locally on its own state folder with its migrations applied"
+            }
+          ],
+          "out_of_scope": [
+            "The holo link list and link check (mastra-planner)",
+            "The PublicReader entrypoint, the rehearsal environment and the rule that keeps 404 pages out of the cache (LOC-001, LOC-002, LOC-003)",
+            "Deploying any reader or archive",
+            "x-holocron-origin on figures and preview images: the scope names /d/<token> only",
+            "Changing the 10-second limit or anything else on the home-device path",
+            "Sign-in and the library on the rehearsal reader"
+          ],
+          "context": {
+            "current_state": "The page, the figure route and the preview image all load through lib/public-reader/origin.ts, which only knows the home device: it needs ORIGIN_BASE_URL and the Cloudflare Access pair, and answers unavailable without them. No answer says which side served it.",
+            "gap": "A reader bound to the archive has no home-device address, so every well-formed link on it fails with 502, and a check from outside cannot tell an archive-served page from a device-served one.",
+            "x-interface": {
+              "reads": "PublicReader exactly as LOC-001 context.x-interface sets it: GET /article/<token> and GET /article/<token>/assets/<fileObjectId> over the ARCHIVE binding. The binding ignores the host in the address, and no Cloudflare Access header or other credential is sent.",
+              "mode": "ARCHIVE bound: archive only. Not bound: home device, as today. The accessor in lib/env.server.ts decides, as LOC-003 context.x-interface.mode says.",
+              "origin_header": "x-holocron-origin: archive or x-holocron-origin: device, exactly one, on every GET and HEAD answer on /d/<token>, including cache hits, 404 and 502.",
+              "answers": {
+                "live page": "200, today's page and cache headers",
+                "not live page": "404, the calm withdrawn page, cache-control public, max-age=60, s-maxage=60, no x-holocron-cache or cf-cache-status on the archive-backed reader (LOC-003)",
+                "failed page": "502, cache-control no-store",
+                "live figure": "200, the stored type and bytes, today's 60-second cache headers",
+                "not live figure": "404, empty body, today's 60-second cache headers",
+                "failed figure": "502, empty body, cache-control no-store"
+              },
+              "for_the_link_check": "The production reader sends no x-holocron-origin until its next release, which this outcome does not make. A check should treat a missing header as not the archive, and should not require the value device from docs.holocrnlib.com."
+            },
+            "x-notes": [
+              "Both loaders already turn 404 into not-found and every other non-200 answer into unavailable, so the archive's 500 and 503 codes need no special case.",
+              "The current time limit is an abort signal that stays active while the body is being sent. That is what could cut off a slow large figure on the archive path. Leave the device path as it is.",
+              "A page is rendered with one origin request even though its head and body both ask for the document. Keep that for the archive.",
+              "Token and figure id rules need no change: the archive mints mcp-<uuid> tokens and lowercase UUID file ids, and carried ids keep their value.",
+              "LOC-001 says a caller must show missing figure bytes as a failure. The figure's own address does. The preview image keeps today's rule and is drawn without the figure, because the document itself loaded.",
+              "A preview image made while a link was live can be served for up to 60 seconds after withdrawal at its plain address. That is today's rule and stays, which is why AC-3 uses links not opened in the last minute.",
+              "An image that a document names by a full web address is loaded from that address, as today. It does not come from the archive and proves nothing about it.",
+              "packages/web may not import code from packages/archive (root .fallowrc rules); start the archive as a separate process in the test."
+            ],
+            "x-existing-tests": "I found none that this change should fail: no test I read compares the whole set of response headers. These must stay green unedited on a reader without the binding: e2e/public-reader-page.spec.ts, e2e/public-asset-route.spec.ts, e2e/public-reader-server-only.spec.ts, e2e/sprint-04/ (opengraph-image-route and the gated origin-outage), e2e/sprint-05/ (withdrawn-page and withdrawn-edge-cache), e2e/sprint-06/token-path-outcomes.spec.ts, worker/document-response.test.ts, and scripts verify-origin-boundary, verify-public-cache, verify-hostile-public-boundary, verify-public-tree and verify-server-only. I did not run any of them.",
+            "x-starts-from": "LOC-001's PublicReader, LOC-002's rehearsal build and LOC-003's accessor and proxy.ts change. The test creates its own archive rows and files locally, including the private row that keeps its token, which must be set directly in D1 because the door's unshare clears it. No Cloudflare access is needed.",
+            "x-local-run": "Not tried here. The rehearsal build's ARCHIVE binding names the Worker holocron-archive-rehearsal, so the local archive must run under that name. That environment also has an AI binding and a remote Vectorize index, which I expect to need a Cloudflare login even locally; PublicReader uses only DB and FILES, so a test-only config with that name, the same entry file and just those two should avoid it.",
+            "x-test-advice": "Recommended: run the built rehearsal reader and the real archive Worker together; put a counting home-device listener behind ORIGIN_BASE_URL to prove it gets no request; compare sha256 for figures and whole bodies for dead links; then run the existing device-backed tests. Those need the local holocron_nonprod database and take its lock, so do not run two such lanes at once. If one fails, run it on main first: AGENTS.md asks for that proof before calling a failure older than the change."
+          },
+          "review": {
+            "must_pass": [
+              "With the binding present, no code path under /d/ can reach the home device.",
+              "Withdrawn, cleared, never-minted and malformed links answer the same bytes, status and cache-control.",
+              "An archive failure is never a 404, never a 200 page and never stored.",
+              "Figures are streamed and a slow large figure is not cut off.",
+              "Without the binding only the x-holocron-origin header is new, and existing tests are unedited."
+            ],
+            "should_verify": [
+              "The header is on every branch of proxy.ts that answers /d/<token>, for GET and HEAD, exactly once.",
+              "The archive or device choice is made in one place and not repeated in the routes.",
+              "One archive request is made per page render.",
+              "The public pages still ship no new client JavaScript."
+            ]
+          },
+          "exclusive_resources": [
+            "local holocron_nonprod database (only while the existing device-backed web tests run)"
+          ],
+          "depends_on": [
+            "LOC-001",
+            "LOC-002",
+            "LOC-003"
+          ],
+          "x-depends-why": {
+            "LOC-001": "The PublicReader entrypoint that returns a shared document and streams its figures by token",
+            "LOC-002": "The rehearsal build that carries the ARCHIVE binding and no home-device address",
+            "LOC-003": "The ARCHIVE accessor in lib/env.server.ts, the no-store rule for 404 pages, and its landed edit of proxy.ts, which this task edits next"
+          },
+          "covers": [
+            "UC-MIGR-02/AC-2",
+            "UC-MIGR-02/AC-3"
+          ],
+          "status": "pending",
+          "merge_sha": null
+        },
+        "LNK-001": {
+          "x-implementation-protocol": "kb-implementation/v1",
+          "id": "LNK-001",
+          "title": "List every public link on a cloud archive, live and withdrawn, with `holo links list`",
+          "type": "FEATURE",
+          "priority": "P0",
+          "points": 3,
+          "planner": "mastra-planner",
+          "implementer": "mastra-implementer",
+          "reviewer": "mastra-reviewer",
+          "proposed_by": "mastra-planner",
+          "effort": 1,
+          "effort_answers": {
+            "blast_radius": false,
+            "compounding": false,
+            "feedback_external": false,
+            "discovery": false,
+            "reach_narrow": false,
+            "shared": true
+          },
+          "effort_why": "It only reads and a local archive checks it at once, but it adds a command group, a share-state reader that LNK-002 reuses, and one line of dispatch in holo.ts, so it spans several files.",
+          "x-task-domain": {
+            "language": "ts-bun",
+            "layer": "cli-tui",
+            "work_type": "greenfield",
+            "taxonomy_version": 1
+          },
+          "outcome": "The operator can print every public link a named cloud archive holds, each once, with its title and whether it is live or withdrawn.",
+          "acceptance_criteria": [
+            {
+              "id": "AC-1",
+              "name": "Every link is listed once with its title and state",
+              "primary": true,
+              "given": "an archive holding live links, a link that kept its token and was made private, and documents that were never shared",
+              "when": "the operator lists the links of that archive",
+              "then": "each link appears exactly once with its title, document id, number of attached figures and the word live or withdrawn; documents with no token do not appear; and the last line counts all, live and withdrawn links"
+            },
+            {
+              "id": "AC-2",
+              "name": "An archive with no links says so",
+              "primary": false,
+              "given": "an archive that holds documents but no share token",
+              "when": "the operator lists its links",
+              "then": "the output says 0 links, 0 live, 0 withdrawn, and the command exits 0"
+            },
+            {
+              "id": "AC-3",
+              "name": "A list that cannot be read is never shown as empty",
+              "primary": false,
+              "given": "a missing or refused Cloudflare credential, an unreachable database, or an answer that is not a list of links",
+              "when": "the operator lists the links",
+              "then": "the command prints a plain reason with no credential in it, prints no count, and exits 4"
+            },
+            {
+              "id": "AC-4",
+              "name": "The archive must be named, and nothing is written",
+              "primary": false,
+              "given": "a call that names no archive, names production or an environment the archive's config does not declare, or passes an unknown flag",
+              "when": "the operator runs the command",
+              "then": "it exits 2 before contacting anything and says which archives can be named; and across every run of this command the archive's rows stay as they were"
+            },
+            {
+              "id": "AC-5",
+              "name": "Whole link addresses appear only when asked for",
+              "primary": false,
+              "given": "an archive with live and withdrawn links",
+              "when": "the operator lists them, first plainly and then asking for the links",
+              "then": "the plain output, its JSON form and every error show only the first 8 characters of a token followed by \u2026; when asked, each row also shows its full /d/<token> path"
+            }
+          ],
+          "requirement_contract": {
+            "version": "1",
+            "task_id": "LNK-001",
+            "requirements": [
+              {
+                "id": "AC-1",
+                "type": "acceptance_criterion",
+                "description": "The list comes from the archive's own share state: one row for each document with a share_token, live when is_public is 1 and withdrawn otherwise, with title, document id and figure count, and a closing count of all, live and withdrawn links."
+              },
+              {
+                "id": "AC-2",
+                "type": "acceptance_criterion",
+                "description": "An archive with no share token prints zero counts and exits 0."
+              },
+              {
+                "id": "AC-3",
+                "type": "acceptance_criterion",
+                "description": "A failed or malformed read exits 4 with a plain reason, never a count and never a credential."
+              },
+              {
+                "id": "AC-4",
+                "type": "acceptance_criterion",
+                "description": "The command needs an explicit non-production archive, refuses anything else with exit 2 before any network call, and sends the database nothing but SELECT statements."
+              },
+              {
+                "id": "AC-5",
+                "type": "acceptance_criterion",
+                "description": "Tokens are shortened to 8 characters and \u2026 in all output unless the operator asks for the links, which adds the full /d/<token> path to each row."
+              }
+            ],
+            "x-implementation-protocol": "kb-implementation/v1"
+          },
+          "critical_constraints": [
+            "Never write to any archive: every statement this command sends is a SELECT.",
+            "Never report a failed read as zero links.",
+            "Never print a full share token unless the operator asked for the links, and never in an error.",
+            "Never print or log a Cloudflare credential.",
+            "Never leave out a withdrawn link: the read must not filter on is_public."
+          ],
+          "done_when": [
+            "Every link on a real local archive is listed once with the right title, figure count and state.",
+            "An archive with no links prints zero counts and exits 0.",
+            "Each kind of failed read exits 4 with a reason and no count.",
+            "A missing, unknown or production target exits 2 before any network call, and the archive's rows are unchanged after every run.",
+            "Full tokens appear only in the output that was asked to show links."
+          ],
+          "write_allowed": [
+            {
+              "path": "packages/platform/src/web/share-state.ts",
+              "change": "NEW"
+            },
+            {
+              "path": "packages/platform/src/cli/commands/links.ts",
+              "change": "NEW"
+            },
+            {
+              "path": "packages/platform/src/cli/holo.ts",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/platform/tests/integration/links/**",
+              "change": "NEW"
+            }
+          ],
+          "write_prohibited": [
+            {
+              "path": "packages/platform/src/cli/commands/clients.ts",
+              "why": "LNW-002 of oc-library-names-writer is changing it now. Import what it already exports."
+            },
+            {
+              "path": "packages/platform/src/migrate/",
+              "why": "The move's code is landed and has its own checks. Import what it already exports."
+            },
+            {
+              "path": "packages/archive/",
+              "why": "The list needs no archive change; its config and test harness are only read."
+            },
+            {
+              "path": "packages/web/",
+              "why": "The reader belongs to the LOC tasks and nextjs-planner."
+            }
+          ],
+          "always": [
+            "Read packages/archive/wrangler.jsonc as data; never import archive source into platform source.",
+            "Keep the command group's flags in its own file; holo.ts only hands over and lists it in the help.",
+            "Test through the real bin/holo against a run-scoped local archive.",
+            "Pass the commit hooks and commit the work."
+          ],
+          "ask_first": [
+            "Changing a command name, flag or exit code in context.x-interface.",
+            "Letting the command read the production archive."
+          ],
+          "deliverables": [
+            {
+              "path": "packages/platform/src/web/share-state.ts",
+              "change": "NEW",
+              "contributes": "Reads an archive's links; LNK-002 imports it"
+            },
+            {
+              "path": "packages/platform/src/cli/commands/links.ts",
+              "change": "NEW",
+              "contributes": "The links command group, its flags, its exit codes and the list output"
+            },
+            {
+              "path": "packages/platform/src/cli/holo.ts",
+              "change": "MODIFY",
+              "contributes": "Hands links to its group and lists it in the help"
+            },
+            {
+              "path": "packages/platform/tests/integration/links/**",
+              "change": "NEW",
+              "contributes": "Checks the list through bin/holo on a real local archive"
+            }
+          ],
+          "reading_list": [
+            {
+              "path": "packages/platform/src/cli/commands/clients.ts",
+              "focus": "A group with its own flags, --env and --local targets, padded columns, and refusals. executeSql shows how --local reaches a run-scoped D1",
+              "primary_pattern": true
+            },
+            {
+              "path": "packages/platform/src/migrate/load/cf-api.ts",
+              "focus": "archiveTarget and createCfApi().rows: the remote D1 read with retries, named failures and no credential in messages"
+            },
+            {
+              "path": "packages/platform/src/migrate/share-links.ts",
+              "focus": "The share-state query, 0/1 against boolean live states, and the 8-character token rule"
+            },
+            {
+              "path": "packages/platform/src/cli/holo.ts",
+              "lines": "395-495, 1632-1670",
+              "focus": "The help text, and how clients, migrate and hive are handed over before the shared parser"
+            },
+            {
+              "path": "packages/archive/tests/harness/door-harness.ts",
+              "lines": "296-345",
+              "focus": "createLocalArchive: a real local D1 with the archive's own migrations"
+            }
+          ],
+          "out_of_scope": [
+            "Listing the production archive: it is empty until the switch, and oc-switch-never-breaks-links can widen the target then",
+            "Links whose token the door already cleared: nothing is left to list, and they read as never minted",
+            "Links made on the old system after the snapshot: `holo migrate parity` compares the two sets",
+            "Making, withdrawing or restoring a link",
+            "Opening the links (LNK-002)"
+          ],
+          "context": {
+            "current_state": "The archive keeps share state in documents.share_token and documents.is_public. `holo migrate parity` compares those rows with the snapshot, but prints only the differences.",
+            "gap": "No command shows the operator the whole set of public links, so the set to check before the switch is not known.",
+            "x-interface": {
+              "command": "holo links list (--env <name> | --local) [--show-links] [--json]",
+              "targets": "--env takes an environment declared in packages/archive/wrangler.jsonc, today preview or rehearsal. --local reads the run-scoped D1 named by HOLO_ARCHIVE_PERSIST_TO, as holo clients does. There is no default.",
+              "live_rule": "live = share_token present and is_public 1. withdrawn = share_token present and is_public not 1. Same rule as LOC-001 context.x-interface.live_rule.",
+              "row": "state, title, document id, figure count from document_assets, shortened token; with --show-links also the /d/<token> path, which is the same on every reader",
+              "last_line": "<N> links: <L> live, <W> withdrawn",
+              "exit_codes": "0 read; 2 refused or malformed call; 4 could not read. These match MIGRATE_EXIT.",
+              "for_LNK_002": "One function that returns the rows with whole tokens, plus each body's size in bytes and each document's figure ids with their stored content_hash."
+            },
+            "x-notes": [
+              "Ask the database for the body's size in bytes, not the body: length() on text counts characters.",
+              "Titles may be empty or hold control characters; keep each link on one line.",
+              "cf-api.ts exports parseJsonc and readArchiveConfig, which run under Node and Bun. The readArchiveConfig in clients.ts needs Bun, so a test running under Node cannot call it.",
+              "The remote read needs only D1 read access, which the token on this machine has today."
+            ],
+            "x-existing-tests": "I found none that this change should fail. No test pins the whole help text or the list of command names.",
+            "x-starts-from": "Everything it needs is in the repository. The rehearsal archive holds 200 seeded test documents today, not the production snapshot, so a run against it shows test data. Tests should make their own rows; set the private row that keeps its token directly in the local D1, because the door's unshare clears the token.",
+            "x-deploy": "The command runs from the checkout. It changes no running service, so nothing is deployed.",
+            "x-test-advice": "Recommended: a real local D1 with live, private and unshared documents, run through bin/holo; compare the rows before and after. For AC-3, use a wrong credential and a local directory with no tables."
+          },
+          "review": {
+            "must_pass": [
+              "The read has no is_public filter and each token appears once.",
+              "No path turns a failed read into zero links.",
+              "Only SELECT statements are sent, and the target is always named.",
+              "No full token or credential reaches output that did not ask for links."
+            ],
+            "should_verify": [
+              "Titles with quotes, newlines or non-Latin text stay on one line.",
+              "Figure counts match document_assets.",
+              "Other holo commands still parse as before."
+            ]
+          },
+          "depends_on": [],
+          "covers": [
+            "UC-MIGR-02/AC-1"
+          ],
+          "status": "pending",
+          "merge_sha": null
+        },
+        "LNK-002": {
+          "x-implementation-protocol": "kb-implementation/v1",
+          "id": "LNK-002",
+          "title": "Check every public link on the cloud-served reader against docs.holocrnlib.com with `holo links check`",
+          "type": "FEATURE",
+          "priority": "P0",
+          "points": 8,
+          "planner": "mastra-planner",
+          "implementer": "mastra-implementer",
+          "reviewer": "mastra-reviewer",
+          "proposed_by": "mastra-planner",
+          "effort": 2,
+          "effort_answers": {
+            "blast_radius": false,
+            "compounding": false,
+            "feedback_external": false,
+            "discovery": false,
+            "reach_narrow": false,
+            "shared": false
+          },
+          "effort_why": "At 8 points it rates 2: it compares pages, figures and withdrawn answers from two servers, and a wrong pass here would send readers to broken links, but it only reads and local servers can prove every case.",
+          "x-task-domain": {
+            "language": "ts-bun",
+            "layer": "cli-tui",
+            "work_type": "greenfield",
+            "taxonomy_version": 1
+          },
+          "outcome": "One command opens every public link on the cloud-served reader, compares it with docs.holocrnlib.com by content and figure bytes, and names every link that does not match.",
+          "acceptance_criteria": [
+            {
+              "id": "AC-1",
+              "name": "Matching links pass by content and figure bytes",
+              "primary": true,
+              "given": "an archive with live links, some with figures, and two readers that serve the same documents inside different page code",
+              "when": "the operator runs the check",
+              "then": "every live link reads matched because its title, its whole body and the sha256 of each figure's bytes are the same on both readers; the output shows how many figures were compared; and the command exits 0"
+            },
+            {
+              "id": "AC-2",
+              "name": "Every link that differs is named",
+              "primary": false,
+              "given": "live links where one has a changed word far down the body, one has another document's content, one has a figure with different bytes, one has a figure only one reader serves, and one is missing from one reader",
+              "when": "the operator runs the check",
+              "then": "each of those links is named with its title, document id, shortened token and what differs; every other link still reads matched; and the command exits 1"
+            },
+            {
+              "id": "AC-3",
+              "name": "A withdrawn link counts as withdrawn, not missing",
+              "primary": false,
+              "given": "an archive link that kept its token and was made private, while docs.holocrnlib.com may still show it",
+              "when": "the operator runs the check",
+              "then": "it reads withdrawn when the cloud reader answers it exactly as it answers a token made up for this run: 404, the calm withdrawn page, the same body bytes and cache-control, and no cache header; if any of that differs, the link is named and the command exits 1; and whether the baseline still shows it is only a note"
+            },
+            {
+              "id": "AC-4",
+              "name": "The two readers must be different servers",
+              "primary": false,
+              "given": "two addresses that are the same server, a baseline that says the archive answered it, or a reader under test whose answers do not say x-holocron-origin: archive",
+              "when": "the operator runs the check",
+              "then": "it compares nothing, prints BASELINE_SAME_SERVER for the first two or says that the reader is not served by the archive for the third, and exits 2; a baseline with no x-holocron-origin header is accepted"
+            },
+            {
+              "id": "AC-5",
+              "name": "A link that could not be read is never a match",
+              "primary": false,
+              "given": "a reader that times out, refuses the connection, redirects or answers with a server error for some links or all of them, or an archive with no live link",
+              "when": "the operator runs the check",
+              "then": "after a few bounded retries each unread link is named as not checked, with which side failed; nothing unread counts as matched, missing or withdrawn; and the command exits 4, or 1 if another link differs"
+            },
+            {
+              "id": "AC-6",
+              "name": "The recorded share must be on the archive",
+              "primary": false,
+              "given": "the note of the share made before the snapshot, and an archive that holds it live, or lacks it, or holds it withdrawn or under another document",
+              "when": "the operator runs the check with that note",
+              "then": "when the link is there and live its result has its own line; otherwise the check stops before opening any link, names the note's title and document id, and exits 1; an unreadable note exits 2; and without a note the output says the recorded share was not checked"
+            },
+            {
+              "id": "AC-7",
+              "name": "Oversize bodies have their own line",
+              "primary": false,
+              "given": "an archive with a live link whose body is larger than the archive's row limit in bytes",
+              "when": "the operator runs the check",
+              "then": "the link is counted and named with its size on the oversize line; if it does not open and match, it is reported there and not as missing, and the command exits 1; and the oversize line is printed even when the count is 0"
+            },
+            {
+              "id": "AC-8",
+              "name": "The check changes nothing",
+              "primary": false,
+              "given": "any run, whatever its result",
+              "when": "the archive's rows and the requests both readers received are examined",
+              "then": "the archive is unchanged, both readers received only GET requests for link pages and their figures, and no credential was sent to either"
+            }
+          ],
+          "requirement_contract": {
+            "version": "1",
+            "task_id": "LNK-002",
+            "requirements": [
+              {
+                "id": "AC-1",
+                "type": "acceptance_criterion",
+                "description": "For every live link, the check compares the title, the whole body and the sha256 of every figure's bytes between the cloud-served reader and the baseline, ignoring page code and the reader's own address, and reports how many links and figures matched."
+              },
+              {
+                "id": "AC-2",
+                "type": "acceptance_criterion",
+                "description": "Every live link whose document or figures differ, or which only one reader serves, is named with the kind of difference, and any such link makes the command exit 1."
+              },
+              {
+                "id": "AC-3",
+                "type": "acceptance_criterion",
+                "description": "A withdrawn link passes only when the cloud reader's answer has the same status 404, calm withdrawn page, body bytes and cache-control as a never-minted token and neither carries x-holocron-cache. It is counted as withdrawn, and the baseline's answer does not change the verdict."
+              },
+              {
+                "id": "AC-4",
+                "type": "acceptance_criterion",
+                "description": "The check refuses with exit 2, before comparing anything, when both addresses are one server, when the baseline says the archive answered, or when the reader under test does not say so. It uses x-holocron-origin, not x-holocron-cache."
+              },
+              {
+                "id": "AC-5",
+                "type": "acceptance_criterion",
+                "description": "Timeouts, refused connections, redirects and server errors are retried a bounded number of times and then reported as not checked. No unread link is a match, an archive with no live link is not a pass, and the command exits 4 unless a difference makes it 1."
+              },
+              {
+                "id": "AC-6",
+                "type": "acceptance_criterion",
+                "description": "Given the recorded share's note, the check first confirms that the archive holds that token live under that document id, and stops, names it and exits 1 if not. Without a note it says so in the result."
+              },
+              {
+                "id": "AC-7",
+                "type": "acceptance_criterion",
+                "description": "Links whose stored body exceeds the archive's row limit are always reported on their own line with their size in bytes, never as missing."
+              },
+              {
+                "id": "AC-8",
+                "type": "acceptance_criterion",
+                "description": "The check sends only SELECT statements to the archive and only GET requests to the readers, with no credential."
+              }
+            ],
+            "x-implementation-protocol": "kb-implementation/v1"
+          },
+          "critical_constraints": [
+            "Never count a link as matched unless its page and every one of its figures were read in full from both readers.",
+            "Never change either side: only SELECT statements to the archive and only GET requests to the readers.",
+            "Never send a credential to a reader; the check opens links as a stranger would.",
+            "Never print a full share token; the document id and title identify the link.",
+            "Never flood docs.holocrnlib.com: it is served from the home device, so keep requests few at a time."
+          ],
+          "done_when": [
+            "Two readers with the same documents and figures in different page code match and exit 0.",
+            "Each kind of difference is named on the right link and exits 1.",
+            "A withdrawn link passes only with the same answer as a never-minted token.",
+            "The same server, or a reader not served by the archive, is refused with exit 2 before any comparison.",
+            "Unread links and an archive with no live link never pass.",
+            "A recorded share the archive does not hold live stops the check and is named.",
+            "An oversize body is reported on its own line with its size.",
+            "The archive's rows are unchanged and the readers saw only GET requests without credentials."
+          ],
+          "write_allowed": [
+            {
+              "path": "packages/platform/src/web/link-check.ts",
+              "change": "NEW"
+            },
+            {
+              "path": "packages/platform/src/web/link-check.test.ts",
+              "change": "NEW"
+            },
+            {
+              "path": "packages/platform/src/web/share-state.ts",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/platform/src/cli/commands/links.ts",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/platform/src/cli/holo.ts",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/platform/tests/integration/links/**",
+              "change": "NEW"
+            }
+          ],
+          "write_prohibited": [
+            {
+              "path": "packages/platform/src/web/circulating-tokens.ts",
+              "why": "The older file-baseline check keeps its behavior and its fixed error codes. Import its exported helpers if they fit."
+            },
+            {
+              "path": "packages/platform/tests/integration/sprint06-circulating-tokens.test.ts",
+              "why": "It protects the older check and must pass unedited."
+            },
+            {
+              "path": "packages/platform/src/cli/commands/clients.ts",
+              "why": "LNW-002 of oc-library-names-writer is changing it now."
+            },
+            {
+              "path": "packages/archive/",
+              "why": "The row limit and config are read as data; no archive change is needed."
+            },
+            {
+              "path": "packages/web/",
+              "why": "The reader and its headers belong to the LOC tasks and nextjs-planner."
+            }
+          ],
+          "always": [
+            "Hash each figure as it streams, and compare byte counts as well as sha256.",
+            "Print both addresses, each reader's x-holocron-version when present, and the UTC time, so a result can be dated.",
+            "Keep the check usable before the reader is deployed: take addresses from flags as well as from config.",
+            "Pass the commit hooks and commit the work."
+          ],
+          "ask_first": [
+            "Changing a command name, flag, result word or exit code in context.x-interface.",
+            "Treating any real difference as acceptable to get a pass.",
+            "Running the check against docs.holocrnlib.com more than a few times while developing."
+          ],
+          "deliverables": [
+            {
+              "path": "packages/platform/src/web/link-check.ts",
+              "change": "NEW",
+              "contributes": "Fetches, compares and gives each link its result"
+            },
+            {
+              "path": "packages/platform/src/cli/commands/links.ts",
+              "change": "MODIFY",
+              "contributes": "The check subcommand, its flags, summary and exit codes"
+            },
+            {
+              "path": "packages/platform/src/cli/holo.ts",
+              "change": "MODIFY",
+              "contributes": "Help for the new check, and a pointer to it from the older one"
+            },
+            {
+              "path": "packages/platform/src/web/link-check.test.ts",
+              "change": "NEW",
+              "contributes": "Quick checks of the content comparison, in the unit lane"
+            },
+            {
+              "path": "packages/platform/tests/integration/links/**",
+              "change": "NEW",
+              "contributes": "Runs bin/holo against a real local archive and two real HTTP readers"
+            }
+          ],
+          "reading_list": [
+            {
+              "path": "packages/platform/src/web/circulating-tokens.ts",
+              "focus": "The older check: its body extraction and entity handling, and the gaps to avoid. It compares only 240 characters, ignores figures, and tells servers apart by x-holocron-cache",
+              "primary_pattern": true
+            },
+            {
+              "path": "packages/web/app/(public)/d/[token]/page.tsx",
+              "focus": "What a document page contains and where title and body sit; not-found.tsx beside it is the withdrawn page"
+            },
+            {
+              "path": "packages/web/components/organisms/DocumentBody.tsx",
+              "focus": "How the body and its figures are rendered; figure addresses are /d/<token>/assets/<id>, and each appears twice"
+            },
+            {
+              "path": "packages/platform/src/migrate/load/d1-import.ts",
+              "lines": "55-80",
+              "focus": "How the archive's row limit is read from limits.ts as data"
+            },
+            {
+              "path": "packages/platform/tests/integration/sprint06-circulating-tokens.test.ts",
+              "focus": "How the older check is run against two local readers"
+            }
+          ],
+          "out_of_scope": [
+            "Running the check on the deployed rehearsal reader, and the private-window browser sample: those are the walk",
+            "Making a link private on the rehearsal archive when none is: a step of the walk, because this command only reads",
+            "The page head, preview image, date line and category: the head names the reader's own address, and the reader's own tests cover the rest",
+            "Pictures hosted on other sites",
+            "Changing or removing reader:record-circulating-tokens and reader:verify-circulating-tokens",
+            "Checking the production archive"
+          ],
+          "context": {
+            "current_state": "`holo reader:verify-circulating-tokens` compares a reader with a saved file. It calls a withdrawn link missing, never reads a figure, and sees two readers as one server when both send only x-holocron-cache.",
+            "gap": "Nothing can say whether each public link opens on the cloud archive with the same document and figures as today, or which links do not.",
+            "x-interface": {
+              "command": "holo links check (--env <name> | --local) [--reader <origin>] [--baseline <origin>] [--share-note <path>] [--json]",
+              "reader_default": "PUBLIC_DOCS_ORIGIN of the same-named environment in packages/web/wrangler.jsonc, which LOC-002 adds for rehearsal. If that environment or variable is absent, the command exits 2 and asks for --reader.",
+              "baseline_default": "https://docs.holocrnlib.com",
+              "addresses": "Bare origins only. https is required except for loopback addresses.",
+              "results": "matched, mismatched, withdrawn, oversize, not checked. One result for each link.",
+              "differences": "title, body, figure bytes, figure on one reader only, link on one reader only, withdrawn answer",
+              "summary": "Counts for each result, always including the oversize line; figures compared; and the recorded share's result, or that no note was given.",
+              "exit_codes": "0 all live links matched and all withdrawn links passed; 1 any mismatch, or the recorded share is not live on the archive; 2 refused or malformed call; 4 something could not be checked. 1 wins over 4.",
+              "share_note": "JSON written before the snapshot, normally ~/holocron-move-share.json on the operator's Mac. The check uses title, documentId and shareToken."
+            },
+            "x-relies-on": "From the outcome's scope, not from another task's code: x-holocron-origin: archive on every /d/<token> answer from the cloud-served reader, and one 404 withdrawn page for withdrawn and never-minted tokens. Tests can send these from their own local servers.",
+            "x-notes": [
+              "Get figure ids from three places: both pages and the archive's document_assets. Ids survive the move, so the addresses are the same on both readers.",
+              "The archive also stores each figure's content_hash. If both readers agree but that differs, name it as a figure difference.",
+              "A figure that neither reader serves is not a match. List it in the summary as missing on both; it does not fail the link, because the move did not cause it.",
+              "If the archive holds no withdrawn link, say that nothing was proved about withdrawn links. Do not fail: the old system keeps no withdrawn tokens, so the switch's own check may have none.",
+              "The reader stops an origin request after 10 seconds, and a large figure could be cut short with status 200. Compare the length received with Content-Length where it is sent.",
+              "A page cached just before its link was withdrawn can still be served for about 60 seconds. If a withdrawn link shows a document, include x-holocron-cache in the reason.",
+              "A document edited on the old system after the snapshot will differ. That is a true result: name it and say when the archive's copy was last updated if known.",
+              "Compare the body's text in order together with its link and image targets, after removing script content, comments, entity differences and the reader's own origin."
+            ],
+            "x-existing-tests": "I found none that this change should fail. sprint06-circulating-tokens.test.ts pins the older check's behavior and its six error codes, and must pass unedited.",
+            "x-starts-from": "LNK-001's share-state reader. Building and landing need nothing deployed. The walk needs more: the rehearsal reader deployed, the production snapshot on the rehearsal archive, the share note on the machine that runs the check, and docs.holocrnlib.com answering. On 2026-12-23 from 23:22 to 23:25 UTC, docs.holocrnlib.com answered 502 for a known shared link.",
+            "x-deploy": "The command runs from the checkout. It changes no running service, so nothing is deployed.",
+            "x-test-advice": "Recommended: a real local D1 and two local HTTP servers that serve pages rendered by the current reader, run through bin/holo, with a figure of several megabytes and one changed byte. An oversize row can be made inside SQLite with an expression, since a literal that long is refused."
+          },
+          "review": {
+            "must_pass": [
+              "No unread, truncated, redirected or skipped page or figure can end as matched.",
+              "The whole body is compared; a change near its end is caught.",
+              "A withdrawn link is judged against a fresh made-up token, and two identical error pages do not pass as the withdrawn page.",
+              "Servers are told apart by address and x-holocron-origin, and a baseline without that header is accepted.",
+              "The check only reads, sends no credential and prints no full token."
+            ],
+            "should_verify": [
+              "Exit 1 wins when one link differs and another could not be read.",
+              "Figures are hashed while streaming.",
+              "Requests to the baseline are limited and time out.",
+              "The older reader commands behave as before.",
+              "The summary counts add up to the number of links listed."
+            ]
+          },
+          "depends_on": [
+            "LNK-001"
+          ],
+          "x-depends-why": {
+            "LNK-001": "It imports the share-state reader for the links to open and adds its subcommand to the links command group."
+          },
+          "covers": [
+            "UC-MIGR-02/AC-2",
+            "UC-MIGR-02/AC-3"
+          ],
+          "status": "pending",
+          "merge_sha": null
+        }
+      }
     },
     {
       "id": "oc-archive-way-back",
@@ -145482,6 +147206,79 @@
       "revision": 3113,
       "changed": [
         "oc-library-names-writer"
+      ]
+    },
+    {
+      "at": "2026-12-23T23:20:08.190724+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution reserve",
+      "revision": 3114,
+      "changed": [],
+      "x-op": "reserve"
+    },
+    {
+      "at": "2026-12-23T23:20:36.982426+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution start",
+      "revision": 3115,
+      "changed": [],
+      "x-op": "start"
+    },
+    {
+      "at": "2026-12-23T23:20:46.415507+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution reserve",
+      "revision": 3116,
+      "changed": [],
+      "x-op": "reserve"
+    },
+    {
+      "at": "2026-12-23T23:21:25.728801+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution start",
+      "revision": 3117,
+      "changed": [],
+      "x-op": "start"
+    },
+    {
+      "at": "2026-12-23T23:25:36.097962+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution result",
+      "revision": 3118,
+      "changed": [],
+      "x-op": "result"
+    },
+    {
+      "at": "2026-12-23T23:27:16.686282+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution result",
+      "revision": 3119,
+      "changed": [],
+      "x-op": "result"
+    },
+    {
+      "at": "2026-12-23T23:27:52.206956+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution release-run",
+      "revision": 3120,
+      "changed": [],
+      "x-op": "release-run"
+    },
+    {
+      "at": "2026-12-23T23:27:59Z",
+      "by": "kb-outcome-tasks-plan",
+      "kind": "tasks",
+      "reason": "planned 6 tasks for oc-links-open-on-cloud-archive",
+      "revision": 3121,
+      "changed": [
+        "oc-links-open-on-cloud-archive"
       ]
     }
   ],
@@ -672710,6 +674507,384 @@
               "path": "/home/kamino/Projects/holocron/.kb-run-outcome/plan-tasks-names-links-20261223/lifecycle/plan-e281c0fd/end.json",
               "sha256": "a265f9483f207fcc5cc0b43c76b955d45e1c3b28700944ec0620447846edf581"
             }
+          },
+          "plan-a871996f": {
+            "phase": "ended",
+            "dispatch": {
+              "agent": "mastra-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-a871996f",
+              "kind": "proposal",
+              "outcome_id": "oc-links-open-on-cloud-archive",
+              "parent": "t1",
+              "role": "planner",
+              "run_id": "plan-tasks-names-links-20261223",
+              "task_id": null,
+              "route": {
+                "effort": "high",
+                "harness": "claude",
+                "model": "claude-opus-5-6",
+                "provider": "anthropic"
+              },
+              "worktree": "/home/kamino/Projects/holocron",
+              "attempt_notes": [],
+              "purpose": "planning",
+              "manifest": {
+                "path": "/home/kamino/Projects/holocron/.kb-run-outcome/plan-tasks-names-links-20261223/dispatch/plan-a871996f/manifest.json",
+                "sha256": "59065e493a48fdd9454c3c7da180f5fe889b54dd72bdbac2b0941b35cc9a8396"
+              }
+            },
+            "route": {
+              "ok": true,
+              "harness": "claude",
+              "provider": "anthropic",
+              "model": "claude-opus-5-6",
+              "effort": "high",
+              "agent": "mastra-planner",
+              "source": "kb-config",
+              "role_guessed": false,
+              "index": 0,
+              "kind": "claude",
+              "agent_args": [],
+              "system_prompt": {
+                "agent": "mastra-planner"
+              },
+              "knowledge_graph": "/home/kamino/Projects/brain/.rosetta/docs/mastra/fact-graph.json",
+              "knowledge_graphs": [
+                "/home/kamino/Projects/brain/.rosetta/docs/mastra/fact-graph.json"
+              ],
+              "family": "anthropic",
+              "role": "planner",
+              "route_source": "project",
+              "base_index": 0,
+              "task_effort": 0,
+              "config_sha256": "f0db05976be2c55c7b20e816cd228ecc9960c21f5d3d743ffd49ac2e513ac9ee"
+            },
+            "exclusive_resources": [],
+            "reserved_at": "2026-12-23T23:20:08.190659Z",
+            "pane": "t1d",
+            "identity": {
+              "agent": "mastra-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-a871996f",
+              "kind": "proposal",
+              "outcome_id": "oc-links-open-on-cloud-archive",
+              "parent": "t1",
+              "role": "planner",
+              "run_id": "plan-tasks-names-links-20261223",
+              "task_id": null,
+              "dispatch_dir": "/home/kamino/Projects/holocron/.kb-run-outcome/plan-tasks-names-links-20261223/dispatch/plan-a871996f",
+              "hc_context": {
+                "core": {
+                  "id": "f84022fd78937ec36db4a7e053aca379",
+                  "name": "kamino-76ad410340de4c48"
+                },
+                "session": null,
+                "socket": null
+              },
+              "manifest": "/home/kamino/Projects/holocron/.kb-run-outcome/plan-tasks-names-links-20261223/dispatch/plan-a871996f/manifest.json",
+              "manifest_sha256": "59065e493a48fdd9454c3c7da180f5fe889b54dd72bdbac2b0941b35cc9a8396",
+              "pane": "t1d",
+              "route": {
+                "effort": "high",
+                "harness": "claude",
+                "model": "claude-opus-5-6",
+                "provider": "anthropic"
+              }
+            },
+            "manifest": {
+              "path": "/home/kamino/Projects/holocron/.kb-run-outcome/plan-tasks-names-links-20261223/dispatch/plan-a871996f/manifest.json",
+              "sha256": "59065e493a48fdd9454c3c7da180f5fe889b54dd72bdbac2b0941b35cc9a8396"
+            },
+            "launch_observation": {
+              "address": "t1d",
+              "argv": [
+                "/home/kamino/.local/share/claude/versions/2.1.352",
+                "--model",
+                "claude-opus-5-6",
+                "--system-prompt-file",
+                "/home/kamino/Projects/holocron/.kb-run-outcome/plan-tasks-names-links-20261223/dispatch/plan-a871996f/system.txt",
+                "--append-system-prompt-file",
+                "/home/kamino/Projects/holocron/.kb-run-outcome/plan-tasks-names-links-20261223/dispatch/plan-a871996f/task.txt",
+                "--permission-mode",
+                "dontAsk",
+                "--session-id",
+                "12c88485-da4f-46f5-8300-7e746aa3673e",
+                "--settings",
+                "/home/kamino/Projects/holocron/.kb-run-outcome/plan-tasks-names-links-20261223/dispatch/plan-a871996f/a24d6585f24d41aa8f4a1bb8b633cff6-claude-settings.json",
+                "--effort",
+                "high",
+                "Carry out the frozen outcome dispatch plan-a871996f."
+              ],
+              "cols": 200,
+              "created_ms": 1798068014755,
+              "cwd": "/home/kamino/Projects/holocron",
+              "die_with_parent": false,
+              "exit_code": null,
+              "finished_ms": null,
+              "foreground": {
+                "argv": [
+                  "/home/kamino/.local/share/claude/versions/2.1.352",
+                  "--model",
+                  "claude-opus-5-6",
+                  "--system-prompt-file",
+                  "/home/kamino/Projects/holocron/.kb-run-outcome/plan-tasks-names-links-20261223/dispatch/plan-a871996f/system.txt",
+                  "--append-system-prompt-file",
+                  "/home/kamino/Projects/holocron/.kb-run-outcome/plan-tasks-names-links-20261223/dispatch/plan-a871996f/task.txt",
+                  "--permission-mode",
+                  "dontAsk",
+                  "--session-id",
+                  "12c88485-da4f-46f5-8300-7e746aa3673e",
+                  "--settings",
+                  "/home/kamino/Projects/holocron/.kb-run-outcome/plan-tasks-names-links-20261223/dispatch/plan-a871996f/a24d6585f24d41aa8f4a1bb8b633cff6-claude-settings.json",
+                  "--effort",
+                  "high",
+                  "Carry out the frozen outcome dispatch plan-a871996f."
+                ],
+                "cwd": "/home/kamino/Projects/holocron",
+                "name": "2.1.352",
+                "pid": 115069
+              },
+              "identity": "ghostty",
+              "keep": false,
+              "labels": {
+                "kb_outcome_dispatch_id": "plan-a871996f",
+                "kb_outcome_run_id": "plan-tasks-names-links-20261223",
+                "where": "hackerpug-ai/holocron / 1"
+              },
+              "name": "mastra-plan-tasks",
+              "notify": false,
+              "parent": "t1",
+              "pid": 115069,
+              "reason": null,
+              "reported": true,
+              "rm": false,
+              "rows": 120,
+              "screen": "exact",
+              "signal": null,
+              "state": "live",
+              "status": {
+                "app": "claude-code",
+                "msg": "Running cat ~/Projects/brain/schemas/kb-outcome-task-v1.s\u2026",
+                "state": "working"
+              },
+              "status_ms": 1798068017606,
+              "template": null,
+              "title": "Frozen outcome dispatch plan-a871996f",
+              "turn": 0
+            },
+            "effective_route": {
+              "provider": "anthropic",
+              "configured_model": "claude-opus-5-6",
+              "model": "claude-opus-5-6",
+              "requested_model": "claude-opus-5-6",
+              "effort": "high",
+              "native_session_id": "12c88485-da4f-46f5-8300-7e746aa3673e",
+              "resolution": {
+                "launch_request_sha256": "129031961a6aac4e9c04d3e7693c1cdfe11a81f921653fc5d24fb110cd9d5b26",
+                "hc_worker_sha256": "c6c42fb1a3759e8330ee7143de9d85d4fa34a7ede6ceaf902a4a6e240a706f41",
+                "session_start_sha256": "13af82b12b83d8898d329eb6b2ada04b110b082e761285240b762f754fccc880",
+                "native_receipt_sha256": "c344fa4e54ab0f007990a5b898eb91255a93bc7a2f166c227b5c440db79d3042"
+              }
+            },
+            "checkout_changes": [],
+            "delivery": {
+              "path": "/home/kamino/Projects/holocron/.kb-run-outcome/plan-tasks-names-links-20261223/deliveries/plan-a871996f/sha256-c2ef4f35fa3725298cc0b147c166509eefe7c097f62181f465cfbc20236b7549/delivery.json",
+              "sha256": "dc4a706c3e07a95adfbbc0996fee0d7a5ba094638e594dcf3eb0f969a729938e"
+            },
+            "end": {
+              "path": "/home/kamino/Projects/holocron/.kb-run-outcome/plan-tasks-names-links-20261223/lifecycle/plan-a871996f/end.json",
+              "sha256": "faf2b0dd162124079c1dfeeec2cd55e9a10e810da9b571d288e3a7d328ca658d"
+            }
+          },
+          "plan-08249718": {
+            "phase": "ended",
+            "dispatch": {
+              "agent": "nextjs-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-08249718",
+              "kind": "proposal",
+              "outcome_id": "oc-links-open-on-cloud-archive",
+              "parent": "t1",
+              "role": "planner",
+              "run_id": "plan-tasks-names-links-20261223",
+              "task_id": null,
+              "route": {
+                "effort": "high",
+                "harness": "claude",
+                "model": "claude-opus-5-6",
+                "provider": "anthropic"
+              },
+              "worktree": "/home/kamino/Projects/holocron",
+              "attempt_notes": [],
+              "purpose": "planning",
+              "manifest": {
+                "path": "/home/kamino/Projects/holocron/.kb-run-outcome/plan-tasks-names-links-20261223/dispatch/plan-08249718/manifest.json",
+                "sha256": "3dea0978a46e9b08e2f83431c0d9eebf92a3806bb81489891857cf0af188e47d"
+              }
+            },
+            "route": {
+              "ok": true,
+              "harness": "claude",
+              "provider": "anthropic",
+              "model": "claude-opus-5-6",
+              "effort": "high",
+              "agent": "nextjs-planner",
+              "source": "kb-config",
+              "role_guessed": false,
+              "index": 0,
+              "kind": "claude",
+              "agent_args": [],
+              "system_prompt": {
+                "agent": "nextjs-planner"
+              },
+              "knowledge_graph": "/home/kamino/Projects/brain/.rosetta/docs/nextjs/fact-graph.json",
+              "knowledge_graphs": [
+                "/home/kamino/Projects/brain/.rosetta/docs/nextjs/fact-graph.json"
+              ],
+              "family": "anthropic",
+              "role": "planner",
+              "route_source": "project",
+              "base_index": 0,
+              "task_effort": 0,
+              "config_sha256": "f0db05976be2c55c7b20e816cd228ecc9960c21f5d3d743ffd49ac2e513ac9ee"
+            },
+            "exclusive_resources": [],
+            "reserved_at": "2026-12-23T23:20:46.415461Z",
+            "pane": "t1g",
+            "identity": {
+              "agent": "nextjs-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-08249718",
+              "kind": "proposal",
+              "outcome_id": "oc-links-open-on-cloud-archive",
+              "parent": "t1",
+              "role": "planner",
+              "run_id": "plan-tasks-names-links-20261223",
+              "task_id": null,
+              "dispatch_dir": "/home/kamino/Projects/holocron/.kb-run-outcome/plan-tasks-names-links-20261223/dispatch/plan-08249718",
+              "hc_context": {
+                "core": {
+                  "id": "f84022fd78937ec36db4a7e053aca379",
+                  "name": "kamino-76ad410340de4c48"
+                },
+                "session": null,
+                "socket": null
+              },
+              "manifest": "/home/kamino/Projects/holocron/.kb-run-outcome/plan-tasks-names-links-20261223/dispatch/plan-08249718/manifest.json",
+              "manifest_sha256": "3dea0978a46e9b08e2f83431c0d9eebf92a3806bb81489891857cf0af188e47d",
+              "pane": "t1g",
+              "route": {
+                "effort": "high",
+                "harness": "claude",
+                "model": "claude-opus-5-6",
+                "provider": "anthropic"
+              }
+            },
+            "manifest": {
+              "path": "/home/kamino/Projects/holocron/.kb-run-outcome/plan-tasks-names-links-20261223/dispatch/plan-08249718/manifest.json",
+              "sha256": "3dea0978a46e9b08e2f83431c0d9eebf92a3806bb81489891857cf0af188e47d"
+            },
+            "launch_observation": {
+              "address": "t1g",
+              "argv": [
+                "/home/kamino/.local/share/claude/versions/2.1.352",
+                "--model",
+                "claude-opus-5-6",
+                "--system-prompt-file",
+                "/home/kamino/Projects/holocron/.kb-run-outcome/plan-tasks-names-links-20261223/dispatch/plan-08249718/system.txt",
+                "--append-system-prompt-file",
+                "/home/kamino/Projects/holocron/.kb-run-outcome/plan-tasks-names-links-20261223/dispatch/plan-08249718/task.txt",
+                "--permission-mode",
+                "dontAsk",
+                "--session-id",
+                "07e75de3-49c8-49ab-a680-3a14fdf012f8",
+                "--settings",
+                "/home/kamino/Projects/holocron/.kb-run-outcome/plan-tasks-names-links-20261223/dispatch/plan-08249718/c15e62cad08e4163a47fb0fcaea78961-claude-settings.json",
+                "--effort",
+                "high",
+                "Carry out the frozen outcome dispatch plan-08249718."
+              ],
+              "cols": 200,
+              "created_ms": 1798068062525,
+              "cwd": "/home/kamino/Projects/holocron",
+              "die_with_parent": false,
+              "exit_code": null,
+              "finished_ms": null,
+              "foreground": {
+                "argv": [
+                  "/home/kamino/.local/share/claude/versions/2.1.352",
+                  "--model",
+                  "claude-opus-5-6",
+                  "--system-prompt-file",
+                  "/home/kamino/Projects/holocron/.kb-run-outcome/plan-tasks-names-links-20261223/dispatch/plan-08249718/system.txt",
+                  "--append-system-prompt-file",
+                  "/home/kamino/Projects/holocron/.kb-run-outcome/plan-tasks-names-links-20261223/dispatch/plan-08249718/task.txt",
+                  "--permission-mode",
+                  "dontAsk",
+                  "--session-id",
+                  "07e75de3-49c8-49ab-a680-3a14fdf012f8",
+                  "--settings",
+                  "/home/kamino/Projects/holocron/.kb-run-outcome/plan-tasks-names-links-20261223/dispatch/plan-08249718/c15e62cad08e4163a47fb0fcaea78961-claude-settings.json",
+                  "--effort",
+                  "high",
+                  "Carry out the frozen outcome dispatch plan-08249718."
+                ],
+                "cwd": "/home/kamino/Projects/holocron",
+                "name": "2.1.352",
+                "pid": 116115
+              },
+              "identity": "ghostty",
+              "keep": false,
+              "labels": {
+                "kb_outcome_dispatch_id": "plan-08249718",
+                "kb_outcome_run_id": "plan-tasks-names-links-20261223",
+                "where": "hackerpug-ai/holocron / 1"
+              },
+              "name": "nextjs-plan-tasks",
+              "notify": false,
+              "parent": "t1",
+              "pid": 116115,
+              "reason": null,
+              "reported": true,
+              "rm": false,
+              "rows": 120,
+              "screen": "exact",
+              "signal": null,
+              "state": "live",
+              "status": {
+                "app": "claude-code",
+                "msg": "Running git ls-files packages/web | grep -v -E 'component\u2026",
+                "state": "working"
+              },
+              "status_ms": 1798068066002,
+              "template": null,
+              "title": "Frozen outcome dispatch plan-08249718",
+              "turn": 0
+            },
+            "effective_route": {
+              "provider": "anthropic",
+              "configured_model": "claude-opus-5-6",
+              "model": "claude-opus-5-6",
+              "requested_model": "claude-opus-5-6",
+              "effort": "high",
+              "native_session_id": "07e75de3-49c8-49ab-a680-3a14fdf012f8",
+              "resolution": {
+                "launch_request_sha256": "876fcd389c8b59a224f40b3ba1badd9fbd8735b996edce1e010a682aac8486fc",
+                "hc_worker_sha256": "6ff5eef3ef808a6ced3a86368ee1cfa38792dd736ed869a1ceb8d45bdfc3f99d",
+                "session_start_sha256": "8d61c72464d0512c59e3c64803de3536f135e62076f97315a2408dfbe677327c",
+                "native_receipt_sha256": "20f7f7563c2585586181f918c54f48f8bfb2f85e2920c04fbae43b124d864db5"
+              }
+            },
+            "checkout_changes": [],
+            "delivery": {
+              "path": "/home/kamino/Projects/holocron/.kb-run-outcome/plan-tasks-names-links-20261223/deliveries/plan-08249718/sha256-c2c4a37f3b0f782d5b449a21cdc84fe1143d7f3197cf8b9ce1fc7b1b812fac20/delivery.json",
+              "sha256": "fe24111414c42651c5f677e26a13c2a9965ce61585ced70dd891ec66fb4610b3"
+            },
+            "end": {
+              "path": "/home/kamino/Projects/holocron/.kb-run-outcome/plan-tasks-names-links-20261223/lifecycle/plan-08249718/end.json",
+              "sha256": "75454ec6587c2906db597c0a9d8ee9f3888684b0fed1ef18453948096b4888be"
+            }
           }
         },
         "availability": null,
@@ -672726,9 +674901,7 @@
         "planning": true
       }
     },
-    "live_runs": [
-      "plan-tasks-names-links-20261223"
-    ]
+    "live_runs": []
   },
   "x-owner-channel": {
     "standing": [

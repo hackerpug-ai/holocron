@@ -1,0 +1,30 @@
+{
+  "schema": "kb-prd-state/v1",
+  "prd": "oc-links-open-on-cloud-archive",
+  "home_branch": "main",
+  "pr_sequencing": false,
+  "concurrency": {
+    "max_running": 2,
+    "plan_ahead": 1
+  },
+  "sprints": [
+    {
+      "id": "oc-links-open-on-cloud-archive",
+      "number": 1,
+      "title": "Every circulating link opens on the cloud archive before readers are sent there",
+      "dir": ".",
+      "depends_on": [],
+      "status": "planned",
+      "history": [
+        {
+          "status": "planned",
+          "at": "2026-12-23T23:28:02Z",
+          "by": "kb-outcome-tasks-plan"
+        }
+      ],
+      "branch": null,
+      "pr": null,
+      "tasks": {}
+    }
+  ]
+}
