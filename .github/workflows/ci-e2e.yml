@@ -134,6 +134,7 @@ jobs:
 
           # Runtime attestation of this job's already-selected runs-on labels;
           # this file is temporary and is never committed as CI evidence.
+          # shellcheck disable=SC2016 # the single-quoted text is JavaScript
           RUNNER_STATUS_FILE="$status_file" bun -e '
             const statusFile = process.env.RUNNER_STATUS_FILE;
             const runnerName = process.env.RUNNER_NAME;
@@ -226,7 +227,7 @@ jobs:
         run: |
           negative_dir="${{ github.workspace }}/.tmp/maestro-reference-flow-negative"
           set +e
-          E2E_ARTIFACT_DIR="$negative_dir" EXPO_DEV_BUILD_PATH= \
+          E2E_ARTIFACT_DIR="$negative_dir" EXPO_DEV_BUILD_PATH='' \
             scripts/e2e/run-maestro-reference-flow.sh --run \
             >.tmp/maestro-reference-flow/step5-missing-build.log 2>&1
           missing_build_rc=$?
