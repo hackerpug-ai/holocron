@@ -754,7 +754,18 @@ describe('TOOL-002 — the surviving tools answer by their pre-split names', () 
 
           for (const name of SURVIVING_NAMES) {
             const entry = listed(listedTools, name);
-            const want = captured(name);
+            const want = structuredClone(captured(name));
+            // Add only the two optional nested properties. The full parent comparisons
+            // below still check required, additionalProperties and every sibling.
+            if (name === 'list_documents') {
+              const filters = propertiesOf(want.inputSchema).filters as Record<string, unknown>;
+              const facets = propertiesOf(want.outputSchema ?? undefined).facets as Record<
+                string,
+                unknown
+              >;
+              propertiesOf(filters).writer = { type: 'string', minLength: 1 };
+              propertiesOf(facets).writer = { type: 'array', items: { type: 'string' } };
+            }
 
             // TC-2 — the input schema is the capture's, plus only the named addition.
             const gotInput = entry.inputSchema ?? {};
