@@ -1,0 +1,30 @@
+{
+  "schema": "kb-prd-state/v1",
+  "prd": "oc-library-names-writer",
+  "home_branch": "main",
+  "pr_sequencing": false,
+  "concurrency": {
+    "max_running": 2,
+    "plan_ahead": 1
+  },
+  "sprints": [
+    {
+      "id": "oc-library-names-writer",
+      "number": 1,
+      "title": "The Library names the client that wrote each document",
+      "dir": ".",
+      "depends_on": [],
+      "status": "planned",
+      "history": [
+        {
+          "status": "planned",
+          "at": "2026-12-23T23:17:50Z",
+          "by": "kb-outcome-tasks-plan"
+        }
+      ],
+      "branch": null,
+      "pr": null,
+      "tasks": {}
+    }
+  ]
+}

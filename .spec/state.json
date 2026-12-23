@@ -2,7 +2,7 @@
   "schema": "kb-outcome-state/v1",
   "project": "holocron",
   "home_branch": "main",
-  "revision": 3102,
+  "revision": 3113,
   "outcomes": [
     {
       "id": "oc-key-opens-door",
@@ -44408,8 +44408,1105 @@
         "nextjs-planner"
       ],
       "x-implementation-protocol": "kb-implementation/v1",
-      "status": "planned",
-      "prd_commit": "03b532a47426c37fd114798dcfda5da4a57a6707"
+      "status": "tasked",
+      "prd_commit": "03b532a47426c37fd114798dcfda5da4a57a6707",
+      "tasks": {
+        "LNW-001": {
+          "id": "LNW-001",
+          "x-implementation-protocol": "kb-implementation/v1",
+          "title": "Name the writer on list_documents rows, filter and list by writer, and guard the agent's own name",
+          "type": "FEATURE",
+          "priority": "P1",
+          "points": 5,
+          "planner": "cloudflare-workers-planner",
+          "proposed_by": "cloudflare-workers-planner",
+          "implementer": "cloudflare-workers-implementer",
+          "reviewer": "cloudflare-workers-reviewer",
+          "x-task-domain": {
+            "language": "ts-node",
+            "layer": "backend-service",
+            "work_type": "change-existing",
+            "taxonomy_version": 1
+          },
+          "effort": 1,
+          "effort_answers": {
+            "blast_radius": false,
+            "compounding": false,
+            "feedback_external": false,
+            "discovery": false,
+            "reach_narrow": false,
+            "shared": true
+          },
+          "effort_why": "A read-only, additive change in list.ts and catalog.ts whose traps (bind numbering, strict listed schemas, the three tests that compare the captured shape) are all named here and fail fast against a local Worker; it is not narrow because it also edits three existing tests, and it is shared because the cockpit reads these fields.",
+          "outcome": "The archive door's list_documents names the writer on every row, narrows rows, count and paging by an exact writer name, and lists the writers present, while a terminal agent keeps reading its own key's name on what it saved.",
+          "critical_constraints": [
+            "Never take a writer from the caller. It comes only from documents.writer_client_id joined to client_keys.name; a writer sent in metadata stays ignored data.",
+            "Never write writer_client_id outside document creation, and add no migration: the column and its index are already in 0001_door_v1.sql.",
+            "Never remove, rename, retype or newly require an existing list_documents field, filter, order, cursor, count or refusal. Every addition is optional for callers.",
+            "Never guess a writer. A document with no recorded writer reads exactly `writer not recorded (before the split)`, reused from WRITER_NOT_RECORDED in documents.ts and not copied.",
+            "Never deploy or write to a deployed archive (production, preview or rehearsal) in this task."
+          ],
+          "done_when": [
+            "Every list_documents row carries `writer`, in the same words get_document gives for that document.",
+            "`filters.writer` returns exactly that client's documents, and totalCount, hasMore and nextCursor describe that filtered set on every page.",
+            "`facets.writer` holds the sorted names of the clients that wrote at least one document in the archive.",
+            "tools/list shows only the three writer additions on list_documents, and calls that use none of them get the same answers as before plus the added fields.",
+            "A client named `laptop` reads `laptop` in the save's answer, in get_document and in list_documents, before and after another client edits the document.",
+            "A document with no recorded writer still reads `writer not recorded (before the split)` after an edit, and a revoked client's documents still carry its name."
+          ],
+          "acceptance_criteria": [
+            {
+              "id": "AC-1",
+              "name": "Every row names its writer",
+              "given": "A local archive with documents saved through the door by clients `fulcrum` and `laptop`, and one document with no recorded writer",
+              "when": "A client with archive:read calls list_documents with no filters",
+              "then": "Each row has a non-empty string `writer`: `fulcrum`, `laptop` or `writer not recorded (before the split)`, equal to the `writer` get_document answers for the same document",
+              "primary": true
+            },
+            {
+              "id": "AC-2",
+              "name": "The writer filter governs rows, count and paging",
+              "given": "The same archive, with more `fulcrum` documents than one page holds, saved in between the others",
+              "when": "The client walks list_documents pages with `filters: {writer: 'fulcrum'}`, then combines writer with each existing filter, then sends an unknown name, a different letter case, the pre-split words and an empty string",
+              "then": "The walk returns every `fulcrum` document once, newest first, with totalCount equal to that number on every page and a null nextCursor at the end; a combined filter returns only documents that match all parts; the unknown name, the other case and the pre-split words each return zero rows and totalCount 0; the empty string is refused like an empty category"
+            },
+            {
+              "id": "AC-3",
+              "name": "The archive lists its writers",
+              "given": "The same archive, which also has a client that has written nothing",
+              "when": "The client calls list_documents without filters, with a writer filter, and with a filter that matches nothing",
+              "then": "`facets.writer` is `['fulcrum', 'laptop']` in every answer: sorted, without duplicates, without the client that wrote nothing and without the pre-split words; an archive where no document has a recorded writer answers `[]`"
+            },
+            {
+              "id": "AC-4",
+              "name": "Existing callers see additions only",
+              "given": "The pre-split capture in packages/archive/tests/harness/pre-split and an MCP client that listed the tools first",
+              "when": "The client compares the listed list_documents tool with the capture, then makes the calls it could make before this change",
+              "then": "The listed schemas differ from the capture only by optional `filters.writer` and optional `facets.writer`; the client accepts every answer against the listed output schema; existing rows keep every captured key and value; an unknown filter key and a malformed cursor are still refused as before; no other tool's listing changes"
+            },
+            {
+              "id": "AC-5",
+              "name": "A terminal agent reads its own name on what it saved",
+              "given": "Clients `laptop` and `fulcrum`, each with archive:read and archive:write",
+              "when": "`laptop` saves a document while sending a false writer in metadata and reads it back; `fulcrum` then edits its title and content; `laptop` reads it again",
+              "then": "The save's answer, get_document and the list_documents row all name `laptop` before the edit, both reads still name `laptop` after it, and the false writer appears as the writer nowhere"
+            },
+            {
+              "id": "AC-6",
+              "name": "The recorded writer survives edits and key revocation",
+              "given": "One document with no recorded writer, and documents written by `fulcrum`",
+              "when": "`laptop` edits the document with no recorded writer; the operator revokes `fulcrum`; `laptop` then reads both kinds of document and filters by `fulcrum`",
+              "then": "The edited document still reads `writer not recorded (before the split)` in get_document and list_documents; the revoked client's documents still name `fulcrum`, are still returned by its filter, and `fulcrum` is still in `facets.writer`"
+            }
+          ],
+          "requirement_contract": {
+            "x-implementation-protocol": "kb-implementation/v1",
+            "version": "1",
+            "task_id": "LNW-001",
+            "requirements": [
+              {
+                "id": "AC-1",
+                "type": "acceptance_criterion",
+                "description": "Every object in list_documents `documents[]` carries the new field `writer`, always a non-empty string: the name of the client key that created the document, or exactly `writer not recorded (before the split)` when none is recorded. It is the same value get_document answers as `writer` for that document. No other row key changes."
+              },
+              {
+                "id": "AC-2",
+                "type": "acceptance_criterion",
+                "description": "list_documents accepts the new optional input `filters.writer`, a non-empty string matched exactly and case-sensitively against the client key name. It combines with category, researchType, status and isPublic, and governs the rows, `totalCount`, `hasMore` and `nextCursor` alike. A name no document was written under, or the pre-split words, returns zero rows and totalCount 0; an empty string is refused."
+              },
+              {
+                "id": "AC-3",
+                "type": "acceptance_criterion",
+                "description": "list_documents answers the new field `facets.writer`, a sorted array of distinct strings naming every client, revoked ones included, that wrote at least one document in the whole archive, whatever filters are sent. It never holds the pre-split words or a client that wrote nothing, and is `[]` when no document has a recorded writer."
+              },
+              {
+                "id": "AC-4",
+                "type": "acceptance_criterion",
+                "description": "The additions are `documents[].writer`, `filters.writer` and `facets.writer` only. `filters.writer` and `facets.writer` are listed as optional, so nothing new is required and a client that listed the tools accepts every answer. The tool's description names the writer filter and writer list. Every existing field, filter, order, cursor, count and refusal keeps its name, type and meaning, and no other tool changes."
+              },
+              {
+                "id": "AC-5",
+                "type": "acceptance_criterion",
+                "description": "A terminal agent reads its own client key's name as `writer` in store_document's answer, in get_document and in list_documents for a document it saved, and still reads it after another client edits the document. A writer name sent by the caller never becomes the writer."
+              },
+              {
+                "id": "AC-6",
+                "type": "acceptance_criterion",
+                "description": "No edit and no key revocation changes a recorded writer: a document with none keeps reading `writer not recorded (before the split)` after another client edits it, and a revoked client's documents keep its name on rows, in `filters.writer` and in `facets.writer`."
+              }
+            ]
+          },
+          "write_allowed": [
+            {
+              "path": "packages/archive/src/door/tools/list.ts",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/archive/src/door/catalog.ts",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/archive/tests/sprint-01/door-list-writer.test.ts",
+              "change": "NEW"
+            },
+            {
+              "path": "packages/archive/tests/sprint-01/door-list.test.ts",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/archive/tests/sprint-02/door-surviving-tools.test.ts",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/archive/tests/sprint-02/door-reference-flow.e2e.test.ts",
+              "change": "MODIFY"
+            }
+          ],
+          "write_prohibited": [
+            {
+              "path": "packages/archive/src/door/tools/documents.ts",
+              "why": "It already records and answers the writer correctly. Import WRITER_NOT_RECORDED from it."
+            },
+            {
+              "path": "packages/archive/src/door/tools/hybrid.ts",
+              "why": "Search carries no writer and keeps refusing a writer filter; its facets are a separate schema."
+            },
+            {
+              "path": "packages/archive/migrations/**",
+              "why": "No schema change is needed."
+            },
+            {
+              "path": "packages/archive/tests/harness/pre-split/**",
+              "why": "The capture is the contract the tests compare against and stays byte-identical."
+            },
+            {
+              "path": ".spec/e2e-policy/archive-door-surface.json",
+              "why": "The owner chose a written exception over changing the policy."
+            }
+          ],
+          "always": [
+            "Test against the real local Worker and local D1 through the harness and the real MCP client, with keys issued by the real CLI. Local tests need no Cloudflare access.",
+            "Insert exactly one document with no recorded writer into the test's own local database, and make every other document through the door. State the owner's exception (q-libw-surface-policy-insert) beside that insert.",
+            "Widen the three existing tests only for the writer additions, and keep all their other assertions.",
+            "Report the two cloud-backed test files as not run when Cloudflare refuses access. Never report them as passed."
+          ],
+          "ask_first": [
+            "Any change to an existing list_documents field, filter or refusal.",
+            "Any file outside write_allowed."
+          ],
+          "deliverables": [
+            {
+              "path": "packages/archive/src/door/tools/list.ts",
+              "change": "MODIFY",
+              "contributes": "The row's writer, the writer filter and the writer list."
+            },
+            {
+              "path": "packages/archive/src/door/catalog.ts",
+              "change": "MODIFY",
+              "contributes": "The listed `facets.writer`, and a description that names the writer filter and list."
+            },
+            {
+              "path": "packages/archive/tests/sprint-01/door-list-writer.test.ts",
+              "change": "NEW",
+              "contributes": "Cover for the new list behavior and for the agent reading its own name. The existing vitest include and the CI door job already collect tests/sprint-01/door-*, so no config changes."
+            },
+            {
+              "path": "packages/archive/tests/sprint-01/door-list.test.ts",
+              "change": "MODIFY",
+              "contributes": "Allows only the writer additions in its row-key, input-schema and description comparisons."
+            },
+            {
+              "path": "packages/archive/tests/sprint-02/door-surviving-tools.test.ts",
+              "change": "MODIFY",
+              "contributes": "Allows only optional filters.writer and facets.writer in its nested comparisons for list_documents."
+            },
+            {
+              "path": "packages/archive/tests/sprint-02/door-reference-flow.e2e.test.ts",
+              "change": "MODIFY",
+              "contributes": "The same allowance in its own copy of that comparison."
+            }
+          ],
+          "reading_list": [
+            {
+              "path": "packages/archive/src/door/tools/list.ts",
+              "lines": "60-369",
+              "focus": "The filter fragment shared by page and count, the numbered binds, the facet read and the row mapping.",
+              "primary_pattern": true
+            },
+            {
+              "path": "packages/archive/src/door/tools/documents.ts",
+              "lines": "61-62, 227-235, 336-390",
+              "focus": "WRITER_NOT_RECORDED, the left join to client_keys, and the rule for a null or empty name."
+            },
+            {
+              "path": "packages/archive/src/door/catalog.ts",
+              "lines": "140-147, 212-222, 314-326",
+              "focus": "documentFacetsOutputSchema, listDocumentsOutputSchema and the list_documents row."
+            },
+            {
+              "path": "packages/archive/tests/sprint-01/door-list.test.ts",
+              "focus": "The real-door test pattern, its one-retry rule for a reset connection, and the three comparisons that will fail."
+            },
+            {
+              "path": "packages/archive/tests/sprint-02/door-surviving-tools.test.ts",
+              "lines": "92-125, 740-812",
+              "focus": "ADDED_INPUT_PROPERTIES and ADDED_OUTPUT_PROPERTIES cover top-level names only; nested parents are compared whole."
+            }
+          ],
+          "out_of_scope": [
+            "The cockpit: the Library row, document header, filter control and address (nextjs-planner's tasks).",
+            "A writer on hybrid_search, search_fts or search_vector, and a filter for documents with no recorded writer.",
+            "The home machine's list_documents in packages/platform.",
+            "Deploying to preview, issuing keys there and adding its one pre-split row. The outcome's cloud check does these after the owner widens the Cloudflare token.",
+            "The key-issue refusal (LNW-002)."
+          ],
+          "context": {
+            "current_state": "list_documents answers nine row keys, four strict filters and three facets, with no writer. store_document and get_document already answer `writer`, creation binds writer_client_id from the authenticated client, and no update statement names it. The local door tests cover a save and read by one client and a false writer in metadata. The only test that another client's edit keeps the writer needs cloud services, and no test covers a document with no recorded writer or a revoked client's documents.",
+            "gap": "The cockpit cannot show or filter by a writer the list does not answer, and no locally runnable test protects the agent's own name through a later edit.",
+            "x-criteria-link": "AC-5 delivers UC-CLIENT-02/AC-4. AC-1, AC-2, AC-3 and AC-6 are the door half of UC-CLIENT-02/AC-1, AC-2 and AC-3, which say what the operator sees, so the cockpit tasks cover them.",
+            "x-existing-tests-that-will-fail": [
+              "packages/archive/tests/sprint-01/door-list.test.ts, DOOR-019-NEWEST-FIRST-PAGES: exact row keys, inputSchema and description. Runs locally.",
+              "packages/archive/tests/sprint-02/door-surviving-tools.test.ts, FLOW-RETR02-surviving-tools-same-name: the nested filters and facets comparisons. Needs Workers AI and the preview vector index.",
+              "packages/archive/tests/sprint-02/door-reference-flow.e2e.test.ts, TOOL-007-REFERENCE-FLOW: the same nested comparisons. It deploys to preview, so do not run it in this task."
+            ],
+            "x-test-authority": "The owner authorized widening the first two tests for the writer additions only (q-libw-existing-test-conflict, q-libw-write-scope-two-tests). The third holds a copy of the same comparison and was not named then. Widening it the same way follows sid-005, is reversible, and is inside this outcome's touches.",
+            "x-notes": [
+              "The page and count statements share four numbered binds and the cursor uses ?5 and ?6. D1 rejects a statement whose bind count differs from its highest placeholder, so a fifth filter moves the cursor's numbers.",
+              "The listed facets object allows no unknown keys, and the official client checks answers against it. Answering facets.writer without listing it breaks every client that listed the tools. A session that listed them before a release must reconnect.",
+              "The query planner, checked on SQLite with these migrations, reads the writer list from client_keys through documents_writer_client_id_idx without scanning documents. A DISTINCT join from the two tables does this.",
+              "No door tool stores a category or research type. A test that combines them with writer sets them in its local database on documents it saved through the door.",
+              "Seed the one direct row before the Worker starts. A request right after a synchronous wrangler or holo command can hit a reset connection; door-list.test.ts has the accepted one-retry rule.",
+              "The current cockpit ignores extra row keys and facet keys, so this can land and release before the cockpit tasks."
+            ]
+          },
+          "review": {
+            "must_pass": [
+              "One filter rule feeds both the page and the count, and paging under a writer filter neither skips, repeats nor leaks a row.",
+              "The row's writer and get_document's writer agree for every kind of document, and the pre-split words come from the one existing constant.",
+              "The three existing tests gained only the writer allowance; the capture is unchanged and any other nested change still fails.",
+              "filters.writer and facets.writer are optional in the listed schemas, and a client that listed the tools accepts the answers.",
+              "The tests use the real local Worker, D1, CLI and MCP client, with exactly one directly inserted document."
+            ],
+            "should_verify": [
+              "The join cannot duplicate a row, and a writer id with no client row reads as not recorded in both tools.",
+              "The writer list does not add a scan of the documents table (OPS-11, OPS-12, OPS-13).",
+              "A document delivered with research_deliver is named and filtered like a saved one.",
+              "list.ts's header comment and its invalid-argument text match the new filter and facet.",
+              "The handoff names the cloud-backed tests that were not run, and records the owner's exception for the inserted row and for the policy's product-target list."
+            ]
+          },
+          "depends_on": [],
+          "x-depends-why": {},
+          "covers": [
+            "UC-CLIENT-02/AC-4"
+          ],
+          "exclusive_resources": [
+            "port:8791"
+          ],
+          "status": "pending",
+          "merge_sha": null
+        },
+        "LNW-002": {
+          "id": "LNW-002",
+          "x-implementation-protocol": "kb-implementation/v1",
+          "title": "Say plainly that an existing client holds the name when a key issue is refused",
+          "type": "FEATURE",
+          "priority": "P2",
+          "points": 1,
+          "planner": "cloudflare-workers-planner",
+          "proposed_by": "cloudflare-workers-planner",
+          "implementer": "cloudflare-workers-implementer",
+          "reviewer": "cloudflare-workers-reviewer",
+          "x-task-domain": {
+            "language": "ts-bun",
+            "layer": "cli-tui",
+            "work_type": "change-existing",
+            "taxonomy_version": 1
+          },
+          "effort": 0,
+          "effort_answers": {
+            "blast_radius": false,
+            "compounding": false,
+            "feedback_external": false,
+            "discovery": false,
+            "reach_narrow": true,
+            "shared": false
+          },
+          "effort_why": "One refusal sentence in one function changes; the SQL that protects the existing client stays as it is, and a local CLI test checks the result at once.",
+          "outcome": "An operator who issues a key under a name in use reads that an existing client holds that name and was not changed.",
+          "critical_constraints": [
+            "Never change the existing client's row on a refused issue: its key hash, hint, scopes, creation date and revocation state stay as they were.",
+            "Never print, log or store the secret generated for a refused issue.",
+            "Never change the issue statement's guard. Only an active name is refused; a revoked name can still be issued again.",
+            "Never issue or revoke a key on a deployed archive in this task."
+          ],
+          "done_when": [
+            "The refusal names the existing client, says it was not changed and that no new secret was created, prints no secret and exits non-zero.",
+            "The existing client's row is identical before and after the refusal.",
+            "Issuing a revoked client's name again still works as it does today."
+          ],
+          "acceptance_criteria": [
+            {
+              "id": "AC-1",
+              "name": "A name in use is refused in plain words",
+              "given": "An archive with an active client `tablet-reader` holding archive:read",
+              "when": "The operator runs `holo clients issue tablet-reader` again, with the same scopes and then with different ones",
+              "then": "Each run exits non-zero and says on stderr that `tablet-reader` is already issued to an existing client, that this client was not changed, that no new secret was created, and what the operator can do next; stdout has no `secret:` line",
+              "primary": true
+            },
+            {
+              "id": "AC-2",
+              "name": "The existing client is untouched",
+              "given": "The same archive, with the client's whole row recorded",
+              "when": "The refused issues run and the row is read again",
+              "then": "There is still one `tablet-reader` row and every column equals the recorded value"
+            },
+            {
+              "id": "AC-3",
+              "name": "A revoked name can be issued again",
+              "given": "The operator has revoked `tablet-reader`",
+              "when": "The operator runs `holo clients issue tablet-reader --scopes archive:read`",
+              "then": "The issue succeeds, prints one new secret, and `tablet-reader` is active again as the same client"
+            }
+          ],
+          "requirement_contract": {
+            "x-implementation-protocol": "kb-implementation/v1",
+            "version": "1",
+            "task_id": "LNW-002",
+            "requirements": [
+              {
+                "id": "AC-1",
+                "type": "acceptance_criterion",
+                "description": "`holo clients issue <name>` for a name an active client holds exits non-zero with a plain reason that names the existing client and says it already holds the name, that it was not changed and that no new secret was created, and tells the operator to choose another name or revoke that client first. No secret is printed."
+              },
+              {
+                "id": "AC-2",
+                "type": "acceptance_criterion",
+                "description": "A refused issue leaves the existing client's row unchanged in every column, whatever scopes the refused command asked for, and creates no second row."
+              },
+              {
+                "id": "AC-3",
+                "type": "acceptance_criterion",
+                "description": "Issuing a revoked client's own name again keeps working as it does today: one new secret is printed and the same client becomes active again."
+              }
+            ]
+          },
+          "write_allowed": [
+            {
+              "path": "packages/platform/src/cli/commands/clients.ts",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/archive/tests/sprint-01/cli-issue-secret-once.test.ts",
+              "change": "MODIFY"
+            }
+          ],
+          "write_prohibited": [
+            {
+              "path": "packages/archive/src/**",
+              "why": "The door does not issue keys, and LNW-001 is changing it."
+            },
+            {
+              "path": "packages/archive/migrations/**",
+              "why": "No schema change is needed."
+            },
+            {
+              "path": "packages/archive/tests/sprint-01/cli-reissue-after-revoke.test.ts",
+              "why": "It already protects re-issue after a revoke and should pass unchanged."
+            }
+          ],
+          "always": [
+            "Test through the real `bin/holo` against a run-scoped local archive.",
+            "Keep the words `already issued` and the client's name in the refusal; an existing test looks for both.",
+            "Keep secrets out of test output and evidence."
+          ],
+          "ask_first": [
+            "Any change to what the issue, revoke or import-legacy commands do."
+          ],
+          "deliverables": [
+            {
+              "path": "packages/platform/src/cli/commands/clients.ts",
+              "change": "MODIFY",
+              "contributes": "The plainer refusal."
+            },
+            {
+              "path": "packages/archive/tests/sprint-01/cli-issue-secret-once.test.ts",
+              "change": "MODIFY",
+              "contributes": "Cover for the new words and the whole unchanged row, in the CLI lane that already runs it."
+            }
+          ],
+          "reading_list": [
+            {
+              "path": "packages/platform/src/cli/commands/clients.ts",
+              "lines": "319-361",
+              "focus": "issue(): the guarded insert, the rowless answer that means refused, and today's message.",
+              "primary_pattern": true
+            },
+            {
+              "path": "packages/archive/tests/sprint-01/cli-issue-secret-once.test.ts",
+              "lines": "128-222",
+              "focus": "Step 4 already issues an active name twice and checks the refusal and the stored hash."
+            },
+            {
+              "path": "packages/archive/tests/sprint-01/cli-reissue-after-revoke.test.ts",
+              "focus": "The re-issue behavior that must stay as it is."
+            }
+          ],
+          "out_of_scope": [
+            "How import-legacy answers a name that exists.",
+            "The KEY_REVOKED hint in packages/archive/src/door/auth.ts that suggests a command the CLI refuses (docs/code-quality/known-problems.md).",
+            "Issuing the check's keys on the preview archive."
+          ],
+          "context": {
+            "current_state": "An active name is already refused with exit 1, no secret and no change to the row. The message is `<name> is already issued and active \u2014 no new secret was created. Revoke it first to re-issue.`",
+            "gap": "The message does not say that an existing client holds the name or that it was not changed.",
+            "x-suggested-words": "tablet-reader is already issued to an existing client, which was not changed. No new secret was created. Choose another name, or revoke tablet-reader first to issue it again.",
+            "x-existing-tests-that-will-fail": "None, if the refusal keeps `already issued` and the name: cli-issue-secret-once.test.ts step 4 checks both, and no other test or script reads this message."
+          },
+          "review": {
+            "must_pass": [
+              "The message is plain English, names the client and says it was not changed.",
+              "The whole existing row is compared before and after, including a refused issue that asks for different scopes.",
+              "No secret appears on stdout, on stderr or in evidence after a refusal.",
+              "The issue statement's SQL is unchanged."
+            ],
+            "should_verify": [
+              "cli-reissue-after-revoke.test.ts passes unchanged.",
+              "The comment at the top of clients.ts still describes the refusal correctly."
+            ]
+          },
+          "depends_on": [],
+          "x-depends-why": {},
+          "covers": [
+            "UC-CLIENT-01/AC-6"
+          ],
+          "exclusive_resources": [
+            "port:8791"
+          ],
+          "status": "pending",
+          "merge_sha": null
+        },
+        "LWB-001": {
+          "id": "LWB-001",
+          "x-implementation-protocol": "kb-implementation/v1",
+          "title": "Name the writer on the Library row and in the document header",
+          "type": "FEATURE",
+          "priority": "P1",
+          "points": 5,
+          "planner": "nextjs-planner",
+          "proposed_by": "nextjs-planner",
+          "implementer": "nextjs-implementer",
+          "reviewer": "nextjs-reviewer",
+          "x-task-domain": {
+            "language": "ts-node",
+            "layer": "frontend-ui",
+            "work_type": "change-existing",
+            "taxonomy_version": 1
+          },
+          "effort": 1,
+          "effort_answers": {
+            "blast_radius": false,
+            "compounding": false,
+            "feedback_external": false,
+            "discovery": false,
+            "reach_narrow": false,
+            "shared": true
+          },
+          "effort_why": "One optional display value passes through named files from the archive's answer to two screens and writes no data; the traps (production's archive sends no writer, the header is shared with the public page, its height limit, the tests that read source text) are all named here and show up against local services, but it spans several files and changes shared components.",
+          "outcome": "The signed-in operator reads who wrote each document on its Library row and in its header, in the archive's own words, while the public page and an archive that reports no writers look as they do today.",
+          "critical_constraints": [
+            "Never require a writer. The production Library reads the home machine, which sends none, and a web release can ship before that changes: a missing writer must not fail a page, a row or a document.",
+            "Never show a writer on the public share page or its preview card. ProvenanceHeader is shared with that page, so only the signed-in document screen passes it a writer.",
+            "Never work out, guess or reword a writer. Show the archive's `writer` text exactly as it came.",
+            "Never write `writer not recorded (before the split)` in cockpit product code. Those words come from the archive; a missing writer means the archive did not report one and shows nothing.",
+            "Never deploy, or write to a deployed archive or the home machine, in this task."
+          ],
+          "done_when": [
+            "Every Library list row from an archive that reports writers shows that document's writer, on the first page and after Show more.",
+            "The document header shows the same writer as the row, and still does after another client edits the document.",
+            "A document with no recorded writer reads `writer not recorded (before the split)` on its row and in its header, before and after another client edits it, in full at phone and desktop widths.",
+            "Search-result rows show no writer text.",
+            "The public share page and its preview card are unchanged and show no writer.",
+            "With an archive that reports no writers, /library and /library/<documentId> open as they do today, with no writer text."
+          ],
+          "acceptance_criteria": [
+            {
+              "id": "AC-1",
+              "name": "Each Library row names its writer",
+              "given": "A signed-in operator, and a local archive with more than 50 documents saved through the door by the clients `fulcrum` and `laptop`, some of them shared",
+              "when": "The operator opens /library, presses Show more until it is gone, then opens /library?share=shared",
+              "then": "Every row shows the name of the client that saved that document, `fulcrum` or `laptop`, equal to the `writer` list_documents answers for it; rows with no date show it too",
+              "primary": true
+            },
+            {
+              "id": "AC-2",
+              "name": "The document header names the same writer",
+              "given": "The same archive, and a document that `laptop` saved",
+              "when": "The operator opens the document from its row; `fulcrum` then edits its title and content through the door; the operator reloads the document and the Library",
+              "then": "The header and the row both name `laptop` before and after the edit, and the edited title and content are shown"
+            },
+            {
+              "id": "AC-3",
+              "name": "A pre-split document says so and keeps saying so",
+              "given": "The same archive with one document that has no recorded writer",
+              "when": "The operator reads its row and header at 390 and 1280 pixels wide, `laptop` edits the document through the door, and the operator reads both again",
+              "then": "Both places read exactly `writer not recorded (before the split)` before and after the edit; the words are whole and readable, overlap nothing and cause no sideways scrolling"
+            },
+            {
+              "id": "AC-4",
+              "name": "Search results claim no writer",
+              "given": "Search answers, whose rows carry no writer",
+              "when": "The operator searches the Library and opens a result",
+              "then": "No result row shows a writer name or the pre-split words; the opened document's header names its writer"
+            },
+            {
+              "id": "AC-5",
+              "name": "The public page stays free of the writer",
+              "given": "A shared document",
+              "when": "A visitor with no session opens /d/<token> and its preview image",
+              "then": "Neither shows a writer, a label for one or an empty space for one, and the public page's header is the same as before this change"
+            },
+            {
+              "id": "AC-6",
+              "name": "An archive that reports no writers still works",
+              "given": "The home machine's own code serving its seeded documents, with no `writer` in any answer",
+              "when": "The operator opens /library, filters it, presses Show more where offered, and opens a document",
+              "then": "All pages open as they do today, with no failure screen, no writer text and no pre-split words"
+            }
+          ],
+          "requirement_contract": {
+            "x-implementation-protocol": "kb-implementation/v1",
+            "version": "1",
+            "task_id": "LWB-001",
+            "requirements": [
+              {
+                "id": "AC-1",
+                "type": "acceptance_criterion",
+                "description": "Every row of the Library list shows the `writer` that list_documents answers for that document, unchanged, on every page of the list and in every row form the Library uses, whether or not the row has a date. The writer is text a screen reader can reach, and it is not a link or a button."
+              },
+              {
+                "id": "AC-2",
+                "type": "acceptance_criterion",
+                "description": "The signed-in document page shows, in the document header, the `writer` that get_document answers, unchanged. The row and the header agree for the same document, and both still name the creating client after another client edits it."
+              },
+              {
+                "id": "AC-3",
+                "type": "acceptance_criterion",
+                "description": "For a document with no recorded writer, the row and the header show the archive's words `writer not recorded (before the split)` exactly, before and after another client edits it. The words are fully visible at phone and desktop widths, without clipping, overlap or sideways scrolling."
+              },
+              {
+                "id": "AC-4",
+                "type": "acceptance_criterion",
+                "description": "Search-result rows show no writer and never the pre-split words, because search answers carry no writer. Opening a result shows the writer in the document header."
+              },
+              {
+                "id": "AC-5",
+                "type": "acceptance_criterion",
+                "description": "The public share page `/d/<token>` and its preview card show no writer and do not change. The shared header renders exactly as before when it is given no writer, and no public-page code passes it one."
+              },
+              {
+                "id": "AC-6",
+                "type": "acceptance_criterion",
+                "description": "A row, list or document answer with no `writer` is a valid answer that means the archive did not report one: the Library and document pages open as they do today, with no writer text and never the pre-split words. A `writer` that is present but is not a non-empty string is refused as an unreadable answer, like any other malformed field."
+              }
+            ]
+          },
+          "write_allowed": [
+            {
+              "path": "packages/web/server/device/mcp.ts",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/web/components/library/LibraryData.tsx",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/web/components/screens/LibraryScreen.tsx",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/web/components/screens/LibraryScreen.stories.tsx",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/web/components/organisms/LibraryRow.tsx",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/web/components/organisms/LibraryRow.stories.tsx",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/web/components/molecules/ProvenanceHeader.tsx",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/web/components/molecules/ProvenanceHeader.stories.tsx",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/web/components/screens/DocumentScreen.tsx",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/web/components/screens/DocumentScreen.stories.tsx",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/web/app/(app)/library/[documentId]/page.tsx",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/web/e2e/oc-library-names-writer/**",
+              "change": "NEW"
+            }
+          ],
+          "write_prohibited": [
+            {
+              "path": "packages/web/app/(public)/**",
+              "why": "The public page does not change."
+            },
+            {
+              "path": "packages/web/components/screens/PublicReaderScreen.tsx",
+              "why": "The public screen must not pass a writer."
+            },
+            {
+              "path": "packages/web/lib/public-reader/**",
+              "why": "The public reader's data carries no writer."
+            },
+            {
+              "path": "packages/web/components/og/**",
+              "why": "The preview card does not change."
+            },
+            {
+              "path": "packages/archive/**",
+              "why": "LNW-001 owns the archive side. Import its test harness; do not edit it."
+            }
+          ],
+          "always": [
+            "Test the built cockpit, signed in through its real sign-in, against the real local archive Worker and database. Local tests need no Cloudflare access.",
+            "Insert exactly one document with no recorded writer into the test's own local database, and make every other document through the door. State the owner's exception (q-libw-surface-policy-insert) beside that insert.",
+            "Add story states for a row and a header with a client name, with the pre-split words and with no writer.",
+            "Use the existing theme classes and components; add no colour, spacing or font literal."
+          ],
+          "ask_first": [
+            "Any change to what the public page or its preview card shows.",
+            "Any file outside write_allowed."
+          ],
+          "deliverables": [
+            {
+              "path": "packages/web/server/device/mcp.ts",
+              "change": "MODIFY",
+              "contributes": "An optional writer on list rows and on the document record. LWB-002 builds on the list row."
+            },
+            {
+              "path": "packages/web/components/organisms/LibraryRow.tsx",
+              "change": "MODIFY",
+              "contributes": "The writer on a row, when one is given."
+            },
+            {
+              "path": "packages/web/components/molecules/ProvenanceHeader.tsx",
+              "change": "MODIFY",
+              "contributes": "The writer in the header, when one is given; the same markup as today when none is."
+            },
+            {
+              "path": "packages/web/components/screens/DocumentScreen.tsx",
+              "change": "MODIFY",
+              "contributes": "Passes the writer to the header for the signed-in document page only."
+            },
+            {
+              "path": "packages/web/e2e/oc-library-names-writer/**",
+              "change": "NEW",
+              "contributes": "Tests for this outcome's cockpit, and the local archive and cockpit start-up that LWB-002 reuses."
+            }
+          ],
+          "reading_list": [
+            {
+              "path": "packages/web/server/device/mcp.ts",
+              "lines": "39-130, 260-357, 440-512",
+              "focus": "The row and record types, and the mappers that refuse a missing field. The writer is the first field allowed to be missing.",
+              "primary_pattern": true
+            },
+            {
+              "path": "packages/web/components/organisms/LibraryRow.tsx",
+              "lines": "52-168",
+              "focus": "The row forms and the line that appears only when there is a snippet or a date."
+            },
+            {
+              "path": "packages/web/components/molecules/ProvenanceHeader.tsx",
+              "focus": "The header shared with the public page, and its height limit of 64 pixels on a phone and 88 on a desktop."
+            },
+            {
+              "path": "packages/web/e2e/sprint-11/lib11-003-document-states.test.mjs",
+              "lines": "440-505, 640-800",
+              "focus": "Serving the built cockpit locally with its own settings, and signing the operator in."
+            },
+            {
+              "path": "packages/archive/tests/sprint-01/door-list.test.ts",
+              "focus": "Starting a local archive, issuing keys and saving documents through the door."
+            }
+          ],
+          "out_of_scope": [
+            "The writer filter, its address and what a search does to it (LWB-002).",
+            "The archive's own answers (LNW-001) and the key-issue refusal (LNW-002).",
+            "A writer on search-result rows or on the public page.",
+            "The asleep and degraded device states, and the failed search for a document with no category (oc-cockpit-home-off).",
+            "The check against the preview archive. The outcome's own check does it after the owner widens the Cloudflare token."
+          ],
+          "context": {
+            "current_state": "The archive's get_document already answers `writer`, and the cockpit drops it. LNW-001 adds `writer` to every list_documents row. The cockpit's row and record types, LibraryRow and ProvenanceHeader have no writer. The home machine, which production reads, sends none.",
+            "gap": "The operator cannot see in the cockpit which client wrote a document.",
+            "x-existing-tests-that-will-fail": "None, if a missing writer leaves the key out of the cockpit's answers. bff-011-documents-byid.test.mjs compares the document's exact 13 keys over HTTP, and origin-contract.test.mjs pins the keys an archive must send; both run on the home machine's code, which sends no writer. Do not add the writer to either.",
+            "x-source-text-tests": [
+              "e2e/sprint-12/design12-002-row-share-surface.spec.ts reads LibraryRow.tsx: ShareStatePip, LibraryRowActions and ShareUrlReadout must each stay within 500 characters after a `canShare &&`.",
+              "e2e/sprint-12/design12-001-share-control.spec.ts reads ProvenanceHeader.tsx and its stories: neither may contain the word `action`, and the component may not contain `ShareControl` or `React.ReactNode`.",
+              "e2e/sprint-12/mcp-012-share-hops.test.mjs reads server/device/mcp.ts: it may not contain `holocrnlib`, `getPublicDocsOrigin` or `/d/`, even in a comment."
+            ],
+            "x-local-setup": [
+              "Start the archive with createLocalArchive() and startDoor() from packages/archive/tests/harness/door-harness.ts and issue its keys with holo() from holo-cli.ts beside it. The cockpit uses its own key with archive:read; the tests save and edit under `fulcrum` and `laptop`.",
+              "packages/web/e2e/sprint-11/lib11-003-document-states.test.mjs shows how to serve the built cockpit with `wrangler dev --local` on a free port, pass its settings with --var, sign the operator up and in through the real routes, and drive Chromium. A *.test.mjs file run by bun stays out of the default Playwright collection, so playwright.config.ts needs no change.",
+              "Keep the archive address and key as inputs of that start-up. The outcome's cloud check can then start the same built cockpit against the preview archive.",
+              "The local archive has no /health route, so the cockpit's probe answers `degraded` and the pages still load. That is expected.",
+              "A request right after a synchronous wrangler or holo command can hit a reset connection, which the cockpit shows as asleep. Seed first, or use the one-retry rule in packages/archive/tests/sprint-01/door-list.test.ts.",
+              "The local archive has no Workers AI or vector index, so hybrid_search is refused there and every local search page shows the asleep screen, with or without a writer. Judge search locally by the address and by the arguments the cockpit sends. A search that returns rows is seen in the outcome's cloud check, where a document with no category still fails for a known reason that belongs to oc-cockpit-home-off.",
+              "The home machine's own code is the honest archive that reports no writers: packages/web/e2e/contracts/hold-device-stack.mjs starts it with its 19-document seed. It needs the PostgreSQL 18 programs, from Homebrew or the folder in BFF_001_PG18_BIN. This build machine has neither on its PATH; it has Docker and the pinned pgvector/pgvector PostgreSQL 18 image named in kamino/projects/holocron.json. Use a run-scoped database, never the shared one on port 5432."
+            ],
+            "x-notes": [
+              "The header's height limit does not clip: an extra line would run over the text below. Lift the limit only when a writer is given, so the public page keeps it.",
+              "LibraryRow is also used by ChatsScreen, which passes no writer and must look the same.",
+              "For AC-4, a local search cannot return rows. Show it on search rows built from the recorded hybrid_search answer in packages/web/e2e/contracts/origin-contract.fixtures.json, or on a run where the home machine's search works, and say in the handoff which one ran.",
+              "Show the archive's text on its own, without a prefix such as `Written by`, because the pre-split words are a whole phrase. A decorative icon is fine.",
+              "The `shared-audit` row form needs a public-since date that the cockpit does not have today, so /library?share=shared shows ordinary rows. Give that form the writer too."
+            ]
+          },
+          "review": {
+            "must_pass": [
+              "A missing writer opens every page as before and shows nothing; the pre-split words appear in no cockpit product file.",
+              "The writer is passed through unchanged from the archive's answer to the screen.",
+              "No public-page file changed, and the shared header's markup without a writer is identical to before.",
+              "The pre-split words are fully visible in the row and the header at phone width.",
+              "The tests use the built cockpit, real sign-in and the real local archive, with exactly one directly inserted document."
+            ],
+            "should_verify": [
+              "Rows loaded by Show more and rows with no date show the writer.",
+              "A null, empty or non-text writer is refused as an unreadable answer, and only a missing one is accepted.",
+              "The three existing tests that read these files' source text still hold.",
+              "ChatsScreen rows are unchanged.",
+              "The handoff names any existing web test that could not run on this machine, and does not report it as passed."
+            ]
+          },
+          "depends_on": [
+            "LNW-001"
+          ],
+          "x-depends-why": {
+            "LNW-001": "The writer field on every list_documents row, which the Library row shows and the local tests read"
+          },
+          "covers": [
+            "UC-CLIENT-02/AC-1",
+            "UC-CLIENT-02/AC-3"
+          ],
+          "exclusive_resources": [
+            "port:8791"
+          ],
+          "status": "pending",
+          "merge_sha": null
+        },
+        "LWB-002": {
+          "id": "LWB-002",
+          "x-implementation-protocol": "kb-implementation/v1",
+          "title": "Filter the Library by writer, and drop that filter for a search",
+          "type": "FEATURE",
+          "priority": "P1",
+          "points": 5,
+          "planner": "nextjs-planner",
+          "proposed_by": "nextjs-planner",
+          "implementer": "nextjs-implementer",
+          "reviewer": "nextjs-reviewer",
+          "x-task-domain": {
+            "language": "ts-node",
+            "layer": "frontend-ui",
+            "work_type": "change-existing",
+            "taxonomy_version": 1
+          },
+          "effort": 2,
+          "effort_answers": {
+            "blast_radius": false,
+            "compounding": true,
+            "feedback_external": false,
+            "discovery": false,
+            "reach_narrow": false,
+            "shared": true
+          },
+          "effort_why": "The filter's state passes from the address through the server's first load, the browser's matching query and every further page, and it must be settled before the first list call because one kind of archive refuses it; a wrong early step shows up later as a failure screen or a full list that looks filtered.",
+          "outcome": "The operator can narrow the Library to exactly the documents one client wrote, by picking a writer or opening a link, and is never shown an unfiltered result as if it were filtered.",
+          "critical_constraints": [
+            "Never show documents that were not filtered by writer as if they were: not in a search, not on an archive that reports no writers, and not for a blank writer in the address.",
+            "Never send a writer filter with a search, or to an archive that reports no writers. Both refuse unknown filters, and the refusal shows the operator a failure screen.",
+            "Never filter, count or page by writer in the cockpit. The archive does it.",
+            "Never build the list of writers in the cockpit from rows or from a fixed list. Offer the archive's own `facets.writer`.",
+            "Never deploy, or write to a deployed archive or the home machine, in this task."
+          ],
+          "done_when": [
+            "Picking `fulcrum`, or opening /library?writer=fulcrum, lists exactly the documents `fulcrum` wrote, with the right count, through the last Show more.",
+            "The writer filter combines with category, research type, status and share state, and clears alone or with the others.",
+            "The writers offered are the archive's own list, whatever filters are set.",
+            "Starting a search removes the writer from the address and the screen, and the search is sent without it.",
+            "With an archive that reports no writers, /library?writer=fulcrum shows the normal full list with no writer filter and no sign of one."
+          ],
+          "acceptance_criteria": [
+            {
+              "id": "AC-1",
+              "name": "The writer filter lists exactly one client's documents",
+              "given": "A signed-in operator, and a local archive with more than 50 documents saved by `fulcrum` in between documents saved by `laptop`, and one with no recorded writer",
+              "when": "The operator picks `fulcrum` in the Writer filter, presses Show more until it is gone, reloads the page, and opens the same address in a new tab",
+              "then": "The address is /library?writer=fulcrum; the list holds every `fulcrum` document once and no other; the total equals the number `fulcrum` wrote on every page; the reload and the new tab show the same filtered list with `fulcrum` selected",
+              "primary": true
+            },
+            {
+              "id": "AC-2",
+              "name": "It combines with the other filters and clears",
+              "given": "The same archive, where some documents of each client share a category, a research type, a status and a share state",
+              "when": "The operator adds each of the other filters to `fulcrum`, then clears only the writer, then sets it again and presses Clear filters",
+              "then": "Each combination lists only documents that match every part, with the matching count; clearing the writer keeps the other filters; Clear filters brings back the full list at /library"
+            },
+            {
+              "id": "AC-3",
+              "name": "The filter offers the archive's writers",
+              "given": "The same archive",
+              "when": "The operator opens the Writer filter with no filter set, with `laptop` selected and with a category selected, then opens /library?writer=nobody and /library?writer=",
+              "then": "The filter offers `fulcrum` and `laptop` each time and never the pre-split words; `nobody` shows no documents, a count of 0, the no-matches message and a way to clear it; the blank writer shows the full list with no filter marked as set"
+            },
+            {
+              "id": "AC-4",
+              "name": "A search visibly drops the writer",
+              "given": "The Library filtered by `fulcrum` and one category",
+              "when": "The operator searches for a word, then clears the search; separately he opens an address that has both a search and a writer",
+              "then": "The search's address and screen have no writer filter, the category stays, and the archive receives the search with the category and without a writer; clearing the search does not bring the writer back; the address with both is also searched without a writer and shows no writer filter as set"
+            },
+            {
+              "id": "AC-5",
+              "name": "An archive that reports no writers shows its normal Library",
+              "given": "The home machine's own code serving its seeded documents",
+              "when": "The operator opens /library?writer=fulcrum, then /library?writer=fulcrum&share=shared, then changes another filter",
+              "then": "The first shows the full list and its full count, as /library does, with no failure screen, no Writer filter, no Clear filters link and no filtered-list message; the second shows the shared documents only; the changed address no longer has a writer; the archive is never sent a writer filter"
+            }
+          ],
+          "requirement_contract": {
+            "x-implementation-protocol": "kb-implementation/v1",
+            "version": "1",
+            "task_id": "LWB-002",
+            "requirements": [
+              {
+                "id": "AC-1",
+                "type": "acceptance_criterion",
+                "description": "The Library list takes one writer, from a Writer filter beside category, research type, status and share state, or from the address `/library?writer=<name>`. It passes the name unchanged to the archive as `filters.writer`, and shows the archive's rows, count and further pages for it. The filtered address can be linked and reloaded."
+              },
+              {
+                "id": "AC-2",
+                "type": "acceptance_criterion",
+                "description": "The writer filter combines with every other Library filter, clears on its own without touching them, and clears with them through Clear filters, which brings the full list back."
+              },
+              {
+                "id": "AC-3",
+                "type": "acceptance_criterion",
+                "description": "The writers offered are exactly the archive's `facets.writer`, in its order, whatever filters are set. A name the archive does not know shows an empty filtered list that says nothing matched and can be cleared. A blank writer in the address counts as no filter everywhere on the page."
+              },
+              {
+                "id": "AC-4",
+                "type": "acceptance_criterion",
+                "description": "The writer filter applies to the list only. When the operator starts a search, the writer leaves the address and the screen while the other filters stay, and it does not return when the search is cleared. An address that has both a search and a writer is searched without the writer and shows no writer filter as set. The cockpit's search input accepts no writer."
+              },
+              {
+                "id": "AC-5",
+                "type": "acceptance_criterion",
+                "description": "When the archive's list answer has no `facets.writer`, the archive does not support the filter: the Library offers no Writer filter, sends none, and treats a writer in the address as not set, so the page and its count are those of the same address without it, and the next filter change removes it from the address. An archive that does not answer still shows today's unreachable screen, never an unfiltered list. An empty `facets.writer` means the archive supports the filter and has no recorded writers yet."
+              }
+            ]
+          },
+          "write_allowed": [
+            {
+              "path": "packages/web/server/device/mcp.ts",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/web/server/trpc/routers/documents.ts",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/web/app/(app)/library/(list)/page.tsx",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/web/components/library/LibraryData.tsx",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/web/components/screens/LibraryScreen.tsx",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/web/components/screens/LibraryScreen.stories.tsx",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/web/components/molecules/FilterBar.tsx",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/web/components/molecules/FilterBar.stories.tsx",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/web/e2e/oc-library-names-writer/**",
+              "change": "MODIFY"
+            }
+          ],
+          "write_prohibited": [
+            {
+              "path": "packages/archive/**",
+              "why": "LNW-001 owns the archive side. Import its test harness; do not edit it."
+            },
+            {
+              "path": "packages/platform/**",
+              "why": "The home machine keeps refusing unknown filters; the cockpit adapts to it."
+            },
+            {
+              "path": "packages/web/app/(public)/**",
+              "why": "The public page has no filter and does not change."
+            },
+            {
+              "path": "packages/web/e2e/sprint-10/**",
+              "why": "These tests protect the four existing filters on an archive with no writers and should pass unchanged."
+            }
+          ],
+          "always": [
+            "Test the built cockpit, signed in through its real sign-in, against the real local archive Worker and database. Local tests need no Cloudflare access.",
+            "Keep the list input for an address with no writer exactly as it is today, so its first load, its query key and its number of archive calls do not change.",
+            "Give the server's first load and the browser's query the same input object, as the page does now.",
+            "Keep the public count on the share filter archive-wide, never narrowed by writer."
+          ],
+          "ask_first": [
+            "Any change to how the four existing filters or the search behave.",
+            "Any file outside write_allowed."
+          ],
+          "deliverables": [
+            {
+              "path": "packages/web/server/device/mcp.ts",
+              "change": "MODIFY",
+              "contributes": "The optional writer list in list answers, and the writer filter for the list call only."
+            },
+            {
+              "path": "packages/web/server/trpc/routers/documents.ts",
+              "change": "MODIFY",
+              "contributes": "A list input that accepts a writer and a search input that still refuses one."
+            },
+            {
+              "path": "packages/web/app/(app)/library/(list)/page.tsx",
+              "change": "MODIFY",
+              "contributes": "Reads the writer from the address and decides whether it applies before the first list call."
+            },
+            {
+              "path": "packages/web/components/library/LibraryData.tsx",
+              "change": "MODIFY",
+              "contributes": "The Writer filter's choices, from the archive's list."
+            },
+            {
+              "path": "packages/web/components/screens/LibraryScreen.tsx",
+              "change": "MODIFY",
+              "contributes": "The writer in the address and among the active filters, and dropping it for a search."
+            }
+          ],
+          "reading_list": [
+            {
+              "path": "packages/web/app/(app)/library/(list)/page.tsx",
+              "lines": "41-198",
+              "focus": "How the address becomes filters, the search branch, the list's first load, and the public count call that already runs with every list.",
+              "primary_pattern": true
+            },
+            {
+              "path": "packages/web/components/screens/LibraryScreen.tsx",
+              "lines": "44-141",
+              "focus": "FACET_KEYS, the address changes for a search, a filter and Clear filters, and the empty states that depend on which filters are set."
+            },
+            {
+              "path": "packages/web/components/library/LibraryData.tsx",
+              "lines": "82-193",
+              "focus": "Turning the archive's facets into filter choices, and the list query and its pages."
+            },
+            {
+              "path": "packages/web/server/trpc/routers/documents.ts",
+              "lines": "56-114",
+              "focus": "The one strict filter schema that list and search share today."
+            },
+            {
+              "path": "packages/web/server/device/mcp.ts",
+              "lines": "55-86, 304-357, 408-435, 608-660",
+              "focus": "The facet parser that list and search share, and the two calls that forward filters."
+            }
+          ],
+          "out_of_scope": [
+            "The writer on rows and in the header (LWB-001).",
+            "Searching within one writer's documents, and a filter for documents with no recorded writer.",
+            "Choosing more than one writer at a time.",
+            "The archive's filter, count, paging and writer list (LNW-001).",
+            "The check against the preview archive. The outcome's own check does it after the owner widens the Cloudflare token."
+          ],
+          "context": {
+            "current_state": "The Library's address carries q, category, type, status and share. List and search share one strict filter schema and one facet parser, and both forward filters unchanged. A writer in the address is ignored today. LNW-001 gives list_documents an optional `filters.writer` and `facets.writer`; hybrid_search and the home machine refuse unknown filters.",
+            "gap": "The operator cannot narrow the Library to one client's documents. Adding a writer to the shared schema, or sending it to every archive, would break searches and the production Library.",
+            "x-existing-tests-that-will-fail": "None. The sprint-10 tests expect exactly four filters in the order Category, Research type, Status, Share state, and exact list and search arguments. They run on the home machine's code, which reports no writers, so the Writer filter must not appear there. bff-010-filters.test.mjs also expects one archive call for each documents.list or documents.search call, so do not hide a second call inside either.",
+            "x-suggested-approach": [
+              "The page already asks for the public count, a list call without a writer, and every list answer that supports writers has `facets.writer`. When the address has a writer and no search, make that call first and read its facets: if they have `writer`, use the filter; if not, leave it out. An address with no writer keeps today's order. Do not make the count call twice.",
+              "If that first call fails, show the existing asleep screen, as a failed list does.",
+              "In LibraryScreen, treat the writer as set only when the Writer filter is offered. Search answers and archives without writers offer none, so one rule covers both. The Library has a loading.tsx, so the page can be partly sent before a server redirect runs; this approach needs no redirect.",
+              "Put Writer between Status and Share state. When `facets.writer` is empty, hide the filter as the other empty groups are hidden, unless a writer is set in the address; then keep it so the operator can clear it."
+            ],
+            "x-notes": [
+              "The page trims address values and uses the first one, while LibraryScreen reads all values untrimmed. `?writer=` and `?writer=%20` must count as not set in both.",
+              "The Nothing is public message appears only when Shared is the only filter. A writer beside it makes it a normal no-matches result.",
+              "No door tool stores a category or research type. Set them in the test's local database on documents the test saved through the door.",
+              "server/device/mcp.ts may not contain `holocrnlib`, `getPublicDocsOrigin` or `/d/`, even in a comment; mcp-012-share-hops.test.mjs reads its source."
+            ],
+            "x-local-setup": [
+              "LWB-001 leaves the local archive and cockpit start-up in packages/web/e2e/oc-library-names-writer/, and its context.x-local-setup lists the facts about this machine. Reuse both.",
+              "The local archive has no Workers AI or vector index, so hybrid_search is refused there and every local search page shows the asleep screen, with or without a writer. Judge search locally by the address and by the arguments the cockpit sends. A search that returns rows is seen in the outcome's cloud check, where a document with no category still fails for a known reason that belongs to oc-cockpit-home-off.",
+              "The home machine's own code is the honest archive that reports no writers: packages/web/e2e/contracts/hold-device-stack.mjs starts it with its 19-document seed. It needs the PostgreSQL 18 programs, from Homebrew or the folder in BFF_001_PG18_BIN. This build machine has neither on its PATH; it has Docker and the pinned pgvector/pgvector PostgreSQL 18 image named in kamino/projects/holocron.json. Use a run-scoped database, never the shared one on port 5432."
+            ]
+          },
+          "review": {
+            "must_pass": [
+              "The archive's own answers show that every page of a writer-filtered list was filtered by that writer, and the count matches.",
+              "A search never carries a writer, from the screen, from an address with both, or through the cockpit's search input.",
+              "On an archive that reports no writers, no writer filter is sent and nothing on the page suggests one is set.",
+              "The writers offered come only from `facets.writer`, and a missing list is told apart from an empty one.",
+              "An address with no writer makes the same archive calls with the same arguments as before."
+            ],
+            "should_verify": [
+              "The browser's query reuses the server's first load, with no second list call on opening a filtered page beyond today's background check.",
+              "Blank, repeated and unknown writer values behave as described in both the page and the screen.",
+              "Back, forward and reload keep the address and the list in step.",
+              "The sprint-10 and sprint-13 Library tests pass unchanged where they can run, and the handoff names those that could not run on this machine.",
+              "A `facets.writer` that is present but is not a list of text is refused as an unreadable answer."
+            ]
+          },
+          "depends_on": [
+            "LNW-001",
+            "LWB-001"
+          ],
+          "x-depends-why": {
+            "LNW-001": "The optional filters.writer and facets.writer on list_documents, which this filter sends and offers",
+            "LWB-001": "Its edits to the same cockpit files, the writer on each row, and the local archive and cockpit start-up for tests"
+          },
+          "covers": [
+            "UC-CLIENT-02/AC-2"
+          ],
+          "exclusive_resources": [
+            "port:8791"
+          ],
+          "status": "pending",
+          "merge_sha": null
+        }
+      }
     },
     {
       "id": "oc-switch-never-breaks-links",
@@ -144286,6 +145383,106 @@
         "oc-cockpit-home-off"
       ],
       "reason": "plan to resolve all the actions the plan needs with little human interventions ... use hc agents as necessary\n\nThe owner's answers on 2026-12-23, by question:\n- \"The finished oc-library-writer code (10 tasks) and the hive code (6 tasks) aren't on GitHub ... How should I get them?\" -> \"Rebuild it here\": No Mac step. HC agents replan and rebuild oc-library-writer from its recorded requirements. Costs a full rebuild of 10 finished tasks; the hive code stays only on the Mac.\n- \"The production Library still reads from the home machine, so oc-library-writer's writer names can't show there until oc-cockpit-home-off ships. How should it be verified?\" -> \"Cloud archive now, production later\": Verify it now with the Library pointed at a non-production cloud archive, and record the production check as a step to do when oc-cockpit-home-off ships.\n- The plan the owner then approved says: oc-library-writer is superseded by a new outcome, oc-library-names-writer. It keeps the same question, criteria and scope. The production check is recorded against oc-cockpit-home-off. All 5 parked outcomes stay parked."
+    },
+    {
+      "at": "2026-12-23T23:06:08.639620+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution run-settings",
+      "revision": 3103,
+      "changed": [],
+      "x-op": "run-settings"
+    },
+    {
+      "at": "2026-12-23T23:06:20.775209+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution reserve",
+      "revision": 3104,
+      "changed": [],
+      "x-op": "reserve"
+    },
+    {
+      "at": "2026-12-23T23:06:48.544528+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution start",
+      "revision": 3105,
+      "changed": [],
+      "x-op": "start"
+    },
+    {
+      "at": "2026-12-23T23:06:57.390285+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution reserve",
+      "revision": 3106,
+      "changed": [],
+      "x-op": "reserve"
+    },
+    {
+      "at": "2026-12-23T23:07:26.894637+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution start",
+      "revision": 3107,
+      "changed": [],
+      "x-op": "start"
+    },
+    {
+      "at": "2026-12-23T23:11:13.927465+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution result",
+      "revision": 3108,
+      "changed": [],
+      "x-op": "result"
+    },
+    {
+      "at": "2026-12-23T23:11:35.874141+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution reserve",
+      "revision": 3109,
+      "changed": [],
+      "x-op": "reserve"
+    },
+    {
+      "at": "2026-12-23T23:12:15.374443+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution start",
+      "revision": 3110,
+      "changed": [],
+      "x-op": "start"
+    },
+    {
+      "at": "2026-12-23T23:15:08.719288+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution result",
+      "revision": 3111,
+      "changed": [],
+      "x-op": "result"
+    },
+    {
+      "at": "2026-12-23T23:17:26.563838+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution result",
+      "revision": 3112,
+      "changed": [],
+      "x-op": "result"
+    },
+    {
+      "at": "2026-12-23T23:17:49Z",
+      "by": "kb-outcome-tasks-plan",
+      "kind": "tasks",
+      "reason": "planned 4 tasks for oc-library-names-writer",
+      "revision": 3113,
+      "changed": [
+        "oc-library-names-writer"
+      ]
     }
   ],
   "x-migrated-standing": {
@@ -670943,9 +672140,595 @@
         },
         "config_limit": 8,
         "planning": true
+      },
+      "plan-tasks-names-links-20261223": {
+        "owner": "t1",
+        "jobs": {
+          "plan-cdb1252d": {
+            "phase": "ended",
+            "dispatch": {
+              "agent": "cloudflare-workers-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-cdb1252d",
+              "kind": "proposal",
+              "outcome_id": "oc-library-names-writer",
+              "parent": "t1",
+              "role": "planner",
+              "run_id": "plan-tasks-names-links-20261223",
+              "task_id": null,
+              "route": {
+                "effort": "high",
+                "harness": "claude",
+                "model": "claude-opus-5-6",
+                "provider": "anthropic"
+              },
+              "worktree": "/home/kamino/Projects/holocron",
+              "attempt_notes": [],
+              "purpose": "planning",
+              "manifest": {
+                "path": "/home/kamino/Projects/holocron/.kb-run-outcome/plan-tasks-names-links-20261223/dispatch/plan-cdb1252d/manifest.json",
+                "sha256": "da0bcd1b71232be45fe509fd3fea27e4039431983cf32a6cbf07ed3768491832"
+              }
+            },
+            "route": {
+              "ok": true,
+              "harness": "claude",
+              "provider": "anthropic",
+              "model": "claude-opus-5-6",
+              "effort": "high",
+              "agent": "cloudflare-workers-planner",
+              "source": "kb-config",
+              "role_guessed": false,
+              "index": 0,
+              "kind": "claude",
+              "agent_args": [],
+              "system_prompt": {
+                "agent": "cloudflare-workers-planner"
+              },
+              "knowledge_graph": "/home/kamino/Projects/brain/.rosetta/docs/cloudflare-workers/fact-graph.json",
+              "knowledge_graphs": [
+                "/home/kamino/Projects/brain/.rosetta/docs/cloudflare-workers/fact-graph.json"
+              ],
+              "family": "anthropic",
+              "role": "planner",
+              "route_source": "project",
+              "base_index": 0,
+              "task_effort": 0,
+              "config_sha256": "f0db05976be2c55c7b20e816cd228ecc9960c21f5d3d743ffd49ac2e513ac9ee"
+            },
+            "exclusive_resources": [],
+            "reserved_at": "2026-12-23T23:06:20.775173Z",
+            "pane": "t19",
+            "identity": {
+              "agent": "cloudflare-workers-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-cdb1252d",
+              "kind": "proposal",
+              "outcome_id": "oc-library-names-writer",
+              "parent": "t1",
+              "role": "planner",
+              "run_id": "plan-tasks-names-links-20261223",
+              "task_id": null,
+              "dispatch_dir": "/home/kamino/Projects/holocron/.kb-run-outcome/plan-tasks-names-links-20261223/dispatch/plan-cdb1252d",
+              "hc_context": {
+                "core": {
+                  "id": "f84022fd78937ec36db4a7e053aca379",
+                  "name": "kamino-76ad410340de4c48"
+                },
+                "session": null,
+                "socket": null
+              },
+              "manifest": "/home/kamino/Projects/holocron/.kb-run-outcome/plan-tasks-names-links-20261223/dispatch/plan-cdb1252d/manifest.json",
+              "manifest_sha256": "da0bcd1b71232be45fe509fd3fea27e4039431983cf32a6cbf07ed3768491832",
+              "pane": "t19",
+              "route": {
+                "effort": "high",
+                "harness": "claude",
+                "model": "claude-opus-5-6",
+                "provider": "anthropic"
+              }
+            },
+            "manifest": {
+              "path": "/home/kamino/Projects/holocron/.kb-run-outcome/plan-tasks-names-links-20261223/dispatch/plan-cdb1252d/manifest.json",
+              "sha256": "da0bcd1b71232be45fe509fd3fea27e4039431983cf32a6cbf07ed3768491832"
+            },
+            "launch_observation": {
+              "address": "t19",
+              "argv": [
+                "/home/kamino/.local/share/claude/versions/2.1.352",
+                "--model",
+                "claude-opus-5-6",
+                "--system-prompt-file",
+                "/home/kamino/Projects/holocron/.kb-run-outcome/plan-tasks-names-links-20261223/dispatch/plan-cdb1252d/system.txt",
+                "--append-system-prompt-file",
+                "/home/kamino/Projects/holocron/.kb-run-outcome/plan-tasks-names-links-20261223/dispatch/plan-cdb1252d/task.txt",
+                "--permission-mode",
+                "dontAsk",
+                "--session-id",
+                "56505597-3069-4889-9eec-118b7fdb788d",
+                "--settings",
+                "/home/kamino/Projects/holocron/.kb-run-outcome/plan-tasks-names-links-20261223/dispatch/plan-cdb1252d/85313e44f1d94d869d8d166402a077e0-claude-settings.json",
+                "--effort",
+                "high",
+                "Carry out the frozen outcome dispatch plan-cdb1252d."
+              ],
+              "cols": 200,
+              "created_ms": 1798067187150,
+              "cwd": "/home/kamino/Projects/holocron",
+              "die_with_parent": false,
+              "exit_code": null,
+              "finished_ms": null,
+              "foreground": {
+                "argv": [
+                  "/home/kamino/.local/share/claude/versions/2.1.352",
+                  "--model",
+                  "claude-opus-5-6",
+                  "--system-prompt-file",
+                  "/home/kamino/Projects/holocron/.kb-run-outcome/plan-tasks-names-links-20261223/dispatch/plan-cdb1252d/system.txt",
+                  "--append-system-prompt-file",
+                  "/home/kamino/Projects/holocron/.kb-run-outcome/plan-tasks-names-links-20261223/dispatch/plan-cdb1252d/task.txt",
+                  "--permission-mode",
+                  "dontAsk",
+                  "--session-id",
+                  "56505597-3069-4889-9eec-118b7fdb788d",
+                  "--settings",
+                  "/home/kamino/Projects/holocron/.kb-run-outcome/plan-tasks-names-links-20261223/dispatch/plan-cdb1252d/85313e44f1d94d869d8d166402a077e0-claude-settings.json",
+                  "--effort",
+                  "high",
+                  "Carry out the frozen outcome dispatch plan-cdb1252d."
+                ],
+                "cwd": "/home/kamino/Projects/holocron",
+                "name": "2.1.352",
+                "pid": 98373
+              },
+              "identity": "ghostty",
+              "keep": false,
+              "labels": {
+                "kb_outcome_dispatch_id": "plan-cdb1252d",
+                "kb_outcome_run_id": "plan-tasks-names-links-20261223",
+                "where": "hackerpug-ai/holocron / 1"
+              },
+              "name": "cloudflare-plan-tasks",
+              "notify": false,
+              "parent": "t1",
+              "pid": 98373,
+              "reason": null,
+              "reported": true,
+              "rm": false,
+              "rows": 120,
+              "screen": "exact",
+              "signal": null,
+              "state": "live",
+              "status": {
+                "app": "claude-code",
+                "msg": "Running cd /home/kamino/Projects/holocron; cat packages/p\u2026",
+                "state": "working"
+              },
+              "status_ms": 1798067189910,
+              "template": null,
+              "title": "Frozen outcome dispatch plan-cdb1252d",
+              "turn": 0
+            },
+            "effective_route": {
+              "provider": "anthropic",
+              "configured_model": "claude-opus-5-6",
+              "model": "claude-opus-5-6",
+              "requested_model": "claude-opus-5-6",
+              "effort": "high",
+              "native_session_id": "56505597-3069-4889-9eec-118b7fdb788d",
+              "resolution": {
+                "launch_request_sha256": "4da03b1182f70d9354f34499e449030adca0fba7a42ef40924db9d5ba0b13450",
+                "hc_worker_sha256": "1cdc6ed12d03f8be7540023a1b0995f68b43ad104d64c596d24c0ef7d331a1a0",
+                "session_start_sha256": "d60cf5e7f95c68f8186fe9d0f9294382d877b7c10b04c13363a5b2feb5a88b64",
+                "native_receipt_sha256": "d5dbf0c73fe630884f5f6ca1c0204f4aeeb7237cb7ca9e74aba993f657f052e8"
+              }
+            },
+            "checkout_changes": [],
+            "delivery": {
+              "path": "/home/kamino/Projects/holocron/.kb-run-outcome/plan-tasks-names-links-20261223/deliveries/plan-cdb1252d/sha256-e5903a1b58d459d986da53ac6845149d150710492db1d48cbb726859f6b2eff3/delivery.json",
+              "sha256": "d56ae2afb4ba1c07475edf3b6791dbb41064f85a84e8a8bcde9eaeb7c013cb32"
+            },
+            "end": {
+              "path": "/home/kamino/Projects/holocron/.kb-run-outcome/plan-tasks-names-links-20261223/lifecycle/plan-cdb1252d/end.json",
+              "sha256": "201798c3de2c1d439dddda91952d07025efa8b9038e6576138a3f013633f07ad"
+            }
+          },
+          "plan-988ec357": {
+            "phase": "ended",
+            "dispatch": {
+              "agent": "cloudflare-workers-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-988ec357",
+              "kind": "proposal",
+              "outcome_id": "oc-links-open-on-cloud-archive",
+              "parent": "t1",
+              "role": "planner",
+              "run_id": "plan-tasks-names-links-20261223",
+              "task_id": null,
+              "route": {
+                "effort": "high",
+                "harness": "claude",
+                "model": "claude-opus-5-6",
+                "provider": "anthropic"
+              },
+              "worktree": "/home/kamino/Projects/holocron",
+              "attempt_notes": [],
+              "purpose": "planning",
+              "manifest": {
+                "path": "/home/kamino/Projects/holocron/.kb-run-outcome/plan-tasks-names-links-20261223/dispatch/plan-988ec357/manifest.json",
+                "sha256": "f4408fa90918181ce256eb5f364c4941459a9bb52cbec020f9b3d52e669668cb"
+              }
+            },
+            "route": {
+              "ok": true,
+              "harness": "claude",
+              "provider": "anthropic",
+              "model": "claude-opus-5-6",
+              "effort": "high",
+              "agent": "cloudflare-workers-planner",
+              "source": "kb-config",
+              "role_guessed": false,
+              "index": 0,
+              "kind": "claude",
+              "agent_args": [],
+              "system_prompt": {
+                "agent": "cloudflare-workers-planner"
+              },
+              "knowledge_graph": "/home/kamino/Projects/brain/.rosetta/docs/cloudflare-workers/fact-graph.json",
+              "knowledge_graphs": [
+                "/home/kamino/Projects/brain/.rosetta/docs/cloudflare-workers/fact-graph.json"
+              ],
+              "family": "anthropic",
+              "role": "planner",
+              "route_source": "project",
+              "base_index": 0,
+              "task_effort": 0,
+              "config_sha256": "f0db05976be2c55c7b20e816cd228ecc9960c21f5d3d743ffd49ac2e513ac9ee"
+            },
+            "exclusive_resources": [],
+            "reserved_at": "2026-12-23T23:06:57.390116Z",
+            "pane": "t1b",
+            "identity": {
+              "agent": "cloudflare-workers-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-988ec357",
+              "kind": "proposal",
+              "outcome_id": "oc-links-open-on-cloud-archive",
+              "parent": "t1",
+              "role": "planner",
+              "run_id": "plan-tasks-names-links-20261223",
+              "task_id": null,
+              "dispatch_dir": "/home/kamino/Projects/holocron/.kb-run-outcome/plan-tasks-names-links-20261223/dispatch/plan-988ec357",
+              "hc_context": {
+                "core": {
+                  "id": "f84022fd78937ec36db4a7e053aca379",
+                  "name": "kamino-76ad410340de4c48"
+                },
+                "session": null,
+                "socket": null
+              },
+              "manifest": "/home/kamino/Projects/holocron/.kb-run-outcome/plan-tasks-names-links-20261223/dispatch/plan-988ec357/manifest.json",
+              "manifest_sha256": "f4408fa90918181ce256eb5f364c4941459a9bb52cbec020f9b3d52e669668cb",
+              "pane": "t1b",
+              "route": {
+                "effort": "high",
+                "harness": "claude",
+                "model": "claude-opus-5-6",
+                "provider": "anthropic"
+              }
+            },
+            "manifest": {
+              "path": "/home/kamino/Projects/holocron/.kb-run-outcome/plan-tasks-names-links-20261223/dispatch/plan-988ec357/manifest.json",
+              "sha256": "f4408fa90918181ce256eb5f364c4941459a9bb52cbec020f9b3d52e669668cb"
+            },
+            "launch_observation": {
+              "address": "t1b",
+              "argv": [
+                "/home/kamino/.local/share/claude/versions/2.1.352",
+                "--model",
+                "claude-opus-5-6",
+                "--system-prompt-file",
+                "/home/kamino/Projects/holocron/.kb-run-outcome/plan-tasks-names-links-20261223/dispatch/plan-988ec357/system.txt",
+                "--append-system-prompt-file",
+                "/home/kamino/Projects/holocron/.kb-run-outcome/plan-tasks-names-links-20261223/dispatch/plan-988ec357/task.txt",
+                "--permission-mode",
+                "dontAsk",
+                "--session-id",
+                "5d3683b6-08b3-44a2-bb15-a02d4a17e0bc",
+                "--settings",
+                "/home/kamino/Projects/holocron/.kb-run-outcome/plan-tasks-names-links-20261223/dispatch/plan-988ec357/7a24a8483196442d9371cbc1bf4780a7-claude-settings.json",
+                "--effort",
+                "high",
+                "Carry out the frozen outcome dispatch plan-988ec357."
+              ],
+              "cols": 200,
+              "created_ms": 1798067224312,
+              "cwd": "/home/kamino/Projects/holocron",
+              "die_with_parent": false,
+              "exit_code": null,
+              "finished_ms": null,
+              "foreground": {
+                "argv": [
+                  "/home/kamino/.local/share/claude/versions/2.1.352",
+                  "--model",
+                  "claude-opus-5-6",
+                  "--system-prompt-file",
+                  "/home/kamino/Projects/holocron/.kb-run-outcome/plan-tasks-names-links-20261223/dispatch/plan-988ec357/system.txt",
+                  "--append-system-prompt-file",
+                  "/home/kamino/Projects/holocron/.kb-run-outcome/plan-tasks-names-links-20261223/dispatch/plan-988ec357/task.txt",
+                  "--permission-mode",
+                  "dontAsk",
+                  "--session-id",
+                  "5d3683b6-08b3-44a2-bb15-a02d4a17e0bc",
+                  "--settings",
+                  "/home/kamino/Projects/holocron/.kb-run-outcome/plan-tasks-names-links-20261223/dispatch/plan-988ec357/7a24a8483196442d9371cbc1bf4780a7-claude-settings.json",
+                  "--effort",
+                  "high",
+                  "Carry out the frozen outcome dispatch plan-988ec357."
+                ],
+                "cwd": "/home/kamino/Projects/holocron",
+                "name": "2.1.352",
+                "pid": 99316
+              },
+              "identity": "ghostty",
+              "keep": false,
+              "labels": {
+                "kb_outcome_dispatch_id": "plan-988ec357",
+                "kb_outcome_run_id": "plan-tasks-names-links-20261223",
+                "where": "hackerpug-ai/holocron / 1"
+              },
+              "name": "cloudflare-plan-tasks-2",
+              "notify": false,
+              "parent": "t1",
+              "pid": 99316,
+              "reason": null,
+              "reported": true,
+              "rm": false,
+              "rows": 120,
+              "screen": "exact",
+              "signal": null,
+              "state": "live",
+              "status": {
+                "app": "claude-code",
+                "msg": "Running cd /home/kamino/Projects/holocron; git log --onel\u2026",
+                "state": "working"
+              },
+              "status_ms": 1798067227376,
+              "template": null,
+              "title": "Frozen outcome dispatch plan-988ec357",
+              "turn": 0
+            },
+            "effective_route": {
+              "provider": "anthropic",
+              "configured_model": "claude-opus-5-6",
+              "model": "claude-opus-5-6",
+              "requested_model": "claude-opus-5-6",
+              "effort": "high",
+              "native_session_id": "5d3683b6-08b3-44a2-bb15-a02d4a17e0bc",
+              "resolution": {
+                "launch_request_sha256": "b6d10a46a66c251442c8d9537d5795b875f48b3dadc4d899e30a32096b126aa2",
+                "hc_worker_sha256": "d4b0d01467f444ab4aee5b402b8717312e4329fba5e02dc79353f073c70382f4",
+                "session_start_sha256": "ff21a273cd993201a73e69fffc813dd5922d1aa7a47193fd277ab856c6333cb2",
+                "native_receipt_sha256": "eeab22ae966daf6a29a538da801668db32963d9b39f73023fa19d0299dc7a1ec"
+              }
+            },
+            "checkout_changes": [],
+            "delivery": {
+              "path": "/home/kamino/Projects/holocron/.kb-run-outcome/plan-tasks-names-links-20261223/deliveries/plan-988ec357/sha256-0be324147cc9ce687f8c0aa712793eab48fe873bd54f55512716b3dba0f93811/delivery.json",
+              "sha256": "36df57714681a452d19fa66deed06bee0e82cb2e6596602b69a8b0db69e84e37"
+            },
+            "end": {
+              "path": "/home/kamino/Projects/holocron/.kb-run-outcome/plan-tasks-names-links-20261223/lifecycle/plan-988ec357/end.json",
+              "sha256": "96bdde67f61d5095545db06770c29846813356dafe8cb411fa5354eccf8bebec"
+            }
+          },
+          "plan-e281c0fd": {
+            "phase": "ended",
+            "dispatch": {
+              "agent": "nextjs-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-e281c0fd",
+              "kind": "proposal",
+              "outcome_id": "oc-library-names-writer",
+              "parent": "t1",
+              "role": "planner",
+              "run_id": "plan-tasks-names-links-20261223",
+              "task_id": null,
+              "route": {
+                "effort": "high",
+                "harness": "claude",
+                "model": "claude-opus-5-6",
+                "provider": "anthropic"
+              },
+              "worktree": "/home/kamino/Projects/holocron",
+              "attempt_notes": [],
+              "purpose": "planning",
+              "manifest": {
+                "path": "/home/kamino/Projects/holocron/.kb-run-outcome/plan-tasks-names-links-20261223/dispatch/plan-e281c0fd/manifest.json",
+                "sha256": "2f8ba72578ad853532aad3ef05c23b3328a64a6c28247b61b46e575f27e48257"
+              }
+            },
+            "route": {
+              "ok": true,
+              "harness": "claude",
+              "provider": "anthropic",
+              "model": "claude-opus-5-6",
+              "effort": "high",
+              "agent": "nextjs-planner",
+              "source": "kb-config",
+              "role_guessed": false,
+              "index": 0,
+              "kind": "claude",
+              "agent_args": [],
+              "system_prompt": {
+                "agent": "nextjs-planner"
+              },
+              "knowledge_graph": "/home/kamino/Projects/brain/.rosetta/docs/nextjs/fact-graph.json",
+              "knowledge_graphs": [
+                "/home/kamino/Projects/brain/.rosetta/docs/nextjs/fact-graph.json"
+              ],
+              "family": "anthropic",
+              "role": "planner",
+              "route_source": "project",
+              "base_index": 0,
+              "task_effort": 0,
+              "config_sha256": "f0db05976be2c55c7b20e816cd228ecc9960c21f5d3d743ffd49ac2e513ac9ee"
+            },
+            "exclusive_resources": [],
+            "reserved_at": "2026-12-23T23:11:35.874100Z",
+            "pane": "t1c",
+            "identity": {
+              "agent": "nextjs-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-e281c0fd",
+              "kind": "proposal",
+              "outcome_id": "oc-library-names-writer",
+              "parent": "t1",
+              "role": "planner",
+              "run_id": "plan-tasks-names-links-20261223",
+              "task_id": null,
+              "dispatch_dir": "/home/kamino/Projects/holocron/.kb-run-outcome/plan-tasks-names-links-20261223/dispatch/plan-e281c0fd",
+              "hc_context": {
+                "core": {
+                  "id": "f84022fd78937ec36db4a7e053aca379",
+                  "name": "kamino-76ad410340de4c48"
+                },
+                "session": null,
+                "socket": null
+              },
+              "manifest": "/home/kamino/Projects/holocron/.kb-run-outcome/plan-tasks-names-links-20261223/dispatch/plan-e281c0fd/manifest.json",
+              "manifest_sha256": "2f8ba72578ad853532aad3ef05c23b3328a64a6c28247b61b46e575f27e48257",
+              "pane": "t1c",
+              "route": {
+                "effort": "high",
+                "harness": "claude",
+                "model": "claude-opus-5-6",
+                "provider": "anthropic"
+              }
+            },
+            "manifest": {
+              "path": "/home/kamino/Projects/holocron/.kb-run-outcome/plan-tasks-names-links-20261223/dispatch/plan-e281c0fd/manifest.json",
+              "sha256": "2f8ba72578ad853532aad3ef05c23b3328a64a6c28247b61b46e575f27e48257"
+            },
+            "launch_observation": {
+              "address": "t1c",
+              "argv": [
+                "/home/kamino/.local/share/claude/versions/2.1.352",
+                "--model",
+                "claude-opus-5-6",
+                "--system-prompt-file",
+                "/home/kamino/Projects/holocron/.kb-run-outcome/plan-tasks-names-links-20261223/dispatch/plan-e281c0fd/system.txt",
+                "--append-system-prompt-file",
+                "/home/kamino/Projects/holocron/.kb-run-outcome/plan-tasks-names-links-20261223/dispatch/plan-e281c0fd/task.txt",
+                "--permission-mode",
+                "dontAsk",
+                "--session-id",
+                "0e0b4e9f-b94a-4a34-b85e-e2fc12b715e1",
+                "--settings",
+                "/home/kamino/Projects/holocron/.kb-run-outcome/plan-tasks-names-links-20261223/dispatch/plan-e281c0fd/0887653453b645dab6db5cde181010f7-claude-settings.json",
+                "--effort",
+                "high",
+                "Carry out the frozen outcome dispatch plan-e281c0fd."
+              ],
+              "cols": 200,
+              "created_ms": 1798067513146,
+              "cwd": "/home/kamino/Projects/holocron",
+              "die_with_parent": false,
+              "exit_code": null,
+              "finished_ms": null,
+              "foreground": {
+                "argv": [
+                  "/home/kamino/.local/share/claude/versions/2.1.352",
+                  "--model",
+                  "claude-opus-5-6",
+                  "--system-prompt-file",
+                  "/home/kamino/Projects/holocron/.kb-run-outcome/plan-tasks-names-links-20261223/dispatch/plan-e281c0fd/system.txt",
+                  "--append-system-prompt-file",
+                  "/home/kamino/Projects/holocron/.kb-run-outcome/plan-tasks-names-links-20261223/dispatch/plan-e281c0fd/task.txt",
+                  "--permission-mode",
+                  "dontAsk",
+                  "--session-id",
+                  "0e0b4e9f-b94a-4a34-b85e-e2fc12b715e1",
+                  "--settings",
+                  "/home/kamino/Projects/holocron/.kb-run-outcome/plan-tasks-names-links-20261223/dispatch/plan-e281c0fd/0887653453b645dab6db5cde181010f7-claude-settings.json",
+                  "--effort",
+                  "high",
+                  "Carry out the frozen outcome dispatch plan-e281c0fd."
+                ],
+                "cwd": "/home/kamino/Projects/holocron",
+                "name": "2.1.352",
+                "pid": 107845
+              },
+              "identity": "ghostty",
+              "keep": false,
+              "labels": {
+                "kb_outcome_dispatch_id": "plan-e281c0fd",
+                "kb_outcome_run_id": "plan-tasks-names-links-20261223",
+                "where": "hackerpug-ai/holocron / 1"
+              },
+              "name": "nextjs-plan-tasks",
+              "notify": false,
+              "parent": "t1",
+              "pid": 107845,
+              "reason": null,
+              "reported": true,
+              "rm": false,
+              "rows": 120,
+              "screen": "exact",
+              "signal": null,
+              "state": "live",
+              "status": {
+                "app": "claude-code",
+                "msg": "Running cd /home/kamino/Projects/holocron; git status --s\u2026",
+                "state": "working"
+              },
+              "status_ms": 1798067516229,
+              "template": null,
+              "title": "Frozen outcome dispatch plan-e281c0fd",
+              "turn": 0
+            },
+            "effective_route": {
+              "provider": "anthropic",
+              "configured_model": "claude-opus-5-6",
+              "model": "claude-opus-5-6",
+              "requested_model": "claude-opus-5-6",
+              "effort": "high",
+              "native_session_id": "0e0b4e9f-b94a-4a34-b85e-e2fc12b715e1",
+              "resolution": {
+                "launch_request_sha256": "3f55fa97184ad086e63ab3296908254bbafc416e481a86c216d27682bf9012ac",
+                "hc_worker_sha256": "e374deea63dc5eb144cd22b43c758931512ff96b0e2a0d7d72b70b5e430dc193",
+                "session_start_sha256": "950af9836749ce7a337529b2befaa4ec6dd9d569e564e34f6953f040c93b9161",
+                "native_receipt_sha256": "833acad7dd32874cc69a46b7b268aef9f657a4f095eb75c8b409079b25df0e44"
+              }
+            },
+            "checkout_changes": [],
+            "delivery": {
+              "path": "/home/kamino/Projects/holocron/.kb-run-outcome/plan-tasks-names-links-20261223/deliveries/plan-e281c0fd/sha256-8c8e25f97913fb775cf512dfa524b89901a143ca790fad0ddbbc70c59f5cda6a/delivery.json",
+              "sha256": "7ab49487fecab93cb755feccf82843a62fea3b098c0402175b210240293ac091"
+            },
+            "end": {
+              "path": "/home/kamino/Projects/holocron/.kb-run-outcome/plan-tasks-names-links-20261223/lifecycle/plan-e281c0fd/end.json",
+              "sha256": "a265f9483f207fcc5cc0b43c76b955d45e1c3b28700944ec0620447846edf581"
+            }
+          }
+        },
+        "availability": null,
+        "created_at": "2026-12-23T23:06:08.635948Z",
+        "scope": [
+          "oc-links-open-on-cloud-archive",
+          "oc-library-names-writer"
+        ],
+        "concurrency": {
+          "limit": 2,
+          "source": "--limit"
+        },
+        "config_limit": 8,
+        "planning": true
       }
     },
-    "live_runs": []
+    "live_runs": [
+      "plan-tasks-names-links-20261223"
+    ]
   },
   "x-owner-channel": {
     "standing": [
