@@ -312,32 +312,6 @@ async function runHolo(
 }
 
 /**
- * Every name Wrangler or the XDG spec reads to decide where tool state lives.
- *
- * A private HOME is not enough on its own: an inherited `XDG_CONFIG_HOME` or
- * `WRANGLER_HOME` can point a child at the operator's stored Wrangler login
- * while `HOME` says otherwise. These are stripped and pinned inside the run's
- * own home, so no hosted child can read a credential outside it.
- */
-const TOOL_CONFIG_VARS = [
-  'XDG_CONFIG_HOME',
-  'XDG_DATA_HOME',
-  'XDG_CACHE_HOME',
-  'WRANGLER_HOME',
-  'WRANGLER_CONFIG',
-  'WRANGLER_CONFIG_PATH',
-] as const;
-
-/** Pin every Wrangler/XDG location inside `home`, whatever the parent exported. */
-function isolateToolConfig(env: NodeJS.ProcessEnv, home: string): void {
-  for (const name of TOOL_CONFIG_VARS) delete env[name];
-  env.XDG_CONFIG_HOME = join(home, '.config');
-  env.XDG_DATA_HOME = join(home, '.local', 'share');
-  env.XDG_CACHE_HOME = join(home, '.cache');
-  env.WRANGLER_HOME = join(home, '.wrangler');
-}
-
-/**
  * The one environment every CLI child gets.
  *
  * `bin/holo:11` reads its entry point from `HOLO_CLI`, and its node_modules
@@ -372,6 +346,14 @@ function cliEnv(home: string, extra: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv 
   return env;
 }
 
+/** Object.assign alone would leave the removed interpreter and libpq settings in place. */
+function replaceProcessEnv(next: Readonly<NodeJS.ProcessEnv>): void {
+  for (const name of Object.keys(process.env)) {
+    if (!Object.hasOwn(next, name)) delete process.env[name];
+  }
+  Object.assign(process.env, next);
+}
+
 /**
  * Run `body` with the same pinned environment in this process, so children the
  * harness spawns indirectly (the old system's own seed) inherit it too.
@@ -385,19 +367,11 @@ async function withCliEnv<T>(
   extra: NodeJS.ProcessEnv = {}
 ): Promise<T> {
   const saved: NodeJS.ProcessEnv = { ...process.env };
-  process.env.HOME = home;
-  process.env.HOLO_CLI = HOLO_ENTRY;
-  delete process.env.HOLO_PRIMARY_ROOT;
-  delete process.env.HOLO_REPO_ROOT;
-  Object.assign(process.env, extra);
-  isolateToolConfig(process.env, home);
   try {
+    replaceProcessEnv(cliEnv(home, extra));
     return await body();
   } finally {
-    for (const name of Object.keys(process.env)) {
-      if (!(name in saved)) delete process.env[name];
-    }
-    Object.assign(process.env, saved);
+    replaceProcessEnv(saved);
   }
 }
 
@@ -416,11 +390,7 @@ function hostileBun(hostileRoot: string): { readonly script: string; readonly ma
 /**
  * Run `body` with a poisoned parent environment, then restore every name.
  *
- * The positive controls run INSIDE this: an environment builder that forgot to
- * strip an inherited override, a migrations root, a Wrangler/XDG root or a libpq
- * target would be caught by the same values the unpinned negative control proves
- * are hostile. `PGHOST` is TEST-NET (192.0.2.1), which is never routed, so even a
- * leaked setting could not reach a database.
+ * The CLI must refuse production before opening a store or contacting the TEST-NET host.
  */
 async function withHostileParent<T>(hostileRoot: string, body: () => Promise<T>): Promise<T> {
   const saved: NodeJS.ProcessEnv = { ...process.env };
@@ -429,31 +399,28 @@ async function withHostileParent<T>(hostileRoot: string, body: () => Promise<T>)
   rmSync(bun.marker, { force: true });
   writeFileSync(bun.script, `#!/bin/sh\n: > "${bun.marker}"\nexit 0\n`);
   chmodSync(bun.script, 0o755);
-  process.env.HOLO_CLI = join(hostileRoot, 'packages', 'platform', 'src', 'cli', 'holo.ts');
-  process.env.HOLO_PRIMARY_ROOT = hostileRoot;
-  process.env.HOLO_REPO_ROOT = hostileRoot;
-  process.env.HOLO_MIGRATIONS_DIR = join(hostileRoot, 'migrations');
-  process.env.BUN_BIN = bun.script;
-  process.env.HOME = join(hostileRoot, 'home');
-  process.env.XDG_CONFIG_HOME = join(hostileRoot, 'xdg-config');
-  process.env.XDG_DATA_HOME = join(hostileRoot, 'xdg-data');
-  process.env.XDG_CACHE_HOME = join(hostileRoot, 'xdg-cache');
-  process.env.WRANGLER_HOME = join(hostileRoot, 'wrangler-home');
-  process.env.WRANGLER_CONFIG = join(hostileRoot, 'wrangler.toml');
-  process.env.WRANGLER_CONFIG_PATH = join(hostileRoot, 'wrangler.toml');
-  process.env.PGHOST = '192.0.2.1';
-  process.env.PGPORT = '1';
-  process.env.PGDATABASE = 'never-opened';
-  process.env.PGUSER = 'nobody';
-  process.env.PGSERVICE = 'never-opened';
-  process.env.PGOPTIONS = '-c statement_timeout=1';
   try {
+    process.env.HOLO_CLI = join(hostileRoot, 'packages', 'platform', 'src', 'cli', 'holo.ts');
+    process.env.HOLO_PRIMARY_ROOT = hostileRoot;
+    process.env.HOLO_REPO_ROOT = hostileRoot;
+    process.env.HOLO_MIGRATIONS_DIR = hostileRoot;
+    process.env.BUN_BIN = bun.script;
+    process.env.HOME = join(hostileRoot, 'home');
+    process.env.XDG_CONFIG_HOME = join(hostileRoot, 'xdg-config');
+    process.env.XDG_DATA_HOME = join(hostileRoot, 'xdg-data');
+    process.env.XDG_CACHE_HOME = join(hostileRoot, 'xdg-cache');
+    process.env.WRANGLER_HOME = join(hostileRoot, 'wrangler-home');
+    process.env.WRANGLER_CONFIG = join(hostileRoot, 'wrangler.toml');
+    process.env.WRANGLER_CONFIG_PATH = join(hostileRoot, 'wrangler.toml');
+    process.env.PGHOST = '192.0.2.1';
+    process.env.PGPORT = '1';
+    process.env.PGDATABASE = 'never-opened';
+    process.env.PGUSER = 'nobody';
+    process.env.PGSERVICE = 'never-opened';
+    process.env.PGOPTIONS = '-c statement_timeout=1';
     return await body();
   } finally {
-    for (const name of Object.keys(process.env)) {
-      if (!(name in saved)) delete process.env[name];
-    }
-    Object.assign(process.env, saved);
+    replaceProcessEnv(saved);
   }
 }
 
@@ -2119,58 +2086,64 @@ describe('FLOW-MIGR01-parity-searches old side', () => {
  * and leaves a marker if it ever runs, so the marker's absence is the proof.
  */
 describe('FIX-RH-05-LOCAL pinned launch', () => {
-  let runDir = '';
-  let home = '';
-
-  beforeAll(() => {
-    runDir = mkdtempSync(join(tmpdir(), 'fix-rh-05-known-'));
-    home = join(runDir, 'home');
-    mkdirSync(home, { recursive: true });
-  });
-
-  afterAll(() => {
-    if (runDir !== '') rmSync(runDir, { recursive: true, force: true });
-  });
+  function expectPinnedEnv(env: Readonly<NodeJS.ProcessEnv>, home: string): void {
+    expect(env.HOLO_CLI).toBe(HOLO_ENTRY);
+    expect(env.BUN_BIN).toBeUndefined();
+    expect(env.HOLO_PRIMARY_ROOT).toBeUndefined();
+    expect(env.HOLO_REPO_ROOT).toBeUndefined();
+    expect(env.HOLO_MIGRATIONS_DIR).toBeUndefined();
+    expect(Object.keys(env).filter((name) => /^PG[A-Z]/.test(name))).toEqual([]);
+    expect(env.HOME).toBe(home);
+    expect(env.XDG_CONFIG_HOME).toBe(join(home, '.config'));
+    expect(env.XDG_DATA_HOME).toBe(join(home, '.local', 'share'));
+    expect(env.XDG_CACHE_HOME).toBe(join(home, '.cache'));
+    expect(env.WRANGLER_HOME).toBe(join(home, '.wrangler'));
+    expect(env.WRANGLER_CONFIG).toBeUndefined();
+    expect(env.WRANGLER_CONFIG_PATH).toBeUndefined();
+  }
 
   it('answers a parent that poisons the interpreter, roots and libpq targets', async () => {
-    const hostileRoot = join(runDir, 'other-checkout');
-    mkdirSync(join(hostileRoot, 'home'), { recursive: true });
-    const bun = hostileBun(hostileRoot);
+    const runDir = mkdtempSync(join(tmpdir(), 'fix-rh-05-known-'));
+    try {
+      const home = join(runDir, 'home');
+      mkdirSync(home, { recursive: true });
+      const hostileRoot = join(runDir, 'other-checkout');
+      mkdirSync(join(hostileRoot, 'home'), { recursive: true });
+      const bun = hostileBun(hostileRoot);
 
-    await withHostileParent(hostileRoot, async () => {
-      expect(statSync(bun.script).mode & 0o111, 'the poison is executable').not.toBe(0);
-      expect(existsSync(bun.marker), 'not invoked before the launch').toBe(false);
+      await withHostileParent(hostileRoot, async () => {
+        expect(statSync(bun.script).mode & 0o111, 'the poison is executable').not.toBe(0);
+        expect(existsSync(bun.marker), 'not invoked before the launch').toBe(false);
+        expect(process.env.BUN_BIN).toBe(bun.script);
+        expect(existsSync(process.env.HOLO_CLI ?? '')).toBe(false);
 
-      // The builder answers every poisoned name with the candidate's own value,
-      // with absence, or with the private run-owned home — never with the parent's.
-      const env = cliEnv(home);
-      expect(env.HOLO_CLI).toBe(HOLO_ENTRY);
-      expect(env.BUN_BIN).toBeUndefined();
-      expect(env.HOLO_PRIMARY_ROOT).toBeUndefined();
-      expect(env.HOLO_REPO_ROOT).toBeUndefined();
-      expect(env.HOLO_MIGRATIONS_DIR).toBeUndefined();
-      expect(Object.keys(env).filter((name) => /^PG[A-Z]/.test(name))).toEqual([]);
-      expect(env.HOME).toBe(home);
-      expect(env.XDG_CONFIG_HOME).toBe(join(home, '.config'));
-      expect(env.XDG_DATA_HOME).toBe(join(home, '.local', 'share'));
-      expect(env.XDG_CACHE_HOME).toBe(join(home, '.cache'));
-      expect(env.WRANGLER_HOME).toBe(join(home, '.wrangler'));
-      expect(env.WRANGLER_CONFIG).toBeUndefined();
-      expect(env.WRANGLER_CONFIG_PATH).toBeUndefined();
+        // The fixture also runs local tools in this process before it launches the seed.
+        await withCliEnv(home, async () => {
+          expectPinnedEnv(process.env, home);
+        });
+        expect(process.env.BUN_BIN).toBe(bun.script);
+        expect(process.env.PGHOST).toBe('192.0.2.1');
 
-      // The same builder feeds the real wrapper. The production refusal happens
-      // before any network or store, so the answer can only be this checkout's CLI.
-      const refused = await runHolo(['migrate', 'vectors', '--env', 'production'], env);
-      expect(refused.status).toBe(MIGRATE_EXIT.refused);
-      expect(refused.stderr).toContain(
-        'holo migrate vectors: only the rehearsal archive can be checked'
-      );
-      expect(refused.stderr).not.toContain('platform CLI not found');
-      expect(refused.stdout).toBe('');
-      expect(existsSync(bun.marker), 'the poisoned interpreter was never invoked').toBe(false);
-    });
+        // The builder answers every poisoned name with the candidate's own value,
+        // with absence, or with the private run-owned home — never with the parent's.
+        const env = cliEnv(home);
+        expectPinnedEnv(env, home);
 
-    // The hostile parent's own values are gone with it.
-    expect(process.env.BUN_BIN).not.toBe(bun.script);
+        // The same builder feeds the real wrapper. The production refusal happens
+        // before any network or store, so the answer can only be this checkout's CLI.
+        const refused = await runHolo(['migrate', 'vectors', '--env', 'production'], env);
+        expect(refused.status).toBe(MIGRATE_EXIT.refused);
+        expect(refused.stderr).toContain(
+          'holo migrate vectors: only the rehearsal archive can be checked'
+        );
+        expect(refused.stderr).not.toContain('platform CLI not found');
+        expect(refused.stdout).toBe('');
+        expect(existsSync(bun.marker), 'the poisoned interpreter was never invoked').toBe(false);
+      });
+
+      expect(process.env.BUN_BIN).not.toBe(bun.script);
+    } finally {
+      rmSync(runDir, { recursive: true, force: true });
+    }
   });
 });

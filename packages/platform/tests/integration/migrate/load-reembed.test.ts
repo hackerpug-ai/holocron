@@ -2499,15 +2499,21 @@ describe('FIX-RH-05-LOCAL pinned launch', () => {
         process.env[name] = value;
       }
 
-      // The builder answers every poisoned name with the candidate's own value
-      // or with absence — including an interpreter handed in as a caller extra.
-      const env = cliEnv({ BUN_BIN: poison }, { isolatedHome });
-      expect(env.HOLO_CLI).toBe(CLI_ENTRY);
-      expect(env.BUN_BIN).toBeUndefined();
-      expect(env.HOLO_PRIMARY_ROOT).toBeUndefined();
-      expect(env.HOLO_REPO_ROOT).toBeUndefined();
-      expect(env.HOLO_MIGRATIONS_DIR).toBeUndefined();
-      expect(Object.keys(env).filter((name) => /^PG[A-Z]/.test(name))).toEqual([]);
+      expect(existsSync(process.env.HOLO_CLI ?? '')).toBe(false);
+      expect(existsSync(marker)).toBe(false);
+      // Check inheritance alone and an explicit interpreter override separately.
+      for (const env of [
+        cliEnv({}, { isolatedHome }),
+        cliEnv({ BUN_BIN: poison }, { isolatedHome }),
+      ]) {
+        expect(env.HOME).toBe(isolatedHome);
+        expect(env.HOLO_CLI).toBe(CLI_ENTRY);
+        expect(env.BUN_BIN).toBeUndefined();
+        expect(env.HOLO_PRIMARY_ROOT).toBeUndefined();
+        expect(env.HOLO_REPO_ROOT).toBeUndefined();
+        expect(env.HOLO_MIGRATIONS_DIR).toBeUndefined();
+        expect(Object.keys(env).filter((name) => /^PG[A-Z]/.test(name))).toEqual([]);
+      }
 
       // The same builder feeds the real wrapper. The production refusal happens
       // before any network or store, so the answer is this checkout's CLI.
