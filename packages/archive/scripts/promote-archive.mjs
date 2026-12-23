@@ -52,7 +52,8 @@
  *   pnpm -C packages/archive run promote -- --var 'DOOR_MODE: read-only'
  *
  * Flags:
- *   --name <worker>     The Worker to promote. Default `holocron-archive`.
+ *   --name <worker>     The Worker to promote. Default the `name` the config gives
+ *                       `--env`, else `holocron-archive`.
  *   --env <name>        A wrangler environment from wrangler.jsonc. Default none.
  *   --config <path>     The wrangler config to upload through. Default the
  *                       package's own `wrangler.jsonc`. A run-scoped copy of the
@@ -93,7 +94,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PACKAGE_DIR = path.resolve(HERE, '..');
 const REPO_ROOT = path.resolve(PACKAGE_DIR, '../..');
 
-/** The Worker an operator promotes when no `--name` is given. */
+/** The Worker an operator promotes when neither `--name` nor `--env` is given. */
 const DEFAULT_NAME = 'holocron-archive';
 /** The package's own config, used when no `--config` is given. */
 const DEFAULT_CONFIG = path.join(PACKAGE_DIR, 'wrangler.jsonc');
@@ -148,7 +149,7 @@ function flagValue(argv, index, flag) {
  */
 function parseFlags(argv) {
   const parsed = {
-    name: DEFAULT_NAME,
+    name: null,
     env: null,
     config: DEFAULT_CONFIG,
     vars: [],
@@ -261,6 +262,19 @@ async function main() {
     );
     console.error(`  ${USAGE}`);
     return 2;
+  }
+
+  // wrangler lets `--name` win over the environment's own name, so a preview promotion
+  // that fell back to DEFAULT_NAME would move production traffic.
+  if (options.name === null) {
+    options.name =
+      options.env === null
+        ? DEFAULT_NAME
+        : (readWranglerJsonc(options.config).env?.[options.env]?.name ?? null);
+    if (options.name === null) {
+      console.error(`✗ ${options.config} names no Worker for --env ${options.env}; pass --name`);
+      return 2;
+    }
   }
 
   /** The wrangler scope every call for this target shares. */
