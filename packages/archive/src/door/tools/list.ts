@@ -12,7 +12,7 @@
  * The rules this module keeps:
  *
  * - Rows come back newest first — `ORDER BY created_at DESC, id DESC` — and
- *   carry exactly the keys the pre-split capture sample shows
+ *   carry the creation writer alongside the keys the pre-split sample shows
  *   (`tests/harness/pre-split/samples/list_documents.json`): `id`, `title`,
  *   `content`, `status`, `isPublic` as a JSON boolean, `date`, `category`,
  *   `researchType` and `createdAt`. D1 stores booleans as `0`/`1`, so
@@ -24,12 +24,12 @@
  *   malformed input — a non-decodable string, a wrong shape, the empty
  *   string — takes the one fixed refusal, which never echoes the caller's
  *   cursor and never carries a database message.
- * - ONE parameterized null-guard fragment feeds the page SELECT and the
+ * - The optional writer filter matches the key name exactly, even after revocation.
+ *   One parameterized filter fragment feeds the page SELECT and the
  *   `count(*)`, so `totalCount` is the count under the same filters on every
  *   page of a walk. The keyset predicate joins the page query only.
- * - `facets` is the whole-archive vocabulary — three DISTINCT selects in one
- *   statement, independent of the filters, sorted in JS — so a filtered page
- *   still reports every available value, the empty page included.
+ * - `facets` lists archive-wide categories, research types, statuses and writer
+ *   names in one statement. Even an empty page reports every available value.
  * - `nextCursor` is a non-empty string exactly when `hasMore` is true, and
  *   `null` otherwise.
  * - An expected failure is a `toolFailure(refusal(...))` result, never a
@@ -38,7 +38,7 @@
  */
 import { z } from 'zod';
 import { refusal, toolFailure } from '../errors';
-import type { DoorToolContext, DoorToolHandler } from './documents';
+import { type DoorToolContext, type DoorToolHandler, WRITER_NOT_RECORDED } from './documents';
 
 /** The `limit` a list without one runs, as the device answered. */
 export const DEFAULT_LIST_LIMIT = 50;
@@ -64,10 +64,8 @@ const STORED_TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
 const DOCUMENT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
- * `list_documents` input: the device's limit/cursor/filters shape, kept equal
- * to the pre-split capture (`tests/harness/pre-split/tools.json`,
- * `list_documents`). `filters` is strict: an unknown key is refused, never
- * silently stripped.
+ * The captured limit/cursor/filters input plus an optional writer name.
+ * Strict filters keep refusing unknown keys.
  */
 export const listDocumentsInputSchema = z.object({
   limit: z.number().int().positive().optional(),
@@ -78,6 +76,7 @@ export const listDocumentsInputSchema = z.object({
       researchType: z.string().min(1).optional(),
       status: z.string().min(1).optional(),
       isPublic: z.boolean().optional(),
+      writer: z.string().min(1).optional(),
     })
     .optional(),
 });
@@ -145,11 +144,11 @@ type DocumentsListRow = {
   readonly category: unknown;
   readonly researchType: unknown;
   readonly createdAt: unknown;
+  readonly writer: unknown;
 };
 
 /**
- * One list row in the shape the capture sample shows — the keys the cockpit's
- * mapper reads. `isPublic` is a JSON boolean, never D1's `0`/`1`.
+ * One captured list row plus its creation writer. `isPublic` is a JSON boolean.
  */
 type ListDocumentsRow = {
   readonly id: string;
@@ -161,6 +160,7 @@ type ListDocumentsRow = {
   readonly category: string | null;
   readonly researchType: string | null;
   readonly createdAt: string;
+  readonly writer: string;
 };
 
 /** A TEXT column as the row carries it: a string, or null. */
@@ -180,6 +180,7 @@ function asListRow(row: DocumentsListRow): ListDocumentsRow {
     category: nullableText(row.category),
     researchType: nullableText(row.researchType),
     createdAt: typeof row.createdAt === 'string' ? row.createdAt : '',
+    writer: nullableText(row.writer) || WRITER_NOT_RECORDED,
   };
 }
 
@@ -189,65 +190,67 @@ type FacetRow = {
   readonly value: unknown;
 };
 
-/** The three archive-wide vocabularies, each sorted. */
+/** The four archive-wide vocabularies, each sorted. */
 type DocumentFacets = {
   readonly category: string[];
   readonly researchType: string[];
   readonly status: string[];
+  readonly writer: string[];
 };
 
-/** Buckets the UNION-ALL rows into the three sorted arrays the device served. */
+/** Groups and sorts values from the archive-wide UNION ALL. */
 function asFacets(rows: readonly FacetRow[]): DocumentFacets {
-  const facets: { category: string[]; researchType: string[]; status: string[] } = {
+  const facets: DocumentFacets = {
     category: [],
     researchType: [],
     status: [],
+    writer: [],
   };
   for (const row of rows) {
     if (typeof row.facet !== 'string' || typeof row.value !== 'string') continue;
     if (row.facet === 'category') facets.category.push(row.value);
     else if (row.facet === 'researchType') facets.researchType.push(row.value);
     else if (row.facet === 'status') facets.status.push(row.value);
+    else if (row.facet === 'writer') facets.writer.push(row.value);
   }
   facets.category.sort();
   facets.researchType.sort();
   facets.status.sort();
+  facets.writer.sort();
   return facets;
 }
 
 /**
- * The ONE filter fragment. Each guard is a tautology when its filter is
- * absent, so the fragment is byte-identical in behavior to no filter at all.
- * It feeds the page SELECT and the count(*) alike; the keyset predicate does
- * not live here. Each value binds once, numbered to its placeholder — D1
- * counts a statement's parameters up to the highest `?N` index, so the
- * statement's binds must match that count exactly (an unspliced keyset
- * clause once left six binds against four parameters and was rejected with
- * `D1_ERROR: Wrong number of parameter bindings`).
+ * Both page and count use the same filters. Append the writer equality only
+ * when requested so SQLite can seek documents_writer_client_id_idx. The
+ * unique name lookup includes revoked keys and returns NULL for unknown names.
  */
-const FILTER_FRAGMENT = `(?1 IS NULL OR category = ?1)
-   AND (?2 IS NULL OR research_type = ?2)
-   AND (?3 IS NULL OR status = ?3)
-   AND (?4 IS NULL OR COALESCE(is_public, 0) = ?4)`;
+const FILTER_FRAGMENT = `WHERE (?1 IS NULL OR d.category = ?1)
+   AND (?2 IS NULL OR d.research_type = ?2)
+   AND (?3 IS NULL OR d.status = ?3)
+   AND (?4 IS NULL OR COALESCE(d.is_public, 0) = ?4)`;
+const WRITER_FILTER =
+  ' AND d.writer_client_id = (SELECT clientId FROM client_keys WHERE name = ?5)';
 
-/** The page's nine columns, newest first. The keyset clause and LIMIT join in the handler. */
-const SELECT_LIST_PAGE_SQL = `SELECT id, title, content, status, COALESCE(is_public, 0) AS isPublic,
-       date, category, research_type AS researchType, created_at AS createdAt
-  FROM documents
- WHERE ${FILTER_FRAGMENT}`;
-
-/** The count under the same filters: the keyset predicate never joins it. */
-const SELECT_LIST_COUNT_SQL = `SELECT count(*) AS n FROM documents WHERE ${FILTER_FRAGMENT}`;
+/** A missing key leaves the row intact. clientId is the primary key. */
+const SELECT_LIST_PAGE_SQL = `SELECT d.id, d.title, d.content, d.status, COALESCE(d.is_public, 0) AS isPublic,
+       d.date, d.category, d.research_type AS researchType, d.created_at AS createdAt, c.name AS writer
+  FROM documents d
+  LEFT JOIN client_keys c ON c.clientId = d.writer_client_id`;
 
 /**
- * The whole-archive vocabulary in one statement, independent of the filters.
- * Sorted in JS after the read, so the order never depends on collation.
+ * Client names are unique. EXISTS probes the writer index once per key and
+ * stops at its first document, without another scan of the archive.
  */
 const SELECT_FACETS_SQL = `SELECT DISTINCT 'category' AS facet, category AS value FROM documents WHERE category IS NOT NULL
 UNION ALL
 SELECT DISTINCT 'researchType' AS facet, research_type AS value FROM documents WHERE research_type IS NOT NULL
 UNION ALL
-SELECT DISTINCT 'status' AS facet, status AS value FROM documents WHERE status IS NOT NULL`;
+SELECT DISTINCT 'status' AS facet, status AS value FROM documents WHERE status IS NOT NULL
+UNION ALL
+SELECT 'writer' AS facet, c.name AS value FROM client_keys c
+ WHERE c.name <> '' AND c.name <> ?1
+   AND EXISTS (SELECT 1 FROM documents d WHERE d.writer_client_id = c.clientId)`;
 
 /**
  * One prepared statement as this module binds and reads it: D1's `all()`
@@ -282,7 +285,7 @@ export const listDocuments: DoorToolHandler = async (
     return toolFailure(
       refusal(
         'INVALID_ARGUMENT',
-        `list_documents needs limit as a positive integer, cursor as a string, and filters as the strict {category, researchType, status, isPublic} object: ${parsed.error.message}`,
+        `list_documents needs limit as a positive integer, cursor as a string, and filters as the strict {category, researchType, status, isPublic, writer} object: ${parsed.error.message}`,
         'Send no arguments, or {limit}, {cursor} and {filters} as the tool schema defines them.'
       )
     );
@@ -306,19 +309,20 @@ export const listDocuments: DoorToolHandler = async (
   }
 
   const filters = parsed.data.filters ?? {};
-  // One bind per numbered placeholder: the three TEXT filters and the boolean
-  // (bound as 1 or 0, because D1 stores `is_public` as an INTEGER).
-  const filterBinds: readonly unknown[] = [
+  const where = filters.writer === undefined ? FILTER_FRAGMENT : FILTER_FRAGMENT + WRITER_FILTER;
+  const filterBinds = [
     filters.category ?? null,
     filters.researchType ?? null,
     filters.status ?? null,
     filters.isPublic === undefined ? null : filters.isPublic ? 1 : 0,
   ];
-  // The keyset predicate ANDs with the filter fragment in the PAGE SELECT
-  // only — count(*) keeps the filters alone, so totalCount is the whole
-  // filtered set on every page of one walk. The LIMIT is the integer computed
-  // above, never caller text.
-  const after = cursor ? ' AND (created_at, id) < (?5, ?6)' : '';
+  if (filters.writer !== undefined) {
+    // The fallback is a display label only. Equality against NULL matches no row.
+    filterBinds.push(filters.writer === WRITER_NOT_RECORDED ? null : filters.writer);
+  }
+  // Anonymous parameters follow the four or five filter binds. Only the
+  // page uses the keyset and the extra row that determines hasMore.
+  const after = cursor ? ' AND (d.created_at, d.id) < (?, ?)' : '';
 
   // The real D1 binding carries `batch()` and `all()`; the shared document
   // slice simply does not declare them (`endpoint.ts` casts the same binding
@@ -331,11 +335,11 @@ export const listDocuments: DoorToolHandler = async (
     const answers = await db.batch([
       db
         .prepare(
-          `${SELECT_LIST_PAGE_SQL}${after} ORDER BY created_at DESC, id DESC LIMIT ${limit + 1}`
+          `${SELECT_LIST_PAGE_SQL} ${where}${after} ORDER BY d.created_at DESC, d.id DESC LIMIT ?`
         )
-        .bind(...filterBinds, ...(cursor ? [cursor.c, cursor.i] : [])),
-      db.prepare(SELECT_LIST_COUNT_SQL).bind(...filterBinds),
-      db.prepare(SELECT_FACETS_SQL),
+        .bind(...filterBinds, ...(cursor ? [cursor.c, cursor.i] : []), limit + 1),
+      db.prepare(`SELECT count(*) AS n FROM documents d ${where}`).bind(...filterBinds),
+      db.prepare(SELECT_FACETS_SQL).bind(WRITER_NOT_RECORDED),
     ]);
     pageAnswer = answers[0] as BatchAnswer<DocumentsListRow> | undefined;
     countAnswer = answers[1] as BatchAnswer<{ readonly n: unknown }> | undefined;
