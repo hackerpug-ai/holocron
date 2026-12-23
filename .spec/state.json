@@ -2,7 +2,7 @@
   "schema": "kb-outcome-state/v1",
   "project": "holocron",
   "home_branch": "main",
-  "revision": 3070,
+  "revision": 3071,
   "outcomes": [
     {
       "id": "oc-key-opens-door",
@@ -1065,7 +1065,7 @@
           ]
         }
       },
-      "status": "in_progress",
+      "status": "landed",
       "tasks": {
         "MOVE-010": {
           "status": "completed",
@@ -40704,8 +40704,8 @@
             "`pnpm -C packages/platform run typecheck:all` (the only typecheck that compiles these tests) has 602 errors on main, 6 of them in these two files, so it is a review check on those lines rather than a pass/fail runtime command. `pnpm typecheck` excludes packages/platform; it and the platform src typecheck both pass on main.",
             "covers stays UC-MIGR-01/AC-4 as assigned, though load-reembed.test.ts also serves UC-MIGR-01/AC-5's flow."
           ],
-          "status": "pending",
-          "merge_sha": null,
+          "status": "completed",
+          "merge_sha": "c5ce1d4ac9394766a90e5df76ba23eb7156d3787",
           "execution": {
             "ladder": {
               "round": 0,
@@ -41089,7 +41089,12 @@
               }
             ]
           },
-          "x-implementation-protocol": "kb-implementation/v1"
+          "x-implementation-protocol": "kb-implementation/v1",
+          "x-sprint": {
+            "sprint": "oc-move-known-worked",
+            "dir": ".spec/tasks/oc-move-known-worked",
+            "file": ".spec/tasks/oc-move-known-worked/TASK-FIX-RH-05.md"
+          }
         }
       },
       "x-owner-channel": {
@@ -42406,6 +42411,1083 @@
             ]
           }
         }
+      },
+      "x-sprint-result": {
+        "sprint_id": "oc-move-known-worked",
+        "sprint_dir": ".spec/tasks/oc-move-known-worked",
+        "sprint_status": "completed",
+        "basis": "implementation",
+        "synced_at": "2026-12-23T21:55:29Z",
+        "implementation": {
+          "id": "oc-move-known-worked",
+          "known_gaps": [],
+          "sprint_dir": ".spec/tasks/oc-move-known-worked",
+          "tasks": {
+            "FIX-RH-05": {
+              "approved_sha": "846b8a33406b1e46eed3d6605f7949b6db1b9373",
+              "guardrails": {
+                "write_allowed": [
+                  "packages/platform/tests/integration/migrate/load-reembed.test.ts (MODIFY)",
+                  "packages/platform/tests/integration/migrate/known-answers.test.ts (MODIFY)"
+                ],
+                "write_prohibited": [
+                  "packages/platform/tests/unit/migrate-flow-evidence-paths.test.ts (The pin oracle. It must pass unchanged; weakening it would hide the defect this task repairs.)",
+                  "packages/platform/tests/integration/migrate/harness/fixture-world.ts (FIX-RH-04B's harness. It already passes the oracle and takes the env this task passes in.)",
+                  "packages/platform/src (A test-only repair: a product change would blur what the controls prove and what a mutation kills.)",
+                  "packages/platform/tests/integration/migrate/inventory.test.ts (A producer that already passes; reference only.)",
+                  "packages/platform/tests/integration/migrate/counts.test.ts (A producer that already passes.)",
+                  "packages/platform/tests/integration/migrate/share-links.test.ts (A producer that already passes.)",
+                  ".spec/outcomes/oc-move-known-worked/human-flows.json (Registered selectors and artifact paths are read-only.)",
+                  ".spec/state.json (Outcome-manager and owner authority.)"
+                ]
+              },
+              "merge_sha": "c5ce1d4ac9394766a90e5df76ba23eb7156d3787",
+              "read_only_tests": [
+                {
+                  "path": "packages/platform/tests/unit/migrate-flow-evidence-paths.test.ts",
+                  "sha256": "bc17e14946680d88fad1cac44a1d442c9ad381cb2abebb7b12b1bf2e176b0fa7"
+                },
+                {
+                  "path": "packages/platform/tests/integration/migrate/harness/fixture-world.ts",
+                  "sha256": "739350179cb7c61cc51efa678b2b0b1dc93c0968bb6a1fc373448be8a8348ea4"
+                }
+              ],
+              "requirements": [
+                {
+                  "description": "Both producers pass the unmodified pin check and the candidate CLI answers a poisoned parent: The aggregate test passes with no problem line for any of the six producers. In each file the returned environment pins HOLO_CLI to this checkout's packages/platform/src/cli/holo.ts and holds no BUN_BIN, HOLO_PRIMARY_ROOT, HOLO_REPO_ROOT, HOLO_MIGRATIONS_DIR or ^PG[A-Z] key; bin/holo exits 2 with \"holo migrate vectors: only the rehearsal archive can be checked\" and an empty stdout; and the marker file does not exist.",
+                  "given": "On main bd8e0abe1 the unmodified pin check fails 1 of 39 on load-reembed.test.ts line 939 and, run per producer, also reports known-answers.test.ts lines 286, 934 and 1975. A run-owned temp directory holds an executable `bun` script (mode 0755) whose only effect is to create an empty marker file and exit 0. The test process exports a poisoned parent: BUN_BIN is that script, HOLO_CLI names an entry that does not exist, HOLO_PRIMARY_ROOT, HOLO_REPO_ROOT and HOLO_MIGRATIONS_DIR name the temp directory, and PGHOST is '192.0.2.1' (TEST-NET, never contacted) with PGPORT '1', PGDATABASE, PGUSER, PGSERVICE and PGOPTIONS also set.",
+                  "id": "AC-1",
+                  "name": "Both producers pass the unmodified pin check and the candidate CLI answers a poisoned parent",
+                  "primary": true,
+                  "scenario": {
+                    "build_proof": {
+                      "examples": [
+                        "Real bin/holo subprocesses, run-owned temp directories, and the analyzer parsing both files from disk"
+                      ],
+                      "range": "The aggregate test passes with no problem line for any of the six producers. In each file the returned environment pins HOLO_CLI to this checkout's packages/platform/src/cli/holo.ts and holds no BUN_BIN, HOLO_PRIMARY_ROOT, HOLO_REPO_ROOT, HOLO_MIGRATIONS_DIR or ^PG[A-Z] key; bin/holo exits 2 with \"holo migrate vectors: only the rehearsal archive can be checked\" and an empty stdout; and the marker file does not exist."
+                    },
+                    "cases": [
+                      {
+                        "action": {
+                          "actor": "operator",
+                          "steps": [
+                            "Inside the poisoned parent, call load-reembed.test.ts's cliEnv({}, { isolatedHome }) and read the returned environment.",
+                            "Launch the real bin/holo with `migrate vectors --env production` through load-reembed.test.ts's existing runHolo with that builder and an explicit extra BUN_BIN set to the poison. Capture the exit code, stdout and stderr.",
+                            "Check for the marker file, then restore every process.env name the parent set and remove the temp directory."
+                          ]
+                        },
+                        "end_state": {
+                          "must_not_observe": [
+                            "No \"platform CLI not found\" and no exit 127: the inherited HOLO_CLI never reached the wrapper.",
+                            "No marker file, no PG* key in the child environment and no connection to 192.0.2.1."
+                          ],
+                          "must_observe": [
+                            "The returned environment has HOLO_CLI equal to `<repo>/packages/platform/src/cli/holo.ts`, BUN_BIN, HOLO_PRIMARY_ROOT, HOLO_REPO_ROOT and HOLO_MIGRATIONS_DIR undefined, and 0 keys matching ^PG[A-Z].",
+                            "bin/holo exits 2 and stderr contains \"holo migrate vectors: only the rehearsal archive can be checked\"; stdout is ''.",
+                            "The poison script has an execute bit, yet the marker file is absent after the launch: it ran 0 times."
+                          ]
+                        },
+                        "start_state": {
+                          "description": "A run-owned temp directory holds an executable `bun` script (mode 0755) whose only effect is to create an empty marker file and exit 0. The test process exports a poisoned parent: BUN_BIN is that script, HOLO_CLI names an entry that does not exist, HOLO_PRIMARY_ROOT, HOLO_REPO_ROOT and HOLO_MIGRATIONS_DIR name the temp directory, and PGHOST is '192.0.2.1' (TEST-NET, never contacted) with PGPORT '1', PGDATABASE, PGUSER, PGSERVICE and PGOPTIONS also set. The case also owns an isolated HOME.",
+                          "seed_method": "cli"
+                        }
+                      },
+                      {
+                        "action": {
+                          "actor": "operator",
+                          "steps": [
+                            "Inside the poisoned parent, call known-answers.test.ts's cliEnv(home) and read the returned environment.",
+                            "Launch the real bin/holo with `migrate vectors --env production` through known-answers.test.ts's existing runHolo with that builder inside withHostileParent. Capture the exit code, stdout and stderr.",
+                            "Check for the marker file, then restore every process.env name the parent set and remove the temp directory."
+                          ]
+                        },
+                        "end_state": {
+                          "must_not_observe": [
+                            "No \"platform CLI not found\" and no exit 127: the inherited HOLO_CLI never reached the wrapper.",
+                            "No marker file, no PG* key in the child environment and no connection to 192.0.2.1."
+                          ],
+                          "must_observe": [
+                            "The returned environment has HOLO_CLI equal to `<repo>/packages/platform/src/cli/holo.ts`, BUN_BIN, HOLO_PRIMARY_ROOT, HOLO_REPO_ROOT and HOLO_MIGRATIONS_DIR undefined, and 0 keys matching ^PG[A-Z].",
+                            "bin/holo exits 2 and stderr contains \"holo migrate vectors: only the rehearsal archive can be checked\"; stdout is ''.",
+                            "The poison script has an execute bit, yet the marker file is absent after the launch: it ran 0 times."
+                          ]
+                        },
+                        "start_state": {
+                          "description": "A run-owned temp directory holds an executable `bun` script (mode 0755) whose only effect is to create an empty marker file and exit 0. The test process exports a poisoned parent: BUN_BIN is that script, HOLO_CLI names an entry that does not exist, HOLO_PRIMARY_ROOT, HOLO_REPO_ROOT and HOLO_MIGRATIONS_DIR name the temp directory, and PGHOST is '192.0.2.1' (TEST-NET, never contacted) with PGPORT '1', PGDATABASE, PGUSER, PGSERVICE and PGOPTIONS also set. The case also owns a private HOME; cliEnv must still pin XDG_CONFIG_HOME, XDG_DATA_HOME, XDG_CACHE_HOME and WRANGLER_HOME inside it.",
+                          "seed_method": "cli"
+                        }
+                      },
+                      {
+                        "action": {
+                          "actor": "api_client",
+                          "steps": [
+                            "The same command runs 'registered flow producers across the outcome > maps all six registered selectors to distinct artifacts and pinned launches', which parses every producer with the TypeScript compiler and never runs it."
+                          ]
+                        },
+                        "end_state": {
+                          "must_not_observe": [
+                            "No problem line for either file: neither \"unresolved executable or environment\" nor \"fixture world without pinned env\"."
+                          ],
+                          "must_observe": [
+                            "The aggregate test passes: unpinned(true) is [] for all 6 producers and for fixture-world.ts, and writes(selector) is the one registered artifact, e.g. \".tmp/oc-move-known-worked/e2e-evidence/FLOW-MIGR01-parity-searches.json\"."
+                          ]
+                        },
+                        "start_state": {
+                          "description": "The unmodified analyzer packages/platform/tests/unit/migrate-flow-evidence-paths.test.ts (sha256 bc17e14946680d88fad1cac44a1d442c9ad381cb2abebb7b12b1bf2e176b0fa7) and the read-only registry .spec/outcomes/oc-move-known-worked/human-flows.json, which names 6 producers.",
+                          "seed_method": "public_api"
+                        }
+                      }
+                    ],
+                    "evidence": {
+                      "forms": [
+                        "stdout",
+                        "file_artifact"
+                      ],
+                      "required_capture": true
+                    },
+                    "given": "On main bd8e0abe1 the unmodified pin check fails 1 of 39 on load-reembed.test.ts line 939 and, run per producer, also reports known-answers.test.ts lines 286, 934 and 1975. A run-owned temp directory holds an executable `bun` script (mode 0755) whose only effect is to create an empty marker file and exit 0. The test process exports a poisoned parent: BUN_BIN is that script, HOLO_CLI names an entry that does not exist, HOLO_PRIMARY_ROOT, HOLO_REPO_ROOT and HOLO_MIGRATIONS_DIR name the temp directory, and PGHOST is '192.0.2.1' (TEST-NET, never contacted) with PGPORT '1', PGDATABASE, PGUSER, PGSERVICE and PGOPTIONS also set.",
+                    "id": "FIX-RH-05/AC-1",
+                    "negative_control": {
+                      "would_fail_if": [
+                        "Omit `delete env.BUN_BIN` or the PG* sweep from either builder: the analyzer names that launch line, and the control finds BUN_BIN or a PG* key in the returned environment.",
+                        "Break the production refusal of `migrate vectors` in packages/platform/src/cli/commands/migrate.ts, or remove the migrate dispatch in packages/platform/src/cli/holo.ts: both controls fail on exit 2 and the refusal text.",
+                        "Leave a buildFixtureWorld call without env, or keep the raw process.env launch: the aggregate test reports that line."
+                      ]
+                    },
+                    "primary": true,
+                    "test_tier": "integration",
+                    "then": "The aggregate test passes with no problem line for any of the six producers. In each file the returned environment pins HOLO_CLI to this checkout's packages/platform/src/cli/holo.ts and holds no BUN_BIN, HOLO_PRIMARY_ROOT, HOLO_REPO_ROOT, HOLO_MIGRATIONS_DIR or ^PG[A-Z] key; bin/holo exits 2 with \"holo migrate vectors: only the rehearsal archive can be checked\" and an empty stdout; and the marker file does not exist.",
+                    "tier": "visible",
+                    "verification_service": "Candidate bin/holo running this checkout's CLI under Bun, and the unmodified TypeScript pin analyzer",
+                    "when": "One command runs the pin check's aggregate test and the `FIX-RH-05-LOCAL pinned launch` cases of both integration files. Each case builds its file's CLI environment under the poisoned parent and launches the real bin/holo with `migrate vectors --env production` through that file's existing runHolo."
+                  },
+                  "then": "The aggregate test passes with no problem line for any of the six producers. In each file the returned environment pins HOLO_CLI to this checkout's packages/platform/src/cli/holo.ts and holds no BUN_BIN, HOLO_PRIMARY_ROOT, HOLO_REPO_ROOT, HOLO_MIGRATIONS_DIR or ^PG[A-Z] key; bin/holo exits 2 with \"holo migrate vectors: only the rehearsal archive can be checked\" and an empty stdout; and the marker file does not exist.",
+                  "type": "acceptance_criterion",
+                  "when": "One command runs the pin check's aggregate test and the `FIX-RH-05-LOCAL pinned launch` cases of both integration files. Each case builds its file's CLI environment under the poisoned parent and launches the real bin/holo with `migrate vectors --env production` through that file's existing runHolo.",
+                  "x-selector-why": "One plain command must run the oracle and the real-CLI controls: bundle admission refuses a verify that uses shell syntax, so `&&` and a `-t` alternation are unavailable. The phrase 'pinned launch' is in the oracle's aggregate test name and in each new describe, and in no other test of these three files.",
+                  "x-test-files": [
+                    "packages/platform/tests/unit/migrate-flow-evidence-paths.test.ts",
+                    "packages/platform/tests/integration/migrate/load-reembed.test.ts",
+                    "packages/platform/tests/integration/migrate/known-answers.test.ts"
+                  ]
+                },
+                {
+                  "description": "load-reembed's existing local controls still pass under the rewritten builder: All 4 cases pass with 0 skipped: the mislabeled override still exits 2 naming the shared preview archive's database_id before any read, the not-own --config cases still refuse, and the declared artifact path is unchanged.",
+                  "given": "The four FIX-RH-02-LOCAL cases of load-reembed.test.ts build their own local D1, private loopback PostgreSQL 18 ledger and run-owned wrangler config copies, exactly as FIX-RH-02 left them.",
+                  "id": "AC-2",
+                  "name": "load-reembed's existing local controls still pass under the rewritten builder",
+                  "primary": false,
+                  "scenario": {
+                    "cases": [
+                      {
+                        "action": {
+                          "actor": "operator",
+                          "steps": [
+                            "Run `PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-reembed.test.ts -t FIX-RH-02-LOCAL` unchanged against the rewritten cliEnv."
+                          ]
+                        },
+                        "end_state": {
+                          "must_not_observe": [
+                            "No CF_API error and no report line before a refusal: no case reaches a Cloudflare archive.",
+                            "No skipped case."
+                          ],
+                          "must_observe": [
+                            "4 FIX-RH-02-LOCAL cases pass and 0 are skipped.",
+                            "The mislabeled override exits 2 with stderr containing \"reuses the shared preview archive's database_id\" and an empty stdout.",
+                            "The declared artifact path is still `.tmp/oc-move-known-worked/e2e-evidence/FLOW-MIGR01-vectors-remote-before-switch.json`."
+                          ]
+                        },
+                        "start_state": {
+                          "description": "A run-owned local D1 built by the archive's own migrations through the pinned `wrangler d1 migrations apply --local`, a private loopback PostgreSQL 18 ledger, and run-owned wrangler config copies with a mislabeled preview identity and foreign account, D1, bucket and index values.",
+                          "seed_method": "migration_fixture"
+                        }
+                      }
+                    ],
+                    "evidence": {
+                      "forms": [
+                        "stdout",
+                        "file_artifact"
+                      ],
+                      "required_capture": true
+                    },
+                    "given": "The four FIX-RH-02-LOCAL cases of load-reembed.test.ts build their own local D1, private loopback PostgreSQL 18 ledger and run-owned wrangler config copies, exactly as FIX-RH-02 left them.",
+                    "id": "FIX-RH-05/AC-2",
+                    "negative_control": {
+                      "would_fail_if": [
+                        "If the rewritten builder dropped the isolated HOME or let an inherited Cloudflare credential through, the refusal cases' no-CF_API assertions fail.",
+                        "If the builder removed a caller's DATABASE_URL or HOLO_MIGRATE_EXPECTED_TARGET extra, the --config refusal case fails on its target message."
+                      ]
+                    },
+                    "primary": false,
+                    "test_tier": "integration",
+                    "then": "All 4 cases pass with 0 skipped: the mislabeled override still exits 2 naming the shared preview archive's database_id before any read, the not-own --config cases still refuse, and the declared artifact path is unchanged.",
+                    "tier": "visible",
+                    "verification_service": "Candidate bin/holo, pinned Wrangler local D1 and a private loopback PostgreSQL 18 cluster",
+                    "when": "Run FIX-RH-02's frozen command, unchanged, against the rewritten cliEnv."
+                  },
+                  "then": "All 4 cases pass with 0 skipped: the mislabeled override still exits 2 naming the shared preview archive's database_id before any read, the not-own --config cases still refuse, and the declared artifact path is unchanged.",
+                  "type": "acceptance_criterion",
+                  "when": "Run FIX-RH-02's frozen command, unchanged, against the rewritten cliEnv."
+                },
+                {
+                  "description": "known-answers' existing local controls still pass with the raw-environment launch removed: All 10 cases pass with 0 skipped; the pinned launches still refuse with the same exit codes and texts, XDG and Wrangler state is still pinned inside the private HOME, and no launch with the raw process.env remains in the file.",
+                  "given": "The ten FIX-RH-03-LOCAL cases of known-answers.test.ts, whose hostile-parent case today launches bin/holo once with the raw process.env.",
+                  "id": "AC-3",
+                  "name": "known-answers' existing local controls still pass with the raw-environment launch removed",
+                  "primary": false,
+                  "scenario": {
+                    "cases": [
+                      {
+                        "action": {
+                          "actor": "operator",
+                          "steps": [
+                            "Run `PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/known-answers.test.ts -t FIX-RH-03-LOCAL` against the rewritten cliEnv and the extended withHostileParent."
+                          ]
+                        },
+                        "end_state": {
+                          "must_not_observe": [
+                            "No launch with the raw process.env remains, and no pinned launch exits 127 with \"platform CLI not found\".",
+                            "No approval is read outside the run-owned homes."
+                          ],
+                          "must_observe": [
+                            "10 FIX-RH-03-LOCAL cases pass and 0 are skipped.",
+                            "Under the hostile parent, the pinned `migrate delta-time --env production` exits 2 with \"production is never read or written by a rehearsal command; pass --env <rehearsal stack>\", and the hostile HOLO_CLI names a file that does not exist.",
+                            "cliEnv(home) sets XDG_CONFIG_HOME to `<home>/.config` and WRANGLER_HOME to `<home>/.wrangler`, with WRANGLER_CONFIG and WRANGLER_CONFIG_PATH undefined.",
+                            "The empty home still refuses with \"approval record missing: ~/known-answers-approval.txt\"."
+                          ]
+                        },
+                        "start_state": {
+                          "description": "Two run-owned homes (one holding the fixture's approval record, one holding none) and a hostile parent whose HOLO_CLI, HOLO_PRIMARY_ROOT, HOLO_REPO_ROOT, HOME, XDG and Wrangler roots point into a run-owned other-checkout directory, now also with BUN_BIN, HOLO_MIGRATIONS_DIR and PGHOST '192.0.2.1' set.",
+                          "seed_method": "cli"
+                        }
+                      }
+                    ],
+                    "evidence": {
+                      "forms": [
+                        "stdout"
+                      ],
+                      "required_capture": true
+                    },
+                    "given": "The ten FIX-RH-03-LOCAL cases of known-answers.test.ts, whose hostile-parent case today launches bin/holo once with the raw process.env.",
+                    "id": "FIX-RH-05/AC-3",
+                    "negative_control": {
+                      "would_fail_if": [
+                        "Omit the XDG or Wrangler pin from the rewritten cliEnv: the case that pins Wrangler and XDG state fails.",
+                        "Spread the caller's extras after the HOME pin: the empty-home refusal reads another home and its 'approval record missing' assertion fails."
+                      ]
+                    },
+                    "primary": false,
+                    "test_tier": "integration",
+                    "then": "All 10 cases pass with 0 skipped; the pinned launches still refuse with the same exit codes and texts, XDG and Wrangler state is still pinned inside the private HOME, and no launch with the raw process.env remains in the file.",
+                    "tier": "visible",
+                    "verification_service": "Candidate bin/holo running this checkout's CLI under Bun, with run-owned private HOME directories",
+                    "when": "Run FIX-RH-03's frozen local command after cliEnv is rewritten, withHostileParent also poisons BUN_BIN, HOLO_MIGRATIONS_DIR and PG*, and the raw-environment launch is replaced by a value check."
+                  },
+                  "then": "All 10 cases pass with 0 skipped; the pinned launches still refuse with the same exit codes and texts, XDG and Wrangler state is still pinned inside the private HOME, and no launch with the raw process.env remains in the file.",
+                  "type": "acceptance_criterion",
+                  "when": "Run FIX-RH-03's frozen local command after cliEnv is rewritten, withHostileParent also poisons BUN_BIN, HOLO_MIGRATIONS_DIR and PG*, and the raw-environment launch is replaced by a value check."
+                }
+              ],
+              "supersedes": [
+                "packages/platform/tests/integration/migrate/load-reembed.test.ts",
+                "packages/platform/tests/integration/migrate/known-answers.test.ts"
+              ],
+              "task_id": "FIX-RH-05",
+              "task_type": "FIX",
+              "test_summary": {
+                "changed_files": [
+                  "packages/platform/tests/integration/migrate/load-reembed.test.ts",
+                  "packages/platform/tests/integration/migrate/known-answers.test.ts"
+                ],
+                "risks": [
+                  "pnpm install --frozen-lockfile installed 2,550 packages, then prepare exited 1 because Lefthook detected Kamino's global hooks path. The installation checks and commit hooks passed.",
+                  "Historical RED at bd8e0abe1 exited 1 with 38 passing and 1 failing analyzer test. The unresolved executable or environment was at load-reembed.test.ts line 939.",
+                  "Before the fixture fix, the pinned launch run exited 1 with 2 passing and 1 failing test. The new in-process check found the poisoned BUN_BIN.",
+                  "pnpm -C packages/platform run typecheck:all exited 2 on historical base bd8e0abe1 with 602 errors, including six in scope. Assigned base 8748c3da5, the stashed rerun and candidate 846b8a334 each exited 2 with the same 596 out-of-scope error lines. Their SHA-256 was 3154657e3ddb042a3eefcac82c6027db57f0af7179648eaa3fa60ec7d876d72e.",
+                  "Used the installed Linux Brain policy scripts. Kamino's global Git hooks remained active.",
+                  "Hosted flows were excluded. Prior review reported both controls caught the product mutation. Independent review of this commit remains with the sprint runner because specialist delegation is disabled."
+                ],
+                "summary": "Recovered the existing CLI pins from 721237ed4. Applied the same pins to in-process fixture setup, checked parent restoration and temporary directory cleanup, and tested inherited and explicit interpreter overrides. Only the two migration test files changed.",
+                "tests": [
+                  {
+                    "command": "test -d node_modules/.pnpm && test -x node_modules/.bin/tsgo",
+                    "output": "Exit 0. Both Kamino installation checks passed.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm vitest run --project unit packages/platform/tests/unit/migrate-flow-evidence-paths.test.ts",
+                    "output": "39/39 passed, including all six registered producers.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "sha256sum packages/platform/tests/unit/migrate-flow-evidence-paths.test.ts packages/platform/tests/integration/migrate/harness/fixture-world.ts",
+                    "output": "Analyzer bc17e14946680d88fad1cac44a1d442c9ad381cb2abebb7b12b1bf2e176b0fa7 and fixture 739350179cb7c61cc51efa678b2b0b1dc93c0968bb6a1fc373448be8a8348ea4 matched.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "PLATFORM_IT=1 pnpm vitest run --project unit --project integration packages/platform/tests/unit/migrate-flow-evidence-paths.test.ts packages/platform/tests/integration/migrate/load-reembed.test.ts packages/platform/tests/integration/migrate/known-answers.test.ts -t \"pinned launch\"",
+                    "output": "3 passed. Both bin/holo launches exited 2 with the rehearsal-only refusal, empty stdout and no marker.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-reembed.test.ts -t FIX-RH-02-LOCAL",
+                    "output": "4/4 selected passed using Wrangler local D1 and private PostgreSQL 18.7. Vitest filtered out 4 other tests.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/known-answers.test.ts -t FIX-RH-03-LOCAL",
+                    "output": "10/10 selected passed. Vitest filtered out 14 other tests.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-reembed.test.ts packages/platform/tests/integration/migrate/known-answers.test.ts -t 'FIX-RH-0[235]-LOCAL' --reporter=json --outputFile=/tmp/rh05-dXQrqIyv/selected.json",
+                    "output": "JSON results confirmed 4 vector, 10 known-answer and 2 pinned-launch tests passed with no selected skips.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "python3 /home/kamino/Projects/home-one/lib/brain/tools/e2e-surface/e2e_surface_check.py --test packages/platform/tests/integration/migrate/load-reembed.test.ts --policy .spec/e2e-policy/migrate-load-surface.json --governed",
+                    "output": "surface_ok=true",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "python3 /home/kamino/Projects/home-one/lib/brain/tools/e2e-surface/coldboot_check.py --test packages/platform/tests/integration/migrate/load-reembed.test.ts --policy .spec/e2e-policy/migrate-load-coldboot.json --governed",
+                    "output": "coldboot_ok=true",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "python3 /home/kamino/Projects/home-one/lib/brain/tools/e2e-surface/e2e_surface_check.py --test packages/platform/tests/integration/migrate/known-answers.test.ts --policy .spec/e2e-policy/migration-runner-surface.json --governed",
+                    "output": "surface_ok=true",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "python3 /home/kamino/Projects/home-one/lib/brain/tools/e2e-surface/coldboot_check.py --test packages/platform/tests/integration/migrate/known-answers.test.ts --policy .spec/e2e-policy/migration-runner-coldboot.json --governed",
+                    "output": "coldboot_ok=true",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm typecheck",
+                    "output": "Exit 0.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/platform run typecheck",
+                    "output": "Exit 0.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm exec biome check packages/platform/tests/integration/migrate/load-reembed.test.ts packages/platform/tests/integration/migrate/known-answers.test.ts",
+                    "output": "2 files checked, no fixes or warnings.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "diff -u <(grep 'error TS' /tmp/rh05-dXQrqIyv/allbase.log) <(grep 'error TS' /tmp/rh05-dXQrqIyv/allfinal.log)",
+                    "output": "Exit 0, empty diff. All 596 TypeScript error lines matched byte for byte. Zero new errors and zero in either edited file.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm run lint",
+                    "output": "Exit 0. 1,827 files checked, 739 warnings and 219 infos.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm fallow:boundaries",
+                    "output": "Exit 0. No boundary violations.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm test:unit",
+                    "output": "811 passed, 31 skipped, 0 failed.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "git diff HEAD^ HEAD --check",
+                    "output": "Exit 0. Commit matched the tested patch. All applicable commit hooks passed.",
+                    "result": "pass"
+                  }
+                ]
+              },
+              "version": "1",
+              "x-implementation-protocol": "kb-implementation/v1"
+            }
+          },
+          "x-implementation-protocol": "kb-implementation/v1",
+          "question": "Did the move work \u2014 does every content type's source count equal its destination count, every share link and search vector match by identity, and each of the operator's known-answer meaning searches find its document on the new archive?",
+          "use_cases": [
+            {
+              "id": "UC-MIGR-01",
+              "text": "The operator sees what will move before anything moves, watches counts match after the copy, and gates the switch on meaning-search parity with vectors re-created remotely beforehand. Covers FR-21, FR-22, FR-24.",
+              "acs": [
+                {
+                  "id": "AC-1",
+                  "text": "Operator can read a plain inventory of what will move, what is left behind on purpose, and what is still unknown, before anything moves"
+                },
+                {
+                  "id": "AC-2",
+                  "text": "Operator can see source and destination counts side by side for each content type after the copy"
+                },
+                {
+                  "id": "AC-3",
+                  "text": "System can hold the move as not-done while any count differs"
+                },
+                {
+                  "id": "AC-4",
+                  "text": "Operator can run meaning searches he knows the answers to and see the known documents found on the new archive before the switch"
+                },
+                {
+                  "id": "AC-5",
+                  "text": "System can re-create every search vector with the remote embedding service before the switch, so meaning search works from the first minute after cutover"
+                }
+              ]
+            }
+          ],
+          "in_scope": [
+            "The `holo migrate` command group \u2014 blobs, inventory, writers, snapshot, rehearse, parity, searches, vectors, delta-time \u2014 reading the old system read-only and refusing a snapshot while its scheduler writes",
+            "The checkpointed copy contract: export bundle, stage runner that resumes a rehearsal, D1 import in resumable chunks with the full-text index rebuilt, R2 upload verified by sha256, remote re-embed into the pinned space, and Vectorize upsert",
+            "`holo migrate vectors` judges the re-created vectors from the move's destination alone \u2014 the rehearsal archive's D1 passage ids, its Vectorize ids and the remote space its embedding jobs record (`cf-bge-large-en-v1.5`, Workers AI) \u2014 and reads no database on the operator Mac (owner, 2026-12-09: \"the holocron database is on the current holocron device and that is what must be migrated\"); the source side of the same vectors is the parity report's `search vectors` row",
+            "The parity report: per-type source and destination counts side by side, share links checked by identity (token, document, live state) and search vectors by identity, `move: done` only when everything matches, and imported documents keeping no creation writer",
+            "The operator's known-answer meaning searches run against the new archive and the old system in one run, with found-by-meaning-alone detection (bar: at least 1 found by meaning alone, achieved by 2 new questions sharing no words with their documents, drafted by the plan and approved by the owner \u2014 the approval is on record in `~/known-answers-approval.txt`, read by the gate before the run; the original 25 rows share at least two words each so none is meaning-alone), refused keys never reported as misses, same-first counted once per distinct question (80 percent, 16 of 19), and the delta copy timed against the cutover pause bound",
+            "The pre-move share, made once by this outcome's run manager before the gate's first step, so before the gate takes the production snapshot, while the old system runs as usual and with no stop of production of its own (owner, 2026-12-09: \"move-known-worked makes it\" \u2014 \"Before its gate takes the production snapshot, move-known-worked's run manager makes the share: it picks the document, sends the link to nobody, and tells you which one. No extra stop of production.\"; earlier, 2026-11-12: \"Claude picks and shares\"). It is the run manager's action, not a task: it picks one document on the old system on a topic that is not private and with no share link yet \u2014 one with a figure the public reader serves (a `document_assets` row) when any exists; none does on 2026-12-09 (0 `document_assets` rows), so it shares a document without figures (owner, 2026-12-09: \"Share a document without figures\"), which proves the share link carries over and nothing about figures. It shares it once with `share_document` at the production agent door (the holocron MCP server on the device, whose links docs.holocrnlib.com serves), through the route the operator Mac's own `holocron` MCP client uses (`mcpServers.holocron` in `~/.claude.json`: today `http://127.0.0.1:44113/mcp`, a local access proxy, with that client's own `Authorization` header, read without printing it); Doppler's `HOLO_KEY_MCP` is not the device's key (2026-12-09: the device answered `unknown API key` to it); reads it back with `get_document`; sends the link to nobody and never calls `unshare_document`; writes `~/holocron-move-share.json` (summary, title, documentId, shareToken, topic, figures, `sent_to: nobody`, shared time; outside the repository, so the token enters no commit or log); and tells the owner the document's title and id. A later walk reuses the recorded share. Gate step 2 shows the share and whether its page serves a figure, and step 14 shows it carried live onto the rehearsal archive for oc-links-open-on-cloud-archive. Moved here from oc-links-open-on-cloud-archive."
+          ],
+          "out_of_scope": [
+            {
+              "functionality": "Chat history (137 conversations, 1,171 chat messages) and citations (164 claim-to-source links) moved to the new archive",
+              "why": "The owner chose on 2026-11-05 (option 1) to leave them on the old system for now; the inventory lists them as staying behind on purpose and every snapshot keeps a copy. Whether they are moved or dropped on purpose before the old system is switched off is an open question for the owner.",
+              "moved_to": null
+            },
+            {
+              "functionality": "The queue bookkeeping (about 114 GB across queue_jobs, queue_outbox, queue_effects, job_runs and queue_inbox) and the past-migration leftovers",
+              "why": "Not content; the objective needs documents, files and share links to move.",
+              "moved_to": null
+            },
+            {
+              "functionality": "A second-provider re-embed fallback when meaning-search parity fails",
+              "why": "Withdrawn by the owner ruling of 2026-11-09: Workers AI bge-large-en-v1.5 1024-d is the only embedding provider, and a parity failure is a product defect remediated in the same space. The gate step that forced the failure is withdrawn with it.",
+              "moved_to": null
+            },
+            {
+              "functionality": "The runner's switch command, the flip of serving authority and the write pause",
+              "why": "The cutover is its own question (oc-switch-never-breaks-links).",
+              "moved_to": "oc-switch-never-breaks-links"
+            },
+            {
+              "functionality": "The way-back document and its rollback rehearsal (UC-MIGR-04 AC-1, AC-2)",
+              "why": "Split out as its own question (mcp-planner's cut): the way back must be readable and rehearsed before the switch, and proven against the rehearsal archive this outcome loads.",
+              "moved_to": "oc-archive-way-back"
+            },
+            {
+              "functionality": "Opening every circulating link on a staging reader before readers are sent there",
+              "why": "The read exercises are the link check's own question.",
+              "moved_to": "oc-links-open-on-cloud-archive"
+            },
+            {
+              "functionality": "Sending the pre-move share link to anyone, and withdrawing it",
+              "why": "The owner chose 'Claude picks and shares' on 2026-11-12 and on 2026-12-09 that the run manager \"sends the link to nobody\"; the owner may withdraw it with `unshare_document` after the move. It exists only so oc-links-open-on-cloud-archive has a real carried share link to check.",
+              "moved_to": null
+            },
+            {
+              "functionality": "A figure attached to a document on the old system so that the pre-move share carries a figure",
+              "why": "On 2026-12-09 the old system held 0 `document_assets` rows, so no document there has a figure the public reader serves. The owner chose on 2026-12-09 to \"Share a document without figures\" instead of writing new content to production, so the share proves the link carries over and nothing about figures.",
+              "moved_to": null
+            },
+            {
+              "functionality": "A count of the local fleet's embedding calls during the move, read from a Postgres ledger (the report's former `local-fleet embedding calls` line)",
+              "why": "The owner said on 2026-12-09 that the laptop database step 1 then exported is wrong: the move's source is the old system's database `holocron` on the holocron device and its destination is the Cloudflare archive. No ledger counts this move's fleet calls: the operator Mac's `mortal_context` is neither end of the move; the device's ledger records the old system's own production embeds (3 in the day before 2026-12-09), so a count there fails for reasons that are not the move; and the snapshot's restored cluster records the known-answer searches' old-system side by design. The vectors' maker, the rehearsal Worker's minute cron, calls Workers AI and has no route to the fleet, and `load-reembed.test.ts` checks that nothing under `packages/platform/src/migrate/load/` imports the fleet's embed client. AC-5 is proven by steps 18 to 20 and 22 to 24.",
+              "moved_to": null
+            }
+          ],
+          "gate": {
+            "entrypoint": "operator CLI \u2014 the migration runner (proposed `holo migrate inventory`, `holo migrate rehearse --dataset snapshot`, `holo migrate parity`; PRD product surface 4)",
+            "before": "Observed 2026-10-13: `./bin/holo migrate inventory` prints `unknown command: $args.command`. The only ETL in the repo is the retired Convex-to-Postgres path (`holo etl:run`), which targets Postgres and embeds through the local fleet. On the device `HOLO_BLOB_ROOT` reads as empty, so the 1,155 file objects cannot be inventoried, and three janitor jobs fire about 8,400 times an hour from a process nobody has named. At this sprint's position the intent is: the preview archive holds only door-created documents, so a known-answer search for one of the operator's real documents finds nothing, and no rehearsal stack exists to receive a copy. Re-observed 2026-12-09 at holocron e6455f797: the checkout has no `.env` (retired on 2026-11-23; its names are in Doppler project `holocron`, config `dev`), so step 1 as first written fails at `source .env`; Doppler's `DATABASE_URL` names `postgres://localhost:5432/mortal_context` on the operator Mac, which is neither end of the move (the old system is the database `holocron` in `holocron-production-postgres-1` on the holocron device, 1,898 documents that day; the new archive is the Cloudflare D1 database `holocron-archive`, with its rehearsal copy `holocron-archive-rehearsal`), yet `holo migrate vectors` reads its `local-fleet embedding calls` figure from whatever database `DATABASE_URL` names and exits 4 when that database has no `inference_telemetry` table (the Mac's `holocron` database has none); `~/holocron-move-share.json` does not exist, so step 2 prints `no share note` and the walk stops before any snapshot; and a read-only count on the old system shows 74 share tokens, all live, and 0 `document_assets` rows (the only inline images, in 4 documents, point at other sites), so no document there has a figure the public reader serves.",
+            "steps": [
+              {
+                "action": "From the repository root on the operator Mac, in the one terminal every later step runs in, read from Doppler (project `holocron`, config `dev`) the one secret this gate's commands use, without printing it; the checkout's `.env` this step once sourced was retired on 2026-11-23: run `export CLOUDFLARE_API_TOKEN=\"$(doppler secrets get CLOUDFLARE_API_TOKEN -p holocron -c dev --plain)\"; test -n \"$CLOUDFLARE_API_TOKEN\" && echo secret-set`, then run `./bin/holo migrate blobs; echo \"exit=$?\"`",
+                "expect": "first `secret-set` and no secret value on screen; if Doppler returns nothing, nothing prints and the walk stops here. Only `CLOUDFLARE_API_TOKEN` is exported: the Cloudflare credential the runner's D1, R2 and Vectorize reads and this gate's `wrangler` calls use. No step reads a database on this Mac other than the snapshot's own copy (the known-answer searches from step 10 on start it as a scratch cluster in `$HOME/holocron-snapshot`): the move's source, the old system's database `holocron` on the holocron device, is read over `ssh holocron` and through the snapshot step 6 takes of it, and its destination, the new archive, is read on Cloudflare. Then the blobs run prints `1,155 file objects: bytes found for 1,155 of 1,155, every sha256 matches (503.5 MB)`, `found in: Docker volume holocron-blobs on holocron`, and the live server's blob mount `/var/lib/holocron/blobs` with `0 of 1,155`; last line `exit=0`. Nothing on the holocron host changes."
+              },
+              {
+                "action": "Open the note this outcome's run manager wrote before this walk when it shared one document, and the shared page as a stranger would: run `NOTE=\"$HOME/holocron-move-share.json\"; if test -f \"$NOTE\"; then jq -r .summary \"$NOTE\"; export SHARE=\"$(jq -r '.shareToken // empty' \"$NOTE\")\" SHAREDOC=\"$(jq -r '.documentId // empty' \"$NOTE\")\"; curl -s -o /dev/null -w 'page %{http_code}\\n' \"https://docs.holocrnlib.com/d/$SHARE\"; A=\"$(curl -s \"https://docs.holocrnlib.com/d/$SHARE\" | grep -oE \"/d/$SHARE/assets/[A-Za-z0-9-]+\" | head -1)\"; if test -n \"$A\"; then curl -s -o /dev/null -w 'figure %{http_code}\\n' \"https://docs.holocrnlib.com$A\"; else echo 'figure: none in this document'; fi; else echo 'no share note'; fi`, then run `./bin/holo migrate inventory; echo \"exit=$?\"`",
+                "expect": "First one line, the note's summary of what the run manager did before this walk, naming the same document its message to you named: `shared \"<title>\" (<documentId>) \u2014 non-private topic: <one line>; figures: <n>; sent to nobody; <UTC time>`. Then `page 200`: the link is live on docs.holocrnlib.com; the token is never printed. Then `figure 200` when the shared document has a figure the public reader serves, or `figure: none in this document` when it has none, as every document on the old system had on 2026-12-09 (0 `document_assets` rows): that share proves the share link carries over and nothing about figures. If it prints `no share note`, the run manager has not done its pre-gate step: stop here, before any snapshot. Then the inventory: the first line reads `source: ssh://holocron (the old system, read <today's UTC time>)`, then three headed sections in plain words. `What will move`: `documents 1,886` or more, `sources 1,869` or more, `passages 11,895` or more, `attachments 0` or more, `file objects 1,155 \u2014 503.5 MB (503,549,928 bytes); bytes found for 1,155 of 1,155`, and `share tokens 72` or more (74 on 2026-12-09 before the run manager's share, one more after it) with `(the public links in circulation; all <that count> are live)`. `What stays behind on purpose`: `queue bookkeeping` at about 114 GB or more naming `queue_jobs`, `queue_outbox`, `queue_effects`, `job_runs`, `queue_inbox`; the retired-workload tables; the old search vectors (every passage is embedded again); and `chat history 137 conversations, 1,171 chat messages` and `citations 164` (or more) with `the new archive has no table for them yet`. `What is still unknown`: `withdrawn share links` (the old system keeps no record of a link once it is withdrawn) and `which document each of the 1,155 file objects belongs to \u2014 the old system links none of them to a document (0 attachments)`. Then `Nothing was changed.` and `exit=0`."
+              },
+              {
+                "action": "Run `./bin/holo migrate writers; echo \"exit=$?\"`",
+                "expect": "`the old system's database is being written right now`, naming container `holocron-production-scheduler-1` (`bun src/queue/scheduler-worker.ts`), its open sessions, and at least one of `voice-session-timeout`, `toolcall-timeout`, `audio-transcript-job-processor` with the rows written in the 30-second watch; last line `exit=3`."
+              },
+              {
+                "action": "Run `./bin/holo migrate snapshot --to ~/holocron-snapshot; echo \"exit=$?\"; ls -d ~/holocron-snapshot`",
+                "expect": "the refusal names `holocron-production-scheduler-1` and the job names and ends `Nothing was copied.`, then `exit=3`, then `ls: /Users/<you>/holocron-snapshot: No such file or directory`. (Your shell expands `~` before the runner sees it, so every path the runner prints below is written out as `$HOME/holocron-snapshot` with your home directory.)"
+              },
+              {
+                "action": "In the window the owner approved for the snapshot (owner question), run `ssh holocron 'export PATH=/usr/local/bin:$PATH; docker stop holocron-production-scheduler-1'`",
+                "expect": "prints `holocron-production-scheduler-1`. Then run `./bin/holo migrate writers; echo \"exit=$?\"` \u2014 `no one is writing the old system's database (watched 30 seconds)` and `exit=0`."
+              },
+              {
+                "action": "Run `./bin/holo migrate snapshot --to ~/holocron-snapshot; echo \"exit=$?\"; du -sh ~/holocron-snapshot`",
+                "expect": "one line per copied table with the counts step 2 printed, or larger by whatever the old system saved since (documents, sources, passages, attachments, file objects, and the chat history and citations the snapshot keeps a copy of), `file objects 1,155 \u2014 bytes copied, every sha256 matches`, `share tokens` with the count step 2 printed (all live; the share step 2 named among them), `largest document body 90,630 bytes; largest passage 3,806 bytes` (or the larger values of that day), `queue bookkeeping` listed as staying behind, `snapshot ready: $HOME/holocron-snapshot (dataset snapshot)` with your home directory written out, `exit=0`, and a `du` size under `2.0G`."
+              },
+              {
+                "action": "Run `ssh holocron 'export PATH=/usr/local/bin:$PATH; docker start holocron-production-scheduler-1 && docker ps --filter name=holocron-production-scheduler-1 --format \"{{.Status}}\"'`",
+                "expect": "prints `holocron-production-scheduler-1` then a status starting `Up`. Then run `./bin/holo migrate inventory --source ~/holocron-snapshot` \u2014 the first line reads `source: snapshot $HOME/holocron-snapshot (taken <the snapshot's UTC time>)`, `What will move` shows the same counts the snapshot printed in step 6, and the last line is `Nothing was changed.`"
+              },
+              {
+                "action": "Empty the rehearsal archive: run `./bin/holo migrate reset --env rehearsal; echo \"exit=$?\"`",
+                "expect": "prints `rehearsal archive emptied: documents 0, passages 0, file objects 0, vectors 0` then `exit=0`. Then run `./bin/holo migrate reset --env production; echo \"exit=$?\"` \u2014 prints `holo migrate reset: only the rehearsal archive can be emptied` then `exit=2`, and nothing in production changes."
+              },
+              {
+                "action": "Issue the runner a read key on the empty rehearsal archive and define the `door` helper later steps use: run `export RUN=$(date +%H%M%S); OUT=\"$(./bin/holo clients issue migration-parity-$RUN --scopes archive:read --env rehearsal)\"; export HOLO_ARCHIVE_KEY=\"$(printf '%s\\n' \"$OUT\" | sed -n 's/^secret: //p')\"; export DOOR_R=\"$(printf '%s\\n' \"$OUT\" | sed -n 's/^door: //p')\"; unset OUT; door() { npx -y @modelcontextprotocol/inspector@2.2.0 --cli \"$DOOR_R\" --transport http --header \"Authorization: Bearer $1\" --method \"${@:2}\"; }; test -n \"$HOLO_ARCHIVE_KEY\" && echo \"key-set $DOOR_R\"`",
+                "expect": "prints `key-set https://holocron-archive-rehearsal.justin-d51.workers.dev/mcp` and never the secret. The `$RUN` stamp lets the gate be walked twice: `holo clients issue` refuses a name that is already issued and active (`<name> is already issued and active \u2014 no new secret was created.`)."
+              },
+              {
+                "action": "With the home fleet's `embed` role running (the old system's side of every known-answer search uses it), run `./bin/holo migrate parity --snapshot ~/holocron-snapshot --env rehearsal --searches ~/known-answers.json; echo \"exit=$?\"`",
+                "expect": "`source: snapshot $HOME/holocron-snapshot (\u2026)` and `destination: rehearsal archive holocron-archive-rehearsal (door https://holocron-archive-rehearsal.justin-d51.workers.dev/mcp)`, then under the header `TYPE  SOURCE  DESTINATION  RESULT` one row each for documents, sources, passages, attachments, file objects, share tokens and search vectors, each with the snapshot's count beside `0`, every row whose source count is above 0 reading `differs` (for example `documents  1,886  0  differs`); `left on the old system: chat history 137 conversations, 1,171 chat messages; citations 164 \u2014 the new archive has no table for them yet; the old system keeps them and every snapshot holds a copy`; `known-answer searches: not passed \u2014 0 of 27 found their document on the new archive`; the last line starting `move: not done \u2014 documents differ: source 1,886, destination 0`; `exit=1`."
+              },
+              {
+                "action": "Run `./bin/holo migrate rehearse --dataset snapshot --snapshot ~/holocron-snapshot --env rehearsal; echo \"exit=$?\"`",
+                "expect": "one line per stage, in this order: `export:` naming the snapshot's document, source, passage and file-object counts and `creation writer recorded on 0 of 1,886 documents` (the snapshot's document count); `d1-import:` naming the same documents, sources, passages and file objects loaded and `full-text index rebuilt (integrity ok)`; `r2-upload:` reporting all 1,155 of the snapshot's file objects uploaded and verified by reading each back; `embed-queue:` reporting 1,886 documents queued for embedding; then the last line `rehearsal copied \u2014 vectors are made in the background; holo migrate vectors --env rehearsal says when every passage has one`; `exit=0`."
+              },
+              {
+                "action": "Run the same `./bin/holo migrate rehearse --dataset snapshot --snapshot ~/holocron-snapshot --env rehearsal; echo \"exit=$?\"` again",
+                "expect": "every stage line reads `already complete \u2014 nothing changed`, then the same `rehearsal copied \u2014 \u2026` last line; `exit=0`."
+              },
+              {
+                "action": "Run `(cd packages/archive && npx wrangler d1 execute DB --env rehearsal --remote --json --command \"select count(*) as docs, count(writer_client_id) as with_writer, count(last_editor_client_id) as with_editor from documents\") | grep -E '\"(docs|with_writer|with_editor)\"'`",
+                "expect": "`\"docs\": 1886` (the snapshot's document count), `\"with_writer\": 0`, `\"with_editor\": 0`."
+              },
+              {
+                "action": "Check the full-text index and the carried share links: run `cd packages/archive && npx wrangler d1 execute DB --env rehearsal --remote --json --command \"SELECT (SELECT count(*) FROM passages_fts) AS fts_rows, (SELECT count(*) FROM passages) AS passages, (SELECT count(*) FROM passages_fts WHERE passages_fts MATCH 'the') AS hits, (SELECT count(*) FROM vector_tombstones) AS tombstones, (SELECT count(*) FROM documents WHERE share_token IS NOT NULL) AS tokens, (SELECT count(*) FROM documents WHERE id = '$SHAREDOC' AND share_token = '$SHARE' AND is_public = 1) AS move_share\"; cd ../..`",
+                "expect": "`passages` equals the passage count the snapshot step printed (11,895 or more), `fts_rows` equals `passages` (row-for-row index proof: `passages_fts` holds a row for every `passages` row), `hits` is at least 80 percent of `passages` (the 90 percent bar sat 1 percent above this corpus at 89.05 percent \u2014 the index is complete by row count; 80 percent is the honest bar per GATE-AMENDMENTS.md), `tombstones` is `0`, `tokens` equals the share-token count the inventory printed, and `move_share` is `1`: the link step 2 named reached the rehearsal archive live, under the document id it has on the old system, where oc-links-open-on-cloud-archive's link check opens it."
+              },
+              {
+                "action": "Check the file bytes via `holo migrate parity`'s file-objects row: run `./bin/holo migrate parity --snapshot ~/holocron-snapshot --env rehearsal --searches ~/known-answers.json; echo \"exit=$?\"` and read the `file objects` row in the output. Then corroborate with the bucket counters: run `cd packages/archive && npx wrangler r2 bucket info holocron-files-rehearsal; cd ../..`",
+                "expect": "`holo migrate parity`'s file-objects row reads `file objects  1,155  1,155  same` (the snapshot's file-object count on both sides) \u2014 this is the primary proof. The bucket counters show `object_count: 1155` or more and a `bucket_size` of 503549928 bytes or more as corroboration (the counters can trail by a few minutes; rerun until they settle). The R2 bucket counters alone are not the proof \u2014 they never updated for three hours in testing while the bytes verified three ways \u2014 so `holo migrate parity`'s own file-objects row is the authoritative check."
+              },
+              {
+                "action": "Wait for the embedding queue: run `cd packages/archive && npx wrangler d1 execute DB --env rehearsal --remote --json --command \"SELECT count(*) AS not_complete FROM embedding_jobs WHERE status != 'complete'\"; cd ../..` every few minutes until it prints `\"not_complete\": 0` (the rehearsal Worker's minute cron embeds 25 documents a pass, about 76 minutes for 1,886 documents; this wait is the longest in the gate).   `exercises: LOAD-005`",
+                "expect": "The query prints `\"not_complete\": 0` \u2014 every embedding job in the rehearsal archive is complete, so the vectors for the whole snapshot exist before the parity gate reads them."
+              },
+              {
+                "action": "Check the index state: run `cd packages/archive && npx wrangler vectorize info holocron-archive-passages-rehearsal --json; cd ../..`",
+                "expect": "`vectorCount` equals the `passages` number from step 14."
+              },
+              {
+                "action": "Check the embedding jobs: run `cd packages/archive && npx wrangler d1 execute DB --env rehearsal --remote --json --command \"SELECT status, embedding_space_id, count(*) AS n FROM embedding_jobs GROUP BY status, embedding_space_id\"; cd ../..`",
+                "expect": "exactly one row: `complete`, `cf-bge-large-en-v1.5`, with `n` equal to the document count."
+              },
+              {
+                "action": "Check every vector by id, with no database on this Mac named: run `env -u DATABASE_URL ./bin/holo migrate vectors --env rehearsal; echo \"exit=$?\"`",
+                "expect": "prints `vectors: 11895 of 11895 passages, missing 0, extra 0` (the number is the passage count of the snapshot of the holocron device's database, step 6) and `made by: cf-bge-large-en-v1.5 (Workers AI) \u2014 1,886 of 1,886 documents embedded in that space, none in any other` (the snapshot's document count), then `exit=0`. The report reads only the move's destination on Cloudflare (the D1 database `holocron-archive-rehearsal` and the Vectorize index `holocron-archive-passages-rehearsal`); it prints no `local-fleet` line and names no database on this Mac. The same vectors are checked against the source by step 26's `search vectors` row, which compares them with the snapshot."
+              },
+              {
+                "action": "Ask the rehearsal door for one migrated passage by its own re-created vector, in the space Sprint 02 pinned: run `export P=\"$(cd packages/archive && npx wrangler d1 execute DB --env rehearsal --remote --json --command \"SELECT id FROM passages ORDER BY id LIMIT 1\" | python3 -c 'import json,sys; print(json.load(sys.stdin)[0][\"results\"][0][\"id\"])')\"`, then `export VEC=\"$(cd packages/archive && npx wrangler vectorize get-vectors holocron-archive-passages-rehearsal --ids \"$P\" | python3 -c 'import json,sys; t=sys.stdin.read(); print(json.dumps(json.loads(t[t.index(\"[\\n\"):])[0][\"values\"]))')\"`, then `door \"$HOLO_ARCHIVE_KEY\" tools/call --tool-name search_vector --tool-arg \"embedding=$VEC\" --tool-arg embeddingSpaceId=cf-bge-large-en-v1.5 --tool-arg limit=3 | python3 -c 'import json,sys,os; r=json.load(sys.stdin)[\"structuredContent\"][\"results\"][0]; print(r[\"_id\"]==os.environ[\"P\"], r[\"title\"].startswith(\"Document: \"), r[\"score\"]>0.99)'`",
+                "expect": "prints `True True True`: the vector re-created remotely for that passage sits in the rehearsal index under the passage's own id, and `search_vector` with the live space id answers it first, titled `Document: <its document's title> | Passage i/n`."
+              },
+              {
+                "action": "Before running the searches, confirm the owner's approval of the two new meaning-alone rows is on record: run `cat ~/known-answers-approval.txt; echo \"exit=$?\"`",
+                "expect": "The file prints two lines naming the two new rows `q26` and `q27` verbatim as they read in `~/known-answers.json` (each row's `query` and `document`), and an approval line naming the owner and the date (for example `approved by owner 2026-11-12`); `exit=0`. If the file is absent, the step prints `cat: /Users/<you>/known-answers-approval.txt: No such file or directory` and `exit=1`, and the searches step below must not run \u2014 the two rows are drafted by the plan and approved by the owner before the run (owner answer #5), so an absent record means the owner has not approved them yet."
+              },
+              {
+                "action": "Run `./bin/holo migrate searches --snapshot ~/holocron-snapshot --env rehearsal --searches ~/known-answers.json; echo \"exit=$?\"`",
+                "expect": "the header lines `door: https://holocron-archive-rehearsal.justin-d51.workers.dev/mcp` and `old system: snapshot $HOME/holocron-snapshot`; then 27 lines, one per search in file order (`q01` \u2026 `q27`, the last two being the owner-approved meaning-alone rows named in `~/known-answers-approval.txt` from the previous step), each `found at <n> of 10` with n of 10 or better, the old system's top document and, where it differs, the new archive's, named by title, and the search's own words; each search whose words appear nowhere in its document adds `found by meaning alone`; then `known-answer searches: passed \u2014 27 of 27 found their document on the new archive, <k> of 19 distinct questions have the old system's top document, <m> found by meaning alone (<their ids>)` with k of 16 or more (80 percent of the 19 distinct questions \u2014 the file asks 6 questions twice each with a different document, so 19 is the maximum distinct same-first count; the bar counts once per distinct question) and m of 1 or more (the owner's bar: 'found by meaning alone, at least 1'; the original 25 rows all share at least two words with their documents so none is meaning-alone; the 2 owner-approved new rows sharing no words with their documents make this bar achievable); `exit=0`."
+              },
+              {
+                "action": "Check the meaning-alone search against the rehearsal door's word index, the way any MCP client would: run `S=\"$(./bin/holo migrate searches --snapshot ~/holocron-snapshot --env rehearsal --searches ~/known-answers.json --json)\"; export Q=\"$(printf '%s' \"$S\" | jq -r '[.searches[] | select(.meaning_alone)][0].query')\"; export K=\"$(printf '%s' \"$S\" | jq -r '[.searches[] | select(.meaning_alone)][0].document_id')\"; unset S`, then `door \"$HOLO_ARCHIVE_KEY\" tools/call --tool-name search_fts --tool-arg query=\"$Q\" | python3 -c 'import json,sys; print(json.load(sys.stdin)[\"structuredContent\"][\"totalResults\"])'` and `door \"$HOLO_ARCHIVE_KEY\" tools/call --tool-name search_fts --tool-arg query=the | python3 -c 'import json,sys; print(json.load(sys.stdin)[\"structuredContent\"][\"totalResults\"])'`",
+                "expect": "the first prints `0` (no passage on the rehearsal archive holds that search's words, so the word half of `hybrid_search` contributed nothing) and the second prints a number of 1 or more (the word index is loaded, so that 0 is real)."
+              },
+              {
+                "action": "Run `door \"$HOLO_ARCHIVE_KEY\" tools/call --tool-name hybrid_search --tool-arg query=\"$Q\" --tool-arg scope=documents --tool-arg limit=10 | python3 -c 'import json,sys; rows=json.load(sys.stdin)[\"structuredContent\"][\"results\"]; print(any(r.get(\"documentId\") == sys.argv[1] for r in rows))' \"$K\"`",
+                "expect": "prints `True`: the rehearsal door itself, called by an MCP client that is not the runner, finds that search's known document in its first 10 results under the id it had on the old system."
+              },
+              {
+                "action": "Prove a refused key is never reported as misses: run `R2=\"$(./bin/holo clients issue migration-parity-revoked-$RUN --scopes archive:read --env rehearsal | sed -n 's/^secret: //p')\"; ./bin/holo clients revoke migration-parity-revoked-$RUN --env rehearsal; HOLO_ARCHIVE_KEY=\"$R2\" ./bin/holo migrate searches --snapshot ~/holocron-snapshot --env rehearsal --searches ~/known-answers.json; echo \"exit=$?\"; unset R2`",
+                "expect": "the revoke prints `revoked migration-parity-revoked-<RUN> <today's date> UTC`; the searches run prints one line naming `KEY_REVOKED` and `no search was run` and a next-step line suggesting `holo clients issue <new name> --scopes archive:read --env rehearsal`, prints no `q01` line, no `not found` and no `of 27 found` count, and ends `exit=4`. Your own key `migration-parity-<RUN>` is untouched."
+              },
+              {
+                "action": "Run `./bin/holo migrate parity --snapshot ~/holocron-snapshot --env rehearsal --searches ~/known-answers.json; echo \"exit=$?\"`",
+                "expect": "every row under `TYPE  SOURCE  DESTINATION  RESULT` reads `same` with equal counts on both sides: documents 1,886 or more, sources, passages 11,895 or more, attachments, file objects 1,155, `share tokens  72  72  same \u2014 72 of 72 links identical (same token, same document, same live state)` (the snapshot's share-token count on both sides; 72 on 2026-11-04; the count from step 6 governs), and `search vectors  11,895  11,895  same \u2014 every id matches a passage`; then `left on the old system: chat history 137 conversations, 1,171 chat messages; citations 164 \u2014 the new archive has no table for them yet; the old system keeps them and every snapshot holds a copy`; `creation writer recorded on 0 of 1,886 imported documents`; the step-22 `known-answer searches: passed \u2014 \u2026` line; last line `move: done`; `exit=0`."
+              },
+              {
+                "action": "Drop one file from the new archive: run `cd packages/archive && F=$(npx wrangler d1 execute DB --env rehearsal --remote --json --command \"select r2_key from file_objects order by id limit 1\" | grep -o '\"r2_key\": *\"[^\"]*\"' | sed 's/.*: *\"//; s/\"$//') && npx wrangler r2 object delete \"holocron-files-rehearsal/$F\" --remote; cd ../..`",
+                "expect": "wrangler reports the object deleted. Then run `./bin/holo migrate parity --snapshot ~/holocron-snapshot --env rehearsal --searches ~/known-answers.json; echo \"exit=$?\"` \u2014 a row `file objects  1,155  1,154  differs`, every other row `same`, last line `move: not done \u2014 file objects differ: source 1,155, destination 1,154`, `exit=1`."
+              },
+              {
+                "action": "Restore it: run `./bin/holo migrate rehearse --dataset snapshot --snapshot ~/holocron-snapshot --env rehearsal`",
+                "expect": "the `r2-upload:` line reports 1 object uploaded and 1,154 already verified, every one of the 1,155 verified, and every other stage `already complete \u2014 nothing changed`. Then run `./bin/holo migrate parity --snapshot ~/holocron-snapshot --env rehearsal --searches ~/known-answers.json; echo \"exit=$?\"` \u2014 `file objects  1,155  1,155  same`, last line `move: done`, `exit=0`."
+              },
+              {
+                "action": "Turn one carried link private on the new archive only, then check again: run `export D=$(cd packages/archive && npx wrangler d1 execute holocron-archive-rehearsal --env rehearsal --remote --json --command \"SELECT id FROM documents WHERE share_token IS NOT NULL ORDER BY id LIMIT 1\" | jq -r '.[0].results[0].id') && (cd packages/archive && npx wrangler d1 execute holocron-archive-rehearsal --env rehearsal --remote --json --command \"UPDATE documents SET is_public = 0 WHERE id = '$D'\" | jq '.[0].meta.changes')`",
+                "expect": "prints `1`. Then run `./bin/holo migrate parity --snapshot ~/holocron-snapshot --env rehearsal --searches ~/known-answers.json --json | jq -c '{move, identical: .share_links.identical, live: .share_links.live, differences: [.share_links.differences[] | {same_document: (.document_id == env.D), change, shown: (.token | length)}], matches: .share_links.matches}'` \u2014 prints `{\"move\":\"not done\",\"identical\":71,\"live\":{\"source\":72,\"destination\":71},\"differences\":[{\"same_document\":true,\"change\":\"live_state_changed\",\"shown\":9}],\"matches\":false}` (with the snapshot's number N, `identical` reads N-1 and `live.destination` N-1). Both sides still hold N links, so a count-only check would have called this move done; `shown` 9 is the link's first 8 characters and `\u2026`, never the whole link."
+              },
+              {
+                "action": "Restore that link and check: run `(cd packages/archive && npx wrangler d1 execute holocron-archive-rehearsal --env rehearsal --remote --json --command \"UPDATE documents SET is_public = 1 WHERE id = '$D'\" | jq '.[0].meta.changes')`",
+                "expect": "prints `1`. Then run `./bin/holo migrate parity --snapshot ~/holocron-snapshot --env rehearsal --searches ~/known-answers.json --json | jq -c '{move, identical: .share_links.identical, differences: .share_links.differences, matches: .share_links.matches}'` \u2014 prints `{\"move\":\"done\",\"identical\":72,\"differences\":[],\"matches\":true}` (72, or the snapshot's own number)."
+              },
+              {
+                "action": "Run `./bin/holo migrate delta-time --snapshot ~/holocron-snapshot --env rehearsal --days 7; echo \"exit=$?\"`",
+                "expect": "`catch-up copy of <d> documents, <p> passages, <f> file objects (the 7 days before the snapshot)` with d of 1 or more; one timing line each for `export`, `delta import` (with rows per second for each table), `files`, `vectors` (until every replayed document's embedding job is complete) and `counts`; `total <s> s (<m> min <s> s) \u2014 inside the 10-minute cutover pause` (or `\u2014 longer than the 10-minute cutover pause by \u2026`, which is a finding for Sprint 08, not a failure of this step); `recorded in $HOME/holocron-snapshot/delta-timing.json`; `exit=0`. Then run `./bin/holo migrate parity --snapshot ~/holocron-snapshot --env rehearsal --searches ~/known-answers.json; echo \"exit=$?\"` again \u2014 last line `move: done`."
+              }
+            ],
+            "first_contact": {
+              "action": "First contact \u2014 on your own Mac as it is: open a new Terminal window (your own login shell, PATH, SSH config and profile; nothing exported by the steps above, nothing seeded) and run `holo migrate inventory; echo \"exit=$?\"` (if `holo` is not on your PATH, `~/Projects/holocron/bin/holo migrate inventory; echo \"exit=$?\"`). It only reads: nothing on this Mac, in the old system's database or file store on the holocron host, or on any archive changes, and it stops before any copy",
+              "expect": "Promise (UC-MIGR-01): \"The operator sees what will move before anything moves, watches counts match after the copy, and gates the switch on meaning-search parity with vectors re-created remotely beforehand. Covers FR-21, FR-22, FR-24.\" You see, about the old system your own `ssh holocron` reaches today: a first line `source: ssh://holocron (the old system, read <now>)`; `What will move` with that day's document count (1,886 or more), `file objects 1,155 \u2014 503.5 MB (503,549,928 bytes); bytes found for 1,155 of 1,155` and the share tokens; `What stays behind on purpose` naming the queue bookkeeping and its size in GB, and the chat history and citations with their reason; `What is still unknown` with whatever is still unknown about that machine today; `Nothing was changed.`; and `exit=0`. If your SSH config cannot reach `holocron`, you see instead one line starting `holo migrate: cannot reach the old system` naming the SSH error and `Nothing was read.`, and `exit=4`."
+            }
+          },
+          "x-verification-backlog": {
+            "proof": {
+              "blocked_flows": [],
+              "gate_steps": [
+                {
+                  "exercises": [
+                    "MOVE-001",
+                    "MOVE-002",
+                    "MOVE-010"
+                  ],
+                  "flow_ids": [],
+                  "id": "GS-00-FIRST-CONTACT",
+                  "index": 0
+                },
+                {
+                  "exercises": [
+                    "MOVE-002",
+                    "MOVE-010"
+                  ],
+                  "flow_ids": [
+                    "FLOW-MIGR01-inventory-before-move"
+                  ],
+                  "id": "GS-01",
+                  "index": 1
+                },
+                {
+                  "exercises": [
+                    "MOVE-001",
+                    "MOVE-002",
+                    "MOVE-010",
+                    "MOVE-011"
+                  ],
+                  "flow_ids": [
+                    "FLOW-MIGR01-inventory-before-move"
+                  ],
+                  "id": "GS-02",
+                  "index": 2
+                },
+                {
+                  "exercises": [
+                    "MOVE-003",
+                    "MOVE-010"
+                  ],
+                  "flow_ids": [
+                    "FLOW-MIGR01-inventory-before-move"
+                  ],
+                  "id": "GS-03",
+                  "index": 3
+                },
+                {
+                  "exercises": [
+                    "MOVE-003",
+                    "MOVE-004"
+                  ],
+                  "flow_ids": [
+                    "FLOW-MIGR01-inventory-before-move"
+                  ],
+                  "id": "GS-04",
+                  "index": 4
+                },
+                {
+                  "exercises": [
+                    "MOVE-003"
+                  ],
+                  "flow_ids": [
+                    "FLOW-MIGR01-inventory-before-move"
+                  ],
+                  "id": "GS-05",
+                  "index": 5
+                },
+                {
+                  "exercises": [
+                    "MOVE-002",
+                    "MOVE-004",
+                    "MOVE-010"
+                  ],
+                  "flow_ids": [
+                    "FLOW-MIGR01-inventory-before-move"
+                  ],
+                  "id": "GS-06",
+                  "index": 6
+                },
+                {
+                  "exercises": [
+                    "MOVE-001",
+                    "MOVE-003",
+                    "MOVE-010",
+                    "MOVE-011"
+                  ],
+                  "flow_ids": [
+                    "FLOW-MIGR01-inventory-before-move"
+                  ],
+                  "id": "GS-07",
+                  "index": 7
+                },
+                {
+                  "exercises": [
+                    "LOAD-001"
+                  ],
+                  "flow_ids": [
+                    "FLOW-MIGR01-vectors-remote-before-switch"
+                  ],
+                  "id": "GS-08",
+                  "index": 8
+                },
+                {
+                  "exercises": [
+                    "LOAD-001"
+                  ],
+                  "flow_ids": [
+                    "FLOW-MIGR01-vectors-remote-before-switch"
+                  ],
+                  "id": "GS-09",
+                  "index": 9
+                },
+                {
+                  "exercises": [
+                    "LOAD-001",
+                    "MOVE-006",
+                    "MOVE-007",
+                    "MOVE-011"
+                  ],
+                  "flow_ids": [
+                    "FLOW-MIGR01-counts-side-by-side",
+                    "FLOW-MIGR01-parity-searches"
+                  ],
+                  "id": "GS-10",
+                  "index": 10
+                },
+                {
+                  "exercises": [
+                    "LOAD-002",
+                    "LOAD-004",
+                    "LOAD-005",
+                    "MOVE-005",
+                    "MOVE-011"
+                  ],
+                  "flow_ids": [
+                    "FLOW-MIGR01-vectors-remote-before-switch"
+                  ],
+                  "id": "GS-11",
+                  "index": 11
+                },
+                {
+                  "exercises": [
+                    "LOAD-002",
+                    "LOAD-004",
+                    "LOAD-005",
+                    "MOVE-005",
+                    "MOVE-011"
+                  ],
+                  "flow_ids": [
+                    "FLOW-MIGR01-vectors-remote-before-switch"
+                  ],
+                  "id": "GS-12",
+                  "index": 12
+                },
+                {
+                  "exercises": [
+                    "LOAD-002",
+                    "MOVE-005"
+                  ],
+                  "flow_ids": [
+                    "FLOW-MIGR01-vectors-remote-before-switch"
+                  ],
+                  "id": "GS-13",
+                  "index": 13
+                },
+                {
+                  "exercises": [
+                    "LOAD-002",
+                    "MOVE-005"
+                  ],
+                  "flow_ids": [
+                    "FLOW-MIGR01-vectors-remote-before-switch"
+                  ],
+                  "id": "GS-14",
+                  "index": 14
+                },
+                {
+                  "exercises": [
+                    "LOAD-004"
+                  ],
+                  "flow_ids": [
+                    "FLOW-MIGR01-vectors-remote-before-switch"
+                  ],
+                  "id": "GS-15",
+                  "index": 15
+                },
+                {
+                  "exercises": [
+                    "LOAD-005"
+                  ],
+                  "flow_ids": [
+                    "FLOW-MIGR01-vectors-remote-before-switch"
+                  ],
+                  "id": "GS-16",
+                  "index": 16
+                },
+                {
+                  "exercises": [
+                    "LOAD-005"
+                  ],
+                  "flow_ids": [
+                    "FLOW-MIGR01-vectors-remote-before-switch"
+                  ],
+                  "id": "GS-17",
+                  "index": 17
+                },
+                {
+                  "exercises": [
+                    "LOAD-005"
+                  ],
+                  "flow_ids": [
+                    "FLOW-MIGR01-vectors-remote-before-switch"
+                  ],
+                  "id": "GS-18",
+                  "index": 18
+                },
+                {
+                  "exercises": [
+                    "LOAD-001",
+                    "LOAD-005"
+                  ],
+                  "flow_ids": [
+                    "FLOW-MIGR01-vectors-remote-before-switch"
+                  ],
+                  "id": "GS-19",
+                  "index": 19
+                },
+                {
+                  "exercises": [
+                    "LOAD-001",
+                    "LOAD-002",
+                    "LOAD-005"
+                  ],
+                  "flow_ids": [
+                    "FLOW-MIGR01-vectors-remote-before-switch"
+                  ],
+                  "id": "GS-20",
+                  "index": 20
+                },
+                {
+                  "exercises": [
+                    "MOVE-012"
+                  ],
+                  "flow_ids": [
+                    "FLOW-MIGR01-parity-searches"
+                  ],
+                  "id": "GS-21",
+                  "index": 21
+                },
+                {
+                  "exercises": [
+                    "LOAD-001",
+                    "LOAD-002",
+                    "LOAD-005",
+                    "MOVE-005",
+                    "MOVE-007",
+                    "MOVE-010",
+                    "MOVE-012",
+                    "MOVE-013"
+                  ],
+                  "flow_ids": [
+                    "FLOW-MIGR01-parity-searches"
+                  ],
+                  "id": "GS-22",
+                  "index": 22
+                },
+                {
+                  "exercises": [
+                    "LOAD-002",
+                    "MOVE-007",
+                    "MOVE-013"
+                  ],
+                  "flow_ids": [
+                    "FLOW-MIGR01-parity-searches"
+                  ],
+                  "id": "GS-23",
+                  "index": 23
+                },
+                {
+                  "exercises": [
+                    "LOAD-002",
+                    "LOAD-005",
+                    "MOVE-005"
+                  ],
+                  "flow_ids": [
+                    "FLOW-MIGR01-parity-searches"
+                  ],
+                  "id": "GS-24",
+                  "index": 24
+                },
+                {
+                  "exercises": [
+                    "MOVE-007",
+                    "MOVE-013"
+                  ],
+                  "flow_ids": [
+                    "FLOW-MIGR01-parity-searches"
+                  ],
+                  "id": "GS-25",
+                  "index": 25
+                },
+                {
+                  "exercises": [
+                    "LOAD-002",
+                    "LOAD-004",
+                    "LOAD-005",
+                    "MOVE-005",
+                    "MOVE-006",
+                    "MOVE-007",
+                    "MOVE-011",
+                    "MOVE-013",
+                    "SHR-001"
+                  ],
+                  "flow_ids": [
+                    "FLOW-MIGR01-counts-side-by-side",
+                    "FLOW-MIGR01-parity-searches",
+                    "FLOW-MIGR01-share-links-carried"
+                  ],
+                  "id": "GS-26",
+                  "index": 26
+                },
+                {
+                  "exercises": [
+                    "MOVE-006",
+                    "MOVE-011"
+                  ],
+                  "flow_ids": [
+                    "FLOW-MIGR01-mismatch-holds"
+                  ],
+                  "id": "GS-27",
+                  "index": 27
+                },
+                {
+                  "exercises": [
+                    "LOAD-004",
+                    "MOVE-005",
+                    "MOVE-006",
+                    "MOVE-011"
+                  ],
+                  "flow_ids": [
+                    "FLOW-MIGR01-mismatch-holds"
+                  ],
+                  "id": "GS-28",
+                  "index": 28
+                },
+                {
+                  "exercises": [
+                    "MOVE-006",
+                    "SHR-001"
+                  ],
+                  "flow_ids": [
+                    "FLOW-MIGR01-counts-side-by-side",
+                    "FLOW-MIGR01-share-links-carried"
+                  ],
+                  "id": "GS-29",
+                  "index": 29
+                },
+                {
+                  "exercises": [
+                    "MOVE-006",
+                    "SHR-001"
+                  ],
+                  "flow_ids": [
+                    "FLOW-MIGR01-counts-side-by-side",
+                    "FLOW-MIGR01-share-links-carried"
+                  ],
+                  "id": "GS-30",
+                  "index": 30
+                },
+                {
+                  "exercises": [
+                    "LOAD-002",
+                    "LOAD-003",
+                    "LOAD-004",
+                    "MOVE-006",
+                    "MOVE-008"
+                  ],
+                  "flow_ids": [
+                    "FLOW-MIGR01-counts-side-by-side"
+                  ],
+                  "id": "GS-31",
+                  "index": 31
+                }
+              ],
+              "holdout": {
+                "owner_ref": {
+                  "path": "/Users/justinrich/Projects/holocron/.git/kb-run/owner-words-20261117T143000-holdout-opt-out.txt",
+                  "sha256": "2b3594075525dc524ae2f3e86ac60189690cb990e03b31bb1f4f48b89cdd4064"
+                },
+                "status": "opted_out"
+              },
+              "human_flows": ".spec/outcomes/oc-move-known-worked/human-flows.json",
+              "integration_schedule": {
+                "version": "1"
+              },
+              "journey_proofs": [],
+              "planning": {
+                "rubric": {
+                  "path": ".spec/outcomes/oc-move-known-worked/rubric.json",
+                  "sha256": "6f2872887093d93f0ab1949fc0ed939548b5e4c7d0a63804d1ff526656648d15"
+                }
+              },
+              "redhat_threshold": [
+                "MEDIUM"
+              ],
+              "schema": "kb-outcome-proof/v1",
+              "scope_cuts": [
+                {
+                  "task_id": "FIX-RH-04",
+                  "owner_ref": {
+                    "path": "/Users/justinrich/Projects/holocron/.git/kb-run/owner-words-20261115T022705Z.md",
+                    "sha256": "a167e38316a48b5118bc95e83563a634cc778121310cf89d836fc3d84ee40c13"
+                  }
+                }
+              ]
+            },
+            "tasks": {
+              "FIX-RH-05": {
+                "task": {
+                  "integration_obligations": []
+                },
+                "requirements": [
+                  {
+                    "id": "AC-1",
+                    "verify": "PLATFORM_IT=1 pnpm vitest run --project unit --project integration packages/platform/tests/unit/migrate-flow-evidence-paths.test.ts packages/platform/tests/integration/migrate/load-reembed.test.ts packages/platform/tests/integration/migrate/known-answers.test.ts -t \"pinned launch\"",
+                    "test_tier": "integration",
+                    "test_file": "packages/platform/tests/integration/migrate/load-reembed.test.ts",
+                    "test_function": "pinned launch",
+                    "verification_service": "Candidate bin/holo running this checkout's CLI under Bun, and the unmodified TypeScript pin analyzer"
+                  },
+                  {
+                    "id": "AC-2",
+                    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/load-reembed.test.ts -t FIX-RH-02-LOCAL",
+                    "test_tier": "integration",
+                    "test_file": "packages/platform/tests/integration/migrate/load-reembed.test.ts",
+                    "test_function": "FIX-RH-02-LOCAL",
+                    "verification_service": "Candidate bin/holo, pinned Wrangler local D1 and a private loopback PostgreSQL 18 cluster"
+                  },
+                  {
+                    "id": "AC-3",
+                    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/migrate/known-answers.test.ts -t FIX-RH-03-LOCAL",
+                    "test_tier": "integration",
+                    "test_file": "packages/platform/tests/integration/migrate/known-answers.test.ts",
+                    "test_function": "FIX-RH-03-LOCAL",
+                    "verification_service": "Candidate bin/holo running this checkout's CLI under Bun, with run-owned private HOME directories"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "verification_run": "oc-move-known-worked"
+      },
+      "x-verification-offer": {
+        "path": "/home/kamino/Projects/holocron/.git/kb-verification-offers/sprints/d7d6b6c214d973f6cd4486d21932a470704dd23d008496e9d129af69e95e2a2e.json",
+        "sha256": "d7d6b6c214d973f6cd4486d21932a470704dd23d008496e9d129af69e95e2a2e"
       }
     },
     {
@@ -142729,6 +143811,17 @@
         "oc-hive-on-inference1"
       ],
       "reason": "Move implementation checks to a task test summary. Retain independent verification obligations."
+    },
+    {
+      "at": "2026-12-23T21:55:29Z",
+      "by": "kb-run-sprint",
+      "kind": "status",
+      "reason": "synced sprint oc-move-known-worked (implementation) into oc-move-known-worked: in_progress -> landed",
+      "revision": 3071,
+      "changed": [
+        "oc-move-known-worked"
+      ],
+      "x-sprint": "oc-move-known-worked"
     }
   ],
   "x-migrated-standing": {
