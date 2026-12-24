@@ -3,6 +3,7 @@ import { cn } from "@/lib/utils";
 
 export type ProvenanceHeaderProps = {
   publisher: string;
+  writer?: string;
   /**
    * The pre-formatted display date ("12 March 2026"), formatted upstream with
    * the UTC pin (READ02-002 owns `Intl.DateTimeFormat('en-GB', …,
@@ -26,7 +27,7 @@ export type ProvenanceHeaderProps = {
  *
  * `data-provenance-band` is the product-owned measurement hook: a data
  * attribute with NO CSS bound to it, so nothing can style it and no one can
- * remove it as an unused class. The band's height ceiling comes from the
+ * remove it as an unused class. The public band's height ceiling comes from the
  * layout tokens `--band-block-phone` / `--band-block-desktop` (DESIGN-005),
  * consumed as an arbitrary property — never a numeric Tailwind literal — so
  * the 25%-of-viewport budget is token-owned and measurable.
@@ -37,6 +38,7 @@ export type ProvenanceHeaderProps = {
  */
 export function ProvenanceHeader({
   publisher,
+  writer,
   publishedAt,
   publishedAtLabel,
   category,
@@ -47,10 +49,18 @@ export function ProvenanceHeader({
     <header
       data-provenance-band="true"
       className={cn(
-        "flex flex-wrap items-center gap-x-3 gap-y-1 border-border border-b pb-4 text-caption text-paper-ink-muted [max-block-size:var(--band-block-phone)] sm:[max-block-size:var(--band-block-desktop)]",
+        "flex flex-wrap items-center gap-x-3 gap-y-1 border-border border-b pb-4 text-caption text-paper-ink-muted",
+        !writer &&
+          "[max-block-size:var(--band-block-phone)] sm:[max-block-size:var(--band-block-desktop)]",
       )}
     >
       <span className="font-medium text-paper-ink">{publisher}</span>
+      {writer && (
+        <>
+          <span aria-hidden>·</span>
+          <span className="wrap-anywhere">{writer}</span>
+        </>
+      )}
       <span aria-hidden>·</span>
       <time dateTime={publishedAt}>{publishedAtLabel ?? publishedAt}</time>
       <span aria-hidden>·</span>

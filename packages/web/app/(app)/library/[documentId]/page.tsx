@@ -43,10 +43,8 @@ const DOCUMENT_ID_SCHEMA = z.string().uuid();
  *      failure renders the asleep state — a device outage must never
  *      masquerade as a missing document.
  *
- * The mount differs from the public `/d/<token>` reader ONLY by `assetBase`
- * (`/library/<id>/assets`, the authed asset route) and the publisher label;
- * the provenance band is derived by the ONE shared cascade in
- * `lib/document-body/provenance.ts`, so both bands agree by construction.
+ * Both readers derive the date and reading statistics from the same
+ * provenance helper. Only this signed-in page supplies the archive writer.
  */
 export default async function DocumentPage({
   params,
@@ -130,6 +128,7 @@ export default async function DocumentPage({
         markdown={document.content}
         state="document"
         title={document.title}
+        writer={document.writer}
         {...documentProvenance({
           createdAt: document.createdAt,
           date: document.date,

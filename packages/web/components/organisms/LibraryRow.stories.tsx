@@ -32,6 +32,22 @@ export const Resting: Story = {
   },
 };
 
+export const WithoutWriter: Story = {
+  args: { shared: false, date: undefined },
+};
+
+export const WithWriter: Story = {
+  args: { shared: false, writer: "fulcrum" },
+};
+
+export const BeforeSplit: Story = {
+  args: {
+    shared: false,
+    date: undefined,
+    writer: "writer not recorded (before the split)",
+  },
+};
+
 export const SelectedHover: Story = {
   args: { shared: false, selected: true },
 };

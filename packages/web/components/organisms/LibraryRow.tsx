@@ -14,6 +14,7 @@ export type LibraryRowVariant =
 
 export type LibraryRowProps = {
   title: string;
+  writer?: string;
   kind: "research" | "transcript" | "digest";
   /** Test hook (LIB10-005): rendered as `data-document-id` on the row root. */
   documentId?: string;
@@ -45,6 +46,7 @@ export type LibraryRowProps = {
  */
 export function LibraryRow({
   title,
+  writer,
   kind,
   documentId,
   shared,
@@ -98,6 +100,11 @@ export function LibraryRow({
           )}
           <Badge variant="secondary">{kind}</Badge>
         </ItemTitle>
+        {writer && (
+          <span className="wrap-anywhere text-muted-foreground text-ui-sm">
+            {writer}
+          </span>
+        )}
 
         {variant === "shared-audit" && (
           <div

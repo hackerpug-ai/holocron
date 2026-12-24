@@ -31,3 +31,18 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+
+export const WithoutWriter: Story = {
+  args: { publisher: "Holocron" },
+};
+
+export const WithWriter: Story = {
+  args: { publisher: "Holocron", writer: "laptop" },
+};
+
+export const BeforeSplit: Story = {
+  args: {
+    publisher: "Holocron",
+    writer: "writer not recorded (before the split)",
+  },
+};
