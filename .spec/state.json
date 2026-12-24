@@ -2,7 +2,7 @@
   "schema": "kb-outcome-state/v1",
   "project": "holocron",
   "home_branch": "main",
-  "revision": 3121,
+  "revision": 3122,
   "outcomes": [
     {
       "id": "oc-key-opens-door",
@@ -46132,7 +46132,7 @@
         "nextjs-planner"
       ],
       "x-implementation-protocol": "kb-implementation/v1",
-      "status": "tasked",
+      "status": "landed",
       "prd_commit": "03b532a47426c37fd114798dcfda5da4a57a6707",
       "tasks": {
         "LNW-001": {
@@ -46427,8 +46427,13 @@
           "exclusive_resources": [
             "port:8791"
           ],
-          "status": "pending",
-          "merge_sha": null
+          "status": "completed",
+          "merge_sha": "9014037012e7573f9939467d30f0e5a69635fe89",
+          "x-sprint": {
+            "sprint": "oc-library-names-writer",
+            "dir": ".spec/tasks/oc-library-names-writer",
+            "file": ".spec/tasks/oc-library-names-writer/TASK-LNW-001.md"
+          }
         },
         "LNW-002": {
           "id": "LNW-002",
@@ -46607,8 +46612,13 @@
           "exclusive_resources": [
             "port:8791"
           ],
-          "status": "pending",
-          "merge_sha": null
+          "status": "completed",
+          "merge_sha": "d3ebf07586013b732f800d4a24d72cb51a15b2e4",
+          "x-sprint": {
+            "sprint": "oc-library-names-writer",
+            "dir": ".spec/tasks/oc-library-names-writer",
+            "file": ".spec/tasks/oc-library-names-writer/TASK-LNW-002.md"
+          }
         },
         "LWB-001": {
           "id": "LWB-001",
@@ -46932,8 +46942,13 @@
           "exclusive_resources": [
             "port:8791"
           ],
-          "status": "pending",
-          "merge_sha": null
+          "status": "completed",
+          "merge_sha": "01af109ee92dadcbf5430ddfe429fd5302786b41",
+          "x-sprint": {
+            "sprint": "oc-library-names-writer",
+            "dir": ".spec/tasks/oc-library-names-writer",
+            "file": ".spec/tasks/oc-library-names-writer/TASK-LWB-001.md"
+          }
         },
         "LWB-002": {
           "id": "LWB-002",
@@ -47227,9 +47242,748 @@
           "exclusive_resources": [
             "port:8791"
           ],
-          "status": "pending",
-          "merge_sha": null
+          "status": "completed",
+          "merge_sha": "98cd2f7a1602fed1d5f5f256ac32b52e89280862",
+          "x-sprint": {
+            "sprint": "oc-library-names-writer",
+            "dir": ".spec/tasks/oc-library-names-writer",
+            "file": ".spec/tasks/oc-library-names-writer/TASK-LWB-002.md"
+          }
         }
+      },
+      "x-sprint-result": {
+        "sprint_id": "oc-library-names-writer",
+        "sprint_dir": ".spec/tasks/oc-library-names-writer",
+        "sprint_status": "completed",
+        "basis": "implementation",
+        "synced_at": "2026-12-24T09:48:23Z",
+        "implementation": {
+          "id": "oc-library-names-writer",
+          "known_gaps": [],
+          "sprint_dir": ".spec/tasks/oc-library-names-writer",
+          "tasks": {
+            "LNW-001": {
+              "approved_sha": "0b5c40fe003d0be816902d39c9b28a4346d75768",
+              "exclusive_resources": [
+                "port:8791"
+              ],
+              "guardrails": {
+                "write_allowed": [
+                  "packages/archive/src/door/tools/list.ts (MODIFY)",
+                  "packages/archive/src/door/catalog.ts (MODIFY)",
+                  "packages/archive/tests/sprint-01/door-list-writer.test.ts (NEW)",
+                  "packages/archive/tests/sprint-01/door-list.test.ts (MODIFY)",
+                  "packages/archive/tests/sprint-02/door-surviving-tools.test.ts (MODIFY)",
+                  "packages/archive/tests/sprint-02/door-reference-flow.e2e.test.ts (MODIFY)"
+                ],
+                "write_prohibited": [
+                  "packages/archive/src/door/tools/documents.ts (It already records and answers the writer correctly. Import WRITER_NOT_RECORDED from it.)",
+                  "packages/archive/src/door/tools/hybrid.ts (Search carries no writer and keeps refusing a writer filter; its facets are a separate schema.)",
+                  "packages/archive/migrations/** (No schema change is needed.)",
+                  "packages/archive/tests/harness/pre-split/** (The capture is the contract the tests compare against and stays byte-identical.)",
+                  ".spec/e2e-policy/archive-door-surface.json (The owner chose a written exception over changing the policy.)"
+                ]
+              },
+              "merge_sha": "9014037012e7573f9939467d30f0e5a69635fe89",
+              "requirements": [
+                {
+                  "description": "Every object in list_documents `documents[]` carries the new field `writer`, always a non-empty string: the name of the client key that created the document, or exactly `writer not recorded (before the split)` when none is recorded. It is the same value get_document answers as `writer` for that document. No other row key changes.",
+                  "id": "AC-1",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "list_documents accepts the new optional input `filters.writer`, a non-empty string matched exactly and case-sensitively against the client key name. It combines with category, researchType, status and isPublic, and governs the rows, `totalCount`, `hasMore` and `nextCursor` alike. A name no document was written under, or the pre-split words, returns zero rows and totalCount 0; an empty string is refused.",
+                  "id": "AC-2",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "list_documents answers the new field `facets.writer`, a sorted array of distinct strings naming every client, revoked ones included, that wrote at least one document in the whole archive, whatever filters are sent. It never holds the pre-split words or a client that wrote nothing, and is `[]` when no document has a recorded writer.",
+                  "id": "AC-3",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "The additions are `documents[].writer`, `filters.writer` and `facets.writer` only. `filters.writer` and `facets.writer` are listed as optional, so nothing new is required and a client that listed the tools accepts every answer. The tool's description names the writer filter and writer list. Every existing field, filter, order, cursor, count and refusal keeps its name, type and meaning, and no other tool changes.",
+                  "id": "AC-4",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "A terminal agent reads its own client key's name as `writer` in store_document's answer, in get_document and in list_documents for a document it saved, and still reads it after another client edits the document. A writer name sent by the caller never becomes the writer.",
+                  "id": "AC-5",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "No edit and no key revocation changes a recorded writer: a document with none keeps reading `writer not recorded (before the split)` after another client edits it, and a revoked client's documents keep its name on rows, in `filters.writer` and in `facets.writer`.",
+                  "id": "AC-6",
+                  "type": "acceptance_criterion"
+                }
+              ],
+              "supersedes": [
+                "packages/archive/src/door/tools/list.ts",
+                "packages/archive/src/door/catalog.ts",
+                "packages/archive/tests/sprint-01/door-list.test.ts",
+                "packages/archive/tests/sprint-02/door-surviving-tools.test.ts",
+                "packages/archive/tests/sprint-02/door-reference-flow.e2e.test.ts"
+              ],
+              "task_id": "LNW-001",
+              "task_type": "FEATURE",
+              "test_summary": {
+                "changed_files": [
+                  "packages/archive/src/door/catalog.ts",
+                  "packages/archive/src/door/tools/list.ts",
+                  "packages/archive/tests/sprint-01/door-list-writer.test.ts",
+                  "packages/archive/tests/sprint-01/door-list.test.ts",
+                  "packages/archive/tests/sprint-02/door-reference-flow.e2e.test.ts",
+                  "packages/archive/tests/sprint-02/door-surviving-tools.test.ts"
+                ],
+                "risks": [
+                  "Candidate regression run `pnpm -C packages/archive exec vitest run tests/sprint-01/door-list tests/sprint-01/door-documents tests/sprint-01/door-share tests/sprint-01/door-search tests/sprint-02/door-tool-answers --reporter=dot` exited 1 with 7 passed and 2 failed. door-search.test.ts:335 fails on this candidate because it expects hybrid_search to be absent. The retired-tool request hit UND_ERR_SOCKET. Both tool-answer cases passed in isolation on the candidate.",
+                  "Clean base 5ea4c4d8c ran `pnpm -C packages/archive exec vitest run tests/sprint-01/door-search.test.ts tests/sprint-02/door-tool-answers.test.ts --reporter=dot` and exited 1 with 2 passed and 1 failed. The identical hybrid_search assertion failed at door-search.test.ts:335. Both tool-answer cases passed.",
+                  "`pnpm tsc --noEmit` fails on this candidate and clean base 5ea4c4d8c with exit 2 and byte-identical TS2345 URL errors in packages/archive/tests/sprint-06/promotion-gate.e2e.test.ts:785-786. The earlier fixture cwd error was fixed. The project typecheck passed. The failing search and promotion tests are outside the authorized files.",
+                  "Before implementation, `pnpm -C packages/archive exec vitest run tests/sprint-01/door-list-writer.test.ts` and `pnpm -C packages/archive exec vitest run tests/sprint-01/door-list.test.ts` each exited 1 with one RED test. The pre-split row lacked writer and the schema lacked filters.writer. Both passed on the final candidate.",
+                  "`node --import tsx --input-type=module` stalled during local D1 measurement and was stopped with exit 137. The measurement completed with `node --import tsx` on 7528baef4 before the test-only fixture correction. OPS-11/12/13. At 4 and 1,004 MCP-created documents, three keys and two writers, the writer facet read 5 rows at both sizes via documents_writer_client_id_idx. Total facet reads rose from baseline 9/2,009 to 14/2,014. Filtered page/count stayed at 10/4 reads for three matches and 1/0 for a missing name. Zero query writes. The two-page MCP walk returned all three matches once.",
+                  "The filtered page uses a temporary sort for matching documents. Existing archive-wide facets still scale with archive size.",
+                  "Cloud tests were not run. packages/archive/tests/sprint-02/door-surviving-tools.test.ts uses remote preview bindings and packages/archive/tests/sprint-02/door-reference-flow.e2e.test.ts deploys to preview. No deployed archive was touched.",
+                  "Mounted check and handoff tools were unavailable. Project checks ran directly. Independent review of this commit remains with the sprint driver."
+                ],
+                "summary": "LNW-001 adds the creation writer to list_documents rows, an exact optional writer filter shared by paging and count, and a sorted archive-wide writer facet. Local MCP tests cover delivery, spoofed metadata, edits, revocation and the existing missing-writer label. Owner exception q-libw-surface-policy-insert covers one local pre-split insert and the writer proof\u2019s product targets. The policy, captures and migrations are unchanged.",
+                "tests": [
+                  {
+                    "command": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-list",
+                    "output": "Final commit, 2 files and 2 tests passed against local Wrangler, D1, CLI-issued keys and the MCP SDK.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "cd packages/archive && node --import tsx",
+                    "output": "Local MCP tools/list comparison with git archive 5ea4c4d8c via stdin. 50 tools compared. 49 unchanged. Only the list_documents description, optional filters.writer and optional facets.writer changed.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/archive exec vitest run -c vitest.workers.config.ts",
+                    "output": "3 files and 3 tests passed in workerd.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/archive exec vitest run tests/sprint-02/door-tool-answers.test.ts",
+                    "output": "Candidate isolation run passed both tests, including all 34 retired names.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "corepack pnpm@9.15.4 run typecheck && corepack pnpm@9.15.4 run fallow:boundaries && corepack pnpm@9.15.4 run lint && pnpm -C packages/archive exec wrangler deploy --dry-run --env=\"\"",
+                    "output": "Exit 0. No boundary violations. Lint reported 739 warnings and 219 infos. Wrangler 4.127.1 built 231.36 KiB gzip. No deployment.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "corepack pnpm@9.15.4 exec vitest run --project unit --reporter=json --outputFile=node_modules/.cache/ship-commander/unit.json",
+                    "output": "811 passed, 31 pending, 0 failed.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "git diff --check 5ea4c4d8c HEAD && git diff --quiet 5ea4c4d8c HEAD -- .spec/e2e-policy/archive-door-surface.json packages/archive/tests/harness/pre-split packages/archive/migrations",
+                    "output": "Exit 0. Six authorized files changed and the worktree is clean.",
+                    "result": "pass"
+                  }
+                ]
+              },
+              "version": "1",
+              "x-implementation-protocol": "kb-implementation/v1"
+            },
+            "LNW-002": {
+              "approved_sha": "f8d7099c615588e9b02f9257d9eb6824028ebd7d",
+              "exclusive_resources": [
+                "port:8791"
+              ],
+              "guardrails": {
+                "write_allowed": [
+                  "packages/platform/src/cli/commands/clients.ts (MODIFY)",
+                  "packages/archive/tests/sprint-01/cli-issue-secret-once.test.ts (MODIFY)"
+                ],
+                "write_prohibited": [
+                  "packages/archive/src/** (The door does not issue keys, and LNW-001 is changing it.)",
+                  "packages/archive/migrations/** (No schema change is needed.)",
+                  "packages/archive/tests/sprint-01/cli-reissue-after-revoke.test.ts (It already protects re-issue after a revoke and should pass unchanged.)"
+                ]
+              },
+              "merge_sha": "d3ebf07586013b732f800d4a24d72cb51a15b2e4",
+              "requirements": [
+                {
+                  "description": "`holo clients issue <name>` for a name an active client holds exits non-zero with a plain reason that names the existing client and says it already holds the name, that it was not changed and that no new secret was created, and tells the operator to choose another name or revoke that client first. No secret is printed.",
+                  "id": "AC-1",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "A refused issue leaves the existing client's row unchanged in every column, whatever scopes the refused command asked for, and creates no second row.",
+                  "id": "AC-2",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "Issuing a revoked client's own name again keeps working as it does today: one new secret is printed and the same client becomes active again.",
+                  "id": "AC-3",
+                  "type": "acceptance_criterion"
+                }
+              ],
+              "supersedes": [
+                "packages/platform/src/cli/commands/clients.ts",
+                "packages/archive/tests/sprint-01/cli-issue-secret-once.test.ts"
+              ],
+              "task_id": "LNW-002",
+              "task_type": "FEATURE",
+              "test_summary": {
+                "changed_files": [
+                  "packages/archive/tests/sprint-01/cli-issue-secret-once.test.ts",
+                  "packages/platform/src/cli/commands/clients.ts"
+                ],
+                "risks": [
+                  "Before implementation, pnpm test:cli --silent packages/archive/tests/sprint-01/cli-issue-secret-once.test.ts exited 1 before discovery because Vitest parsed the path as the flag value. With --silent=true, 1/1 failed on the old refusal as expected. The new text passed.",
+                  "Initial pnpm biome check packages/archive/tests/sprint-01/cli-issue-secret-once.test.ts reported one formatting error. Biome formatted the test before commit.",
+                  "pnpm tsc --noEmit exited 2 on both clean 3608c6e90 and the candidate. Both reported only TS2345 URL type mismatches at packages/archive/tests/sprint-06/promotion-gate.e2e.test.ts:785-786.",
+                  "pnpm test:cli --reporter=verbose --silent and the same command with NODE_COMPILE_CACHE each exited 1 with 9/10 passing. cli-revoke-propagation-bound.test.ts:191 saw UND_ERR_SOCKET. Its isolated run (pnpm test:cli packages/archive/tests/sprint-01/cli-revoke-propagation-bound.test.ts --reporter=verbose --silent) failed 1/1 on both the candidate and an archive of 3608c6e90. It later passed with default settings.",
+                  "pnpm test:cli --reporter=verbose --silent --execArgv=\"--import=data:text/javascript,import u from 'file://$PWD/node_modules/undici/index.js';u.setGlobalDispatcher(new u.Agent({pipelining:0}))\" exited 1 with 9/10 passing. cli-client-access-journey.test.ts:332 received 401 instead of 200 once. It passed in isolation and on the subsequent default run.",
+                  "pnpm test:cli --reporter=verbose --silent in a private TMPDIR exited 1 with 9 passed and 1 skipped. Port 8791 was occupied during cli-revoke-one-alone setup. Its isolated rerun passed. All ten CLI tests passed across runs, with no single clean full run.",
+                  "pnpm test:unit --maxWorkers=1 --reporter=dot --silent exited 0 with 811 passed and 31 skipped across 113 passed and 5 skipped files. Skips are not counted as passes.",
+                  "The sprint session has no mounted Ship Commander check or handoff tool and the root package declares no build script. The relevant project checks ran directly. Independent review of this commit remains with the sprint driver. No deployment or remote archive access.",
+                  "The Cloudflare storage-growth guide was unavailable locally and the sprint role disallowed MCP resource listing. No production query, schema, Worker or binding changed. The full-row read is confined to the one-client local fixture."
+                ],
+                "summary": "LNW-002 names the existing client, confirms it was unchanged and no new secret was created, and suggests choosing another name or revoking that client first. Only the CLI refusal text changed. The real CLI test checks both streams and all eight D1 columns for identical and different scopes.",
+                "tests": [
+                  {
+                    "command": "pnpm test:cli packages/archive/tests/sprint-01/cli-issue-secret-once.test.ts packages/archive/tests/sprint-01/cli-reissue-after-revoke.test.ts --reporter=verbose --silent",
+                    "output": "2 files, 2 passed with default HTTP settings in a private TMPDIR. Local D1 refused matching and different scopes. The unchanged reissue test admitted the new key (200) and rejected the old one (KEY_UNKNOWN).",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "node --experimental-strip-types --input-type=module -",
+                    "output": "Inline bin/holo and local D1 check for tablet-reader. Both refusals exited 1 with empty stdout, no secret on stderr and one unchanged eight-column row. Reissuing archive:read after revocation printed one distinct new secret and preserved the active client ID.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm test:cli packages/archive/tests/sprint-01/cli-revoke-one-alone.test.ts --reporter=verbose --silent",
+                    "output": "1 passed in a private TMPDIR with port 8791 free. Only the revoked client's row changed.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm test:cli packages/archive/tests/sprint-01/cli-client-access-journey.test.ts --reporter=verbose --silent --execArgv=\"--import=data:text/javascript,import u from 'file://$PWD/node_modules/undici/index.js';u.setGlobalDispatcher(new u.Agent({pipelining:0}))\"",
+                    "output": "1 passed in a private TMPDIR with fresh local HTTP connections.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "corepack pnpm@9.15.4 run typecheck",
+                    "output": "tsgo --noEmit exited 0.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/platform typecheck",
+                    "output": "tsgo --noEmit -p tsconfig.src.json exited 0.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm biome check packages/platform/src/cli/commands/clients.ts packages/archive/tests/sprint-01/cli-issue-secret-once.test.ts",
+                    "output": "2 files checked, no fixes or diagnostics.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "corepack pnpm@9.15.4 run lint",
+                    "output": "Exit 0. Checked 1,833 files with 739 warnings and 219 informational diagnostics.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "corepack pnpm@9.15.4 run fallow:boundaries",
+                    "output": "Exit 0. No issues found. Fallow excluded three out-of-root e2e-web entry points.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "git diff --check 3608c6e90 HEAD",
+                    "output": "Exit 0. Only the two allowed files changed. A byte comparison also confirmed unchanged CLI code outside the refusal argument, including the guarded SQL.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "python3 -",
+                    "output": "Checked six local CLI evidence JSON files for raw keys. None found. Refusal evidence showed exit 1 and zero secret lines. The revoked key returned 401 KEY_REVOKED in 48 ms and the other client returned 200.",
+                    "result": "pass"
+                  }
+                ]
+              },
+              "version": "1",
+              "x-implementation-protocol": "kb-implementation/v1"
+            },
+            "LWB-001": {
+              "approved_sha": "76bfa11bb0bb0950f7bc9e093fedaf167fd6db72",
+              "exclusive_resources": [
+                "port:8791"
+              ],
+              "guardrails": {
+                "write_allowed": [
+                  "packages/web/server/device/mcp.ts (MODIFY)",
+                  "packages/web/components/library/LibraryData.tsx (MODIFY)",
+                  "packages/web/components/screens/LibraryScreen.tsx (MODIFY)",
+                  "packages/web/components/screens/LibraryScreen.stories.tsx (MODIFY)",
+                  "packages/web/components/organisms/LibraryRow.tsx (MODIFY)",
+                  "packages/web/components/organisms/LibraryRow.stories.tsx (MODIFY)",
+                  "packages/web/components/molecules/ProvenanceHeader.tsx (MODIFY)",
+                  "packages/web/components/molecules/ProvenanceHeader.stories.tsx (MODIFY)",
+                  "packages/web/components/screens/DocumentScreen.tsx (MODIFY)",
+                  "packages/web/components/screens/DocumentScreen.stories.tsx (MODIFY)",
+                  "packages/web/app/(app)/library/[documentId]/page.tsx (MODIFY)",
+                  "packages/web/e2e/oc-library-names-writer/** (NEW)"
+                ],
+                "write_prohibited": [
+                  "packages/web/app/(public)/** (The public page does not change.)",
+                  "packages/web/components/screens/PublicReaderScreen.tsx (The public screen must not pass a writer.)",
+                  "packages/web/lib/public-reader/** (The public reader's data carries no writer.)",
+                  "packages/web/components/og/** (The preview card does not change.)",
+                  "packages/archive/** (LNW-001 owns the archive side. Import its test harness; do not edit it.)"
+                ]
+              },
+              "merge_sha": "01af109ee92dadcbf5430ddfe429fd5302786b41",
+              "requirements": [
+                {
+                  "description": "Every row of the Library list shows the `writer` that list_documents answers for that document, unchanged, on every page of the list and in every row form the Library uses, whether or not the row has a date. The writer is text a screen reader can reach, and it is not a link or a button.",
+                  "id": "AC-1",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "The signed-in document page shows, in the document header, the `writer` that get_document answers, unchanged. The row and the header agree for the same document, and both still name the creating client after another client edits it.",
+                  "id": "AC-2",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "For a document with no recorded writer, the row and the header show the archive's words `writer not recorded (before the split)` exactly, before and after another client edits it. The words are fully visible at phone and desktop widths, without clipping, overlap or sideways scrolling.",
+                  "id": "AC-3",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "Search-result rows show no writer and never the pre-split words, because search answers carry no writer. Opening a result shows the writer in the document header.",
+                  "id": "AC-4",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "The public share page `/d/<token>` and its preview card show no writer and do not change. The shared header renders exactly as before when it is given no writer, and no public-page code passes it one.",
+                  "id": "AC-5",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "A row, list or document answer with no `writer` is a valid answer that means the archive did not report one: the Library and document pages open as they do today, with no writer text and never the pre-split words. A `writer` that is present but is not a non-empty string is refused as an unreadable answer, like any other malformed field.",
+                  "id": "AC-6",
+                  "type": "acceptance_criterion"
+                }
+              ],
+              "supersedes": [
+                "packages/web/server/device/mcp.ts",
+                "packages/web/components/library/LibraryData.tsx",
+                "packages/web/components/screens/LibraryScreen.tsx",
+                "packages/web/components/screens/LibraryScreen.stories.tsx",
+                "packages/web/components/organisms/LibraryRow.tsx",
+                "packages/web/components/organisms/LibraryRow.stories.tsx",
+                "packages/web/components/molecules/ProvenanceHeader.tsx",
+                "packages/web/components/molecules/ProvenanceHeader.stories.tsx",
+                "packages/web/components/screens/DocumentScreen.tsx",
+                "packages/web/components/screens/DocumentScreen.stories.tsx",
+                "packages/web/app/(app)/library/[documentId]/page.tsx"
+              ],
+              "task_id": "LWB-001",
+              "task_type": "FEATURE",
+              "test_summary": {
+                "changed_files": [
+                  "packages/web/app/(app)/library/[documentId]/page.tsx",
+                  "packages/web/components/library/LibraryData.tsx",
+                  "packages/web/components/molecules/ProvenanceHeader.stories.tsx",
+                  "packages/web/components/molecules/ProvenanceHeader.tsx",
+                  "packages/web/components/organisms/LibraryRow.stories.tsx",
+                  "packages/web/components/organisms/LibraryRow.tsx",
+                  "packages/web/components/screens/DocumentScreen.tsx",
+                  "packages/web/components/screens/LibraryScreen.tsx",
+                  "packages/web/e2e/oc-library-names-writer/answer-cases.mjs",
+                  "packages/web/e2e/oc-library-names-writer/home-stack.mjs",
+                  "packages/web/e2e/oc-library-names-writer/local-stack.mjs",
+                  "packages/web/e2e/oc-library-names-writer/writer.test.mjs",
+                  "packages/web/server/device/mcp.ts"
+                ],
+                "risks": [
+                  "Local Workers AI and the embedding fleet on port 4545 were unavailable. AC-4 used the approved recorded hybrid_search answer, then opened a real local archive document. The BFF-001 selection excluded BFF-101/search-pin. Preview verification remains with the sprint driver.",
+                  "cd packages/web && bun test e2e/sprint-12/mcp-012-share-hops.test.mjs exited 1 on both ae982ba86 and 76bfa11bb. Both had 5 passes and one AC-5 BAD_GATEWAY from fetchDocumentSearch. AC-3's source guard passed.",
+                  "pnpm tsc --noEmit exited 2 before and after. The logs were byte-identical, with only the known archive TS2345 errors at promotion-gate.e2e.test.ts lines 785 and 786.",
+                  "Before implementation, node --import tsx --test e2e/oc-library-names-writer/writer.test.mjs exited 1 three times. The initial three writer cases failed. The expanded run also exposed test setup issues with MCP headers and the home filter. After fixing those, five writer cases failed as expected and both compatibility cases passed.",
+                  "Local node --import tsx --input-type=module startup probes exited 1 twice when pnpm consumed the bindings flag and once for missing Chromium libraries. Direct Wrangler startup and temporary Linux libraries resolved these. PostgreSQL 18 ran from the pinned pgvector image via BFF_001_PG18_BIN.",
+                  "The sprint specialist hook blocked agent discovery and nextjs-reviewer dispatch. Independent review of this SHA remains with the driver. Mounted check and handoff tools and the standup skill were unavailable. No merge or deployment was performed.",
+                  "All test services stopped and the worktree is clean. Automatic approval blocked removal of /tmp/lwb-pg-2qAKKtsT because the Critical-File Guard protects the tracked secrets.ts in the temporary source exports. Those exports and the test binaries remain there."
+                ],
+                "summary": "LWB-001 shows the archive\u2019s writer verbatim on signed-in Library rows and document headers. Missing fields stay absent, malformed values fail closed, and search rows and public shares remain unchanged. Added six story states and reusable local archive and cockpit startup for LWB-002.",
+                "tests": [
+                  {
+                    "command": "pnpm -C packages/web run build:worker",
+                    "output": "Vinext Worker build completed, exit 0.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "cd packages/web; node --import tsx --test e2e/oc-library-names-writer/writer.test.mjs",
+                    "output": "9 passed, 0 failed, 0 skipped. All six acceptance criteria covered, including 53 paged rows, 4 shared rows, edits, 390 and 1280 px layouts, 19 home records, malformed writers and the baseline PNG.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "cd packages/web && bun test e2e/sprint-11/bff-011-documents-byid.test.mjs",
+                    "output": "7 passed, 0 failed, 209 assertions.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "cd packages/web && bun test e2e/contracts/origin-contract.test.mjs -t 'BFF-001/'",
+                    "output": "15 passed, 0 failed, 1 filtered out. The list and document contracts matched.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "cd packages/web && bun test e2e/sprint-11/lib11-003-document-states.test.mjs",
+                    "output": "5 passed, 0 failed.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "cd packages/web && bun test e2e/sprint-12/mcp-012-share-hops.test.mjs -t 'BFF12-001 AC-3'",
+                    "output": "1 passed, 5 filtered out in an isolated export of HEAD. The full run is reported under risks.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "cd packages/web && bun test e2e/sprint-11/mcp-011-device-hop.test.mjs",
+                    "output": "6 passed, 0 failed in an isolated export of HEAD.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/web run sandbox:capture",
+                    "output": "Storybook build completed successfully.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "cd packages/web && node --import tsx --input-type=module",
+                    "output": "The inline Chromium check verified all 6 writer stories against the local Storybook build.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "cd packages/web && E2E_SHARE_GATED=1 pnpm exec playwright test e2e/sprint-12/design12-001-share-control.spec.ts e2e/sprint-12/design12-002-row-share-surface.spec.ts --project=chromium --workers=1 --reporter=line --grep 'DESIGN12-001 AC-5|DESIGN12-002 AC-3'",
+                    "output": "2 passed on the private cockpit and Storybook, including Chats and the signed-in header.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm typecheck && pnpm -C packages/web typecheck",
+                    "output": "Root and web tsgo exited 0.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm fallow:boundaries && pnpm -C packages/web fallow:boundaries",
+                    "output": "Both reported no issues.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/web verify:public-tree",
+                    "output": "Public-tree guard passed.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/web lint",
+                    "output": "Exit 0 across 382 files, 21 warnings and 2 informational diagnostics.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "git diff --name-only -z --relative=packages/web ae982ba86 HEAD | (cd packages/web && xargs -0 pnpm exec biome check)",
+                    "output": "Checked 13 changed files with no diagnostics.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "git diff --check ae982ba86 HEAD",
+                    "output": "Exit 0.",
+                    "result": "pass"
+                  }
+                ]
+              },
+              "version": "1",
+              "x-implementation-protocol": "kb-implementation/v1"
+            },
+            "LWB-002": {
+              "approved_sha": "84534170694e1459ff5d01bee1d75067f39a2256",
+              "exclusive_resources": [
+                "port:8791"
+              ],
+              "guardrails": {
+                "write_allowed": [
+                  "packages/web/server/device/mcp.ts (MODIFY)",
+                  "packages/web/server/trpc/routers/documents.ts (MODIFY)",
+                  "packages/web/app/(app)/library/(list)/page.tsx (MODIFY)",
+                  "packages/web/components/library/LibraryData.tsx (MODIFY)",
+                  "packages/web/components/screens/LibraryScreen.tsx (MODIFY)",
+                  "packages/web/components/screens/LibraryScreen.stories.tsx (MODIFY)",
+                  "packages/web/components/molecules/FilterBar.tsx (MODIFY)",
+                  "packages/web/components/molecules/FilterBar.stories.tsx (MODIFY)",
+                  "packages/web/e2e/oc-library-names-writer/** (MODIFY)"
+                ],
+                "write_prohibited": [
+                  "packages/archive/** (LNW-001 owns the archive side. Import its test harness; do not edit it.)",
+                  "packages/platform/** (The home machine keeps refusing unknown filters; the cockpit adapts to it.)",
+                  "packages/web/app/(public)/** (The public page has no filter and does not change.)",
+                  "packages/web/e2e/sprint-10/** (These tests protect the four existing filters on an archive with no writers and should pass unchanged.)"
+                ]
+              },
+              "merge_sha": "98cd2f7a1602fed1d5f5f256ac32b52e89280862",
+              "requirements": [
+                {
+                  "description": "The Library list takes one writer, from a Writer filter beside category, research type, status and share state, or from the address `/library?writer=<name>`. It passes the name unchanged to the archive as `filters.writer`, and shows the archive's rows, count and further pages for it. The filtered address can be linked and reloaded.",
+                  "id": "AC-1",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "The writer filter combines with every other Library filter, clears on its own without touching them, and clears with them through Clear filters, which brings the full list back.",
+                  "id": "AC-2",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "The writers offered are exactly the archive's `facets.writer`, in its order, whatever filters are set. A name the archive does not know shows an empty filtered list that says nothing matched and can be cleared. A blank writer in the address counts as no filter everywhere on the page.",
+                  "id": "AC-3",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "The writer filter applies to the list only. When the operator starts a search, the writer leaves the address and the screen while the other filters stay, and it does not return when the search is cleared. An address that has both a search and a writer is searched without the writer and shows no writer filter as set. The cockpit's search input accepts no writer.",
+                  "id": "AC-4",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "When the archive's list answer has no `facets.writer`, the archive does not support the filter: the Library offers no Writer filter, sends none, and treats a writer in the address as not set, so the page and its count are those of the same address without it, and the next filter change removes it from the address. An archive that does not answer still shows today's unreachable screen, never an unfiltered list. An empty `facets.writer` means the archive supports the filter and has no recorded writers yet.",
+                  "id": "AC-5",
+                  "type": "acceptance_criterion"
+                }
+              ],
+              "supersedes": [
+                "packages/web/server/device/mcp.ts",
+                "packages/web/server/trpc/routers/documents.ts",
+                "packages/web/app/(app)/library/(list)/page.tsx",
+                "packages/web/components/library/LibraryData.tsx",
+                "packages/web/components/screens/LibraryScreen.tsx",
+                "packages/web/components/screens/LibraryScreen.stories.tsx",
+                "packages/web/components/molecules/FilterBar.tsx",
+                "packages/web/components/molecules/FilterBar.stories.tsx",
+                "packages/web/e2e/oc-library-names-writer/**"
+              ],
+              "task_id": "LWB-002",
+              "task_type": "FEATURE",
+              "test_summary": {
+                "changed_files": [
+                  "packages/web/app/(app)/library/(list)/page.tsx",
+                  "packages/web/components/library/LibraryData.tsx",
+                  "packages/web/components/molecules/FilterBar.tsx",
+                  "packages/web/components/screens/LibraryScreen.tsx",
+                  "packages/web/e2e/oc-library-names-writer/answer-cases.mjs",
+                  "packages/web/e2e/oc-library-names-writer/filter.test.mjs",
+                  "packages/web/e2e/oc-library-names-writer/home-stack.mjs",
+                  "packages/web/e2e/oc-library-names-writer/local-stack.mjs",
+                  "packages/web/e2e/oc-library-names-writer/writer.test.mjs",
+                  "packages/web/server/device/mcp.ts",
+                  "packages/web/server/trpc/routers/documents.ts"
+                ],
+                "risks": [
+                  "The cockpit sent real hybrid_search requests without writer. Tests used a recorded archive answer without owner approval. Real-model search ranking and a live archive search answer in the cockpit remain unproven.",
+                  "On c92687c8f the reviewer ran the 35 previously skipped tests with stand-in embeddings. Both six-test sprint-10 suites passed. Of 23 browser tests, clear-all-in-one-action.spec.ts passed only with three Share summary assertions relaxed in a temporary copy (F-3). Sprint-10 files and stories remain unchanged.",
+                  "Review of c92687c8f ran filter.test.mjs eight times. Three passed, three failed on the F-1 count and two lost Wrangler. The reviewer captured 'Error inside ProxyWorker: Network connection lost'. The initial combined suite also lost home cases to a long PostgreSQL socket path.",
+                  "Before F-2, the node --import tsx --input-type=module early-exit probe exited 1 with 'Missing expected rejection'. The fixed harness reported both controlled exits.",
+                  "On 27c86ea2f, cd packages/web && node --import tsx --test e2e/oc-library-names-writer/filter.test.mjs passed once, then exited 1 (2 passed, 1 failed). The MCP read after the fixture update reported 'fetch failed' before AC-1. Neither Worker reported an early exit. I made the Wrangler update asynchronous and restarted the six-run sequence on the new commit.",
+                  "Before implementation, cd packages/web && node --import tsx --test e2e/oc-library-names-writer/filter.test.mjs exited 1 with two failures from a port collision and a retained home writer. After implementation it exited 1 once (6 passed, 2 failed including the parent) because a new tab required an explicit browser context. Both fixture issues were fixed.",
+                  "Before implementation, cd packages/web && node --import tsx --test --test-name-pattern='^Writer on' e2e/oc-library-names-writer/filter.test.mjs exited 1 three times with six failing subtests per run. Early runs included a request-count assumption, timeout and disconnect. The last confirmed the missing filter and incorrect search and facet behavior.",
+                  "The earlier shell batch exited 2 before tests started due to a heredoc delimiter. The corrected batch passed. On c92687c8f the unit project had 31 pending platform tests, and origin-contract BFF-101 and sprint-12 share-hops AC-5 were filtered out."
+                ],
+                "summary": "Library lists use the archive\u2019s writer choices, counts and cursors. Search drops Writer and home ignores unsupported links. Remediation changed only tests. F-1 waits for both recorded public counts and then network idle, preserving exact assertions. F-2 fails on early Worker exit and names the private log. The fixture update now runs asynchronously without retries. Six consecutive runs passed on 845341706. On c92687c8f the unchanged product passed the Worker build, public-tree guard, 811 unit tests, 15 origin checks, 5 share checks and Storybook build.",
+                "tests": [
+                  {
+                    "command": "cd packages/web && node --import tsx --test e2e/oc-library-names-writer/filter.test.mjs",
+                    "output": "Run 1 of 6 in 98.68s. 8 passed, 0 failed, 0 skipped.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "cd packages/web && node --import tsx --test e2e/oc-library-names-writer/filter.test.mjs",
+                    "output": "Run 2 of 6 in 128.02s. 8 passed, 0 failed, 0 skipped.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "cd packages/web && node --import tsx --test e2e/oc-library-names-writer/filter.test.mjs",
+                    "output": "Run 3 of 6 in 118.45s. 8 passed, 0 failed, 0 skipped.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "cd packages/web && node --import tsx --test e2e/oc-library-names-writer/filter.test.mjs",
+                    "output": "Run 4 of 6 in 114.34s. 8 passed, 0 failed, 0 skipped.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "cd packages/web && node --import tsx --test e2e/oc-library-names-writer/filter.test.mjs",
+                    "output": "Run 5 of 6 in 95.32s. 8 passed, 0 failed, 0 skipped.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "cd packages/web && node --import tsx --test e2e/oc-library-names-writer/filter.test.mjs",
+                    "output": "Run 6 of 6 in 107.06s. 8 passed, 0 failed, 0 skipped.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "cd packages/web && node --import tsx --test e2e/oc-library-names-writer/writer.test.mjs",
+                    "output": "9 passed, 0 failed, 0 skipped. Header overflow checks passed at 390 and 1280 px.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/web run typecheck",
+                    "output": "Exit 0.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/web run lint",
+                    "output": "Exit 0. 385 files, 21 warnings and 2 informational findings.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/web run fallow:boundaries",
+                    "output": "Exit 0. No boundary violations.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "git diff --name-only -z --relative=packages/web 4f87c99b3 HEAD | (cd packages/web && xargs -0 pnpm exec biome check)",
+                    "output": "All 11 changed files clean.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "git diff --check 4f87c99b3 HEAD",
+                    "output": "Exit 0. No whitespace errors.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "cd packages/web && node --import tsx --input-type=module",
+                    "output": "Controlled early-exit probe passed for both Workers. Each error named a nonempty mode-0600 log. Probe logs removed.",
+                    "result": "pass"
+                  }
+                ]
+              },
+              "version": "1",
+              "x-implementation-protocol": "kb-implementation/v1"
+            }
+          },
+          "x-implementation-protocol": "kb-implementation/v1",
+          "question": "Does the Library name the client that wrote each document \u2014 filterable by writer, with pre-split documents saying writer not recorded?",
+          "use_cases": [
+            {
+              "id": "UC-CLIENT-02",
+              "text": "Every document names the client that created it, in the cockpit only. Later edits preserve that creation writer, including a null pre-split writer. Covers FR-08.",
+              "acs": [
+                {
+                  "id": "AC-1",
+                  "text": "Operator can see the client that wrote a document on its Library row and in the document header"
+                },
+                {
+                  "id": "AC-2",
+                  "text": "Operator can filter the Library to documents written by Fulcrum"
+                },
+                {
+                  "id": "AC-3",
+                  "text": "Operator can read \"writer not recorded (before the split)\" on documents written before the split, never a guess"
+                },
+                {
+                  "id": "AC-4",
+                  "text": "Terminal agent can see its own name on the document it just saved"
+                }
+              ]
+            },
+            {
+              "id": "UC-CLIENT-01",
+              "text": "The operator CLI, authorized by a Cloudflare account, lists clients, issues scoped keys, and revokes one client alone. Ordinary archive clients have no management authority. Revocation applies on the next request. Covers FR-09, FR-10, and FR-11's key scope.",
+              "acs": [
+                {
+                  "id": "AC-6",
+                  "text": "Operator can see a key issue refused, with a plain reason naming the existing client, when he gives a name another client already has"
+                }
+              ]
+            }
+          ],
+          "in_scope": [
+            "The creation writer named in the cockpit only \u2014 the Library row and the document header \u2014 with the writer filter on `/library`, and `writer not recorded (before the split)` preserved through later edits. The writer name is the client's key name; for terminal agents the owner has ruled (2026-11-12, answer 11) \"One key per machine\": one key per computer \u2014 `laptop`, `inference1`, `inference2` \u2014 shared by every tool on it, so that machine name is the writer name the Library shows",
+            "The key-issue name-collision refusal naming the existing client, with no secret printed and the existing client untouched. The reason says plainly that an existing client holds the name and was not changed; today's refusal names it but does not say that. Re-issuing a revoked client's own name keeps working as it does today",
+            "The terminal agent seeing its own machine's key name on the document it just saved, in the save's answer and when it reads the document back, and still that name after another client edits the document",
+            "The writer comes only from the key that created the document. A writer name the caller sends is accepted as data and never becomes the writer; a later edit, share or withdrawal never changes it; and a client's documents keep naming it after its key is revoked. The cockpit shows the writer exactly as the door states it and never works one out",
+            "The archive door's `list_documents` answers a writer on every row in the same words `get_document` uses, takes an optional exact writer-name filter that also governs the total count and paging, and lists the writers present in the archive beside the existing category, type and status lists. These are additions only and optional for callers: every existing field, filter, order, cursor, count and refusal keeps its name, type and meaning",
+            "The writer filter is offered beside the Library's category, type, status and share filters and combines with them. It lives in the address as `/library?writer=<name>`, so a filtered Library can be linked, and it clears alone or with the others, bringing the full list back. The door does the filtering, not the cockpit, so counts and `Show more` stay right",
+            "The writer filter applies to the Library list only. When the operator starts a search, the cockpit visibly drops the writer filter and does not send it, so search results never look narrowed by a writer when they are not, and the filter never causes a failure screen (the door's `hybrid_search` refuses unknown filters)",
+            "The public share page and its preview card show no writer, although the public page shares the document header component with the cockpit",
+            "The cockpit keeps working in front of an archive that reports no writers. Production `https://docs.holocrnlib.com` is one until oc-cockpit-home-off ships: it reads the home machine, which sends no writer and refuses unknown filters, and a web release can ship before then. There the Library and document pages open as they do today, with no writer text and no writer filter. They never fail for the missing field, never call those documents `writer not recorded (before the split)`, and never show an unfiltered list as if it were filtered, including at `/library?writer=fulcrum`",
+            "Checked now with the Library pointed at a non-production cloud archive, never production (owner, 2026-12-23: \"Cloud archive now, production later\"). All of the check's writes go to the preview archive, `holocron-archive-preview` (`env.preview`): the new door code, the keys `laptop`, `fulcrum` and `tablet-reader`, and the documents saved, delivered and edited under them. The keys are issued for the check and revoked after it. The cockpit is the real built one, signed in, with its own sign-in store and its own archive key, separate from production's; it can run on the machine doing the check, so it needs no deployment. Nothing is written to the production archive or the home machine. Building, local tests and landing need no new Cloudflare access; this check waits until agents can deploy to the preview archive",
+            "The rehearsal archive, `holocron-archive-rehearsal`, is left alone: this outcome deploys no code to it and adds, edits or removes no document or key there. oc-move-known-worked empties and reloads it in its own check, and oc-links-open-on-cloud-archive and oc-archive-way-back start from that load",
+            "One document with no recorded writer is inserted directly into the preview archive's database, once, so that a second client can edit it and the pre-split words can be checked there; no door tool can make such a document. The owner's written exception (q-libw-surface-policy-insert, answered 2026-11-15) allowed exactly one such row, but for a local test database and for oc-library-writer. This outcome keeps it for its own local test and extends it to this one row on preview, under the owner's standing instructions sid-002 and sid-005: the row can be deleted again, and it has no share link. `.spec/e2e-policy/archive-door-surface.json` does not change, and every other document in the check comes from the door's own tools",
+            "Rebuilt here from the recorded requirements and settled answers of oc-library-writer (owner, 2026-12-23: \"Rebuild it here\"): no step on the owner's Mac, and nothing waits for or is copied from branch `outcome/oc-library-writer`. The ten tasks of oc-library-writer stay in that record as history and never run"
+          ],
+          "out_of_scope": [
+            {
+              "functionality": "The writer names, header and filter in the production Library at `https://docs.holocrnlib.com/library`, and the owner's own first look at them there",
+              "why": "The production Library reads the home machine, which reports no writer, until oc-cockpit-home-off ships. The owner chose on 2026-12-23 \"Cloud archive now, production later\", so the production check is recorded there.",
+              "moved_to": "oc-cockpit-home-off"
+            },
+            {
+              "functionality": "The writing client shown on the public share page or its preview card",
+              "why": "UC-CLIENT-02 says \"in the cockpit only\". Default is no change to the public page; reversible later.",
+              "moved_to": null
+            },
+            {
+              "functionality": "A deployed non-production reader or cockpit on its own web address, its archive-mode origin resolver, and the public share pages and circulating links served from the cloud archive",
+              "why": "This outcome only points a signed-in cockpit at a non-production cloud archive, the smallest honest form it needs, and the cockpit's archive address is already a setting (`ORIGIN_BASE_URL`). The deployed reader at link-check scale is oc-links-open-on-cloud-archive's question.",
+              "moved_to": "oc-links-open-on-cloud-archive"
+            },
+            {
+              "functionality": "A per-tool writer name on a Library row (e.g. which of Claude Code, Codex, OpenCode, Grok or Pi on one machine saved it)",
+              "why": "The owner ruled (2026-11-12, answer 11) \"One key per machine\": one key for each computer (laptop, inference1, inference2), shared by every tool on it; \"the Library shows the machine\". A tool-level name would need one key per tool, which the owner did not pick. mcp-planner's oc-agent-repoints now names the same client keys `laptop`, `inference1`, `inference2`, so both outcomes use identical words and no per-tool writer name exists to contradict.",
+              "moved_to": null
+            },
+            {
+              "functionality": "Documents delivered by the real Fulcrum hive, a Fulcrum revision that replaces a document it already delivered (a second research_deliver that supersedes the earlier one), and the door's who-delivered refusal (a key cannot replace a document another client delivered)",
+              "why": "The revision path and the who-delivered rule belonged to oc-hive-delivers-once, which the owner removed to .spec/archive.json on 2026-12-09 with the rest of the Fulcrum work; no code for them exists here, and oc-hive-on-inference1 is parked. They return with Fulcrum. Here, Fulcrum's documents are ones saved or delivered through the door under a client key named `fulcrum`, and those are named and filtered.",
+              "moved_to": null
+            },
+            {
+              "functionality": "A writer on search-result rows, and searching within one writer's documents",
+              "why": "The door's `hybrid_search` carries no writer and takes no writer filter, and the same limit was accepted for oc-library-writer (q-libw-001-hybrid-search-clause). The owner kept the scope the same. Opening a search result still shows the writer in the document header.",
+              "moved_to": null
+            },
+            {
+              "functionality": "A filter for documents whose writer was not recorded",
+              "why": "The criterion asks for filtering by a named client. The pre-split words describe a document, not a client; those documents still say so on their row and header.",
+              "moved_to": null
+            },
+            {
+              "functionality": "Moving the operator's real agents onto the keys `laptop`, `inference1` and `inference2`",
+              "why": "That is the agent repoint. This outcome uses keys with such names on a non-production archive only.",
+              "moved_to": "oc-agent-repoints"
+            },
+            {
+              "functionality": "Bringing over the oc-library-writer commits from branch `outcome/oc-library-writer` on the owner's Mac",
+              "why": "The owner chose \"Rebuild it here\" on 2026-12-23, with no Mac step. If that branch is ever pushed, it is not merged on top of this work.",
+              "moved_to": null
+            },
+            {
+              "functionality": "The old record's cleanup work (CLEAN-LIBW-01, CLEAN-LIBW-02, CLEAN-LIBW-03 and CLEAN-LIBW-LOG)",
+              "why": "It tidied and logged code that is not here, and no acceptance criterion needs it. The new code is written tidy the first time.",
+              "moved_to": null
+            }
+          ],
+          "touches": [
+            "holocron:packages/archive/src/door/tools/list.ts",
+            "holocron:packages/archive/src/door/catalog.ts",
+            "holocron:packages/archive/tests/**",
+            "holocron:packages/archive/vitest.config.ts",
+            "holocron:packages/platform/src/cli/commands/clients.ts",
+            "holocron:packages/web/server/device/mcp.ts",
+            "holocron:packages/web/server/trpc/routers/documents.ts",
+            "holocron:packages/web/app/(app)/library/**",
+            "holocron:packages/web/components/library/**",
+            "holocron:packages/web/components/screens/LibraryScreen.tsx",
+            "holocron:packages/web/components/screens/DocumentScreen.tsx",
+            "holocron:packages/web/components/organisms/LibraryRow.tsx",
+            "holocron:packages/web/components/molecules/ProvenanceHeader.tsx",
+            "holocron:packages/web/e2e/**"
+          ],
+          "gate": {
+            "entrypoint": "The web cockpit's `/library` and `/library/<documentId>`, signed in as the operator and pointed at a non-production cloud archive (PRD surface 2); that archive's agent door called by a real MCP client (surface 3); and the operator CLI `holo clients issue` against the same archive (surface 4). Never `https://docs.holocrnlib.com`: its Library reads the home machine until oc-cockpit-home-off ships.",
+            "x-promise": "With the Library pointed at a non-production cloud archive, the operator sees on every row and in the document header which client wrote the document, can narrow the Library to exactly the documents `fulcrum` wrote, and reads `writer not recorded (before the split)` on pre-split documents even after another client edits them, while a terminal agent reads its own machine's key name on the document it just saved and a key issue under a name already in use is refused naming the client that holds it."
+          }
+        },
+        "verification_run": "oc-library-names-writer"
+      },
+      "x-verification-offer": {
+        "path": "/home/kamino/Projects/holocron/.git/kb-verification-offers/sprints/404b6d386910a6ae3bd81764e66b94c028daff2a5a128b4649979fc0adde5073.json",
+        "sha256": "404b6d386910a6ae3bd81764e66b94c028daff2a5a128b4649979fc0adde5073"
       }
     },
     {
@@ -147280,6 +148034,17 @@
       "changed": [
         "oc-links-open-on-cloud-archive"
       ]
+    },
+    {
+      "at": "2026-12-24T09:48:23Z",
+      "by": "kb-run-sprint",
+      "kind": "status",
+      "reason": "synced sprint oc-library-names-writer (implementation) into oc-library-names-writer: tasked -> landed",
+      "revision": 3122,
+      "changed": [
+        "oc-library-names-writer"
+      ],
+      "x-sprint": "oc-library-names-writer"
     }
   ],
   "x-migrated-standing": {
