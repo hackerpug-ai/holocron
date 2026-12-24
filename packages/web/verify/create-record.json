@@ -1,0 +1,77 @@
+{
+  "system": "web",
+  "commit": "b515ba090deeac29486e0f26882ad4fbdc6a61e6",
+  "interview": [
+    {
+      "question": "surface",
+      "files_read": [
+        "packages/web/worker/index.ts",
+        "packages/web/proxy.ts",
+        "packages/web/app/(public)/d/[token]/page.tsx",
+        "packages/web/app/(public)/d/[token]/assets/[id]/route.ts",
+        "packages/web/app/(app)/library/(list)/page.tsx",
+        "packages/web/app/(app)/library/[documentId]/page.tsx",
+        "packages/web/components/molecules/SignInForm.tsx"
+      ],
+      "answer": "One Worker. Public, no session: /d/<token>, /d/<token>/assets/<id> and /d/<token>/opengraph-image. Signed in: /library and /library/<documentId>, with /sign-in in front; proxy.ts redirects operator routes without a session cookie. The public page reads the archive through the ARCHIVE service binding when that is present, and otherwise through ORIGIN_BASE_URL. The Library always uses MCP over HTTP at ORIGIN_BASE_URL with HOLO_KEY_WEB."
+    },
+    {
+      "question": "run",
+      "files_read": [
+        "packages/web/package.json",
+        "packages/web/vite.config.ts",
+        "packages/web/wrangler.jsonc",
+        "packages/web/README.md",
+        "packages/web/lib/env.server.ts",
+        "packages/web/lib/auth.ts",
+        "packages/web/e2e/oc-library-names-writer/local-stack.mjs",
+        "packages/web/e2e/oc-links-open-on-cloud-archive/archive-reader.test.mjs"
+      ],
+      "answer": "vinext build (script build:worker) writes dist/client and dist/server/wrangler.json; the e2e lanes allow it up to 600 seconds. Then wrangler d1 migrations apply DB --local for the sign-in database and wrangler dev --local on the built config. Settings: HOLO_KEY_WEB, BETTER_AUTH_SECRET and the CF_ACCESS pair from a private env file; ORIGIN_BASE_URL, BETTER_AUTH_URL and PUBLIC_DOCS_ORIGIN set to loopback; AUTH_ALLOW_BOOTSTRAP set so the first account can be created. The real dependency is the local archive Worker. No checked-in environment has both transports: ARCHIVE is bound only in env.rehearsal, which has no sign-in database or ORIGIN_BASE_URL. The driver has to run a private copy of the generated config with the ARCHIVE binding added. That combination is worked out from the source and has not been run."
+    },
+    {
+      "question": "drive",
+      "files_read": [
+        "packages/web/components/molecules/FilterBar.tsx",
+        "packages/web/components/screens/LibraryScreen.tsx",
+        "packages/web/components/organisms/LibraryRow.tsx",
+        "packages/web/components/molecules/ShareControl.tsx",
+        "packages/web/components/molecules/Figure.tsx",
+        "packages/web/e2e/oc-library-names-writer/filter.test.mjs",
+        "packages/archive/src/door/tools/deliver.ts"
+      ],
+      "answer": "Playwright's Chromium, by route, role, label and test id: sign-in-form, library-row with data-document-id, library-filter-<key> comboboxes, library-result-count, library-show-more, library-clear-filters, data-share-surface and data-share-affordance on the share control, h1.reading-title, data-provenance-band, .typeset, and a figure's popover button. Documents are prepared with MCP tools at the archive's door. One gap: research_deliver stores a figure but no door tool returns its id, so the reference in the text needs a read-only lookup in the local database. The Stage 4 brief proposes returning the ids."
+    },
+    {
+      "question": "observe",
+      "files_read": [
+        "packages/web/proxy.ts",
+        "packages/web/worker/document-response.ts",
+        "packages/web/lib/public-reader/origin.ts",
+        "packages/web/server/trpc/routers/documents.ts",
+        "packages/web/app/(public)/d/[token]/not-found.tsx"
+      ],
+      "answer": "Read back by reload, by a new tab or session-free browser context, and separately with get_document and list_documents at the archive's door. x-holocron-origin names the public page's source, x-holocron-cache says HIT or MISS, and x-holocron-version names the serving version. Pages from the archive are cached for 60 seconds while live; withdrawn answers from the archive are not stored. Evidence: screenshots, HTML, response headers, figure bytes and door payloads, each hashed after keys and cookies are removed."
+    },
+    {
+      "question": "isolate",
+      "files_read": [
+        "packages/web/package.json",
+        "packages/web/wrangler.jsonc",
+        "packages/web/e2e/oc-library-names-writer/local-stack.mjs",
+        "packages/web/e2e/oc-links-open-on-cloud-archive/archive-reader.test.mjs"
+      ],
+      "answer": "dev:worker defaults to port 8788, so the driver takes free ports for both Workers, --inspector-port 0, private --persist-to folders and a private WRANGLER_REGISTRY_PATH. Builds run in a git archive export of the candidate, not in the checkout, because every build writes to the same dist folder and may pick up a developer's .dev.vars. The driver stores the commit beside each build and records each process group it starts. The checked-in configuration names production addresses in ORIGIN_BASE_URL, PUBLIC_DOCS_ORIGIN and BETTER_AUTH_URL, so launch must replace all three and doctor must check them."
+    }
+  ],
+  "features": [
+    "shared-document-with-figure",
+    "withdrawn-link",
+    "library-writer-filter",
+    "library-share-switch"
+  ],
+  "proof": {
+    "full_run": null,
+    "planted_fault": null
+  }
+}

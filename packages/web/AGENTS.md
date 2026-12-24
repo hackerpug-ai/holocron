@@ -7,3 +7,9 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## Verification
+
+The web app's verification system, `web`, covers `packages/web/**`. Its runbook is
+[`verify/system.md`](verify/system.md). It is a draft: it has no driver yet, so verify the web app as
+you do today.
