@@ -28,7 +28,7 @@ export type FilterFacet = {
 };
 
 export type FilterBarProps = {
-  /** One control per group, in order: category · research type · status · share state. */
+  /** One control per group, in the supplied order. */
   facets: FilterFacet[];
   values: Record<string, string[]>;
   onValuesChange: (facetKey: string, next: string[]) => void;
@@ -106,12 +106,16 @@ function FilterSelect({
               : "border-primary/40 bg-primary-surface text-primary-surface-foreground hover:bg-primary-surface/80 dark:border-primary/50"
             : "border-border text-muted-foreground hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
           isTags && "min-w-30",
+          facet.key === "writer" && "max-w-full",
         )}
         data-active={selected !== undefined || undefined}
         data-testid={`library-filter-${facet.key}`}
       >
         {isTags && <TagsIcon className="size-3.5 shrink-0" />}
-        <span className="truncate">{selectedOption?.label ?? facet.label}</span>
+        <span className="truncate">
+          {selectedOption?.label ??
+            (facet.key === "writer" && selected ? selected : facet.label)}
+        </span>
         {facet.summary ? (
           <span
             aria-live="polite"

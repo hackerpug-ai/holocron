@@ -1,5 +1,5 @@
-// A separate loopback hop for answers the local Worker cannot produce itself.
-// The ordinary list/edit and home tests connect to their origins directly.
+// Observe real calls to the private origin. Only search playback and the
+// explicit malformed-answer cases change the upstream response.
 import { once } from "node:events";
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
@@ -17,17 +17,30 @@ export async function withAnswerCases({ originUrl, key }, documentId, run) {
   // Local Workers AI is unavailable. Bind the recorded first hit to the
   // document saved through the door so clicking it makes a real get_document.
   const recorded = structuredClone(search);
-  Object.assign(recorded.structuredContent.results[0], {
-    documentId,
-    _id: documentId,
-  });
-  const cases = { queries: [], damage: undefined };
+  if (documentId)
+    Object.assign(recorded.structuredContent.results[0], {
+      documentId,
+      _id: documentId,
+    });
+  const cases = {
+    queries: [],
+    lists: [],
+    damage: undefined,
+    badWriters: undefined,
+  };
   const tap = createServer(async (req, res) => {
     try {
       if (req.url !== "/mcp" || req.method !== "POST")
         return res.writeHead(405).end();
       const body = await text(req);
       const { method, params } = JSON.parse(body);
+      const list =
+        method === "tools/call" && params.name === "list_documents"
+          ? { args: params.arguments }
+          : undefined;
+      if (list) cases.lists.push(list);
+      if (method === "tools/call" && params.name === "hybrid_search")
+        cases.queries.push(params.arguments);
       const upstream = await fetch(`${originUrl}/mcp`, {
         method: "POST",
         headers: {
@@ -47,8 +60,13 @@ export async function withAnswerCases({ originUrl, key }, documentId, run) {
       const data = /^data: (.+)$/m.exec(wire)?.[1];
       if (!data) return res.end(wire);
       const answer = JSON.parse(data);
+      if (list) {
+        list.answer = answer.result.structuredContent;
+        if (cases.badWriters !== undefined)
+          list.answer.facets.writer = cases.badWriters;
+        else if (cases.damage === undefined) return res.end(wire);
+      }
       if (params.name === "hybrid_search") {
-        cases.queries.push(params.arguments);
         answer.result = recorded;
       } else if (cases.damage !== undefined) {
         const content = answer.result.structuredContent;

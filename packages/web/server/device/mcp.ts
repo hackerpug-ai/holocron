@@ -69,15 +69,14 @@ export type DocumentListResult = {
   documents: DocumentRow[];
   nextCursor: string | null;
   totalCount: number;
-  facets: DocumentFacets;
+  // Presence signals list support, even before the first writer is recorded.
+  facets: DocumentFacets & { writer?: string[] };
 };
 
 /**
  * The filter surface (04-api-design.md:77,89), forwarded to the device
  * VERBATIM — the BFF never interprets, defaults, or prunes a filter value.
- * LIB10-004: ONE strict shape shared by documents.list and documents.search
- * (the tRPC layer rejects unknown keys before the hop; the device's own Zod
- * gate is the second, device-side copy of the same contract).
+ * List and search share these four filters. Only list accepts a writer.
  */
 export type DocumentFilters = {
   category?: string;
@@ -85,6 +84,8 @@ export type DocumentFilters = {
   status?: string;
   isPublic?: boolean;
 };
+
+export type DocumentListFilters = DocumentFilters & { writer?: string };
 
 /** The LibraryScreen search row (04-api-design.md:83) — one ranked hit. */
 export type DocumentSearchRow = {
@@ -317,10 +318,7 @@ function mapDeviceRow(raw: unknown): DocumentRow {
 }
 
 /**
- * Parses the device's facet block (LIB10-004). REQUIRED on every list and
- * documents-scope search answer: anything but exactly three string arrays
- * is BAD_GATEWAY — never an empty static list, never a derive-from-rows
- * substitute.
+ * The three common vocabularies are required on both list and search.
  */
 function parseDocumentFacets(raw: unknown): DocumentFacets {
   if (!isRecord(raw)) throw deviceError({ kind: "bad_response" });
@@ -355,7 +353,13 @@ function parseDeviceList(result: unknown): DocumentListResult {
   if (typeof totalCount !== "number" || !Number.isInteger(totalCount)) {
     throw deviceError({ kind: "bad_response" });
   }
-  const documentFacets = parseDocumentFacets(facets);
+  const documentFacets: DocumentListResult["facets"] =
+    parseDocumentFacets(facets);
+  if (isRecord(facets) && "writer" in facets) {
+    if (!isStringArray(facets.writer))
+      throw deviceError({ kind: "bad_response" });
+    documentFacets.writer = facets.writer;
+  }
   let nextCursor: string | null = null;
   if (typeof result.nextCursor === "string") {
     nextCursor = result.nextCursor;
@@ -636,7 +640,7 @@ export async function callDeviceTool(
 export async function fetchDocumentList(input: {
   limit: number;
   cursor: string | null;
-  filters: DocumentFilters;
+  filters: DocumentListFilters;
 }): Promise<DocumentListResult> {
   const hasFilterEntries = Object.values(input.filters).some(
     (value) => value !== undefined,

@@ -6,7 +6,7 @@ import { createInterface } from "node:readline";
 import { withCockpit } from "./local-stack.mjs";
 
 // The platform's hold script owns its isolated PostgreSQL cluster until EOF.
-export async function withHomeCockpit(run) {
+export async function withHomeOrigin(run) {
   const device = spawn(
     process.execPath,
     [path.resolve(import.meta.dirname, "../contracts/hold-device-stack.mjs")],
@@ -19,10 +19,14 @@ export async function withHomeCockpit(run) {
     assert.ok(value, "Device did not start. Check BFF_001_PG18_BIN");
     const origin = JSON.parse(value);
     assert.equal(origin.seed.documents, 19);
-    return await withCockpit(origin, run);
+    return await run(origin);
   } finally {
     lines.close();
     device.stdin.end();
     await closed;
   }
+}
+
+export function withHomeCockpit(run) {
+  return withHomeOrigin((origin) => withCockpit(origin, run));
 }

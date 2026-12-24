@@ -18,7 +18,7 @@
 // limit 1-50 default 20 }` in, the device hybrid_search answer out — one
 // per-request MCP client per search, `{query, limit, filters}` forwarded
 // verbatim with `scope: 'documents'`, rows mapped 1:1 with no re-ranking,
-// re-ordering, filtering, or merging; the answer carries the same facets.
+// re-ordering, filtering, or merging. Writer is exclusive to list.
 // Zod runs BEFORE the device hop: an over-512 or empty query, an unknown
 // filter key, or a non-boolean isPublic performs zero `/mcp` round trips.
 //
@@ -54,7 +54,7 @@ import {
 import { protectedProcedure, trpc } from "../trpc";
 
 /**
- * LIB10-004: the ONE strict filters object both procedures share. Strict on
+ * LIB10-004: the common filters for list and search. Strict on
  * purpose — an unknown key (e.g. {tag:'x'}) or a mistyped value (e.g.
  * isPublic:'true') is BAD_REQUEST at this input, never a stripped-key 200
  * and never a device hop that answers BAD_GATEWAY for what the BFF should
@@ -67,7 +67,10 @@ const documentFiltersSchema = z
     status: z.string().min(1).optional(),
     isPublic: z.boolean().optional(),
   })
-  .strict()
+  .strict();
+
+const listFiltersSchema = documentFiltersSchema
+  .extend({ writer: z.string().min(1).optional() })
   .default({});
 
 /**
@@ -84,7 +87,7 @@ export const documentsRouter = trpc.router({
       z.object({
         limit: z.number().int().min(1).max(50).default(25),
         cursor: z.string().nullish(),
-        filters: documentFiltersSchema,
+        filters: listFiltersSchema,
       }),
     )
     .query(async ({ input }) => {
@@ -99,7 +102,7 @@ export const documentsRouter = trpc.router({
     .input(
       z.object({
         query: z.string().min(1).max(512),
-        filters: documentFiltersSchema,
+        filters: documentFiltersSchema.default({}),
         limit: z.number().int().min(1).max(50).default(20),
       }),
     )

@@ -28,6 +28,8 @@ export type LibraryScreenProps = {
   totalCount: number;
   deviceStatus: "online" | "asleep" | "unauthorized";
   facets: FilterFacet[];
+  /** The writer actually sent with this list, after the archive support check. */
+  appliedWriter?: string;
   onToggleShare?: (documentId: string) => void;
   onRetry: () => void;
   /**
@@ -42,8 +44,6 @@ export type LibraryScreenProps = {
   loadingMore?: boolean;
 };
 
-const FACET_KEYS = ["category", "type", "status", "share"];
-
 /**
  * `/library` — state lives in URL `searchParams` per `10-routing.md`, not in
  * a local `useState`: this screen reads/writes the query and filter chips
@@ -56,6 +56,7 @@ export function LibraryScreen({
   totalCount,
   deviceStatus,
   facets,
+  appliedWriter,
   onToggleShare,
   onRetry,
   hasMore,
@@ -67,10 +68,16 @@ export function LibraryScreen({
   const searchParams = useSearchParams();
 
   const query = searchParams.get("q") ?? "";
-  const activeFilters = Object.fromEntries(
-    FACET_KEYS.map((key) => [key, searchParams.getAll(key)]),
+  const activeFilters = {
+    category: searchParams.getAll("category"),
+    type: searchParams.getAll("type"),
+    status: searchParams.getAll("status"),
+    writer: appliedWriter ? [appliedWriter] : [],
+    share: searchParams.getAll("share"),
+  };
+  const hasChips = Object.values(activeFilters).some(
+    (values) => values.length > 0,
   );
-  const hasChips = FACET_KEYS.some((key) => activeFilters[key].length > 0);
   const isAudit = activeFilters.share?.includes("shared") ?? false;
 
   const pushParams = (next: URLSearchParams) => {
@@ -80,6 +87,8 @@ export function LibraryScreen({
 
   const handleQueryChange = (next: string) => {
     const params = new URLSearchParams(searchParams);
+    // Clearing a direct link with both q and writer must not revive the writer.
+    if (next || !appliedWriter) params.delete("writer");
     if (next) params.set("q", next);
     else params.delete("q");
     pushParams(params);
@@ -87,6 +96,7 @@ export function LibraryScreen({
 
   const handleFiltersChange = (facetKey: string, values: string[]) => {
     const params = new URLSearchParams(searchParams);
+    if (!appliedWriter) params.delete("writer");
     params.delete(facetKey);
     for (const value of values) params.append(facetKey, value);
     pushParams(params);
@@ -125,9 +135,8 @@ export function LibraryScreen({
     !query &&
     activeFilters.share.length === 1 &&
     activeFilters.share[0] === "shared" &&
-    FACET_KEYS.every(
-      (facetKey) =>
-        facetKey === "share" || activeFilters[facetKey].length === 0,
+    Object.entries(activeFilters).every(
+      ([key, values]) => key === "share" || values.length === 0,
     );
 
   const noMatches = (

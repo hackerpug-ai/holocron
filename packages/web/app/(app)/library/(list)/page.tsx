@@ -16,7 +16,7 @@ import {
   LIBRARY_LIST_INPUT,
   LIBRARY_PUBLIC_COUNT_INPUT,
 } from "@/lib/trpc/client";
-import type { DocumentFilters } from "@/server/device/mcp";
+import type { DocumentFilters, DocumentListFilters } from "@/server/device/mcp";
 import { createContext } from "@/server/trpc/context";
 import { appRouter } from "@/server/trpc/routers/_app";
 
@@ -36,8 +36,7 @@ import { appRouter } from "@/server/trpc/routers/_app";
  * proxy before the list path is ever reached. A failed search prefetch
  * renders the asleep surface (never an empty 200 masquerade); a successful
  * one mounts LibrarySearchData with the exact input object used for the
- * prefetch, so the client queryKey matches the hydrated cache. The no-q
- * list path below this branch is byte-unchanged.
+ * prefetch, so the client queryKey matches the hydrated cache.
  */
 export default async function LibraryPage({
   searchParams,
@@ -51,7 +50,7 @@ export default async function LibraryPage({
     requestHeaders.set(key, value);
   });
 
-  // q and the four chip params are URL-only: first value wins,
+  // q and the filter params are URL-only: first value wins,
   // whitespace-only counts as absent.
   const params = await searchParams;
   const pick = (key: string) => {
@@ -111,6 +110,19 @@ export default async function LibraryPage({
     );
   }
 
+  const asleep = (
+    <LibraryScreen
+      deviceStatus="asleep"
+      documents={[]}
+      facets={[]}
+      onRetry={retryLibrary}
+      totalCount={0}
+    />
+  );
+  const publicCount = proxy.documents.list.queryOptions(
+    LIBRARY_PUBLIC_COUNT_INPUT,
+  );
+
   // The search leg (LIB09-004): a non-empty q replaces the list prefetch
   // entirely. The input object is composed ONCE here and passed to
   // LibrarySearchData verbatim, so the client's queryKey is structurally
@@ -126,24 +138,14 @@ export default async function LibraryPage({
     if (
       queryClient.getQueryState(searchOptions.queryKey)?.status !== "success"
     ) {
-      return (
-        <LibraryScreen
-          deviceStatus="asleep"
-          documents={[]}
-          facets={[]}
-          onRetry={retryLibrary}
-          totalCount={0}
-        />
-      );
+      return asleep;
     }
     // LIB13-002: the archive-wide public count rides the q path too — a
     // second documents.list prefetch under the exact input object the
     // island reads, so `26 public` is in the server HTML here as well. Its
     // own failure never changes this page's success check: the island's
     // non-suspending count read omits the summary instead of faking a zero.
-    await queryClient.prefetchQuery(
-      proxy.documents.list.queryOptions(LIBRARY_PUBLIC_COUNT_INPUT),
-    );
+    await queryClient.prefetchQuery(publicCount);
     return (
       <HydrationBoundary state={dehydrate(queryClient)}>
         <LibrarySearchData input={searchInput} />
@@ -151,9 +153,20 @@ export default async function LibraryPage({
     );
   }
 
-  const listInput = hasFilters
-    ? { ...LIBRARY_LIST_INPUT, filters }
-    : LIBRARY_LIST_INPUT;
+  // Only a writer link needs to establish support before loading rows.
+  // The existing archive-wide count carries the same facets as every page.
+  const writer = pick("writer");
+  let listFilters: DocumentListFilters = filters;
+  if (writer) {
+    await queryClient.prefetchQuery(publicCount);
+    const count = queryClient.getQueryData(publicCount.queryKey);
+    if (!count) return asleep;
+    if (count.facets.writer !== undefined) listFilters = { ...filters, writer };
+  }
+  const listInput =
+    hasFilters || listFilters.writer
+      ? { ...LIBRARY_LIST_INPUT, filters: listFilters }
+      : LIBRARY_LIST_INPUT;
   // LIB13-001: ONE infinite query — the server prefetches ONLY the first
   // page under the same key the client island reads (the options proxy
   // strips the cursor from an infinite key, so the hydrated cache and
@@ -171,25 +184,12 @@ export default async function LibraryPage({
   // asleep/retry surface — never an empty 200 masquerade, never a hardcoded
   // online badge.
   if (queryClient.getQueryState(listOptions.queryKey)?.status !== "success") {
-    return (
-      <LibraryScreen
-        deviceStatus="asleep"
-        documents={[]}
-        facets={[]}
-        onRetry={retryLibrary}
-        totalCount={0}
-      />
-    );
+    return asleep;
   }
 
-  // LIB13-002: the archive-wide public count rides the page — prefetched
-  // ONLY here, after the probe and the list's own success check (never on
-  // an offline branch), under the exact input object the island reads so
-  // the hydrated key is the client key. A failed count prefetch is not a
-  // page failure: the island omits the summary, never printing `0 public`.
-  await queryClient.prefetchQuery(
-    proxy.documents.list.queryOptions(LIBRARY_PUBLIC_COUNT_INPUT),
-  );
+  // Without a writer, keep the original list-first order. A count failure
+  // here only hides the public summary.
+  if (!writer) await queryClient.prefetchQuery(publicCount);
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
       <LibraryData input={listInput} />
