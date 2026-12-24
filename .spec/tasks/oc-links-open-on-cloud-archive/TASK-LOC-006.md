@@ -237,3 +237,64 @@ DEPENDENCIES
   "x-implementation-protocol": "kb-implementation/v1"
 }
 -->
+
+## Handoff
+
+```json
+{
+  "commit_sha": "e231db3ea688b4a1c0c5b0afb81ea6a8eeb060ef",
+  "task": "LOC-006",
+  "test_summary": {
+    "changed_files": [
+      "packages/archive/tests/sprint-01/door-auth.test.ts"
+    ],
+    "risks": [
+      "Plain root tsc still exits 2 for the two out-of-scope promotion-gate errors. The ignored inbox records can still affect lint in the dispatch worktree.",
+      "Mounted check and handoff tools were unavailable. Checks ran directly. LOC-004-R2 remains open for independent review and the integrated recheck."
+    ],
+    "summary": "Applied only the published LOC-006 path change for LOC-004-R2. The UTF-8 fixture read, names, comments and assertions are unchanged. Fresh root tsc runs on base 17ebb861e and with the change stashed exited 2 with TS2769 at door-auth.test.ts:31 and two TS2345 errors. On the commit, only the two origin/main errors remain. Base lint initially failed on two ignored .kb-inbox JSON records. Unmodified lint passed in clean local clones of both revisions. Logs are in /home/kamino/Projects/holocron/.kb-run-sprint/oc-links-open-on-cloud-archive/LOC-006/evidence.",
+    "tests": [
+      {
+        "command": "if corepack pnpm@9.15.4 tsc --noEmit > \"$evidence/tip-tsc.log\" 2>&1; then rc=0; else rc=$?; fi; test \"$rc\" = 2 && cmp \"$evidence/tip-tsc.log\" \"$evidence/origin-main-tsc.log\"",
+        "output": "Root tsc exited 2. Only TS2345 at packages/archive/tests/sprint-06/promotion-gate.e2e.test.ts lines 785 and 786 remained. Neither door test had errors. cmp exited 0 against origin/main 7aed5f898.",
+        "result": "pass"
+      },
+      {
+        "command": "corepack pnpm@9.15.4 run typecheck",
+        "output": "tsgo --noEmit exited 0.",
+        "result": "pass"
+      },
+      {
+        "command": "corepack pnpm@9.15.4 run lint",
+        "output": "Exit 0 in a clean local clone of e231db3ea. Checked 1,837 files with 739 warnings and 219 informational diagnostics.",
+        "result": "pass"
+      },
+      {
+        "command": "corepack pnpm@9.15.4 exec biome check packages/archive/tests/sprint-01/door-auth.test.ts",
+        "output": "Exit 0. One file checked. No fixes applied.",
+        "result": "pass"
+      },
+      {
+        "command": "corepack pnpm@9.15.4 -C packages/archive exec vitest run tests/sprint-01/door-auth.test.ts tests/sprint-01/door-search.test.ts",
+        "output": "Both auth cases and the search case passed together on local Wrangler and D1. 3 tests in 2 files passed in 31.58 seconds. Port 8791 was released.",
+        "result": "pass"
+      },
+      {
+        "command": "corepack pnpm@9.15.4 run fallow:boundaries",
+        "output": "Exit 0. No boundary violations. Fallow skipped three parent-relative entry points.",
+        "result": "pass"
+      },
+      {
+        "command": "corepack pnpm@9.15.4 exec vitest run --project unit --reporter=json --outputFile=\"$evidence/tip-unit.json\"",
+        "output": "119 files, 819 passed, 31 pending, 0 failed.",
+        "result": "pass"
+      },
+      {
+        "command": "git diff HEAD^ HEAD | cmp \"$evidence/loc006-path-only.diff\" -",
+        "output": "Exit 0. The commit matches the permitted diff and file checksum. One file changed, five additions and one deletion. All commit hooks passed.",
+        "result": "pass"
+      }
+    ]
+  }
+}
+```

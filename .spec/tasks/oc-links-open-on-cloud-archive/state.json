@@ -67,7 +67,7 @@
           ]
         },
         "LRD-001": {
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "1fc8b80fcb4859f4a312600282caefba27df5eeb",
           "attempts": [
             {
@@ -135,6 +135,13 @@
               "kind": "implementer",
               "ref": "01a2a5d6-3360-7903-8ea5-530782cdbed9",
               "by": "sprint_handoff register-implementer"
+            },
+            {
+              "at": "2026-12-24T09:15:43.346431Z",
+              "kind": "review_cycle",
+              "ref": "01a2a5d6-3360-7903-8ea5-530782cdbed9:cycle-2",
+              "by": "sprint_handoff record-review",
+              "realized_by": "LOC-006"
             }
           ]
         },
@@ -142,6 +149,11 @@
           "status": "completed",
           "merge_sha": "af4bb5ec48d1b2489e0d51b2a92a1cba892e6526",
           "fixes": "LRD-001"
+        },
+        "LOC-006": {
+          "status": "landed",
+          "merge_sha": "f208f5a9397555013b7aeeafa2004fd0d4e0d5ad",
+          "fixes": "LOC-004"
         }
       },
       "questions": [
@@ -424,6 +436,158 @@
                   "summary": "The 502 points to a local Wrangler name collision. A separately reviewed fixture repair preserves LRD-001’s published scope and required checks."
                 },
                 "at": "2026-12-24T05:54:52+00:00"
+              }
+            ],
+            "handoffs": 0,
+            "return_visits": 0
+          }
+        },
+        {
+          "qid": "q-01-03",
+          "sprint": "oc-links-open-on-cloud-archive",
+          "task": "LOC-004",
+          "role": "run",
+          "status": "answered",
+          "asked_at": "2026-12-24T09:25:12+00:00",
+          "cold_read": true,
+          "triage_failures": 0,
+          "seat": "engineering-manager",
+          "question": "How should the sprint repair open finding LOC-004-R2 (a type error in one archive test) now that LOC-004 is completed and the helper refuses both withdraw and admit-remediation for it?",
+          "options": [
+            {
+              "id": "1",
+              "label": "Add LOC-006 on a manager ruling",
+              "why": "Order a recut_tasks action whose target is LOC-006, so the assigned planner publishes a one-file FIX task linked to LOC-004. The existing implementer carries the finished path-only change onto it, and an independent reviewer approves it before landing. No shared tool or run-state edit.",
+              "recommended": true
+            },
+            {
+              "id": "2",
+              "label": "Repair the shared helper first",
+              "why": "Fix admit-remediation in the brain repository for completed source tasks, then admit the existing commit. Correct at the root, but it changes a guard other sprints use and holds up the push.",
+              "recommended": false
+            },
+            {
+              "id": "3",
+              "label": "Push with the error and fix it later",
+              "why": "Fastest, but it overrides an open blocking finding and a mandatory AGENTS.md check.",
+              "recommended": false
+            }
+          ],
+          "context": "LOC-004 landed a test file that adds one error to the mandatory root tsc check. A second review made it a blocking finding. The path-only fix is written and committed on its own branch but not reviewed. The helper will not reopen a completed task or bind a repair to its finding. The driver will not edit run state or the shared helper to get past that. The notes give the exact refusals and the one supported route found.",
+          "recommendation": "1",
+          "forwarded_at": null,
+          "parked_at": null,
+          "resolved_at": "2026-12-24T09:27:18+00:00",
+          "category": null,
+          "resolution": {
+            "option": "1",
+            "text_sha256": "071f978d695e71b351064467ee750563dacbd9b5c7d00e88bab07f011afafd09",
+            "ref": "/home/kamino/Projects/holocron/.kb-run-sprint/worktrees/oc-links-open-on-cloud-archive/LOC-006/.kb-inbox/63910158-0754-401e-b88f-5257cef018f4/ruling.json",
+            "reason": null,
+            "overturned": false,
+            "kind": "manager",
+            "by": "engineering-manager",
+            "ruling": {
+              "path": "/home/kamino/Projects/holocron/.kb-run-sprint/worktrees/oc-links-open-on-cloud-archive/LOC-006/.kb-inbox/63910158-0754-401e-b88f-5257cef018f4/ruling.json",
+              "sha256": "faf92507955933e09981cc73bde71af050a317743145a5ef7fd8391c4e645979"
+            }
+          },
+          "holds": null,
+          "delivered": "sent",
+          "manager": {
+            "seat": "engineering-manager",
+            "dispatch": "/home/kamino/Projects/holocron/.git/kb-run-prd/oc-links-open-on-cloud-archive/oc-links-open-on-cloud-archive/questions/manager/q-01-03.63910158-0754-401e-b88f-5257cef018f4.dispatch.json",
+            "session_id": "63910158-0754-401e-b88f-5257cef018f4",
+            "history": [
+              {
+                "seat": "engineering-manager",
+                "dispatch": "/home/kamino/Projects/holocron/.git/kb-run-prd/oc-links-open-on-cloud-archive/oc-links-open-on-cloud-archive/questions/manager/q-01-03.63910158-0754-401e-b88f-5257cef018f4.dispatch.json",
+                "session_id": "63910158-0754-401e-b88f-5257cef018f4",
+                "decision": "answered",
+                "ruling": {
+                  "schema": "kb-manager-ruling/v1",
+                  "qid": "q-01-03",
+                  "seat": "engineering-manager",
+                  "manager": {
+                    "agent": "engineering-manager",
+                    "model": "gpt-6.2-sol",
+                    "session_id": "63910158-0754-401e-b88f-5257cef018f4"
+                  },
+                  "decision": "answered",
+                  "row": "E2",
+                  "basis": [
+                    "/home/kamino/.agents/skills/kb-run-sprint/SKILL.md:1684-1694: \"Is there already a route? Re-dispatch with the refusal as context, take the item to the five questions, or route the one question that unblocks it\"",
+                    "/home/kamino/.agents/skills/kb-run-sprint/SKILL.md:1836-1844: \"completed task records stay immutable\" and \"A dedicated planner-authored FIX can carry integration_repair for the exact failed obligation and attempt.\"",
+                    "/home/kamino/.agents/skills/kb-run-sprint/SKILL.md:2576-2582: \"record it with record-decision --source-kind manager_ruling\" and \"planners stay the only authors of task files.\"",
+                    "/home/kamino/Projects/brain/tools/sprint-handoff/CONTRACT.md:3405-3410: \"a recut_tasks (outcome revise or add). item.change must equal the ruling action's note and item.target its target.\"",
+                    "/home/kamino/Projects/brain/tools/sprint-handoff/CONTRACT.md:1858-1864: \"--fixes ORIGIN (add asks only) names the task the new one is created to fix\"",
+                    "/home/kamino/Projects/brain/tools/sprint-handoff/sprint_handoff.py:10114-10118: \"An add names the task it creates, so the target cannot exist yet.\"",
+                    "/home/kamino/Projects/brain/tools/sprint-handoff/sprint_handoff.py:11175-11181: \"Only in-flight tasks may be withdrawn back to pending.\"",
+                    "/home/kamino/Projects/brain/tools/sprint-handoff/remediation_admission.py:349-352: \"source maker is not bound to the source contract identity\" (cycle 1 task hash 29105c40; cycle 2 a84b9f22).",
+                    "/home/kamino/Projects/holocron/.kb-run-sprint/oc-links-open-on-cloud-archive/LOC-004/cycle-2.verdict.json:LOC-004-R2: \"this commit adds error TS2769 to the root pnpm tsc --noEmit\" and \"To close: root pnpm tsc --noEmit reports nothing in door-auth.test.ts or door-search.test.ts, pnpm run typecheck exits 0, and both test files pass in one run.\"",
+                    "AGENTS.md:1257-1265: If the stashed check also fails, document the proof and proceed; if it passes, fix the regression.",
+                    "TASK-LOC-004.md AC-3: every authentication and full-text search check is still there, both files pass in one run, and no other file changed.",
+                    "cmp LOC-006/evidence/after-tsc.log LOC-006/evidence/origin-main-tsc.log: exit 0; the two baseline TS2345 diagnostics are identical."
+                  ],
+                  "read": [
+                    "/home/kamino/Projects/holocron/.git/kb-run-prd/oc-links-open-on-cloud-archive/oc-links-open-on-cloud-archive/questions/manager/q-01-03.63910158-0754-401e-b88f-5257cef018f4.dispatch.json",
+                    "/home/kamino/Projects/holocron/.git/kb-run-prd/oc-links-open-on-cloud-archive/oc-links-open-on-cloud-archive/questions/q-01-03.json",
+                    "/home/kamino/Projects/holocron/.kb-run-sprint/oc-links-open-on-cloud-archive/integrated/loc-006-question.txt",
+                    "/home/kamino/Projects/holocron/.kb-run-sprint/oc-links-open-on-cloud-archive/integrated/checks-11f525ed9.json",
+                    "/home/kamino/Projects/holocron/.kb-run-sprint/oc-links-open-on-cloud-archive/LOC-004/cycle-1.context.json",
+                    "/home/kamino/Projects/holocron/.kb-run-sprint/oc-links-open-on-cloud-archive/LOC-004/cycle-2.context.json",
+                    "/home/kamino/Projects/holocron/.kb-run-sprint/oc-links-open-on-cloud-archive/LOC-004/cycle-1.verdict.json",
+                    "/home/kamino/Projects/holocron/.kb-run-sprint/oc-links-open-on-cloud-archive/LOC-004/cycle-2.verdict.json",
+                    "/home/kamino/Projects/holocron/.kb-run-sprint/oc-links-open-on-cloud-archive/LOC-004/cycle-1.incoming.report.json",
+                    "/home/kamino/Projects/holocron/.kb-run-sprint/oc-links-open-on-cloud-archive/LOC-004/cycle-2.incoming.report.json",
+                    "/home/kamino/Projects/holocron/.kb-run-sprint/oc-links-open-on-cloud-archive/LOC-006/cycle-1.incoming.report.json",
+                    "/home/kamino/Projects/holocron/.kb-run-sprint/oc-links-open-on-cloud-archive/LOC-004/cycle-2.review-evidence/base-tsc.log",
+                    "/home/kamino/Projects/holocron/.kb-run-sprint/oc-links-open-on-cloud-archive/LOC-004/cycle-2.review-evidence/candidate-tsc.log",
+                    "/home/kamino/Projects/holocron/.kb-run-sprint/oc-links-open-on-cloud-archive/LOC-004/cycle-2.review-evidence/fixed-tsc.log",
+                    "/home/kamino/Projects/holocron/.kb-run-sprint/oc-links-open-on-cloud-archive/LOC-006/evidence/before-tsc.log",
+                    "/home/kamino/Projects/holocron/.kb-run-sprint/oc-links-open-on-cloud-archive/LOC-006/evidence/after-tsc.log",
+                    "/home/kamino/Projects/holocron/.kb-run-sprint/oc-links-open-on-cloud-archive/LOC-006/evidence/origin-main-tsc.log",
+                    "/home/kamino/Projects/holocron/.kb-run-sprint/oc-links-open-on-cloud-archive/LOC-006/evidence/stashed-tsc.log",
+                    ".spec/tasks/oc-links-open-on-cloud-archive/TASK-LOC-004.md",
+                    ".spec/tasks/oc-links-open-on-cloud-archive/TASK-LOC-006.md",
+                    ".spec/tasks/oc-links-open-on-cloud-archive/SPRINT.md",
+                    ".spec/tasks/oc-links-open-on-cloud-archive/state.json",
+                    ".spec/state.json (UC-MIGR-02)",
+                    "AGENTS.md",
+                    "packages/archive/tests/sprint-01/door-auth.test.ts (candidate diff and path lines)",
+                    "packages/archive/tests/sprint-01/door-search.test.ts (original diff and path precedent)",
+                    "git diff 16be8ce9a b759417c7 -- archive test files",
+                    "git diff 11f525ed9 ceed60387 --stat and door-auth.test.ts",
+                    "git rev-parse HEAD; git status --short",
+                    "/home/kamino/Projects/brain/docs/KB-MANAGER-ROUTING.md",
+                    "/home/kamino/Projects/brain/docs/VERIFICATION-HOSTS.md",
+                    "/home/kamino/Projects/brain/tools/sprint-handoff/CONTRACT.md",
+                    "/home/kamino/Projects/brain/tools/sprint-handoff/sprint_handoff.py",
+                    "/home/kamino/Projects/brain/tools/sprint-handoff/remediation_admission.py",
+                    "/home/kamino/.agents/skills/kb-run-sprint/SKILL.md",
+                    "/home/kamino/.claude/skills/kb-run-sprint/references/engineering.md",
+                    "/home/kamino/Projects/brain/tools/manager-ruling/ruling.py"
+                  ],
+                  "answer": {
+                    "option": 1,
+                    "text": "Record the manager-ruling add decision for LOC-006 with item.kind and outcome add, item.target LOC-006, and item.change copied verbatim from the action note, then record-ask add with --fixes LOC-004 and have cloudflare-workers-planner publish the bounded FIX using the existing draft as evidence. Preserve LOC-004's completed history. Register the assigned implementer on the published contract and reuse only the path change from ceed60387, because that commit also contains a maker-authored task file. Have the independent cloudflare-workers-reviewer judge the exact implementation candidate with the original finding and checks, then follow ordinary review, landing and completion and rerun affected integrated checks before publication. Retain the original failing output and nonzero plain tsc exit, comparing exact diagnostics with the equivalent proven baseline under AGENTS.md's pre-existing-failure procedure. A matching baseline alone cannot close the new finding without the reviewer and paired local tests. Keep LOC-004-R2 open until reviewed repair and integrated recheck supply closure evidence. Keep all existing gate obligations and owner restrictions, including no deploy, production access, remote Cloudflare writes or workflow edits. The direct remediation admission refusal is reproducible from the changed task hash after Handoff was appended, while withdraw intentionally requires an in-flight task. The supported planner add route is rung 2 of the broken-tool ladder, so the sprint can proceed without editing the shared helper or run state."
+                  },
+                  "actions": [
+                    {
+                      "do": "recut_tasks",
+                      "target": "LOC-006",
+                      "note": "Add planner-authored FIX LOC-006 linked to LOC-004 and finding LOC-004-R2, allowing only packages/archive/tests/sprint-01/door-auth.test.ts to change in the implementation by resolving the same UTF-8 pre-split tools.json via node:path and fileURLToPath relative to import.meta.url, preserving the fixture, expected names, all assertions, comments, authentication and search behavior, product code, other tests, configuration, completed task records and existing proof obligations, with independent exact-candidate review checking the one-file diff, root pnpm tsc --noEmit against equivalent baseline output with no new diagnostics or errors in either door test, pnpm run typecheck and lint, file Biome check and both archive test files passing together on local Wrangler before normal landing."
+                    }
+                  ],
+                  "handoff": null,
+                  "evidence_needed": null,
+                  "escalation": null,
+                  "record": [],
+                  "reversible": true,
+                  "inferred": true,
+                  "summary": "Publish LOC-006 as a one-file repair linked to LOC-004, independently review it and rerun the affected checks before publication."
+                },
+                "at": "2026-12-24T09:27:18+00:00"
               }
             ],
             "handoffs": 0,
