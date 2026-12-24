@@ -13,7 +13,11 @@ export type ShareTarget = { persistTo: string } | { env: string };
 
 // One snapshot and one row per token. An attachment still counts if its file
 // record is missing, in which case the checker sees a null hash.
+// Wrangler renders BLOBs as strings in --json. Check storage types in D1
+// without filtering out a malformed link and silently undercounting it.
 const SHARE_SQL = `SELECT d.id, d.title, d.share_token, d.is_public,
+  (typeof(d.id) = 'text' AND typeof(d.share_token) = 'text'
+    AND typeof(d.title) IN ('text', 'null') AND typeof(d.content) IN ('text', 'null')) AS valid_text,
   coalesce(length(CAST(d.content AS BLOB)), 0) AS body_bytes,
   (SELECT json_group_array(json_object('id', a.file_object_id, 'content_hash', f.content_hash))
      FROM document_assets a LEFT JOIN file_objects f ON f.id = a.file_object_id
@@ -34,6 +38,7 @@ const shareRows = z.array(
       title: z.string().nullable(),
       share_token: z.string().min(1),
       is_public: z.int().nullable(),
+      valid_text: z.literal(1),
       body_bytes: z.int().nonnegative(),
       figures: z.string(),
     })

@@ -1,0 +1,126 @@
+import { CfApiError } from '../../migrate/load/cf-api.ts';
+import { MIGRATE_EXIT } from '../../migrate/source.ts';
+import {
+  readShareState,
+  type ShareLink,
+  type ShareTarget,
+  shareEnvironments,
+} from '../../web/share-state.ts';
+import { padRow } from './clients.ts';
+
+type ListOptions = { target: ShareTarget; showLinks: boolean; json: boolean };
+
+function parseList(argv: readonly string[], environments: string[]): ListOptions | null {
+  if (argv[0] !== 'list') return null;
+  let target: ShareTarget | undefined;
+  let showLinks = false;
+  let json = false;
+  for (let i = 1; i < argv.length; i++) {
+    const flag = argv[i];
+    if (flag === '--local' && !target) {
+      const persistTo = process.env.HOLO_ARCHIVE_PERSIST_TO;
+      if (!persistTo?.trim()) return null;
+      target = { persistTo };
+    } else if ((flag === '--env' || flag?.startsWith('--env=')) && !target) {
+      const env = flag === '--env' ? argv[++i] : flag.slice('--env='.length);
+      if (!env || !environments.includes(env)) return null;
+      target = { env };
+    } else if (flag === '--show-links' && !showLinks) {
+      showLinks = true;
+    } else if (flag === '--json' && !json) {
+      json = true;
+    } else {
+      return null;
+    }
+  }
+  return target ? { target, showLinks, json } : null;
+}
+
+function oneLine(value: string): string {
+  return value.replace(/[\p{Cc}\p{Zl}\p{Zp}]+/gu, ' ');
+}
+
+function formatList(rows: ShareLink[], { showLinks, json }: ListOptions): string {
+  // Explicit projection: the internal reader also carries whole tokens and hashes.
+  const links = rows.map((row) => ({
+    state: row.state,
+    documentId: oneLine(row.documentId),
+    title: oneLine(row.title),
+    figureCount: row.figures.length,
+    token: `${oneLine(row.token.slice(0, Math.min(8, row.token.length - 1)))}…`,
+    ...(showLinks ? { path: `/d/${encodeURIComponent(row.token)}` } : {}),
+  }));
+  const total = links.length;
+  const live = links.filter((link) => link.state === 'live').length;
+  const withdrawn = total - live;
+  if (json) return JSON.stringify({ links, total, live, withdrawn });
+
+  const summary = `${total} links: ${live} live, ${withdrawn} withdrawn`;
+  if (total === 0) return summary;
+  const columns = [
+    'STATE',
+    'DOCUMENT',
+    'FIGURES',
+    'TOKEN',
+    ...(showLinks ? ['PATH'] : []),
+    'TITLE',
+  ];
+  const table = [
+    columns,
+    ...links.map((link) => [
+      link.state,
+      link.documentId,
+      String(link.figureCount),
+      link.token,
+      ...(link.path ? [link.path] : []),
+      link.title,
+    ]),
+  ];
+  const widths = columns.map(
+    (_, i) => table.reduce((max, row) => Math.max(max, row[i]?.length ?? 0), 0) + 2
+  );
+  return [...table.map((row) => padRow(row, widths)), summary].join('\n');
+}
+
+// Neither untrusted argv nor Wrangler / API diagnostics are safe to echo.
+function failureReason(error: unknown): string {
+  if (error instanceof CfApiError) {
+    if (error.code === 'CF_API_AUTH')
+      return 'Cloudflare credential missing or refused. Check D1 read access.';
+    if (error.code === 'CF_API_UNAVAILABLE') return 'Cloudflare D1 is unavailable.';
+    return 'Cloudflare could not return the archive D1 rows.';
+  }
+  if (error instanceof SyntaxError || (error instanceof Error && error.name === 'ZodError')) {
+    return 'Invalid archive configuration or malformed D1 link data.';
+  }
+  return 'Could not read archive D1. Check the database and its migrations.';
+}
+
+export async function runLinksGroup(argv: readonly string[]): Promise<number> {
+  try {
+    const environments = shareEnvironments();
+    const usage = [
+      'holo links list (--env <name> | --local) [--show-links] [--json]',
+      `Choose one archive with --env (${environments.join(', ')}) or --local (set HOLO_ARCHIVE_PERSIST_TO).`,
+      'Use --show-links to include the full /d/ paths.',
+    ].join('\n');
+    if (argv.length === 1 || (argv.length === 2 && argv[0] === 'list')) {
+      const last = argv.at(-1);
+      if (last === '--help' || last === '-h') {
+        process.stdout.write(`${usage}\n`);
+        return MIGRATE_EXIT.ok;
+      }
+    }
+    const options = parseList(argv, environments);
+    if (!options) {
+      process.stderr.write(`${usage}\n`);
+      return MIGRATE_EXIT.refused;
+    }
+    const rows = await readShareState(options.target);
+    process.stdout.write(`${formatList(rows, options)}\n`);
+    return MIGRATE_EXIT.ok;
+  } catch (error) {
+    process.stderr.write(`holo links: ${failureReason(error)}\n`);
+    return MIGRATE_EXIT.couldNotCheck;
+  }
+}
