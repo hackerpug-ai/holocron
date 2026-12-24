@@ -57,6 +57,7 @@ Before readers are sent there, every circulating link — live and withdrawn —
 | LOC-002 | [Add the rehearsal reader's environment and a deploy command that refuses a wrong target](TASK-LOC-002.md) | cloudflare-workers-implementer | 3 | A |
 | LOC-003 | [Keep the withdrawn page out of the archive-backed reader's cache](TASK-LOC-003.md) | cloudflare-workers-implementer | 3 | B |
 | LOC-004 | [Make two archive tests expect the tools the archive really lists](TASK-LOC-004.md) | cloudflare-workers-implementer | 1 | A |
+| LOC-005 | [Let the withdrawal test suite run against a reader bound to the archive](TASK-LOC-005.md) | cloudflare-workers-implementer | 1 | C |
 | LRD-001 | [Open shared links, figures and preview images from the archive on a reader bound to it](TASK-LRD-001.md) | nextjs-implementer | 5 | C |
 | LNK-001 | [List every public link on a cloud archive, live and withdrawn, with `holo links list`](TASK-LNK-001.md) | mastra-implementer | 3 | A |
 | LNK-002 | [Check every public link on the cloud-served reader against docs.holocrnlib.com with `holo links check`](TASK-LNK-002.md) | mastra-implementer | 8 | B |
@@ -67,6 +68,7 @@ Before readers are sent there, every circulating link — live and withdrawn —
 - **LOC-002** depends on: none
 - **LOC-003** depends on: LOC-002
 - **LOC-004** depends on: none
+- **LOC-005** depends on: LOC-003
 - **LRD-001** depends on: LOC-001, LOC-002, LOC-003
 - **LNK-001** depends on: none
 - **LNK-002** depends on: LNK-001
@@ -81,6 +83,7 @@ Independent verification plans journeys after landing. Preserve all owner restri
 - [TASK-LOC-002.md](TASK-LOC-002.md)
 - [TASK-LOC-003.md](TASK-LOC-003.md)
 - [TASK-LOC-004.md](TASK-LOC-004.md)
+- [TASK-LOC-005.md](TASK-LOC-005.md)
 - [TASK-LRD-001.md](TASK-LRD-001.md)
 - [TASK-LNK-001.md](TASK-LNK-001.md)
 - [TASK-LNK-002.md](TASK-LNK-002.md)
