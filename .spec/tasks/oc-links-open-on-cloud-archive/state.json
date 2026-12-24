@@ -31,8 +31,16 @@
       "pr": null,
       "tasks": {
         "LOC-001": {
-          "status": "pending",
-          "merge_sha": null
+          "status": "in_progress",
+          "merge_sha": null,
+          "attempts": [
+            {
+              "at": "2026-12-24T01:10:21.453788Z",
+              "kind": "implementer",
+              "ref": "01a2a599-51f3-7fb1-b037-4dfcbef29aaa",
+              "by": "sprint_handoff register-implementer"
+            }
+          ]
         },
         "LOC-002": {
           "status": "completed",
@@ -55,7 +63,7 @@
           "merge_sha": null
         },
         "LNK-001": {
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "0f9f900d022627c3252b3e212f7dd493e1580f59",
           "attempts": [
             {
@@ -75,8 +83,153 @@
         "LNK-002": {
           "status": "pending",
           "merge_sha": null
+        },
+        "LOC-004": {
+          "status": "landed",
+          "merge_sha": "2bb306a2a773aad9c5d9e2be41e751254ce1ea5a",
+          "attempts": [
+            {
+              "at": "2026-12-24T02:16:53.338967Z",
+              "kind": "implementer",
+              "ref": "01a2a5d6-3360-7903-8ea5-530782cdbed9",
+              "by": "sprint_handoff register-implementer"
+            }
+          ]
         }
-      }
+      },
+      "questions": [
+        {
+          "qid": "q-01-01",
+          "sprint": "oc-links-open-on-cloud-archive",
+          "task": "LOC-001",
+          "role": "run",
+          "status": "answered",
+          "asked_at": "2026-12-24T02:05:09+00:00",
+          "cold_read": true,
+          "triage_failures": 0,
+          "seat": "engineering-manager",
+          "question": "LOC-001 is built and its own checks pass, but two older archive tests outside its scope fail identically on main: how should the task proceed to review?",
+          "options": [
+            {
+              "id": "1",
+              "label": "Proceed to review with the failures disclosed",
+              "why": "The author returns a completed report: passing rows for what passes, and the two base failures named in risks with their proof. The reviewer judges them. The stale assertions are reported as separate follow-up work.",
+              "recommended": true
+            },
+            {
+              "id": "2",
+              "label": "Widen LOC-001 to repair the two stale tests",
+              "why": "Clears the failures now, but mixes an unrelated catalog change into a P0 reader task and needs a contract change.",
+              "recommended": false
+            },
+            {
+              "id": "3",
+              "label": "Hold LOC-001 until a separate repair lands",
+              "why": "Keeps the suite clean first, but blocks LRD-001 and the critical path on work unrelated to it.",
+              "recommended": false
+            }
+          ],
+          "context": "Candidate 991679639 changes only its five allowed files. door-auth.test.ts:120 and door-search.test.ts:335 assert an outdated tool catalog (seven tools, no hybrid_search); the archive has advertised 50 since an earlier sprint. The driver reproduced both failures on main without LOC-001. LOC-001 forbids editing those tests. The implementer stopped as blocked because the report recorder accepts only passing test rows on a completed candidate.",
+          "recommendation": "1",
+          "forwarded_at": null,
+          "parked_at": null,
+          "resolved_at": "2026-12-24T02:07:30+00:00",
+          "category": null,
+          "resolution": {
+            "option": "3",
+            "text_sha256": "656fb352ad3be5fe39d1055387eebaaaa2f6d29f3c3fdfe39326557a39282a0a",
+            "ref": "/home/kamino/Projects/holocron/.kb-run-sprint/worktrees/oc-links-open-on-cloud-archive/LOC-001/.kb-inbox/dd6c8cb1-1e97-46cf-a8a5-6e7c172589d4/ruling.json",
+            "reason": null,
+            "overturned": false,
+            "kind": "manager",
+            "by": "engineering-manager",
+            "ruling": {
+              "path": "/home/kamino/Projects/holocron/.kb-run-sprint/worktrees/oc-links-open-on-cloud-archive/LOC-001/.kb-inbox/dd6c8cb1-1e97-46cf-a8a5-6e7c172589d4/ruling.json",
+              "sha256": "80073d54586d27b88ea1f5ac8106e7beeb335a959e49af5d15a8bacfe8256b74"
+            }
+          },
+          "holds": null,
+          "delivered": "sent",
+          "manager": {
+            "seat": "engineering-manager",
+            "dispatch": "/home/kamino/Projects/holocron/.git/kb-run-prd/oc-links-open-on-cloud-archive/oc-links-open-on-cloud-archive/questions/manager/q-01-01.dd6c8cb1-1e97-46cf-a8a5-6e7c172589d4.dispatch.json",
+            "session_id": "dd6c8cb1-1e97-46cf-a8a5-6e7c172589d4",
+            "history": [
+              {
+                "seat": "engineering-manager",
+                "dispatch": "/home/kamino/Projects/holocron/.git/kb-run-prd/oc-links-open-on-cloud-archive/oc-links-open-on-cloud-archive/questions/manager/q-01-01.dd6c8cb1-1e97-46cf-a8a5-6e7c172589d4.dispatch.json",
+                "session_id": "dd6c8cb1-1e97-46cf-a8a5-6e7c172589d4",
+                "decision": "answered",
+                "ruling": {
+                  "schema": "kb-manager-ruling/v1",
+                  "qid": "q-01-01",
+                  "seat": "engineering-manager",
+                  "manager": {
+                    "agent": "engineering-manager",
+                    "model": "gpt-6.2-sol",
+                    "session_id": "dd6c8cb1-1e97-46cf-a8a5-6e7c172589d4"
+                  },
+                  "decision": "answered",
+                  "row": "E2",
+                  "basis": [
+                    ".spec/tasks/oc-links-open-on-cloud-archive/TASK-LOC-001.md:40: The public address still answers 404 not_found for everything except /mcp, and the existing archive tests pass.",
+                    ".spec/tasks/oc-links-open-on-cloud-archive/TASK-LOC-001.md:96: Any file not explicitly listed above",
+                    "LOC-001/cycle-1.incoming.report.blocked-1.json, blockers: exited 1 with two failures and one pass. Both failures reproduced separately on base 7132098c8a0d31b079d25eba1b2ba50a3b2a076a.",
+                    "kb-run-sprint/references/engineering.md, Engineering loop step 2: A failed required check stays open until fixed and rerun. Preserve the failed output.",
+                    "kb-run-sprint/references/engineering.md, Engineering loop step 3: On a completed report create a clean review worktree at the candidate.",
+                    "kb-run-sprint/SKILL.md, Judgment: an implementer reported blocked: Where you cannot and it is real work nobody owns, that is an `add` ask: the five questions, then the specialist planner whose domain owns it.",
+                    "tools/sprint-handoff/review_contract.py:203: Fix the failure and run the tests on the corrected candidate.",
+                    "packages/archive/tests/sprint-01/door-search.test.ts:335: hybrid_search stays absent",
+                    "packages/archive/tests/sprint-01/door-auth.test.ts:120: expect(names.slice().sort()).toEqual(["
+                  ],
+                  "read": [
+                    "/home/kamino/Projects/holocron/.git/kb-run-prd/oc-links-open-on-cloud-archive/oc-links-open-on-cloud-archive/questions/manager/q-01-01.dd6c8cb1-1e97-46cf-a8a5-6e7c172589d4.dispatch.json",
+                    ".spec/tasks/oc-links-open-on-cloud-archive/TASK-LOC-001.md",
+                    ".spec/tasks/oc-links-open-on-cloud-archive/SPRINT.md",
+                    ".spec/prds/archive-fulcrum-split/08-uc-migr.md (UC-MIGR-02)",
+                    "/home/kamino/Projects/holocron/.kb-run-sprint/oc-links-open-on-cloud-archive/LOC-001/cycle-1.incoming.report.blocked-1.json",
+                    "/home/kamino/Projects/holocron/.kb-run-sprint/oc-links-open-on-cloud-archive/rungs/LOC-001.json",
+                    "/home/kamino/Projects/holocron/.kb-run-sprint/oc-links-open-on-cloud-archive/state.json (LOC-001)",
+                    "git diff 7132098c8a0d31b079d25eba1b2ba50a3b2a076a..991679639b87f85466402c2eddc4fd20a695b938 (all five changed files)",
+                    "git diff --exit-code 7132098c8a0d31b079d25eba1b2ba50a3b2a076a..991679639b87f85466402c2eddc4fd20a695b938 -- packages/archive/tests/sprint-01/door-auth.test.ts packages/archive/tests/sprint-01/door-search.test.ts packages/archive/src/door/catalog.ts (exit 0, no diff)",
+                    "packages/archive/tests/sprint-01/door-auth.test.ts:110-130",
+                    "packages/archive/tests/sprint-01/door-search.test.ts:325-344",
+                    "git show 7132098c8a0d31b079d25eba1b2ba50a3b2a076a:packages/archive/src/door/catalog.ts (hybrid_search and search_vector entries)",
+                    "/home/kamino/.agents/skills/kb-run-sprint/SKILL.md (Judgment: an implementer reported blocked, Judgment: a handoff came back, Judgment: a review said NEEDS_FIXES, A broken tool is fixed where it lives)",
+                    "/home/kamino/.claude/skills/kb-run-sprint/references/engineering.md",
+                    "/home/kamino/.claude/skills/kb-run-sprint/templates/engineering-implementer.md",
+                    "/home/kamino/Projects/brain/docs/KB-MANAGER-ROUTING.md",
+                    "/home/kamino/Projects/brain/docs/VERIFICATION-HOSTS.md",
+                    "/home/kamino/Projects/brain/tools/sprint-handoff/review_contract.py (validate_test_summary)",
+                    "/home/kamino/Projects/brain/tools/sprint-handoff/sprint_handoff.py (completed report intake references)"
+                  ],
+                  "answer": {
+                    "option": 3,
+                    "text": "Keep LOC-001's checkpoint and blocked report intact. Route the two stale assertions through the skill's blocked-report add-ask procedure for a separately scoped, independently reviewed catalog-test repair. Preserve the authentication and FTS checks and the current catalog behavior. Option 1 would omit a failed check that the task explicitly requires to pass from its completed test rows, so it cannot use the completed-report intake. Once the separate repair lands, reconcile LOC-001 with the repaired base, have its implementer rerun the required checks on the resulting exact candidate and return the completed report only when they pass, then prepare independent review. Continue independent tasks while the repair is in progress. No deployment, remote Cloudflare writes or workflow changes are authorized."
+                  },
+                  "actions": [
+                    {
+                      "do": "none",
+                      "target": "LOC-001",
+                      "note": "The blocked-report path precedes the review-remediation path because the recorded review round is zero. The driver should run the separate add-ask procedure described in the answer."
+                    }
+                  ],
+                  "handoff": null,
+                  "evidence_needed": null,
+                  "escalation": null,
+                  "record": [],
+                  "reversible": true,
+                  "inferred": true,
+                  "summary": "The older catalog assertions already fail on the base, and LOC-001 requires existing archive tests to pass. A separate test repair unblocks ordinary review."
+                },
+                "at": "2026-12-24T02:07:30+00:00"
+              }
+            ],
+            "handoffs": 0,
+            "return_visits": 0
+          }
+        }
+      ]
     }
   ]
 }

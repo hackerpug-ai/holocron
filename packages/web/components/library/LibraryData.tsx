@@ -66,6 +66,7 @@ function toLibraryDocument(
     shared: share.shared,
     title: row.title,
     url: share.url,
+    writer: row.writer,
   };
 }
 

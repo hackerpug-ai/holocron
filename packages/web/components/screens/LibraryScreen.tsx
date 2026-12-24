@@ -12,6 +12,7 @@ import { toast } from "@/components/ui/toast";
 export type LibraryDocument = {
   id: string;
   title: string;
+  writer?: string;
   kind: "research" | "transcript" | "digest";
   shared: boolean;
   url?: string;
@@ -210,6 +211,7 @@ export function LibraryScreen({
                   ? "shared-audit"
                   : "snippet"
               }
+              writer={doc.writer}
             />
           ))}
           {/* LIB13-001 — the ONE explicit way past page one: an in-place

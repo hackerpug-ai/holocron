@@ -271,3 +271,121 @@ DEPENDENCIES
   "x-implementation-protocol": "kb-implementation/v1"
 }
 -->
+
+## Handoff
+
+```json
+{
+  "commit_sha": "76bfa11bb0bb0950f7bc9e093fedaf167fd6db72",
+  "task": "LWB-001",
+  "test_summary": {
+    "changed_files": [
+      "packages/web/app/(app)/library/[documentId]/page.tsx",
+      "packages/web/components/library/LibraryData.tsx",
+      "packages/web/components/molecules/ProvenanceHeader.stories.tsx",
+      "packages/web/components/molecules/ProvenanceHeader.tsx",
+      "packages/web/components/organisms/LibraryRow.stories.tsx",
+      "packages/web/components/organisms/LibraryRow.tsx",
+      "packages/web/components/screens/DocumentScreen.tsx",
+      "packages/web/components/screens/LibraryScreen.tsx",
+      "packages/web/e2e/oc-library-names-writer/answer-cases.mjs",
+      "packages/web/e2e/oc-library-names-writer/home-stack.mjs",
+      "packages/web/e2e/oc-library-names-writer/local-stack.mjs",
+      "packages/web/e2e/oc-library-names-writer/writer.test.mjs",
+      "packages/web/server/device/mcp.ts"
+    ],
+    "risks": [
+      "Local Workers AI and the embedding fleet on port 4545 were unavailable. AC-4 used the approved recorded hybrid_search answer, then opened a real local archive document. The BFF-001 selection excluded BFF-101/search-pin. Preview verification remains with the sprint driver.",
+      "cd packages/web && bun test e2e/sprint-12/mcp-012-share-hops.test.mjs exited 1 on both ae982ba86 and 76bfa11bb. Both had 5 passes and one AC-5 BAD_GATEWAY from fetchDocumentSearch. AC-3's source guard passed.",
+      "pnpm tsc --noEmit exited 2 before and after. The logs were byte-identical, with only the known archive TS2345 errors at promotion-gate.e2e.test.ts lines 785 and 786.",
+      "Before implementation, node --import tsx --test e2e/oc-library-names-writer/writer.test.mjs exited 1 three times. The initial three writer cases failed. The expanded run also exposed test setup issues with MCP headers and the home filter. After fixing those, five writer cases failed as expected and both compatibility cases passed.",
+      "Local node --import tsx --input-type=module startup probes exited 1 twice when pnpm consumed the bindings flag and once for missing Chromium libraries. Direct Wrangler startup and temporary Linux libraries resolved these. PostgreSQL 18 ran from the pinned pgvector image via BFF_001_PG18_BIN.",
+      "The sprint specialist hook blocked agent discovery and nextjs-reviewer dispatch. Independent review of this SHA remains with the driver. Mounted check and handoff tools and the standup skill were unavailable. No merge or deployment was performed.",
+      "All test services stopped and the worktree is clean. Automatic approval blocked removal of /tmp/lwb-pg-2qAKKtsT because the Critical-File Guard protects the tracked secrets.ts in the temporary source exports. Those exports and the test binaries remain there."
+    ],
+    "summary": "LWB-001 shows the archive’s writer verbatim on signed-in Library rows and document headers. Missing fields stay absent, malformed values fail closed, and search rows and public shares remain unchanged. Added six story states and reusable local archive and cockpit startup for LWB-002.",
+    "tests": [
+      {
+        "command": "pnpm -C packages/web run build:worker",
+        "output": "Vinext Worker build completed, exit 0.",
+        "result": "pass"
+      },
+      {
+        "command": "cd packages/web; node --import tsx --test e2e/oc-library-names-writer/writer.test.mjs",
+        "output": "9 passed, 0 failed, 0 skipped. All six acceptance criteria covered, including 53 paged rows, 4 shared rows, edits, 390 and 1280 px layouts, 19 home records, malformed writers and the baseline PNG.",
+        "result": "pass"
+      },
+      {
+        "command": "cd packages/web && bun test e2e/sprint-11/bff-011-documents-byid.test.mjs",
+        "output": "7 passed, 0 failed, 209 assertions.",
+        "result": "pass"
+      },
+      {
+        "command": "cd packages/web && bun test e2e/contracts/origin-contract.test.mjs -t 'BFF-001/'",
+        "output": "15 passed, 0 failed, 1 filtered out. The list and document contracts matched.",
+        "result": "pass"
+      },
+      {
+        "command": "cd packages/web && bun test e2e/sprint-11/lib11-003-document-states.test.mjs",
+        "output": "5 passed, 0 failed.",
+        "result": "pass"
+      },
+      {
+        "command": "cd packages/web && bun test e2e/sprint-12/mcp-012-share-hops.test.mjs -t 'BFF12-001 AC-3'",
+        "output": "1 passed, 5 filtered out in an isolated export of HEAD. The full run is reported under risks.",
+        "result": "pass"
+      },
+      {
+        "command": "cd packages/web && bun test e2e/sprint-11/mcp-011-device-hop.test.mjs",
+        "output": "6 passed, 0 failed in an isolated export of HEAD.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/web run sandbox:capture",
+        "output": "Storybook build completed successfully.",
+        "result": "pass"
+      },
+      {
+        "command": "cd packages/web && node --import tsx --input-type=module",
+        "output": "The inline Chromium check verified all 6 writer stories against the local Storybook build.",
+        "result": "pass"
+      },
+      {
+        "command": "cd packages/web && E2E_SHARE_GATED=1 pnpm exec playwright test e2e/sprint-12/design12-001-share-control.spec.ts e2e/sprint-12/design12-002-row-share-surface.spec.ts --project=chromium --workers=1 --reporter=line --grep 'DESIGN12-001 AC-5|DESIGN12-002 AC-3'",
+        "output": "2 passed on the private cockpit and Storybook, including Chats and the signed-in header.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm typecheck && pnpm -C packages/web typecheck",
+        "output": "Root and web tsgo exited 0.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm fallow:boundaries && pnpm -C packages/web fallow:boundaries",
+        "output": "Both reported no issues.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/web verify:public-tree",
+        "output": "Public-tree guard passed.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/web lint",
+        "output": "Exit 0 across 382 files, 21 warnings and 2 informational diagnostics.",
+        "result": "pass"
+      },
+      {
+        "command": "git diff --name-only -z --relative=packages/web ae982ba86 HEAD | (cd packages/web && xargs -0 pnpm exec biome check)",
+        "output": "Checked 13 changed files with no diagnostics.",
+        "result": "pass"
+      },
+      {
+        "command": "git diff --check ae982ba86 HEAD",
+        "output": "Exit 0.",
+        "result": "pass"
+      }
+    ]
+  }
+}
+```

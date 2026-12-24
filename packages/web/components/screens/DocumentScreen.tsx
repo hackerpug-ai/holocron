@@ -11,6 +11,7 @@ export type DocumentScreenProps =
   | {
       state: "document";
       title: string;
+      writer?: string;
       markdown: string;
       assetBase: string;
       /** The machine-readable ISO instant feeding the band's `dateTime`. */
@@ -33,13 +34,11 @@ export type DocumentScreenProps =
     };
 
 /**
- * `/library/[documentId]` — the operator's reading column, composed exactly
- * like `PublicReaderScreen` around the ONE shared `DocumentBody` (differing
- * only by `assetBase`): a full-width `.reading-column` root (no max-width
- * wrapper — the named-track grid in `styles/tokens.css` owns the measure and
- * the one authored full-bleed breakout), the title and provenance band in
- * `.reading-measure-pad` above the grid, and `DocumentBody` as the DIRECT
- * root child so `.reading-column > .typeset` applies.
+ * `/library/[documentId]` shares the public reader's `DocumentBody` and
+ * adds the writer to the operator's provenance band. The named-track grid
+ * in `styles/tokens.css` owns the measure and the full-bleed breakout.
+ * Keep the title and band in `.reading-measure-pad` and `DocumentBody`
+ * directly under the root so `.reading-column > .typeset` applies.
  *
  * A discriminated union on `state` (07-ui-infrastructure.md:508-515):
  *
@@ -111,6 +110,7 @@ export function DocumentScreen(props: DocumentScreenProps) {
     category,
     readingTime,
     wordCount,
+    writer,
   } = props;
 
   return (
@@ -143,6 +143,7 @@ export function DocumentScreen(props: DocumentScreenProps) {
           publisher="Holocron"
           readingTime={readingTime}
           wordCount={wordCount}
+          writer={writer}
         />
       </div>
       <DocumentBody assetBase={assetBase} markdown={markdown} />

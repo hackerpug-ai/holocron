@@ -188,3 +188,87 @@ DEPENDENCIES
   "x-implementation-protocol": "kb-implementation/v1"
 }
 -->
+
+## Handoff
+
+```json
+{
+  "commit_sha": "f8d7099c615588e9b02f9257d9eb6824028ebd7d",
+  "task": "LNW-002",
+  "test_summary": {
+    "changed_files": [
+      "packages/archive/tests/sprint-01/cli-issue-secret-once.test.ts",
+      "packages/platform/src/cli/commands/clients.ts"
+    ],
+    "risks": [
+      "Before implementation, pnpm test:cli --silent packages/archive/tests/sprint-01/cli-issue-secret-once.test.ts exited 1 before discovery because Vitest parsed the path as the flag value. With --silent=true, 1/1 failed on the old refusal as expected. The new text passed.",
+      "Initial pnpm biome check packages/archive/tests/sprint-01/cli-issue-secret-once.test.ts reported one formatting error. Biome formatted the test before commit.",
+      "pnpm tsc --noEmit exited 2 on both clean 3608c6e90 and the candidate. Both reported only TS2345 URL type mismatches at packages/archive/tests/sprint-06/promotion-gate.e2e.test.ts:785-786.",
+      "pnpm test:cli --reporter=verbose --silent and the same command with NODE_COMPILE_CACHE each exited 1 with 9/10 passing. cli-revoke-propagation-bound.test.ts:191 saw UND_ERR_SOCKET. Its isolated run (pnpm test:cli packages/archive/tests/sprint-01/cli-revoke-propagation-bound.test.ts --reporter=verbose --silent) failed 1/1 on both the candidate and an archive of 3608c6e90. It later passed with default settings.",
+      "pnpm test:cli --reporter=verbose --silent --execArgv=\"--import=data:text/javascript,import u from 'file://$PWD/node_modules/undici/index.js';u.setGlobalDispatcher(new u.Agent({pipelining:0}))\" exited 1 with 9/10 passing. cli-client-access-journey.test.ts:332 received 401 instead of 200 once. It passed in isolation and on the subsequent default run.",
+      "pnpm test:cli --reporter=verbose --silent in a private TMPDIR exited 1 with 9 passed and 1 skipped. Port 8791 was occupied during cli-revoke-one-alone setup. Its isolated rerun passed. All ten CLI tests passed across runs, with no single clean full run.",
+      "pnpm test:unit --maxWorkers=1 --reporter=dot --silent exited 0 with 811 passed and 31 skipped across 113 passed and 5 skipped files. Skips are not counted as passes.",
+      "The sprint session has no mounted Ship Commander check or handoff tool and the root package declares no build script. The relevant project checks ran directly. Independent review of this commit remains with the sprint driver. No deployment or remote archive access.",
+      "The Cloudflare storage-growth guide was unavailable locally and the sprint role disallowed MCP resource listing. No production query, schema, Worker or binding changed. The full-row read is confined to the one-client local fixture."
+    ],
+    "summary": "LNW-002 names the existing client, confirms it was unchanged and no new secret was created, and suggests choosing another name or revoking that client first. Only the CLI refusal text changed. The real CLI test checks both streams and all eight D1 columns for identical and different scopes.",
+    "tests": [
+      {
+        "command": "pnpm test:cli packages/archive/tests/sprint-01/cli-issue-secret-once.test.ts packages/archive/tests/sprint-01/cli-reissue-after-revoke.test.ts --reporter=verbose --silent",
+        "output": "2 files, 2 passed with default HTTP settings in a private TMPDIR. Local D1 refused matching and different scopes. The unchanged reissue test admitted the new key (200) and rejected the old one (KEY_UNKNOWN).",
+        "result": "pass"
+      },
+      {
+        "command": "node --experimental-strip-types --input-type=module -",
+        "output": "Inline bin/holo and local D1 check for tablet-reader. Both refusals exited 1 with empty stdout, no secret on stderr and one unchanged eight-column row. Reissuing archive:read after revocation printed one distinct new secret and preserved the active client ID.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm test:cli packages/archive/tests/sprint-01/cli-revoke-one-alone.test.ts --reporter=verbose --silent",
+        "output": "1 passed in a private TMPDIR with port 8791 free. Only the revoked client's row changed.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm test:cli packages/archive/tests/sprint-01/cli-client-access-journey.test.ts --reporter=verbose --silent --execArgv=\"--import=data:text/javascript,import u from 'file://$PWD/node_modules/undici/index.js';u.setGlobalDispatcher(new u.Agent({pipelining:0}))\"",
+        "output": "1 passed in a private TMPDIR with fresh local HTTP connections.",
+        "result": "pass"
+      },
+      {
+        "command": "corepack pnpm@9.15.4 run typecheck",
+        "output": "tsgo --noEmit exited 0.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/platform typecheck",
+        "output": "tsgo --noEmit -p tsconfig.src.json exited 0.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm biome check packages/platform/src/cli/commands/clients.ts packages/archive/tests/sprint-01/cli-issue-secret-once.test.ts",
+        "output": "2 files checked, no fixes or diagnostics.",
+        "result": "pass"
+      },
+      {
+        "command": "corepack pnpm@9.15.4 run lint",
+        "output": "Exit 0. Checked 1,833 files with 739 warnings and 219 informational diagnostics.",
+        "result": "pass"
+      },
+      {
+        "command": "corepack pnpm@9.15.4 run fallow:boundaries",
+        "output": "Exit 0. No issues found. Fallow excluded three out-of-root e2e-web entry points.",
+        "result": "pass"
+      },
+      {
+        "command": "git diff --check 3608c6e90 HEAD",
+        "output": "Exit 0. Only the two allowed files changed. A byte comparison also confirmed unchanged CLI code outside the refusal argument, including the guarded SQL.",
+        "result": "pass"
+      },
+      {
+        "command": "python3 -",
+        "output": "Checked six local CLI evidence JSON files for raw keys. None found. Refusal evidence showed exit 1 and zero secret lines. The revoked key returned 401 KEY_REVOKED in 48 ms and the other client returned 200.",
+        "result": "pass"
+      }
+    ]
+  }
+}
+```
