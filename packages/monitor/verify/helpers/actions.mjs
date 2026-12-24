@@ -17,16 +17,24 @@ import {
   until,
 } from './runtime.mjs';
 
-export const handles = [
-  'probe',
-  'heartbeat',
-  'page',
-  'receiver',
-  'rows',
-  'status',
-  'console',
-  'archive',
-];
+export function validAction(handle, args) {
+  const [value, duration] = args;
+  if (handle === 'probe' || handle === 'heartbeat') return args.length === 0;
+  if (handle === 'page') return args.length === 1 && ['ok', 'wrong', 'down'].includes(value);
+  if (handle === 'receiver') return args.length === 1 && value === 'refuse';
+  return (
+    handle === 'status' &&
+    (args.length === 0 ||
+      (args.length === 1 && value === '--unknown') ||
+      (args.length === 2 && value === '--since' && ['30m', 'bad'].includes(duration)))
+  );
+}
+
+export function canObserve(s, handle) {
+  if (handle === 'archive') return s.processes.some((p) => p.name === 'archive');
+  return ['page', 'receiver', 'rows', 'console', 'status'].includes(handle);
+}
+
 export function paths(s) {
   const folder = join(s.dir, 'evidence');
   return { folder, index: join(folder, 'index.json') };
@@ -103,22 +111,13 @@ export function recorder(s, feature) {
     return capture({ sent, reply, read_back: { ...stored, ...(await state('receiver')) } });
   }
   async function act(handle, ...args) {
-    const [value] = args;
+    if (!validAction(handle, args))
+      throw Error('Use a documented action and arguments from system.md.');
     if (handle === 'probe' || handle === 'heartbeat') return fire(handle);
-    if (
-      (handle === 'page' && ['ok', 'wrong', 'down'].includes(value)) ||
-      (handle === 'receiver' && value === 'refuse')
-    ) {
-      const path = `/${value}`;
-      const reply = await request(s.ports[handle], path, 'PUT');
-      return capture({ sent: `PUT ${handle}${path}`, reply, read_back: await state(handle) });
-    }
-    if (
-      handle === 'status' &&
-      ['', '--since 30m', '--since bad', '--unknown'].includes(args.join(' '))
-    )
-      return capture(status(s, args));
-    throw Error('Use a documented action and arguments from system.md.');
+    if (handle === 'status') return capture(status(s, args));
+    const path = `/${args[0]}`;
+    const reply = await request(s.ports[handle], path, 'PUT');
+    return capture({ sent: `PUT ${handle}${path}`, reply, read_back: await state(handle) });
   }
   async function observe(handle) {
     let value;
@@ -160,13 +159,8 @@ export function recorder(s, feature) {
     if (key) await restart(key);
   }
   async function prepare() {
-    if (!s.archiveDb) {
-      await door('start');
-      await door('issue');
-    } else if (!settings(s).DOOR_PROBE_KEY) {
-      await door('revoke');
-      await door('issue');
-    } else if (!settings(s).CANARY_URL) await restart(settings(s).DOOR_PROBE_KEY);
+    await door('start');
+    await door('issue');
   }
   return {
     act,

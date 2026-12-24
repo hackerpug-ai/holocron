@@ -108,6 +108,7 @@ const address = (port) => `http://127.0.0.1:${port}`;
 export async function request(port, path, method = 'GET') {
   const res = await fetch(address(port) + path, {
     method,
+    headers: { connection: 'close' },
     redirect: 'error',
     signal: AbortSignal.timeout(4000),
   });
@@ -273,7 +274,15 @@ export async function launch(s) {
   for (const path of ['node_modules', 'packages/platform/node_modules']) {
     if (existsSync(join(repo, path))) symlinkSync(join(repo, path), join(s.work, path));
   }
-  if (s.fault) command(s.work, 'git', ['apply', join(verify, 'faults', `${s.fault}.patch`)]);
+  if (s.fault) {
+    const before = fingerprint(s);
+    command(s.work, 'git', ['apply', join(verify, 'faults', `${s.fault}.patch`)], {
+      ...env,
+      GIT_CEILING_DIRECTORIES: s.dir,
+    });
+    if (fingerprint(s) === before)
+      throw Error('Check that the fault patch changed the export, then launch again.');
+  }
   const door = `${address(s.ports.archive)}/mcp`;
   for (const name of ['archive', 'monitor']) {
     const path = config(s, name);

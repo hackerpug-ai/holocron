@@ -1,19 +1,28 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
+import { hash, request, rows, until } from './helpers/runtime.mjs';
 
 const base =
   process.env.MONITOR_VERIFY_ROOT || join(homedir(), '.local/state/holocron-verify/monitor');
 const driver = join(import.meta.dirname, 'driver');
 
-test('ownership, refused drives and cleanup on a real local monitor', async (t) => {
+function instance(t) {
   mkdirSync(base, { recursive: true });
   const root = mkdtempSync(join(base, 'test-'));
-  const state = () => JSON.parse(readFileSync(join(root, 'instance.json')));
+  const file = join(root, 'instance.json');
+  const state = () => JSON.parse(readFileSync(file));
   function run(owner, code, ...args) {
     const result = spawnSync(driver, args, {
       encoding: 'utf8',
@@ -32,10 +41,86 @@ test('ownership, refused drives and cleanup on a real local monitor', async (t) 
   }
   const original = (code, ...args) => run('original', code, ...args);
   const other = (code, ...args) => run('other', code, ...args);
-  const launch = original(0, 'launch');
   t.after(() => {
-    if (state().processes.length) run(state().owner, 0, 'cleanup');
+    if (existsSync(file) && state().processes.length) run(state().owner, 0, 'cleanup');
   });
+  return { original, other, root, file, state };
+}
+
+test('scheduled requests survive a slow synchronous command', async (t) => {
+  const { original, state } = instance(t);
+  original(0, 'launch');
+  original(0, 'doctor');
+  const { ports } = state();
+  const fire = () => request(ports.monitor, '/cdn-cgi/local/scheduled?cron=*+*+*+*+*');
+  assert.equal((await fire()).status, 200);
+  // Block this client past the listener's idle timeout, as a slow local CLI can.
+  assert.equal(spawnSync('sleep', ['7']).status, 0);
+  assert.equal((await fire()).status, 200);
+  await until(() => rows(state()).probe_results.length === 4, 'two probe minutes');
+});
+
+test('the fault is applied to the export even inside another Git repository', (t) => {
+  const { original, root, state } = instance(t);
+  assert.equal(spawnSync('git', ['init', '-q', root]).status, 0);
+  const fault = 'refused-alert-is-forgotten';
+  original(0, 'launch', '--fault', fault);
+  assert.equal(original(0, 'doctor').fault, fault);
+  const patch = join(import.meta.dirname, 'faults', `${fault}.patch`);
+  const { work, dir } = state();
+  const reverse = spawnSync('git', ['apply', '--reverse', '--check', patch], {
+    cwd: work,
+    env: { PATH: process.env.PATH, GIT_CEILING_DIRECTORIES: dir },
+  });
+  assert.equal(reverse.status, 0, 'the exported source must contain the patch');
+});
+
+test('invalid actions leave the instance and evidence intact', (t) => {
+  const { original, state } = instance(t);
+  original(0, 'launch');
+  original(0, 'doctor');
+  original(0, 'act', 'probe');
+  const before = state();
+  for (const args of [
+    ['act', 'page', 'dwon'],
+    ['act', 'probe', 'extra'],
+    ['observe', 'archive'],
+    ['observe', 'rows', 'extra'],
+  ]) {
+    assert.match(original(1, ...args).error, /Use a documented action/);
+    assert.deepEqual(state(), before);
+  }
+  assert.equal(original(0, 'observe', 'rows').reply.probe_results.length, 2);
+  unlinkSync(join(before.work, 'monitor.log'));
+  const failure = original(1, 'console');
+  assert.deepEqual(state().processes, before.processes);
+  assert.match(failure.error, /Error|ENOENT/);
+  original(3, 'act', 'probe');
+  original(0, 'doctor');
+});
+
+test('dry runs validate inputs and preview cleanup without changing state', (t) => {
+  const { original, state } = instance(t);
+  const launch = original(0, 'launch');
+  original(0, 'doctor');
+  original(0, 'observe', 'page');
+  const before = state();
+  const plan = original(0, 'cleanup', '--dry-run');
+  assert.deepEqual(plan.stopped, launch.processes);
+  assert.equal(plan.evidence_folder, original(0, 'evidence').folder);
+  original(1, 'drive', 'nosuch', '--dry-run');
+  original(1, 'act', 'page', 'dwon', '--dry-run');
+  original(1, 'launch', '--fault', 'nosuch', '--dry-run');
+  assert.deepEqual(original(0, 'act', 'status', '--since', '30m', '--dry-run').args, [
+    '--since',
+    '30m',
+  ]);
+  assert.deepEqual(state(), before);
+});
+
+test('ownership, refused drives and cleanup on a real local monitor', async (t) => {
+  const { original, other, state, file } = instance(t);
+  const launch = original(0, 'launch');
 
   // Independently read all three tables and both listeners, even before doctor.
   async function snapshot() {
@@ -62,8 +147,6 @@ test('ownership, refused drives and cleanup on a real local monitor', async (t) 
   assert.deepEqual(await snapshot(), fresh, 'no-silent-attach, refused-drive-product-unchanged');
   assert.deepEqual(other(0, 'launch', '--attach').processes, launch.processes);
   other(0, 'doctor');
-  assert.equal(other(0, 'find', 'probe').found, true);
-  assert.equal(other(0, 'goto', 'page').status, 200);
   assert.equal(other(0, 'settle', '--timeout', '2000').settled, true);
   other(0, 'act', 'probe');
   assert.ok(other(0, 'console').lines >= 2);
@@ -91,6 +174,8 @@ test('ownership, refused drives and cleanup on a real local monitor', async (t) 
   other(0, 'doctor');
   const vars = join(state().work, 'packages/monitor/.dev.vars');
   writeFileSync(vars, 'CANARY_URL=http://192.0.2.1/\n');
+  // Keep the settings hash consistent so only the address check can reject this.
+  writeFileSync(file, JSON.stringify({ ...state(), varsHash: hash(readFileSync(vars)) }));
   other(1, 'doctor');
   other(3, 'drive', 'heartbeat');
   // Leave workerd alive behind a failed launcher. Only the recorded group
@@ -101,4 +186,14 @@ test('ownership, refused drives and cleanup on a real local monitor', async (t) 
   assert.throws(() => process.kill(worker.listener.pid, 0), { code: 'ESRCH' });
   assert.deepEqual(readFileSync(index), before);
   assert.deepEqual(other(0, 'cleanup').stopped, []);
+
+  const { path } = JSON.parse(before).actions[0].captures[0];
+  const capture = readFileSync(path);
+  try {
+    writeFileSync(path, '{}');
+    other(1, 'evidence');
+  } finally {
+    writeFileSync(path, capture);
+  }
+  other(0, 'evidence');
 });

@@ -23,7 +23,6 @@ export default async function statusCommand({ act, prepare, omitPage }) {
     'the reported age to exceed the 120-second freshness limit',
     150000
   );
-  await act('status');
   await omitPage();
   await act('probe');
   await act('status');

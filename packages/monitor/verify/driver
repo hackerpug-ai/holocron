@@ -2,7 +2,7 @@
 import { spawnSync } from 'node:child_process';
 import { closeSync, existsSync, mkdirSync, openSync } from 'node:fs';
 import { parseArgs } from 'node:util';
-import { evidence, handles, paths, recorder } from './helpers/actions.mjs';
+import { canObserve, evidence, paths, recorder, validAction } from './helpers/actions.mjs';
 import {
   checks,
   cleanup,
@@ -11,7 +11,6 @@ import {
   launch,
   owner,
   read,
-  request,
   revision,
   root,
   save,
@@ -25,8 +24,6 @@ const commands = [
   'drive',
   'evidence',
   'cleanup',
-  'goto',
-  'find',
   'act',
   'observe',
   'console',
@@ -76,10 +73,35 @@ async function main() {
       timeout: { type: 'string' },
     },
   });
-  const [handle, ...args] = positionals;
-  if (values['dry-run'] && ['launch', 'drive', 'act', 'cleanup'].includes(verb))
-    return { ...response, command: verb, handle, args, dry_run: true };
-  if (verb === 'evidence') return evidence(existsSync(file) && JSON.parse(read(file)));
+  // Preserve status options such as --since as literal action arguments.
+  const [handle, ...args] =
+    verb === 'act' ? argv.filter((arg) => arg !== '--dry-run') : positionals;
+  const drive = verb === 'drive';
+  const fault = values.fault ?? null;
+  if (verb === 'launch' && fault !== null && !faults.some((f) => f.name === fault))
+    return fail(1, 'Choose a fault listed by describe.');
+  if (drive && (!features.includes(handle) || args.length))
+    return fail(1, 'Choose a feature listed by describe.');
+  if (verb === 'act' && !validAction(handle, args))
+    return fail(1, 'Use a documented action and arguments from system.md.');
+
+  const instance = () => (existsSync(file) ? JSON.parse(read(file)) : null);
+  if (verb === 'evidence') return evidence(instance());
+  if (values['dry-run'] && ['launch', 'drive', 'act', 'cleanup'].includes(verb)) {
+    const s = instance();
+    const plan = { ...response, command: verb, handle, args, dry_run: true };
+    if (verb === 'cleanup')
+      return {
+        ...plan,
+        stopped: s?.processes ?? [],
+        evidence_folder: s?.indexHash ? paths(s).folder : null,
+      };
+    if (verb === 'launch')
+      return { ...plan, commit: revision(values.candidate), fault, attach: Boolean(values.attach) };
+    if (drive)
+      return { ...plan, feature: handle, evidence: s?.processes.length ? paths(s).index : null };
+    return plan;
+  }
   if (!existsSync(root)) {
     if (verb === 'cleanup') return response;
     if (verb === 'doctor') return fail(1, 'Run launch before doctor.');
@@ -95,16 +117,13 @@ async function main() {
     });
     if (lock.status === 1) return busy();
     if (lock.status !== 0) return fail(1, 'Install util-linux flock and retry.');
-    const s = existsSync(file) ? JSON.parse(read(file)) : null;
+    const s = instance();
     const active = Boolean(s?.processes.length);
     if (verb === 'launch') {
       if (active && !values.attach)
         return fail(3, 'Use launch --attach for an idle instance or run cleanup first.');
       if (active && s.held && s.owner !== owner) return busy();
       const commit = revision(values.candidate);
-      const fault = values.fault || null;
-      if (fault && !faults.some((f) => f.name === fault))
-        return fail(1, 'Choose a fault listed by describe.');
       if (values.attach) {
         if (!active || s.commit !== commit || s.fault !== fault)
           return fail(1, 'Attach to the running commit and fault, or launch a fresh instance.');
@@ -148,57 +167,55 @@ async function main() {
       return response;
     }
     if (!s.passed) return needDoctor();
-    if (verb === 'settle') {
-      const start = Date.now();
-      await until(
-        async () => !(await checks(s)).length,
-        'local listeners and D1',
-        Number(values.timeout ?? 30000)
-      );
-      return { settled: true, elapsed_ms: Date.now() - start, signal: 'local listeners and D1' };
-    }
-    const issues = await checks(s);
-    if (issues.length) {
-      s.passed = false;
-      save(file, s);
-      return fail(1, ...issues, 'Run doctor again before driving.');
-    }
-    const drive = verb === 'drive';
-    if (drive && !features.includes(handle)) return fail(1, 'Choose a feature listed by describe.');
-    const record = recorder(s, drive ? handle : verb);
+    if (
+      (verb === 'observe' && (argv.length !== 1 || !canObserve(s, handle))) ||
+      (verb === 'console' && argv.length)
+    )
+      return fail(1, 'Use a documented action and arguments from system.md.');
+    let record;
     try {
+      if (verb === 'settle') {
+        const start = Date.now();
+        await until(
+          async () => !(await checks(s)).length,
+          'local listeners and D1',
+          Number(values.timeout ?? 30000)
+        );
+        return { settled: true, elapsed_ms: Date.now() - start, signal: 'local listeners and D1' };
+      }
+      const issues = await checks(s);
+      if (issues.length) {
+        s.passed = false;
+        save(file, s);
+        return fail(1, ...issues, 'Run doctor again before driving.');
+      }
+      record = recorder(s, drive ? handle : verb);
       if (drive) {
         response.evidence = paths(s).index;
         const recipe = await import(`./recipes/${handle}.mjs`);
         await recipe.default(record);
         return { ...response, ok: true, actions: record.count() };
       }
-      if (verb === 'act') return { handle, ...(await record.act(handle, ...argv.slice(1))) };
+      if (verb === 'act') return { handle, ...(await record.act(handle, ...args)) };
       if (verb === 'observe') return { handle, ...(await record.observe(handle)) };
       if (verb === 'console') {
         const { path, sha256, reply } = await record.observe('console');
         return { path, sha256, lines: reply.split('\n').filter(Boolean).length };
       }
-      if (verb === 'find')
-        return {
-          handle,
-          found: handles.includes(handle),
-          locator: handles.includes(handle) ? handle : null,
-        };
-      if (verb === 'goto') {
-        if (handle !== 'page') return fail(1, 'Use goto page to open the local reader.');
-        const page = await request(s.ports.page, '/canary');
-        return { target: handle, ok: true, location: '/canary', ...page };
-      }
     } catch (error) {
       const reason = message(error);
+      if (!drive) {
+        s.passed = false;
+        save(file, s);
+        return fail(1, reason, 'Run doctor again before driving.');
+      }
       try {
-        record.missed(reason);
-        if (drive) response.actions = record.count();
+        record?.missed(reason);
+        response.actions = record?.count() ?? 0;
       } finally {
         for (const repair of await checks(s)) console.error(`repair: ${repair}`);
         await cleanup(s);
-        evidence(s);
+        if (record) evidence(s);
       }
       return fail(1, reason);
     }
@@ -212,7 +229,7 @@ function message(error) {
     error.message
   )
     ? error.message
-    : 'Check local files and prerequisites, then run cleanup, launch and doctor.';
+    : `${error.cause?.code ?? error.name}. Check local files and prerequisites before retrying.`;
 }
 process.umask(0o077);
 try {

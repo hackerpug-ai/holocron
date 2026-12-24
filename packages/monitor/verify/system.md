@@ -36,8 +36,9 @@ the local archive on demand, issue a read-only key and restart the monitor on th
 
 Runs live in `~/.local/state/holocron-verify/monitor/<checkout>/run-*/`. Set `MONITOR_VERIFY_ROOT`
 to use a different lasting directory outside the repository. Keep it the same across commands.
-The owner defaults to the checkout path. Set `MONITOR_VERIFY_OWNER` to distinguish callers sharing
-a root. To take over a launch before its first doctor or attachment, use
+The owner defaults to the checkout path. When sessions share a checkout or a root, each session
+must set its own distinct `MONITOR_VERIFY_OWNER` and keep it for the whole run.
+To take over a launch before its first doctor or attachment, use
 `verify/driver launch --attach --candidate "$commit"`. A second owner cannot take over a held run.
 
 ## Doctor
@@ -82,8 +83,6 @@ Observe also accepts `page`, `status`, `console` and a running `archive`. Add `-
 launch, drive, act or cleanup to preview the operation.
 
 ```sh
-verify/driver find probe
-verify/driver goto page
 verify/driver act page down
 verify/driver act receiver refuse
 verify/driver act probe
