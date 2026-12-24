@@ -47,11 +47,19 @@
           "merge_sha": null
         },
         "AWJ-003": {
-          "status": "pending",
-          "merge_sha": null
+          "status": "landed",
+          "merge_sha": "18bccc7a0fc69dd7d1e1e6d298e58494b5ea6215",
+          "attempts": [
+            {
+              "at": "2026-12-24T13:21:53.824622Z",
+              "kind": "implementer",
+              "ref": "01a2a837-10f8-7c31-a2d2-8b65cd606e4b",
+              "by": "sprint_handoff register-implementer"
+            }
+          ]
         },
         "AWD-001": {
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "0e74e3da27b599f9f106c2f68c3ae175490d86a6",
           "attempts": [
             {
