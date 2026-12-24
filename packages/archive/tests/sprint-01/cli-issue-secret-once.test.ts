@@ -14,8 +14,8 @@
  * - a `key_hash` that is a constant rather than the SHA-256 of the printed
  *   secret,
  * - a `list` that prints a table it did not read from D1,
- * - a second `issue` of an active name that overwrites the stored hash instead
- *   of being refused.
+ * - a repeated `issue` of an active name that changes any part of the client
+ *   row or fails to explain the refusal.
  *
  * The secret is read from the one `secret:` line and checked against what D1
  * stored; the hint is checked against the secret's last four characters. The
@@ -32,8 +32,8 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { createLocalArchive } from '../harness/door-harness';
 import { d1Rows, holo } from '../harness/holo-cli';
 
-/** The columns this flow reads back: the hash and the masked hint, never a secret. */
-const CLIENT_ROWS = 'SELECT name, key_hash, key_hint FROM client_keys ORDER BY name';
+/** Compare every column, including the client id, scopes and timestamps. */
+const CLIENT_ROWS = 'SELECT * FROM client_keys ORDER BY name';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HERE, '../../../..');
@@ -179,31 +179,43 @@ describe('FLOW-CLIENT01-issue-secret-once', () => {
       captured.listed = { exit: listed.status, stdout: listed.stdout, rows: stored };
       expect(stored).toHaveLength(1);
       expect(stored[0]?.name).toBe('tablet-reader');
+      expect(stored[0]?.scopes).toBe('["archive:read"]');
+      expect(stored[0]?.revoked_at).toBeNull();
       expect(stored[0]?.key_hint).toBe(`holo_…${secret.slice(-4)}`);
       expect(stored[0]?.key_hash).toBe(sha256Hex(secret));
       expect(String(stored[0]?.key_hash)).toMatch(/^[0-9a-f]{64}$/);
       expect(JSON.stringify(stored)).not.toContain(secret);
 
-      // Step 4 — the same ACTIVE name is refused, prints no second secret, and
-      // leaves the stored hash alone.
-      const repeated = holo(
-        ['clients', 'issue', 'tablet-reader', '--scopes', 'archive:read', '--local'],
-        { persistTo: archive.persistTo }
-      );
-      captured.repeated = {
-        exit: repeated.status,
-        stdout: repeated.stdout,
-        stderr: repeated.stderr,
-      };
+      // Step 4 — both a retry and a request for different scopes must leave
+      // the single active client exactly as it was.
+      for (const scopes of ['archive:read', 'archive:write']) {
+        const repeated = holo(
+          ['clients', 'issue', 'tablet-reader', '--scopes', scopes, '--local'],
+          {
+            persistTo: archive.persistTo,
+          }
+        );
 
-      expect(repeated.status).toBeGreaterThanOrEqual(1);
-      expect(repeated.stderr).toContain('tablet-reader');
-      expect(repeated.stderr).toContain('already issued');
-      expect(repeated.stdout).not.toContain('secret:');
+        // Check for leaks before Vitest or the evidence writer can show the output.
+        expect(repeated.stdout.length, `refused ${scopes} issue wrote to stdout`).toBe(0);
+        expect(/secret:|holo_/i.test(repeated.stderr), 'secret on stderr').toBe(false);
+        expect(repeated.status).toBeGreaterThanOrEqual(1);
+        expect(repeated.stderr).toContain('tablet-reader is already issued to an existing client');
+        expect(repeated.stderr).toContain('client was not changed');
+        expect(repeated.stderr).toContain('no new secret was created');
+        expect(repeated.stderr).toContain('Choose another name or revoke that client first');
 
-      const after = d1Rows(archive.persistTo, CLIENT_ROWS);
-      expect(after).toHaveLength(1);
-      expect(after[0]?.key_hash).toBe(stored[0]?.key_hash);
+        const after = d1Rows(archive.persistTo, CLIENT_ROWS);
+        expect(after, `client rows after refused ${scopes} issue`).toStrictEqual(stored);
+
+        if (scopes === 'archive:read') {
+          captured.repeated = {
+            exit: repeated.status,
+            stdout: repeated.stdout,
+            stderr: repeated.stderr,
+          };
+        }
+      }
 
       const listedAgain = holo(['clients', 'list', '--local'], {
         persistTo: archive.persistTo,

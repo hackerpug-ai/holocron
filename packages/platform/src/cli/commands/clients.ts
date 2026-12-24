@@ -342,7 +342,9 @@ function issue(parsed: ParsedGroup, target: Target, config: ArchiveWranglerConfi
   const rows = executeSql(target, config, statement);
   if (rows.length === 0) {
     throw new ClientsError(
-      `${name} is already issued and active — no new secret was created. Revoke it first to re-issue.`
+      `The name ${name} is already issued to an existing client. ` +
+        'That client was not changed, and no new secret was created. ' +
+        'Choose another name or revoke that client first.'
     );
   }
 
