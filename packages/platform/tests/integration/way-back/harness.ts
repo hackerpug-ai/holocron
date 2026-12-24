@@ -17,6 +17,7 @@ import {
   startJournal,
 } from '../../../src/migrate/archive-journal.ts';
 import { type OldSide, restoreOldSide } from '../../../src/migrate/way-back/old-side.ts';
+import { localRows } from '../../../src/web/share-state.ts';
 
 export async function withOldDatabase(
   work: (db: { url: string; root: string; sql: Sql }) => Promise<void>,
@@ -69,8 +70,7 @@ export async function dropCopy(databaseUrl: string) {
 export const figure = 'archive figure';
 export const sharedBytes = 'existing figure';
 
-// One real window, with a later collection to exercise continuation. No
-// archive writes occur outside the named client's tools and operator CLI.
+// All journal events come from the named client's tools and operator CLI.
 export async function collectWindow(root: string) {
   if (process.env.DOOR_TARGET_URL) throw new Error('Only local archives are allowed');
   const { persistTo, dispose } = await createLocalArchive();
@@ -137,6 +137,16 @@ export async function collectWindow(root: string) {
           })
         )
         .parse(d1Rows(persistTo, 'SELECT id,created_at,title,content,share_token FROM documents'));
+      // Model a pre-window evidence:register-doc row on both sides. The
+      // content-only edit below retitles this source through the real door.
+      const registered = randomUUID();
+      localRows(
+        persistTo,
+        `insert into sources
+        (id,source_kind,document_id,content_hash,title,url,self_sourced,created_at)
+        values ('${registered}','self_sourced','${edited}','holocron-internal-doc:${edited}',
+         'Registered title','holocron://internal/doc/${edited}',0,'2026-01-01T00:00:00.000Z')`
+      );
       await startJournal(target);
       const { documentId: saved } = await call('store_document', {
         title: 'Saved',
@@ -172,7 +182,18 @@ export async function collectWindow(root: string) {
       await call('update_document', { documentId: edited, content: 'Later archive version' });
       await call('update_document', { documentId: delivered, title: 'Retitled delivery' });
       const later = await collect('later');
-      return { first, later, initial, edited, withdrawn, oldLink, newLink, saved, delivered };
+      return {
+        first,
+        later,
+        initial,
+        edited,
+        registered,
+        withdrawn,
+        oldLink,
+        newLink,
+        saved,
+        delivered,
+      };
     } finally {
       await door.stop();
     }
@@ -194,6 +215,9 @@ export async function withCopy(
        values(${doc.id},${doc.title},${doc.content},${!!doc.share_token},${doc.share_token},${doc.created_at},${doc.created_at})`;
       await writeDocumentCorpus(sql, { ...doc, created_at_ms: Date.parse(doc.created_at) });
     }
+    await sql`insert into sources(id,source_kind,document_id,content_hash,title,url,created_at)
+      values (${changes.registered},'self_sourced',${changes.edited},${`holocron-internal-doc:${changes.edited}`},
+        'Registered title',${`holocron://internal/doc/${changes.edited}`},'2026-01-01T00:00:00Z')`;
     await sql`insert into documents(title,content) values ('Untouched','Keep me')`;
     const blobs = new BlobStore(join(root, 'bytes'));
     const existing = await blobs.put(Buffer.from(sharedBytes));

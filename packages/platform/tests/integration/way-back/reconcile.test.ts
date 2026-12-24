@@ -266,6 +266,47 @@ describe('real archive window', () => {
     });
   }, 60000);
 
+  it('AC-1/4 retitles an existing registered source with a hash and keeps the complete prior row', async () => {
+    await withCopy(changes, async (copy) => {
+      const { first, edited, registered } = changes;
+      const { sql } = copy;
+      const [before] =
+        await sql`select to_jsonb(s) as original from sources s where id=${registered}`;
+      await pauseOldSystem(copy.databaseUrl);
+      const result = await reconcile(copy, first);
+      expect(result.reusedSources).not.toContain(registered);
+      expect(await sql`select title from sources where id=${registered}`).toEqual([
+        { title: 'Edited' },
+      ]);
+      const [history] = await sql`select exists (select from way_back_documents w,
+        jsonb_array_elements(w.prior_returns) a where w.document_id=${edited}
+        and a->'source'=${sql.json(before?.original)}) as kept`;
+      expect(history?.kept).toBe(true);
+      expect((await compareWithCollection(copy, first)).differences).toEqual([]);
+      const after = await fingerprint(sql);
+      expect((await reconcile(copy, first)).reusedSources).not.toContain(registered);
+      expect(await fingerprint(sql)).toBe(after);
+    });
+  }, 60000);
+
+  it('AC-2 names a source hash held under a different id without retitling that row', async () => {
+    await withCopy(changes, async (copy) => {
+      const { first, registered } = changes;
+      const other = randomUUID();
+      await copy.sql`update sources set id=${other} where id=${registered}`;
+      await pauseOldSystem(copy.databaseUrl);
+      expect((await reconcile(copy, first)).reusedSources).toEqual([registered]);
+      expect(await copy.sql`select title from sources where id=${other}`).toEqual([
+        { title: 'Registered title' },
+      ]);
+      expect((await compareWithCollection(copy, first)).differences).toContainEqual({
+        kind: 'source',
+        id: registered,
+        documentId: changes.edited,
+      });
+    });
+  }, 60000);
+
   it('AC-2 refuses every independent edit by id before changing anything', async () => {
     await withCopy(changes, async (copy) => {
       const { edited, withdrawn, first } = changes;
