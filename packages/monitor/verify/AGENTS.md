@@ -1,7 +1,7 @@
 # packages/monitor/verify: the monitor verification system
 
-[`system.md`](./system.md) says how the system is launched and driven. It is a draft until its
-driver has been built and proven on the real product.
+[`system.md`](./system.md) says how the system is launched and driven. Its
+proof on a local instance is in [`create-record.json`](./create-record.json).
 
 The rules below are copied from `docs/PRODUCT-VERIFICATION-STANDARD.md` §9 in the brain
 repository. This repository has no `lib/brain`, so read `lib/brain` in them as
