@@ -71,9 +71,21 @@ it('AC-4 a rejected replacement cannot leave just the new title committed', asyn
       content: 'rejected',
     });
     expect(result.isError).toBe(true);
+    expect(result.content[0]).toMatchObject({ text: expect.stringContaining('reject_content') });
     expect(await sql`select title,content from documents`).toEqual([
       { title: 'before', content: 'original' },
     ]);
+    let expected = { title: 'before', content: 'original' };
+    for (const patch of [
+      { title: 'new title' },
+      { content: 'new text' },
+      { title: 'both', content: 'together' },
+    ]) {
+      const updated = await call(client, 'update_document', { documentId: id, ...patch });
+      expect(updated.structuredContent).toMatchObject({ documentId: id, updated: true });
+      expected = { ...expected, ...patch };
+      expect(await sql`select title,content from documents`).toEqual([expected]);
+    }
   });
 });
 
