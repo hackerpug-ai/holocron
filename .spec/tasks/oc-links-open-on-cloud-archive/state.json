@@ -14,7 +14,7 @@
       "title": "Every circulating link opens on the cloud archive before readers are sent there",
       "dir": ".",
       "depends_on": [],
-      "status": "in_progress",
+      "status": "completed",
       "history": [
         {
           "status": "planned",
@@ -25,6 +25,49 @@
           "status": "in_progress",
           "at": "2026-12-23T23:35:53Z",
           "by": "sprint_handoff register-implementer"
+        },
+        {
+          "status": "completed",
+          "at": "2026-12-24T09:49:18Z",
+          "by": "agent",
+          "basis": "implementation",
+          "run_state": "/home/kamino/Projects/holocron/.kb-run-sprint/oc-links-open-on-cloud-archive/state.json",
+          "counts": {
+            "scope": "sprint",
+            "sprint": "oc-links-open-on-cloud-archive",
+            "questions": {
+              "total": 3,
+              "open": 0,
+              "forwarded": 0,
+              "triaged": 0,
+              "defaulted": 0,
+              "answered": 3,
+              "moot": 0,
+              "withdrawn": 0
+            },
+            "resolved_by": {
+              "owner": 0,
+              "reader": 0,
+              "standing": 0,
+              "default": 0,
+              "moot": 0,
+              "withdrawn": 0,
+              "manager": 3
+            },
+            "overturned": 0,
+            "held_gate_steps": [],
+            "distinct_gate_steps": [],
+            "standing": {
+              "active": 0,
+              "revoked": 0
+            },
+            "attempts": {
+              "tasks": 0,
+              "total": 0,
+              "due": []
+            },
+            "repeat_answers": []
+          }
         }
       ],
       "branch": null,
@@ -151,7 +194,7 @@
           "fixes": "LRD-001"
         },
         "LOC-006": {
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "f208f5a9397555013b7aeeafa2004fd0d4e0d5ad",
           "fixes": "LOC-004"
         }
