@@ -20,6 +20,37 @@ import { holo } from "../../../archive/tests/harness/holo-cli.ts";
 const web = path.resolve(import.meta.dirname, "../..");
 const loopback = "127.0.0.1";
 
+export const oldId = "00000000-0000-4000-8000-000000000001";
+
+export function beforeSplit(persistTo) {
+  // q-libw-surface-policy-insert permits exactly one local row without a client.
+  const sql = `INSERT INTO documents (id, title, content, category, research_type, status, created_at, writer_client_id)
+    VALUES ('${oldId}', 'Old notes', 'Original', 'history', 'report', 'archived', '2020-01-01T00:00:00.000Z', NULL)`;
+  executeLocalSql(persistTo, sql);
+}
+
+function executeLocalSql(persistTo, sql) {
+  execFileSync(
+    "pnpm",
+    [
+      "exec",
+      "wrangler",
+      "d1",
+      "execute",
+      "DB",
+      "--local",
+      "--persist-to",
+      persistTo,
+      "--command",
+      sql,
+    ],
+    {
+      cwd: path.resolve(import.meta.dirname, "../../../archive"),
+      timeout: 60_000,
+    },
+  );
+}
+
 function issue(persistTo, name, scopes) {
   const result = holo(
     ["clients", "issue", name, "--scopes", scopes, "--local"],

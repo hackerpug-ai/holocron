@@ -1,45 +1,22 @@
 // From packages/web, after build:worker:
 // node --import tsx --test e2e/oc-library-names-writer/writer.test.mjs
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import path from "node:path";
 import test from "node:test";
 import { expect } from "@playwright/test";
 import { search, withAnswerCases } from "./answer-cases.mjs";
 import { withHomeCockpit } from "./home-stack.mjs";
-import { withCockpit, withLocalArchive } from "./local-stack.mjs";
+import {
+  beforeSplit,
+  oldId,
+  withCockpit,
+  withLocalArchive,
+} from "./local-stack.mjs";
 
-const oldId = "00000000-0000-4000-8000-000000000001";
 const oldWriter = "writer not recorded (before the split)";
 const band = "[data-provenance-band]";
 const rows = (page) => page.getByTestId("library-row");
 const row = (page, id) => page.locator(`[data-document-id="${id}"]`);
-
-function beforeSplit(persistTo) {
-  // q-libw-surface-policy-insert permits exactly one local row without a client.
-  const sql = `INSERT INTO documents (id, title, content, category, research_type, status, created_at, writer_client_id)
-    VALUES ('${oldId}', 'Old notes', 'Original', 'history', 'report', 'archived', '2020-01-01T00:00:00.000Z', NULL)`;
-  execFileSync(
-    "pnpm",
-    [
-      "exec",
-      "wrangler",
-      "d1",
-      "execute",
-      "DB",
-      "--local",
-      "--persist-to",
-      persistTo,
-      "--command",
-      sql,
-    ],
-    {
-      cwd: path.resolve(import.meta.dirname, "../../../archive"),
-      timeout: 60_000,
-    },
-  );
-}
 
 async function seed({ laptop, fulcrum }) {
   const saved = new Map();
@@ -129,9 +106,15 @@ async function checkLayout(surface) {
       const lines = [...range.getClientRects()];
       if (document.documentElement.scrollWidth > innerWidth)
         errors.push("sideways scroll");
-      const bounds = label
-        .closest("[data-provenance-band], [data-document-id]")
-        .getBoundingClientRect();
+      const container = label.closest(
+        "[data-provenance-band], [data-document-id]",
+      );
+      if (
+        container.matches("[data-provenance-band]") &&
+        container.scrollHeight > container.clientHeight
+      )
+        errors.push("header overflows vertically");
+      const bounds = container.getBoundingClientRect();
       for (const line of lines) {
         if (
           line.left < bounds.left ||
