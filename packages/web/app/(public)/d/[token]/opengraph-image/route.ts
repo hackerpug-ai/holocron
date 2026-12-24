@@ -12,8 +12,8 @@ import type { OGCardVariant } from "@/components/og/og-card-styles";
 import { OG_FONT_FAMILY } from "@/components/og/og-card-styles";
 import { OG_TOKENS } from "@/lib/og-card/tokens";
 import {
-  fetchPublicAsset,
   fetchPublicDocument,
+  readPublicAsset,
 } from "@/lib/public-reader/origin";
 import {
   nominateHeroAsset,
@@ -303,7 +303,7 @@ function notSharedResponse(): Response {
 
 /**
  * Resolve the hero for one live document: the first image node nominated
- * through READ03-001's `nominateHeroAsset`, riding `fetchPublicAsset` for the
+ * through READ03-001's `nominateHeroAsset`, riding `readPublicAsset` for the
  * bare fileObjectId. An absolute/non-local nomination (or an asset the origin
  * no longer serves) degrades to the no-hero variant — a broken hero renders
  * worse than no hero.
@@ -323,18 +323,16 @@ async function resolveHero(
     return { variant: "no-hero", heroId: "none" };
 
   const id = heroSrc.slice(prefix.length);
-  const assetResult = await fetchPublicAsset(token, id);
-  if (!assetResult.ok || !assetResult.body) {
-    return { variant: "no-hero", heroId: "none" };
-  }
-  // CHG-012: a body satori cannot rasterise (svg, octet-stream) degrades
-  // BEFORE it can turn every uncached render into a 502.
-  if (!assetResult.contentType.startsWith("image/")) {
-    await assetResult.body.cancel();
-    return { variant: "no-hero", heroId: "none" };
-  }
-
-  const heroImageData = await streamToArrayBufferBounded(assetResult.body);
+  // The card needs all the bytes before it can render. Keep this bounded
+  // read inside the archive deadline, including cancellation of a bad image.
+  const heroImageData = await readPublicAsset(token, id, async (asset) => {
+    if (!asset.ok || !asset.body) return null;
+    if (!asset.contentType.startsWith("image/")) {
+      await asset.body.cancel();
+      return null;
+    }
+    return streamToArrayBufferBounded(asset.body);
+  });
   if (!heroImageData) return { variant: "no-hero", heroId: "none" };
 
   return { variant: "hero", heroImageData, heroId: id };

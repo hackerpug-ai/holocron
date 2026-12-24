@@ -58,6 +58,7 @@ async function originGet(
   archive: Archive,
   path: string,
   kind: "document" | "asset",
+  signal: AbortSignal,
 ): Promise<Response | null> {
   if (archive === null) {
     const baseUrl = getOriginBaseUrl();
@@ -68,27 +69,41 @@ async function originGet(
       method: "GET",
       headers,
       redirect: "manual",
-      signal: AbortSignal.timeout(ORIGIN_TIMEOUT_MS),
+      signal,
     });
   }
 
   // PublicReader dispatches by path. The host never leaves the binding.
-  // A service binding may ignore cancellation, so also bound the wait here.
-  // Release the timer at headers for figures, leaving the stream untouched.
-  const controller = new AbortController();
   const request = new Request(`https://archive.invalid${path}`, {
     redirect: "manual",
-    signal: controller.signal,
+    signal,
   });
+  return archive.fetch(request);
+}
+
+/**
+ * One deadline per hop, including any bytes the reader needs to consume.
+ * The visitor's asset route hands the stream off at headers. The device
+ * retains its original fetch signal, which stays active through streaming.
+ */
+async function withOriginDeadline<T>(
+  archive: Archive,
+  read: (signal: AbortSignal) => Promise<T>,
+  timeout: T,
+): Promise<T> {
+  if (!archive) return read(AbortSignal.timeout(ORIGIN_TIMEOUT_MS));
+
+  // A service binding can ignore cancellation. Settle the race even then.
+  const controller = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const deadline = new Promise<null>((resolve) => {
+  const deadline = new Promise<T>((resolve) => {
     timer = setTimeout(() => {
+      resolve(timeout);
       controller.abort();
-      resolve(null);
     }, ORIGIN_TIMEOUT_MS);
   });
   try {
-    return await Promise.race([archive.fetch(request), deadline]);
+    return await Promise.race([read(controller.signal), deadline]);
   } finally {
     clearTimeout(timer);
   }
@@ -165,7 +180,11 @@ export async function fetchPublicDocument(
   }
   // Stored BEFORE the first await inside, so every concurrent caller after
   // this point joins this exact promise.
-  const flight = performDocumentHop(token, archive);
+  const flight = withOriginDeadline<PublicDocumentFetch>(
+    archive,
+    (signal) => performDocumentHop(token, archive, signal),
+    { ok: false, reason: "unavailable" },
+  );
   hops.set(token, flight);
   return flight;
 }
@@ -173,12 +192,14 @@ export async function fetchPublicDocument(
 async function performDocumentHop(
   token: string,
   archive: Archive,
+  signal: AbortSignal,
 ): Promise<PublicDocumentFetch> {
   try {
     const originRes = await originGet(
       archive,
       `/article/${encodeURIComponent(token)}`,
       "document",
+      signal,
     );
     if (!originRes) return { ok: false, reason: "unavailable" };
 
@@ -214,19 +235,49 @@ export async function fetchPublicAsset(
   token: string,
   id: string,
 ): Promise<PublicAssetFetch> {
+  return (
+    (await readPublicAsset(token, id, (asset) => asset)) ?? {
+      ok: false,
+      reason: "unavailable",
+    }
+  );
+}
+
+/** Consume a preview's figure inside the archive deadline, or return null on timeout. */
+export async function readPublicAsset<T>(
+  token: string,
+  id: string,
+  read: (asset: PublicAssetFetch) => T | Promise<T>,
+): Promise<T | null> {
   if (!isOriginShareToken(token)) {
-    return { ok: false, reason: "invalid-token" };
+    return read({ ok: false, reason: "invalid-token" });
   }
   if (!ORIGIN_ASSET_ID_RE.test(id)) {
-    return { ok: false, reason: "invalid-id" };
+    return read({ ok: false, reason: "invalid-id" });
   }
 
+  const scope = await readerScope().catch(() => null);
+  if (!scope) return null;
+  const { archive } = scope;
+  return withOriginDeadline<T | null>(
+    archive,
+    async (signal) => read(await performAssetHop(token, id, archive, signal)),
+    null,
+  );
+}
+
+async function performAssetHop(
+  token: string,
+  id: string,
+  archive: Archive,
+  signal: AbortSignal,
+): Promise<PublicAssetFetch> {
   try {
-    const { archive } = await readerScope();
     const originResponse = await originGet(
       archive,
       `/article/${encodeURIComponent(token)}/assets/${encodeURIComponent(id)}`,
       "asset",
+      signal,
     );
     if (!originResponse) return { ok: false, reason: "unavailable" };
 
