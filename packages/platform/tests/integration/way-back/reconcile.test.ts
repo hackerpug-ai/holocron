@@ -408,4 +408,46 @@ describe('real archive window', () => {
       expect(result.differences.filter((d) => d.kind === 'file')).toHaveLength(2);
     });
   }, 60000);
+
+  it('AC-2/3 protects an independent edit made after a successful return', async () => {
+    await withCopy(changes, async (copy) => {
+      await pauseOldSystem(copy.databaseUrl);
+      await reconcile(copy, changes.first);
+      await reconcileTransaction(copy.databaseUrl, async (tx) => {
+        await tx`update documents set category='local change' where id=${changes.edited}`;
+      });
+      const before = await fingerprint(copy.sql);
+      await expect(reconcile(copy, changes.later)).rejects.toThrow(changes.edited);
+      expect(await fingerprint(copy.sql)).toBe(before);
+    });
+  }, 60000);
+
+  it('AC-2 refuses a link collision without disclosing its value in the database error', async () => {
+    await withCopy(changes, async (copy) => {
+      await copy.sql`update documents set share_token=${changes.newLink},is_public=true where title='Untouched'`;
+      await pauseOldSystem(copy.databaseUrl);
+      const before = await fingerprint(copy.sql);
+      const error = await reconcile(copy, changes.first).then(
+        () => null,
+        (failure: unknown) => failure
+      );
+      expect(error instanceof Error).toBe(true);
+      expect(JSON.stringify(error).includes(changes.newLink)).toBe(false);
+      expect(String(error).includes(changes.newLink)).toBe(false);
+      expect(await fingerprint(copy.sql)).toBe(before);
+    });
+  }, 60000);
+
+  it('AC-4 refuses changes to regenerated source fields even when the document still matches', async () => {
+    await withCopy(changes, async (copy) => {
+      await pauseOldSystem(copy.databaseUrl);
+      await reconcile(copy, changes.first);
+      await copy.sql`update sources set self_sourced=true,source_domain='other' where document_id=${changes.saved}`;
+      const result = await compareWithCollection(copy, changes.first);
+      expect(result.ok).toBe(false);
+      expect(result.differences).toContainEqual(
+        expect.objectContaining({ kind: 'source', documentId: changes.saved })
+      );
+    });
+  }, 60000);
 });

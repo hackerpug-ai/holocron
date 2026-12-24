@@ -2,15 +2,16 @@ import { relative } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { sha256Hex } from '../../blob/utils.ts';
 import type { TransactionSql } from '../../db/client.ts';
-import { openCollection } from '../archive-journal.ts';
 import type { BundleRow } from '../bundle.ts';
 import { toArchiveDocument, toArchiveSource } from '../transform.ts';
 import { assertOldSide, type OldSide } from './old-side.ts';
 import {
   archiveRow,
   type Collection,
+  checkedCollection,
   corpusIdentity,
   corpusSource,
+  databaseRefusal,
   documentValues,
 } from './reconcile.ts';
 
@@ -49,6 +50,11 @@ async function compareDocuments(
       const [row] = await tx`select 1 from sources where document_id=${documentId}
         and source_kind='document' and content_hash=${identity.hash}
         and url=${`holocron://document/${documentId}`} and title is not distinct from ${source.title}
+        and legacy_convex_id is not distinct from ${identity.legacy}
+        and self_sourced=false and normalized_text is not distinct from ${source.normalized_text}
+        and source_domain is not distinct from ${source.source_domain}
+        and provenance_group is not distinct from ${source.provenance_group}
+        and retrieved_at is not distinct from ${source.retrieved_at}::timestamptz
         and (metadata_json='{"kind":"document_corpus_source"}'::jsonb or
              metadata_json=to_jsonb('{"kind":"document_corpus_source"}'::text))`;
       if (row) continue;
@@ -132,29 +138,29 @@ async function compareFiles(
  * of withdrawals and revocations is checked separately by verifyInForce. */
 export async function compareWithCollection(handle: OldSide, input: Collection) {
   await assertOldSide(handle);
-  const collection = await openCollection(input.dir);
-  if (!isDeepStrictEqual(collection.manifest, input.manifest))
-    throw new Error('Collection changed. Open it again.');
-  return handle.sql.begin('isolation level repeatable read read only', async (tx) => {
-    const differences: Difference[] = [];
-    await compareDocuments(tx, collection, differences);
-    const matched = await compareFiles(tx, handle, collection, differences);
-    const changed = new Set(
-      differences.flatMap((d) =>
-        d.kind === 'document' ? [d.id] : d.kind === 'source' && d.documentId ? [d.documentId] : []
-      )
-    );
-    const counts = { content: 0, share: 0, asset: 0, 'client-key': 0 };
-    for await (const entry of collection.rows('journal')) {
-      if (entry.class === 'asset') {
-        if (matched.has(pair(entry.subjectId, entry.payload.fileObjectId))) counts.asset++;
-      } else if (entry.class === 'client-key') {
-        // Count recorded digests only. Never infer that a door refuses one.
-        const [row] =
-          await tx`select 1 from revoked_client_keys where key_hash=${entry.payload.keyHash}`;
-        if (row) counts['client-key']++;
-      } else if (!changed.has(entry.subjectId)) counts[entry.class]++;
-    }
-    return { ok: differences.length === 0, counts, differences };
-  });
+  const collection = await checkedCollection(input);
+  return handle.sql
+    .begin('isolation level repeatable read read only', async (tx) => {
+      const differences: Difference[] = [];
+      await compareDocuments(tx, collection, differences);
+      const matched = await compareFiles(tx, handle, collection, differences);
+      const changed = new Set(
+        differences.flatMap((d) =>
+          d.kind === 'document' ? [d.id] : d.kind === 'source' && d.documentId ? [d.documentId] : []
+        )
+      );
+      const counts = { content: 0, share: 0, asset: 0, 'client-key': 0 };
+      for await (const entry of collection.rows('journal')) {
+        if (entry.class === 'asset') {
+          if (matched.has(pair(entry.subjectId, entry.payload.fileObjectId))) counts.asset++;
+        } else if (entry.class === 'client-key') {
+          // Count recorded digests only. Never infer that a door refuses one.
+          const [row] =
+            await tx`select 1 from revoked_client_keys where key_hash=${entry.payload.keyHash}`;
+          if (row) counts['client-key']++;
+        } else if (!changed.has(entry.subjectId)) counts[entry.class]++;
+      }
+      return { ok: differences.length === 0, counts, differences };
+    })
+    .catch(databaseRefusal);
 }

@@ -1,7 +1,8 @@
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
+import postgres from 'postgres';
 import { z } from 'zod';
-import type { Sql, TransactionSql } from '../../db/client.ts';
+import { type Sql, type TransactionSql, toSqlJsonValue } from '../../db/client.ts';
 import { sha256Text, writeDocumentCorpus } from '../../etl/corpus-write.ts';
 import { deterministicUuidV7 } from '../../etl/deterministic-uuidv7.ts';
 import { enqueue } from '../../queue/priority.ts';
@@ -15,6 +16,33 @@ import { assertOldSide, type OldSide } from './old-side.ts';
 export type Collection = Awaited<ReturnType<typeof openCollection>>;
 type Document = BundleRow<'documents'>;
 type Job = { documentId: string; sourceId: string; pendingEmbeddingCount: number };
+
+export async function checkedCollection(input: Collection) {
+  const collection = await openCollection(input.dir);
+  if (!isDeepStrictEqual(collection.manifest, input.manifest))
+    throw new Error('Collection changed. Open it again.');
+  // The archive represents ids as text. Only return old-system UUIDs in
+  // diagnostics and never let the driver echo a malformed value.
+  for (const part of ['documents', 'sources', 'file_objects'] as const) {
+    for await (const row of collection.rows(part)) {
+      if (!z.uuid().safeParse(row.id).success) throw new Error(`Invalid id in ${part}.`);
+    }
+  }
+  return collection;
+}
+
+// Postgres errors carry DETAIL and bind values, including link tokens on
+// unique violations. Only the SQLSTATE and a safe explanation may escape.
+export function databaseRefusal(error: unknown): never {
+  if (error instanceof postgres.PostgresError) {
+    if (error.constraint_name === 'documents_share_token_live_unique')
+      throw new Error(
+        'A share link already belongs to another document. Resolve the collision and run again.'
+      );
+    throw new Error(`Old-system database operation failed (SQLSTATE ${error.code}).`);
+  }
+  throw error;
+}
 
 export function documentValues(doc: Document) {
   const { updated_at, writer_client_id, last_editor_client_id, ...values } = doc;
@@ -37,6 +65,7 @@ export function corpusIdentity(doc: Document) {
   const created = Date.parse(doc.created_at);
   return {
     id: deterministicUuidV7(created, `source:${doc.id}`),
+    legacy: doc.legacy_convex_id,
     hash: sha256Text(`${doc.id}\0${doc.content ?? ''}`),
   };
 }
@@ -117,6 +146,15 @@ async function prepareCorpus(tx: TransactionSql) {
   }
 }
 
+function jsonMetadata(tx: TransactionSql, value: string | null) {
+  if (value === null) return null;
+  try {
+    return tx.json(toSqlJsonValue(JSON.parse(value)));
+  } catch {
+    throw new Error('Invalid JSON in collected metadata.');
+  }
+}
+
 async function returnSources(tx: TransactionSql, collection: Collection) {
   const reusedSources: string[] = [];
   for await (const source of collection.rows('sources')) {
@@ -126,7 +164,11 @@ async function returnSources(tx: TransactionSql, collection: Collection) {
       reusedSources.push(source.id);
       continue;
     }
-    const row = { ...source, self_sourced: source.self_sourced === 1 };
+    const row = {
+      ...source,
+      self_sourced: source.self_sourced === 1,
+      metadata_json: jsonMetadata(tx, source.metadata_json),
+    };
     await tx`insert into sources ${tx(row)} on conflict(id) do nothing`;
   }
   return reusedSources;
@@ -141,7 +183,7 @@ async function returnAssets(
   for await (const file of collection.rows('file_objects')) {
     const { sha256, blob_path, r2_key, ...fields } = file;
     const [row] =
-      await tx`insert into file_objects ${tx({ ...fields, storage_path: paths.get(file.id) })}
+      await tx`insert into file_objects ${tx({ ...fields, storage_path: paths.get(file.id), metadata_json: jsonMetadata(tx, file.metadata_json) })}
       on conflict(content_hash) do nothing returning id`;
     const current = row ?? (await tx`select id from file_objects where content_hash=${sha256}`)[0];
     if (!current) throw new Error(`Could not attach file ${file.id}.`);
@@ -194,12 +236,9 @@ export async function reconcile(handle: OldSide, input: Collection) {
   await assertOldSide(handle);
   if (!(await readOldSystemState(handle.databaseUrl)).paused)
     throw new Error('Old system is not paused.');
-  const collection = await openCollection(input.dir);
-  if (!isDeepStrictEqual(collection.manifest, input.manifest))
-    throw new Error('Collection changed. Open it again.');
+  const collection = await checkedCollection(input);
   const paths = new Map<string, string>();
   for await (const file of collection.rows('file_objects')) {
-    if (!z.uuid().safeParse(file.id).success) throw new Error('Invalid file id.');
     try {
       const blob = await handle.blobs.putFile(join(collection.dir, file.blob_path), {
         expectedSha256: file.sha256,
@@ -209,9 +248,6 @@ export async function reconcile(handle: OldSide, input: Collection) {
     } catch {
       throw new Error(`Could not verify bytes for file ${file.id}.`);
     }
-  }
-  for await (const doc of collection.rows('documents')) {
-    if (!z.uuid().safeParse(doc.id).success) throw new Error('Invalid document id.');
   }
   const result = await reconcileTransaction(handle.databaseUrl, async (tx) => {
     const changed = await plan(tx, collection);
@@ -224,7 +260,7 @@ export async function reconcile(handle: OldSide, input: Collection) {
     await returnAssets(tx, collection, paths);
     await recordRevokedKeys(tx, collection.rows('client_keys'));
     return { reusedSources };
-  });
+  }).catch(databaseRefusal);
   const waitingForSearch = await queueSearch(handle, collection);
   return {
     counts: collection.manifest.counts.byClass,
