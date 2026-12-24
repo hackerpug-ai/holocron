@@ -47,7 +47,7 @@
           "merge_sha": null
         },
         "AWJ-003": {
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "18bccc7a0fc69dd7d1e1e6d298e58494b5ea6215",
           "attempts": [
             {
@@ -77,8 +77,23 @@
           ]
         },
         "AWD-002": {
-          "status": "pending",
-          "merge_sha": null
+          "status": "in_review",
+          "merge_sha": null,
+          "attempts": [
+            {
+              "at": "2026-12-24T14:12:51.331086Z",
+              "kind": "implementer",
+              "ref": "01a2a865-b88e-7a12-9afc-c3177a45ca72",
+              "by": "sprint_handoff register-implementer"
+            },
+            {
+              "at": "2026-12-24T15:18:32.216152Z",
+              "kind": "review_cycle",
+              "ref": "01a2a865-b88e-7a12-9afc-c3177a45ca72:cycle-1",
+              "by": "sprint_handoff record-review",
+              "realized_by": "FIX-AWD-002-1"
+            }
+          ]
         },
         "AWB-001": {
           "status": "pending",
@@ -103,8 +118,150 @@
         "AWR-002": {
           "status": "pending",
           "merge_sha": null
+        },
+        "FIX-AWD-002-1": {
+          "status": "landed",
+          "merge_sha": "24f1ab7441575a6d4c6a401d15a798bab5dc50a5",
+          "fixes": "AWD-002"
         }
-      }
+      },
+      "questions": [
+        {
+          "qid": "q-01-01",
+          "sprint": "oc-archive-way-back",
+          "task": "AWD-002",
+          "role": "run",
+          "status": "answered",
+          "asked_at": "2026-12-24T15:19:23+00:00",
+          "cold_read": true,
+          "triage_failures": 0,
+          "seat": "engineering-manager",
+          "question": "May AWD-002 update one case in packages/platform/tests/integration/sprint33-mcp-01-get-document-data-plane.test.ts, a test outside its allowed files, because the key check its AC-5 requires now answers before the tool runs?",
+          "options": [
+            {
+              "id": "1",
+              "label": "Allow a change to that one case in AWD-002",
+              "why": "Only the closed-port case and its helper lines change. It expects 503 KEY_CHECK_UNAVAILABLE at the door and still proves DATA_PLANE_READ_FAILED with a real failing read by another route. No other case or product file changes for it. The author reruns the whole file and the reviewer checks that no assertion got weaker.",
+              "recommended": true
+            },
+            {
+              "id": "2",
+              "label": "Repair the test as a separate task first",
+              "why": "Keeps the published scope, but the new answer exists only with AWD-002's change, so the repair cannot pass on main before it.",
+              "recommended": false
+            },
+            {
+              "id": "3",
+              "label": "Land AWD-002 with the broken test disclosed",
+              "why": "No scope change, but main gains a new failing test caused by this sprint.",
+              "recommended": false
+            }
+          ],
+          "context": "Candidate 5aa9f52d4 got NEEDS_FIXES. Finding R3: the case 'AC-4: returns DATA_PLANE_READ_FAILED when the Postgres TCP port is really closed' passes on base 1bdba4bf2 and fails on the candidate with 503 KEY_CHECK_UNAVAILABLE. AWD-002 AC-5 requires that answer when the check cannot be made, so the reviewer says the product code should stay. The recorded context expected such failures only in scoped-key.test.ts. The task's write list ends with 'Any file not explicitly listed above' as prohibited. R1 and R2 are in scope and go to the implementer either way.",
+          "recommendation": "1",
+          "forwarded_at": null,
+          "parked_at": null,
+          "resolved_at": "2026-12-24T15:21:18+00:00",
+          "category": null,
+          "resolution": {
+            "option": null,
+            "text_sha256": "17ea01502f7334e96cd1a88787cc9b531d5ad793e2cbfe5a376e7d6d7ee8b5d6",
+            "ref": "/home/kamino/Projects/holocron/.kb-run-sprint/worktrees/oc-archive-way-back/AWD-002/.kb-inbox/d6e27aed-bdb8-4296-b497-dfe7c4ddcc97/ruling.json",
+            "reason": null,
+            "overturned": false,
+            "kind": "manager",
+            "by": "engineering-manager",
+            "ruling": {
+              "path": "/home/kamino/Projects/holocron/.kb-run-sprint/worktrees/oc-archive-way-back/AWD-002/.kb-inbox/d6e27aed-bdb8-4296-b497-dfe7c4ddcc97/ruling.json",
+              "sha256": "a423fbaaea28053bb88402110c4dbbe8b3f5f41bc28c3616988967431aeba2aa"
+            }
+          },
+          "holds": null,
+          "delivered": "sent",
+          "manager": {
+            "seat": "engineering-manager",
+            "dispatch": "/home/kamino/Projects/holocron/.git/kb-run-prd/oc-archive-way-back/oc-archive-way-back/questions/manager/q-01-01.d6e27aed-bdb8-4296-b497-dfe7c4ddcc97.dispatch.json",
+            "session_id": "d6e27aed-bdb8-4296-b497-dfe7c4ddcc97",
+            "history": [
+              {
+                "seat": "engineering-manager",
+                "dispatch": "/home/kamino/Projects/holocron/.git/kb-run-prd/oc-archive-way-back/oc-archive-way-back/questions/manager/q-01-01.d6e27aed-bdb8-4296-b497-dfe7c4ddcc97.dispatch.json",
+                "session_id": "d6e27aed-bdb8-4296-b497-dfe7c4ddcc97",
+                "decision": "answered",
+                "ruling": {
+                  "schema": "kb-manager-ruling/v1",
+                  "qid": "q-01-01",
+                  "seat": "engineering-manager",
+                  "manager": {
+                    "agent": "engineering-manager",
+                    "model": "gpt-6.2-sol",
+                    "session_id": "d6e27aed-bdb8-4296-b497-dfe7c4ddcc97"
+                  },
+                  "decision": "answered",
+                  "row": "E2",
+                  "basis": [
+                    "/home/kamino/.claude/skills/kb-run-sprint/SKILL.md:2467 (§ Judgment: a review said NEEDS_FIXES): \"The fix belongs in another file, module, or an earlier sprint's code\"; \"The existing remediation implementer authors and commits a narrowly scoped `FIX-<TASK>-<n>.md`\"",
+                    "/home/kamino/.claude/skills/kb-run-sprint/SKILL.md:2458: \"Keep the original in-flight task file and dependency list byte-for-byte unchanged\"",
+                    ".spec/tasks/oc-archive-way-back/TASK-AWD-002.md:79: \"with the unreadable list the call is refused with 503 and a message saying the key could not be checked\"",
+                    ".spec/tasks/oc-archive-way-back/TASK-AWD-002.md:113: \"Any file not explicitly listed above\"",
+                    "cycle-1.verdict.json R3: \"With Postgres unreachable the gate now answers before any tool runs. That is what AC-5 requires\"",
+                    "cycle-1.verdict.json R3: \"keep proving DATA_PLANE_READ_FAILED some other way\"",
+                    "packages/platform/tests/integration/sprint33-mcp-01-get-document-data-plane.test.ts:689-693: assertions for no JSON-RPC error, isError, DATA_PLANE_READ_FAILED, postgres_document_read_failed and non-null content",
+                    ".spec/prds/archive-fulcrum-split/08-uc-migr.md:65: \"Operator can abandon the move with nothing lost when the finish line is not met\"",
+                    "/home/kamino/Projects/brain/docs/KB-MANAGER-ROUTING.md:185: \"record-ask --fixes <task>\""
+                  ],
+                  "read": [
+                    "/home/kamino/Projects/holocron/.git/kb-run-prd/oc-archive-way-back/oc-archive-way-back/questions/manager/q-01-01.d6e27aed-bdb8-4296-b497-dfe7c4ddcc97.dispatch.json",
+                    ".spec/tasks/oc-archive-way-back/TASK-AWD-002.md",
+                    ".spec/tasks/oc-archive-way-back/SPRINT.md",
+                    ".spec/state.json (AWD-002 context and contract)",
+                    ".spec/prds/archive-fulcrum-split/08-uc-migr.md",
+                    "/home/kamino/.claude/skills/kb-run-sprint/SKILL.md (Judgment: a review said NEEDS_FIXES; attempt door; handoff)",
+                    "/home/kamino/.claude/skills/kb-run-sprint/references/engineering.md",
+                    "/home/kamino/Projects/brain/docs/KB-MANAGER-ROUTING.md",
+                    "/home/kamino/Projects/brain/docs/VERIFICATION-HOSTS.md",
+                    "/home/kamino/Projects/brain/tools/manager-ruling/ruling.py (check schema)",
+                    "/home/kamino/Projects/holocron/.kb-run-sprint/oc-archive-way-back/AWD-002/cycle-1.verdict.json",
+                    "/home/kamino/Projects/holocron/.kb-run-sprint/oc-archive-way-back/AWD-002/consumed/cycle-1.report.json",
+                    "/home/kamino/Projects/holocron/.kb-run-sprint/oc-archive-way-back/AWD-002/evidence/cycle-1-review/s33-base.log",
+                    "/home/kamino/Projects/holocron/.kb-run-sprint/oc-archive-way-back/AWD-002/evidence/cycle-1-review/s33-cand.log",
+                    "/home/kamino/Projects/holocron/.kb-run-sprint/oc-archive-way-back/rungs/AWD-002.json",
+                    "git diff 1bdba4bf22f693e453b440f7252853572337cf1b..5aa9f52d429da0d8263ad5b6fc77a2005b1eb753 (stat, changed paths, hunks and scoped-key/revoked-keys diff)",
+                    "packages/platform/src/way-back/verify-in-force.ts:155-200",
+                    "packages/platform/tests/integration/sprint33-mcp-01-get-document-data-plane.test.ts:93-215,250-285,350-425,620-697"
+                  ],
+                  "answer": {
+                    "option": null,
+                    "text": "Authorize the substance of option 1 through the sprint procedure for a linked remediation FIX task. The source task has an explicit write prohibition, so direct widening of AWD-002 is not the prescribed path. Have the existing remediation implementer author a narrowly scoped FIX contract linked to AWD-002 for R3, obtain independent review of that contract, and admit it through the normal remediation and shared attempt-budget path. Its code proof must use the AWD-002 candidate with the new gate, since the closed-port expectation on the base is different. Preserve the published AWD-002 task and dependency list byte for byte. The scoped change covers only the closed-port AC-4 case at packages/platform/tests/integration/sprint33-mcp-01-get-document-data-plane.test.ts:667-696 and its strictly necessary test-local imports or helper changes (gateway startup/probe at 120-225, response parsing at 250-300, and existing stdio helper at 368-425 if needed). Keep all other cases, their default helper behavior, the real closed-port check and all original tool-error assertions. The new proof must observe HTTP 503 KEY_CHECK_UNAVAILABLE with the key-check message using the real protected door and independently observe DATA_PLANE_READ_FAILED with the original error message and non-null error content when a real data-plane read fails. No product change is authorized by R3. Run the whole integration file on the combined candidate, preserving all five cases and the original assertions. Have the reviewer inspect the exact combined diff, check both observations and the unchanged behavior of the other cases, and independently re-review R1 and R2 under the original contract before landing. The source candidate remains blocked until the required proof passes. No deploy, production access, remote Cloudflare writes or workflow changes."
+                  },
+                  "actions": [
+                    {
+                      "do": "fix_task",
+                      "target": "AWD-002",
+                      "note": "R3 only. Author and independently review FIX-AWD-002-1 with fixes=AWD-002, the single test file and case/helper bounds in answer.text, and proof on the candidate containing AWD-002. Keep the original scope and all criteria intact; preserve base and candidate regression evidence and re-review together with R1 and R2."
+                    }
+                  ],
+                  "handoff": null,
+                  "evidence_needed": null,
+                  "escalation": null,
+                  "record": [
+                    {
+                      "file": "FIX-AWD-002-1.md (linked remediation contract, under .spec/tasks/oc-archive-way-back/)",
+                      "add": "R3 fixes AWD-002 under its original scope and acceptance contract; only sprint33-mcp-01-get-document-data-plane.test.ts AC-4 and necessary case-local helpers may change. Require real-door 503 KEY_CHECK_UNAVAILABLE and separate real DATA_PLANE_READ_FAILED proof, full-file pass and independent review of the combined candidate. Preserve published TASK-AWD-002.md and dependencies byte-for-byte."
+                    }
+                  ],
+                  "reversible": true,
+                  "inferred": true,
+                  "summary": "The closed-port regression needs a linked, narrowly scoped test fix that preserves both error proofs and the published task contract."
+                },
+                "at": "2026-12-24T15:21:18+00:00"
+              }
+            ],
+            "handoffs": 0,
+            "return_visits": 0
+          }
+        }
+      ]
     }
   ]
 }

@@ -163,3 +163,112 @@ DEPENDENCIES
   "x-implementation-protocol": "kb-implementation/v1"
 }
 -->
+
+## Handoff
+
+```json
+{
+  "commit_sha": "4ca5cf8227e6a55e6950f4d73c3c9be983873d47",
+  "task": "FIX-AWD-002-1",
+  "test_summary": {
+    "changed_files": [
+      ".spec/tasks/oc-archive-way-back/FIX-AWD-002-1.md",
+      "packages/platform/tests/integration/sprint33-mcp-01-get-document-data-plane.test.ts"
+    ],
+    "risks": [
+      "PLATFORM_IT=1 pnpm exec vitest run --project integration --maxWorkers=1 packages/platform/tests/integration/sprint33-mcp-01-get-document-data-plane.test.ts fails on this branch alone until AWD-002 lands. AC-4 reports 'AssertionError: expected 200 to be 503'. Exit 1, 1 failed and 4 passed (AC-1, AC-2, AC-3, AC-5).",
+      "pnpm tsc --noEmit exited 2 on base 1bdba4bf22f693e453b440f7252853572337cf1b and FIX bf88384aa412788668974a6c48e65a18c8c42a48. Both gave identical output at packages/archive/tests/sprint-06/promotion-gate.e2e.test.ts(785,25) and (786,24): error TS2345: Argument of type 'URL' is not assignable to parameter of type 'string | URL'.",
+      "For local verification I moved the Inspector fixture into the harness-approved .tmp directory after HARNESS_PRODUCTION_PATH_REFUSED and explicitly loaded Node and Bun types after the scratch TypeScript project missed them. Both checks then passed. No mounted check tool was available, so I ran the project commands directly.",
+      "Independent contract and combined diff review, shared-budget admission and the separate AWD-002 R1/R2 re-review remain with the sprint driver. The specialist hook restricted delegation. No merge or deployment."
+    ],
+    "summary": "Corrected only the FIX-AWD-002-1 contract in 4ca5cf822. Admission could not match the annotated paths or the omitted contract. The allowlist now matches both changed files, the prohibitions use plain paths or recursive globs, and the prose scope includes the contract. Requirements, limits and the integration test are byte-identical to bf88384aa412788668974a6c48e65a18c8c42a48. The original 15 test rows are retained from that commit. The combined run applied its test diff to AWD-002 072d065b7c7ba64bdfd802932efc67d867ac900e. Before the fix, AC-4 failed with 'gateway probe returned 503' and KEY_CHECK_UNAVAILABLE. The case now verifies that refusal and independently checks the failed get_document read over stdio on the same closed port. All five combined cases passed. The driver removed the scratch worktree.",
+    "tests": [
+      {
+        "command": "PLATFORM_IT=1 pnpm exec vitest run --project integration --maxWorkers=1 packages/platform/tests/integration/sprint33-mcp-01-get-document-data-plane.test.ts -t 'AC-4:'",
+        "output": "Combined candidate, 1 passed, 4 skipped by filter.",
+        "result": "pass"
+      },
+      {
+        "command": "PLATFORM_IT=1 pnpm exec vitest run --project integration --maxWorkers=1 packages/platform/tests/integration/sprint33-mcp-01-get-document-data-plane.test.ts",
+        "output": "AWD-002 072d065b7c7ba64bdfd802932efc67d867ac900e plus the exact test diff from FIX-AWD-002-1 bf88384aa412788668974a6c48e65a18c8c42a48. 5 passed (5), exit 0. HTTP 503 KEY_CHECK_UNAVAILABLE, 'Could not check the client key. Try again later.' Stdio returned isError=true, DATA_PLANE_READ_FAILED, 'postgres_document_read_failed: connect ECONNREFUSED 127.0.0.1:38037', non-null text and no JSON-RPC error.",
+        "result": "pass"
+      },
+      {
+        "command": "PLATFORM_IT=1 pnpm exec vitest run --project integration --maxWorkers=1 packages/platform/tests/integration/sprint33-mcp-01-get-document-data-plane.test.ts -t 'AC-[1235]:'",
+        "output": "FIX branch alone, 4 passed, 1 skipped by filter.",
+        "result": "pass"
+      },
+      {
+        "command": "mcp-inspector --cli --config inspector.json --server local --method tools/list",
+        "output": "49 tools including get_document. Schema portability reported 0 errors and 23 warnings.",
+        "result": "pass"
+      },
+      {
+        "command": "mcp-inspector --cli --config inspector.json --server local --method tools/call --tool-name get_document --tool-arg documentId=8a521271-e5f3-450d-837e-7d588bce253f",
+        "output": "Exit 0, absent document returned literal null.",
+        "result": "pass"
+      },
+      {
+        "command": "run_inspector closed closed --method tools/call --tool-name get_document --tool-arg documentId=8a521271-e5f3-450d-837e-7d588bce253f; tool_exit=$?; test \"$tool_exit\" = 5 && jq -e '.isError == true and (.content[0].text|fromjson|.code == \"DATA_PLANE_READ_FAILED\" and (.message|contains(\"postgres_document_read_failed\")))' \"$scratch/inspector-closed.log\"",
+        "output": "Expected Inspector tool error exit 5, isError=true and postgres_document_read_failed. Error check exited 0.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm exec biome check packages/platform/tests/integration/sprint33-mcp-01-get-document-data-plane.test.ts",
+        "output": "Checked 1 file. No fixes applied.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm exec tsgo --noEmit -p \"$scratch/focused.json\"",
+        "output": "Exit 0 for the integration file using platform strict settings and Node and Bun types.",
+        "result": "pass"
+      },
+      {
+        "command": "corepack pnpm@9.15.4 run typecheck",
+        "output": "Exit 0.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/platform run typecheck",
+        "output": "Exit 0.",
+        "result": "pass"
+      },
+      {
+        "command": "corepack pnpm@9.15.4 run lint",
+        "output": "Exit 0, 739 warnings and 224 infos.",
+        "result": "pass"
+      },
+      {
+        "command": "corepack pnpm@9.15.4 run fallow:boundaries",
+        "output": "No issues found. Exit 0.",
+        "result": "pass"
+      },
+      {
+        "command": "corepack pnpm@9.15.4 exec vitest run --project unit --maxWorkers=1 --reporter=json --outputFile=node_modules/.cache/ship-commander/unit.json",
+        "output": "820 passed, 0 failed, 31 pending across 120 files.",
+        "result": "pass"
+      },
+      {
+        "command": "git diff --check 1bdba4bf22f693e453b440f7252853572337cf1b HEAD",
+        "output": "Exit 0. Both commits passed their hooks.",
+        "result": "pass"
+      },
+      {
+        "command": "git diff --exit-code 1bdba4bf22f693e453b440f7252853572337cf1b HEAD -- .spec/tasks/oc-archive-way-back/TASK-AWD-002.md",
+        "output": "Exit 0. Published task and dependencies are byte-identical.",
+        "result": "pass"
+      },
+      {
+        "command": "git diff --check",
+        "output": "Exit 0 before and after the contract correction commit. The full branch diff also passed.",
+        "result": "pass"
+      },
+      {
+        "command": "git diff --exit-code bf88384aa412788668974a6c48e65a18c8c42a48 HEAD -- packages/platform/tests/integration/sprint33-mcp-01-get-document-data-plane.test.ts",
+        "output": "Exit 0. The integration test is byte-identical.",
+        "result": "pass"
+      }
+    ]
+  }
+}
+```
