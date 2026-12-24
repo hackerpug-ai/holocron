@@ -261,3 +261,201 @@ DEPENDENCIES
   "x-implementation-protocol": "kb-implementation/v1"
 }
 -->
+
+## Handoff
+
+```json
+{
+  "commit_sha": "34bc7df6aaaf6c250ffa099a20263190f415adba",
+  "task": "LRD-001",
+  "test_summary": {
+    "changed_files": [
+      "packages/web/app/(public)/d/[token]/assets/[id]/route.ts",
+      "packages/web/app/(public)/d/[token]/opengraph-image/route.ts",
+      "packages/web/e2e/oc-links-open-on-cloud-archive/archive-reader.test.mjs",
+      "packages/web/lib/public-reader/origin.ts",
+      "packages/web/proxy.ts"
+    ],
+    "risks": [
+      "F-LRD-001-3 covers responses generated outside the proxy that can omit x-holocron-origin. No worker files changed.",
+      "The original seven reader tests failed before implementation. LOC-005 resolved the earlier withdrawal fixture collision. All results listed here are from the new commit.",
+      "Root lint used a clean export to exclude ignored coordinator records. The platform contract check printed unrelated ImportMeta.main and graphile-worker diagnostics. Fallow skipped three entry points and matched no reachable files in two web zones.",
+      "The first browser wait was cancelled before Playwright started to run outage checks first. WebKit libraries resolved with both bundled library paths. Playwright host validation was disabled for the isolated libraries. Both browsers ran.",
+      "All verification was local. Services were stopped and the database container removed. No mounted Ship Commander check was available. Independent review and landing remain with the driver."
+    ],
+    "summary": "F-LRD-001-1 now applies one 10-second archive deadline to headers and the full document body for pages and previews. F-LRD-001-2 bounds preview figure buffering and draws a text-only card on timeout. Before the fix, the tests in 4fbc3f994 reproduced two 200 responses and a card with the delayed figure after 15 seconds. I checked all five files. Asset error cancellation is covered, visitor streams are released at headers, and the proxy waits on cache and render responses. The device retains its original fetch timeout. F-LRD-001-3 remains a driver follow-up as requested.",
+    "tests": [
+      {
+        "command": "node --test packages/web/e2e/oc-links-open-on-cloud-archive/archive-reader.test.mjs",
+        "output": "10 passed, 0 skipped. Both late documents returned 502 no-store and recovered with 200 MISS on unchanged URLs. The late figure produced the same PNG as a text-only card. The slow 24 MiB stream retained its size and SHA-256.",
+        "result": "pass"
+      },
+      {
+        "command": "node --test packages/web/e2e/oc-links-open-on-cloud-archive/withdrawn-not-stored.test.mjs",
+        "output": "4 passed, 0 skipped. Withdrawals, republication, retry, recovery and device caching passed.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/web run build:worker",
+        "output": "Exit 0. The default build has SELF and no ARCHIVE binding.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/web run verify:server-only",
+        "output": "Client import of env.server.ts rejected. Canary removed.",
+        "result": "pass"
+      },
+      {
+        "command": "cd packages/web && unset E2E_ARTIFACT_DIR && PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS=1 E2E_OUTAGE_GATED=0 ../../node_modules/.bin/playwright test e2e/public-reader-page.spec.ts e2e/public-asset-route.spec.ts e2e/public-reader-server-only.spec.ts e2e/sprint-04/ e2e/sprint-05/ e2e/sprint-06/token-path-outcomes.spec.ts --workers=1 --reporter=line",
+        "output": "72 passed across Chromium and WebKit.",
+        "result": "pass"
+      },
+      {
+        "command": "cd packages/web && unset E2E_ARTIFACT_DIR && PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS=1 E2E_OUTAGE_GATED=1 ../../node_modules/.bin/playwright test e2e/sprint-04/origin-outage.spec.ts --workers=1 --reporter=line",
+        "output": "2 passed with the device stopped and a fresh Worker cache.",
+        "result": "pass"
+      },
+      {
+        "command": "node packages/web/scripts/verify-public-cache.mjs --case cache-state-observable",
+        "output": "MISS then HIT with identical SHA-256 and 54,292 bytes.",
+        "result": "pass"
+      },
+      {
+        "command": "node packages/web/scripts/verify-public-cache.mjs --case document-200",
+        "output": "PASS",
+        "result": "pass"
+      },
+      {
+        "command": "node packages/web/scripts/verify-public-cache.mjs --case document-404",
+        "output": "PASS",
+        "result": "pass"
+      },
+      {
+        "command": "node packages/web/scripts/verify-public-cache.mjs --case public-privacy",
+        "output": "PASS",
+        "result": "pass"
+      },
+      {
+        "command": "node packages/web/scripts/verify-public-cache.mjs --case origin-502-and-public-matcher",
+        "output": "PASS",
+        "result": "pass"
+      },
+      {
+        "command": "node packages/web/scripts/verify-hostile-public-boundary.mjs --case document-traversal",
+        "output": "PASS",
+        "result": "pass"
+      },
+      {
+        "command": "node packages/web/scripts/verify-hostile-public-boundary.mjs --case hostile-asset-id",
+        "output": "PASS",
+        "result": "pass"
+      },
+      {
+        "command": "node packages/web/scripts/verify-hostile-public-boundary.mjs --case cross-token-asset",
+        "output": "PASS",
+        "result": "pass"
+      },
+      {
+        "command": "node packages/web/scripts/verify-hostile-public-boundary.mjs --case public-response-privacy",
+        "output": "PASS",
+        "result": "pass"
+      },
+      {
+        "command": "node packages/web/scripts/verify-origin-boundary.mjs --case access-forwarding",
+        "output": "PASS",
+        "result": "pass"
+      },
+      {
+        "command": "node packages/web/scripts/verify-origin-boundary.mjs --case client-bundle-purity",
+        "output": "PASS",
+        "result": "pass"
+      },
+      {
+        "command": "node packages/web/scripts/verify-origin-boundary.mjs --case missing-credentials",
+        "output": "PASS",
+        "result": "pass"
+      },
+      {
+        "command": "node packages/web/scripts/verify-origin-boundary.mjs --case origin-unavailable",
+        "output": "PASS",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/web exec next typegen",
+        "output": "Route types generated.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/web exec biome check lib/public-reader/origin.ts proxy.ts 'app/(public)/d/[token]/assets/[id]/route.ts' 'app/(public)/d/[token]/opengraph-image/route.ts' e2e/oc-links-open-on-cloud-archive/archive-reader.test.mjs e2e/oc-links-open-on-cloud-archive/withdrawn-not-stored.test.mjs",
+        "output": "6 files checked, no fixes.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/web run verify:public-tree",
+        "output": "One allowed client file and no loading boundaries.",
+        "result": "pass"
+      },
+      {
+        "command": "python3 scripts/check-kb-release-gates.py",
+        "output": "Archive, web and monitor release gates match.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm run typecheck",
+        "output": "Exit 0.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/web run typecheck",
+        "output": "Exit 0.",
+        "result": "pass"
+      },
+      {
+        "command": "cd packages/platform && bun run typecheck:contract",
+        "output": "MCP and tools contract clean, exit 0.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm run lint",
+        "output": "Clean export of all 15,566 tracked files. 739 warnings, 219 infos, no errors.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/web run lint",
+        "output": "387 files checked, 21 warnings, 2 infos, no errors.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm run fallow:boundaries",
+        "output": "No issues found.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/web run fallow:boundaries",
+        "output": "No issues found.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/web exec vitest run --maxWorkers=1",
+        "output": "37 passed in 4 files.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm run test:unit --maxWorkers=1",
+        "output": "819 passed, 31 skipped, 0 failed.",
+        "result": "pass"
+      },
+      {
+        "command": "git diff --check dfa139ce8 HEAD",
+        "output": "Exit 0.",
+        "result": "pass"
+      },
+      {
+        "command": "git status --short",
+        "output": "Clean worktree.",
+        "result": "pass"
+      }
+    ]
+  }
+}
+```

@@ -67,8 +67,8 @@
           ]
         },
         "LRD-001": {
-          "status": "in_progress",
-          "merge_sha": null,
+          "status": "landed",
+          "merge_sha": "1fc8b80fcb4859f4a312600282caefba27df5eeb",
           "attempts": [
             {
               "at": "2026-12-24T05:04:01.201591Z",
@@ -81,6 +81,12 @@
               "kind": "ask_fix",
               "ref": "LOC-005",
               "by": "sprint_handoff record-ask"
+            },
+            {
+              "at": "2026-12-24T07:08:16.468273Z",
+              "kind": "review_cycle",
+              "ref": "01a2a66f-38cc-7e80-a06d-d8f8f96f0ffb:cycle-1",
+              "by": "sprint_handoff record-review"
             }
           ]
         },
@@ -133,7 +139,7 @@
           ]
         },
         "LOC-005": {
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "af4bb5ec48d1b2489e0d51b2a92a1cba892e6526",
           "fixes": "LRD-001"
         }
