@@ -2,6 +2,7 @@ import { parseArgs } from 'node:util';
 import {
   ArchiveError,
   type ArchiveStatus,
+  collectJournal,
   pauseArchive,
   readArchiveStatus,
   resumeArchive,
@@ -15,6 +16,7 @@ const usage = `holo archive <verb> (--env <name> | --local) [--json]
   pause                                 Stop archive writes
   resume                                Allow writes and keep the window
   status                                Show the window and its counts
+  collect --out <new directory>         Check and export a paused window
 Use HOLO_ARCHIVE_PERSIST_TO with --local. Production is refused.`;
 
 function options(argv: readonly string[]) {
@@ -72,6 +74,14 @@ async function execute(input: NonNullable<ReturnType<typeof options>>) {
       return pauseArchive(target);
     case 'resume':
       return resumeArchive(target);
+    case 'collect': {
+      if (!input.out) throw new ArchiveError(usage);
+      const { windowId, throughSeq, counts, notReconciled } = await collectJournal(
+        target,
+        input.out
+      );
+      return { windowId, throughSeq, counts, notReconciled };
+    }
     case 'status':
       return readArchiveStatus(target);
     default:
@@ -102,7 +112,11 @@ export async function runArchiveGroup(argv: readonly string[]): Promise<number> 
     const result = await execute(input);
     return write(
       process.stdout,
-      input.json ? JSON.stringify(result) : describeStatus(result),
+      input.json
+        ? JSON.stringify(result)
+        : 'throughSeq' in result
+          ? `Collected ${result.counts.journal} journal rows through seq ${result.throughSeq} for window ${result.windowId}.`
+          : describeStatus(result),
       MIGRATE_EXIT.ok
     );
   } catch (error) {

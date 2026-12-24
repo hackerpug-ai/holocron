@@ -1,6 +1,18 @@
+import { spawnSync } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
-import { createReadStream, lstatSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import {
+  appendFileSync,
+  chmodSync,
+  createReadStream,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { z } from 'zod';
 import { localRows, namedArchives, type ShareTarget } from '../web/share-state.ts';
 import {
@@ -9,7 +21,7 @@ import {
   FileObjectRowSchema,
   SourceRowSchema,
 } from './bundle.ts';
-import { ARCHIVE_CONFIG_PATH, createCfApi, parseJsonc } from './load/cf-api.ts';
+import { ARCHIVE_CONFIG_PATH, CfApiError, createCfApi, parseJsonc } from './load/cf-api.ts';
 import { MIGRATE_EXIT } from './source.ts';
 
 export class ArchiveError extends Error {
@@ -337,4 +349,346 @@ export async function openCollection(dir: string) {
   }
   if (files.size) damaged('file_objects.jsonl');
   return { dir, manifest, rows };
+}
+
+type Archive = ReturnType<typeof archive>;
+
+function writer(dir: string) {
+  const hashes = new Map(parts.map((part) => [part, createHash('sha256')]));
+  const counts = {
+    journal: 0,
+    documents: 0,
+    sources: 0,
+    document_assets: 0,
+    file_objects: 0,
+    client_keys: 0,
+    deliveries: 0,
+  };
+  for (const part of parts) writeFileSync(join(dir, `${part}.jsonl`), '', { mode: 0o600 });
+  function append<P extends Part>(part: P, row: Row<P>) {
+    const bytes = Buffer.from(`${JSON.stringify(row)}\n`);
+    appendFileSync(join(dir, `${part}.jsonl`), bytes);
+    hashes.get(part)?.update(bytes);
+    counts[part]++;
+  }
+  function finish() {
+    return Array.from(hashes, ([part, hash]) => ({
+      file: `${part}.jsonl`,
+      rows: counts[part],
+      sha256: hash.digest('hex'),
+    }));
+  }
+  return { dir, append, counts, finish };
+}
+
+type Writer = ReturnType<typeof writer>;
+
+// Only report identifiers, never payloads, R2 keys, operator paths or raw diagnostics.
+function subject(id: string) {
+  return /^[a-zA-Z0-9_-]{1,36}$/.test(id)
+    ? id
+    : `id starting ${id.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 8)}…`;
+}
+
+type Missing = Set<string>;
+const pageSize = 100;
+
+// A timestamp can straddle the boundary because the Worker and D1 use different
+// clocks. Subtract matches from the WHOLE journal, including earlier commits.
+// Match the exact file or revoked key generation, not just the subject.
+async function checkRecording(query: Query, started: string, missing: Missing) {
+  const sql = `WITH changes(kind,id,file,hash,revoked) AS (
+    SELECT 'content',id,'','','' FROM documents WHERE created_at>=?1
+    UNION ALL SELECT 'asset',document_id,file_object_id,'','' FROM document_assets WHERE created_at>=?1
+    UNION ALL SELECT 'client-key',clientId,'',key_hash,revoked_at FROM client_keys WHERE revoked_at>=?1
+  ), absent AS (
+    SELECT * FROM changes
+    EXCEPT
+    SELECT class,subject_id,
+      iif(class='asset',json_extract(payload,'$.fileObjectId'),''),
+      iif(class='client-key',json_extract(payload,'$.keyHash'),''),
+      iif(class='client-key',json_extract(payload,'$.revokedAt'),'')
+    FROM mutation_journal WHERE json_valid(payload) AND
+      ((class='content' AND op='save') OR (class='asset' AND op='file') OR (class='client-key' AND op='revoke'))
+  )
+  SELECT kind,id,file FROM absent WHERE (kind,id,file)>(?2,?3,?4)
+    ORDER BY kind,id,file LIMIT ?5`;
+  let cursor = ['', '', ''];
+  for (;;) {
+    const rows = z
+      .array(
+        z.object({ kind: z.enum(['asset', 'content', 'client-key']), id: text, file: z.string() })
+      )
+      .parse(await query(sql, started, ...cursor, pageSize));
+    for (const { kind, id, file } of rows) {
+      missing.add(
+        `missing ${kind}: ${subject(id)}${file ? ` ${subject(file)}` : ''} has no journal row`
+      );
+      cursor = [kind, id, file];
+    }
+    if (rows.length < pageSize) break;
+  }
+}
+
+async function fetchBlob(db: Archive, key: string, path: string) {
+  // Both paths use the pinned Wrangler. A missing object is a known gap,
+  // while permission errors and unavailable storage must remain exit 4.
+  const absent = 'The specified key does not exist.';
+  if (db.api) {
+    try {
+      await db.api.r2Get(db.bucket, key, path);
+    } catch (error) {
+      if (
+        error instanceof CfApiError &&
+        error.code === 'CF_API_REQUEST' &&
+        error.message.includes(absent)
+      )
+        return false;
+      throw new Error('Archive R2 read failed');
+    }
+  } else {
+    const cwd = dirname(ARCHIVE_CONFIG_PATH);
+    const result = spawnSync(
+      resolve(cwd, '../../node_modules/.bin/wrangler'),
+      [
+        'r2',
+        'object',
+        'get',
+        `${db.bucket}/${key}`,
+        '--local',
+        '--persist-to',
+        resolve(db.persistTo),
+        '--file',
+        path,
+      ],
+      {
+        cwd,
+        encoding: 'utf8',
+        env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' },
+        timeout: 240_000,
+      }
+    );
+    if (result.error || result.status !== 0) {
+      if (`${result.stdout}${result.stderr}`.includes(absent)) return false;
+      throw new Error('Local R2 read failed');
+    }
+  }
+  chmodSync(path, 0o600);
+  return true;
+}
+
+async function collectAsset(
+  db: Archive,
+  output: Writer,
+  row: Extract<JournalEntry, { class: 'asset' }>,
+  seen: Set<string>,
+  missing: Missing
+) {
+  const { fileObjectId, sha256, byteSize } = row.payload;
+  const problem = `missing asset: ${subject(row.subjectId)} file ${subject(fileObjectId)}`;
+  const [record] = await db.query(
+    `SELECT f.*, a.created_at AS attachedAt FROM document_assets a
+    JOIN file_objects f ON f.id=a.file_object_id WHERE a.document_id=?1 AND a.file_object_id=?2`,
+    row.subjectId,
+    fileObjectId
+  );
+  const { attachedAt, ...fields } = z.record(z.string(), z.unknown()).parse(record ?? {});
+  const asset = DocumentAssetRowSchema.safeParse({
+    document_id: row.subjectId,
+    file_object_id: fileObjectId,
+    created_at: attachedAt,
+  });
+  const file = FileObjectRowSchema.safeParse({ ...fields, blob_path: `blobs/${sha256}`, sha256 });
+  if (
+    !asset.success ||
+    !file.success ||
+    !matchesFile(file.data, row.payload) ||
+    !file.data.r2_key
+  ) {
+    missing.add(`${problem} (attachment, file metadata or R2 key)`);
+    return;
+  }
+  output.append('document_assets', asset.data);
+  if (seen.has(fileObjectId)) return;
+  const path = join(output.dir, file.data.blob_path);
+  if (
+    !(await fetchBlob(db, file.data.r2_key, path)) ||
+    !(await validBlob(path, sha256, byteSize))
+  ) {
+    missing.add(`${problem} (missing bytes or wrong size or SHA-256)`);
+    return;
+  }
+  seen.add(fileObjectId);
+  output.append('file_objects', file.data);
+}
+
+const documentColumns = Object.keys(DocumentRowSchema.shape).join(',');
+async function collectDocument(
+  query: Query,
+  output: Writer,
+  id: string,
+  kinds: Set<string>,
+  missing: Missing
+) {
+  const [record] = await query(`SELECT ${documentColumns} FROM documents WHERE id=?1`, id);
+  const doc = DocumentRowSchema.safeParse(record);
+  if (!doc.success) {
+    for (const kind of kinds) missing.add(`missing ${kind}: document ${subject(id)}`);
+    return;
+  }
+  output.append('documents', doc.data);
+  // A source can itself contain large normalized text. Advance on the
+  // (document_id,rowid) index without buffering all sources for this document.
+  let cursor: number | null = null;
+  for (;;) {
+    const [source] = await query(
+      `SELECT s.*,s.rowid AS position,
+      EXISTS(SELECT 1 FROM sources n WHERE n.document_id=?1 AND n.rowid>s.rowid) AS more
+      FROM sources s WHERE document_id=?1 AND (?2 IS NULL OR s.rowid>?2) ORDER BY s.rowid LIMIT 1`,
+      id,
+      cursor
+    );
+    if (!source) break;
+    const { position, more, ...fields } = z.record(z.string(), z.unknown()).parse(source);
+    const parsed = SourceRowSchema.safeParse(fields);
+    if (!parsed.success) missing.add(`missing content: source of document ${subject(id)}`);
+    else output.append('sources', parsed.data);
+    if (!more) break;
+    const next = z.int().parse(position);
+    if (cursor !== null && next <= cursor) throw new Error('Source cursor did not advance');
+    cursor = next;
+  }
+
+  // A committed staging attempt is durable evidence of a delivery even if
+  // its bookkeeping row has disappeared.
+  const deliveries = await query(
+    `SELECT deliveryId,documentId,deliveredAt FROM fulcrum_deliveries
+    WHERE documentId=?1 AND status='delivered'
+    UNION ALL SELECT a.deliveryId,a.documentId,NULL FROM delivery_staging_attempts a
+      WHERE a.documentId=?1 AND a.state='committed' AND NOT EXISTS (
+        SELECT 1 FROM fulcrum_deliveries d WHERE d.deliveryId=a.deliveryId
+          AND d.documentId=a.documentId AND d.status='delivered')
+    ORDER BY deliveryId`,
+    id
+  );
+  for (const delivery of deliveries) {
+    const parsed = schemas.deliveries.safeParse(delivery);
+    if (!parsed.success) missing.add(`missing content: delivery of document ${subject(id)}`);
+    else output.append('deliveries', parsed.data);
+  }
+}
+
+const journalRow = event.extend({ class: z.string(), op: z.string(), payload: z.string() });
+function parseEntry(raw: z.infer<typeof journalRow>) {
+  try {
+    return journal.parse({ ...raw, payload: JSON.parse(raw.payload) });
+  } catch {
+    return null;
+  }
+}
+
+async function collectWindow(
+  db: Archive,
+  output: Writer,
+  start: number,
+  state: ArchiveStatus,
+  missing: Missing
+) {
+  const documents = new Map<string, Set<string>>();
+  const files = new Set<string>();
+  let cursor = start;
+  while (cursor < state.lastSeq) {
+    const page = z.array(journalRow).parse(
+      await db.query(
+        `SELECT seq,class,op,subject_id AS subjectId,
+      payload,recorded_at AS recordedAt FROM mutation_journal
+      WHERE seq>?1 AND seq<=?2 ORDER BY seq LIMIT ?3`,
+        cursor,
+        state.lastSeq,
+        pageSize
+      )
+    );
+    if (!page.length) break;
+    for (const raw of page) {
+      if (raw.seq <= cursor) throw new Error('Journal cursor did not advance');
+      if (raw.seq !== cursor + 1)
+        missing.add(`missing journal: seq ${cursor + 1} through ${raw.seq - 1}`);
+      cursor = raw.seq;
+      const row = parseEntry(raw);
+      if (!row) {
+        const kind = Object.hasOwn(state.counts, raw.class) ? raw.class : 'journal';
+        missing.add(`missing ${kind}: ${subject(raw.subjectId)} invalid entry at seq ${raw.seq}`);
+        continue;
+      }
+      output.append('journal', row);
+      if (row.class === 'client-key') {
+        // Reissuing the name can replace the digest on the current client.
+        output.append('client_keys', { clientId: row.subjectId, ...row.payload });
+        continue;
+      }
+      const kinds = documents.get(row.subjectId) ?? new Set<string>();
+      kinds.add(row.class);
+      documents.set(row.subjectId, kinds);
+      if (row.class === 'asset') await collectAsset(db, output, row, files, missing);
+    }
+  }
+  if (cursor !== state.lastSeq)
+    missing.add(`missing journal: seq ${cursor + 1} through ${state.lastSeq}`);
+  if (output.counts.journal !== state.rowCount)
+    missing.add(`missing journal: expected ${state.rowCount} rows, read ${output.counts.journal}`);
+  for (const [id, kinds] of documents) await collectDocument(db.query, output, id, kinds, missing);
+}
+
+function requireNew(path: string) {
+  if (lstatSync(path, { throwIfNoEntry: false }))
+    throw new ArchiveError('Use --out with a new directory');
+}
+
+export async function collectJournal(
+  target: ShareTarget,
+  outDir: string
+): Promise<CollectionManifest> {
+  const db = archive(target);
+  const state = await status(db.query);
+  const { windowId, windowStartedAt, startSeq, pausedAt } = state;
+  if (!windowId || !windowStartedAt || startSeq === null)
+    throw new ArchiveError('JOURNAL_NOT_STARTED');
+  if (!pausedAt) throw new ArchiveError('ARCHIVE_NOT_PAUSED');
+  const out = resolve(outDir);
+  requireNew(out);
+  mkdirSync(dirname(out), { recursive: true, mode: 0o700 });
+  const temp = mkdtempSync(join(dirname(out), '.way-back-'));
+  try {
+    mkdirSync(join(temp, 'blobs'), { mode: 0o700 });
+    const output = writer(temp);
+    const missing: Missing = new Set();
+    await checkRecording(db.query, windowStartedAt, missing);
+    await collectWindow(db, output, startSeq, state, missing);
+    if (missing.size) throw new ArchiveError([...missing].join('\n'), MIGRATE_EXIT.notDone);
+    const manifest: CollectionManifest = {
+      format: 'holocron-way-back/v1',
+      target,
+      windowId,
+      windowStartedAt,
+      startSeq,
+      throughSeq: state.lastSeq,
+      pausedAt,
+      collectedAt: new Date().toISOString(),
+      counts: { byClass: state.counts, ...output.counts },
+      parts: output.finish(),
+      notReconciled: { fulcrum_deliveries: output.counts.deliveries },
+    };
+    writeFileSync(join(temp, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`, {
+      mode: 0o600,
+    });
+    await openCollection(temp);
+    const end = await status(db.query);
+    if (JSON.stringify(end) !== JSON.stringify(state))
+      throw new ArchiveError('ARCHIVE_CHANGED: check the window and pause again');
+    requireNew(out);
+    renameSync(temp, out);
+    return manifest;
+  } finally {
+    rmSync(temp, { recursive: true, force: true });
+  }
 }
