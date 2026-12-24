@@ -47,7 +47,13 @@ export default defineConfig(async () => {
     plugins: [
       cloudflareTest({
         wrangler: { configPath: './wrangler.jsonc' },
-        miniflare: { bindings: { TEST_MIGRATIONS: migrations, WRANGLER_JSONC } },
+        additionalExports: { PublicReader: 'WorkerEntrypoint' },
+        miniflare: {
+          bindings: { TEST_MIGRATIONS: migrations, WRANGLER_JSONC },
+          serviceBindings: {
+            READER: { name: 'holocron-archive', entrypoint: 'PublicReader' },
+          },
+        },
       }),
     ],
     test: {

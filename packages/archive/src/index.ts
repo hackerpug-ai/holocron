@@ -25,6 +25,8 @@ import {
 import type { AiBinding, EmbeddingDatabase, VectorizeBinding } from './embedding/space';
 import { runEmbeddingJobs } from './embedding/worker';
 
+export { PublicReader } from './door/public-reader';
+
 export interface Env {
   readonly DOOR_URL: string;
   readonly PUBLIC_DOCS_ORIGIN: string;
