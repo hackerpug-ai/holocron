@@ -164,6 +164,9 @@ describe('LOC-001 PublicReader service binding', () => {
     const missing = '{"error":"figure_bytes_missing"}';
     await expectError((await attach(doc, null)).url, 500, missing);
     await expectError((await attach(doc, crypto.randomUUID())).url, 500, missing);
+    const emptyKey = crypto.randomUUID();
+    await env.FILES.put(emptyKey, new Uint8Array());
+    await expectError((await attach(doc, emptyKey)).url, 500, missing);
     const orphan = await attach(doc, null);
     await env.DB.prepare('DELETE FROM file_objects WHERE id = ?').bind(orphan.id).run();
     await expectError(orphan.url, 500, missing);

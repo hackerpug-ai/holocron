@@ -74,7 +74,7 @@ async function figure(env: Env, token: string, id: string): Promise<Response> {
 
   // An imported file has no key until its upload has been verified.
   const object = row.r2_key ? await env.FILES.get(row.r2_key) : null;
-  if (!object) return json({ error: 'figure_bytes_missing' }, 500);
+  if (!object || object.size === 0) return json({ error: 'figure_bytes_missing' }, 500);
 
   return new Response(object.body, {
     headers: {
