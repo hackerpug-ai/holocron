@@ -21,7 +21,11 @@ import {
   isExportWatermarkActive,
   recordPostExportAcceptedWrite,
 } from '../cutover/post-export-write-audit.ts';
-import { createSoakFenceMiddleware } from '../cutover/soak-fence.ts';
+import {
+  createSoakFenceMiddleware,
+  isMigrationReadOnly,
+  MIGRATION_READ_ONLY_BODY,
+} from '../cutover/soak-fence.ts';
 import { createSql } from '../db/client.ts';
 import { resolveHolocronNonprodDatabaseUrl } from '../db/connection.ts';
 import { handleMcpRequest } from '../mcp/gateway.ts';
@@ -304,6 +308,7 @@ export function createHonoApp(options?: CreateHonoAppOptions): HonoApp {
 
   app.use('/api/*', async (c, next) => {
     if (['GET', 'HEAD', 'OPTIONS'].includes(c.req.method)) return next();
+    const wasFenced = isMigrationReadOnly();
     try {
       await assertOldSystemWritable(resolveHolocronNonprodDatabaseUrl({ context: 'API write' }));
     } catch (error) {
@@ -311,6 +316,8 @@ export function createHonoApp(options?: CreateHonoAppOptions): HonoApp {
       if (refusal) return refusal;
       throw error;
     }
+    // Preserve an admission-time refusal even if the older fence just lifted.
+    if (wasFenced) return c.json({ ...MIGRATION_READ_ONLY_BODY }, 423);
     return next();
   });
 

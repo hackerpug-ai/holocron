@@ -6,7 +6,6 @@ import { randomUUID } from 'node:crypto';
 import { createSql, type Sql, toSqlJsonValue } from '../db/client.ts';
 import { resolveHolocronNonprodDatabaseUrl } from '../db/connection.ts';
 import { ingestDocument } from '../etl/ingest-document.ts';
-
 import { archiveRefusal } from '../way-back/old-system-pause.ts';
 
 export type PublishResearchReportInput = {

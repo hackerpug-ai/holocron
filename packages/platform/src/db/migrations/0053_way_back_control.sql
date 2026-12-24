@@ -33,6 +33,15 @@ BEGIN
     RETURN NULL;
   END IF;
 
+  -- SECURITY DEFINER is for the row lock only. Do not hide a caller's loss
+  -- of SELECT, including connections that use SET ROLE.
+  IF NOT has_table_privilege(
+    COALESCE(NULLIF(current_setting('role'), 'none'), session_user),
+    'public.way_back_control', 'SELECT'
+  ) THEN
+    RAISE EXCEPTION 'ARCHIVE_STATE_UNREADABLE';
+  END IF;
+
   -- Only lock an open gate. During reconciliation other transactions still
   -- see the paused row and must fail immediately, without waiting on its lock.
   PERFORM 1 FROM public.way_back_control WHERE id = 1 AND paused_at IS NULL FOR SHARE;

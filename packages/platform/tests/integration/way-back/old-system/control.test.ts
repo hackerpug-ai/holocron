@@ -155,3 +155,32 @@ it('AC-8 stops every ordinary mutation of documents, attachments and files durin
     }
   });
 });
+
+it('AC-6 lets the application role read both tables, never change control, and fails closed if it loses read access', async () => {
+  await withDatabase(async ({ sql, url }) => {
+    await sql`grant select, insert on documents to holocron_app`;
+    const appInsert = () =>
+      sql.begin(async (tx) => {
+        await tx`set local role holocron_app`;
+        await tx`insert into documents(title) values ('app')`;
+      });
+    await sql.begin(async (tx) => {
+      await tx`set local role holocron_app`;
+      expect(await tx`select * from way_back_control`).toHaveLength(1);
+      expect(await tx`select * from revoked_client_keys`).toHaveLength(0);
+    });
+    await expect(
+      sql.begin(async (tx) => {
+        await tx`set local role holocron_app`;
+        await tx`update way_back_control set paused_at=null`;
+      })
+    ).rejects.toMatchObject({ code: '42501' });
+    await appInsert();
+    await pauseOldSystem(url);
+    await expect(appInsert()).rejects.toThrow('ARCHIVE_PAUSED');
+    await resumeOldSystem(url);
+    await sql`revoke select on way_back_control from holocron_app`;
+    await expect(appInsert()).rejects.toThrow('ARCHIVE_STATE_UNREADABLE');
+    expect(await sql`select * from documents`).toHaveLength(1);
+  });
+});

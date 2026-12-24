@@ -7,7 +7,11 @@ import {
   isExportWatermarkActive,
   recordPostExportAcceptedWrite,
 } from '../cutover/post-export-write-audit.ts';
-import { assertMcpWritable, isMcpMutationTool } from '../cutover/soak-fence.ts';
+import {
+  isMcpMutationTool,
+  isMigrationReadOnly,
+  migrationReadOnlyMcpError,
+} from '../cutover/soak-fence.ts';
 import type { Sql } from '../db/client.ts';
 import { createDb, createSql, toSqlJsonValue } from '../db/client.ts';
 import { resolveHolocronNonprodDatabaseUrl } from '../db/connection.ts';
@@ -30,7 +34,6 @@ import type {
   storeDocumentOutputSchema,
   updateDocumentOutputSchema,
 } from '../tools/schemas/documents.ts';
-
 import { assertOldSystemWritable } from '../way-back/old-system-pause.ts';
 
 function resolveJinaApiKey(): string | undefined {
@@ -438,8 +441,13 @@ export async function executePostgresMcpTool(
     })
   );
   try {
-    if (isMcpMutationTool(id)) await assertOldSystemWritable(sql);
-    assertMcpWritable(id);
+    if (isMcpMutationTool(id)) {
+      // Keep the admission-time decision if the old fence lifts while we
+      // await Postgres. The archive refusal still takes precedence.
+      const wasFenced = isMigrationReadOnly();
+      await assertOldSystemWritable(sql);
+      if (wasFenced || isMigrationReadOnly()) throw migrationReadOnlyMcpError(id);
+    }
     if (options?.signal?.aborted) throw new Error('MCP request cancelled');
     switch (id) {
       case 'get_research_session': {
