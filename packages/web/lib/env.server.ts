@@ -11,12 +11,17 @@ import "server-only";
 // @ts-expect-error -- workerd virtual module; typed locally below
 import { env } from "cloudflare:workers";
 
+type ArchiveBinding = {
+  fetch(request: Request): Promise<Response>;
+};
+
 /**
  * The origin-binding surface of the Worker runtime. Secrets arrive as Worker
  * secrets / `.dev.vars` entries — never as `vars` in wrangler.jsonc, never as
  * `NEXT_PUBLIC_*`, and never as literals in source.
  */
 interface OriginBindings {
+  ARCHIVE?: ArchiveBinding;
   ORIGIN_BASE_URL?: string;
   PUBLIC_DOCS_ORIGIN?: string;
   CF_ACCESS_CLIENT_ID?: string;
@@ -26,6 +31,11 @@ interface OriginBindings {
 
 function bindings(): OriginBindings {
   return env as OriginBindings;
+}
+
+/** Only an absent binding selects the device. A failed archive read must not. */
+export function getArchiveBinding(): ArchiveBinding | null {
+  return bindings().ARCHIVE ?? null;
 }
 
 function nonEmpty(value: string | undefined): string | null {

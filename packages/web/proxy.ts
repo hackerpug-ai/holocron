@@ -12,6 +12,7 @@ import {
   type NextRequest,
   NextResponse,
 } from "next/server";
+import { getArchiveBinding } from "./lib/env.server";
 
 /**
  * Public cache & privacy boundary — Next 16's `proxy.ts` (the renamed
@@ -21,9 +22,11 @@ import {
  *   - `/d/[token]` carries `Cache-Control: public, max-age=60, s-maxage=60`
  *     and `Cloudflare-CDN-Cache-Control: max-age=60`, asserted by
  *     `next.config.ts` headers() and written to `caches.default` by THIS file
- *     for status 200 and 404 ONLY — and only for THIS app's own render
+ *     for status 200 (also 404 on device-backed readers) and only for app render
  *     content types (`text/html` / `text/x-component`), so an edge error
  *     interstitial can never poison the public cache (FIX-EDGE-006-1).
+ *     Archive withdrawals keep the browser policy but tell Cloudflare
+ *     not to store the page and carry no cache-state stamps.
  *   - Public document responses are identity-free: Set-Cookie is stripped at
  *     this boundary, the cache-fill render is issued WITHOUT request
  *     credentials, and the cached document can never carry per-request
@@ -205,8 +208,7 @@ function canonicalDocumentOrigin(): string | null {
  * pages Cloudflare serves for refused self-subrequests (1042) — are bare
  * `text/plain`, so a 200/404 interstitial that slips past the self-binding
  * fix is classified transient (no-store, no stamp) and can never poison the
- * public cache. Sprint-05's floors are untouched: the withdrawn 404 is
- * `text/html` and still caches.
+ * public cache. The device reader still caches its withdrawn HTML.
  */
 function isAppRenderContentType(contentType: string | null): boolean {
   if (!contentType) return false;
@@ -218,7 +220,7 @@ const PUBLIC_DOCUMENT_PREFIX = "/d/";
 
 const PUBLIC_CACHE_CONTROL = "public, max-age=60, s-maxage=60";
 const PUBLIC_CDN_CACHE_CONTROL = "max-age=60";
-const ERROR_CACHE_CONTROL = "no-store";
+const NO_STORE = "no-store";
 
 /**
  * Positive allowlist: the public document boundary plus the operator session
@@ -377,6 +379,7 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
   // cache key below and the render subrequest further down; null (bindings-less
   // dev stack) means both keep the pre-RDR-003 shape.
   const version = servingVersionId();
+  const archiveBacked = getArchiveBinding() !== null;
   const cache = workersCache();
 
   // 1. Edge hit: serve exactly the stored identity-free response, rebuilt with
@@ -388,7 +391,10 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
   if (cache) {
     try {
       const cached = await cache.match(cacheKeyRequest(request, version));
-      if (cached) {
+      if (cached && archiveBacked && cached.status !== 200) {
+        // A prior negative entry must never mask a newly public document.
+        await cached.body?.cancel();
+      } else if (cached) {
         const hitHeaders = new Headers(cached.headers);
         stampCacheObservation(hitHeaders, "HIT");
         stampServingVersion(hitHeaders, version);
@@ -462,7 +468,7 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
     console.error("[public-cache] render subrequest failed:", error);
     const failedHeaders = new Headers({
       "content-type": "text/plain",
-      "cache-control": ERROR_CACHE_CONTROL,
+      "cache-control": NO_STORE,
     });
     // RDR-003: an error response still attests its version. Without this the
     // probe could not tell "the candidate reported itself broken" from "the
@@ -492,6 +498,20 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
     isAppRenderContentType(contentType)
   ) {
     headers.set("cache-control", PUBLIC_CACHE_CONTROL);
+    if (archiveBacked && status === 404) {
+      // Override next.config's CDN default while keeping the withdrawn
+      // page's public browser policy. Neither cache should hide a new share.
+      headers.set("cloudflare-cdn-cache-control", NO_STORE);
+      stampServingVersion(headers, version);
+      if (request.method === "HEAD") await rendered.body?.cancel();
+      return cacheObservation(
+        request,
+        status,
+        rendered.statusText,
+        headers,
+        rendered.body,
+      );
+    }
     headers.set("cloudflare-cdn-cache-control", PUBLIC_CDN_CACHE_CONTROL);
     const response = new Response(rendered.body, { status, headers });
     if (cache) {
@@ -545,7 +565,7 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
   // gate: a 200/404 whose content type is NOT an app render, i.e. an edge
   // error interstitial that slipped past the self binding): no-store, never
   // cached, no cache-state stamp.
-  headers.set("cache-control", ERROR_CACHE_CONTROL);
+  headers.set("cache-control", NO_STORE);
   stampServingVersion(headers, version);
   return new Response(rendered.body, { status, headers });
 }
