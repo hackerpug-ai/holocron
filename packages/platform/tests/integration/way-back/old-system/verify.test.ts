@@ -58,6 +58,9 @@ it('AWD-002 AC-1 names every withdrawal and refusal, even after re-sharing and w
   const text = verify(undefined, false);
   expect(text.code).toBe(0);
   for (const label of labels) expect(text.output).toContain(label);
+  for (const event of [world.first, world.second]) {
+    expect(text.output).toContain(`${event.shareToken.slice(0, 8)}…`);
+  }
   expect(text.output).toMatch(/2 withdrawals.*2 revocations/i);
 });
 
@@ -111,6 +114,26 @@ it('AWD-002 AC-2 isolates each missing confirmation and prioritizes a known fail
     'could_not_check',
     'not_in_force',
   ]);
+});
+
+it('AWD-002 AC-2 will not substitute another client on a stale door with the same system ID', async () => {
+  const { sql, verify } = world;
+  await withService(async (other) => {
+    const [control] = await sql`select system_id from way_back_control`;
+    await other.sql`update way_back_control set system_id=${control?.system_id}`;
+    // A copy taken before the reconcile can have the right system ID but a
+    // different refused client. Check the door independently of the local rows.
+    const rows = await sql`select * from revoked_client_keys`;
+    for (const row of rows) {
+      const stale = row.name === 'editor';
+      const digest = stale ? createHash('sha256').update(randomUUID()).digest('hex') : row.key_hash;
+      await other.sql`insert into revoked_client_keys values(${digest},${row.client_id},${stale ? 'wrong client' : row.name},${row.revoked_at})`;
+    }
+    const answer = report(verify(other.origin, true, other.env.HOLO_KEY_RN), 1);
+    expect(
+      answer.checked.filter((entry: { state: string }) => entry.state !== 'in_force')
+    ).toMatchObject([{ label: 'editor', state: 'not_in_force' }]);
+  });
 });
 
 it('AWD-002 AC-3 rejects a damaged export and a stopped, wrong, failing or refusing door', async () => {
@@ -167,6 +190,16 @@ it('AWD-002 AC-7 never writes or exposes secrets in text, JSON or errors', async
     expect(verify('http://127.0.0.1:9', json).code).toBe(4);
     expect(cli(['status', ...(json ? ['--json'] : [])]).code).toBe(0);
     expect(cli(['verify', '--door', env.HOLO_KEY_RN, ...(json ? ['--json'] : [])]).code).toBe(2);
+  }
+  expect(await snapshot()).toBe(before);
+  await sql`alter table revoked_client_keys rename to inaccessible`;
+  try {
+    for (const json of [true, false]) {
+      expect(cli(['status', ...(json ? ['--json'] : [])]).code).toBe(4);
+      expect(verify(undefined, json).code).toBe(4);
+    }
+  } finally {
+    await sql`alter table inaccessible rename to revoked_client_keys`;
   }
   expect(await snapshot()).toBe(before);
 });

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { createSql, type Sql } from '../db/client.ts';
+import { loadScopedKeysFromEnv } from '../http/middleware/scoped-key.ts';
 import { ArchiveError, openCollection } from '../migrate/archive-journal.ts';
 import { readerOrigin } from '../web/link-check.ts';
 import { readOldSystemState } from './old-system-pause.ts';
@@ -47,7 +48,7 @@ async function changes(options: Options) {
   const collection = await openCollection(options.collectionDir);
   const entries: (Withdrawal | Revocation)[] = [];
   const docs = new Map<string, { title: string; sharedAgain: boolean }>();
-  const secrets = new Set([options.doorKey]);
+  const secrets = new Set([options.doorKey, ...Object.values(loadScopedKeysFromEnv())]);
   for await (const doc of collection.rows('documents')) {
     docs.set(doc.id, { title: doc.title || '(untitled)', sharedAgain: doc.is_public === 1 });
     if (doc.share_token) secrets.add(doc.share_token);
@@ -159,14 +160,20 @@ async function withdrawal(sql: Sql, origin: string, door: Door, row: Withdrawal)
   }
 }
 
-async function revocation(sql: Sql, door: Door, row: Revocation): Promise<Finding> {
+async function revocation(sql: Sql, door: Door, row: Revocation, label: string): Promise<Finding> {
   try {
     const [record] =
       await sql`SELECT client_id,name,revoked_at FROM public.revoked_client_keys WHERE key_hash=${row.keyHash}`;
     if (!record) return broken('Revocation missing from the database.');
     if ('error' in door) return unknown(door.error);
+    // A reissue can reuse a client ID. A stale copy can have the same system
+    // ID too. Require the door's refusal for this particular revocation.
     const refused = door.status.revokedKeys.some(
-      (key) => key.clientId === row.subjectId && key.revokedAt === row.revokedAt && key.refused
+      (key) =>
+        key.clientId === row.subjectId &&
+        (key.name === row.label || key.name === label) &&
+        key.revokedAt === row.revokedAt &&
+        key.refused
     );
     if (
       !refused ||
@@ -201,16 +208,24 @@ export async function verifyInForce(options: Options) {
   const sql = createSql(database.href, { max: 1 });
   try {
     for (const entry of entries) {
+      const label = safeLabel(entry.label, database.href, secrets);
       const finding =
         !systemId && 'error' in door
           ? unknown(door.error)
           : entry.kind === 'withdrawal'
             ? await withdrawal(sql, origin, door, entry)
-            : await revocation(sql, door, entry);
+            : await revocation(sql, door, entry, label);
+      // The same document may have been withdrawn more than once. As in
+      // holo links, show up to eight characters and always withhold one.
+      if (entry.kind === 'withdrawal' && entry.token) {
+        const chars = Array.from(entry.token);
+        const prefix = chars.slice(0, Math.min(8, chars.length - 1)).join('');
+        finding.found = `${safeIdentifier(prefix, database.href, secrets)}…  ${finding.found}`;
+      }
       checked.push({
         kind: entry.kind,
         subjectId: safeIdentifier(entry.subjectId, database.href, secrets),
-        label: safeLabel(entry.label, database.href, secrets),
+        label,
         ...finding,
       });
     }
