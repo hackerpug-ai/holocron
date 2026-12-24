@@ -28,14 +28,14 @@ let override: Route | undefined;
 
 function serve(side: Side) {
   return createServer((req, res) => {
-    const [, prefix, token, assets, asset, extra] = (req.url ?? '').split('/');
+    const [, prefix, token, assets, ...segments] = (req.url ?? '').split('/');
+    const asset = segments.join('/') || undefined;
     const id = ids.find((key) => tokens.get(key) === token) ?? 'unknown';
     const safe =
       req.method === 'GET' &&
       prefix === 'd' &&
       token &&
-      !extra &&
-      (!assets || (assets === 'assets' && asset)) &&
+      (assets === undefined || (assets === 'assets' && asset)) &&
       !Object.keys(req.headers).some((key) =>
         /authorization|cookie|access-client|api-key/i.test(key)
       ) &&
@@ -215,6 +215,82 @@ describe('holo links check', () => {
     ]);
     expect(seen).toContain('reader/unknown');
     expect(seen).toContain('baseline/absent/attached');
+  });
+
+  it('F-LNK-002-1 normalizes identical absolute baseline links and images on both readers', async () => {
+    override = (res, id, asset) => {
+      if (id !== 'late' || asset) return;
+      res.end(`<h1>late</h1><div class="typeset measure">
+        <a href="${baseline}/d/${tokens.get('good')}?ref=1#intro">other document</a>
+        <img src="${baseline}/d/${tokens.get(id)}/assets/absolute">
+      </div>`);
+    };
+    const { out, status } = await check();
+    expect(status).toBe(0);
+    expect(out).toMatch(/^matched .*late/m);
+    expect(seen.filter((path) => path.endsWith('/absolute')).sort()).toEqual([
+      'baseline/late/absolute',
+      'reader/late/absolute',
+    ]);
+  });
+
+  it('F-LNK-002-2 checks nested paths once per reader and reports missing figures', async () => {
+    override = (res, id, asset, side) => {
+      if (id !== 'late') return;
+      if (asset) {
+        if (asset === 'images/q1.png' || side === 'reader') res.writeHead(404).end();
+        return;
+      }
+      const base = `/d/${tokens.get(id)}/assets`;
+      res.end(`<h1>late</h1><div class="typeset measure">
+        <img src="${base}/images/q1.png"><img src="${base}/images/q1.png">
+        <img src="${base}/Q%202/chart%20one.png">
+      </div>`);
+    };
+    const { out, status } = await check();
+    expect(seen.filter((path) => path.includes('/late/')).sort()).toEqual([
+      'baseline/late/Q%202/chart%20one.png',
+      'baseline/late/images/q1.png',
+      'reader/late/Q%202/chart%20one.png',
+      'reader/late/images/q1.png',
+    ]);
+    expect(status).toBe(1);
+    expect(out).toMatch(/mismatched.*late.*figure on one reader only.*Q 2\/chart one.png/);
+    expect(out).toMatch(/missing on both.*late.*images\/q1.png/);
+  });
+
+  it('F-LNK-002-4 reads malformed percent escapes without retrying the document or changing the path', async () => {
+    override = (res, id, asset) => {
+      if (id !== 'late') return;
+      if (asset) {
+        res.writeHead(404).end();
+        return;
+      }
+      const base = `/d/${tokens.get(id)}/assets`;
+      res.end(
+        `<h1>late</h1><div class="typeset"><img src="${base}/%FF.png"><img src="${base}/100%zz.png"></div>`
+      );
+    };
+    const { out, status } = await check();
+    expect(seen.filter((path) => path === 'reader/late')).toHaveLength(1);
+    for (const side of ['reader', 'baseline']) {
+      expect(seen).toContain(`${side}/late/%FF.png`);
+      expect(seen).toContain(`${side}/late/100%zz.png`);
+    }
+    expect(out).toMatch(/missing on both.*late.*%FF.png.*100%zz.png/);
+    expect(status).toBe(0);
+  });
+
+  it('F-LNK-002-3 detects changed indentation in a code block', async () => {
+    override = (res, id, asset, side) => {
+      if (id === 'late' && !asset)
+        res.end(
+          `<h1>late</h1><div class="typeset"><pre><code>if x:\n    y\n${side === 'reader' ? '    ' : ''}z</code></pre></div>`
+        );
+    };
+    const { out, status } = await check();
+    expect(status).toBe(1);
+    expect(out).toMatch(/mismatched.*late.*body/);
   });
 
   it('AC-2 names every difference and still counts the good link', async () => {
