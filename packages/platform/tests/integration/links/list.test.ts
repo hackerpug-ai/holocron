@@ -159,6 +159,34 @@ it('AC-2 distinguishes a successful read of unshared documents from a failed rea
   }
 });
 
+it('AC-5 masks links copied into other titles and never echoes credentials', async () => {
+  const archive = await createLocalArchive();
+  try {
+    seed(
+      archive.persistTo,
+      `
+      INSERT INTO documents (id, title, share_token, is_public, created_at) VALUES
+        ('a', 'See /d/${tokens[1]} and ${credential}', '${tokens[0]}', 1, '2026-01-01'),
+        ('b', 'Private', '${tokens[1]}', NULL, '2026-01-01')
+    `
+    );
+    for (const flags of [[], ['--json'], ['--show-links']]) {
+      const result = holo(['links', 'list', '--local', ...flags], {
+        persistTo: archive.persistTo,
+        env: { CLOUDFLARE_API_TOKEN: credential },
+      });
+      expect(result.status).toBe(0);
+      expectPrivate(result.stderr);
+      expect(result.stdout.includes(credential)).toBe(false);
+      if (!flags.includes('--show-links')) expectPrivate(result.stdout);
+      expect(result.stdout).toContain(`See /d/${tokens[1].slice(0, 8)}…`);
+      expect(result.stdout).toContain('withdrawn');
+    }
+  } finally {
+    archive.dispose();
+  }
+});
+
 it('AC-3 reports missing tables and missing or refused Cloudflare access without counts', () => {
   const home = mkdtempSync(join(tmpdir(), 'links-empty-'));
   try {

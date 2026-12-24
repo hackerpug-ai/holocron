@@ -36,7 +36,10 @@ const shareRows = z.array(
     .object({
       id: z.string().min(1),
       title: z.string().nullable(),
-      share_token: z.string().min(1),
+      share_token: z
+        .string()
+        .min(1)
+        .regex(/^[^\p{Cc}\p{Zl}\p{Zp}]+$/u),
       is_public: z.int().nullable(),
       valid_text: z.literal(1),
       body_bytes: z.int().nonnegative(),

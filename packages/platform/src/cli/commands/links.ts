@@ -36,18 +36,31 @@ function parseList(argv: readonly string[], environments: string[]): ListOptions
   return target ? { target, showLinks, json } : null;
 }
 
-function oneLine(value: string): string {
-  return value.replace(/[\p{Cc}\p{Zl}\p{Zp}]+/gu, ' ');
+function preview(token: string): string {
+  // Even a short legacy token must keep at least one character private.
+  const characters = Array.from(token);
+  return `${characters.slice(0, Math.min(8, characters.length - 1)).join('')}…`;
 }
 
 function formatList(rows: ShareLink[], { showLinks, json }: ListOptions): string {
+  // A title can quote another document's link. Only the opt-in path column
+  // should contain a complete token, even when metadata repeats it.
+  function metadata(value: string): string {
+    const credential = process.env.CLOUDFLARE_API_TOKEN;
+    let text = credential ? value.replaceAll(credential, '[redacted]') : value;
+    for (const { token } of rows) {
+      if (text.includes(token)) text = text.replaceAll(token, () => preview(token));
+    }
+    return text.replace(/[\p{Cc}\p{Zl}\p{Zp}]+/gu, ' ');
+  }
+
   // Explicit projection: the internal reader also carries whole tokens and hashes.
   const links = rows.map((row) => ({
     state: row.state,
-    documentId: oneLine(row.documentId),
-    title: oneLine(row.title),
+    documentId: metadata(row.documentId),
+    title: metadata(row.title),
     figureCount: row.figures.length,
-    token: `${oneLine(row.token.slice(0, Math.min(8, row.token.length - 1)))}…`,
+    token: preview(row.token),
     ...(showLinks ? { path: `/d/${encodeURIComponent(row.token)}` } : {}),
   }));
   const total = links.length;
