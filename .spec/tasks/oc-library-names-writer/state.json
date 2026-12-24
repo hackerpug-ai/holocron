@@ -31,7 +31,7 @@
       "pr": null,
       "tasks": {
         "LNW-001": {
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "9014037012e7573f9939467d30f0e5a69635fe89",
           "attempts": [
             {
@@ -47,8 +47,16 @@
           "merge_sha": null
         },
         "LWB-001": {
-          "status": "pending",
-          "merge_sha": null
+          "status": "landed",
+          "merge_sha": "01af109ee92dadcbf5430ddfe429fd5302786b41",
+          "attempts": [
+            {
+              "at": "2026-12-24T00:07:18.537201Z",
+              "kind": "implementer",
+              "ref": "01a2a55f-7f73-7b01-ad18-70ae91f55460",
+              "by": "sprint_handoff register-implementer"
+            }
+          ]
         },
         "LWB-002": {
           "status": "pending",
