@@ -330,6 +330,7 @@ async function runLiveShopSearch(
   verifiedOnly: boolean,
   signal?: AbortSignal
 ): Promise<{ listings: ShopSearchResult[]; durationMs: number }> {
+  if (signal?.aborted) throw new Error('MCP request cancelled');
   const apiKey = resolveJinaApiKey();
   if (!apiKey) throw new Error('CONFIGURATION_ERROR: JINA_API_KEY is required for shop_products');
   const started = Date.now();
@@ -451,6 +452,9 @@ export async function executePostgresMcpTool(
     })
   );
   try {
+    // Check cancellation at entry. A cancellation during the pause read belongs
+    // to the handler, which may need to record its terminal state.
+    if (options?.signal?.aborted) throw new Error('MCP request cancelled');
     if (isMcpMutationTool(id, manifestRoot)) {
       // Keep the admission-time decision if the old fence lifts while we
       // await Postgres. The archive refusal still takes precedence.
@@ -458,7 +462,6 @@ export async function executePostgresMcpTool(
       await assertOldSystemWritable(sql);
       if (wasFenced || isMigrationReadOnly()) throw migrationReadOnlyMcpError(id);
     }
-    if (options?.signal?.aborted) throw new Error('MCP request cancelled');
     switch (id) {
       case 'get_research_session': {
         const sessionId = String(input.sessionId);
