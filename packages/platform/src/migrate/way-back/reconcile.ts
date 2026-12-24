@@ -155,7 +155,11 @@ function jsonMetadata(tx: TransactionSql, value: string | null) {
   }
 }
 
-async function returnSources(tx: TransactionSql, collection: Collection) {
+async function returnSources(
+  tx: TransactionSql,
+  collection: Collection,
+  changed: ReadonlySet<string>
+) {
   const reusedSources: string[] = [];
   for await (const source of collection.rows('sources')) {
     if (corpusSource(source)) continue;
@@ -169,7 +173,26 @@ async function returnSources(tx: TransactionSql, collection: Collection) {
       self_sourced: source.self_sourced === 1,
       metadata_json: jsonMetadata(tx, source.metadata_json),
     };
-    await tx`insert into sources ${tx(row)} on conflict(id) do nothing`;
+    const inserted =
+      await tx`insert into sources ${tx(row)} on conflict(id) do nothing returning id`;
+    // update_document also retitles the delivery's web sources. Keep the
+    // original rows with this return before applying just that title change.
+    if (
+      inserted.length ||
+      source.source_kind !== 'web' ||
+      source.content_hash !== null ||
+      !source.document_id ||
+      !changed.has(source.document_id)
+    )
+      continue;
+    const [previous] = await tx`select to_jsonb(s)::text as original from sources s
+      where id=${source.id} and document_id=${source.document_id} and source_kind='web'
+        and content_hash is null and title is distinct from ${source.title} for update`;
+    if (!previous) continue;
+    await tx`update way_back_documents set prior_returns = prior_returns ||
+      jsonb_build_array(jsonb_build_object('source',${previous.original}::text::jsonb))
+      where document_id=${source.document_id} and window_id=${collection.manifest.windowId}`;
+    await tx`update sources set title=${source.title} where id=${source.id}`;
   }
   return reusedSources;
 }
@@ -263,7 +286,7 @@ export async function reconcile(handle: OldSide, input: Collection) {
       if (!changed.has(doc.id)) continue;
       await returnDocument(tx, doc, collection);
     }
-    const reusedSources = await returnSources(tx, collection);
+    const reusedSources = await returnSources(tx, collection, changed);
     await returnAssets(tx, collection, paths);
     await recordRevokedKeys(tx, collection.rows('client_keys'));
     return { reusedSources };

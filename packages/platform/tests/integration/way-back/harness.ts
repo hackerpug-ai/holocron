@@ -170,6 +170,7 @@ export async function collectWindow(root: string) {
       const first = await collect('first');
       await resumeArchive(target);
       await call('update_document', { documentId: edited, content: 'Later archive version' });
+      await call('update_document', { documentId: delivered, title: 'Retitled delivery' });
       const later = await collect('later');
       return { first, later, initial, edited, withdrawn, oldLink, newLink, saved, delivered };
     } finally {

@@ -336,7 +336,11 @@ describe('real archive window', () => {
       ]);
       expect(
         await sql`select id from queue_jobs where name='document-embedding-backfill'`
-      ).toHaveLength(5);
+      ).toHaveLength(6);
+      expect((await compareWithCollection(copy, later)).differences).toEqual([]);
+      const prior = await sql`select a->'source'->>'title' as title from way_back_documents,
+        jsonb_array_elements(prior_returns) a where document_id=${changes.delivered} and a ? 'source' order by title`;
+      expect(prior).toEqual([{ title: 'First' }, { title: 'Second' }]);
       const twice = await fingerprint(sql);
       await expect(reconcile(copy, first)).rejects.toThrow(/older/i);
       expect(await fingerprint(sql)).toBe(twice);
