@@ -224,3 +224,114 @@ DEPENDENCIES
   "x-implementation-protocol": "kb-implementation/v1"
 }
 -->
+
+## Handoff
+
+```json
+{
+  "commit_sha": "be8861736c0055839e9a4fcb27c44cca2d4b82f3",
+  "task": "LNK-001",
+  "test_summary": {
+    "changed_files": [
+      "packages/platform/src/cli/commands/links.ts",
+      "packages/platform/src/cli/holo.ts",
+      "packages/platform/src/web/share-state.ts",
+      "packages/platform/tests/integration/links/list.test.ts"
+    ],
+    "risks": [
+      "F-LNK-001-2 and U-LNK-001-1 remain coverage limits. Successful remote reads, malformed Cloudflare responses and network retry exhaustion were not exercised on this candidate. No production access, remote writes or deployment occurred.",
+      "Worktree lint initially flagged a missing final newline in the ignored cycle-1 report. That report was preserved. Both lint commands passed on a clean export of the candidate containing all 15,552 tracked entries.",
+      "The contract checker reported diagnostics outside its scope in hive/fleet-router.ts and queue/backend.ts. The full platform source typecheck passed.",
+      "The mounted check tool was unavailable. Project checks ran directly, and the new commit awaits independent sprint review."
+    ],
+    "summary": "Implemented read-only holo links list for named non-production archives and local D1, including masked text and JSON, optional paths and figure metadata for LNK-002. Fixed F-LNK-001-1 by waiting for stdout completion before returning success. Both new slow-reader tests failed first with exit 0 from the CLI. Text stopped in row 875 and JSON at 65,536 bytes. Both now deliver all 1,500 links. F-LNK-001-2 was advisory. Retained real credential-failure tests and deferred the suggested fetch stubs under the real-dependency requirement. Commit hooks passed and the worktree is clean.",
+    "tests": [
+      {
+        "command": "pnpm test:integration packages/platform/tests/integration/links/list.test.ts -t F-LNK-001-1",
+        "output": "2 slow-reader tests passed after the fix.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm test:integration packages/platform/tests/integration/links/list.test.ts",
+        "output": "11 passed on real local D1 and credential failure paths.",
+        "result": "pass"
+      },
+      {
+        "command": "node --experimental-strip-types --input-type=module -",
+        "output": "Delayed Python reader matched redirected files byte for byte for 1,500 links. Text was 117,480 bytes and JSON with paths was 257,695 bytes.",
+        "result": "pass"
+      },
+      {
+        "command": "strace -f -e trace=connect bin/holo links list",
+        "output": "Six invalid calls each exited 2 with zero IP connections.",
+        "result": "pass"
+      },
+      {
+        "command": "BUN_INSTALL=\"$(dirname \"$(dirname \"$(readlink -f \"$(command -v bun)\")\")\")\" pnpm test:integration tests/integration/sprint01-holo-install-path.test.ts",
+        "output": "3 passed.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm test:cli packages/archive/tests/harness/cli-harness.test.ts packages/archive/tests/sprint-01/cli-list-clients.test.ts",
+        "output": "5 passed in 2 files.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm test:unit --maxWorkers=1 --testTimeout=30000",
+        "output": "811 passed, 31 skipped, 0 failed.",
+        "result": "pass"
+      },
+      {
+        "command": "corepack pnpm@9.15.4 run typecheck",
+        "output": "Exit 0.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/platform typecheck",
+        "output": "Exit 0.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/platform run typecheck:contract",
+        "output": "Exit 0. MCP and tools contract surface clean.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm exec tsgo --ignoreConfig --noEmit --strict --skipLibCheck --noUncheckedIndexedAccess --target esnext --module preserve --allowJs --allowImportingTsExtensions --types node,bun packages/platform/tests/integration/links/list.test.ts",
+        "output": "Exit 0.",
+        "result": "pass"
+      },
+      {
+        "command": "corepack pnpm@9.15.4 run lint",
+        "output": "Exit 0 on the exported candidate. Checked 1,832 files with 739 warnings and 219 informational diagnostics.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm exec biome check . --diagnostic-level=error --max-diagnostics=5",
+        "output": "Exit 0 on the exported candidate. Checked 1,832 files.",
+        "result": "pass"
+      },
+      {
+        "command": "corepack pnpm@9.15.4 run fallow:boundaries",
+        "output": "No boundary violations.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm exec biome check --error-on-warnings packages/platform/src/cli/holo.ts packages/platform/src/cli/commands/links.ts packages/platform/src/web/share-state.ts packages/platform/tests/integration/links/list.test.ts",
+        "output": "All four changed files passed with warnings treated as errors.",
+        "result": "pass"
+      },
+      {
+        "command": "python3 scripts/check-kb-release-gates.py",
+        "output": "Archive, web and monitor release gates matched.",
+        "result": "pass"
+      },
+      {
+        "command": "git diff --check 83b48fe19..HEAD",
+        "output": "Exit 0. Only the four authorized files changed.",
+        "result": "pass"
+      }
+    ]
+  }
+}
+```
