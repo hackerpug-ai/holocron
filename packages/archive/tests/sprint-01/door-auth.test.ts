@@ -12,11 +12,12 @@
  *
  * 1. A bearer that matches no row is refused `401 KEY_UNKNOWN` before any MCP
  *    handling, the request with no `Authorization` header is refused too, and a
- *    key the CLI issued is admitted — with a real `tools` array, even though the
- *    door serves no tool yet. No key text reaches the Worker log.
+ *    key the CLI issued receives the full tool list. No key text reaches the
+ *    Worker log.
  * 2. Only an admitted call stamps `last_used_at`: the caller's row moves, the
  *    other client's row stays `null`, and a refused call adds no row.
  */
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { createLocalArchive, rawPost, startDoor } from '../harness/door-harness';
 import { d1Rows, holo } from '../harness/holo-cli';
@@ -25,6 +26,10 @@ import { d1Rows, holo } from '../harness/holo-cli';
 const READ_TIMEOUT_MS = 240_000;
 
 const TOOLS_LIST_BODY = { jsonrpc: '2.0', id: 2, method: 'tools/list' } as const;
+
+const PRE_SPLIT_TOOLS = JSON.parse(
+  readFileSync(new URL('../harness/pre-split/tools.json', import.meta.url), 'utf8')
+) as readonly { readonly name: string }[];
 
 /** The made-up bearer the scenarios refuse. It matches no client row. */
 const MADE_UP_KEY = 'holo_not-a-real-key';
@@ -117,15 +122,11 @@ describe('DOOR-005 — the door resolves a named client from its bearer key', ()
       console.log(`[DOOR-005] tools -> ${JSON.stringify(tools)}`);
       expect(Array.isArray(tools), 'the admitted tools/list answers a tools array').toBe(true);
       const names = (tools as { name?: string }[]).map((tool) => tool.name);
-      expect(names.slice().sort()).toEqual([
-        'get_document',
-        'list_documents',
-        'research_deliver',
-        'search_fts',
-        'share_document',
-        'store_document',
-        'unshare_document',
-      ]);
+      // The archive introduced research_deliver after the pre-split capture.
+      const expectedNames = [...PRE_SPLIT_TOOLS.map((tool) => tool.name), 'research_deliver'];
+      expect(names.sort(), 'tools/list includes every expected name exactly once').toEqual(
+        expectedNames.sort()
+      );
 
       // 4. Neither the made-up key nor the issued secret ever reaches the log.
       const workerLog = door.logs();
