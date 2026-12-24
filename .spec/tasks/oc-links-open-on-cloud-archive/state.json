@@ -14,17 +14,55 @@
       "title": "Every circulating link opens on the cloud archive before readers are sent there",
       "dir": ".",
       "depends_on": [],
-      "status": "planned",
+      "status": "in_progress",
       "history": [
         {
           "status": "planned",
           "at": "2026-12-23T23:28:02Z",
           "by": "kb-outcome-tasks-plan"
+        },
+        {
+          "status": "in_progress",
+          "at": "2026-12-23T23:35:53Z",
+          "by": "sprint_handoff register-implementer"
         }
       ],
       "branch": null,
       "pr": null,
-      "tasks": {}
+      "tasks": {
+        "LOC-001": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "LOC-002": {
+          "status": "landed",
+          "merge_sha": "b916352225f39bee7b6887cdc4e0c7177b153111",
+          "attempts": [
+            {
+              "at": "2026-12-23T23:35:53.185476Z",
+              "kind": "implementer",
+              "ref": "01a2a542-ab02-77e0-bdfc-1dc95b288c98",
+              "by": "sprint_handoff register-implementer"
+            }
+          ]
+        },
+        "LOC-003": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "LRD-001": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "LNK-001": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "LNK-002": {
+          "status": "pending",
+          "merge_sha": null
+        }
+      }
     }
   ]
 }

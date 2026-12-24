@@ -225,3 +225,138 @@ DEPENDENCIES
   "x-implementation-protocol": "kb-implementation/v1"
 }
 -->
+
+## Handoff
+
+```json
+{
+  "commit_sha": "91a2d3d4450a54ac8a1534b5793319e934b9d129",
+  "task": "LOC-002",
+  "test_summary": {
+    "changed_files": [
+      "packages/web/README.md",
+      "packages/web/e2e/oc-links-open-on-cloud-archive/rehearsal-reader.test.mjs",
+      "packages/web/package.json",
+      "packages/web/scripts/deploy-rehearsal-reader.mjs",
+      "packages/web/wrangler.jsonc"
+    ],
+    "risks": [
+      "OPS-16 live link verification remains pending. The rehearsal archive must export PublicReader before an owner-authorized deployment. No live or full browser and database suite ran.",
+      "OPS-19 rollback is deletion of the stateless rehearsal Worker. No remote rollback was exercised.",
+      "The Cloudflare release-health guide and mounted Ship Commander check were unavailable. Local checks passed. Independent review of the candidate remains with the sprint driver.",
+      "The initial offline install with --child-concurrency=1 failed during Lefthook prepare because the host sets a global hooks path. Restored and verified the original hook wrappers, then restored locked dependencies with --ignore-scripts. All four commits passed the active hooks.",
+      "Before implementation, three AC-1 and AC-2 tests failed because deploy:rehearsal and env.rehearsal were absent. Adding both resolved these failures.",
+      "The first local startup failed because disabling the dev registry required ARCHIVE to be running. An isolated registry allowed startup with ARCHIVE disconnected and the withdrawn-page test passed.",
+      "During concurrent builds, five CLI tests exceeded 5000 ms, with 806 passes and 31 skips. All 20 tests in the affected files passed at the original timeout, then the full suite passed without competing builds."
+    ],
+    "summary": "Added the isolated holocron-web-rehearsal environment and deploy:rehearsal command. Each run rebuilds with CLOUDFLARE_ENV=rehearsal, validates a private copy of the generated configuration and assets, and refuses wrong targets by setting name. Documented the archive prerequisite, dry run and rollback. No upload, deployment or production access occurred.",
+    "tests": [
+      {
+        "command": "corepack pnpm@9.15.4 install --offline --frozen-lockfile --ignore-scripts --reporter=append-only",
+        "output": "Restored locked dependencies after the temporary test copy selected a different pnpm. All four commits passed the active hooks.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/web run build:worker",
+        "output": "Compared default builds before and after. All 50 settings and both existing deploy commands matched. Only definedEnvironments gained rehearsal.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/web run deploy:rehearsal --dry-run",
+        "output": "holocron-web-rehearsal at https://holocron-web-rehearsal.justin-d51.workers.dev, SELF bound to itself, ARCHIVE bound to holocron-archive-rehearsal#PublicReader, ASSETS and CF_VERSION_METADATA. No routes, preview URLs, home origin, D1, R2 or upload.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/web exec wrangler deploy --dry-run --config dist/server/wrangler.json",
+        "output": "775 assets, 5629.04 KiB gzipped. Wrangler exited in dry-run mode.",
+        "result": "pass"
+      },
+      {
+        "command": "node --test packages/web/e2e/oc-links-open-on-cloud-archive/rehearsal-reader.test.mjs",
+        "output": "5 passed on the candidate. Real builds refused inherited routes, wrong and missing settings, and CLI overrides. Local workerd returned 404 with the withdrawn page for /d/malformed.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/web exec vitest run --maxWorkers=1",
+        "output": "37 tests passed in 4 files.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/web run verify:public-tree",
+        "output": "Public-tree guard passed.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/web run e2e:target-negative",
+        "output": "Static target rejected as expected. The temporary server was stopped.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/web run e2e:origin-negative",
+        "output": "Stopped origin rejected as expected. No test servers remained.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm run typecheck",
+        "output": "Root type check passed in the commit hooks.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/web exec next typegen",
+        "output": "Route types generated successfully.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/web run typecheck",
+        "output": "Web type check passed after route type generation.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm run lint",
+        "output": "Exit 0 with 739 warnings and 219 informational diagnostics.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/web run lint",
+        "output": "Exit 0 with 21 warnings and 2 informational diagnostics. Biome found no issues in the four changed code and config files.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm run fallow:boundaries",
+        "output": "Exit 0 with warnings and no boundary violations.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/web run fallow:boundaries",
+        "output": "Exit 0 with warnings and no boundary violations.",
+        "result": "pass"
+      },
+      {
+        "command": "python3 scripts/check-kb-release-gates.py",
+        "output": "Archive, web and monitor release gates matched.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm run test:unit --maxWorkers=1 packages/platform/src/cli/__tests__/hive-usage-refusals.test.ts packages/platform/src/cli/__tests__/mission-json-errors.test.ts packages/platform/src/cli/commands/__tests__/verify-no-convex-client.test.ts",
+        "output": "All 20 tests in the three affected files passed at the original timeout.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm run test:unit --maxWorkers=1",
+        "output": "Full rerun without concurrent builds passed. 811 passed, 31 skipped, 0 failed.",
+        "result": "pass"
+      },
+      {
+        "command": "git diff --check 7aed5f898 HEAD",
+        "output": "Exit 0. Only the five authorized files changed.",
+        "result": "pass"
+      },
+      {
+        "command": "git status --short",
+        "output": "Clean worktree.",
+        "result": "pass"
+      }
+    ]
+  }
+}
+```
