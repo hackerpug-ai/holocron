@@ -251,3 +251,80 @@ DEPENDENCIES
   "x-implementation-protocol": "kb-implementation/v1"
 }
 -->
+
+## Handoff
+
+```json
+{
+  "commit_sha": "eef592c20dbabebd372711c7e0ef676a4b22fb7a",
+  "task": "LOC-005",
+  "test_summary": {
+    "changed_files": [
+      "packages/web/e2e/oc-links-open-on-cloud-archive/withdrawn-not-stored.test.mjs"
+    ],
+    "risks": [
+      "Local proof only. No remote Cloudflare access or deployment. Independent review of the exact commit remains with the sprint driver.",
+      "The mounted check tool and Cloudflare operations guides were unavailable. The sprint hook blocked MCP resource listing. I ran the project checks directly. No operational approval is claimed.",
+      "The Critical-File Guard blocked removal of the temporary clone because it contains .npmrc. The clean clone and local run logs remain under /tmp/loc-005.nLcn6dgu."
+    ],
+    "summary": "LOC-005 gives getPlatformProxy its own local Worker name, withdrawn-cache-d1-helper, so ARCHIVE resolves PublicReader. The helper shares the archive's D1 configuration and persistence path. Only the approved setup hunk changed. Before the patch, node --test packages/web/e2e/oc-links-open-on-cloud-archive/withdrawn-not-stored.test.mjs on 427ce1bdc582ec7f8037adadb75ee055a491f56d exited 1. AC-1 and AC-2 failed with HTTP 502 instead of 404, AC-3 counted 0 archive reads instead of 2, and AC-4 passed. Suite SHA-256 was 69b9fe689fa635a03b39b269695c6955bb363c16a11c381f3c9735bb6ba7bebc. Applying only the committed diff in the same detached clone fixed all three failures. For the negative check on the patched 427ce1bdc582ec7f8037adadb75ee055a491f56d, I deliberately cached withdrawn 404s in the disposable reader. The same command exited 1. Only AC-1 failed in inspect() at line 209 with edge 404 instead of null. AC-2, AC-3 and AC-4 passed. I reversed both temporary edits and verified the clone was clean.",
+    "tests": [
+      {
+        "command": "corepack pnpm@9.15.4 install --offline --frozen-lockfile --ignore-scripts",
+        "output": "Exit 0 in both checkouts. No downloads.",
+        "result": "pass"
+      },
+      {
+        "command": "node --test packages/web/e2e/oc-links-open-on-cloud-archive/withdrawn-not-stored.test.mjs",
+        "output": "Pinned 427ce1bdc582ec7f8037adadb75ee055a491f56d plus the committed hunk exited 0. AC-1, AC-2, AC-3 and AC-4 passed. LOC-005 eef592c20dbabebd372711c7e0ef676a4b22fb7a exited 0. AC-1, AC-2, AC-3 and AC-4 passed. Both suite files had SHA-256 2b9b34c34694c2fa55261802e6283ff3cb341c237294af559fef802a7bdb01d7. All four builds ran serially with 3439, 3914, 5250 and 4450 MB available at start. No task Workers or .tmp/withdrawn-cache-* directories remained.",
+        "result": "pass"
+      },
+      {
+        "command": "corepack pnpm@9.15.4 -C packages/web exec biome check e2e/oc-links-open-on-cloud-archive/withdrawn-not-stored.test.mjs",
+        "output": "Exit 0. Checked 1 file. No fixes applied.",
+        "result": "pass"
+      },
+      {
+        "command": "corepack pnpm@9.15.4 run typecheck",
+        "output": "Exit 0. tsgo --noEmit also passed in the commit hook.",
+        "result": "pass"
+      },
+      {
+        "command": "corepack pnpm@9.15.4 run lint",
+        "output": "Exit 0. Checked 1838 files. 739 warnings and 219 informational diagnostics.",
+        "result": "pass"
+      },
+      {
+        "command": "corepack pnpm@9.15.4 run fallow:boundaries",
+        "output": "Exit 0. No boundary violations. Fallow skipped three parent-relative package entry points.",
+        "result": "pass"
+      },
+      {
+        "command": "corepack pnpm@9.15.4 -C packages/web exec vitest run --maxWorkers=1",
+        "output": "Exit 0. 37 passed in 4 files.",
+        "result": "pass"
+      },
+      {
+        "command": "corepack pnpm@9.15.4 run test:unit --maxWorkers=1",
+        "output": "Exit 0. 819 passed, 31 skipped, 0 failed.",
+        "result": "pass"
+      },
+      {
+        "command": "git diff --stat 92b338b9dc00d132b6abff79957b4d60cf006020 eef592c20dbabebd372711c7e0ef676a4b22fb7a",
+        "output": ".../withdrawn-not-stored.test.mjs | 12 +++++++++++-\n1 file changed, 11 insertions(+), 1 deletion(-)",
+        "result": "pass"
+      },
+      {
+        "command": "git diff --check 92b338b9dc00d132b6abff79957b4d60cf006020 eef592c20dbabebd372711c7e0ef676a4b22fb7a",
+        "output": "Exit 0. The committed hunk also matched the task's permitted diff byte for byte.",
+        "result": "pass"
+      },
+      {
+        "command": "git status --short",
+        "output": "Exit 0. Clean assigned worktree.",
+        "result": "pass"
+      }
+    ]
+  }
+}
+```
