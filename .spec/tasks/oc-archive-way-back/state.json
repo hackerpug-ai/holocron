@@ -14,17 +14,75 @@
       "title": "The way back for the archive's data, readable and rehearsed before the switch",
       "dir": ".",
       "depends_on": [],
-      "status": "planned",
+      "status": "in_progress",
       "history": [
         {
           "status": "planned",
           "at": "2026-12-24T10:26:33Z",
           "by": "kb-outcome-tasks-plan"
+        },
+        {
+          "status": "in_progress",
+          "at": "2026-12-24T10:29:25Z",
+          "by": "sprint_handoff register-implementer"
         }
       ],
       "branch": null,
       "pr": null,
-      "tasks": {}
+      "tasks": {
+        "AWJ-001": {
+          "status": "landed",
+          "merge_sha": "56b35d785466ef7bbc813593a7d40db0d8505bac",
+          "attempts": [
+            {
+              "at": "2026-12-24T10:29:25.124777Z",
+              "kind": "implementer",
+              "ref": "01a2a798-ee17-7651-9385-278e03993117",
+              "by": "sprint_handoff register-implementer"
+            }
+          ]
+        },
+        "AWJ-002": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "AWJ-003": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "AWD-001": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "AWD-002": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "AWB-001": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "AWB-002": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "AWB-003": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "AWB-004": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "AWR-001": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "AWR-002": {
+          "status": "pending",
+          "merge_sha": null
+        }
+      }
     }
   ]
 }

@@ -234,3 +234,79 @@ DEPENDENCIES
   "x-implementation-protocol": "kb-implementation/v1"
 }
 -->
+
+## Handoff
+
+```json
+{
+  "commit_sha": "6b64e2f2cf18c7c6d890c223fd8b307561c606e2",
+  "task": "AWJ-001",
+  "test_summary": {
+    "changed_files": [
+      "packages/archive/README.md",
+      "packages/archive/migrations/0004_way_back_journal.sql",
+      "packages/archive/tests/sprint-01/cli-revoke-journal.test.ts",
+      "packages/archive/tests/sprint-02/emb001-embedding-stack.e2e.test.ts",
+      "packages/archive/tests/workerd/mutation-journal.test.ts",
+      "packages/platform/tests/unit/migrate-d1-resume-identity.test.ts"
+    ],
+    "risks": [
+      "Root lint initially failed only on the ignored driver file consumed/cycle-1.report.json. I preserved that report and reran the same command successfully on all 15,583 tracked files exported from the verified candidate index.",
+      "Verification was local. Hosted D1 remains unverified. Local workerd has a lower row limit than the door, so the full-size test uses the real handlers on SQLite. No remote database access, deployment, push or merge."
+    ],
+    "summary": "Migration 0004 journals committed archive changes and enforces the write pause in D1. For F-1, I reproduced Wrangler 4.127.1 merging the last three triggers and ledger insert. The new regression test failed with 6 parts instead of 9 on 44e9872cd. Replacing both CASE expressions with iif preserved share behavior and produced 9 separate statements. For F-2, I corrected the asset lookup comment without changing behavior. F-3 was unchanged. The full door, CLI and unit suites last ran on 44e9872cd with 23, 11 and 819 tests passing respectively, and 31 unit tests pending.",
+    "tests": [
+      {
+        "command": "pnpm -C packages/archive exec vitest run -c vitest.workers.config.ts tests/workerd/mutation-journal.test.ts --reporter=verbose",
+        "output": "4 passed on local D1 and R2, including a 2,134,016-byte save and update.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm test:cli cli-revoke-journal",
+        "output": "1 passed. The local CLI covered paused revoke, resume and reissue.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/archive exec vitest run tests/sprint-02/emb001-embedding-stack.e2e.test.ts -t EMB-001-MIGRATION",
+        "output": "3 passed. Wrangler 4.127.1 returned nine ordered statements. The populated D1 upgrade and reapply passed. SQLite saved and updated 8,323,072 bytes before and after 0004. The remote Vectorize test was excluded.",
+        "result": "pass"
+      },
+      {
+        "command": "node --input-type=commonjs -",
+        "output": "Compared the two migrations on in-memory SQLite via stdin. All 81 share combinations matched, including 27 with NEW.is_public NULL. There were 72 changes and 9 no-ops.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm exec vitest run --project unit packages/platform/tests/unit/migrate-d1-resume-identity.test.ts",
+        "output": "9 passed.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/archive run check:forward-only",
+        "output": "forward-only ok: 4 migrations",
+        "result": "pass"
+      },
+      {
+        "command": "corepack pnpm@9.15.4 run typecheck",
+        "output": "tsgo --noEmit exited 0.",
+        "result": "pass"
+      },
+      {
+        "command": "corepack pnpm@9.15.4 run lint",
+        "output": "Exit 0 on a clean copy of the candidate. Biome checked 1,840 files and reported 739 warnings and 219 infos.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm biome check packages/archive/tests/sprint-01/cli-revoke-journal.test.ts packages/archive/tests/sprint-02/emb001-embedding-stack.e2e.test.ts packages/archive/tests/workerd/mutation-journal.test.ts packages/platform/tests/unit/migrate-d1-resume-identity.test.ts",
+        "output": "4 files checked. No fixes needed.",
+        "result": "pass"
+      },
+      {
+        "command": "git diff --check aa41728649f813e66063e38f0fe433c2046a4f2a HEAD",
+        "output": "Exit 0. Both follow-up commits passed their hooks.",
+        "result": "pass"
+      }
+    ]
+  }
+}
+```
