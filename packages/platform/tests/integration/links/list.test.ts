@@ -6,6 +6,7 @@ import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createLocalArchive } from '../../../../archive/tests/harness/door-harness.ts';
 import { d1Rows, type HoloResult, holo } from '../../../../archive/tests/harness/holo-cli.ts';
+import { readShareState } from '../../../src/web/share-state.ts';
 
 const root = resolve(import.meta.dirname, '../../../../..');
 const tokens = [`mcp-${randomUUID()}`, randomUUID(), randomUUID()] as const;
@@ -88,6 +89,20 @@ describe('holo links list on a migrated local archive', () => {
     expect(result.stderr).toBe('');
     return result.stdout.trimEnd();
   }
+
+  it('AC-1 supplies LNK-002 with the original tokens, body byte lengths and figure hashes', async () => {
+    const rows = await readShareState({ persistTo: archive.persistTo });
+    expect(rows.map((row) => row.token)).toEqual(tokens);
+    expect(rows.map((row) => row.bodyBytes)).toEqual([8, 0, 0]);
+    expect(rows.map((row) => row.figures)).toEqual([
+      [
+        { id: 'fig1', content_hash: 'hash1' },
+        { id: 'fig2', content_hash: 'hash2' },
+      ],
+      [{ id: 'fig1', content_hash: 'hash1' }],
+      [],
+    ]);
+  });
 
   it('AC-1 lists each token once, including the private link, with a single-line title and counts', () => {
     const output = list();
