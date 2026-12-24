@@ -252,3 +252,105 @@ DEPENDENCIES
   "x-implementation-protocol": "kb-implementation/v1"
 }
 -->
+
+## Handoff
+
+```json
+{
+  "commit_sha": "84534170694e1459ff5d01bee1d75067f39a2256",
+  "task": "LWB-002",
+  "test_summary": {
+    "changed_files": [
+      "packages/web/app/(app)/library/(list)/page.tsx",
+      "packages/web/components/library/LibraryData.tsx",
+      "packages/web/components/molecules/FilterBar.tsx",
+      "packages/web/components/screens/LibraryScreen.tsx",
+      "packages/web/e2e/oc-library-names-writer/answer-cases.mjs",
+      "packages/web/e2e/oc-library-names-writer/filter.test.mjs",
+      "packages/web/e2e/oc-library-names-writer/home-stack.mjs",
+      "packages/web/e2e/oc-library-names-writer/local-stack.mjs",
+      "packages/web/e2e/oc-library-names-writer/writer.test.mjs",
+      "packages/web/server/device/mcp.ts",
+      "packages/web/server/trpc/routers/documents.ts"
+    ],
+    "risks": [
+      "The cockpit sent real hybrid_search requests without writer. Tests used a recorded archive answer without owner approval. Real-model search ranking and a live archive search answer in the cockpit remain unproven.",
+      "On c92687c8f the reviewer ran the 35 previously skipped tests with stand-in embeddings. Both six-test sprint-10 suites passed. Of 23 browser tests, clear-all-in-one-action.spec.ts passed only with three Share summary assertions relaxed in a temporary copy (F-3). Sprint-10 files and stories remain unchanged.",
+      "Review of c92687c8f ran filter.test.mjs eight times. Three passed, three failed on the F-1 count and two lost Wrangler. The reviewer captured 'Error inside ProxyWorker: Network connection lost'. The initial combined suite also lost home cases to a long PostgreSQL socket path.",
+      "Before F-2, the node --import tsx --input-type=module early-exit probe exited 1 with 'Missing expected rejection'. The fixed harness reported both controlled exits.",
+      "On 27c86ea2f, cd packages/web && node --import tsx --test e2e/oc-library-names-writer/filter.test.mjs passed once, then exited 1 (2 passed, 1 failed). The MCP read after the fixture update reported 'fetch failed' before AC-1. Neither Worker reported an early exit. I made the Wrangler update asynchronous and restarted the six-run sequence on the new commit.",
+      "Before implementation, cd packages/web && node --import tsx --test e2e/oc-library-names-writer/filter.test.mjs exited 1 with two failures from a port collision and a retained home writer. After implementation it exited 1 once (6 passed, 2 failed including the parent) because a new tab required an explicit browser context. Both fixture issues were fixed.",
+      "Before implementation, cd packages/web && node --import tsx --test --test-name-pattern='^Writer on' e2e/oc-library-names-writer/filter.test.mjs exited 1 three times with six failing subtests per run. Early runs included a request-count assumption, timeout and disconnect. The last confirmed the missing filter and incorrect search and facet behavior.",
+      "The earlier shell batch exited 2 before tests started due to a heredoc delimiter. The corrected batch passed. On c92687c8f the unit project had 31 pending platform tests, and origin-contract BFF-101 and sprint-12 share-hops AC-5 were filtered out."
+    ],
+    "summary": "Library lists use the archive’s writer choices, counts and cursors. Search drops Writer and home ignores unsupported links. Remediation changed only tests. F-1 waits for both recorded public counts and then network idle, preserving exact assertions. F-2 fails on early Worker exit and names the private log. The fixture update now runs asynchronously without retries. Six consecutive runs passed on 845341706. On c92687c8f the unchanged product passed the Worker build, public-tree guard, 811 unit tests, 15 origin checks, 5 share checks and Storybook build.",
+    "tests": [
+      {
+        "command": "cd packages/web && node --import tsx --test e2e/oc-library-names-writer/filter.test.mjs",
+        "output": "Run 1 of 6 in 98.68s. 8 passed, 0 failed, 0 skipped.",
+        "result": "pass"
+      },
+      {
+        "command": "cd packages/web && node --import tsx --test e2e/oc-library-names-writer/filter.test.mjs",
+        "output": "Run 2 of 6 in 128.02s. 8 passed, 0 failed, 0 skipped.",
+        "result": "pass"
+      },
+      {
+        "command": "cd packages/web && node --import tsx --test e2e/oc-library-names-writer/filter.test.mjs",
+        "output": "Run 3 of 6 in 118.45s. 8 passed, 0 failed, 0 skipped.",
+        "result": "pass"
+      },
+      {
+        "command": "cd packages/web && node --import tsx --test e2e/oc-library-names-writer/filter.test.mjs",
+        "output": "Run 4 of 6 in 114.34s. 8 passed, 0 failed, 0 skipped.",
+        "result": "pass"
+      },
+      {
+        "command": "cd packages/web && node --import tsx --test e2e/oc-library-names-writer/filter.test.mjs",
+        "output": "Run 5 of 6 in 95.32s. 8 passed, 0 failed, 0 skipped.",
+        "result": "pass"
+      },
+      {
+        "command": "cd packages/web && node --import tsx --test e2e/oc-library-names-writer/filter.test.mjs",
+        "output": "Run 6 of 6 in 107.06s. 8 passed, 0 failed, 0 skipped.",
+        "result": "pass"
+      },
+      {
+        "command": "cd packages/web && node --import tsx --test e2e/oc-library-names-writer/writer.test.mjs",
+        "output": "9 passed, 0 failed, 0 skipped. Header overflow checks passed at 390 and 1280 px.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/web run typecheck",
+        "output": "Exit 0.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/web run lint",
+        "output": "Exit 0. 385 files, 21 warnings and 2 informational findings.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/web run fallow:boundaries",
+        "output": "Exit 0. No boundary violations.",
+        "result": "pass"
+      },
+      {
+        "command": "git diff --name-only -z --relative=packages/web 4f87c99b3 HEAD | (cd packages/web && xargs -0 pnpm exec biome check)",
+        "output": "All 11 changed files clean.",
+        "result": "pass"
+      },
+      {
+        "command": "git diff --check 4f87c99b3 HEAD",
+        "output": "Exit 0. No whitespace errors.",
+        "result": "pass"
+      },
+      {
+        "command": "cd packages/web && node --import tsx --input-type=module",
+        "output": "Controlled early-exit probe passed for both Workers. Each error named a nonempty mode-0600 log. Probe logs removed.",
+        "result": "pass"
+      }
+    ]
+  }
+}
+```

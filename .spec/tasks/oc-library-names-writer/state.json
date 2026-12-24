@@ -43,7 +43,7 @@
           ]
         },
         "LNW-002": {
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "d3ebf07586013b732f800d4a24d72cb51a15b2e4",
           "attempts": [
             {
@@ -67,8 +67,22 @@
           ]
         },
         "LWB-002": {
-          "status": "pending",
-          "merge_sha": null
+          "status": "landed",
+          "merge_sha": "98cd2f7a1602fed1d5f5f256ac32b52e89280862",
+          "attempts": [
+            {
+              "at": "2026-12-24T01:52:09.280874Z",
+              "kind": "implementer",
+              "ref": "01a2a5bf-91e5-78d0-8944-79496ed3e92d",
+              "by": "sprint_handoff register-implementer"
+            },
+            {
+              "at": "2026-12-24T03:16:49.567443Z",
+              "kind": "review_cycle",
+              "ref": "01a2a5bf-91e5-78d0-8944-79496ed3e92d:cycle-1",
+              "by": "sprint_handoff record-review"
+            }
+          ]
         }
       }
     }
