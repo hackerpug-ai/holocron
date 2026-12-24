@@ -1,9 +1,10 @@
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { once } from 'node:events';
-import { writeFileSync } from 'node:fs';
+import { readdirSync, writeFileSync } from 'node:fs';
 import { createServer, type ServerResponse } from 'node:http';
 import { join, resolve } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createLocalArchive } from '../../../../archive/tests/harness/door-harness.ts';
 import { d1Rows, holo } from '../../../../archive/tests/harness/holo-cli.ts';
@@ -397,7 +398,22 @@ it('AC-5 AC-7 distinguishes no live links, no withdrawn proof and an oversize li
   expect((await check()).status).toBe(4);
   const size = readMaxRowBytes() + 1;
   seed(`INSERT INTO documents(id,title,content,is_public,share_token,created_at) VALUES
-    ('big','Too large',printf('%.*c',${size},'a'),1,'${tokens.get('good')}','2026-01-01')`);
+    ('big','Too large','x',1,'${tokens.get('good')}','2026-01-01')`);
+  // Local workerd limits printf to 100,000 bytes and rejects oversized
+  // expressions. Seed the migrated D1 file with SQLite, then read via Wrangler.
+  const files = readdirSync(archive.persistTo, { recursive: true }).filter(
+    (file) => file.endsWith('.sqlite') && !file.endsWith('metadata.sqlite')
+  );
+  expect(files).toHaveLength(1);
+  const db = new DatabaseSync(join(archive.persistTo, String(files[0])));
+  try {
+    db.prepare("UPDATE documents SET content=printf('%.*c',?,'a') WHERE id='big'").run(size);
+    expect(db.prepare('SELECT octet_length(content) AS bytes FROM documents').get()?.bytes).toBe(
+      size
+    );
+  } finally {
+    db.close();
+  }
   override = (res, _, __, side) => {
     if (side === 'reader') res.writeHead(404).end(withdrawn);
   };

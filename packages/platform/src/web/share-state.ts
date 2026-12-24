@@ -15,10 +15,12 @@ export type ShareTarget = { persistTo: string } | { env: string };
 // record is missing, in which case the checker sees a null hash.
 // Wrangler renders BLOBs as strings in --json. Check storage types in D1
 // without filtering out a malformed link and silently undercounting it.
-const SHARE_SQL = `SELECT d.id, d.title, d.share_token, d.is_public,
+// octet_length reads the record size without materializing oversize content
+// as a BLOB (which would refuse the entire query on local D1).
+const SHARE_SQL = `SELECT d.id, d.title, d.updated_at, d.share_token, d.is_public,
   (typeof(d.id) = 'text' AND typeof(d.share_token) = 'text'
     AND typeof(d.title) IN ('text', 'null') AND typeof(d.content) IN ('text', 'null')) AS valid_text,
-  coalesce(length(CAST(d.content AS BLOB)), 0) AS body_bytes,
+  coalesce(octet_length(d.content), 0) AS body_bytes,
   (SELECT json_group_array(json_object('id', a.file_object_id, 'content_hash', f.content_hash))
      FROM document_assets a LEFT JOIN file_objects f ON f.id = a.file_object_id
     WHERE a.document_id = d.id) AS figures
@@ -36,6 +38,7 @@ const shareRows = z.array(
     .object({
       id: z.string().min(1),
       title: z.string().nullable(),
+      updated_at: z.string().nullable(),
       share_token: z
         .string()
         .min(1)
@@ -48,6 +51,7 @@ const shareRows = z.array(
     .transform((row) => ({
       documentId: row.id,
       title: row.title ?? '',
+      updatedAt: row.updated_at,
       token: row.share_token,
       state: row.is_public === 1 ? ('live' as const) : ('withdrawn' as const),
       bodyBytes: row.body_bytes,
