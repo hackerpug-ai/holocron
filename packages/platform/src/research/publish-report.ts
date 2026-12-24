@@ -6,6 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { createSql, type Sql, toSqlJsonValue } from '../db/client.ts';
 import { resolveHolocronNonprodDatabaseUrl } from '../db/connection.ts';
 import { ingestDocument } from '../etl/ingest-document.ts';
+import { archiveRefusal } from '../way-back/old-system-pause.ts';
 
 export type PublishResearchReportInput = {
   sessionId: string;
@@ -147,7 +148,8 @@ export async function publishResearchReport(
       embeddingStatus: ingested.embeddingStatus,
     };
   } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
+    const msg =
+      archiveRefusal(err)?.body.message ?? (err instanceof Error ? err.message : String(err));
     return { ok: false, error: msg };
   } finally {
     if (ownsSql) await sql.end({ timeout: 5 }).catch(() => undefined);

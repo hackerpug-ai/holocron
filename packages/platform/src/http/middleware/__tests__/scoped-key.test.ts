@@ -86,9 +86,19 @@ describe('AC-1: scoped-key middleware enforces three scopes (401/403/200)', () =
     expect(res.status).not.toBe(403);
   });
 
-  it('RN_KEY PATCH /api/assimilations/x reaches the decision validation', async () => {
+  it('RN_KEY PATCH /api/assimilations/x reaches decision validation or an unreadable write gate', async () => {
     const res = await call(app, 'PATCH', '/api/assimilations/x', RN);
+    if (res.status === 503) {
+      expect(await res.json()).toMatchObject({
+        error: 'archive_read_only',
+        code: 'ARCHIVE_READ_ONLY',
+        message:
+          'The archive could not tell whether writes are paused, so this change was not saved; reading still works. Try again later.',
+      });
+      return;
+    }
     expect(res.status).toBe(422);
+    expect(await res.json()).toMatchObject({ error: 'invalid_assimilation_decision' });
   });
 
   it('MCP_KEY POST /api/missions → 403 (wrong scope)', async () => {

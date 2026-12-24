@@ -3,6 +3,7 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
 import { z } from 'zod';
 import { listTools } from '../tools/registry.ts';
+import { archiveRefusal } from '../way-back/old-system-pause.ts';
 import { executePostgresMcpTool } from './executor.ts';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -51,6 +52,13 @@ export function createMcpServer(): McpServer {
           // CallToolResultSchema.
           return isRecord(result) ? { content, structuredContent: result } : { content };
         } catch (error) {
+          const refusal = archiveRefusal(error);
+          if (refusal) {
+            return {
+              isError: true,
+              content: [{ type: 'text' as const, text: JSON.stringify(refusal.body) }],
+            };
+          }
           const rawMessage = error instanceof Error ? error.message : String(error);
           const separator = rawMessage.indexOf(':');
           const prefix = separator > 0 ? rawMessage.slice(0, separator) : '';

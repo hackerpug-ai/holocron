@@ -1,4 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
 import type { z } from 'zod';
 import { runAssimilateRepo } from '../assimilate/run.ts';
 import { getSecretValue } from '../config/secrets.ts';
@@ -7,7 +9,11 @@ import {
   isExportWatermarkActive,
   recordPostExportAcceptedWrite,
 } from '../cutover/post-export-write-audit.ts';
-import { assertMcpWritable } from '../cutover/soak-fence.ts';
+import {
+  isMcpMutationTool,
+  isMigrationReadOnly,
+  migrationReadOnlyMcpError,
+} from '../cutover/soak-fence.ts';
 import type { Sql } from '../db/client.ts';
 import { createDb, createSql, toSqlJsonValue } from '../db/client.ts';
 import { resolveHolocronNonprodDatabaseUrl } from '../db/connection.ts';
@@ -30,6 +36,15 @@ import type {
   storeDocumentOutputSchema,
   updateDocumentOutputSchema,
 } from '../tools/schemas/documents.ts';
+import { assertOldSystemWritable } from '../way-back/old-system-pause.ts';
+import { defaultManifestPath } from './manifest-loader.ts';
+
+// Stdio inherits the client's working directory. Use the platform image's
+// bundled contract or the checkout's manifest regardless of where it starts.
+const platformRoot = resolve(import.meta.dirname, '../..');
+const manifestRoot = existsSync(defaultManifestPath(platformRoot))
+  ? platformRoot
+  : resolve(platformRoot, '../..');
 
 function resolveJinaApiKey(): string | undefined {
   return getSecretValue('JINA_API_KEY');
@@ -315,6 +330,7 @@ async function runLiveShopSearch(
   verifiedOnly: boolean,
   signal?: AbortSignal
 ): Promise<{ listings: ShopSearchResult[]; durationMs: number }> {
+  if (signal?.aborted) throw new Error('MCP request cancelled');
   const apiKey = resolveJinaApiKey();
   if (!apiKey) throw new Error('CONFIGURATION_ERROR: JINA_API_KEY is required for shop_products');
   const started = Date.now();
@@ -429,9 +445,6 @@ export async function executePostgresMcpTool(
     onProgress?: (message: string) => Promise<void> | void;
   }
 ): Promise<unknown> {
-  // D06-05 / D06-01: mutation-tool fence — fresh HOLO_MIGRATION_READ_ONLY read
-  assertMcpWritable(id);
-
   const sql = createSql(
     resolveHolocronNonprodDatabaseUrl({
       databaseUrl: options?.databaseUrl,
@@ -439,7 +452,16 @@ export async function executePostgresMcpTool(
     })
   );
   try {
+    // Check cancellation at entry. A cancellation during the pause read belongs
+    // to the handler, which may need to record its terminal state.
     if (options?.signal?.aborted) throw new Error('MCP request cancelled');
+    if (isMcpMutationTool(id, manifestRoot)) {
+      // Keep the admission-time decision if the old fence lifts while we
+      // await Postgres. The archive refusal still takes precedence.
+      const wasFenced = isMigrationReadOnly();
+      await assertOldSystemWritable(sql);
+      if (wasFenced || isMigrationReadOnly()) throw migrationReadOnlyMcpError(id);
+    }
     switch (id) {
       case 'get_research_session': {
         const sessionId = String(input.sessionId);
@@ -1887,11 +1909,12 @@ export async function executePostgresMcpTool(
           context: 'MCP tool update_document',
         });
         const documentId = String(input.documentId);
-        if (typeof input.title === 'string') {
-          await sql`UPDATE documents SET title = ${input.title} WHERE id = ${documentId}::uuid`;
-        }
-        if (typeof input.content === 'string') {
-          await sql`UPDATE documents SET content = ${input.content} WHERE id = ${documentId}::uuid`;
+        const changes = {
+          ...(typeof input.title === 'string' ? { title: input.title } : {}),
+          ...(typeof input.content === 'string' ? { content: input.content } : {}),
+        };
+        if (Object.keys(changes).length > 0) {
+          await sql`UPDATE documents SET ${sql(changes)} WHERE id = ${documentId}::uuid`;
         }
         const refreshed = await sql<
           Array<{
