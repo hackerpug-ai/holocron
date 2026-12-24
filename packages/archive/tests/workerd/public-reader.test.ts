@@ -133,7 +133,7 @@ describe('LOC-001 PublicReader service binding', () => {
   it('AC-3 rechecks visibility on every read and makes all misses indistinguishable', async () => {
     const doc = await share();
     const key = crypto.randomUUID();
-    const figure = await attach(doc, key);
+    const figure = await attach(doc, key, 'text/plain');
     await env.FILES.put(key, 'figure');
     expect((await env.READER.fetch(doc.url)).status).toBe(200);
     expect(await (await env.READER.fetch(figure.url)).text()).toBe('figure');
@@ -176,7 +176,7 @@ describe('LOC-001 PublicReader service binding', () => {
     const doc = await share();
     const key = crypto.randomUUID();
     const figure = await attach(doc, key);
-    await env.FILES.put(key, 'back online');
+    await env.FILES.put(key, 'back online', { httpMetadata: { contentType: 'text/plain' } });
     await env.DB.exec('ALTER TABLE documents RENAME TO offline_documents');
     try {
       for (const url of [doc.url, figure.url]) {
@@ -186,7 +186,9 @@ describe('LOC-001 PublicReader service binding', () => {
       await env.DB.exec('ALTER TABLE offline_documents RENAME TO documents');
     }
     expect((await env.READER.fetch(doc.url)).status).toBe(200);
-    expect(await (await env.READER.fetch(figure.url)).text()).toBe('back online');
+    const response = await env.READER.fetch(figure.url);
+    expect(response.headers.get('content-type')).toBe('text/plain');
+    expect(await response.text()).toBe('back online');
   });
 
   it('AC-5 keeps the public address closed and leaves read-only storage alone', async () => {
@@ -210,7 +212,7 @@ describe('LOC-001 PublicReader service binding', () => {
     expect((await env.READER.fetch(doc.url)).status).toBe(200);
     const response = await env.READER.fetch(figure.url);
     expect(response.headers.get('content-type')).toBe('application/octet-stream');
-    expect(await response.text()).toBe('payload');
+    expect(await response.bytes()).toEqual(new TextEncoder().encode('payload'));
     expect(await storageState()).toEqual(before);
     expect((await SELF.fetch(`${ORIGIN}/mcp`, { method: 'POST' })).status).toBe(401);
   });
@@ -227,9 +229,18 @@ describe('LOC-001 PublicReader service binding', () => {
 });
 
 async function storageState() {
+  // Local D1 advances SQLite total_changes() even on SELECT. Compare application
+  // rows directly, hashing the snapshot so failure diffs cannot print share tokens.
+  const tables = await env.DB.batch([
+    env.DB.prepare('SELECT * FROM documents ORDER BY id'),
+    env.DB.prepare('SELECT * FROM document_assets ORDER BY document_id, file_object_id'),
+    env.DB.prepare('SELECT * FROM file_objects ORDER BY id'),
+    env.DB.prepare('SELECT * FROM embedding_jobs ORDER BY id'),
+  ]);
   return {
-    changes: await env.DB.prepare('SELECT total_changes() AS changes').first(),
-    jobs: (await env.DB.prepare('SELECT * FROM embedding_jobs').all()).results,
+    rows: tables.map(({ results }) =>
+      createHash('sha256').update(JSON.stringify(results)).digest('hex')
+    ),
     objects: (await env.FILES.list()).objects.map(({ key, version }) => [key, version]),
   };
 }
