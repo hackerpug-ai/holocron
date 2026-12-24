@@ -45,13 +45,12 @@ CREATE TRIGGER journal_share AFTER UPDATE OF is_public, share_token ON documents
 WHEN OLD.is_public IS NOT NEW.is_public OR OLD.share_token IS NOT NEW.share_token
 BEGIN
   INSERT INTO mutation_journal (class, op, subject_id, payload)
-  VALUES ('share', CASE WHEN NEW.is_public = 1 THEN 'share' ELSE 'withdraw' END, NEW.id,
-          json_object('shareToken', CASE WHEN NEW.is_public = 1 THEN NEW.share_token ELSE OLD.share_token END));
+  VALUES ('share', iif(NEW.is_public = 1, 'share', 'withdraw'), NEW.id,
+          json_object('shareToken', iif(NEW.is_public = 1, NEW.share_token, OLD.share_token)));
 END;
 
 -- A delivery creates or reuses the file before linking it. The scalar lookup
--- uses the file's primary key. A missing file cannot silently skip the append
--- because the payload is required.
+-- uses the file's primary key and returns NULL if no file matches.
 CREATE TRIGGER journal_asset AFTER INSERT ON document_assets
 BEGIN
   INSERT INTO mutation_journal (class, op, subject_id, payload)
