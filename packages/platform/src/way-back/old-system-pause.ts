@@ -103,3 +103,32 @@ export function reconcileTransaction<T>(
     })
   );
 }
+
+// Use the same signals as the trigger, whether a write is stopped before
+// dispatch or loses a race at the statement itself.
+export async function assertOldSystemWritable(target: Sql | string) {
+  let current: OldSystemState;
+  try {
+    current =
+      typeof target === 'string' ? await readOldSystemState(target) : await readState(target);
+  } catch {
+    throw new Error('ARCHIVE_STATE_UNREADABLE');
+  }
+  if (current.paused) throw new Error('ARCHIVE_PAUSED');
+}
+
+export function archiveRefusal(error: unknown) {
+  if (!(error instanceof Error)) return null;
+  const paused = error.message === 'ARCHIVE_PAUSED';
+  if (!paused && error.message !== 'ARCHIVE_STATE_UNREADABLE') return null;
+  return {
+    status: paused ? (423 as const) : (503 as const),
+    body: {
+      code: 'ARCHIVE_READ_ONLY',
+      message: paused
+        ? 'The archive is moving. Writes are paused and this change was not saved; reading still works. Try again later.'
+        : 'The archive could not tell whether writes are paused, so this change was not saved; reading still works. Try again later.',
+      action: 'Keep reading as usual, and retry this change later.',
+    },
+  };
+}

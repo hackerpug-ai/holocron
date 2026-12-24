@@ -32,6 +32,7 @@ import {
   putUploadStream,
   UploadServiceError,
 } from '../uploads/service.ts';
+import { archiveRefusal, assertOldSystemWritable } from '../way-back/old-system-pause.ts';
 import {
   articleHtml,
   notFoundHtml,
@@ -120,6 +121,12 @@ function parseByteRange(
     return null;
   }
   return { start, end: Math.min(end, total - 1) };
+}
+
+function archiveResponse(error: unknown) {
+  const refusal = archiveRefusal(error);
+  if (!refusal) return null;
+  return Response.json({ error: 'archive_read_only', ...refusal.body }, { status: refusal.status });
 }
 
 function jsonError(error: unknown) {
@@ -294,6 +301,18 @@ export function createHonoApp(options?: CreateHonoAppOptions): HonoApp {
 
   // Global scoped-key gate — exempt paths decided inside middleware (/health, /article/*)
   app.use('*', createScopedKeyMiddleware(keys));
+
+  app.use('/api/*', async (c, next) => {
+    if (['GET', 'HEAD', 'OPTIONS'].includes(c.req.method)) return next();
+    try {
+      await assertOldSystemWritable(resolveHolocronNonprodDatabaseUrl({ context: 'API write' }));
+    } catch (error) {
+      const refusal = archiveResponse(error);
+      if (refusal) return refusal;
+      throw error;
+    }
+    return next();
+  });
 
   // D06-05: HOLO_MIGRATION_READ_ONLY fence on non-GET /api/* (fresh env read per request)
   app.use('*', createSoakFenceMiddleware());
@@ -615,7 +634,7 @@ export function createHonoApp(options?: CreateHonoAppOptions): HonoApp {
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      return c.json({ error: 'document_create_error', message }, 422);
+      return archiveResponse(error) ?? c.json({ error: 'document_create_error', message }, 422);
     }
   });
 
@@ -734,7 +753,7 @@ export function createHonoApp(options?: CreateHonoAppOptions): HonoApp {
       } catch {
         // Preserve the original provider/database failure below.
       }
-      return c.json({ error: 'narration_error', message }, 502);
+      return archiveResponse(error) ?? c.json({ error: 'narration_error', message }, 502);
     } finally {
       await sql.end({ timeout: 5 });
     }
@@ -1138,7 +1157,7 @@ export function createHonoApp(options?: CreateHonoAppOptions): HonoApp {
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      return c.json({ error: 'document_import_error', message }, 422);
+      return archiveResponse(error) ?? c.json({ error: 'document_import_error', message }, 422);
     }
   });
 
@@ -1164,7 +1183,7 @@ export function createHonoApp(options?: CreateHonoAppOptions): HonoApp {
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      return c.json({ error: 'document_publish_error', message }, 422);
+      return archiveResponse(error) ?? c.json({ error: 'document_publish_error', message }, 422);
     }
   });
 
@@ -1198,7 +1217,7 @@ export function createHonoApp(options?: CreateHonoAppOptions): HonoApp {
       return c.json(result, 200);
     } catch (error) {
       const err = jsonError(error);
-      return Response.json(err.body, { status: err.status });
+      return archiveResponse(error) ?? Response.json(err.body, { status: err.status });
     }
   });
 
