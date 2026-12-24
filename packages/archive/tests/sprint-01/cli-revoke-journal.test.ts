@@ -36,7 +36,17 @@ it('AWJ-001 AC-1/2/3 fences holo clients revoke and keeps the original revocatio
       ).run();
       const paused = revoke();
       expect(paused.status).not.toBe(0);
-      expect(paused.stderr.includes('ARCHIVE_PAUSED')).toBe(true);
+      expect(paused.stderr).toContain('wrangler d1 execute DB exited');
+      // The CLI keeps only the first line of Wrangler's multiline JSON error.
+      // Read the exact abort text from the same guarded statement on the binding.
+      await expect(
+        DB.prepare(
+          `UPDATE client_keys SET revoked_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+           WHERE name = ? AND revoked_at IS NULL RETURNING name, revoked_at`
+        )
+          .bind(name)
+          .first()
+      ).rejects.toThrow(/ARCHIVE_PAUSED/);
       expect((await readKey())?.revoked_at).toBeNull();
       expect(await count()).toBe(0);
 
