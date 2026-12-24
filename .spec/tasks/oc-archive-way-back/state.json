@@ -77,8 +77,8 @@
           ]
         },
         "AWD-002": {
-          "status": "in_review",
-          "merge_sha": null,
+          "status": "landed",
+          "merge_sha": "09054a95b6acd806eb242ce8c284a35fdc400d8b",
           "attempts": [
             {
               "at": "2026-12-24T14:12:51.331086Z",
@@ -120,7 +120,7 @@
           "merge_sha": null
         },
         "FIX-AWD-002-1": {
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "24f1ab7441575a6d4c6a401d15a798bab5dc50a5",
           "fixes": "AWD-002"
         }
