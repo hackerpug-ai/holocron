@@ -11,6 +11,24 @@ bucket name, not a Worker name.
 | Production | `holocron-archive` | `holocron-archive` | `holocron-files` | `wrangler deploy` |
 | Preview | `holocron-archive-preview` | `holocron-archive-preview` | `holocron-files-preview` | `wrangler deploy --env preview` |
 
+## Reading shared documents
+
+Only a Worker with a service binding that selects the named entrypoint
+`PublicReader` can fetch articles. The archive's public address still serves only
+`/mcp`. The caller needs no D1 or R2 bindings.
+
+| Request through the binding | Response for a live link |
+|---|---|
+| `GET /article/<token>` | Article JSON with `title`, `content`, `category` and `createdAt` in epoch milliseconds. When present, it includes `date`, `researchType` and ISO timestamps `publishedAt` and `updatedAt`. |
+| `GET /article/<token>/assets/<fileObjectId>` | The attached figure streamed from R2 with its stored media type (default `application/octet-stream`) and object length. |
+
+Each request checks the exact share token and `is_public = 1` in D1. Reads work
+in read-only mode and send `Cache-Control: no-store`. Withdrawn, cleared, unknown
+and malformed tokens give the same 404 for each route. An unattached figure also
+returns 404. A listed figure without bytes returns `500 figure_bytes_missing`.
+Storage errors return `503 archive_unavailable`. Callers must treat both as
+failures and reserve the withdrawn page for a 404.
+
 ## Which command targets which environment
 
 Run both from this directory (`packages/archive`).
