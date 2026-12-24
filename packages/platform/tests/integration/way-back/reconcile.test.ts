@@ -27,6 +27,7 @@ import {
   readOldSystemState,
   reconcileTransaction,
 } from '../../../src/way-back/old-system-pause.ts';
+import { requirePlatformIt } from '../helpers/require-platform-it.ts';
 import {
   collectWindow,
   dropCopy,
@@ -36,6 +37,8 @@ import {
   withCopy,
   withOldDatabase,
 } from './harness.ts';
+
+requirePlatformIt('archive return');
 
 it('AC-6 upgrades 0053 in place and can replay the standalone file without changing a document', async () => {
   const before = await mkdtemp(join(tmpdir(), 'awb-0053-'));
