@@ -18,6 +18,8 @@
  *    other client's row stays `null`, and a refused call adds no row.
  */
 import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { createLocalArchive, rawPost, startDoor } from '../harness/door-harness';
 import { d1Rows, holo } from '../harness/holo-cli';
@@ -27,8 +29,10 @@ const READ_TIMEOUT_MS = 240_000;
 
 const TOOLS_LIST_BODY = { jsonrpc: '2.0', id: 2, method: 'tools/list' } as const;
 
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+
 const PRE_SPLIT_TOOLS = JSON.parse(
-  readFileSync(new URL('../harness/pre-split/tools.json', import.meta.url), 'utf8')
+  readFileSync(path.join(HERE, '..', 'harness', 'pre-split', 'tools.json'), 'utf8')
 ) as readonly { readonly name: string }[];
 
 /** The made-up bearer the scenarios refuse. It matches no client row. */
