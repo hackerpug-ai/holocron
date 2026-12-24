@@ -15,3 +15,9 @@ The three Worker secrets are named — and never valued — in the root `AGENTS.
 
 `vitest.config.ts` is the Node lane (`pnpm test:e2e`, `tests/integration/**`); `vitest.workers.config.ts`
 is the in-workerd lane (`pnpm test:workerd`, `tests/integration/workerd/**`). Neither retries a failure.
+
+## Verification
+
+The monitor's verification system, `monitor`, covers `packages/monitor/**`. Its runbook is
+[`verify/system.md`](verify/system.md). It is a draft: it has no driver yet, and the status command
+cannot read a local monitor, so verify the monitor as you do today.

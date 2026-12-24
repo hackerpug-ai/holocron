@@ -1,0 +1,67 @@
+{
+  "system": "monitor",
+  "commit": "375c500f4b77d6ef5dafb5f7c1c2664274e6a929",
+  "interview": [
+    {
+      "question": "surface",
+      "files_read": [
+        "packages/monitor/wrangler.jsonc",
+        "packages/monitor/src/index.ts",
+        "packages/monitor/src/alert.ts",
+        "packages/monitor/scripts/status.mjs",
+        "packages/monitor/package.json",
+        "packages/monitor/AGENTS.md"
+      ],
+      "answer": "The holocron-monitor Worker exports only a scheduled handler: no routes, no fetch handler, workers_dev false. Two schedules: '* * * * *' probes the page and the door, '0 15 * * *' (HEARTBEAT_CRON) sends the heartbeat. Its outward surface is an ntfy-style POST with a Title header and a text body to ALERT_WEBHOOK_URL. The operator's surface is the terminal command node scripts/status.mjs, with --database, --worker and --since."
+    },
+    {
+      "question": "run",
+      "files_read": [
+        "packages/monitor/wrangler.jsonc",
+        "packages/monitor/package.json",
+        "packages/monitor/src/targets.ts",
+        "packages/monitor/src/db.ts",
+        "packages/monitor/migrations/0001_probe_state.sql",
+        "packages/monitor/tests/integration/harness/monitor-stack.ts"
+      ],
+      "answer": "No separate build step: wrangler dev --local bundles src/index.ts. The database is D1 (binding DB, three tables: probe_results, incidents, heartbeats), created locally with wrangler d1 migrations apply DB --local --persist-to <folder>. Three secret names must be supplied from a private file: ALERT_WEBHOOK_URL, CANARY_URL and DOOR_PROBE_KEY. DOOR_PROBE_URL is a checked-in var that names the production door and must be replaced. A real local door is the archive Worker with a key issued locally. The existing integration harness is no model for a local run: it deploys hm-e2e-<run> Workers to Cloudflare, which this machine's token cannot do."
+    },
+    {
+      "question": "drive",
+      "files_read": [
+        "packages/monitor/src/index.ts",
+        "packages/monitor/src/probe.ts",
+        "packages/monitor/src/door-probe.ts",
+        "packages/monitor/src/incident.ts",
+        "packages/monitor/scripts/status.mjs",
+        "packages/archive/tests/sprint-01/door-deliver.test.ts"
+      ],
+      "answer": "A probe minute or a heartbeat is driven by delivering a scheduled event to the real handler. The archive's own test does this against wrangler 4.127.1 by requesting /cdn-cgi/local/scheduled with a cron parameter, falling back to /__scheduled. The conditions are changed for real: the watched page is switched, the archive process is stopped, or the monitor's key is revoked. The status command CANNOT be driven locally: readRows always passes --remote to wrangler d1 execute, and readSecretNames always calls wrangler secret list. That needs a separate, owner-approved debug door, proposed in the Stage 4 brief."
+    },
+    {
+      "question": "observe",
+      "files_read": [
+        "packages/monitor/src/incident.ts",
+        "packages/monitor/src/heartbeat.ts",
+        "packages/monitor/src/alert.ts",
+        "packages/monitor/tests/integration/harness/workers/sink.ts",
+        "packages/monitor/tests/integration/harness/workers/target.ts"
+      ],
+      "answer": "Alerts and heartbeats are read from the receiver, which keeps each message's title, body, arrival time and whether it was accepted or refused. Stored state is read separately with wrangler d1 execute DB --local --persist-to <folder> --json and SELECT statements on probe_results, incidents (opened_at, notified_at, closed_at) and heartbeats. An incident opens on the second failure in a row, and an alert the receiver refused is tried again on the next firing. Both kinds of read can be saved as JSON and hashed."
+    },
+    {
+      "question": "isolate",
+      "files_read": [
+        "packages/monitor/wrangler.jsonc",
+        "packages/monitor/tests/integration/harness/monitor-stack.ts",
+        "packages/web/e2e/oc-library-names-writer/local-stack.mjs"
+      ],
+      "answer": "The package sets no dev port, so the driver must pass a free --port and --inspector-port 0, a private --persist-to folder, and a private WRANGLER_REGISTRY_PATH. The page, the receiver and the local door each get their own free loopback port. Secrets go in an env file readable only by its owner, never in process arguments. The driver records each process group it starts. The Worker does not report its commit, so the driver ties the build to the candidate by launching from a git archive export and recording the commit beside the process ids."
+    }
+  ],
+  "features": ["page-alerts", "door-alerts", "heartbeat", "status-command"],
+  "proof": {
+    "full_run": null,
+    "planted_fault": null
+  }
+}
