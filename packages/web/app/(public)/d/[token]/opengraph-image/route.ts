@@ -36,11 +36,8 @@ import { CACHE_STATE_HEADER } from "@/proxy";
  * versioned card URL carries an immutable pair while `/d/[token]` keeps its
  * 60s revocation posture.
  *
- * Every privileged hop rides `lib/public-reader/origin.ts`: the share-token
- * grammar gates whether a fetch is constructed at all, `env.server.ts`
- * attaches the CF Access tuple, and `fetchPublicDocument` /
- * `fetchPublicAsset` inherit the AbortSignal timeout — the ArticleDoc and the
- * hero bytes are never re-fetched here by any other path.
+ * Both the article and its optional hero use the same origin selected by
+ * `lib/public-reader/origin.ts`. Only the home device needs Cloudflare Access.
  *
  * Branch shape (mirrors the sibling asset route + proxy.ts's stamp
  * discipline, plus the presence-keyed immutable dimension):

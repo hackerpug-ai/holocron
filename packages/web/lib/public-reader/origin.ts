@@ -1,24 +1,16 @@
 import { headers } from "next/headers";
 
-import { getOriginAccessHeaders, getOriginBaseUrl } from "../env.server";
+import {
+  getArchiveBinding,
+  getOriginAccessHeaders,
+  getOriginBaseUrl,
+} from "../env.server";
 import { isOriginShareToken } from "../share-token";
 
 /**
- * The single origin client for the public reader. Every privileged hop to the
- * platform origin crosses this module: the share-token grammar (and, for
- * assets, the origin UUID id grammar) gates whether a fetch may be constructed
- * at all, `env.server.ts` attaches the CF Access service-token headers, and
- * every failure below the boundary collapses into one controlled,
- * uncacheable, diagnostics-free outage.
- *
- * Production hops:
- *   - `fetchPublicDocument` — JSON `ArticleDoc` for `/d/[token]` (PLAT-003)
- *   - `fetchPublicAsset`    — streamed bytes for `/d/[token]/assets/[id]`
- *
- * A valid token is NOT authorization and a missing credential tuple is NOT a
- * fallback condition: without both headers the fetch is never constructed, so
- * no unauthenticated origin request can exist (SEC-001 posture, carried over
- * from the incumbent `packages/docs-reader` reader).
+ * All three public routes validate the share token and any asset id here.
+ * The ARCHIVE binding is authoritative when present. Only a reader without
+ * that binding may open an authenticated request to the home device.
  */
 
 const ORIGIN_TIMEOUT_MS = 10_000;
@@ -59,11 +51,58 @@ export function originUnavailableResponse(): Response {
   });
 }
 
-function originAccess(): { baseUrl: string; headers: Headers } | null {
-  const baseUrl = getOriginBaseUrl();
-  const accessHeaders = getOriginAccessHeaders();
-  if (!baseUrl || !accessHeaders) return null;
-  return { baseUrl, headers: new Headers(accessHeaders) };
+type Archive = ReturnType<typeof getArchiveBinding>;
+
+/** Only the device needs Cloudflare Access. Never forward visitor headers. */
+async function originGet(
+  archive: Archive,
+  path: string,
+  kind: "document" | "asset",
+): Promise<Response | null> {
+  if (archive === null) {
+    const baseUrl = getOriginBaseUrl();
+    const headers = getOriginAccessHeaders();
+    if (!baseUrl || !headers) return null;
+    if (kind === "document") headers.set("Accept", "application/json");
+    return fetch(baseUrl + path, {
+      method: "GET",
+      headers,
+      redirect: "manual",
+      signal: AbortSignal.timeout(ORIGIN_TIMEOUT_MS),
+    });
+  }
+
+  // PublicReader dispatches by path. The host never leaves the binding.
+  // A service binding may ignore cancellation, so also bound the wait here.
+  // Release the timer at headers for figures, leaving the stream untouched.
+  const controller = new AbortController();
+  const request = new Request(`https://archive.invalid${path}`, {
+    redirect: "manual",
+    signal: controller.signal,
+  });
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<null>((resolve) => {
+    timer = setTimeout(() => {
+      controller.abort();
+      resolve(null);
+    }, ORIGIN_TIMEOUT_MS);
+  });
+  try {
+    return await Promise.race([archive.fetch(request), deadline]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** PublicReader always supplies these fields, even for an untitled article. */
+function usableArticle(body: string): boolean {
+  const article = JSON.parse(body);
+  return (
+    typeof article?.title === "string" &&
+    typeof article.content === "string" &&
+    typeof article.category === "string" &&
+    Number.isFinite(article.createdAt)
+  );
 }
 
 /**
@@ -87,34 +126,31 @@ function originAccess(): { baseUrl: string; headers: Headers } | null {
  * is single-flight, never a cache. The inner map is keyed by token only
  * WITHIN that one request's scope.
  */
-const inFlightDocumentHops = new WeakMap<
-  object,
-  Map<string, Promise<PublicDocumentFetch>>
->();
+type ReaderScope = {
+  archive: Archive;
+  hops: Map<string, Promise<PublicDocumentFetch>>;
+};
 
-/**
- * The current request's scoping object, or null when no request scope exists
- * (outside a render/handler). `null` degrades to the un-flighted hop — the
- * contract below is unchanged, only the dedupe is absent.
- */
-async function documentHopScope(): Promise<object | null> {
+const readerScopes = new WeakMap<object, ReaderScope>();
+
+/** Share the source decision with the preview's optional figure request. */
+async function readerScope(): Promise<ReaderScope> {
+  let key: object;
   try {
-    return await headers();
+    key = await headers();
   } catch {
-    return null;
+    // Standalone origin checks run outside a Next request.
+    return { archive: getArchiveBinding(), hops: new Map() };
   }
+
+  let scope = readerScopes.get(key);
+  if (!scope) {
+    scope = { archive: getArchiveBinding(), hops: new Map() };
+    readerScopes.set(key, scope);
+  }
+  return scope;
 }
 
-/**
- * Privileged document hop. Requests the content-negotiated JSON branch of
- * `GET /article/:shareToken` — the same representation the public page
- * renders. HTML Accept is the incumbent cutover reader, not this Worker.
- *
- * Contract: `null`-equivalent `{ ok: false }` for invalid-token/not-found,
- * throw for outage, same request headers, same response parsing — and
- * concurrent callers within one request share ONE fetch through the
- * single-flight above.
- */
 export async function fetchPublicDocument(
   token: string,
 ): Promise<PublicDocumentFetch> {
@@ -122,46 +158,29 @@ export async function fetchPublicDocument(
     return { ok: false, reason: "invalid-token" };
   }
 
-  const scope = await documentHopScope();
-  if (!scope) {
-    return performDocumentHop(token);
-  }
-
-  let hops = inFlightDocumentHops.get(scope);
-  if (!hops) {
-    hops = new Map();
-    inFlightDocumentHops.set(scope, hops);
-  }
+  const { archive, hops } = await readerScope();
   const existing = hops.get(token);
   if (existing) {
     return existing;
   }
   // Stored BEFORE the first await inside, so every concurrent caller after
   // this point joins this exact promise.
-  const flight = performDocumentHop(token);
+  const flight = performDocumentHop(token, archive);
   hops.set(token, flight);
   return flight;
 }
 
-async function performDocumentHop(token: string): Promise<PublicDocumentFetch> {
-  const access = originAccess();
-  if (!access) {
-    return { ok: false, reason: "unavailable" };
-  }
-
-  const requestHeaders = access.headers;
-  requestHeaders.set("Accept", "application/json");
-
+async function performDocumentHop(
+  token: string,
+  archive: Archive,
+): Promise<PublicDocumentFetch> {
   try {
-    const originRes = await fetch(
-      `${access.baseUrl}/article/${encodeURIComponent(token)}`,
-      {
-        method: "GET",
-        headers: requestHeaders,
-        redirect: "manual",
-        signal: AbortSignal.timeout(ORIGIN_TIMEOUT_MS),
-      },
+    const originRes = await originGet(
+      archive,
+      `/article/${encodeURIComponent(token)}`,
+      "document",
     );
+    if (!originRes) return { ok: false, reason: "unavailable" };
 
     if (originRes.status === 404) {
       return { ok: false, reason: "not-found" };
@@ -170,14 +189,14 @@ async function performDocumentHop(token: string): Promise<PublicDocumentFetch> {
       return { ok: false, reason: "unavailable" };
     }
 
-    const body = await originRes.text();
-    if (body.trim().length === 0) {
-      return { ok: false, reason: "unavailable" };
-    }
     const contentType =
       originRes.headers.get("content-type") ??
-      "application/json; charset=utf-8";
+      (archive ? "" : "application/json; charset=utf-8");
     if (!contentType.toLowerCase().includes("json")) {
+      return { ok: false, reason: "unavailable" };
+    }
+    const body = await originRes.text();
+    if (body.trim().length === 0 || (archive && !usableArticle(body))) {
       return { ok: false, reason: "unavailable" };
     }
     return { ok: true, body, contentType };
@@ -202,27 +221,26 @@ export async function fetchPublicAsset(
     return { ok: false, reason: "invalid-id" };
   }
 
-  const access = originAccess();
-  if (!access) {
-    return { ok: false, reason: "unavailable" };
-  }
-
   try {
-    const originResponse = await fetch(
-      `${access.baseUrl}/article/${encodeURIComponent(token)}/assets/${encodeURIComponent(id)}`,
-      {
-        method: "GET",
-        headers: access.headers,
-        redirect: "manual",
-        signal: AbortSignal.timeout(ORIGIN_TIMEOUT_MS),
-      },
+    const { archive } = await readerScope();
+    const originResponse = await originGet(
+      archive,
+      `/article/${encodeURIComponent(token)}/assets/${encodeURIComponent(id)}`,
+      "asset",
     );
+    if (!originResponse) return { ok: false, reason: "unavailable" };
 
     if (originResponse.status === 404) {
       await originResponse.body?.cancel();
       return { ok: false, reason: "not-found" };
     }
-    if (originResponse.status !== 200) {
+    if (
+      originResponse.status !== 200 ||
+      (archive &&
+        (!originResponse.body ||
+          !originResponse.headers.get("Content-Type") ||
+          originResponse.headers.get("Content-Length") === "0"))
+    ) {
       await originResponse.body?.cancel();
       return { ok: false, reason: "unavailable" };
     }

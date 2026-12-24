@@ -1,8 +1,9 @@
 // node --test packages/web/e2e/oc-links-open-on-cloud-archive/archive-reader.test.mjs
 // Device cases use the local e2e-web Hono origin (seed:e2e, E2E_ORIGIN_URL).
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, fork } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
+import { once } from "node:events";
 import {
   cpSync,
   existsSync,
@@ -17,28 +18,29 @@ import { join, resolve } from "node:path";
 import { after, before, test } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
 import { chromium } from "@playwright/test";
-import { getPlatformProxy, unstable_dev } from "wrangler";
 
 const web = resolve(import.meta.dirname, "../..");
 const root = resolve(web, "../..");
 const cwd = mkdtempSync(join(root, ".tmp/archive-reader-"));
 const server = join(cwd, "dist/server");
-const registry = process.env.WRANGLER_REGISTRY_PATH;
-const local = {
-  local: true,
-  port: 0,
-  logLevel: "error",
-  experimental: { disableExperimentalWarning: true, forceLocal: true },
+const archiveConfig = join(cwd, "archive.json");
+const persistTo = join(cwd, "state");
+const env = {
+  PATH: process.env.PATH,
+  HOME: process.env.HOME,
+  CI: "1",
+  NEXT_TELEMETRY_DISABLED: "1",
+  WRANGLER_SEND_METRICS: "false",
+  WRANGLER_REGISTRY_PATH: join(cwd, "registry"),
 };
 const publicCache = "public, max-age=60, s-maxage=60";
 const deviceToken = "share-e2e-figures";
 const png = readFileSync(
   join(root, "packages/platform/src/db/fixtures/e2e-figure-a-1200x800.png"),
 );
-let target, platform, archive, bound, db, files;
+let target, platform, bound, db, files, browser;
 
 before(async () => {
-  process.env.WRANGLER_REGISTRY_PATH = join(cwd, "registry");
   cpSync(web, cwd, {
     recursive: true,
     filter: (path) =>
@@ -52,17 +54,9 @@ before(async () => {
   const { packageManager } = JSON.parse(
     readFileSync(join(root, "package.json")),
   );
-  const env = {
-    PATH: process.env.PATH,
-    HOME: process.env.HOME,
-    CI: "1",
-    CLOUDFLARE_ENV: "rehearsal",
-    NEXT_TELEMETRY_DISABLED: "1",
-    WRANGLER_SEND_METRICS: "false",
-  };
   execFileSync("corepack", [packageManager, "run", "build:worker"], {
     cwd,
-    env,
+    env: { ...env, CLOUDFLARE_ENV: "rehearsal" },
     timeout: 600_000,
   });
   target = JSON.parse(readFileSync(join(server, "wrangler.json")));
@@ -72,13 +66,15 @@ before(async () => {
   assert.equal(binding.entrypoint, "PublicReader");
   assert.equal(binding.service, "holocron-archive-rehearsal");
 
-  // Run the actual archive entry in its own workerd, with only local storage.
-  const config = join(cwd, "archive.json");
-  const persistTo = join(cwd, "state");
+  browser = await chromium.launch();
+
+  // Run the archive entry as a separate Worker, with only local storage.
+  const config = archiveConfig;
   writeFileSync(
     config,
     JSON.stringify({
       name: binding.service,
+      main: join(root, "packages/archive/src/index.ts"),
       compatibility_date: target.compatibility_date,
       d1_databases: [
         {
@@ -106,6 +102,7 @@ before(async () => {
     ],
     { cwd, env },
   );
+  const { getPlatformProxy } = await import("wrangler");
   platform = await getPlatformProxy({
     configPath: config,
     persist: { path: join(persistTo, "v3") },
@@ -113,32 +110,70 @@ before(async () => {
   });
   db = platform.env.DB;
   files = platform.env.FILES;
-  archive = await unstable_dev(join(root, "packages/archive/src/index.ts"), {
-    ...local,
-    config,
-    persistTo,
-  });
   bound = await reader();
 });
 
 after(async () => {
+  await browser?.close();
   await bound?.stop();
-  await archive?.stop();
   await platform?.dispose();
-  if (registry === undefined) delete process.env.WRANGLER_REGISTRY_PATH;
-  else process.env.WRANGLER_REGISTRY_PATH = registry;
   rmSync(cwd, { recursive: true, force: true });
 });
 
-function reader(vars = {}, services = target.services) {
+// One Wrangler process loads both real Worker configs. Its multi-Worker mode
+// resolves named entrypoints directly, without the cross-process dev registry.
+async function reader(
+  vars = {},
+  services = target.services,
+  workers = [archiveConfig],
+) {
   const config = join(server, "local.json");
-  writeFileSync(config, JSON.stringify({ ...target, services }));
-  return unstable_dev(join(server, target.main), {
-    ...local,
+  writeFileSync(
     config,
-    persist: false,
-    vars,
-  });
+    JSON.stringify({ ...target, services, vars: { ...target.vars, ...vars } }),
+    { mode: 0o600 },
+  );
+  const child = fork(
+    join(root, "node_modules/wrangler/bin/wrangler.js"),
+    [
+      "dev",
+      "--local",
+      "--ip",
+      "127.0.0.1",
+      "--port",
+      "0",
+      "--inspector-port",
+      "0",
+      "--persist-to",
+      persistTo,
+      "--log-level",
+      "error",
+      ...[config, ...workers].flatMap((path) => ["--config", path]),
+    ],
+    { cwd, env, execArgv: [] },
+  );
+  const done = once(child, "exit");
+  const stop = async () => {
+    child.kill();
+    await done;
+  };
+  try {
+    const ready = once(child, "message", {
+      signal: AbortSignal.timeout(60000),
+    });
+    const [message] = await Promise.race([ready, done]);
+    const { event, port } = JSON.parse(message);
+    assert.equal(event, "DEV_SERVER_READY");
+    const url = new URL(`http://127.0.0.1:${port}`);
+    return {
+      port,
+      stop,
+      fetch: (path, init) => fetch(new URL(path, url), init),
+    };
+  } catch (error) {
+    await stop();
+    throw error;
+  }
 }
 
 async function share({
@@ -210,17 +245,22 @@ test("AC-1 anonymous documents and previews use their own archive text and first
     category: "Weather",
     date: "2026-11-07",
   });
-  const browser = await chromium.launch();
-  t.after(() => browser.close());
+  t.after(async () => {
+    await browser.close();
+    browser = undefined;
+  });
   const page = await browser.newPage({ javaScriptEnabled: false });
   for (const doc of [illustrated, plain]) {
     const path = `/d/${doc.token}`;
     const res = await page.goto(`http://127.0.0.1:${bound.port}${path}`);
     assert.equal(res.status(), 200);
     assert.equal(await page.locator("h1").textContent(), doc.title);
-    const text = await page.locator("article").innerText();
-    assert.ok(text.includes(doc.content.split("\n")[0]));
-    assert.ok(text.includes(doc.category));
+    const article = page.locator("article");
+    for (const text of [doc.content.split("\n")[0], doc.category]) {
+      const field = article.getByText(text, { exact: true });
+      assert.equal(await field.count(), 1);
+      assert.ok(await field.isVisible());
+    }
     assert.equal(
       await page.locator("time").getAttribute("datetime"),
       new Date(doc.date).toISOString(),
@@ -395,7 +435,7 @@ test("AC-4 missing bytes, unusable articles and unavailable D1 stay failures wit
   await outage(worker, `/assets/${id}`);
   await card(worker, deviceToken, "none");
   // An invalid stored timestamp makes PublicReader return 200 with a
-  // null createdAt. Bypass the previously generated preview via its version.
+  // null createdAt. A versioned card still needs a usable article.
   await db
     .prepare("UPDATE documents SET created_at='invalid' WHERE id=?")
     .bind(doc.id)
@@ -435,6 +475,7 @@ test("AC-4 slow and disconnected archive bindings never reach a healthy device",
     config,
     JSON.stringify({
       name: service,
+      main: entry,
       compatibility_date: target.compatibility_date,
       services: [{ ...upstream, binding: "UPSTREAM" }],
     }),
@@ -453,21 +494,23 @@ test("AC-4 slow and disconnected archive bindings never reach a healthy device",
     export default PublicReader;
   `,
   );
-  const slow = await unstable_dev(entry, { ...local, config });
   const worker = await reader(
     vars,
     target.services.map((s) => (s === upstream ? { ...s, service } : s)),
+    [config, archiveConfig],
   );
-  t.after(() => worker.stop());
   try {
+    await (await worker.fetch("/d/malformed")).arrayBuffer();
     const start = Date.now();
     await allOutages(worker, id);
     const elapsed = Date.now() - start;
     assert.ok(elapsed >= 9800 && elapsed < 14900, `answer took ${elapsed} ms`);
   } finally {
-    await slow.stop();
+    await worker.stop();
   }
-  await allOutages(worker, id);
+  const disconnected = await reader(vars, target.services, []);
+  t.after(() => disconnected.stop());
+  await allOutages(disconnected, id);
   assert.equal(calls.length, 0);
 });
 
@@ -496,7 +539,11 @@ for (const source of ["archive", "device"]) {
     const services = target.services.filter(
       (s) => isArchive || s.binding !== "ARCHIVE",
     );
-    const worker = await reader(vars, services);
+    const worker = await reader(
+      vars,
+      services,
+      isArchive ? [archiveConfig] : [],
+    );
     t.after(() => worker.stop());
     const live = isArchive ? await share() : { token: deviceToken, title };
     const withdrawn = await share();
@@ -546,7 +593,21 @@ for (const source of ["archive", "device"]) {
       const asset = await worker.fetch(`/d/${deviceToken}/assets/${id}`);
       assert.equal(asset.status, 200);
       assert.equal(asset.headers.get("x-holocron-origin"), null);
-      assert.ok(Buffer.from(await asset.arrayBuffer()).equals(png));
+      const expected = await fetch(
+        `${vars.ORIGIN_BASE_URL}/article/${deviceToken}/assets/${id}`,
+        {
+          headers: {
+            "cf-access-client-id": vars.CF_ACCESS_CLIENT_ID,
+            "cf-access-client-secret": vars.CF_ACCESS_CLIENT_SECRET,
+          },
+        },
+      );
+      assert.equal(expected.status, 200);
+      assert.ok(
+        Buffer.from(await asset.arrayBuffer()).equals(
+          Buffer.from(await expected.arrayBuffer()),
+        ),
+      );
       await card(worker, deviceToken, id);
       assert.ok(calls.every((c) => c.authenticated));
       stop();

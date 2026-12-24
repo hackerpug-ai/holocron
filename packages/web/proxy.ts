@@ -311,23 +311,15 @@ function stampCacheObservation(headers: Headers, state: "HIT" | "MISS"): void {
   headers.set("cf-cache-status", state);
 }
 
-/**
- * RDR-003 — attest which version produced this response.
- *
- * Every `/d/` branch this file returns through (HIT, MISS, redirect, the 502 on a
- * failed render, and the transient no-store branch) stamps it, because a probe
- * that accepts a response from any version would promote a build nobody rendered.
- * The value is the binding's id for THIS invocation and is never read from or
- * written to the request; without the binding nothing is stamped and the wire is
- * exactly as it was before RDR-003.
- */
-function stampServingVersion(headers: Headers, version: string | null): void {
-  if (version) headers.set(VERSION_HEADER, version);
+function stampOrigin(headers: Headers, archiveBacked: boolean): void {
+  headers.set("x-holocron-origin", archiveBacked ? "archive" : "device");
 }
 
 export async function proxy(request: NextRequest, event: NextFetchEvent) {
   const isInnerRender = request.headers.get(INNER_RENDER_HEADER) === "1";
-  if (isInnerRender || !isPublicDocumentRequest(request)) {
+  const isDocument = isPublicDocumentRequest(request);
+  const archiveBacked = isDocument && getArchiveBinding() !== null;
+  if (isInnerRender || !isDocument) {
     // SHELL07-004 — the operator session gate, AHEAD of the /d/ cache branch
     // and structurally disjoint from it: `isOperatorRoute` is an explicit
     // positive path test that no `/d/**` request can satisfy. Presence of the
@@ -370,16 +362,31 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
     // /library/:path* and /chats/:path* (the routing contract's operator
     // rows; next.config headers() cannot override a page's framework
     // Cache-Control on this vinext version).
-    return NextResponse.next({
-      headers: new Headers({ "Cache-Control": "private, no-store" }),
-    });
+    const headers = new Headers({ "Cache-Control": "private, no-store" });
+    // A visitor can also send the loop guard. Never trust an origin claim
+    // supplied on that request, even when the proxy skips its cache.
+    if (isDocument) stampOrigin(headers, archiveBacked);
+    return NextResponse.next({ headers });
   }
 
   // RDR-003: the version serving THIS request, from the binding. It pins the
   // cache key below and the render subrequest further down; null (bindings-less
   // dev stack) means both keep the pre-RDR-003 shape.
   const version = servingVersionId();
-  const archiveBacked = getArchiveBinding() !== null;
+  const response = await serveDocument(request, event, version, archiveBacked);
+  // Stamp only the returned response, after any cache write has its own
+  // copy. Hits and failures attest the current invocation just like misses.
+  if (version) response.headers.set(VERSION_HEADER, version);
+  stampOrigin(response.headers, archiveBacked);
+  return response;
+}
+
+async function serveDocument(
+  request: NextRequest,
+  event: NextFetchEvent,
+  version: string | null,
+  archiveBacked: boolean,
+): Promise<Response> {
   const cache = workersCache();
 
   // 1. Edge hit: serve exactly the stored identity-free response, rebuilt with
@@ -397,7 +404,6 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
       } else if (cached) {
         const hitHeaders = new Headers(cached.headers);
         stampCacheObservation(hitHeaders, "HIT");
-        stampServingVersion(hitHeaders, version);
         const body = cached.body;
         if (request.method === "HEAD") body?.cancel();
         return cacheObservation(
@@ -408,8 +414,8 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
           body,
         );
       }
-    } catch (error) {
-      console.error("[public-cache] match failed:", error);
+    } catch {
+      console.error("[public-cache] match failed");
     }
   }
 
@@ -464,17 +470,12 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
     rendered = self
       ? await self.fetch(renderRequest)
       : await fetch(renderRequest);
-  } catch (error) {
-    console.error("[public-cache] render subrequest failed:", error);
+  } catch {
+    console.error("[public-cache] render subrequest failed");
     const failedHeaders = new Headers({
       "content-type": "text/plain",
       "cache-control": NO_STORE,
     });
-    // RDR-003: an error response still attests its version. Without this the
-    // probe could not tell "the candidate reported itself broken" from "the
-    // version serving readers answered for it", which is the exact confusion
-    // the check exists to remove.
-    stampServingVersion(failedHeaders, version);
     return new Response("Public document render failed.", {
       status: 502,
       headers: failedHeaders,
@@ -502,7 +503,6 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
       // Override next.config's CDN default while keeping the withdrawn
       // page's public browser policy. Neither cache should hide a new share.
       headers.set("cloudflare-cdn-cache-control", NO_STORE);
-      stampServingVersion(headers, version);
       if (request.method === "HEAD") await rendered.body?.cancel();
       return cacheObservation(
         request,
@@ -527,8 +527,8 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
       event.waitUntil(
         cache
           .put(cacheKeyRequest(request, version), response.clone())
-          .catch((error: unknown) => {
-            console.error("[public-cache] put failed:", error);
+          .catch(() => {
+            console.error("[public-cache] put failed");
           }),
       );
     }
@@ -537,7 +537,6 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
     // serve a truthful 'no claim' — never a stale MISS out of storage.
     const missHeaders = new Headers(response.headers);
     stampCacheObservation(missHeaders, "MISS");
-    stampServingVersion(missHeaders, version);
     const body = response.body;
     if (request.method === "HEAD") body?.cancel();
     return cacheObservation(
@@ -553,7 +552,6 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
     // Framework redirects pass through untouched and never enter the cache.
     const redirectHeaders = new Headers(rendered.headers);
     redirectHeaders.delete("set-cookie");
-    stampServingVersion(redirectHeaders, version);
     return new Response(rendered.body, {
       status,
       statusText: rendered.statusText,
@@ -566,6 +564,5 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
   // error interstitial that slipped past the self binding): no-store, never
   // cached, no cache-state stamp.
   headers.set("cache-control", NO_STORE);
-  stampServingVersion(headers, version);
   return new Response(rendered.body, { status, headers });
 }
