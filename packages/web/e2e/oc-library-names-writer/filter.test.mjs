@@ -128,6 +128,10 @@ test("Writer on a signed-in Library backed by the local archive", async (t) => {
       await t.test(
         "AC-1 selection, every cursor, reload, and a new tab use the door's list",
         async () => {
+          await openAndCheck(page, cases, "/library?status=draft", {
+            limit: 50,
+            filters: { status: "draft" },
+          });
           await openAndCheck(page, cases, "/library", { limit: 50 });
           await expect(writer(page)).toBeVisible();
           cases.lists.length = 0;

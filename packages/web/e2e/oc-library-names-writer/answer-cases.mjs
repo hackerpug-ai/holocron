@@ -1,5 +1,5 @@
-// A separate loopback hop for answers the local Worker cannot produce itself.
-// The ordinary list/edit and home tests connect to their origins directly.
+// Observe real calls to the private origin. Only search playback and the
+// explicit malformed-answer cases change the upstream response.
 import { once } from "node:events";
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
@@ -39,6 +39,8 @@ export async function withAnswerCases({ originUrl, key }, documentId, run) {
           ? { args: params.arguments }
           : undefined;
       if (list) cases.lists.push(list);
+      if (method === "tools/call" && params.name === "hybrid_search")
+        cases.queries.push(params.arguments);
       const upstream = await fetch(`${originUrl}/mcp`, {
         method: "POST",
         headers: {
@@ -65,7 +67,6 @@ export async function withAnswerCases({ originUrl, key }, documentId, run) {
         else if (cases.damage === undefined) return res.end(wire);
       }
       if (params.name === "hybrid_search") {
-        cases.queries.push(params.arguments);
         answer.result = recorded;
       } else if (cases.damage !== undefined) {
         const content = answer.result.structuredContent;

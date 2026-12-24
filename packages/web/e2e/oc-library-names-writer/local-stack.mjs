@@ -230,7 +230,8 @@ export async function withCockpit({ originUrl, key }, run) {
     ]);
     await waitForWorker(worker, `${baseURL}/sign-in`);
     browser = await chromium.launch();
-    const page = await browser.newPage({ baseURL });
+    const context = await browser.newContext({ baseURL });
+    const page = await context.newPage();
     const password = randomUUID();
     await signIn(page, baseURL, password);
     return await run({ browser, page, baseURL, password });

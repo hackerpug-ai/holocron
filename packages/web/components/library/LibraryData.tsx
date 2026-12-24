@@ -95,6 +95,7 @@ function bindToggle(
 function serverFacetsToFilterFacets(
   facets: DocumentFacets,
   publicSummary?: string,
+  appliedWriter?: string,
 ): FilterFacet[] {
   const groups: FilterFacet[] = [];
   if (facets.category.length > 0) {
@@ -119,6 +120,14 @@ function serverFacetsToFilterFacets(
         label: `${value[0].toUpperCase()}${value.slice(1)}`,
         value,
       })),
+    });
+  }
+  // Retain the control for an unknown name, even before the first writer.
+  if (facets.writer && (facets.writer.length > 0 || appliedWriter)) {
+    groups.push({
+      key: "writer",
+      label: "Writer",
+      options: facets.writer.map((value) => ({ label: value, value })),
     });
   }
   groups.push({
@@ -185,7 +194,12 @@ export function LibraryData({ input }: { input: DocumentListInput }) {
     <LibraryScreen
       deviceStatus={isError ? "asleep" : "online"}
       documents={documents}
-      facets={serverFacetsToFilterFacets(data.pages[0].facets, publicSummary)}
+      appliedWriter={input.filters?.writer}
+      facets={serverFacetsToFilterFacets(
+        data.pages[0].facets,
+        publicSummary,
+        input.filters?.writer,
+      )}
       hasMore={query.hasNextPage}
       loadingMore={query.isFetchingNextPage}
       onLoadMore={() => query.fetchNextPage()}
