@@ -3,7 +3,7 @@
  * its three metadata indexes, the VECTORIZE and AI bindings that reach it, and
  * migration 0003 for the embedding worker and the research request table.
  *
- * Both cases drive real processes: the pinned wrangler CLI against the
+ * The stack checks drive real processes: the pinned wrangler CLI against the
  * operator's own Cloudflare account for the index read-back, and the same CLI
  * applying the real `migrations/` directory to a fresh local D1 persisted to a
  * throwaway directory for the schema. Nothing is mocked, nothing is skipped and
@@ -24,6 +24,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { getPlatformProxy } from 'wrangler';
 import { MAX_ROW_BYTES } from '../../src/door/limits';
 import {
   type DoorDocumentDatabase,
@@ -434,17 +435,29 @@ describe('EMB-001 — the embedding stack foundation', () => {
       `,
         persistTo
       );
-      const snapshot = () =>
-        query(
-          `SELECT d.*, f.id AS file_id, f.content_hash, f.byte_size, f.created_at AS file_created,
-                a.document_id, a.file_object_id, a.created_at AS attached,
-                k.clientId, k.name, k.scopes, k.key_hash, k.key_hint, k.created_at AS issued,
-                k.last_used_at, k.revoked_at
-         FROM documents d CROSS JOIN file_objects f CROSS JOIN document_assets a CROSS JOIN client_keys k`,
-          persistTo
-        );
+      // Keep secrets out of Wrangler stdout and assertion diffs. Compare every
+      // column through the binding, closing it before the next CLI invocation.
+      const snapshot = async () => {
+        const proxy = await getPlatformProxy<{ DB: D1Database }>({
+          configPath: WRANGLER_CONFIG,
+          remoteBindings: false,
+          persist: { path: path.join(persistTo, 'v3') },
+        });
+        try {
+          const { DB } = proxy.env;
+          const rows = await DB.batch([
+            DB.prepare('SELECT * FROM documents'),
+            DB.prepare('SELECT * FROM file_objects'),
+            DB.prepare('SELECT * FROM document_assets'),
+            DB.prepare('SELECT * FROM client_keys'),
+          ]);
+          return rows.map((row) => row.results);
+        } finally {
+          await proxy.dispose();
+        }
+      };
       const before = await snapshot();
-      expect(before.length).toBe(1);
+      expect(before.map((rows) => rows.length)).toEqual([1, 1, 1, 1]);
       const upgrade = await wrangler(applyArgs, 180_000);
       expect(upgrade.code, upgrade.stderr).toBe(0);
       expect(upgrade.stdout).toContain(MIGRATION_0004);
@@ -546,7 +559,10 @@ it('EMB-001-MIGRATION AWJ-001 AC-4 preserves full-sized door saves and updates a
       return documentId;
     };
     await exercise();
+    const changes = sqlite.prepare('SELECT total_changes() AS writes');
+    const before = changes.get();
     apply(MIGRATION_0004);
+    expect(changes.get(), 'no data writes in any table during migration').toEqual(before);
     const id = await exercise();
     expect(
       sqlite.prepare('SELECT op, subject_id, payload FROM mutation_journal ORDER BY seq').all()

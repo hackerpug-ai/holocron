@@ -2,6 +2,7 @@ import { applyD1Migrations, createExecutionContext, env, reset } from 'cloudflar
 import { isDeepStrictEqual } from 'node:util';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { hashBearer } from '../../src/door/auth';
+import { MAX_ROW_BYTES, MEASURED_MAX_ROW_BYTES } from '../../src/door/limits';
 import { payloadDigest } from '../../src/door/tools/deliver';
 import {
   contentCommitStatements,
@@ -102,6 +103,29 @@ async function expectJournal(expected: Entry[]) {
       true
     );
   }
+}
+
+// The two local workerd builds in the workspace have different SQLite limits.
+// Probe the binding independently of the triggers, in the same 4 KiB steps
+// used for the door's measurement. Only a real size error lowers the ceiling.
+async function localDocumentLimit() {
+  const step = 4096;
+  let accepted = 0;
+  let refused = MEASURED_MAX_ROW_BYTES / step + 1;
+  while (refused - accepted > 1) {
+    const pages = Math.floor((accepted + refused) / 2);
+    try {
+      const length = await env.DB.prepare('SELECT length(zeroblob(?)) AS bytes')
+        .bind(pages * step)
+        .first('bytes');
+      expect(length).toBe(pages * step);
+      accepted = pages;
+    } catch (error) {
+      if (!(error instanceof Error && error.message.includes('SQLITE_TOOBIG'))) throw error;
+      refused = pages;
+    }
+  }
+  return accepted * step - (MEASURED_MAX_ROW_BYTES - MAX_ROW_BYTES);
 }
 
 describe('AWJ-001 mutation journal', () => {
@@ -240,6 +264,9 @@ describe('AWJ-001 mutation journal', () => {
     ]) {
       await expect(statement.run()).rejects.toThrow(/ARCHIVE_PAUSED/);
     }
+    await env.DB.prepare('UPDATE documents SET title = title, content = content WHERE id = ?')
+      .bind(documentId)
+      .run();
     await env.DB.prepare('UPDATE client_keys SET last_used_at = NULL WHERE clientId = ?')
       .bind(clientId)
       .run();
@@ -266,10 +293,11 @@ describe('AWJ-001 mutation journal', () => {
     ).toEqual([{ seq: 6, class: 'content', op: 'update' }]);
   });
 
-  it('AC-4 saves and updates a two-MiB document on local D1 without journaling text', async () => {
-    // A two-MiB document fits the pinned workerd pool. EMB-001-MIGRATION
-    // also runs these handlers at the larger door limit on SQLite.
-    const bytes = 2 * 1024 * 1024;
+  it('AC-4 saves and updates at the local D1 limit without journaling text', async () => {
+    // EMB-001-MIGRATION also runs both handlers at the full MAX_ROW_BYTES.
+    const bytes = await localDocumentLimit();
+    console.log('AWJ-001 local document bytes', bytes);
+    expect(bytes).toBeGreaterThanOrEqual(2 * 1024 * 1024);
     const { call } = await openDoor();
     const { documentId } = await call('store_document', {
       title: 'Limit',
