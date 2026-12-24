@@ -31,7 +31,7 @@
       "pr": null,
       "tasks": {
         "LOC-001": {
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "31a36036d93af6a2a4c338dedfc82cb8831e6694",
           "attempts": [
             {
@@ -55,8 +55,16 @@
           ]
         },
         "LOC-003": {
-          "status": "pending",
-          "merge_sha": null
+          "status": "landed",
+          "merge_sha": "b408a2c801d4937f38ed7e9b2b245000deb222cc",
+          "attempts": [
+            {
+              "at": "2026-12-24T03:14:31.776020Z",
+              "kind": "implementer",
+              "ref": "01a2a60a-fc7a-74b0-8dec-7ff55800b866",
+              "by": "sprint_handoff register-implementer"
+            }
+          ]
         },
         "LRD-001": {
           "status": "pending",

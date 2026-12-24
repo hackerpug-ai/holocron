@@ -210,3 +210,174 @@ DEPENDENCIES
   "x-implementation-protocol": "kb-implementation/v1"
 }
 -->
+
+## Handoff
+
+```json
+{
+  "commit_sha": "517c3a0796ae3cd74b87e00fa3f4675510d27426",
+  "task": "LOC-003",
+  "test_summary": {
+    "changed_files": [
+      "packages/web/e2e/oc-links-open-on-cloud-archive/withdrawn-not-stored.test.mjs",
+      "packages/web/lib/env.server.ts",
+      "packages/web/proxy.ts"
+    ],
+    "risks": [
+      "OPS-02 and OPS-17. Each withdrawn archive visit required one render and one lookup with no hit claim. Traffic under abuse is unmeasured. The existing 60-second window for a previously cached live document remains.",
+      "The test used the real local PublicReader over loopback for SELF renders until LRD-001 wires the archive route and origin header. No remote account access, deployment or live verification occurred.",
+      "The first device outage probe timed out before Worker readiness. Waiting for a real withdrawn response resolved it. A temporary copy selected another pnpm and Chromium lacked shared libraries. Restored locked dependencies, loaded temporary libraries and reran the unchanged specs with workspace Playwright.",
+      "The passing platform contract gate printed two out-of-scope diagnostics for ImportMeta.main in fleet-router.ts and graphile-worker in queue/backend.ts.",
+      "The Cloudflare operating-budgets and release-health guides were missing locally. The sprint leaf hook blocked MCP resource listing. Mounted Ship Commander check was unavailable. Independent review and operational approval remain with the driver."
+    ],
+    "summary": "LOC-003 added getArchiveBinding() and a per-request cache policy. Archive 404s retain public, max-age=60, s-maxage=60, send Cloudflare-CDN-Cache-Control no-store and skip both cache stamps and storage. The proxy ignores non-200 archive hits. Device caching is unchanged. Before implementation AC-1 saw CDN max-age=60 and AC-2 returned a stale 404 after publication. Both passed after the fix.",
+    "tests": [
+      {
+        "command": "corepack pnpm@9.15.4 install --offline --frozen-lockfile --ignore-scripts --reporter=append-only",
+        "output": "Exit 0. Restored the workspace lockfile versions, including web ai 7.0.84. Active commit hooks passed.",
+        "result": "pass"
+      },
+      {
+        "command": "node --test packages/web/e2e/oc-links-open-on-cloud-archive/withdrawn-not-stored.test.mjs",
+        "output": "4 passed, 0 failed. Archive GET, GET and HEAD made 3 PublicReader reads. Both cache keys stayed empty. Publishing the same row produced 200 MISS. Live 200s and device 404s hit after one read. Two uncached 502s recovered after D1 repair.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/web run build:worker",
+        "output": "Vinext completed the default Worker build. It warned about chunk size and route classification.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/web exec wrangler deploy --dry-run --config dist/server/wrangler.json",
+        "output": "Wrangler exited in dry-run mode. Bundle measured 5629.09 KiB gzipped.",
+        "result": "pass"
+      },
+      {
+        "command": "bun packages/platform/src/cli/holo.ts seed:e2e --reset --json",
+        "output": "Exit 0 against a private loopback pgvector container.",
+        "result": "pass"
+      },
+      {
+        "command": "node packages/web/scripts/verify-public-cache.mjs --case origin-502-and-public-matcher",
+        "output": "PASS. Two requests during an outage, no-store, no cache stamp or redirect.",
+        "result": "pass"
+      },
+      {
+        "command": "node packages/web/scripts/verify-public-cache.mjs --case cache-state-observable",
+        "output": "PASS. 200 MISS then HIT. Both returned 54264 identical bytes.",
+        "result": "pass"
+      },
+      {
+        "command": "node packages/web/scripts/verify-public-cache.mjs --case document-200",
+        "output": "PASS. HTTP 200 with the public 60-second cache headers.",
+        "result": "pass"
+      },
+      {
+        "command": "node packages/web/scripts/verify-public-cache.mjs --case document-404",
+        "output": "PASS. HTTP 404 MISS with the public 60-second cache headers.",
+        "result": "pass"
+      },
+      {
+        "command": "node packages/web/scripts/verify-public-cache.mjs --case public-privacy",
+        "output": "PASS. No Set-Cookie or Vary.",
+        "result": "pass"
+      },
+      {
+        "command": "../../node_modules/.bin/playwright test e2e/sprint-05/withdrawn-edge-cache.spec.ts --workers=1",
+        "output": "8 passed in Chromium and WebKit projects. The recorded warm window had 21 hits in 21 visits and zero origin fills.",
+        "result": "pass"
+      },
+      {
+        "command": "../../node_modules/.bin/playwright test e2e/sprint-05/withdrawn-page.spec.ts --project=chromium --workers=1",
+        "output": "1 passed. Verified the withdrawn page through the browser. Stopped the Worker, Hono origin and private database.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/web exec vitest run --maxWorkers=1",
+        "output": "37 tests passed in 4 files.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/web run e2e:target-negative",
+        "output": "Static server rejected with harness exit 2. Control passed.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/web run e2e:origin-negative",
+        "output": "Stopped origin rejected with harness exit 3. Control passed.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/web run verify:public-tree",
+        "output": "Passed. Six files scanned and only the allowed error boundary was a client file.",
+        "result": "pass"
+      },
+      {
+        "command": "python3 scripts/check-kb-release-gates.py",
+        "output": "Archive, web and monitor reference gates matched their release jobs.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/web exec next typegen",
+        "output": "Route types generated successfully.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/web exec biome check proxy.ts lib/env.server.ts e2e/oc-links-open-on-cloud-archive/withdrawn-not-stored.test.mjs",
+        "output": "Three files checked with no fixes or diagnostics.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm run lint",
+        "output": "Exit 0. 739 warnings and 219 informational diagnostics.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/web run lint",
+        "output": "Exit 0. 21 warnings and 2 informational diagnostics.",
+        "result": "pass"
+      },
+      {
+        "command": "cd packages/platform && bun run typecheck:contract",
+        "output": "Exit 0. MCP and tools contract surface clean. Two diagnostics outside the contract.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm typecheck",
+        "output": "Exit 0 in both commit hooks.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/web run typecheck",
+        "output": "Exit 0 in the implementation commit hook.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm fallow:boundaries",
+        "output": "No boundary violations in the implementation commit hook.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/web run fallow:boundaries",
+        "output": "No boundary violations in the implementation commit hook.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm run test:unit --maxWorkers=1",
+        "output": "811 passed, 31 skipped and 0 failed across 118 files.",
+        "result": "pass"
+      },
+      {
+        "command": "git diff --check 5af9298fa HEAD",
+        "output": "Exit 0. Only the three authorized paths changed.",
+        "result": "pass"
+      },
+      {
+        "command": "git status --short",
+        "output": "Clean worktree.",
+        "result": "pass"
+      }
+    ]
+  }
+}
+```
