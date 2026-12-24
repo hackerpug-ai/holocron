@@ -24,7 +24,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { getPlatformProxy } from 'wrangler';
+import { getPlatformProxy, unstable_splitSqlQuery } from 'wrangler';
 import { MAX_ROW_BYTES } from '../../src/door/limits';
 import {
   type DoorDocumentDatabase,
@@ -287,6 +287,27 @@ describe('EMB-001 — the embedding stack foundation', () => {
       );
     }
   }, 180_000);
+
+  it('EMB-001-MIGRATION Wrangler splits 0004 and its ledger insert into separate statements', () => {
+    const sql = readFileSync(path.join(PACKAGE_DIR, 'migrations', MIGRATION_0004), 'utf8');
+    // Match Wrangler's buildMigrationQuery. A merged tail can still apply locally.
+    const ledger = `INSERT INTO "d1_migrations" (name)\nvalues ('${MIGRATION_0004}')`;
+    const parts = unstable_splitSqlQuery(`${sql}\n${ledger};`);
+    expect(parts).toHaveLength(9);
+    expect(parts.map((part) => part.match(/^CREATE (?:TABLE|TRIGGER) (\w+)/)?.[1] ?? part)).toEqual(
+      [
+        'mutation_journal',
+        'archive_control',
+        'mutation_journal_pause',
+        'journal_document_save',
+        'journal_document_update',
+        'journal_share',
+        'journal_asset',
+        'journal_client_revoke',
+        ledger,
+      ]
+    );
+  });
 
   it('EMB-001-MIGRATION migration 0003 applies over 0001 and 0002, leaves a tombstone on a passage delete, holds the open-key unique index and re-applies to nothing', async () => {
     // A per-run directory: the shared .wrangler state is never touched.
