@@ -211,9 +211,16 @@ export async function withCopy(
 ) {
   await withOldDatabase(async ({ url, root, sql }) => {
     for (const doc of changes.initial) {
-      await sql`insert into documents(id,title,content,is_public,share_token,created_at,updated_at)
-       values(${doc.id},${doc.title},${doc.content},${!!doc.share_token},${doc.share_token},${doc.created_at},${doc.created_at})`;
-      await writeDocumentCorpus(sql, { ...doc, created_at_ms: Date.parse(doc.created_at) });
+      // The export drops fractional milliseconds. The old door instead
+      // rounds the full Postgres timestamp for its deterministic corpus IDs.
+      const micros = doc.id === changes.edited ? 600 : 500;
+      const [stored] =
+        await sql`insert into documents(id,title,content,is_public,share_token,created_at,updated_at)
+       values(${doc.id},${doc.title},${doc.content},${!!doc.share_token},${doc.share_token},
+         ${doc.created_at}::timestamptz + ${micros} * interval '1 microsecond',${doc.created_at})
+       returning (extract(epoch from created_at) * 1000)::bigint as "createdAtMs"`;
+      if (!stored) throw new Error('Failed to seed old document.');
+      await writeDocumentCorpus(sql, { ...doc, created_at_ms: Number(stored.createdAtMs) });
     }
     await sql`insert into sources(id,source_kind,document_id,content_hash,title,url,created_at)
       values (${changes.registered},'self_sourced',${changes.edited},${`holocron-internal-doc:${changes.edited}`},

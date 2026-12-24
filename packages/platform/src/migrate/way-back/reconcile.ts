@@ -33,8 +33,12 @@ export async function checkedCollection(input: Collection) {
 
 // Postgres errors carry DETAIL and bind values, including link tokens on
 // unique violations. Only the SQLSTATE and a safe explanation may escape.
-export function databaseRefusal(error: unknown): never {
+export function databaseRefusal(error: unknown, documentId?: string): never {
   if (error instanceof postgres.PostgresError) {
+    if (documentId && error.code === 'P0001' && error.message.startsWith('SOURCE_EVIDENCE_FROZEN:'))
+      throw new Error(
+        `An admitted claim prevents changing source evidence for document ${documentId}.`
+      );
     if (error.constraint_name === 'documents_share_token_live_unique')
       throw new Error(
         'A share link already belongs to another document. Resolve the collision and run again.'
@@ -61,10 +65,9 @@ export function corpusSource(source: BundleRow<'sources'>) {
   );
 }
 
-export function corpusIdentity(doc: Document) {
-  const created = Date.parse(doc.created_at);
+export function corpusIdentity(doc: Document, createdAtMs: number) {
   return {
-    id: deterministicUuidV7(created, `source:${doc.id}`),
+    id: deterministicUuidV7(createdAtMs, `source:${doc.id}`),
     legacy: doc.legacy_convex_id,
     hash: sha256Text(`${doc.id}\0${doc.content ?? ''}`),
   };
@@ -101,11 +104,18 @@ async function plan(tx: TransactionSql, collection: Collection) {
 
 async function returnDocument(tx: TransactionSql, doc: Document, collection: Collection) {
   const { windowId, throughSeq } = collection.manifest;
-  const { id, ...values } = documentValues(doc);
-  const [before] = await tx`select to_jsonb(d)::text as original from documents d where id=${id}`;
-  if (before) await tx`update documents set ${tx(values)} where id=${id}`;
-  else
-    await tx`insert into documents ${tx({ id, ...values, updated_at: doc.updated_at ?? doc.created_at })}`;
+  const { id, created_at, ...values } = documentValues(doc);
+  // Export truncates to milliseconds. Keep the original instant whenever
+  // the export agrees, then use the old door's rounded seed for every ID.
+  const [before] = await tx`select to_jsonb(d)::text as original,
+    date_trunc('milliseconds',d.created_at)=${created_at}::timestamptz as same_instant
+    from documents d where id=${id}`;
+  const seed = tx`(extract(epoch from created_at) * 1000)::bigint as "createdAtMs"`;
+  const [written] = before
+    ? await tx`update documents set ${tx(before.same_instant ? values : { ...values, created_at })} where id=${id} returning ${seed}`
+    : await tx`insert into documents ${tx({ id, ...values, created_at, updated_at: doc.updated_at ?? created_at })} returning ${seed}`;
+  if (!written) throw new Error(`Could not return document ${id}.`);
+  const createdAtMs = Number(written.createdAtMs);
   // Keep the exact Postgres row (including microseconds and generated fields).
   // The trigger owns updated_at. The archive's timestamp lives in archive_row.
   await tx`insert into way_back_documents as history
@@ -118,11 +128,22 @@ async function returnDocument(tx: TransactionSql, doc: Document, collection: Col
       prior_returns=jsonb_build_array(excluded.displaced_row) || history.prior_returns,
       written_digest=excluded.written_digest,returned_at=now()`;
 
-  const identity = corpusIdentity(doc);
-  const [unrelated] =
-    await tx`select 1 from sources where (id=${identity.id} or content_hash=${identity.hash})
-     and (document_id is distinct from ${id} or source_kind<>'document') limit 1`;
-  if (unrelated) throw new Error(`Existing source conflicts with document ${id}.`);
+  const identity = corpusIdentity(doc, createdAtMs);
+  const existing = await tx`select id,document_id,source_kind,url,content_hash,title from sources
+    where id=${identity.id} or content_hash=${identity.hash} for update`;
+  if (existing.some((row) => row.document_id !== id || row.source_kind !== 'document'))
+    throw new Error(`Existing source conflicts with document ${id}.`);
+  // A share change needs no corpus update. Even a no-op SQL update would
+  // trigger the immutability guard on evidence cited by an admitted claim.
+  if (
+    existing.some(
+      (row) =>
+        row.url === `holocron://document/${id}` &&
+        row.content_hash === identity.hash &&
+        row.title === doc.title
+    )
+  )
+    return;
   // The corpus writer can replace this source, invalidate an embedding or
   // clear a stale passage. Keep those rows whole, including generated fields,
   // without moving vectors or passage text out of Postgres.
@@ -141,8 +162,8 @@ async function returnDocument(tx: TransactionSql, doc: Document, collection: Col
     title: doc.title,
     content: doc.content,
     legacy_convex_id: doc.legacy_convex_id,
-    created_at_ms: Date.parse(doc.created_at),
-  });
+    created_at_ms: createdAtMs,
+  }).catch((error) => databaseRefusal(error, id));
 }
 
 async function prepareCorpus(tx: TransactionSql) {
@@ -192,7 +213,9 @@ async function returnSources(tx: TransactionSql, collection: Collection) {
     await tx`update way_back_documents set prior_returns = prior_returns ||
       jsonb_build_array(jsonb_build_object('source',${previous.original}::text::jsonb))
       where document_id=${source.document_id} and window_id=${collection.manifest.windowId}`;
-    await tx`update sources set title=${source.title} where id=${source.id}`;
+    await tx`update sources set title=${source.title} where id=${source.id}`.catch((error) =>
+      databaseRefusal(error, source.document_id ?? undefined)
+    );
   }
   return reusedSources;
 }

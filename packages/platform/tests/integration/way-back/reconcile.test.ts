@@ -224,7 +224,8 @@ describe('real archive window', () => {
       expect(await selectPublicArticle(sql, oldLink)).toBeNull();
       expect((await selectPublicArticle(sql, newLink))?.content).toBe('Searchable marzipan');
       for await (const doc of first.rows('documents')) {
-        const [row] = await sql`select d.content=${doc.content} and d.created_at=${doc.created_at}
+        const [row] =
+          await sql`select d.content=${doc.content} and date_trunc('milliseconds',d.created_at)=${doc.created_at}
           and d.share_token is not distinct from ${doc.share_token} and d.is_public=${doc.is_public === 1}
           and w.archive_row->>'writer_client_id'=${doc.writer_client_id} and not w.archive_row ? 'content' as matches
           from documents d join way_back_documents w on w.document_id=d.id where d.id=${doc.id}`;
@@ -263,6 +264,80 @@ describe('real archive window', () => {
           await sql`select key_hash=${key.keyHash} as matches,to_regclass('way_back_revoked_keys') as second from revoked_client_keys where client_id=${key.clientId}`;
         expect(row).toEqual({ matches: true, second: null });
       }
+    });
+  }, 60000);
+
+  it('AC-1 preserves sub-millisecond creation times and reuses the old door’s search IDs', async () => {
+    await withCopy(changes, async (copy) => {
+      const { edited, withdrawn, first } = changes;
+      const { sql } = copy;
+      const corpus = () => sql`select d.id,d.created_at::text as created,
+        (extract(epoch from d.created_at)*1000)::bigint as seed,
+        s.id as source,p.id as passage from documents d
+        join sources s on s.document_id=d.id::text and s.source_kind='document'
+        join passages p on p.source_id=s.id and p.text<>''
+        where d.id in (${edited},${withdrawn}) order by d.id`;
+      const initial = await corpus();
+      expect(initial).toHaveLength(2);
+      for (const row of initial) {
+        const doc = changes.initial.find((item) => item.id === row.id);
+        expect(Number(row.seed)).toBe(Date.parse(doc?.created_at ?? '') + 1);
+      }
+      await pauseOldSystem(copy.databaseUrl);
+      await reconcile(copy, first);
+      expect(
+        await sql`select document_id from passages where search_vector @@ websearch_to_tsquery('english','Original')`
+      ).toEqual([]);
+      expect(await corpus()).toEqual(initial);
+      const history = await sql`select document_id::text as id from way_back_documents w,
+        jsonb_array_elements(w.prior_returns) a where a ? 'corpus'`;
+      expect(history).toEqual([{ id: edited }]);
+      expect((await compareWithCollection(copy, first)).differences).toEqual([]);
+    });
+  }, 60000);
+
+  it('AC-4 reports a leftover corpus and stale searchable passage independently', async () => {
+    await withCopy(changes, async (copy) => {
+      const { saved, delivered, first } = changes;
+      const { sql } = copy;
+      await pauseOldSystem(copy.databaseUrl);
+      await reconcile(copy, first);
+      const [extra] = await sql`insert into sources(source_kind,document_id,title,url)
+        values ('document',${saved},'Old version',${`holocron://document/${saved}`}) returning id`;
+      const [passage] = await sql`update passages set text='superseded text'
+        where document_id=${delivered} returning source_id`;
+      const result = await compareWithCollection(copy, first);
+      expect(result.ok).toBe(false);
+      expect(result.differences).toEqual(
+        expect.arrayContaining([
+          { kind: 'source', id: extra?.id, documentId: saved },
+          { kind: 'source', id: passage?.source_id, documentId: delivered },
+        ])
+      );
+    });
+  }, 60000);
+
+  it('AC-1 withdraws a link without rewriting the unchanged corpus cited by a claim', async () => {
+    await withCopy(changes, async (copy) => {
+      const { withdrawn, first, oldLink } = changes;
+      await copy.sql`insert into claims(source_id,claim_text,status)
+        select id::text,'Cited','admitted' from sources where document_id=${withdrawn}`;
+      await pauseOldSystem(copy.databaseUrl);
+      await reconcile(copy, first);
+      expect(await selectPublicArticle(copy.sql, oldLink)).toBeNull();
+      expect((await compareWithCollection(copy, first)).ok).toBe(true);
+    });
+  }, 60000);
+
+  it('AC-2 names the document when an admitted claim prevents changing its corpus', async () => {
+    await withCopy(changes, async (copy) => {
+      const { edited, first } = changes;
+      await copy.sql`insert into claims(source_id,claim_text,status)
+        select id::text,'Cited','admitted' from sources where document_id=${edited} and source_kind='document'`;
+      await pauseOldSystem(copy.databaseUrl);
+      const before = await fingerprint(copy.sql);
+      await expect(reconcile(copy, first)).rejects.toThrow(edited);
+      expect(await fingerprint(copy.sql)).toBe(before);
     });
   }, 60000);
 

@@ -2,6 +2,7 @@ import { relative } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { sha256Hex } from '../../blob/utils.ts';
 import type { TransactionSql } from '../../db/client.ts';
+import { chunkDocument } from '../../inference/chunk.ts';
 import type { BundleRow } from '../bundle.ts';
 import { toArchiveDocument, toArchiveSource } from '../transform.ts';
 import { assertOldSide, type OldSide } from './old-side.ts';
@@ -17,6 +18,46 @@ import {
 
 export type Difference = { kind: 'document' | 'source' | 'file'; id: string; documentId?: string };
 
+// Search uses passages even when a source is absent from the collection.
+// Check each returned document, including deliveries without an archive
+// self-source. The shared writer leaves cleared ordinals as empty rows.
+async function compareCorpus(
+  tx: TransactionSql,
+  doc: BundleRow<'documents'>,
+  identity: ReturnType<typeof corpusIdentity>,
+  differences: Difference[]
+) {
+  const documentId = doc.id;
+  const rows = await tx`select id,content_hash,title from sources
+    where document_id=${documentId} and source_kind='document'
+      and url=${`holocron://document/${documentId}`}`;
+  for (const row of rows) {
+    if (row.id !== identity.id) differences.push({ kind: 'source', id: row.id, documentId });
+  }
+  const source = rows.find((row) => row.id === identity.id);
+  const passages = await tx`select source_id,document_id,ordinal,text,situating_header
+    from passages where (document_id=${documentId} or source_id=${identity.id})
+      and text<>'' order by ordinal`;
+  const chunks = chunkDocument(doc.content ?? '', { title: doc.title ?? 'Untitled' });
+  if (
+    source?.content_hash !== identity.hash ||
+    source.title !== doc.title ||
+    passages.length !== chunks.length ||
+    chunks.some((chunk, index) => {
+      const row = passages[index];
+      return (
+        row?.source_id !== identity.id ||
+        row.document_id !== documentId ||
+        row.ordinal !== chunk.ordinal ||
+        row.text !== chunk.text ||
+        row.situating_header !== chunk.situatingHeader
+      );
+    })
+  ) {
+    differences.push({ kind: 'source', id: identity.id, documentId });
+  }
+}
+
 async function compareDocuments(
   tx: TransactionSql,
   collection: Collection,
@@ -24,7 +65,8 @@ async function compareDocuments(
 ) {
   const self = new Map<string, ReturnType<typeof corpusIdentity>>();
   for await (const doc of collection.rows('documents')) {
-    const [old] = await tx`select d.*,
+    const [old] =
+      await tx`select d.*,(extract(epoch from d.created_at)*1000)::bigint as "createdAtMs",
         w.archive_row=${JSON.stringify(archiveRow(doc))}::text::jsonb as metadata_matches,
         w.written_digest=encode(sha256(convert_to(to_jsonb(d)::text,'UTF8')),'hex') as digest_matches
       from documents d join way_back_documents w on w.document_id=d.id
@@ -35,7 +77,10 @@ async function compareDocuments(
       !isDeepStrictEqual(documentValues(toArchiveDocument(old)), documentValues(doc))
     )
       differences.push({ kind: 'document', id: doc.id });
-    self.set(doc.id, corpusIdentity(doc));
+    if (!old) continue;
+    const identity = corpusIdentity(doc, Number(old.createdAtMs));
+    self.set(doc.id, identity);
+    await compareCorpus(tx, doc, identity, differences);
   }
   for await (const source of collection.rows('sources')) {
     const documentId = source.document_id;
@@ -46,9 +91,12 @@ async function compareDocuments(
       // The shared writer binds serialized JSON. postgres.js may store
       // it as a JSON string, so accept both encodings of this exact tag.
       const identity = self.get(documentId);
-      if (!identity) throw new Error('Missing collected document.');
+      if (!identity) {
+        differences.push({ kind: 'source', id: source.id, documentId });
+        continue;
+      }
       const [row] = await tx`select 1 from sources where document_id=${documentId}
-        and source_kind='document' and content_hash=${identity.hash}
+        and id=${identity.id} and source_kind='document' and content_hash=${identity.hash}
         and url=${`holocron://document/${documentId}`} and title is not distinct from ${source.title}
         and legacy_convex_id is not distinct from ${identity.legacy}
         and self_sourced=false and normalized_text is not distinct from ${source.normalized_text}
