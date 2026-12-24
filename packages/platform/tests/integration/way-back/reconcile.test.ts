@@ -204,8 +204,16 @@ describe('real archive window', () => {
       expect(await fingerprint(sql)).toBe(before);
       expect((await selectPublicArticle(sql, oldLink))?.title).toBe('Withdrawn');
       const originals = await sql`select id,to_jsonb(d) as doc from documents d`;
+      const [corpus] = await sql`select to_jsonb(s) as source,to_jsonb(p) as passage
+        from sources s join passages p on p.source_id=s.id where s.document_id=${edited}`;
       await pauseOldSystem(databaseUrl);
       const result = await reconcile(copy, first);
+      const [history] = await sql`select exists (
+        select from way_back_documents w,jsonb_array_elements(w.prior_returns) a
+        where w.document_id=${edited} and a->'corpus'->'source'=${sql.json(corpus?.source)}
+          and ${sql.json(corpus?.passage)}=any(array(select jsonb_array_elements(a->'corpus'->'passages')))
+      ) as kept`;
+      expect(history?.kept).toBe(true);
       expect(result.counts).toEqual({ content: 3, share: 2, asset: 2, 'client-key': 1 });
       expect(result.waitingForSearch).toBe(0);
       expect(await readServingSide(copy)).toBe('old-system');

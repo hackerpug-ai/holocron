@@ -115,7 +115,7 @@ async function returnDocument(tx: TransactionSql, doc: Document, collection: Col
     from documents d where id=${id}
     on conflict (document_id,window_id) do update set
       through_seq=excluded.through_seq, archive_row=excluded.archive_row,
-      prior_returns=history.prior_returns || jsonb_build_array(excluded.displaced_row),
+      prior_returns=jsonb_build_array(excluded.displaced_row) || history.prior_returns,
       written_digest=excluded.written_digest,returned_at=now()`;
 
   const identity = corpusIdentity(doc);
@@ -123,6 +123,17 @@ async function returnDocument(tx: TransactionSql, doc: Document, collection: Col
     await tx`select 1 from sources where (id=${identity.id} or content_hash=${identity.hash})
      and (document_id is distinct from ${id} or source_kind<>'document') limit 1`;
   if (unrelated) throw new Error(`Existing source conflicts with document ${id}.`);
+  // The corpus writer can replace this source, invalidate an embedding or
+  // clear a stale passage. Keep those rows whole, including generated fields,
+  // without moving vectors or passage text out of Postgres.
+  await tx`with previous as (
+      select * from sources where id=${identity.id} or content_hash=${identity.hash}
+      order by (id=${identity.id}) desc limit 1 for update
+    )
+    update way_back_documents set prior_returns=prior_returns || jsonb_build_array(
+      jsonb_build_object('corpus',jsonb_build_object('source',to_jsonb(s),'passages',
+        (select coalesce(jsonb_agg(p),'[]'::jsonb) from (select * from passages where source_id=s.id for update) p))))
+    from previous s where way_back_documents.document_id=${id} and window_id=${windowId}`;
   // The corpus helper declares a pool but only calls its SQL tag. Give it
   // this transaction's tag so the source and every passage roll back too.
   await writeDocumentCorpus(tx as unknown as Sql, {
