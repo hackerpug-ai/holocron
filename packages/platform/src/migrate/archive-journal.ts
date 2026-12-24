@@ -299,6 +299,7 @@ export async function openCollection(dir: string) {
   const manifest = readManifest(dir);
   const rows = <P extends Part>(part: P) => readPart(dir, manifest, part);
   const documents = new Set<string>();
+  const saves = new Set<string>();
   const assets = new Set<string>();
   const files = new Map<string, z.infer<typeof figure>>();
   const keys = createHash('sha256');
@@ -312,6 +313,7 @@ export async function openCollection(dir: string) {
       continue;
     }
     documents.add(row.subjectId);
+    if (row.op === 'save') saves.add(row.subjectId);
     if (row.class === 'asset') {
       const { fileObjectId, sha256, byteSize } = row.payload;
       const previous = files.get(fileObjectId);
@@ -327,8 +329,11 @@ export async function openCollection(dir: string) {
   const actualKeys = createHash('sha256');
   for await (const key of rows('client_keys')) actualKeys.update(JSON.stringify(key));
   if (actualKeys.digest('hex') !== keys.digest('hex')) damaged('client_keys.jsonl');
-  for await (const row of rows('sources'))
+  for await (const row of rows('sources')) {
     if (!row.document_id || !documents.has(row.document_id)) damaged('sources.jsonl');
+    saves.delete(row.document_id);
+  }
+  if (saves.size) damaged('sources.jsonl');
   for await (const row of rows('deliveries'))
     if (!documents.has(row.documentId)) damaged('deliveries.jsonl');
   for await (const row of rows('documents'))
@@ -522,12 +527,13 @@ async function collectAsset(
   output.append('file_objects', file.data);
 }
 
+type DocumentChanges = { kinds: Set<JournalEntry['class']>; saved: boolean };
 const documentColumns = Object.keys(DocumentRowSchema.shape).join(',');
 async function collectDocument(
   query: Query,
   output: Writer,
   id: string,
-  kinds: Set<string>,
+  { kinds, saved }: DocumentChanges,
   missing: Missing
 ) {
   const [record] = await query(`SELECT ${documentColumns} FROM documents WHERE id=?1`, id);
@@ -548,7 +554,13 @@ async function collectDocument(
       id,
       cursor
     );
-    if (!source) break;
+    if (!source) {
+      // Both store_document and research_deliver create at least one source
+      // atomically. An older imported document may legitimately have none.
+      if (saved || cursor !== null)
+        missing.add(`missing content: source of document ${subject(id)}`);
+      break;
+    }
     const { position, more, ...fields } = z.record(z.string(), z.unknown()).parse(source);
     const parsed = SourceRowSchema.safeParse(fields);
     if (!parsed.success) missing.add(`missing content: source of document ${subject(id)}`);
@@ -594,7 +606,7 @@ async function collectWindow(
   state: ArchiveStatus,
   missing: Missing
 ) {
-  const documents = new Map<string, Set<string>>();
+  const documents = new Map<string, DocumentChanges>();
   const files = new Set<string>();
   let cursor = start;
   while (cursor < state.lastSeq) {
@@ -626,9 +638,13 @@ async function collectWindow(
         output.append('client_keys', { clientId: row.subjectId, ...row.payload });
         continue;
       }
-      const kinds = documents.get(row.subjectId) ?? new Set<string>();
-      kinds.add(row.class);
-      documents.set(row.subjectId, kinds);
+      const changes = documents.get(row.subjectId) ?? {
+        kinds: new Set<JournalEntry['class']>(),
+        saved: false,
+      };
+      changes.kinds.add(row.class);
+      if (row.op === 'save') changes.saved = true;
+      documents.set(row.subjectId, changes);
       if (row.class === 'asset') await collectAsset(db, output, row, files, missing);
     }
   }
@@ -636,7 +652,8 @@ async function collectWindow(
     missing.add(`missing journal: seq ${cursor + 1} through ${state.lastSeq}`);
   if (output.counts.journal !== state.rowCount)
     missing.add(`missing journal: expected ${state.rowCount} rows, read ${output.counts.journal}`);
-  for (const [id, kinds] of documents) await collectDocument(db.query, output, id, kinds, missing);
+  for (const [id, changes] of documents)
+    await collectDocument(db.query, output, id, changes, missing);
 }
 
 function requireNew(path: string) {
