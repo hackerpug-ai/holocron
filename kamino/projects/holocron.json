@@ -107,6 +107,8 @@
     }
   ],
   "workspace": {
+    "role": "server",
+    "lifetime": "persistent",
     "placement": {
       "provider": "hetzner",
       "hetznerProjectId": 17244847,
@@ -120,9 +122,5 @@
       "pi": "openrouter/deepseek/deepseek-v4.1-flash-1017",
       "opencode": "openrouter/deepseek/deepseek-v4.1-flash-1214"
     }
-  },
-  "doppler": {
-    "project": "holocron",
-    "config": "dev"
   }
 }
