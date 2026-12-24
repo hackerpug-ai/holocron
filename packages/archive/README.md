@@ -52,6 +52,38 @@ end-to-end gate — uses the preview stack, because production must never be tou
 (CAP-MIGR-01). The distinct resource names mean a mistaken connection string or binding fails loudly
 instead of quietly writing to production.
 
+## Rollback journal and write pause
+
+Migration `0004_way_back_journal.sql` adds two empty tables to D1. Existing
+documents, figures, links and keys are left in place. The archive's triggers
+append to `mutation_journal` in the same transaction as each change. Read in
+`seq` order. A failed batch leaves no entry and consumes no sequence number.
+`recorded_at` is D1's UTC time in milliseconds. Several changes can share it.
+
+| Class and operation | Subject | JSON payload |
+|---|---|---|
+| `content/save`, `content/update` | Document ID | Resulting `revision`. A title-only edit keeps the revision. |
+| `asset/file` | Document ID | `fileObjectId`, `sha256` and `byteSize` for each new attachment, including reused files. |
+| `share/share`, `share/withdraw` | Document ID | `shareToken` from the live link or, on withdrawal, the previous token or null. |
+| `client-key/revoke` | Client ID | `name`, `keyHash` and `revokedAt` survive a later reissue of the name. |
+
+Keep the payloads private. Never log key hashes or full tokens. Read current
+text from `documents` and figure bytes from R2 through `file_objects`. The
+journal keeps neither body. Key issuance, last-use stamps, unchanged writes
+and background jobs add no entries.
+
+With no `archive_control` row, writes are live and no window has started.
+The single allowed row (`id = 1`) holds `window_id`, `window_started_at`,
+`window_start_seq` and `paused_at`. Recording includes snapshot loads.
+Start the window after the load and read entries with `seq > window_start_seq`.
+Keep the journal throughout the rollback window.
+
+A non-null `paused_at` makes D1 abort every journaled change with
+`ARCHIVE_PAUSED`, including batches prepared before the pause and revocations
+through `holo clients revoke`. Reads and last-use stamps continue. Clearing
+`paused_at` resumes writes without a Worker deployment. This database control
+is separate from the Worker's `DOOR_MODE` setting.
+
 ## Local development
 
 ```bash

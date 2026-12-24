@@ -10,7 +10,7 @@
  *
  * Everything here is real: MOVE-011's `writeBundle` writes the two bundles and
  * `openBundle` reads them back through their own sha256 checks, the archive's own
- * migrations 0001–0003 create the destination in a real SQLite engine
+ * migrations 0001–0004 create the destination in a real SQLite engine
  * (`node:sqlite`, FTS5 included), and `importBundle` / `verifyImported` run their
  * own generated SQL and transactions through a `query` / `batch` adapter that
  * speaks D1's two calls. Nothing is mocked: the only substitution is the transport
@@ -58,11 +58,12 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 /** tests/unit → tests → platform → packages → repository root. */
 const REPO_ROOT = resolve(HERE, '../../../..');
 const MIGRATIONS_DIR = join(REPO_ROOT, 'packages', 'archive', 'migrations');
-/** The three migrations that make the door's schema, in the order D1 applies them. */
+/** The migrations that make the door's schema, in the order D1 applies them. */
 const MIGRATIONS = [
   '0001_door_v1.sql',
   '0002_delivery_staging.sql',
   '0003_embedding_and_research.sql',
+  '0004_way_back_journal.sql',
 ] as const;
 
 /** The five moving tables, in the order an import writes them. */
