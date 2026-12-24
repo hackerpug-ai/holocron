@@ -31,7 +31,7 @@
       "pr": null,
       "tasks": {
         "AWJ-001": {
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "56b35d785466ef7bbc813593a7d40db0d8505bac",
           "attempts": [
             {
@@ -51,8 +51,22 @@
           "merge_sha": null
         },
         "AWD-001": {
-          "status": "pending",
-          "merge_sha": null
+          "status": "landed",
+          "merge_sha": "0e74e3da27b599f9f106c2f68c3ae175490d86a6",
+          "attempts": [
+            {
+              "at": "2026-12-24T11:57:19.885849Z",
+              "kind": "implementer",
+              "ref": "01a2a7e9-9b89-7931-8ac4-f6a360c53329",
+              "by": "sprint_handoff register-implementer"
+            },
+            {
+              "at": "2026-12-24T12:47:56.176544Z",
+              "kind": "review_cycle",
+              "ref": "01a2a7e9-9b89-7931-8ac4-f6a360c53329:cycle-1",
+              "by": "sprint_handoff record-review"
+            }
+          ]
         },
         "AWD-002": {
           "status": "pending",
