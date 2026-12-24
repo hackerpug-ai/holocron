@@ -401,6 +401,7 @@ Usage:
   Commands:
   clients issue <name> --scopes <list>  DOOR-007: issue a named client key, secret shown once
   clients list          DOOR-007: the door line, then the NAME and KEY (masked hint) columns
+  links check           Compare archive links and figure bytes with a baseline reader. See links --help
   links list            List live and withdrawn links on a named archive. See links --help
   hive start | stop     HIVE-007: start or stop Fulcrum's hive on its host
   hive status [--json]  HIVE-007: the hive's unit, release, router roles and counts on its host
@@ -494,6 +495,7 @@ Usage:
                             --reader URL --baseline <path> [--json]
                             Fail-closed: BASELINE_MISSING | BASELINE_CORRUPT |
                             BASELINE_SAME_SERVER. NEVER writes the baseline file.
+                            Use links check to compare whole documents and figures on two readers.
   cutover:run-etl           D06-04 watermark + real convex export + one-time ETL (CAP-MIG-01)
                             [--json] [--output <watermark-report.json>] [--export <dir>]
                             Default: real npx convex export (runConvexExport). --export reuses archive.
