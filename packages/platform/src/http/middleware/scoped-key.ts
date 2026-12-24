@@ -15,6 +15,9 @@
  */
 import type { Context, MiddlewareHandler, Next } from 'hono';
 
+import { resolveHolocronNonprodDatabaseUrl } from '../../db/connection.ts';
+import { checkKey, unavailable } from '../../way-back/revoked-keys.ts';
+
 export type Scope = 'rn' | 'mcp' | 'control' | 'web';
 
 export type ScopedKeyConfig = {
@@ -171,6 +174,14 @@ export function createScopedKeyMiddleware(
         },
         403
       );
+    }
+
+    try {
+      const url = resolveHolocronNonprodDatabaseUrl({ context: 'key check' });
+      const refused = await checkKey(url, token, Object.values(config));
+      if (refused) return c.json(refused, 401);
+    } catch {
+      return c.json(unavailable, 503);
     }
 
     // Stash for handlers / logging (fingerprint only for logs)

@@ -36,7 +36,12 @@ import {
   putUploadStream,
   UploadServiceError,
 } from '../uploads/service.ts';
-import { archiveRefusal, assertOldSystemWritable } from '../way-back/old-system-pause.ts';
+import {
+  archiveRefusal,
+  assertOldSystemWritable,
+  readOldSystemStatus,
+} from '../way-back/old-system-pause.ts';
+import { unavailable } from '../way-back/revoked-keys.ts';
 import {
   articleHtml,
   notFoundHtml,
@@ -305,6 +310,16 @@ export function createHonoApp(options?: CreateHonoAppOptions): HonoApp {
 
   // Global scoped-key gate — exempt paths decided inside middleware (/health, /article/*)
   app.use('*', createScopedKeyMiddleware(keys));
+
+  app.get('/api/way-back/status', async (c) => {
+    c.header('Cache-Control', 'no-store');
+    try {
+      const url = resolveHolocronNonprodDatabaseUrl({ context: 'way back status' });
+      return c.json(await readOldSystemStatus(url, Object.values(keys)));
+    } catch {
+      return c.json(unavailable, 503);
+    }
+  });
 
   app.use('/api/*', async (c, next) => {
     if (['GET', 'HEAD', 'OPTIONS'].includes(c.req.method)) return next();
