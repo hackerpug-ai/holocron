@@ -463,10 +463,9 @@ test("AC-4 missing bytes, unusable articles and unavailable D1 stay failures wit
   assert.equal(calls.length, 0);
 });
 
-test("AC-4 slow and disconnected archive bindings never reach a healthy device", async (t) => {
-  const { vars, calls, id } = await device(t);
-  // Hold the authentic responses before headers reach the reader. Never
-  // synthesize a document, asset, status or header in the timing fixture.
+// Delay real PublicReader responses either before headers or after five
+// bytes. The control URL lets us resume without restarting or clearing caches.
+async function slowReader(vars, control) {
   const config = join(cwd, "slow.json");
   const entry = join(cwd, "slow.js");
   const upstream = target.services.find((s) => s.binding === "ARCHIVE");
@@ -476,6 +475,7 @@ test("AC-4 slow and disconnected archive bindings never reach a healthy device",
     JSON.stringify({
       name: service,
       main: entry,
+      vars: { CONTROL: control },
       compatibility_date: target.compatibility_date,
       services: [{ ...upstream, binding: "UPSTREAM" }],
     }),
@@ -487,18 +487,106 @@ test("AC-4 slow and disconnected archive bindings never reach a healthy device",
     export class PublicReader extends WorkerEntrypoint {
       async fetch(request) {
         const answer = await this.env.UPSTREAM.fetch(request);
-        await new Promise(resolve => setTimeout(resolve, 15000));
-        return answer;
+        const hold = () => new Promise(resolve => setTimeout(resolve, 15000));
+        if (!this.env.CONTROL) {
+          await hold();
+          return answer;
+        }
+        const kind = new URL(request.url).pathname.includes("/assets/") ? "figure" : "document";
+        if (answer.status !== 200 || (await (await fetch(this.env.CONTROL)).text()) !== kind) {
+          return answer;
+        }
+        const { readable, writable } = new TransformStream();
+        this.ctx.waitUntil((async () => {
+          const bytes = new Uint8Array(await answer.arrayBuffer());
+          const writer = writable.getWriter();
+          await writer.write(bytes.slice(0, 5));
+          await hold();
+          await writer.write(bytes.slice(5));
+          await writer.close();
+        })().catch(() => {})); // The reader may have cancelled by now.
+        return new Response(readable, answer);
       }
     }
     export default PublicReader;
   `,
   );
-  const worker = await reader(
+  return reader(
     vars,
     target.services.map((s) => (s === upstream ? { ...s, service } : s)),
     [config, archiveConfig],
   );
+}
+
+test("AC-4 late archive bodies time out on documents and degrade only the preview figure", async (t) => {
+  const { vars, calls } = await device(t);
+  let hold = "document";
+  const control = createServer((_, res) => res.end(hold));
+  await new Promise((resolve) => control.listen(0, "127.0.0.1", resolve));
+  t.after(() => control.close());
+  const worker = await slowReader(
+    vars,
+    `http://127.0.0.1:${control.address().port}`,
+  );
+  t.after(() => worker.stop());
+  const doc = await share({ content: `![Map](${smallId})` });
+  await attach(doc, png, "image/png", smallId);
+  const path = `/d/${doc.token}`;
+  const paths = [path, `${path}/opengraph-image?v=1`];
+  await (await worker.fetch("/d/malformed")).arrayBuffer();
+  await t.test(
+    "page and versioned preview reject a late document without storing it",
+    async () => {
+      const start = Date.now();
+      const answers = await Promise.all(paths.map((url) => worker.fetch(url)));
+      const elapsed = Date.now() - start;
+      assert.deepEqual(
+        answers.map((res) => res.status),
+        [502, 502],
+      );
+      assert.ok(
+        elapsed >= 9800 && elapsed < 14900,
+        `answers took ${elapsed} ms`,
+      );
+      for (const res of answers) {
+        assert.equal(res.headers.get("cache-control"), "no-store");
+        assert.equal(res.headers.get("x-holocron-cache"), null);
+        await res.arrayBuffer();
+      }
+      hold = "";
+      const [page, preview] = await Promise.all(
+        paths.map((url) => worker.fetch(url)),
+      );
+      for (const res of [page, preview]) {
+        assert.equal(res.status, 200);
+        assert.equal(res.headers.get("x-holocron-cache"), "MISS");
+      }
+      assert.ok((await page.text()).includes(doc.title));
+      assert.equal(preview.headers.get("x-holocron-hero"), smallId);
+      assert.ok((await preview.arrayBuffer()).byteLength > 0);
+    },
+  );
+  await t.test(
+    "a late figure gives a live card without the figure",
+    async () => {
+      hold = "figure";
+      const start = Date.now();
+      const bytes = await card(worker, doc.token, "none");
+      const elapsed = Date.now() - start;
+      assert.ok(
+        elapsed >= 9800 && elapsed < 14900,
+        `preview took ${elapsed} ms`,
+      );
+      const plain = await share({ title: doc.title });
+      assert.ok(bytes.equals(await card(worker, plain.token, "none")));
+    },
+  );
+  assert.equal(calls.length, 0);
+});
+
+test("AC-4 slow and disconnected archive bindings never reach a healthy device", async (t) => {
+  const { vars, calls, id } = await device(t);
+  const worker = await slowReader(vars);
   try {
     await (await worker.fetch("/d/malformed")).arrayBuffer();
     const start = Date.now();
