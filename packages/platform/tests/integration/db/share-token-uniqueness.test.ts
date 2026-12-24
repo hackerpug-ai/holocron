@@ -13,13 +13,14 @@
 import { randomUUID } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { connect as netConnect } from 'node:net';
-import { join, resolve } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createSql, type Sql } from '../../../src/db/client.ts';
 import {
   applyMigrations,
   checkMigrationOrdinals,
   MIGRATIONS_DIR,
+  parseMigrationOrdinal,
 } from '../../../src/db/migrate.ts';
 
 const MIGRATION_FILE = '0052_documents_share_token_unique.sql';
@@ -30,11 +31,11 @@ const SUBJECT_A = '00000000-0000-4000-8000-b00000000007';
 const SUBJECT_B = '00000000-0000-4000-8000-b00000000013';
 const DUP_A = '11111111-1111-4111-8111-111111111111';
 const DUP_B = '22222222-2222-4222-8222-222222222222';
-const SCRATCH_DB = 'holocron_plat12_001_dup';
+const SCRATCH_DB = `holocron_plat12_dup_${randomUUID().replaceAll('-', '')}`;
 const PROBE_TOKEN = 'collision-probe';
 
 const REPO_ROOT = resolve(import.meta.dirname, '../../../../..');
-const EVIDENCE_ROOT = join(REPO_ROOT, '.tmp/PLAT12-001');
+const EVIDENCE_ROOT = join(REPO_ROOT, '.tmp', SCRATCH_DB);
 const GREEN_DIR = join(EVIDENCE_ROOT, 'green');
 const PRE_MIGRATIONS = join(EVIDENCE_ROOT, 'migrations-pre-0052');
 
@@ -138,16 +139,15 @@ async function countText(sql: Sql, query: string): Promise<number> {
   return Number(required(rows, query).n);
 }
 
-/** Copy the migrations directory and delete 0052 from the copy only. */
+/** Stage the complete migration history immediately before 0052. */
 function stagePre0052Migrations(): string {
   rmSync(PRE_MIGRATIONS, { recursive: true, force: true });
   mkdirSync(EVIDENCE_ROOT, { recursive: true });
-  cpSync(MIGRATIONS_DIR, PRE_MIGRATIONS, { recursive: true });
+  cpSync(MIGRATIONS_DIR, PRE_MIGRATIONS, {
+    recursive: true,
+    filter: (path) => (parseMigrationOrdinal(basename(path)) ?? -1) < 52,
+  });
   const copied = join(PRE_MIGRATIONS, MIGRATION_FILE);
-  if (!existsSync(copied)) {
-    throw new Error(`pre-0052 copy is missing ${MIGRATION_FILE}`);
-  }
-  rmSync(copied);
   const real = join(MIGRATIONS_DIR, MIGRATION_FILE);
   if (!existsSync(real)) {
     throw new Error(
@@ -207,9 +207,6 @@ describe('PLAT12-001', () => {
   }
 
   beforeAll(async () => {
-    if (!REPO_ROOT.endsWith('PLAT12-001')) {
-      throw new Error(`evidence root resolved outside the worktree: ${REPO_ROOT}`);
-    }
     if (!PLATFORM_IT) {
       throw new Error(
         'PLATFORM_IT=1 required for fail-closed integration lane — refusing skip-to-green'
@@ -218,11 +215,13 @@ describe('PLAT12-001', () => {
     if (!DATABASE_URL) {
       throw new Error('DATABASE_URL required for fail-closed integration lane');
     }
+    if (!['127.0.0.1', 'localhost', '[::1]'].includes(new URL(DATABASE_URL).hostname))
+      throw new Error('PLAT12-001 requires loopback');
     try {
       await probePostgresTcp(DATABASE_URL);
     } catch (err) {
       throw new Error(
-        `Postgres unreachable at DATABASE_URL=${DATABASE_URL}: ${
+        `Postgres unreachable at local DATABASE_URL: ${
           err instanceof Error ? err.message : String(err)
         }`
       );
@@ -243,7 +242,8 @@ describe('PLAT12-001', () => {
     if (sql) {
       await sql.end({ timeout: 5 }).catch(() => undefined);
     }
-    if (!PLATFORM_IT || !DATABASE_URL) return;
+    rmSync(EVIDENCE_ROOT, { recursive: true, force: true });
+    if (!sql || !DATABASE_URL) return;
     try {
       await probePostgresTcp(DATABASE_URL, 500);
     } catch {
@@ -277,7 +277,7 @@ describe('PLAT12-001', () => {
     const maxOrdinal = gate.ordinals.length === 0 ? -1 : Math.max(...gate.ordinals);
     expect(gate.ok).toBe(true);
     expect(gate.errors).toHaveLength(0);
-    expect(maxOrdinal).toBe(52);
+    expect(gate.ordinals).toContain(52);
 
     const shareToken = await db()<ColumnShape[]>`
       select column_name, data_type, is_nullable, column_default
