@@ -401,6 +401,7 @@ Usage:
   Commands:
   clients issue <name> --scopes <list>  DOOR-007: issue a named client key, secret shown once
   clients list          DOOR-007: the door line, then the NAME and KEY (masked hint) columns
+  links list            List live and withdrawn links on a named archive. See links --help
   hive start | stop     HIVE-007: start or stop Fulcrum's hive on its host
   hive status [--json]  HIVE-007: the hive's unit, release, router roles and counts on its host
   hive deliveries [--json]
@@ -1639,6 +1640,11 @@ async function main(): Promise<void> {
   if (argv[0] === 'clients') {
     const { runClientsGroup } = await import('./commands/clients.ts');
     process.exit(runClientsGroup(argv.slice(1)));
+  }
+
+  if (argv[0] === 'links') {
+    const { runLinksGroup } = await import('./commands/links.ts');
+    process.exit(await runLinksGroup(argv.slice(1)));
   }
 
   // MOVE-010 — `migrate …` is its own group: every subcommand's flags belong to
