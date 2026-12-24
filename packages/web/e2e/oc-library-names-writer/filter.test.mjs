@@ -35,7 +35,7 @@ async function seed(archive) {
     if (i < 6) research.push(documentId);
     if (i < 3) await client("share_document", { documentId });
   }
-  archive.setResearch(research);
+  await archive.setResearch(research);
   const answer = await archive.read("list_documents", {
     filters: { category: "research", researchType: "report" },
   });

@@ -1,6 +1,6 @@
 // Build with pnpm -C packages/web run build:worker before running these lanes.
 import assert from "node:assert/strict";
-import { execFileSync, spawn } from "node:child_process";
+import { execFile, execFileSync, spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
 import {
@@ -16,6 +16,7 @@ import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
+import { promisify } from "node:util";
 import { chromium } from "@playwright/test";
 import { shutdownServices } from "../../../../scripts/lib/e2e-web/procs.mjs";
 import {
@@ -27,6 +28,7 @@ import { holo } from "../../../archive/tests/harness/holo-cli.ts";
 const web = path.resolve(import.meta.dirname, "../..");
 const archive = path.resolve(import.meta.dirname, "../../../archive");
 const loopback = "127.0.0.1";
+const runFile = promisify(execFile);
 
 export const oldId = "00000000-0000-4000-8000-000000000001";
 
@@ -34,11 +36,13 @@ export function beforeSplit(persistTo) {
   // q-libw-surface-policy-insert permits exactly one local row without a client.
   const sql = `INSERT INTO documents (id, title, content, category, research_type, status, created_at, writer_client_id)
     VALUES ('${oldId}', 'Old notes', 'Original', 'history', 'report', 'archived', '2020-01-01T00:00:00.000Z', NULL)`;
-  executeLocalSql(persistTo, sql);
+  return executeLocalSql(persistTo, sql);
 }
 
 function executeLocalSql(persistTo, sql) {
-  execFileSync(
+  // While Wrangler runs, let the MCP client process idle socket closures
+  // before the next request reads the updated documents.
+  return runFile(
     "pnpm",
     [
       "exec",
@@ -108,7 +112,7 @@ export async function withLocalArchive(run, prepare) {
       setResearch(ids) {
         for (const id of ids) assert.match(id, /^[0-9a-f-]{36}$/i);
         const quoted = ids.map((id) => `'${id}'`);
-        executeLocalSql(
+        return executeLocalSql(
           persistTo,
           `UPDATE documents SET category = 'research',
           research_type = CASE WHEN id IN (${quoted.slice(0, 4)}) THEN 'report' ELSE 'quick' END
