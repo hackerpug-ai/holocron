@@ -296,3 +296,137 @@ DEPENDENCIES
   "x-implementation-protocol": "kb-implementation/v1"
 }
 -->
+
+## Handoff
+
+```json
+{
+  "commit_sha": "22ce772800bd9a6ca5070691b559cc098be71709",
+  "task": "AWD-001",
+  "test_summary": {
+    "changed_files": [
+      "packages/platform/src/db/migrations/0053_way_back_control.sql",
+      "packages/platform/src/http/hono-app.ts",
+      "packages/platform/src/http/middleware/__tests__/scoped-key.test.ts",
+      "packages/platform/src/mcp/executor.ts",
+      "packages/platform/src/mcp/gateway.ts",
+      "packages/platform/src/migrate/inventory.ts",
+      "packages/platform/src/research/publish-report.ts",
+      "packages/platform/src/way-back/old-system-pause.ts",
+      "packages/platform/tests/integration/db/share-token-uniqueness.test.ts",
+      "packages/platform/tests/integration/way-back/old-system/background.test.ts",
+      "packages/platform/tests/integration/way-back/old-system/control.test.ts",
+      "packages/platform/tests/integration/way-back/old-system/database.ts",
+      "packages/platform/tests/integration/way-back/old-system/doors.test.ts",
+      "packages/platform/tests/integration/way-back/old-system/race.test.ts",
+      "packages/platform/tests/integration/way-back/old-system/serve.ts",
+      "packages/platform/tests/integration/way-back/old-system/service.ts"
+    ],
+    "risks": [
+      "unset JINA_API_KEY; pnpm vitest run --project integration --maxWorkers=1 packages/platform/tests/integration/sprint19-mcp-rehost.test.ts — Full Sprint 19 ran with external search credentials unset. Candidate 11 failed | 3 passed (14). Base 4e60eeb6b80aed56805169a6556e0a735e26ad65 12 failed | 2 passed (14). All 11 candidate failures reproduced on base. Its additional failure was active cancellation returning CONFIGURATION_ERROR without a provider key. The fix handles cancellation before provider lookup.",
+      "unset JINA_API_KEY; pnpm vitest run --project integration --maxWorkers=1 packages/platform/tests/integration/sprint19-mcp-rehost.test.ts — Candidate and base 4e60eeb6b80aed56805169a6556e0a735e26ad65 both returned \"SyntaxError: Unexpected token 'e', \\\"event: mes\\\"... is not valid JSON\" for eight tests that parse SSE as JSON. They were \"serves initialize and tools/list over stateless Streamable HTTP\", \"fails closed on missing key and foreign origin\", \"strict predicate classifies each failure class\", \"executes initialize, list, and a tool call over real stdio\", \"executes every manifest tool through the real HTTP gateway\", \"runs shop_products through a real retailer search and persists its result\", \"runs findRecommendations through the real search service\" and \"executes document tools against real Postgres\".",
+      "unset JINA_API_KEY; pnpm vitest run --project integration --maxWorkers=1 packages/platform/tests/integration/sprint19-mcp-rehost.test.ts — validates every frozen success fixture against the shared output schema. Candidate and base 4e60eeb6b80aed56805169a6556e0a735e26ad65 each returned \"AssertionError: expected [ …(49) ] to have a length of 45 but got 49\".",
+      "unset JINA_API_KEY; pnpm vitest run --project integration --maxWorkers=1 packages/platform/tests/integration/sprint19-mcp-rehost.test.ts — cutover gate requires PLATFORM_IT. Candidate and base 4e60eeb6b80aed56805169a6556e0a735e26ad65 each expected child output to contain 'PLATFORM_IT' and received 'No test files found, exiting with code 1'. The child unsets PLATFORM_IT, which excludes the file from collection.",
+      "unset JINA_API_KEY; pnpm vitest run --project integration --maxWorkers=1 packages/platform/tests/integration/sprint19-mcp-rehost.test.ts — queues creator transcript jobs against real Postgres. Candidate and base 4e60eeb6b80aed56805169a6556e0a735e26ad65 each returned 'PostgresError: insert or update on table \"subscription_content\" violates foreign key constraint \"subscription_content_source_id_fkey\"'.",
+      "pnpm vitest run --project integration --maxWorkers=1 packages/platform/tests/integration/sprint29-write-fence-red.test.ts -t 'TC-(5|14|15|16):|H-04:' — TC-5: MCP mutation-tool inventory count equals 21 from manifest side_effects. Candidate and base 4e60eeb6b80aed56805169a6556e0a735e26ad65 each returned 'AssertionError: expected 25 to be 21 // Object.is equality' and '1 failed | 4 passed | 12 skipped (17)'. The pinned test needs a separate update to follow the manifest. This filter excluded TC-1 through TC-4 and TC-6 through TC-13.",
+      "R3. Independent review of 57842717ebfe62a4700ef9a08c652eb8f7ae7b8f and base 4e60eeb6b80aed56805169a6556e0a735e26ad65 ran the full sprint29-write-fence-red.test.ts suite. Equivalent command is pnpm vitest run --project integration packages/platform/tests/integration/sprint29-write-fence-red.test.ts. TC-7: executePostgresMcpTool resolves without MIGRATION_READ_ONLY for every mutation tool when unfenced. Both logs report 'deep_research_control: non-success error invalid input syntax for type uuid: \"undefined\"', 'shop_products: non-success error RETAILER_ERROR: search: HTTP 402; amazon: HTTP 402' and 'regenerate_transcript: non-success error NOT_FOUND: content does not exist'. Both show 3 failed | 10 passed | 4 skipped (17). Evidence is in review-cycle-1/{cand,base}-sprint29-write-fence-red.log. My local filters excluded this external-provider case.",
+      "pnpm vitest run --project integration --maxWorkers=1 packages/platform/tests/integration/sprint29-write-fence-red.test.ts -t 'TC-(1|2|3|4|6|8|9):' — TC-9: createMcpServer store_document handler returns isError + MIGRATION_READ_ONLY when fenced. Candidate and base 4e60eeb6b80aed56805169a6556e0a735e26ad65 each returned 'AssertionError: gateway isError expected true, got \"event: message' and 'expected false to be true // Object.is equality', with '1 failed | 6 passed | 10 skipped (17)'. Both SSE frames contain isError=true and MIGRATION_READ_ONLY. The pinned test parses plain JSON. Decode SSE in a separate test change. This filter excluded TC-5, TC-7, TC-10 through TC-16 and H-04.",
+      "pnpm vitest run --project integration --maxWorkers=1 packages/platform/tests/integration/sprint31-{migration-truth,no-runtime-ddl}.test.ts — sprint31-migration-truth.test.ts, freshNamespaceMigratesToCompleteSchema (AC-1). Candidate and base 4e60eeb6b80aed56805169a6556e0a735e26ad65 each returned 'AssertionError: expected 4 to be 3 // Object.is equality' and '2 failed | 1 passed (3)'. Both include research_web_calls. All 54 candidate migrations and all 53 base migrations had distinct ledger entries. Review the older schema expectation separately.",
+      "pnpm vitest run --project integration --maxWorkers=1 packages/platform/tests/integration/sprint31-{migration-truth,no-runtime-ddl}.test.ts — sprint31-no-runtime-ddl.test.ts, platformOperatesWithoutCreatePrivilege (AC-3). Candidate and base 4e60eeb6b80aed56805169a6556e0a735e26ad65 each returned 'AssertionError: jobs:run-all raised 42501', 'permission denied for table tasks' and '2 failed | 1 passed (3)'. The same jobs lacked grants on both revisions. Existing job permissions are outside AWD-001.",
+      "pnpm exec tsc --noEmit -p packages/platform/tsconfig.src.json — packages/platform/src/web/link-check.ts(284,35). Candidate and base 4e60eeb6b80aed56805169a6556e0a735e26ad65 each exited 2 with \"error TS2504: Type 'ReadableStream<Uint8Array<ArrayBuffer>>' must have a '[Symbol.asyncIterator]()' method that returns an async iterator.\" Stream typing is outside AWD-001. The project uses tsgo.",
+      "The focused R1 reproduction selected only active retailer cancellation, excluding the other 13 Sprint 19 tests. The R4 reproduction selected only the queued writer, excluding six control tests. Both files subsequently ran unfiltered. The first full unit run timed out at 5000 ms in 'maps all six registered selectors to distinct artifacts and pinned launches' under concurrent load. The same unit command passed alone with unchanged timeouts.",
+      "The trigger takes ROW SHARE through SELECT FOR SHARE using owner privileges. An EXCLUSIVE lock on the singleton control table queues the switch without blocking ordinary reads. Writers already holding a lock must finish. Reconciliation keeps the temporary unpause private to its transaction.",
+      "Validation used disposable local PostgreSQL 18 with pgvector. No live deployment, production reads, remote Cloudflare operations, fleet, browser or live Convex checks ran. The temporary database container was removed. Mounted Ship Commander tools were unavailable. No merge, push or deployment occurred.",
+      "Before implementation the tests found missing triggers, HTTP 422 in place of 423 or 503, and a title saved without its text. Migration 0053, admission and trigger error handling, and a single UPDATE resolved them. Earlier focused checks selected one manifest case or one rejected edit, omitting the other four door cases or two race cases. The final old-system run used no filter."
+    ],
+    "summary": "AWD-001 implements a database pause, snapshot preparation, transactional reconciliation and atomic document edits. R1 reproduced at 57842717e with a missing cancelled session while base passed. Commit c692f4c3b checks cancellation before awaiting admission and records an in-flight cancellation before contacting the retailer. Other signal handlers needed no change. R4 reproduced a later file write overtaking a queued pause. Commit 22ce77280 queues the switch with an EXCLUSIVE table lock. All 16 old-system tests passed and six 12-writer trials had zero late commits. R2 baseline failures remain outside scope. R3 adds the omitted TC-7 evidence and filter exclusions.",
+    "tests": [
+      {
+        "command": "pnpm vitest run --project integration --maxWorkers=1 packages/platform/tests/integration/way-back/old-system",
+        "output": "Test Files 4 passed (4). Tests 16 passed (16). Exit 0.",
+        "result": "pass"
+      },
+      {
+        "command": "bun /tmp/awd001-26ab/rem-load.ts",
+        "output": "12 writers, three autocommit trials at 66, 62 and 66 ms and three 20 ms transaction trials at 65, 66 and 63 ms. Each reported 12 refused and 0 late commits. Exit 0.",
+        "result": "pass"
+      },
+      {
+        "command": "unset JINA_API_KEY; pnpm vitest run --project integration --maxWorkers=1 packages/platform/tests/integration/sprint19-mcp-rehost.test.ts -t 'rejects an already-cancelled|cancels an active retailer'",
+        "output": "2 passed | 12 skipped (14). Only pre-dispatch and active retailer cancellation ran. The filter excluded all other Sprint 19 cases, which also ran in the full suite reported under risks.",
+        "result": "pass"
+      },
+      {
+        "command": "bun -e '\nimport {withDatabase} from \"./packages/platform/tests/integration/way-back/old-system/database.ts\";\nimport {pauseOldSystem} from \"./packages/platform/src/way-back/old-system-pause.ts\";\nawait withDatabase(async ({url})=>{\n await pauseOldSystem(url);\n const result=Bun.spawnSync([\"/tmp/awd001-26ab/node_modules/.bin/mcp-inspector\",\"--cli\",\"-e\",\"DATABASE_URL=\"+url,\"-e\",\"HOLO_DANGEROUS_ALLOW_PROD_DB=1\",\"-e\",\"HOLO_SECRETS_PATH=/tmp/awd001-26ab/empty.yaml\",\"bun\",\"packages/platform/src/cli/holo.ts\",\"mcp:stdio\",\"--method\",\"tools/call\",\"--tool-name\",\"store_document\",\"--tool-arg\",\"title=Inspector\",\"--tool-arg\",\"content=probe\"],{env:{...process.env,DATABASE_URL:url,HOLO_DANGEROUS_ALLOW_PROD_DB:\"1\"}});\n const output = result.stdout.toString();\n console.info(\"MCP Inspector exit\",result.exitCode,output.slice(-1100),result.stderr.toString().slice(-300));\n const payload=JSON.parse(output);\n const refusal=JSON.parse(payload.content[0].text);\n if(result.exitCode!==5 || payload.isError!==true || refusal.code!==\"ARCHIVE_READ_ONLY\" || !refusal.message.startsWith(\"The archive is moving.\") || !refusal.action) throw new Error(\"Inspector refused unexpectedly\");\n});'",
+        "output": "Assertion wrapper exit 0. MCP Inspector exit 5 (tool_is_error), isError=true, ARCHIVE_READ_ONLY. The archive is moving. Writes are paused and this change was not saved; reading still works. Try again later.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm seed:e2e",
+        "output": "status: OK. Exit 0.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm vitest run --project integration --maxWorkers=1 packages/platform/tests/integration/db/share-token-uniqueness.test.ts",
+        "output": "4 passed (4). Exit 0.",
+        "result": "pass"
+      },
+      {
+        "command": "DATABASE_URL=postgres://127.0.0.1:9/holocron_nonprod PLATFORM_IT=0 bun test packages/platform/src/http/middleware/__tests__/scoped-key.test.ts -t 'RN_KEY PATCH'",
+        "output": "1 pass, 0 fail. Only RN_KEY PATCH ran with the closed local port. The other 48 scoped-key tests were filtered out.",
+        "result": "pass"
+      },
+      {
+        "command": "PLATFORM_IT=0 bun test packages/platform/src/http/middleware/__tests__/scoped-key.test.ts -t 'RN_KEY PATCH'",
+        "output": "1 pass, 0 fail. Only RN_KEY PATCH ran with local Postgres. The other 48 scoped-key tests were filtered out.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm vitest run --project integration --maxWorkers=1 packages/platform/tests/integration/sprint29-r3-h02-mission-worker-fence.test.ts",
+        "output": "6 passed (6). Exit 0.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm vitest run --project integration --maxWorkers=1 packages/platform/tests/integration/sprint30-rollback-drill.test.ts -t 'five write surfaces blocked|after durable re-arm'",
+        "output": "2 passed | 6 skipped (8). Excluded AC-1, AC-2-negative, AC-3, AC-4, AC-5 and GATE-FIX-drill-fence-precondition AC-1.",
+        "result": "pass"
+      },
+      {
+        "command": "unset PLATFORM_IT HOLO_VERIFY_BASE_URL; corepack pnpm@9.15.4 exec vitest run --project unit --maxWorkers=1",
+        "output": "Test Files 114 passed | 5 skipped (119). Tests 819 passed | 31 skipped (850). Exit 0.",
+        "result": "pass"
+      },
+      {
+        "command": "corepack pnpm@9.15.4 run lint",
+        "output": "Checked 1851 files in 31s. No fixes applied. Found 739 warnings. Found 224 infos. Exit 0.",
+        "result": "pass"
+      },
+      {
+        "command": "corepack pnpm@9.15.4 run typecheck",
+        "output": "tsgo --noEmit exited 0.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/platform run typecheck",
+        "output": "tsgo --noEmit -p tsconfig.src.json exited 0.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm exec tsgo --noEmit -p /tmp/awd001-26ab/check.json",
+        "output": "Exit 0 with no diagnostics for the new integration tests.",
+        "result": "pass"
+      },
+      {
+        "command": "corepack pnpm@9.15.4 run fallow:boundaries",
+        "output": "No issues found (2.03s). Exit 0.",
+        "result": "pass"
+      },
+      {
+        "command": "git diff --check 4e60eeb6b80aed56805169a6556e0a735e26ad65 HEAD",
+        "output": "Exit 0 with no output.",
+        "result": "pass"
+      }
+    ]
+  }
+}
+```

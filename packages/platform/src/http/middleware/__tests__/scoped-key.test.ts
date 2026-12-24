@@ -16,10 +16,44 @@
 
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { getSecretValue } from '../../../config/secrets.ts';
+import { createSql } from '../../../db/client.ts';
+import { type LocalCluster, startCluster } from '../../../migrate/local-cluster.ts';
 import { isProtectedPath, keyFingerprint } from '../scoped-key.ts';
+
+// An admitted scope must reach the real gateway, including when no shared
+// test database is running. A fresh pre-0053 database has no revocations.
+const originalUrl = process.env.DATABASE_URL;
+let cluster: LocalCluster | undefined;
+let dir: string | undefined;
+beforeAll(async () => {
+  if (originalUrl && ['127.0.0.1', 'localhost', '[::1]'].includes(new URL(originalUrl).hostname)) {
+    const sql = createSql(originalUrl);
+    try {
+      if (
+        await sql`SELECT 1`.then(
+          () => true,
+          () => false
+        )
+      )
+        return;
+    } finally {
+      await sql.end({ timeout: 1 });
+    }
+  }
+  dir = mkdtempSync(join(tmpdir(), 'scoped-key-'));
+  cluster = await startCluster(dir);
+  const admin = createSql(cluster.url);
+  try {
+    await admin`CREATE DATABASE holocron_nonprod`;
+    process.env.DATABASE_URL = new URL('/holocron_nonprod', cluster.url).href;
+  } finally {
+    await admin.end();
+  }
+}, 30000);
 
 const RN = process.env.HOLO_KEY_RN ?? 'rn-test';
 const MCP = process.env.HOLO_KEY_MCP ?? 'mcp-test';
@@ -86,9 +120,19 @@ describe('AC-1: scoped-key middleware enforces three scopes (401/403/200)', () =
     expect(res.status).not.toBe(403);
   });
 
-  it('RN_KEY PATCH /api/assimilations/x reaches the decision validation', async () => {
+  it('RN_KEY PATCH /api/assimilations/x reaches decision validation or an unreadable write gate', async () => {
     const res = await call(app, 'PATCH', '/api/assimilations/x', RN);
+    if (res.status === 503) {
+      expect(await res.json()).toMatchObject({
+        error: 'archive_read_only',
+        code: 'ARCHIVE_READ_ONLY',
+        message:
+          'The archive could not tell whether writes are paused, so this change was not saved; reading still works. Try again later.',
+      });
+      return;
+    }
     expect(res.status).toBe(422);
+    expect(await res.json()).toMatchObject({ error: 'invalid_assimilation_decision' });
   });
 
   it('MCP_KEY POST /api/missions → 403 (wrong scope)', async () => {
@@ -771,6 +815,9 @@ function resolveRepoRoot(): string {
   return process.cwd();
 }
 
-afterAll(() => {
-  // no-op: app is in-process
+afterAll(async () => {
+  if (originalUrl === undefined) delete process.env.DATABASE_URL;
+  else process.env.DATABASE_URL = originalUrl;
+  await cluster?.stop();
+  if (dir) rmSync(dir, { recursive: true, force: true });
 });

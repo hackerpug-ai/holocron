@@ -255,3 +255,88 @@ DEPENDENCIES
   "x-implementation-protocol": "kb-implementation/v1"
 }
 -->
+
+## Handoff
+
+```json
+{
+  "commit_sha": "bba3132e205f4aa6474993df82861aeb1a3af39a",
+  "task": "AWJ-003",
+  "test_summary": {
+    "changed_files": [
+      "packages/platform/src/cli/commands/archive.ts",
+      "packages/platform/src/cli/holo.ts",
+      "packages/platform/src/migrate/archive-journal.ts",
+      "packages/platform/src/web/share-state.ts",
+      "packages/platform/tests/integration/archive-journal/collect.test.ts",
+      "packages/platform/tests/integration/archive-journal/controls.test.ts",
+      "packages/platform/tests/unit/archive-collection.test.ts"
+    ],
+    "risks": [
+      "pnpm test:lanes exited 1 on both commits. Clean git archive of base 1754717d44b3f05ec66edee9336136e8288bc784 reported “FAIL integration   412 files (expected 250-400)”. Candidate bba3132e205f4aa6474993df82861aeb1a3af39a reported “FAIL integration   414 files (expected 250-400)”. The same ceiling was already exceeded. The two new integration files account for the increase. The guard is outside scope.",
+      "Verified locally only. No live, external provider or remote Cloudflare tests ran. No deployment, push or merge. Independent review and hosted verification remain with the sprint driver.",
+      "The operations guides and mounted check tool were unavailable. Used the recorded OPS-02/07/09/10/13/20 rules and ran project checks directly. The reader treats a null withdrawal as having no link. A separate Bun check on a copy of the CLI export preserved that row and rejected a null live share.",
+      "A forced kill can leave a private staging directory beside the destination. The interrupted run left no partial output at the requested path. New saves lacking all sources are detected, but the journal has no source count to prove partial loss among multiple sources.",
+      "Initial type checks flagged an unchecked bucket lookup and a narrowly inferred test array. Both were fixed. A temporary Git index lock interrupted one commit. The retry passed all hooks after the lock cleared."
+    ],
+    "summary": "Implemented journal-start, pause, resume, status and collect through bin/holo and the migration runner API. Only control commands write to archive_control. Collection pages by sequence, reads documents and files individually, checks for changes missing from the full journal, and verifies counts, sequence and bytes before renaming a private directory. The export includes all four classes, sources, original revoked key hashes and a separate count of unreconciled deliveries. openCollection verifies the manifest and parts and exposes typed async rows. Initial tests found missing commands and reader, echoed arguments and incorrect refusal behavior. The 101-event test then exposed a missing source that went unreported. All now pass.",
+    "tests": [
+      {
+        "command": "pnpm exec vitest run --project integration --no-file-parallelism packages/platform/tests/integration/archive-journal --reporter=verbose",
+        "output": "5 passed across 2 files in 472.67s on local Wrangler D1 and R2. Covered AC-1 through AC-7, including 101 events, gaps, missing and altered files, interruption, repeat pause and resume, and unchanged archive data after two collections.",
+        "result": "pass"
+      },
+      {
+        "command": "HTTPS_PROXY=http://127.0.0.1:9 https_proxy=http://127.0.0.1:9 NO_PROXY=127.0.0.1,localhost,::1 pnpm exec vitest run --project integration --no-file-parallelism packages/platform/tests/integration/links/list.test.ts packages/platform/tests/integration/links/check.test.ts --reporter=verbose",
+        "output": "32 passed across both unchanged links suites. The synthetic credential failure used a dead local HTTPS proxy.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm exec vitest run --project unit packages/platform/tests/unit/archive-collection.test.ts",
+        "output": "1 passed, covering empty, incomplete, inconsistent and symlinked collections.",
+        "result": "pass"
+      },
+      {
+        "command": "corepack pnpm@9.15.4 exec vitest run --project unit --reporter=json --outputFile=node_modules/.cache/ship-commander/unit.json",
+        "output": "820 passed, 31 pending, 0 failed.",
+        "result": "pass"
+      },
+      {
+        "command": "corepack pnpm@9.15.4 run typecheck",
+        "output": "Exit 0.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/platform run typecheck",
+        "output": "Exit 0.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm exec tsgo --ignoreConfig --noEmit --strict --skipLibCheck --noUncheckedIndexedAccess --allowJs --allowImportingTsExtensions --module preserve --target esnext packages/platform/tests/integration/archive-journal/*.test.ts packages/platform/tests/unit/archive-collection.test.ts",
+        "output": "Exit 0.",
+        "result": "pass"
+      },
+      {
+        "command": "corepack pnpm@9.15.4 run fallow:boundaries",
+        "output": "No boundary violations.",
+        "result": "pass"
+      },
+      {
+        "command": "corepack pnpm@9.15.4 run lint",
+        "output": "1,856 files checked, 739 warnings and 224 infos. Exit 0.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm biome check $(git diff --name-only 1754717d4 HEAD)",
+        "output": "7 files checked. No fixes applied.",
+        "result": "pass"
+      },
+      {
+        "command": "git diff --check 1754717d44b3f05ec66edee9336136e8288bc784 HEAD",
+        "output": "Exit 0.",
+        "result": "pass"
+      }
+    ]
+  }
+}
+```
