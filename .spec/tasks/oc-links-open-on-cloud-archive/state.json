@@ -55,7 +55,7 @@
           ]
         },
         "LOC-003": {
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "b408a2c801d4937f38ed7e9b2b245000deb222cc",
           "attempts": [
             {
@@ -89,8 +89,22 @@
           ]
         },
         "LNK-002": {
-          "status": "pending",
-          "merge_sha": null
+          "status": "landed",
+          "merge_sha": "3866a80b166ad71b875eb9b00f7da5f70a96436d",
+          "attempts": [
+            {
+              "at": "2026-12-24T03:51:53.468954Z",
+              "kind": "implementer",
+              "ref": "01a2a62d-32da-7282-a8aa-197feecf4ab2",
+              "by": "sprint_handoff register-implementer"
+            },
+            {
+              "at": "2026-12-24T04:34:33.207897Z",
+              "kind": "review_cycle",
+              "ref": "01a2a62d-32da-7282-a8aa-197feecf4ab2:cycle-1",
+              "by": "sprint_handoff record-review"
+            }
+          ]
         },
         "LOC-004": {
           "status": "completed",

@@ -270,3 +270,121 @@ DEPENDENCIES
   "x-implementation-protocol": "kb-implementation/v1"
 }
 -->
+
+## Handoff
+
+```json
+{
+  "commit_sha": "375cf2e9c2fb118ce2a4748a50d12f7d9e380518",
+  "task": "LNK-002",
+  "test_summary": {
+    "changed_files": [
+      "packages/platform/src/cli/commands/links.ts",
+      "packages/platform/src/cli/holo.ts",
+      "packages/platform/src/web/link-check.test.ts",
+      "packages/platform/src/web/link-check.ts",
+      "packages/platform/src/web/share-state.ts",
+      "packages/platform/tests/integration/links/check.test.ts"
+    ],
+    "risks": [
+      "F-LNK-002-5 still relies on hoisted parse5 7.3.0. Declaring it directly requires a package manifest change outside the approved scope.",
+      "The temporary built-reader harness stalled on stdin and was stopped. Running it from a file exposed a missing archive binding and an invalid fixture asset ID. Enabling the binding and using a UUID resolved both. Two loopback addresses shared one build for this check.",
+      "The contract checker printed existing out-of-scope diagnostics in hive/fleet-router.ts and queue/backend.ts. The full platform typecheck passed.",
+      "The mounted check tool was unavailable, so project checks ran directly. Independent review and live rehearsal remain with the driver. No production access, remote writes, deployment, push or merge occurred."
+    ],
+    "summary": "All four new CLI regressions failed before the fixes and now pass. F-LNK-002-1 normalizes both configured reader origins on both pages while preserving external destinations. F-LNK-002-2 requests nested figure paths once per reader and reports shared absences and one-sided failures. F-LNK-002-3 preserves indentation inside preformatted text. F-LNK-002-4 preserves malformed escapes on the wire without retrying the page. F-LNK-002-5 remains a driver follow-up as directed. The three remediation commits changed only the checker and its two test files. All commit hooks passed.",
+    "tests": [
+      {
+        "command": "pnpm test:integration packages/platform/tests/integration/links/check.test.ts -t F-LNK-002",
+        "output": "4 passed after initially reproducing all four failures.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm test:unit packages/platform/src/web/link-check.test.ts",
+        "output": "8 passed, including encoded slashes and malformed escapes.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm test:integration --maxWorkers=1 packages/platform/tests/integration/links",
+        "output": "32 passed across check and list using local D1 and loopback HTTP.",
+        "result": "pass"
+      },
+      {
+        "command": "node /tmp/lnk002-425ef/check-built.mjs",
+        "output": "Exit 0 with the built web reader and local D1 and R2. Three live links matched, one withdrawal passed and one figure matched. Both readers returned 404 once for images/q1.png, reported as missing on both.",
+        "result": "pass"
+      },
+      {
+        "command": "PLATFORM_IT=1 pnpm test:integration packages/platform/tests/integration/sprint06-circulating-tokens.test.ts",
+        "output": "4 passed unedited with private Postgres, Mastra and two local Workers. Owned services stopped.",
+        "result": "pass"
+      },
+      {
+        "command": "BUN_INSTALL=\"$(dirname \"$(dirname \"$(readlink -f \"$(command -v bun)\")\")\")\" pnpm test:integration tests/integration/sprint01-holo-install-path.test.ts",
+        "output": "3 passed.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm test:cli packages/archive/tests/harness/cli-harness.test.ts packages/archive/tests/sprint-01/cli-list-clients.test.ts",
+        "output": "5 passed.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm test:unit --maxWorkers=1 --testTimeout=30000",
+        "output": "819 passed, 31 skipped, 0 failed.",
+        "result": "pass"
+      },
+      {
+        "command": "corepack pnpm@9.15.4 run typecheck",
+        "output": "Exit 0.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/platform typecheck",
+        "output": "Exit 0.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/platform run typecheck:contract",
+        "output": "Exit 0. MCP and tools contract checks passed.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm exec tsgo --ignoreConfig --noEmit --strict --skipLibCheck --noUncheckedIndexedAccess --target esnext --module preserve --allowJs --allowImportingTsExtensions --types node,bun packages/platform/tests/integration/links/check.test.ts",
+        "output": "Exit 0.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm exec biome check --error-on-warnings packages/platform/src/cli/holo.ts packages/platform/src/cli/commands/links.ts packages/platform/src/web/link-check.ts packages/platform/src/web/link-check.test.ts packages/platform/src/web/share-state.ts packages/platform/tests/integration/links/check.test.ts",
+        "output": "All six files passed.",
+        "result": "pass"
+      },
+      {
+        "command": "corepack pnpm@9.15.4 run lint",
+        "output": "Exit 0 on a clean export of all 15,563 tracked entries. Biome reported 739 warnings and 219 informational diagnostics.",
+        "result": "pass"
+      },
+      {
+        "command": "corepack pnpm@9.15.4 run fallow:boundaries",
+        "output": "Exit 0. No boundary violations.",
+        "result": "pass"
+      },
+      {
+        "command": "python3 scripts/check-kb-release-gates.py",
+        "output": "Archive, web and monitor gates matched.",
+        "result": "pass"
+      },
+      {
+        "command": "git diff --check 6ed501e9b HEAD",
+        "output": "Exit 0. Six authorized paths changed since the task base.",
+        "result": "pass"
+      },
+      {
+        "command": "git status --short",
+        "output": "Clean worktree.",
+        "result": "pass"
+      }
+    ]
+  }
+}
+```
