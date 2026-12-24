@@ -37,13 +37,7 @@ export async function collectChanges(service: Service, dir: string) {
     if (!key) throw new Error('No editor key');
     const hash = (value: string) => createHash('sha256').update(value).digest('hex');
     const { HOLO_KEY_MCP: mcp, HOLO_KEY_RN: rn } = service.env;
-    clients(
-      'import-legacy',
-      '--hash',
-      `agents (shared key)=${hash(mcp)}`,
-      '--scopes',
-      'archive:read'
-    );
+    clients('import-legacy', '--hash', `agents=${hash(mcp)}`, '--scopes', 'archive:read');
     await startJournal(target);
     const emptyDir = `${dir}-empty`;
     await pauseArchive(target);
@@ -99,10 +93,25 @@ export async function collectChanges(service: Service, dir: string) {
       return { first, second };
     };
     const { first, second } = await change().finally(() => door.stop());
-    clients('revoke', 'agents (shared key)');
+    clients('revoke', 'agents');
     clients('revoke', 'editor');
     await pauseArchive(target);
     await collectJournal(target, dir);
+    // Reissuing a name frees its old hash for a second import. Both
+    // revocations remain in the journal, even though they deny one bearer.
+    await resumeArchive(target);
+    clients('issue', 'agents', '--scopes', 'archive:read');
+    clients(
+      'import-legacy',
+      '--hash',
+      `agents (shared key)=${hash(mcp)}`,
+      '--scopes',
+      'archive:read'
+    );
+    clients('revoke', 'agents (shared key)');
+    await pauseArchive(target);
+    const repeatedDir = `${dir}-repeated`;
+    await collectJournal(target, repeatedDir);
     const collection = await openCollection(dir);
     const { sql, url, origin } = service;
     const restore = async () => {
@@ -128,6 +137,7 @@ export async function collectChanges(service: Service, dir: string) {
     return {
       ...service,
       emptyDir,
+      repeatedDir,
       first,
       second,
       dir,

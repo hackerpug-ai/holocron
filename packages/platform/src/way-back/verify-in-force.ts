@@ -160,14 +160,29 @@ async function withdrawal(sql: Sql, origin: string, door: Door, row: Withdrawal)
   }
 }
 
-async function revocation(sql: Sql, door: Door, row: Revocation, label: string): Promise<Finding> {
+async function revocation(
+  sql: Sql,
+  door: Door,
+  keyHash: string,
+  events: Revocation[],
+  redact: (name: string) => string
+): Promise<Finding> {
   try {
     const [record] =
-      await sql`SELECT client_id,name,revoked_at FROM public.revoked_client_keys WHERE key_hash=${row.keyHash}`;
+      await sql`SELECT client_id,name,revoked_at FROM public.revoked_client_keys WHERE key_hash=${keyHash}`;
     if (!record) return broken('Revocation missing from the database.');
     if ('error' in door) return unknown(door.error);
-    // A reissue can reuse a client ID. A stale copy can have the same system
-    // ID too. Require the door's refusal for this particular revocation.
+    // Reconciliation keeps one record per digest. It must be one of this
+    // key's revocations, and the door must confirm that same record.
+    const row = events.find(
+      (event) =>
+        record.client_id === event.subjectId &&
+        record.name === event.label &&
+        record.revoked_at.toISOString() === event.revokedAt
+    );
+    if (!row)
+      return broken('The recorded revocation and door refusal do not match a client for this key.');
+    const label = redact(row.label);
     const refused = door.status.revokedKeys.some(
       (key) =>
         key.clientId === row.subjectId &&
@@ -175,13 +190,9 @@ async function revocation(sql: Sql, door: Door, row: Revocation, label: string):
         key.revokedAt === row.revokedAt &&
         key.refused
     );
-    if (
-      !refused ||
-      record.client_id !== row.subjectId ||
-      record.name !== row.label ||
-      record.revoked_at.toISOString() !== row.revokedAt
-    )
-      return broken('The recorded revocation and door refusal do not match this client.');
+    if (!refused) return broken('The door did not confirm refusal of this recorded client.');
+    if (events.length > 1)
+      return confirmed(`Shared key recorded and refused by the door under ${label}.`);
     return confirmed('Revocation recorded and client refused by the door.');
   } catch {
     return unknown('Could not check the database revocation record.');
@@ -205,16 +216,28 @@ export async function verifyInForce(options: Options) {
     ? await identify(origin, options.doorKey, systemId)
     : { error: state ? 'Old system is not prepared.' : 'Could not read the database identity.' };
   const checked: Checked[] = [];
+  const redact = (name: string) => safeLabel(name, database.href, secrets);
   const sql = createSql(database.href, { max: 1 });
   try {
+    const byHash = Map.groupBy(
+      entries.filter((entry) => entry.kind === 'revocation'),
+      (entry) => entry.keyHash
+    );
+    const findings = new Map<string, Finding>();
+    if (systemId) {
+      for (const [hash, events] of byHash) {
+        findings.set(hash, await revocation(sql, door, hash, events, redact));
+      }
+    }
+    // Preserve the collection's order and every historical client name.
     for (const entry of entries) {
-      const label = safeLabel(entry.label, database.href, secrets);
+      const label = redact(entry.label);
       const finding =
         !systemId && 'error' in door
           ? unknown(door.error)
           : entry.kind === 'withdrawal'
             ? await withdrawal(sql, origin, door, entry)
-            : await revocation(sql, door, entry, label);
+            : (findings.get(entry.keyHash) ?? unknown('Could not check this revocation.'));
       // The same document may have been withdrawn more than once. As in
       // holo links, show up to eight characters and always withhold one.
       if (entry.kind === 'withdrawal' && entry.token) {

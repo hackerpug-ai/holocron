@@ -11,7 +11,12 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { aroundAll, beforeEach, expect, it } from 'vitest';
-import { resumeOldSystem } from '../../../../src/way-back/old-system-pause.ts';
+import { openCollection } from '../../../../src/migrate/archive-journal.ts';
+import {
+  reconcileTransaction,
+  resumeOldSystem,
+} from '../../../../src/way-back/old-system-pause.ts';
+import { recordRevokedKeys } from '../../../../src/way-back/revoked-keys.ts';
 import { collectChanges } from './collection.ts';
 import { withService } from './service.ts';
 
@@ -31,7 +36,7 @@ beforeEach(async () => {
   await world.restore();
 });
 
-const labels = ['Private again', 'Reissued link', 'agents (shared key)', 'editor'];
+const labels = ['Private again', 'Reissued link', 'agents', 'editor'];
 function report(result: ReturnType<typeof world.verify>, code: number) {
   expect(result.code).toBe(code);
   for (const label of labels) expect(result.output).toContain(label);
@@ -62,6 +67,47 @@ it('AWD-002 AC-1 names every withdrawal and refusal, even after re-sharing and w
     expect(text.output).toContain(`${event.shareToken.slice(0, 8)}…`);
   }
   expect(text.output).toMatch(/2 withdrawals.*2 revocations/i);
+});
+
+it('AWD-002 AC-1 names both clients when one bearer is revoked twice', async () => {
+  const { repeatedDir, url, origin, cli, sql, request, env, privateHash } = world;
+  const collection = await openCollection(repeatedDir);
+  const rows = await Array.fromAsync(collection.rows('client_keys'));
+  expect(
+    rows
+      .filter((row) => row.keyHash === privateHash)
+      .map((row) => row.name)
+      .sort()
+  ).toEqual(['agents', 'agents (shared key)']);
+  const verify = () => cli(['verify', '--collection', repeatedDir, '--door', origin, '--json']);
+  for (const order of [rows, rows.toReversed()]) {
+    await sql`delete from revoked_client_keys`;
+    await reconcileTransaction(url, async (tx) => {
+      await recordRevokedKeys(tx, order);
+      await recordRevokedKeys(tx, rows);
+    });
+    const denied = await request('/mcp', 'GET', undefined, env.HOLO_KEY_MCP);
+    expect(denied.status).toBe(401);
+    expect(await denied.json()).toMatchObject({ code: 'KEY_REVOKED' });
+    const result = verify();
+    expect(result.code).toBe(0);
+    const answer = JSON.parse(result.output);
+    expect(answer).toMatchObject({ verdict: 'in_force', withdrawals: 2, revocations: 3 });
+    expect(answer.checked).toHaveLength(5);
+    for (const row of rows) {
+      expect(answer.checked).toContainEqual(
+        expect.objectContaining({ subjectId: row.clientId, label: row.name, state: 'in_force' })
+      );
+    }
+  }
+  await sql`update revoked_client_keys set name='unrelated' where key_hash=${privateHash}`;
+  const broken = verify();
+  expect(broken.code).toBe(1);
+  expect(
+    JSON.parse(broken.output).checked.filter(
+      (row: { state: string }) => row.state === 'not_in_force'
+    )
+  ).toHaveLength(2);
 });
 
 it('AWD-002 AC-1/3 reports zero counts and still requires the right door', () => {
@@ -103,10 +149,10 @@ it('AWD-002 AC-2 isolates each missing confirmation and prioritizes a known fail
   broken('Private again', /public/i);
   await restore();
   await sql`update revoked_client_keys set client_id=${randomUUID()} where key_hash=${privateHash}`;
-  broken('agents (shared key)', /door/i);
+  broken('agents', /door/i);
   await restore();
   await sql`delete from revoked_client_keys where key_hash=${privateHash}`;
-  broken('agents (shared key)', /record|missing/i);
+  broken('agents', /record|missing/i);
   const mixed = report(verify('http://127.0.0.1:9'), 1);
   expect(mixed.checked.map((r: { state: string }) => r.state).sort()).toEqual([
     'could_not_check',
@@ -138,11 +184,11 @@ it('AWD-002 AC-2 rejects a listed revocation when the door admits the bearer', a
     const status = await (await door.request('/api/way-back/status')).json();
     expect
       .soft(status.revokedKeys)
-      .toContainEqual(expect.objectContaining({ name: 'agents (shared key)', refused: false }));
+      .toContainEqual(expect.objectContaining({ name: 'agents', refused: false }));
     const answer = report(verify(door.origin, true, door.env.HOLO_KEY_RN), 1);
     expect(
       answer.checked.filter((entry: { state: string }) => entry.state !== 'in_force')
-    ).toMatchObject([{ label: 'agents (shared key)', state: 'not_in_force' }]);
+    ).toMatchObject([{ label: 'agents', state: 'not_in_force' }]);
   });
 });
 
