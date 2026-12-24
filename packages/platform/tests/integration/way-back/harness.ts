@@ -35,3 +35,20 @@ export async function withOldDatabase(
     await rm(root, { recursive: true, force: true });
   }
 }
+
+export async function dropCopy(databaseUrl: string) {
+  const url = new URL(databaseUrl);
+  const name = url.pathname.slice(1);
+  if (
+    !/^holocron_way_back_[a-f0-9]+$/.test(name) ||
+    !['localhost', '127.0.0.1'].includes(url.hostname)
+  )
+    throw new Error('Refusing unexpected copy');
+  url.pathname = '/postgres';
+  const admin = createSql(url.href);
+  try {
+    await admin`drop database ${admin(name)} with (force)`;
+  } finally {
+    await admin.end({ timeout: 5 });
+  }
+}
