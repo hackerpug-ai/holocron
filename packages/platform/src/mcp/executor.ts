@@ -1,4 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
 import type { z } from 'zod';
 import { runAssimilateRepo } from '../assimilate/run.ts';
 import { getSecretValue } from '../config/secrets.ts';
@@ -35,6 +37,14 @@ import type {
   updateDocumentOutputSchema,
 } from '../tools/schemas/documents.ts';
 import { assertOldSystemWritable } from '../way-back/old-system-pause.ts';
+import { defaultManifestPath } from './manifest-loader.ts';
+
+// Stdio inherits the client's working directory. Use the platform image's
+// bundled contract or the checkout's manifest regardless of where it starts.
+const platformRoot = resolve(import.meta.dirname, '../..');
+const manifestRoot = existsSync(defaultManifestPath(platformRoot))
+  ? platformRoot
+  : resolve(platformRoot, '../..');
 
 function resolveJinaApiKey(): string | undefined {
   return getSecretValue('JINA_API_KEY');
@@ -441,7 +451,7 @@ export async function executePostgresMcpTool(
     })
   );
   try {
-    if (isMcpMutationTool(id)) {
+    if (isMcpMutationTool(id, manifestRoot)) {
       // Keep the admission-time decision if the old fence lifts while we
       // await Postgres. The archive refusal still takes precedence.
       const wasFenced = isMigrationReadOnly();

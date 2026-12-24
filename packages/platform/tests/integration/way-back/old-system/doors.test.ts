@@ -62,11 +62,13 @@ it('AC-1 refuses every manifest mutation at /mcp and a real stdio save without s
       await stdio.connect(
         new StdioClientTransport({
           command: 'bun',
-          args: ['packages/platform/src/cli/holo.ts', 'mcp:stdio'],
+          cwd: 'packages/platform',
+          args: ['src/cli/holo.ts', 'mcp:stdio'],
           env,
         })
       );
       expect(await call(stdio, 'store_document', save)).toMatchObject(refusal());
+      expect((await call(stdio, 'list_documents', {})).isError).toBeFalsy();
     } finally {
       await stdio.close();
     }
