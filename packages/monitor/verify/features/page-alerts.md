@@ -1,5 +1,6 @@
 ---
 feature: page-alerts
+recipe: recipes/page-alerts.mjs
 entry_points:
   - src/index.ts
   - src/targets.ts

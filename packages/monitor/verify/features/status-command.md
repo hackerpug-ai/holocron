@@ -1,5 +1,6 @@
 ---
 feature: status-command
+recipe: recipes/status-command.mjs
 entry_points:
   - scripts/status.mjs
   - package.json

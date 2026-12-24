@@ -1,0 +1,222 @@
+#!/usr/bin/env -S node --disable-warning=ExperimentalWarning
+import { spawnSync } from 'node:child_process';
+import { closeSync, existsSync, mkdirSync, openSync } from 'node:fs';
+import { parseArgs } from 'node:util';
+import { evidence, handles, paths, recorder } from './helpers/actions.mjs';
+import {
+  checks,
+  cleanup,
+  create,
+  file,
+  launch,
+  owner,
+  read,
+  request,
+  revision,
+  root,
+  save,
+  until,
+} from './helpers/runtime.mjs';
+
+const commands = [
+  'describe',
+  'launch',
+  'doctor',
+  'drive',
+  'evidence',
+  'cleanup',
+  'goto',
+  'find',
+  'act',
+  'observe',
+  'console',
+  'settle',
+];
+const features = ['heartbeat', 'page-alerts', 'door-alerts', 'status-command'];
+const faults = [{ name: 'refused-alert-is-forgotten', feature: 'page-alerts' }];
+const [verb, ...argv] = process.argv.slice(2);
+const response =
+  {
+    doctor: { build: 'not-candidate', commit: null },
+    launch: { processes: [], port: null },
+    drive: { feature: argv[0], ok: false, actions: 0, evidence: null },
+    evidence: { folder: null, index: null },
+    cleanup: { stopped: [], evidence_preserved: true, evidence_folder: null },
+  }[verb] || {};
+
+function fail(code, ...repairs) {
+  process.exitCode = code;
+  for (const repair of repairs) console.error(`repair: ${repair}`);
+  return { ...response, error: repairs.join(' ') };
+}
+const busy = () => fail(3, 'Let the active driver finish and run cleanup before taking over.');
+const needDoctor = () =>
+  fail(3, 'Run launch if needed, then run doctor on this instance before driving.');
+const launched = (s) => ({ processes: s.processes, port: s.ports.monitor });
+function checkEvidence(s) {
+  if (!s?.indexHash) return;
+  response.evidence_folder = paths(s).folder;
+  response.evidence_preserved = false;
+  evidence(s);
+  response.evidence_preserved = true;
+}
+
+async function main() {
+  if (verb === 'describe') return { commands, features, faults };
+  if (!commands.includes(verb)) return fail(1, 'Run describe to choose a supported command.');
+  const { values, positionals } = parseArgs({
+    args: argv,
+    allowPositionals: true,
+    strict: false,
+    options: {
+      candidate: { type: 'string' },
+      fault: { type: 'string' },
+      attach: { type: 'boolean' },
+      'dry-run': { type: 'boolean' },
+      timeout: { type: 'string' },
+    },
+  });
+  const [handle, ...args] = positionals;
+  if (values['dry-run'] && ['launch', 'drive', 'act', 'cleanup'].includes(verb))
+    return { ...response, command: verb, handle, args, dry_run: true };
+  if (verb === 'evidence') return evidence(existsSync(file) && JSON.parse(read(file)));
+  if (!existsSync(root)) {
+    if (verb === 'cleanup') return response;
+    if (verb === 'doctor') return fail(1, 'Run launch before doctor.');
+    if (verb !== 'launch') return needDoctor();
+    mkdirSync(root, { recursive: true });
+  }
+  // A flock on this open directory lasts exactly as long as this invocation.
+  const fd = openSync(root, 'r');
+  try {
+    const lock = spawnSync('flock', ['-n', '3'], {
+      stdio: ['ignore', 'ignore', 'ignore', fd],
+      env: { PATH: process.env.PATH },
+    });
+    if (lock.status === 1) return busy();
+    if (lock.status !== 0) return fail(1, 'Install util-linux flock and retry.');
+    const s = existsSync(file) ? JSON.parse(read(file)) : null;
+    const active = Boolean(s?.processes.length);
+    if (verb === 'launch') {
+      if (active && !values.attach)
+        return fail(3, 'Use launch --attach for an idle instance or run cleanup first.');
+      if (active && s.held && s.owner !== owner) return busy();
+      const commit = revision(values.candidate);
+      const fault = values.fault || null;
+      if (fault && !faults.some((f) => f.name === fault))
+        return fail(1, 'Choose a fault listed by describe.');
+      if (values.attach) {
+        if (!active || s.commit !== commit || s.fault !== fault)
+          return fail(1, 'Attach to the running commit and fault, or launch a fresh instance.');
+        s.owner = owner;
+        s.held = true;
+        s.passed = false;
+        save(file, s);
+        return launched(s);
+      }
+      const next = await create(commit, fault);
+      try {
+        await launch(next);
+        return launched(next);
+      } catch (error) {
+        await cleanup(next);
+        throw error;
+      }
+    }
+    if (active && s.owner !== owner) return busy();
+    if (verb === 'cleanup') {
+      if (active) response.stopped = await cleanup(s);
+      checkEvidence(s);
+      return response;
+    }
+    if (!active) return verb === 'doctor' ? fail(1, 'Run launch before doctor.') : needDoctor();
+    if (verb === 'doctor') {
+      s.held = true;
+      s.passed = false;
+      save(file, s);
+      response.commit = s.commit;
+      const issues = await checks(s);
+      if (revision(values.candidate) !== s.commit)
+        issues.push(`Run doctor --candidate ${s.commit} or launch the requested commit.`);
+      else if (!issues.some((issue) => issue.includes('exported build'))) {
+        response.build = s.fault ? 'fault' : 'candidate';
+        if (s.fault) response.fault = s.fault;
+      }
+      if (issues.length) return fail(1, ...issues);
+      s.passed = true;
+      save(file, s);
+      return response;
+    }
+    if (!s.passed) return needDoctor();
+    if (verb === 'settle') {
+      const start = Date.now();
+      await until(
+        async () => !(await checks(s)).length,
+        'local listeners and D1',
+        Number(values.timeout ?? 30000)
+      );
+      return { settled: true, elapsed_ms: Date.now() - start, signal: 'local listeners and D1' };
+    }
+    const issues = await checks(s);
+    if (issues.length) {
+      s.passed = false;
+      save(file, s);
+      return fail(1, ...issues, 'Run doctor again before driving.');
+    }
+    const drive = verb === 'drive';
+    if (drive && !features.includes(handle)) return fail(1, 'Choose a feature listed by describe.');
+    const record = recorder(s, drive ? handle : verb);
+    try {
+      if (drive) {
+        response.evidence = paths(s).index;
+        const recipe = await import(`./recipes/${handle}.mjs`);
+        await recipe.default(record);
+        return { ...response, ok: true, actions: record.count() };
+      }
+      if (verb === 'act') return { handle, ...(await record.act(handle, ...argv.slice(1))) };
+      if (verb === 'observe') return { handle, ...(await record.observe(handle)) };
+      if (verb === 'console') {
+        const { path, sha256, reply } = await record.observe('console');
+        return { path, sha256, lines: reply.split('\n').filter(Boolean).length };
+      }
+      if (verb === 'find')
+        return {
+          handle,
+          found: handles.includes(handle),
+          locator: handles.includes(handle) ? handle : null,
+        };
+      if (verb === 'goto') {
+        if (handle !== 'page') return fail(1, 'Use goto page to open the local reader.');
+        const page = await request(s.ports.page, '/canary');
+        return { target: handle, ok: true, location: '/canary', ...page };
+      }
+    } catch (error) {
+      const reason = message(error);
+      try {
+        record.missed(reason);
+        if (drive) response.actions = record.count();
+      } finally {
+        for (const repair of await checks(s)) console.error(`repair: ${repair}`);
+        await cleanup(s);
+        evidence(s);
+      }
+      return fail(1, reason);
+    }
+  } finally {
+    closeSync(fd);
+  }
+}
+
+function message(error) {
+  return /^(Check |Wait |Install |Use |Observe |Run |Choose |Remove |Timed out )/.test(
+    error.message
+  )
+    ? error.message
+    : 'Check local files and prerequisites, then run cleanup, launch and doctor.';
+}
+process.umask(0o077);
+try {
+  console.log(JSON.stringify(await main()));
+} catch (error) {
+  console.log(JSON.stringify(fail(1, message(error))));
+}
