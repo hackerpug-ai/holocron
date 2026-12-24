@@ -3,7 +3,15 @@ import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  closeSync,
+  existsSync,
+  mkdtempSync,
+  openSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -83,12 +91,7 @@ export async function withLocalArchive(run, prepare) {
     // This browser suite can overlap archive tests, so give both Workers private ports.
     const port = await freePort();
     const originUrl = `http://${loopback}:${port}`;
-    door = startWorker(archive, port, [
-      "--persist-to",
-      persistTo,
-      "--var",
-      "DOOR_MODE:live",
-    ]);
+    door = startWorker(archive, port, persistTo, ["--var", "DOOR_MODE:live"]);
     await waitForWorker(door, originUrl, 404);
     async function connect(secret) {
       const client = await connectClient(`${originUrl}/mcp`, secret);
@@ -119,7 +122,7 @@ export async function withLocalArchive(run, prepare) {
   } finally {
     await Promise.allSettled(clients.map((client) => client.close()));
     try {
-      if (door?.pid) await shutdownServices([{ pid: door.pid }]);
+      if (door) await stopWorker(door);
     } finally {
       state.dispose();
     }
@@ -135,30 +138,57 @@ async function freePort() {
   return port;
 }
 
-function startWorker(cwd, port, args) {
-  return spawn(
-    new URL("./bin/wrangler.js", import.meta.resolve("wrangler/package.json"))
-      .pathname,
-    [
-      "dev",
-      "--local",
-      "--ip",
-      loopback,
-      "--port",
-      String(port),
-      "--inspector-port",
-      "0",
-      ...args,
-    ],
-    { cwd, detached: true, stdio: "ignore" },
-  );
+function startWorker(cwd, port, state, args) {
+  const log = path.join(state, `${path.basename(cwd)}-wrangler.log`);
+  const fd = openSync(log, "wx", 0o600);
+  try {
+    const child = spawn(
+      new URL("./bin/wrangler.js", import.meta.resolve("wrangler/package.json"))
+        .pathname,
+      [
+        "dev",
+        "--local",
+        "--persist-to",
+        state,
+        "--ip",
+        loopback,
+        "--port",
+        String(port),
+        "--inspector-port",
+        "0",
+        ...args,
+      ],
+      { cwd, detached: true, stdio: ["ignore", fd, fd] },
+    );
+    return { child, log };
+  } finally {
+    closeSync(fd);
+  }
 }
 
-async function waitForWorker(worker, url, status = 200) {
+async function stopWorker({ child, log }) {
+  const exit = child.signalCode ?? child.exitCode;
+  if (exit === null) {
+    await shutdownServices([{ pid: child.pid }]);
+    return;
+  }
+  // Keep only this private log when the state and bindings are removed.
+  // Wrangler output can contain sensitive values, so print only its path.
+  const saved = path.join(
+    mkdtempSync(path.join(tmpdir(), "library-failed-")),
+    path.basename(log),
+  );
+  renameSync(log, saved);
+  throw new Error(`Wrangler exited before teardown (${exit}). See ${saved}`);
+}
+
+async function waitForWorker({ child }, url, status = 200) {
   const deadline = Date.now() + 60_000;
   while (true) {
     assert.ok(
-      worker.exitCode === null && Date.now() < deadline,
+      child.exitCode === null &&
+        child.signalCode === null &&
+        Date.now() < deadline,
       `Local Worker did not start at ${url}`,
     );
     const response = await fetch(url, {
@@ -214,9 +244,7 @@ export async function withCockpit({ originUrl, key }, run) {
       ].join("\n"),
       { mode: 0o600 },
     );
-    worker = startWorker(web, port, [
-      "--persist-to",
-      state,
+    worker = startWorker(web, port, state, [
       "--env-file",
       vars,
       "--var",
@@ -239,8 +267,11 @@ export async function withCockpit({ originUrl, key }, run) {
     try {
       await browser?.close();
     } finally {
-      if (worker?.pid) await shutdownServices([{ pid: worker.pid }]);
-      rmSync(state, { recursive: true, force: true });
+      try {
+        if (worker) await stopWorker(worker);
+      } finally {
+        rmSync(state, { recursive: true, force: true });
+      }
     }
   }
 }
