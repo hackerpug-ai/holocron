@@ -87,8 +87,18 @@ before(async () => {
       d1_databases,
     }),
   );
+  // Under the archive's name this D1 helper hides PublicReader from ARCHIVE.
+  const helperConfig = join(cwd, "d1-helper.json");
+  writeFileSync(
+    helperConfig,
+    JSON.stringify({
+      name: "withdrawn-cache-d1-helper",
+      compatibility_date: target.compatibility_date,
+      d1_databases,
+    }),
+  );
   platform = await getPlatformProxy({
-    configPath: config,
+    configPath: helperConfig,
     persist: { path: join(state.persistTo, "v3") },
     remoteBindings: false,
   });
