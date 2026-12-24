@@ -1,0 +1,172 @@
+import { createHash, randomUUID } from 'node:crypto';
+import {
+  appendFileSync,
+  cpSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { aroundAll, beforeEach, expect, it } from 'vitest';
+import { resumeOldSystem } from '../../../../src/way-back/old-system-pause.ts';
+import { collectChanges } from './collection.ts';
+import { withService } from './service.ts';
+
+let world: Awaited<ReturnType<typeof collectChanges>>;
+aroundAll(async (run) => {
+  await withService(async (service) => {
+    const root = mkdtempSync(join(tmpdir(), 'awd002-'));
+    try {
+      world = await collectChanges(service, join(root, 'collection'));
+      await run();
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+}, 300000);
+beforeEach(async () => {
+  await world.restore();
+});
+
+const labels = ['Private again', 'Reissued link', 'agents (shared key)', 'editor'];
+function report(result: ReturnType<typeof world.verify>, code: number) {
+  expect(result.code).toBe(code);
+  for (const label of labels) expect(result.output).toContain(label);
+  const parsed = JSON.parse(result.output);
+  expect(parsed.checked).toHaveLength(4);
+  expect(parsed.verdict).toBe(
+    code === 0 ? 'in_force' : code === 1 ? 'not_in_force' : 'could_not_check'
+  );
+  return parsed;
+}
+
+it('AWD-002 AC-1 names every withdrawal and refusal, even after re-sharing and while paused', async () => {
+  const { request, env, verify, url } = world;
+  const denied = await request('/mcp', 'GET', undefined, env.HOLO_KEY_MCP);
+  expect(denied.status).toBe(401);
+  expect(await denied.json()).toMatchObject({ code: 'KEY_REVOKED' });
+  const good = report(verify(), 0);
+  expect(good).toMatchObject({ withdrawals: 2, revocations: 2, systemId: expect.any(String) });
+  for (const row of good.checked) {
+    expect(row.state).toBe('in_force');
+    expect(row.found).toMatch(row.kind === 'withdrawal' ? /not found/i : /refused/i);
+  }
+  await resumeOldSystem(url);
+  const text = verify(undefined, false);
+  expect(text.code).toBe(0);
+  for (const label of labels) expect(text.output).toContain(label);
+  expect(text.output).toMatch(/2 withdrawals.*2 revocations/i);
+});
+
+it('AWD-002 AC-1/3 reports zero counts and still requires the right door', () => {
+  const { emptyDir, origin, cli } = world;
+  const check = (door: string) =>
+    cli(['verify', '--collection', emptyDir, '--door', door, '--json']);
+  const good = check(origin);
+  expect(good.code).toBe(0);
+  expect(JSON.parse(good.output)).toMatchObject({
+    withdrawals: 0,
+    revocations: 0,
+    verdict: 'in_force',
+    checked: [],
+  });
+  const stopped = check('http://127.0.0.1:9');
+  expect(stopped.code).toBe(4);
+  expect(JSON.parse(stopped.output)).toMatchObject({
+    verdict: 'could_not_check',
+    checked: [],
+    reason: expect.any(String),
+  });
+});
+
+it('AWD-002 AC-2 isolates each missing confirmation and prioritizes a known failure', async () => {
+  const { sql, url, restore, verify, first, second, privateHash } = world;
+  const broken = (label: string, reason: RegExp) => {
+    const result = report(verify(), 1);
+    const bad = result.checked.filter((row: { state: string }) => row.state !== 'in_force');
+    expect(bad).toHaveLength(1);
+    expect(bad[0].label).toContain(label);
+    expect(bad[0].found).toMatch(reason);
+  };
+  await resumeOldSystem(url);
+  await sql`update documents set share_token=${second.shareToken} where id=${second.documentId}`;
+  broken('Reissued link', /open|public/i);
+  await restore();
+  await resumeOldSystem(url);
+  await sql`update documents set is_public=true,share_token=${randomUUID()} where id=${first.documentId}`;
+  broken('Private again', /public/i);
+  await restore();
+  await sql`update revoked_client_keys set client_id=${randomUUID()} where key_hash=${privateHash}`;
+  broken('agents (shared key)', /door/i);
+  await restore();
+  await sql`delete from revoked_client_keys where key_hash=${privateHash}`;
+  broken('agents (shared key)', /record|missing/i);
+  const mixed = report(verify('http://127.0.0.1:9'), 1);
+  expect(mixed.checked.map((r: { state: string }) => r.state).sort()).toEqual([
+    'could_not_check',
+    'could_not_check',
+    'could_not_check',
+    'not_in_force',
+  ]);
+});
+
+it('AWD-002 AC-3 rejects a damaged export and a stopped, wrong, failing or refusing door', async () => {
+  const { sql, dir, origin, verify, cli, env } = world;
+  const stopped = report(verify('http://127.0.0.1:9'), 4);
+  for (const row of stopped.checked) expect(row.state).toBe('could_not_check');
+  await withService(async (other) => {
+    const wrong = report(verify(other.origin, true, other.env.HOLO_KEY_RN), 4);
+    for (const row of wrong.checked) expect(row.found).toMatch(/different|mismatch|wrong/i);
+  });
+  await sql`alter table documents rename column category to category_unavailable`;
+  try {
+    const failed = report(verify(), 4);
+    expect(failed.checked[0].found).toContain('500');
+  } finally {
+    await sql`alter table documents rename column category_unavailable to category`;
+  }
+  const damaged = join(dir, '..', 'damaged');
+  cpSync(dir, damaged, { recursive: true });
+  appendFileSync(join(damaged, 'journal.jsonl'), '!');
+  const refused = cli(['verify', '--collection', damaged, '--door', origin, '--json']);
+  expect(refused.code).toBe(2);
+  expect(refused.output).toMatch(/collection/i);
+  await sql`insert into revoked_client_keys values(${createHash('sha256').update(env.HOLO_KEY_RN).digest('hex')},'operator','operator',now())`;
+  const refusedKey = report(verify(), 4);
+  expect(refusedKey.checked[0].found).toContain('KEY_REVOKED');
+});
+
+it('AWD-002 AC-7 never writes or exposes secrets in text, JSON or errors', async () => {
+  const { sql, dir, env, cli, verify } = world;
+  const snapshot = async () => {
+    const digest = createHash('sha256');
+    for (const root of [dir, env.HOLO_BLOB_ROOT]) {
+      for (const file of readdirSync(root, { recursive: true, encoding: 'utf8' }).sort()) {
+        const path = join(root, file);
+        digest.update(file).update(String(statSync(path).mtimeMs));
+        if (statSync(path).isFile()) digest.update(readFileSync(path));
+      }
+    }
+    for (const table of [
+      'documents',
+      'revoked_client_keys',
+      'way_back_control',
+      'file_objects',
+      'document_assets',
+    ]) {
+      digest.update(JSON.stringify(await sql`select xmin::text,* from ${sql(table)} order by 2`));
+    }
+    return digest.digest('hex');
+  };
+  const before = await snapshot();
+  for (const json of [true, false]) {
+    expect(verify(undefined, json).code).toBe(0);
+    expect(verify('http://127.0.0.1:9', json).code).toBe(4);
+    expect(cli(['status', ...(json ? ['--json'] : [])]).code).toBe(0);
+    expect(cli(['verify', '--door', env.HOLO_KEY_RN, ...(json ? ['--json'] : [])]).code).toBe(2);
+  }
+  expect(await snapshot()).toBe(before);
+});

@@ -88,3 +88,17 @@ it('AWD-002 AC-5 fails closed on lost revocations and admits unprepared snapshot
     await probe();
   });
 });
+
+it('AWD-002 AC-5 bounds an unreadable list even while a lock is held', async () => {
+  await withService(async ({ sql, env, origin }) => {
+    await sql.begin(async (tx) => {
+      await tx`lock table revoked_client_keys in access exclusive mode`;
+      const result = await fetch(`${origin}/mcp`, {
+        headers: { authorization: `Bearer ${env.HOLO_KEY_MCP}` },
+        signal: AbortSignal.timeout(7000),
+      });
+      expect(result.status).toBe(503);
+      expect(await result.json()).toMatchObject({ code: 'KEY_CHECK_UNAVAILABLE' });
+    });
+  });
+});

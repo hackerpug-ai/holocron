@@ -2,6 +2,7 @@ import { parseArgs } from 'node:util';
 import { z } from 'zod';
 import { resolveRequiredDatabaseTarget } from '../../db/connection.ts';
 import { loadScopedKeysFromEnv } from '../../http/middleware/scoped-key.ts';
+import { ArchiveError } from '../../migrate/archive-journal.ts';
 import { MIGRATE_EXIT } from '../../migrate/source.ts';
 import {
   pauseOldSystem,
@@ -9,11 +10,13 @@ import {
   readOldSystemStatus,
   resumeOldSystem,
 } from '../../way-back/old-system-pause.ts';
-import { safeLabel } from '../../way-back/revoked-keys.ts';
+import { safeIdentifier } from '../../way-back/revoked-keys.ts';
+import { verifyInForce } from '../../way-back/verify-in-force.ts';
 
 const usage = `holo old-system prepare|pause|resume|status [--json]
-Set DATABASE_URL to a local PostgreSQL database.`;
-const verbSchema = z.enum(['prepare', 'pause', 'resume', 'status']);
+holo old-system verify --collection <dir> --door <origin> [--json]
+Set DATABASE_URL to a local PostgreSQL database. Verify also requires HOLO_KEY_RN.`;
+const verbSchema = z.enum(['prepare', 'pause', 'resume', 'status', 'verify']);
 
 function localTarget() {
   const {
@@ -36,7 +39,7 @@ function localTarget() {
   const secrets = Object.values(loadScopedKeysFromEnv());
   return {
     url: url.href,
-    database: safeLabel(`${host}:${effective_port}/${database}`, databaseUrl, secrets),
+    database: safeIdentifier(`${host}:${effective_port}/${database}`, databaseUrl, secrets),
     secrets,
   };
 }
@@ -55,16 +58,28 @@ export async function runOldSystemGroup(argv: readonly string[]): Promise<number
     output(json ? JSON.stringify({ error }) : error, code);
   if (argv.length <= 2 && ['-h', '--help'].includes(argv.at(-1) ?? ''))
     return output(usage, MIGRATE_EXIT.ok);
-  let target;
-  let verb;
+  let target: ReturnType<typeof localTarget>;
+  let verb: z.infer<typeof verbSchema>;
+  let verification: { door: string; collectionDir: string; doorKey: string } | undefined;
   try {
     verb = verbSchema.parse(argv[0]);
     const parsed = parseArgs({
       args: argv.slice(1),
       tokens: true,
-      options: { json: { type: 'boolean' } },
+      options: {
+        json: { type: 'boolean' },
+        collection: { type: 'string' },
+        door: { type: 'string' },
+      },
     });
-    if (parsed.tokens.length !== Number(json)) return failure(usage);
+    if (parsed.tokens.length !== Number(json) + (verb === 'verify' ? 2 : 0)) return failure(usage);
+    if (verb === 'verify') {
+      const { collection, door } = parsed.values;
+      const doorKey = process.env.HOLO_KEY_RN;
+      if (!collection?.trim() || collection.startsWith('-') || !door || !doorKey?.trim())
+        return failure(usage);
+      verification = { collectionDir: collection, door, doorKey };
+    }
   } catch {
     return failure(usage);
   }
@@ -76,6 +91,30 @@ export async function runOldSystemGroup(argv: readonly string[]): Promise<number
   if (!target) return failure('DATABASE_URL must name a local PostgreSQL database.');
   const { url, database, secrets } = target;
   try {
+    if (verb === 'verify') {
+      if (!verification) return failure(usage);
+      const report = await verifyInForce({ ...verification, databaseUrl: url });
+      const withdrawals = report.checked.filter((item) => item.kind === 'withdrawal').length;
+      const revocations = report.checked.length - withdrawals;
+      const lines = report.checked.map((item) =>
+        [item.kind, item.label, item.subjectId, item.state.replaceAll('_', ' '), item.found].join(
+          '  '
+        )
+      );
+      if (report.reason) lines.push(report.reason);
+      lines.push(
+        `${withdrawals} withdrawals, ${revocations} revocations. Verdict ${report.verdict.replaceAll('_', ' ')}.`
+      );
+      const exit = {
+        in_force: MIGRATE_EXIT.ok,
+        not_in_force: MIGRATE_EXIT.notDone,
+        could_not_check: MIGRATE_EXIT.couldNotCheck,
+      };
+      return output(
+        json ? JSON.stringify({ ...report, withdrawals, revocations }) : lines.join('\n'),
+        exit[report.verdict]
+      );
+    }
     const result =
       verb === 'status'
         ? await readOldSystemStatus(url, secrets)
@@ -103,6 +142,7 @@ export async function runOldSystemGroup(argv: readonly string[]): Promise<number
       MIGRATE_EXIT.ok
     );
   } catch (error) {
+    if (error instanceof ArchiveError) return failure(error.message);
     if (error instanceof Error && 'code' in error && error.code === '55P03') {
       return failure(
         `LOCK_TIMEOUT on ${database}. Wait for the active transaction to finish and retry.`,

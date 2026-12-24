@@ -18,13 +18,24 @@ export async function recordRevokedKeys(
 
 // Imported client names and document titles are free text. Keep them on one
 // line even for terminal output and never echo credentials quoted in them.
-export function safeLabel(value: string, databaseUrl: string, secrets: Iterable<string> = []) {
+export function safeIdentifier(value: string, databaseUrl: string, secrets: Iterable<string> = []) {
   const password = new URL(databaseUrl).password;
   let label = value;
   for (const secret of [password, decodeURIComponent(password), ...secrets]) {
     if (secret) label = label.replaceAll(secret, '[redacted]');
   }
-  return label.replace(/[a-f\d]{64}/gi, '[redacted]').replace(/[\p{Cc}\p{Zl}\p{Zp}]+/gu, ' ');
+  return label
+    .replace(/holo_[a-zA-Z0-9_-]{43}|[a-f\d]{64}|mcp-[a-f\d-]{36}/gi, '[redacted]')
+    .replace(/[\p{Cc}\p{Zl}\p{Zp}]+/gu, ' ');
+}
+
+// Titles and imported names can quote an older UUID bearer, including
+// one that is no longer among the credentials of the door being checked.
+export function safeLabel(value: string, databaseUrl: string, secrets: Iterable<string>) {
+  return safeIdentifier(value, databaseUrl, secrets).replace(
+    /[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}/gi,
+    '[redacted]'
+  );
 }
 
 function refusal(key: StoredKey | undefined, databaseUrl: string, secrets: Iterable<string>) {
@@ -45,7 +56,10 @@ export const unavailable = {
 
 export async function checkKey(databaseUrl: string, token: string, secrets: readonly string[]) {
   const digest = createHash('sha256').update(token).digest('hex');
-  const sql = createSql(databaseUrl, { max: 1 });
+  const url = new URL(databaseUrl);
+  url.searchParams.set('connect_timeout', '3');
+  url.searchParams.set('statement_timeout', '3000');
+  const sql = createSql(url.href, { max: 1 });
   try {
     const [key] = await sql<
       StoredKey[]
@@ -70,7 +84,7 @@ export async function listRevokedKeys(sql: Sql, databaseUrl: string, secrets: re
     StoredKey[]
   >`SELECT client_id,name,revoked_at FROM public.revoked_client_keys ORDER BY revoked_at,client_id`;
   return keys.map((key) => ({
-    clientId: safeLabel(key.client_id, databaseUrl, secrets),
+    clientId: safeIdentifier(key.client_id, databaseUrl, secrets),
     name: safeLabel(key.name, databaseUrl, secrets),
     revokedAt: key.revoked_at.toISOString(),
     refused: refusal(key, databaseUrl, secrets) !== null,
