@@ -232,11 +232,7 @@ async function queueSearch(handle: OldSide, collection: Collection) {
   return waiting;
 }
 
-export async function reconcile(handle: OldSide, input: Collection) {
-  await assertOldSide(handle);
-  if (!(await readOldSystemState(handle.databaseUrl)).paused)
-    throw new Error('Old system is not paused.');
-  const collection = await checkedCollection(input);
+async function stageFiles(handle: OldSide, collection: Collection) {
   const paths = new Map<string, string>();
   for await (const file of collection.rows('file_objects')) {
     try {
@@ -249,8 +245,19 @@ export async function reconcile(handle: OldSide, input: Collection) {
       throw new Error(`Could not verify bytes for file ${file.id}.`);
     }
   }
+  return paths;
+}
+
+export async function reconcile(handle: OldSide, input: Collection) {
+  await assertOldSide(handle);
+  if (!(await readOldSystemState(handle.databaseUrl)).paused)
+    throw new Error('Old system is not paused.');
+  const collection = await checkedCollection(input);
   const result = await reconcileTransaction(handle.databaseUrl, async (tx) => {
     const changed = await plan(tx, collection);
+    // The locked pause cannot be released between the admission check
+    // and writing bytes. A rollback can leave only verified CAS objects.
+    const paths = await stageFiles(handle, collection);
     if (changed.size) await prepareCorpus(tx);
     for await (const doc of collection.rows('documents')) {
       if (!changed.has(doc.id)) continue;

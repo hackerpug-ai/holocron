@@ -265,6 +265,7 @@ describe('real archive window', () => {
       expect(result).toContain(edited);
       expect(result).toContain(withdrawn);
       expect(result).toMatch(/save.*text.*agree.*again/i);
+      expect(copy.blobs.exists(sha256Hex(Buffer.from(figure)))).toBe(false);
       expect(await fingerprint(copy.sql)).toBe(before);
     });
   }, 60000);
