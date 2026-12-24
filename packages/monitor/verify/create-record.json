@@ -1,6 +1,6 @@
 {
   "system": "monitor",
-  "commit": "375c500f4b77d6ef5dafb5f7c1c2664274e6a929",
+  "commit": "283fb0b6da55b4ec9cc40d8823d0c749f612ee20",
   "interview": [
     {
       "question": "surface",
@@ -12,7 +12,7 @@
         "packages/monitor/package.json",
         "packages/monitor/AGENTS.md"
       ],
-      "answer": "The holocron-monitor Worker exports only a scheduled handler: no routes, no fetch handler, workers_dev false. Two schedules: '* * * * *' probes the page and the door, '0 15 * * *' (HEARTBEAT_CRON) sends the heartbeat. Its outward surface is an ntfy-style POST with a Title header and a text body to ALERT_WEBHOOK_URL. The operator's surface is the terminal command node scripts/status.mjs, with --database, --worker and --since."
+      "answer": "The holocron-monitor Worker exports only a scheduled handler: no routes, no fetch handler, workers_dev false. Two schedules: '* * * * *' probes the page and the door, '0 15 * * *' (HEARTBEAT_CRON) sends the heartbeat. Its outward surface is an ntfy-style POST with a Title header and a text body to ALERT_WEBHOOK_URL. The operator's surface is the terminal command node scripts/status.mjs, with --database, --worker and --since, and with --local, --persist-to and --secret-names for a local monitor."
     },
     {
       "question": "run",
@@ -36,7 +36,7 @@
         "packages/monitor/scripts/status.mjs",
         "packages/archive/tests/sprint-01/door-deliver.test.ts"
       ],
-      "answer": "A probe minute or a heartbeat is driven by delivering a scheduled event to the real handler. The archive's own test does this against wrangler 4.127.1 by requesting /cdn-cgi/local/scheduled with a cron parameter, falling back to /__scheduled. The conditions are changed for real: the watched page is switched, the archive process is stopped, or the monitor's key is revoked. The status command CANNOT be driven locally: readRows always passes --remote to wrangler d1 execute, and readSecretNames always calls wrangler secret list. That needs a separate, owner-approved debug door, proposed in the Stage 4 brief."
+      "answer": "A probe minute or a heartbeat is driven by delivering a scheduled event to the real handler. The archive's own test does this against wrangler 4.127.1 by requesting /cdn-cgi/local/scheduled with a cron parameter, falling back to /__scheduled. The conditions are changed for real: the watched page is switched, the archive process is stopped, or the monitor's key is revoked. The status command is driven with --local, --persist-to <the monitor's state folder> and --secret-names <installed names>, which reads the local D1 and skips the deployed Worker's secret list. Without --local it reads the deployed monitor."
     },
     {
       "question": "observe",
@@ -47,7 +47,7 @@
         "packages/monitor/tests/integration/harness/workers/sink.ts",
         "packages/monitor/tests/integration/harness/workers/target.ts"
       ],
-      "answer": "Alerts and heartbeats are read from the receiver, which keeps each message's title, body, arrival time and whether it was accepted or refused. Stored state is read separately with wrangler d1 execute DB --local --persist-to <folder> --json and SELECT statements on probe_results, incidents (opened_at, notified_at, closed_at) and heartbeats. An incident opens on the second failure in a row, and an alert the receiver refused is tried again on the next firing. Both kinds of read can be saved as JSON and hashed."
+      "answer": "Alerts and heartbeats are read from the receiver, which keeps each message's title, body, arrival time and whether it was accepted or refused. Stored state is read separately by opening the local D1 SQLite file read-only, with SELECT statements on probe_results, incidents (opened_at, notified_at, closed_at) and heartbeats. An incident opens on the second failure in a row, and an alert the receiver refused is tried again on the next firing. Both kinds of read can be saved as JSON and hashed."
     },
     {
       "question": "isolate",
@@ -61,7 +61,31 @@
   ],
   "features": ["page-alerts", "door-alerts", "heartbeat", "status-command"],
   "proof": {
-    "full_run": null,
-    "planted_fault": null
+    "full_run": {
+      "commit": "283fb0b6da55b4ec9cc40d8823d0c749f612ee20",
+      "evidence_folder": "/home/kamino/.local/state/holocron-verify/monitor/stage5-20261224T134715/full",
+      "evidence_index": "/home/kamino/.local/state/holocron-verify/monitor/stage5-20261224T134715/full/full-run-index.json",
+      "cleanup_verified": true
+    },
+    "planted_fault": {
+      "fault": "refused-alert-is-forgotten",
+      "feature": "page-alerts",
+      "commit": "283fb0b6da55b4ec9cc40d8823d0c749f612ee20",
+      "sent": "holocron: PAGES alert for incident 3, refused by the receiver (accepted: false), then one more probe with the page still down",
+      "read_back": "incident 3 notified_at 1798120641709 straight after the refusal; no further message on the next probe",
+      "candidate_read_back": "incident 3 notified_at null after the refusal; the next probe sends holocron: PAGES again (accepted: true) and sets notified_at 1798120083797",
+      "captures": [
+        {
+          "kind": "json",
+          "path": "/home/kamino/.local/state/holocron-verify/monitor/stage5-20261224T134715/fault/run-DqSF9E/evidence/31.json",
+          "sha256": "fbeaed40cb0e57af61aedbe29ee9f136cc845bdb8532d38f837017477ef679c2"
+        },
+        {
+          "kind": "json",
+          "path": "/home/kamino/.local/state/holocron-verify/monitor/stage5-20261224T134715/fault/run-DqSF9E/evidence/32.json",
+          "sha256": "33ef9092a2d6b72df1496490bb541f67a09d31731f95aa7d862ae5f2b2acbb54"
+        }
+      ]
+    }
   }
 }

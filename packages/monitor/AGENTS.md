@@ -19,7 +19,8 @@ is the in-workerd lane (`pnpm test:workerd`, `tests/integration/workerd/**`). Ne
 ## Verification
 
 The monitor's verification system, `monitor`, covers `packages/monitor/**`. Its runbook is
-[`verify/system.md`](verify/system.md). The system is still a draft: its driver, `verify/driver`, runs, but Stage 5 has not proven it yet.
+[`verify/system.md`](verify/system.md) and its driver is `verify/driver`. The Stage 5 proof is in
+[`verify/create-record.json`](verify/create-record.json).
 To read a local monitor, use
 [`status --local`](verify/features/status-command.md#how-to-get-to-it) with its state folder and
 secret names. Omitting `--local` reads the deployed monitor.

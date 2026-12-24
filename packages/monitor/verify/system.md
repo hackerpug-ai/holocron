@@ -7,8 +7,6 @@ launched_from: packages/monitor
 
 # Monitor verification system
 
-**Draft — Stage 5 removes this label.**
-
 The monitor is a small Cloudflare Worker with no address of its own. Each minute it probes the
 public page and the archive's door, and it posts to an alert channel when one of them breaks. Once a
 day it posts a sign of life. The operator sees it in two places: the alerts, and the status command.
