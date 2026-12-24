@@ -22,9 +22,10 @@ BEGIN
 END;
 $$;
 
--- The owner can take a row lock without granting UPDATE to the app. Hold it
--- through commit so a pause drains admitted writers. A locking read also
--- prevents an older repeatable-read snapshot from slipping past a new pause.
+-- FOR SHARE takes a ROW SHARE table lock through commit, pairing with the
+-- pause's EXCLUSIVE lock on this singleton table. Its row lock also rejects
+-- stale repeatable-read snapshots. The owner can take both without granting
+-- UPDATE to the app.
 CREATE OR REPLACE FUNCTION public.way_back_check_write() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 BEGIN

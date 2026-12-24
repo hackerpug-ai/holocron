@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import type { Sql } from '../../../../src/db/client.ts';
 import { SNAPSHOT_TABLES } from '../../../../src/migrate/snapshot.ts';
 import {
   pauseOldSystem,
@@ -8,6 +9,15 @@ import {
   resumeOldSystem,
 } from '../../../../src/way-back/old-system-pause.ts';
 import { withDatabase } from './database.ts';
+
+// Query from outside the open writer transaction for a fresh activity snapshot.
+async function blockedSessions(sql: Sql) {
+  const [row] = await sql`
+    SELECT count(*)::int AS n FROM pg_stat_activity
+    WHERE datname = current_database() AND cardinality(pg_blocking_pids(pid)) > 0
+  `;
+  return row?.n;
+}
 
 it('AC-7 restores just content with its triggers, then prepares twice without changing a row', async () => {
   await withDatabase(async ({ sql, url }) => {
@@ -87,18 +97,7 @@ it('AC-4 waits for a transaction that has already written and rejects a late wri
     await sql.begin(async (tx) => {
       await tx`insert into documents(title) values ('earlier')`;
       pause = pauseOldSystem(url);
-      await expect
-        .poll(
-          async () => {
-            const [waiting] = await sql`
-          select count(*)::int as n from pg_stat_activity
-          where datname = current_database() and cardinality(pg_blocking_pids(pid)) > 0
-        `;
-            return waiting?.n;
-          },
-          { timeout: 3000 }
-        )
-        .toBe(1);
+      await expect.poll(() => blockedSessions(sql), { timeout: 3000 }).toBe(1);
     });
     await pause;
     expect(await sql`select title from documents`).toEqual([{ title: 'earlier' }]);
@@ -114,6 +113,39 @@ it('AC-4 waits for a transaction that has already written and rejects a late wri
     expect(await sql`select title from documents`).toEqual([{ title: 'earlier' }]);
   });
 });
+
+it('AC-4 queues later writers behind a pending pause while the first writer drains', async () => {
+  await withDatabase(async ({ sql, url }) => {
+    const { pause, later } = await sql.begin(async (first) => {
+      await first`INSERT INTO documents(title) VALUES ('first')`;
+      const pause = pauseOldSystem(url);
+      await expect.poll(() => blockedSessions(sql), { timeout: 3000 }).toBe(1);
+      expect((await readOldSystemState(url)).paused).toBe(false);
+
+      // Hold the first transaction until the later writer has either queued
+      // or committed ahead of the pause. No sustained load or sleeps needed.
+      const later = Promise.allSettled([
+        sql`INSERT INTO file_objects(content_hash) VALUES ('late')`,
+      ]);
+      await expect
+        .poll(
+          async () => {
+            if ((await blockedSessions(sql)) === 2) return true;
+            return (await sql`SELECT 1 FROM file_objects WHERE content_hash = 'late'`).length > 0;
+          },
+          { timeout: 3000 }
+        )
+        .toBe(true);
+      return { pause, later };
+    });
+    await pause;
+    expect(await later).toMatchObject([
+      { status: 'rejected', reason: { message: 'ARCHIVE_PAUSED' } },
+    ]);
+    expect(await sql`SELECT title FROM documents`).toEqual([{ title: 'first' }]);
+    expect(await sql`SELECT * FROM file_objects`).toHaveLength(0);
+  });
+}, 10000);
 
 it('AC-8 stops every ordinary mutation of documents, attachments and files during reconciliation', async () => {
   await withDatabase(async ({ sql, url }) => {

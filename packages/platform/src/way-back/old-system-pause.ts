@@ -67,12 +67,18 @@ async function setPaused(databaseUrl: string, paused: boolean) {
       await sql`SELECT to_regclass('public.way_back_control') IS NOT NULL AS prepared`;
     if (!table?.prepared)
       throw new Error('Old system is not prepared. Run prepareOldSystem first.');
-    const [row] = await sql<Control[]>`
-      UPDATE public.way_back_control
-      SET paused_at = CASE WHEN ${paused} THEN COALESCE(paused_at, clock_timestamp()) ELSE NULL END
-      WHERE id = 1 RETURNING system_id, paused_at
-    `;
-    return state(row);
+    return sql.begin(async (tx) => {
+      // The trigger's SELECT FOR SHARE holds ROW SHARE on this table until
+      // commit. EXCLUSIVE queues ahead of subsequent ROW SHARE requests,
+      // while ordinary state reads (ACCESS SHARE) can still proceed.
+      await tx`LOCK TABLE public.way_back_control IN EXCLUSIVE MODE`;
+      const [row] = await tx<Control[]>`
+        UPDATE public.way_back_control
+        SET paused_at = CASE WHEN ${paused} THEN COALESCE(paused_at, clock_timestamp()) ELSE NULL END
+        WHERE id = 1 RETURNING system_id, paused_at
+      `;
+      return state(row);
+    });
   });
 }
 
