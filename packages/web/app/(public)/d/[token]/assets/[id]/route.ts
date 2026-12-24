@@ -6,11 +6,9 @@ import { fetchPublicAsset } from "@/lib/public-reader/origin";
  * Streams one shared document's asset bytes from the origin route
  * `/article/:shareToken/assets/:fileObjectId` through the same origin client
  * the document page uses (`lib/public-reader/origin.ts`): the share-token
- * grammar and asset-id UUID gate whether the hop may be constructed at all,
- * `env.server.ts` attaches the service-token headers, and token-and-asset
- * ownership stays enforced on the origin (`selectPublicArticleAsset`'s
- * `share_token` + `is_public` join), so this proxy never widens what the
- * origin serves.
+ * grammar and asset-id UUID gate whether the hop may be constructed at all.
+ * PublicReader or the home device checks ownership and sharing. Only the
+ * device request carries the Cloudflare Access headers.
  *
  * The origin answers this endpoint with `Cache-Control: no-store` (its
  * private-side posture). This route owns the public response headers: the
