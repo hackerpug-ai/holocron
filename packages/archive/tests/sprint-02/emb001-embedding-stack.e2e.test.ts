@@ -18,11 +18,19 @@
  * belongs in D1.
  */
 import { spawn } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { MAX_ROW_BYTES } from '../../src/door/limits';
+import {
+  type DoorDocumentDatabase,
+  type DoorPreparedStatement,
+  storeDocument,
+  updateDocument,
+} from '../../src/door/tools/documents';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PACKAGE_DIR = path.resolve(HERE, '../..');
@@ -39,8 +47,9 @@ const METADATA_PROPERTIES = ['category', 'research_type', 'status'];
 const PREVIEW_CRONS = ['* * * * *'];
 /** The migration this task adds, as wrangler names it in its own output. */
 const MIGRATION_0003 = '0003_embedding_and_research.sql';
-/** The three migrations a fresh local D1 must carry after this task. */
-const APPLIED_MIGRATIONS = ['0001_door_v1.sql', '0002_delivery_staging.sql', MIGRATION_0003];
+const BEFORE_JOURNAL = ['0001_door_v1.sql', '0002_delivery_staging.sql', MIGRATION_0003];
+const MIGRATION_0004 = '0004_way_back_journal.sql';
+const APPLIED_MIGRATIONS = [...BEFORE_JOURNAL, MIGRATION_0004];
 
 interface RunResult {
   code: number;
@@ -294,7 +303,17 @@ describe('EMB-001 — the embedding stack foundation', () => {
         WRANGLER_CONFIG,
       ] as const;
 
-      const applied = await wrangler(applyArgs, 180_000);
+      // Begin with the real pre-journal schema so 0004 upgrades a populated archive.
+      const oldConfig = path.join(persistTo, 'wrangler.jsonc');
+      copyFileSync(WRANGLER_CONFIG, oldConfig);
+      mkdirSync(path.join(persistTo, 'migrations'));
+      for (const name of BEFORE_JOURNAL) {
+        copyFileSync(
+          path.join(PACKAGE_DIR, 'migrations', name),
+          path.join(persistTo, 'migrations', name)
+        );
+      }
+      const applied = await wrangler([...applyArgs.slice(0, -1), oldConfig], 180_000);
       const appliedOutput = `${applied.stdout}${applied.stderr}`;
       expect(applied.code, `wrangler d1 migrations apply\n${appliedOutput}`).toBe(0);
       expect(appliedOutput, '0003 ran, not just 0001 and 0002').toContain(MIGRATION_0003);
@@ -403,6 +422,43 @@ describe('EMB-001 — the embedding stack foundation', () => {
         'the key was free once the first row was terminal'
       ).toEqual(['r-1', 'r-3']);
 
+      // AWJ-001 AC-5. Generate the old link and key digest inside local D1.
+      await query(
+        `
+        UPDATE documents SET is_public = 1, share_token = hex(randomblob(16)) WHERE id = 'd-1';
+        INSERT INTO file_objects (id, content_hash, byte_size, created_at)
+          VALUES ('figure', lower(hex(randomblob(32))), 5, datetime('now'));
+        INSERT INTO document_assets VALUES ('d-1', 'figure', datetime('now'));
+        INSERT INTO client_keys (clientId, name, key_hash, key_hint)
+          VALUES ('c-1', 'original', lower(hex(randomblob(32))), 'imported');
+      `,
+        persistTo
+      );
+      const snapshot = () =>
+        query(
+          `SELECT d.*, f.id AS file_id, f.content_hash, f.byte_size, f.created_at AS file_created,
+                a.document_id, a.file_object_id, a.created_at AS attached,
+                k.clientId, k.name, k.scopes, k.key_hash, k.key_hint, k.created_at AS issued,
+                k.last_used_at, k.revoked_at
+         FROM documents d CROSS JOIN file_objects f CROSS JOIN document_assets a CROSS JOIN client_keys k`,
+          persistTo
+        );
+      const before = await snapshot();
+      expect(before.length).toBe(1);
+      const upgrade = await wrangler(applyArgs, 180_000);
+      expect(upgrade.code, upgrade.stderr).toBe(0);
+      expect(upgrade.stdout).toContain(MIGRATION_0004);
+      const expectUnchanged = async () => {
+        expect(JSON.stringify(await snapshot()) === JSON.stringify(before)).toBe(true);
+        expect(
+          await query(
+            'SELECT (SELECT count(*) FROM mutation_journal) AS entries, (SELECT count(*) FROM archive_control) AS controls',
+            persistTo
+          )
+        ).toEqual([{ entries: 0, controls: 0 }]);
+      };
+      await expectUnchanged();
+
       // Re-applying changes nothing: no migration is run a second time.
       const again = await wrangler(applyArgs, 180_000);
       const againOutput = `${again.stdout}${again.stderr}`;
@@ -410,6 +466,7 @@ describe('EMB-001 — the embedding stack foundation', () => {
       expect(againOutput, 'the second apply reports nothing to apply').toMatch(
         /No migrations to apply|0 migrations to apply/i
       );
+      await expectUnchanged();
       const ledger = await query('SELECT name FROM d1_migrations ORDER BY id', persistTo);
       expect(
         ledger.map((row) => row.name),
@@ -419,4 +476,85 @@ describe('EMB-001 — the embedding stack foundation', () => {
       rmSync(persistTo, { recursive: true, force: true });
     }
   }, 300_000);
+});
+
+// The local workerd SQLite limits are below MAX_ROW_BYTES even on 0003.
+// Run the door's complete batches on SQLite with the full row capacity.
+// Every read and write uses the real prepared statement and one transaction.
+// The workspace's Node 20 types predate the node:sqlite module in Node 22.
+type ArchiveSqlite = {
+  exec(sql: string): void;
+  prepare(sql: string): {
+    get(...params: unknown[]): unknown;
+    all(...params: unknown[]): unknown[];
+    run(...params: unknown[]): unknown;
+  };
+  close(): void;
+};
+
+function documentDatabase(sqlite: ArchiveSqlite): DoorDocumentDatabase {
+  function prepare(sql: string, params: readonly unknown[] = []): DoorPreparedStatement {
+    return {
+      bind: (...values) => prepare(sql, values),
+      first: async <T>() => (sqlite.prepare(sql).get(...params) as T | undefined) ?? null,
+      run: async () => sqlite.prepare(sql).run(...params),
+    };
+  }
+  return {
+    prepare,
+    async batch(statements) {
+      sqlite.exec('BEGIN');
+      try {
+        for (const statement of statements) await statement.run();
+        sqlite.exec('COMMIT');
+      } catch (error) {
+        sqlite.exec('ROLLBACK');
+        throw error;
+      }
+    },
+  };
+}
+
+it('EMB-001-MIGRATION AWJ-001 AC-4 preserves full-sized door saves and updates across 0004', async () => {
+  const { DatabaseSync } = createRequire(import.meta.url)('node:sqlite') as {
+    DatabaseSync: new (path: string) => ArchiveSqlite;
+  };
+  const sqlite = new DatabaseSync(':memory:');
+  try {
+    const apply = (name: string) =>
+      sqlite.exec(readFileSync(path.join(PACKAGE_DIR, 'migrations', name), 'utf8'));
+    for (const name of BEFORE_JOURNAL) apply(name);
+    const ctx = {
+      db: documentDatabase(sqlite),
+      client: { clientId: crypto.randomUUID(), name: 'size', scopes: ['archive:write'] },
+      publicDocsOrigin: 'https://reader.test',
+    };
+    const exercise = async () => {
+      const saved = await storeDocument(
+        { title: 'Limit', content: 'a'.repeat(MAX_ROW_BYTES) },
+        ctx
+      );
+      expect(saved).toMatchObject({ documentId: expect.any(String) });
+      const { documentId } = saved as { documentId: string };
+      const read = sqlite.prepare(
+        'SELECT length(CAST(content AS BLOB)) AS bytes, substr(content, 1, 1) AS initial FROM documents WHERE id = ?'
+      );
+      expect(read.get(documentId)).toEqual({ bytes: MAX_ROW_BYTES, initial: 'a' });
+      const updated = await updateDocument({ documentId, content: 'b'.repeat(MAX_ROW_BYTES) }, ctx);
+      expect(updated).toMatchObject({ documentId, updated: true });
+      expect(read.get(documentId)).toEqual({ bytes: MAX_ROW_BYTES, initial: 'b' });
+      return documentId;
+    };
+    await exercise();
+    apply(MIGRATION_0004);
+    const id = await exercise();
+    expect(
+      sqlite.prepare('SELECT op, subject_id, payload FROM mutation_journal ORDER BY seq').all()
+    ).toEqual([
+      { op: 'save', subject_id: id, payload: '{"revision":1}' },
+      { op: 'update', subject_id: id, payload: '{"revision":2}' },
+    ]);
+  } finally {
+    sqlite.close();
+  }
 });
