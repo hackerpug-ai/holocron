@@ -17,9 +17,9 @@ This system drives both.
 Draft, pending Stage 4: `verify/driver` does not exist, so none of the verbs below can be run yet.
 Each section says what the verb will do once the driver lands.
 
-**One part cannot be driven today.** The status command reads only the deployed monitor on
-Cloudflare. It has no way to read a local one. Until the owner approves a local option for it, the
-driver must record the status command as not reached. The proposal is in the Stage 4 brief.
+The driver must run the [status command](features/status-command.md#how-to-get-to-it) with
+`--local`, the same `--persist-to` folder as the monitor and `--secret-names` listing the names
+installed for that run. Without `--local` the command reads Cloudflare.
 
 ## Launch
 

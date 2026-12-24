@@ -35,7 +35,7 @@ No journey here has been driven yet.
 
 ## Gotchas
 
-- The first journey cannot pass today. The status command cannot read a local monitor. Do not drop
-  steps 1 and 3; the journey stays failed until the command has a local option.
+- Keep steps 1 and 3 of the first journey. Both must use the [local status command](features/status-command.md#how-to-get-to-it)
+  with the same state folder and secret names as the monitor under test.
 - The third journey needs a web build and an archive running beside the monitor. That is heavy for a
   machine with little memory.

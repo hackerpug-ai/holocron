@@ -30,6 +30,7 @@
  *   node scripts/status.mjs                       # the production monitor
  *   node scripts/status.mjs --since 30m           # plus a window count
  *   node scripts/status.mjs --database <name> --worker <name>   # a run-scoped one
+ *   node scripts/status.mjs --local --persist-to <folder> --secret-names <A,B,C>
  *
  * The two rules behind the verdict — `configurationOf` (is the monitor set up at
  * all?) and `verdictOf` (alive, silent, or unconfigured?) — are exported so a test
@@ -102,7 +103,16 @@ function askWrangler(args, options = {}) {
     encoding: 'utf8',
     timeout: options.timeoutMs ?? 240_000,
     maxBuffer: 64 * 1024 * 1024,
-    env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' },
+    env: {
+      ...process.env,
+      CI: '1',
+      WRANGLER_SEND_METRICS: 'false',
+      // Even local D1 can otherwise fetch Request.cf metadata on a cold cache.
+      ...(options.local && {
+        CLOUDFLARE_CF_FETCH_ENABLED: 'false',
+        WRANGLER_SEND_ERROR_REPORTS: 'false',
+      }),
+    },
   });
   return {
     exit: result.status ?? -1,
@@ -119,8 +129,11 @@ function parseJsonArray(stdout) {
 }
 
 /** One `d1 execute --json` read, as the rows it returned. */
-function readRows(database, command) {
-  const read = askWrangler(['d1', 'execute', database, '--remote', '--json', '--command', command]);
+function readRows({ database, local, persistTo }, command) {
+  const target = local ? ['--local', '--persist-to', persistTo] : ['--remote'];
+  const read = askWrangler(['d1', 'execute', database, ...target, '--json', '--command', command], {
+    local,
+  });
   if (read.exit !== 0) {
     throw new Error(`reading ${database} exited ${read.exit}: ${reasonOf(read)}`);
   }
@@ -270,7 +283,14 @@ export function configurationOf({ secretNames, rows }) {
 
 function main() {
   const argv = process.argv.slice(2);
-  const options = { database: DEFAULT_DATABASE, worker: DEFAULT_WORKER, since: null };
+  const options = {
+    database: DEFAULT_DATABASE,
+    worker: DEFAULT_WORKER,
+    since: null,
+    local: false,
+    persistTo: null,
+    secretNames: null,
+  };
 
   for (let index = 0; index < argv.length; index += 1) {
     const flag = argv[index];
@@ -280,43 +300,58 @@ function main() {
       );
       return 0;
     }
-    if (flag === '--database') {
-      options.database = argv[index + 1] ?? options.database;
-      index += 1;
+    if (flag === '--local') {
+      options.local = true;
       continue;
     }
-    if (flag === '--worker') {
-      options.worker = argv[index + 1] ?? options.worker;
-      index += 1;
-      continue;
-    }
+    const value = argv[index + 1];
     if (flag === '--since') {
-      const duration = parseDuration(argv[index + 1]);
+      const duration = parseDuration(value);
       if (duration === null) {
         console.error(`status: --since needs a duration like 30m, 24h or 7d`);
         return 1;
       }
-      options.since = { text: argv[index + 1], ms: duration };
-      index += 1;
-      continue;
+      options.since = { text: value, ms: duration };
+    } else if (!['--database', '--worker', '--persist-to', '--secret-names'].includes(flag)) {
+      console.error(`status: unknown argument ${flag}`);
+      return 1;
+    } else if (!value?.trim() || value.startsWith('-')) {
+      console.error(`status: ${flag} needs a value`);
+      return 1;
+    } else if (flag === '--database') {
+      options.database = value;
+    } else if (flag === '--worker') {
+      options.worker = value;
+    } else if (flag === '--persist-to') {
+      options.persistTo = value;
+    } else {
+      options.secretNames = value.split(',').map((name) => name.trim());
     }
-    console.error(`status: unknown argument ${flag}`);
+    index += 1;
+  }
+
+  if (options.local && (!options.persistTo || !options.secretNames)) {
+    console.error('status: --local requires --persist-to and --secret-names');
+    return 1;
+  }
+  if (!options.local && (options.persistTo || options.secretNames)) {
+    console.error('status: --persist-to and --secret-names require --local');
     return 1;
   }
 
   const now = Date.now();
-  const secretNames = readSecretNames(options.worker);
+  const secretNames = options.local ? options.secretNames : readSecretNames(options.worker);
 
   let latest;
   let lastHeartbeat;
   let window = null;
   try {
     latest = readRows(
-      options.database,
+      options,
       'SELECT target, class, at, detail FROM probe_results WHERE id IN (SELECT MAX(id) FROM probe_results GROUP BY target)'
     );
     lastHeartbeat = readRows(
-      options.database,
+      options,
       'SELECT at, expected_every_s FROM heartbeats ORDER BY id DESC LIMIT 1'
     )[0];
   } catch (error) {
@@ -337,7 +372,7 @@ function main() {
   if (options.since !== null) {
     try {
       window = readRows(
-        options.database,
+        options,
         `SELECT COUNT(*) AS probes, SUM(CASE WHEN class IN (${FAILURE_CLASSES_SQL}) THEN 1 ELSE 0 END) AS failed FROM probe_results WHERE at >= ${now - options.since.ms}`
       )[0];
     } catch (error) {

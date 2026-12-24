@@ -22,17 +22,19 @@ The operator runs one command and learns whether the watch is working, silent, o
 
 ## How to get to it
 
-Run the package's `status` script, `scripts/status.mjs`. Its options are `--database`, `--worker` and
-`--since`.
+From `packages/monitor`, point the command at the same state folder used for the local migration
+and the monitor. For a run with all three secrets installed, use
 
-**This feature cannot be driven locally today.** The script always reads the remote database and the
-deployed Worker's list of secret names. A local monitor has neither. The Stage 4 brief proposes an
-option that reads a local state folder. Until the owner approves it and it lands, record this feature
-as not reached.
+```sh
+node scripts/status.mjs --local --persist-to "$state" \
+  --secret-names ALERT_WEBHOOK_URL,CANARY_URL,DOOR_PROBE_KEY
+```
+
+Pass only the names installed for this run. Omit any missing name and never pass values.
+`--local` requires both options and skips the deployed Worker's secret list. Use `--since 30m`
+for a window count. `--database` selects the D1 database and `--worker` selects a deployed Worker.
 
 ## Driving it
-
-Once the local option exists:
 
 1. Launch the monitor and run the command before anything has been probed.
 2. Fire the probe schedule and run the command again. Capture its output and exit code.

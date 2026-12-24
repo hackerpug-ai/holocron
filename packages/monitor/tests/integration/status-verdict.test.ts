@@ -1,5 +1,5 @@
 /**
- * MON-004 — the status script's own decisions, pinned without spawning wrangler.
+ * MON-004 — the status script's decisions. MVF-001 exercises the CLI below.
  *
  * `scripts/status.mjs` exists to answer one question — "is the watch alive?" — and
  * it answers it in two pure steps: `configurationOf` decides whether the monitor
@@ -8,21 +8,29 @@
  *
  * Until this file existed, both rules were exercised only through a live D1, so a
  * change to the precedence between a stale probe and an overdue heartbeat (or to
- * the blocking-secret list) could ship with nothing failing. These cases call the
- * exported functions directly: no wrangler, no database, no clock.
+ * the blocking-secret list) could ship with nothing failing. The first three groups
+ * call the exported functions directly. The CLI group runs Wrangler against local D1.
  *
  * The expectations are the script's current behavior, not an aspiration: the
  * precedence pinned here — UNCONFIGURED beats both silences, an overdue heartbeat
  * is silent even when a probe just landed, a stale probe is silent even when the
  * heartbeat is current — is the contract its header comment states.
  */
-import { describe, expect, it } from 'vitest';
-// `status.mjs` is plain JavaScript with no types of its own; the repo compiles
-// JavaScript (`allowJs`) so the imports resolve to the real module's inferred
-// shape and importing it runs nothing: the command only runs at the entry point.
-import { configurationOf, parseDuration, verdictOf } from '../../scripts/status.mjs';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { getPlatformProxy } from 'wrangler';
+import monitor from '../../src/index';
 
-/** A fixed clock: every case below is a fact about arithmetic, not about today. */
+// Import and spawn the same JS entry point. Importing it must run no commands.
+const packageDir = path.resolve(import.meta.dirname, '../..');
+const statusScript = path.join(packageDir, 'scripts/status.mjs');
+const { configurationOf, parseDuration, verdictOf } = await import(statusScript);
+
+/** Fixed clock for the verdict cases. */
 const NOW = Date.UTC(2026, 10, 10, 15, 0, 0);
 
 /** A heartbeat row as `readRows` returns it. */
@@ -211,5 +219,193 @@ describe('parseDuration', () => {
     expect(parseDuration('30x')).toBeNull();
     expect(parseDuration('')).toBeNull();
     expect(parseDuration('m30')).toBeNull();
+  });
+});
+
+describe('MVF-001 status CLI', () => {
+  const wrangler = path.join(
+    path.dirname(createRequire(import.meta.url).resolve('wrangler/package.json')),
+    'bin/wrangler.js'
+  );
+  const names = 'ALERT_WEBHOOK_URL,CANARY_URL';
+  const env: NodeJS.ProcessEnv = {
+    PATH: process.env.PATH,
+    NODE_ENV: 'test',
+    CI: '1',
+    WRANGLER_SEND_METRICS: 'false',
+  };
+  let folder: string;
+
+  beforeAll(() => {
+    folder = mkdtempSync(path.join(tmpdir(), 'monitor-status-'));
+    // Observe each Wrangler process before its entry point runs. Deny secret
+    // listing and route even the legacy argv checks to this private local D1.
+    writeFileSync(
+      path.join(folder, 'observe.cjs'),
+      `
+      if (process.argv[1] !== process.env.STATUS_SCRIPT) {
+        delete process.env.NODE_OPTIONS;
+        const args = process.argv.slice(2);
+        require('node:fs').appendFileSync(process.env.TRACE, JSON.stringify(args) + '\\n');
+        if (args[0] !== 'd1' || args[1] !== 'execute') process.exit(1);
+        if (args[3] === '--remote') {
+          args.splice(2, 2, 'DB', '--local', '--persist-to', process.env.HOME);
+          process.env.CLOUDFLARE_CF_FETCH_ENABLED = 'false';
+        }
+        if (args[3] !== '--local' || args[4] !== '--persist-to' || args[5] !== process.env.HOME ||
+            args.length !== 9 || args[6] !== '--json' || args[7] !== '--command' ||
+            args.includes('--remote') || process.env.CLOUDFLARE_CF_FETCH_ENABLED !== 'false') process.exit(1);
+        process.argv = [...process.argv.slice(0, 2), ...args];
+      }
+    `
+    );
+    const migration = spawnSync(
+      process.execPath,
+      [wrangler, 'd1', 'migrations', 'apply', 'DB', '--local', '--persist-to', folder],
+      {
+        cwd: packageDir,
+        encoding: 'utf8',
+        env: {
+          ...env,
+          HOME: folder,
+          WRANGLER_HIDE_BANNER: 'true',
+          CLOUDFLARE_CF_FETCH_ENABLED: 'false',
+        },
+      }
+    );
+    expect(migration.status, migration.stderr).toBe(0);
+    expect(migration.stdout).toContain('0001_probe_state.sql');
+  });
+
+  afterAll(() => rmSync(folder, { recursive: true, force: true }));
+
+  function status(...args: string[]) {
+    const trace = path.join(folder, 'calls.jsonl');
+    writeFileSync(trace, '');
+    const result = spawnSync(process.execPath, [statusScript, ...args], {
+      cwd: packageDir,
+      encoding: 'utf8',
+      env: {
+        ...env,
+        HOME: folder,
+        NODE_OPTIONS: `--require="${path.join(folder, 'observe.cjs')}"`,
+        TRACE: trace,
+        STATUS_SCRIPT: statusScript,
+      },
+    });
+    if (result.error) throw result.error;
+    const calls = readFileSync(trace, 'utf8')
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => JSON.parse(line));
+    return { ...result, calls };
+  }
+
+  const latest =
+    'SELECT target, class, at, detail FROM probe_results WHERE id IN (SELECT MAX(id) FROM probe_results GROUP BY target)';
+  const lastHeartbeat = 'SELECT at, expected_every_s FROM heartbeats ORDER BY id DESC LIMIT 1';
+  const windowQuery = expect.stringMatching(
+    /^SELECT COUNT\(\*\) AS probes, SUM\(CASE WHEN class IN \('down', 'wrong_content', 'door'\) THEN 1 ELSE 0 END\) AS failed FROM probe_results WHERE at >= \d+$/
+  );
+
+  it('reads silent, alive and unconfigured from local D1 without listing secrets', async ({
+    onTestFinished,
+  }) => {
+    const local = ['--local', '--persist-to', folder];
+    const read = ['d1', 'execute', 'holocron-monitor', ...local, '--json', '--command'];
+    const silent = status(...local, '--secret-names', names);
+    expect(silent.stderr).toBe('');
+    expect(silent.status).toBe(1);
+    expect(silent.stdout).toContain(
+      'monitor SILENT (last probe unknowns ago, no probe inside 120s)'
+    );
+    expect(silent.calls).toEqual([
+      [...read, latest],
+      [...read, lastHeartbeat],
+    ]);
+
+    // Fire the real scheduled handler against the same D1. Give it only an
+    // inline page and the DB, never the configured door URL or a webhook.
+    onTestFinished(() => {
+      vi.unstubAllEnvs();
+    });
+    for (const key of Object.keys(process.env)) {
+      if (/^(CLOUDFLARE_|CF_)/.test(key)) vi.stubEnv(key, undefined);
+    }
+    vi.stubEnv('CLOUDFLARE_CF_FETCH_ENABLED', 'false');
+    const proxy = await getPlatformProxy({
+      configPath: path.join(packageDir, 'wrangler.jsonc'),
+      persist: { path: path.join(folder, 'v3') },
+      remoteBindings: false,
+      envFiles: [],
+    });
+    try {
+      const bindings = {
+        DB: proxy.env.DB,
+        CANARY_URL: 'data:text/plain,holocron-canary-serving',
+        HEARTBEAT_CRON: '0 15 * * *',
+      };
+      for (const cron of ['* * * * *', bindings.HEARTBEAT_CRON]) {
+        const pending: Promise<unknown>[] = [];
+        await monitor.scheduled({ cron }, bindings, { waitUntil: (task) => pending.push(task) });
+        await Promise.all(pending);
+      }
+    } finally {
+      await proxy.dispose();
+    }
+
+    const alive = status('--secret-names', names, ...local, '--since', '30m');
+    expect(alive.stderr).toBe('');
+    expect(alive.status).toBe(0);
+    expect(alive.stdout).toMatch(
+      /^pages ok\ndoor unconfigured\nlast probe \d+s ago\nheartbeat \S+ \(0 h ago\)\nprobes since 30m: 2 \(failed 0\)\nmonitor alive\n$/
+    );
+    expect(alive.calls).toEqual([...silent.calls, [...read, windowQuery]]);
+
+    const missing = status(...local, '--secret-names', 'ALERT_WEBHOOK_URL,DOOR_PROBE_KEY');
+    expect(missing.stderr).toBe('');
+    expect(missing.status).toBe(1);
+    expect(missing.stdout).toContain('monitor UNCONFIGURED (missing: CANARY_URL)');
+    expect(missing.calls).toEqual(silent.calls);
+    for (const run of [silent, alive, missing]) console.info(run.stdout, 'exit', run.status);
+  });
+
+  it.each([
+    ['--local', '--secret-names', names],
+    ['--local', '--persist-to', 'state'],
+    ['--persist-to', 'state'],
+    ['--secret-names', names],
+    ['--local', '--secret-names', names, '--persist-to'],
+    ['--local', '--persist-to', 'state', '--secret-names'],
+    ['--local', '--persist-to', '--secret-names', names],
+    ['--secret-names', '--local', '--persist-to', 'state'],
+    ['--local', '--persist-to', 'state', '--secret-names', ''],
+    ['--database'],
+    ['--worker', '--local'],
+    ['--since'],
+  ])('refuses invalid arguments starting with %s before Wrangler runs (%#)', (...args) => {
+    const run = status(...args);
+    expect(run.calls).toEqual([]);
+    expect(run.status).toBe(1);
+    expect(run.stdout).toBe('');
+    expect(run.stderr).toMatch(/^status: [ -~]+\n$/);
+  });
+
+  it.each([
+    { database: 'holocron-monitor', worker: 'holocron-monitor', args: [] },
+    {
+      database: 'test-db',
+      worker: 'test-worker',
+      args: ['--database', 'test-db', '--worker', 'test-worker', '--since', '30m'],
+    },
+  ])('preserves the intercepted remote arguments for $database', ({ database, worker, args }) => {
+    const read = ['d1', 'execute', database, '--remote', '--json', '--command'];
+    const run = status(...args);
+    expect(run.calls).toEqual([
+      ['secret', 'list', '--name', worker, '--format', 'json'],
+      [...read, latest],
+      [...read, lastHeartbeat],
+      ...(args.includes('--since') ? [[...read, windowQuery]] : []),
+    ]);
   });
 });
