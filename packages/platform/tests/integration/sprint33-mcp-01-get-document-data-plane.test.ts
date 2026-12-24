@@ -120,6 +120,7 @@ async function verifiedClosedPort(): Promise<number> {
 async function startMcpGateway(options: {
   databaseUrl: string;
   secretsPath: string;
+  checkProbe?: (probe: Response) => Promise<void>;
 }): Promise<GatewayHandle> {
   const port = await freePort();
   const honoPath = resolve(REPO_ROOT, 'packages/platform/src/http/hono-app.ts');
@@ -195,9 +196,14 @@ console.error('s33-mcp-01-gateway-ready ' + server.port);
     },
     body: JSON.stringify({ jsonrpc: '2.0', id: 0, method: 'tools/list', params: {} }),
   });
-  if (probe.status !== 200) {
+  try {
+    if (options.checkProbe) await options.checkProbe(probe);
+    else if (probe.status !== 200) {
+      throw new Error(`S33-MCP-01 gateway probe returned ${probe.status}: ${await probe.text()}`);
+    }
+  } catch (error) {
     child.kill('SIGKILL');
-    throw new Error(`S33-MCP-01 gateway probe returned ${probe.status}: ${await probe.text()}`);
+    throw error;
   }
 
   let exited = false;
@@ -365,12 +371,18 @@ async function readResponseLine(
   });
 }
 
-async function runStdio(documentId: string, secretsPath: string): Promise<StdioRun> {
+const STDIO_GET_DOCUMENT_ID = 2;
+
+async function runStdio(
+  documentId: string,
+  secretsPath: string,
+  databaseUrl = DATABASE_URL
+): Promise<StdioRun> {
   const child = spawn('bun', ['packages/platform/src/cli/holo.ts', 'mcp:stdio'], {
     cwd: REPO_ROOT,
     env: {
       ...process.env,
-      DATABASE_URL,
+      DATABASE_URL: databaseUrl,
       HOLO_HARNESS: '1',
       HOLO_KEY_RN: KEYS.rn,
       HOLO_KEY_MCP: KEYS.mcp,
@@ -413,11 +425,11 @@ async function runStdio(documentId: string, secretsPath: string): Promise<StdioR
     const called = await send(
       {
         jsonrpc: '2.0',
-        id: 2,
+        id: STDIO_GET_DOCUMENT_ID,
         method: 'tools/call',
         params: { name: 'get_document', arguments: { documentId } },
       },
-      2,
+      STDIO_GET_DOCUMENT_ID,
       'get_document'
     );
     result = called.result;
@@ -668,28 +680,48 @@ describe('S33-MCP-01 get_document data-plane contract', () => {
     'AC-4: returns DATA_PLANE_READ_FAILED when the Postgres TCP port is really closed',
     async () => {
       const closedPort = await verifiedClosedPort();
+      const databaseUrl = `postgres://127.0.0.1:${closedPort}/holocron_nonprod`;
+      let keyCheck: unknown;
       const unreachableGateway = await startMcpGateway({
-        databaseUrl: `postgres://127.0.0.1:${closedPort}/holocron_nonprod`,
+        databaseUrl,
         secretsPath: postgresSecretsPath,
+        async checkProbe(probe) {
+          expect(probe.status).toBe(503);
+          keyCheck = { status: probe.status, body: await probe.json() };
+        },
       });
-      const mcp = await mcpCall(
-        unreachableGateway.baseUrl,
-        'get_document',
-        { documentId: crypto.randomUUID() },
-        330401
+      await unreachableGateway.stop();
+      expect(keyCheck).toMatchObject({
+        body: {
+          code: 'KEY_CHECK_UNAVAILABLE',
+          message: 'Could not check the client key. Try again later.',
+        },
+      });
+
+      // The HTTP gate fails before dispatch. Stdio reaches the read on the same closed port.
+      const stdio = await runStdio(crypto.randomUUID(), postgresSecretsPath, databaseUrl);
+      expect(stdio.parseFailures).toEqual([]);
+      const mcp = asEnvelope(
+        stdio.frames.find(
+          (frame) =>
+            frame !== null &&
+            typeof frame === 'object' &&
+            'id' in frame &&
+            frame.id === STDIO_GET_DOCUMENT_ID
+        )
       );
       const mcpError = parseErrorPayload(mcp.result);
       writeEvidence('red-ac-4-unreachable-postgres.json', {
         closedPort,
+        keyCheck,
         mcp,
         mcpError,
       });
-      await unreachableGateway.stop();
-
       expect(mcp.error).toBeUndefined();
       expect(mcp.result?.isError).toBe(true);
       expect(mcpError.code).toBe('DATA_PLANE_READ_FAILED');
       expect(mcpError.message).toContain('postgres_document_read_failed');
+      expect(mcp.result?.content?.[0]?.text).toMatch(/\S/);
       expect(mcp.result?.content?.[0]?.text).not.toBe('null');
     },
     60_000
