@@ -3,7 +3,7 @@ import { createSql, type Sql, type TransactionSql } from '../db/client.ts';
 import type { JournalEntry } from '../migrate/archive-journal.ts';
 
 type Revocation = Extract<JournalEntry, { class: 'client-key' }>['payload'] & { clientId: string };
-type StoredKey = { client_id: string; name: string; revoked_at: Date };
+type StoredKey = { key_hash: string; client_id: string; name: string; revoked_at: Date };
 
 export async function recordRevokedKeys(
   tx: TransactionSql,
@@ -38,14 +38,28 @@ export function safeLabel(value: string, databaseUrl: string, secrets: Iterable<
   );
 }
 
-function refusal(key: StoredKey | undefined, databaseUrl: string, secrets: Iterable<string>) {
-  if (!key) return null;
+function refusal(key: StoredKey, databaseUrl: string, secrets: Iterable<string>) {
   const day = key.revoked_at.toISOString().slice(0, 10);
   return {
     error: 'unauthorized',
     code: 'KEY_REVOKED',
     message: `Client ${safeLabel(key.name, databaseUrl, secrets)} was revoked on ${day} UTC.`,
   };
+}
+
+// The gate supplies one digest. Status batches the same lookup for every
+// listed digest so a scan alone can never attest to a refusal.
+async function refusalsFor(
+  sql: Sql,
+  digests: string[],
+  databaseUrl: string,
+  secrets: readonly string[]
+) {
+  const matches = await sql<StoredKey[]>`
+    SELECT key_hash,client_id,name,revoked_at FROM public.revoked_client_keys
+    WHERE key_hash = ANY(${digests}::text[])
+  `;
+  return new Map(matches.map((key) => [key.key_hash, refusal(key, databaseUrl, secrets)]));
 }
 
 export const unavailable = {
@@ -61,10 +75,8 @@ export async function checkKey(databaseUrl: string, token: string, secrets: read
   url.searchParams.set('statement_timeout', '3000');
   const sql = createSql(url.href, { max: 1 });
   try {
-    const [key] = await sql<
-      StoredKey[]
-    >`SELECT client_id,name,revoked_at FROM public.revoked_client_keys WHERE key_hash=${digest}`;
-    return refusal(key, databaseUrl, secrets);
+    const refusals = await refusalsFor(sql, [digest], databaseUrl, secrets);
+    return refusals.get(digest) ?? null;
   } catch (error) {
     // A snapshot predating 0053 has neither table. A missing list alone is
     // damage, and permissions or connectivity failures must never admit a key.
@@ -82,11 +94,17 @@ export async function checkKey(databaseUrl: string, token: string, secrets: read
 export async function listRevokedKeys(sql: Sql, databaseUrl: string, secrets: readonly string[]) {
   const keys = await sql<
     StoredKey[]
-  >`SELECT client_id,name,revoked_at FROM public.revoked_client_keys ORDER BY revoked_at,client_id`;
+  >`SELECT key_hash,client_id,name,revoked_at FROM public.revoked_client_keys ORDER BY revoked_at,client_id`;
+  const refusals = await refusalsFor(
+    sql,
+    keys.map((key) => key.key_hash),
+    databaseUrl,
+    secrets
+  );
   return keys.map((key) => ({
     clientId: safeIdentifier(key.client_id, databaseUrl, secrets),
     name: safeLabel(key.name, databaseUrl, secrets),
     revokedAt: key.revoked_at.toISOString(),
-    refused: refusal(key, databaseUrl, secrets) !== null,
+    refused: Boolean(refusals.get(key.key_hash)),
   }));
 }

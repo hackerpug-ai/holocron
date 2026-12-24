@@ -116,6 +116,36 @@ it('AWD-002 AC-2 isolates each missing confirmation and prioritizes a known fail
   ]);
 });
 
+it('AWD-002 AC-2 rejects a listed revocation when the door admits the bearer', async () => {
+  const { sql, verify } = world;
+  await withService(async (door) => {
+    const [control] = await sql`select system_id from way_back_control`;
+    await door.sql`update way_back_control set system_id=${control?.system_id}`;
+    const bearer = door.env.HOLO_KEY_MCP;
+    const digest = createHash('sha256').update(bearer).digest('hex');
+    for (const row of await sql`select * from revoked_client_keys`) {
+      const hash = row.name === 'editor' ? row.key_hash : digest;
+      await door.sql`insert into revoked_client_keys values(${hash},${row.client_id},${row.name},${row.revoked_at})`;
+    }
+    const probe = () => door.request('/mcp', 'GET', undefined, bearer);
+    expect((await probe()).status).toBe(401);
+    // Damage only the door's copy. The client still appears in a scan, but
+    // its missing digest cannot match the gate's equality lookup.
+    await door.sql`alter table revoked_client_keys drop constraint revoked_client_keys_pkey`;
+    await door.sql`alter table revoked_client_keys alter column key_hash drop not null`;
+    await door.sql`update revoked_client_keys set key_hash=null where key_hash=${digest}`;
+    expect((await probe()).status).toBe(405);
+    const status = await (await door.request('/api/way-back/status')).json();
+    expect
+      .soft(status.revokedKeys)
+      .toContainEqual(expect.objectContaining({ name: 'agents (shared key)', refused: false }));
+    const answer = report(verify(door.origin, true, door.env.HOLO_KEY_RN), 1);
+    expect(
+      answer.checked.filter((entry: { state: string }) => entry.state !== 'in_force')
+    ).toMatchObject([{ label: 'agents (shared key)', state: 'not_in_force' }]);
+  });
+});
+
 it('AWD-002 AC-2 will not substitute another client on a stale door with the same system ID', async () => {
   const { sql, verify } = world;
   await withService(async (other) => {
