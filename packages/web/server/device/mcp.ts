@@ -44,6 +44,7 @@ const DEVICE_TIMEOUT_MS = 10_000;
 export type DocumentRow = {
   id: string;
   title: string;
+  writer?: string;
   status: string;
   isPublic: boolean;
   date: string | null;
@@ -107,8 +108,8 @@ export type DocumentSearchResult = {
 
 /**
  * LIB11-001: the full stored document behind documents.byId — the reading
- * column's one truth source. Exactly the 13 documented keys
- * (04-api-design.md): the device's record with `documentId` renamed `id` and
+ * column's one truth source. The 13 documented keys (04-api-design.md)
+ * plus the writer when reported, with `documentId` renamed `id` and
  * `data_plane`/`source` dropped (device-internal keys never leave the BFF).
  * `shareUrl` is the DEVICE's own built URL and passes through verbatim; the
  * seven nullable keys stay string-or-null exactly as the device stored them.
@@ -116,6 +117,7 @@ export type DocumentSearchResult = {
 export type DocumentRecord = {
   id: string;
   title: string;
+  writer?: string;
   content: string;
   category: string | null;
   researchType: string | null;
@@ -259,6 +261,17 @@ function transportFacts(error: unknown): DeviceFailureFacts {
     : { kind: "bad_response" };
 }
 
+// The home service omits this field. Preserve that wire shape and let the
+// archive supply the exact display text, including for older documents.
+function deviceWriter(raw: Record<string, unknown>): { writer?: string } {
+  if (!Object.hasOwn(raw, "writer")) return {};
+  const { writer } = raw;
+  if (typeof writer !== "string" || writer.length === 0) {
+    throw deviceError({ kind: "bad_response" });
+  }
+  return { writer };
+}
+
 /**
  * Maps one raw device row onto the LibraryScreen contract. The device row
  * carries `{ id, title, content, status, isPublic, date, createdAt }`; rows
@@ -299,6 +312,7 @@ function mapDeviceRow(raw: unknown): DocumentRow {
     category: typeof category === "string" ? category : null,
     researchType: typeof researchType === "string" ? researchType : null,
     createdAt,
+    ...deviceWriter(raw),
   };
 }
 
@@ -508,6 +522,7 @@ function parseDeviceRecord(raw: unknown, requestedId: string): DocumentRecord {
     date: nullableDeviceString(date),
     publishedAt: nullableDeviceString(publishedAt),
     updatedAt: nullableDeviceString(updatedAt),
+    ...deviceWriter(raw),
   };
 }
 

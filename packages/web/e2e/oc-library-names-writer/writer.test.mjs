@@ -112,6 +112,12 @@ async function checkWriter(surface, writer) {
   );
 }
 
+async function checkNoWriter(page) {
+  for (const name of [oldWriter, "laptop", "fulcrum"]) {
+    await expect(rows(page).getByText(name, { exact: true })).toHaveCount(0);
+  }
+}
+
 async function checkLayout(surface) {
   await checkWriter(surface, oldWriter);
   const issues = await surface
@@ -241,11 +247,7 @@ test("writers through the local archive and signed-in cockpit", async (t) => {
           );
           assert.equal(cases.queries[0].query, "inference");
           assert.equal(cases.queries[0].scope, "documents");
-          for (const name of [oldWriter, "laptop", "fulcrum"]) {
-            await expect(
-              rows(page).getByText(name, { exact: true }),
-            ).toHaveCount(0);
-          }
+          await checkNoWriter(page);
           await row(page, hitId).getByRole("link").click();
           await checkWriter(page.locator(band), "laptop");
         },
@@ -329,6 +331,7 @@ test("home platform with its private 19-document seed", async (t) => {
       async () => {
         await allRows(page, "/library");
         await expect(rows(page)).toHaveCount(19);
+        await checkNoWriter(page);
         const list = await documents(page, "list", {});
         const docs = list.result.data.documents;
         assert.equal(docs.length, 19);
@@ -340,6 +343,7 @@ test("home platform with its private 19-document seed", async (t) => {
         );
         await allRows(page, "/library?category=ai-roi");
         await expect(rows(page)).toHaveCount(filtered.length);
+        await checkNoWriter(page);
         const { id, title } = filtered[0];
         await row(page, id).getByRole("link", { name: title }).click();
         await expect(page.locator("h1.reading-title")).toHaveText(title);
