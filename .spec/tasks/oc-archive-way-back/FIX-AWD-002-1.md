@@ -64,6 +64,7 @@ SCOPE (file-level write permissions)
 
 writeAllowed:
 - packages/platform/tests/integration/sprint33-mcp-01-get-document-data-plane.test.ts (MODIFY)
+- .spec/tasks/oc-archive-way-back/FIX-AWD-002-1.md (NEW)
 
 writeProhibited:
 - .spec/tasks/oc-archive-way-back/TASK-AWD-002.md — Preserve the published task and dependencies byte for byte.
@@ -134,12 +135,13 @@ DEPENDENCIES
 {
   "guardrails": {
     "write_allowed": [
-      "packages/platform/tests/integration/sprint33-mcp-01-get-document-data-plane.test.ts (MODIFY)"
+      "packages/platform/tests/integration/sprint33-mcp-01-get-document-data-plane.test.ts",
+      ".spec/tasks/oc-archive-way-back/FIX-AWD-002-1.md"
     ],
     "write_prohibited": [
-      ".spec/tasks/oc-archive-way-back/TASK-AWD-002.md (Preserve the published task and dependencies byte for byte.)",
-      "packages/platform/src/ (R3 authorizes no product change.)",
-      ".github/workflows/ (Leave workflows unchanged.)"
+      ".spec/tasks/oc-archive-way-back/TASK-AWD-002.md",
+      "packages/platform/src/**",
+      ".github/workflows/**"
     ]
   },
   "requirements": [
