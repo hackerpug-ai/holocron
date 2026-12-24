@@ -69,12 +69,27 @@ async function checkList(page, read, filters, expected) {
   );
 }
 
+// The browser can begin its public count after the first networkidle.
+// Observe both the server and browser reads before inspecting or changing answers.
+async function waitForPublicCounts(page, cases) {
+  await expect
+    .poll(
+      () =>
+        cases.lists.filter(
+          ({ args }) => args.limit === 1 && args.filters?.isPublic === true,
+        ).length,
+      { timeout: 15_000 },
+    )
+    .toBe(2);
+  await page.waitForLoadState("networkidle");
+}
+
 async function openAndCheck(page, cases, url, input) {
   cases.lists.length = 0;
   const response = url ? await page.goto(url) : await page.reload();
   const html = await response.text();
   assert.equal((html.match(/data-testid="library-row"/g) ?? []).length, 50);
-  await page.waitForLoadState("networkidle");
+  await waitForPublicCounts(page, cases);
   // TanStack keeps a hydrated suspense page fresh for at least one second.
   // A slower hydration can trigger one background check of that same page.
   const requests = cases.lists.map((call) => call.args);
@@ -324,8 +339,9 @@ test("Writer on a signed-in Library backed by the local archive", async (t) => {
       await t.test(
         "AC-5 malformed writer facets fail the list and the capability read",
         async () => {
+          cases.lists.length = 0;
           await page.goto("/library");
-          await page.waitForLoadState("networkidle");
+          await waitForPublicCounts(page, cases);
           for (const value of [null, "laptop", ["fulcrum", 1]]) {
             cases.badWriters = value;
             const result = await documents(page, "list", {});
