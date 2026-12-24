@@ -1,0 +1,30 @@
+{
+  "schema": "kb-prd-state/v1",
+  "prd": "oc-archive-way-back",
+  "home_branch": "main",
+  "pr_sequencing": false,
+  "concurrency": {
+    "max_running": 2,
+    "plan_ahead": 1
+  },
+  "sprints": [
+    {
+      "id": "oc-archive-way-back",
+      "number": 1,
+      "title": "The way back for the archive's data, readable and rehearsed before the switch",
+      "dir": ".",
+      "depends_on": [],
+      "status": "planned",
+      "history": [
+        {
+          "status": "planned",
+          "at": "2026-12-24T10:26:33Z",
+          "by": "kb-outcome-tasks-plan"
+        }
+      ],
+      "branch": null,
+      "pr": null,
+      "tasks": {}
+    }
+  ]
+}
