@@ -122,8 +122,7 @@ export type CatalogRow = {
  *
  * `search.ts` and `list.ts` are other tasks' write scope, so the catalog — the
  * one table of what each row lists — states their pre-split answer shapes here.
- * Each is the capture's schema exactly (`tests/harness/pre-split/tools.json`),
- * with no added property: the split adds nothing to these two answers.
+ * Only list_documents adds an optional writer vocabulary to the captured facets.
  */
 const searchHitOutputSchema = z.object({
   _id: z.string(),
@@ -138,11 +137,12 @@ const searchHitOutputSchema = z.object({
   updatedAt: z.string().optional(),
 });
 
-/** The three archive-wide vocabularies every list answer carries. */
+/** The archive-wide vocabularies every list answer carries. */
 const documentFacetsOutputSchema = z.object({
   category: z.array(z.string()),
   researchType: z.array(z.string()),
   status: z.array(z.string()),
+  writer: z.array(z.string()).optional(),
 });
 
 /** `search_fts` output: the capture's `{results, totalResults}`. */
@@ -316,7 +316,7 @@ export const catalog: readonly CatalogRow[] = [
     name: 'list_documents',
     scope: 'archive:read',
     description:
-      'List documents with pagination. Optional strict filters {category, researchType, status, isPublic} narrow the rows server-side; every response carries totalCount (count(*) under the same filters) and facets (archive-wide category/researchType/status value lists).',
+      'List documents with pagination. Optional strict filters {category, researchType, status, isPublic, writer} narrow the rows server-side; every response carries totalCount (count(*) under the same filters) and facets (archive-wide category/researchType/status/writer value lists).',
     annotations: { readOnlyHint: true, idempotentHint: true },
     inputSchema: listDocumentsInputSchema,
     outputSchema: listDocumentsOutputSchema,

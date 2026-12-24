@@ -1,5 +1,5 @@
 /**
- * DOOR-019 — the door serves `list_documents` from D1 in the pre-split shape.
+ * DOOR-019 — the door serves `list_documents` from D1 with the creation writer.
  *
  * Everything here is real, exactly as `door-documents.test.ts` and
  * `door-search.test.ts` run: `createLocalArchive()` migrates a run-scoped local
@@ -15,9 +15,9 @@
  * The proof (AC-1), in the order the acceptance criteria name the cases:
  *
  * 1. pages — `limit` 2 holds `List C` then `List B` (newest first), each row
- *    keyed `id` with exactly the keys the pre-split capture sample
+ *    keyed `id` with the creation writer and the keys the pre-split sample
  *    (`tests/harness/pre-split/samples/list_documents.json`) shows, with
- *    `totalCount` 3, `hasMore` true, a non-empty `nextCursor` and the three
+ *    `totalCount` 3, `hasMore` true, a non-empty `nextCursor` and the four
  *    facet arrays; the returned `nextCursor` pages to `List A` alone, with
  *    `nextCursor` null and `totalCount` still 3.
  * 2. filters — `isPublic` false answers all three rows; `isPublic` true
@@ -31,7 +31,7 @@
  * The `tools/list` proof asserts the `list_documents` `inputSchema` and
  * description deep-equal the committed pre-split capture
  * (`tests/harness/pre-split/tools.json`, resolved from this file's own
- * location) and that the row is a read (`readOnlyHint` true).
+ * location) with just the writer additions, and that the row is a read (`readOnlyHint` true).
  */
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -66,8 +66,7 @@ const PRE_SPLIT_TOOLS = JSON.parse(
 
 /**
  * The row-key oracle: the captured pre-split `list_documents` answer. Its
- * first document's keys are the exact key set every row this door serves must
- * carry — read from the capture, never from this file's assumptions.
+ * first document's keys plus writer are the exact key set every row must carry.
  */
 const SAMPLE_LIST_ANSWER = JSON.parse(
   readFileSync(
@@ -217,20 +216,33 @@ describe('DOOR-019 — list_documents served from D1', () => {
         const agent = await connectClient(door.url, listAgent);
         const reader = await connectClient(door.url, listReader);
         try {
-          // 0. tools/list names the tool; the schema and description are the
-          //    device's own, deep-equal to the pre-split capture, and the row
-          //    is a read.
+          // 0. Keep the captured filters and description, adding only writer.
           const listed = await client_listTools(reader);
           console.log(`[DOOR-019] tools/list -> ${JSON.stringify(listed.tools)}`);
           const listedTool = listed.tools.find((tool) => tool.name === 'list_documents');
           expect(listedTool, 'tools/list names list_documents').toBeDefined();
           const listSchema = schemaOf(listed.tools, 'list_documents');
-          expect(
-            listSchema,
-            'list_documents inputSchema deep-equals the pre-split capture'
-          ).toEqual(preSplitTool('list_documents').inputSchema);
-          expect(listedTool?.description, 'the description is the device registry sentence').toBe(
-            preSplitTool('list_documents').description
+          const captured = preSplitTool('list_documents');
+          const expectedInput = structuredClone(captured.inputSchema);
+          const { filters } = expectedInput.properties as {
+            filters: { properties: Record<string, unknown> };
+          };
+          filters.properties.writer = { type: 'string', minLength: 1 };
+          expect(listSchema).toEqual(expectedInput);
+          const expectedOutput = structuredClone(captured.outputSchema) as {
+            properties: { facets: { properties: Record<string, unknown> } };
+          };
+          expectedOutput.properties.facets.properties.writer = {
+            type: 'array',
+            items: { type: 'string' },
+          };
+          expect(listedTool?.outputSchema?.properties?.facets).toEqual(
+            expectedOutput.properties.facets
+          );
+          expect(listedTool?.description).toBe(
+            captured.description
+              .replace('isPublic}', 'isPublic, writer}')
+              .replace('researchType/status', 'researchType/status/writer')
           );
           expect(listedTool?.annotations?.readOnlyHint, 'list_documents is a read').toBe(true);
 
@@ -270,8 +282,9 @@ describe('DOOR-019 — list_documents served from D1', () => {
             expect(typeof row.createdAt, 'each row carries a createdAt string').toBe('string');
             expect(
               Object.keys(row).sort(),
-              'each row carries exactly the keys the capture sample shows'
-            ).toEqual(SAMPLE_ROW_KEYS);
+              'each row carries the captured keys plus writer'
+            ).toEqual([...SAMPLE_ROW_KEYS, 'writer'].sort());
+            expect(row.writer).toBe('list-agent');
           }
           expect(content1.totalCount, 'the total is the whole archive, not the page').toBe(3);
           expect(content1.hasMore, 'page 1 says more rows follow').toBe(true);

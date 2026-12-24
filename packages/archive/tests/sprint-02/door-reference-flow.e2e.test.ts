@@ -1354,7 +1354,18 @@ describe('TOOL-007 — the full catalog on the deployed preview door', () => {
         // surviving tool fails here, on the deployed list an agent reads first.
         for (const name of SURVIVING_NAMES) {
           const entry = listedTool(ready.tools, name);
-          const captured = capturedTool(name);
+          const captured = structuredClone(capturedTool(name));
+          // Add only the two optional nested properties. The full parent comparisons
+          // below still check required, additionalProperties and every sibling.
+          if (name === 'list_documents') {
+            const filters = propertiesOf(captured.inputSchema).filters as Record<string, unknown>;
+            const facets = propertiesOf(captured.outputSchema ?? undefined).facets as Record<
+              string,
+              unknown
+            >;
+            propertiesOf(filters).writer = { type: 'string', minLength: 1 };
+            propertiesOf(facets).writer = { type: 'array', items: { type: 'string' } };
+          }
           assertListedShape(
             name,
             'inputSchema',
