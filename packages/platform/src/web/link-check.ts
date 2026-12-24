@@ -16,7 +16,27 @@ export function readerOrigin(value: string): string | null {
 }
 
 type Element = DefaultTreeAdapterTypes.Element;
-type DocumentContent = { title: string; bodyHash: string; figures: string[] };
+type DocumentContent = { title: string; bodyHash: string; figures: Map<string, string> };
+
+// Key figures by their encoded request path. A decoded label can conflate
+// a slash inside an asset id with a separator between two path segments.
+function figureTarget(path: string): [path: string, label: string] {
+  const encoded: string[] = [];
+  const label: string[] = [];
+  for (const segment of path.split('/')) {
+    try {
+      const name = decodeURIComponent(segment);
+      encoded.push(encodeURIComponent(name));
+      label.push(name);
+    } catch {
+      // URL.pathname already escapes unsafe characters. Send malformed
+      // percent escapes unchanged, as a browser would, without retrying HTML.
+      encoded.push(segment);
+      label.push(segment);
+    }
+  }
+  return [encoded.join('/'), label.join('/')];
+}
 
 function attribute(node: Element, key: string) {
   return node.attrs.find(({ name }) => name === key)?.value;
@@ -130,7 +150,7 @@ export function documentContent(
 
   const path = `/d/${encodeURIComponent(token)}`;
   const prefix = `${path}/assets/`;
-  const figures = new Set<string>();
+  const figures = new Map<string, string>();
   const hash = createHash('sha256');
   function target(kind: ContentMarker, value: string, before: string) {
     let destination = value;
@@ -141,15 +161,15 @@ export function documentContent(
       if ((url.origin === origin || url.origin === otherOrigin) && !url.username && !url.password) {
         destination = url.pathname + url.search + url.hash;
         if (url.pathname.startsWith(prefix)) {
-          const id = decodeURIComponent(url.pathname.slice(prefix.length));
-          if (id && !id.includes('/')) figures.add(id);
+          const suffix = url.pathname.slice(prefix.length);
+          if (suffix) figures.set(...figureTarget(suffix));
         }
       }
     }
     hash.update(JSON.stringify([before, kind, destination]));
   }
   hash.update(JSON.stringify(prose(body, target)));
-  return { title: prose(heading), bodyHash: hash.digest('hex'), figures: [...figures] };
+  return { title: prose(heading), bodyHash: hash.digest('hex'), figures };
 }
 
 type Site = {
@@ -216,12 +236,14 @@ async function read(
   site: Site,
   token: string,
   kind: 'live' | 'withdrawn' | 'figure',
-  asset?: string
+  assetPath?: string
 ): Promise<Read> {
   const page = kind !== 'figure';
-  if ([token, asset].some((segment) => segment === '.' || segment === '..'))
+  if (
+    [token, ...(assetPath?.split('/') ?? [])].some((segment) => segment === '.' || segment === '..')
+  )
     return { failure: 'invalid path segment' };
-  const path = `/d/${encodeURIComponent(token)}${asset === undefined ? '' : `/assets/${encodeURIComponent(asset)}`}`;
+  const path = `/d/${encodeURIComponent(token)}${assetPath === undefined ? '' : `/assets/${assetPath}`}`;
   let failure = 'connection failed';
   for (let attempt = 0; attempt < 3; attempt++) {
     if (attempt) await delay(200 * attempt);
@@ -334,11 +356,11 @@ function withdrawal({ reader, baseline }: Pair, control: Read): LinkResult {
 }
 
 type Sites = { reader: Site; baseline: Site };
-async function readPair(sites: Sites, row: ShareLink, asset?: string): Promise<Pair> {
-  const kind = asset === undefined ? row.state : 'figure';
+async function readPair(sites: Sites, row: ShareLink, assetPath?: string): Promise<Pair> {
+  const kind = assetPath === undefined ? row.state : 'figure';
   const [reader, baseline] = await Promise.all([
-    read(sites.reader, row.token, kind, asset),
-    read(sites.baseline, row.token, kind, asset),
+    read(sites.reader, row.token, kind, assetPath),
+    read(sites.baseline, row.token, kind, assetPath),
   ]);
   return { reader, baseline };
 }
@@ -365,12 +387,13 @@ async function liveLink(
   const unread: string[] = [];
   if (reader.content.title !== baseline.content.title) differences.push('title');
   if (reader.content.bodyHash !== baseline.content.bodyHash) differences.push('body');
-  const hashes = new Map(row.figures.map((figure) => [figure.id, figure.content_hash]));
-  const ids = new Set([...hashes.keys(), ...reader.content.figures, ...baseline.content.figures]);
+  const attachments = new Map(row.figures.map((figure) => [encodeURIComponent(figure.id), figure]));
+  const figures = new Map([...reader.content.figures, ...baseline.content.figures]);
+  for (const [path, figure] of attachments) figures.set(path, figure.id);
   let figuresCompared = 0;
   const missingOnBoth: string[] = [];
-  for (const id of ids) {
-    const pair = await readPair(sites, row, id);
+  for (const [path, id] of figures) {
+    const pair = await readPair(sites, row, path);
     const { reader: a, baseline: b } = pair;
     if ('failure' in a || 'failure' in b) {
       unread.push(`figure ${id}: ${failures(pair).join(', ')}`);
@@ -382,7 +405,7 @@ async function liveLink(
       );
     } else {
       figuresCompared++;
-      const expected = hashes.get(id);
+      const expected = attachments.get(path)?.content_hash;
       if (a.bytes !== b.bytes || a.sha256 !== b.sha256) differences.push(`figure bytes: ${id}`);
       else if (expected && a.sha256 !== expected.toLowerCase())
         differences.push(`figure bytes: ${id} (archive content_hash)`);

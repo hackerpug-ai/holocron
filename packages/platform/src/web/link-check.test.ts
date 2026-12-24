@@ -69,7 +69,22 @@ describe('LNK-002 AC-1 and AC-2 document identity', () => {
     expect(
       content(`<img src="${path}"><img src="${origin}${path}"><img src="//other.example${path}x">`)
         ?.figures
-    ).toEqual(['a b']);
+    ).toEqual(new Map([['a%20b', 'a b']]));
+  });
+
+  it('F-LNK-002-2 and F-LNK-002-4 keep path separators distinct from escaped slashes and literal percents', () => {
+    const prefix = '/d/share-old-name/assets/';
+    const body = ['a/b', 'a%2Fb', 'a/%FF', 'a/%25FF', 'a/b?x=1#here', '%2e%2e/other']
+      .map((path) => `<img src="${prefix}${path}">`)
+      .join('');
+    expect(content(body)?.figures).toEqual(
+      new Map([
+        ['a/b', 'a/b'],
+        ['a%2Fb', 'a/b'],
+        ['a/%FF', 'a/%FF'],
+        ['a/%25FF', 'a/%FF'],
+      ])
+    );
   });
 
   it('rejects incomplete bodies, shells and script-only lookalikes', () => {
