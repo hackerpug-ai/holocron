@@ -76,7 +76,7 @@ function defaultDatabase() {
     .parse(config.d1_databases)[0];
 }
 
-function namedArchives() {
+export function namedArchives() {
   const config = readArchiveConfig();
   const production = defaultDatabase()?.database_id;
   return Object.values(config.environments).filter(
@@ -90,7 +90,7 @@ export function shareEnvironments(): string[] {
     .sort();
 }
 
-function localRows(persistTo: string): unknown {
+export function localRows(persistTo: string, sql: string): unknown[] {
   const archiveDir = dirname(ARCHIVE_CONFIG_PATH);
   const binding = defaultDatabase()?.binding;
   if (!binding || !persistTo.trim()) throw new Error('Missing local D1 target');
@@ -105,7 +105,7 @@ function localRows(persistTo: string): unknown {
       resolve(persistTo),
       '--json',
       '--command',
-      SHARE_SQL,
+      sql,
     ],
     {
       cwd: archiveDir,
@@ -124,7 +124,7 @@ function localRows(persistTo: string): unknown {
 
 /** Internal rows include whole tokens. Only the CLI's opt-in path may print them. */
 export async function readShareState(target: ShareTarget): Promise<ShareLink[]> {
-  if ('persistTo' in target) return shareRows.parse(localRows(target.persistTo));
+  if ('persistTo' in target) return shareRows.parse(localRows(target.persistTo, SHARE_SQL));
   const archive = namedArchives().find((entry) => entry.label === target.env);
   if (!archive) throw new Error('Unknown archive environment');
   const api = createCfApi({ accountId: archive.accountId });
