@@ -67,8 +67,22 @@
           ]
         },
         "LRD-001": {
-          "status": "pending",
-          "merge_sha": null
+          "status": "in_progress",
+          "merge_sha": null,
+          "attempts": [
+            {
+              "at": "2026-12-24T05:04:01.201591Z",
+              "kind": "implementer",
+              "ref": "01a2a66f-38cc-7e80-a06d-d8f8f96f0ffb",
+              "by": "sprint_handoff register-implementer"
+            },
+            {
+              "at": "2026-12-24T05:56:48.800101Z",
+              "kind": "ask_fix",
+              "ref": "LOC-005",
+              "by": "sprint_handoff record-ask"
+            }
+          ]
         },
         "LNK-001": {
           "status": "completed",
@@ -89,7 +103,7 @@
           ]
         },
         "LNK-002": {
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "3866a80b166ad71b875eb9b00f7da5f70a96436d",
           "attempts": [
             {
@@ -117,6 +131,11 @@
               "by": "sprint_handoff register-implementer"
             }
           ]
+        },
+        "LOC-005": {
+          "status": "landed",
+          "merge_sha": "af4bb5ec48d1b2489e0d51b2a92a1cba892e6526",
+          "fixes": "LRD-001"
         }
       },
       "questions": [
@@ -245,6 +264,160 @@
                   "summary": "The older catalog assertions already fail on the base, and LOC-001 requires existing archive tests to pass. A separate test repair unblocks ordinary review."
                 },
                 "at": "2026-12-24T02:07:30+00:00"
+              }
+            ],
+            "handoffs": 0,
+            "return_visits": 0
+          }
+        },
+        {
+          "qid": "q-01-02",
+          "sprint": "oc-links-open-on-cloud-archive",
+          "task": "LRD-001",
+          "role": "run",
+          "status": "answered",
+          "asked_at": "2026-12-24T05:50:29+00:00",
+          "cold_read": true,
+          "triage_failures": 0,
+          "seat": "engineering-manager",
+          "question": "May LRD-001 change only the setup of withdrawn-not-stored.test.mjs, a test outside its allowed files, so that its local D1 helper registers under a distinct Wrangler name?",
+          "options": [
+            {
+              "id": "1",
+              "label": "Allow the setup-only change in LRD-001",
+              "why": "Add this one file to LRD-001's scope for the helper name only. No assertion, case or product file changes for it. The author reruns the whole suite, and the independent reviewer confirms that the assertions are unchanged and still fail on a broken reader.",
+              "recommended": true
+            },
+            {
+              "id": "2",
+              "label": "Repair the test as a separate reviewed task first",
+              "why": "Keeps LRD-001's scope as published, as the q-01-01 ruling did, but the collision appears only with LRD-001's change, so the repair cannot be shown failing on main.",
+              "recommended": false
+            },
+            {
+              "id": "3",
+              "label": "Keep the scope and leave LRD-001 blocked",
+              "why": "No contract change, but the sprint cannot finish.",
+              "recommended": false
+            }
+          ],
+          "context": "LRD-001 candidate 427ce1bdc passes its own tests and the other required checks, by its author's report. The withdrawal suite that LOC-003 added passes its device case and fails all 3 archive cases. The author reports the cause as a name collision: the test's getPlatformProxy helper registers the archive's Worker name before the real archive does, so the service binding answers 502; a probe with a distinct helper name returned the expected 404. The file is outside LRD-001's allowed list, and a failing required check prevents a completed report. Please judge whether the 502 is only a fixture fault or could be a product fault.",
+          "recommendation": "1",
+          "forwarded_at": null,
+          "parked_at": null,
+          "resolved_at": "2026-12-24T05:54:52+00:00",
+          "category": null,
+          "resolution": {
+            "option": "2",
+            "text_sha256": "398281ff1ffd33b479312b5d678cbe6d630ac8bdd369129d60564219673bef5a",
+            "ref": "/home/kamino/Projects/holocron/.kb-run-sprint/worktrees/oc-links-open-on-cloud-archive/LRD-001/.kb-inbox/c9782619-fc58-4604-b2e8-2a5cd7dffa6a/ruling.json",
+            "reason": null,
+            "overturned": false,
+            "kind": "manager",
+            "by": "engineering-manager",
+            "ruling": {
+              "path": "/home/kamino/Projects/holocron/.kb-run-sprint/worktrees/oc-links-open-on-cloud-archive/LRD-001/.kb-inbox/c9782619-fc58-4604-b2e8-2a5cd7dffa6a/ruling.json",
+              "sha256": "8e4f8279f20eb971cc1c017f0db796d923bf27841e6d0b43090a1d5427ae1529"
+            }
+          },
+          "holds": null,
+          "delivered": "sent",
+          "manager": {
+            "seat": "engineering-manager",
+            "dispatch": "/home/kamino/Projects/holocron/.git/kb-run-prd/oc-links-open-on-cloud-archive/oc-links-open-on-cloud-archive/questions/manager/q-01-02.c9782619-fc58-4604-b2e8-2a5cd7dffa6a.dispatch.json",
+            "session_id": "c9782619-fc58-4604-b2e8-2a5cd7dffa6a",
+            "history": [
+              {
+                "seat": "engineering-manager",
+                "dispatch": "/home/kamino/Projects/holocron/.git/kb-run-prd/oc-links-open-on-cloud-archive/oc-links-open-on-cloud-archive/questions/manager/q-01-02.c9782619-fc58-4604-b2e8-2a5cd7dffa6a.dispatch.json",
+                "session_id": "c9782619-fc58-4604-b2e8-2a5cd7dffa6a",
+                "decision": "answered",
+                "ruling": {
+                  "schema": "kb-manager-ruling/v1",
+                  "qid": "q-01-02",
+                  "seat": "engineering-manager",
+                  "manager": {
+                    "agent": "engineering-manager",
+                    "model": "gpt-6.2-sol",
+                    "session_id": "c9782619-fc58-4604-b2e8-2a5cd7dffa6a"
+                  },
+                  "decision": "answered",
+                  "row": "E8",
+                  "basis": [
+                    ".spec/tasks/oc-links-open-on-cloud-archive/TASK-LRD-001.md:106: \"Any file not explicitly listed above\"",
+                    ".spec/tasks/oc-links-open-on-cloud-archive/TASK-LRD-001.md:173: \"Without the binding only the x-holocron-origin header is new, and existing tests are unedited.\"",
+                    "/home/kamino/Projects/brain/docs/KB-MANAGER-ROUTING.md:185: \"`record-ask --fixes <task>` (the remediation implementer authors the FIX task)\"",
+                    "/home/kamino/Projects/brain/skills/kb-run-sprint/SKILL.md:2467: \"The fix belongs in another file, module, or an earlier sprint's code\"",
+                    "packages/web/e2e/oc-links-open-on-cloud-archive/withdrawn-not-stored.test.mjs:85: \"name: binding.service\"",
+                    "/home/kamino/.codex/sessions/2026/12/24/rollout-2026-12-24T05-03-56-01a2a66f-38cc-7e80-a06d-d8f8f96f0ffb.jsonl:2370,2384: \"502 Worker does not export an entrypoint named \\\"PublicReader\\\"\" with SETUP_NAME=local-entry, followed by \"404\" with SETUP_NAME=local-seed",
+                    "/tmp/lrd-001.tKFMltZA/withdrawal:114: \"0 !== 2\"",
+                    ".spec/prds/archive-fulcrum-split/08-uc-migr.md:41: \"Operator can confirm that links withdrawn before the move still show the withdrawn page\""
+                  ],
+                  "read": [
+                    "/home/kamino/Projects/holocron/.git/kb-run-prd/oc-links-open-on-cloud-archive/oc-links-open-on-cloud-archive/questions/manager/q-01-02.c9782619-fc58-4604-b2e8-2a5cd7dffa6a.dispatch.json",
+                    "/home/kamino/Projects/holocron/.git/kb-run-prd/oc-links-open-on-cloud-archive/oc-links-open-on-cloud-archive/questions/q-01-02.json",
+                    "/home/kamino/Projects/holocron/.git/kb-run-prd/oc-links-open-on-cloud-archive/oc-links-open-on-cloud-archive/questions/q-01-01.json",
+                    ".spec/tasks/oc-links-open-on-cloud-archive/TASK-LRD-001.md",
+                    ".spec/tasks/oc-links-open-on-cloud-archive/TASK-LOC-003.md",
+                    ".spec/tasks/oc-links-open-on-cloud-archive/SPRINT.md",
+                    ".spec/state.json",
+                    ".spec/prds/archive-fulcrum-split/08-uc-migr.md",
+                    "/home/kamino/Projects/brain/docs/KB-MANAGER-ROUTING.md",
+                    "/home/kamino/Projects/brain/docs/VERIFICATION-HOSTS.md",
+                    "/home/kamino/Projects/brain/docs/RED-FIRST-TEST-GATE.md",
+                    "/home/kamino/.agents/skills/kb-run-sprint/SKILL.md",
+                    "/home/kamino/.claude/skills/kb-run-sprint/references/engineering.md",
+                    "/home/kamino/Projects/brain/tools/sprint-handoff/CONTRACT.md",
+                    "/home/kamino/Projects/holocron/.kb-run-sprint/oc-links-open-on-cloud-archive/rungs/LRD-001.json",
+                    "/home/kamino/Projects/holocron/.kb-run-sprint/oc-links-open-on-cloud-archive/LOC-003/cycle-1.incoming.report.json",
+                    "/home/kamino/Projects/holocron/.kb-run-sprint/oc-links-open-on-cloud-archive/LOC-003/cycle-1.verdict.json",
+                    ".kb-inbox/3897bf8d-4eed-4f59-a516-7f69ff6d638d/question.json",
+                    ".kb-inbox/3897bf8d-4eed-4f59-a516-7f69ff6d638d/task.md",
+                    "/tmp/claude-1000/s/580731273427/scratchpad/lrd-question.txt",
+                    "/home/kamino/.codex/sessions/2026/12/24/rollout-2026-12-24T05-03-56-01a2a66f-38cc-7e80-a06d-d8f8f96f0ffb.jsonl (paired probe command and output)",
+                    "/tmp/lrd-001.tKFMltZA/withdrawal",
+                    "/tmp/lrd-001.tKFMltZA/finalarchive",
+                    "/tmp/lrd-001.tKFMltZA/entryprobe",
+                    "/tmp/lrd-001.tKFMltZA/replay-files",
+                    "/tmp/lrd-001.tKFMltZA/before/compare.mjs",
+                    "/tmp/lrd-001.tKFMltZA/before/probe.mjs",
+                    "/tmp/lrd-001.tKFMltZA/before/setup.json",
+                    "/tmp/lrd-001.tKFMltZA/diag",
+                    "/tmp/lrd-001.tKFMltZA/diag2",
+                    "/tmp/lrd-001.tKFMltZA/multi",
+                    "git diff 3f2ee0ee2b00dd6e0d1a91cce1043d8eca9d3f50..427ce1bdc582ec7f8037adadb75ee055a491f56d (changed paths, reader and proxy hunks, empty withdrawal fixture diff)",
+                    "git log for candidate, base and withdrawal fixture",
+                    "packages/web/e2e/oc-links-open-on-cloud-archive/withdrawn-not-stored.test.mjs",
+                    "packages/web/e2e/oc-links-open-on-cloud-archive/archive-reader.test.mjs",
+                    "packages/web/wrangler.jsonc",
+                    "packages/archive/wrangler.jsonc",
+                    "packages/web/lib/public-reader/origin.ts",
+                    "packages/web/lib/env.server.ts",
+                    "packages/web/app/(public)/d/[token]/page.tsx",
+                    "packages/archive/src/door/public-reader.ts",
+                    "packages/archive/tests/harness/door-harness.ts",
+                    "node_modules/wrangler/wrangler-dist/cli.js"
+                  ],
+                  "answer": {
+                    "option": 2,
+                    "text": "Record a separate fixture FIX with record-ask --fixes LRD-001. The paired local probe returned 502 because the binding target lacked PublicReader, then returned the expected archive 404 when only the helper name changed. The full withdrawal suite also recorded zero PublicReader visits where it expected two, and the candidate's independent local archive suite passed its withdrawal and outage cases. The evidence points to a fixture collision exposed by the new direct-binding path. The full corrected run is still needed to establish whether any reader defect remains. Preserve the original checkpoint, failed output, and the implementer's question as pre-review evidence. The run records zero LRD-001 review rounds.\n\nLimit the FIX to packages/web/e2e/oc-links-open-on-cloud-archive/withdrawn-not-stored.test.mjs, at candidate lines 78–94. Give getPlatformProxy its own generated config with a distinct local Worker name. Preserve the real archive config's service name, the reader's ARCHIVE binding target and PublicReader entrypoint, shared migrated local D1 and persistence, counting wrapper, cache probe, outage injection, and all four cases and assertions. Keep .spec/tasks/oc-links-open-on-cloud-archive/TASK-LRD-001.md and its dependencies byte-for-byte as published. Record this ruling ID, the original task path and published hash, the exact permitted hunk, and the before-and-after receipts in the linked FIX contract and review context. Audit LRD-001 against trunk with the reviewed fixture repair included.\n\nHave the FIX implementer run node --test packages/web/e2e/oc-links-open-on-cloud-archive/withdrawn-not-stored.test.mjs on the FIX branch and run that same full suite against pinned candidate 427ce1bdc before and after applying only the fixture hunk in an isolated local checkout. Preserve the four case results. The paired test on the candidate is the reproduction because the earlier reader used the fixture's loopback HTTP route. Have the independent reviewer check the exact FIX diff, confirm that all assertions and the real service binding and D1 are intact, and confirm in a disposable checkout that an intentionally broken reader, for example one that caches a withdrawn page, still trips an existing assertion for the expected reason. After the separately reviewed FIX lands, reconcile LRD-001 with the repaired trunk and rerun the complete withdrawal suite and all required LRD-001 checks on the exact resulting candidate before normal independent review. Keep failures open. Follow-up checks use local resources under the owner's restrictions on deployment, production access, remote Cloudflare writes, and workflow edits."
+                  },
+                  "actions": [
+                    {
+                      "do": "fix_task",
+                      "target": "LRD-001",
+                      "note": "Record an add ask linked with --fixes LRD-001 for the local D1 helper config name only at packages/web/e2e/oc-links-open-on-cloud-archive/withdrawn-not-stored.test.mjs:78–94. Retain the published LRD-001 contract and required checks."
+                    }
+                  ],
+                  "handoff": null,
+                  "evidence_needed": null,
+                  "escalation": null,
+                  "record": [],
+                  "reversible": true,
+                  "inferred": true,
+                  "summary": "The 502 points to a local Wrangler name collision. A separately reviewed fixture repair preserves LRD-001’s published scope and required checks."
+                },
+                "at": "2026-12-24T05:54:52+00:00"
               }
             ],
             "handoffs": 0,
