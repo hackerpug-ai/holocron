@@ -77,9 +77,30 @@
     // attribute from session cookies on the https zone — observed live
     // 2026-09-15 during gate step 19 (red-hat CHG-001 earn-back).
     "BETTER_AUTH_URL": "https://docs.holocrnlib.com"
-  }
+  },
   // The CF Access pair (CF_ACCESS_CLIENT_ID / CF_ACCESS_CLIENT_SECRET) are
   // SECRETS: they arrive only through `wrangler secret put`
   // (packages/web/lib/env.server.ts contract) — never as vars, never as
   // literals in any file.
+  "env": {
+    "rehearsal": {
+      "name": "holocron-web-rehearsal",
+      "workers_dev": true,
+      "preview_urls": false,
+      // Routes are inherited. An omitted list would claim the live domain.
+      "routes": [],
+      "services": [
+        { "binding": "SELF", "service": "holocron-web-rehearsal" },
+        {
+          "binding": "ARCHIVE",
+          "service": "holocron-archive-rehearsal",
+          "entrypoint": "PublicReader"
+        }
+      ],
+      "version_metadata": { "binding": "CF_VERSION_METADATA" },
+      "vars": {
+        "PUBLIC_DOCS_ORIGIN": "https://holocron-web-rehearsal.justin-d51.workers.dev"
+      }
+    }
+  }
 }
