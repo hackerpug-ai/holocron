@@ -2,7 +2,7 @@
   "schema": "kb-outcome-state/v1",
   "project": "holocron",
   "home_branch": "main",
-  "revision": 3122,
+  "revision": 3123,
   "outcomes": [
     {
       "id": "oc-key-opens-door",
@@ -43598,7 +43598,7 @@
         "mcp-planner",
         "nextjs-planner"
       ],
-      "status": "tasked",
+      "status": "landed",
       "prd_commit": "03b532a47426c37fd114798dcfda5da4a57a6707",
       "x-implementation-protocol": "kb-implementation/v1",
       "tasks": {
@@ -43874,8 +43874,13 @@
             "UC-MIGR-02/AC-3"
           ],
           "x-depends-why": {},
-          "status": "pending",
-          "merge_sha": null
+          "status": "completed",
+          "merge_sha": "31a36036d93af6a2a4c338dedfc82cb8831e6694",
+          "x-sprint": {
+            "sprint": "oc-links-open-on-cloud-archive",
+            "dir": ".spec/tasks/oc-links-open-on-cloud-archive",
+            "file": ".spec/tasks/oc-links-open-on-cloud-archive/TASK-LOC-001.md"
+          }
         },
         "LOC-002": {
           "x-implementation-protocol": "kb-implementation/v1",
@@ -44146,8 +44151,13 @@
             "UC-MIGR-02/AC-2"
           ],
           "x-depends-why": {},
-          "status": "pending",
-          "merge_sha": null
+          "status": "completed",
+          "merge_sha": "b916352225f39bee7b6887cdc4e0c7177b153111",
+          "x-sprint": {
+            "sprint": "oc-links-open-on-cloud-archive",
+            "dir": ".spec/tasks/oc-links-open-on-cloud-archive",
+            "file": ".spec/tasks/oc-links-open-on-cloud-archive/TASK-LOC-002.md"
+          }
         },
         "LOC-003": {
           "x-implementation-protocol": "kb-implementation/v1",
@@ -44388,8 +44398,13 @@
           "x-depends-why": {
             "LOC-002": "The rehearsal build that carries the ARCHIVE binding, which is the only archive-backed reader this rule can run on"
           },
-          "status": "pending",
-          "merge_sha": null
+          "status": "completed",
+          "merge_sha": "b408a2c801d4937f38ed7e9b2b245000deb222cc",
+          "x-sprint": {
+            "sprint": "oc-links-open-on-cloud-archive",
+            "dir": ".spec/tasks/oc-links-open-on-cloud-archive",
+            "file": ".spec/tasks/oc-links-open-on-cloud-archive/TASK-LOC-003.md"
+          }
         },
         "LRD-001": {
           "x-implementation-protocol": "kb-implementation/v1",
@@ -44727,8 +44742,13 @@
             "UC-MIGR-02/AC-2",
             "UC-MIGR-02/AC-3"
           ],
-          "status": "pending",
-          "merge_sha": null
+          "status": "completed",
+          "merge_sha": "1fc8b80fcb4859f4a312600282caefba27df5eeb",
+          "x-sprint": {
+            "sprint": "oc-links-open-on-cloud-archive",
+            "dir": ".spec/tasks/oc-links-open-on-cloud-archive",
+            "file": ".spec/tasks/oc-links-open-on-cloud-archive/TASK-LRD-001.md"
+          }
         },
         "LNK-001": {
           "x-implementation-protocol": "kb-implementation/v1",
@@ -44986,8 +45006,13 @@
           "covers": [
             "UC-MIGR-02/AC-1"
           ],
-          "status": "pending",
-          "merge_sha": null
+          "status": "completed",
+          "merge_sha": "0f9f900d022627c3252b3e212f7dd493e1580f59",
+          "x-sprint": {
+            "sprint": "oc-links-open-on-cloud-archive",
+            "dir": ".spec/tasks/oc-links-open-on-cloud-archive",
+            "file": ".spec/tasks/oc-links-open-on-cloud-archive/TASK-LNK-001.md"
+          }
         },
         "LNK-002": {
           "x-implementation-protocol": "kb-implementation/v1",
@@ -45321,9 +45346,1578 @@
             "UC-MIGR-02/AC-2",
             "UC-MIGR-02/AC-3"
           ],
-          "status": "pending",
-          "merge_sha": null
+          "status": "completed",
+          "merge_sha": "3866a80b166ad71b875eb9b00f7da5f70a96436d",
+          "x-sprint": {
+            "sprint": "oc-links-open-on-cloud-archive",
+            "dir": ".spec/tasks/oc-links-open-on-cloud-archive",
+            "file": ".spec/tasks/oc-links-open-on-cloud-archive/TASK-LNK-002.md"
+          }
+        },
+        "LOC-004": {
+          "status": "completed",
+          "merge_sha": "2bb306a2a773aad9c5d9e2be41e751254ce1ea5a",
+          "from_sprint": "oc-links-open-on-cloud-archive",
+          "from_dir": ".spec/tasks/oc-links-open-on-cloud-archive",
+          "from_file": ".spec/tasks/oc-links-open-on-cloud-archive/TASK-LOC-004.md"
+        },
+        "LOC-005": {
+          "status": "completed",
+          "merge_sha": "af4bb5ec48d1b2489e0d51b2a92a1cba892e6526",
+          "from_sprint": "oc-links-open-on-cloud-archive",
+          "from_dir": ".spec/tasks/oc-links-open-on-cloud-archive",
+          "from_file": ".spec/tasks/oc-links-open-on-cloud-archive/TASK-LOC-005.md"
+        },
+        "LOC-006": {
+          "status": "completed",
+          "merge_sha": "f208f5a9397555013b7aeeafa2004fd0d4e0d5ad",
+          "from_sprint": "oc-links-open-on-cloud-archive",
+          "from_dir": ".spec/tasks/oc-links-open-on-cloud-archive",
+          "from_file": ".spec/tasks/oc-links-open-on-cloud-archive/TASK-LOC-006.md"
         }
+      },
+      "x-sprint-result": {
+        "sprint_id": "oc-links-open-on-cloud-archive",
+        "sprint_dir": ".spec/tasks/oc-links-open-on-cloud-archive",
+        "sprint_status": "completed",
+        "basis": "implementation",
+        "synced_at": "2026-12-24T09:49:37Z",
+        "implementation": {
+          "id": "oc-links-open-on-cloud-archive",
+          "known_gaps": [],
+          "sprint_dir": ".spec/tasks/oc-links-open-on-cloud-archive",
+          "tasks": {
+            "LNK-001": {
+              "approved_sha": "be8861736c0055839e9a4fcb27c44cca2d4b82f3",
+              "guardrails": {
+                "write_allowed": [
+                  "packages/platform/src/web/share-state.ts (NEW)",
+                  "packages/platform/src/cli/commands/links.ts (NEW)",
+                  "packages/platform/src/cli/holo.ts (MODIFY)",
+                  "packages/platform/tests/integration/links/** (NEW)"
+                ],
+                "write_prohibited": [
+                  "packages/platform/src/cli/commands/clients.ts (LNW-002 of oc-library-names-writer is changing it now. Import what it already exports.)",
+                  "packages/platform/src/migrate/ (The move's code is landed and has its own checks. Import what it already exports.)",
+                  "packages/archive/ (The list needs no archive change; its config and test harness are only read.)",
+                  "packages/web/ (The reader belongs to the LOC tasks and nextjs-planner.)"
+                ]
+              },
+              "merge_sha": "0f9f900d022627c3252b3e212f7dd493e1580f59",
+              "requirements": [
+                {
+                  "description": "The list comes from the archive's own share state: one row for each document with a share_token, live when is_public is 1 and withdrawn otherwise, with title, document id and figure count, and a closing count of all, live and withdrawn links.",
+                  "id": "AC-1",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "An archive with no share token prints zero counts and exits 0.",
+                  "id": "AC-2",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "A failed or malformed read exits 4 with a plain reason, never a count and never a credential.",
+                  "id": "AC-3",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "The command needs an explicit non-production archive, refuses anything else with exit 2 before any network call, and sends the database nothing but SELECT statements.",
+                  "id": "AC-4",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "Tokens are shortened to 8 characters and \u2026 in all output unless the operator asks for the links, which adds the full /d/<token> path to each row.",
+                  "id": "AC-5",
+                  "type": "acceptance_criterion"
+                }
+              ],
+              "supersedes": [
+                "packages/platform/src/cli/holo.ts"
+              ],
+              "task_id": "LNK-001",
+              "task_type": "FEATURE",
+              "test_summary": {
+                "changed_files": [
+                  "packages/platform/src/cli/commands/links.ts",
+                  "packages/platform/src/cli/holo.ts",
+                  "packages/platform/src/web/share-state.ts",
+                  "packages/platform/tests/integration/links/list.test.ts"
+                ],
+                "risks": [
+                  "F-LNK-001-2 and U-LNK-001-1 remain coverage limits. Successful remote reads, malformed Cloudflare responses and network retry exhaustion were not exercised on this candidate. No production access, remote writes or deployment occurred.",
+                  "Worktree lint initially flagged a missing final newline in the ignored cycle-1 report. That report was preserved. Both lint commands passed on a clean export of the candidate containing all 15,552 tracked entries.",
+                  "The contract checker reported diagnostics outside its scope in hive/fleet-router.ts and queue/backend.ts. The full platform source typecheck passed.",
+                  "The mounted check tool was unavailable. Project checks ran directly, and the new commit awaits independent sprint review."
+                ],
+                "summary": "Implemented read-only holo links list for named non-production archives and local D1, including masked text and JSON, optional paths and figure metadata for LNK-002. Fixed F-LNK-001-1 by waiting for stdout completion before returning success. Both new slow-reader tests failed first with exit 0 from the CLI. Text stopped in row 875 and JSON at 65,536 bytes. Both now deliver all 1,500 links. F-LNK-001-2 was advisory. Retained real credential-failure tests and deferred the suggested fetch stubs under the real-dependency requirement. Commit hooks passed and the worktree is clean.",
+                "tests": [
+                  {
+                    "command": "pnpm test:integration packages/platform/tests/integration/links/list.test.ts -t F-LNK-001-1",
+                    "output": "2 slow-reader tests passed after the fix.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm test:integration packages/platform/tests/integration/links/list.test.ts",
+                    "output": "11 passed on real local D1 and credential failure paths.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "node --experimental-strip-types --input-type=module -",
+                    "output": "Delayed Python reader matched redirected files byte for byte for 1,500 links. Text was 117,480 bytes and JSON with paths was 257,695 bytes.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "strace -f -e trace=connect bin/holo links list",
+                    "output": "Six invalid calls each exited 2 with zero IP connections.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "BUN_INSTALL=\"$(dirname \"$(dirname \"$(readlink -f \"$(command -v bun)\")\")\")\" pnpm test:integration tests/integration/sprint01-holo-install-path.test.ts",
+                    "output": "3 passed.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm test:cli packages/archive/tests/harness/cli-harness.test.ts packages/archive/tests/sprint-01/cli-list-clients.test.ts",
+                    "output": "5 passed in 2 files.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm test:unit --maxWorkers=1 --testTimeout=30000",
+                    "output": "811 passed, 31 skipped, 0 failed.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "corepack pnpm@9.15.4 run typecheck",
+                    "output": "Exit 0.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/platform typecheck",
+                    "output": "Exit 0.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/platform run typecheck:contract",
+                    "output": "Exit 0. MCP and tools contract surface clean.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm exec tsgo --ignoreConfig --noEmit --strict --skipLibCheck --noUncheckedIndexedAccess --target esnext --module preserve --allowJs --allowImportingTsExtensions --types node,bun packages/platform/tests/integration/links/list.test.ts",
+                    "output": "Exit 0.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "corepack pnpm@9.15.4 run lint",
+                    "output": "Exit 0 on the exported candidate. Checked 1,832 files with 739 warnings and 219 informational diagnostics.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm exec biome check . --diagnostic-level=error --max-diagnostics=5",
+                    "output": "Exit 0 on the exported candidate. Checked 1,832 files.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "corepack pnpm@9.15.4 run fallow:boundaries",
+                    "output": "No boundary violations.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm exec biome check --error-on-warnings packages/platform/src/cli/holo.ts packages/platform/src/cli/commands/links.ts packages/platform/src/web/share-state.ts packages/platform/tests/integration/links/list.test.ts",
+                    "output": "All four changed files passed with warnings treated as errors.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "python3 scripts/check-kb-release-gates.py",
+                    "output": "Archive, web and monitor release gates matched.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "git diff --check 83b48fe19..HEAD",
+                    "output": "Exit 0. Only the four authorized files changed.",
+                    "result": "pass"
+                  }
+                ]
+              },
+              "version": "1",
+              "x-implementation-protocol": "kb-implementation/v1"
+            },
+            "LNK-002": {
+              "approved_sha": "375cf2e9c2fb118ce2a4748a50d12f7d9e380518",
+              "guardrails": {
+                "write_allowed": [
+                  "packages/platform/src/web/link-check.ts (NEW)",
+                  "packages/platform/src/web/link-check.test.ts (NEW)",
+                  "packages/platform/src/web/share-state.ts (MODIFY)",
+                  "packages/platform/src/cli/commands/links.ts (MODIFY)",
+                  "packages/platform/src/cli/holo.ts (MODIFY)",
+                  "packages/platform/tests/integration/links/** (NEW)"
+                ],
+                "write_prohibited": [
+                  "packages/platform/src/web/circulating-tokens.ts (The older file-baseline check keeps its behavior and its fixed error codes. Import its exported helpers if they fit.)",
+                  "packages/platform/tests/integration/sprint06-circulating-tokens.test.ts (It protects the older check and must pass unedited.)",
+                  "packages/platform/src/cli/commands/clients.ts (LNW-002 of oc-library-names-writer is changing it now.)",
+                  "packages/archive/ (The row limit and config are read as data; no archive change is needed.)",
+                  "packages/web/ (The reader and its headers belong to the LOC tasks and nextjs-planner.)"
+                ]
+              },
+              "merge_sha": "3866a80b166ad71b875eb9b00f7da5f70a96436d",
+              "requirements": [
+                {
+                  "description": "For every live link, the check compares the title, the whole body and the sha256 of every figure's bytes between the cloud-served reader and the baseline, ignoring page code and the reader's own address, and reports how many links and figures matched.",
+                  "id": "AC-1",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "Every live link whose document or figures differ, or which only one reader serves, is named with the kind of difference, and any such link makes the command exit 1.",
+                  "id": "AC-2",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "A withdrawn link passes only when the cloud reader's answer has the same status 404, calm withdrawn page, body bytes and cache-control as a never-minted token and neither carries x-holocron-cache. It is counted as withdrawn, and the baseline's answer does not change the verdict.",
+                  "id": "AC-3",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "The check refuses with exit 2, before comparing anything, when both addresses are one server, when the baseline says the archive answered, or when the reader under test does not say so. It uses x-holocron-origin, not x-holocron-cache.",
+                  "id": "AC-4",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "Timeouts, refused connections, redirects and server errors are retried a bounded number of times and then reported as not checked. No unread link is a match, an archive with no live link is not a pass, and the command exits 4 unless a difference makes it 1.",
+                  "id": "AC-5",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "Given the recorded share's note, the check first confirms that the archive holds that token live under that document id, and stops, names it and exits 1 if not. Without a note it says so in the result.",
+                  "id": "AC-6",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "Links whose stored body exceeds the archive's row limit are always reported on their own line with their size in bytes, never as missing.",
+                  "id": "AC-7",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "The check sends only SELECT statements to the archive and only GET requests to the readers, with no credential.",
+                  "id": "AC-8",
+                  "type": "acceptance_criterion"
+                }
+              ],
+              "supersedes": [
+                "packages/platform/src/web/share-state.ts",
+                "packages/platform/src/cli/commands/links.ts",
+                "packages/platform/src/cli/holo.ts"
+              ],
+              "task_id": "LNK-002",
+              "task_type": "FEATURE",
+              "test_summary": {
+                "changed_files": [
+                  "packages/platform/src/cli/commands/links.ts",
+                  "packages/platform/src/cli/holo.ts",
+                  "packages/platform/src/web/link-check.test.ts",
+                  "packages/platform/src/web/link-check.ts",
+                  "packages/platform/src/web/share-state.ts",
+                  "packages/platform/tests/integration/links/check.test.ts"
+                ],
+                "risks": [
+                  "F-LNK-002-5 still relies on hoisted parse5 7.3.0. Declaring it directly requires a package manifest change outside the approved scope.",
+                  "The temporary built-reader harness stalled on stdin and was stopped. Running it from a file exposed a missing archive binding and an invalid fixture asset ID. Enabling the binding and using a UUID resolved both. Two loopback addresses shared one build for this check.",
+                  "The contract checker printed existing out-of-scope diagnostics in hive/fleet-router.ts and queue/backend.ts. The full platform typecheck passed.",
+                  "The mounted check tool was unavailable, so project checks ran directly. Independent review and live rehearsal remain with the driver. No production access, remote writes, deployment, push or merge occurred."
+                ],
+                "summary": "All four new CLI regressions failed before the fixes and now pass. F-LNK-002-1 normalizes both configured reader origins on both pages while preserving external destinations. F-LNK-002-2 requests nested figure paths once per reader and reports shared absences and one-sided failures. F-LNK-002-3 preserves indentation inside preformatted text. F-LNK-002-4 preserves malformed escapes on the wire without retrying the page. F-LNK-002-5 remains a driver follow-up as directed. The three remediation commits changed only the checker and its two test files. All commit hooks passed.",
+                "tests": [
+                  {
+                    "command": "pnpm test:integration packages/platform/tests/integration/links/check.test.ts -t F-LNK-002",
+                    "output": "4 passed after initially reproducing all four failures.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm test:unit packages/platform/src/web/link-check.test.ts",
+                    "output": "8 passed, including encoded slashes and malformed escapes.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm test:integration --maxWorkers=1 packages/platform/tests/integration/links",
+                    "output": "32 passed across check and list using local D1 and loopback HTTP.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "node /tmp/lnk002-425ef/check-built.mjs",
+                    "output": "Exit 0 with the built web reader and local D1 and R2. Three live links matched, one withdrawal passed and one figure matched. Both readers returned 404 once for images/q1.png, reported as missing on both.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "PLATFORM_IT=1 pnpm test:integration packages/platform/tests/integration/sprint06-circulating-tokens.test.ts",
+                    "output": "4 passed unedited with private Postgres, Mastra and two local Workers. Owned services stopped.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "BUN_INSTALL=\"$(dirname \"$(dirname \"$(readlink -f \"$(command -v bun)\")\")\")\" pnpm test:integration tests/integration/sprint01-holo-install-path.test.ts",
+                    "output": "3 passed.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm test:cli packages/archive/tests/harness/cli-harness.test.ts packages/archive/tests/sprint-01/cli-list-clients.test.ts",
+                    "output": "5 passed.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm test:unit --maxWorkers=1 --testTimeout=30000",
+                    "output": "819 passed, 31 skipped, 0 failed.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "corepack pnpm@9.15.4 run typecheck",
+                    "output": "Exit 0.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/platform typecheck",
+                    "output": "Exit 0.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/platform run typecheck:contract",
+                    "output": "Exit 0. MCP and tools contract checks passed.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm exec tsgo --ignoreConfig --noEmit --strict --skipLibCheck --noUncheckedIndexedAccess --target esnext --module preserve --allowJs --allowImportingTsExtensions --types node,bun packages/platform/tests/integration/links/check.test.ts",
+                    "output": "Exit 0.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm exec biome check --error-on-warnings packages/platform/src/cli/holo.ts packages/platform/src/cli/commands/links.ts packages/platform/src/web/link-check.ts packages/platform/src/web/link-check.test.ts packages/platform/src/web/share-state.ts packages/platform/tests/integration/links/check.test.ts",
+                    "output": "All six files passed.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "corepack pnpm@9.15.4 run lint",
+                    "output": "Exit 0 on a clean export of all 15,563 tracked entries. Biome reported 739 warnings and 219 informational diagnostics.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "corepack pnpm@9.15.4 run fallow:boundaries",
+                    "output": "Exit 0. No boundary violations.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "python3 scripts/check-kb-release-gates.py",
+                    "output": "Archive, web and monitor gates matched.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "git diff --check 6ed501e9b HEAD",
+                    "output": "Exit 0. Six authorized paths changed since the task base.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "git status --short",
+                    "output": "Clean worktree.",
+                    "result": "pass"
+                  }
+                ]
+              },
+              "version": "1",
+              "x-implementation-protocol": "kb-implementation/v1"
+            },
+            "LOC-001": {
+              "approved_sha": "01b0008b613fdfeee0653217694e9e1e0f11efc7",
+              "guardrails": {
+                "write_allowed": [
+                  "packages/archive/src/door/public-reader.ts (NEW)",
+                  "packages/archive/src/index.ts (MODIFY)",
+                  "packages/archive/tests/workerd/public-reader.test.ts (NEW)",
+                  "packages/archive/vitest.workers.config.ts (MODIFY)",
+                  "packages/archive/README.md (MODIFY)"
+                ],
+                "write_prohibited": [
+                  "packages/archive/wrangler.jsonc (The entrypoint needs no binding, route or environment change on the archive side.)",
+                  "packages/archive/migrations/ (The tables and the index on share_token already exist.)",
+                  "packages/platform/ (The home device's reader is the contract to match, not to change.)",
+                  "packages/web/ (The reader side is LOC-002, LOC-003 and nextjs-planner's tasks.)"
+                ]
+              },
+              "merge_sha": "31a36036d93af6a2a4c338dedfc82cb8831e6694",
+              "requirements": [
+                {
+                  "description": "GET /article/<token> on PublicReader returns a live document in the same JSON shape the home device returns: same field names and types, empty string for a missing title, content or category, optional fields left out when empty.",
+                  "id": "AC-1",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "GET /article/<token>/assets/<fileObjectId> streams the stored bytes unchanged with their content type and length, and never buffers a whole figure.",
+                  "id": "AC-2",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "Withdrawn, cleared, never-minted and malformed tokens get byte-identical 404 answers, and a figure is served only through a live document it is attached to.",
+                  "id": "AC-3",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "Missing figure bytes answer 500 figure_bytes_missing and a storage failure answers 503 archive_unavailable, so a data loss cannot pass for a withdrawn link.",
+                  "id": "AC-4",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "Only /mcp is served on the archive's public address; PublicReader works in read-only mode, writes nothing and starts no background work.",
+                  "id": "AC-5",
+                  "type": "acceptance_criterion"
+                }
+              ],
+              "supersedes": [
+                "packages/archive/src/index.ts",
+                "packages/archive/vitest.workers.config.ts",
+                "packages/archive/README.md"
+              ],
+              "task_id": "LOC-001",
+              "task_type": "FEATURE",
+              "test_summary": {
+                "changed_files": [
+                  "packages/archive/README.md",
+                  "packages/archive/src/door/public-reader.ts",
+                  "packages/archive/src/index.ts",
+                  "packages/archive/tests/workerd/public-reader.test.ts",
+                  "packages/archive/vitest.workers.config.ts"
+                ],
+                "risks": [
+                  "The first lint run found one formatting error in the driver\u2019s ignored .kb-inbox report from cycle 1. I preserved it and reran lint on a clean export of all 15,559 tracked files verified against this SHA.",
+                  "The first admission run lost a socket (UND_ERR_SOCKET, 7 passed and 1 failed). All eight cases passed on rerun with fresh HTTP connections. The temporary fresh.cjs sets Undici\u2019s global dispatcher to new Agent({ pipelining: 0 }) in Vitest clients. The Worker, tests and port 8791 were unchanged.",
+                  "Checks ran locally using the project commands because the mounted check tool was unavailable. No deployment or remote Cloudflare operation was performed. The sprint driver owns independent review."
+                ],
+                "summary": "PublicReader checks D1 visibility on every request and streams attached R2 figures through a service binding. It returns identical 404 bodies for unavailable links, 500 for missing figure bytes and 503 for storage failures. The public handler still serves only /mcp. All seven reader cases failed before implementation. On the merged candidate all seven passed, as did all 23 local door cases including the two catalog regressions repaired by LOC-004. No new source changes or commit were needed. The worktree is clean and all local servers started for this run have stopped.",
+                "tests": [
+                  {
+                    "command": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-auth.test.ts tests/sprint-01/door-search.test.ts",
+                    "output": "3 passed across both repaired files.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/archive exec vitest run -c vitest.workers.config.ts tests/workerd/public-reader.test.ts --reporter=verbose",
+                    "output": "7 passed, including the 24 MiB SHA-256 and length check, withdrawal, storage failures and public isolation.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/archive exec vitest run -c vitest.workers.config.ts",
+                    "output": "10 passed across 4 files, including the 7 reader tests.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-endpoint.test.ts tests/sprint-01/door-admission.test.ts tests/harness/harness-boot.test.ts --reporter=verbose --execArgv=--require=/tmp/loc001-recheck.8sCrV92X/fresh.cjs",
+                    "output": "8 passed across 3 files.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-014-duplicate-figure.test.ts tests/sprint-01/door-auth-refusal.test.ts tests/sprint-01/door-deliver-retry.test.ts tests/sprint-01/door-deliver.test.ts tests/sprint-01/door-documents.test.ts tests/sprint-01/door-list-writer.test.ts tests/sprint-01/door-list.test.ts tests/sprint-01/door-share.test.ts tests/sprint-01/clients-import-legacy.test.ts --reporter=verbose --execArgv=--require=/tmp/loc001-recheck.8sCrV92X/fresh.cjs",
+                    "output": "12 passed across 9 files, including staging recovery after a real restart.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/archive exec vitest run tests/sprint-01/door002-scaffold.e2e.test.ts tests/sprint-01/door021-preview.e2e.test.ts -t 'DOOR-002-DEFAULT-DENY|DOOR-002-BINDINGS|DOOR-021-CONFIG'",
+                    "output": "3 selected local cases passed. The filter skipped 4 other cases.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/archive exec vitest run tests/sprint-01/door003-migration.test.ts",
+                    "output": "1 passed against local D1.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/archive exec vitest run tests/sprint-04/search-recall-fusion.test.ts",
+                    "output": "27 passed.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm run typecheck",
+                    "output": "Exit 0.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm run lint",
+                    "output": "Exit 0 on a clean export of this commit. Biome checked 1,834 files with 739 warnings, 219 informational diagnostics and no errors.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm run fallow:boundaries",
+                    "output": "No issues found. Exit 0.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm run test:unit --maxWorkers=1",
+                    "output": "811 passed, 31 skipped. Exit 0.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/archive exec wrangler deploy --dry-run --outdir /tmp/loc001-recheck.8sCrV92X/bundle",
+                    "output": "Dry run only. Wrangler measured 1324.73 KiB, 232.22 KiB gzipped.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm run test:cli --reporter=verbose --execArgv=--require=/tmp/loc001-recheck.8sCrV92X/fresh.cjs",
+                    "output": "10 passed across 7 files.",
+                    "result": "pass"
+                  }
+                ]
+              },
+              "version": "1",
+              "x-implementation-protocol": "kb-implementation/v1"
+            },
+            "LOC-002": {
+              "approved_sha": "91a2d3d4450a54ac8a1534b5793319e934b9d129",
+              "guardrails": {
+                "write_allowed": [
+                  "packages/web/wrangler.jsonc (MODIFY)",
+                  "packages/web/package.json (MODIFY)",
+                  "packages/web/scripts/deploy-rehearsal-reader.mjs (NEW)",
+                  "packages/web/e2e/oc-links-open-on-cloud-archive/rehearsal-reader.test.mjs (NEW)",
+                  "packages/web/README.md (MODIFY)"
+                ],
+                "write_prohibited": [
+                  "packages/web/scripts/promote-web-version.mjs (It is the production release path.)",
+                  "packages/web/vite.config.ts (The build already picks the environment from CLOUDFLARE_ENV.)",
+                  "packages/web/proxy.ts (LOC-003 changes it.)",
+                  "packages/archive/ (The archive side is LOC-001.)",
+                  ".github/workflows/ (The rehearsal reader is not a release target.)"
+                ]
+              },
+              "merge_sha": "b916352225f39bee7b6887cdc4e0c7177b153111",
+              "requirements": [
+                {
+                  "description": "The built rehearsal reader has the name, address, bindings and variables in context.x-interface, claims no route, and has no home-device address, sign-in database or direct D1 or R2 access.",
+                  "id": "AC-1",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "The rehearsal deploy command checks the config that was actually built and refuses, naming the setting and uploading nothing, whenever it differs from the agreed target.",
+                  "id": "AC-2",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "The production block, the production build's settings and the existing deploy commands do not change.",
+                  "id": "AC-3",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "The rehearsal build starts without secrets or a sign-in database and answers a malformed token with the calm withdrawn page and status 404.",
+                  "id": "AC-4",
+                  "type": "acceptance_criterion"
+                }
+              ],
+              "supersedes": [
+                "packages/web/wrangler.jsonc",
+                "packages/web/package.json",
+                "packages/web/README.md"
+              ],
+              "task_id": "LOC-002",
+              "task_type": "CONFIGURATION",
+              "test_summary": {
+                "changed_files": [
+                  "packages/web/README.md",
+                  "packages/web/e2e/oc-links-open-on-cloud-archive/rehearsal-reader.test.mjs",
+                  "packages/web/package.json",
+                  "packages/web/scripts/deploy-rehearsal-reader.mjs",
+                  "packages/web/wrangler.jsonc"
+                ],
+                "risks": [
+                  "OPS-16 live link verification remains pending. The rehearsal archive must export PublicReader before an owner-authorized deployment. No live or full browser and database suite ran.",
+                  "OPS-19 rollback is deletion of the stateless rehearsal Worker. No remote rollback was exercised.",
+                  "The Cloudflare release-health guide and mounted Ship Commander check were unavailable. Local checks passed. Independent review of the candidate remains with the sprint driver.",
+                  "The initial offline install with --child-concurrency=1 failed during Lefthook prepare because the host sets a global hooks path. Restored and verified the original hook wrappers, then restored locked dependencies with --ignore-scripts. All four commits passed the active hooks.",
+                  "Before implementation, three AC-1 and AC-2 tests failed because deploy:rehearsal and env.rehearsal were absent. Adding both resolved these failures.",
+                  "The first local startup failed because disabling the dev registry required ARCHIVE to be running. An isolated registry allowed startup with ARCHIVE disconnected and the withdrawn-page test passed.",
+                  "During concurrent builds, five CLI tests exceeded 5000 ms, with 806 passes and 31 skips. All 20 tests in the affected files passed at the original timeout, then the full suite passed without competing builds."
+                ],
+                "summary": "Added the isolated holocron-web-rehearsal environment and deploy:rehearsal command. Each run rebuilds with CLOUDFLARE_ENV=rehearsal, validates a private copy of the generated configuration and assets, and refuses wrong targets by setting name. Documented the archive prerequisite, dry run and rollback. No upload, deployment or production access occurred.",
+                "tests": [
+                  {
+                    "command": "corepack pnpm@9.15.4 install --offline --frozen-lockfile --ignore-scripts --reporter=append-only",
+                    "output": "Restored locked dependencies after the temporary test copy selected a different pnpm. All four commits passed the active hooks.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/web run build:worker",
+                    "output": "Compared default builds before and after. All 50 settings and both existing deploy commands matched. Only definedEnvironments gained rehearsal.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/web run deploy:rehearsal --dry-run",
+                    "output": "holocron-web-rehearsal at https://holocron-web-rehearsal.justin-d51.workers.dev, SELF bound to itself, ARCHIVE bound to holocron-archive-rehearsal#PublicReader, ASSETS and CF_VERSION_METADATA. No routes, preview URLs, home origin, D1, R2 or upload.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/web exec wrangler deploy --dry-run --config dist/server/wrangler.json",
+                    "output": "775 assets, 5629.04 KiB gzipped. Wrangler exited in dry-run mode.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "node --test packages/web/e2e/oc-links-open-on-cloud-archive/rehearsal-reader.test.mjs",
+                    "output": "5 passed on the candidate. Real builds refused inherited routes, wrong and missing settings, and CLI overrides. Local workerd returned 404 with the withdrawn page for /d/malformed.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/web exec vitest run --maxWorkers=1",
+                    "output": "37 tests passed in 4 files.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/web run verify:public-tree",
+                    "output": "Public-tree guard passed.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/web run e2e:target-negative",
+                    "output": "Static target rejected as expected. The temporary server was stopped.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/web run e2e:origin-negative",
+                    "output": "Stopped origin rejected as expected. No test servers remained.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm run typecheck",
+                    "output": "Root type check passed in the commit hooks.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/web exec next typegen",
+                    "output": "Route types generated successfully.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/web run typecheck",
+                    "output": "Web type check passed after route type generation.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm run lint",
+                    "output": "Exit 0 with 739 warnings and 219 informational diagnostics.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/web run lint",
+                    "output": "Exit 0 with 21 warnings and 2 informational diagnostics. Biome found no issues in the four changed code and config files.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm run fallow:boundaries",
+                    "output": "Exit 0 with warnings and no boundary violations.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/web run fallow:boundaries",
+                    "output": "Exit 0 with warnings and no boundary violations.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "python3 scripts/check-kb-release-gates.py",
+                    "output": "Archive, web and monitor release gates matched.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm run test:unit --maxWorkers=1 packages/platform/src/cli/__tests__/hive-usage-refusals.test.ts packages/platform/src/cli/__tests__/mission-json-errors.test.ts packages/platform/src/cli/commands/__tests__/verify-no-convex-client.test.ts",
+                    "output": "All 20 tests in the three affected files passed at the original timeout.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm run test:unit --maxWorkers=1",
+                    "output": "Full rerun without concurrent builds passed. 811 passed, 31 skipped, 0 failed.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "git diff --check 7aed5f898 HEAD",
+                    "output": "Exit 0. Only the five authorized files changed.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "git status --short",
+                    "output": "Clean worktree.",
+                    "result": "pass"
+                  }
+                ]
+              },
+              "version": "1",
+              "x-implementation-protocol": "kb-implementation/v1"
+            },
+            "LOC-003": {
+              "approved_sha": "517c3a0796ae3cd74b87e00fa3f4675510d27426",
+              "guardrails": {
+                "write_allowed": [
+                  "packages/web/proxy.ts (MODIFY)",
+                  "packages/web/lib/env.server.ts (MODIFY)",
+                  "packages/web/e2e/oc-links-open-on-cloud-archive/withdrawn-not-stored.test.mjs (NEW)"
+                ],
+                "write_prohibited": [
+                  "packages/web/wrangler.jsonc (LOC-002 owns the environment; no new variable is needed.)",
+                  "packages/web/e2e/sprint-05/withdrawn-edge-cache.spec.ts (It fixes the production reader's caching, which must not change.)",
+                  "packages/web/scripts/verify-public-cache.mjs (Same reason.)",
+                  "packages/web/app/ (The reader's routes and pages are nextjs-planner's.)",
+                  "packages/web/worker/ (It already makes the withdrawn page's bytes the same for every token.)"
+                ]
+              },
+              "merge_sha": "b408a2c801d4937f38ed7e9b2b245000deb222cc",
+              "requirements": [
+                {
+                  "description": "On the archive-backed reader a 404 page is never put in the shared cache, carries neither x-holocron-cache nor cf-cache-status, tells Cloudflare's own cache not to store it, and keeps cache-control public, max-age=60, s-maxage=60.",
+                  "id": "AC-1",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "An earlier withdrawn answer never delays or replaces a document at the same address.",
+                  "id": "AC-2",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "On the archive-backed reader, 200 documents are cached for 60 seconds with the same miss and hit headers as today, and failures stay no-store and unstored.",
+                  "id": "AC-3",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "Without the ARCHIVE binding the reader caches 200 and 404 pages exactly as it does today.",
+                  "id": "AC-4",
+                  "type": "acceptance_criterion"
+                }
+              ],
+              "supersedes": [
+                "packages/web/proxy.ts",
+                "packages/web/lib/env.server.ts"
+              ],
+              "task_id": "LOC-003",
+              "task_type": "FEATURE",
+              "test_summary": {
+                "changed_files": [
+                  "packages/web/e2e/oc-links-open-on-cloud-archive/withdrawn-not-stored.test.mjs",
+                  "packages/web/lib/env.server.ts",
+                  "packages/web/proxy.ts"
+                ],
+                "risks": [
+                  "OPS-02 and OPS-17. Each withdrawn archive visit required one render and one lookup with no hit claim. Traffic under abuse is unmeasured. The existing 60-second window for a previously cached live document remains.",
+                  "The test used the real local PublicReader over loopback for SELF renders until LRD-001 wires the archive route and origin header. No remote account access, deployment or live verification occurred.",
+                  "The first device outage probe timed out before Worker readiness. Waiting for a real withdrawn response resolved it. A temporary copy selected another pnpm and Chromium lacked shared libraries. Restored locked dependencies, loaded temporary libraries and reran the unchanged specs with workspace Playwright.",
+                  "The passing platform contract gate printed two out-of-scope diagnostics for ImportMeta.main in fleet-router.ts and graphile-worker in queue/backend.ts.",
+                  "The Cloudflare operating-budgets and release-health guides were missing locally. The sprint leaf hook blocked MCP resource listing. Mounted Ship Commander check was unavailable. Independent review and operational approval remain with the driver."
+                ],
+                "summary": "LOC-003 added getArchiveBinding() and a per-request cache policy. Archive 404s retain public, max-age=60, s-maxage=60, send Cloudflare-CDN-Cache-Control no-store and skip both cache stamps and storage. The proxy ignores non-200 archive hits. Device caching is unchanged. Before implementation AC-1 saw CDN max-age=60 and AC-2 returned a stale 404 after publication. Both passed after the fix.",
+                "tests": [
+                  {
+                    "command": "corepack pnpm@9.15.4 install --offline --frozen-lockfile --ignore-scripts --reporter=append-only",
+                    "output": "Exit 0. Restored the workspace lockfile versions, including web ai 7.0.84. Active commit hooks passed.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "node --test packages/web/e2e/oc-links-open-on-cloud-archive/withdrawn-not-stored.test.mjs",
+                    "output": "4 passed, 0 failed. Archive GET, GET and HEAD made 3 PublicReader reads. Both cache keys stayed empty. Publishing the same row produced 200 MISS. Live 200s and device 404s hit after one read. Two uncached 502s recovered after D1 repair.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/web run build:worker",
+                    "output": "Vinext completed the default Worker build. It warned about chunk size and route classification.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/web exec wrangler deploy --dry-run --config dist/server/wrangler.json",
+                    "output": "Wrangler exited in dry-run mode. Bundle measured 5629.09 KiB gzipped.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "bun packages/platform/src/cli/holo.ts seed:e2e --reset --json",
+                    "output": "Exit 0 against a private loopback pgvector container.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "node packages/web/scripts/verify-public-cache.mjs --case origin-502-and-public-matcher",
+                    "output": "PASS. Two requests during an outage, no-store, no cache stamp or redirect.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "node packages/web/scripts/verify-public-cache.mjs --case cache-state-observable",
+                    "output": "PASS. 200 MISS then HIT. Both returned 54264 identical bytes.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "node packages/web/scripts/verify-public-cache.mjs --case document-200",
+                    "output": "PASS. HTTP 200 with the public 60-second cache headers.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "node packages/web/scripts/verify-public-cache.mjs --case document-404",
+                    "output": "PASS. HTTP 404 MISS with the public 60-second cache headers.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "node packages/web/scripts/verify-public-cache.mjs --case public-privacy",
+                    "output": "PASS. No Set-Cookie or Vary.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "../../node_modules/.bin/playwright test e2e/sprint-05/withdrawn-edge-cache.spec.ts --workers=1",
+                    "output": "8 passed in Chromium and WebKit projects. The recorded warm window had 21 hits in 21 visits and zero origin fills.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "../../node_modules/.bin/playwright test e2e/sprint-05/withdrawn-page.spec.ts --project=chromium --workers=1",
+                    "output": "1 passed. Verified the withdrawn page through the browser. Stopped the Worker, Hono origin and private database.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/web exec vitest run --maxWorkers=1",
+                    "output": "37 tests passed in 4 files.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/web run e2e:target-negative",
+                    "output": "Static server rejected with harness exit 2. Control passed.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/web run e2e:origin-negative",
+                    "output": "Stopped origin rejected with harness exit 3. Control passed.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/web run verify:public-tree",
+                    "output": "Passed. Six files scanned and only the allowed error boundary was a client file.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "python3 scripts/check-kb-release-gates.py",
+                    "output": "Archive, web and monitor reference gates matched their release jobs.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/web exec next typegen",
+                    "output": "Route types generated successfully.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/web exec biome check proxy.ts lib/env.server.ts e2e/oc-links-open-on-cloud-archive/withdrawn-not-stored.test.mjs",
+                    "output": "Three files checked with no fixes or diagnostics.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm run lint",
+                    "output": "Exit 0. 739 warnings and 219 informational diagnostics.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/web run lint",
+                    "output": "Exit 0. 21 warnings and 2 informational diagnostics.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "cd packages/platform && bun run typecheck:contract",
+                    "output": "Exit 0. MCP and tools contract surface clean. Two diagnostics outside the contract.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm typecheck",
+                    "output": "Exit 0 in both commit hooks.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/web run typecheck",
+                    "output": "Exit 0 in the implementation commit hook.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm fallow:boundaries",
+                    "output": "No boundary violations in the implementation commit hook.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/web run fallow:boundaries",
+                    "output": "No boundary violations in the implementation commit hook.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm run test:unit --maxWorkers=1",
+                    "output": "811 passed, 31 skipped and 0 failed across 118 files.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "git diff --check 5af9298fa HEAD",
+                    "output": "Exit 0. Only the three authorized paths changed.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "git status --short",
+                    "output": "Clean worktree.",
+                    "result": "pass"
+                  }
+                ]
+              },
+              "version": "1",
+              "x-implementation-protocol": "kb-implementation/v1"
+            },
+            "LOC-004": {
+              "approved_sha": "b759417c7d142cbe77af2ea4c7049bfa4899c149",
+              "guardrails": {
+                "write_allowed": [
+                  "packages/archive/tests/sprint-01/door-auth.test.ts (MODIFY)",
+                  "packages/archive/tests/sprint-01/door-search.test.ts (MODIFY)"
+                ],
+                "write_prohibited": [
+                  "packages/archive/src/ (The catalog is right as it ships; only the expectations are stale.)",
+                  "packages/archive/tests/harness/ (The pre-split capture is the oracle these tests read, not something to regenerate.)",
+                  "packages/archive/wrangler.jsonc (The dev port and bindings are shared by every archive test.)",
+                  "packages/archive/tests/sprint-01/door018-reference-flow.e2e.test.ts (It runs only against the deployed preview Worker, which this run may not touch.)"
+                ]
+              },
+              "merge_sha": "2bb306a2a773aad9c5d9e2be41e751254ce1ea5a",
+              "requirements": [
+                {
+                  "description": "DOOR-005 proves that a key the CLI issued is answered with the door's whole tool list: the names in tools/list equal, as a sorted list, the names in the committed pre-split capture plus research_deliver. A missing, extra, renamed or repeated name fails it, and the test holds no second written-out list.",
+                  "id": "AC-1",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "DOOR-011 proves that hybrid_search and search_vector are listed as working search tools beside search_fts: hybrid_search's inputSchema equals the pre-split capture's, and search_vector's required inputs are exactly embedding and embeddingSpaceId. A search tool that is missing, or listed only as a retired name, fails it.",
+                  "id": "AC-2",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "Every authentication check in door-auth.test.ts and every full-text search check in door-search.test.ts stays as strong as it was, both files pass in one run, and no file outside those two changes.",
+                  "id": "AC-3",
+                  "type": "acceptance_criterion"
+                }
+              ],
+              "supersedes": [
+                "packages/archive/tests/sprint-01/door-auth.test.ts",
+                "packages/archive/tests/sprint-01/door-search.test.ts"
+              ],
+              "task_id": "LOC-004",
+              "task_type": "FIX",
+              "test_summary": {
+                "changed_files": [
+                  "packages/archive/tests/sprint-01/door-auth.test.ts",
+                  "packages/archive/tests/sprint-01/door-search.test.ts"
+                ],
+                "risks": [
+                  "Local verification covers tool listings. Remote services and vector execution were outside scope. No deployment or remote Cloudflare access occurred.",
+                  "Mounted check and handoff tools were unavailable. The project checks ran directly. Independent review of this commit remains with the sprint driver.",
+                  "The file guard blocked cleanup of protected test fixtures. Temporary copies and the mutation wrapper remain under /tmp/loc004.xBaBtBV2 ($out). All run-owned servers stopped."
+                ],
+                "summary": "On base 16be8ce9a the paired Wrangler run failed 2 of 3 tests. DOOR-005 expected seven names and received 50. DOOR-011 rejected hybrid_search. DOOR-005 now compares sorted names with the 49 captured names plus research_deliver. DOOR-011 compares the hybrid_search schema with the capture and checks the exact sorted required inputs for search_vector. Authentication and full-text search checks are unchanged. Four disposable copies of the candidate ran the paired tests with altered catalogs. Each check required exactly the intended failure. The first repository unit run reported STACK_TRACE_ERROR in the database binding and migration evidence tests under concurrent load. Both passed in the standalone full rerun without code or timeout changes.",
+                "tests": [
+                  {
+                    "command": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-auth.test.ts tests/sprint-01/door-search.test.ts",
+                    "output": "Local Wrangler and D1, 2 files and 3 tests passed in 51.15s.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "bash \"$out/check-catalog.sh\" missing",
+                    "output": "Removed update_document. Only DOOR-005-UNKNOWN-KEY failed, 49 names versus 50. Vitest exited 1 as expected. Wrapper exited 0.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "bash \"$out/check-catalog.sh\" extra",
+                    "output": "Added unexpected_document. Only DOOR-005-UNKNOWN-KEY failed, 51 names versus 50. Vitest exited 1 as expected. Wrapper exited 0.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "bash \"$out/check-catalog.sh\" retired",
+                    "output": "Listed hybrid_search as retired. DOOR-005 passed. Only DOOR-011-SEARCH-HIT failed on the empty input schema. Vitest exited 1 as expected. Wrapper exited 0.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "bash \"$out/check-catalog.sh\" vector",
+                    "output": "Listed search_vector as retired. DOOR-005 passed. Only DOOR-011-SEARCH-HIT failed comparing undefined with the two required inputs. Vitest exited 1 as expected. Wrapper exited 0.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-auth-refusal.test.ts tests/sprint-01/door-admission.test.ts -t 'DOOR-005-REVOKED-REFUSAL|DOOR-006-TOOLS-LIST-STABLE'",
+                    "output": "2 selected tests passed, 2 filtered out.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/archive exec vitest run -c vitest.workers.config.ts",
+                    "output": "3 files, 3 tests passed.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/archive exec vitest run tests/sprint-04/search-recall-fusion.test.ts",
+                    "output": "27 tests passed.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "corepack pnpm@9.15.4 run typecheck",
+                    "output": "tsgo --noEmit exited 0.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "corepack pnpm@9.15.4 run lint",
+                    "output": "Exit 0. Checked 1833 files, 739 warnings and 219 informational diagnostics.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "corepack pnpm@9.15.4 exec biome check packages/archive/tests/sprint-01/door-auth.test.ts packages/archive/tests/sprint-01/door-search.test.ts",
+                    "output": "Checked 2 files, no diagnostics or fixes.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "corepack pnpm@9.15.4 run fallow:boundaries",
+                    "output": "Exit 0. No issues found. Fallow skipped 3 out-of-root entry points.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "corepack pnpm@9.15.4 exec vitest run --project unit --reporter=json --outputFile=node_modules/.cache/ship-commander/unit.json",
+                    "output": "118 files, 811 passed, 31 pending, 0 failed. Exit 0.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "git diff --check 16be8ce9a HEAD && git diff --name-only 16be8ce9a HEAD",
+                    "output": "Exit 0. Only the two approved test files changed. Commit hooks passed and the worktree is clean.",
+                    "result": "pass"
+                  }
+                ]
+              },
+              "version": "1",
+              "x-implementation-protocol": "kb-implementation/v1"
+            },
+            "LOC-005": {
+              "approved_sha": "eef592c20dbabebd372711c7e0ef676a4b22fb7a",
+              "guardrails": {
+                "write_allowed": [
+                  "packages/web/e2e/oc-links-open-on-cloud-archive/withdrawn-not-stored.test.mjs (MODIFY)"
+                ],
+                "write_prohibited": [
+                  "packages/web/proxy.ts, packages/web/lib/ and packages/web/app/ (The reader is LRD-001's. A reader defect is reported, not fixed here.)",
+                  "packages/web/wrangler.jsonc (LOC-002 owns the rehearsal build and its ARCHIVE binding.)",
+                  "packages/archive/ (The archive reader, its migrations and its test harness are used as they are.)",
+                  "packages/web/e2e/oc-links-open-on-cloud-archive/archive-reader.test.mjs (LRD-001's own suite, in flight.)",
+                  ".spec/tasks/oc-links-open-on-cloud-archive/TASK-LRD-001.md (It stays byte for byte as published.)"
+                ]
+              },
+              "merge_sha": "af4bb5ec48d1b2489e0d51b2a92a1cba892e6526",
+              "requirements": [
+                {
+                  "description": "The full withdrawal suite runs twice in one disposable checkout of LRD-001 candidate 427ce1bdc582ec7f8037adadb75ee055a491f56d, before and after applying only the permitted hunk. Before, AC-1, AC-2 and AC-3 fail on the Worker-name collision and AC-4 passes. After, all four pass. The report keeps the four case results of each run.",
+                  "id": "AC-1",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "The full withdrawal suite passes all four cases on this task's own commit. That commit differs from its base only by the permitted hunk, so the archive config and its service name, the ARCHIVE binding, the shared local D1, the counting wrapper, the cache probe, the outage injection, the four cases and every assertion are unchanged.",
+                  "id": "AC-2",
+                  "type": "acceptance_criterion"
+                }
+              ],
+              "supersedes": [
+                "packages/web/e2e/oc-links-open-on-cloud-archive/withdrawn-not-stored.test.mjs"
+              ],
+              "task_id": "LOC-005",
+              "task_type": "FIX",
+              "test_summary": {
+                "changed_files": [
+                  "packages/web/e2e/oc-links-open-on-cloud-archive/withdrawn-not-stored.test.mjs"
+                ],
+                "risks": [
+                  "Local proof only. No remote Cloudflare access or deployment. Independent review of the exact commit remains with the sprint driver.",
+                  "The mounted check tool and Cloudflare operations guides were unavailable. The sprint hook blocked MCP resource listing. I ran the project checks directly. No operational approval is claimed.",
+                  "The Critical-File Guard blocked removal of the temporary clone because it contains .npmrc. The clean clone and local run logs remain under /tmp/loc-005.nLcn6dgu."
+                ],
+                "summary": "LOC-005 gives getPlatformProxy its own local Worker name, withdrawn-cache-d1-helper, so ARCHIVE resolves PublicReader. The helper shares the archive's D1 configuration and persistence path. Only the approved setup hunk changed. Before the patch, node --test packages/web/e2e/oc-links-open-on-cloud-archive/withdrawn-not-stored.test.mjs on 427ce1bdc582ec7f8037adadb75ee055a491f56d exited 1. AC-1 and AC-2 failed with HTTP 502 instead of 404, AC-3 counted 0 archive reads instead of 2, and AC-4 passed. Suite SHA-256 was 69b9fe689fa635a03b39b269695c6955bb363c16a11c381f3c9735bb6ba7bebc. Applying only the committed diff in the same detached clone fixed all three failures. For the negative check on the patched 427ce1bdc582ec7f8037adadb75ee055a491f56d, I deliberately cached withdrawn 404s in the disposable reader. The same command exited 1. Only AC-1 failed in inspect() at line 209 with edge 404 instead of null. AC-2, AC-3 and AC-4 passed. I reversed both temporary edits and verified the clone was clean.",
+                "tests": [
+                  {
+                    "command": "corepack pnpm@9.15.4 install --offline --frozen-lockfile --ignore-scripts",
+                    "output": "Exit 0 in both checkouts. No downloads.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "node --test packages/web/e2e/oc-links-open-on-cloud-archive/withdrawn-not-stored.test.mjs",
+                    "output": "Pinned 427ce1bdc582ec7f8037adadb75ee055a491f56d plus the committed hunk exited 0. AC-1, AC-2, AC-3 and AC-4 passed. LOC-005 eef592c20dbabebd372711c7e0ef676a4b22fb7a exited 0. AC-1, AC-2, AC-3 and AC-4 passed. Both suite files had SHA-256 2b9b34c34694c2fa55261802e6283ff3cb341c237294af559fef802a7bdb01d7. All four builds ran serially with 3439, 3914, 5250 and 4450 MB available at start. No task Workers or .tmp/withdrawn-cache-* directories remained.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "corepack pnpm@9.15.4 -C packages/web exec biome check e2e/oc-links-open-on-cloud-archive/withdrawn-not-stored.test.mjs",
+                    "output": "Exit 0. Checked 1 file. No fixes applied.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "corepack pnpm@9.15.4 run typecheck",
+                    "output": "Exit 0. tsgo --noEmit also passed in the commit hook.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "corepack pnpm@9.15.4 run lint",
+                    "output": "Exit 0. Checked 1838 files. 739 warnings and 219 informational diagnostics.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "corepack pnpm@9.15.4 run fallow:boundaries",
+                    "output": "Exit 0. No boundary violations. Fallow skipped three parent-relative package entry points.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "corepack pnpm@9.15.4 -C packages/web exec vitest run --maxWorkers=1",
+                    "output": "Exit 0. 37 passed in 4 files.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "corepack pnpm@9.15.4 run test:unit --maxWorkers=1",
+                    "output": "Exit 0. 819 passed, 31 skipped, 0 failed.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "git diff --stat 92b338b9dc00d132b6abff79957b4d60cf006020 eef592c20dbabebd372711c7e0ef676a4b22fb7a",
+                    "output": ".../withdrawn-not-stored.test.mjs | 12 +++++++++++-\n1 file changed, 11 insertions(+), 1 deletion(-)",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "git diff --check 92b338b9dc00d132b6abff79957b4d60cf006020 eef592c20dbabebd372711c7e0ef676a4b22fb7a",
+                    "output": "Exit 0. The committed hunk also matched the task's permitted diff byte for byte.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "git status --short",
+                    "output": "Exit 0. Clean assigned worktree.",
+                    "result": "pass"
+                  }
+                ]
+              },
+              "version": "1",
+              "x-implementation-protocol": "kb-implementation/v1"
+            },
+            "LOC-006": {
+              "approved_sha": "e231db3ea688b4a1c0c5b0afb81ea6a8eeb060ef",
+              "guardrails": {
+                "write_allowed": [
+                  "packages/archive/tests/sprint-01/door-auth.test.ts (MODIFY)"
+                ],
+                "write_prohibited": [
+                  "packages/archive/src/ (The archive's behavior is right and stays unchanged.)",
+                  "packages/archive/tests/harness/ (The test harness and the pre-split capture stay as they are.)",
+                  "packages/archive/tests/sprint-01/door-search.test.ts (It is the pattern to copy and has no type error.)",
+                  "packages/archive/tests/sprint-06/promotion-gate.e2e.test.ts (Its two type errors were on origin/main before this sprint and belong to a separate task.)",
+                  "tsconfig.json, package.json, pnpm-lock.yaml and biome.json (The checks stay as strict as they are.)",
+                  ".spec/tasks/oc-links-open-on-cloud-archive/ (Completed task records and this file are not the implementer's to edit.)"
+                ]
+              },
+              "merge_sha": "f208f5a9397555013b7aeeafa2004fd0d4e0d5ad",
+              "requirements": [
+                {
+                  "description": "Root corepack pnpm@9.15.4 tsc --noEmit reports TS2769 at door-auth.test.ts:31 on this task's base commit and does not report it on this task's commit. The output on this task's commit equals the output on origin/main 7aed5f898: exit 2 with only the two TS2345 errors at packages/archive/tests/sprint-06/promotion-gate.e2e.test.ts lines 785 and 786. The project's typecheck and lint, and Biome on the changed file, exit 0.",
+                  "id": "AC-1",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "This task's commit differs from its base only by the permitted diff in door-auth.test.ts, so the UTF-8 read of the same pre-split tools.json, the expected names, every assertion and comment, and the authentication checks are unchanged. Both door-auth cases and the door-search case pass in one run on local Wrangler.",
+                  "id": "AC-2",
+                  "type": "acceptance_criterion"
+                }
+              ],
+              "supersedes": [
+                "packages/archive/tests/sprint-01/door-auth.test.ts"
+              ],
+              "task_id": "LOC-006",
+              "task_type": "FIX",
+              "test_summary": {
+                "changed_files": [
+                  "packages/archive/tests/sprint-01/door-auth.test.ts"
+                ],
+                "risks": [
+                  "Plain root tsc still exits 2 for the two out-of-scope promotion-gate errors. The ignored inbox records can still affect lint in the dispatch worktree.",
+                  "Mounted check and handoff tools were unavailable. Checks ran directly. LOC-004-R2 remains open for independent review and the integrated recheck."
+                ],
+                "summary": "Applied only the published LOC-006 path change for LOC-004-R2. The UTF-8 fixture read, names, comments and assertions are unchanged. Fresh root tsc runs on base 17ebb861e and with the change stashed exited 2 with TS2769 at door-auth.test.ts:31 and two TS2345 errors. On the commit, only the two origin/main errors remain. Base lint initially failed on two ignored .kb-inbox JSON records. Unmodified lint passed in clean local clones of both revisions. Logs are in /home/kamino/Projects/holocron/.kb-run-sprint/oc-links-open-on-cloud-archive/LOC-006/evidence.",
+                "tests": [
+                  {
+                    "command": "if corepack pnpm@9.15.4 tsc --noEmit > \"$evidence/tip-tsc.log\" 2>&1; then rc=0; else rc=$?; fi; test \"$rc\" = 2 && cmp \"$evidence/tip-tsc.log\" \"$evidence/origin-main-tsc.log\"",
+                    "output": "Root tsc exited 2. Only TS2345 at packages/archive/tests/sprint-06/promotion-gate.e2e.test.ts lines 785 and 786 remained. Neither door test had errors. cmp exited 0 against origin/main 7aed5f898.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "corepack pnpm@9.15.4 run typecheck",
+                    "output": "tsgo --noEmit exited 0.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "corepack pnpm@9.15.4 run lint",
+                    "output": "Exit 0 in a clean local clone of e231db3ea. Checked 1,837 files with 739 warnings and 219 informational diagnostics.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "corepack pnpm@9.15.4 exec biome check packages/archive/tests/sprint-01/door-auth.test.ts",
+                    "output": "Exit 0. One file checked. No fixes applied.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "corepack pnpm@9.15.4 -C packages/archive exec vitest run tests/sprint-01/door-auth.test.ts tests/sprint-01/door-search.test.ts",
+                    "output": "Both auth cases and the search case passed together on local Wrangler and D1. 3 tests in 2 files passed in 31.58 seconds. Port 8791 was released.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "corepack pnpm@9.15.4 run fallow:boundaries",
+                    "output": "Exit 0. No boundary violations. Fallow skipped three parent-relative entry points.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "corepack pnpm@9.15.4 exec vitest run --project unit --reporter=json --outputFile=\"$evidence/tip-unit.json\"",
+                    "output": "119 files, 819 passed, 31 pending, 0 failed.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "git diff HEAD^ HEAD | cmp \"$evidence/loc006-path-only.diff\" -",
+                    "output": "Exit 0. The commit matches the permitted diff and file checksum. One file changed, five additions and one deletion. All commit hooks passed.",
+                    "result": "pass"
+                  }
+                ]
+              },
+              "version": "1",
+              "x-implementation-protocol": "kb-implementation/v1"
+            },
+            "LRD-001": {
+              "approved_sha": "34bc7df6aaaf6c250ffa099a20263190f415adba",
+              "exclusive_resources": [
+                "local holocron_nonprod database (only while the existing device-backed web tests run)"
+              ],
+              "guardrails": {
+                "write_allowed": [
+                  "packages/web/lib/public-reader/origin.ts (MODIFY)",
+                  "packages/web/lib/env.server.ts (MODIFY)",
+                  "packages/web/proxy.ts (MODIFY)",
+                  "packages/web/app/(public)/d/[token]/page.tsx (MODIFY)",
+                  "packages/web/app/(public)/d/[token]/assets/[id]/route.ts (MODIFY)",
+                  "packages/web/app/(public)/d/[token]/opengraph-image/route.ts (MODIFY)",
+                  "packages/web/e2e/oc-links-open-on-cloud-archive/archive-reader.test.mjs (NEW)",
+                  "packages/web/e2e/oc-links-open-on-cloud-archive/fixtures/ (NEW)"
+                ],
+                "write_prohibited": [
+                  "packages/web/wrangler.jsonc (LOC-002 owns the rehearsal environment; no new binding or variable is needed.)",
+                  "packages/archive/ (LOC-001 owns the archive side; its interface is fixed for three planners.)",
+                  "packages/platform/ (The home device's answers do not change, and the link list and link check are mastra-planner's.)",
+                  "packages/web/worker/ (It already makes the withdrawn page's bytes the same for every token and turns a failed render into a 502.)",
+                  "packages/web/server/device/ (The signed-in library's device requests are not part of the public reader.)"
+                ]
+              },
+              "merge_sha": "1fc8b80fcb4859f4a312600282caefba27df5eeb",
+              "requirements": [
+                {
+                  "description": "With the ARCHIVE binding, /d/<token> and its preview image are built from the document the archive's PublicReader returns for that token, at the same addresses and with the same page as today, and need no home-device address or credentials.",
+                  "id": "AC-1",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "With the ARCHIVE binding, /d/<token>/assets/<id> streams the archive's bytes unchanged with their content type; the 10-second limit covers waiting for the archive to answer, not sending the figure to the visitor.",
+                  "id": "AC-2",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "With the ARCHIVE binding, withdrawn, cleared, never-minted and malformed tokens get the same 404 withdrawn page with the same bytes and cache-control, none is stored as a document, no figure is served under them, and no title appears in a preview image.",
+                  "id": "AC-3",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "With the ARCHIVE binding, an archive answer other than a usable 200 or a 404 becomes 502 with no-store, and the reader never asks the home device, even when its address and credentials are configured.",
+                  "id": "AC-4",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "Every GET and HEAD answer on /d/<token> carries one x-holocron-origin header, archive or device, decided only by the binding.",
+                  "id": "AC-5",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "Without the ARCHIVE binding the reader's device requests, pages, figures, preview images and caching do not change, apart from the added x-holocron-origin: device header on /d/<token>.",
+                  "id": "AC-6",
+                  "type": "acceptance_criterion"
+                }
+              ],
+              "supersedes": [
+                "packages/web/lib/public-reader/origin.ts",
+                "packages/web/lib/env.server.ts",
+                "packages/web/proxy.ts",
+                "packages/web/app/(public)/d/[token]/page.tsx",
+                "packages/web/app/(public)/d/[token]/assets/[id]/route.ts",
+                "packages/web/app/(public)/d/[token]/opengraph-image/route.ts"
+              ],
+              "task_id": "LRD-001",
+              "task_type": "FEATURE",
+              "test_summary": {
+                "changed_files": [
+                  "packages/web/app/(public)/d/[token]/assets/[id]/route.ts",
+                  "packages/web/app/(public)/d/[token]/opengraph-image/route.ts",
+                  "packages/web/e2e/oc-links-open-on-cloud-archive/archive-reader.test.mjs",
+                  "packages/web/lib/public-reader/origin.ts",
+                  "packages/web/proxy.ts"
+                ],
+                "risks": [
+                  "F-LRD-001-3 covers responses generated outside the proxy that can omit x-holocron-origin. No worker files changed.",
+                  "The original seven reader tests failed before implementation. LOC-005 resolved the earlier withdrawal fixture collision. All results listed here are from the new commit.",
+                  "Root lint used a clean export to exclude ignored coordinator records. The platform contract check printed unrelated ImportMeta.main and graphile-worker diagnostics. Fallow skipped three entry points and matched no reachable files in two web zones.",
+                  "The first browser wait was cancelled before Playwright started to run outage checks first. WebKit libraries resolved with both bundled library paths. Playwright host validation was disabled for the isolated libraries. Both browsers ran.",
+                  "All verification was local. Services were stopped and the database container removed. No mounted Ship Commander check was available. Independent review and landing remain with the driver."
+                ],
+                "summary": "F-LRD-001-1 now applies one 10-second archive deadline to headers and the full document body for pages and previews. F-LRD-001-2 bounds preview figure buffering and draws a text-only card on timeout. Before the fix, the tests in 4fbc3f994 reproduced two 200 responses and a card with the delayed figure after 15 seconds. I checked all five files. Asset error cancellation is covered, visitor streams are released at headers, and the proxy waits on cache and render responses. The device retains its original fetch timeout. F-LRD-001-3 remains a driver follow-up as requested.",
+                "tests": [
+                  {
+                    "command": "node --test packages/web/e2e/oc-links-open-on-cloud-archive/archive-reader.test.mjs",
+                    "output": "10 passed, 0 skipped. Both late documents returned 502 no-store and recovered with 200 MISS on unchanged URLs. The late figure produced the same PNG as a text-only card. The slow 24 MiB stream retained its size and SHA-256.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "node --test packages/web/e2e/oc-links-open-on-cloud-archive/withdrawn-not-stored.test.mjs",
+                    "output": "4 passed, 0 skipped. Withdrawals, republication, retry, recovery and device caching passed.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/web run build:worker",
+                    "output": "Exit 0. The default build has SELF and no ARCHIVE binding.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/web run verify:server-only",
+                    "output": "Client import of env.server.ts rejected. Canary removed.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "cd packages/web && unset E2E_ARTIFACT_DIR && PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS=1 E2E_OUTAGE_GATED=0 ../../node_modules/.bin/playwright test e2e/public-reader-page.spec.ts e2e/public-asset-route.spec.ts e2e/public-reader-server-only.spec.ts e2e/sprint-04/ e2e/sprint-05/ e2e/sprint-06/token-path-outcomes.spec.ts --workers=1 --reporter=line",
+                    "output": "72 passed across Chromium and WebKit.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "cd packages/web && unset E2E_ARTIFACT_DIR && PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS=1 E2E_OUTAGE_GATED=1 ../../node_modules/.bin/playwright test e2e/sprint-04/origin-outage.spec.ts --workers=1 --reporter=line",
+                    "output": "2 passed with the device stopped and a fresh Worker cache.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "node packages/web/scripts/verify-public-cache.mjs --case cache-state-observable",
+                    "output": "MISS then HIT with identical SHA-256 and 54,292 bytes.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "node packages/web/scripts/verify-public-cache.mjs --case document-200",
+                    "output": "PASS",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "node packages/web/scripts/verify-public-cache.mjs --case document-404",
+                    "output": "PASS",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "node packages/web/scripts/verify-public-cache.mjs --case public-privacy",
+                    "output": "PASS",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "node packages/web/scripts/verify-public-cache.mjs --case origin-502-and-public-matcher",
+                    "output": "PASS",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "node packages/web/scripts/verify-hostile-public-boundary.mjs --case document-traversal",
+                    "output": "PASS",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "node packages/web/scripts/verify-hostile-public-boundary.mjs --case hostile-asset-id",
+                    "output": "PASS",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "node packages/web/scripts/verify-hostile-public-boundary.mjs --case cross-token-asset",
+                    "output": "PASS",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "node packages/web/scripts/verify-hostile-public-boundary.mjs --case public-response-privacy",
+                    "output": "PASS",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "node packages/web/scripts/verify-origin-boundary.mjs --case access-forwarding",
+                    "output": "PASS",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "node packages/web/scripts/verify-origin-boundary.mjs --case client-bundle-purity",
+                    "output": "PASS",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "node packages/web/scripts/verify-origin-boundary.mjs --case missing-credentials",
+                    "output": "PASS",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "node packages/web/scripts/verify-origin-boundary.mjs --case origin-unavailable",
+                    "output": "PASS",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/web exec next typegen",
+                    "output": "Route types generated.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/web exec biome check lib/public-reader/origin.ts proxy.ts 'app/(public)/d/[token]/assets/[id]/route.ts' 'app/(public)/d/[token]/opengraph-image/route.ts' e2e/oc-links-open-on-cloud-archive/archive-reader.test.mjs e2e/oc-links-open-on-cloud-archive/withdrawn-not-stored.test.mjs",
+                    "output": "6 files checked, no fixes.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/web run verify:public-tree",
+                    "output": "One allowed client file and no loading boundaries.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "python3 scripts/check-kb-release-gates.py",
+                    "output": "Archive, web and monitor release gates match.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm run typecheck",
+                    "output": "Exit 0.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/web run typecheck",
+                    "output": "Exit 0.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "cd packages/platform && bun run typecheck:contract",
+                    "output": "MCP and tools contract clean, exit 0.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm run lint",
+                    "output": "Clean export of all 15,566 tracked files. 739 warnings, 219 infos, no errors.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/web run lint",
+                    "output": "387 files checked, 21 warnings, 2 infos, no errors.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm run fallow:boundaries",
+                    "output": "No issues found.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/web run fallow:boundaries",
+                    "output": "No issues found.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/web exec vitest run --maxWorkers=1",
+                    "output": "37 passed in 4 files.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm run test:unit --maxWorkers=1",
+                    "output": "819 passed, 31 skipped, 0 failed.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "git diff --check dfa139ce8 HEAD",
+                    "output": "Exit 0.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "git status --short",
+                    "output": "Clean worktree.",
+                    "result": "pass"
+                  }
+                ]
+              },
+              "version": "1",
+              "x-implementation-protocol": "kb-implementation/v1"
+            }
+          },
+          "x-implementation-protocol": "kb-implementation/v1",
+          "question": "Does every circulating share link open on the cloud archive before readers are sent there \u2014 its own document and figure bytes at the same address, and withdrawn links the withdrawn page \u2014 as a stranger would see it?",
+          "use_cases": [
+            {
+              "id": "UC-MIGR-02",
+              "text": "Before readers are sent there, every circulating link \u2014 live and withdrawn \u2014 is checked on the new archive, figures included, with a phone sample as a stranger would see it. Covers FR-23.",
+              "acs": [
+                {
+                  "id": "AC-1",
+                  "text": "Operator can open the full list of public links before the switch, so the set to check is known"
+                },
+                {
+                  "id": "AC-2",
+                  "text": "Operator can open every circulating share link on the new archive and see its document, with its figures, at the same address"
+                },
+                {
+                  "id": "AC-3",
+                  "text": "Operator can confirm that links withdrawn before the move still show the withdrawn page"
+                }
+              ]
+            }
+          ],
+          "in_scope": [
+            "A non-production reader bound to the snapshot-loaded rehearsal archive: a `holocron-web` deployment on its own address, never `docs.holocrnlib.com`, deployed under the owner's Cloudflare authorization, which the runner machine carries (owner, 2026-11-16, q-oc-circ-cf-auth: \"Yes \u2014 the runner machine carries my Cloudflare authorization\"). Today `packages/web/wrangler.jsonc` declares no environment beyond production and the reader reads only `ORIGIN_BASE_URL` (the home device).",
+            "The public reader ported to the cloud archive: on that reader, `/d/<token>` and its token-gated figure route `/d/<token>/assets/<id>` read the document from the archive's D1 share state and each figure's bytes from its R2 object through the archive Worker, which stays the sole owner of its D1 and R2; figure bytes are streamed, not buffered. Production `docs.holocrnlib.com` keeps reading the device tunnel unchanged until the switch.",
+            "One response header naming which origin answered each `/d/<token>` request (for example `x-holocron-origin: archive`), so a check can tell from outside which side served a link.",
+            "The operator's list of every public link, read from the archive's own share state, each listed once with its title and `live` or `withdrawn`, so the set to check is known before the switch; no such command exists today (UC-MIGR-02 AC-1).",
+            "A link check of every circulating token on the cloud-served reader against `docs.holocrnlib.com` by content \u2014 the document and the sha256 of each figure's bytes \u2014 that counts a withdrawn token as the withdrawn page (not `missing`), reports oversize bodies on their own line, refuses a baseline that is the same server (`BASELINE_SAME_SERVER`), names every mismatched token and exits 1 on any; it only reads and changes nothing on either side. Today `holo reader:verify-circulating-tokens` counts a withdrawn token as `missing`, records no figure checksum and refuses when both readers stamp only `x-holocron-cache` (UC-MIGR-02 AC-2, AC-3).",
+            "A withdrawn token and a never-minted token answer the same calm withdrawn page with status `404`, the same body bytes and the same `cache-control`, and neither is stored as a document cache entry (owner, 2026-11-16, q-oc-circ-gate-status-wording: \"404 with the calm withdrawn page \u2014 fix step 7's wording\").",
+            "The withdrawn link the check opens is the kept-token private row (`share_token` present, `is_public = 0`), the shape oc-move-known-worked's gate makes when it turns one carried link private on the rehearsal archive (owner, 2026-11-16, q-oc-circ-withdrawn-shape: \"Yes, that shape; the move rehearsal's gate already turns one carried link private before the walk\"). That gate restores the link afterwards, so if no such row is on the rehearsal archive when the walk runs, the check makes one the same way first.",
+            "The link check opens the share link oc-move-known-worked's run manager makes at the production agent door before that outcome's gate takes the production snapshot, recorded in `~/holocron-move-share.json` and carried, still live, onto the rehearsal archive (owner, 2026-12-09: \"move-known-worked makes it\" and \"No extra stop of production\"). This outcome makes no share, takes no production snapshot of its own and stops nothing in production: if the rehearsal archive does not carry the recorded link when the walk runs, the check stops and names it. While the old system holds no document with a figure the public reader serves (0 `document_assets` rows on 2026-12-09), that link is a document without figures (owner, 2026-12-09: \"Share a document without figures\"): it proves the link carries over and nothing about figures, so this outcome's planner brings the owner the figure half (UC-MIGR-02 AC-2's \"with its figures\") when this outcome is picked.",
+            "A sample of figure-bearing and plain links opened as a stranger would: a private desktop browser window with no sign-in. The owner answered the phone questions \"phone is deprocated\" (q-oc-circ-gate-phone-slots) and \"phone is out of scope\" (q-oc-circ-second-share) on 2026-11-16, and on 2026-12-09 moved UC-MIGR-02 AC-4 out of scope (\"Move it out of scope (Recommended)\"), so the gate asks for no phone step.",
+            "Planned fresh against today's code (owner, 2026-12-09: \"Start fresh on new route\"): the gate steps and a few tasks at a time are written when this outcome is picked; the ten CIR- tasks of oc-circulating-links-open stay in that record and never run."
+          ],
+          "out_of_scope": [
+            {
+              "functionality": "Sending readers to the cloud archive: pointing `docs.holocrnlib.com` at it and flipping serving authority",
+              "why": "The switch is its own question; this outcome only proves every link opens there first. The owner holds the switch for Fulcrum (2026-12-09: \"Hold the switch for Fulcrum\").",
+              "moved_to": "oc-switch-never-breaks-links"
+            },
+            {
+              "functionality": "The share link being sent to anyone",
+              "why": "The owner chose 'Claude picks and shares' on 2026-11-12: the link is sent to nobody; the owner can withdraw it after the move. The share exists only so the link check has a real carried share link to check.",
+              "moved_to": null
+            },
+            {
+              "functionality": "A second figure-bearing document shared so that a phone sample holds two figure-bearing links",
+              "why": "The owner answered \"phone is out of scope\" to that contingency on 2026-11-16 (q-oc-circ-second-share); one shared document is all this outcome makes.",
+              "moved_to": null
+            },
+            {
+              "functionality": "Checking that a link shared before the split keeps answering while the way back and the abandonment run",
+              "why": "It is the way back's own check, run on this outcome's reader (2026-11-22 answer to q-oc-way-back-reader-prerequisite, under the owner's standing instruction sid-002).",
+              "moved_to": "oc-archive-way-back"
+            },
+            {
+              "functionality": "Opening a sample of the links from a phone browser (UC-MIGR-02 AC-4: \"Operator can open a sample of the links from a phone browser, as a stranger would\")",
+              "why": "The owner moved it out of scope on 2026-12-09 (\"Move it out of scope (Recommended)\"), matching the answers of 2026-11-16 (\"phone is deprocated\", \"phone is out of scope\"). The stranger's view is still checked, in a private desktop browser with no sign-in.",
+              "moved_to": null
+            },
+            {
+              "functionality": "Sharing a document at the production agent door before the production snapshot",
+              "why": "The owner moved it on 2026-12-09: \"Before its gate takes the production snapshot, move-known-worked's run manager makes the share: it picks the document, sends the link to nobody, and tells you which one. No extra stop of production.\"",
+              "moved_to": "oc-move-known-worked"
+            },
+            {
+              "functionality": "Reloading the rehearsal archive from a fresh production snapshot, in a scheduler-stop window of its own, when the archive was loaded before the share",
+              "why": "The share is now made before the move's own snapshot, so the rehearsal archive already carries it, and the owner asked for no extra stop of production (2026-12-09: \"No extra stop of production\").",
+              "moved_to": null
+            }
+          ],
+          "touches": [
+            "holocron:packages/web/wrangler.jsonc",
+            "holocron:packages/web/app/(public)/d/**",
+            "holocron:packages/web/lib/public-reader/**",
+            "holocron:packages/web/proxy.ts",
+            "holocron:packages/archive/src/**",
+            "holocron:packages/archive/wrangler.jsonc",
+            "holocron:packages/platform/src/cli/**",
+            "holocron:packages/platform/src/migrate/share-links.ts"
+          ],
+          "gate": {
+            "entrypoint": "Public reader `/d/<token>` (PRD surface 1) on a non-production reader address bound to the snapshot-loaded rehearsal archive, checked with the operator CLI `holo` link list and link check (PRD surface 4); `docs.holocrnlib.com`, still served from the home device, supplies only the baseline.",
+            "x-promise": "Before any reader is sent to the cloud archive, the operator can list every public link and open each live one on a reader served from the cloud archive, seeing its own document with figure bytes identical to `docs.holocrnlib.com` at the same address, while every withdrawn or never-minted link shows the calm withdrawn page and the link check names any link that does not match."
+          }
+        },
+        "verification_run": "oc-links-open-on-cloud-archive"
+      },
+      "x-verification-offer": {
+        "path": "/home/kamino/Projects/holocron/.git/kb-verification-offers/sprints/0ae55c4998dea98967659b2824aba08f01e59ac502f2cf762627ce64bc5cd010.json",
+        "sha256": "0ae55c4998dea98967659b2824aba08f01e59ac502f2cf762627ce64bc5cd010"
       }
     },
     {
@@ -148045,6 +149639,17 @@
         "oc-library-names-writer"
       ],
       "x-sprint": "oc-library-names-writer"
+    },
+    {
+      "at": "2026-12-24T09:49:37Z",
+      "by": "kb-run-sprint",
+      "kind": "status",
+      "reason": "synced sprint oc-links-open-on-cloud-archive (implementation) into oc-links-open-on-cloud-archive: tasked -> landed",
+      "revision": 3123,
+      "changed": [
+        "oc-links-open-on-cloud-archive"
+      ],
+      "x-sprint": "oc-links-open-on-cloud-archive"
     }
   ],
   "x-migrated-standing": {
