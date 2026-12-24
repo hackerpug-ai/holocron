@@ -8,6 +8,7 @@ import {
   unlinkSync,
   writeFileSync,
 } from 'node:fs';
+import { createServer } from 'node:http';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -58,6 +59,26 @@ test('scheduled requests survive a slow synchronous command', async (t) => {
   assert.equal(spawnSync('sleep', ['7']).status, 0);
   assert.equal((await fire()).status, 200);
   await until(() => rows(state()).probe_results.length === 4, 'two probe minutes');
+});
+
+test('a new Worker may take longer than five seconds to answer', async (t) => {
+  const server = createServer((_, res) => setTimeout(() => res.end('ready'), 5000));
+  t.after(() => server.close());
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  assert.equal((await request(server.address().port, '/')).status, 200);
+});
+
+test('a failed drive keeps the Worker log as evidence', (t) => {
+  const { original, state } = instance(t);
+  original(0, 'launch');
+  original(0, 'doctor');
+  // An archive that cannot start makes a real recipe fail after the drive has begun.
+  unlinkSync(join(state().work, 'bin/holo'));
+  original(0, 'doctor');
+  const { evidence } = original(1, 'drive', 'door-alerts');
+  const { actions, unreachable } = JSON.parse(readFileSync(evidence));
+  assert.equal(actions.at(-1).sent, 'console');
+  assert.ok(unreachable.some(({ path }) => path === 'door-alerts'));
 });
 
 test('the fault is applied to the export even inside another Git repository', (t) => {

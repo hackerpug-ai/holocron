@@ -210,6 +210,8 @@ async function main() {
         return fail(1, reason, 'Run doctor again before driving.');
       }
       try {
+        // Cleanup deletes the Worker's log, so keep its errors as evidence first.
+        await record?.observe('console').catch(() => {});
         record?.missed(reason);
         response.actions = record?.count() ?? 0;
       } finally {
@@ -229,7 +231,7 @@ function message(error) {
     error.message
   )
     ? error.message
-    : `${error.cause?.code ?? error.name}. Check local files and prerequisites before retrying.`;
+    : `${error.cause?.code ?? error.code ?? error.name}. Check local files and prerequisites before retrying.`;
 }
 process.umask(0o077);
 try {

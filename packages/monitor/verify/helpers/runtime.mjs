@@ -110,7 +110,8 @@ export async function request(port, path, method = 'GET') {
     method,
     headers: { connection: 'close' },
     redirect: 'error',
-    signal: AbortSignal.timeout(4000),
+    // Wrangler opens the port before a new Worker can answer.
+    signal: AbortSignal.timeout(30000),
   });
   return { status: res.status, body: await res.text() };
 }
@@ -357,7 +358,6 @@ export async function archive(s) {
   return request(s.ports.archive, '/');
 }
 export function clients(s, operation) {
-  memory();
   const args = [
     'clients',
     operation,
@@ -380,7 +380,6 @@ export function clients(s, operation) {
 }
 
 export function status(s, args) {
-  memory();
   const sent = [
     'scripts/status.mjs',
     ...local(s, 'monitor'),
