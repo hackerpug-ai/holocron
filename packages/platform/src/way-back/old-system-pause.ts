@@ -3,6 +3,8 @@ import { join } from 'node:path';
 import { createSql, type Sql, type TransactionSql } from '../db/client.ts';
 import { MIGRATIONS_DIR } from '../db/migrate.ts';
 
+import { listRevokedKeys } from './revoked-keys.ts';
+
 type OldSystemState = {
   prepared: boolean;
   systemId: string | null;
@@ -48,6 +50,14 @@ async function readState(sql: Sql): Promise<OldSystemState> {
 
 export function readOldSystemState(databaseUrl: string) {
   return withConnection(databaseUrl, readState);
+}
+
+export function readOldSystemStatus(databaseUrl: string, secrets: readonly string[] = []) {
+  return withConnection(databaseUrl, async (sql) => {
+    const state = await readState(sql);
+    const revokedKeys = state.prepared ? await listRevokedKeys(sql, databaseUrl, secrets) : [];
+    return { ...state, revokedKeys };
+  });
 }
 
 export async function prepareOldSystem(databaseUrl: string) {
