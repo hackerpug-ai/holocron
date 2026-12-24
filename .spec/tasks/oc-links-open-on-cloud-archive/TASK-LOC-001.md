@@ -230,3 +230,99 @@ DEPENDENCIES
   "x-implementation-protocol": "kb-implementation/v1"
 }
 -->
+
+## Handoff
+
+```json
+{
+  "commit_sha": "01b0008b613fdfeee0653217694e9e1e0f11efc7",
+  "task": "LOC-001",
+  "test_summary": {
+    "changed_files": [
+      "packages/archive/README.md",
+      "packages/archive/src/door/public-reader.ts",
+      "packages/archive/src/index.ts",
+      "packages/archive/tests/workerd/public-reader.test.ts",
+      "packages/archive/vitest.workers.config.ts"
+    ],
+    "risks": [
+      "The first lint run found one formatting error in the driver’s ignored .kb-inbox report from cycle 1. I preserved it and reran lint on a clean export of all 15,559 tracked files verified against this SHA.",
+      "The first admission run lost a socket (UND_ERR_SOCKET, 7 passed and 1 failed). All eight cases passed on rerun with fresh HTTP connections. The temporary fresh.cjs sets Undici’s global dispatcher to new Agent({ pipelining: 0 }) in Vitest clients. The Worker, tests and port 8791 were unchanged.",
+      "Checks ran locally using the project commands because the mounted check tool was unavailable. No deployment or remote Cloudflare operation was performed. The sprint driver owns independent review."
+    ],
+    "summary": "PublicReader checks D1 visibility on every request and streams attached R2 figures through a service binding. It returns identical 404 bodies for unavailable links, 500 for missing figure bytes and 503 for storage failures. The public handler still serves only /mcp. All seven reader cases failed before implementation. On the merged candidate all seven passed, as did all 23 local door cases including the two catalog regressions repaired by LOC-004. No new source changes or commit were needed. The worktree is clean and all local servers started for this run have stopped.",
+    "tests": [
+      {
+        "command": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-auth.test.ts tests/sprint-01/door-search.test.ts",
+        "output": "3 passed across both repaired files.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/archive exec vitest run -c vitest.workers.config.ts tests/workerd/public-reader.test.ts --reporter=verbose",
+        "output": "7 passed, including the 24 MiB SHA-256 and length check, withdrawal, storage failures and public isolation.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/archive exec vitest run -c vitest.workers.config.ts",
+        "output": "10 passed across 4 files, including the 7 reader tests.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-endpoint.test.ts tests/sprint-01/door-admission.test.ts tests/harness/harness-boot.test.ts --reporter=verbose --execArgv=--require=/tmp/loc001-recheck.8sCrV92X/fresh.cjs",
+        "output": "8 passed across 3 files.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-014-duplicate-figure.test.ts tests/sprint-01/door-auth-refusal.test.ts tests/sprint-01/door-deliver-retry.test.ts tests/sprint-01/door-deliver.test.ts tests/sprint-01/door-documents.test.ts tests/sprint-01/door-list-writer.test.ts tests/sprint-01/door-list.test.ts tests/sprint-01/door-share.test.ts tests/sprint-01/clients-import-legacy.test.ts --reporter=verbose --execArgv=--require=/tmp/loc001-recheck.8sCrV92X/fresh.cjs",
+        "output": "12 passed across 9 files, including staging recovery after a real restart.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/archive exec vitest run tests/sprint-01/door002-scaffold.e2e.test.ts tests/sprint-01/door021-preview.e2e.test.ts -t 'DOOR-002-DEFAULT-DENY|DOOR-002-BINDINGS|DOOR-021-CONFIG'",
+        "output": "3 selected local cases passed. The filter skipped 4 other cases.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/archive exec vitest run tests/sprint-01/door003-migration.test.ts",
+        "output": "1 passed against local D1.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/archive exec vitest run tests/sprint-04/search-recall-fusion.test.ts",
+        "output": "27 passed.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm run typecheck",
+        "output": "Exit 0.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm run lint",
+        "output": "Exit 0 on a clean export of this commit. Biome checked 1,834 files with 739 warnings, 219 informational diagnostics and no errors.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm run fallow:boundaries",
+        "output": "No issues found. Exit 0.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm run test:unit --maxWorkers=1",
+        "output": "811 passed, 31 skipped. Exit 0.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/archive exec wrangler deploy --dry-run --outdir /tmp/loc001-recheck.8sCrV92X/bundle",
+        "output": "Dry run only. Wrangler measured 1324.73 KiB, 232.22 KiB gzipped.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm run test:cli --reporter=verbose --execArgv=--require=/tmp/loc001-recheck.8sCrV92X/fresh.cjs",
+        "output": "10 passed across 7 files.",
+        "result": "pass"
+      }
+    ]
+  }
+}
+```

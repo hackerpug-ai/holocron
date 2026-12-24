@@ -31,8 +31,8 @@
       "pr": null,
       "tasks": {
         "LOC-001": {
-          "status": "in_progress",
-          "merge_sha": null,
+          "status": "landed",
+          "merge_sha": "31a36036d93af6a2a4c338dedfc82cb8831e6694",
           "attempts": [
             {
               "at": "2026-12-24T01:10:21.453788Z",
@@ -85,7 +85,7 @@
           "merge_sha": null
         },
         "LOC-004": {
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "2bb306a2a773aad9c5d9e2be41e751254ce1ea5a",
           "attempts": [
             {
