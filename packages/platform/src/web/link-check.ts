@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { type DefaultTreeAdapterTypes, parse } from 'parse5';
+import { PUBLIC_DOCS_ORIGIN } from '../public-docs.ts';
 import type { ShareLink } from './share-state.ts';
 
 /** Reject paths and credentials before URL normalization can erase them. */
@@ -37,7 +38,6 @@ const blocks = new Set([
   'br',
   'hr',
   'blockquote',
-  'pre',
   'li',
   'tr',
   'th',
@@ -53,20 +53,28 @@ const blocks = new Set([
   'h6',
 ]);
 
+type ContentMarker = 'a' | 'img' | '/a' | 'pre' | '/pre';
+
 function prose(
   node: Element,
-  target?: (kind: 'a' | 'img' | '/a', value: string, before: string) => void
+  target?: (kind: ContentMarker, value: string, before: string) => void
 ) {
   let result = '';
-  function emit(kind: 'a' | 'img' | '/a', value: string) {
+  let preformatted = false;
+  function emit(kind: ContentMarker, value: string) {
     if (!target) return;
-    target(kind, value, result.replace(/\s+/gu, ' '));
+    target(kind, value, preformatted ? result : result.replace(/\s+/gu, ' '));
     result = '';
   }
   function visit(element: Element) {
     const tag = element.tagName;
     if (ignored.has(tag)) return;
-    if (blocks.has(tag)) result += ' ';
+    // Flush text at both edges so surrounding HTML can still collapse whitespace.
+    if (tag === 'pre') {
+      emit('pre', '');
+      preformatted = true;
+    }
+    if (!preformatted && blocks.has(tag)) result += ' ';
     if (tag === 'a' || tag === 'img') {
       emit(tag, attribute(element, tag === 'a' ? 'href' : 'src') ?? '');
     }
@@ -75,7 +83,11 @@ function prose(
       if ('tagName' in child) visit(child);
     }
     if (tag === 'a') emit('/a', '');
-    if (blocks.has(tag)) result += ' ';
+    if (tag === 'pre') {
+      emit('/pre', '');
+      preformatted = false;
+    }
+    if (!preformatted && blocks.has(tag)) result += ' ';
   }
   visit(node);
   return target ? result.replace(/\s+/gu, ' ') : result.replace(/\s+/gu, ' ').trim();
@@ -98,7 +110,8 @@ function complete(element: Element) {
 export function documentContent(
   html: string,
   origin: string,
-  token: string
+  token: string,
+  otherOrigin = PUBLIC_DOCS_ORIGIN
 ): DocumentContent | null {
   const tree = parse(html, { sourceCodeLocationInfo: true });
   let heading: Element | undefined;
@@ -119,11 +132,13 @@ export function documentContent(
   const prefix = `${path}/assets/`;
   const figures = new Set<string>();
   const hash = createHash('sha256');
-  function target(kind: 'a' | 'img' | '/a', value: string, before: string) {
+  function target(kind: ContentMarker, value: string, before: string) {
     let destination = value;
     if (value && URL.canParse(value, origin + path)) {
       const url = new URL(value, origin + path);
-      if (url.origin === origin && !url.username && !url.password) {
+      // Either page may contain a literal link to either reader. Keep
+      // third-party destinations intact and never use them for figure GETs.
+      if ((url.origin === origin || url.origin === otherOrigin) && !url.username && !url.password) {
         destination = url.pathname + url.search + url.hash;
         if (url.pathname.startsWith(prefix)) {
           const id = decodeURIComponent(url.pathname.slice(prefix.length));
@@ -137,7 +152,12 @@ export function documentContent(
   return { title: prose(heading), bodyHash: hash.digest('hex'), figures: [...figures] };
 }
 
-type Site = { side: 'reader' | 'baseline'; origin: string; versions: Set<string> };
+type Site = {
+  side: 'reader' | 'baseline';
+  origin: string;
+  otherOrigin: string;
+  versions: Set<string>;
+};
 type Answer = {
   status: number;
   bytes: number;
@@ -256,7 +276,9 @@ async function read(
         continue;
       }
       const content =
-        kind === 'live' && status === 200 ? documentContent(html, site.origin, token) : null;
+        kind === 'live' && status === 200
+          ? documentContent(html, site.origin, token, site.otherOrigin)
+          : null;
       if (kind === 'live' && status === 200 && !content) {
         failure = 'incomplete or unrecognized document';
         continue;
@@ -379,8 +401,8 @@ export async function checkLinks(
   maxRowBytes: number
 ) {
   const sites: Sites = {
-    reader: { side: 'reader', origin: reader, versions: new Set() },
-    baseline: { side: 'baseline', origin: baseline, versions: new Set() },
+    reader: { side: 'reader', origin: reader, otherOrigin: baseline, versions: new Set() },
+    baseline: { side: 'baseline', origin: baseline, otherOrigin: reader, versions: new Set() },
   };
   const pages = new Map<ShareLink, Pair>();
   for (const row of rows) pages.set(row, await readPair(sites, row));

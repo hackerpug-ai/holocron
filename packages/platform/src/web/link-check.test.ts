@@ -41,6 +41,29 @@ describe('LNK-002 AC-1 and AC-2 document identity', () => {
     expect(content('a<a href="/next">bc</a>')).not.toEqual(content('a<a href="/next">b</a>c'));
   });
 
+  it('F-LNK-002-1 resolves either reader origin consistently without masking external destinations', () => {
+    const baseline = 'https://docs.holocrnlib.com';
+    const link = (host: string) => page(`<a href="${host}/d/other?x=1#ref">more</a>`);
+    const fromReader = documentContent(link(baseline), origin, 'share-old-name', baseline);
+    const fromBaseline = documentContent(link(baseline), baseline, 'share-old-name', origin);
+    expect(fromReader).not.toBeNull();
+    expect(fromReader).toEqual(fromBaseline);
+    expect(documentContent(link(origin), baseline, 'share-old-name', origin)).toEqual(fromReader);
+    expect(
+      documentContent(link(`${baseline}.example`), origin, 'share-old-name', baseline)
+    ).not.toEqual(fromReader);
+  });
+
+  it('F-LNK-002-3 keeps visible whitespace through inline markup in preformatted text only', () => {
+    expect(content('<pre><code>A  <span>B</span>\n C</code></pre>')).not.toEqual(
+      content('<pre><code>A B C</code></pre>')
+    );
+    expect(content('<pre>line\n    <a href="/next">go</a>\nend</pre>')).not.toEqual(
+      content('<pre>line\n<a href="/next">go</a>\nend</pre>')
+    );
+    expect(content('<p>A  <span>B</span>\n C</p>')).toEqual(content('<p>A B C</p>'));
+  });
+
   it('collects each own figure once, even when rendered twice, and never adopts a foreign host', () => {
     const path = '/d/share-old-name/assets/a%20b';
     expect(
