@@ -255,3 +255,70 @@ DEPENDENCIES
   "x-implementation-protocol": "kb-implementation/v1"
 }
 -->
+
+## Handoff
+
+```json
+{
+  "commit_sha": "0b5c40fe003d0be816902d39c9b28a4346d75768",
+  "task": "LNW-001",
+  "test_summary": {
+    "changed_files": [
+      "packages/archive/src/door/catalog.ts",
+      "packages/archive/src/door/tools/list.ts",
+      "packages/archive/tests/sprint-01/door-list-writer.test.ts",
+      "packages/archive/tests/sprint-01/door-list.test.ts",
+      "packages/archive/tests/sprint-02/door-reference-flow.e2e.test.ts",
+      "packages/archive/tests/sprint-02/door-surviving-tools.test.ts"
+    ],
+    "risks": [
+      "Candidate regression run `pnpm -C packages/archive exec vitest run tests/sprint-01/door-list tests/sprint-01/door-documents tests/sprint-01/door-share tests/sprint-01/door-search tests/sprint-02/door-tool-answers --reporter=dot` exited 1 with 7 passed and 2 failed. door-search.test.ts:335 fails on this candidate because it expects hybrid_search to be absent. The retired-tool request hit UND_ERR_SOCKET. Both tool-answer cases passed in isolation on the candidate.",
+      "Clean base 5ea4c4d8c ran `pnpm -C packages/archive exec vitest run tests/sprint-01/door-search.test.ts tests/sprint-02/door-tool-answers.test.ts --reporter=dot` and exited 1 with 2 passed and 1 failed. The identical hybrid_search assertion failed at door-search.test.ts:335. Both tool-answer cases passed.",
+      "`pnpm tsc --noEmit` fails on this candidate and clean base 5ea4c4d8c with exit 2 and byte-identical TS2345 URL errors in packages/archive/tests/sprint-06/promotion-gate.e2e.test.ts:785-786. The earlier fixture cwd error was fixed. The project typecheck passed. The failing search and promotion tests are outside the authorized files.",
+      "Before implementation, `pnpm -C packages/archive exec vitest run tests/sprint-01/door-list-writer.test.ts` and `pnpm -C packages/archive exec vitest run tests/sprint-01/door-list.test.ts` each exited 1 with one RED test. The pre-split row lacked writer and the schema lacked filters.writer. Both passed on the final candidate.",
+      "`node --import tsx --input-type=module` stalled during local D1 measurement and was stopped with exit 137. The measurement completed with `node --import tsx` on 7528baef4 before the test-only fixture correction. OPS-11/12/13. At 4 and 1,004 MCP-created documents, three keys and two writers, the writer facet read 5 rows at both sizes via documents_writer_client_id_idx. Total facet reads rose from baseline 9/2,009 to 14/2,014. Filtered page/count stayed at 10/4 reads for three matches and 1/0 for a missing name. Zero query writes. The two-page MCP walk returned all three matches once.",
+      "The filtered page uses a temporary sort for matching documents. Existing archive-wide facets still scale with archive size.",
+      "Cloud tests were not run. packages/archive/tests/sprint-02/door-surviving-tools.test.ts uses remote preview bindings and packages/archive/tests/sprint-02/door-reference-flow.e2e.test.ts deploys to preview. No deployed archive was touched.",
+      "Mounted check and handoff tools were unavailable. Project checks ran directly. Independent review of this commit remains with the sprint driver."
+    ],
+    "summary": "LNW-001 adds the creation writer to list_documents rows, an exact optional writer filter shared by paging and count, and a sorted archive-wide writer facet. Local MCP tests cover delivery, spoofed metadata, edits, revocation and the existing missing-writer label. Owner exception q-libw-surface-policy-insert covers one local pre-split insert and the writer proof’s product targets. The policy, captures and migrations are unchanged.",
+    "tests": [
+      {
+        "command": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-list",
+        "output": "Final commit, 2 files and 2 tests passed against local Wrangler, D1, CLI-issued keys and the MCP SDK.",
+        "result": "pass"
+      },
+      {
+        "command": "cd packages/archive && node --import tsx",
+        "output": "Local MCP tools/list comparison with git archive 5ea4c4d8c via stdin. 50 tools compared. 49 unchanged. Only the list_documents description, optional filters.writer and optional facets.writer changed.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/archive exec vitest run -c vitest.workers.config.ts",
+        "output": "3 files and 3 tests passed in workerd.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/archive exec vitest run tests/sprint-02/door-tool-answers.test.ts",
+        "output": "Candidate isolation run passed both tests, including all 34 retired names.",
+        "result": "pass"
+      },
+      {
+        "command": "corepack pnpm@9.15.4 run typecheck && corepack pnpm@9.15.4 run fallow:boundaries && corepack pnpm@9.15.4 run lint && pnpm -C packages/archive exec wrangler deploy --dry-run --env=\"\"",
+        "output": "Exit 0. No boundary violations. Lint reported 739 warnings and 219 infos. Wrangler 4.127.1 built 231.36 KiB gzip. No deployment.",
+        "result": "pass"
+      },
+      {
+        "command": "corepack pnpm@9.15.4 exec vitest run --project unit --reporter=json --outputFile=node_modules/.cache/ship-commander/unit.json",
+        "output": "811 passed, 31 pending, 0 failed.",
+        "result": "pass"
+      },
+      {
+        "command": "git diff --check 5ea4c4d8c HEAD && git diff --quiet 5ea4c4d8c HEAD -- .spec/e2e-policy/archive-door-surface.json packages/archive/tests/harness/pre-split packages/archive/migrations",
+        "output": "Exit 0. Six authorized files changed and the worktree is clean.",
+        "result": "pass"
+      }
+    ]
+  }
+}
+```

@@ -14,17 +14,47 @@
       "title": "The Library names the client that wrote each document",
       "dir": ".",
       "depends_on": [],
-      "status": "planned",
+      "status": "in_progress",
       "history": [
         {
           "status": "planned",
           "at": "2026-12-23T23:17:50Z",
           "by": "kb-outcome-tasks-plan"
+        },
+        {
+          "status": "in_progress",
+          "at": "2026-12-23T23:23:08Z",
+          "by": "sprint_handoff register-implementer"
         }
       ],
       "branch": null,
       "pr": null,
-      "tasks": {}
+      "tasks": {
+        "LNW-001": {
+          "status": "landed",
+          "merge_sha": "9014037012e7573f9939467d30f0e5a69635fe89",
+          "attempts": [
+            {
+              "at": "2026-12-23T23:23:08.982803Z",
+              "kind": "implementer",
+              "ref": "01a2a537-1331-79b0-8f81-8f4c496d10be",
+              "by": "sprint_handoff register-implementer"
+            }
+          ]
+        },
+        "LNW-002": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "LWB-001": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "LWB-002": {
+          "status": "pending",
+          "merge_sha": null
+        }
+      }
     }
   ]
 }
