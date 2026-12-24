@@ -24,10 +24,9 @@
  *    `websearch_to_tsquery` kept on odd text. No answer holds a database
  *    error string.
  *
- * The `tools/list` proof asserts the `search_fts` `inputSchema` deep-equals the
- * committed pre-split capture (`tests/harness/pre-split/tools.json`, resolved
- * from this file's own location) and that `hybrid_search` and `search_vector`
- * stay absent until the sprint that adds vectors.
+ * The `tools/list` proof compares the input schemas of `search_fts` and
+ * `hybrid_search` with the pre-split capture. The archive also requires
+ * `search_vector` callers to name the embedding space alongside the vector.
  */
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -317,8 +316,7 @@ describe('DOOR-011 — search_fts served from the passage FTS5 index', () => {
             expect(rendered, 'no answer leaks a SQLITE error').not.toContain('SQLITE_ERROR');
           }
 
-          // 7. tools/list parity: the capture is the oracle, and the placeholder
-          //    tools stay absent until the sprint that adds vectors.
+          // 7. Check the search schemas because retired names also appear in tools/list.
           const listed = await reader.listTools();
           console.log(
             `[DOOR-011] tools/list -> ${JSON.stringify(listed.tools.map((t) => t.name))}`
@@ -331,9 +329,15 @@ describe('DOOR-011 — search_fts served from the passage FTS5 index', () => {
             (tool) => tool.name === 'search_fts'
           )?.annotations;
           expect(searchAnnotations?.readOnlyHint, 'search_fts is a read').toBe(true);
-          const names = listed.tools.map((tool) => tool.name);
-          expect(names, 'hybrid_search stays absent').not.toContain('hybrid_search');
-          expect(names, 'search_vector stays absent').not.toContain('search_vector');
+          expect(
+            schemaOf(listed.tools, 'hybrid_search'),
+            'hybrid_search inputSchema matches the pre-split capture'
+          ).toEqual(preSplitTool('hybrid_search').inputSchema);
+          const required = schemaOf(listed.tools, 'search_vector').required;
+          expect(
+            Array.isArray(required) ? [...required].sort() : required,
+            'search_vector requires exactly embedding and embeddingSpaceId'
+          ).toEqual(['embedding', 'embeddingSpaceId']);
         } finally {
           await agent.close();
           await reader.close();
