@@ -14,7 +14,7 @@
       "title": "The Library names the client that wrote each document",
       "dir": ".",
       "depends_on": [],
-      "status": "in_progress",
+      "status": "completed",
       "history": [
         {
           "status": "planned",
@@ -25,6 +25,49 @@
           "status": "in_progress",
           "at": "2026-12-23T23:23:08Z",
           "by": "sprint_handoff register-implementer"
+        },
+        {
+          "status": "completed",
+          "at": "2026-12-24T09:48:11Z",
+          "by": "agent",
+          "basis": "implementation",
+          "run_state": "/home/kamino/Projects/holocron/.kb-run-sprint/oc-library-names-writer/state.json",
+          "counts": {
+            "scope": "sprint",
+            "sprint": "oc-library-names-writer",
+            "questions": {
+              "total": 0,
+              "open": 0,
+              "forwarded": 0,
+              "triaged": 0,
+              "defaulted": 0,
+              "answered": 0,
+              "moot": 0,
+              "withdrawn": 0
+            },
+            "resolved_by": {
+              "owner": 0,
+              "reader": 0,
+              "standing": 0,
+              "default": 0,
+              "moot": 0,
+              "withdrawn": 0,
+              "manager": 0
+            },
+            "overturned": 0,
+            "held_gate_steps": [],
+            "distinct_gate_steps": [],
+            "standing": {
+              "active": 0,
+              "revoked": 0
+            },
+            "attempts": {
+              "tasks": 0,
+              "total": 0,
+              "due": []
+            },
+            "repeat_answers": []
+          }
         }
       ],
       "branch": null,
@@ -67,7 +110,7 @@
           ]
         },
         "LWB-002": {
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "98cd2f7a1602fed1d5f5f256ac32b52e89280862",
           "attempts": [
             {
