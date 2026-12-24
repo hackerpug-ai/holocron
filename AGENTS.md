@@ -1273,3 +1273,11 @@ Never bypass pre-commit hooks — the bypass flag is blocked by `.claude/setting
 The repo's organization plan is [`docs/code-quality/profile.md`](docs/code-quality/profile.md) and
 its cleaning plan is [`docs/code-quality/roadmap.md`](docs/code-quality/roadmap.md). Current
 known problems live in [`docs/code-quality/known-problems.md`](docs/code-quality/known-problems.md).
+
+---
+
+## Verification
+
+The archive's verification system, `archive`, covers `packages/archive/**`. Its runbook is
+[`packages/archive/verify/system.md`](packages/archive/verify/system.md). It is a draft: it has no
+driver yet, so verify the archive as you do today.

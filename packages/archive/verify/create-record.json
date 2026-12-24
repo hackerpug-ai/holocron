@@ -1,0 +1,72 @@
+{
+  "system": "archive",
+  "commit": "a7a278667b1b12399d9bb904f599bbb75e5691a3",
+  "interview": [
+    {
+      "question": "surface",
+      "files_read": [
+        "packages/archive/src/index.ts",
+        "packages/archive/src/door/endpoint.ts",
+        "packages/archive/src/door/catalog.ts",
+        "packages/archive/src/door/public-reader.ts",
+        "packages/archive/wrangler.jsonc"
+      ],
+      "answer": "One Worker, holocron-archive. Over HTTP only /mcp is routed: a stateless Streamable HTTP MCP door, with the tools listed in catalog.ts (documents, share, list, search and research). Every other HTTP path is answered as not found. A second named entrypoint, PublicReader, answers GET /article/<token> and GET /article/<token>/assets/<id>, and can be called only through a service binding. A scheduled handler (every minute) runs delivery cleanup and embedding jobs. Local wrangler dev uses port 8791 by default."
+    },
+    {
+      "question": "run",
+      "files_read": [
+        "packages/archive/wrangler.jsonc",
+        "packages/archive/package.json",
+        "packages/archive/tests/harness/door-harness.ts",
+        "packages/archive/tests/harness/holo-cli.ts",
+        "packages/platform/src/cli/commands/clients.ts",
+        "packages/web/e2e/oc-links-open-on-cloud-archive/archive-reader.test.mjs"
+      ],
+      "answer": "No separate build step: wrangler dev --local bundles src/index.ts. Create a private state folder, run wrangler d1 migrations apply DB --local --persist-to <folder>, then wrangler dev --local --persist-to <folder> with --var DOOR_MODE:live, because the checked-in DOOR_MODE is read-only. D1 and R2 are the real local workerd bindings. Keys are issued with bin/holo clients issue <name> --scopes <list> --local, with HOLO_ARCHIVE_PERSIST_TO naming the same folder; the command needs bun. PUBLIC_DOCS_ORIGIN and DOOR_URL must be overridden to loopback. Workers AI and Vectorize are bound only in the preview and rehearsal environments and Vectorize has no local simulator, so vector search and the meaning half of hybrid search cannot be driven locally. PublicReader needs a calling Worker; the web package's archive-reader test shows one wrangler dev process loading several --config files so that a binding resolves to the named entrypoint."
+    },
+    {
+      "question": "drive",
+      "files_read": [
+        "packages/archive/src/door/catalog.ts",
+        "packages/archive/src/door/tools/documents.ts",
+        "packages/archive/src/door/tools/share.ts",
+        "packages/archive/src/door/tools/list.ts",
+        "packages/archive/src/door/tools/deliver.ts",
+        "packages/archive/tests/harness/door-harness.ts",
+        "packages/platform/src/cli/commands/clients.ts"
+      ],
+      "answer": "Handles are MCP tool names, called with the official SDK client: store_document, get_document, update_document, share_document, unshare_document, list_documents and research_deliver, addressed by documentId, share token, client name and nextCursor. Keys are managed with bin/holo clients issue, list and revoke. No product hook is missing for the four seeded features. One gap: research_deliver stores figures but no tool returns their file ids, so an agent cannot write a reference to a delivered figure using the door alone. The Stage 4 briefs propose returning those ids."
+    },
+    {
+      "question": "observe",
+      "files_read": [
+        "packages/archive/src/door/tools/documents.ts",
+        "packages/archive/src/door/tools/list.ts",
+        "packages/archive/src/door/public-reader.ts",
+        "packages/archive/src/door/auth.ts",
+        "packages/archive/tests/workerd/public-reader.test.ts"
+      ],
+      "answer": "Write replies carry no content, so saved text is read back with get_document on a second connection. list_documents gives rows, totals, facets and nextCursor. Share state is read two ways: get_document, and GET /article/<token> through the PublicReader binding, which checks visibility in D1 on every read and answers no-store. Key state is read with bin/holo clients list and by calling the door again, because the key is looked up on every request. Payloads can be saved as JSON and hashed after the bearer key is removed."
+    },
+    {
+      "question": "isolate",
+      "files_read": [
+        "packages/archive/wrangler.jsonc",
+        "packages/archive/tests/harness/door-harness.ts",
+        "packages/web/e2e/oc-library-names-writer/local-stack.mjs"
+      ],
+      "answer": "--persist-to gives each run its own D1 and R2, --port with a free port and --inspector-port 0 avoid shared ports, and WRANGLER_REGISTRY_PATH can be private to the run. The package's test harness owns port 8791 and kills the process group recorded in its pid file under the temporary folder, so the driver must use neither. Wrangler runs best as a detached process group whose ids the driver records. Nothing in the product reports its commit, so the driver has to tie the build to the candidate itself: export the commit with git archive, launch from the export, and record the commit beside the process ids."
+    }
+  ],
+  "features": [
+    "document-save-and-read-back",
+    "share-and-withdraw",
+    "client-keys",
+    "writer-name-and-filter"
+  ],
+  "proof": {
+    "full_run": null,
+    "planted_fault": null
+  }
+}
