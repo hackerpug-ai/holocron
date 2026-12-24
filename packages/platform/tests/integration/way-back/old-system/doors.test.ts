@@ -1,16 +1,12 @@
 import { randomUUID } from 'node:crypto';
-import { readdirSync } from 'node:fs';
+import { readdirSync, writeFileSync } from 'node:fs';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { expect, it } from 'vitest';
 import { BlobStore } from '../../../../src/blob/store.ts';
-import {
-  MIGRATION_READ_ONLY_BODY,
-  writeDurableMigrationReadOnly,
-} from '../../../../src/cutover/soak-fence.ts';
+import { MIGRATION_READ_ONLY_BODY } from '../../../../src/cutover/soak-fence.ts';
 import { defaultManifestPath, loadManifest } from '../../../../src/mcp/manifest-loader.ts';
 import { pauseOldSystem, resumeOldSystem } from '../../../../src/way-back/old-system-pause.ts';
-import { buildMcpMinInputs } from '../../write-fence-red.helpers.ts';
 import { call, moving, unknownState, withService } from './service.ts';
 
 const manifest = loadManifest(defaultManifestPath()).tools;
@@ -20,21 +16,31 @@ function refusal(message = moving) {
 }
 
 it('AC-1 refuses every manifest mutation at /mcp and a real stdio save without side effects', async () => {
-  await withService(async ({ sql, url, env, client }) => {
+  await withService(async ({ sql, url, env, client, origin }) => {
     const id = randomUUID();
     const inputs: Record<string, Record<string, unknown>> = {
-      ...buildMcpMinInputs(id, {
-        documentId: id,
-        subscriptionId: id,
-        toolId: id,
-        sessionApproveId: id,
-        sessionRejectId: id,
-        sessionCancelId: id,
-        sessionSteerId: id,
-        improvementId: id,
-        profileId: id,
-        contentId: id,
-      }),
+      store_document: save,
+      update_document: { documentId: id, ...save },
+      share_document: { documentId: id },
+      unshare_document: { documentId: id },
+      add_subscription: { sourceType: 'github', identifier: id, name: 'local' },
+      remove_subscription: { subscriptionId: id },
+      check_subscriptions: {},
+      set_subscription_filter: { ruleName: id, ruleType: 'keyword', ruleValue: 'local' },
+      store_tool: { title: 'local', sourceType: 'github', category: 'tool' },
+      update_tool: { toolId: id, description: 'local' },
+      remove_tool: { toolId: id },
+      shop_products: { query: 'local' },
+      start_assimilation: { repositoryUrl: 'http://127.0.0.1:9/example/project' },
+      approve_assimilation_plan: { sessionId: id },
+      reject_assimilation_plan: { sessionId: id, feedback: 'declined' },
+      cancel_assimilation: { sessionId: id },
+      steer_assimilation: { sessionId: id, note: 'later' },
+      assimilate_creator: { profileId: id },
+      regenerate_transcript: { contentId: id },
+      add_improvement: { items: [{ description: 'local', sourceScreen: 'test' }] },
+      close_improvement: { id, reason: 'done' },
+      set_improvement_status: { id, status: 'open' },
       deep_research: { topic: 'Offline research' },
       quick_research: { topic: 'Offline research' },
       deep_research_control: { sessionId: id, action: 'cancel' },
@@ -64,11 +70,30 @@ it('AC-1 refuses every manifest mutation at /mcp and a real stdio save without s
     } finally {
       await stdio.close();
     }
+    // The unified stdio client delegates over HTTP and renders code: message.
+    const delegate = new Client({ name: 'way-back-delegate', version: '1.0.0' });
+    try {
+      await delegate.connect(
+        new StdioClientTransport({
+          command: 'bun',
+          args: ['packages/mcp/src/mastra/stdio.ts'],
+          stderr: 'pipe',
+          env: { ...env, PLATFORM_URL: origin },
+        })
+      );
+      const result = await call(delegate, 'store_document', save);
+      expect(result.isError).toBe(true);
+      expect(result.content[0]).toMatchObject({
+        text: expect.stringContaining(`${moving.code}: ${moving.message}`),
+      });
+    } finally {
+      await delegate.close();
+    }
     expect(
       await sql`select sum(n_tup_ins) as n from pg_stat_user_tables where schemaname='public'`
     ).toEqual(before);
     expect(await sql`select * from queue_jobs`).toHaveLength(0);
-    expect(readdirSync(env.HOLO_BLOB_ROOT ?? '')).toEqual([]);
+    expect(readdirSync(env.HOLO_BLOB_ROOT)).toEqual([]);
   });
 });
 
@@ -87,7 +112,7 @@ it('AC-3 checks scope first, then the pause on every registered API write, then 
       expect(response.status, route.path).toBe(423);
       expect(await response.json()).toEqual({ error: 'archive_read_only', ...moving });
     }
-    writeDurableMigrationReadOnly('1', { secretsPath: env.HOLO_SECRETS_PATH });
+    writeFileSync(env.HOLO_SECRETS_PATH, 'HOLO_MIGRATION_READ_ONLY: "1"\n');
     expect(await call(client, 'store_document', save)).toMatchObject(refusal());
     expect(await (await request(path, 'POST', save)).json()).toEqual({
       error: 'archive_read_only',
@@ -104,7 +129,7 @@ it('AC-3 checks scope first, then the pause on every registered API write, then 
   });
 });
 
-it('AC-5 switches a running server on the next write without affecting another database', async () => {
+it('AC-5 switches a running server on the next write without a restart', async () => {
   await withService(async ({ sql, url, client, request }) => {
     await pauseOldSystem(url);
     expect(await call(client, 'store_document', save)).toMatchObject(refusal());
@@ -161,7 +186,7 @@ it('AC-2 preserves the catalog, every local read tool, public and authenticated 
           embedding: Array(1024).fill(1),
         });
         expect(result.content[0], tool.id).not.toMatchObject({
-          text: expect.stringContaining('ARCHIVE_READ_ONLY'),
+          text: expect.stringMatching(/ARCHIVE_READ_ONLY|Invalid arguments/),
         });
         tools.set(tool.id, result);
       }

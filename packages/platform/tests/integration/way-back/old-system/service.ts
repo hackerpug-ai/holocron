@@ -30,7 +30,12 @@ export const unknownState = {
 
 type Service = Database &
   z.infer<typeof Ready> & {
-    env: Record<string, string>;
+    env: Record<string, string> & {
+      HOLO_SECRETS_PATH: string;
+      HOLO_BLOB_ROOT: string;
+      HOLO_KEY_MCP: string;
+      HOLO_KEY_RN: string;
+    };
     client: Client;
     request: (path: string, method?: string, body?: unknown, key?: string) => Promise<Response>;
   };
