@@ -1,0 +1,234 @@
+import { join } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
+import { z } from 'zod';
+import type { Sql, TransactionSql } from '../../db/client.ts';
+import { sha256Text, writeDocumentCorpus } from '../../etl/corpus-write.ts';
+import { deterministicUuidV7 } from '../../etl/deterministic-uuidv7.ts';
+import { enqueue } from '../../queue/priority.ts';
+import { readOldSystemState, reconcileTransaction } from '../../way-back/old-system-pause.ts';
+import { recordRevokedKeys } from '../../way-back/revoked-keys.ts';
+import { openCollection } from '../archive-journal.ts';
+import type { BundleRow } from '../bundle.ts';
+import { toArchiveDocument } from '../transform.ts';
+import { assertOldSide, type OldSide } from './old-side.ts';
+
+export type Collection = Awaited<ReturnType<typeof openCollection>>;
+type Document = BundleRow<'documents'>;
+type Job = { documentId: string; sourceId: string; pendingEmbeddingCount: number };
+
+export function documentValues(doc: Document) {
+  const { updated_at, writer_client_id, last_editor_client_id, ...values } = doc;
+  return { ...values, is_public: doc.is_public === null ? null : doc.is_public === 1 };
+}
+
+export function archiveRow(doc: Document) {
+  const { content, ...metadata } = doc;
+  return metadata;
+}
+
+export function corpusSource(source: BundleRow<'sources'>) {
+  return (
+    source.source_kind === 'document' &&
+    (source.self_sourced === 1 || source.url === `holocron://document/${source.document_id}`)
+  );
+}
+
+export function corpusIdentity(doc: Document) {
+  const created = Date.parse(doc.created_at);
+  return {
+    id: deterministicUuidV7(created, `source:${doc.id}`),
+    hash: sha256Text(`${doc.id}\0${doc.content ?? ''}`),
+  };
+}
+
+// A writer holds the pause row throughout. Check every document before
+// changing the first one, retaining only ids between the two streaming passes.
+async function plan(tx: TransactionSql, collection: Collection) {
+  const { windowId, windowStartedAt, throughSeq } = collection.manifest;
+  const [newer] =
+    await tx`select 1 from way_back_documents where window_id=${windowId} and through_seq>${throughSeq} limit 1`;
+  if (newer)
+    throw new Error('This collection is older than a return already recorded for the window.');
+  const conflicts: string[] = [];
+  const changed = new Set<string>();
+  for await (const doc of collection.rows('documents')) {
+    const [old] = await tx`
+      select d.*, d.updated_at > ${windowStartedAt} as recent,
+        w.written_digest=encode(sha256(convert_to(to_jsonb(d)::text,'UTF8')),'hex') as ours,
+        w.archive_row=${JSON.stringify(archiveRow(doc))}::text::jsonb as same_archive
+      from documents d left join way_back_documents w on w.document_id=d.id and w.window_id=${windowId}
+      where d.id=${doc.id} for update of d`;
+    const matches =
+      old && isDeepStrictEqual(documentValues(toArchiveDocument(old)), documentValues(doc));
+    if (old?.recent && !matches && !old.ours) conflicts.push(doc.id);
+    else if (!matches || !old?.ours || !old.same_archive) changed.add(doc.id);
+  }
+  if (conflicts.length)
+    throw new Error(
+      `Conflicting old-system documents: ${conflicts.join(', ')}. Save the old text elsewhere, make both versions agree and run again.`
+    );
+  return changed;
+}
+
+async function returnDocument(tx: TransactionSql, doc: Document, collection: Collection) {
+  const { windowId, throughSeq } = collection.manifest;
+  const { id, ...values } = documentValues(doc);
+  const [before] = await tx`select to_jsonb(d)::text as original from documents d where id=${id}`;
+  if (before) await tx`update documents set ${tx(values)} where id=${id}`;
+  else
+    await tx`insert into documents ${tx({ id, ...values, updated_at: doc.updated_at ?? doc.created_at })}`;
+  // Keep the exact Postgres row (including microseconds and generated fields).
+  // The trigger owns updated_at. The archive's timestamp lives in archive_row.
+  await tx`insert into way_back_documents as history
+      (document_id,window_id,through_seq,archive_row,displaced_row,written_digest)
+    select id,${windowId},${throughSeq},${JSON.stringify(archiveRow(doc))}::text::jsonb,
+      ${before?.original ?? null}::text::jsonb,encode(sha256(convert_to(to_jsonb(d)::text,'UTF8')),'hex')
+    from documents d where id=${id}
+    on conflict (document_id,window_id) do update set
+      through_seq=excluded.through_seq, archive_row=excluded.archive_row,
+      prior_returns=history.prior_returns || jsonb_build_array(excluded.displaced_row),
+      written_digest=excluded.written_digest,returned_at=now()`;
+
+  const identity = corpusIdentity(doc);
+  const [unrelated] =
+    await tx`select 1 from sources where (id=${identity.id} or content_hash=${identity.hash})
+     and (document_id is distinct from ${id} or source_kind<>'document') limit 1`;
+  if (unrelated) throw new Error(`Existing source conflicts with document ${id}.`);
+  // The corpus helper declares a pool but only calls its SQL tag. Give it
+  // this transaction's tag so the source and every passage roll back too.
+  await writeDocumentCorpus(tx as unknown as Sql, {
+    id,
+    title: doc.title,
+    content: doc.content,
+    legacy_convex_id: doc.legacy_convex_id,
+    created_at_ms: Date.parse(doc.created_at),
+  });
+}
+
+async function prepareCorpus(tx: TransactionSql) {
+  const [tables] = await tx`select to_regclass('public.claims') as claims,
+    to_regclass('public.claim_evidence_bindings') as bindings`;
+  if (!tables?.claims && !tables?.bindings) {
+    // A content-only snapshot has zero claims and still carries 0042's
+    // trigger. Supply its two absent relations just for this transaction.
+    // Never shadow a real ledger or change the source immutability trigger.
+    await tx`create temporary table claims(id uuid,source_id text,status text) on commit drop`;
+    await tx`create temporary table claim_evidence_bindings(source_id text,claim_id text) on commit drop`;
+  }
+}
+
+async function returnSources(tx: TransactionSql, collection: Collection) {
+  const reusedSources: string[] = [];
+  for await (const source of collection.rows('sources')) {
+    if (corpusSource(source)) continue;
+    const [existing] = await tx`select id from sources where content_hash=${source.content_hash}`;
+    if (existing) {
+      reusedSources.push(source.id);
+      continue;
+    }
+    const row = { ...source, self_sourced: source.self_sourced === 1 };
+    await tx`insert into sources ${tx(row)} on conflict(id) do nothing`;
+  }
+  return reusedSources;
+}
+
+async function returnAssets(
+  tx: TransactionSql,
+  collection: Collection,
+  paths: Map<string, string>
+) {
+  const ids = new Map<string, string>();
+  for await (const file of collection.rows('file_objects')) {
+    const { sha256, blob_path, r2_key, ...fields } = file;
+    const [row] =
+      await tx`insert into file_objects ${tx({ ...fields, storage_path: paths.get(file.id) })}
+      on conflict(content_hash) do nothing returning id`;
+    const current = row ?? (await tx`select id from file_objects where content_hash=${sha256}`)[0];
+    if (!current) throw new Error(`Could not attach file ${file.id}.`);
+    ids.set(file.id, current.id);
+  }
+  for await (const asset of collection.rows('document_assets')) {
+    const id = ids.get(asset.file_object_id);
+    if (!id) throw new Error(`Missing file ${asset.file_object_id}.`);
+    await tx`insert into document_assets(document_id,file_object_id,created_at)
+      values(${asset.document_id},${id},${asset.created_at}) on conflict do nothing`;
+  }
+}
+
+// Recover also from a stop just after commit. A document keeps its own
+// through_seq until it changes, so a later collection cannot duplicate its job.
+async function queueSearch(handle: OldSide, collection: Collection) {
+  const { sql, databaseUrl } = handle;
+  const { windowId } = collection.manifest;
+  const [row] = await sql`select to_regclass('public.queue_jobs') as jobs`;
+  const pending = await sql<(Job & { sequence: string })[]>`
+    select p.document_id as "documentId",p.source_id as "sourceId",
+      count(*)::int as "pendingEmbeddingCount",w.through_seq::text as sequence
+    from way_back_documents w join passages p on p.document_id=w.document_id::text
+    join sources s on s.id=p.source_id
+    where w.window_id=${windowId} and p.embedding is null and p.text<>''
+      and s.url='holocron://document/' || p.document_id
+    group by p.document_id,p.source_id,w.through_seq`;
+  if (!row?.jobs) return pending.length;
+  let waiting = 0;
+  for (const { sequence, ...job } of pending) {
+    const key = `way-back:${windowId}:${sequence}:${job.documentId}`;
+    const [queued] = await sql`select 1 from queue_jobs where key=${key}`;
+    if (queued) continue;
+    try {
+      await enqueue({
+        name: 'document-embedding-backfill',
+        lane: 'background',
+        databaseUrl,
+        payload: job,
+        key,
+      });
+    } catch {
+      waiting++;
+    }
+  }
+  return waiting;
+}
+
+export async function reconcile(handle: OldSide, input: Collection) {
+  await assertOldSide(handle);
+  if (!(await readOldSystemState(handle.databaseUrl)).paused)
+    throw new Error('Old system is not paused.');
+  const collection = await openCollection(input.dir);
+  if (!isDeepStrictEqual(collection.manifest, input.manifest))
+    throw new Error('Collection changed. Open it again.');
+  const paths = new Map<string, string>();
+  for await (const file of collection.rows('file_objects')) {
+    if (!z.uuid().safeParse(file.id).success) throw new Error('Invalid file id.');
+    try {
+      const blob = await handle.blobs.putFile(join(collection.dir, file.blob_path), {
+        expectedSha256: file.sha256,
+        expectedByteLength: file.byte_size ?? undefined,
+      });
+      paths.set(file.id, blob.relativePath);
+    } catch {
+      throw new Error(`Could not verify bytes for file ${file.id}.`);
+    }
+  }
+  for await (const doc of collection.rows('documents')) {
+    if (!z.uuid().safeParse(doc.id).success) throw new Error('Invalid document id.');
+  }
+  const result = await reconcileTransaction(handle.databaseUrl, async (tx) => {
+    const changed = await plan(tx, collection);
+    if (changed.size) await prepareCorpus(tx);
+    for await (const doc of collection.rows('documents')) {
+      if (!changed.has(doc.id)) continue;
+      await returnDocument(tx, doc, collection);
+    }
+    const reusedSources = await returnSources(tx, collection);
+    await returnAssets(tx, collection, paths);
+    await recordRevokedKeys(tx, collection.rows('client_keys'));
+    return { reusedSources };
+  });
+  const waitingForSearch = await queueSearch(handle, collection);
+  return {
+    counts: collection.manifest.counts.byClass,
+    reusedSources: result.reusedSources,
+    waitingForSearch,
+  };
+}

@@ -1,11 +1,17 @@
+import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
+import { once } from 'node:events';
 import { cp, mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { basename, join } from 'node:path';
-import { expect, it } from 'vitest';
+import { basename, dirname, join, resolve } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { BlobStore } from '../../../src/blob/store.ts';
+import { sha256Hex } from '../../../src/blob/utils.ts';
+import type { Sql } from '../../../src/db/client.ts';
 import { createSql } from '../../../src/db/client.ts';
 import { applyMigrations, MIGRATIONS_DIR, parseMigrationOrdinal } from '../../../src/db/migrate.ts';
+import { selectDocumentAsset, selectPublicArticle } from '../../../src/http/article.ts';
 import { readInventory } from '../../../src/migrate/inventory.ts';
 import { openSource } from '../../../src/migrate/source.ts';
 import {
@@ -14,8 +20,17 @@ import {
   restoreOldSide,
   setServingSide,
 } from '../../../src/migrate/way-back/old-side.ts';
+import { reconcile } from '../../../src/migrate/way-back/reconcile.ts';
 import { pauseOldSystem, readOldSystemState } from '../../../src/way-back/old-system-pause.ts';
-import { dropCopy, withOldDatabase } from './harness.ts';
+import {
+  collectWindow,
+  dropCopy,
+  figure,
+  sharedBytes,
+  type WindowChanges,
+  withCopy,
+  withOldDatabase,
+} from './harness.ts';
 
 it('AC-6 upgrades 0053 in place and can replay the standalone file without changing a document', async () => {
   const before = await mkdtemp(join(tmpdir(), 'awb-0053-'));
@@ -136,3 +151,205 @@ it('AC-5/6 only reopens a prepared, private copy and never writes back to the so
     }
   });
 }, 60000);
+
+// Compare every persisted row without including tokens, hashes or document text
+// in an assertion's diagnostic.
+async function fingerprint(sql: Sql) {
+  const rows = [];
+  for (const table of [
+    'documents',
+    'sources',
+    'passages',
+    'document_assets',
+    'file_objects',
+    'way_back_control',
+    'way_back_state',
+    'way_back_documents',
+    'revoked_client_keys',
+    'queue_jobs',
+  ]) {
+    const [row] =
+      await sql`select md5(string_agg(to_jsonb(r)::text,'' order by to_jsonb(r)::text)) as digest from ${sql(table)} r`;
+    rows.push(row?.digest);
+  }
+  return rows.join('/');
+}
+
+describe('real archive window', () => {
+  let changes: WindowChanges;
+  beforeAll(async () => {
+    const root = await mkdtemp(join(tmpdir(), 'awb-window-'));
+    try {
+      changes = await collectWindow(root);
+      return () => rm(root, { recursive: true, force: true });
+    } catch (error) {
+      await rm(root, { recursive: true, force: true });
+      throw error;
+    }
+  }, 420000);
+
+  it('AC-1/2/5 returns all four classes on a paused copy, preserving old rows and shared bytes', async () => {
+    await withCopy(changes, async (copy, otherFile) => {
+      const { sql, blobs, databaseUrl } = copy;
+      const { first, oldLink, newLink, edited, saved, delivered } = changes;
+      const before = await fingerprint(sql);
+      const hash = sha256Hex(Buffer.from(figure));
+      await expect(reconcile(copy, first)).rejects.toThrow(/not paused/i);
+      expect(blobs.exists(hash)).toBe(false);
+      expect(await fingerprint(sql)).toBe(before);
+      expect((await selectPublicArticle(sql, oldLink))?.title).toBe('Withdrawn');
+      const originals = await sql`select id,to_jsonb(d) as doc from documents d`;
+      await pauseOldSystem(databaseUrl);
+      const result = await reconcile(copy, first);
+      expect(result.counts).toEqual({ content: 3, share: 2, asset: 2, 'client-key': 1 });
+      expect(result.waitingForSearch).toBe(0);
+      expect(await readServingSide(copy)).toBe('old-system');
+      expect((await readOldSystemState(databaseUrl)).paused).toBe(true);
+      expect(await selectPublicArticle(sql, oldLink)).toBeNull();
+      expect((await selectPublicArticle(sql, newLink))?.content).toBe('Searchable marzipan');
+      for await (const doc of first.rows('documents')) {
+        const [row] = await sql`select d.content=${doc.content} and d.created_at=${doc.created_at}
+          and d.share_token is not distinct from ${doc.share_token} and d.is_public=${doc.is_public === 1}
+          and w.archive_row->>'writer_client_id'=${doc.writer_client_id} and not w.archive_row ? 'content' as matches
+          from documents d join way_back_documents w on w.document_id=d.id where d.id=${doc.id}`;
+        expect(row?.matches, doc.id).toBe(true);
+      }
+      for (const original of originals) {
+        const [kept] =
+          await sql`select to_jsonb(d)=${sql.json(original.doc)} or w.displaced_row=${sql.json(original.doc)} as present
+          from documents d left join way_back_documents w on w.document_id=d.id where d.id=${original.id}`;
+        expect(kept?.present, original.id).toBe(true);
+      }
+      expect(
+        await sql`select document_id from passages where search_vector @@ websearch_to_tsquery('english','jasmine')`
+      ).toEqual([{ document_id: edited }]);
+      expect(
+        await sql`select document_id from passages where search_vector @@ websearch_to_tsquery('english','marzipan')`
+      ).toEqual([{ document_id: saved }]);
+      expect(
+        await sql`select title from sources where document_id=${delivered} and source_kind='web' order by title`
+      ).toEqual([{ title: 'First' }, { title: 'Second' }]);
+      expect(
+        await sql`select id from queue_jobs where name='document-embedding-backfill'`
+      ).toHaveLength(4);
+      for await (const file of first.rows('file_objects')) {
+        const id = file.sha256 === hash ? file.id : otherFile;
+        expect((await selectDocumentAsset(sql, delivered, id))?.content_hash === file.sha256).toBe(
+          true
+        );
+        expect(blobs.get(file.sha256).toString()).toBe(id === otherFile ? sharedBytes : figure);
+      }
+      expect(await sql`select original_name from file_objects where id=${otherFile}`).toEqual([
+        { original_name: 'original.png' },
+      ]);
+      for await (const key of first.rows('client_keys')) {
+        const [row] =
+          await sql`select key_hash=${key.keyHash} as matches,to_regclass('way_back_revoked_keys') as second from revoked_client_keys where client_id=${key.clientId}`;
+        expect(row).toEqual({ matches: true, second: null });
+      }
+    });
+  }, 60000);
+
+  it('AC-2 refuses every independent edit by id before changing anything', async () => {
+    await withCopy(changes, async (copy) => {
+      const { edited, withdrawn, first } = changes;
+      await copy.sql`update documents set title='Independent edit' where id in (${edited},${withdrawn})`;
+      await pauseOldSystem(copy.databaseUrl);
+      const before = await fingerprint(copy.sql);
+      const result = await reconcile(copy, first).catch((e: Error) => e.message);
+      expect(result).toContain(edited);
+      expect(result).toContain(withdrawn);
+      expect(result).toMatch(/save.*text.*agree.*again/i);
+      expect(await fingerprint(copy.sql)).toBe(before);
+    });
+  }, 60000);
+
+  it('AC-3 kills the writer at revocation, then repeats and extends without losing a version', async () => {
+    await withCopy(changes, async (copy) => {
+      const { sql, databaseUrl } = copy;
+      const { first, later, edited } = changes;
+      await pauseOldSystem(databaseUrl);
+      const before = await fingerprint(sql);
+      await sql.begin(async (tx) => {
+        await tx`lock table revoked_client_keys in share mode`;
+        const child = spawn(
+          'bun',
+          [
+            '-e',
+            `
+          import { openOldSide } from './packages/platform/src/migrate/way-back/old-side.ts';
+          import { reconcile } from './packages/platform/src/migrate/way-back/reconcile.ts';
+          import { openCollection } from './packages/platform/src/migrate/archive-journal.ts';
+          const copy=await openOldSide(process.env.COPY_DIR);
+          try {await reconcile(copy,await openCollection(process.env.COLLECTION_DIR));}
+          finally {await copy.close();}
+        `,
+          ],
+          {
+            cwd: resolve(import.meta.dirname, '../../../../..'),
+            stdio: 'ignore',
+            env: { ...process.env, COPY_DIR: dirname(copy.blobs.root), COLLECTION_DIR: first.dir },
+          }
+        );
+        const stopped = once(child, 'exit');
+        try {
+          const deadline = Date.now() + 15000;
+          let waiting = false;
+          while (Date.now() < deadline && child.exitCode === null) {
+            const [row] = await sql`select pid from pg_stat_activity
+              where datname=current_database() and wait_event_type='Lock' and query ilike '%insert into public.revoked_client_keys%'`;
+            if (row) {
+              waiting = true;
+              break;
+            }
+            await delay(20);
+          }
+          expect(waiting).toBe(true);
+        } finally {
+          if (child.exitCode === null) child.kill('SIGKILL');
+          await stopped;
+        }
+        expect(child.signalCode).toBe('SIGKILL');
+      });
+      expect(await fingerprint(sql)).toBe(before);
+      await reconcile(copy, first);
+      const firstResult = await fingerprint(sql);
+      await reconcile(copy, first);
+      expect(await fingerprint(sql)).toBe(firstResult);
+      await reconcile(copy, later);
+      expect(
+        await sql`select d.content,w.displaced_row->>'content' as original,
+        w.prior_returns->0->>'content' as previous from documents d join way_back_documents w on w.document_id=d.id
+        where d.id=${edited}`
+      ).toEqual([
+        {
+          content: 'Later archive version',
+          original: 'Original',
+          previous: 'Jasmine from archive',
+        },
+      ]);
+      expect(
+        await sql`select id from queue_jobs where name='document-embedding-backfill'`
+      ).toHaveLength(5);
+      const twice = await fingerprint(sql);
+      await expect(reconcile(copy, first)).rejects.toThrow(/older/i);
+      expect(await fingerprint(sql)).toBe(twice);
+    });
+  }, 60000);
+
+  it('AC-1 rebuilds the corpus on an eight-table snapshot and reports unqueued search work', async () => {
+    await withCopy(
+      changes,
+      async (copy) => {
+        await pauseOldSystem(copy.databaseUrl);
+        const result = await reconcile(copy, changes.first);
+        expect(result.waitingForSearch).toBe(4);
+        expect((await reconcile(copy, changes.first)).waitingForSearch).toBe(4);
+        expect(
+          await copy.sql`select document_id from passages where search_vector @@ websearch_to_tsquery('english','jasmine')`
+        ).toEqual([{ document_id: changes.edited }]);
+      },
+      true
+    );
+  }, 60000);
+});
