@@ -1,5 +1,11 @@
-import { CfApiError } from '../../migrate/load/cf-api.ts';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { z } from 'zod';
+import { CfApiError, parseJsonc } from '../../migrate/load/cf-api.ts';
+import { readMaxRowBytes } from '../../migrate/load/d1-import.ts';
 import { MIGRATE_EXIT } from '../../migrate/source.ts';
+import { PUBLIC_DOCS_ORIGIN } from '../../public-docs.ts';
+import { checkLinks, ReaderRefusal, readerOrigin } from '../../web/link-check.ts';
 import {
   readShareState,
   type ShareLink,
@@ -8,10 +14,42 @@ import {
 } from '../../web/share-state.ts';
 import { padRow } from './clients.ts';
 
-type ListOptions = { target: ShareTarget; showLinks: boolean; json: boolean };
+type ListOptions = { command: 'list'; target: ShareTarget; showLinks: boolean; json: boolean };
 
-function parseList(argv: readonly string[], environments: string[]): ListOptions | null {
-  if (argv[0] !== 'list') return null;
+type CheckOptions = {
+  command: 'check';
+  target: ShareTarget;
+  json: boolean;
+  reader: string;
+  baseline: string;
+  note?: string;
+};
+
+function configuredReader(target: ShareTarget): string | undefined {
+  if (!('env' in target)) return;
+  try {
+    const config = parseJsonc(
+      readFileSync(resolve(import.meta.dirname, '../../../../web/wrangler.jsonc'), 'utf8')
+    );
+    const environments = z
+      .record(
+        z.string(),
+        z.object({ vars: z.object({ PUBLIC_DOCS_ORIGIN: z.string().optional() }).optional() })
+      )
+      .parse(config.env);
+    return environments[target.env]?.vars?.PUBLIC_DOCS_ORIGIN;
+  } catch {
+    return;
+  }
+}
+
+function parseOptions(
+  argv: readonly string[],
+  environments: string[]
+): ListOptions | CheckOptions | null {
+  const command = argv[0];
+  if (command !== 'list' && command !== 'check') return null;
+  const values = new Map<string, string>();
   let target: ShareTarget | undefined;
   let showLinks = false;
   let json = false;
@@ -25,7 +63,13 @@ function parseList(argv: readonly string[], environments: string[]): ListOptions
       const env = flag === '--env' ? argv[++i] : flag.slice('--env='.length);
       if (!env || !environments.includes(env)) return null;
       target = { env };
-    } else if (flag === '--show-links' && !showLinks) {
+    } else if (command === 'check' && flag && /^--(reader|baseline|share-note)(=|$)/.test(flag)) {
+      const key = flag.split('=')[0];
+      if (!key || values.has(key)) return null;
+      const value = flag === key ? argv[++i] : flag.slice(key.length + 1);
+      if (!value || value.startsWith('-')) return null;
+      values.set(key, value);
+    } else if (command === 'list' && flag === '--show-links' && !showLinks) {
       showLinks = true;
     } else if (flag === '--json' && !json) {
       json = true;
@@ -33,7 +77,14 @@ function parseList(argv: readonly string[], environments: string[]): ListOptions
       return null;
     }
   }
-  return target ? { target, showLinks, json } : null;
+  if (!target) return null;
+  if (command === 'list') return { command, target, showLinks, json };
+  const reader = readerOrigin(values.get('--reader') ?? configuredReader(target) ?? '');
+  const baseline = readerOrigin(values.get('--baseline') ?? PUBLIC_DOCS_ORIGIN);
+  if (!reader || !baseline) return null;
+  if (reader === baseline)
+    throw new ReaderRefusal('BASELINE_SAME_SERVER: choose different reader origins.');
+  return { command, target, json, reader, baseline, note: values.get('--share-note') };
 }
 
 function preview(token: string): string {
@@ -42,18 +93,23 @@ function preview(token: string): string {
   return `${characters.slice(0, Math.min(8, characters.length - 1)).join('')}…`;
 }
 
-function formatList(rows: ShareLink[], { showLinks, json }: ListOptions): string {
+function redactMetadata(rows: ShareLink[], extraToken?: string) {
   // A title can quote another document's link. Only the opt-in path column
   // should contain a complete token, even when metadata repeats it.
-  function metadata(value: string): string {
+  const tokens = rows.map((row) => row.token);
+  if (extraToken) tokens.push(extraToken);
+  return (value: string): string => {
     const credential = process.env.CLOUDFLARE_API_TOKEN;
     let text = credential ? value.replaceAll(credential, '[redacted]') : value;
-    for (const { token } of rows) {
+    for (const token of tokens) {
       if (text.includes(token)) text = text.replaceAll(token, () => preview(token));
     }
     return text.replace(/[\p{Cc}\p{Zl}\p{Zp}]+/gu, ' ');
-  }
+  };
+}
 
+function formatList(rows: ShareLink[], { showLinks, json }: ListOptions): string {
+  const metadata = redactMetadata(rows);
   // Explicit projection: the internal reader also carries whole tokens and hashes.
   const links = rows.map((row) => ({
     state: row.state,
@@ -129,24 +185,160 @@ export async function runLinksGroup(argv: readonly string[]): Promise<number> {
     const environments = shareEnvironments();
     const usage = [
       'holo links list (--env <name> | --local) [--show-links] [--json]',
+      'holo links check (--env <name> | --local) [--reader <origin>] [--baseline <origin>] [--share-note <path>] [--json]',
+      'Use bare HTTPS origins (HTTP allowed on loopback). Pass --reader for local D1 or when the named web environment has no PUBLIC_DOCS_ORIGIN.',
+      `The baseline defaults to ${PUBLIC_DOCS_ORIGIN}. A share note must contain title, documentId and shareToken.`,
       `Choose one archive with --env (${environments.join(', ')}) or --local (set HOLO_ARCHIVE_PERSIST_TO).`,
-      'Use --show-links to include the full /d/ paths.',
+      'For list, use --show-links to include the full /d/ paths.',
     ].join('\n');
-    if (argv.length === 1 || (argv.length === 2 && argv[0] === 'list')) {
+    if (argv.length === 1 || (argv.length === 2 && (argv[0] === 'list' || argv[0] === 'check'))) {
       const last = argv.at(-1);
       if (last === '--help' || last === '-h') {
         return writeOutput(usage);
       }
     }
-    const options = parseList(argv, environments);
+    const options = parseOptions(argv, environments);
     if (!options) {
       process.stderr.write(`${usage}\n`);
       return MIGRATE_EXIT.refused;
     }
+    if (options.command === 'check') return await runCheck(options);
     const rows = await readShareState(options.target);
     return writeOutput(formatList(rows, options));
   } catch (error) {
+    if (error instanceof ReaderRefusal) {
+      process.stderr.write(`holo links check: ${error.message}\n`);
+      return MIGRATE_EXIT.refused;
+    }
     process.stderr.write(`holo links: ${failureReason(error)}\n`);
     return MIGRATE_EXIT.couldNotCheck;
   }
+}
+
+function readNote(path: string) {
+  try {
+    return z
+      .object({ title: z.string(), documentId: z.string().min(1), shareToken: z.string().min(1) })
+      .parse(JSON.parse(readFileSync(path, 'utf8')));
+  } catch {
+    throw new ReaderRefusal(
+      'Cannot read a valid --share-note with title, documentId and shareToken.'
+    );
+  }
+}
+
+async function runCheck(options: CheckOptions): Promise<number> {
+  const { reader, baseline, json } = options;
+  const checkedAt = new Date().toISOString();
+  const note = options.note ? readNote(options.note) : null;
+  const rows = await readShareState(options.target);
+  const safe = redactMetadata(rows, note?.shareToken);
+  const addresses = { checkedAt, reader: safe(reader), baseline: safe(baseline) };
+  const recordedIndex = note
+    ? rows.findIndex(
+        (row) =>
+          row.state === 'live' &&
+          row.token === note.shareToken &&
+          row.documentId === note.documentId
+      )
+    : -1;
+  if (note && recordedIndex < 0) {
+    const error = 'Recorded share is not live on the archive';
+    const documentId = safe(note.documentId);
+    const title = safe(note.title);
+    const message = json
+      ? JSON.stringify({ ...addresses, error, documentId, title })
+      : `${checkedAt} reader ${addresses.reader} baseline ${addresses.baseline}\n${error}: ${documentId} ${title}`;
+    return (await writeOutput(message)) || MIGRATE_EXIT.notDone;
+  }
+  const comparison = await checkLinks(rows, reader, baseline, readMaxRowBytes());
+  const report = buildReport(addresses, comparison, safe, recordedIndex);
+  const { links, counts, hasLive } = report;
+  const output = json ? JSON.stringify(report) : formatCheck(report);
+  const failed =
+    counts.mismatched > 0 ||
+    links.some((link) => link.result === 'oversize' && link.verdict !== 'matched');
+  const status = failed
+    ? MIGRATE_EXIT.notDone
+    : !hasLive || counts['not checked']
+      ? MIGRATE_EXIT.couldNotCheck
+      : MIGRATE_EXIT.ok;
+  return (await writeOutput(output)) || status;
+}
+
+function buildReport(
+  addresses: { checkedAt: string; reader: string; baseline: string },
+  comparison: Awaited<ReturnType<typeof checkLinks>>,
+  safe: (value: string) => string,
+  recordedIndex: number
+) {
+  const counts = { matched: 0, mismatched: 0, withdrawn: 0, oversize: 0, 'not checked': 0 };
+  let figuresCompared = 0;
+  let missingOnBoth = 0;
+  const links = comparison.results.map(({ row, checked }) => {
+    counts[checked.result]++;
+    figuresCompared += checked.figuresCompared;
+    missingOnBoth += checked.missingOnBoth.length;
+    return {
+      documentId: safe(row.documentId),
+      title: safe(row.title),
+      token: preview(row.token),
+      updatedAt: row.updatedAt ? safe(row.updatedAt) : null,
+      bodyBytes: row.bodyBytes,
+      ...checked,
+      reasons: checked.reasons.map(safe),
+      missingOnBoth: checked.missingOnBoth.map(safe),
+    };
+  });
+  const recordedShare = links[recordedIndex] ?? null;
+  const hasLive = comparison.results.some(({ row }) => row.state === 'live');
+  const hasWithdrawn = comparison.results.some(({ row }) => row.state === 'withdrawn');
+  return {
+    ...addresses,
+    readerVersions: comparison.readerVersions.map(safe),
+    baselineVersions: comparison.baselineVersions.map(safe),
+    links,
+    counts,
+    total: links.length,
+    figuresCompared,
+    missingOnBoth,
+    hasLive,
+    hasWithdrawn,
+    recordedShare,
+  };
+}
+
+function formatCheck(report: ReturnType<typeof buildReport>) {
+  const { recordedShare } = report;
+  const lines = [
+    `Checked ${report.checkedAt}`,
+    `reader ${report.reader} ${report.readerVersions.join(', ')}`.trimEnd(),
+    `baseline ${report.baseline} ${report.baselineVersions.join(', ')}`.trimEnd(),
+  ];
+  for (const link of report.links) {
+    const fields = [link.result, link.documentId, link.token, link.title];
+    if (link.result === 'oversize') fields.push(`${link.bodyBytes} bytes`, link.verdict);
+    fields.push(...link.reasons);
+    if (link.verdict === 'mismatched' && link.updatedAt)
+      fields.push(`archive updated ${link.updatedAt}`);
+    lines.push(fields.join('  '));
+  }
+  for (const [result, count] of Object.entries(report.counts)) lines.push(`${result} ${count}`);
+  lines.push(`figures compared ${report.figuresCompared}`);
+  if (report.missingOnBoth) {
+    lines.push(`figures missing on both ${report.missingOnBoth}`);
+    for (const link of report.links) {
+      if (link.missingOnBoth.length)
+        lines.push(`missing on both  ${link.documentId}  ${link.missingOnBoth.join(', ')}`);
+    }
+  }
+  if (!report.hasLive) lines.push('No live link to check.');
+  if (!report.hasWithdrawn)
+    lines.push('Withdrawn links not proved. No withdrawn link in the archive.');
+  lines.push(
+    recordedShare
+      ? `Recorded share  ${recordedShare.verdict}  ${recordedShare.documentId}  ${recordedShare.title}`
+      : 'Recorded share not checked. No note given.'
+  );
+  return lines.join('\n');
 }

@@ -4,7 +4,6 @@ import { once } from 'node:events';
 import { readdirSync, writeFileSync } from 'node:fs';
 import { createServer, type ServerResponse } from 'node:http';
 import { join, resolve } from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createLocalArchive } from '../../../../archive/tests/harness/door-harness.ts';
 import { d1Rows, holo } from '../../../../archive/tests/harness/holo-cli.ts';
@@ -115,10 +114,10 @@ async function check(flags: string[] = [], against = baseline) {
   );
   let out = '';
   let err = '';
-  child.stdout.on('data', (data) => {
+  child.stdout.setEncoding('utf8').on('data', (data) => {
     out += data;
   });
-  child.stderr.on('data', (data) => {
+  child.stderr.setEncoding('utf8').on('data', (data) => {
     err += data;
   });
   const [status] = await once(child, 'close');
@@ -337,6 +336,46 @@ describe('holo links check', () => {
     expect(seen.every((path) => path.split('/').length === 2)).toBe(true);
   });
 
+  it('AC-4 refuses a baseline identifying itself as the archive even on an error response', async () => {
+    override = (res, id, _, side) => {
+      if (side === 'baseline' && id === 'title')
+        res.writeHead(503, { 'x-holocron-origin': 'archive' }).end();
+    };
+    const answer = await check();
+    expect(answer.status).toBe(2);
+    expect(answer.err).toContain('BASELINE_SAME_SERVER');
+    expect(answer.out).toBe('');
+  });
+
+  it('AC-3 rejects identical truncated withdrawal pages', async () => {
+    override = (res, id, _, side) => {
+      if (side === 'reader' && (id === 'unknown' || id === 'private'))
+        res.writeHead(404).end(`<html><body>${withdrawn}`);
+    };
+    const answer = await check();
+    expect(answer.status).toBe(1);
+    expect(answer.out).toMatch(/mismatched.*private.*withdrawn answer/);
+  });
+
+  it('AC-5 bounds stalled body reads and recovers a transient baseline response', async () => {
+    override = (res, id, asset, side) => {
+      if (asset) return;
+      if (id === 'title' && side === 'reader') res.write('<h1>unfinished response');
+      if (
+        id === 'good' &&
+        side === 'baseline' &&
+        seen.filter((path) => path === 'baseline/good').length === 1
+      )
+        res.writeHead(503).end();
+    };
+    const answer = await check();
+    expect(answer.status).toBe(4);
+    expect(answer.out).toMatch(/not checked.*title.*reader.*timed out/);
+    expect(answer.out).toMatch(/matched.*good/);
+    expect(seen.filter((path) => path === 'baseline/good')).toHaveLength(2);
+    expect(seen.filter((path) => path === 'reader/title')).toHaveLength(3);
+  });
+
   it('AC-5 retries transient errors, rejects redirects, broken pages and incomplete figure streams and lets differences win', async () => {
     let mismatch = false;
     override = (res, id, asset, side) => {
@@ -401,19 +440,27 @@ it('AC-5 AC-7 distinguishes no live links, no withdrawn proof and an oversize li
     ('big','Too large','x',1,'${tokens.get('good')}','2026-01-01')`);
   // Local workerd limits printf to 100,000 bytes and rejects oversized
   // expressions. Seed the migrated D1 file with SQLite, then read via Wrangler.
-  const files = readdirSync(archive.persistTo, { recursive: true }).filter(
+  const files = readdirSync(archive.persistTo, { recursive: true, encoding: 'utf8' }).filter(
     (file) => file.endsWith('.sqlite') && !file.endsWith('metadata.sqlite')
   );
   expect(files).toHaveLength(1);
-  const db = new DatabaseSync(join(archive.persistTo, String(files[0])));
-  try {
-    db.prepare("UPDATE documents SET content=printf('%.*c',?,'a') WHERE id='big'").run(size);
-    expect(db.prepare('SELECT octet_length(content) AS bytes FROM documents').get()?.bytes).toBe(
-      size
-    );
-  } finally {
+  const measured = execFileSync(
+    'bun',
+    [
+      '-e',
+      `
+    import { Database } from 'bun:sqlite';
+    const db=new Database(process.argv[1],{readwrite:true});
+    db.run("UPDATE documents SET content=printf('%.*c',?,'a') WHERE id='big'",Number(process.argv[2]));
+    console.log(db.query("SELECT octet_length(content) AS bytes FROM documents").get().bytes);
     db.close();
-  }
+  `,
+      join(archive.persistTo, String(files[0])),
+      String(size),
+    ],
+    { encoding: 'utf8' }
+  );
+  expect(Number(measured)).toBe(size);
   override = (res, _, __, side) => {
     if (side === 'reader') res.writeHead(404).end(withdrawn);
   };
