@@ -21,7 +21,12 @@ import {
   setServingSide,
 } from '../../../src/migrate/way-back/old-side.ts';
 import { reconcile } from '../../../src/migrate/way-back/reconcile.ts';
-import { pauseOldSystem, readOldSystemState } from '../../../src/way-back/old-system-pause.ts';
+import { compareWithCollection } from '../../../src/migrate/way-back/verify.ts';
+import {
+  pauseOldSystem,
+  readOldSystemState,
+  reconcileTransaction,
+} from '../../../src/way-back/old-system-pause.ts';
 import {
   collectWindow,
   dropCopy,
@@ -351,5 +356,56 @@ describe('real archive window', () => {
       },
       true
     );
+  }, 60000);
+
+  it('AC-4 compares all rows and bytes, naming each change without leaking the old or new link', async () => {
+    await withCopy(changes, async (copy, otherFile) => {
+      const { first, saved, withdrawn, oldLink, newLink, delivered } = changes;
+      const { sql, databaseUrl, blobs } = copy;
+      await pauseOldSystem(databaseUrl);
+      await reconcile(copy, first);
+      const before = await fingerprint(sql);
+      const clean = await compareWithCollection(copy, first);
+      expect(clean).toEqual({
+        ok: true,
+        counts: { content: 3, share: 2, asset: 2, 'client-key': 1 },
+        differences: [],
+      });
+      expect(await fingerprint(sql)).toBe(before);
+      const broken = async (kind: string, id: string) => {
+        const result = await compareWithCollection(copy, first);
+        expect(result.ok).toBe(false);
+        expect(result.differences).toContainEqual(expect.objectContaining({ kind, id }));
+        for (const link of [oldLink, newLink])
+          expect(JSON.stringify(result).includes(link)).toBe(false);
+        return result;
+      };
+      await reconcileTransaction(databaseUrl, async (tx) => {
+        await tx`update documents set is_public=true,share_token=${oldLink} where id=${withdrawn}`;
+      });
+      expect((await broken('document', withdrawn)).counts.share).toBe(1);
+      await reconcileTransaction(databaseUrl, async (tx) => {
+        await tx`update documents set content='unexpected' where id=${saved}`;
+        await tx`delete from document_assets where document_id=${delivered} and file_object_id=${otherFile}`;
+      });
+      const lost =
+        await sql`delete from sources where document_id=${delivered} and title='First' returning id`;
+      const altered =
+        await sql`update sources set url='https://example.test/wrong' where document_id=${delivered} and title='Second' returning id`;
+      const hash = sha256Hex(Buffer.from(figure));
+      await writeFile(blobs.resolvePath(hash), 'changed figure');
+      const [file] = await sql`select id from file_objects where content_hash=${hash}`;
+      const result = await broken('document', saved);
+      expect(result.differences).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ kind: 'source', id: lost[0]?.id }),
+          expect.objectContaining({ kind: 'source', id: altered[0]?.id }),
+          expect.objectContaining({ kind: 'file', id: file?.id }),
+          expect.objectContaining({ kind: 'document', id: withdrawn }),
+        ])
+      );
+      expect(result.counts.asset).toBe(0);
+      expect(result.differences.filter((d) => d.kind === 'file')).toHaveLength(2);
+    });
   }, 60000);
 });
