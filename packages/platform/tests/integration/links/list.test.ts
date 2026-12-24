@@ -144,6 +144,69 @@ describe('holo links list on a migrated local archive', () => {
   });
 });
 
+describe('AC-1 complete output through a slow pipe (F-LNK-001-1)', () => {
+  let archive: Awaited<ReturnType<typeof createLocalArchive>>;
+  const ids = Array.from({ length: 1500 }, (_, i) => `article-${String(i + 1).padStart(4, '0')}`);
+
+  beforeAll(async () => {
+    archive = await createLocalArchive();
+    seed(
+      archive.persistTo,
+      `
+      INSERT INTO documents (id, title, share_token, is_public, created_at)
+      WITH RECURSIVE docs(i) AS (VALUES(1) UNION ALL SELECT i + 1 FROM docs WHERE i < 1500)
+      SELECT printf('article-%04d', i), 'Archive document number ' || i,
+             lower(hex(randomblob(16))), i % 2, '2026-01-01' FROM docs
+    `
+    );
+  }, 120_000);
+
+  afterAll(() => archive?.dispose());
+
+  // holo() drains stdout immediately. Pause after the first byte instead, so
+  // the pipe fills regardless of how long Wrangler takes to start.
+  function slowPipe(...flags: string[]) {
+    const result = spawnSync(
+      'bash',
+      [
+        '-o',
+        'pipefail',
+        '-c',
+        '"$@" | { IFS= read -r -n 1 first && sleep 0.25 && printf "%s" "$first" && cat; }',
+        'slow-reader',
+        join(root, 'bin/holo'),
+        'links',
+        'list',
+        '--local',
+        ...flags,
+      ],
+      {
+        encoding: 'utf8',
+        timeout: 90_000,
+        env: { ...process.env, HOLO_CLI: '', HOLO_ARCHIVE_PERSIST_TO: archive.persistTo },
+      }
+    );
+    expect(result.status).toBe(0);
+    expect(Buffer.byteLength(result.stdout)).toBeGreaterThan(64 * 1024);
+    return result.stdout;
+  }
+
+  it('delivers every text row and the closing counts', () => {
+    const lines = slowPipe().trimEnd().split('\n');
+    expect(lines.at(-1)).toBe('1500 links: 750 live, 750 withdrawn');
+    expect(lines.slice(1, -1).map((line) => line.split(/\s+/)[1])).toEqual(ids);
+  });
+
+  it('delivers complete JSON with the requested paths', () => {
+    const report = JSON.parse(slowPipe('--json', '--show-links'));
+    expect(report.total).toBe(1500);
+    expect(report.links.map((link: { documentId: string }) => link.documentId)).toEqual(ids);
+    expect(
+      report.links.every((link: { path: string }) => /^\/d\/[a-f0-9]{32}$/.test(link.path))
+    ).toBe(true);
+  });
+});
+
 it('AC-2 distinguishes a successful read of unshared documents from a failed read', async () => {
   const archive = await createLocalArchive();
   try {

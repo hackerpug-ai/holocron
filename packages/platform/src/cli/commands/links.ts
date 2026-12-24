@@ -109,6 +109,21 @@ function failureReason(error: unknown): string {
   return 'Could not read archive D1. Check the database and its migrations.';
 }
 
+// holo.ts exits as soon as this group returns. A slow pipe can still have
+// queued bytes until the write callback fires, including the closing counts.
+function writeOutput(text: string): Promise<number> {
+  return new Promise((resolve) => {
+    process.stdout.write(`${text}\n`, (error) => {
+      if (error) {
+        process.stderr.write('holo links: could not write the complete output.\n');
+        resolve(MIGRATE_EXIT.couldNotCheck);
+      } else {
+        resolve(MIGRATE_EXIT.ok);
+      }
+    });
+  });
+}
+
 export async function runLinksGroup(argv: readonly string[]): Promise<number> {
   try {
     const environments = shareEnvironments();
@@ -120,8 +135,7 @@ export async function runLinksGroup(argv: readonly string[]): Promise<number> {
     if (argv.length === 1 || (argv.length === 2 && argv[0] === 'list')) {
       const last = argv.at(-1);
       if (last === '--help' || last === '-h') {
-        process.stdout.write(`${usage}\n`);
-        return MIGRATE_EXIT.ok;
+        return writeOutput(usage);
       }
     }
     const options = parseList(argv, environments);
@@ -130,8 +144,7 @@ export async function runLinksGroup(argv: readonly string[]): Promise<number> {
       return MIGRATE_EXIT.refused;
     }
     const rows = await readShareState(options.target);
-    process.stdout.write(`${formatList(rows, options)}\n`);
-    return MIGRATE_EXIT.ok;
+    return writeOutput(formatList(rows, options));
   } catch (error) {
     process.stderr.write(`holo links: ${failureReason(error)}\n`);
     return MIGRATE_EXIT.couldNotCheck;
