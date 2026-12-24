@@ -8,6 +8,7 @@ import { search, withAnswerCases } from "./answer-cases.mjs";
 import { withHomeCockpit } from "./home-stack.mjs";
 import {
   beforeSplit,
+  documents,
   oldId,
   withCockpit,
   withLocalArchive,
@@ -261,14 +262,6 @@ test("writers through the local archive and signed-in cockpit", async (t) => {
     });
   }, beforeSplit);
 });
-
-async function documents(page, procedure, input) {
-  const response = await page.request.post(`/api/trpc/documents.${procedure}`, {
-    headers: { origin: new URL(page.url()).origin },
-    data: input,
-  });
-  return response.json();
-}
 
 test("home platform with its private 19-document seed", async (t) => {
   await withHomeCockpit(async ({ browser, baseURL, page }) => {
