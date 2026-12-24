@@ -1,5 +1,6 @@
 ---
 feature: door-alerts
+recipe: recipes/door-alerts.mjs
 entry_points:
   - src/index.ts
   - src/targets.ts

@@ -296,7 +296,8 @@ function main() {
     const flag = argv[index];
     if (flag === '--help' || flag === '-h') {
       console.log(
-        'usage: node scripts/status.mjs [--database <name>] [--worker <name>] [--since <duration>]'
+        'usage: node scripts/status.mjs [--database <name>] [--worker <name>] [--since <duration>]\n' +
+          '       node scripts/status.mjs --local --persist-to <folder> --secret-names <A,B,C> [--database <name>] [--since <duration>]'
       );
       return 0;
     }
@@ -323,7 +324,7 @@ function main() {
     } else if (flag === '--worker') {
       options.worker = value;
     } else if (flag === '--persist-to') {
-      options.persistTo = value;
+      options.persistTo = path.resolve(value);
     } else {
       options.secretNames = value.split(',').map((name) => name.trim());
     }

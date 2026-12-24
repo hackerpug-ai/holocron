@@ -1,5 +1,6 @@
 ---
 feature: heartbeat
+recipe: recipes/heartbeat.mjs
 entry_points:
   - src/index.ts
   - src/heartbeat.ts

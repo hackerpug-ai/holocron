@@ -251,10 +251,12 @@ describe('MVF-001 status CLI', () => {
         if (args[3] === '--remote') {
           args.splice(2, 2, 'DB', '--local', '--persist-to', process.env.HOME);
           process.env.CLOUDFLARE_CF_FETCH_ENABLED = 'false';
+          process.env.WRANGLER_SEND_ERROR_REPORTS = 'false';
         }
         if (args[3] !== '--local' || args[4] !== '--persist-to' || args[5] !== process.env.HOME ||
             args.length !== 9 || args[6] !== '--json' || args[7] !== '--command' ||
-            args.includes('--remote') || process.env.CLOUDFLARE_CF_FETCH_ENABLED !== 'false') process.exit(1);
+            args.includes('--remote') || process.env.CLOUDFLARE_CF_FETCH_ENABLED !== 'false' ||
+            process.env.WRANGLER_SEND_ERROR_REPORTS !== 'false') process.exit(1);
         process.argv = [...process.argv.slice(0, 2), ...args];
       }
     `
@@ -283,12 +285,13 @@ describe('MVF-001 status CLI', () => {
     const trace = path.join(folder, 'calls.jsonl');
     writeFileSync(trace, '');
     const result = spawnSync(process.execPath, [statusScript, ...args], {
-      cwd: packageDir,
+      cwd: path.dirname(folder),
       encoding: 'utf8',
       env: {
         ...env,
         HOME: folder,
         NODE_OPTIONS: `--require="${path.join(folder, 'observe.cjs')}"`,
+        WRANGLER_SEND_ERROR_REPORTS: 'true',
         TRACE: trace,
         STATUS_SCRIPT: statusScript,
       },
@@ -368,6 +371,13 @@ describe('MVF-001 status CLI', () => {
     expect(missing.stdout).toContain('monitor UNCONFIGURED (missing: CANARY_URL)');
     expect(missing.calls).toEqual(silent.calls);
     for (const run of [silent, alive, missing]) console.info(run.stdout, 'exit', run.status);
+  });
+
+  it("resolves relative state from the caller's working folder", () => {
+    const run = status('--local', '--persist-to', path.basename(folder), '--secret-names', names);
+    expect(run.calls.map((args: string[]) => args[5])).toEqual([folder, folder]);
+    expect(run.stderr).toBe('');
+    expect(run.stdout).toContain('last probe');
   });
 
   it.each([

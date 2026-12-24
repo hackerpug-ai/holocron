@@ -1,0 +1,12 @@
+diff --git a/packages/monitor/src/incident.ts b/packages/monitor/src/incident.ts
+--- a/packages/monitor/src/incident.ts
++++ b/packages/monitor/src/incident.ts
+@@ -204,7 +204,7 @@ async function deliver(
+ ): Promise<IncidentOutcome> {
+   const delivery = await sendAlert(context.webhookUrl, attempt.message);
+
+-  if (delivery === 'sent' && attempt.incidentId !== undefined) {
++  if (attempt.incidentId !== undefined) {
+     await context.db
+       .prepare('UPDATE incidents SET notified_at = ? WHERE id = ? AND notified_at IS NULL')
+       .bind(context.now, attempt.incidentId)

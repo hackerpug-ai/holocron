@@ -1,5 +1,6 @@
 ---
 feature: status-command
+recipe: recipes/status-command.mjs
 entry_points:
   - scripts/status.mjs
   - package.json
@@ -31,6 +32,7 @@ node scripts/status.mjs --local --persist-to "$state" \
 ```
 
 Pass only the names installed for this run. Omit any missing name and never pass values.
+If none is installed, pass `,`.
 `--local` requires both options and skips the deployed Worker's secret list. Use `--since 30m`
 for a window count. `--database` selects the D1 database and `--worker` selects a deployed Worker.
 
