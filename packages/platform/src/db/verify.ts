@@ -7,6 +7,9 @@ import { resolveDatabaseUrl } from './index';
 import { COVERING_BTREE_INDEXES, FTS_SEARCH_VECTOR_TARGETS, HNSW_INDEXES } from './indexes';
 import { ANALYSIS_TRIO, FORBIDDEN_SHELL_TABLES, RESEARCH_TRIO } from './schema';
 
+/** The merged trio plus the server-internal web-call log that 0039 added. */
+const RESEARCH_TABLES: readonly string[] = [...RESEARCH_TRIO, 'research_web_calls'];
+
 export interface MergesVerifyResult {
   ok: boolean;
   analysisTables: string[];
@@ -72,16 +75,18 @@ export async function verifyMerges(options?: {
         errors.push(`missing analysis target: ${expected}`);
       }
     }
-    for (const expected of RESEARCH_TRIO) {
+    for (const expected of RESEARCH_TABLES) {
       if (!researchTables.includes(expected)) {
         errors.push(`missing research target: ${expected}`);
       }
     }
+    for (const table of researchTables) {
+      if (!RESEARCH_TABLES.includes(table)) {
+        errors.push(`unexpected research table: ${table}`);
+      }
+    }
     if (analysisTables.length !== 3) {
       errors.push(`expected exactly 3 analysis_* tables, got ${analysisTables.length}`);
-    }
-    if (researchTables.length !== 3) {
-      errors.push(`expected exactly 3 research_* tables, got ${researchTables.length}`);
     }
     if (shellTablesFound.length > 0) {
       errors.push(`per-domain shell tables exist: ${shellTablesFound.join(', ')}`);
@@ -129,7 +134,7 @@ export async function verifyMerges(options?: {
     const ok = errors.length === 0;
     if (ok) {
       messages.push('analysis_sessions, analysis_items, analysis_evidence');
-      messages.push('research_sessions, research_iterations, research_findings');
+      messages.push(RESEARCH_TABLES.join(', '));
       messages.push('no per-domain shells');
     }
 

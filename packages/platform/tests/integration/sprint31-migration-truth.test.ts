@@ -1,7 +1,8 @@
 /**
  * S31-01 AC-1 + AC-2 — Drizzle migrations are the single source of schema truth.
  *
- * AC-1: fresh empty namespace → db:migrate → one row per .sql, 3 research_*, degraded_mode seeded
+ * AC-1: fresh empty namespace → db:migrate → one row per .sql, the four research_* tables by name,
+ *   degraded_mode seeded; db:verify --merges fails by name on a missing or extra one (AWM-001)
  * AC-2: ordinal collision + gap → exit 2, ORDINAL_*, 0 rows applied
  *
  * Run:
@@ -30,6 +31,12 @@ const OWNER_URL =
 
 const FRESH_DB = 'holocron_s31_01_fresh';
 const COLLIDE_DB = 'holocron_s31_01_collide';
+const RESEARCH_TABLES = [
+  'research_findings',
+  'research_iterations',
+  'research_sessions',
+  'research_web_calls',
+];
 
 function adminUrlFrom(url: string): string {
   const u = new URL(url);
@@ -172,15 +179,14 @@ describe('S31-01 migration truth (real Postgres)', () => {
         `;
         expect(Number(tables[0]?.n ?? 0)).toBeGreaterThanOrEqual(55);
 
-        const research = await sql<{ n: string; names: string }[]>`
-          SELECT count(*)::text AS n,
-                 coalesce(string_agg(table_name, ',' ORDER BY table_name), '') AS names
+        const research = await sql<{ names: string }[]>`
+          SELECT coalesce(string_agg(table_name, ',' ORDER BY table_name), '') AS names
           FROM information_schema.tables
           WHERE table_schema = 'public' AND table_type = 'BASE TABLE'
             AND table_name LIKE 'research\\_%' ESCAPE '\\'
         `;
         writeEvidence('ac1-research-tables.json', research[0]);
-        expect(Number(research[0]?.n ?? 0)).toBe(3);
+        expect(research[0]?.names.split(',')).toEqual(RESEARCH_TABLES);
         expect(research[0]?.names).not.toMatch(/research_mission/);
 
         const degraded = await sql<{ n: string }[]>`SELECT count(*)::text AS n FROM degraded_mode`;
@@ -196,9 +202,54 @@ describe('S31-01 migration truth (real Postgres)', () => {
         expect(verify.status, `db:verify --merges: ${verify.stderr || verify.stdout}`).toBe(0);
         const verifyBody = JSON.parse(verify.stdout) as { ok?: boolean; researchTables?: string[] };
         expect(verifyBody.ok).toBe(true);
-        if (verifyBody.researchTables) {
-          expect(verifyBody.researchTables).toHaveLength(3);
+        expect(verifyBody.researchTables).toEqual(RESEARCH_TABLES);
+      } finally {
+        await sql.end({ timeout: 5 });
+      }
+    },
+    240_000
+  );
+
+  itLive(
+    'verifyMergesNamesTheWrongTable (AWM-001 AC-4)',
+    async () => {
+      await dropAndCreateDb(FRESH_DB);
+      const url = dbUrl(FRESH_DB);
+      expect(runMigrate(url).status).toBe(0);
+      const sql = createSql(url);
+      const verify = () => {
+        const run = runVerifyMerges(url);
+        return { status: run.status, errors: JSON.parse(run.stdout).errors as string[] };
+      };
+      try {
+        expect(verify()).toEqual({ status: 0, errors: [] });
+        for (const [change, undo, error] of [
+          [
+            'ALTER TABLE research_web_calls RENAME TO held_web_calls',
+            'ALTER TABLE held_web_calls RENAME TO research_web_calls',
+            'missing research target: research_web_calls',
+          ],
+          [
+            'CREATE TABLE research_extra (id int)',
+            'DROP TABLE research_extra',
+            'unexpected research table: research_extra',
+          ],
+          [
+            'CREATE TABLE deep_research_sessions (id int)',
+            'DROP TABLE deep_research_sessions',
+            'per-domain shell tables exist: deep_research_sessions',
+          ],
+          [
+            'ALTER TABLE research_findings RENAME COLUMN system TO held_system',
+            'ALTER TABLE research_findings RENAME COLUMN held_system TO system',
+            'research tables missing system discriminator',
+          ],
+        ] as const) {
+          await sql.unsafe(change);
+          expect(verify(), change).toEqual({ status: 1, errors: [error] });
+          await sql.unsafe(undo);
         }
+        expect(verify()).toEqual({ status: 0, errors: [] });
       } finally {
         await sql.end({ timeout: 5 });
       }
