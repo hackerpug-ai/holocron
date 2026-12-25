@@ -3,16 +3,19 @@
  *
  * CLIs run as holocron_app (not owner). Heartbeat is written via backup:healthy.
  *
+ * AWM-001 — migration 0054 lets the sixteen scheduled jobs finish as holocron_app,
+ * over due rows as well as an empty database, and grants nothing beyond that.
+ *
  * Run:
  *   PLATFORM_IT=1 pnpm vitest run packages/platform/tests/integration/sprint31-no-runtime-ddl.test.ts
  */
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { basename, join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createSql } from '../../src/db/client.ts';
+import { createSql, type Sql } from '../../src/db/client.ts';
 import { HOLOCRON_APP_ROLE, toAppRoleDatabaseUrl } from '../../src/db/evidence/roles.ts';
-import { applyMigrations } from '../../src/db/migrate.ts';
+import { applyMigrations, MIGRATIONS_DIR, parseMigrationOrdinal } from '../../src/db/migrate.ts';
 import { PLATFORM_IT } from './service/harness';
 
 const itLive = PLATFORM_IT ? it : it.skip;
@@ -35,6 +38,53 @@ const SIX_FILES = [
   'packages/platform/src/backup/wal-archive.ts',
   'packages/platform/src/inference/degraded-mode-controller.ts',
 ] as const;
+
+const RESEARCH_TABLES = [
+  'research_findings',
+  'research_iterations',
+  'research_sessions',
+  'research_web_calls',
+];
+
+const GRANTS_FILE = '0054_job_table_grants.sql';
+const STAGED_DIR = resolve(EVIDENCE_DIR, 'migrations-staged');
+
+/** Everything 0054 may add, as `privileges()` prints it. */
+const JOB_GRANTS = (
+  [
+    [
+      ['SELECT', 'UPDATE'],
+      [
+        'tasks',
+        'conversations',
+        'audio_segments',
+        'audio_jobs',
+        'tool_calls',
+        'assimilation_sessions',
+        'agent_plans',
+        'agent_plan_steps',
+        'voice_sessions',
+        'subscription_sources',
+        'subscription_content',
+        'audio_transcript_jobs',
+      ],
+    ],
+    [
+      ['SELECT', 'INSERT'],
+      ['feed_items', 'notifications', 'audio_transcripts'],
+    ],
+    [['SELECT', 'DELETE'], ['agent_telemetry']],
+    [['INSERT'], ['chat_messages']],
+  ] as const
+)
+  .flatMap(([privs, tables]) =>
+    tables.flatMap((t) => privs.map((p) => `relation ${t}: ${p} to holocron_app`))
+  )
+  .sort();
+
+const CHAT_CONVERSATION = '00000000-0000-4000-8000-000000000001';
+const TOOL_CONVERSATION = '00000000-0000-4000-8000-000000000002';
+const PLAN_CONVERSATION = '00000000-0000-4000-8000-000000000003';
 
 function adminUrlFrom(url: string): string {
   const u = new URL(url);
@@ -90,6 +140,119 @@ async function dropAndCreateDb(name: string): Promise<void> {
   }
 }
 
+/** Fresh database migrated as owner, with CREATE revoked from the app role and PUBLIC. */
+async function prepareDb(migrationsDir = MIGRATIONS_DIR): Promise<string> {
+  await ensureHolocronAppRole();
+  await dropAndCreateDb(DB_NAME);
+  const ownerUrl = dbUrl(DB_NAME);
+  // Migrate as owner so schema + migration GRANT blocks install for holocron_app.
+  const mig = await applyMigrations({ databaseUrl: ownerUrl, migrationsDir });
+  expect(mig.ok, mig.errors.join('; ')).toBe(true);
+  const owner = createSql(ownerUrl);
+  try {
+    await owner.unsafe(`GRANT USAGE ON SCHEMA public TO holocron_app`);
+    // Fail-closed app-role fixture: CREATE revoked for the product session.
+    await owner.unsafe(`REVOKE CREATE ON SCHEMA public FROM holocron_app`);
+    await owner.unsafe(`REVOKE CREATE ON SCHEMA public FROM PUBLIC`);
+  } finally {
+    await owner.end({ timeout: 5 });
+  }
+  return ownerUrl;
+}
+
+/** Copy of the real migrations up to and including `last`. */
+function stageMigrationsThrough(last: number): string {
+  rmSync(STAGED_DIR, { recursive: true, force: true });
+  cpSync(MIGRATIONS_DIR, STAGED_DIR, {
+    recursive: true,
+    filter: (path) => (parseMigrationOrdinal(basename(path)) ?? -1) <= last,
+  });
+  return STAGED_DIR;
+}
+
+/** One overdue row for every job that sweeps, plus content that is not in the feed yet. */
+async function insertDueRows(owner: Sql): Promise<void> {
+  await owner.unsafe(`
+    INSERT INTO conversations (id, title, agent_busy, agent_busy_since) VALUES
+      ('${CHAT_CONVERSATION}', 'chat', true, now() - interval '2 hours'),
+      ('${TOOL_CONVERSATION}', 'tool', true, now() - interval '2 hours'),
+      ('${PLAN_CONVERSATION}', 'plan', true, now() - interval '2 hours');
+    INSERT INTO tasks (task_type, status, started_at)
+      VALUES ('due', 'running', now() - interval '2 hours');
+    INSERT INTO chat_runs (owner_scope, request_id, conversation_id, role, status, message, updated_at)
+      VALUES ('due', 'due', '${CHAT_CONVERSATION}', 'user', 'running', 'due', now() - interval '2 hours');
+    INSERT INTO tool_calls (conversation_id, tool_name, status, created_at)
+      VALUES ('${TOOL_CONVERSATION}', 'due', 'approved', now() - interval '2 hours');
+    WITH plan AS (
+      INSERT INTO agent_plans (conversation_id, title, status, updated_at)
+        VALUES ('${PLAN_CONVERSATION}', 'due', 'running', now() - interval '2 hours') RETURNING id
+    ) INSERT INTO agent_plan_steps (plan_id, status) SELECT id, 'running' FROM plan;
+    WITH job AS (
+      INSERT INTO audio_jobs (status, updated_at)
+        VALUES ('running', now() - interval '2 hours') RETURNING id
+    ) INSERT INTO audio_segments (job_id, status, updated_at)
+        SELECT id, 'running', now() - interval '2 hours' FROM job;
+    INSERT INTO assimilation_sessions (status, updated_at)
+      VALUES ('running', now() - interval '2 hours');
+    INSERT INTO voice_sessions (created_at) VALUES (now() - interval '2 hours');
+    INSERT INTO agent_telemetry (created_at) VALUES (now() - interval '91 days');
+    WITH source AS (INSERT INTO subscription_sources DEFAULT VALUES RETURNING id)
+      INSERT INTO subscription_content (source_id, title, discovered_at)
+        SELECT id, 'due', now() FROM source;
+  `);
+}
+
+/** Every privilege in the database: relations, columns, functions, schema, defaults, roles. */
+async function privileges(owner: Sql): Promise<string[]> {
+  const rows = await owner<{ line: string }[]>`
+    WITH acl AS (
+      SELECT 'relation ' || relname AS object,
+             coalesce(relacl, acldefault((CASE relkind WHEN 'S' THEN 's' ELSE 'r' END)::"char", relowner)) AS items
+      FROM pg_class
+      WHERE relnamespace = 'public'::regnamespace AND relkind IN ('r', 'p', 'v', 'm', 'f', 'S')
+      UNION ALL
+      SELECT 'column ' || attrelid::regclass::text || '.' || attname, attacl
+      FROM pg_attribute WHERE attacl IS NOT NULL
+      UNION ALL
+      SELECT 'function ' || oid::regprocedure::text, coalesce(proacl, acldefault('f', proowner))
+      FROM pg_proc WHERE pronamespace = 'public'::regnamespace
+      UNION ALL
+      SELECT 'schema ' || nspname, coalesce(nspacl, acldefault('n', nspowner))
+      FROM pg_namespace WHERE nspname = 'public'
+      UNION ALL
+      SELECT 'default ' || defaclobjtype::text || ' of ' || defaclrole::regrole::text, defaclacl
+      FROM pg_default_acl
+    )
+    SELECT object || ': ' || a.privilege_type || ' to '
+           || CASE a.grantee WHEN 0 THEN 'PUBLIC' ELSE a.grantee::regrole::text END
+           || CASE WHEN a.is_grantable THEN ' with grant option' ELSE '' END AS line
+    FROM acl, aclexplode(acl.items) a
+    UNION ALL
+    SELECT 'role ' || roleid::regrole::text || ': MEMBER to ' || member::regrole::text FROM pg_auth_members
+  `;
+  return rows.map((r) => r.line).sort();
+}
+
+/** Columns and row contents of every public table, without the migration ledger. */
+async function contents(owner: Sql): Promise<Record<string, unknown>> {
+  const tables = await owner<{ name: string; columns: string }[]>`
+    SELECT table_name AS name,
+           string_agg(concat_ws(' ', column_name, udt_name, is_nullable, column_default), ', '
+                      ORDER BY ordinal_position) AS columns
+    FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name <> 'drizzle_migrations'
+    GROUP BY table_name ORDER BY table_name
+  `;
+  const out: Record<string, unknown> = {};
+  for (const { name, columns } of tables) {
+    const rows = await owner.unsafe(
+      `SELECT coalesce(json_agg(t::text ORDER BY t::text), '[]') AS rows FROM "${name}" t`
+    );
+    out[name] = { columns, rows: rows[0]?.rows };
+  }
+  return out;
+}
+
 /** Product CLIs as holocron_app — DATABASE_URL is app; owner left for admin only. */
 function runHoloAsApp(args: string[], ownerUrl: string) {
   const appUrl = toAppRoleDatabaseUrl(ownerUrl);
@@ -140,23 +303,12 @@ describe('S31-01 no runtime DDL (real Postgres)', () => {
   itLive(
     'platformOperatesWithoutCreatePrivilege (AC-3)',
     async () => {
-      await ensureHolocronAppRole();
-      await dropAndCreateDb(DB_NAME);
-      const ownerUrl = dbUrl(DB_NAME);
+      const ownerUrl = await prepareDb();
       const appUrl = toAppRoleDatabaseUrl(ownerUrl);
-
-      // Migrate as owner so schema + migration GRANT blocks install for holocron_app.
-      const mig = await applyMigrations({ databaseUrl: ownerUrl });
-      expect(mig.ok, mig.errors.join('; ')).toBe(true);
 
       const owner = createSql(ownerUrl);
       let caseWindowStart = '';
       try {
-        await owner.unsafe(`GRANT USAGE ON SCHEMA public TO holocron_app`);
-        // Fail-closed app-role fixture: CREATE revoked for the product session.
-        await owner.unsafe(`REVOKE CREATE ON SCHEMA public FROM holocron_app`);
-        await owner.unsafe(`REVOKE CREATE ON SCHEMA public FROM PUBLIC`);
-
         const whoApp = await owner<{ current_user: string; session: string }[]>`
           SELECT current_user::text, current_setting('role', true) AS session
         `;
@@ -258,6 +410,8 @@ describe('S31-01 no runtime DDL (real Postgres)', () => {
 
         const jobsParsed = JSON.parse(jobs.stdout) as { run_id?: string; jobs_fired?: number };
         writeEvidence('ac3-jobs-run-all.json', jobsParsed);
+        expect(jobsParsed.jobs_fired).toBe(16);
+        expect(jobsParsed.run_id).toBeTruthy();
         if (jobsParsed.run_id) {
           const jobRows = await sql<{ n: string }[]>`
             SELECT count(*)::text AS n FROM job_runs WHERE run_key LIKE ${`%${jobsParsed.run_id}%`}
@@ -281,13 +435,14 @@ describe('S31-01 no runtime DDL (real Postgres)', () => {
         `;
         expect(Number(degradedCount[0]?.n ?? 0)).toBe(1);
 
-        const research = await sql<{ n: string }[]>`
-          SELECT count(*)::text AS n
+        const research = await sql<{ table_name: string }[]>`
+          SELECT table_name
           FROM information_schema.tables
           WHERE table_schema = 'public' AND table_type = 'BASE TABLE'
             AND table_name LIKE 'research\\_%' ESCAPE '\\'
+          ORDER BY table_name
         `;
-        expect(Number(research[0]?.n ?? 0)).toBe(3);
+        expect(research.map((r) => r.table_name)).toEqual(RESEARCH_TABLES);
 
         const mission = await sql<{ reg: string | null }[]>`
           SELECT to_regclass('public.research_mission')::text AS reg
@@ -300,6 +455,111 @@ describe('S31-01 no runtime DDL (real Postgres)', () => {
       const ddl = scanDdl();
       writeEvidence('ac3-ddl-scan.json', ddl);
       expect(ddl.total).toBe(0);
+    },
+    300_000
+  );
+
+  itLive(
+    'jobsFinishDueRowsAsAppRole (AWM-001 AC-2)',
+    async () => {
+      const ownerUrl = await prepareDb();
+      const owner = createSql(ownerUrl);
+      try {
+        await insertDueRows(owner);
+
+        const jobs = runHoloAsApp(['jobs:run-all', '--json'], ownerUrl);
+        writeEvidence('awm001-due-rows-run-all.json', { status: jobs.status, stdout: jobs.stdout });
+        expect(`${jobs.stderr}\n${jobs.stdout}`).not.toMatch(/42501|permission denied/i);
+        expect(jobs.status, jobs.stderr || jobs.stdout).toBe(0);
+        expect(JSON.parse(jobs.stdout).jobs_fired).toBe(16);
+
+        // Read the rows, not the jobs' report: two jobs swallow a refused follow-up write.
+        const state = await owner`
+          SELECT
+            (SELECT status FROM tasks) AS task,
+            (SELECT status FROM chat_runs) AS chat_run,
+            (SELECT status FROM tool_calls) AS tool_call,
+            (SELECT status FROM agent_plans) AS plan,
+            (SELECT status FROM agent_plan_steps) AS plan_step,
+            (SELECT status FROM audio_segments) AS audio_segment,
+            (SELECT status FROM audio_jobs) AS audio_job,
+            (SELECT status FROM assimilation_sessions) AS assimilation,
+            (SELECT completed_at IS NOT NULL FROM voice_sessions) AS voice_closed,
+            (SELECT last_checked IS NOT NULL FROM subscription_sources) AS source_checked,
+            (SELECT count(*)::int FROM agent_telemetry) AS old_telemetry,
+            (SELECT count(*)::int FROM conversations
+              WHERE agent_busy OR agent_busy_since IS NOT NULL) AS busy_conversations,
+            (SELECT in_feed AND feed_item_id = (SELECT id FROM feed_items)
+              FROM subscription_content) AS content_in_feed,
+            (SELECT feed_item_ids = jsonb_build_array((SELECT id FROM feed_items))
+              FROM notifications WHERE type = 'morning_digest') AS digest_lists_feed_item
+        `;
+        expect(state[0]).toEqual({
+          task: 'failed',
+          chat_run: 'failed',
+          tool_call: 'failed',
+          plan: 'failed',
+          plan_step: 'failed',
+          audio_segment: 'failed',
+          audio_job: 'failed',
+          assimilation: 'failed',
+          voice_closed: true,
+          source_checked: true,
+          old_telemetry: 0,
+          busy_conversations: 0,
+          content_in_feed: true,
+          digest_lists_feed_item: true,
+        });
+        const messages = await owner<{ conversation_id: string }[]>`
+          SELECT conversation_id::text FROM chat_messages ORDER BY conversation_id
+        `;
+        expect(messages.map((m) => m.conversation_id)).toEqual([
+          TOOL_CONVERSATION,
+          PLAN_CONVERSATION,
+        ]);
+      } finally {
+        await owner.end({ timeout: 5 });
+      }
+    },
+    300_000
+  );
+
+  itLive(
+    'jobGrantsAreExactlyTheListedOnes (AWM-001 AC-3)',
+    async () => {
+      const ownerUrl = await prepareDb(stageMigrationsThrough(53));
+      const owner = createSql(ownerUrl);
+      const app = createSql(toAppRoleDatabaseUrl(ownerUrl));
+      try {
+        await insertDueRows(owner);
+        const privilegesBefore = await privileges(owner);
+        const contentsBefore = await contents(owner);
+
+        const mig = await applyMigrations({
+          databaseUrl: ownerUrl,
+          migrationsDir: stageMigrationsThrough(54),
+        });
+        expect(mig.ok, mig.errors.join('; ')).toBe(true);
+        expect(mig.migrationsApplied).toEqual([GRANTS_FILE]);
+
+        const privilegesAfter = await privileges(owner);
+        const added = privilegesAfter.filter((p) => !privilegesBefore.includes(p));
+        writeEvidence('awm001-added-grants.json', added);
+        expect(added).toEqual(JOB_GRANTS);
+        expect(privilegesBefore.filter((p) => !privilegesAfter.includes(p))).toEqual([]);
+        expect(await contents(owner)).toEqual(contentsBefore);
+
+        await owner.unsafe(readFileSync(join(MIGRATIONS_DIR, GRANTS_FILE), 'utf8'));
+        expect(await privileges(owner)).toEqual(privilegesAfter);
+        expect(await contents(owner)).toEqual(contentsBefore);
+
+        await expect(app`CREATE TABLE awm001_probe (id int)`).rejects.toMatchObject({
+          code: '42501',
+        });
+      } finally {
+        await app.end({ timeout: 5 });
+        await owner.end({ timeout: 5 });
+      }
     },
     300_000
   );
