@@ -2,7 +2,7 @@
   "schema": "kb-outcome-state/v1",
   "project": "holocron",
   "home_branch": "main",
-  "revision": 3143,
+  "revision": 3144,
   "outcomes": [
     {
       "id": "oc-key-opens-door",
@@ -47029,7 +47029,7 @@
         "mcp-planner",
         "nextjs-planner"
       ],
-      "status": "tasked",
+      "status": "in_progress",
       "prd_commit": "03b532a47426c37fd114798dcfda5da4a57a6707",
       "x-implementation-protocol": "kb-implementation/v1",
       "tasks": {
@@ -47399,7 +47399,12 @@
             "packages/archive local wrangler dev port 8791"
           ],
           "status": "pending",
-          "merge_sha": null
+          "merge_sha": null,
+          "x-sprint": {
+            "sprint": "oc-archive-way-back-2",
+            "dir": ".spec/tasks/oc-archive-way-back-2",
+            "file": ".spec/tasks/oc-archive-way-back-2/TASK-AWJ-002.md"
+          }
         },
         "AWB-001": {
           "x-implementation-protocol": "kb-implementation/v1",
@@ -47747,7 +47752,13 @@
             "packages/archive local wrangler dev port 8791"
           ],
           "status": "pending",
-          "merge_sha": null
+          "merge_sha": null,
+          "restarted_from": "in_progress",
+          "x-sprint": {
+            "sprint": "oc-archive-way-back-2",
+            "dir": ".spec/tasks/oc-archive-way-back-2",
+            "file": ".spec/tasks/oc-archive-way-back-2/TASK-AWB-001.md"
+          }
         },
         "AWB-002": {
           "x-implementation-protocol": "kb-implementation/v1",
@@ -48032,7 +48043,12 @@
             "packages/archive local wrangler dev port 8791"
           ],
           "status": "pending",
-          "merge_sha": null
+          "merge_sha": null,
+          "x-sprint": {
+            "sprint": "oc-archive-way-back-2",
+            "dir": ".spec/tasks/oc-archive-way-back-2",
+            "file": ".spec/tasks/oc-archive-way-back-2/TASK-AWB-002.md"
+          }
         },
         "AWB-003": {
           "x-implementation-protocol": "kb-implementation/v1",
@@ -48382,7 +48398,12 @@
             "packages/archive local wrangler dev port 8791"
           ],
           "status": "pending",
-          "merge_sha": null
+          "merge_sha": null,
+          "x-sprint": {
+            "sprint": "oc-archive-way-back-2",
+            "dir": ".spec/tasks/oc-archive-way-back-2",
+            "file": ".spec/tasks/oc-archive-way-back-2/TASK-AWB-003.md"
+          }
         },
         "AWB-004": {
           "x-implementation-protocol": "kb-implementation/v1",
@@ -48673,7 +48694,12 @@
             "packages/archive local wrangler dev port 8791"
           ],
           "status": "pending",
-          "merge_sha": null
+          "merge_sha": null,
+          "x-sprint": {
+            "sprint": "oc-archive-way-back-2",
+            "dir": ".spec/tasks/oc-archive-way-back-2",
+            "file": ".spec/tasks/oc-archive-way-back-2/TASK-AWB-004.md"
+          }
         },
         "AWR-002": {
           "x-implementation-protocol": "kb-implementation/v1",
@@ -48996,7 +49022,12 @@
             "AWR-001": "the try-again page the built reader serves, whose heading the watch recognises"
           },
           "status": "pending",
-          "merge_sha": null
+          "merge_sha": null,
+          "x-sprint": {
+            "sprint": "oc-archive-way-back-2",
+            "dir": ".spec/tasks/oc-archive-way-back-2",
+            "file": ".spec/tasks/oc-archive-way-back-2/TASK-AWR-002.md"
+          }
         },
         "AWR-001": {
           "x-implementation-protocol": "kb-implementation/v1",
@@ -49301,7 +49332,12 @@
             "taxonomy_version": 1
           },
           "status": "pending",
-          "merge_sha": null
+          "merge_sha": null,
+          "x-sprint": {
+            "sprint": "oc-archive-way-back-2",
+            "dir": ".spec/tasks/oc-archive-way-back-2",
+            "file": ".spec/tasks/oc-archive-way-back-2/TASK-AWR-001.md"
+          }
         }
       },
       "x-restarts": [
@@ -49323,7 +49359,27 @@
             "AWR-002"
           ]
         }
-      ]
+      ],
+      "execution": {
+        "landing": {
+          "holocron": {
+            "branch": "agent/sprint-oc-archive-way-back-2",
+            "worktree": "/var/lib/rex/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back-2",
+            "forked_from": "6f12c2b0385e45abf9d8e7bbe32bd303ff390568",
+            "synced_trunk": "6f12c2b0385e45abf9d8e7bbe32bd303ff390568"
+          }
+        }
+      },
+      "x-run-owner": {
+        "run": "oc-archive-way-back-2",
+        "driver": "t14"
+      },
+      "x-sprint-result": {
+        "sprint_id": "oc-archive-way-back-2",
+        "sprint_dir": ".spec/tasks/oc-archive-way-back-2",
+        "sprint_status": "in_progress",
+        "synced_at": "2026-12-25T20:58:32Z"
+      }
     },
     {
       "id": "oc-updates-and-trouble",
@@ -152125,6 +152181,17 @@
       "changed": [
         "oc-archive-way-back"
       ]
+    },
+    {
+      "at": "2026-12-25T20:58:32Z",
+      "by": "kb-run-sprint",
+      "kind": "status",
+      "reason": "synced sprint oc-archive-way-back-2 (in_progress) into oc-archive-way-back: tasked -> in_progress",
+      "revision": 3144,
+      "changed": [
+        "oc-archive-way-back"
+      ],
+      "x-sprint": "oc-archive-way-back-2"
     }
   ],
   "x-migrated-standing": {

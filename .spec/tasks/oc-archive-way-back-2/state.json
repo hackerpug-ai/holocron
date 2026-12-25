@@ -14,17 +14,187 @@
       "title": "The way back for the archive's data, readable and rehearsed before the switch",
       "dir": ".",
       "depends_on": [],
-      "status": "planned",
+      "status": "in_progress",
       "history": [
         {
           "status": "planned",
           "at": "2026-12-25T20:41:36Z",
           "by": "kb-outcome-tasks-plan"
+        },
+        {
+          "status": "in_progress",
+          "at": "2026-12-25T20:58:30Z",
+          "by": "sprint_handoff register-implementer"
         }
       ],
-      "branch": null,
+      "branch": "agent/sprint-oc-archive-way-back-2",
       "pr": null,
-      "tasks": {}
+      "tasks": {
+        "AWJ-002": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "AWB-001": {
+          "status": "in_progress",
+          "merge_sha": null
+        },
+        "AWB-002": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "AWB-003": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "AWB-004": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "AWR-002": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "AWR-001": {
+          "status": "pending",
+          "merge_sha": null
+        }
+      },
+      "questions": [
+        {
+          "qid": "q-01-01",
+          "sprint": "oc-archive-way-back-2",
+          "task": null,
+          "role": "run",
+          "status": "answered",
+          "asked_at": "2026-12-25T20:51:09+00:00",
+          "cold_read": true,
+          "triage_failures": 0,
+          "seat": "engineering-manager",
+          "question": "This Kamino box has no /var/lib/rex/.config/kb/kb-config.json, so rungs.py new exits 3 and launch-pane.py --role leaf cannot use the owner's configured implementer/reviewer routes; should we escalate to the owner to install the global kb-config (matching .spec/kb-config.json x-source) or take another sanctioned path?",
+          "options": [
+            {
+              "id": "1",
+              "label": "Escalate to owner to install /var/lib/rex/.config/kb/kb-config.json matching the 2026-12-23 role ladder (implementer codex/openai/gpt-6.3-astra@xhigh -> max; planner & reviewer claude/anthropic/claude-opus-5-6@high; holdout & judge codex/openai/gpt-6.3-astra@max; manager & reader codex/openai/gpt-6.2-sol@medium)",
+              "why": "Preserves owner authority over ~/.config/kb/kb-config.json and runs every task on the exact approved models with working rung ladders.",
+              "recommended": true
+            },
+            {
+              "id": "2",
+              "label": "Authorize installing /var/lib/rex/.config/kb/kb-config.json from the owner's 2026-12-23 pins already committed in .spec/kb-config.json",
+              "why": "Unblocks all 7 tasks immediately using the exact role ladder the owner already committed in .spec/kb-config.json x-source, if manager authority covers syncing the machine global file from committed project pins.",
+              "recommended": false
+            }
+          ],
+          "context": "Exact rungs.py new refusal on AWB-001 (exit 3): {\"status\": \"blocked\", \"reason\": \"/var/lib/rex/.config/kb/kb-config.json names no roles.implementer route\", \"repair\": \"add roles.implementer.models to /var/lib/rex/.config/kb/kb-config.json; a rung ladder needs the file's own list\"}. Verified on disk: /var/lib/rex/.config/kb/ does not exist; kb_config.py default --role implementer and --role reviewer both return route_source=builtin, models=null. In launch-pane.py:5552-5561, without ~/.config/kb/kb-config.json, --role leaf --caller kb-run-sprint falls back to SPRINT_LEAF_MODEL=antigravity/gemini-4-neon-high for both implementer and reviewer (same family, ignoring .spec/kb-config.json). Meanwhile .spec/kb-config.json x-source records: \"Owner, 2026-12-23: every agent pinned to its role ladder from the global-v1 file the owner pasted (implementer codex gpt-6.3-astra xhigh then max, start first; planner and reviewer claude claude-opus-5-6 high; holdout and judge codex gpt-6.3-astra max; manager and reader codex gpt-6.2-sol medium). Why: this Kamino box had no global kb-config, so every agent failed MISSING_ROUTE; owner chose to install the global file and also commit pins here.\" Both adapters/hc.md (\"never edit a kb-config\") and outcome-manager rule 7 (\"Never another model\") prohibit the driver from writing ~/.config/kb/kb-config.json or substituting routes unapproved. All 7 tasks in oc-archive-way-back-2 (AWB-001, AWB-002, AWB-003, AWB-004, AWJ-002, AWR-001, AWR-002) are pending and blocked at first dispatch.",
+          "recommendation": "1",
+          "forwarded_at": null,
+          "parked_at": null,
+          "resolved_at": "2026-12-25T20:57:41+00:00",
+          "category": null,
+          "resolution": {
+            "option": null,
+            "text_sha256": "dc3cfe511233cbda9a8c03f77b8bb9728094114e08dbddea1aa12ea01253ca86",
+            "ref": "/var/lib/rex/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back-2/.kb-inbox/d4041744-f4c6-45d5-8ee1-613e46a5c338/ruling.json",
+            "reason": null,
+            "overturned": false,
+            "kind": "manager",
+            "by": "engineering-manager",
+            "ruling": {
+              "path": "/var/lib/rex/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back-2/.kb-inbox/d4041744-f4c6-45d5-8ee1-613e46a5c338/ruling.json",
+              "sha256": "430972d8e4dadef39bf4e1b7f3c9e6a621a872f2e5af39ed3ba38c9dfa92d784"
+            }
+          },
+          "holds": null,
+          "delivered": "sent",
+          "manager": {
+            "seat": "engineering-manager",
+            "dispatch": "/var/lib/rex/Projects/holocron/.git/kb-run-prd/oc-archive-way-back-2/oc-archive-way-back-2/questions/manager/q-01-01.d4041744-f4c6-45d5-8ee1-613e46a5c338.dispatch.json",
+            "session_id": "d4041744-f4c6-45d5-8ee1-613e46a5c338",
+            "history": [
+              {
+                "seat": "engineering-manager",
+                "dispatch": "/var/lib/rex/Projects/holocron/.git/kb-run-prd/oc-archive-way-back-2/oc-archive-way-back-2/questions/manager/q-01-01.d4041744-f4c6-45d5-8ee1-613e46a5c338.dispatch.json",
+                "session_id": "d4041744-f4c6-45d5-8ee1-613e46a5c338",
+                "decision": "answered",
+                "ruling": {
+                  "schema": "kb-manager-ruling/v1",
+                  "qid": "q-01-01",
+                  "seat": "engineering-manager",
+                  "manager": {
+                    "agent": "engineering-manager",
+                    "model": "claude-fable-5-2",
+                    "session_id": "d4041744-f4c6-45d5-8ee1-613e46a5c338"
+                  },
+                  "decision": "answered",
+                  "row": "E13",
+                  "basis": [
+                    "agents/engineering-manager/agent.md, row E13: \"Access or setup that an existing token, or access inside my network, already covers | answered: reuse it. A new secret or account is E0\"",
+                    "skills/kb-run-sprint/scripts/rungs.py:11-12: \"over the global kb-config's route list for the role (~/.config/kb/kb-config.json, $KB_GLOBAL_CONFIG overrides)\"",
+                    "tools/kb-config/kb_config.py:69: \"GLOBAL_CONFIG = Path(\\\"~/.config/kb/kb-config.json\\\")  # $KB_GLOBAL_CONFIG overrides (owner, 2026-11-20)\"",
+                    "docs/agent-model-assignments/README.md:12: \"`~/.config/kb/kb-config.json` is the source of each role's route. `$KB_GLOBAL_CONFIG` overrides the path.\"",
+                    "skills/kb-config/SKILL.md:161-162: \"Kamino machines and the laptop link `~/.config/kb/kb-config.json` and `MODEL-CHOICES.md` to home-one's `.spec/kb-config.global.json` and `.spec/kb-model-choices.md` (Kamino's `kb-config-link` setup step).\"",
+                    "git -C /var/lib/rex/Projects/home-one rev-parse HEAD HEAD:.spec/kb-config.global.json -> 41bc6a729cf0417f4614d0c2c0412fa60225cf9b, d493ea25c5f50b98686f84f0d77362248ad7f219: the owner's global file is committed and readable on this box; the checkout is sparse (lib/brain, mods/chief-of-staff), so it is not on disk",
+                    "git -C /var/lib/rex/Projects/home-one log -3 -- .spec/kb-config.global.json -> \"f3d3c8fb 2026-12-24 kb-config: review on Antigravity Gemini Neon xhigh\", \"c99f5ab6 2026-12-24 kb-config: implementers start on Claude Opus 5.6 high until the Codex reset\", \"68834cca 2026-12-24 kb-config: give managers claude-opus-5-6 high as a second model\": the global file changed after the 2026-12-23 ladder both filed options name",
+                    "skills/kb-run-sprint/adapters/hc.md:145: \"Never take another model or a higher rung to get past it, and never edit a kb-config. *Why:* only the owner chooses which model builds\"",
+                    "skills/kb-run-sprint/scripts/rungs.py:62-63: \"a ladder that quietly fell back to a built-in single model would freeze a rung the owner never chose\"",
+                    "skills/kb-run-prd/scripts/launch-pane.py:6173-6176: \"role, role_root, route = resolve_leaf(root, a.agent, ...)\" then \"if route is not None: harness, model, variant, a.route_source = configured_leaf(route, route[\\\"route_source\\\"])\": a leaf launched with its project agent takes the project's pinned route"
+                  ],
+                  "read": [
+                    "the dispatch (SessionStart context) and /var/lib/rex/Projects/holocron/.git/kb-run-prd/oc-archive-way-back-2/oc-archive-way-back-2/questions/manager/q-01-01.d4041744-f4c6-45d5-8ee1-613e46a5c338.dispatch.json",
+                    "/var/lib/rex/Projects/holocron/.git/kb-run-prd/oc-archive-way-back-2/oc-archive-way-back-2/questions/q-01-01.json, ask-global-kb-config.json, dm-q-01-01-*.json, em-q-01-01-*.launch.json",
+                    ".spec/tasks/oc-archive-way-back-2/SPRINT.md",
+                    ".spec/tasks/oc-archive-way-back-2/state.json and its git diff",
+                    ".spec/kb-config.json (whole file, x-source included) and git log for it",
+                    "AGENTS.md (lines 1-80)",
+                    "kamino/projects/holocron.json and kamino/shared.json in /var/lib/rex/Projects/holocron (setup step names: no kb-config-link)",
+                    "ls /var/lib/rex/.config and ls /var/lib/rex/.config/kb (no such directory); find / -name kb-config.json (only the two project copies)",
+                    "lib/brain/docs/KB-MANAGER-ROUTING.md (whole file, § Before a stop or a host escalation included)",
+                    "lib/brain/docs/VERIFICATION-HOSTS.md (whole file)",
+                    "lib/brain/agents/engineering-manager/agent.md (whole file, § Waiting And Access and § Headless Runs included)",
+                    "lib/brain/skills/kb-config/SKILL.md lines 155-175 and 300-320",
+                    "lib/brain/skills/kb-run-sprint/SKILL.md lines 222-245 and 3640-3650; grep for rungs.py new, MISSING_ROUTE and KB_GLOBAL_CONFIG in the kb-run-sprint and kb-run skills",
+                    "lib/brain/skills/kb-run-sprint/adapters/hc.md lines 136-150",
+                    "lib/brain/skills/kb-run-sprint/scripts/rungs.py lines 1-76",
+                    "lib/brain/skills/kb-run-prd/scripts/launch-pane.py lines 4223-4268, 5515-5566 and 6136-6182",
+                    "lib/brain/tools/kb-config/kb_config.py lines 30-45, 405-406 and 452-474",
+                    "lib/brain/docs/agent-model-assignments/README.md lines 10-14 and 132-133",
+                    "lib/brain/skills/kamino-config/SKILL.md and lib/brain/skills/kamino-launch/SKILL.md",
+                    "git -C /var/lib/rex/Projects/home-one: sparse-checkout list, ls-tree HEAD .spec/, show HEAD:.spec/kb-config.global.json (roles), log -- .spec/kb-config.global.json, rev-parse HEAD HEAD:.spec/kb-config.global.json",
+                    "git grep for kb-config-link in the home-one tree outside lib/brain: failed (the partial clone tried to fetch blobs and the machine credential was rate limited), so the text of Kamino's kb-config-link step was not read"
+                  ],
+                  "answer": {
+                    "option": null,
+                    "text": "Take neither filed option as written. Both name the 2026-12-23 ladder as the content of the global file, and the owner changed the global file three times on 2026-12-24. Do not create anything under ~/.config/kb and do not edit any kb-config. Use the owner's own committed global file through the documented $KB_GLOBAL_CONFIG path, for this sprint only:\n1. Copy it to a path this run owns: git -C /var/lib/rex/Projects/home-one show HEAD:.spec/kb-config.global.json > /var/lib/rex/Projects/holocron/.git/kb-run-sprint/oc-archive-way-back-2/kb-config.global.json\n2. Prove the copy is byte-identical: git hash-object on the copy must print d493ea25c5f50b98686f84f0d77362248ad7f219, the same value as git -C /var/lib/rex/Projects/home-one rev-parse HEAD:.spec/kb-config.global.json. If the two differ, delete the copy and file a new question.\n3. Prove it validates: KB_GLOBAL_CONFIG=<the copy> python3 \"$BRAIN_ROOT/tools/kb-config/kb_config.py\" default --role implementer must print route_source global with two models. On exit 3, delete the copy and file a new question. Never edit the copy.\n4. Prefix every rungs.py, launch-pane.py, kb_config.py and questions.py call of this sprint with KB_GLOBAL_CONFIG=<the copy>. A call without it is refused or falls back to a built-in, so it goes on every call. Then run rungs.py new again for each task as it is dispatched.\n5. Launch leaves as the skill says: --agent with the task's agent, --caller kb-run-sprint, and no --leaf-model. The project's pins in .spec/kb-config.json still choose each leaf's model; the global list supplies the rung ladder and any role the project does not pin. Read the model that actually ran from the launch JSON (model_seen).\n6. Change no pin and no model. If a tool refuses because the ladder's model and the launched model differ, or a pinned route is down, follow adapters/hc.md (route down) or file a new question.\n7. When the sprint ends, delete the copy and say in the end report: this box has no ~/.config/kb link (the holocron Kamino setup list has no kb-config-link step, and the home-one checkout here is sparse without .spec), and holocron's 2026-12-23 pins start implementers on Codex while the owner's 2026-12-24 global file starts them on Claude Opus until the Codex reset.\nUndo: delete the copy and drop the prefix."
+                  },
+                  "actions": [
+                    {
+                      "do": "none",
+                      "target": "oc-archive-way-back-2",
+                      "note": "No door moves. The driver runs the numbered steps in answer.text with access it already has; no kb-config is created or edited."
+                    }
+                  ],
+                  "handoff": null,
+                  "evidence_needed": null,
+                  "escalation": null,
+                  "record": [],
+                  "reversible": true,
+                  "inferred": true,
+                  "summary": "The run reads a verified copy of your committed global kb-config for this sprint only; nothing is installed or edited. The box still lacks the link, and holocron's pins predate your Dec 24 change."
+                },
+                "at": "2026-12-25T20:57:41+00:00"
+              }
+            ],
+            "handoffs": 0,
+            "return_visits": 0
+          }
+        }
+      ],
+      "x-owner": {
+        "worktree": "/var/lib/rex/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back-2",
+        "forked_from": "6f12c2b0385e45abf9d8e7bbe32bd303ff390568",
+        "driver": "t14",
+        "run": "oc-archive-way-back-2"
+      }
     }
   ]
 }
