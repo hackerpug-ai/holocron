@@ -10,6 +10,12 @@
       "system_prompt": "~/Projects/brain/agents/outcome-manager/agent.md",
       "models": [
         {
+          "harness": "antigravity",
+          "provider": "google",
+          "model": "gemini-4-neon-high",
+          "effort": "high"
+        },
+        {
           "harness": "codex",
           "provider": "openai",
           "model": "gpt-6.2-sol",
@@ -511,6 +517,42 @@
           "effort": "max"
         }
       ]
+    },
+    "test-quality-reviewer": {
+      "role": "reviewer",
+      "system_prompt": "~/Projects/brain/agents/test-quality-reviewer/agent.md",
+      "models": [
+        {
+          "harness": "claude",
+          "provider": "anthropic",
+          "model": "claude-opus-5-6",
+          "effort": "high"
+        }
+      ]
+    },
+    "clean-code-reviewer": {
+      "role": "reviewer",
+      "system_prompt": "~/Projects/brain/agents/clean-code-reviewer/agent.md",
+      "models": [
+        {
+          "harness": "claude",
+          "provider": "anthropic",
+          "model": "claude-opus-5-6",
+          "effort": "high"
+        }
+      ]
+    },
+    "engineering-manager": {
+      "role": "manager",
+      "system_prompt": "~/Projects/brain/agents/engineering-manager/agent.md",
+      "models": [
+        {
+          "harness": "codex",
+          "provider": "openai",
+          "model": "gpt-6.3-astra",
+          "effort": "max"
+        }
+      ]
     }
   },
   "model_families": {
@@ -523,6 +565,9 @@
       "claude-opus-5-5": "anthropic",
       "claude-fable-5-2": "anthropic",
       "claude-opus-5-6": "anthropic"
+    },
+    "google": {
+      "gemini-4-neon-high": "google"
     }
   },
   "x-source": "Owner, 2026-12-23: every agent pinned to its role ladder from the global-v1 file the owner pasted (implementer codex gpt-6.3-astra xhigh then max, start first; planner and reviewer claude claude-opus-5-6 high; holdout and judge codex gpt-6.3-astra max; manager and reader codex gpt-6.2-sol medium). Why: this Kamino box had no global kb-config, so every agent failed MISSING_ROUTE; owner chose to install the global file and also commit pins here. Owner's words: \"update our agents to utilize the models as defined here\", answer \"Both\", and \"mainly the gpt and claude models match to the related agent types\". History: 2026-11-21 pins removed to follow global; 2026-12-09 judge, reader and holdout added for the just-in-time planning route."
