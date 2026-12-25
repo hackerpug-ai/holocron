@@ -31,12 +31,28 @@
       "pr": null,
       "tasks": {
         "AWJ-002": {
-          "status": "pending",
-          "merge_sha": null
+          "status": "in_progress",
+          "merge_sha": null,
+          "attempts": [
+            {
+              "at": "2026-12-25T22:28:20.558105Z",
+              "kind": "implementer",
+              "ref": "66df3bc5-2e8b-4453-83cc-d6c7e3b28bb1",
+              "by": "sprint_handoff register-implementer"
+            }
+          ]
         },
         "AWB-001": {
           "status": "in_progress",
-          "merge_sha": null
+          "merge_sha": null,
+          "attempts": [
+            {
+              "at": "2026-12-25T20:58:54.287395Z",
+              "kind": "implementer",
+              "ref": "5a89ea90-4427-485d-a359-e267b05f18ed",
+              "by": "sprint_handoff register-implementer"
+            }
+          ]
         },
         "AWB-002": {
           "status": "pending",
@@ -55,8 +71,16 @@
           "merge_sha": null
         },
         "AWR-001": {
-          "status": "pending",
-          "merge_sha": null
+          "status": "landed",
+          "merge_sha": "059f6e96acc5c57b76489d59f61dc70c9e3a87ef",
+          "attempts": [
+            {
+              "at": "2026-12-25T20:59:29.227532Z",
+              "kind": "implementer",
+              "ref": "811db385-2371-4480-9ebe-43dababba1f0",
+              "by": "sprint_handoff register-implementer"
+            }
+          ]
         }
       },
       "questions": [
@@ -182,6 +206,307 @@
                   "summary": "The run reads a verified copy of your committed global kb-config for this sprint only; nothing is installed or edited. The box still lacks the link, and holocron's pins predate your Dec 24 change."
                 },
                 "at": "2026-12-25T20:57:41+00:00"
+              }
+            ],
+            "handoffs": 0,
+            "return_visits": 0
+          }
+        },
+        {
+          "qid": "q-01-02",
+          "sprint": "oc-archive-way-back-2",
+          "task": "AWB-001",
+          "role": "run",
+          "status": "answered",
+          "asked_at": "2026-12-25T22:16:51+00:00",
+          "cold_read": true,
+          "triage_failures": 0,
+          "seat": "engineering-manager",
+          "question": "May AWB-001 go to review on commit 5896b0446 with four landed migration test files, which fail without this change too, recorded as known failures outside the task and not as required checks?",
+          "options": [
+            {
+              "id": "1",
+              "label": "Accept as known failures",
+              "why": "I return completed on 5896b0446 with the passing checks above as the tests, and the four failures and the unrun inventory test stated in risks. Someone should record (1) and (2) as separate repairs on main.",
+              "recommended": true
+            },
+            {
+              "id": "2",
+              "label": "Widen AWB-001 to fix two",
+              "why": "I correct the table count in sprint31-migration-truth and add the missing holocron_app grants for the jobs. That changes old-system grants in a way-back task, needs a new migration number or a larger 0054, and still leaves (3) and (4).",
+              "recommended": false
+            },
+            {
+              "id": "3",
+              "label": "Hold until all can run",
+              "why": "The task waits for the inference fleet, a Cloudflare token allowed by the run terms, and separate repairs of (1) and (2). AWB-003 and AWB-004 wait with it.",
+              "recommended": false
+            }
+          ],
+          "context": "The candidate is unchanged: 5896b0446dfe27ad9ff82829e0d3702faee34368, tree clean, no test or code edited in this cycle. PASSING on that commit: way-back/reconcile, all of way-back/old-system and archive-journal (10 files, 45 tests, none skipped); pnpm test:unit; db/share-token-uniqueness (4 of 4, file unchanged) and migrate/snapshot-public-schema. share-token-uniqueness was my setup error: it needs database holocron_nonprod on port 55412 with the plain 'holo seed:e2e --reset', so I ran it on a private local cluster. My first report was wrong to say that seed fails here; only 'seed:e2e --search-corpus' does. STILL FAILING: (1) sprint31-migration-truth expects 3 research_* tables; landed migration 0039 adds a fourth, research_web_calls. (2) sprint31-no-runtime-ddl: jobs:run-all as holocron_app gets 'permission denied' on 12 jobs' tables such as tasks and audio_segments; 0054 grants only on its own two tables. (3) migrate/foundation needs 'seed:e2e --search-corpus', which needs the inference fleet; nothing answers on 127.0.0.1:4545. (4) migrate/copy-contract reads the Cloudflare preview archive and needs CLOUDFLARE_API_TOKEN. The sprint's run terms are null, so I did not take one from doppler. All four fail the same way on an export of base 6f12c2b03. NOT RUN: migrate/inventory.test.ts, which needs the same fleet seed; AC-6 is proved by calling readInventory in reconcile.test.ts. WHY I ASK: the task's DONE WHEN says 'The landed way-back and migration tests pass unchanged', while its x-existing-tests names only way-back/old-system and archive-journal as having to stay green, and both do. The fixes for (1) and (2) are outside write_allowed, and new grants are under Ask First. Also, the retask says share-token-uniqueness.test.ts is in write_allowed, but TASK-AWB-001.md lists it under writeProhibited. I did not edit it and it needs no edit.",
+          "recommendation": "1",
+          "forwarded_at": "2026-12-25T22:27:31+00:00",
+          "parked_at": null,
+          "resolved_at": "2026-12-25T22:30:15+00:00",
+          "category": null,
+          "resolution": {
+            "option": "1",
+            "text_sha256": "4fd18f6f4de063ee43b192c353915142caec1edb42027052b9d42d168b6fe1fb",
+            "ref": "oc-archive-way-back-2/questions/answered/q-01-02.json",
+            "reason": null,
+            "overturned": false,
+            "kind": "owner",
+            "by": "owner"
+          },
+          "holds": {
+            "use_case": "Operator can abandon the move with nothing lost when the finish line is not met",
+            "gate_steps": [],
+            "no_gate_step_why": "Review of the rollback code is blocked, along with the dependent runner, rehearsal and link checks. Product verification steps are planned after landing."
+          },
+          "delivered": "sent",
+          "manager": {
+            "seat": "decision-judge",
+            "dispatch": "/var/lib/rex/Projects/holocron/.git/kb-run-prd/oc-archive-way-back-2/oc-archive-way-back-2/questions/manager/q-01-02.6d84f5d7-e98a-4547-9a29-ba9212a14d10.dispatch.json",
+            "session_id": "6d84f5d7-e98a-4547-9a29-ba9212a14d10",
+            "history": [
+              {
+                "seat": "engineering-manager",
+                "dispatch": "/var/lib/rex/Projects/holocron/.git/kb-run-prd/oc-archive-way-back-2/oc-archive-way-back-2/questions/manager/q-01-02.5a7ec380-b813-427f-a3e2-236b16d38df7.dispatch.json",
+                "session_id": "5a7ec380-b813-427f-a3e2-236b16d38df7",
+                "decision": "escalate",
+                "ruling": {
+                  "schema": "kb-manager-ruling/v1",
+                  "qid": "q-01-02",
+                  "seat": "engineering-manager",
+                  "manager": {
+                    "agent": "engineering-manager",
+                    "model": "gpt-6.2-sol",
+                    "session_id": "5a7ec380-b813-427f-a3e2-236b16d38df7"
+                  },
+                  "decision": "escalate",
+                  "row": "E0",
+                  "basis": [
+                    "TASK-AWB-001.md:42: \"The landed way-back and migration tests pass unchanged.\"",
+                    "TASK-AWB-001.md:123-124: \"Ask First: Any change to an existing old-system table, trigger or grant.\"",
+                    ".spec/state.json, AWB-001 context.x-existing-tests: \"The tests in tests/integration/way-back/old-system and tests/integration/archive-journal must stay green unchanged.\" This adds specificity but does not explicitly exclude the migration checks.",
+                    "kb-run-sprint/references/engineering.md, engineering loop step 2: \"A failed required check stays open until fixed and rerun. Preserve the failed output.\"",
+                    "cycle-1.prepare-review.json: \"Fix the failure and run the tests on the corrected candidate.\"",
+                    "VERIFICATION-HOSTS.md §3: \"Once a contract names a check, moving it changes what the task proves: that is a proof split, the owner's decision\"",
+                    "Dispatch run.terms: null; no live reads or spending authorized.",
+                    "packages/platform/tests/integration/migrate/inventory.test.ts:1345: \"await runSetupChild(['seed:e2e', '--reset', '--json'], sourceEnv, FIXTURE_TIMEOUT_MS)\"; the current inventory setup uses the plain seed and then seedLocalCorpus."
+                  ],
+                  "read": [
+                    "/var/lib/rex/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back-2/.spec/tasks/oc-archive-way-back-2/TASK-AWB-001.md",
+                    "/var/lib/rex/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back-2/.spec/tasks/oc-archive-way-back-2/SPRINT.md",
+                    "/var/lib/rex/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back-2/.spec/state.json",
+                    "/var/lib/rex/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back-2/.kb-run-sprint/oc-archive-way-back-2/AWB-001/consumed/cycle-1.report.json",
+                    "/var/lib/rex/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back-2/.kb-run-sprint/oc-archive-way-back-2/AWB-001/cycle-1.prepare-review.json",
+                    "/var/lib/rex/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back-2/.kb-run-sprint/oc-archive-way-back-2/rungs/AWB-001.json",
+                    "dispatch q-01-02 (attempt 1, zero review rounds; no reviewer verdict yet)",
+                    "git status --short; git diff --stat 6f12c2b03 5896b0446; git diff 6f12c2b03 5896b0446 -- packages/platform/src/db/migrations/0054_way_back_fallback.sql packages/platform/src/migrate/inventory.ts",
+                    "git diff 6f12c2b03 5896b0446 -- packages/platform/src/migrate/way-back; git diff 6f12c2b03 5896b0446 -- packages/platform/tests/integration/way-back (initial portions)",
+                    ".spec/prds/archive-fulcrum-split/08-uc-migr.md",
+                    ".spec/prds/archive-fulcrum-split/12-e2e-testing-criteria.md",
+                    "packages/platform/tests/integration/sprint31-migration-truth.test.ts",
+                    "packages/platform/tests/integration/sprint31-no-runtime-ddl.test.ts",
+                    "packages/platform/tests/integration/migrate/copy-contract.test.ts",
+                    "packages/platform/tests/integration/migrate/foundation.test.ts",
+                    "packages/platform/tests/integration/migrate/inventory.test.ts",
+                    "packages/platform/tests/integration/way-back/reconcile.test.ts",
+                    "packages/platform/src/db/migrations/0039*",
+                    "/var/lib/rex/.agents/skills/kb-run-sprint/SKILL.md",
+                    "/var/lib/rex/.agents/skills/kb-run-sprint/references/engineering.md",
+                    "/var/lib/rex/Projects/home-one/lib/brain/docs/KB-MANAGER-ROUTING.md",
+                    "/var/lib/rex/Projects/home-one/lib/brain/docs/VERIFICATION-HOSTS.md",
+                    "/var/lib/rex/Projects/home-one/lib/brain/tools/sprint-handoff/review_contract.py:203"
+                  ],
+                  "answer": null,
+                  "actions": [],
+                  "handoff": null,
+                  "evidence_needed": null,
+                  "escalation": {
+                    "question": "Should the task's requirement that landed migration tests pass unchanged be amended to permit the four reported baseline failures, or should it remain open until the required checks pass?",
+                    "what_happened": "The implementer reports that the new reconciliation checks, existing way-back checks, unit checks, share-token check and snapshot schema check pass. Four migration test files still fail on both the candidate and its base according to the implementer. The inventory integration file remains unrun. The review preparation already refused the failed test report. The approved task explicitly requires landed migration tests to pass unchanged, and the run has no permission for live preview reads.",
+                    "options": [
+                      {
+                        "label": "Keep the requirement",
+                        "get": "Preserve the existing completion bar and all reported failures. Repair baseline problems separately and rerun the required checks when their authorized dependencies are available.",
+                        "give_up": "The reconciliation task and its dependents wait for required proof.",
+                        "undo": "Resume the task when the checks pass."
+                      },
+                      {
+                        "label": "Authorize a narrowly specified amendment",
+                        "get": "An explicit owner decision can define the exact regression checks required for this task and where the remaining migration checks must be proven. Independent review would still be required.",
+                        "give_up": "The current task would no longer require all landed migration checks to pass before its completion.",
+                        "undo": "Restore the original check requirement before landing, or require the remaining checks before release."
+                      }
+                    ],
+                    "recommendation": {
+                      "option": 1,
+                      "because": "The task explicitly requires passing migration tests and the current review door refused the failure. Keep that requirement intact; the current inventory test also has a plain-seed path worth attempting before treating it as blocked."
+                    },
+                    "holds": {
+                      "use_case": "Operator can abandon the move with nothing lost when the finish line is not met.",
+                      "gate_steps": [],
+                      "no_gate_step_why": "The immediate blocker is task engineering review preparation; independent product verification follows landing."
+                    },
+                    "keeps_moving": "Continue independent sprint tasks. Have the implementer try the unchanged inventory file with the working plain-seed local setup and preserve its output. Keep the four failed checks and their base comparison visible, and document the separate baseline repairs without changing this candidate or the existing grants.",
+                    "details": "AWB-001, AWB-003 and AWB-004; candidate 5896b0446dfe27ad9ff82829e0d3702faee34368, base 6f12c2b03; cycle-1.prepare-review.json; sprint31-migration-truth.test.ts, sprint31-no-runtime-ddl.test.ts, migrate/foundation.test.ts, migrate/copy-contract.test.ts; migrate/inventory.test.ts:1345; TASK-AWB-001.md:42,108,124; run.terms=null."
+                  },
+                  "record": [],
+                  "reversible": true,
+                  "inferred": true,
+                  "summary": "The task's explicit migration-test completion requirement and the rejected review preparation require a decision on changing the check obligation before those failures can be treated as outside the task."
+                },
+                "at": "2026-12-25T22:20:29+00:00",
+                "next_seat": "decision-judge"
+              },
+              {
+                "seat": "decision-judge",
+                "dispatch": "/var/lib/rex/Projects/holocron/.git/kb-run-prd/oc-archive-way-back-2/oc-archive-way-back-2/questions/manager/q-01-02.6d84f5d7-e98a-4547-9a29-ba9212a14d10.dispatch.json",
+                "session_id": "6d84f5d7-e98a-4547-9a29-ba9212a14d10",
+                "decision": "escalate",
+                "ruling": {
+                  "schema": "kb-manager-ruling/v1",
+                  "qid": "q-01-02",
+                  "seat": "decision-judge",
+                  "manager": {
+                    "agent": "decision-judge",
+                    "model": "gpt-6.3-astra",
+                    "session_id": "6d84f5d7-e98a-4547-9a29-ba9212a14d10"
+                  },
+                  "decision": "escalate",
+                  "row": "J5",
+                  "basis": [
+                    "TASK-AWB-001.md:41–42 and .spec/state.json:47540–47541: “The landed way-back and migration tests pass unchanged.” This is a separate completion condition from applying 0054 twice and naming its tables.",
+                    ".spec/state.json:47725 (context.x-existing-tests): “The tests in tests/integration/way-back/old-system and tests/integration/archive-journal must stay green unchanged.” This names two suites without excluding other migration checks.",
+                    "TASK-AWB-001.md:91–111,123–124,253: “Any file not explicitly listed above” is prohibited. “Any change to an existing old-system table, trigger or grant” needs approval. “Migration 0054 only adds the fallback tables”. The share-token test is expressly protected at line 108.",
+                    "question.context and cycle-1.prepare-review.json: “All four fail the same way on an export of base 6f12c2b03.” The review refusal says “Fix the failure and run the tests on the corrected candidate.” The follow-up question says the unchanged share-token test now passes and inventory was not run.",
+                    "packages/platform/tests/integration/sprint31-migration-truth.test.ts:175–200 and sprint31-no-runtime-ddl.test.ts:284–290 both require three research tables. packages/platform/src/db/verify.ts:83–84 says “expected exactly 3 research_* tables”. Migration 0039_research_pipeline.sql:82 creates research_web_calls. .tmp/S31-01/ac1-research-tables.json:2–3 lists four.",
+                    ".tmp/S31-01/ac3-cli-results.json:10–14: jobs:run-all exited 1 as holocron_app with “permission denied for table tasks” and other denials. 0054_way_back_fallback.sql:31–34 limits grants to way_back_state and way_back_documents.",
+                    "packages/platform/tests/integration/migrate/copy-contract.test.ts:4–11,242–291: “reads the deployed preview archive” and compares actual D1 counts, R2 listings and Vectorize IDs with independent reads.",
+                    "migrate/foundation.test.ts:124–127,234–255 and migrate/harness/fixture-world.ts:198–202: the fixture uses “--search-corpus” and a separate case checks that the old system refuses an UPDATE in a read-only transaction over SSH.",
+                    "migrate/inventory.test.ts:910–920,1128–1154,1205,1343–1349,1599: the local groups use FIX-RH-04-LOCAL. Other groups build the fleet fixture and read the real old system. way-back/reconcile.test.ts:504–554 checks the two table names directly.",
+                    "run.terms.terms = null, run.terms.steps = [], run.terms.left_usd = 0, run.owner_answers = []. Dispatch rule 2: “no terms means no spending and nothing live”.",
+                    "VERIFICATION-HOSTS.md:64–69: “An omitted check is never a pass.” Moving a contracted check changes the proof. Judge brief:38–42,79–81 requires requirement_or_scope when the proof needs an unlisted live service.",
+                    "SPRINT.md:64–76: AWB-003 depends on AWB-001, AWB-004 on AWB-003 and AWR-002 on AWB-004. “Independent verification plans journeys after landing.”"
+                  ],
+                  "read": [
+                    "/var/lib/rex/Projects/home-one/lib/brain/skills/kb-run-prd/references/judge-brief.md",
+                    ".kb-inbox/6d84f5d7-e98a-4547-9a29-ba9212a14d10/task.md",
+                    ".kb-inbox/6d84f5d7-e98a-4547-9a29-ba9212a14d10/dispatch.json",
+                    "pwd and ls -ld / ls -la of .kb-inbox/6d84f5d7-e98a-4547-9a29-ba9212a14d10 (this dispatch only)",
+                    "/var/lib/rex/Projects/home-one/lib/brain/docs/KB-MANAGER-ROUTING.md",
+                    "/var/lib/rex/Projects/home-one/lib/brain/docs/VERIFICATION-HOSTS.md",
+                    "/var/lib/rex/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back-2/.spec/tasks/oc-archive-way-back-2/SPRINT.md",
+                    "/var/lib/rex/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back-2/.spec/tasks/oc-archive-way-back-2/TASK-AWB-001.md",
+                    "/var/lib/rex/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back-2/.spec/state.json",
+                    "wc -l of the routing and verification documents and plan state. rg of the outcome, task, existing tests and run terms in /var/lib/rex/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back-2/.spec/state.json and the migration test wording in /var/lib/rex/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back-2/.spec/tasks/oc-archive-way-back-2/*.md",
+                    "ls -la /var/lib/rex/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back-2/.kb-run-sprint/oc-archive-way-back-2/AWB-001/ and /var/lib/rex/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back-2/.kb-run-sprint/oc-archive-way-back-2/AWB-001/consumed/",
+                    "/var/lib/rex/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back-2/.kb-run-sprint/oc-archive-way-back-2/AWB-001/impl-629fb00a-83a8-466f-9114-b99a312f77eb.task.md",
+                    "/var/lib/rex/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back-2/.kb-run-sprint/oc-archive-way-back-2/AWB-001/impl-629fb00a-83a8-466f-9114-b99a312f77eb-retask-1.task.md",
+                    "/var/lib/rex/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back-2/.kb-run-sprint/oc-archive-way-back-2/AWB-001/consumed/cycle-1.report.json",
+                    "/var/lib/rex/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back-2/.kb-run-sprint/oc-archive-way-back-2/AWB-001/consumed/question-1.json",
+                    "/var/lib/rex/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back-2/.kb-run-sprint/oc-archive-way-back-2/AWB-001/cycle-1.prepare-review.json",
+                    "/var/lib/rex/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back-2/.kb-run-sprint/oc-archive-way-back-2/rungs/AWB-001.json",
+                    "git rev-parse --verify HEAD",
+                    "git --no-optional-locks status --short --untracked-files=no",
+                    "git log -1 --format='%h %s' 6f12c2b03",
+                    "git log --oneline 6f12c2b03..5896b0446",
+                    "git diff --stat 6f12c2b03 5896b0446",
+                    "git diff --name-only 6f12c2b03 5896b0446 -- packages/platform/tests/integration/",
+                    "git diff 6f12c2b03 5896b0446 -- packages/platform/src/migrate/inventory.ts",
+                    "git ls-files for platform integration *migrat*, way-back/**, archive-journal/** and platform migration 0039*. wc -l for the named integration files and migrate/*.test.ts",
+                    "package.json",
+                    "packages/platform/package.json",
+                    "vitest.config.ts",
+                    "packages/platform/src/db/migrations/0039_research_pipeline.sql",
+                    "packages/platform/src/db/migrations/0054_way_back_fallback.sql",
+                    "packages/platform/src/db/verify.ts",
+                    "packages/platform/src/migrate/inventory.ts",
+                    "packages/platform/src/migrate/blobs.ts",
+                    "packages/platform/src/migrate/source.ts",
+                    "packages/platform/src/migrate/destination.ts",
+                    "rg of researchTables, research_web_calls and verifyMerges in packages/platform/src/db/verify*.ts and packages/platform/src/cli/commands/db*.ts (no command file matched the latter)",
+                    "packages/platform/tests/integration/sprint31-migration-truth.test.ts",
+                    "packages/platform/tests/integration/sprint31-no-runtime-ddl.test.ts",
+                    "packages/platform/tests/integration/sprint31-queue-schema-reconciled.test.ts",
+                    "packages/platform/tests/integration/research-migration-0039.test.ts",
+                    "packages/platform/tests/integration/db/share-token-uniqueness.test.ts",
+                    "packages/platform/tests/integration/way-back/reconcile.test.ts",
+                    "packages/platform/tests/integration/migrate/snapshot-public-schema.test.ts",
+                    "packages/platform/tests/integration/migrate/copy-contract.test.ts",
+                    "packages/platform/tests/integration/migrate/foundation.test.ts",
+                    "packages/platform/tests/integration/migrate/inventory.test.ts",
+                    "packages/platform/tests/integration/way-back/old-system/background.test.ts",
+                    "packages/platform/tests/integration/way-back/old-system/control.test.ts",
+                    "packages/platform/tests/integration/way-back/old-system/doors.test.ts",
+                    "packages/platform/tests/integration/way-back/old-system/operator.test.ts",
+                    "packages/platform/tests/integration/way-back/old-system/race.test.ts",
+                    "packages/platform/tests/integration/way-back/old-system/revocations.test.ts",
+                    "packages/platform/tests/integration/way-back/old-system/verify.test.ts",
+                    "packages/platform/tests/integration/archive-journal/collect.test.ts",
+                    "packages/platform/tests/integration/archive-journal/controls.test.ts",
+                    "packages/platform/tests/integration/migrate/harness/fixture-world.ts",
+                    "ls -la .tmp/ and .tmp/S31-01/. rg -l --hidden 5896b0446 .tmp/ /var/lib/rex/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back-2/.kb-run-sprint/oc-archive-way-back-2/AWB-001/consumed/",
+                    ".tmp/S31-01/ac1-drizzle-migrations.json",
+                    ".tmp/S31-01/ac1-research-tables.json",
+                    ".tmp/S31-01/ac3-app-session.json",
+                    ".tmp/S31-01/ac3-cli-results.json (command statuses, role and table permission errors)",
+                    "/var/lib/rex/Projects/home-one/lib/brain/skills/kb-run-sprint/references/engineering.md",
+                    "/var/lib/rex/Projects/home-one/lib/brain/tools/sprint-handoff/review_contract.py",
+                    "/var/lib/rex/Projects/home-one/lib/brain/tools/manager-ruling/ruling.py",
+                    "rg of forward lint and holds fields in /var/lib/rex/Projects/home-one/lib/brain/tools and /var/lib/rex/Projects/home-one/lib/brain/skills, including matches in tools/sprint-handoff/test_sprint_handoff.py, tools/prd-state/test_prd_state.py, tools/outcome-run/test_work_budget.py and skills/kb-run-prd/history/tests/reader-limit-real.py",
+                    "/var/lib/rex/Projects/home-one/lib/brain/skills/kb-run-prd/scripts/questions.py",
+                    "/var/lib/rex/Projects/home-one/lib/brain/tools/prd-state/prd_state.py",
+                    "Read-only validation of the proposed JSON against this dispatch and the owner forwarding rules in ruling.py, questions.py and prd_state.py."
+                  ],
+                  "answer": null,
+                  "actions": [],
+                  "handoff": null,
+                  "evidence_needed": null,
+                  "escalation": {
+                    "reason": "requirement_or_scope",
+                    "question": "Must every migration check pass before rollback review, or may review start while the outstanding checks remain mandatory before merge?",
+                    "what_happened": "The implementer reports 45 passing rollback and journal tests. Four migration test files failed on both the proposed change and the starting code. The full inventory test has yet to run. The plan requires the existing tests to pass unchanged. Two older checks expect three research tables, but the database has four. Background jobs also hit permission errors. The other checks need the embedding service, Cloudflare preview and read-only access to the live old system. This run has no permission for those services. Passing the local inventory checks alone would leave those cases untested.",
+                    "options": [
+                      {
+                        "label": "Keep every check before review and allow the limited access",
+                        "get": "After separate repairs, allow the fleet to embed test data, read-only checks of Cloudflare preview, and read-only checks of the old system’s database and files over SSH.",
+                        "give_up": "Review waits for the repairs and passing results. These checks would use real data. No spending, live changes or release would be authorized.",
+                        "undo": "Withdraw access before another run. Completed reads cannot be undone."
+                      },
+                      {
+                        "label": "Keep every check and the current access limits",
+                        "get": "Review waits for separate repairs and passing results on the exact candidate from an environment already authorized for those checks.",
+                        "give_up": "No such passing results are available now. The rollback rehearsal and the link checks that depend on it stay blocked.",
+                        "undo": "Allow the limited access later or accept verified results from an authorized run on the same candidate."
+                      },
+                      {
+                        "label": "Require the outstanding checks before merge instead",
+                        "get": "Amend the plan for these five files only. Let review start after the remaining local inventory cases pass. Require all four failures and all unrun cases to pass before merge.",
+                        "give_up": "Review begins with incomplete evidence. Repairs and authorized runs are still needed before merge, and code changes need fresh review.",
+                        "undo": "Restore the original requirement and repeat review after all checks pass."
+                      }
+                    ],
+                    "recommendation": {
+                      "option": 1,
+                      "because": "Separate repairs followed by the limited checks preserve the promised proof and avoid reviewing code that may have to change again."
+                    },
+                    "holds": {
+                      "use_case": "Operator can abandon the move with nothing lost when the finish line is not met",
+                      "gate_steps": [],
+                      "no_gate_step_why": "Review of the rollback code is blocked, along with the dependent runner, rehearsal and link checks. Product verification steps are planned after landing."
+                    },
+                    "keeps_moving": "Independent work on pausing writes, abandoning a partial move and the reader error page can continue. The local inventory and interrupted-copy cases can run separately. Keep the failed output and comparison with the starting code available for separate repair work.",
+                    "details": "q-01-02 concerns AWB-001 at 5896b0446dfe27ad9ff82829e0d3702faee34368 against 6f12c2b03. AWB-003, AWB-004 and AWR-002 depend on this work. AWJ-002, AWB-002 and AWR-001 are independent. No waiver, live access or scope expansion is in force. The earlier retask misstates the share-token file permission. It passed unchanged on holocron_nonprod at port 55412 with the plain seed.\n\nIn packages/platform/tests/integration, the two baseline failures are sprint31-migration-truth.test.ts and sprint31-no-runtime-ddl.test.ts. The same count appears in packages/platform/src/db/verify.ts. A separate baseline repair must reconcile the three core tables with research_web_calls and address the job permissions without using 0054 for unrelated grants. The final candidate needs passing results for both unchanged checks. No test edit or grant change is approved here.\n\nThe local portions can be isolated at the repository root with PLATFORM_IT=1 pnpm exec vitest run --project integration packages/platform/tests/integration/migrate/inventory.test.ts -t FIX-RH-04-LOCAL and PLATFORM_IT=1 pnpm exec vitest run --project integration packages/platform/tests/integration/migrate/copy-contract.test.ts -t MOVE-COPY-STAGE-RESUME. Neither local selection proves the whole file. The direct readInventory assertion covers the table names in AC-6.\n\nOption 1 would cover only the external cases in migrate/foundation.test.ts, migrate/inventory.test.ts and migrate/copy-contract.test.ts using existing access at zero spend. The search-corpus fixture uses the fleet embed role on test data. The ssh://holocron cases use read-only Postgres for counts, inventory and a no-row UPDATE that must be refused, plus read-only file hashing in the live blob directory and holocron-blobs volume. The Cloudflare check uses the existing CLOUDFLARE_API_TOKEN for counts in holocron-archive-preview, object keys and sizes in holocron-files-preview and vector IDs in holocron-archive-passages-preview. No production Cloudflare access. Option 3 would change timing only for the unresolved cases in these five files and would grant no live access. All other requirements remain in place."
+                  },
+                  "record": [],
+                  "reversible": true,
+                  "inferred": false,
+                  "summary": "Rollback review is on hold because four migration test files failed and the full inventory test needs live access this run lacks."
+                },
+                "at": "2026-12-25T22:27:31+00:00"
               }
             ],
             "handoffs": 0,
