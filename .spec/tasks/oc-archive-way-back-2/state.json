@@ -31,7 +31,7 @@
       "pr": null,
       "tasks": {
         "AWJ-002": {
-          "status": "in_progress",
+          "status": "in_review",
           "merge_sha": null,
           "attempts": [
             {
@@ -43,7 +43,7 @@
           ]
         },
         "AWB-001": {
-          "status": "in_progress",
+          "status": "pending",
           "merge_sha": null,
           "attempts": [
             {
@@ -71,13 +71,25 @@
           "merge_sha": null
         },
         "AWR-001": {
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "059f6e96acc5c57b76489d59f61dc70c9e3a87ef",
           "attempts": [
             {
               "at": "2026-12-25T20:59:29.227532Z",
               "kind": "implementer",
               "ref": "811db385-2371-4480-9ebe-43dababba1f0",
+              "by": "sprint_handoff register-implementer"
+            }
+          ]
+        },
+        "AWM-001": {
+          "status": "in_progress",
+          "merge_sha": null,
+          "attempts": [
+            {
+              "at": "2026-12-25T23:09:08.582656Z",
+              "kind": "implementer",
+              "ref": "fe6bec6a-0f14-4551-b87e-ecbcc7950bd0",
               "by": "sprint_handoff register-implementer"
             }
           ]
@@ -511,6 +523,221 @@
             ],
             "handoffs": 0,
             "return_visits": 0
+          }
+        },
+        {
+          "qid": "q-01-03",
+          "sprint": "oc-archive-way-back-2",
+          "task": "AWB-001",
+          "role": "run",
+          "status": "answered",
+          "asked_at": "2026-12-25T22:44:48+00:00",
+          "cold_read": true,
+          "triage_failures": 0,
+          "seat": "engineering-manager",
+          "question": "Under the owner's Option 1 ruling on q-01-02 (keep all migration checks before review, allow limited read-only/embed access after separate repairs), how should this sprint execute the separate baseline repairs for sprint31-migration-truth and sprint31-no-runtime-ddl and handle ssh://holocron being offline and port 4545 refusing connection on this Kamino box?",
+          "options": [
+            {
+              "id": "1",
+              "label": "Add a bounded separate baseline repair task in this sprint (via add-task planner path) for sprint31-migration-truth/verify.ts and holocron_app job grants, while escalating the offline holocron Mac mini and stopped LiteLLM :4545 router to the owner if those services cannot be reached from this box",
+              "why": "Unblocks the two repo-level baseline failures cleanly under independent review without touching AWB-001 or migration 0054, and surfaces the real host outage (holocron offline, :4545 down) to the owner.",
+              "recommended": true
+            },
+            {
+              "id": "2",
+              "label": "Keep AWB-001 held on the offline holocron Mac mini and stopped :4545 router without adding baseline repair tasks to oc-archive-way-back-2",
+              "why": "Keeps baseline repairs completely outside this sprint, but AWB-001 (and dependents AWB-003, AWB-004, AWR-002) cannot proceed until both repairs land on main separately and holocron + :4545 come online.",
+              "recommended": false
+            }
+          ],
+          "context": "Owner answered q-01-02 with Option 1: \"Keep every check before review and allow the limited access\" (recorded at oc-archive-way-back-2/questions/answered/q-01-02.json, decision-judge ruling in AWB-001/.kb-inbox/6d84f5d7-e98a-4547-9a29-ba9212a14d10/ruling.json). Two facts verified right after the answer on this Kamino VM (holocron-2, 100.104.11.28): (1) Separate baseline repairs needed before AWB-001 can pass unchanged migration checks: packages/platform/src/db/verify.ts:84 and packages/platform/tests/integration/sprint31-migration-truth.test.ts expect 3 research_* tables while landed migration 0039 adds research_web_calls, and sprint31-no-runtime-ddl.test.ts fails because holocron_app lacks grants on 12 job tables. Neither file is in AWB-001 write_allowed and Option 1 says no test edit or grant change in AWB-001 / migration 0054; a separate repair is required. (2) Verified host reachability on this box right now: doppler secrets get CLOUDFLARE_API_TOKEN -p holocron -c dev --plain = OK; tailscale status shows holocron (100.121.151.62, macOS) OFFLINE (last seen 51m ago, ssh holocron times out on port 22); 127.0.0.1:4545, inference1:4545, inference1:8003, and inference2:4545 all refuse connection, while inference2:8003 answers /v1/models with Qwen3-Embedding-0.6B-4bit-DWQ. Independent tasks AWR-001 (completed and landed at 059f6e96a), AWJ-002 (actively running in t1j), and AWB-002 (pending, independent) continue moving.",
+          "recommendation": "1",
+          "forwarded_at": null,
+          "parked_at": null,
+          "resolved_at": "2026-12-25T22:55:49+00:00",
+          "category": null,
+          "resolution": {
+            "option": "1",
+            "text_sha256": "bc8d13e837c44e46e4bbfefc11cdde534a32eb39119e8aa216e4df4069a35ba7",
+            "ref": "/var/lib/rex/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back-2/.kb-run-sprint/worktrees/oc-archive-way-back-2/AWB-001/.kb-inbox/ecf05739-d8e1-40c5-8a3d-8eb1e5ad5081/ruling.json",
+            "reason": null,
+            "overturned": false,
+            "kind": "manager",
+            "by": "engineering-manager",
+            "ruling": {
+              "path": "/var/lib/rex/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back-2/.kb-run-sprint/worktrees/oc-archive-way-back-2/AWB-001/.kb-inbox/ecf05739-d8e1-40c5-8a3d-8eb1e5ad5081/ruling.json",
+              "sha256": "20256b9698c0355cc475b4ce56868349946bc15a03c4986c7f9c75d40bdc9987"
+            }
+          },
+          "holds": null,
+          "delivered": "sent",
+          "manager": {
+            "seat": "engineering-manager",
+            "dispatch": "/var/lib/rex/Projects/holocron/.git/kb-run-prd/oc-archive-way-back-2/oc-archive-way-back-2/questions/manager/q-01-03.ecf05739-d8e1-40c5-8a3d-8eb1e5ad5081.dispatch.json",
+            "session_id": "ecf05739-d8e1-40c5-8a3d-8eb1e5ad5081",
+            "history": [
+              {
+                "seat": "engineering-manager",
+                "dispatch": "/var/lib/rex/Projects/holocron/.git/kb-run-prd/oc-archive-way-back-2/oc-archive-way-back-2/questions/manager/q-01-03.d346df92-e6aa-4281-838b-d8796ca2d077.dispatch.json",
+                "session_id": "d346df92-e6aa-4281-838b-d8796ca2d077",
+                "decision": "invalid",
+                "ruling": {
+                  "schema": "kb-manager-ruling/v1",
+                  "qid": "q-01-03",
+                  "seat": "engineering-manager",
+                  "manager": {
+                    "agent": "engineering-manager",
+                    "model": "gpt-6.2-sol",
+                    "session_id": "d346df92-e6aa-4281-838b-d8796ca2d077"
+                  },
+                  "decision": "answered",
+                  "row": "E2",
+                  "basis": [
+                    "run.owner_answers[q-01-02]: \"Keep every check before review and allow the limited access\"; the corresponding judge ruling's option 1 expressly requires separate repairs, permits zero-spend test-data embedding and specified read-only checks, and authorizes no live changes or release.",
+                    "TASK-AWB-001.md, DONE WHEN: \"The landed way-back and migration tests pass unchanged.\" AC-6: \"the application role can read but not change them\"; writeAllowed excludes the two baseline test files and db/verify.ts.",
+                    "kb-run-sprint/SKILL.md, Judgment: the five questions / Specialist planner for an add / Sequencing an add: \"Add, when a gate step or a pending task needs something that does not exist and no task owns.\" \"Never revise an in-flight task.\"",
+                    "kb-run-sprint/references/engineering.md, Engineering loop step 2: \"A failed required check stays open until fixed and rerun. Preserve the failed output.\"",
+                    "cycle-1.prepare-review.json: \"Fix the failure and run the tests on the corrected candidate.\" No reviewer verdict exists; review rounds are zero.",
+                    "packages/platform/src/db/migrations/0039_research_pipeline.sql:81-82: \"research_web_calls (server-internal; NOT in zero_pub)\"; packages/platform/src/db/verify.ts:84: \"expected exactly 3 research_* tables\"; both sprint31 integration files independently assert 3, including the no-runtime-DDL test at lines 284-290.",
+                    "packages/platform/tests/integration/sprint31-no-runtime-ddl.test.ts:2-4: \"platform operates with CREATE revoked from holocron_app\"; consumed/question-1.json records \"permission denied\" in jobs:run-all, also on the base.",
+                    "KB-MANAGER-ROUTING.md, Before a stop or a host escalation: \"Only time fixes it ... a service that is down ... answered with a wait: the read-only check that shows it cleared, how often, a deadline at most 12 hours out, and the steps to run then.\"",
+                    "VERIFICATION-HOSTS.md §4: \"Using an available machine needs no one's permission.\" §3: \"An omitted check is never a pass.\"",
+                    "Dispatch question.context: holocron offline, SSH port 22 times out, all tested :4545 endpoints refuse, inference2:8003 responds to /v1/models only. The required host identity and complete real embedding route have not been established elsewhere.",
+                    "run.terms: null, steps [], left_usd 0; q-01-02 is the sole bounded access exception."
+                  ],
+                  "read": [
+                    "/var/lib/rex/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back-2/.spec/tasks/oc-archive-way-back-2/TASK-AWB-001.md",
+                    "/var/lib/rex/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back-2/.spec/tasks/oc-archive-way-back-2/SPRINT.md",
+                    "/var/lib/rex/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back-2/.spec/state.json (AWB-001 record)",
+                    "/var/lib/rex/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back-2/.spec/tasks/oc-archive-way-back-2/state.json (keys)",
+                    "/var/lib/rex/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back-2/.spec/prds/archive-fulcrum-split/08-uc-migr.md",
+                    "/var/lib/rex/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back-2/.kb-run-sprint/oc-archive-way-back-2/AWB-001/consumed/cycle-1.report.json",
+                    "/var/lib/rex/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back-2/.kb-run-sprint/oc-archive-way-back-2/AWB-001/consumed/question-1.json",
+                    "/var/lib/rex/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back-2/.kb-run-sprint/oc-archive-way-back-2/AWB-001/cycle-1.prepare-review.json",
+                    "/var/lib/rex/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back-2/.kb-run-sprint/oc-archive-way-back-2/rungs/AWB-001.json",
+                    ".kb-inbox/6d84f5d7-e98a-4547-9a29-ba9212a14d10/ruling.json",
+                    ".kb-inbox/5a7ec380-b813-427f-a3e2-236b16d38df7/ruling.json",
+                    "git log -5 --oneline; git diff --stat and --numstat 6f12c2b03..HEAD; git diff 6f12c2b03..HEAD -- packages/platform/src/db/migrations/0054_way_back_fallback.sql",
+                    "packages/platform/src/db/verify.ts",
+                    "packages/platform/tests/integration/sprint31-migration-truth.test.ts",
+                    "packages/platform/tests/integration/sprint31-no-runtime-ddl.test.ts",
+                    "packages/platform/src/db/migrations/0039_research_pipeline.sql",
+                    "packages/platform/tests/integration/migrate/foundation.test.ts (host and seed references)",
+                    "packages/platform/tests/integration/migrate/inventory.test.ts (host and seed references)",
+                    "packages/platform/tests/integration/migrate/harness/fixture-world.ts (seed references)",
+                    "packages/platform/tests/integration/migrate/copy-contract.test.ts (search)",
+                    "packages/platform/tests/integration/way-back/harness.ts (search)",
+                    "/var/lib/rex/.agents/skills/kb-run-sprint/SKILL.md",
+                    "/var/lib/rex/.agents/skills/kb-run-sprint/references/engineering.md",
+                    "/var/lib/rex/Projects/home-one/lib/brain/docs/KB-MANAGER-ROUTING.md",
+                    "/var/lib/rex/Projects/home-one/lib/brain/docs/VERIFICATION-HOSTS.md",
+                    "/var/lib/rex/Projects/home-one/lib/brain/tools/sprint-handoff/CONTRACT.md (add ask)",
+                    "/var/lib/rex/Projects/home-one/lib/brain/tools/manager-ruling/ruling.py (schema)",
+                    "dispatch q-01-03, counts, terms and owner answer"
+                  ],
+                  "answer": {
+                    "option": "1",
+                    "text": "Execute the separately authorized baseline repair now. Use the sprint skill's add planning path, with the recorded owner answer and pre-review failure as its source evidence: dispatch mastra-planner for one bounded independent prerequisite task, sequence next, with normal record-ask/add and publish-plan admission (use the outcome-derived plan's supported publication route). This is a pre-review baseline failure, not a reviewer finding. The planner must own db/verify.ts, both sprint31 test files, and the narrowly scoped forward migration if required; resolve the migration numbering against the existing 0054 candidate without editing it or any landed migration. Require exact expected research table identities including research_web_calls, preserving the three core tables, discriminators and forbidden-shell checks; correct the stale count in BOTH tests in the repair task. Require the real application-role jobs and all existing no-runtime-DDL assertions to pass on disposable Postgres with CREATE revoked; have the planner establish the supported least-privilege migration repair from the actual job requirements. Preserve RED evidence from the base and GREEN evidence on its independently reviewed candidate. No production grant application, live writes, spending, or deployment. Land that repair on the sprint integration line through the prescribed independent review and landing path. Keep AWB-001's in-flight task file, checks and 0054 unchanged; hold its review until the repair is integrated into the exact candidate and every required migration and way-back check has passed on that candidate. Refresh its candidate and proof receipts through the supported run procedure. If the publication or admission helper refuses the authorized add, use the before-a-stop runner-defect route with the refusal and preserve the existing task. Do not loop or edit state manually.\n\nKeep AWJ-002 and AWB-002 moving and retain landed AWR-001. Run permitted local checks and the already authorized read-only preview checks independently as available. In parallel have the driver establish whether a supported existing, zero-cost embed route is available: confirm the actual fixture's configured embed role, model, API behavior and required dimensions using existing fleet records; inference2:8003 listing a model is only partial evidence. If it satisfies the same existing real-service proof and is eligible, allowed, reachable and available, use it through the supported configuration without changing the test or service. Do not substitute another source for the named ssh://holocron old system. No shared-service or network changes are authorized. Use the host availability wait rule for the offline named host and unavailable required embedding route: background read-only Tailscale/BatchMode SSH reachability and configured router health probes every 10 minutes, until 2026-12-26T10:44:00Z at the latest. On recovery run the outstanding complete files with the owner's bounded read-only and test-data embedding permission, zero spend, and the restored-copy-only write restriction. Record all results against the refreshed exact candidate. If the deadline expires, obtain one fresh ruling with recorded host facts, any eligible alternatives checked and what actually remains blocked. If no safe work remains then record the external dependency and restart event through the stop record. An owner escalation is warranted only if recovery demonstrably needs an owner-only action, a new secret/account, spending or a scope/criterion change; do not escalate solely because the host currently refuses connections. AWB-003, AWB-004 and AWR-002 remain held by their dependencies until AWB-001 lands."
+                  },
+                  "actions": [
+                    {
+                      "do": "none",
+                      "target": "AWB-001",
+                      "note": "Execute the owner-authorized pre-review add-task planning path and background availability wait in answer.text; preserve all contracted checks and route any publication refusal through the runner-defect procedure."
+                    }
+                  ],
+                  "handoff": null,
+                  "evidence_needed": null,
+                  "escalation": null,
+                  "record": [],
+                  "reversible": true,
+                  "inferred": true,
+                  "summary": "Plan and land the separate baseline repair under independent review while the run continues independent work and waits for the required read-only host and embedding access."
+                },
+                "repair": "use the option's number, or null",
+                "reason": "the ruling has 1 problem(s): answer.option must be a number or null",
+                "at": "2026-12-25T22:47:55+00:00"
+              },
+              {
+                "seat": "engineering-manager",
+                "dispatch": "/var/lib/rex/Projects/holocron/.git/kb-run-prd/oc-archive-way-back-2/oc-archive-way-back-2/questions/manager/q-01-03.ecf05739-d8e1-40c5-8a3d-8eb1e5ad5081.dispatch.json",
+                "session_id": "ecf05739-d8e1-40c5-8a3d-8eb1e5ad5081",
+                "decision": "answered",
+                "ruling": {
+                  "schema": "kb-manager-ruling/v1",
+                  "qid": "q-01-03",
+                  "seat": "engineering-manager",
+                  "manager": {
+                    "agent": "engineering-manager",
+                    "model": "gpt-6.2-sol",
+                    "session_id": "ecf05739-d8e1-40c5-8a3d-8eb1e5ad5081"
+                  },
+                  "decision": "answered",
+                  "row": "E2",
+                  "basis": [
+                    "questions/answered/q-01-02.json: owner answered \"Keep every check before review and allow the limited access\". The judge's corresponding option 1 permits zero-spend test-data embedding, read-only preview and old-system checks after separate repairs, with no live changes or release.",
+                    "TASK-AWB-001.md, DONE WHEN: \"The landed way-back and migration tests pass unchanged.\" AC-6 requires the application role to read but not change fallback tables. The allowed files exclude db/verify.ts and both sprint31 tests.",
+                    "cycle-1.prepare-review.json: \"Fix the failure and run the tests on the corrected candidate.\" Rung round 0, no counted reviews; the failures precede review.",
+                    "consumed/question-1.json: \"All four fail the same way on an export of base 6f12c2b03.\" It records the stale research-table count, jobs permission errors, unavailable embedding service and preview access needs.",
+                    "packages/platform/src/db/verify.ts:84: \"expected exactly 3 research_* tables\"; sprint31-migration-truth.test.ts:183–200 and sprint31-no-runtime-ddl.test.ts:284–290 also expect three. Migration 0039_research_pipeline.sql:82 creates research_web_calls.",
+                    "sprint31-no-runtime-ddl.test.ts:202,243–247: jobs:run-all runs as the app role and must exit successfully without permission errors; migration 0054 only manages its own fallback tables.",
+                    "kb-run-sprint/SKILL.md, Judgment / Specialist planner for an add / Sequencing an add: \"Add, when a gate step or a pending task needs something that does not exist and no task owns.\" \"Never revise an in-flight task.\"",
+                    "kb-run-sprint/references/engineering.md:55: \"A failed required check stays open until fixed and rerun. Preserve the failed output.\"",
+                    "KB-MANAGER-ROUTING.md, Before a stop or a host escalation: \"Only time fixes it ... a service that is down ... answered with a wait\" with a read-only recovery check, frequency and deadline at most 12 hours out; alternate eligible machines are checked first.",
+                    "VERIFICATION-HOSTS.md §§3–4: \"An omitted check is never a pass.\" \"Using an available machine needs no one's permission.\"",
+                    "Dispatch question.context: named old host offline, configured embedding router endpoints unavailable, another endpoint advertises an embedding model but equivalent proof is unestablished. Run terms have zero spend and no listed steps; the owner's q-01-02 answer supplies the bounded access exception."
+                  ],
+                  "read": [
+                    "/var/lib/rex/Projects/holocron/.git/kb-run-prd/oc-archive-way-back-2/oc-archive-way-back-2/questions/manager/q-01-03.ecf05739-d8e1-40c5-8a3d-8eb1e5ad5081.dispatch.json",
+                    "/var/lib/rex/Projects/holocron/.git/kb-run-prd/oc-archive-way-back-2/oc-archive-way-back-2/questions/answered/q-01-02.json",
+                    "/var/lib/rex/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back-2/.spec/tasks/oc-archive-way-back-2/TASK-AWB-001.md",
+                    "/var/lib/rex/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back-2/.spec/tasks/oc-archive-way-back-2/SPRINT.md",
+                    "/var/lib/rex/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back-2/.spec/state.json",
+                    "/var/lib/rex/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back-2/.spec/prds/archive-fulcrum-split/08-uc-migr.md",
+                    "/var/lib/rex/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back-2/.kb-run-sprint/oc-archive-way-back-2/AWB-001/consumed/cycle-1.report.json",
+                    "/var/lib/rex/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back-2/.kb-run-sprint/oc-archive-way-back-2/AWB-001/consumed/question-1.json",
+                    "/var/lib/rex/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back-2/.kb-run-sprint/oc-archive-way-back-2/AWB-001/cycle-1.prepare-review.json",
+                    "/var/lib/rex/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back-2/.kb-run-sprint/oc-archive-way-back-2/rungs/AWB-001.json",
+                    ".kb-inbox/6d84f5d7-e98a-4547-9a29-ba9212a14d10/ruling.json",
+                    "git status --short; git log -3 --oneline; git diff --stat 6f12c2b03..HEAD; git diff 6f12c2b03..HEAD -- packages/platform/src/db/migrations/0054_way_back_fallback.sql",
+                    "packages/platform/src/db/verify.ts",
+                    "packages/platform/tests/integration/sprint31-migration-truth.test.ts",
+                    "packages/platform/tests/integration/sprint31-no-runtime-ddl.test.ts",
+                    "packages/platform/src/db/migrations/0039_research_pipeline.sql",
+                    "packages/platform/tests/integration/migrate/foundation.test.ts",
+                    "packages/platform/tests/integration/migrate/inventory.test.ts",
+                    "packages/platform/tests/integration/migrate/copy-contract.test.ts",
+                    "packages/platform/tests/integration/migrate/harness/fixture-world.ts",
+                    "/var/lib/rex/.agents/skills/kb-run-sprint/SKILL.md",
+                    "/var/lib/rex/.agents/skills/kb-run-sprint/references/engineering.md",
+                    "/var/lib/rex/Projects/home-one/lib/brain/docs/KB-MANAGER-ROUTING.md",
+                    "/var/lib/rex/Projects/home-one/lib/brain/docs/VERIFICATION-HOSTS.md",
+                    "/var/lib/rex/Projects/home-one/lib/brain/tools/manager-ruling/ruling.py"
+                  ],
+                  "answer": {
+                    "option": 1,
+                    "text": "Take option 1's separate baseline repair path now, with a managed availability wait for the external dependencies. Dispatch mastra-planner through the sprint add-task path, sequence next, citing the owner answer and the baseline reproduction, with normal planning admission and publication for the outcome-derived sprint. Have the specialist bound the separate repair to the verifier, both sprint31 suites and any required forward migration, preserving exact legitimate research table identities, the three core table discriminators and forbidden-shell assertions. Establish the job-role permission repair on disposable Postgres using the existing application role, with all no-runtime-DDL assertions and real jobs passing. The separate repair must receive independent review and land through the normal process. Resolve migration ordering consistently with the existing 0054 candidate and contiguous unique numbering; do not edit a landed migration or repurpose 0054 for grants. Require baseline failure and repaired passing evidence. No live grant changes, spending, deployment, or skipped proof. Keep AWB-001's task file, criteria and 0054 intact. Integrate the separately reviewed repair into the exact AWB-001 candidate and rerun every required way-back and migration test before review; refresh candidate receipts by the supported procedure. If the planning or admission helper refuses the authorized route, record the refusal and follow the runner-defect ladder.\n\nContinue AWJ-002 and AWB-002 and retain landed AWR-001. Run permitted local proofs and, after the separate repairs, the authorized read-only preview cases as available. For embedding, have the driver check the existing fleet configuration for an eligible, available, zero-cost route that provides the same configured role, model, dimensions and real-service behavior; the reported model listing alone does not establish this. Use only a supported equivalent route within the owner's bounded permission. Preserve the named old-system identity check. For unavailable required services run read-only health and reachability checks against the already configured dependencies every ten minutes in the background, with a deadline of 2026-12-26T10:50:00Z. On recovery, run the outstanding complete migration files on the refreshed candidate under the owner's limited access, zero spending and restored-copy-only writes. Record the actual results. At deadline, if access still fails, obtain a fresh ruling using the recorded availability facts and checked alternatives; if no safe work remains, record the external dependency and restart event via the stop procedure. Escalate only when a recovery demonstrably requires an owner-only decision or action under the unattended dispatch rules. AWB-003, AWB-004 and AWR-002 remain held by their dependencies until AWB-001 lands."
+                  },
+                  "actions": [
+                    {
+                      "do": "none",
+                      "target": "AWB-001",
+                      "note": "Carry out the owner-authorized separate add planning path and managed availability wait described in answer.text. Preserve all required proof before review."
+                    }
+                  ],
+                  "handoff": null,
+                  "evidence_needed": null,
+                  "escalation": null,
+                  "record": [],
+                  "reversible": true,
+                  "inferred": true,
+                  "summary": "Plan the separate baseline repair under independent review while independent sprint work continues and the required external services recover."
+                },
+                "at": "2026-12-25T22:55:49+00:00"
+              }
+            ],
+            "handoffs": 0,
+            "return_visits": 1
           }
         }
       ],
