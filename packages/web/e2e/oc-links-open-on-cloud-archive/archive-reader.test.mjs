@@ -396,6 +396,49 @@ async function device(t) {
   return { calls, vars, stop, id, title: article.title };
 }
 
+// Every failed open gives these bytes, whatever failed and for whichever link.
+// The first page seen is kept, and the rest are compared with it.
+let tryAgainPage;
+
+async function assertTryAgain(res, source, method = "GET") {
+  assert.equal(res.status, 502);
+  assert.equal(res.headers.get("content-type"), "text/html; charset=utf-8");
+  assert.equal(res.headers.get("cache-control"), "no-store");
+  assert.equal(res.headers.get("x-holocron-origin"), source);
+  for (const name of [
+    "x-holocron-cache",
+    "cf-cache-status",
+    "cloudflare-cdn-cache-control",
+    "set-cookie",
+    "vary",
+  ]) {
+    assert.equal(res.headers.get(name), null, name);
+  }
+  const body = await res.text();
+  if (method === "HEAD") {
+    assert.equal(body, "");
+    return;
+  }
+  for (const part of [
+    "<title>Try again shortly</title>",
+    "<h1>This page can't be opened right now.</h1>",
+    "This is a temporary problem. Please try again shortly.",
+    '<a href="">Try again</a>',
+  ]) {
+    assert.ok(body.includes(part), `no ${part} in ${body}`);
+  }
+  assert.doesNotMatch(
+    body,
+    /holocron|fulcrum|device|archive|asleep|owner|author|justin|document|withdrawn|shared|error|\b\d{3,4}\b|\/\/|localhost|\.invalid/i,
+  );
+  assert.doesNotMatch(
+    body,
+    /<(?:script|link|style|img|svg|iframe)|src=|url\(/i,
+  );
+  tryAgainPage ??= body;
+  assert.equal(body, tryAgainPage);
+}
+
 async function outage(worker, suffix = "", method = "GET") {
   const res = await worker.fetch(`/d/${deviceToken}${suffix}`, {
     method,
@@ -404,6 +447,7 @@ async function outage(worker, suffix = "", method = "GET") {
   assert.equal(res.status, 502);
   assert.equal(res.headers.get("cache-control"), "no-store");
   assert.equal(res.headers.get("x-holocron-cache"), null);
+  if (!suffix) await assertTryAgain(res.clone(), "archive", method);
   const body = await res.text();
   if (suffix || method === "HEAD") assert.equal(body.length, 0);
   assert.ok(
@@ -548,6 +592,7 @@ test("AC-4 late archive bodies time out on documents and degrade only the previe
         elapsed >= 9800 && elapsed < 14900,
         `answers took ${elapsed} ms`,
       );
+      await assertTryAgain(answers[0].clone(), "archive");
       for (const res of answers) {
         assert.equal(res.headers.get("cache-control"), "no-store");
         assert.equal(res.headers.get("x-holocron-cache"), null);
@@ -710,7 +755,7 @@ for (const source of ["archive", "device"]) {
         assert.equal(res.status, 502);
         assert.equal(res.headers.get("cache-control"), "no-store");
         assert.equal(res.headers.get("x-holocron-origin"), source);
-        await res.arrayBuffer();
+        await assertTryAgain(res, source, method);
       }
     } finally {
       if (isArchive)
@@ -719,3 +764,169 @@ for (const source of ["archive", "device"]) {
     if (isArchive) assert.equal(calls.length, 0);
   });
 }
+
+// Stands in for the reader's own render request. The link says how it answers.
+// Wrangler dev turns a throw into a 500 on a default export, so use a named one.
+function brokenRender() {
+  const config = join(cwd, "render.json");
+  const entry = join(cwd, "render.js");
+  const binding = { service: "broken-render", entrypoint: "Render" };
+  writeFileSync(
+    config,
+    JSON.stringify({
+      name: binding.service,
+      main: entry,
+      compatibility_date: target.compatibility_date,
+    }),
+  );
+  writeFileSync(
+    entry,
+    `
+    import { WorkerEntrypoint } from "cloudflare:workers";
+    const html = { "content-type": "text/html" };
+    const answers = {
+      "html-500": () => new Response("<h1>raw failure</h1>", { status: 500, headers: html }),
+      "text-503": () => new Response("raw failure", { status: 503 }),
+      "text-200": () => new Response("error code: 1042"),
+      "text-404": () => new Response("error code: 1042", { status: 404 }),
+      "untyped-200": () => new Response(new Uint8Array([1])),
+      "moved": () => new Response(null, { status: 307, headers: { location: "/d/elsewhere" } }),
+      "text-400": () => new Response("bad request", { status: 400 }),
+      "text-429": () => new Response("slow down", { status: 429 }),
+    };
+    export class Render extends WorkerEntrypoint {
+      fetch(request) {
+        const answer = answers[new URL(request.url).pathname.slice("/d/".length)];
+        if (!answer) throw new Error("render failed");
+        return answer();
+      }
+    }
+    export default Render;
+  `,
+  );
+  return { config, binding };
+}
+
+for (const source of ["archive", "device"]) {
+  test(`AWR-001 a failed render request on the ${source} reader gives the try-again page`, async (t) => {
+    const { config, binding } = brokenRender();
+    const isArchive = source === "archive";
+    const worker = await reader(
+      {},
+      target.services
+        .filter((s) => isArchive || s.binding !== "ARCHIVE")
+        .map((s) => (s.binding === "SELF" ? { ...s, ...binding } : s)),
+      isArchive ? [config, archiveConfig] : [config],
+    );
+    t.after(() => worker.stop());
+    for (const token of [
+      "throws",
+      "html-500",
+      "text-503",
+      "text-200",
+      "text-404",
+      "untyped-200",
+    ]) {
+      // The last GET would be a hit if the first failure had been stored.
+      for (const method of ["GET", "HEAD", "GET"]) {
+        const res = await worker.fetch(`/d/${token}`, { method });
+        await assertTryAgain(res, source, method);
+      }
+    }
+    // A redirect or a refused request is not a temporary problem.
+    const moved = await worker.fetch("/d/moved", { redirect: "manual" });
+    assert.equal(moved.status, 307);
+    assert.equal(moved.headers.get("location"), "/d/elsewhere");
+    for (const [status, text] of [
+      [400, "bad request"],
+      [429, "slow down"],
+    ]) {
+      const res = await worker.fetch(`/d/text-${status}`);
+      assert.equal(res.status, status);
+      assert.equal(res.headers.get("cache-control"), "no-store");
+      assert.equal(await res.text(), text);
+    }
+  });
+}
+
+test("AWR-001 the try-again page is readable anywhere and its link opens the document after recovery", async (t) => {
+  const worker = await reader();
+  t.after(() => worker.stop());
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const address = (token) => `http://127.0.0.1:${worker.port}/d/${token}?a=b`;
+  const whileOffline = async (action) => {
+    await db.exec("ALTER TABLE documents RENAME TO offline_documents");
+    try {
+      return await action();
+    } finally {
+      await db.exec("ALTER TABLE offline_documents RENAME TO documents");
+    }
+  };
+
+  for (const javaScriptEnabled of [false, true]) {
+    const doc = await share();
+    const page = await browser.newPage({ javaScriptEnabled });
+    const again = page.getByRole("link", { name: "Try again" });
+    await whileOffline(async () => {
+      const failed = await page.goto(address(doc.token));
+      assert.equal(failed.status(), 502);
+      const [repeated] = await Promise.all([
+        page.waitForResponse(address(doc.token)),
+        again.click(),
+      ]);
+      assert.equal(repeated.status(), 502);
+      await page.waitForLoadState();
+    });
+    const [recovered] = await Promise.all([
+      page.waitForResponse(address(doc.token)),
+      again.click(),
+    ]);
+    assert.equal(recovered.status(), 200);
+    assert.equal(recovered.headers()["x-holocron-cache"], "MISS");
+    await page.getByRole("heading", { name: doc.title }).waitFor();
+    assert.equal(page.url(), address(doc.token));
+    await page.close();
+  }
+
+  const withdrawn = await share();
+  await db
+    .prepare("UPDATE documents SET is_public=0 WHERE id=?")
+    .bind(withdrawn.id)
+    .run();
+  for (const width of [320, 390, 1280]) {
+    const colors = [];
+    for (const colorScheme of ["light", "dark"]) {
+      const page = await browser.newPage({
+        viewport: { width, height: 800 },
+        isMobile: width < 500,
+        colorScheme,
+        // With scripts on, the withdrawn page reloads itself while it is read.
+        javaScriptEnabled: false,
+      });
+      await page.goto(address(withdrawn.token));
+      const gone = await page.locator("h1, p").allTextContents();
+      assert.equal(gone[0].trim(), "This document is no longer shared.");
+      const paths = new Set();
+      page.on("request", (r) => paths.add(new URL(r.url()).pathname));
+      const token = randomUUID();
+      await whileOffline(() => page.goto(address(token)));
+      paths.delete("/favicon.ico"); // The browser's own request, on any page.
+      assert.deepEqual([...paths], [`/d/${token}`]);
+      const shown = await page.locator("h1, p").allTextContents();
+      assert.equal(shown[0], "This page can't be opened right now.");
+      assert.ok(gone.every((text) => !shown.includes(text)));
+      const layout = await page.evaluate(() => {
+        const { color, fontSize } = getComputedStyle(document.body);
+        const { scrollWidth } = document.documentElement;
+        return { color, fontSize, scrollWidth, width: innerWidth };
+      });
+      assert.equal(layout.width, width);
+      assert.ok(layout.scrollWidth <= width, `${layout.scrollWidth} px wide`);
+      assert.ok(Number.parseFloat(layout.fontSize) >= 16);
+      colors.push(layout.color);
+      await page.close();
+    }
+    assert.notEqual(colors[0], colors[1]);
+  }
+});
