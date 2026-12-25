@@ -1,0 +1,131 @@
+import { isDeepStrictEqual } from 'node:util';
+import { sha256Hex } from '../../blob/utils.ts';
+import { safeLabel } from '../../way-back/revoked-keys.ts';
+import type { BundleRow } from '../bundle.ts';
+import type { SourceRow } from '../source.ts';
+import { toArchiveSource } from '../transform.ts';
+import type { OldSide } from './old-side.ts';
+import {
+  type ClassCounts,
+  type Collection,
+  changedDocuments,
+  documentDifferences,
+  isSelfSource,
+  selfSourceHash,
+} from './reconcile.ts';
+
+type Difference = {
+  kind: 'document' | 'source' | 'file';
+  id: string;
+  documentId: string;
+  title: string;
+  found: string;
+};
+type Named = { title: string; plainTitle: string | null; contentHash: string };
+
+function sourceDifferences(held: SourceRow, source: BundleRow<'sources'>, docTitle: string | null) {
+  const row = toArchiveSource(held);
+  return (Object.keys(source) as (keyof typeof source)[]).filter((column) => {
+    // jsonb reorders keys.
+    if (column === 'metadata_json')
+      return !isDeepStrictEqual(
+        JSON.parse(row.metadata_json ?? 'null'),
+        JSON.parse(source.metadata_json ?? 'null')
+      );
+    // update_document on the archive gives every source its document's title. The
+    // old side keeps the source's own, which is not a difference in the source.
+    if (column === 'title' && source.title === docTitle) return false;
+    return row[column] !== source[column];
+  });
+}
+
+/**
+ * Read every document, source and file of the collection back from the old side.
+ * Whether withdrawals and revocations are in force is verifyInForce's verdict, not
+ * this one's: a missing revocation shows here only as a lower client-key count.
+ */
+export async function compareWithCollection(
+  { sql, blobs, databaseUrl }: OldSide,
+  collection: Collection
+) {
+  const counts: ClassCounts = { content: 0, asset: 0, share: 0, 'client-key': 0 };
+  const differences: Difference[] = [];
+  const docs = new Map<string, Named>();
+  const report = (kind: Difference['kind'], id: string, documentId: string, found: string) =>
+    differences.push({ kind, id, documentId, title: docs.get(documentId)?.title ?? '', found });
+
+  const changed = await changedDocuments(collection);
+  for await (const doc of collection.rows('documents')) {
+    docs.set(doc.id, {
+      title: safeLabel(doc.title ?? '(untitled)', databaseUrl, [doc.share_token ?? '']),
+      plainTitle: doc.title,
+      contentHash: selfSourceHash(doc),
+    });
+    const [held] = await sql<
+      SourceRow[]
+    >`SELECT * FROM public.documents WHERE id = ${doc.id}::uuid`;
+    // Name the columns only: their values can hold a share token.
+    const columns = held ? documentDifferences(held, doc) : [];
+    if (!held) report('document', doc.id, doc.id, 'missing');
+    else if (columns.length) report('document', doc.id, doc.id, `differs in ${columns.join(', ')}`);
+    else {
+      if (changed.content.has(doc.id)) counts.content++;
+      if (changed.share.has(doc.id)) counts.share++;
+    }
+  }
+
+  for await (const source of collection.rows('sources')) {
+    const documentId = source.document_id ?? '';
+    const doc = docs.get(documentId);
+    if (isSelfSource(source)) {
+      // The old system makes its own row for the text, and its hash names that text.
+      // A document whose text did not change may still have an older one.
+      const [own] = await sql`
+        SELECT 1 FROM public.sources WHERE document_id = ${documentId}
+          AND (content_hash = ${doc?.contentHash ?? null}
+            OR (id = ${source.id}::uuid AND NOT ${changed.content.has(documentId)}))`;
+      if (!own) report('source', source.id, documentId, 'missing: the source of its own text');
+      continue;
+    }
+    const [held] = await sql<SourceRow[]>`
+      SELECT * FROM public.sources
+      WHERE id = ${source.id}::uuid OR content_hash = ${source.content_hash}
+      ORDER BY id = ${source.id}::uuid DESC LIMIT 1`;
+    if (!held) report('source', source.id, documentId, 'missing');
+    else if (held.id === source.id) {
+      const columns = sourceDifferences(held, source, doc?.plainTitle ?? null);
+      if (columns.length)
+        report('source', source.id, documentId, `differs in ${columns.join(', ')}`);
+    }
+  }
+
+  const files = new Map<string, BundleRow<'file_objects'>>();
+  for await (const file of collection.rows('file_objects')) files.set(file.id, file);
+  for await (const asset of collection.rows('document_assets')) {
+    const file = files.get(asset.file_object_id);
+    if (!file) throw new Error(`File ${asset.file_object_id} is not in the collection`);
+    // By hash: the old side may hold the same bytes under its own id.
+    const [held] = await sql<{ byte_size: number | null }[]>`
+      SELECT f.byte_size FROM public.document_assets a
+      JOIN public.file_objects f ON f.id::text = a.file_object_id
+      WHERE a.document_id = ${asset.document_id} AND f.content_hash = ${file.sha256}`;
+    const found = !held
+      ? 'not attached to its document'
+      : held.byte_size !== null && held.byte_size !== file.byte_size
+        ? 'differs in byte_size'
+        : !blobs.exists(file.sha256)
+          ? 'its bytes are missing'
+          : sha256Hex(blobs.get(file.sha256)) !== file.sha256
+            ? 'its bytes do not match its hash'
+            : null;
+    if (found) report('file', file.id, asset.document_id, found);
+    else counts.asset++;
+  }
+
+  for await (const key of collection.rows('client_keys')) {
+    const [row] = await sql`
+      SELECT 1 FROM public.revoked_client_keys WHERE key_hash = ${key.keyHash}`;
+    if (row) counts['client-key']++;
+  }
+  return { counts, differences };
+}

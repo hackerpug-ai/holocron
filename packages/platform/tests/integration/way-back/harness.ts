@@ -1,0 +1,287 @@
+import { randomUUID } from 'node:crypto';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import type { D1Database, R2Bucket } from '@cloudflare/workers-types';
+import { getPlatformProxy } from 'wrangler';
+import { z } from 'zod';
+import { createLocalArchive, startDoor } from '../../../../archive/tests/harness/door-harness.ts';
+import { holo } from '../../../../archive/tests/harness/holo-cli.ts';
+import { BlobStore } from '../../../src/blob/store.ts';
+import { createSql, type Sql } from '../../../src/db/client.ts';
+import { writeDocumentCorpus } from '../../../src/etl/corpus-write.ts';
+import {
+  collectJournal,
+  pauseArchive,
+  resumeArchive,
+  startJournal,
+} from '../../../src/migrate/archive-journal.ts';
+import {
+  toArchiveDocument,
+  toArchiveDocumentAsset,
+  toArchiveFileObject,
+  toArchivePassage,
+  toArchiveSource,
+} from '../../../src/migrate/transform.ts';
+import { type OldSide, restoreOldSide } from '../../../src/migrate/way-back/old-side.ts';
+import { withDatabase } from './old-system/database.ts';
+
+const archiveConfig = resolve(import.meta.dirname, '../../../../archive/wrangler.jsonc');
+
+/** Connect just for this work: a copy needs a source nobody else is connected to. */
+export async function using<T>(url: string, work: (sql: Sql) => Promise<T>): Promise<T> {
+  const sql = createSql(url, { max: 1 });
+  try {
+    return await work(sql);
+  } finally {
+    await sql.end({ timeout: 5 });
+  }
+}
+
+type SeedDocument = { title: string; content: string; shareToken?: string };
+
+async function seedDocument(sql: Sql, { title, content, shareToken }: SeedDocument) {
+  const [doc] = await sql<{ id: string; ms: number }[]>`
+    INSERT INTO documents (title, content, status, category, is_public, share_token, created_at)
+    VALUES (${title}, ${content}, 'published', 'notes', ${Boolean(shareToken)},
+      ${shareToken ?? null}, now() - interval '1 day')
+    RETURNING id::text, floor(extract(epoch FROM created_at) * 1000)::float8 AS ms`;
+  if (!doc) throw new Error('No document seeded');
+  await writeDocumentCorpus(sql, { id: doc.id, title, content, created_at_ms: doc.ms });
+  return doc.id;
+}
+
+/** What the old system held before the switch, written with its own code. */
+export async function seedOldSystem(url: string, blobs: BlobStore) {
+  return using(url, async (sql) => {
+    const withdrawnToken = `mcp-${randomUUID()}`;
+    const kept = await seedDocument(sql, { title: 'Kept', content: 'Nobody touched the walrus' });
+    const updated = await seedDocument(sql, { title: 'Updated', content: 'A heron, first draft' });
+    const withdrawn = await seedDocument(sql, {
+      title: 'Withdrawn',
+      content: 'Public until the archive took the link down',
+      shareToken: withdrawnToken,
+    });
+    const [webSource] = await sql<{ id: string }[]>`
+      INSERT INTO sources (source_kind, document_id, title, url)
+      VALUES ('web', ${updated}, 'Heron field guide', 'https://example.test/heron') RETURNING id::text`;
+    const bytes = Buffer.from('the figure the old system already held');
+    const blob = await blobs.put(bytes);
+    const [file] = await sql<{ id: string }[]>`
+      INSERT INTO file_objects (content_hash, mime_type, byte_size, storage_path, original_name)
+      VALUES (${blob.sha256}, 'image/png', ${blob.byteLength}, ${blob.relativePath}, 'kept.png')
+      RETURNING id::text`;
+    if (!file || !webSource) throw new Error('No file or source seeded');
+    await sql`INSERT INTO document_assets (document_id, file_object_id) VALUES (${kept}, ${file.id})`;
+    return {
+      kept,
+      updated,
+      withdrawn,
+      withdrawnToken,
+      webSourceId: webSource.id,
+      heldFile: { id: file.id, bytes, sha256: blob.sha256 },
+    };
+  });
+}
+
+/** Load the same rows into a local archive, as the forward move does, before any window opens. */
+async function loadArchive(persistTo: string, url: string, blobs: BlobStore) {
+  const proxy = await getPlatformProxy<{ DB: D1Database; FILES: R2Bucket }>({
+    configPath: archiveConfig,
+    remoteBindings: false,
+    persist: { path: join(persistTo, 'v3') },
+  });
+  try {
+    const { DB, FILES } = proxy.env;
+    await using(url, async (sql) => {
+      const read = (table: string) =>
+        sql.unsafe<Record<string, unknown>[]>(`SELECT * FROM ${table}`);
+      const load = async (table: string, rows: Record<string, unknown>[]) => {
+        for (const row of rows) {
+          const columns = Object.keys(row);
+          await DB.prepare(
+            `INSERT INTO ${table} (${columns.join(',')}) VALUES (${columns.map(() => '?').join(',')})`
+          )
+            .bind(...Object.values(row))
+            .run();
+        }
+      };
+      await load('documents', (await read('documents')).map(toArchiveDocument));
+      await load('sources', (await read('sources')).map(toArchiveSource));
+      await load('passages', (await read('passages')).map(toArchivePassage));
+      const files = [];
+      for (const row of await read('file_objects')) {
+        const hash = String(row.content_hash);
+        const {
+          blob_path: _,
+          sha256,
+          ...file
+        } = toArchiveFileObject(row, {
+          blob_path: 'unused',
+          sha256: hash,
+        });
+        const r2_key = `files/${sha256}`;
+        await FILES.put(r2_key, new Uint8Array(blobs.get(hash)));
+        files.push({ ...file, r2_key });
+      }
+      await load('file_objects', files);
+      await load('document_assets', (await read('document_assets')).map(toArchiveDocumentAsset));
+    });
+  } finally {
+    await proxy.dispose();
+  }
+}
+
+const Answer = z.object({ documentId: z.string(), shareToken: z.string().nullish() });
+
+/** Every change goes through the archive's real door, or through `holo clients revoke`. */
+async function changeArchive(
+  persistTo: string,
+  old: Awaited<ReturnType<typeof seedOldSystem>>,
+  root: string
+) {
+  const target = { persistTo };
+  const clients = (...args: string[]) => {
+    const result = holo(['clients', ...args, '--local'], target);
+    if (result.status !== 0) throw new Error(`Client command ${args[0]} failed`);
+    return result.stdout;
+  };
+  const issue = (name: string) => {
+    const scopes = 'archive:read,archive:write,share:manage,research:operate';
+    const key = /^secret: (.+)$/m.exec(clients('issue', name, '--scopes', scopes))?.[1];
+    if (!key) throw new Error('No client key');
+    return key;
+  };
+  const key = issue('editor');
+  const revokedKey = issue('laptop');
+  const laterKey = issue('tablet');
+  await startJournal(target);
+  const door = await startDoor(target);
+  const call = async (name: string, args: Record<string, unknown>) => {
+    const res = await fetch(door.url, {
+      method: 'POST',
+      headers: {
+        connection: 'close',
+        authorization: `Bearer ${key}`,
+        'content-type': 'application/json',
+        accept: 'application/json, text/event-stream',
+      },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'tools/call',
+        params: { name, arguments: args },
+      }),
+    });
+    const text = await res.text();
+    const data = text.split('\n').find((line) => line.startsWith('data:'));
+    const result = JSON.parse(data?.slice(5) ?? text).result;
+    if (!res.ok || !result || result.isError) throw new Error(`Archive tool ${name} failed`);
+    return Answer.parse(result.structuredContent);
+  };
+  const deliver = (title: string, sources: { title: string; url: string }[], figure: Buffer) =>
+    call('research_deliver', {
+      deliveryId: randomUUID(),
+      localRunId: 'no run: made by a test',
+      document: { title, content: `${title}: what the osprey survey found` },
+      sources,
+      figures: [
+        { filename: 'chart.png', contentType: 'image/png', dataBase64: figure.toString('base64') },
+      ],
+    });
+  try {
+    const saved = await call('store_document', {
+      title: 'Saved',
+      content: 'A new kingfisher note',
+    });
+    const { shareToken } = await call('share_document', { documentId: saved.documentId });
+    if (!shareToken) throw new Error('No share token');
+    await call('update_document', {
+      documentId: old.updated,
+      title: 'Updated on the archive',
+      content: 'A cormorant, second draft',
+    });
+    await call('unshare_document', { documentId: old.withdrawn });
+    const figure = Buffer.from('the figure delivered to the archive');
+    const delivered = await deliver(
+      'Delivered',
+      [
+        { title: 'Osprey count', url: 'https://example.test/osprey' },
+        { title: 'Nest map', url: 'https://example.test/nests' },
+      ],
+      figure
+    );
+    const reused = await deliver('Delivered again', [], old.heldFile.bytes);
+    clients('revoke', 'laptop');
+    await pauseArchive(target);
+    const first = join(root, 'first');
+    await collectJournal(target, first);
+
+    await resumeArchive(target);
+    await call('update_document', { documentId: saved.documentId, content: 'A pelican instead' });
+    const late = await call('store_document', { title: 'Late', content: 'Saved after the first' });
+    clients('revoke', 'tablet');
+    await pauseArchive(target);
+    const second = join(root, 'second');
+    await collectJournal(target, second);
+    return {
+      first,
+      second,
+      saved: saved.documentId,
+      savedToken: shareToken,
+      delivered: delivered.documentId,
+      reused: reused.documentId,
+      late: late.documentId,
+      figure,
+      keys: { revokedKey, laterKey },
+    };
+  } finally {
+    await door.stop();
+  }
+}
+
+export async function dropDatabase(url: string) {
+  const admin = new URL(url);
+  const name = admin.pathname.slice(1);
+  admin.pathname = '/postgres';
+  await using(admin.href, (sql) => sql`DROP DATABASE IF EXISTS ${sql(name)} WITH (FORCE)`);
+}
+
+type World = Awaited<ReturnType<typeof seedOldSystem>> &
+  Awaited<ReturnType<typeof changeArchive>> & {
+    /** The old system before the switch. Nothing may write to it. */
+    url: string;
+    blobs: string;
+    root: string;
+    /** A fresh copy of it, dropped after the work. */
+    withCopy: <T>(work: (copy: OldSide, dir: string) => Promise<T>) => Promise<T>;
+  };
+
+/** A throwaway old system, a local archive that held the same documents, and two collections. */
+export async function withWorld(work: (world: World) => Promise<void>) {
+  if (process.env.DOOR_TARGET_URL) throw new Error('Only local archives are allowed');
+  await withDatabase(async ({ url }) => {
+    const root = mkdtempSync(join(tmpdir(), 'awb001-'));
+    const archive = await createLocalArchive();
+    try {
+      const blobs = new BlobStore(join(root, 'blobs'));
+      const old = await seedOldSystem(url, blobs);
+      await loadArchive(archive.persistTo, url, blobs);
+      const changes = await changeArchive(archive.persistTo, old, root);
+      const withCopy: World['withCopy'] = async (use) => {
+        const dir = join(root, `copy-${randomUUID()}`);
+        const copy = await restoreOldSide({ source: url, blobs: blobs.root, dir });
+        try {
+          return await use(copy, dir);
+        } finally {
+          await copy.close();
+          await dropDatabase(copy.databaseUrl);
+        }
+      };
+      await work({ ...old, ...changes, url, blobs: blobs.root, root, withCopy });
+    } finally {
+      archive.dispose();
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+}
