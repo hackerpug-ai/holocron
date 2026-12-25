@@ -63,7 +63,7 @@ describe("assertDocumentRenderFidelity", () => {
     expect(await textOf(result)).toBe(body);
   });
 
-  it("downgrades a marked error-boundary 200 to a 502 no-store", async () => {
+  it("replaces a marked error-boundary 200 with the 502 no-store try-again page", async () => {
     const errorShell = `<div ${PUBLIC_RENDER_ERROR_MARKER}="origin-unavailable">device asleep</div>`;
     const rendered = htmlResponse(errorShell);
 
@@ -71,7 +71,17 @@ describe("assertDocumentRenderFidelity", () => {
 
     expect(result.status).toBe(502);
     expect(result.headers.get("cache-control")).toBe("no-store");
-    expect((await textOf(result)).length).toBeGreaterThan(0);
+    expect(result.headers.get("content-type")).toBe("text/html; charset=utf-8");
+    const page = await textOf(result);
+    expect(page.length).toBeGreaterThan(0);
+    expect(page).toContain("<title>Try again shortly</title>");
+    expect(page).toContain("<h1>This page can't be opened right now.</h1>");
+    expect(page).toContain(
+      "This is a temporary problem. Please try again shortly.",
+    );
+    expect(page).toContain('<a href="">Try again</a>');
+    // The marker names the product and means "failed render" to this file.
+    expect(page).not.toContain(PUBLIC_RENDER_ERROR_MARKER);
   });
 
   it("detects the marker split across stream chunk boundaries", async () => {

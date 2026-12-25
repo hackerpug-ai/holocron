@@ -21,9 +21,10 @@
  *     200, applies the public cache pair, and `cache.put`s the error shell —
  *     the outage disappears behind a cacheable 200. `assertDocumentRenderFidelity`
  *     buffers the inner document render (bounded), sniffs it for the
- *     render-error marker stamped by `error.tsx`, and downgrades a marked
- *     body to a real 502 + `no-store` BEFORE the boundary classifies it —
- *     so the transient-failure branch (never cached) runs instead.
+ *     render-error marker stamped by `error.tsx`, and replaces a marked
+ *     body with the 502 + `no-store` try-again page BEFORE the boundary
+ *     classifies it — so the transient-failure branch (never cached) runs
+ *     instead.
  *
  *  3. ENUMERATION ECHO (FIX-READ05-001-1). vinext's router bootstrap embeds
  *     the REQUESTED share token in the withdrawn 404's inline scripts
@@ -43,6 +44,7 @@
  * and body bytes; a healthy document render flows through byte-identical.
  */
 
+import { tryAgainResponse } from "../lib/public-reader/try-again-page";
 import { PUBLIC_RENDER_ERROR_MARKER } from "../lib/public-render-marker";
 
 /** proxy.ts matcher shape: `/d/:token` — exactly one path segment. */
@@ -178,7 +180,7 @@ async function normalizeWithdrawnSurface(
 }
 
 /**
- * Downgrade a marked error-boundary 200 stream to a real 502 + no-store.
+ * Replace a marked error-boundary 200 stream with the 502 try-again page.
  * Any non-200 response, non-HTML payload, or body past the sniff cap is
  * returned untouched.
  *
@@ -231,16 +233,7 @@ export async function assertDocumentRenderFidelity(
     // caller (proxy.ts transient branch) receives this synthetic 502, never
     // caches it, and the client sees a truthful origin-failure status.
     void reader.cancel().catch(() => {});
-    return new Response(
-      "Public document render failed: the origin is unavailable.",
-      {
-        status: 502,
-        headers: {
-          "content-type": "text/plain; charset=utf-8",
-          "cache-control": "no-store",
-        },
-      },
-    );
+    return tryAgainResponse();
   }
 
   if (!overflowed) {

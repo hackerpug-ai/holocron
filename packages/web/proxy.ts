@@ -13,6 +13,7 @@ import {
   NextResponse,
 } from "next/server";
 import { getArchiveBinding } from "./lib/env.server";
+import { tryAgainResponse } from "./lib/public-reader/try-again-page";
 
 /**
  * Public cache & privacy boundary — Next 16's `proxy.ts` (the renamed
@@ -38,7 +39,8 @@ import { getArchiveBinding } from "./lib/env.server";
  *     response carries no identity state: nothing here varies by user,
  *     session, or cookie. The cache key is pathname-only because this
  *     surface serves one identity-free HTML representation.
- *   - Any other status (origin outage, 5xx) is transient: `Cache-Control:
+ *   - A failure (origin outage, 5xx, or a 200/404 that is not a page) is
+ *     transient: the visitor gets the one try-again page, 502 `Cache-Control:
  *     no-store`, never written to the cache. A cached error would hide a live
  *     document behind a stale failure (and mask device wake-ups).
  *
@@ -306,6 +308,12 @@ function cacheObservation(
   return new Response(body, { status, statusText, headers });
 }
 
+/** HEAD gets the failure's status and headers without the page. */
+function temporaryFailure(request: NextRequest): Response {
+  const page = tryAgainResponse();
+  return request.method === "HEAD" ? new Response(null, page) : page;
+}
+
 function stampCacheObservation(headers: Headers, state: "HIT" | "MISS"): void {
   headers.set(CACHE_STATE_HEADER, state);
   headers.set("cf-cache-status", state);
@@ -472,14 +480,7 @@ async function serveDocument(
       : await fetch(renderRequest);
   } catch {
     console.error("[public-cache] render subrequest failed");
-    const failedHeaders = new Headers({
-      "content-type": "text/plain",
-      "cache-control": NO_STORE,
-    });
-    return new Response("Public document render failed.", {
-      status: 502,
-      headers: failedHeaders,
-    });
+    return temporaryFailure(request);
   }
 
   // 3. Rebuild at the boundary: fresh Headers, no inherited identity state,
@@ -561,8 +562,14 @@ async function serveDocument(
 
   // Transient failure (origin outage, 5xx — and FIX-EDGE-006-1's admission
   // gate: a 200/404 whose content type is NOT an app render, i.e. an edge
-  // error interstitial that slipped past the self binding): no-store, never
-  // cached, no cache-state stamp.
+  // error interstitial that slipped past the self binding): never cached, no
+  // cache-state stamp, and nothing of the failed answer reaches the visitor.
+  if (status >= 500 || status === 200 || status === 404) {
+    void rendered.body?.cancel().catch(() => {});
+    return temporaryFailure(request);
+  }
+
+  // Any other answer, such as a refused request, passes through unstored.
   headers.set("cache-control", NO_STORE);
   return new Response(rendered.body, { status, headers });
 }
