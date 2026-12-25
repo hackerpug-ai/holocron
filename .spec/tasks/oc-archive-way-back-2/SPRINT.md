@@ -53,6 +53,7 @@ The way back is readable before the switch. Lossless return stays supported thro
 
 | ID | Title | Agent | Points | Wave |
 |---|---|---|---|---|
+| AWM-001 | [Let the scheduled jobs run as the application role, and check the research tables by name](TASK-AWM-001.md) | mastra-implementer | 3 | A |
 | AWJ-002 | [Refuse every archive write with one plain moving message while reads keep answering](TASK-AWJ-002.md) | cloudflare-workers-implementer | 5 | A |
 | AWB-001 | [Bring a collected journal back into a copy of the old system without overwriting what it holds](TASK-AWB-001.md) | mastra-implementer | 8 | A |
 | AWB-002 | [Abandon the move partway, with the old system whole and the partial copy marked](TASK-AWB-002.md) | mastra-implementer | 5 | A |
@@ -70,6 +71,9 @@ The way back is readable before the switch. Lossless return stays supported thro
 - **AWB-004** depends on: AWB-003, AWJ-002
 - **AWR-002** depends on: AWB-002, AWB-004, AWR-001
 - **AWR-001** depends on: none
+- **AWM-001** depends on: none
+
+AWM-001 repairs two checks that already fail on trunk and hold up AWB-001. It lands before AWB-001 is refreshed and takes migration number 0054; AWB-001 then keeps its contract and its unlanded migration moves to 0055.
 
 ## Product verification
 
@@ -84,3 +88,4 @@ Independent verification plans journeys after landing. Preserve all owner restri
 - [TASK-AWB-004.md](TASK-AWB-004.md)
 - [TASK-AWR-002.md](TASK-AWR-002.md)
 - [TASK-AWR-001.md](TASK-AWR-001.md)
+- [TASK-AWM-001.md](TASK-AWM-001.md)
