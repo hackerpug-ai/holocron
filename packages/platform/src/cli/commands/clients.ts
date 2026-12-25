@@ -61,6 +61,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { archiveRefusal } from '../../way-back/old-system-pause.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 // repo root: packages/platform/src/cli/commands/clients.ts → ../../../../
@@ -486,6 +487,9 @@ function insertClientSql(row: NewClientRow): string {
  *   is printed unchanged, because a second revoke must not move it;
  * - the name has no row: nothing was changed, so the operator is told, and the
  *   exit code is non-zero.
+ *
+ * While the archive is paused, D1's fence stops the UPDATE. The key still works
+ * then, so the operator is told that and the exit code is 1.
  */
 function revoke(parsed: ParsedGroup, target: Target, config: ArchiveWranglerConfig): number {
   const name = requireStoredName(parsed, 'revoke');
@@ -497,7 +501,14 @@ function revoke(parsed: ParsedGroup, target: Target, config: ArchiveWranglerConf
     'RETURNING name, revoked_at',
   ].join('\n');
 
-  const updated = executeSql(target, config, statement);
+  let updated: readonly Record<string, unknown>[];
+  try {
+    updated = executeSql(target, config, statement);
+  } catch (error) {
+    const refused = archiveRefusal(error);
+    if (refused === null) throw error;
+    throw new ClientsError(`${refused.body.message}\n${name} still works: nothing was revoked.`);
+  }
   const matched = updated[0];
   if (matched !== undefined) {
     printRevoked(name, revokedDate(name, matched.revoked_at));
@@ -826,6 +837,9 @@ function executeSql(
   const stderr = result.stderr ?? '';
 
   if (result.status !== 0) {
+    // Checked first: the fence's abort text proves the statement was authorized
+    // and ran. It is in the full output, not in the first line kept below.
+    if (`${stdout}\n${stderr}`.includes('ARCHIVE_PAUSED')) throw new Error('ARCHIVE_PAUSED');
     if (target.kind !== 'local' && AUTHORIZATION_FAILURE.test(`${stdout}\n${stderr}`)) {
       throw new ClientsError(AUTHORIZATION_REFUSAL);
     }

@@ -84,6 +84,30 @@ through `holo clients revoke`. Reads and last-use stamps continue. Clearing
 `paused_at` resumes writes without a Worker deployment. This database control
 is separate from the Worker's `DOOR_MODE` setting.
 
+`holo archive pause` and `holo archive resume` set and clear it. The door reads
+it on every write call, so the next call follows it with no restart. While it is
+set, each tool whose catalog row has `readOnlyHint: false` answers:
+
+```json
+{
+  "code": "ARCHIVE_READ_ONLY",
+  "message": "The archive is moving. Writes are paused and this change was not saved; reading still works. Try again later.",
+  "action": "Keep reading as usual, and retry this change later."
+}
+```
+
+A save, update, share, withdrawal or delivery that was admitted just before the
+pause and stopped by D1 gets the same answer, and a delivery's staged bytes are
+collected. Read tools, `tools/list`, key checks and shared links never read the
+pause. If the door cannot read it, writes are refused with the same code and a
+message that says so. A missing scope and `delete_document` keep their own
+answers. An archive that is also in `DOOR_MODE=read-only` gives the moving
+message.
+
+`holo clients revoke` exits 1 while the archive is paused, prints the same
+message and says `<name> still works: nothing was revoked.` Run it again after
+the resume.
+
 ## Local development
 
 ```bash

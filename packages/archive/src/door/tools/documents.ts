@@ -39,6 +39,7 @@
  */
 import { z } from 'zod';
 import { chunkDocument, type PassageChunk } from '../../ingest/chunk';
+import { fencedFailure } from '../archive-state';
 import type { DoorClient } from '../auth';
 import { namedRefusal } from '../errors';
 import { MAX_ROW_BYTES } from '../limits';
@@ -312,6 +313,8 @@ export async function storeDocument(input: unknown, ctx: DoorToolContext): Promi
   try {
     await ctx.db.batch(statements);
   } catch (error) {
+    const fenced = fencedFailure(error);
+    if (fenced) return fenced;
     const reason = error instanceof Error ? error.message : String(error);
     return namedRefusal(
       'SAVE_FAILED',
@@ -572,6 +575,8 @@ export async function updateDocument(input: unknown, ctx: DoorToolContext): Prom
     try {
       await ctx.db.batch(statements);
     } catch (error) {
+      const fenced = fencedFailure(error);
+      if (fenced) return fenced;
       const reason = error instanceof Error ? error.message : String(error);
       return namedRefusal(
         'UPDATE_FAILED',

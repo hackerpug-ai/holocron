@@ -1,8 +1,11 @@
 import path from 'node:path';
 import { expect, it } from 'vitest';
 import { getPlatformProxy } from 'wrangler';
-import { createLocalArchive } from '../harness/door-harness';
+import { connectClient, createLocalArchive, startDoor } from '../harness/door-harness';
 import { holo } from '../harness/holo-cli';
+
+const MOVING =
+  'The archive is moving. Writes are paused and this change was not saved; reading still works. Try again later.';
 
 it('AWJ-001 AC-1/2/3 fences holo clients revoke and keeps the original revocation across reissue', async () => {
   const archive = await createLocalArchive();
@@ -36,8 +39,7 @@ it('AWJ-001 AC-1/2/3 fences holo clients revoke and keeps the original revocatio
       ).run();
       const paused = revoke();
       expect(paused.status).not.toBe(0);
-      expect(paused.stderr).toContain('wrangler d1 execute DB exited');
-      // The CLI keeps only the first line of Wrangler's multiline JSON error.
+      expect(paused.stderr).toContain(MOVING);
       // Read the exact abort text from the same guarded statement on the binding.
       await expect(
         DB.prepare(
@@ -86,6 +88,69 @@ it('AWJ-001 AC-1/2/3 fences holo clients revoke and keeps the original revocatio
       ]);
     } finally {
       await proxy.dispose();
+    }
+  } finally {
+    archive.dispose();
+  }
+});
+
+it('AWJ-002 AC-4/6 pauses and resumes a running door, and says a stopped revocation left the key working', async () => {
+  const archive = await createLocalArchive();
+  const { persistTo } = archive;
+  const run = (...args: string[]) => holo([...args, '--local'], { persistTo });
+  const name = 'moving-client';
+  try {
+    const door = await startDoor({ persistTo });
+    try {
+      const issued = run('clients', 'issue', name, '--scopes', 'archive:read,archive:write');
+      const secret = /^secret: (holo_\S+)$/m.exec(issued.stdout)?.[1];
+      if (!secret) throw new Error('Missing issued secret');
+      // Each call opens a new connection, so an answer also proves the key opens the door.
+      const save = async () => {
+        const client = await connectClient(door.url, secret);
+        try {
+          return await client.callTool({
+            name: 'store_document',
+            arguments: { title: 'Moving', content: 'Saved while live' },
+          });
+        } finally {
+          await client.close();
+        }
+      };
+
+      // The first round starts with no control row, the second with one.
+      for (let round = 0; round < 2; round += 1) {
+        expect((await save()).isError).toBeUndefined();
+        expect(run('archive', 'pause').status).toBe(0);
+        const stopped = run('clients', 'revoke', name);
+        expect(stopped).toEqual({
+          status: 1,
+          stdout: '',
+          stderr: `holo clients: ${MOVING}\n${name} still works: nothing was revoked.\n`,
+        });
+        expect(await save()).toEqual({
+          isError: true,
+          content: [
+            {
+              type: 'text',
+              text: JSON.stringify({
+                code: 'ARCHIVE_READ_ONLY',
+                message: MOVING,
+                action: 'Keep reading as usual, and retry this change later.',
+              }),
+            },
+          ],
+        });
+        expect(run('archive', 'resume').status).toBe(0);
+        expect((await save()).isError).toBeUndefined();
+      }
+
+      const revoked = run('clients', 'revoke', name);
+      expect(revoked.status).toBe(0);
+      expect(revoked.stdout).toMatch(/^revoked moving-client \d{4}-\d\d-\d\d UTC\n$/);
+      await expect(save()).rejects.toThrow();
+    } finally {
+      await door.stop();
     }
   } finally {
     archive.dispose();

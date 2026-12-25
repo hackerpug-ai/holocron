@@ -38,6 +38,7 @@
  *   `isError: true` with a named code.
  */
 import { z } from 'zod';
+import { fencedFailure } from '../archive-state';
 import { namedRefusal } from '../errors';
 import type { DoorToolContext } from './documents';
 
@@ -107,10 +108,17 @@ export async function shareDocument(input: unknown, ctx: DoorToolContext): Promi
     );
   }
 
-  const row = await ctx.db
-    .prepare(SHARE_DOCUMENT_SQL)
-    .bind(parsed.data.documentId, `mcp-${crypto.randomUUID()}`, new Date().toISOString())
-    .first<{ shareToken: string }>();
+  let row: { shareToken: string } | null;
+  try {
+    row = await ctx.db
+      .prepare(SHARE_DOCUMENT_SQL)
+      .bind(parsed.data.documentId, `mcp-${crypto.randomUUID()}`, new Date().toISOString())
+      .first<{ shareToken: string }>();
+  } catch (error) {
+    const fenced = fencedFailure(error);
+    if (fenced) return fenced;
+    throw error;
+  }
   if (row === null || row === undefined) {
     return notFound('sharing it');
   }
@@ -134,10 +142,17 @@ export async function unshareDocument(input: unknown, ctx: DoorToolContext): Pro
     );
   }
 
-  const row = await ctx.db
-    .prepare(UNSHARE_DOCUMENT_SQL)
-    .bind(parsed.data.documentId, new Date().toISOString())
-    .first<{ documentId: string }>();
+  let row: { documentId: string } | null;
+  try {
+    row = await ctx.db
+      .prepare(UNSHARE_DOCUMENT_SQL)
+      .bind(parsed.data.documentId, new Date().toISOString())
+      .first<{ documentId: string }>();
+  } catch (error) {
+    const fenced = fencedFailure(error);
+    if (fenced) return fenced;
+    throw error;
+  }
   if (row === null || row === undefined) {
     return notFound('revoking its link');
   }

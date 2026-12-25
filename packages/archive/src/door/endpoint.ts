@@ -46,6 +46,7 @@ import { toJsonSchemaCompat } from '@modelcontextprotocol/sdk/server/zod-json-sc
 import { ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import type { Env } from '../index';
 import { admit } from './admission';
+import { readArchiveState } from './archive-state';
 import { type DoorDatabase, refusalResponse, resolveClient } from './auth';
 import { type CatalogRow, catalog } from './catalog';
 import { DEAD_NAME_INPUT_SCHEMA, type Disposition, dispositions } from './dispositions';
@@ -196,6 +197,9 @@ function deadDefinition(name: string, tool: RegisteredTool): Record<string, unkn
  *
  * CFW-007 hands the decision the Worker's `DOOR_MODE` var, so the production
  * write lock is one branch of the same decision rather than a second gate.
+ * AWJ-002 hands it the archive's pause the same way, read from D1 on every write
+ * call so `holo archive pause` and `resume` need no deploy. A read call never
+ * asks, so it costs nothing and cannot fail on the pause.
  */
 export function createDoorServer(ctx: DoorToolContext, doorMode?: string): McpServer {
   // The `tools` capability is advertised because `tools/list` is a tool-list
@@ -229,7 +233,8 @@ export function createDoorServer(ctx: DoorToolContext, doorMode?: string): McpSe
       ...(row.outputSchema === undefined ? {} : { outputSchema: row.outputSchema }),
     };
     const handler = async (input: unknown) => {
-      const decision = admit(ctx.client, row, doorMode);
+      const archiveState = row.annotations.readOnlyHint ? 'live' : await readArchiveState(ctx.db);
+      const decision = admit(ctx.client, row, doorMode, archiveState);
       if (!decision.admitted) return toolFailure(decision.refusal);
       return placeToolResult(await row.handler(input, ctx));
     };
@@ -264,7 +269,8 @@ export function createDoorServer(ctx: DoorToolContext, doorMode?: string): McpSe
       description: 'Reserved: document deletion is not available at this door.',
     },
     async () => {
-      const decision = admit(ctx.client, RESERVED_DENIAL, doorMode);
+      // Refused whatever the archive's state is, so the pause is not read.
+      const decision = admit(ctx.client, RESERVED_DENIAL, doorMode, 'live');
       const refused = decision.admitted ? RESERVED_DENIAL.unavailable : decision.refusal;
       return toolFailure(refused);
     }
