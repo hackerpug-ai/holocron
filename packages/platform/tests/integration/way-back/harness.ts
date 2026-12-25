@@ -8,6 +8,7 @@ import { z } from 'zod';
 import { createLocalArchive, startDoor } from '../../../../archive/tests/harness/door-harness.ts';
 import { holo } from '../../../../archive/tests/harness/holo-cli.ts';
 import { BlobStore } from '../../../src/blob/store.ts';
+import { sha256Hex } from '../../../src/blob/utils.ts';
 import { createSql, type Sql } from '../../../src/db/client.ts';
 import { writeDocumentCorpus } from '../../../src/etl/corpus-write.ts';
 import {
@@ -62,9 +63,12 @@ export async function seedOldSystem(url: string, blobs: BlobStore) {
       content: 'Public until the archive took the link down',
       shareToken: withdrawnToken,
     });
+    const text = 'Herons stand still for a long time';
     const [webSource] = await sql<{ id: string }[]>`
-      INSERT INTO sources (source_kind, document_id, title, url)
-      VALUES ('web', ${updated}, 'Heron field guide', 'https://example.test/heron') RETURNING id::text`;
+      INSERT INTO sources (source_kind, document_id, title, url, normalized_text, content_hash)
+      VALUES ('web', ${updated}, 'Heron field guide', 'https://example.test/heron', ${text},
+        ${sha256Hex(Buffer.from(text))})
+      RETURNING id::text`;
     const bytes = Buffer.from('the figure the old system already held');
     const blob = await blobs.put(bytes);
     const [file] = await sql<{ id: string }[]>`

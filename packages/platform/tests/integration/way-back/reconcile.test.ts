@@ -354,7 +354,7 @@ it('AC-4 passes a whole return and names each document, source or file that diff
   });
 });
 
-it('AC-1 attaches the row the old side already holds for the same bytes', async () => {
+it('AC-1 keeps and names what the old side already holds under another id', async () => {
   await world.withCopy(async (copy) => {
     const { sql, blobs, databaseUrl } = copy;
     const blob = await blobs.put(world.figure);
@@ -362,9 +362,18 @@ it('AC-1 attaches the row the old side already holds for the same bytes', async 
       INSERT INTO file_objects (content_hash, byte_size, original_name)
       VALUES (${blob.sha256}, ${blob.byteLength}, 'own.png') RETURNING id::text`;
     const held = await sql`SELECT * FROM file_objects WHERE id=${own?.id ?? null}`;
+    const [source] = await sql<{ id: string }[]>`
+      UPDATE sources SET id=uuidv7(), title='Own title' WHERE id=${world.webSourceId}
+      RETURNING id::text`;
     await pauseOldSystem(databaseUrl);
     const result = await reconciled(copy, world.first);
-    expect(result.kept).toEqual([expect.objectContaining({ kind: 'file', heldAs: own?.id })]);
+    expect(result.kept).toEqual([
+      { kind: 'file', id: expect.any(String), heldAs: own?.id },
+      { kind: 'source', id: world.webSourceId, heldAs: source?.id },
+    ]);
+    expect(await sql`SELECT title FROM sources WHERE id=${source?.id ?? null}`).toEqual([
+      { title: 'Own title' },
+    ]);
     expect(await sql`SELECT * FROM file_objects WHERE id=${own?.id ?? null}`).toEqual(held);
     expect(
       await sql`SELECT file_object_id FROM document_assets WHERE document_id=${world.delivered}`
