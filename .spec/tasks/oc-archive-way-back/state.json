@@ -31,7 +31,7 @@
       "pr": null,
       "tasks": {
         "AWJ-002": {
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "77d0377cc3bde3382aef39adef8a0af0fb76dc84",
           "attempts": [
             {
@@ -55,8 +55,16 @@
           ]
         },
         "AWB-002": {
-          "status": "pending",
-          "merge_sha": null
+          "status": "landed",
+          "merge_sha": "e448c41b6bee81d935f1797a3c6b6ffba92cc7aa",
+          "attempts": [
+            {
+              "at": "2026-12-27T08:32:22.199041Z",
+              "kind": "implementer",
+              "ref": "01a2b6a1-1349-7741-b134-7336173ec5d5",
+              "by": "sprint_handoff register-implementer"
+            }
+          ]
         },
         "AWB-003": {
           "status": "pending",
