@@ -49,6 +49,21 @@ This is a value-free index. Never put secret values, tokens, passwords, or priva
 - `.tmp/**/restore-target.env` — generated ephemeral restore credentials; treat as sensitive and do
   not use as a substitute for the operator's live restore tuple unless the task explicitly requires it.
 
+### Archive promotion keys
+
+The archive promotion reads only the process environment. A nonblank `PROMOTE_KEY` takes
+precedence. The `archive-preview` and `archive-production` GitHub environments each supply
+their own read-only `archive:read` key under that name.
+
+The fallback, `HOLO_KEY_PROMOTION`, belongs to the production `promotion` door client.
+Step 13 of the oc-updates-and-trouble gate issues it once with `holo clients issue promotion`
+and stores it in Doppler project `holocron`, config `dev`. It becomes available through
+`doppler run -p holocron -c dev --` after that step. Use a preview key for preview.
+
+The promotion passes the selected key to `pnpm -C packages/archive run check:candidate-door`
+only through `DOOR_TARGET_KEY`. Never pass the key as an argument, print it or save it to a file.
+DPRB-002's proofs use run-scoped preview clients.
+
 ### Names earlier listed for `.env`
 
 These names were listed here for the old `.env`, but the file held none of them except
@@ -68,12 +83,6 @@ one must say where it gets it.
 `OPENROUTER_API_KEY`, `R2_RESTORE_ACCESS_KEY_ID`,
 `R2_RESTORE_SECRET_ACCESS_KEY`, `R2_SCOPE_PROBE_IN_KEY`, `R2_SCOPE_PROBE_OUT_KEY`,
 `YOUTUBE_API_KEY`, and `ZAI_API_KEY`.
-
-`HOLO_KEY_PROMOTION` is the production `promotion` door client's `archive:read` secret — a
-read-only key, issued once by `holo clients issue promotion`, which oc-updates-and-trouble's gate
-step 13 stores in Doppler `holocron`/`dev` (it is not there until that step runs). The candidate check (`pnpm -C packages/archive run check:candidate-door`) reads it
-only from `DOOR_TARGET_KEY`, never from argv, and never prints it; DPRB-002's own proofs use
-run-scoped preview clients instead.
 
 Associated R2 connection identifiers once listed for `.env` are `R2_ENDPOINT`, `R2_ACCOUNT_ID`, and
 `R2_BUCKET_NAME`; like the restore tuple, they are in no Doppler config for this repo.
@@ -402,8 +411,18 @@ pnpm run promote -- --env preview
 pnpm run promote
 ```
 
-The promotion checks the remote
-migration state before uploading. An operator can check it directly with
+Use promotion for every update to either stack. `pnpm run deploy` runs the same gate as
+`pnpm run promote` with the same flags and exit codes. Both read `PROMOTE_KEY` first, then
+`HOLO_KEY_PROMOTION`, from the environment only. For an approved local production run, Doppler
+supplies the latter via `doppler run -p holocron -c dev -- pnpm run promote`. For preview, supply
+its own `PROMOTE_KEY`. With neither key set to a nonblank value the gate exits 2 before calling
+Cloudflare.
+
+Only when creating a stack that has **no version yet**, use `npx wrangler deploy --env preview`
+for preview or `npx wrangler deploy` for production. Promotion needs an existing version to
+roll back to.
+
+The promotion checks the remote migration state before uploading. An operator can check it with
 `pnpm -C packages/archive run check:deploy-migrations`.
 
 `pnpm run promote` is the whole deploy, in the order CAP-DEPL-01 requires. In one run it:
@@ -422,12 +441,9 @@ id> was not deployed` and leaves the deployment list exactly as it was; a step t
 `<n>%: candidate door: FAIL` then `ROLLED BACK to <version id>`. Flags: `--name <worker>`,
 `--env <name>`, `--config <path>` (a run-scoped copy of the stack, which is how the automated
 proofs promote a throwaway `hm-ship-<run>` Worker instead of this one), `--var K:V` (repeatable),
-and anything after `--` goes to `wrangler versions upload`. The check's key is `PROMOTE_KEY`, else
-`HOLO_KEY_PROMOTION` in the ignored `.env` (retired, so pass `PROMOTE_KEY` from Doppler, as
-oc-updates-and-trouble's gate does); it is read from the environment or that file only,
-never from argv, and never printed.
+and anything after `--` goes to `wrangler versions upload`. Never put the key in those arguments.
 
-If step 0 fails, apply the missing migration before promoting anything:
+If the migration check reports a missing migration, apply it to the affected stack before promoting.
 
 ```bash
 npx wrangler d1 migrations apply DB --env preview --remote   # preview

@@ -3,13 +3,34 @@
 The archive door: a Cloudflare Worker that serves the MCP surface at `/mcp`, writes document
 metadata to D1 (`DB`) and file bytes to R2 (`FILES`). Every other path answers 404 on purpose.
 
-Two stacks are deployed from this package and they share nothing — not a database id, not a
-bucket name, not a Worker name.
+Preview and production use separate Workers, databases and buckets. The `release-archive`
+workflow runs these commands in `packages/archive`, promoting production only after preview passes.
 
-| Stack | Worker | D1 database | R2 bucket | Command |
+| Stack | Worker | D1 database | R2 bucket | Update command |
 |---|---|---|---|---|
-| Production | `holocron-archive` | `holocron-archive` | `holocron-files` | `wrangler deploy` |
-| Preview | `holocron-archive-preview` | `holocron-archive-preview` | `holocron-files-preview` | `wrangler deploy --env preview` |
+| Preview | `holocron-archive-preview` | `holocron-archive-preview` | `holocron-files-preview` | `pnpm run promote -- --env preview` |
+| Production | `holocron-archive` | `holocron-archive` | `holocron-files` | `pnpm run promote` |
+
+## Updating an existing stack
+
+Use promotion for every update. `pnpm run deploy` runs the same gate as `pnpm run promote`
+with the same arguments and exit codes. The gate records the serving version, checks migrations
+and tests the candidate on its own URL. Only a passing candidate receives traffic. The gate checks
+again at 10%, 50% and 100% and rolls back if a check fails during rollout.
+
+The gate reads the first nonblank key from the environment, trying `PROMOTE_KEY` before
+`HOLO_KEY_PROMOTION`. Each GitHub environment supplies its own `PROMOTE_KEY` with
+`archive:read` access. Once the production key is in Doppler project `holocron`, config `dev`,
+an approved local production run can use `doppler run -p holocron -c dev -- pnpm run promote`.
+For preview, supply the preview stack's own `PROMOTE_KEY`. Never put keys in arguments or files.
+If both keys are missing or blank, the gate exits 2 before contacting Cloudflare.
+
+### Creating the first version
+
+Only for a new stack with **no version yet**, run `npx wrangler deploy --env preview` for
+preview or `npx wrangler deploy` for production. Promotion needs a serving version to roll back to.
+Preview uses the `env.preview` block in `wrangler.jsonc`, which restates its bindings and variables.
+Production uses the top-level configuration.
 
 ## Reading shared documents
 
@@ -28,22 +49,6 @@ and malformed tokens give the same 404 for each route. An unattached figure also
 returns 404. A listed figure without bytes returns `500 figure_bytes_missing`.
 Storage errors return `503 archive_unavailable`. Callers must treat both as
 failures and reserve the withdrawn page for a 404.
-
-## Which command targets which environment
-
-Run both from this directory (`packages/archive`).
-
-```bash
-# Production. Deploys the top-level config in wrangler.jsonc.
-npx wrangler deploy
-
-# Preview. Deploys the `env.preview` block in wrangler.jsonc.
-npx wrangler deploy --env preview
-```
-
-The production command never reads the `env.preview` block, and the preview command never reads the
-top-level bindings: an environment in Wrangler inherits neither `d1_databases`, `r2_buckets`, `vars`
-nor `workers_dev`, so `env.preview` restates every one of them.
 
 ## Why preview exists
 
