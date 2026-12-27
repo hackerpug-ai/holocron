@@ -81,36 +81,25 @@ A change to any of these runs the consumers, not a single file:
 - Changing `brain` guidance, a hook, or a CI workflow invalidates nothing by itself; it invalidates
   when it changes the *command* that produces the evidence.
 
-## 6. CI — what exists, and what is broken
+## 6. Where checks run
 
-| Workflow | Trigger | Runs |
-|---|---|---|
-| `ci-fast.yml` | every push / PR | actionlint, architecture boundaries, typecheck + lint + unit |
-| `ci-integration.yml` | `workflow_dispatch`, nightly cron, PR touching `packages/platform/**` or `tests/**` | the integration lane with `PLATFORM_IT=1` |
-| `e2e-web.yml` | `workflow_dispatch`, push, PR | Playwright web e2e |
+Checks run on our own machines. GitHub Actions only deploys (owner, 2026-12-27). The rule and the command are in Brain's
+`docs/CHANGE-AWARE-TESTING.md`, "Where checks run". `.spec/checks.json` lists this project's checks, and `wt land` runs the
+due ones before it pushes. The check workflows hold the steps and start by hand only.
 
-- **No workflow implements an affected selector.** Path filters in `ci-integration.yml` are not a
-  dependency selector and must not be treated as one: they can suppress a required status entirely.
+- **Not in the list:** `ci-integration.yml` and `e2e-web.yml` need the nonprod database, the fleet or a Postgres service,
+  and `ci-e2e.yml` needs the device. Run those lanes on this machine when a change touches them, and at the product's
+  verification: `PLATFORM_IT=1 npx vitest run --project integration <files>`, `pnpm e2e:web`.
 - **Enforcement today** (`lefthook.yml`): pre-commit = biome + `pnpm typecheck` + `pnpm fallow:boundaries`;
   pre-push = `pnpm test:unit`. These stay in force until changed through the normal delivery path.
-- **BLOCKER, verified 2026-11-09:** this workstation cannot reach the GitHub remote —
-  `git ls-remote https://github.com/justinrich/holocron.git` → `Repository not found`; the only
-  remote is `holocron:Projects/holocron`. The last `ci-fast` run was 2026-08-30 and the last
-  `ci-integration` was a scheduled run 29 h stale and cancelled. **A hosted CI pass therefore cannot
-  be claimed from this machine.** The local equivalent of `ci-fast` is
-  `npx tsgo --noEmit` + `npx biome check .` + `npx vitest run --project unit`.
-- To make CI change-aware for real, the required work is: a selector step (`vitest related` against
-  the event's baseline), a required aggregate status that always reports (so an empty selection is
-  distinguishable from a selection failure), and a push/runner path to GitHub. Owner + infra, not a
-  plan amendment.
 
 ## 7. Local omission of infra-bound lanes (owner ruling 2026-11-09)
 
 Files that call `requirePlatformIt()` fail closed — they throw "refusing skip-to-green" — without
 real infrastructure. Locally, `vitest.workspace.ts` now omits exactly those files (discovered at
 config time, so a new one cannot silently re-redden the local lane). Nothing is deleted or stubbed:
-`PLATFORM_IT=1 npx vitest run --project integration` still runs every one of them, and CI keeps
-running them. This is a **differ**, and it must be reported as such in every gate result.
+`PLATFORM_IT=1 npx vitest run --project integration` still runs every one of them. No workflow runs them by
+itself any more, so a task that changes one runs it with that command. This is a **differ**, and it must be reported as such in every gate result.
 
 ## 8. Reporting shape
 

@@ -28,9 +28,10 @@
 # repo's `actionlint` job reads this file without a moving-tag warning.
 name: archive-door
 
+# Checks run on our own machines and only deployments use GitHub Actions (owner, 2026-12-27). `.spec/checks.json` runs
+# these steps locally and `wt land` runs the due ones before a push. This file starts by hand only.
 on:
-  push:
-  pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read

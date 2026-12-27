@@ -11,24 +11,10 @@
 
 name: e2e-web
 
+# Checks run on our own machines and only deployments use GitHub Actions (owner, 2026-12-27). `.spec/checks.json` runs
+# these steps locally and `wt land` runs the due ones before a push. This file starts by hand only.
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
-    paths:
-      - "packages/web/**"
-      - "packages/platform/**"
-      - "scripts/e2e-web.mjs"
-      - "scripts/lib/e2e-web/**"
-      - ".github/workflows/e2e-web.yml"
-  pull_request:
-    paths:
-      - "packages/web/**"
-      - "packages/platform/**"
-      - "scripts/e2e-web.mjs"
-      - "scripts/lib/e2e-web/**"
-      - ".github/workflows/e2e-web.yml"
 
 jobs:
   e2e-web:

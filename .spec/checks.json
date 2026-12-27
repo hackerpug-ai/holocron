@@ -1,0 +1,191 @@
+{
+  "schema": "kb-checks/v1",
+  "records": [
+    ".spec/**",
+    "**/.spec/**",
+    "**/*.md",
+    "docs/**",
+    ".handoff/**",
+    ".tmp/**",
+    ".kb-*/**",
+    ".rogueone/**",
+    ".ship-commander/**",
+    ".gitignore",
+    "lefthook.yml"
+  ],
+  "checks": [
+    {
+      "name": "workflows",
+      "paths": [".github/workflows/**", "scripts/check-kb-release-gates.py", ".spec/services.json"],
+      "steps": [
+        {
+          "file": ".github/workflows/ci-fast.yml",
+          "job": "actionlint"
+        }
+      ],
+      "needs": ["python3", "curl"]
+    },
+    {
+      "name": "boundaries",
+      "paths": [
+        "**/*.ts",
+        "**/*.tsx",
+        "**/*.js",
+        "**/*.jsx",
+        "**/*.mjs",
+        ".fallowrc.jsonc",
+        "package.json",
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml"
+      ],
+      "steps": [
+        {
+          "file": ".github/workflows/ci-fast.yml",
+          "job": "boundaries"
+        }
+      ],
+      "needs": ["npx"]
+    },
+    {
+      "name": "quality",
+      "paths": [
+        "**/*.ts",
+        "**/*.tsx",
+        "**/*.js",
+        "**/*.jsx",
+        "**/*.mjs",
+        "**/*.json",
+        "!**/.spec/**",
+        "package.json",
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml"
+      ],
+      "steps": [
+        {
+          "file": ".github/workflows/ci-fast.yml",
+          "job": "quality"
+        }
+      ],
+      "needs": ["pnpm", "bun"],
+      "env": {
+        "VERIFY_GATE_EVIDENCE": "{brain}/skills/kb-run-human-tests/references/verify-gate-evidence.sh"
+      }
+    },
+    {
+      "name": "archive-workerd",
+      "paths": [
+        "packages/archive/**",
+        "!packages/archive/.spec/**",
+        "package.json",
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml"
+      ],
+      "steps": [
+        {
+          "file": ".github/workflows/archive-door.yml",
+          "job": "workerd"
+        }
+      ],
+      "needs": ["pnpm"]
+    },
+    {
+      "name": "archive-search",
+      "paths": [
+        "packages/archive/**",
+        "!packages/archive/.spec/**",
+        "package.json",
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml"
+      ],
+      "steps": [
+        {
+          "file": ".github/workflows/archive-door.yml",
+          "job": "search-recall"
+        }
+      ],
+      "needs": ["pnpm"]
+    },
+    {
+      "name": "archive-door",
+      "paths": [
+        "packages/archive/**",
+        "!packages/archive/.spec/**",
+        "package.json",
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml",
+        ".github/workflows/archive-door.yml"
+      ],
+      "steps": [
+        {
+          "file": ".github/workflows/archive-door.yml",
+          "job": "door-contract",
+          "only": ["Install root dependencies"]
+        }
+      ],
+      "needs": ["pnpm"],
+      "cwd": "packages/archive",
+      "run": "pnpm exec vitest run tests/harness/harness-boot tests/sprint-01/door- tests/sprint-01/clients-import-legacy --exclude tests/sprint-01/door-required-vars.test.ts"
+    },
+    {
+      "name": "archive-cli",
+      "paths": [
+        "packages/archive/**",
+        "!packages/archive/.spec/**",
+        "package.json",
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml",
+        "bin/**",
+        "packages/platform/**",
+        "!packages/platform/.spec/**"
+      ],
+      "steps": [
+        {
+          "file": ".github/workflows/archive-door.yml",
+          "job": "cli"
+        }
+      ],
+      "needs": ["pnpm", "bun"]
+    },
+    {
+      "name": "archive-bundle",
+      "paths": [
+        "packages/archive/**",
+        "!packages/archive/.spec/**",
+        "package.json",
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml"
+      ],
+      "steps": [
+        {
+          "file": ".github/workflows/archive-door.yml",
+          "job": "bundle"
+        }
+      ],
+      "needs": ["pnpm"]
+    },
+    {
+      "name": "no-convex-env",
+      "paths": [
+        "app/**",
+        "components/**",
+        "hooks/**",
+        "screens/**",
+        "lib/**",
+        "packages/**",
+        "scripts/**",
+        "!**/.spec/**",
+        "package.json",
+        ".env*"
+      ],
+      "steps": [
+        {
+          "file": ".github/workflows/verify-no-convex-env.yml",
+          "job": "verify-no-convex-env",
+          "skip": ["Install ripgrep"]
+        }
+      ],
+      "needs": ["bun", "rg", "pnpm"],
+      "prepare": "pnpm install --frozen-lockfile --ignore-scripts"
+    }
+  ]
+}

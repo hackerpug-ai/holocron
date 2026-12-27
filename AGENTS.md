@@ -296,8 +296,9 @@ Do **not** work around a checkout-preparation failure with `--no-verify`, `LEFTH
 ## Commit hooks and Ship Commander verification
 
 Normal-checkout Lefthook runs root typecheck on commit and applicable lint and
-boundary checks. Package hooks own their package checks. Tests run at pre-push
-and CI. Read `lefthook.yml` and the package hook files for exact commands.
+boundary checks. Package hooks own their package checks. Tests run at pre-push,
+and `wt land` runs the due checks of `.spec/checks.json` before it pushes. GitHub
+Actions only deploys (`docs/change-aware-testing.md`, section 6). Read `lefthook.yml` and the package hook files for exact commands.
 
 Contributor hooks do not establish host verification. Ship Commander's host Git
 invoker disables hooks in governed clone operations. `.ship-commander/config.ts`
