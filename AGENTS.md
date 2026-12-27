@@ -507,7 +507,8 @@ ago`, a `heartbeat <UTC time> (<H> h ago)` line (or `heartbeat none yet (first a
 one verdict: `monitor alive` (exit 0), `monitor SILENT` with the last heartbeat it managed (exit 1),
 or `monitor UNCONFIGURED (missing: <names>)` (exit 1). `--since 30m` adds `probes since 30m: <N>
 (failed <N>)`. Silence is computed from the last `heartbeats` row and the `expected_every_s` stored
-beside it, so a stopped cron is visible without a second watcher. The status read is
+beside it, or after two days from the first probe if no heartbeat has ever been recorded.
+This makes a stopped cron visible without a second watcher. The status read is
 `packages/monitor/scripts/status.mjs`.
 
 ### Client code changes — EAS release
