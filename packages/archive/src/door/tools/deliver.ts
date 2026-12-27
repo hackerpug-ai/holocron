@@ -57,7 +57,6 @@
  */
 import { z } from 'zod';
 import { archiveFenceFailure } from '../archive-state';
-import type { DoorClient } from '../auth';
 import { refusal, toolFailure } from '../errors';
 import { MAX_ROW_BYTES } from '../limits';
 import {
@@ -73,7 +72,7 @@ import {
   renewStagingLease,
   runDeliveryCleanupSweep,
 } from './delivery-cleanup';
-import type { DoorPreparedStatement, DoorToolContext } from './documents';
+import type { DoorToolContext } from './documents';
 
 /**
  * The R2 slice the delivery stages figures through. Structurally the same

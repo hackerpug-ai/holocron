@@ -108,7 +108,7 @@ export async function shareDocument(input: unknown, ctx: DoorToolContext): Promi
     );
   }
 
-  let row: { shareToken: string } | null;
+  let row;
   try {
     row = await ctx.db
       .prepare(SHARE_DOCUMENT_SQL)
@@ -140,7 +140,7 @@ export async function unshareDocument(input: unknown, ctx: DoorToolContext): Pro
     );
   }
 
-  let row: { documentId: string } | null;
+  let row;
   try {
     row = await ctx.db
       .prepare(UNSHARE_DOCUMENT_SQL)
