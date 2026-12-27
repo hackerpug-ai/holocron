@@ -313,6 +313,8 @@ const OLD_SYSTEMS_OWN_RECORDS: StaysGroup = {
     'upload_intents',
     'user_preferences',
     'way_back_control',
+    'way_back_documents',
+    'way_back_state',
     'weight_components',
     'weight_versions',
   ],
