@@ -3,13 +3,16 @@ import { createHash, randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import type { D1Database, R2Bucket } from '@cloudflare/workers-types';
 import { aroundAll, beforeEach, expect, it, onTestFinished } from 'vitest';
+import { getPlatformProxy } from 'wrangler';
 import {
   connectClient,
   createLocalArchive,
 } from '../../../../archive/tests/harness/door-harness.ts';
 import { holo } from '../../../../archive/tests/harness/holo-cli.ts';
 import {
+  pauseArchive,
   readArchiveStatus,
   resumeArchive,
   startJournal,
@@ -384,6 +387,137 @@ it(
         await door.stop();
       }
       await expect(fetch(`${door.origin}/api/way-back/status`)).rejects.toThrow();
+    });
+  },
+  timeout
+);
+
+it(
+  'AC-3/5 restores the original pauses after a kill and a missing figure, then collects later writes',
+  async () => {
+    await world.withCopy(async (copy, dir) => {
+      await killAfter(dir, 'pause');
+      await state(copy, 'archive', true, true);
+      const proxy = await getPlatformProxy<{ DB: D1Database; FILES: R2Bucket }>({
+        configPath: join(root, 'packages/archive/wrangler.jsonc'),
+        remoteBindings: false,
+        persist: { path: join(world.persistTo, 'v3') },
+      });
+      try {
+        const { DB, FILES } = proxy.env;
+        const key = await DB.prepare('SELECT r2_key FROM file_objects WHERE content_hash=?')
+          .bind(createHash('sha256').update(world.figure).digest('hex'))
+          .first<string>('r2_key');
+        if (!key) throw new Error('No archived figure');
+        await FILES.delete(key);
+        try {
+          const failed = run(dir);
+          expect(failed.status, failed.output).toBe(1);
+          expect(failed.output).toMatch(/collect.*missing asset/i);
+          await state(copy, 'archive');
+        } finally {
+          await FILES.put(key, new Uint8Array(world.figure));
+        }
+      } finally {
+        await proxy.dispose();
+      }
+      const late = await world.call('store_document', {
+        title: 'After failure',
+        content: 'New since the failure',
+      });
+      const retry = run(dir);
+      expect(retry.status, retry.output).toBe(0);
+      await state(copy, 'old-system', false, true);
+      const [row] = await copy.sql`SELECT title FROM documents WHERE id=${late.documentId}`;
+      expect(row?.title).toBe('After failure');
+      expect(
+        copy.blobs.get(createHash('sha256').update(world.figure).digest('hex')).equals(world.figure)
+      ).toBe(true);
+    });
+  },
+  timeout
+);
+
+it(
+  'AC-3 refuses comparison differences even with an in_force verdict and keeps an existing archive pause',
+  async () => {
+    await world.withCopy(async (copy, dir) => {
+      await pauseArchive({ persistTo: world.persistTo });
+      await copy.sql`UPDATE sources SET url='https://example.test/edited' WHERE id=${world.webSourceId}`;
+      const failed = run(dir);
+      expect(failed.status, failed.output).toBe(1);
+      expect(failed.output).toMatch(/verify.*differences.*in_force/i);
+      expect(failed.output).toContain(world.webSourceId);
+      await state(copy, 'archive', false, true);
+    });
+  },
+  timeout
+);
+
+it(
+  'AC-3 refuses a withdrawal the old door could not check',
+  async () => {
+    await world.withCopy(async (copy, dir) => {
+      // The article route needs this column even when it would answer 404.
+      await copy.sql`CREATE FUNCTION break_article() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN ALTER TABLE documents RENAME COLUMN published_at TO unavailable;
+      RETURN NEW; END $$`;
+      await copy.sql`CREATE TRIGGER break_article AFTER INSERT ON revoked_client_keys FOR EACH STATEMENT EXECUTE FUNCTION break_article()`;
+      const failed = run(dir);
+      expect(failed.status, failed.output).toBe(1);
+      expect(failed.output).toMatch(/verify.*could_not_check/i);
+      expect(failed.output).toMatch(/withdrawal.*Withdrawn.*could_not_check/i);
+      await state(copy, 'archive');
+    });
+  },
+  timeout
+);
+
+it(
+  'AC-4 checks the running old door even if the pause command reported success',
+  async () => {
+    await world.withCopy(async (copy, dir) => {
+      // UPDATE ... RETURNING saw a pause. A later statement opened it again.
+      await copy.sql`CREATE FUNCTION undo_pause() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN UPDATE way_back_control SET paused_at=NULL; RETURN NEW; END $$`;
+      await copy.sql`CREATE TRIGGER undo_pause AFTER UPDATE ON way_back_control FOR EACH ROW
+      WHEN (NEW.paused_at IS NOT NULL) EXECUTE FUNCTION undo_pause()`;
+      const result = run(dir);
+      expect(result.status, result.output).toBe(1);
+      expect(result.output).toMatch(/pause.*old system.*open/i);
+      expect(readdirSync(recordDir(dir))).toEqual(['transcript.json']);
+      await state(copy, 'archive');
+    });
+  },
+  timeout
+);
+
+it(
+  'AC-3 names an old door that could not reopen, and still resumes archive writes',
+  async () => {
+    await world.withCopy(async (copy, dir) => {
+      await copy.sql`ALTER TABLE way_back_control ADD CONSTRAINT stay_paused CHECK(paused_at IS NOT NULL) NOT VALID`;
+      const result = run(dir);
+      expect(result.status, result.output).toBe(1);
+      expect(result.output).toMatch(/reconcile.*holo old-system resume/i);
+      await state(copy, 'archive', true);
+    });
+  },
+  timeout
+);
+
+it(
+  'AC-3 names a withdrawal that became public again before verification',
+  async () => {
+    await world.withCopy(async (copy, dir) => {
+      await copy.sql`CREATE FUNCTION republish() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN UPDATE documents SET is_public=true WHERE title='Withdrawn'; RETURN NEW; END $$`;
+      await copy.sql`CREATE TRIGGER republish AFTER INSERT ON revoked_client_keys FOR EACH STATEMENT EXECUTE FUNCTION republish()`;
+      const failed = run(dir);
+      expect(failed.status, failed.output).toBe(1);
+      expect(failed.output).toMatch(/verify.*not_in_force/i);
+      expect(failed.output).toMatch(/withdrawal.*Withdrawn.*not_in_force/i);
+      await state(copy, 'archive');
     });
   },
   timeout
