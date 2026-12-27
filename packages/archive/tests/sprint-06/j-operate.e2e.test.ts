@@ -417,39 +417,24 @@ async function waitForTitle(
 
 // ── the promote command, and the door it promotes ──────────────────────────
 
-/** Runs SHIP-001's promotion against one Worker name, with one var override. */
-function promote(
-  name: string,
-  varArgs: readonly string[]
-): {
-  readonly status: number;
-  readonly stdout: string;
-  readonly stderr: string;
-} {
-  const env: NodeJS.ProcessEnv = { ...process.env };
-  if (doorKey !== undefined) {
-    // The promotion's pre-check reads the candidate with a real archive:read key.
-    // Handing it this run's own key keeps the drill independent of the operator's
-    // `.env` while still presenting a key the preview stack issued.
-    env.PROMOTE_KEY = doorKey;
-  }
+/** Promote only the run-scoped preview door, using this run's read key. */
+function promote(name: string, key: string) {
   const result = spawnSync(
     process.execPath,
-    [PROMOTE, '--name', name, '--env', 'preview', ...varArgs],
+    [PROMOTE, '--name', name, '--env', 'preview', '--var', 'PUBLIC_DOCS_ORIGIN: '],
     {
       cwd: ARCHIVE_DIR,
       encoding: 'utf8',
-      env,
+      env: { ...process.env, PROMOTE_KEY: key },
       maxBuffer: 32 * 1024 * 1024,
       timeout: CLI_TIMEOUT_MS,
     }
   );
-  const stderr = result.stderr ?? '';
-  const error = result.error === undefined ? '' : result.error.message;
+  // Assertion diffs and the gate log must never carry a key, even on failure.
   return {
-    status: result.status ?? -1,
-    stdout: result.stdout ?? '',
-    stderr: error === '' ? stderr : `${stderr}${stderr === '' ? '' : '\n'}${error}`,
+    status: result.status,
+    stdout: (result.stdout ?? '').replaceAll(key, '[redacted]'),
+    stderr: (result.error?.message ?? result.stderr ?? '').replaceAll(key, '[redacted]'),
   };
 }
 
@@ -510,51 +495,8 @@ async function writeDoorVersionConfig(name: string, workDir: string): Promise<st
   return configPath;
 }
 
-/** The version id the door's deployment is serving at 100%, read from wrangler's own status. */
-function deployedVersionId(raw: string, name: string): string {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(raw.slice(Math.max(0, raw.indexOf('{'))));
-  } catch {
-    throw new Error(
-      `${name}: wrangler deployments status --json printed no JSON document:\n${raw}`
-    );
-  }
-  const atOneHundred: string[] = [];
-  const unqualified: string[] = [];
-  const walk = (value: unknown): void => {
-    if (Array.isArray(value)) {
-      for (const child of value) walk(child);
-      return;
-    }
-    if (value === null || typeof value !== 'object') return;
-    const record = value as Record<string, unknown>;
-    const id = record['version_id'];
-    const percentage = record['percentage'];
-    if (typeof id === 'string') {
-      if (percentage === 100) atOneHundred.push(id);
-      else if (percentage === undefined) unqualified.push(id);
-    }
-    for (const child of Object.values(record)) walk(child);
-  };
-  walk(parsed);
-  // The deployment document also carries a deployment id; only a version id can
-  // be rolled back to, so only `version_id` is ever collected.
-  const served = atOneHundred.at(-1) ?? unqualified.at(-1);
-  if (served === undefined) {
-    throw new Error(`${name}: no version id at 100% in wrangler deployments status:\n${raw}`);
-  }
-  return served;
-}
-
-/** Reads the door's deployment status for one Worker. */
-function doorDeployment(
-  name: string,
-  configPath: string
-): {
-  readonly id: string;
-  readonly raw: string;
-} {
+/** A split deployment cannot prove that only the old door is serving. */
+function servingVersion(name: string, configPath: string): string {
   const read = askWrangler(
     ['deployments', 'status', '--name', name, '--config', configPath, '--json'],
     {
@@ -565,7 +507,20 @@ function doorDeployment(
   if (read.exit !== 0) {
     throw new Error(`${name}: wrangler deployments status exited ${read.exit}: ${read.stderr}`);
   }
-  return { id: deployedVersionId(read.stdout, name), raw: read.stdout };
+  const { versions }: { versions?: { version_id?: string; percentage?: number }[] } = JSON.parse(
+    read.stdout
+  );
+  const version = versions?.[0];
+  if (
+    !Array.isArray(versions) ||
+    versions.length !== 1 ||
+    version?.percentage !== 100 ||
+    typeof version.version_id !== 'string' ||
+    !version.version_id.trim()
+  ) {
+    throw new Error(`${name}: expected exactly one deployed version at 100%`);
+  }
+  return version.version_id;
 }
 
 /** Waits for the door to answer with one verdict shape, without hiding what it said. */
@@ -688,28 +643,32 @@ function revokeDoorKey(runId: string): void {
 }
 
 /**
- * Waits until the deployed monitor's own cron has written one `ok` result for
- * each target, no earlier than `sinceMs`.
- *
- * Nothing in this file writes a `probe_results` row: the only writer is the
- * monitor's scheduled handler on Cloudflare's real schedule.
+ * The stack reads the cron's rows in time order. During setup the monitor can
+ * run before its secrets are installed. After a refusal the first probe of
+ * each target must succeed, even if a later probe would have recovered.
  */
 async function waitForOkProbes(
   live: MonitorStack,
   sinceMs: number,
   what: string,
-  deadlineMs = CRON_WAIT_MS
-): Promise<void> {
+  { deadlineMs = CRON_WAIT_MS, requireNext = false } = {}
+): Promise<{ pages: string; door: string }> {
   const seen: string[] = [];
   try {
-    await until(
+    return await until(
       `${what}: one ok probe of the page and one of the door`,
       async () => {
         const rows = await live.probeRows();
-        const fresh = rows.filter((row) => Number(row['at']) >= sinceMs);
-        const pageOk = fresh.some((row) => row['target'] === 'pages' && row['class'] === 'ok');
-        const doorOk = fresh.some((row) => row['target'] === 'door' && row['class'] === 'ok');
-        if (pageOk && doorOk) return true;
+        const fresh = rows.filter((row) => Number(row['at']) > sinceMs);
+        const firstProbe = (target: 'pages' | 'door') =>
+          fresh.find((row) => row['target'] === target && (requireNext || row['class'] === 'ok'));
+        const pages = firstProbe('pages');
+        const door = firstProbe('door');
+        if (pages && door) {
+          expect(pages['class'], `${what}: first page probe`).toBe('ok');
+          expect(door['class'], `${what}: first door probe`).toBe('ok');
+          return { pages: utc(Number(pages['at'])), door: utc(Number(door['at'])) };
+        }
         // The rows the monitor's own cron wrote, so a failure says whether the
         // cron never ran or ran and judged a target not-ok.
         seen.push(
@@ -755,12 +714,9 @@ beforeAll(async () => {
 
   // The fixture's own record: one `ok` probe per target, written by the
   // monitor's cron, before either case acts.
-  await waitForOkProbes(
-    opened,
-    Date.now() - FIRST_PROBE_WAIT_MS,
-    'the fixture',
-    FIRST_PROBE_WAIT_MS
-  );
+  await waitForOkProbes(opened, Date.now() - FIRST_PROBE_WAIT_MS, 'the fixture', {
+    deadlineMs: FIRST_PROBE_WAIT_MS,
+  });
   observe('[MON-005] fixture — both targets probed ok by the monitor’s own cron');
 }, FIXTURE_TIMEOUT_MS);
 
@@ -936,25 +892,33 @@ describe('MON-005 — the operate drill', () => {
 
         // ── leg 1: a refused promotion ──────────────────────────────────────
         const leg1At = Date.now();
-        const refused = promote(door.name, ['--var', 'PUBLIC_DOCS_ORIGIN: ']);
+        doorConfigDir = mkdtempSync(path.join(os.tmpdir(), 'mon005-door-'));
+        const configPath = await writeDoorVersionConfig(door.name, doorConfigDir);
+        const previousVersion = servingVersion(door.name, configPath);
+        const refused = promote(door.name, key);
         const refusedAt = Date.now();
-        expect(
-          refused.status,
-          `the promotion of a door with a blank public address must refuse; it exited ${refused.status}: ` +
-            `${refused.stdout}${refused.stderr}`
-        ).toBe(1);
-        expect(
-          refused.stdout,
-          `a refused promotion prints where it stopped: ${refused.stdout}${refused.stderr}`
-        ).toContain('PROMOTION REFUSED');
-        // The old version is still the one serving: a refused upload changed nothing.
+        expect(refused.status, `${refused.stdout}${refused.stderr}`).toBe(1);
+        expect(refused.stdout).toContain('handshake: FAIL DOOR_HTTP HTTP 500');
+        expect(refused.stdout).toContain('candidate door: FAIL');
+        refusalLine =
+          refused.stdout.match(/^PROMOTION REFUSED: [\da-f-]+ was not deployed$/im)?.[0] ?? '';
+        expect(refusalLine, 'the promotion names the refused version').toContain(
+          'PROMOTION REFUSED'
+        );
+
+        const versionAfterRefusal = servingVersion(door.name, configPath);
+        expect(versionAfterRefusal, 'the refusal left the original door at 100%').toBe(
+          previousVersion
+        );
         const stillServing = await probeDoor({ url: doorUrl, key });
         expect(
           stillServing.ok,
           `the door after a refused promotion: ${JSON.stringify(stillServing)}`
         ).toBe(true);
         // A ledger read before the cron has observed both targets proves nothing.
-        await waitForOkProbes(live, refusedAt, 'after the refused promotion');
+        const okProbesAt = await waitForOkProbes(live, refusedAt, 'after the refused promotion', {
+          requireNext: true,
+        });
         expect(await live.messages(), 'a refused promotion raises no message').toEqual([]);
         legs.push({
           leg: '1 refused promotion',
@@ -963,20 +927,18 @@ describe('MON-005 — the operate drill', () => {
           observation: {
             exit: refused.status,
             refused: 'PROMOTION REFUSED',
+            refusedAt: utc(refusedAt),
+            previousVersion,
+            versionAfterRefusal,
+            okProbesAt,
             doorStillServing: stillServing.ok,
             messagesRaised: 0,
           },
         });
         observe(
-          `[MON-005] leg 1 — the promotion refused: ${
-            refused.stdout.split('\n').find((line) => line.includes('PROMOTION REFUSED')) ?? ''
-          }`
+          `[MON-005] leg 1 — ${refusalLine}. Version ${previousVersion} still serves 100%. ` +
+            `Next probes ok for pages at ${okProbesAt.pages} and door at ${okProbesAt.door}.`
         );
-        refusalLine =
-          refused.stdout
-            .split('\n')
-            .find((line) => line.includes('PROMOTION REFUSED'))
-            ?.trim() ?? '';
 
         // ── leg 2: a page that serves the wrong thing ───────────────────────
         const leg2At = Date.now();
@@ -1013,11 +975,7 @@ describe('MON-005 — the operate drill', () => {
         // ── leg 3: a door-only break, deployed and rolled back ──────────────
         const leg3At = Date.now();
         const beforeLeg3 = lastMessageId(await live.messages());
-        if (doorConfigDir === undefined) {
-          doorConfigDir = mkdtempSync(path.join(os.tmpdir(), 'mon005-door-'));
-        }
-        const configPath = await writeDoorVersionConfig(door.name, doorConfigDir);
-        const before = doorDeployment(door.name, configPath);
+        const before = servingVersion(door.name, configPath);
 
         const uploaded = askWrangler(
           [
@@ -1093,11 +1051,11 @@ describe('MON-005 — the operate drill', () => {
           'the rolled-back door to answer again',
           RECEIPT_BOUND_MS
         );
-        const after = doorDeployment(door.name, configPath);
+        const after = servingVersion(door.name, configPath);
         expect(
-          after.id,
-          `the rollback must restore the version that was serving before the break (${before.id})`
-        ).toBe(before.id);
+          after,
+          `the rollback must restore the version that was serving before the break (${before})`
+        ).toBe(before);
         const doorRecovered = await waitForTitle(live, RECOVERED, {
           afterId: doorMessage.id,
           deadlineMs: RECEIPT_BOUND_MS,
@@ -1107,20 +1065,20 @@ describe('MON-005 — the operate drill', () => {
           startedAt: utc(leg3At),
           endedAt: utc(Date.now()),
           observation: {
-            previousVersion: before.id,
+            previousVersion: before,
             candidateVersion,
             broke: broken.ok ? 'answered' : broken.reason,
             title: doorMessage.title,
             arrivedAt: doorMessage.arrivedAt,
             receiptMs: doorReceiptMs,
-            restoredVersion: after.id,
+            restoredVersion: after,
             restoredOk: restored.ok,
             recoveredAt: doorRecovered.arrivedAt,
           },
         });
         observe(
           `[MON-005] leg 3 — ${doorMessage.title} arrived ${doorReceiptMs} ms after the break ` +
-            `(${broken.ok ? 'answered' : broken.reason}); rolled back to ${after.id} — ` +
+            `(${broken.ok ? 'answered' : broken.reason}); rolled back to ${after} — ` +
             `${doorRecovered.title} at ${doorRecovered.arrivedAt}`
         );
 
