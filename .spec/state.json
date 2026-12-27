@@ -2,7 +2,7 @@
   "schema": "kb-outcome-state/v1",
   "project": "holocron",
   "home_branch": "main",
-  "revision": 3161,
+  "revision": 3162,
   "outcomes": [
     {
       "id": "oc-key-opens-door",
@@ -49838,7 +49838,7 @@
           "sprint": "sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble"
         }
       ],
-      "status": "tasked",
+      "status": "in_progress",
       "tasks": {
         "RDR-004": {
           "id": "RDR-004",
@@ -50069,7 +50069,12 @@
             ]
           },
           "status": "pending",
-          "merge_sha": null
+          "merge_sha": null,
+          "x-sprint": {
+            "sprint": "oc-updates-and-trouble",
+            "dir": ".spec/tasks/oc-updates-and-trouble",
+            "file": ".spec/tasks/oc-updates-and-trouble/TASK-RDR-004.md"
+          }
         },
         "MST-001": {
           "x-implementation-protocol": "kb-implementation/v1",
@@ -50296,7 +50301,13 @@
           },
           "x-recommended-tests": "The verdict as a pure function, plus the existing local-database lane.",
           "status": "pending",
-          "merge_sha": null
+          "merge_sha": null,
+          "restarted_from": "in_progress",
+          "x-sprint": {
+            "sprint": "oc-updates-and-trouble",
+            "dir": ".spec/tasks/oc-updates-and-trouble",
+            "file": ".spec/tasks/oc-updates-and-trouble/TASK-MST-001.md"
+          }
         },
         "DPL-001": {
           "x-implementation-protocol": "kb-implementation/v1",
@@ -50611,7 +50622,12 @@
             "MST-001": "Builds on the AGENTS.md and known-problems.md monitor status updates landed by MST-001 without write conflicts"
           },
           "status": "pending",
-          "merge_sha": null
+          "merge_sha": null,
+          "x-sprint": {
+            "sprint": "oc-updates-and-trouble",
+            "dir": ".spec/tasks/oc-updates-and-trouble",
+            "file": ".spec/tasks/oc-updates-and-trouble/TASK-DPL-001.md"
+          }
         },
         "DRL-001": {
           "x-implementation-protocol": "kb-implementation/v1",
@@ -50882,7 +50898,12 @@
             "MST-001": "Rehearses the monitor status and alert loop after MST-001 fixes the silent-heartbeat verdict"
           },
           "status": "pending",
-          "merge_sha": null
+          "merge_sha": null,
+          "x-sprint": {
+            "sprint": "oc-updates-and-trouble",
+            "dir": ".spec/tasks/oc-updates-and-trouble",
+            "file": ".spec/tasks/oc-updates-and-trouble/TASK-DRL-001.md"
+          }
         }
       },
       "touches": [
@@ -50922,7 +50943,27 @@
           "effect": "must_hold",
           "why": "The drill moves the production door to a new version and later breaks it on purpose with a version that answers 500, so a wrong promotion or a failed rollback would stop every surviving tool from answering by its name."
         }
-      ]
+      ],
+      "execution": {
+        "landing": {
+          "holocron": {
+            "branch": "agent/sprint-oc-updates-and-trouble",
+            "worktree": "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-updates-and-trouble",
+            "forked_from": "1cd2330a82186a2393db943d82a2d01e087b166f",
+            "synced_trunk": "1cd2330a82186a2393db943d82a2d01e087b166f"
+          }
+        }
+      },
+      "x-run-owner": {
+        "run": "oc-updates-and-trouble",
+        "driver": "t17"
+      },
+      "x-sprint-result": {
+        "sprint_id": "oc-updates-and-trouble",
+        "sprint_dir": ".spec/tasks/oc-updates-and-trouble",
+        "sprint_status": "in_progress",
+        "synced_at": "2026-12-27T07:05:32Z"
+      }
     },
     {
       "id": "oc-library-names-writer",
@@ -153376,6 +153417,17 @@
       "changed": [
         "oc-updates-and-trouble"
       ]
+    },
+    {
+      "at": "2026-12-27T07:05:32Z",
+      "by": "kb-run-sprint",
+      "kind": "status",
+      "reason": "synced sprint oc-updates-and-trouble (in_progress) into oc-updates-and-trouble: tasked -> in_progress",
+      "revision": 3162,
+      "changed": [
+        "oc-updates-and-trouble"
+      ],
+      "x-sprint": "oc-updates-and-trouble"
     }
   ],
   "x-migrated-standing": {

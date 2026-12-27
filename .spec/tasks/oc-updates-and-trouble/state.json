@@ -14,17 +14,45 @@
       "title": "Ship updates without readers noticing, and hear about trouble",
       "dir": ".",
       "depends_on": [],
-      "status": "planned",
+      "status": "in_progress",
       "history": [
         {
           "status": "planned",
           "at": "2026-12-27T06:59:04Z",
           "by": "kb-outcome-tasks-plan"
+        },
+        {
+          "status": "in_progress",
+          "at": "2026-12-27T07:05:30Z",
+          "by": "sprint_handoff register-implementer"
         }
       ],
-      "branch": null,
+      "branch": "agent/sprint-oc-updates-and-trouble",
       "pr": null,
-      "tasks": {}
+      "tasks": {
+        "RDR-004": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "MST-001": {
+          "status": "in_progress",
+          "merge_sha": null
+        },
+        "DPL-001": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "DRL-001": {
+          "status": "pending",
+          "merge_sha": null
+        }
+      },
+      "x-owner": {
+        "worktree": "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-updates-and-trouble",
+        "forked_from": "1cd2330a82186a2393db943d82a2d01e087b166f",
+        "driver": "t17",
+        "run": "oc-updates-and-trouble"
+      }
     }
   ]
 }
