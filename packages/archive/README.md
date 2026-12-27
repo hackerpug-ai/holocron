@@ -84,6 +84,25 @@ through `holo clients revoke`. Reads and last-use stamps continue. Clearing
 `paused_at` resumes writes without a Worker deployment. This database control
 is separate from the Worker's `DOOR_MODE` setting.
 
+Apply migration `0004` before running this Worker. The door checks the control
+row once per write, including research requests and delivery retries. Reads,
+key checks and shared links work as usual. After `holo archive pause`, both
+new writes and writes caught by the journal fence return `ARCHIVE_READ_ONLY`
+with this message, even when `DOOR_MODE` is also read-only.
+
+> The archive is moving. Writes are paused and this change was not saved; reading still works. Try again later.
+
+If the door cannot read the control table, writes return the same code with
+this message.
+
+> The archive could not tell whether writes are paused, so this change was not saved; reading still works. Try again later.
+
+Both refusals give the same action, “Keep reading as usual, and retry this
+change later.” A fenced `holo clients revoke <name>` exits 1 and prints the
+moving message and `<name> still works: nothing was revoked.` to stderr.
+Run the revoke again after `holo archive resume`. The next write checks the
+row immediately. The separate `DOOR_MODE` lock still applies.
+
 ## Local development
 
 ```bash
