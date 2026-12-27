@@ -27,6 +27,7 @@ import {
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { stripVTControlCharacters } from 'node:util';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { type DoorVerdict, probeDoor } from '../../../monitor/src/door-probe';
@@ -744,6 +745,48 @@ beforeAll(async () => {
   observe('[MON-005] fixture — both targets probed ok by the monitor’s own cron');
 }, FIXTURE_TIMEOUT_MS);
 
+/**
+ * Wrangler 4.127.1 deletes the Worker, then lists legacy Workers Sites KV
+ * namespaces. None of these Workers uses Sites. If that lookup alone was
+ * denied, require Cloudflare to confirm every Worker is gone. A failed
+ * revoke, database deletion or ambiguous lookup still fails the suite.
+ */
+async function tearDownStack(live: MonitorStack): Promise<void> {
+  const workers = [live.monitor.name, live.target.name, live.sink.name];
+  if (live.door) workers.push(live.door.name);
+  try {
+    await live.teardown();
+  } catch (error) {
+    if (!(error instanceof Error)) throw error;
+    const [heading, ...failures] = stripVTControlCharacters(error.message)
+      .trim()
+      .split(/\n(?=wrangler |holo )/);
+    const onlySitesLookups = failures.every((failure) => {
+      const match = /^wrangler delete --name (\S+) exited 1: /.exec(failure);
+      return (
+        match?.[1] !== undefined &&
+        workers.includes(match[1]) &&
+        failure.includes(`(/accounts/${ACCOUNT_ID}/storage/kv/namespaces) failed.`) &&
+        failure.includes('Authentication error [code: 10000]')
+      );
+    });
+    if (heading !== 'teardown left resources behind:' || !failures.length || !onlySitesLookups) {
+      throw error;
+    }
+    observe('[MON-005] Wrangler could not list legacy Sites KV namespaces after deletion.');
+  }
+
+  for (const name of workers) {
+    const result = askWrangler(['deployments', 'list', '--name', name]);
+    if (result.exit !== 1 || !stripVTControlCharacters(result.stderr).includes('[code: 10007]')) {
+      throw new Error(
+        `Could not confirm deletion of ${name} (deployments list exit ${result.exit})`
+      );
+    }
+  }
+  observe(`[MON-005] Cloudflare confirmed all ${workers.length} temporary Workers are gone.`);
+}
+
 afterAll(async () => {
   const failures: string[] = [];
   process.removeListener('SIGINT', cleanUpBeforeStackExit);
@@ -755,7 +798,7 @@ afterAll(async () => {
   }
   if (stack !== undefined) {
     try {
-      await stack.teardown();
+      await tearDownStack(stack);
     } catch (error) {
       failures.push(error instanceof Error ? error.message : String(error));
     }
