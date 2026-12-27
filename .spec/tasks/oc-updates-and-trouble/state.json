@@ -31,12 +31,28 @@
       "pr": null,
       "tasks": {
         "RDR-004": {
-          "status": "pending",
-          "merge_sha": null
+          "status": "in_review",
+          "merge_sha": null,
+          "attempts": [
+            {
+              "at": "2026-12-27T07:07:20.296237Z",
+              "kind": "implementer",
+              "ref": "01a2b653-229e-7ea1-bafe-84af3eba8c9e",
+              "by": "sprint_handoff register-implementer"
+            }
+          ]
         },
         "MST-001": {
-          "status": "in_progress",
-          "merge_sha": null
+          "status": "landed",
+          "merge_sha": "8bb480b9ec52eed7cfc9dc5124ced17b38905ae1",
+          "attempts": [
+            {
+              "at": "2026-12-27T07:05:51.527598Z",
+              "kind": "implementer",
+              "ref": "01a2b651-261a-78d1-9f11-c970fe2216ae",
+              "by": "sprint_handoff register-implementer"
+            }
+          ]
         },
         "DPL-001": {
           "status": "pending",

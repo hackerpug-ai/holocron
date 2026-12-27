@@ -214,3 +214,79 @@ DEPENDENCIES
   "x-implementation-protocol": "kb-implementation/v1"
 }
 -->
+
+## Handoff
+
+```json
+{
+  "commit_sha": "5918d60e47b9a43a38b40efbd00dc9997a660b09",
+  "task": "MST-001",
+  "test_summary": {
+    "changed_files": [
+      "AGENTS.md",
+      "docs/code-quality/known-problems.md",
+      "packages/monitor/scripts/status.mjs",
+      "packages/monitor/tests/integration/status-verdict.test.ts"
+    ],
+    "risks": [
+      "Root tsc remains red on two unchanged archive URL type errors outside MST-001. The configured project typecheck and monitor tsc pass.",
+      "The existing latest-per-target grouping still scans history. The added lookup costs one row for populated histories and relies on retaining the first probe.",
+      "No Ship Commander check tool was mounted. The project checks ran directly. Independent review of this SHA remains with the sprint driver. No deployment or production access.",
+      "Automatic review blocked deletion of the temporary test exports because .npmrc is protected. They remain in $TMPDIR/mst-001.JIrdCnKp outside the worktree."
+    ],
+    "summary": "MST-001 reports monitor SILENT with exit 1 once 48 hours of probing pass without a heartbeat. A fresh monitor stays alive before that cutoff. An unknown start cannot produce a false alive. Existing setup, stale probe and recorded heartbeat verdicts retain their lines and precedence. The CLI reads the first probe through the time index in the existing query. Updated the macOS path checks and operator guidance and removed the resolved issue.",
+    "tests": [
+      {
+        "command": "pnpm -C packages/monitor exec vitest run tests/integration/status-verdict.test.ts tests/integration/text.helpers.test.ts",
+        "output": "macOS candidate: 40 passed in 2 files. Baseline: 33 passed, 1 failed on /var versus /private/var. Before the fix, the new verdict and local D1 tests failed 6 cases, including CLI exit 0 instead of 1.",
+        "result": "pass"
+      },
+      {
+        "command": "wrangler dev --local --persist-to <temporary state> and node scripts/status.mjs --local with and without --since 30m",
+        "output": "OPS-17 local scheduled Worker: unreadable DB 1, new monitor 0, stale probes 1, no heartbeat after two days 1, unconfigured 1, recovered heartbeat 0, overdue heartbeat 1. Read back 4 probes and 1 heartbeat.",
+        "result": "pass"
+      },
+      {
+        "command": "Node with Wrangler getPlatformProxy, local D1 EXPLAIN QUERY PLAN and statement metadata",
+        "output": "OPS-11/12: SEARCH probe_results USING COVERING INDEX idx_probe_results_at. At 0, 4 and 86,404 probes the baseline read 3, 12 and 172,812 rows and the candidate read 3, 13 and 172,813. Zero writes. A first ESM harness stalled and was stopped. The CommonJS run exited 0.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/monitor exec tsc --noEmit && node --check packages/monitor/scripts/status.mjs",
+        "output": "Both exited 0.",
+        "result": "pass"
+      },
+      {
+        "command": "corepack pnpm@9.15.4 run typecheck",
+        "output": "tsgo --noEmit exited 0.",
+        "result": "pass"
+      },
+      {
+        "command": "cmp base-tsc.log root-tsc.log",
+        "output": "Identical diagnostics, comparison exit 0. Supplemental root pnpm tsc --noEmit failed with exit 2 on both 1cd2330a8 and the candidate, TS2345 in packages/archive/tests/sprint-06/promotion-gate.e2e.test.ts at 785 and 786.",
+        "result": "pass"
+      },
+      {
+        "command": "corepack pnpm@9.15.4 run lint",
+        "output": "The .cache location was ignored, exit 1 with 0 files. The exact candidate exported outside .cache passed, 1,874 files, 739 warnings and 224 infos. Focused Biome passed both changed code files in the worktree.",
+        "result": "pass"
+      },
+      {
+        "command": "corepack pnpm@9.15.4 run fallow:boundaries",
+        "output": "No issues. The first commit failed because fallow was missing. CI-pinned fallow 3.20.0 installed temporarily and all commit hooks passed.",
+        "result": "pass"
+      },
+      {
+        "command": "TMPDIR=\"$(cd \"$TMPDIR\" && pwd -P)\" pnpm test:unit",
+        "output": "820 passed, 31 skipped. The first run had 6 platform assimilation failures on the macOS temporary path alias.",
+        "result": "pass"
+      },
+      {
+        "command": "git diff --check 1cd2330a8..HEAD && git status --short --branch",
+        "output": "Exit 0, clean assigned worktree.",
+        "result": "pass"
+      }
+    ]
+  }
+}
+```
