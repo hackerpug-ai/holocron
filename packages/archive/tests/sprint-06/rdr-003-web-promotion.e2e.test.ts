@@ -34,11 +34,12 @@
  * render fails and the Worker downgrades the error shell to 502 + no-store.
  *
  * These cases run once, in the owner's declared drill window, against production.
+ * Supply the process environment from Doppler project holocron, config dev.
  * Every exit path restores a single version at 100% so the site is never left
  * split, and the canary page is restored by RDR-001's own drill discipline.
  */
 import { spawn, spawnSync } from 'node:child_process';
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, writeFileSync } from 'node:fs';
+import { closeSync, mkdirSync, openSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
@@ -130,49 +131,12 @@ interface PromoteRun {
   stderr: string;
 }
 
-/**
- * Load the operator's ignored `.env` into the child environment the way a gate
- * step does.
- *
- * The two values this lane needs (`CANARY_TOKEN` for the canary page,
- * `CLOUDFLARE_API_TOKEN` when the run is token-authenticated) live there, and the
- * verify command carries no environment prefix. `.env` is ignored by Git, so a
- * linked worktree does not carry it: the primary checkout's copy is read through
- * the git common directory. Values are never printed.
- */
-function repoEnv(): NodeJS.ProcessEnv {
-  const env: NodeJS.ProcessEnv = { ...process.env };
-  const primaryRoot = primaryCheckoutRoot();
-  const candidates = [path.join(REPO_ROOT, '.env'), path.join(primaryRoot, '.env')];
-  for (const envPath of candidates) {
-    if (!existsSync(envPath)) continue;
-    for (const line of readFileSync(envPath, 'utf8').split('\n')) {
-      const match = /^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/.exec(line);
-      if (match === null) continue;
-      const name = match[1];
-      let value = match[2];
-      if (name === undefined || value === undefined) continue;
-      value = value.trim();
-      if (value.length > 1 && (value.startsWith('"') || value.startsWith("'"))) {
-        value = value.slice(1, -1);
-      }
-      if (env[name] === undefined || env[name] === '') env[name] = value;
-    }
-  }
-  return env;
-}
-
-/** The shared child environment, resolved once. */
-const ENV = repoEnv();
-
 /** Read one variable, or fail with the remedy. A blank value is not a value. */
 function requireEnv(name: string): string {
-  const value = ENV[name]?.trim();
+  const value = process.env[name]?.trim();
   if (!value) {
     throw new Error(
-      `${name} is not set, so this proof cannot run. RDR-001's ## Handoff records where ` +
-        'CANARY_TOKEN and CANARY_DOCUMENT_ID live; export them (or leave them in the repo-root .env) ' +
-        'before running this file. A candidate must never be judged against a canary this run cannot read.'
+      `${name} is not set, so this proof cannot run. Supply it from Doppler project holocron, config dev.`
     );
   }
   return value;
@@ -182,7 +146,6 @@ function requireEnv(name: string): string {
 function wrangler(args: string[]): { status: number | null; stdout: string; stderr: string } {
   const result = spawnSync('pnpm', ['-C', 'packages/web', 'exec', 'wrangler', ...args], {
     cwd: REPO_ROOT,
-    env: ENV,
     encoding: 'utf8',
     timeout: WRANGLER_TIMEOUT_MS,
   });
@@ -246,7 +209,6 @@ function previousVersion(label: string): string {
 function promote(label: string, args: string[]): PromoteRun {
   const result = spawnSync('node', [PROMOTE, ...args], {
     cwd: REPO_ROOT,
-    env: ENV,
     encoding: 'utf8',
     timeout: PROMOTE_TIMEOUT_MS,
   });
@@ -292,7 +254,7 @@ async function startPoller(label: string): Promise<Poller> {
   const child = spawn('bash', [POLLER, PRESPLIT_TOKEN, HOST], {
     cwd: REPO_ROOT,
     env: {
-      ...ENV,
+      ...process.env,
       POLL_EXPECT: PRESPLIT_HEADING,
       POLL_INTERVAL_SECONDS,
       // The poller's own orphan guard: long enough for a build, upload and probe.

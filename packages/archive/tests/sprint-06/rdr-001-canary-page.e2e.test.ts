@@ -23,8 +23,8 @@
  *   to be the canary document the token addresses before the first write, so an
  *   id that is not a uuid is refused locally and nothing is sent anywhere.
  *
- * The canary is restored on every exit path — a failed proof never leaves
- * production without its marker.
+ * Supply the existing canary's values in the process environment from Doppler
+ * project holocron, config dev. The proof restores the marker on every exit path.
  */
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
@@ -37,8 +37,6 @@ const ARCHIVE_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '
 const REPO_ROOT = path.resolve(ARCHIVE_DIR, '../..');
 /** The subject: the one command a gate step spawns, run by the real `node`. */
 const CANARY_SCRIPT = path.join(REPO_ROOT, 'packages/web/scripts/canary-page.mjs');
-/** The command whose two printed values this lane requires, quoted in every remedy. */
-const CREATE_ONCE = 'run `node packages/web/scripts/canary-page.mjs create` once';
 
 /** The live public reader, never a local server. */
 const PUBLIC_ORIGIN = (process.env.PUBLIC_DOCS_ORIGIN ?? 'https://docs.holocrnlib.com').replace(
@@ -92,7 +90,7 @@ function requireEnv(name: string): string {
   const value = process.env[name]?.trim();
   if (!value) {
     throw new Error(
-      `${name} is not set, so this proof cannot run. ${CREATE_ONCE} and append the two lines it prints to .env, then export ${REQUIRED_ENV.join(', ')} before running this file.`
+      `${name} is not set, so this proof cannot run. Supply it from Doppler project holocron, config dev.`
     );
   }
   return value;

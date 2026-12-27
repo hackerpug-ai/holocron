@@ -44,9 +44,8 @@
  *
  * Honesty contract:
  *
- *   - Fails closed BEFORE any upload when `CANARY_TOKEN` is unset: a candidate
- *     with no canary to judge would be promoted blind, so the command names
- *     RDR-001's `## Handoff` (where the value lives) and uploads nothing.
+ *   - Requires `CANARY_TOKEN` in the environment before running Wrangler or
+ *     building. Supply it from Doppler project holocron, config dev.
  *   - NEVER gives the candidate reader traffic before its probe passes. If
  *     Cloudflare refuses the 0% entry the run stops; it never falls back to 1% or
  *     more, because a share above zero sends readers to an unjudged build.
@@ -263,7 +262,7 @@ if (extraArgs.includes("--help") || extraArgs.includes("-h")) {
 const token = (process.env.CANARY_TOKEN ?? "").trim();
 if (!token) {
   fail(
-    "CANARY_TOKEN is not set, so no candidate can be judged — RDR-001's `## Handoff` records where its value lives (the `CANARY_TOKEN=` line `node packages/web/scripts/canary-page.mjs create` printed, kept in the operator's .env). Nothing was uploaded and no reader was affected.",
+    "CANARY_TOKEN is not set. Supply it from Doppler project holocron, config dev. Nothing was uploaded and no reader was affected.",
   );
 }
 
