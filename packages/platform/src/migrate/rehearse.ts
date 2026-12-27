@@ -1,11 +1,11 @@
 /**
  * MOVE-005 — `holo migrate rehearse`: the snapshot through every registered stage.
  *
- * The rehearsal is the one caller of MOVE-011's stage runner. It owns four things
- * and no more:
+ * The rehearsal is the one caller of MOVE-011's stage runner. It owns:
  *
  * - the argument grammar (`--dataset`, `--snapshot`, `--env`) and its refusals,
  *   each of which happens before a cluster starts or a network call is made;
+ * - the abandonment guard, even for callers that supply their own stages;
  * - the dataset guard: a snapshot copied from the fixture world is never replayed
  *   into a stack expecting the real one, nor the reverse, so a rehearsal cannot
  *   quietly fill the rehearsal archive with the wrong rows;
@@ -16,6 +16,7 @@
  *   only queues jobs, and the rehearsal Worker's cron makes the vectors, so this
  *   command never says `rehearsal complete` and never says a passage is embedded.
  */
+import { lstatSync } from 'node:fs';
 import { type BundleReader, openBundle } from './bundle.ts';
 import { PRODUCTION_REFUSAL } from './destination.ts';
 import {
@@ -26,6 +27,7 @@ import {
 } from './snapshot-layout.ts';
 import { MIGRATE_EXIT, MigrateError } from './source.ts';
 import { runStages, type Stage, type StagePrinter, type StageRunReport } from './stages.ts';
+import { abandonmentPath, restartAdvice } from './way-back/abandon.ts';
 
 /** The world a snapshot came from, as its own `manifest.json` spells it. */
 export type SnapshotDataset = SnapshotManifest['dataset'];
@@ -95,6 +97,13 @@ export interface RehearseOptions {
  */
 export async function rehearse(options: RehearseOptions): Promise<StageRunReport> {
   const paths = snapshotPaths(options.snapshotDir);
+  const mark = abandonmentPath(paths, options.env);
+  if (lstatSync(mark, { throwIfNoEntry: false })) {
+    throw new MigrateError(
+      `Copy abandoned (${mark}). ${restartAdvice(options.env)}`,
+      MIGRATE_EXIT.refused
+    );
+  }
   const snapshot = readSnapshotManifest(paths.root);
   if (snapshot.dataset !== options.dataset) {
     throw new MigrateError(datasetRefusal(snapshot.dataset), MIGRATE_EXIT.refused);
