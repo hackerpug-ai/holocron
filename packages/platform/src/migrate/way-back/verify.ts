@@ -30,6 +30,9 @@ function sameMetadata(left: string | null, right: string | null) {
 function sourceDifferences(held: SourceRow, source: BundleRow<'sources'>, docTitle: string | null) {
   const row = toArchiveSource(held);
   return (Object.keys(source) as (keyof typeof source)[]).filter((column) => {
+    // A matching hash permits reuse of a local id. Still check the source and its document.
+    if (column === 'id' && row.content_hash !== null && row.content_hash === source.content_hash)
+      return false;
     // jsonb reorders keys.
     if (column === 'metadata_json') return !sameMetadata(row.metadata_json, source.metadata_json);
     // update_document on the archive gives every source its document's title. The
@@ -108,7 +111,7 @@ export async function compareWithCollection(
       WHERE id = ${source.id}::uuid OR content_hash = ${source.content_hash}
       ORDER BY id = ${source.id}::uuid DESC LIMIT 1`;
     if (!held) report('source', source.id, documentId, 'missing');
-    else if (held.id === source.id) {
+    else {
       const columns = sourceDifferences(held, source, doc?.plainTitle ?? null);
       if (columns.length)
         report('source', source.id, documentId, `differs in ${columns.join(', ')}`);

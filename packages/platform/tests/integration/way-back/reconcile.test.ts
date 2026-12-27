@@ -407,6 +407,28 @@ it('AC-1 keeps and names what the old side already holds under another id', asyn
   });
 });
 
+it('AC-4 checks the document, URL and text of a source reused by hash', async () => {
+  await world.withCopy(async (copy) => {
+    const { sql, databaseUrl } = copy;
+    const localId = randomUUID();
+    await sql`UPDATE sources SET id=${localId} WHERE id=${world.webSourceId}`;
+    await pauseOldSystem(databaseUrl);
+    await reconciled(copy, world.first);
+    expect((await compare(copy, world.first)).differences).toEqual([]);
+
+    // The stored hash still matches even if the row loses its text and attribution.
+    await resumeOldSystem(databaseUrl);
+    await sql`UPDATE sources SET document_id=${world.kept}, url=NULL, normalized_text=NULL
+      WHERE id=${localId}`;
+    const { differences } = await compare(copy, world.first);
+    expect(differences).toMatchObject([
+      { kind: 'source', id: world.webSourceId, documentId: world.updated },
+    ]);
+    for (const field of ['document_id', 'url', 'normalized_text'])
+      expect(differences[0]?.found).toContain(field);
+  });
+});
+
 it('AC-4 refuses altered file metadata even when the bytes still match', async () => {
   await world.withCopy(async (copy) => {
     await pauseOldSystem(copy.databaseUrl);
