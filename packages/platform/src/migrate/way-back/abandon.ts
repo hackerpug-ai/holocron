@@ -1,4 +1,12 @@
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { z } from 'zod';
@@ -16,7 +24,7 @@ import { readSnapshotManifest, type SnapshotPaths, snapshotPaths } from '../snap
 import { MIGRATE_EXIT, openSource } from '../source.ts';
 
 const usage =
-  'holo migrate abandon --snapshot <dir> (--env <name> | --local) [--source <old system>] [--blobs <dir>] [--json]. Use HOLO_ARCHIVE_PERSIST_TO with --local. Production is refused.';
+  'holo migrate abandon --snapshot <dir> (--env <name> | --local) [--source <old system>] [--blobs <dir>] [--clear] [--json]. Use HOLO_ARCHIVE_PERSIST_TO with --local. Production is refused.';
 
 function options(argv: readonly string[]) {
   const { values, tokens } = parseArgs({
@@ -28,6 +36,7 @@ function options(argv: readonly string[]) {
       snapshot: { type: 'string' },
       source: { type: 'string' },
       blobs: { type: 'string' },
+      clear: { type: 'boolean' },
     },
   });
   const flags = new Set(tokens.map((t) => (t.kind === 'option' ? t.name : null)));
@@ -58,6 +67,7 @@ function options(argv: readonly string[]) {
     mark: abandonmentPath(paths, env),
     source: values.source ?? paths.root,
     blobs: values.blobs,
+    clear: values.clear,
   };
 }
 
@@ -65,6 +75,20 @@ type Options = NonNullable<ReturnType<typeof options>>;
 
 export function abandonmentPath(paths: SnapshotPaths, env: string) {
   return paths.rehearsal(env).replace(/\.json$/, '.abandoned.json');
+}
+
+function targetFlag(env: string) {
+  return env === 'local' ? '--local' : `--env ${env}`;
+}
+
+export function restartAdvice(env: string) {
+  const empty =
+    env === 'local'
+      ? 'Point HOLO_ARCHIVE_PERSIST_TO at a new local archive'
+      : env === 'rehearsal'
+        ? 'Empty the rehearsal archive with holo migrate reset --env rehearsal'
+        : `Have the operator empty the ${env} archive separately`;
+  return `${empty}, then run holo migrate abandon --snapshot <dir> ${targetFlag(env)} --clear.`;
 }
 
 const checkpointSchema = z.object({
@@ -212,7 +236,7 @@ function changesMessage(
   env: string,
   missingBundle: boolean
 ) {
-  const flag = env === 'local' ? '--local' : `--env ${env}`;
+  const flag = targetFlag(env);
   const advice =
     state.windowId && state.rowCount
       ? ` If only the copy wrote in this window, use holo archive journal-start --replace ${state.windowId} ${flag} after resuming.`
@@ -228,6 +252,36 @@ function answer(json: boolean, code: number, message: string, details: object = 
   const text = json ? JSON.stringify({ ok: code === 0, message, ...details }) : message;
   (code === 0 ? process.stdout : process.stderr).write(`${text}\n`);
   return code;
+}
+
+async function clearMark(input: Options, json: boolean) {
+  const { target, env, mark, checkpoint } = input;
+  if (!existsSync(mark))
+    return answer(json, MIGRATE_EXIT.refused, 'No abandonment mark for this copy.');
+  const record = z
+    .object({ env: z.literal(env), abandoned_at: z.iso.datetime() })
+    .parse(JSON.parse(readFileSync(mark, 'utf8')));
+  const counts = await archiveCounts(archiveReader(target));
+  if (Object.values(counts).some((n) => n > 0)) {
+    return answer(
+      json,
+      MIGRATE_EXIT.refused,
+      `The archive still holds data. ${restartAdvice(env)}`,
+      { archive: counts }
+    );
+  }
+  // Keep the guard until the old checkpoint is gone and writes are open.
+  // Repeating either step after an interruption is safe.
+  rmSync(checkpoint, { force: true });
+  const resumed = await resumeArchive(target);
+  if (resumed.pausedAt) throw new Error('Archive still paused');
+  unlinkSync(mark);
+  return answer(
+    json,
+    MIGRATE_EXIT.ok,
+    'Abandonment mark and stage record cleared. Archive writes are open.',
+    { cleared: true, env: record.env }
+  );
 }
 
 async function abandon(input: Options, json: boolean) {
@@ -301,7 +355,7 @@ export async function runAbandonCommand(argv: readonly string[], json: boolean) 
   }
   if (!input) return answer(json, MIGRATE_EXIT.refused, usage);
   try {
-    return await abandon(input, json);
+    return input.clear ? await clearMark(input, json) : await abandon(input, json);
   } catch {
     return answer(
       json,

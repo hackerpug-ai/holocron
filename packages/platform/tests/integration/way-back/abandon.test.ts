@@ -431,3 +431,17 @@ it(
   },
   timeout
 );
+
+it(
+  'AC-5 cannot use --clear to resume a paused archive without an abandonment mark',
+  async () => {
+    const { persistTo, run, checkpoint, mark } = await partialCopy();
+    const record = readFileSync(checkpoint);
+    const paused = await pauseArchive({ persistTo });
+    expect(run(2, '--clear')).toMatch(/no abandonment mark/i);
+    expect(await readArchiveStatus({ persistTo })).toEqual(paused);
+    expect(existsSync(mark)).toBe(false);
+    expect(readFileSync(checkpoint)).toEqual(record);
+  },
+  timeout
+);

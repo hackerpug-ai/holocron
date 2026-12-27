@@ -374,7 +374,8 @@ export const MIGRATE_SUBCOMMANDS: MigrateSubcommand[] = [
   },
   {
     name: 'abandon',
-    summary: 'check the old system, pause archive writes and mark the partial copy abandoned',
+    summary:
+      'check the old system and pause the partial copy, or reopen an empty archive with --clear',
     run: ({ argv, json }) => runAbandonCommand(argv, json),
   },
   {
@@ -1352,7 +1353,7 @@ export function migrateUsageLines(): string[] {
     'reads only: the old system’s Postgres over ssh://holocron (or the snapshot or URL a subcommand names)'
   );
   lines.push(
-    'writes: nothing on the old system. Commands can write run files, load or reset a rehearsal archive, and pause archive writes.'
+    'writes: nothing on the old system. Commands can write run files, load or reset a rehearsal archive, and pause or resume archive writes.'
   );
   return lines;
 }
