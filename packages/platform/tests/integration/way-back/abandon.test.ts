@@ -251,6 +251,15 @@ it(
     expect(await readArchiveStatus({ persistTo })).toEqual(paused);
     expect(readFileSync(mark, 'utf8')).toBe(first);
     await db.prepare('DELETE FROM documents').run();
+    await db
+      .prepare(
+        "INSERT INTO file_objects(id,content_hash,byte_size,created_at) VALUES(?,?,?,datetime('now'))"
+      )
+      .bind(randomUUID(), blob.sha256, blob.byteLength)
+      .run();
+    expect(run(2, '--clear')).toMatch(/new local archive/i);
+    expect(readFileSync(checkpoint)).toEqual(record);
+    await db.prepare('DELETE FROM file_objects').run();
     expect(JSON.parse(run(0, '--clear', '--json'))).toMatchObject({ cleared: true });
     expect(existsSync(mark)).toBe(false);
     expect(existsSync(checkpoint)).toBe(false);
@@ -375,6 +384,9 @@ it(
         expect(existsSync(mark)).toBe(false);
       };
       const bytes = readFileSync(blob.path);
+      renameSync(paths.blobs, `${paths.blobs}-away`);
+      check(fileId);
+      renameSync(`${paths.blobs}-away`, paths.blobs);
       writeFileSync(blob.path, Buffer.alloc(bytes.length));
       check(fileId);
       unlinkSync(blob.path);
@@ -383,10 +395,29 @@ it(
       await sql`delete from file_objects where id=${fileId}`;
       check(fileId);
       await sql`delete from documents where id=${otherId}`;
+      check(otherId);
       await sql`insert into documents(title) values ('Replacement')`;
       check(otherId);
     });
     expect((await readArchiveStatus({ persistTo })).pausedAt).toBeNull();
+  },
+  timeout
+);
+
+it(
+  'AC-3 reports one failure if the archive cannot reopen after a refused abandonment',
+  async () => {
+    const { paths, run, mark, db, persistTo } = await partialCopy();
+    renameSync(paths.bundle, `${paths.bundle}-away`);
+    // Exercise a real D1 constraint failure in the final resume, after the
+    // dirty-copy check. A refusal printed before cleanup would emit two replies.
+    await db
+      .prepare('ALTER TABLE archive_control ADD COLUMN hold INTEGER CHECK (paused_at IS NOT NULL)')
+      .run();
+    const report = JSON.parse(run(4, '--json'));
+    expect(report.message).toMatch(/resume|reopen/i);
+    expect(existsSync(mark)).toBe(false);
+    expect((await readArchiveStatus({ persistTo })).pausedAt).toBeTruthy();
   },
   timeout
 );
