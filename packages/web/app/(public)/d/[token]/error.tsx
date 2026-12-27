@@ -1,6 +1,6 @@
 "use client";
 
-import { EmptyState } from "@/components/molecules/EmptyState";
+import { TRY_AGAIN_COPY } from "@/lib/public-reader/try-again-page";
 import { PUBLIC_RENDER_ERROR_MARKER } from "@/lib/public-render-marker";
 
 /**
@@ -18,13 +18,23 @@ import { PUBLIC_RENDER_ERROR_MARKER } from "@/lib/public-render-marker";
  * defect (REGATE-WEB-007); keep the attribute and the worker sniff in
  * lockstep.
  */
-export default function PublicReaderError({ reset }: { reset: () => void }) {
+export default function PublicReaderError() {
   return (
     <div
       className="grid min-h-svh place-items-center bg-paper px-6"
       {...{ [PUBLIC_RENDER_ERROR_MARKER]: "origin-unavailable" }}
     >
-      <EmptyState onAction={reset} variant="device-asleep" />
+      <div className="max-w-[var(--measure)] text-paper-ink">
+        <h1 className="text-balance text-h3">{TRY_AGAIN_COPY.heading}</h1>
+        <p className="mt-4 text-pretty text-body">{TRY_AGAIN_COPY.text}</p>
+        <a
+          className="mt-2 inline-block py-3 underline underline-offset-4"
+          data-testid="public-retry-link"
+          href={TRY_AGAIN_COPY.href}
+        >
+          {TRY_AGAIN_COPY.action}
+        </a>
+      </div>
     </div>
   );
 }

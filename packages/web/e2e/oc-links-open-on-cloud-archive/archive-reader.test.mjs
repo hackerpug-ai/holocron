@@ -18,6 +18,7 @@ import { join, resolve } from "node:path";
 import { after, before, test } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
 import { chromium } from "@playwright/test";
+import { TRY_AGAIN_PAGE } from "../../lib/public-reader/try-again-page.ts";
 
 const web = resolve(import.meta.dirname, "../..");
 const root = resolve(web, "../..");
@@ -127,7 +128,8 @@ async function reader(
   services = target.services,
   workers = [archiveConfig],
 ) {
-  const config = join(server, "local.json");
+  // A focused run can leave the first reader watching its configuration.
+  const config = join(server, `local-${randomUUID()}.json`);
   writeFileSync(
     config,
     JSON.stringify({ ...target, services, vars: { ...target.vars, ...vars } }),
@@ -304,6 +306,7 @@ test("AWR-001 AC-5 temporary and withdrawn pages at phone and desktop widths", a
       const page = await browser.newPage({
         javaScriptEnabled: false,
         viewport: { width, height: 800 },
+        isMobile: width === 375,
         colorScheme,
       });
       const capture = (name) =>
@@ -518,11 +521,7 @@ async function device(t) {
 
 function assertTryAgain(res, body) {
   assert.equal(res.headers.get("content-type"), "text/html; charset=utf-8");
-  assert.ok(body.includes("<title>Try again shortly</title>"));
-  assert.ok(body.includes("<h1>This page can't be opened right now.</h1>"));
-  assert.ok(
-    body.includes("This is a temporary problem. Please try again shortly."),
-  );
+  assert.equal(body, TRY_AGAIN_PAGE);
   assert.doesNotMatch(
     body,
     /Island records|Rising tides|no longer shared|withdrawn/,
@@ -754,23 +753,29 @@ test("AWR-001 AC-4 a failed SELF request and unusable renders give the same page
   writeFileSync(
     entry,
     `
-    export default {
+    import { WorkerEntrypoint } from "cloudflare:workers";
+    export class Render extends WorkerEntrypoint {
       fetch(request) {
         const mode = new URL(request.url).searchParams.get("mode");
         if (mode === "throw") throw new Error("render unavailable");
         if (mode === "302") return new Response(null, { status: 302, headers: { location: "/other" } });
         return new Response("error code: 1042", {
           status: Number(mode),
-          headers: { "content-type": "text/plain" },
+          headers: mode === "503"
+            ? { "content-type": "text/html", "content-encoding": "gzip" }
+            : { "content-type": "text/plain" },
         });
-      },
-    };
+      }
+    }
+    export default Render;
   `,
   );
   for (const source of ["archive", "device"]) {
     const services = target.services
       .filter((s) => source === "archive" || s.binding !== "ARCHIVE")
-      .map((s) => (s.binding === "SELF" ? { ...s, service } : s));
+      .map((s) =>
+        s.binding === "SELF" ? { ...s, service, entrypoint: "Render" } : s,
+      );
     const worker = await reader(
       {},
       services,
