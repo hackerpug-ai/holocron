@@ -286,18 +286,37 @@ it(
   timeout
 );
 
-function startReturn(dir: string) {
+function startReturn(dir: string, isolatedGroup = false) {
   return spawn(join(root, 'bin/holo'), ['migrate', 'roll-back', '--old', dir, '--local'], {
+    detached: isolatedGroup,
     env: { ...process.env, HOLO_ARCHIVE_KEY: world.key, HOLO_ARCHIVE_PERSIST_TO: world.persistTo },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
 }
 
-async function killAfter(dir: string, name: string) {
-  const child = startReturn(dir);
+async function killAfter(dir: string, name: string, groupSignal?: 'SIGHUP' | 'SIGKILL') {
+  const child = startReturn(dir, Boolean(groupSignal));
   const finished = once(child, 'close');
+  let group: number | undefined;
+  if (groupSignal) {
+    // Never send a group signal without confirming this child leads its own group.
+    const pgid = (pid: number) =>
+      Number(execFileSync('ps', ['-p', String(pid), '-o', 'pgid='], { encoding: 'utf8' }));
+    if (
+      !child.pid ||
+      child.pid <= 1 ||
+      pgid(child.pid) !== child.pid ||
+      pgid(process.pid) === child.pid
+    ) {
+      child.kill('SIGKILL');
+      await finished;
+      throw new Error('Could not isolate the test CLI process group');
+    }
+    group = child.pid;
+  }
   let output = '';
   let pid = 0;
+  let signalled = false;
   child.stderr.on('data', (chunk) => {
     output += chunk;
   });
@@ -315,11 +334,15 @@ async function killAfter(dir: string, name: string) {
         privateOutput(execFileSync('ps', ['-p', String(pid), '-o', 'args='], { encoding: 'utf8' }));
       }
     }
-    if (output.includes(`. ${name} —`)) child.kill('SIGKILL');
+    if (!signalled && output.includes(`. ${name} —`)) {
+      signalled = true;
+      if (group && groupSignal) process.kill(-group, groupSignal);
+      else child.kill('SIGKILL');
+    }
   });
   const [, signal] = await finished;
   privateOutput(output);
-  expect(signal, output).toBe('SIGKILL');
+  expect(signal, output).toBe(groupSignal ?? 'SIGKILL');
   expect(pid).toBeGreaterThan(0);
   await expect
     .poll(
@@ -346,13 +369,17 @@ it('AC-5 recovers from SIGKILL at each boundary without leaving a server or dupl
     expect(result.status, result.output).toBe(0);
     expect(result.output).toMatch(/already the truth/i);
     await state(copy, 'old-system', false, true);
-    const [row] =
-      await copy.sql`SELECT (SELECT count(*)::int FROM documents WHERE id=${world.saved}) AS saved,
-      (SELECT count(*)::int FROM document_assets WHERE document_id=${world.delivered}) AS figures,
-      (SELECT count(*)::int FROM revoked_client_keys WHERE name='laptop') AS revoked`;
-    expect(row).toEqual({ saved: 1, figures: 1, revoked: 1 });
+    await expectOneCopy(copy);
   });
 }, 600_000);
+
+async function expectOneCopy(copy: OldSide) {
+  const [row] =
+    await copy.sql`SELECT (SELECT count(*)::int FROM documents WHERE id=${world.saved}) AS saved,
+      (SELECT count(*)::int FROM document_assets WHERE document_id=${world.delivered}) AS figures,
+      (SELECT count(*)::int FROM revoked_client_keys WHERE name='laptop') AS revoked`;
+  expect(row).toEqual({ saved: 1, figures: 1, revoked: 1 });
+}
 
 it(
   'AC-5 completes the interrupted opening after authority without reopening the archive',
@@ -751,10 +778,50 @@ it(
       const result = run(dir);
       expect(result.status, result.output).toBe(4);
       expect(result.output).toMatch(/snapshot.*Postgres.*running/i);
+      expect(result.output).toMatch(/check.*owner.*only.*confirmed.*abandoned/i);
+      expect(result.output).toContain('pg_ctl -D "<copy>/pg" -m fast -w stop');
       expect(readFileSync(pid, 'utf8')).toBe(before);
       await state(owner, 'archive');
     } finally {
       await owner.close();
+    }
+  },
+  timeout
+);
+
+it.each(['SIGHUP', 'SIGKILL'] as const)(
+  'F6 releases both snapshot servers after %s to the isolated CLI group and retries the same window',
+  async (signal) => {
+    const { dir, pid, pg } = await snapshotCopy();
+    await killAfter(dir, 'pause', signal);
+    await expect.poll(() => existsSync(pid), { timeout: 10_000 }).toBe(false);
+    expect(spawnSync(pgTool('pg_ctl'), ['-D', pg, 'status']).status).toBe(3);
+    const interrupted = JSON.parse(transcript(dir));
+    expect(interrupted.window_id).toBe(world.windowId);
+    expect(interrupted.steps.map((step: { name: string }) => step.name)).toEqual([
+      'journal',
+      'pause',
+    ]);
+    expect((await readArchiveStatus({ persistTo: world.persistTo })).pausedAt).toBeTruthy();
+
+    const retry = run(dir, ['--local', '--json']);
+    expect(retry.status, retry.output).toBe(0);
+    const { steps } = JSON.parse(retry.stdout);
+    expect(steps.map((step: { name: string }) => step.name)).toEqual(
+      WAY_BACK_STEPS.map((step) => step.name)
+    );
+    const verified = steps.at(-2);
+    expect(verified.name).toBe('verify');
+    expect(verified.details.join(' ')).toMatch(/withdrawal.*in_force.*revocation.*in_force/i);
+    expect(existsSync(pid)).toBe(false);
+    const copy = await openOldSide(dir);
+    try {
+      await state(copy, 'old-system', false, true);
+      const { changedAt } = await readServingSide(copy);
+      expect(Date.parse(changedAt ?? '')).toBeGreaterThanOrEqual(Date.parse(verified.recorded_at));
+      await expectOneCopy(copy);
+    } finally {
+      await copy.close();
     }
   },
   timeout

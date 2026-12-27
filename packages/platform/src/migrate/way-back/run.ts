@@ -467,7 +467,7 @@ async function execute(input: Input, print: Print) {
         .status === 0
     )
       throw new Stop(
-        'The snapshot copy already has Postgres running. Check its owner and wait for it to stop before retrying.',
+        'The snapshot copy already has Postgres running. Check its owner and wait for an active return to finish. Only for a confirmed abandoned copy, run pg_ctl -D "<copy>/pg" -m fast -w stop before retrying.',
         MIGRATE_EXIT.couldNotCheck
       );
     throw error;
@@ -475,15 +475,18 @@ async function execute(input: Input, print: Print) {
   // Hold a session lock on its own connection. Losing it must not reject the
   // caller while the step loop is still restoring the doors.
   const lock = createSql(copy.databaseUrl, { max: 1 });
+  let session: Awaited<ReturnType<typeof lock.reserve>> | undefined;
   try {
-    const [row] =
-      await lock`SELECT pg_try_advisory_lock(hashtext('holo migrate roll-back')) AS held`;
+    // Keep the same backend even if collection outlasts the pool's connection lifetime.
+    session = await lock.reserve();
+    const [row] = await session`SELECT pg_backend_pid() AS pid,
+      pg_try_advisory_lock(hashtext('holo migrate roll-back')) AS held`;
     if (!row?.held)
       throw new Stop('A return is already running on this copy.', MIGRATE_EXIT.refused);
     const checkLock = async () => {
-      // A reconnected client has a new session and no longer holds the lock.
-      const held = await lock`SELECT 1 FROM pg_locks
-        WHERE pid = pg_backend_pid() AND locktype = 'advisory' AND granted`.catch(() => null);
+      // Observe the reserved backend from the copy. Its own socket may be gone.
+      const held = await copy.sql`SELECT 1 FROM pg_locks
+        WHERE pid = ${row.pid} AND locktype = 'advisory' AND granted`.catch(() => null);
       if (!held?.length)
         throw new Stop('Lost the restored database connection or its roll-back lock.');
     };
@@ -495,6 +498,7 @@ async function execute(input: Input, print: Print) {
     }
   } finally {
     try {
+      session?.release();
       await lock.end({ timeout: 5 });
     } finally {
       await copy.close();
@@ -519,6 +523,9 @@ export async function runRollBackCommand(argv: readonly string[], json: boolean)
         process.execPath,
         [import.meta.filename, ...argv, ...(json ? ['--json'] : [])],
         {
+          // A terminal hangup or group kill must leave the owner alive to
+          // observe EOF and shut down its private Postgres.
+          detached: true,
           stdio: ['pipe', 'inherit', 'inherit'],
         }
       );
