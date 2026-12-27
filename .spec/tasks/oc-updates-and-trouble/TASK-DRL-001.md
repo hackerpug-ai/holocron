@@ -239,3 +239,84 @@ DEPENDENCIES
   "x-implementation-protocol": "kb-implementation/v1"
 }
 -->
+
+## Handoff
+
+```json
+{
+  "commit_sha": "cabc142f383dac9c4d56776873db5ec069878bfd",
+  "task": "DRL-001",
+  "test_summary": {
+    "changed_files": [
+      "packages/archive/tests/sprint-06/j-operate.e2e.test.ts",
+      ".spec/scenarios/journeys/J-OPERATE.scenario.md",
+      ".spec/e2e-policy/operate-journey-surface.json"
+    ],
+    "risks": [
+      "The first control on 00d744646 exited 1 after Wrangler deleted the Workers and was denied a legacy Sites KV lookup. The fix accepts only that specific lookup error and requires explicit Worker-not-found responses. The stack uses no Sites KV.",
+      "One concurrent local harness run failed because the 404 arrived before Wrangler logged GET /nope. All focused checks passed in a separate run on the same commit.",
+      "OPS-02, OPS-05 and OPS-20: Cloudflare reported 116 monitor D1 rows read and 29 written for the first control, and 265 read and 87 written for the full journey. These runs differ in duration and scope. All three reservations settled at a conservative estimated $0.03 total against $2. Exact billing was unavailable.",
+      "The Cloudflare operations rule graph was available, but the full guides and mounted Ship Commander check were unavailable. Project checks ran directly with cached Fallow 3.20.0 and lint on an export of HEAD. Independent review remains with the sprint driver.",
+      "The drill used no Fulcrum host. Host reachability was not tested because the run terms allowed only Cloudflare access."
+    ],
+    "summary": "J-OPERATE now rehearses a refused archive update, wrong content and a door-only failure on temporary Cloudflare Workers. It checks the sole serving version and the first scheduled probes after refusal, keeps the ten-minute reader poll and verifies Worker removal. The scenario and evidence policy match the drill. Both live selectors passed on the candidate. No production access, release or network change occurred.",
+    "tests": [
+      {
+        "command": "PLATFORM_IT=1 pnpm -C packages/archive exec vitest run tests/sprint-06/j-operate.e2e.test.ts -t J-OPERATE --retry=0",
+        "output": "Exit 0, 1 passed and 1 skipped by selection. Run 20261227t185808z-abe4 refused the candidate at 19:04:32.562 UTC. Version 2674b679-6323-46bd-b01a-1a2fc437a0d9 stayed at 100% and answered MCP. The first page and door probes passed at 19:05:02.143 and 19:05:03.795 with zero messages. Rollback restored the same version.",
+        "result": "pass"
+      },
+      {
+        "command": "Cross-check J-OPERATE.json against j-operate-poll.log and /tmp/j-operate.log",
+        "output": "60 HTTP 200 samples over 614 seconds, 10–11 seconds apart. All 12 mismatches were inside the wrong-content window. Exactly four accepted messages in order: WRONG CONTENT (117.283s), RECOVERED, DOOR (118.058s), RECOVERED. No PAGES alert or obsolete gate matches.",
+        "result": "pass"
+      },
+      {
+        "command": "PLATFORM_IT=1 pnpm -C packages/archive exec vitest run tests/sprint-06/j-operate.e2e.test.ts -t OPERATE-POLLER-NEGATIVE-CONTROL --retry=0",
+        "output": "Exit 0, 1 passed and 1 skipped by selection. Run 20261227t184704z-7503 recorded 200, 200, 503, 503, 503, 200.",
+        "result": "pass"
+      },
+      {
+        "command": "Check each run via Cloudflare Worker settings, D1 database lookup and a parameterized preview client_keys query",
+        "output": "Both candidate runs and the earlier failed control returned 404/10007 for all four Workers per run. No temporary databases or live clients remained. All four issued clients had revocation records.",
+        "result": "pass"
+      },
+      {
+        "command": "Run each selector with PLATFORM_IT=1, an empty HOME and no Cloudflare credentials",
+        "output": "Both exited 1 as expected with Wrangler is not logged in to Cloudflare. Neither reached fixture setup.",
+        "result": "pass"
+      },
+      {
+        "command": "python3 ~/Projects/brain/tools/e2e-surface/e2e_surface_check.py --test packages/archive/tests/sprint-06/j-operate.e2e.test.ts --policy .spec/e2e-policy/operate-journey-surface.json --governed",
+        "output": "surface_ok=true. All original bans retained. Scope and obsolete-reference checks passed.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/archive exec vitest run tests/harness/harness-boot.test.ts tests/sprint-06/forward-only-migrations.test.ts tests/sprint-06/promote-target.test.ts tests/sprint-06/rdr-004-missing-secrets.test.ts",
+        "output": "29 passed across 4 files, including real wrangler dev.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/archive exec vitest run -c vitest.workers.config.ts",
+        "output": "14 passed across 5 files in workerd.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/monitor exec vitest run tests/integration/status-verdict.test.ts tests/integration/text.helpers.test.ts tests/integration/scaffold.test.ts --reporter=default",
+        "output": "41 passed across 3 files.",
+        "result": "pass"
+      },
+      {
+        "command": "corepack pnpm@9.15.4 run typecheck && corepack pnpm@9.15.4 run fallow:boundaries && corepack pnpm@9.15.4 run lint",
+        "output": "All exited 0. Lint checked 1,875 files with 739 warnings and 217 informational diagnostics. Commit hooks passed.",
+        "result": "pass"
+      },
+      {
+        "command": "corepack pnpm@9.15.4 exec vitest run --project unit --reporter=json --outputFile=node_modules/.cache/ship-commander/unit.json",
+        "output": "820 passed, 31 skipped, 0 failed with TMPDIR resolved to its physical path.",
+        "result": "pass"
+      }
+    ]
+  }
+}
+```
