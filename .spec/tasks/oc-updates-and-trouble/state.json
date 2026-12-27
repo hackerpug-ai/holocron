@@ -31,8 +31,8 @@
       "pr": null,
       "tasks": {
         "RDR-004": {
-          "status": "in_review",
-          "merge_sha": null,
+          "status": "landed",
+          "merge_sha": "5234cded8f02ad90273ed5123e14f9c5c84bf833",
           "attempts": [
             {
               "at": "2026-12-27T07:07:20.296237Z",
@@ -43,7 +43,7 @@
           ]
         },
         "MST-001": {
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "8bb480b9ec52eed7cfc9dc5124ced17b38905ae1",
           "attempts": [
             {
