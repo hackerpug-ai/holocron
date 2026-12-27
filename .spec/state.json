@@ -2,7 +2,7 @@
   "schema": "kb-outcome-state/v1",
   "project": "holocron",
   "home_branch": "main",
-  "revision": 3160,
+  "revision": 3161,
   "outcomes": [
     {
       "id": "oc-key-opens-door",
@@ -49838,8 +49838,1053 @@
           "sprint": "sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble"
         }
       ],
-      "status": "planned",
-      "tasks": {},
+      "status": "tasked",
+      "tasks": {
+        "RDR-004": {
+          "id": "RDR-004",
+          "title": "Point the website promotion and canary commands at Doppler, and stop their proofs reading .env",
+          "type": "FIX",
+          "priority": "P1",
+          "points": 2,
+          "planner": "nextjs-planner",
+          "implementer": "nextjs-implementer",
+          "reviewer": "nextjs-reviewer",
+          "proposed_by": "nextjs-planner",
+          "x-implementation-protocol": "kb-implementation/v1",
+          "x-task-domain": {
+            "language": "ts-node",
+            "layer": "infra-ci",
+            "work_type": "bug-fix",
+            "taxonomy_version": 1
+          },
+          "effort": 1,
+          "effort_answers": {
+            "blast_radius": false,
+            "compounding": false,
+            "feedback_external": false,
+            "discovery": false,
+            "reach_narrow": false,
+            "shared": false
+          },
+          "effort_why": "The edits are named messages and one named .env loader, provable offline, but they span two scripts and two test files in two packages, so the reach is not narrow.",
+          "outcome": "With a value missing, the website promotion, the canary commands and their live proofs stop before touching production and send the operator to Doppler, and none of them reads a .env file.",
+          "critical_constraints": [
+            "Never run the RDR-003 cases with a CANARY_TOKEN set, not even a fake one, on a machine logged in to Cloudflare: RDR-003-AC2 uploads a real version to the production website Worker.",
+            "Never run canary-page.mjs create, break or restore with real credentials, and never run RDR-001-AC1 with them: they write to production, and a break raises a real alert on the owner's phone.",
+            "Never print, log or commit a secret value. Messages carry variable names and the Doppler project and config only.",
+            "Do not create a .env file in the primary checkout. A proof that needs one uses a throwaway checkout or copy and removes it."
+          ],
+          "done_when": [
+            "The promotion command without CANARY_TOKEN exits 1 before any child process, with an error that names the variable and Doppler holocron/dev",
+            "status, break and restore with a missing value exit 1 before any HTTP request, name the variable and Doppler holocron/dev, and do not suggest create",
+            "Neither live proof reads a .env file, and both fail by name when a value is missing",
+            "The changed tests, typecheck and the applicable lint pass"
+          ],
+          "acceptance_criteria": [
+            {
+              "id": "AC-1",
+              "name": "The website promotion refuses without its canary token and says where the token lives",
+              "given": "CANARY_TOKEN is unset or blank",
+              "when": "the operator runs the website promotion command",
+              "then": "it exits 1 before any build, Wrangler call or upload, prints nothing on stdout, and its error names CANARY_TOKEN and Doppler project holocron, config dev; it mentions neither a .env file nor RDR-001's Handoff",
+              "primary": true
+            },
+            {
+              "id": "AC-2",
+              "name": "A canary command with a missing value points to Doppler, not to making a second canary",
+              "given": "HOLO_KEY_MCP, CANARY_TOKEN or CANARY_DOCUMENT_ID is unset or blank and the command needs it",
+              "when": "the operator runs status, break or restore",
+              "then": "it exits 1 before any HTTP request, prints nothing on stdout, and its error names the missing variable and Doppler project holocron, config dev; it does not tell the operator to run create, because the production canary already exists"
+            },
+            {
+              "id": "AC-3",
+              "name": "The live website proofs take their values from the process environment only",
+              "given": "a .env file that defines CANARY_TOKEN, CANARY_DOCUMENT_ID and HOLO_KEY_MCP exists in the checkout or the primary checkout, and none of the three is set in the process environment",
+              "when": "the RDR-001 and RDR-003 proofs run",
+              "then": "the file changes nothing: each case fails by naming a variable that is missing and Doppler project holocron, config dev, and no case reads the canary, starts Wrangler or edits production"
+            }
+          ],
+          "write_allowed": [
+            {
+              "path": "packages/web/scripts/promote-web-version.mjs",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/web/scripts/canary-page.mjs",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/archive/tests/sprint-06/rdr-001-canary-page.e2e.test.ts",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/archive/tests/sprint-06/rdr-003-web-promotion.e2e.test.ts",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/archive/tests/sprint-06/rdr-004-missing-secrets.test.ts",
+              "change": "NEW"
+            }
+          ],
+          "write_prohibited": [
+            {
+              "path": "packages/web/scripts/poll-circulating-token.sh",
+              "why": "It already samples at the chosen interval and checks content; its live proof passed on 2026-12-27."
+            },
+            {
+              "path": "packages/web/scripts/lib/canary.mjs",
+              "why": "The marker and the page reader are the shared contract with the promotion check and the monitor."
+            },
+            {
+              "path": "packages/web/proxy.ts",
+              "why": "Version stamping and per-version caching already work in production and serve every reader."
+            },
+            {
+              "path": "packages/archive/tests/sprint-06/j-operate.e2e.test.ts",
+              "why": "Removing its hive leg is another specialist's task in this outcome."
+            },
+            {
+              "path": "packages/archive/scripts/promote-archive.mjs",
+              "why": "The archive promotion's own .env fallback belongs to the archive specialists."
+            }
+          ],
+          "always": [
+            "Keep every stdout line the gate reads byte for byte: refused, promoted, rollback, canary and canary edited.",
+            "Keep both commands' behaviour unchanged when their values are supplied, including create's refusal when CANARY_DOCUMENT_ID is set.",
+            "Update the header comments that state the old source of the values together with the messages.",
+            "Run the hooks and commit; never bypass them."
+          ],
+          "ask_first": [
+            "Changing what create does, beyond its wording",
+            "Making either command call Doppler itself instead of reading its environment"
+          ],
+          "deliverables": [
+            {
+              "path": "packages/web/scripts/promote-web-version.mjs",
+              "change": "MODIFY",
+              "contributes": "The missing-token refusal and its header comment name Doppler holocron/dev."
+            },
+            {
+              "path": "packages/web/scripts/canary-page.mjs",
+              "change": "MODIFY",
+              "contributes": "The three missing-value refusals name Doppler holocron/dev and no longer suggest create."
+            },
+            {
+              "path": "packages/archive/tests/sprint-06/rdr-003-web-promotion.e2e.test.ts",
+              "change": "MODIFY",
+              "contributes": "The .env loader is gone; values come from the process environment, with a Doppler remedy."
+            },
+            {
+              "path": "packages/archive/tests/sprint-06/rdr-001-canary-page.e2e.test.ts",
+              "change": "MODIFY",
+              "contributes": "The missing-value remedy names Doppler instead of appending lines to .env."
+            },
+            {
+              "path": "packages/archive/tests/sprint-06/rdr-004-missing-secrets.test.ts",
+              "change": "NEW",
+              "contributes": "Offline proof of the refusals, needing no credential and no network."
+            }
+          ],
+          "reading_list": [
+            {
+              "path": "packages/web/scripts/promote-web-version.mjs",
+              "lines": "42-62, 255-270",
+              "focus": "The honesty contract in the header and the missing CANARY_TOKEN refusal"
+            },
+            {
+              "path": "packages/web/scripts/canary-page.mjs",
+              "lines": "36-60, 111-148, 322-331",
+              "focus": "The three missing-value checks, and create, whose only guard against a second canary is CANARY_DOCUMENT_ID in the environment"
+            },
+            {
+              "path": "packages/archive/tests/sprint-06/rdr-003-web-promotion.e2e.test.ts",
+              "lines": "130-180",
+              "focus": "repoEnv, which reads .env from this checkout and the primary one, and requireEnv"
+            },
+            {
+              "path": "packages/archive/tests/sprint-06/rdr-001-canary-page.e2e.test.ts",
+              "lines": "38-100",
+              "focus": "CREATE_ONCE and requireEnv; RDR-001-AC3 shows how this lane spawns the script for an offline refusal",
+              "primary_pattern": true
+            },
+            {
+              "path": "AGENTS.md",
+              "lines": "29-60",
+              "focus": "Secret index: .env is retired and the names live in Doppler holocron/dev"
+            }
+          ],
+          "out_of_scope": [
+            "The canary, poller and website promotion behaviour, which is already built",
+            "Removing the hive leg from the J-OPERATE rehearsal and its scenario",
+            "The archive promotion script and its key",
+            "packages/web/scripts/capture-circulating-baseline.sh, an earlier cutover tool that sources .env only if one exists and works from exported values",
+            "Splitting the promotion script into importable parts"
+          ],
+          "context": {
+            "current_state": "The canary commands, the content-aware poller and the website promotion are on main. Run on 2026-12-27 without values: promote-web-version.mjs exits 1 and says CANARY_TOKEN is in RDR-001's Handoff and the operator's .env; canary-page.mjs status and break exit 1 and say to run create once. rdr-003-web-promotion.e2e.test.ts fills its environment from .env in this checkout or the primary one, and rdr-001-canary-page.e2e.test.ts tells the reader to append values to .env. The values moved to Doppler project holocron, config dev, on 2026-11-23 and .env was deleted; the RDR-001 task record was dropped when this outcome restarted.",
+            "gap": "Both sources the promotion error names are gone. The canary error is worse: an operator who has not exported the values also lacks CANARY_DOCUMENT_ID, the only thing that stops create, so following the advice makes a second canary that the monitor does not watch. The RDR-003 proof can still take values from a stray .env."
+          },
+          "review": {
+            "must_pass": [
+              "No path in the two commands or the two proofs reads a .env file",
+              "Every missing-value error names the variable and Doppler project holocron, config dev, and none suggests create to an operator who lacks the exported values",
+              "The refusals happen before any child process or HTTP request, proved by running the real commands",
+              "No gate-read stdout line changed and no secret value appears in code, tests or logs"
+            ],
+            "should_verify": [
+              "The new test needs no credential or network and fails against the old messages",
+              "The diff to the two commands is limited to messages and comments"
+            ]
+          },
+          "x-test-recommendations": [
+            "Spawn the two real commands with the values removed from the child environment, as RDR-001-AC3 already does. For the canary, point the door and reader at a dead local port so any request shows up as a different failure. For the promotion, put a pnpm on the child's PATH that records being called, to show that nothing was started.",
+            "Show AC-3 with a throwaway checkout that holds a fake .env, on a machine with no Cloudflare login. On the old code that run can pass the variable check, so do not take the failing run on the operator's Mac.",
+            "The full live proofs, RDR-001 and RDR-003 with real values, belong to the outcome's drill window on the operator's Mac."
+          ],
+          "depends_on": [],
+          "x-depends-why": {},
+          "covers": [
+            "UC-ARCH-05/AC-4"
+          ],
+          "requirement_contract": {
+            "version": "1",
+            "task_id": "RDR-004",
+            "x-implementation-protocol": "kb-implementation/v1",
+            "requirements": [
+              {
+                "id": "AC-1",
+                "type": "acceptance_criterion",
+                "description": "Given CANARY_TOKEN is unset or blank, when the operator runs the website promotion command, then it exits 1 before any build, Wrangler call or upload, prints nothing on stdout, and its error names CANARY_TOKEN and Doppler project holocron, config dev; it mentions neither a .env file nor RDR-001's Handoff."
+              },
+              {
+                "id": "AC-2",
+                "type": "acceptance_criterion",
+                "description": "Given HOLO_KEY_MCP, CANARY_TOKEN or CANARY_DOCUMENT_ID is unset or blank and the command needs it, when the operator runs status, break or restore, then it exits 1 before any HTTP request, prints nothing on stdout, and its error names the missing variable and Doppler project holocron, config dev; it does not tell the operator to run create, because the production canary already exists."
+              },
+              {
+                "id": "AC-3",
+                "type": "acceptance_criterion",
+                "description": "Given a .env file that defines CANARY_TOKEN, CANARY_DOCUMENT_ID and HOLO_KEY_MCP exists in the checkout or the primary checkout, and none of the three is set in the process environment, when the RDR-001 and RDR-003 proofs run, then the file changes nothing: each case fails by naming a variable that is missing and Doppler project holocron, config dev, and no case reads the canary, starts Wrangler or edits production."
+              }
+            ]
+          },
+          "status": "pending",
+          "merge_sha": null
+        },
+        "MST-001": {
+          "x-implementation-protocol": "kb-implementation/v1",
+          "id": "MST-001",
+          "title": "Report the monitor as silent when its daily sign of life has never come",
+          "planner": "cloudflare-workers-planner",
+          "implementer": "cloudflare-workers-implementer",
+          "reviewer": "cloudflare-workers-reviewer",
+          "proposed_by": "cloudflare-workers-planner",
+          "acceptance_criteria": [
+            {
+              "id": "AC-1",
+              "name": "A sign of life that never came reads as silence",
+              "primary": true,
+              "given": "a monitor that is set up, has probed every minute for more than two days, and has never recorded a heartbeat",
+              "when": "the operator runs the status command",
+              "then": "it still prints `heartbeat none yet`, but the verdict is `monitor SILENT`, says no heartbeat has ever come, and exits 1"
+            },
+            {
+              "id": "AC-2",
+              "name": "A new monitor is not called silent",
+              "primary": false,
+              "given": "a monitor that is set up, has a fresh probe, and started probing less than two days ago with no heartbeat yet",
+              "when": "the operator runs the status command",
+              "then": "it prints `heartbeat none yet` and `monitor alive`, and exits 0"
+            },
+            {
+              "id": "AC-3",
+              "name": "Every other verdict stays as it is",
+              "primary": false,
+              "given": "monitors that are unconfigured, have stale probes, have an overdue heartbeat, or are healthy",
+              "when": "the status command runs, with and without a window",
+              "then": "each prints the same lines and gives the same exit code as before, and the command still lists no secret value and changes nothing"
+            },
+            {
+              "id": "AC-4",
+              "name": "The status checks pass on the operator's Mac",
+              "primary": false,
+              "given": "a Mac, where the temporary folder is reached through a link",
+              "when": "the monitor's status checks run",
+              "then": "all of them pass, and they still prove that a relative state folder is resolved from the caller's folder"
+            }
+          ],
+          "requirement_contract": {
+            "version": "1",
+            "task_id": "MST-001",
+            "x-implementation-protocol": "kb-implementation/v1",
+            "requirements": [
+              {
+                "id": "AC-1",
+                "type": "acceptance_criterion",
+                "description": "With no heartbeat row at all, silence is judged from how long the monitor has been probing, against the same two-interval allowance an overdue heartbeat gets (production interval: one day)."
+              },
+              {
+                "id": "AC-2",
+                "type": "acceptance_criterion",
+                "description": "The first day after a deploy keeps today's lines, verdict and exit code."
+              },
+              {
+                "id": "AC-3",
+                "type": "acceptance_criterion",
+                "description": "UNCONFIGURED still beats SILENT, and the printed lines that the gate and AGENTS.md quote are unchanged."
+              },
+              {
+                "id": "AC-4",
+                "type": "acceptance_criterion",
+                "description": "The relative-folder check compares real paths, so it passes on macOS and Linux without being weakened."
+              }
+            ]
+          },
+          "depends_on": [],
+          "type": "FIX",
+          "priority": "P2",
+          "points": 2,
+          "effort": 0,
+          "effort_answers": {
+            "blast_radius": false,
+            "compounding": false,
+            "feedback_external": false,
+            "discovery": false,
+            "reach_narrow": true,
+            "shared": true
+          },
+          "effort_why": "It is one verdict rule and one path comparison, in one script and its test, checked in seconds on a local database.",
+          "outcome": "The status command never calls a monitor alive when its daily sign of life has failed since the day it was deployed.",
+          "covers": [
+            "UC-ARCH-05/AC-3"
+          ],
+          "critical_constraints": [
+            "Never deploy the monitor or write to its production database for this task.",
+            "Never insert a probe, incident or heartbeat row in the deployed monitor to stage a case.",
+            "Never print a secret value, a webhook address or a key.",
+            "Do not turn an unreadable database into an alive verdict."
+          ],
+          "done_when": [
+            "Two days of probes and no heartbeat reads SILENT, exit 1.",
+            "Under two days with no heartbeat reads alive, exit 0.",
+            "All other verdicts and printed lines are unchanged.",
+            "The status checks pass on macOS."
+          ],
+          "write_allowed": [
+            {
+              "path": "packages/monitor/scripts/status.mjs",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/monitor/tests/integration/status-verdict.test.ts",
+              "change": "MODIFY"
+            },
+            {
+              "path": "AGENTS.md",
+              "change": "MODIFY"
+            },
+            {
+              "path": "docs/code-quality/known-problems.md",
+              "change": "MODIFY"
+            }
+          ],
+          "write_prohibited": [
+            {
+              "path": "packages/monitor/src/",
+              "why": "The probes, incidents and heartbeat work; only the reading of them is wrong."
+            },
+            {
+              "path": "packages/monitor/migrations/",
+              "why": "The facts needed are already stored."
+            },
+            {
+              "path": "packages/monitor/verify/",
+              "why": "Its review rules allow edits only for a stated reason, and how the command is driven does not change."
+            }
+          ],
+          "always": [
+            "Keep the verdict rule a pure exported function, tested without wrangler, as today.",
+            "Read the start of probing through the existing index on the time column, not a scan of the history.",
+            "Add the new case to the AGENTS.md sentence about how silence is computed, and remove the closed known-problems entry.",
+            "Pass the commit hooks and commit the work."
+          ],
+          "ask_first": [
+            "Changing any line the status command prints today."
+          ],
+          "deliverables": [
+            {
+              "path": "packages/monitor/scripts/status.mjs",
+              "change": "MODIFY",
+              "contributes": "The never-came case in the verdict"
+            },
+            {
+              "path": "packages/monitor/tests/integration/status-verdict.test.ts",
+              "change": "MODIFY",
+              "contributes": "The new cases, and the relative-folder check on real paths"
+            },
+            {
+              "path": "AGENTS.md",
+              "change": "MODIFY",
+              "contributes": "One clause in \u00a7 Monitor Worker"
+            },
+            {
+              "path": "docs/code-quality/known-problems.md",
+              "change": "MODIFY",
+              "contributes": "The closed entry removed"
+            }
+          ],
+          "reading_list": [
+            {
+              "path": "packages/monitor/scripts/status.mjs",
+              "lines": "165-205",
+              "focus": "verdictOf: with no heartbeat row, nothing can be overdue",
+              "primary_pattern": true
+            },
+            {
+              "path": "packages/monitor/tests/integration/status-verdict.test.ts",
+              "lines": "40-110",
+              "focus": "The verdict cases, including the one that pins ALIVE with no heartbeat"
+            },
+            {
+              "path": "packages/monitor/tests/integration/status-verdict.test.ts",
+              "lines": "284-385",
+              "focus": "The local-database lane, its exact list of reads, and the check that fails on macOS"
+            },
+            {
+              "path": "packages/monitor/migrations/0001_probe_state.sql",
+              "focus": "The time index on probe_results"
+            },
+            {
+              "path": "docs/code-quality/known-problems.md",
+              "lines": "83-90",
+              "focus": "The recorded defect"
+            }
+          ],
+          "out_of_scope": [
+            "Pruning probe_results: see x-notes.",
+            "The 64 KiB page cap, duplicated harness helpers and the interval default applied twice.",
+            "A second watcher for the monitor."
+          ],
+          "context": {
+            "current_state": "The production monitor has heartbeats and reads alive (gate note, 2026-12-09). verdictOf only treats a heartbeat as overdue when a row exists, so a deploy whose daily cron never fired reads `monitor alive`, exit 0, for ever. That defect is recorded in docs/code-quality/known-problems.md. On this Mac the status and text checks gave 33 passed, 1 failed on 2026-12-27: the relative-folder check expected /var/\u2026 and got /private/var/\u2026.",
+            "gap": "The daily sign of life is the only thing that shows the watch itself has died. The one command that reads it cannot see that it never started, and its checks are red on the operator's kind of machine.",
+            "x-operations": {
+              "OPS-17": "The verdict tracks a useful outcome, not only a running cron.",
+              "OPS-11": "The added read uses an index."
+            }
+          },
+          "review": {
+            "must_pass": [
+              "A monitor with no heartbeat ever is not alive after two days, and is alive before that.",
+              "Existing verdict cases still hold, apart from the no-heartbeat case being given a start time.",
+              "The macOS fix compares real paths and does not drop the assertion."
+            ],
+            "should_verify": [
+              "A missing or unreadable start time does not produce a crash or a false alive.",
+              "The gate's status lines still match."
+            ]
+          },
+          "exclusive_resources": [
+            "file:AGENTS.md",
+            "file:docs/code-quality/known-problems.md"
+          ],
+          "x-task-domain": {
+            "language": "ts-node",
+            "layer": "cli-tui",
+            "work_type": "bug-fix",
+            "taxonomy_version": 1
+          },
+          "x-recommended-tests": "The verdict as a pure function, plus the existing local-database lane.",
+          "status": "pending",
+          "merge_sha": null
+        },
+        "DPL-001": {
+          "x-implementation-protocol": "kb-implementation/v1",
+          "id": "DPL-001",
+          "title": "Take the promotion keys from Doppler and leave no ungated deploy command in the archive package",
+          "planner": "cloudflare-workers-planner",
+          "implementer": "cloudflare-workers-implementer",
+          "reviewer": "cloudflare-workers-reviewer",
+          "proposed_by": "cloudflare-workers-planner",
+          "acceptance_criteria": [
+            {
+              "id": "AC-1",
+              "name": "The archive promotion takes its key from the environment",
+              "primary": true,
+              "given": "PROMOTE_KEY set, or only HOLO_KEY_PROMOTION set as `doppler run` supplies it, or both",
+              "when": "a promotion is started",
+              "then": "it goes past its key check with that key, PROMOTE_KEY winning when both are set, and the key appears in no output, argument or file"
+            },
+            {
+              "id": "AC-2",
+              "name": "A leftover .env changes nothing",
+              "primary": false,
+              "given": "neither variable set, and a .env in the checkout that holds HOLO_KEY_PROMOTION",
+              "when": "a promotion is started",
+              "then": "it exits 2 before any Cloudflare call, names both variables and Doppler project holocron, config dev, and does not send the operator to a .env"
+            },
+            {
+              "id": "AC-3",
+              "name": "The website promotion points at Doppler too",
+              "primary": false,
+              "given": "CANARY_TOKEN not set",
+              "when": "the website promotion is started",
+              "then": "it exits 1 before it builds or uploads, and names Doppler project holocron, config dev as the place to get the value"
+            },
+            {
+              "id": "AC-4",
+              "name": "The live website and canary proofs read only the environment",
+              "primary": false,
+              "given": "a checkout with a .env that holds canary values, and none of them in the environment",
+              "when": "the canary-page proof or the website-promotion proof is started",
+              "then": "it fails before it touches production and names the missing variable and Doppler; with the variables supplied it behaves as before"
+            },
+            {
+              "id": "AC-5",
+              "name": "The archive's deploy command is the gated one",
+              "primary": false,
+              "given": "the archive package's published commands",
+              "when": "an operator runs its deploy command, the name that is already gated in the website package",
+              "then": "it runs the same promotion as `promote`: judged on its own address first, then moved in steps, with the same refusals and exit codes"
+            },
+            {
+              "id": "AC-6",
+              "name": "The written procedure matches",
+              "primary": false,
+              "given": "AGENTS.md and the archive README",
+              "when": "an operator follows them to update the archive",
+              "then": "they give the promotion as the way to update either stack, say the key comes from Doppler, and keep a direct wrangler deploy only for creating a stack that has no version yet"
+            }
+          ],
+          "requirement_contract": {
+            "version": "1",
+            "task_id": "DPL-001",
+            "x-implementation-protocol": "kb-implementation/v1",
+            "requirements": [
+              {
+                "id": "AC-1",
+                "type": "acceptance_criterion",
+                "description": "The candidate check's key comes from PROMOTE_KEY, else HOLO_KEY_PROMOTION, both read from the process environment only."
+              },
+              {
+                "id": "AC-2",
+                "type": "acceptance_criterion",
+                "description": "The archive promotion never reads a .env, and its refusal says where the key lives now."
+              },
+              {
+                "id": "AC-3",
+                "type": "acceptance_criterion",
+                "description": "The website promotion still fails closed without a canary, and its message no longer names a .env."
+              },
+              {
+                "id": "AC-4",
+                "type": "acceptance_criterion",
+                "description": "No sprint-06 proof loads a .env from this checkout or the primary one."
+              },
+              {
+                "id": "AC-5",
+                "type": "acceptance_criterion",
+                "description": "No package command of packages/archive puts an unjudged version at 100% of traffic."
+              },
+              {
+                "id": "AC-6",
+                "type": "acceptance_criterion",
+                "description": "The deploy documentation names one gated path and one source for its key, and existing checks on those two documents still pass."
+              }
+            ]
+          },
+          "depends_on": [
+            "RDR-004",
+            "MST-001"
+          ],
+          "type": "FIX",
+          "priority": "P1",
+          "points": 3,
+          "effort": 1,
+          "effort_answers": {
+            "blast_radius": false,
+            "compounding": false,
+            "feedback_external": false,
+            "discovery": false,
+            "reach_narrow": false,
+            "shared": true
+          },
+          "effort_why": "Each change is small and named, and the refusals can be checked without a login, but it spans two promotion scripts, two proofs, a package command and two documents that operators and the release workflow rely on.",
+          "outcome": "Both promotion gates take their secrets from the environment that Doppler fills, and the archive has no shorter command that skips its gate.",
+          "covers": [
+            "UC-ARCH-05/AC-2"
+          ],
+          "critical_constraints": [
+            "Never deploy, promote or roll back a production or preview Worker to prove this task.",
+            "Never print, log, write to a file or pass as an argument the value of a key or the canary token.",
+            "Never let a missing key or canary fall through to an upload.",
+            "Do not change the order, percentages, checks or rollback of either promotion.",
+            "Do not run the canary or website-promotion proofs live: they change production pages and move production readers."
+          ],
+          "done_when": [
+            "Each supported variable gets the archive promotion past its key check, and PROMOTE_KEY wins.",
+            "With neither set, a .env holding the key is ignored and the refusal names Doppler.",
+            "The website promotion without CANARY_TOKEN refuses before building and names Doppler.",
+            "Neither live proof reads a .env, and each names a missing variable before touching production.",
+            "The archive's deploy and promote commands run the same gate.",
+            "AGENTS.md and the archive README describe that path, and the tests that read them pass."
+          ],
+          "write_allowed": [
+            {
+              "path": "packages/archive/scripts/promote-archive.mjs",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/web/scripts/promote-web-version.mjs",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/archive/tests/sprint-06/promote-target.test.ts",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/archive/tests/sprint-06/rdr-001-canary-page.e2e.test.ts",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/archive/tests/sprint-06/rdr-003-web-promotion.e2e.test.ts",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/archive/package.json",
+              "change": "MODIFY"
+            },
+            {
+              "path": "packages/archive/README.md",
+              "change": "MODIFY"
+            },
+            {
+              "path": "AGENTS.md",
+              "change": "MODIFY"
+            },
+            {
+              "path": "docs/code-quality/known-problems.md",
+              "change": "MODIFY"
+            }
+          ],
+          "write_prohibited": [
+            {
+              "path": "packages/archive/tests/sprint-06/j-operate.e2e.test.ts",
+              "why": "DRL-001 owns the drill."
+            },
+            {
+              "path": ".github/workflows/",
+              "why": "The releases already pass PROMOTE_KEY and CANARY_TOKEN from their GitHub environments and call the gated commands."
+            },
+            {
+              "path": "packages/archive/tests/sprint-01/",
+              "why": "Its one .env reader falls back to the ambient login, so it does not depend on the file. Another outcome's check also pins one README line."
+            },
+            {
+              "path": "packages/web/scripts/canary-page.mjs",
+              "why": "It already reads only the environment."
+            }
+          ],
+          "always": [
+            "Keep the names PROMOTE_KEY and HOLO_KEY_PROMOTION: the gate, the release workflow and AGENTS.md use them.",
+            "Keep every printed line that a gate step reads, unchanged.",
+            "Keep `wrangler deploy --env preview` named in the README, as the command that first creates that stack.",
+            "Remove the closed 'ungated deploy' entry from docs/code-quality/known-problems.md.",
+            "Pass the commit hooks and commit the work."
+          ],
+          "ask_first": [
+            "Adding a Doppler call inside a script: the operator or `doppler run` supplies the environment.",
+            "Changing packages/web's deploy:preview, whose gating the known-problems list records as undecided."
+          ],
+          "deliverables": [
+            {
+              "path": "packages/archive/scripts/promote-archive.mjs",
+              "change": "MODIFY",
+              "contributes": "The key read from the environment only, and a refusal that names Doppler"
+            },
+            {
+              "path": "packages/web/scripts/promote-web-version.mjs",
+              "change": "MODIFY",
+              "contributes": "The missing-canary refusal names Doppler"
+            },
+            {
+              "path": "packages/archive/tests/sprint-06/promote-target.test.ts",
+              "change": "MODIFY",
+              "contributes": "Checks for the key sources, precedence and the ignored .env"
+            },
+            {
+              "path": "packages/archive/tests/sprint-06/rdr-001-canary-page.e2e.test.ts",
+              "change": "MODIFY",
+              "contributes": "The missing-variable message names Doppler"
+            },
+            {
+              "path": "packages/archive/tests/sprint-06/rdr-003-web-promotion.e2e.test.ts",
+              "change": "MODIFY",
+              "contributes": "No .env loader; the environment only"
+            },
+            {
+              "path": "packages/archive/package.json",
+              "change": "MODIFY",
+              "contributes": "deploy runs the promotion"
+            },
+            {
+              "path": "packages/archive/README.md",
+              "change": "MODIFY",
+              "contributes": "The promotion as the update path for both stacks"
+            },
+            {
+              "path": "AGENTS.md",
+              "change": "MODIFY",
+              "contributes": "The key source in \u00a7 Archive Worker changes and \u00a7 Secret index"
+            },
+            {
+              "path": "docs/code-quality/known-problems.md",
+              "change": "MODIFY",
+              "contributes": "The ungated archive deploy entry removed"
+            }
+          ],
+          "reading_list": [
+            {
+              "path": "packages/archive/scripts/promote-archive.mjs",
+              "lines": "140-265",
+              "focus": "checkKey reads .env, and never looks at HOLO_KEY_PROMOTION in the environment"
+            },
+            {
+              "path": "packages/archive/tests/sprint-06/promote-target.test.ts",
+              "focus": "The cheap pattern: the real script with credentials Cloudflare refuses, so nothing can deploy",
+              "primary_pattern": true
+            },
+            {
+              "path": "packages/archive/tests/sprint-06/rdr-003-web-promotion.e2e.test.ts",
+              "lines": "130-185",
+              "focus": "repoEnv loads .env from this checkout and the primary one"
+            },
+            {
+              "path": "tests/monorepo-packages-layout.test.ts",
+              "lines": "100-140",
+              "focus": "What AGENTS.md \u00a7 Deploy Policy must still say, and in which order"
+            },
+            {
+              "path": "packages/archive/tests/sprint-01/door021-preview.e2e.test.ts",
+              "lines": "265-280",
+              "focus": "The README line that check looks for"
+            }
+          ],
+          "out_of_scope": [
+            "Issuing the promotion client or writing its key to Doppler: gate step 13 does both.",
+            "Other scripts outside the promotion gates that can still source a .env when one exists.",
+            "Import guards, a shared wrangler resolver, and other refactors listed in docs/code-quality/known-problems.md."
+          ],
+          "context": {
+            "current_state": "Both promotion gates are built and strict on main. promote-archive.mjs takes PROMOTE_KEY from the environment, else HOLO_KEY_PROMOTION from a .env file only, so `doppler run` with that name set is refused with 'set PROMOTE_KEY, or HOLO_KEY_PROMOTION in \u2026/.env' (observed 2026-12-27, exit 2). The website promotion's missing-canary message says the value is kept in the operator's .env. The website proof loads .env from two checkouts, and the canary proof tells the reader to append to .env. In packages/archive, `deploy` is still a bare `wrangler deploy` and the README gives that command for production, while the website's `deploy` is the gated one.",
+            "gap": "The .env was retired on 2026-11-23, so these messages send the operator to a file that must not exist. The archive's plain deploy command still puts an unjudged version in front of every caller, which is the failure AC-2 exists to prevent.",
+            "x-operations": {
+              "OPS-19": "The rollback target and forward-only check are unchanged."
+            }
+          },
+          "review": {
+            "must_pass": [
+              "No key can reach stdout, stderr, argv or a file on any path, refusals included.",
+              "Nothing under write_allowed still reads a .env.",
+              "Both archive commands refuse the same bad candidate; neither can skip the check.",
+              "No production or preview Worker was changed as evidence."
+            ],
+            "should_verify": [
+              "The ignored-.env check uses a real file and cleans it up on every path.",
+              "The release-archive command still works unchanged.",
+              "AGENTS.md and the README agree with each other."
+            ]
+          },
+          "exclusive_resources": [
+            "file:AGENTS.md",
+            "file:docs/code-quality/known-problems.md"
+          ],
+          "x-task-domain": {
+            "language": "ts-node",
+            "layer": "infra-ci",
+            "work_type": "change-existing",
+            "taxonomy_version": 1
+          },
+          "x-recommended-tests": "Spawn the real scripts with credentials Cloudflare refuses, as promote-target.test.ts does. No live promotion is needed; the drill and the gate run both promotions for real.",
+          "x-depends-why": {
+            "RDR-004": "Builds on the Doppler-only website promotion script and sprint-06 web proofs landed by RDR-004 without write conflicts",
+            "MST-001": "Builds on the AGENTS.md and known-problems.md monitor status updates landed by MST-001 without write conflicts"
+          },
+          "status": "pending",
+          "merge_sha": null
+        },
+        "DRL-001": {
+          "x-implementation-protocol": "kb-implementation/v1",
+          "id": "DRL-001",
+          "title": "Rehearse the whole update-and-trouble drill on throwaway Workers with no Fulcrum host in it",
+          "planner": "cloudflare-workers-planner",
+          "implementer": "cloudflare-workers-implementer",
+          "reviewer": "cloudflare-workers-reviewer",
+          "proposed_by": "cloudflare-workers-planner",
+          "acceptance_criteria": [
+            {
+              "id": "AC-1",
+              "name": "The rehearsal needs only Cloudflare",
+              "primary": true,
+              "given": "an operator machine logged in to the project's Cloudflare account, whose preview archive database has every migration, and which cannot reach kamino or any Fulcrum host",
+              "when": "the J-OPERATE rehearsal is run with the gate's command",
+              "then": "it passes with only the poller's negative control left out, its output names no hive command, host or release, and afterwards no run-scoped Worker, database or live door client is left"
+            },
+            {
+              "id": "AC-2",
+              "name": "A refused archive update leaves the old version serving",
+              "primary": false,
+              "given": "the run-scoped door serving one version at 100%, with the monitor probing it and the page",
+              "when": "a version whose public address is blank is promoted",
+              "then": "the promotion refuses, the same version is still the only one deployed and still answers a real MCP client, the monitor's next scheduled probes of both the page and the door are ok, and no message has reached the receiver by then"
+            },
+            {
+              "id": "AC-3",
+              "name": "Each break is told once, by its own name, in time",
+              "primary": false,
+              "given": "the same stack with an empty message ledger",
+              "when": "the page answers 200 without its marker and is put back, and then the door alone is broken and rolled back",
+              "then": "the ledger holds exactly WRONG CONTENT, RECOVERED, DOOR, RECOVERED in that order, each break's message arrives within 300 seconds of the break, and nothing says the pages are down"
+            },
+            {
+              "id": "AC-4",
+              "name": "The reader's poll never fails, and could have",
+              "primary": false,
+              "given": "the product's own poller sampling the page every 10 seconds with the page's marker as its expected text",
+              "when": "the drill runs through every leg",
+              "then": "at least 60 samples are recorded, none is anything but 200, content mismatches appear only inside the drill's own wrong-content window and at least one appears there; the separate negative control still records 503s while the page is down"
+            },
+            {
+              "id": "AC-5",
+              "name": "It stops early for a true reason",
+              "primary": false,
+              "given": "a machine with no Cloudflare login, or a login to another account",
+              "when": "the rehearsal is started",
+              "then": "it fails before creating anything and names the missing login or the wrong account; no message gives Fulcrum, a hive or kamino as a reason"
+            },
+            {
+              "id": "AC-6",
+              "name": "The journey says what is drilled now",
+              "primary": false,
+              "given": "the J-OPERATE scenario and its surface policy",
+              "when": "someone reads them beside the owner's 2026-12-09 decision",
+              "then": "they describe a refused archive update, a wrong-content page and a door-only break told within five minutes, and neither describes nor accepts hive output as evidence"
+            }
+          ],
+          "requirement_contract": {
+            "version": "1",
+            "task_id": "DRL-001",
+            "x-implementation-protocol": "kb-implementation/v1",
+            "requirements": [
+              {
+                "id": "AC-1",
+                "type": "acceptance_criterion",
+                "description": "J-OPERATE runs start to finish on run-scoped Workers without opening, calling, configuring or mentioning a Fulcrum hive, and removes everything it created on every path."
+              },
+              {
+                "id": "AC-2",
+                "type": "acceptance_criterion",
+                "description": "After the refused promotion the drill proves the serving version is unchanged and waits for a fresh ok probe of both targets before it claims that no message was raised."
+              },
+              {
+                "id": "AC-3",
+                "type": "acceptance_criterion",
+                "description": "One correctly named message per break inside five minutes, one recovery per break, and no other message, all sent by the deployed monitor on its own cron."
+              },
+              {
+                "id": "AC-4",
+                "type": "acceptance_criterion",
+                "description": "The zero-failure claim covers at least ten minutes of sighted samples across all remaining legs, and the negative control still proves the poll can fail."
+              },
+              {
+                "id": "AC-5",
+                "type": "acceptance_criterion",
+                "description": "Every precondition the rehearsal checks is one it really needs, and its refusal names that one."
+              },
+              {
+                "id": "AC-6",
+                "type": "acceptance_criterion",
+                "description": "The scenario text and the governed surface policy match the drill as cut, keeping every ban on mocks, skips, hand-fired crons and dry runs."
+              }
+            ]
+          },
+          "depends_on": [
+            "DPL-001",
+            "MST-001"
+          ],
+          "type": "FIX",
+          "priority": "P0",
+          "points": 3,
+          "effort": 2,
+          "effort_answers": {
+            "blast_radius": false,
+            "compounding": false,
+            "feedback_external": true,
+            "discovery": false,
+            "reach_narrow": true,
+            "shared": false
+          },
+          "effort_why": "The edit is one test file with tight criteria, but a failure can only be diagnosed from real Workers, a real cron and a run of about 25 minutes.",
+          "outcome": "The operator can rehearse the refused update, the wrong-content page and the door-only break in one command on throwaway Workers, with Cloudflare as the only thing it needs.",
+          "covers": [
+            "UC-ARCH-05/AC-2",
+            "UC-ARCH-05/AC-3",
+            "UC-ARCH-05/AC-4"
+          ],
+          "critical_constraints": [
+            "Never deploy to, break, roll back or edit holocron-archive, holocron-web, holocron-monitor or a page on docs.holocrnlib.com; every Worker the drill touches carries its own run id.",
+            "Never write the monitor's tables, fire its schedule by hand or feed the receiver a message: the deployed monitor's own cron is the only author.",
+            "Never shorten the poll, drop its expected text, widen the 300-second bound or loosen a count to make the shorter drill pass.",
+            "Never print a door key, not even in a failure.",
+            "Do not disconnect any machine or change network settings to simulate an unreachable host."
+          ],
+          "done_when": [
+            "The rehearsal passes on real run-scoped Workers from a machine that cannot reach a Fulcrum host, and leaves nothing behind.",
+            "The refused promotion leaves the same version deployed, followed by ok probes of both targets and no message.",
+            "The ledger holds exactly the four expected messages, each break's within 300 seconds.",
+            "At least 60 samples, 0 failed, with mismatches only inside the wrong-content window; the negative control passes too.",
+            "Starting it with no Cloudflare login names that and creates nothing.",
+            "The scenario and surface policy no longer mention a Fulcrum update or hive output."
+          ],
+          "write_allowed": [
+            {
+              "path": "packages/archive/tests/sprint-06/j-operate.e2e.test.ts",
+              "change": "MODIFY"
+            },
+            {
+              "path": ".spec/scenarios/journeys/J-OPERATE.scenario.md",
+              "change": "MODIFY"
+            },
+            {
+              "path": ".spec/e2e-policy/operate-journey-surface.json",
+              "change": "MODIFY"
+            }
+          ],
+          "write_prohibited": [
+            {
+              "path": "packages/platform/",
+              "why": "HUPD-001 and the hive harness stay as history; the drill only stops using them."
+            },
+            {
+              "path": "scripts/hive-release.sh",
+              "why": "Fulcrum's own release, out of scope since 2026-12-09."
+            },
+            {
+              "path": "packages/monitor/",
+              "why": "The monitor and its run-scoped stack are landed and are used here as they are."
+            },
+            {
+              "path": "packages/archive/scripts/promote-archive.mjs",
+              "why": "DPL-001 changes it. The drill already hands it a run-scoped key."
+            },
+            {
+              "path": ".spec/prds/archive-fulcrum-split/",
+              "why": "The old sprint's task files and flow list are history."
+            }
+          ],
+          "always": [
+            "Reuse openMonitorStack, the real poller and the real promotion command; add no second copy of any of them.",
+            "Keep J-OPERATE in the journey's test name and out of the negative control's, because the gate selects by it.",
+            "Keep the log lines the gate reads: the refused promotion, the failed-of-total poll count and each message title. Drop the hive line.",
+            "Keep the declared evidence artifact, without its hive fields.",
+            "Pass the commit hooks and commit the work."
+          ],
+          "ask_first": [
+            "Applying a migration to the production archive database.",
+            "Changing the monitor, the poller or the promotion command because the shorter drill exposed a fault in one."
+          ],
+          "deliverables": [
+            {
+              "path": "packages/archive/tests/sprint-06/j-operate.e2e.test.ts",
+              "change": "MODIFY",
+              "contributes": "The drill without its hive world, helpers, leg, precondition and evidence fields; a fresh-probe wait after the refused promotion"
+            },
+            {
+              "path": ".spec/scenarios/journeys/J-OPERATE.scenario.md",
+              "change": "MODIFY",
+              "contributes": "The journey as the owner cut it"
+            },
+            {
+              "path": ".spec/e2e-policy/operate-journey-surface.json",
+              "change": "MODIFY",
+              "contributes": "The surface policy without hive lines as accepted product evidence"
+            }
+          ],
+          "reading_list": [
+            {
+              "path": "packages/archive/tests/sprint-06/j-operate.e2e.test.ts",
+              "lines": "940-1033",
+              "focus": "The fixture: the PLATFORM_IT and kamino refusals and the private hive start that must go",
+              "primary_pattern": true
+            },
+            {
+              "path": "packages/archive/tests/sprint-06/j-operate.e2e.test.ts",
+              "lines": "1200-1315",
+              "focus": "Legs 1 and 2. Leg 2 holds the only wait for fresh ok probes after the refused promotion, so deleting it whole would leave 'no message was raised' checked before the cron had run"
+            },
+            {
+              "path": "packages/monitor/tests/integration/harness/monitor-stack.ts",
+              "focus": "What openMonitorStack({ door: true }) deploys, returns and tears down"
+            },
+            {
+              "path": "AGENTS.md",
+              "focus": "\u00a7 Archive Worker changes: the promotion's order, and applying a missing preview migration"
+            },
+            {
+              "path": ".spec/e2e-policy/operate-journey-surface.json",
+              "focus": "The accepted product lines and the banned fakes"
+            }
+          ],
+          "out_of_scope": [
+            "Any Fulcrum stop, release or start, and any replacement for it (UC-ARCH-05 AC-1).",
+            "The pages-down alert: the monitor's own page-alerts flow already proves it on a throwaway page.",
+            "Running the production gate.",
+            "The duplicated poll parser and harness helpers listed in docs/code-quality/known-problems.md."
+          ],
+          "context": {
+            "current_state": "On main at f7e134d70 the drill is complete and strict, but its fixture refuses to start without PLATFORM_IT=1 'because its private hive is PROVISIONED on kamino', requires hc exec to reach kamino, opens a private hive world and runs a stop, release and start as leg 2. It also prints a 'hive:' line that gate step 14 now requires to be absent. The scenario opens with 'A Fulcrum update never touches public pages', and the surface policy accepts 'stopped hive on' and 'started hive on' as proof. Legs 1, 3 and 4, the poll, the negative control and the teardown need no hive.",
+            "gap": "The owner cut the hive steps on 2026-12-09 and the hive outcome is parked, so gate step 14 cannot pass. After the cut, the refused-promotion leg also needs its own wait for the monitor's next probes.",
+            "x-needs": [
+              "A wrangler login, or token, for account d5110b1895ee190e145c0c8756f49879 that may create and delete Workers, D1 databases, secrets and crons, and edit the preview archive database. The planning machine has none: `wrangler whoami` says not authenticated on 2026-12-27.",
+              "The preview archive database at migration 0004, or the promotion stops before it uploads. Its state could not be read from the planning machine. If it is behind, apply the missing files to preview only, as AGENTS.md describes."
+            ],
+            "x-operations": {
+              "OPS-02": "The poll has a 45-minute orphan guard and every wait has a deadline.",
+              "OPS-16": "Runs on preview bindings only.",
+              "OPS-20": "Exercises a persistent break, the rollback and the recovery."
+            }
+          },
+          "review": {
+            "must_pass": [
+              "No path in the drill can reach a hive, hc or kamino, and no leftover helper, type or constant remains.",
+              "The refused-promotion leg waits for probes made after the refusal before it counts messages.",
+              "Message counts, order, the 300-second bound, the 60-sample floor and the mismatch window are as strict as before.",
+              "The evidence is a real run on real Workers, with a teardown that left nothing."
+            ],
+            "should_verify": [
+              "The gate's grep for hive wording finds nothing in the captured log, test names included.",
+              "If an opt-in variable stays, its message gives the live Cloudflare deploy as the reason, and the gate's PLATFORM_IT=1 still works.",
+              "The surface policy still bans every fake it banned."
+            ]
+          },
+          "exclusive_resources": [
+            "cloudflare:holocron-archive-preview"
+          ],
+          "x-task-domain": {
+            "language": "ts-node",
+            "layer": "infra-ci",
+            "work_type": "test-writing",
+            "taxonomy_version": 1
+          },
+          "x-recommended-tests": "Run the full file once live, both cases, not only the gate's filter. Run it once with an empty HOME and no Cloudflare variables to see the early refusal.",
+          "x-depends-why": {
+            "DPL-001": "Rehearses the Doppler-only archive and website promotion commands after DPL-001 lands",
+            "MST-001": "Rehearses the monitor status and alert loop after MST-001 fixes the silent-heartbeat verdict"
+          },
+          "status": "pending",
+          "merge_sha": null
+        }
+      },
       "touches": [
         "holocron:packages/archive/tests/sprint-06/j-operate.e2e.test.ts",
         "holocron:.spec/scenarios/journeys/J-OPERATE.scenario.md",
@@ -49869,6 +50914,13 @@
             "SHIP-001",
             "SHIP-002"
           ]
+        }
+      ],
+      "x-affects": [
+        {
+          "promise": "holocron.oc-tool-names-still-answer#UC-RETR-02/AC-1",
+          "effect": "must_hold",
+          "why": "The drill moves the production door to a new version and later breaks it on purpose with a version that answers 500, so a wrong promotion or a failed rollback would stop every surviving tool from answering by its name."
         }
       ]
     },
@@ -152313,6 +153365,16 @@
           "task": "AWD-002",
           "why": "Already on main since merge 7cfe98d5c, and no file under packages/ has changed since. Code: packages/platform/src/way-back/revoked-keys.ts (recordRevokedKeys, checkKey, listRevokedKeys), packages/platform/src/way-back/verify-in-force.ts (verifyInForce), packages/platform/src/cli/commands/old-system.ts registered in src/cli/holo.ts, the key check in src/http/middleware/scoped-key.ts, and GET /api/way-back/status in src/http/hono-app.ts. Tests in packages/platform/tests/integration/way-back/old-system/, by criterion: AC-1, AC-2, AC-3 and AC-7 verify.test.ts, AC-4 and AC-5 revocations.test.ts, AC-6 operator.test.ts. Its linked fix FIX-AWD-002-1 is also on main, in the closed-port AC-4 case of packages/platform/tests/integration/sprint33-mcp-01-get-document-data-plane.test.ts. The sprint state in 7cfe98d5c records AWD-002 as landed and the fix as completed; the merge message calls both reviewed."
         }
+      ]
+    },
+    {
+      "at": "2026-12-27T06:59:03Z",
+      "by": "kb-outcome-tasks-plan",
+      "kind": "tasks",
+      "reason": "planned 4 tasks for oc-updates-and-trouble",
+      "revision": 3161,
+      "changed": [
+        "oc-updates-and-trouble"
       ]
     }
   ],
