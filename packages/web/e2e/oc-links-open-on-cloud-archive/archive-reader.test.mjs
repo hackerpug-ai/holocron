@@ -396,6 +396,14 @@ async function device(t) {
   return { calls, vars, stop, id, title: article.title };
 }
 
+function assertTryAgain(res, body) {
+  assert.equal(res.headers.get("content-type"), "text/html; charset=utf-8");
+  assert.ok(body.includes("<title>Try again shortly</title>"));
+  assert.ok(body.includes("<h1>This page can't be opened right now.</h1>"));
+  assert.ok(body.includes("This is a temporary problem. Please try again shortly."));
+  assert.doesNotMatch(body, /Island records|Rising tides|no longer shared|withdrawn/);
+}
+
 async function outage(worker, suffix = "", method = "GET") {
   const res = await worker.fetch(`/d/${deviceToken}${suffix}`, {
     method,
@@ -406,6 +414,7 @@ async function outage(worker, suffix = "", method = "GET") {
   assert.equal(res.headers.get("x-holocron-cache"), null);
   const body = await res.text();
   if (suffix || method === "HEAD") assert.equal(body.length, 0);
+  else assertTryAgain(res, body);
   assert.ok(
     !body.includes(deviceToken) &&
       !/archive_unavailable|figure_bytes_missing|127\.0\.0\.1|\.invalid|no longer shared/.test(
@@ -551,7 +560,8 @@ test("AC-4 late archive bodies time out on documents and degrade only the previe
       for (const res of answers) {
         assert.equal(res.headers.get("cache-control"), "no-store");
         assert.equal(res.headers.get("x-holocron-cache"), null);
-        await res.arrayBuffer();
+        if (res === answers[0]) assertTryAgain(res, await res.text());
+        else assert.equal((await res.arrayBuffer()).byteLength, 0);
       }
       hold = "";
       const [page, preview] = await Promise.all(
