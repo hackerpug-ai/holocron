@@ -1,4 +1,4 @@
-import { execFileSync, spawn } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
@@ -26,6 +26,7 @@ import {
   restoreOldSide,
   setServingSide,
 } from '../../../src/migrate/way-back/old-side.ts';
+import { WAY_BACK_STEPS } from '../../../src/migrate/way-back/steps.ts';
 import { pauseOldSystem, readOldSystemState } from '../../../src/way-back/old-system-pause.ts';
 import { requirePlatformIt } from '../helpers/require-platform-it.ts';
 import { type RollbackWorld, withRollbackWorld } from './harness.ts';
@@ -34,6 +35,8 @@ import { call, moving } from './old-system/service.ts';
 requirePlatformIt('AWB-003');
 const root = resolve(import.meta.dirname, '../../../../..');
 const timeout = 300_000;
+const ambient = new URL('postgres://operator@127.0.0.1:9/unused');
+ambient.password = randomUUID();
 let world: RollbackWorld;
 aroundAll(async (run) => {
   await withRollbackWorld(async (made) => {
@@ -54,6 +57,7 @@ function transcript(dir: string) {
 }
 function privateOutput(text: string) {
   for (const secret of [
+    ambient.password,
     world.key,
     world.revokedKey,
     world.savedToken,
@@ -65,7 +69,7 @@ function privateOutput(text: string) {
 function run(dir: string, flags = ['--local'], key = world.key, persistTo = world.persistTo) {
   const result = holo(['migrate', 'roll-back', '--old', dir, ...flags], {
     persistTo,
-    env: { HOLO_ARCHIVE_KEY: key },
+    env: { HOLO_ARCHIVE_KEY: key, DATABASE_URL: ambient.href },
   });
   const output = result.stdout + result.stderr;
   privateOutput(output);
@@ -158,9 +162,8 @@ it(
       });
       const readKey = /^secret: (.+)$/m.exec(reader.stdout)?.[1];
       if (!readKey) throw new Error('Missing reader');
-      const password = randomUUID();
       const address = new URL(world.url);
-      address.password = password;
+      address.password = '';
       for (const result of [
         run(dir, ['--env', 'production']),
         run(dir, ['--env', 'elsewhere']),
@@ -172,7 +175,7 @@ it(
       ]) {
         expect(result.status).toBe(2);
         expect(result.output).not.toMatch(/unknown subcommand/);
-        expect(result.output.includes(password) || result.output.includes(readKey)).toBe(false);
+        expect(result.output.includes(readKey)).toBe(false);
       }
       await state(copy, 'archive');
       expect(existsSync(recordDir(dir))).toBe(false);
@@ -210,6 +213,30 @@ it(
 );
 
 it(
+  'AC-4 refuses a different archive door that was already paused before the run',
+  async () => {
+    const other = await createLocalArchive();
+    onTestFinished(other.dispose);
+    const target = { persistTo: other.persistTo };
+    const { windowId } = await startJournal(target);
+    if (!windowId) throw new Error('No window');
+    await pauseArchive({ persistTo: world.persistTo });
+    await world.withCopy(async (copy, dir) => {
+      await setServingSide(copy, 'archive', windowId);
+      const result = run(dir, ['--local'], world.key, other.persistTo);
+      expect(result.status, result.output).toBe(1);
+      expect(result.output).toMatch(/pause.*archive door.*disagree/i);
+      expect(existsSync(join(dir, 'way-back', windowId))).toBe(false);
+      expect((await readServingSide(copy)).side).toBe('archive');
+      expect((await readOldSystemState(copy.databaseUrl)).paused).toBe(false);
+      expect((await readArchiveStatus(target)).pausedAt).toBeNull();
+      expect((await readArchiveStatus({ persistTo: world.persistTo })).pausedAt).toBeTruthy();
+    });
+  },
+  timeout
+);
+
+it(
   'AC-3 refuses conflicting edits and keeps an existing pause on the copy',
   async () => {
     await world.withCopy(async (copy, dir) => {
@@ -219,6 +246,24 @@ it(
       expect(result.status, result.output).toBe(1);
       expect(result.output).toMatch(/reconcile.*conflict/i);
       await state(copy, 'archive', true);
+    });
+  },
+  timeout
+);
+
+it(
+  'AC-3 refuses authority when the old pause changed during reconciliation',
+  async () => {
+    await world.withCopy(async (copy, dir) => {
+      await copy.sql`CREATE FUNCTION replace_pause() RETURNS trigger LANGUAGE plpgsql AS $$
+        BEGIN IF NEW.paused_at IS NOT NULL AND EXISTS(SELECT FROM revoked_client_keys)
+        THEN NEW.paused_at := NEW.paused_at + interval '1 second'; END IF; RETURN NEW; END $$`;
+      await copy.sql`CREATE TRIGGER replace_pause BEFORE UPDATE ON way_back_control
+        FOR EACH ROW EXECUTE FUNCTION replace_pause()`;
+      const result = run(dir);
+      expect(result.status, result.output).toBe(1);
+      expect(result.output).toMatch(/authority.*pause.*changed/i);
+      await state(copy, 'archive');
     });
   },
   timeout
@@ -254,15 +299,12 @@ async function killAfter(dir: string, name: string) {
   child.stdout.on('data', (chunk) => {
     output += chunk;
     if (!pid) {
-      const args = execFileSync('ps', ['-axo', 'pid=,ppid=,args='], { encoding: 'utf8' }).split(
-        '\n'
-      );
-      const door = args.find(
-        (line) => line.trim().split(/\s+/)[1] === String(child.pid) && line.includes('old-door.ts')
-      );
-      if (door) {
-        privateOutput(door);
-        pid = Number(door.trim().split(/\s+/)[0]);
+      const door = spawnSync('pgrep', ['-P', String(child.pid), '-f', 'old-door.ts'], {
+        encoding: 'utf8',
+      });
+      if (door.status === 0) {
+        pid = Number(door.stdout.trim());
+        privateOutput(execFileSync('ps', ['-p', String(pid), '-o', 'args='], { encoding: 'utf8' }));
       }
     }
     if (output.includes(`. ${name} —`)) child.kill('SIGKILL');
@@ -288,7 +330,7 @@ async function killAfter(dir: string, name: string) {
 
 it('AC-5 recovers from SIGKILL at each boundary without leaving a server or duplicating rows', async () => {
   await world.withCopy(async (copy, dir) => {
-    for (const step of ['journal', 'pause', 'collect', 'reconcile', 'verify', 'authority']) {
+    for (const { name: step } of WAY_BACK_STEPS) {
       await killAfter(dir, step);
       if (step !== 'authority') expect((await readServingSide(copy)).side).toBe('archive');
     }

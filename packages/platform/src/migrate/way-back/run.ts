@@ -243,6 +243,12 @@ async function runSteps(input: Input, copy: OldSide, door: OldDoor, print: Print
       throw new Stop(
         'authority — Cannot confirm the interrupted return. Keep archive writes paused.'
       );
+  } else if (Boolean(paused) !== Boolean(initial.pausedAt)) {
+    // A door serving another, already paused archive would also give the
+    // moving answer after we paused the selected window.
+    throw new Stop(
+      'pause — The archive door and the selected window disagree about the pause. Check the target.'
+    );
   }
 
   const log: Log =
@@ -265,8 +271,10 @@ async function runSteps(input: Input, copy: OldSide, door: OldDoor, print: Print
     print(line);
     for (const detail of details) print(detail);
   };
+  let pauses: { archive: string; old: string } | undefined;
   let collection: Collection | undefined;
-  let verified = false;
+  let reconciled: Collection | undefined;
+  let verified: Collection | undefined;
   let changed = finishing;
   let started = false;
   const secrets = [
@@ -291,17 +299,24 @@ async function runSteps(input: Input, copy: OldSide, door: OldDoor, print: Print
           const archiveState = await pauseArchive(target);
           if (!archiveState.pausedAt || archiveState.windowId !== windowId)
             throw new Stop('Archive window changed or did not pause.');
-          if (!(await pauseOldSystem(copy.databaseUrl)).paused)
-            throw new Stop('Old system door is still open.');
+          const oldState = await pauseOldSystem(copy.databaseUrl);
+          if (!oldState.pausedAt) throw new Stop('Old system door is still open.');
           finish(step, [await closed(archive), await closed(old)]);
+          pauses = { archive: archiveState.pausedAt, old: oldState.pausedAt };
           break;
         }
         case 'collect': {
+          if (!pauses || (await requireOpenCopy(copy)).pausedAt !== pauses.old)
+            throw new Stop('The old system pause changed before collection.');
           const name = `collection-${randomUUID()}`;
           const path = join(directory, name);
           await collectJournal(target, path);
           collection = await openCollection(path);
-          if (collection.manifest.windowId !== windowId) throw new Stop('Archive window changed.');
+          if (
+            collection.manifest.windowId !== windowId ||
+            collection.manifest.pausedAt !== pauses.archive
+          )
+            throw new Stop('Archive window or pause changed.');
           finish(step, [`${name} holds ${collection.manifest.counts.journal} journal entries.`]);
           break;
         }
@@ -312,14 +327,15 @@ async function runSteps(input: Input, copy: OldSide, door: OldDoor, print: Print
             throw new Stop(
               `Conflicting edits on the old system for ${result.conflicts.map((doc) => clean(doc.id)).join(', ')}. Resolve them and retry.`
             );
+          reconciled = collection;
           finish(step, [`${result.waitingForMeaningSearch} documents await meaning search.`]);
           break;
         }
         case 'verify': {
-          if (!collection) throw new Stop('Missing collection.');
-          const { differences } = await compareWithCollection(copy, collection);
+          if (!reconciled) throw new Stop('Reconciliation has not passed.');
+          const { differences } = await compareWithCollection(copy, reconciled);
           const report = await verifyInForce({
-            collectionDir: collection.dir,
+            collectionDir: reconciled.dir,
             databaseUrl: copy.databaseUrl,
             door: door.origin,
             doorKey: door.keys.rn,
@@ -335,14 +351,16 @@ async function runSteps(input: Input, copy: OldSide, door: OldDoor, print: Print
             throw new Stop(
               `Comparison found ${differences.length} differences. Door verdict ${report.verdict}.\n${checks.join('\n')}`
             );
-          verified = true;
+          verified = reconciled;
           finish(step, checks);
           break;
         }
         case 'authority': {
           if (!changed) {
-            if (!verified || !collection) throw new Stop('Verification has not passed.');
-            const { manifest } = collection;
+            if (!verified || !pauses) throw new Stop('Verification has not passed.');
+            const { manifest } = verified;
+            await closed(archive);
+            await closed(old);
             const current = await readArchiveStatus(target);
             const side = await readServingSide(copy);
             if (
@@ -351,11 +369,9 @@ async function runSteps(input: Input, copy: OldSide, door: OldDoor, print: Print
               current.windowId !== windowId ||
               current.lastSeq !== manifest.throughSeq ||
               current.pausedAt !== manifest.pausedAt ||
-              !(await requireOpenCopy(copy)).paused
+              (await requireOpenCopy(copy)).pausedAt !== pauses.old
             )
               throw new Stop('Window, pause or serving side changed. Retry the return.');
-            await closed(archive);
-            await closed(old);
             const result = await setServingSide(copy, 'old-system', windowId);
             if (result.side !== 'old-system' || result.windowId !== windowId)
               throw new Stop('Authority change was not confirmed.');
