@@ -1,7 +1,7 @@
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { once } from 'node:events';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import type { D1Database, R2Bucket } from '@cloudflare/workers-types';
 import { aroundAll, beforeEach, expect, it, onTestFinished } from 'vitest';
@@ -17,6 +17,7 @@ import {
   resumeArchive,
   startJournal,
 } from '../../../src/migrate/archive-journal.ts';
+import { pgTool } from '../../../src/migrate/local-cluster.ts';
 import { takeSnapshot } from '../../../src/migrate/snapshot.ts';
 import { startOldDoor } from '../../../src/migrate/way-back/old-door.ts';
 import {
@@ -285,11 +286,15 @@ it(
   timeout
 );
 
-async function killAfter(dir: string, name: string) {
-  const child = spawn(join(root, 'bin/holo'), ['migrate', 'roll-back', '--old', dir, '--local'], {
+function startReturn(dir: string) {
+  return spawn(join(root, 'bin/holo'), ['migrate', 'roll-back', '--old', dir, '--local'], {
     env: { ...process.env, HOLO_ARCHIVE_KEY: world.key, HOLO_ARCHIVE_PERSIST_TO: world.persistTo },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
+}
+
+async function killAfter(dir: string, name: string) {
+  const child = startReturn(dir);
   const finished = once(child, 'close');
   let output = '';
   let pid = 0;
@@ -299,11 +304,14 @@ async function killAfter(dir: string, name: string) {
   child.stdout.on('data', (chunk) => {
     output += chunk;
     if (!pid) {
-      const door = spawnSync('pgrep', ['-P', String(child.pid), '-f', 'old-door.ts'], {
-        encoding: 'utf8',
-      });
-      if (door.status === 0) {
-        pid = Number(door.stdout.trim());
+      // A snapshot has a separate owner process between the CLI and its HTTP child.
+      const find = (parent: number, file: string) =>
+        Number(
+          spawnSync('pgrep', ['-P', String(parent), '-f', file], { encoding: 'utf8' }).stdout.trim()
+        );
+      const parent = child.pid && (find(child.pid, 'way-back/run.ts') || child.pid);
+      if (parent) pid = find(parent, 'way-back/old-door.ts');
+      if (pid) {
         privateOutput(execFileSync('ps', ['-p', String(pid), '-o', 'args='], { encoding: 'utf8' }));
       }
     }
@@ -368,26 +376,38 @@ it(
   timeout
 );
 
+async function snapshotCopy() {
+  const root = mkdtempSync('/tmp/awb3-');
+  const source = join(root, 'source'),
+    dir = join(root, 'copy');
+  const pg = join(dir, 'pg');
+  const pid = join(pg, 'postmaster.pid');
+  const stop = () => execFileSync(pgTool('pg_ctl'), ['-D', pg, '-m', 'fast', '-w', 'stop']);
+  onTestFinished(() => {
+    // Even a failing orphan test must release its own server before removing its data.
+    if (existsSync(pid) && spawnSync(pgTool('pg_ctl'), ['-D', pg, 'status']).status === 0) stop();
+    rmSync(root, { recursive: true, force: true });
+  });
+  await takeSnapshot({
+    source: world.url,
+    blobs: world.blobs,
+    to: source,
+    watchSeconds: 1,
+    print: () => {},
+  });
+  const copy = await restoreOldSide({ source, dir });
+  try {
+    await setServingSide(copy, 'archive', world.windowId);
+  } finally {
+    await copy.close();
+  }
+  return { dir, pg, pid, stop };
+}
+
 it(
   'AC-2 runs on a restored eight-table snapshot and shuts down its private cluster',
   async () => {
-    const root = mkdtempSync('/tmp/awb3-');
-    onTestFinished(() => rmSync(root, { recursive: true, force: true }));
-    const source = join(root, 'source'),
-      dir = join(root, 'copy');
-    await takeSnapshot({
-      source: world.url,
-      blobs: world.blobs,
-      to: source,
-      watchSeconds: 1,
-      print: () => {},
-    });
-    const copy = await restoreOldSide({ source, dir });
-    try {
-      await setServingSide(copy, 'archive', world.windowId);
-    } finally {
-      await copy.close();
-    }
+    const { dir } = await snapshotCopy();
     await killAfter(dir, 'pause');
     expect(existsSync(join(dir, 'pg/postmaster.pid'))).toBe(false);
     const result = run(dir, ['--local', '--json']);
@@ -515,15 +535,19 @@ it(
   timeout
 );
 
+async function undoOldPause(copy: OldSide) {
+  // UPDATE ... RETURNING saw a pause. A later statement opened it again.
+  await copy.sql`CREATE FUNCTION undo_pause() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN UPDATE way_back_control SET paused_at=NULL; RETURN NEW; END $$`;
+  await copy.sql`CREATE TRIGGER undo_pause AFTER UPDATE ON way_back_control FOR EACH ROW
+      WHEN (NEW.paused_at IS NOT NULL) EXECUTE FUNCTION undo_pause()`;
+}
+
 it(
   'AC-4 checks the running old door even if the pause command reported success',
   async () => {
     await world.withCopy(async (copy, dir) => {
-      // UPDATE ... RETURNING saw a pause. A later statement opened it again.
-      await copy.sql`CREATE FUNCTION undo_pause() RETURNS trigger LANGUAGE plpgsql AS $$
-      BEGIN UPDATE way_back_control SET paused_at=NULL; RETURN NEW; END $$`;
-      await copy.sql`CREATE TRIGGER undo_pause AFTER UPDATE ON way_back_control FOR EACH ROW
-      WHEN (NEW.paused_at IS NOT NULL) EXECUTE FUNCTION undo_pause()`;
+      await undoOldPause(copy);
       const result = run(dir);
       expect(result.status, result.output).toBe(1);
       expect(result.output).toMatch(/pause.*old system.*open/i);
@@ -561,6 +585,177 @@ it(
       expect(failed.output).toMatch(/withdrawal.*Withdrawn.*not_in_force/i);
       await state(copy, 'archive');
     });
+  },
+  timeout
+);
+
+it(
+  'F1 stops snapshot Postgres after collect and still reopens the archive',
+  async () => {
+    const { dir, stop, pid } = await snapshotCopy();
+    const child = startReturn(dir);
+    const finished = once(child, 'close');
+    let output = '';
+    let stopped = false;
+    child.stderr.on('data', (chunk) => {
+      output += chunk;
+    });
+    child.stdout.on('data', (chunk) => {
+      output += chunk;
+      if (!stopped && output.includes('3. collect —')) {
+        stopped = true;
+        stop();
+      }
+    });
+    const [code] = await finished;
+    privateOutput(output);
+    expect(stopped).toBe(true);
+    expect(existsSync(pid)).toBe(false);
+    expect(code, output).toBe(1);
+    expect(output).toMatch(/(reconcile|verify) — .*?(database|connection|copy)/i);
+    expect(output).toMatch(/old system door.*holo old-system resume/i);
+    expect(output).toMatch(/archive is still the truth/i);
+    const copy = await openOldSide(dir);
+    try {
+      await state(copy, 'archive', true, false);
+    } finally {
+      await copy.close();
+    }
+  },
+  timeout
+);
+
+it(
+  'F1 loses only the advisory lock session in reconcile and restores both doors',
+  async () => {
+    await world.withCopy(async (copy, dir) => {
+      await copy.sql`CREATE FUNCTION lose_lock() RETURNS trigger LANGUAGE plpgsql AS $$
+      DECLARE holder int;
+      BEGIN
+        SELECT pid INTO STRICT holder FROM pg_locks WHERE locktype='advisory' AND granted
+          AND database=(SELECT oid FROM pg_database WHERE datname=current_database())
+          AND pid<>pg_backend_pid();
+        IF NOT pg_terminate_backend(holder, 5000) THEN RAISE EXCEPTION 'Lock still held'; END IF;
+        RETURN NULL;
+      END $$`;
+      await copy.sql`CREATE TRIGGER lose_lock AFTER INSERT ON revoked_client_keys
+      FOR EACH STATEMENT EXECUTE FUNCTION lose_lock()`;
+      const result = run(dir);
+      expect(result.status, result.output).toBe(1);
+      expect(result.output).toMatch(/(reconcile|verify) — .*lock/i);
+      expect(result.output).toContain('archive is still the truth');
+      await state(copy, 'archive');
+      expect(JSON.parse(transcript(dir)).status).toBe('failed');
+    });
+  },
+  timeout
+);
+
+it(
+  'F1 restores both doors if the serving record becomes unreadable before the authority write',
+  async () => {
+    await world.withCopy(async (copy, dir) => {
+      await copy.sql`CREATE FUNCTION hide_side() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN ALTER TABLE way_back_state RENAME TO temporarily_hidden; RETURN NULL; END $$`;
+      await copy.sql`CREATE TRIGGER hide_side AFTER INSERT ON revoked_client_keys
+      FOR EACH STATEMENT EXECUTE FUNCTION hide_side()`;
+      const result = run(dir);
+      await copy.sql`ALTER TABLE temporarily_hidden RENAME TO way_back_state`;
+      expect(result.status, result.output).toBe(1);
+      expect(result.output).toMatch(/authority — .*serving/i);
+      expect(result.output).toContain('archive is still the truth');
+      await state(copy, 'archive');
+    });
+  },
+  timeout
+);
+
+it(
+  'F5 names the archive resume command when D1 refuses to reopen',
+  async () => {
+    const proxy = await getPlatformProxy<{ DB: D1Database }>({
+      configPath: join(root, 'packages/archive/wrangler.jsonc'),
+      remoteBindings: false,
+      persist: { path: join(world.persistTo, 'v3') },
+    });
+    try {
+      await proxy.env.DB.prepare(`CREATE TRIGGER hold_archive BEFORE UPDATE ON archive_control
+      WHEN NEW.paused_at IS NULL BEGIN SELECT RAISE(ABORT, 'Held closed'); END`).run();
+      await world.withCopy(async (copy, dir) => {
+        await undoOldPause(copy);
+        const result = run(dir);
+        expect(result.status, result.output).toBe(1);
+        expect(result.output).toMatch(/pause.*archive door.*holo archive resume --local/i);
+        await state(copy, 'archive', false, true);
+      });
+    } finally {
+      await proxy.env.DB.prepare('DROP TRIGGER IF EXISTS hold_archive').run();
+      await proxy.dispose();
+    }
+  },
+  timeout
+);
+
+it(
+  'F2 SIGKILL at snapshot startup releases Postgres before a door exists',
+  async () => {
+    const { dir, pid } = await snapshotCopy();
+    const child = startReturn(dir);
+    const finished = once(child, 'close');
+    let lines = '';
+    child.stdout.on('data', (chunk) => {
+      lines += chunk;
+    });
+    try {
+      await expect
+        .poll(() => existsSync(pid) && readFileSync(pid, 'utf8').includes('ready'), {
+          interval: 2,
+          timeout: 15_000,
+        })
+        .toBe(true);
+    } finally {
+      child.kill('SIGKILL');
+    }
+    expect((await finished)[1]).toBe('SIGKILL');
+    expect(lines).toBe('');
+    expect(existsSync(recordDir(dir))).toBe(false);
+    await expect.poll(() => existsSync(pid), { timeout: 10_000 }).toBe(false);
+    const retry = run(dir);
+    expect(retry.status, retry.output).toBe(0);
+    expect(existsSync(pid)).toBe(false);
+  },
+  timeout
+);
+
+it(
+  'F2 a stale postmaster.pid cannot disable SIGKILL cleanup or block retry',
+  async () => {
+    const { dir, pid, pg } = await snapshotCopy();
+    writeFileSync(pid, `99999999\n${pg}\n1\n5432\n`, { mode: 0o600 });
+    await killAfter(dir, 'pause');
+    await expect.poll(() => existsSync(pid), { timeout: 10_000 }).toBe(false);
+    const retry = run(dir);
+    expect(retry.status, retry.output).toBe(0);
+    expect(existsSync(pid)).toBe(false);
+  },
+  timeout
+);
+
+it(
+  'F2 names an already running snapshot cluster and leaves its owner in control',
+  async () => {
+    const { dir, pid } = await snapshotCopy();
+    const owner = await openOldSide(dir);
+    try {
+      const before = readFileSync(pid, 'utf8');
+      const result = run(dir);
+      expect(result.status, result.output).toBe(4);
+      expect(result.output).toMatch(/snapshot.*Postgres.*running/i);
+      expect(readFileSync(pid, 'utf8')).toBe(before);
+      await state(owner, 'archive');
+    } finally {
+      await owner.close();
+    }
   },
   timeout
 );

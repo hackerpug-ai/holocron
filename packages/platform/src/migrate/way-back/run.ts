@@ -1,10 +1,13 @@
+import { spawn, spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
+import { once } from 'node:events';
 import { existsSync, lstatSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { CallToolResultSchema } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 import { doorUrl, readArchiveConfig } from '../../cli/commands/clients.ts';
+import { createSql } from '../../db/client.ts';
 import {
   archiveRefusal,
   pauseOldSystem,
@@ -22,6 +25,7 @@ import {
   resumeArchive,
 } from '../archive-journal.ts';
 import { DoorRefusedError, openDoor } from '../known-answers.ts';
+import { ClusterRefusedError, pgTool } from '../local-cluster.ts';
 import { MIGRATE_EXIT, MigrateError } from '../source.ts';
 import { startOldDoor } from './old-door.ts';
 import {
@@ -32,7 +36,13 @@ import {
   setServingSide,
 } from './old-side.ts';
 import { type Collection, reconcile } from './reconcile.ts';
-import { rollBackUsage, stepLine, WAY_BACK_STEPS, type WayBackStep } from './steps.ts';
+import {
+  collectionNotice,
+  rollBackUsage,
+  stepLine,
+  WAY_BACK_STEPS,
+  type WayBackStep,
+} from './steps.ts';
 import { compareWithCollection } from './verify.ts';
 
 type Door = { url: string; key: string; name: 'archive' | 'old system' };
@@ -238,7 +248,13 @@ async function verify(
   return checks;
 }
 
-async function runSteps(input: Input, copy: OldSide, door: OldDoor, print: Print): Promise<Report> {
+async function runSteps(
+  input: Input,
+  copy: OldSide,
+  door: OldDoor,
+  checkLock: () => Promise<void>,
+  print: Print
+): Promise<Report> {
   const { target, archive } = input;
   const old: Door = { name: 'old system', url: `${door.origin}/mcp`, key: door.keys.mcp };
   const initial = await readArchiveStatus(target);
@@ -309,6 +325,7 @@ async function runSteps(input: Input, copy: OldSide, door: OldDoor, print: Print
   let reconciled: Collection | undefined;
   let verified: Collection | undefined;
   let changed = finishing;
+  let attempted = finishing;
   let started = false;
   const secrets = [
     archive.key,
@@ -320,6 +337,7 @@ async function runSteps(input: Input, copy: OldSide, door: OldDoor, print: Print
   for (const step of WAY_BACK_STEPS) {
     if (finishing && step.name !== 'authority') continue;
     try {
+      await checkLock();
       switch (step.name) {
         case 'journal': {
           mkdirSync(directory, { recursive: true, mode: 0o700 });
@@ -349,12 +367,16 @@ async function runSteps(input: Input, copy: OldSide, door: OldDoor, print: Print
             collection.manifest.pausedAt !== pauses.archive
           )
             throw new Stop('Archive window or pause changed.');
-          finish(step, [`${name} holds ${collection.manifest.counts.journal} journal entries.`]);
+          finish(step, [
+            `${name} holds ${collection.manifest.counts.journal} journal entries.`,
+            collectionNotice,
+          ]);
           break;
         }
         case 'reconcile': {
           if (!collection) throw new Stop('Missing collection.');
           const result = await reconcile(copy, collection);
+          await checkLock();
           if (!result.ok)
             throw new Stop(
               `Conflicting edits on the old system for ${result.conflicts.map((doc) => clean(doc.id)).join(', ')}. Resolve them and retry.`
@@ -377,7 +399,9 @@ async function runSteps(input: Input, copy: OldSide, door: OldDoor, print: Print
             await closed(archive);
             await closed(old);
             const current = await readArchiveStatus(target);
-            const side = await readServingSide(copy);
+            const side = await readServingSide(copy).catch(() => {
+              throw new Stop('Could not read the serving side on the restored copy.');
+            });
             if (
               side.side !== 'archive' ||
               side.windowId !== windowId ||
@@ -387,6 +411,8 @@ async function runSteps(input: Input, copy: OldSide, door: OldDoor, print: Print
               (await requireOpenCopy(copy)).pausedAt !== pauses.old
             )
               throw new Stop('Window, pause or serving side changed. Retry the return.');
+            await checkLock();
+            attempted = true;
             const result = await setServingSide(copy, 'old-system', windowId);
             if (result.side !== 'old-system' || result.windowId !== windowId)
               throw new Stop('Authority change was not confirmed.');
@@ -404,9 +430,9 @@ async function runSteps(input: Input, copy: OldSide, door: OldDoor, print: Print
         `Could not complete ${step.name} on the restored copy or archive.`
       );
       let message = `${step.name} — ${reason.message}`;
-      // setServingSide can commit even if its read-back fails. Never undo a
-      // pause unless we know the archive still owns this exact window.
-      const side = await readServingSide(copy).catch(() => null);
+      // The preflight established archive authority. A lost database must not
+      // prevent recovery unless setServingSide may have committed without a reply.
+      const side = await readServingSide(copy).catch(() => (attempted ? null : serving));
       if (changed || side?.side === 'old-system') {
         message +=
           ' The old system is the truth. Keep the archive paused. Retry roll-back or run holo old-system resume on the copy.';
@@ -432,27 +458,47 @@ async function runSteps(input: Input, copy: OldSide, door: OldDoor, print: Print
 }
 
 async function execute(input: Input, print: Print) {
-  const pg = join(input.dir, 'pg');
-  const pid = join(pg, 'postmaster.pid');
-  const running = existsSync(pid);
-  const copy = await openOldSide(input.dir);
+  const copy = await openOldSide(input.dir).catch((error) => {
+    // Do not stop a cluster another process started. A stale pid file alone
+    // is not evidence of an active server; let Postgres handle it at startup.
+    if (
+      error instanceof ClusterRefusedError &&
+      spawnSync(pgTool('pg_ctl'), ['-D', join(input.dir, 'pg'), 'status'], { stdio: 'ignore' })
+        .status === 0
+    )
+      throw new Stop(
+        'The snapshot copy already has Postgres running. Check its owner and wait for it to stop before retrying.',
+        MIGRATE_EXIT.couldNotCheck
+      );
+    throw error;
+  });
+  // Hold a session lock on its own connection. Losing it must not reject the
+  // caller while the step loop is still restoring the doors.
+  const lock = createSql(copy.databaseUrl, { max: 1 });
   try {
-    return await copy.sql.begin(async (tx) => {
-      const [row] =
-        await tx`SELECT pg_try_advisory_xact_lock(hashtext('holo migrate roll-back')) AS held`;
-      if (!row?.held)
-        throw new Stop('A return is already running on this copy.', MIGRATE_EXIT.refused);
-      const door = await startOldDoor(copy, {
-        snapshotPg: !running && existsSync(pid) ? pg : undefined,
-      });
-      try {
-        return await runSteps(input, copy, door, print);
-      } finally {
-        await door.stop();
-      }
-    });
+    const [row] =
+      await lock`SELECT pg_try_advisory_lock(hashtext('holo migrate roll-back')) AS held`;
+    if (!row?.held)
+      throw new Stop('A return is already running on this copy.', MIGRATE_EXIT.refused);
+    const checkLock = async () => {
+      // A reconnected client has a new session and no longer holds the lock.
+      const held = await lock`SELECT 1 FROM pg_locks
+        WHERE pid = pg_backend_pid() AND locktype = 'advisory' AND granted`.catch(() => null);
+      if (!held?.length)
+        throw new Stop('Lost the restored database connection or its roll-back lock.');
+    };
+    const door = await startOldDoor(copy);
+    try {
+      return await runSteps(input, copy, door, checkLock, print);
+    } finally {
+      await door.stop();
+    }
   } finally {
-    await copy.close();
+    try {
+      await lock.end({ timeout: 5 });
+    } finally {
+      await copy.close();
+    }
   }
 }
 
@@ -466,6 +512,19 @@ export async function runRollBackCommand(argv: readonly string[], json: boolean)
   let result: Report;
   try {
     if (!input) throw new Stop(usage, MIGRATE_EXIT.refused);
+    if (!import.meta.main && existsSync(join(input.dir, 'pg'))) {
+      // Give the snapshot a single owner from before openOldSide starts
+      // Postgres until copy.close finishes. Only the CLI holds the pipe open.
+      const owner = spawn(
+        process.execPath,
+        [import.meta.filename, ...argv, ...(json ? ['--json'] : [])],
+        {
+          stdio: ['pipe', 'inherit', 'inherit'],
+        }
+      );
+      const [code] = await once(owner, 'close');
+      return typeof code === 'number' ? code : MIGRATE_EXIT.couldNotCheck;
+    }
     result = await execute(input, (line) => {
       if (!json) process.stdout.write(`${line}\n`);
     });
@@ -489,4 +548,15 @@ export async function runRollBackCommand(argv: readonly string[], json: boolean)
   return new Promise<number>((resolve) =>
     stream.write(`${text}\n`, (error) => resolve(error ? MIGRATE_EXIT.couldNotCheck : code))
   );
+}
+
+if (import.meta.main) {
+  // SIGKILL cannot run the CLI's finally blocks. On EOF this owner exits
+  // normally, invoking startCluster's own synchronous exit hook even during
+  // startup or after the temporary HTTP listener has been stopped.
+  process.stdin.once('end', () => process.exit(MIGRATE_EXIT.couldNotCheck));
+  process.stdin.resume();
+  const args = process.argv.slice(2);
+  const json = args.at(-1) === '--json';
+  process.exit(await runRollBackCommand(json ? args.slice(0, -1) : args, json));
 }
