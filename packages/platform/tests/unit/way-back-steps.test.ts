@@ -22,6 +22,7 @@ it('AC-1 prints the ordered way back without configuration or a working director
   }
   const guide = print();
   const plan = JSON.parse(print('--json'));
+  for (const step of plan.steps) expect(step.sentence).toMatch(/^[^.]+\.$/);
   expect(plan.steps.map((step: { name: string }) => step.name)).toEqual([
     'journal',
     'pause',

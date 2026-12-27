@@ -3,7 +3,8 @@ import { MIGRATE_EXIT } from '../source.ts';
 export const WAY_BACK_STEPS = [
   {
     name: 'journal',
-    sentence: 'Confirm the archive has recorded changes since the switch and is still the truth.',
+    sentence:
+      'Confirm the archive has recorded every change since the switch and is still the truth.',
   },
   {
     name: 'pause',
@@ -25,7 +26,8 @@ export const WAY_BACK_STEPS = [
   },
   {
     name: 'authority',
-    sentence: 'Name the old system the truth and open it for writes. Keep archive writes paused.',
+    sentence:
+      'Name the old system the truth and open it for writes while archive writes stay paused.',
   },
 ] as const;
 
@@ -41,7 +43,7 @@ const guide = {
   not_kept:
     'Research requests, delivery records and chats do not come back. Meaning search on returned text waits for the old system to rebuild it.',
   failure:
-    'If a step fails before the change of authority, the archive stays the truth. Both doors return to their previous state. Fix the cause and rerun the same command. After authority changes, rerun to finish opening the old door. Keep archive writes paused.',
+    'If a step fails before authority changes, the archive stays the truth. Both doors return to their previous state. If a door cannot reopen, follow the command shown. Fix the cause and rerun the same command. After authority changes, rerun to finish opening the old door. Keep archive writes paused.',
   command: rollBackUsage,
   requirements:
     'Use a restored copy and a non-production archive. Set HOLO_ARCHIVE_KEY with archive:read and archive:write. For --local set HOLO_ARCHIVE_PERSIST_TO and run the local archive door.',
