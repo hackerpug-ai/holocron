@@ -2,7 +2,7 @@
   "schema": "kb-outcome-state/v1",
   "project": "holocron",
   "home_branch": "main",
-  "revision": 3163,
+  "revision": 3164,
   "outcomes": [
     {
       "id": "oc-key-opens-door",
@@ -50966,11 +50966,13 @@
       },
       "x-run-terms": {
         "schema": "kb-run-terms/v1",
-        "spend_usd": 0,
-        "spend_on": [],
+        "spend_usd": 2,
+        "spend_on": [
+          "Metered Cloudflare usage on account d5110b1895ee190e145c0c8756f49879 for DRL-001's J-OPERATE and OPERATE-POLLER-NEGATIVE-CONTROL in packages/archive/tests/sprint-06/j-operate.e2e.test.ts, including setup and verified teardown (up to $2 total)."
+        ],
         "machines": [],
         "accounts": [
-          "Cloudflare account d5110b1895ee190e145c0c8756f49879 via existing CLOUDFLARE_API_TOKEN from Doppler holocron/dev for DRL-001 only: J-OPERATE and OPERATE-POLLER-NEGATIVE-CONTROL in packages/archive/tests/sprint-06/j-operate.e2e.test.ts using four run-scoped hm-e2e-<run> Workers, their versions, temporary storage, monitor D1, schedules, Worker secrets, preview bindings, issuing and revoking archive:read preview clients monitor-e2e-<run> and j-operate-<run>, and verified teardown on every exit. No production access or release, no secret values in logs or files, no network changes, and $0 spending cap."
+          "Cloudflare account d5110b1895ee190e145c0c8756f49879 via existing CLOUDFLARE_API_TOKEN from Doppler holocron/dev for DRL-001 only: J-OPERATE and OPERATE-POLLER-NEGATIVE-CONTROL in packages/archive/tests/sprint-06/j-operate.e2e.test.ts using four run-scoped hm-e2e-<run> Workers, their versions, temporary storage, monitor D1, schedules, Worker secrets, preview bindings, issuing and revoking archive:read preview clients monitor-e2e-<run> and j-operate-<run>, and verified teardown on every exit. No production access or release, no secret values in logs or files, no network changes, and up to $2 total spending cap."
         ],
         "real_data": [
           "Check holocron-archive-preview migrations and apply 0004_way_back_journal.sql to holocron-archive-preview only if it is the sole pending migration; issue and revoke preview archive:read clients monitor-e2e-<run> and j-operate-<run> (revocation records remain in preview). No production data access or changes."
@@ -153449,6 +153451,16 @@
       "kind": "note",
       "reason": "q-01-01 (owner): Allow the preview checks and required database update at a $0 cap",
       "revision": 3163,
+      "changed": [
+        "oc-updates-and-trouble"
+      ]
+    },
+    {
+      "at": "2026-12-27T18:32:22Z",
+      "by": "kb-outcome-update",
+      "kind": "note",
+      "reason": "q-01-02 (owner): Allow up to $2 total for both preview checks and cleanup",
+      "revision": 3164,
       "changed": [
         "oc-updates-and-trouble"
       ]
