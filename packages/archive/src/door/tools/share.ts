@@ -108,12 +108,12 @@ export async function shareDocument(input: unknown, ctx: DoorToolContext): Promi
     );
   }
 
-  let row;
+  let row: { shareToken: string } | null;
   try {
     row = await ctx.db
       .prepare(SHARE_DOCUMENT_SQL)
       .bind(parsed.data.documentId, `mcp-${crypto.randomUUID()}`, new Date().toISOString())
-      .first<{ shareToken: string }>();
+      .first();
   } catch (error) {
     return shareFailure(error);
   }
@@ -140,12 +140,12 @@ export async function unshareDocument(input: unknown, ctx: DoorToolContext): Pro
     );
   }
 
-  let row;
+  let row: { documentId: string } | null;
   try {
     row = await ctx.db
       .prepare(UNSHARE_DOCUMENT_SQL)
       .bind(parsed.data.documentId, new Date().toISOString())
-      .first<{ documentId: string }>();
+      .first();
   } catch (error) {
     return shareFailure(error);
   }
