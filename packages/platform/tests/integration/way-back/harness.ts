@@ -39,14 +39,26 @@ export async function using<T>(url: string, work: (sql: Sql) => Promise<T>): Pro
   }
 }
 
-type SeedDocument = { title: string; content: string; shareToken?: string };
+type SeedDocument = {
+  title: string;
+  content: string;
+  shareToken?: string;
+  micros?: number;
+  writer?: 'mcp' | 'etl';
+};
 
-async function seedDocument(sql: Sql, { title, content, shareToken }: SeedDocument) {
+async function seedDocument(
+  sql: Sql,
+  { title, content, shareToken, micros = 0, writer = 'mcp' }: SeedDocument
+) {
+  // The MCP writer rounds at half a millisecond. ETL drops the fraction.
   const [doc] = await sql<{ id: string; ms: number }[]>`
     INSERT INTO documents (title, content, status, category, is_public, share_token, created_at)
     VALUES (${title}, ${content}, 'published', 'notes', ${Boolean(shareToken)},
-      ${shareToken ?? null}, now() - interval '1 day')
-    RETURNING id::text, floor(extract(epoch FROM created_at) * 1000)::float8 AS ms`;
+      ${shareToken ?? null}, date_trunc('milliseconds', now() - interval '1 day')
+        + ${micros} * interval '1 microsecond')
+    RETURNING id::text, CASE WHEN ${writer === 'etl'} THEN floor(extract(epoch FROM created_at) * 1000)
+      ELSE (extract(epoch FROM created_at) * 1000)::bigint END::float8 AS ms`;
   if (!doc) throw new Error('No document seeded');
   await writeDocumentCorpus(sql, { id: doc.id, title, content, created_at_ms: doc.ms });
   return doc.id;
@@ -57,9 +69,20 @@ export async function seedOldSystem(url: string, blobs: BlobStore) {
   return using(url, async (sql) => {
     const withdrawnToken = `mcp-${randomUUID()}`;
     const kept = await seedDocument(sql, { title: 'Kept', content: 'Nobody touched the walrus' });
-    const updated = await seedDocument(sql, { title: 'Updated', content: 'A heron, first draft' });
+    const updated = await seedDocument(sql, {
+      title: 'Updated',
+      content: 'A heron, first draft',
+      micros: 500,
+    });
+    const imported = await seedDocument(sql, {
+      title: 'Imported',
+      content: 'An earlier starling',
+      micros: 750,
+      writer: 'etl',
+    });
     const withdrawn = await seedDocument(sql, {
       title: 'Withdrawn',
+      micros: 499,
       content: 'Public until the archive took the link down',
       shareToken: withdrawnToken,
     });
@@ -79,6 +102,7 @@ export async function seedOldSystem(url: string, blobs: BlobStore) {
     await sql`INSERT INTO document_assets (document_id, file_object_id) VALUES (${kept}, ${file.id})`;
     return {
       kept,
+      imported,
       updated,
       withdrawn,
       withdrawnToken,
@@ -228,9 +252,18 @@ async function changeArchive(
     await pauseArchive(target);
     const second = join(root, 'second');
     await collectJournal(target, second);
+
+    await resumeArchive(target);
+    await call('update_document', { documentId: old.kept, title: 'Renamed on the archive' });
+    await call('update_document', { documentId: old.imported, content: 'An imported tern' });
+    await call('update_document', { documentId: old.withdrawn, content: 'The revised puffin' });
+    await pauseArchive(target);
+    const third = join(root, 'third');
+    await collectJournal(target, third);
     return {
       first,
       second,
+      third,
       saved: saved.documentId,
       savedToken: shareToken,
       delivered: delivered.documentId,

@@ -1,5 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
 import { sha256Hex } from '../../blob/utils.ts';
+import { chunkDocument } from '../../inference/chunk.ts';
 import { safeLabel } from '../../way-back/revoked-keys.ts';
 import type { BundleRow } from '../bundle.ts';
 import type { SourceRow } from '../source.ts';
@@ -9,9 +10,9 @@ import {
   type ClassCounts,
   type Collection,
   changedDocuments,
+  currentDocumentSource,
   documentDifferences,
   isSelfSource,
-  selfSourceHash,
 } from './reconcile.ts';
 
 type Difference = {
@@ -21,7 +22,42 @@ type Difference = {
   title: string;
   found: string;
 };
-type Named = { title: string; plainTitle: string | null; contentHash: string };
+type Named = { title: string; plainTitle: string | null; ownSourceId: string | undefined };
+
+// A correct source hash alone cannot prove that earlier text has left search.
+// Ignore the cleared ordinals left by writeDocumentCorpus and unrelated sources.
+async function passageDifferences(
+  sql: OldSide['sql'],
+  doc: BundleRow<'documents'>,
+  sourceId: string
+) {
+  const expected = chunkDocument(doc.content ?? '', { title: doc.title ?? 'Untitled' });
+  const live = await sql<
+    { id: string; source_id: string; document_id: string; ordinal: number; text: string }[]
+  >`
+    SELECT p.id, p.source_id, p.document_id, p.ordinal, p.text
+    FROM public.passages p JOIN public.sources s ON s.id = p.source_id
+    WHERE s.document_id = ${doc.id} AND s.source_kind = 'document'
+      AND (s.id = ${sourceId}::uuid OR s.url = ${`holocron://document/${doc.id}`} OR s.self_sourced)
+      AND (p.text <> '' OR p.embedding IS NOT NULL)
+    ORDER BY p.ordinal, p.id`;
+  const differences: { id: string; found: string }[] = [];
+  const seen = new Set<number>();
+  for (const row of live) {
+    if (
+      row.source_id !== sourceId ||
+      row.document_id !== doc.id ||
+      seen.has(row.ordinal) ||
+      expected[row.ordinal]?.text !== row.text
+    ) {
+      differences.push({ id: row.source_id, found: `stale passage ${row.id}` });
+    }
+    if (row.source_id === sourceId && expected[row.ordinal]) seen.add(row.ordinal);
+  }
+  if (seen.size !== expected.length)
+    differences.push({ id: sourceId, found: 'missing document passages' });
+  return differences;
+}
 
 function sameMetadata(left: string | null, right: string | null) {
   return isDeepStrictEqual(JSON.parse(left ?? 'null'), JSON.parse(right ?? 'null'));
@@ -71,11 +107,16 @@ export async function compareWithCollection(
 
   const changed = await changedDocuments(collection);
   for await (const doc of collection.rows('documents')) {
+    const ownSourceId = await currentDocumentSource(sql, doc);
     docs.set(doc.id, {
       title: safeLabel(doc.title ?? '(untitled)', databaseUrl, [doc.share_token ?? '']),
       plainTitle: doc.title,
-      contentHash: selfSourceHash(doc),
+      ownSourceId,
     });
+    if (ownSourceId && changed.content.has(doc.id)) {
+      for (const difference of await passageDifferences(sql, doc, ownSourceId))
+        report('source', difference.id, doc.id, difference.found);
+    }
     const [held] = await sql<
       SourceRow[]
     >`SELECT * FROM public.documents WHERE id = ${doc.id}::uuid`;
@@ -93,17 +134,16 @@ export async function compareWithCollection(
     const documentId = source.document_id ?? '';
     const doc = docs.get(documentId);
     if (isSelfSource(source)) {
-      // The old system makes its own row for the text, and its hash names that text.
-      // A document whose text did not change may still have an older one.
-      const [own] = await sql`
-        SELECT 1 FROM public.sources WHERE document_id = ${documentId} AND source_kind = 'document'
-          AND ((content_hash = ${doc?.contentHash ?? null}
-            AND url = ${`holocron://document/${documentId}`}
-            AND title IS NOT DISTINCT FROM ${doc?.plainTitle ?? null})
-            OR (id = ${source.id}::uuid AND NOT ${changed.content.has(documentId)}
-              AND url IS NOT DISTINCT FROM ${source.url}
-              AND content_hash IS NOT DISTINCT FROM ${source.content_hash}))`;
-      if (!own) report('source', source.id, documentId, 'missing: the source of its own text');
+      if (doc?.ownSourceId) continue;
+      // A share-only change can retain the original legacy source.
+      if (!changed.content.has(documentId)) {
+        const [legacy] = await sql`
+          SELECT 1 FROM public.sources WHERE document_id = ${documentId} AND source_kind = 'document'
+            AND id = ${source.id}::uuid AND url IS NOT DISTINCT FROM ${source.url}
+            AND content_hash IS NOT DISTINCT FROM ${source.content_hash}`;
+        if (legacy) continue;
+      }
+      report('source', source.id, documentId, 'missing: the source of its own text');
       continue;
     }
     const [held] = await sql<SourceRow[]>`

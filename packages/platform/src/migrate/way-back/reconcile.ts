@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 import type { Sql, TransactionSql } from '../../db/client.ts';
 import { sha256Text, writeDocumentCorpus } from '../../etl/corpus-write.ts';
+import { deterministicUuidV7 } from '../../etl/deterministic-uuidv7.ts';
 import { enqueue } from '../../queue/priority.ts';
 import { reconcileTransaction } from '../../way-back/old-system-pause.ts';
 import { recordRevokedKeys, safeLabel } from '../../way-back/revoked-keys.ts';
@@ -58,6 +59,37 @@ export async function changedDocuments(collection: Collection) {
 /** The hash writeDocumentCorpus gives the source of a document's own text. */
 export function selfSourceHash(doc: ArchiveDocument) {
   return sha256Text(`${doc.id}\0${doc.content ?? ''}`);
+}
+
+/** A manual correction to documents need not have updated the search corpus. */
+export async function currentDocumentSource(sql: Sql | TransactionSql, doc: ArchiveDocument) {
+  const [source] = await sql<{ id: string }[]>`
+    SELECT id::text FROM public.sources
+    WHERE document_id = ${doc.id} AND source_kind = 'document'
+      AND content_hash = ${selfSourceHash(doc)}
+      AND url = ${`holocron://document/${doc.id}`}
+      AND title IS NOT DISTINCT FROM ${doc.title}`;
+  return source?.id;
+}
+
+// The archive timestamp lost the sub-millisecond digits. MCP rounds them in
+// Postgres, while ETL floors them. Reuse the seed of the existing corpus so
+// writeDocumentCorpus replaces the same passages and shrinks stale ordinals.
+async function corpusMilliseconds(tx: TransactionSql, id: string) {
+  const [time] = await tx<{ rounded: number; floored: number }[]>`
+    SELECT (extract(epoch FROM created_at) * 1000)::bigint::float8 AS rounded,
+      floor(extract(epoch FROM created_at) * 1000)::float8 AS floored
+    FROM public.documents WHERE id = ${id}::uuid`;
+  if (!time) throw new Error(`Missing creation time for document ${id}`);
+  if (time.rounded === time.floored) return time.rounded;
+
+  const roundedId = deterministicUuidV7(time.rounded, `source:${id}`);
+  const flooredId = deterministicUuidV7(time.floored, `source:${id}`);
+  const [existing] = await tx<{ id: string }[]>`
+    SELECT id FROM public.sources WHERE document_id = ${id}
+      AND id IN (${roundedId}::uuid, ${flooredId}::uuid)
+    ORDER BY id = ${roundedId}::uuid DESC LIMIT 1`;
+  return existing?.id === flooredId ? time.floored : time.rounded;
 }
 
 /** The archive's row for its own text. writeDocumentCorpus makes the old system's. */
@@ -189,22 +221,18 @@ async function returnDocument(
     WHERE w.through_seq < EXCLUDED.through_seq OR ${wrote}
       OR w.written_sha256 <> EXCLUDED.written_sha256`;
 
-  // A text the operator made agree by hand can still have its earlier passages.
-  const [indexed] = await tx`
-    SELECT 1 FROM public.sources WHERE document_id = ${doc.id}
-      AND content_hash = ${selfSourceHash(doc)}`;
   if (
     !held ||
     changed.includes('title') ||
     changed.includes('content') ||
-    (textChanged && !indexed)
+    (textChanged && !(await currentDocumentSource(tx, doc)))
   )
     await writeDocumentCorpus(tx as unknown as Sql, {
       id: doc.id,
       legacy_convex_id: doc.legacy_convex_id,
       title: doc.title,
       content: doc.content,
-      created_at_ms: Date.parse(doc.created_at),
+      created_at_ms: await corpusMilliseconds(tx, doc.id),
     });
   return {
     content: changed.some((column) => !SHARE_COLUMNS.includes(column)),

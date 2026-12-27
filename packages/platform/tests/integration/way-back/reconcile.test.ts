@@ -19,6 +19,7 @@ import { aroundAll, expect, it, onTestFinished, vi } from 'vitest';
 import { BlobStore } from '../../../src/blob/store.ts';
 import type { Sql } from '../../../src/db/client.ts';
 import { applyMigrations, MIGRATIONS_DIR } from '../../../src/db/migrate.ts';
+import { writeDocumentCorpus } from '../../../src/etl/corpus-write.ts';
 import { selectPublicArticle, selectPublicArticleAsset } from '../../../src/http/article.ts';
 import { executePostgresMcpTool } from '../../../src/mcp/executor.ts';
 import { openCollection } from '../../../src/migrate/archive-journal.ts';
@@ -184,6 +185,116 @@ it('AC-1 brings back every kind of change, as the old system itself reads it', a
     expect(jobs.map((job) => job.id).sort()).toEqual(
       [world.saved, world.updated, world.delivered, world.reused].sort()
     );
+  });
+});
+
+it('AC-1 reuses rounded and floored source IDs and leaves only the new passages searchable', async () => {
+  await world.withCopy(async (copy) => {
+    const { sql, databaseUrl } = copy;
+    const ids = [world.updated, world.imported, world.withdrawn];
+    const identities = () => sql`
+      SELECT s.document_id, s.id, p.id AS passage_id FROM sources s
+      JOIN passages p ON p.source_id=s.id
+      WHERE s.document_id=ANY(${ids}::text[]) AND s.source_kind='document'
+      ORDER BY s.document_id, p.id`;
+    const before = await identities();
+    expect(before).toHaveLength(3);
+    await pauseOldSystem(databaseUrl);
+    await reconciled(copy, world.third);
+    const search = (id: string, query: string) => sql`
+      SELECT text FROM passages WHERE document_id=${id}
+        AND search_vector @@ websearch_to_tsquery('english', ${query})`;
+    for (const [id, previous, current] of [
+      [world.updated, 'heron', 'cormorant'],
+      [world.imported, 'starling', 'tern'],
+      [world.withdrawn, 'public', 'puffin'],
+    ] as const) {
+      expect.soft(await search(id, previous)).toHaveLength(0);
+      expect(await search(id, current)).toHaveLength(1);
+    }
+    expect.soft(await identities()).toEqual(before);
+    expect((await compare(copy, world.third)).differences).toEqual([]);
+    await resumeOldSystem(databaseUrl);
+    vi.stubEnv('HOLO_DANGEROUS_ALLOW_PROD_DB', '1');
+    onTestFinished(() => void vi.unstubAllEnvs());
+    await executePostgresMcpTool(
+      'update_document',
+      { documentId: world.updated, title: 'Renamed after return' },
+      { databaseUrl }
+    );
+    expect(
+      await sql`SELECT title FROM sources WHERE document_id=${world.updated} AND source_kind='document'`
+    ).toEqual([{ title: 'Renamed after return' }]);
+    expect.soft(await identities()).toEqual(before);
+  });
+});
+
+it('AC-4 names stale live passages even when the new document source is intact', async () => {
+  await world.withCopy(async (copy) => {
+    const { sql, databaseUrl } = copy;
+    await pauseOldSystem(databaseUrl);
+    await reconciled(copy, world.first);
+    await resumeOldSystem(databaseUrl);
+    // Recreate the two identities left by a return using the wrong millisecond.
+    const [doc] = await sql`SELECT created_at FROM documents WHERE id=${world.saved}`;
+    const stale = await writeDocumentCorpus(sql, {
+      id: world.saved,
+      title: 'Saved',
+      content: 'The earlier draft',
+      created_at_ms: doc?.created_at.getTime() + 1,
+    });
+    const { differences } = await compare(copy, world.first);
+    expect(differences).toContainEqual(
+      expect.objectContaining({
+        kind: 'source',
+        documentId: world.saved,
+        id: stale.sourceId,
+        found: expect.stringMatching(/passage/i),
+      })
+    );
+  });
+});
+
+it('AC-4 refuses stale passage text under the current document source', async () => {
+  await world.withCopy(async (copy) => {
+    await pauseOldSystem(copy.databaseUrl);
+    await reconciled(copy, world.first);
+    await resumeOldSystem(copy.databaseUrl);
+    await copy.sql`UPDATE passages SET text='The earlier draft' WHERE document_id=${world.saved}`;
+    expect((await compare(copy, world.first)).differences).toMatchObject([
+      { kind: 'source', documentId: world.saved, found: expect.stringMatching(/passage/i) },
+    ]);
+  });
+});
+
+it('AC-2 repairs the source after a title-only conflict is resolved by hand', async () => {
+  await world.withCopy(async (copy) => {
+    const { sql, databaseUrl } = copy;
+    await sql`UPDATE documents SET title='Edited locally' WHERE id=${world.kept}`;
+    await pauseOldSystem(databaseUrl);
+    const before = await everyRow(sql);
+    expect(await reconcile(copy, await openCollection(world.third))).toMatchObject({
+      ok: false,
+      conflicts: [{ id: world.kept }],
+    });
+    expect(await everyRow(sql)).toEqual(before);
+    await resumeOldSystem(databaseUrl);
+    await sql`UPDATE documents SET title='Renamed on the archive' WHERE id=${world.kept}`;
+    await pauseOldSystem(databaseUrl);
+    await reconciled(copy, world.third);
+    expect(await sql`SELECT title FROM sources WHERE document_id=${world.kept}`).toEqual([
+      { title: 'Renamed on the archive' },
+    ]);
+    expect((await compare(copy, world.third)).differences).toEqual([]);
+    const done = await everyRow(sql);
+    expect((await reconciled(copy, world.third)).counts).toEqual({
+      content: 0,
+      asset: 0,
+      share: 0,
+      'client-key': 0,
+    });
+    expect(await everyRow(sql)).toEqual(done);
+    expect((await compare(copy, world.third)).differences).toEqual([]);
   });
 });
 
