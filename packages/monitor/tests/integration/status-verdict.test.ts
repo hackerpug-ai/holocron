@@ -23,6 +23,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { getPlatformProxy } from 'wrangler';
+import type { MonitorDatabase } from '../../src/db';
 import monitor from '../../src/index';
 
 // Import and spawn the same JS entry point. Importing it must run no commands.
@@ -32,6 +33,7 @@ const { configurationOf, parseDuration, verdictOf } = await import(statusScript)
 
 /** Fixed clock for the verdict cases. */
 const NOW = Date.UTC(2026, 10, 10, 15, 0, 0);
+const TWO_DAYS_MS = 48 * 60 * 60 * 1_000;
 
 /** A heartbeat row as `readRows` returns it. */
 const heartbeat = (overrides: Record<string, unknown> = {}) => ({
@@ -41,16 +43,58 @@ const heartbeat = (overrides: Record<string, unknown> = {}) => ({
 });
 
 describe('verdictOf', () => {
-  it('ALIVE for a fresh probe with no heartbeat row', () => {
+  it('ALIVE just before two days of probing with no heartbeat row', () => {
     const verdict = verdictOf({
       unconfigured: false,
       missing: [],
+      firstProbeAt: NOW - TWO_DAYS_MS + 1,
       lastProbeAt: NOW - 30_000,
       lastHeartbeat: undefined,
       now: NOW,
     });
 
     expect(verdict).toEqual({ verdict: 'ALIVE', exit: 0 });
+  });
+
+  it.each([
+    NOW - TWO_DAYS_MS,
+    NOW - TWO_DAYS_MS - 1,
+    undefined,
+    null,
+    Number.NaN,
+  ])('SILENT without a heartbeat when the first probe is at least two days old or unknown (%s)', (firstProbeAt) => {
+    const verdict = verdictOf({
+      unconfigured: false,
+      missing: [],
+      firstProbeAt,
+      lastProbeAt: NOW - 30_000,
+      lastHeartbeat: undefined,
+      now: NOW,
+    });
+
+    expect(verdict).toEqual({ verdict: 'SILENT', reason: 'no-heartbeat', exit: 1 });
+  });
+
+  it('keeps the stale probe and setup verdicts when no heartbeat has ever come', () => {
+    const state = {
+      unconfigured: false,
+      missing: [],
+      firstProbeAt: NOW - TWO_DAYS_MS,
+      lastProbeAt: NOW - 130_000,
+      lastHeartbeat: undefined,
+      now: NOW,
+    };
+    expect(verdictOf(state)).toEqual({
+      verdict: 'SILENT',
+      reason: 'probe',
+      lastProbeAt: state.lastProbeAt,
+      exit: 1,
+    });
+    expect(verdictOf({ ...state, unconfigured: true, lastProbeAt: NOW })).toEqual({
+      verdict: 'UNCONFIGURED',
+      missing: [],
+      exit: 1,
+    });
   });
 
   it('SILENT with reason probe for a heartbeat 1 minute old beside a probe 130 s old', () => {
@@ -307,7 +351,7 @@ describe('MVF-001 status CLI', () => {
   }
 
   const latest =
-    'SELECT target, class, at, detail FROM probe_results WHERE id IN (SELECT MAX(id) FROM probe_results GROUP BY target)';
+    'SELECT target, class, at, detail, (SELECT MIN(at) FROM probe_results) AS first_probe_at FROM probe_results WHERE id IN (SELECT MAX(id) FROM probe_results GROUP BY target)';
   const lastHeartbeat = 'SELECT at, expected_every_s FROM heartbeats ORDER BY id DESC LIMIT 1';
   const windowQuery = expect.stringMatching(
     /^SELECT COUNT\(\*\) AS probes, SUM\(CASE WHEN class IN \('down', 'wrong_content', 'door'\) THEN 1 ELSE 0 END\) AS failed FROM probe_results WHERE at >= \d+$/
@@ -338,7 +382,7 @@ describe('MVF-001 status CLI', () => {
       if (/^(CLOUDFLARE_|CF_)/.test(key)) vi.stubEnv(key, undefined);
     }
     vi.stubEnv('CLOUDFLARE_CF_FETCH_ENABLED', 'false');
-    const proxy = await getPlatformProxy({
+    const proxy = await getPlatformProxy<{ DB: MonitorDatabase }>({
       configPath: path.join(packageDir, 'wrangler.jsonc'),
       persist: { path: path.join(folder, 'v3') },
       remoteBindings: false,
@@ -350,11 +394,36 @@ describe('MVF-001 status CLI', () => {
         CANARY_URL: 'data:text/plain,holocron-canary-serving',
         HEARTBEAT_CRON: '0 15 * * *',
       };
-      for (const cron of ['* * * * *', bindings.HEARTBEAT_CRON]) {
+      async function fire(cron: string) {
         const pending: Promise<unknown>[] = [];
         await monitor.scheduled({ cron }, bindings, { waitUntil: (task) => pending.push(task) });
         await Promise.all(pending);
       }
+
+      await fire('* * * * *');
+      const starting = status(...local, '--secret-names', names);
+      expect(starting.stderr).toBe('');
+      expect(starting.status).toBe(0);
+      expect(starting.stdout).toMatch(
+        /^pages ok\ndoor unconfigured\nlast probe \d+s ago\nheartbeat none yet \(first at 15:00 UTC\)\nmonitor alive\n$/
+      );
+      expect(starting.calls).toEqual(silent.calls);
+
+      // Move the first minute outside the window, then let fresh probes replace
+      // both latest rows. Only the full history can reveal the missing heartbeat.
+      await bindings.DB.prepare('UPDATE probe_results SET at = at - ?')
+        .bind(TWO_DAYS_MS + 60_000)
+        .run();
+      await fire('* * * * *');
+      const overdue = status(...local, '--secret-names', names, '--since', '30m');
+      expect(overdue.stderr).toBe('');
+      expect(overdue.status).toBe(1);
+      expect(overdue.stdout).toMatch(
+        /^pages ok\ndoor unconfigured\nlast probe \d+s ago\nheartbeat none yet \(first at 15:00 UTC\)\nprobes since 30m: 2 \(failed 0\)\nmonitor SILENT \(no heartbeat has ever been recorded\)\n$/
+      );
+      expect(overdue.calls).toEqual([...silent.calls, [...read, windowQuery]]);
+
+      await fire(bindings.HEARTBEAT_CRON);
     } finally {
       await proxy.dispose();
     }
