@@ -1,8 +1,24 @@
-import { randomUUID } from 'node:crypto';
-import { aroundAll, expect, it } from 'vitest';
-import { connectClient } from '../../../../archive/tests/harness/door-harness.ts';
+import { createHash, randomUUID } from 'node:crypto';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { aroundAll, beforeEach, expect, it, onTestFinished } from 'vitest';
+import {
+  connectClient,
+  createLocalArchive,
+} from '../../../../archive/tests/harness/door-harness.ts';
+import { holo } from '../../../../archive/tests/harness/holo-cli.ts';
+import {
+  readArchiveStatus,
+  resumeArchive,
+  startJournal,
+} from '../../../src/migrate/archive-journal.ts';
 import { startOldDoor } from '../../../src/migrate/way-back/old-door.ts';
-import { pauseOldSystem } from '../../../src/way-back/old-system-pause.ts';
+import {
+  type OldSide,
+  readServingSide,
+  setServingSide,
+} from '../../../src/migrate/way-back/old-side.ts';
+import { pauseOldSystem, readOldSystemState } from '../../../src/way-back/old-system-pause.ts';
 import { requirePlatformIt } from '../helpers/require-platform-it.ts';
 import { type RollbackWorld, withRollbackWorld } from './harness.ts';
 import { call, moving } from './old-system/service.ts';
@@ -16,6 +32,226 @@ aroundAll(async (run) => {
     await run();
   });
 }, 1_800_000);
+
+beforeEach(async () => {
+  await resumeArchive({ persistTo: world.persistTo });
+});
+
+function recordDir(dir: string) {
+  return join(dir, 'way-back', world.windowId);
+}
+function transcript(dir: string) {
+  return readFileSync(join(recordDir(dir), 'transcript.json'), 'utf8');
+}
+function privateOutput(text: string) {
+  for (const secret of [
+    world.key,
+    world.revokedKey,
+    world.savedToken,
+    world.withdrawnToken,
+    createHash('sha256').update(world.revokedKey).digest('hex'),
+  ])
+    expect(text.includes(secret), 'secret exposed').toBe(false);
+}
+function run(dir: string, flags = ['--local'], key = world.key, persistTo = world.persistTo) {
+  const result = holo(['migrate', 'roll-back', '--old', dir, ...flags], {
+    persistTo,
+    env: { HOLO_ARCHIVE_KEY: key },
+  });
+  const output = result.stdout + result.stderr;
+  privateOutput(output);
+  return { ...result, output };
+}
+async function state(
+  copy: OldSide,
+  side: 'old-system' | 'archive',
+  oldPaused = false,
+  archivePaused = false
+) {
+  expect(await readServingSide(copy)).toMatchObject({ side, windowId: world.windowId });
+  expect((await readOldSystemState(copy.databaseUrl)).paused).toBe(oldPaused);
+  expect(Boolean((await readArchiveStatus({ persistTo: world.persistTo })).pausedAt)).toBe(
+    archivePaused
+  );
+}
+it(
+  'AC-2 runs the printed steps, names each verified change and leaves only the old door writable',
+  async () => {
+    await world.withCopy(async (copy, dir) => {
+      const expected = holo(['migrate', 'way-back']).stdout.match(/^\d+\. .+$/gm);
+      const result = run(dir);
+      expect(result.status, result.output).toBe(0);
+      expect(result.stdout.match(/^\d+\. .+$/gm)).toEqual(expected);
+      expect(result.stdout).toContain(moving.message);
+      expect(result.stdout).toMatch(/withdrawal.*Withdrawn.*in_force/i);
+      expect(result.stdout).toMatch(/revocation.*laptop.*in_force/i);
+      expect(result.stdout.trim().split('\n').at(-1)).toMatch(/old system is the truth/i);
+      const log = transcript(dir);
+      privateOutput(log);
+      const steps = JSON.parse(log).steps;
+      expect(steps.map((step: { line: string }) => step.line)).toEqual(expected);
+      for (const step of steps) expect(Date.parse(step.recorded_at)).toBeGreaterThan(0);
+      await state(copy, 'old-system', false, true);
+      const archive = await connectClient(world.door, world.key);
+      try {
+        expect((await call(archive, 'list_documents', { limit: 1 })).isError).toBeFalsy();
+        const refusal = await call(archive, 'update_document', {
+          documentId: world.saved,
+          title: 'Must not change',
+        });
+        expect(refusal.isError).toBe(true);
+        expect(refusal.content[0]).toMatchObject({ text: JSON.stringify(moving) });
+      } finally {
+        await archive.close();
+      }
+      const old = await startOldDoor(copy, { keys: { web: world.revokedKey } });
+      try {
+        const endpoint = new URL('/mcp', old.origin);
+        const revoked = await fetch(endpoint, {
+          method: 'POST',
+          headers: { authorization: `Bearer ${world.revokedKey}` },
+        });
+        expect(revoked.status).toBe(401);
+        expect(await revoked.json()).toMatchObject({ code: 'KEY_REVOKED' });
+        const client = await connectClient(endpoint.href, old.keys.mcp);
+        try {
+          expect(
+            (
+              await call(client, 'update_document', {
+                documentId: world.saved,
+                title: 'After return',
+              })
+            ).structuredContent
+          ).toMatchObject({ updated: true });
+        } finally {
+          await client.close();
+        }
+      } finally {
+        await old.stop();
+      }
+      const before = await readServingSide(copy);
+      const again = run(dir, ['--local', '--json']);
+      expect(again.status, again.output).toBe(0);
+      expect(JSON.parse(again.stdout).message).toMatch(/already the truth/i);
+      expect(await readServingSide(copy)).toEqual(before);
+      expect(transcript(dir)).toBe(log);
+    });
+  },
+  timeout
+);
+
+it(
+  'AC-6 refuses a live, unknown or mismatched target and unusable keys before pausing',
+  async () => {
+    await world.withCopy(async (copy, dir) => {
+      const reader = holo(['clients', 'issue', 'reader', '--scopes', 'archive:read', '--local'], {
+        persistTo: world.persistTo,
+      });
+      const readKey = /^secret: (.+)$/m.exec(reader.stdout)?.[1];
+      if (!readKey) throw new Error('Missing reader');
+      const password = randomUUID();
+      const address = new URL(world.url);
+      address.password = password;
+      for (const result of [
+        run(dir, ['--env', 'production']),
+        run(dir, ['--env', 'elsewhere']),
+        run(address.href),
+        run(world.root),
+        run(dir, ['--local'], ''),
+        run(dir, ['--local'], world.revokedKey),
+        run(dir, ['--local'], readKey),
+      ]) {
+        expect(result.status).toBe(2);
+        expect(result.output).not.toMatch(/unknown subcommand/);
+        expect(result.output.includes(password) || result.output.includes(readKey)).toBe(false);
+      }
+      await state(copy, 'archive');
+      expect(existsSync(recordDir(dir))).toBe(false);
+      await setServingSide(copy, 'archive', randomUUID());
+      const result = run(dir);
+      expect(result.status).toBe(2);
+      expect(result.output).toMatch(/journal.*window/i);
+      expect((await readOldSystemState(copy.databaseUrl)).paused).toBe(false);
+    });
+  },
+  timeout
+);
+
+it(
+  'AC-4 names an open archive and stops before collection when the running door serves a different D1',
+  async () => {
+    const other = await createLocalArchive();
+    onTestFinished(other.dispose);
+    const { windowId } = await startJournal({ persistTo: other.persistTo });
+    if (!windowId) throw new Error('No window');
+    await world.withCopy(async (copy, dir) => {
+      await setServingSide(copy, 'archive', windowId);
+      const result = run(dir, ['--local'], world.key, other.persistTo);
+      expect(result.status, result.output).toBe(1);
+      expect(result.output).toMatch(/pause.*archive.*open/i);
+      expect(
+        readdirSync(join(dir, 'way-back', windowId)).filter((f) => !f.endsWith('.json'))
+      ).toEqual([]);
+      expect((await readServingSide(copy)).side).toBe('archive');
+      expect((await readOldSystemState(copy.databaseUrl)).paused).toBe(false);
+      expect((await readArchiveStatus({ persistTo: other.persistTo })).pausedAt).toBeNull();
+    });
+  },
+  timeout
+);
+
+it(
+  'AC-3 refuses conflicting edits and keeps an existing pause on the copy',
+  async () => {
+    await world.withCopy(async (copy, dir) => {
+      await copy.sql`UPDATE documents SET title='Competing edit' WHERE id=${world.updated}`;
+      await pauseOldSystem(copy.databaseUrl);
+      const result = run(dir);
+      expect(result.status, result.output).toBe(1);
+      expect(result.output).toMatch(/reconcile.*conflict/i);
+      await state(copy, 'archive', true);
+    });
+  },
+  timeout
+);
+
+it(
+  'AC-3 blocks authority on a missing revocation even if comparison finds no document differences',
+  async () => {
+    await world.withCopy(async (copy, dir) => {
+      await copy.sql`CREATE FUNCTION lose_key() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RETURN NULL; END $$`;
+      await copy.sql`CREATE TRIGGER lose_revocation BEFORE INSERT ON revoked_client_keys FOR EACH ROW EXECUTE FUNCTION lose_key()`;
+      const result = run(dir, ['--local', '--json']);
+      expect(result.status, result.output).toBe(1);
+      expect(JSON.parse(result.output).message).toMatch(/verify.*not_in_force/i);
+      expect(result.output).toContain('laptop');
+      await state(copy, 'archive');
+    });
+  },
+  timeout
+);
+
+it(
+  'AC-5 completes the interrupted opening after authority without reopening the archive',
+  async () => {
+    await world.withCopy(async (copy, dir) => {
+      await copy.sql`CREATE FUNCTION hold_door() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN IF NEW.paused_at IS NULL AND EXISTS(SELECT FROM way_back_state WHERE side='old-system')
+      THEN RAISE EXCEPTION 'Held closed'; END IF; RETURN NEW; END $$`;
+      await copy.sql`CREATE TRIGGER hold BEFORE UPDATE ON way_back_control FOR EACH ROW EXECUTE FUNCTION hold_door()`;
+      const result = run(dir);
+      expect(result.status, result.output).toBe(1);
+      expect(result.output).toMatch(/authority.*old-system resume/i);
+      await state(copy, 'old-system', true, true);
+      await copy.sql`DROP TRIGGER hold ON way_back_control`;
+      const retry = run(dir);
+      expect(retry.status, retry.output).toBe(0);
+      await state(copy, 'old-system', false, true);
+      expect(JSON.parse(transcript(dir)).steps).toHaveLength(6);
+    });
+  },
+  timeout
+);
 
 it(
   'AC-2 serves the copy on loopback with run keys without creating a table',
