@@ -17,7 +17,7 @@
  * heartbeat is current — is the contract its header comment states.
  */
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -246,14 +246,16 @@ describe('MVF-001 status CLI', () => {
       if (process.argv[1] !== process.env.STATUS_SCRIPT) {
         delete process.env.NODE_OPTIONS;
         const args = process.argv.slice(2);
-        require('node:fs').appendFileSync(process.env.TRACE, JSON.stringify(args) + '\\n');
+        const { appendFileSync, realpathSync } = require('node:fs');
+        appendFileSync(process.env.TRACE, JSON.stringify(args) + '\\n');
         if (args[0] !== 'd1' || args[1] !== 'execute') process.exit(1);
         if (args[3] === '--remote') {
           args.splice(2, 2, 'DB', '--local', '--persist-to', process.env.HOME);
           process.env.CLOUDFLARE_CF_FETCH_ENABLED = 'false';
           process.env.WRANGLER_SEND_ERROR_REPORTS = 'false';
         }
-        if (args[3] !== '--local' || args[4] !== '--persist-to' || args[5] !== process.env.HOME ||
+        if (args[3] !== '--local' || args[4] !== '--persist-to' ||
+            realpathSync(args[5]) !== realpathSync(process.env.HOME) ||
             args.length !== 9 || args[6] !== '--json' || args[7] !== '--command' ||
             args.includes('--remote') || process.env.CLOUDFLARE_CF_FETCH_ENABLED !== 'false' ||
             process.env.WRANGLER_SEND_ERROR_REPORTS !== 'false') process.exit(1);
@@ -375,7 +377,8 @@ describe('MVF-001 status CLI', () => {
 
   it("resolves relative state from the caller's working folder", () => {
     const run = status('--local', '--persist-to', path.basename(folder), '--secret-names', names);
-    expect(run.calls.map((args: string[]) => args[5])).toEqual([folder, folder]);
+    const expected = realpathSync(folder);
+    expect(run.calls.map((args: string[]) => realpathSync(args[5]))).toEqual([expected, expected]);
     expect(run.stderr).toBe('');
     expect(run.stdout).toContain('last probe');
   });
