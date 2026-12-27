@@ -14,7 +14,7 @@
       "title": "Ship updates without readers noticing, and hear about trouble",
       "dir": ".",
       "depends_on": [],
-      "status": "in_progress",
+      "status": "completed",
       "history": [
         {
           "status": "planned",
@@ -25,6 +25,50 @@
           "status": "in_progress",
           "at": "2026-12-27T07:05:30Z",
           "by": "sprint_handoff register-implementer"
+        },
+        {
+          "status": "completed",
+          "at": "2026-12-27T20:04:07Z",
+          "by": "agent",
+          "basis": "implementation",
+          "candidate": "bfe42a9d403c71e51fab3d168cddd948b58ed7f5",
+          "run_state": "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-updates-and-trouble/.kb-run-sprint/oc-updates-and-trouble/state.json",
+          "counts": {
+            "scope": "sprint",
+            "sprint": "oc-updates-and-trouble",
+            "questions": {
+              "total": 2,
+              "open": 0,
+              "forwarded": 0,
+              "triaged": 0,
+              "defaulted": 0,
+              "answered": 2,
+              "moot": 0,
+              "withdrawn": 0
+            },
+            "resolved_by": {
+              "owner": 2,
+              "reader": 0,
+              "standing": 0,
+              "default": 0,
+              "moot": 0,
+              "withdrawn": 0,
+              "manager": 0
+            },
+            "overturned": 0,
+            "held_gate_steps": [],
+            "distinct_gate_steps": [],
+            "standing": {
+              "active": 0,
+              "revoked": 0
+            },
+            "attempts": {
+              "tasks": 0,
+              "total": 0,
+              "due": []
+            },
+            "repeat_answers": []
+          }
         }
       ],
       "branch": "agent/sprint-oc-updates-and-trouble",
@@ -67,7 +111,7 @@
           ]
         },
         "DRL-001": {
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "c208b7b60e017b43939ce1e3372e09c58845c7df",
           "attempts": [
             {
