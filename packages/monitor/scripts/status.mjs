@@ -12,9 +12,9 @@
  * - `heartbeats`, because the sign of life is the one thing only the monitor's own
  *   schedule can produce.
  *
- * Silence is therefore computed from the last `heartbeats` row and the
- * `expected_every_s` stored beside it — never from this machine's clock alone. A
- * monitor that stopped is `monitor SILENT` with the last heartbeat it managed, and
+ * Silence is computed from the last `heartbeats` row and its `expected_every_s`.
+ * Before the first heartbeat, the watch has two days from its first probe.
+ * A monitor that stopped is `monitor SILENT` with the last heartbeat it managed, and
  * a monitor that cannot watch the reader's page is `monitor UNCONFIGURED` naming
  * the secrets it is missing. Both exit 1; only `monitor alive` exits 0.
  *
@@ -81,6 +81,9 @@ const BLOCKING_SECRETS = ['ALERT_WEBHOOK_URL', 'CANARY_URL'];
 
 /** A probe older than this means the watch stopped, whatever the heartbeat says. */
 const PROBE_FRESH_MS = 120_000;
+
+/** Two daily intervals until a heartbeat supplies its own expected_every_s. */
+const FIRST_HEARTBEAT_GRACE_MS = 2 * 24 * 60 * 60 * 1_000;
 
 /** The classes that mean "a probe failed". `unconfigured` is a setup gap. */
 const FAILURE_CLASSES = ['down', 'wrong_content', 'door'];
@@ -171,7 +174,7 @@ export function parseDuration(text) {
  * watch is the probes, and the heartbeat only proves the schedule ran.
  */
 export function verdictOf(state) {
-  const { unconfigured, missing, lastProbeAt, lastHeartbeat, now } = state;
+  const { unconfigured, missing, firstProbeAt, lastProbeAt, lastHeartbeat, now } = state;
 
   if (unconfigured) {
     return { verdict: 'UNCONFIGURED', missing, exit: 1 };
@@ -191,6 +194,14 @@ export function verdictOf(state) {
   const probeStale = !Number.isFinite(lastProbeAt) || now - lastProbeAt > PROBE_FRESH_MS;
   if (probeStale) {
     return { verdict: 'SILENT', reason: 'probe', lastProbeAt, exit: 1 };
+  }
+
+  // Only a known start can establish that a new watch is still in its grace period.
+  if (
+    !lastHeartbeat &&
+    (!Number.isFinite(firstProbeAt) || now - firstProbeAt >= FIRST_HEARTBEAT_GRACE_MS)
+  ) {
+    return { verdict: 'SILENT', reason: 'no-heartbeat', exit: 1 };
   }
 
   return { verdict: 'ALIVE', exit: 0 };
@@ -347,9 +358,10 @@ function main() {
   let lastHeartbeat;
   let window = null;
   try {
+    // The scalar MIN uses idx_probe_results_at once, outside the per-target grouping.
     latest = readRows(
       options,
-      'SELECT target, class, at, detail FROM probe_results WHERE id IN (SELECT MAX(id) FROM probe_results GROUP BY target)'
+      'SELECT target, class, at, detail, (SELECT MIN(at) FROM probe_results) AS first_probe_at FROM probe_results WHERE id IN (SELECT MAX(id) FROM probe_results GROUP BY target)'
     );
     lastHeartbeat = readRows(
       options,
@@ -420,6 +432,7 @@ function main() {
   const verdict = verdictOf({
     unconfigured,
     missing,
+    firstProbeAt: latest[0]?.first_probe_at,
     lastProbeAt,
     lastHeartbeat,
     now,
@@ -437,6 +450,10 @@ function main() {
     console.log(
       `monitor SILENT (last heartbeat ${iso(verdict.lastHeartbeatAt)}, ${hoursAgo(verdict.lastHeartbeatAt, now)} h ago)`
     );
+    return 1;
+  }
+  if (verdict.reason === 'no-heartbeat') {
+    console.log('monitor SILENT (no heartbeat has ever been recorded)');
     return 1;
   }
   console.log(
