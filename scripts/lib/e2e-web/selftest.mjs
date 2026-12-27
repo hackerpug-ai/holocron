@@ -20,9 +20,7 @@
  *                      is content-gated (a foreign file is never deleted).
  *   fail-closed      — a workerd booted WITHOUT bindings (no .dev.vars)
  *                      fails closed with the existing error surfaces: the
- *                      /d/* reader page renders the "holocron is asleep"
- *                      error boundary (never document content — the thrown
- *                      "public reader origin is unavailable" branch) and
+ *                      /d/* reader shows the temporary failure page and
  *                      the assets route answers the existing bodyless 502
  *                      no-store outage. This is
  *                      the property that must survive the harness's
@@ -255,9 +253,15 @@ async function caseFailClosed(port) {
     if (page.error || page.status === null) {
       await failStopped(`the reader page was not served at all — ${page.error}`);
     }
-    if (!page.body.includes("holocron is asleep")) {
+    if (
+      page.status !== 502 ||
+      page.headers.get("cache-control") !== "no-store" ||
+      page.headers.get("content-type") !== "text/html; charset=utf-8" ||
+      !page.body.includes("This is a temporary problem. Please try again shortly.") ||
+      page.body.includes(SEED_PAGE_TOKEN)
+    ) {
       await failStopped(
-        `the reader page without bindings did not render the existing asleep error boundary (fail-closed regressed?) — first 200 chars: ${page.body.slice(0, 200)}`,
+        `the reader without bindings did not return the no-store try-again page (status ${page.status})`,
       );
     }
     const asset = await fetchStatus(`http://127.0.0.1:${port}${SEED_ASSET_PATH}`);
@@ -272,7 +276,7 @@ async function caseFailClosed(port) {
       await failStopped(`the assets 502 was not bodyless (the existing outage contract) — body: ${asset.body.slice(0, 200)}`);
     }
     pass(
-      `no-bindings boot fails closed: /d/${SEED_PAGE_TOKEN} -> ${page.status} asleep error boundary (no document), ${SEED_ASSET_PATH} -> bodyless 502 (no-store)`,
+      `no-bindings boot fails closed: /d/${SEED_PAGE_TOKEN} -> ${page.status} try-again page (no-store), ${SEED_ASSET_PATH} -> bodyless 502 (no-store)`,
     );
   } finally {
     await shutdownServices([boot.service]);
