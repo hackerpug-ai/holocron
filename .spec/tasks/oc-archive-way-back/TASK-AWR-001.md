@@ -247,3 +247,125 @@ DEPENDENCIES
   "x-implementation-protocol": "kb-implementation/v1"
 }
 -->
+
+## Handoff
+
+```json
+{
+  "commit_sha": "93c88a06d6b8268ddf00b5ee98f54752ace6948e",
+  "task": "AWR-001",
+  "test_summary": {
+    "changed_files": [
+      "packages/web/app/(public)/d/[token]/error.tsx",
+      "packages/web/e2e/oc-links-open-on-cloud-archive/archive-reader.test.mjs",
+      "packages/web/lib/device-status-copy.ts",
+      "packages/web/lib/public-reader/__tests__/try-again-page.test.ts",
+      "packages/web/lib/public-reader/try-again-page.ts",
+      "packages/web/proxy.ts",
+      "scripts/lib/e2e-web/selftest.mjs"
+    ],
+    "risks": [
+      "Existing cached documents may still be served for up to 60 seconds.",
+      "Local verification only. The sprint specialist hook blocked agent selection. Independent review of this commit is the driver's next step. No mounted check or handoff tools were available. Nothing was deployed."
+    ],
+    "summary": "Shared links now return one anonymous, no-store HTML page during temporary failures. Try again reopens the same URL without scripts. Failed requests and unusable 200 or 404 responses become 502. Existing server errors keep their status. Live and withdrawn pages retain their existing behavior. Before the fix, tests exposed raw text, missing retry links and title, and a missing page module. A named Worker entrypoint distinguished a rejected fetch from an HTTP 500. Earlier lint, fixture path, tooling and test import failures were resolved before submission.",
+    "tests": [
+      {
+        "command": "pnpm lint",
+        "output": "Clean git archive of the candidate outside .cache. 1873 files, 739 warnings, zero errors.",
+        "result": "pass"
+      },
+      {
+        "command": "TMPDIR=\"$(realpath \"$TMPDIR\")\" pnpm test:unit",
+        "output": "820 passed, 31 skipped.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/web lint",
+        "output": "390 files, 21 warnings, zero errors.",
+        "result": "pass"
+      },
+      {
+        "command": "git commit",
+        "output": "All six hooks passed, including both typechecks, both boundary checks, web lint and verify:public-tree.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/web exec vitest run",
+        "output": "40 passed, including document-response and full HTML source checks.",
+        "result": "pass"
+      },
+      {
+        "command": "node --test packages/web/e2e/oc-links-open-on-cloud-archive/archive-reader.test.mjs",
+        "output": "15 passed on local Workers, D1, R2, Hono and PostgreSQL. Identical HTML across links, GET and HEAD on both readers, timeouts, thrown fetch, invalid 200/404, encoded 503, redirects and first retry with JS on and off. Screenshot pairs in .tmp/AWR-001/ include 375-light-temporary.png and 375-light-withdrawn.png, 375-dark-temporary.png and 375-dark-withdrawn.png, 1280-light-temporary.png and 1280-light-withdrawn.png, 1280-dark-temporary.png and 1280-dark-withdrawn.png.",
+        "result": "pass"
+      },
+      {
+        "command": "node --test packages/web/e2e/oc-links-open-on-cloud-archive/withdrawn-not-stored.test.mjs",
+        "output": "4 passed, including immediate recovery and unchanged withdrawal caching.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/web build:worker",
+        "output": "Worker build exited 0.",
+        "result": "pass"
+      },
+      {
+        "command": "node scripts/lib/e2e-web/selftest.mjs fail-closed --port 18789",
+        "output": "No bindings yielded a no-store 502 page and a bodyless 502 asset.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/web verify:public-cache --case cache-state-observable",
+        "output": "Cache fill and hit returned identical bytes.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/web verify:public-cache --case document-200",
+        "output": "The live document kept its public 60-second policy.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/web verify:public-cache --case document-404",
+        "output": "The withdrawn page kept its public 60-second policy.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/web verify:public-cache --case public-privacy",
+        "output": "Set-Cookie and Vary were absent.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/web verify:public-cache --case origin-502-and-public-matcher",
+        "output": "Repeated requests returned uncached 502 responses. Separate wire checks confirmed GET 852 bytes and HEAD 0 with origin and version headers.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/web verify:origin-boundary --case client-bundle-purity",
+        "output": "764 client files, zero binding references.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm --filter @holocron/web exec playwright test e2e/public-reader-server-only.spec.ts --project=chromium",
+        "output": "2 passed, five figures loaded without JavaScript.",
+        "result": "pass"
+      },
+      {
+        "command": "E2E_OUTAGE_GATED=1 pnpm --filter @holocron/web exec playwright test e2e/sprint-04/origin-outage.spec.ts --project=chromium --grep 'origin outage'",
+        "output": "1 passed with the test origin stopped.",
+        "result": "pass"
+      },
+      {
+        "command": "STORYBOOK_DISABLE_TELEMETRY=1 pnpm -C packages/web sandbox:capture",
+        "output": "Storybook build exited 0.",
+        "result": "pass"
+      },
+      {
+        "command": "bun test packages/web/e2e/sprint-08/design08-001-render-contract.test.mjs",
+        "output": "14 passed, including unchanged operator wording.",
+        "result": "pass"
+      }
+    ]
+  }
+}
+```

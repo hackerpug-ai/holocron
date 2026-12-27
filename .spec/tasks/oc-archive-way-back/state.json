@@ -14,17 +14,718 @@
       "title": "The way back for the archive's data, readable and rehearsed before the switch",
       "dir": ".",
       "depends_on": [],
-      "status": "planned",
+      "status": "in_progress",
       "history": [
         {
           "status": "planned",
           "at": "2026-12-27T06:54:25Z",
           "by": "kb-outcome-tasks-plan"
+        },
+        {
+          "status": "in_progress",
+          "at": "2026-12-27T06:58:44Z",
+          "by": "sprint_handoff register-implementer"
         }
       ],
-      "branch": null,
+      "branch": "agent/sprint-oc-archive-way-back",
       "pr": null,
-      "tasks": {}
+      "tasks": {
+        "AWJ-002": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "AWB-001": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "AWB-002": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "AWB-003": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "AWB-004": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "AWR-001": {
+          "status": "landed",
+          "merge_sha": "c5961be6b3afd52dbd6439e9bda63f2d665060ec",
+          "attempts": [
+            {
+              "at": "2026-12-27T07:01:40.523107Z",
+              "kind": "implementer",
+              "ref": "01a2b64e-00a6-7d00-b1bc-1af11e65e756",
+              "by": "sprint_handoff register-implementer"
+            }
+          ]
+        },
+        "AWR-002": {
+          "status": "pending",
+          "merge_sha": null
+        },
+        "AWM-001": {
+          "status": "in_review",
+          "merge_sha": null,
+          "attempts": [
+            {
+              "at": "2026-12-27T07:00:21.162341Z",
+              "kind": "implementer",
+              "ref": "01a2b64b-4a29-7d92-802a-4f97634df802",
+              "by": "sprint_handoff register-implementer"
+            }
+          ]
+        }
+      },
+      "x-owner": {
+        "worktree": "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back",
+        "forked_from": "0712af10a2176526304c6e174a5934d9600b7a01",
+        "driver": "t13",
+        "run": "oc-archive-way-back"
+      },
+      "questions": [
+        {
+          "qid": "q-01-01",
+          "sprint": "oc-archive-way-back",
+          "task": "AWB-001",
+          "role": "run",
+          "status": "forwarded",
+          "asked_at": "2026-12-27T07:02:04+00:00",
+          "cold_read": true,
+          "triage_failures": 0,
+          "seat": "engineering-manager",
+          "question": "AWB-001 waits for review, and AWB-003, AWB-004 and AWR-002 wait behind it. Your 2026-12-25 answer to q-01-02 keeps every landed migration check before review, and three of those test files need external access not reachable from this VM (the inference fleet's embedding model, the old system's host over ssh, and a Doppler login or Cloudflare preview read token). Can you restore access or name a machine that reaches them?",
+          "options": [
+            {
+              "id": "1",
+              "label": "Restore access to the inference fleet, old-system SSH host, and Doppler/Cloudflare preview token on this VM (or name a host that reaches them) and keep all landed migration checks before AWB-001 review",
+              "why": "Preserves the owner's 2026-12-25 q-01-02 standard without skipping any landed migration check.",
+              "recommended": true
+            },
+            {
+              "id": "2",
+              "label": "Allow AWB-001 review to proceed on local Postgres 18 + local workerd proofs and defer the three external-service migration checks to product verification",
+              "why": "Unblocks AWB-001, AWB-003, AWB-004 and AWR-002 on this VM if the external fleet/SSH/Doppler credentials are not being attached to this box.",
+              "recommended": false
+            }
+          ],
+          "context": "Flagged by mastra-planner during /kb-outcome-tasks-plan oc-archive-way-back on 2026-12-27: on this Tart VM, the inference fleet and old-system host addresses did not answer and Doppler reported no token. Under the owner's 2026-12-25 answer to q-01-02, all landed migration checks must pass before AWB-001 review. Independent tasks (AWM-001, AWR-001, AWJ-002, AWB-002) and AWB-001's local work continue meanwhile. Also noted for later product verification (holding no task): the rehearsal on the loaded preview archive will need a Cloudflare token that can edit Workers and D1 on preview.",
+          "recommendation": "1",
+          "forwarded_at": "2026-12-27T07:17:58+00:00",
+          "parked_at": null,
+          "resolved_at": null,
+          "category": null,
+          "resolution": null,
+          "holds": {
+            "use_case": "Operator can abandon the move with nothing lost when the finish line is not met",
+            "gate_steps": [],
+            "no_gate_step_why": "This holds rollback review and the dependent migration command, rehearsal and shared-link checks. Product verification steps are planned after the code lands."
+          },
+          "delivered": null,
+          "manager": {
+            "seat": "decision-judge",
+            "dispatch": "/Users/admin/Projects/holocron/.git/kb-run-prd/oc-archive-way-back/oc-archive-way-back/questions/manager/q-01-01.0685633c-02fe-43c7-b24d-72e66634ac90.dispatch.json",
+            "session_id": "0685633c-02fe-43c7-b24d-72e66634ac90",
+            "history": [
+              {
+                "seat": "engineering-manager",
+                "dispatch": "/Users/admin/Projects/holocron/.git/kb-run-prd/oc-archive-way-back/oc-archive-way-back/questions/manager/q-01-01.91ccc4e7-18eb-48d1-a9ec-8093ed5a71bf.dispatch.json",
+                "session_id": "91ccc4e7-18eb-48d1-a9ec-8093ed5a71bf",
+                "decision": "need_evidence",
+                "ruling": {
+                  "schema": "kb-manager-ruling/v1",
+                  "qid": "q-01-01",
+                  "seat": "engineering-manager",
+                  "manager": {
+                    "agent": "engineering-manager",
+                    "model": "codex/openai/gpt-6.3-astra",
+                    "session_id": "91ccc4e7-18eb-48d1-a9ec-8093ed5a71bf"
+                  },
+                  "decision": "need_evidence",
+                  "row": "E16",
+                  "basis": [
+                    "KB-MANAGER-ROUTING.md:279: \"Facts missing for an eligible machine are `need_evidence` (row E16), never a guess.\"",
+                    "VERIFICATION-HOSTS.md:122-123: \"A manager seat cannot run these probes. It rules from the facts the driver put in the question, and asks for a missing fact with `need_evidence`\"",
+                    "kb-run-sprint/SKILL.md:1576: \"for a machine, first the facts of every eligible host\"",
+                    "q-01-01 dispatch:24: \"on this Tart VM, the inference fleet and old-system host addresses did not answer and Doppler reported no token.\" The dispatch gives no current result for an alternative machine.",
+                    "TASK-AWB-001.md:42: \"The landed way-back and migration tests pass unchanged, the ones that need the fleet, Cloudflare preview and the old system's host included, before review.\"",
+                    "TASK-AWB-001.md:129: \"Leaving out or moving any landed migration check: the owner kept them all before review.\"",
+                    "SPRINT.md:68 and .spec/tasks/oc-archive-way-back/state.json:37-40,69-72: \"**AWB-001** depends on: AWM-001\". The repair is in progress. AWB-001 is pending with no recorded attempt or review in this run.",
+                    ".spec/state.json:47745: \"The work is built but was never reviewed or landed\". The old candidate used migration 0054. Its results cannot establish a pass on the new 0055 candidate.",
+                    "origin/agent/sprint-oc-archive-way-back-2:.spec/tasks/oc-archive-way-back-2/state.json:264-271,486-489: The owner chose option 1, \"Keep every check before review and allow the limited access\". It applies \"After separate repairs\".",
+                    ".spec/state.json:47746: \"It allows the fleet to embed test data, read-only checks of Cloudflare preview, and read-only checks of the old system's database and files over ssh, for those three test files only. No spending, live change or release.\"",
+                    "q-01-01 dispatch:12,138-148: \"no terms means no spending and nothing live\". The current terms are null and the owner answer list is empty. This request grants no live access.",
+                    "origin/agent/sprint-oc-archive-way-back-2:.spec/tasks/oc-archive-way-back-2/state.json:553: \"on this Kamino VM (holocron-2, 100.104.11.28)\" identifies a previous runner. The December 25 observation cannot establish its availability today.",
+                    "foundation.test.ts:19-22,124-127 and inventory.test.ts:24-37,910-920: Both use \"buildFixtureWorld\" and check \"ssh://holocron\". The fixture calls \"seed:e2e\" with \"--search-corpus\" (harness/fixture-world.ts:198-201).",
+                    "copy-contract.test.ts:4-9: \"reads the deployed preview archive\" and compares its D1, R2 and Vectorize results with Wrangler and Cloudflare. Preview edit permission is outside this check.",
+                    "destination.ts:249-252: \"const stored = wranglerStoredToken()\". The code accepts an existing environment token or Wrangler session, so missing Doppler alone does not rule out preview access.",
+                    "kb-run-sprint/references/engineering.md:58-61: \"A failed required check stays open until fixed and rerun.\" \"Continue independent work.\""
+                  ],
+                  "read": [
+                    "/Users/admin/Projects/holocron/.git/kb-run-prd/oc-archive-way-back/oc-archive-way-back/questions/manager/q-01-01.91ccc4e7-18eb-48d1-a9ec-8093ed5a71bf.dispatch.json",
+                    "/Users/admin/Projects/holocron/.git/kb-run-prd/oc-archive-way-back/oc-archive-way-back/questions/q-01-01.json",
+                    "/Users/admin/Projects/brain/docs/KB-MANAGER-ROUTING.md",
+                    "/Users/admin/Projects/home-one/lib/brain/docs/KB-MANAGER-ROUTING.md",
+                    "cmp /Users/admin/Projects/brain/docs/KB-MANAGER-ROUTING.md /Users/admin/Projects/home-one/lib/brain/docs/KB-MANAGER-ROUTING.md (identical)",
+                    "/Users/admin/Projects/home-one/lib/brain/docs/VERIFICATION-HOSTS.md",
+                    "/Users/admin/Projects/home-one/lib/brain/agents/engineering-manager/agent.md",
+                    "/Users/admin/Projects/home-one/lib/brain/tools/manager-ruling/ruling.py",
+                    "/Users/admin/.agents/skills/kb-run-sprint/SKILL.md",
+                    "/Users/admin/.agents/skills/kb-run-sprint/references/engineering.md",
+                    "/Users/admin/.agents/skills/kb-run-sprint/references/run-terms.md",
+                    "AGENTS.md",
+                    ".spec/tasks/oc-archive-way-back/TASK-AWB-001.md",
+                    ".spec/tasks/oc-archive-way-back/TASK-AWM-001.md",
+                    ".spec/tasks/oc-archive-way-back/SPRINT.md",
+                    ".spec/tasks/oc-archive-way-back/state.json",
+                    ".spec/state.json",
+                    ".spec/prds/archive-fulcrum-split/08-uc-migr.md:59-68 (UC-MIGR-04 AC-2)",
+                    ".spec/prds/archive-fulcrum-split/11-technical-requirements/00-planning-defaults.md:141-146,204-211",
+                    "/Users/admin/Projects/holocron/.git/kb-run-sprint/oc-archive-way-back/leaves.jsonl",
+                    "pwd and directory listings of .kb-inbox/91ccc4e7-18eb-48d1-a9ec-8093ed5a71bf, .spec/tasks/oc-archive-way-back, /Users/admin/Projects/holocron/.git/kb-run-prd/oc-archive-way-back/oc-archive-way-back, /Users/admin/Projects/holocron/.git/kb-run-prd/oc-archive-way-back/oc-archive-way-back/questions and /Users/admin/Projects/holocron/.git/kb-run-sprint/oc-archive-way-back",
+                    "git log -6 --oneline and git branch -a --list '*archive-way-back*'",
+                    "git diff 0712af10a2176526304c6e174a5934d9600b7a01..HEAD (empty, no current AWB-001 candidate, implementer report or reviewer verdict)",
+                    "git ls-tree -r --name-only origin/agent/sprint-oc-archive-way-back-2 filtered for AWB-001 and prior reports, questions, verdicts and rungs",
+                    "git show origin/agent/sprint-oc-archive-way-back-2:.spec/tasks/oc-archive-way-back-2/state.json (previous attempt, implementer's pre-review report in q-01-02 context, owner resolution, judge options and q-01-03 host history)",
+                    "git log 6f12c2b03..5896b0446 and git diff --stat 6f12c2b03..5896b0446",
+                    "git diff 6f12c2b03..5896b0446 -- packages/platform/src (0054_way_back_fallback.sql, inventory.ts, way-back/old-side.ts, reconcile.ts and verify.ts)",
+                    "git diff 6f12c2b03..5896b0446 -- packages/platform/tests (way-back/harness.ts and way-back/reconcile.test.ts)",
+                    "git ls-files for migration, way-back and seed files and rg -l UC-MIGR-04 .spec/prds",
+                    "packages/platform/tests/integration/migrate/foundation.test.ts",
+                    "packages/platform/tests/integration/migrate/inventory.test.ts",
+                    "packages/platform/tests/integration/migrate/copy-contract.test.ts",
+                    "packages/platform/tests/integration/migrate/harness/fixture-world.ts",
+                    "packages/platform/src/migrate/source.ts",
+                    "packages/platform/src/migrate/local-cluster.ts",
+                    "packages/platform/src/migrate/destination.ts",
+                    "packages/platform/src/migrate/inventory.ts",
+                    "packages/platform/src/migrate/blobs.ts",
+                    "packages/platform/src/db/seed-e2e.ts",
+                    "packages/platform/src/inference/embed-run.ts",
+                    "packages/platform/src/inference/embed.ts"
+                  ],
+                  "answer": null,
+                  "actions": [],
+                  "handoff": null,
+                  "evidence_needed": {
+                    "check": "Return one dated, redacted host assessment under VERIFICATION-HOSTS.md §4. Which machines can run each complete file on the same AWB-001 commit after AWM-001 lands? Use the recorded machine list and existing authorized, read-only host diagnostics. Include the Tart VM and each documented alternative, including holocron-2 if still listed. For each file and machine give the OS and required tools, permission, reachability with existing access, and availability (active work, load and locks). Report the first failed condition or any unknown. Both foundation.test.ts and inventory.test.ts need Bun, pnpm, Postgres 18 with pgvector, the configured 1024-dimensional fleet embed role for fixtures and read-only SSH to holocron for database and file checks. A different machine can run copy-contract.test.ts with Bun, pnpm, Wrangler and existing preview read access to D1, R2 and Vectorize through the environment, Doppler or an existing Wrangler session. Use only access metadata. No tests, live service or data reads, credential disclosure or creation, spending, network changes or displacement of other work.",
+                    "by": "kb-run-sprint driver for oc-archive-way-back (pane:t13)"
+                  },
+                  "escalation": null,
+                  "record": [],
+                  "reversible": true,
+                  "inferred": true,
+                  "summary": "All migration checks stay before review while the sprint driver checks which machines can run the three files with existing access."
+                },
+                "at": "2026-12-27T07:06:43+00:00"
+              },
+              {
+                "seat": "engineering-manager",
+                "dispatch": "/Users/admin/Projects/holocron/.git/kb-run-prd/oc-archive-way-back/oc-archive-way-back/questions/manager/q-01-01.dfa10127-8330-4f0e-9ece-59d6c3d516ee.dispatch.json",
+                "session_id": "dfa10127-8330-4f0e-9ece-59d6c3d516ee",
+                "decision": "escalate",
+                "ruling": {
+                  "schema": "kb-manager-ruling/v1",
+                  "qid": "q-01-01",
+                  "seat": "engineering-manager",
+                  "manager": {
+                    "agent": "engineering-manager",
+                    "model": "codex/openai/gpt-6.3-astra",
+                    "session_id": "dfa10127-8330-4f0e-9ece-59d6c3d516ee"
+                  },
+                  "decision": "escalate",
+                  "row": "E0",
+                  "basis": [
+                    "q-01-01 dispatch:14-15: \"A requirement stays as written.\" The remaining access problem falls under \"something only the owner can do with their own hands.\"",
+                    "q-01-01-host-assessment.json:2-10: \"2026-12-27T07:07:46Z\". The driver reports that hc machine ls returned {\"machines\":[]}. The previous runner holocron-2 is unlisted and \"reachable_with_existing_access\" is false.",
+                    "q-01-01-host-assessment.json:15-32,63-66,76-86: The Tart VM has Bun, pnpm, Postgres 18 and pgvector. The driver ran \"ssh -o BatchMode=yes -o ConnectTimeout=3 holocron true\" and recorded \"timed out connecting to host holocron port 22\". Both files lack a route to the old system and report \"no local/tailnet inference fleet listener on :4545.\"",
+                    "q-01-01-host-assessment.json:18-21,32,63-66: \"none blocking AWB-001 once AWM-001 finishes\" describes locks. With no recorded working login, SSH configuration or client key on this VM, a quieter machine would still lack access.",
+                    "q-01-01-host-assessment.json:35,46,69-74: \"Doppler CLI IS authenticated\" and \"no live Cloudflare API read performed\". This supersedes the earlier missing-login report. The preview token's effective permissions remain untested.",
+                    "VERIFICATION-HOSTS.md:103-106: \"Fix the route from the records. Ask the owner only when no record names a working account.\" Neither assessed machine provides a working route for the two files.",
+                    "AGENTS.md:26,32-33: \"Do not disable Wi-Fi, change network settings, toggle interfaces, or use network disruption as a test technique unless the user explicitly authorizes that exact action for a one-off run.\" The secret index forbids credentials in review artifacts.",
+                    "TASK-AWB-001.md:42-43,129: \"The landed way-back and migration tests pass unchanged, the ones that need the fleet, Cloudflare preview and the old system's host included, before review.\" \"The snapshot-directory test ran on a real Postgres 18 cluster and was not skipped.\"",
+                    "08-uc-migr.md:66, UC-MIGR-04 AC-2: \"Operator can abandon the move with nothing lost when the finish line is not met\". SPRINT.md:68-78 separates the dependent tasks from product verification after landing.",
+                    "origin/agent/sprint-oc-archive-way-back-2:.spec/tasks/oc-archive-way-back-2/state.json:264-271,486-489: The owner chose \"Keep every check before review and allow the limited access\" starting \"After separate repairs\".",
+                    ".spec/state.json:47738-47746: \"AWM-001 takes 0054 and this task 0055.\" The earlier candidate \"was never reviewed or landed\". The current plan carries the owner's limits \"for those three test files only. No spending, live change or release.\"",
+                    "q-01-01 dispatch:12,405-415: \"no terms means no spending and nothing live\". This dispatch has null terms, zero dollars left and no current owner answers. The host assessment supplies no additional authorization.",
+                    "foundation.test.ts:124-127,234-255 and inventory.test.ts:910-920,1128-1154: Each uses \"buildFixtureWorld\" and tests \"ssh://holocron\". harness/fixture-world.ts:198-201 calls \"seed:e2e\" with \"--search-corpus\". seed-e2e.ts:1633-1637 requires the \"1024-dim embed role\".",
+                    "copy-contract.test.ts:4-11,242-301: \"reads the deployed preview archive\" and compares D1 counts, R2 listings and Vectorize IDs. destination.ts:249-252 accepts the environment credential. The later rehearsal's edit permissions are separate.",
+                    "kb-run-sprint/references/engineering.md:45-48,58-64: \"Honor dependencies, occupied paths, exclusive resources and repository boundaries.\" \"A failed required check stays open until fixed and rerun.\" \"Continue independent work.\"",
+                    "KB-MANAGER-ROUTING.md:211,275-279,309-310: \"A decision only the owner can make\" goes to the judge in this unattended run. \"Never ask the owner the same question again.\" The missing login is a separate problem from the review timing decided on December 25.",
+                    "kb-run-sprint/SKILL.md:2873-2879: \"the seat escalates what only a person can do.\" The assessment leaves no recorded account the driver can use to reach both services. The run cannot supply that login by retrying the same connection."
+                  ],
+                  "read": [
+                    "/Users/admin/Projects/holocron/.git/kb-run-prd/oc-archive-way-back/oc-archive-way-back/questions/manager/q-01-01.dfa10127-8330-4f0e-9ece-59d6c3d516ee.dispatch.json",
+                    ".kb-run-sprint/oc-archive-way-back/q-01-01-host-assessment.json",
+                    "/Users/admin/Projects/holocron/.git/kb-run-prd/oc-archive-way-back/oc-archive-way-back/questions/q-01-01.json",
+                    "jq comparison of dispatch.evidence with the dated host assessment (match true) and dispatch counts, implementer, steps and owner answers",
+                    "/Users/admin/Projects/brain/docs/KB-MANAGER-ROUTING.md",
+                    "/Users/admin/Projects/home-one/lib/brain/docs/KB-MANAGER-ROUTING.md",
+                    "cmp /Users/admin/Projects/brain/docs/KB-MANAGER-ROUTING.md /Users/admin/Projects/home-one/lib/brain/docs/KB-MANAGER-ROUTING.md (identical)",
+                    "/Users/admin/Projects/home-one/lib/brain/docs/VERIFICATION-HOSTS.md",
+                    "/Users/admin/Projects/home-one/lib/brain/agents/engineering-manager/agent.md",
+                    "/Users/admin/Projects/home-one/lib/brain/tools/manager-ruling/ruling.py",
+                    "/Users/admin/Projects/home-one/lib/brain/tools/kb-watch/stop_record.py",
+                    "/Users/admin/Projects/home-one/lib/brain/skills/kb-run-prd/references/judge-brief.md",
+                    "/Users/admin/Projects/home-one/lib/brain/skills/kb-run-prd/scripts/questions.py",
+                    "/Users/admin/.agents/skills/kb-run-sprint/SKILL.md",
+                    "/Users/admin/.agents/skills/kb-run-sprint/references/engineering.md",
+                    "/Users/admin/.agents/skills/kb-run-sprint/references/run-terms.md",
+                    "/Users/admin/.agents/skills/kb-run-sprint/references/run-end.md",
+                    "wc -l of the sprint skill, engineering and run-terms references, sprint plan, task, state and ruling validator",
+                    "AGENTS.md",
+                    ".spec/tasks/oc-archive-way-back/SPRINT.md",
+                    ".spec/tasks/oc-archive-way-back/TASK-AWB-001.md",
+                    ".spec/tasks/oc-archive-way-back/TASK-AWM-001.md",
+                    ".spec/tasks/oc-archive-way-back/state.json",
+                    ".spec/state.json",
+                    ".spec/prds/archive-fulcrum-split/08-uc-migr.md:55-72",
+                    ".spec/prds/archive-fulcrum-split/11-technical-requirements/00-planning-defaults.md:141-146,204-211",
+                    ".kb-run-sprint/oc-archive-way-back/state.json",
+                    "/Users/admin/Projects/holocron/.git/kb-run-sprint/oc-archive-way-back/leaves.jsonl",
+                    "pwd and ls -la of .kb-inbox/dfa10127-8330-4f0e-9ece-59d6c3d516ee, .spec/tasks/oc-archive-way-back, .kb-run-sprint/oc-archive-way-back, its rungs directory and /Users/admin/Projects/holocron/.git/kb-run-sprint/oc-archive-way-back",
+                    "jq task and attempt summary, return visits and leaf ledger (AWB-001 pending with no current implementer, report, review, verdict or rung)",
+                    "git log -5 --oneline and git branch -a --list '*oc-archive-way-back*'",
+                    "git diff 0712af10a2176526304c6e174a5934d9600b7a01..HEAD and git diff --stat for that range (empty)",
+                    "git ls-tree -r --name-only origin/agent/sprint-oc-archive-way-back-2 filtered for AWB-001, reports, verdicts, questions, state and rungs",
+                    "git show origin/agent/sprint-oc-archive-way-back-2:.spec/tasks/oc-archive-way-back-2/state.json (one historical attempt, zero reviews, implementer report in question context at line 258, owner resolution, judge's options and subsequent host history)",
+                    "git log --oneline 6f12c2b03..5896b0446 and git diff --stat 6f12c2b03..5896b0446",
+                    "git diff 6f12c2b03..5896b0446 -- packages/platform/src (0054_way_back_fallback.sql, inventory.ts, way-back/old-side.ts, reconcile.ts, verify.ts)",
+                    "git diff 6f12c2b03..5896b0446 -- packages/platform/tests/integration/way-back/harness.ts and reconcile.test.ts",
+                    "git ls-files of integration migration, way-back and archive-journal checks",
+                    "rg for fixture, SSH, fleet and preview dependencies in packages/platform/tests/integration/migrate/*.test.ts",
+                    "packages/platform/tests/integration/migrate/blobs.test.ts",
+                    "packages/platform/tests/integration/migrate/copy-contract.test.ts",
+                    "packages/platform/tests/integration/migrate/counts.test.ts",
+                    "packages/platform/tests/integration/migrate/delta-time.test.ts",
+                    "packages/platform/tests/integration/migrate/export.test.ts",
+                    "packages/platform/tests/integration/migrate/foundation.test.ts",
+                    "packages/platform/tests/integration/migrate/inventory.test.ts",
+                    "packages/platform/tests/integration/migrate/known-answers.test.ts",
+                    "packages/platform/tests/integration/migrate/load-reembed.test.ts",
+                    "packages/platform/tests/integration/migrate/search-rows-cli-replay.test.ts",
+                    "packages/platform/tests/integration/migrate/search-rows.test.ts",
+                    "packages/platform/tests/integration/migrate/snapshot.test.ts",
+                    "packages/platform/tests/integration/migrate/writers.test.ts",
+                    "packages/platform/tests/integration/migrate/harness/fixture-world.ts",
+                    "packages/platform/src/migrate/source.ts",
+                    "packages/platform/src/migrate/blobs.ts",
+                    "packages/platform/src/migrate/inventory.ts",
+                    "packages/platform/src/migrate/destination.ts",
+                    "packages/platform/src/migrate/local-cluster.ts",
+                    "packages/platform/src/db/seed-e2e.ts",
+                    "packages/platform/src/inference/embed-run.ts",
+                    "packages/platform/src/inference/embed.ts"
+                  ],
+                  "answer": null,
+                  "actions": [],
+                  "handoff": null,
+                  "evidence_needed": null,
+                  "escalation": {
+                    "question": "Can you make an existing private login available for the two blocked migration checks, or provide verified results from an authorized machine?",
+                    "what_happened": "The build machine has the local database tools. Its connection to the old system timed out, it has no configured private login, and it cannot reach the embedding fleet. The machine list was empty and the run could not reach the machine used last time. Waiting for the local builds to finish will not supply the missing login. Doppler is signed in and lists the Cloudflare credential, but the assessment made no preview request. All migration checks still have to pass before review.",
+                    "options": [
+                      {
+                        "label": "Connect an existing authorized runner",
+                        "get": "Sign in on an authorized machine that reaches both services. Make it available to the run and give its registered name. After the repair lands, both files can run there on the exact change.",
+                        "give_up": "The run gets limited use of that machine for the two checks. It needs no exclusive use or interruption of other work.",
+                        "undo": "Disconnect the runner after the checks. Completed reads cannot be undone."
+                      },
+                      {
+                        "label": "Supply verified results without connecting a runner",
+                        "get": "Keep the build machine isolated. After the repair lands, have an authorized operator run both complete files on the exact change and return the commit, commands, exit codes and redacted results.",
+                        "give_up": "Review and the dependent rehearsal wait for outside results. A changed commit needs fresh results.",
+                        "undo": "Make an authorized runner available later. Completed reads cannot be undone."
+                      }
+                    ],
+                    "recommendation": {
+                      "option": 1,
+                      "because": "An existing private login lets the run repeat both checks after a code change without copying credentials or changing the build machine’s network settings."
+                    },
+                    "holds": {
+                      "use_case": "Operator can abandon the move with nothing lost when the finish line is not met",
+                      "gate_steps": [],
+                      "no_gate_step_why": "This blocks review of the rollback code and therefore the runner, rehearsal and shared-link checks. Independent product verification is planned after landing."
+                    },
+                    "keeps_moving": "The database repair, reader error page and archive write pause can proceed. After the repair lands, the partial-move work and local rollback checks can run, including the snapshot directory test on a private Postgres 18 cluster. The preview check has a separate credential route.",
+                    "details": "q-01-01 • oc-archive-way-back • AWB-001 • UC-MIGR-04 AC-2. The driver’s .kb-run-sprint/oc-archive-way-back/q-01-01-host-assessment.json at 2026-12-27T07:07:46Z found no registered alternative to the Tart VM. The prior holocron-2 runner is unlisted and unreachable. This is a missing private login and route, with no request to reserve a host or displace work.\n\nAWM-001 supplies 0054. The required results belong to the same new AWB-001 candidate with 0055, after that repair lands. The unreviewed 5896b0446 used 0054 for the fallback tables. No current AWB-001 attempt or review is recorded. AWB-003, AWB-004 and AWR-002 depend on landing. AWM-001, AWR-001, AWJ-002 and then AWB-002 have independent work.\n\nThe two affected files are packages/platform/tests/integration/migrate/foundation.test.ts and packages/platform/tests/integration/migrate/inventory.test.ts. Each needs Bun, pnpm, Postgres 18 with pgvector, the configured 1024-dimensional fleet embed role for test data and read-only SSH to holocron for the database and files. Evidence for each includes the exact commit, host, unfiltered PLATFORM_IT=1 integration command, exit status and redacted output with no skipped cases. Local subsets cannot replace either file. Every required way-back and migration check remains due before review.\n\nFor packages/platform/tests/integration/migrate/copy-contract.test.ts the Tart VM has an existing Doppler login and lists CLOUDFLARE_API_TOKEN in holocron/dev. Its scope here is limited to preview D1, R2 and Vectorize reads after the repair, subject to the recorded authorization. No successful read or permission scope was verified. The December 25 q-01-02 decision in .spec/state.json:47746 limits access to these three files after separate repairs. The current dispatch lists no live steps or owner answers and a zero budget. This ruling grants no live access, spending, new accounts or secrets, network changes, live writes, preview edits or release. The decision concerns how to obtain the two missing results without changing the review requirement."
+                  },
+                  "record": [],
+                  "reversible": false,
+                  "inferred": true,
+                  "summary": "Rollback review still requires every migration check, and two checks need an authorized private login or verified results from a machine with access."
+                },
+                "at": "2026-12-27T07:13:01+00:00",
+                "next_seat": "decision-judge"
+              },
+              {
+                "seat": "decision-judge",
+                "dispatch": "/Users/admin/Projects/holocron/.git/kb-run-prd/oc-archive-way-back/oc-archive-way-back/questions/manager/q-01-01.0685633c-02fe-43c7-b24d-72e66634ac90.dispatch.json",
+                "session_id": "0685633c-02fe-43c7-b24d-72e66634ac90",
+                "decision": "escalate",
+                "ruling": {
+                  "schema": "kb-manager-ruling/v1",
+                  "qid": "q-01-01",
+                  "seat": "decision-judge",
+                  "manager": {
+                    "agent": "decision-judge",
+                    "model": "codex/openai/gpt-6.3-astra",
+                    "session_id": "0685633c-02fe-43c7-b24d-72e66634ac90"
+                  },
+                  "decision": "escalate",
+                  "row": "J5",
+                  "basis": [
+                    "TASK-AWB-001.md:41-43,129,192,198: “The landed way-back and migration tests pass unchanged, the ones that need the fleet, Cloudflare preview and the old system's host included, before review.” The real Postgres 18 snapshot test must run. “Obtain independent review of the exact commit.”",
+                    "origin/agent/sprint-oc-archive-way-back-2:.spec/tasks/oc-archive-way-back-2/state.json:258,264-271,486-489: The owner selected “Keep every check before review and allow the limited access” on December 25, effective “After separate repairs”. The old candidate lacked passing results for all three files.",
+                    ".spec/state.json:47738-47746: “AWM-001 takes 0054 and this task 0055.” The old candidate “was never reviewed or landed”. The plan carries forward “for those three test files only. No spending, live change or release.”",
+                    "dispatch.rules[1], run.terms, run.owner_answers: “no terms means no spending and nothing live”. The terms are null, the balance is $0 and there are no answers in this run. The earlier decision settles the proof required and its limits. It supplies no working login or wider authority.",
+                    "q-01-01-host-assessment.json:2-10,18-32,63-66,76-86: On 2026-12-27 at 07:07:46 UTC the machine list was empty and holocron-2 was unreachable with existing access. The Tart VM has the tools but no recorded SSH client key or configuration. SSH “timed out connecting to host holocron port 22” and both files report “no local/tailnet inference fleet listener on :4545.”",
+                    "q-01-01-host-assessment.json:35,46,69-74: “Doppler CLI IS authenticated” and “no live Cloudflare API read performed”. The credential name alone cannot establish a passing preview check.",
+                    "foundation.test.ts:19-31,124-127,234-255 and inventory.test.ts:24-37,910-920,1128-1154: Both build fixtures and check the real “ssh://holocron” source. harness/fixture-world.ts:198-203 calls “--search-corpus”. seed-e2e.ts:1633-1637 requires the “1024-dim embed role”.",
+                    "copy-contract.test.ts:4-11,242-301: “reads the deployed preview archive” and checks its D1 counts, R2 listing and Vectorize IDs. The later rehearsal's edit permissions are separate.",
+                    "VERIFICATION-HOSTS.md:64-69,103-106: “An omitted check is never a pass.” “Ask the owner only when no record names a working account.” KB-MANAGER-ROUTING.md:275-279,309-310: “Never ask the owner the same question again.” Waiting for lower load cannot supply a login.",
+                    "judge-brief.md:94-103: “Only the owner can do it: a login, hardware, a signature”. The missing action is signing in or arranging existing authorized access. The review standard is settled.",
+                    "SPRINT.md:25-26,67-78 and .spec/tasks/oc-archive-way-back/state.json:37-40,69-79: “AWB-001” is pending behind AWM-001. The runner, rehearsal and link checks depend on it. “Independent verification plans journeys after landing.”"
+                  ],
+                  "read": [
+                    "/Users/admin/Projects/holocron/.git/kb-run-prd/oc-archive-way-back/oc-archive-way-back/questions/manager/q-01-01.0685633c-02fe-43c7-b24d-72e66634ac90.dispatch.json",
+                    "/Users/admin/Projects/home-one/lib/brain/skills/kb-run-prd/references/judge-brief.md",
+                    "/Users/admin/Projects/brain/docs/KB-MANAGER-ROUTING.md",
+                    "/Users/admin/Projects/home-one/lib/brain/docs/KB-MANAGER-ROUTING.md",
+                    "/Users/admin/Projects/home-one/lib/brain/docs/VERIFICATION-HOSTS.md",
+                    "wc -lc of the dispatch and routing guide, cmp of both routing guides (identical), and comparison of dispatch.evidence with the host assessment (identical)",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.spec/tasks/oc-archive-way-back/SPRINT.md",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.spec/tasks/oc-archive-way-back/TASK-AWB-001.md",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.spec/state.json",
+                    ".spec/tasks/oc-archive-way-back/TASK-AWM-001.md",
+                    ".spec/tasks/oc-archive-way-back/state.json",
+                    ".kb-run-sprint/oc-archive-way-back/state.json",
+                    ".kb-run-sprint/oc-archive-way-back/q-01-01-host-assessment.json",
+                    "wc -l and selected numbered sections of the outcome and sprint state files, including the current dependencies, question, owner decision and candidate history",
+                    "AGENTS.md",
+                    "docs/ops/release-platform-origin-docs.md:1-27",
+                    ".spec/prds/archive-fulcrum-split/08-uc-migr.md:57-68",
+                    ".spec/prds/archive-fulcrum-split/11-technical-requirements/00-planning-defaults.md:141-146,204-211",
+                    ".spec/tasks/oc-archive-way-back-2/state.json",
+                    "git show origin/agent/sprint-oc-archive-way-back-2:.spec/tasks/oc-archive-way-back-2/state.json (q-01-02 owner resolution and original options, q-01-03 host history and repair sequence)",
+                    "git log -5 --oneline, git branch -a --list '*oc-archive-way-back*', git diff --stat 0712af10a2176526304c6e174a5934d9600b7a01..HEAD (empty), git diff --stat 6f12c2b03..5896b0446",
+                    "git ls-files for verification hosts, archive way-back and migration tests, git grep for documented SSH aliases and alternate hosts, rg for host and credential requirements in AGENTS.md",
+                    "rg of packages/platform/tests/integration/migrate/*.test.ts for fixture setup, SSH, preview and skip conditions (including blobs, counts, delta-time, known-answers, load-reembed, search-rows, search-rows-cli-replay, share-links, snapshot and writers)",
+                    "packages/platform/tests/integration/migrate/foundation.test.ts",
+                    "packages/platform/tests/integration/migrate/inventory.test.ts",
+                    "packages/platform/tests/integration/migrate/copy-contract.test.ts",
+                    "packages/platform/tests/integration/migrate/harness/fixture-world.ts",
+                    "packages/platform/src/db/seed-e2e.ts",
+                    "packages/platform/src/migrate/source.ts",
+                    "packages/platform/src/migrate/blobs.ts",
+                    "packages/platform/src/migrate/destination.ts",
+                    "ls -l .kb-run-sprint/oc-archive-way-back and ls -la .kb-inbox/0685633c-02fe-43c7-b24d-72e66634ac90 (assigned inbox only)",
+                    "/Users/admin/Projects/home-one/lib/brain/tools/manager-ruling/ruling.py",
+                    "/Users/admin/Projects/home-one/lib/brain/skills/kb-run-prd/scripts/questions.py",
+                    "/Users/admin/Projects/home-one/lib/brain/tools/prd-state/prd_state.py",
+                    "Read-only validator imports of tools/outcome-state/live_state.py and tools/run-terms/spending.py. In-memory ruling.check and questions.forward_lint against this dispatch and sprint."
+                  ],
+                  "answer": null,
+                  "actions": [],
+                  "handoff": null,
+                  "evidence_needed": null,
+                  "escalation": {
+                    "reason": "owner_hands",
+                    "question": "Can you sign in on an authorized machine that reaches the old system and the embedding service, or have the two blocked checks run there and return the results?",
+                    "what_happened": "Your December 25 decision keeps every migration check before review. Two checks need the embedding service for test data and read-only access to the old system. The build machine has the database tools, but it has no configured private login, the connection timed out and the embedding service was unreachable. No other machine was registered, and the previous machine was unreachable. On the earlier build one check failed and the other never ran. Doppler is signed in for the separate Cloudflare preview check. The assessment found the credential name but made no preview request.",
+                    "options": [
+                      {
+                        "label": "Make an existing signed-in machine available",
+                        "get": "Sign in on a machine with both connections and give the run its registered name. After the database repair, the run can check the exact change there and repeat the checks after edits.",
+                        "give_up": "The run gets limited use of that machine to process test data and read the old database and files. It needs no exclusive time, new credentials or spending.",
+                        "undo": "End the session after the checks. This prevents further access. Reads already made cannot be undone."
+                      },
+                      {
+                        "label": "Return the results from an authorized machine",
+                        "get": "Keep the machine under your control. After the repair, you or an authorized operator run both complete checks on the exact change and return the version, commands, exit codes and redacted output.",
+                        "give_up": "Someone must run the checks and repeat them if the change is revised. Review waits for the results.",
+                        "undo": "You can make a signed-in machine available later. Reads already made cannot be undone."
+                      }
+                    ],
+                    "recommendation": {
+                      "option": 1,
+                      "because": "One sign-in lets the run repeat both checks after any edits while keeping credentials on the authorized machine and every check before review."
+                    },
+                    "holds": {
+                      "use_case": "Operator can abandon the move with nothing lost when the finish line is not met",
+                      "gate_steps": [],
+                      "no_gate_step_why": "This holds rollback review and the dependent migration command, rehearsal and shared-link checks. Product verification steps are planned after the code lands."
+                    },
+                    "keeps_moving": "Work on the database repair, the reader error page and the archive write pause can continue. After the repair lands, work on abandoning a partial move and local rollback checks can proceed, including the snapshot test on private Postgres 18.",
+                    "details": "q-01-01 concerns AWB-001 review and, through it, AWB-003, AWB-004 and AWR-002. AWM-001, AWR-001 and AWJ-002 are independent of this login. AWB-002 and local AWB-001 work depend on AWM-001. Its migration 0054 must land before the AWB-001 candidate with 0055. Earlier results on 5896b0446 cannot prove that candidate.\n\nBoth options concern only the missing login for packages/platform/tests/integration/migrate/foundation.test.ts and inventory.test.ts. An existing authorized machine needs Bun, pnpm, Postgres 18 with pgvector, the fleet's 1024-dimensional embed role for test data and read-only SSH to holocron for the database and files. The complete command from the exact candidate's root is PLATFORM_IT=1 pnpm exec vitest run --project integration packages/platform/tests/integration/migrate/foundation.test.ts packages/platform/tests/integration/migrate/inventory.test.ts. Evidence must identify the commit and show the commands, exit codes and redacted results without skips. No credentials belong in the reply.\n\nThe separate copy-contract.test.ts still needs a complete pass on that commit using authorized read-only Cloudflare preview access to D1, R2 and Vectorize. No new Doppler login or preview edit rights are requested. Local or filtered results cannot replace any required check. This ruling grants no live access, spending, account or secret creation, network change, interruption, live write or release."
+                  },
+                  "record": [],
+                  "reversible": true,
+                  "inferred": false,
+                  "summary": "Every migration check remains due before rollback review, and two need a working sign-in or verified results from an authorized machine."
+                },
+                "at": "2026-12-27T07:17:58+00:00"
+              }
+            ],
+            "handoffs": 0,
+            "return_visits": 1
+          }
+        },
+        {
+          "qid": "q-01-02",
+          "sprint": "oc-archive-way-back",
+          "task": "AWM-001",
+          "role": "run",
+          "status": "answered",
+          "asked_at": "2026-12-27T07:13:51+00:00",
+          "cold_read": true,
+          "triage_failures": 0,
+          "seat": "engineering-manager",
+          "question": "May I install the CI-pinned Fallow 3.20.0 in a temporary directory to run the required boundary check and commit AWM-001?",
+          "options": [
+            {
+              "id": "1",
+              "label": "Allow temporary Fallow 3.20.0",
+              "why": "Use the version pinned in .github/workflows/ci-fast.yml for the check and commit hooks, then remove it without changing project dependencies.",
+              "recommended": true
+            },
+            {
+              "id": "2",
+              "label": "Provide an existing Fallow binary",
+              "why": "Supply an approved executable path so the hooks can run without another installation.",
+              "recommended": false
+            }
+          ],
+          "context": "AWM-001 requires approval for installs beyond PostgreSQL 18, pgvector and their Homebrew dependencies. The commit hook passed lint and both typechecks but failed with fallow: command not found. The offline npm check returned ENOTCACHED. All five files are staged. On base 0712af10a, the verifier expected three research tables and 12 jobs failed with permission denials. On the staged changes, all 16 jobs finished in both fixtures, the 33 privileges matched the approved 17 tables, and all 30 old-system tests passed again. The disposable clusters were stopped and removed. A commit and independent review remain pending. (Host check: fallow is not installed in PATH, ~/.local/bin, or /opt/homebrew/bin.)",
+          "recommendation": "1",
+          "forwarded_at": null,
+          "parked_at": null,
+          "resolved_at": "2026-12-27T07:20:16+00:00",
+          "category": null,
+          "resolution": {
+            "option": "1",
+            "text_sha256": "cf9dd50cd995cc35f0707d1323359aa1457cd7b2c443ec6672d3810d845e2013",
+            "ref": "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.kb-run-sprint/worktrees/oc-archive-way-back/AWM-001/.kb-inbox/11b420ed-38d0-49a6-bb04-3bd82575af18/ruling.json",
+            "reason": null,
+            "overturned": false,
+            "kind": "manager",
+            "by": "decision-judge",
+            "ruling": {
+              "path": "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.kb-run-sprint/worktrees/oc-archive-way-back/AWM-001/.kb-inbox/11b420ed-38d0-49a6-bb04-3bd82575af18/ruling.json",
+              "sha256": "7a974c9d50616b3d2af810531879e62a9e42231076ade40130d9d91b439319f7"
+            }
+          },
+          "holds": null,
+          "delivered": "sent",
+          "manager": {
+            "seat": "decision-judge",
+            "dispatch": "/Users/admin/Projects/holocron/.git/kb-run-prd/oc-archive-way-back/oc-archive-way-back/questions/manager/q-01-02.11b420ed-38d0-49a6-bb04-3bd82575af18.dispatch.json",
+            "session_id": "11b420ed-38d0-49a6-bb04-3bd82575af18",
+            "history": [
+              {
+                "seat": "engineering-manager",
+                "dispatch": "/Users/admin/Projects/holocron/.git/kb-run-prd/oc-archive-way-back/oc-archive-way-back/questions/manager/q-01-02.d459f94c-2cca-4d70-9f0b-2e0435b65f82.dispatch.json",
+                "session_id": "d459f94c-2cca-4d70-9f0b-2e0435b65f82",
+                "decision": "escalate",
+                "ruling": {
+                  "schema": "kb-manager-ruling/v1",
+                  "qid": "q-01-02",
+                  "seat": "engineering-manager",
+                  "manager": {
+                    "agent": "engineering-manager",
+                    "model": "codex/openai/gpt-6.3-astra",
+                    "session_id": "d459f94c-2cca-4d70-9f0b-2e0435b65f82"
+                  },
+                  "decision": "escalate",
+                  "row": "E17",
+                  "basis": [
+                    "KB-MANAGER-ROUTING.md:142-143: \"A seat's model is never the implementer's model: when the first route is the implementer's, take the next.\"",
+                    "/Users/admin/Projects/holocron/.git/kb-run-prd/oc-archive-way-back/oc-archive-way-back/questions/manager/q-01-02.d459f94c-2cca-4d70-9f0b-2e0435b65f82.dispatch.json:7,43-44: \"model\": \"codex/openai/gpt-6.3-astra\", \"implementer\": null, \"route_list\": []",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.kb-run-sprint/oc-archive-way-back/receipts/AWM-001-impl-1-launch.json:3,12,23-26: \"app\": \"codex\", \"role\": \"implementer\", \"model_seen\": \"gpt-6.3-astra\", \"provider_seen\": \"openai\", \"model_check\": \"confirmed\"",
+                    "kb-run-sprint/SKILL.md:1583-1587: \"Use the first model distinct from the implementer's actual model in its launch receipt\" and \"The judge takes the same model then, in its fresh session.\"",
+                    "KB-MANAGER-ROUTING.md:211: \"From a manager in an unattended run: `rule` prints `next_seat: decision-judge` and the dispatch command.\"",
+                    "TASK-AWM-001.md:121,123,127: \"Pass the commit hooks and commit the work.\" Under \"Ask First\" the task lists \"Installing anything other than postgresql@18, pgvector and what Homebrew brings with them.\"",
+                    "TASK-AWM-001.md:43,187: \"No server, test database or temporary directory is left behind.\" \"Obtain independent review of the exact commit.\"",
+                    "question.json:1: \"The commit hook passed lint and both typechecks but failed with fallow: command not found. The offline npm check returned ENOTCACHED.\"",
+                    "lefthook.yml:40-43: \"run: pnpm fallow:boundaries\"",
+                    "package.json:25: \"fallow:boundaries\": \"fallow dead-code --boundary-violations\"",
+                    ".github/workflows/ci-fast.yml:48: \"run: npx --yes fallow@3.20.0 dead-code --boundary-violations\"",
+                    "kb-run-sprint/references/engineering.md:58: \"A failed required check stays open until fixed and rerun.\""
+                  ],
+                  "read": [
+                    "/Users/admin/Projects/holocron/.git/kb-run-prd/oc-archive-way-back/oc-archive-way-back/questions/manager/q-01-02.d459f94c-2cca-4d70-9f0b-2e0435b65f82.dispatch.json",
+                    "/Users/admin/Projects/brain/docs/KB-MANAGER-ROUTING.md",
+                    "/Users/admin/Projects/home-one/lib/brain/docs/KB-MANAGER-ROUTING.md",
+                    "/Users/admin/Projects/home-one/lib/brain/docs/VERIFICATION-HOSTS.md",
+                    "/Users/admin/.agents/skills/kb-run-sprint/SKILL.md",
+                    "/Users/admin/.agents/skills/kb-run-sprint/references/engineering.md",
+                    "/Users/admin/.agents/skills/kb-run-sprint/references/run-terms.md",
+                    "/Users/admin/.agents/skills/kb-run-sprint/adapters/hc.md",
+                    "rg on /Users/admin/.agents/skills/kb-run-sprint/references/ for manager model and independent route rules",
+                    "/Users/admin/Projects/home-one/lib/brain/tools/manager-ruling/ruling.py",
+                    "/Users/admin/Projects/home-one/lib/brain/skills/kb-run-prd/scripts/questions.py",
+                    "/Users/admin/Projects/home-one/lib/brain/tools/prd-state/prd_state.py",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.spec/tasks/oc-archive-way-back/SPRINT.md",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.spec/tasks/oc-archive-way-back/TASK-AWM-001.md",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.spec/state.json",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.spec/tasks/oc-archive-way-back/state.json",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.kb-run-sprint/oc-archive-way-back/rungs/AWM-001.json",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.kb-run-sprint/oc-archive-way-back/receipts/AWM-001-impl-1-launch.json",
+                    "/Users/admin/Projects/holocron/.git/kb-run-sprint/oc-archive-way-back/leaves.jsonl",
+                    ".kb-inbox/bd71ef7f-2c51-4923-b9f7-ecae2be317bc/dispatch.json",
+                    ".kb-inbox/bd71ef7f-2c51-4923-b9f7-ecae2be317bc/task.md",
+                    ".kb-inbox/bd71ef7f-2c51-4923-b9f7-ecae2be317bc/question.json",
+                    "pwd and ls of .kb-inbox, both dispatch inboxes, /Users/admin/Projects/holocron/.git/kb-run-prd/oc-archive-way-back/oc-archive-way-back, /Users/admin/Projects/holocron/.git/kb-run-sprint/oc-archive-way-back, /Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.kb-run-sprint and /Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.spec/tasks/oc-archive-way-back",
+                    "find /Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.kb-run-sprint/oc-archive-way-back for task receipts and reviews. One implementer attempt, zero reviews, no completed report or verdict.",
+                    "git show 03b532a47426c37fd114798dcfda5da4a57a6707:.spec/prds/archive-fulcrum-split/08-uc-migr.md:59-68",
+                    "rg for UC-MIGR-04 in .spec/prds/archive-fulcrum-split/{08-uc-migr.md,10-team-contributions.md,12-e2e-testing-criteria.md,README.md,ROADMAP.md,coverage-matrix.md,remediation-ledger.md,tasks/sprint-04-watch-the-move-and-know-it-worked/SPRINT.md}",
+                    "git rev-parse HEAD, git diff --stat, git diff --cached --stat and git diff --cached --no-ext-diff 0712af10a2176526304c6e174a5934d9600b7a01 (staged candidate, no commit yet)",
+                    "packages/platform/src/db/migrations/0054_job_table_grants.sql",
+                    "packages/platform/src/db/verify.ts",
+                    "packages/platform/tests/integration/merges-collapsed.test.ts",
+                    "packages/platform/tests/integration/sprint31-migration-truth.test.ts",
+                    "packages/platform/tests/integration/sprint31-no-runtime-ddl.test.ts",
+                    "AGENTS.md",
+                    "lefthook.yml",
+                    "packages/platform/lefthook.yml",
+                    "package.json",
+                    "packages/platform/package.json",
+                    ".github/workflows/ci-fast.yml",
+                    "git ls-files -- .kb-inbox/d459f94c-2cca-4d70-9f0b-2e0435b65f82/ruling.json"
+                  ],
+                  "answer": null,
+                  "actions": [],
+                  "handoff": null,
+                  "evidence_needed": null,
+                  "escalation": {
+                    "question": "May the implementer install Fallow 3.20.0 temporarily to run the required boundary check and commit the five staged files?",
+                    "what_happened": "Lint and both type checks passed. The commit stopped because the boundary check could not find Fallow. The host search found no installed copy and the offline package lookup missed. The task requires permission for this installation. The launch receipt confirms that the implementer and engineering manager used the same model. The dispatch offers no different model, so a fresh judge must decide. The check, commit and independent review remain open.",
+                    "options": [
+                      {
+                        "label": "Use a temporary copy of Fallow 3.20.0",
+                        "get": "The implementer can run the boundary check and all normal commit hooks with the version used in continuous integration. Project dependencies stay unchanged.",
+                        "give_up": "Requires a free public package download and temporary disk space outside the checkout.",
+                        "undo": "Remove the temporary installation and its cache after the attempt, even on failure. Limit the executable search path change to those commands."
+                      },
+                      {
+                        "label": "Use an existing copy of Fallow 3.20.0",
+                        "get": "The implementer can run the same check and normal commit hooks without downloading another copy if an approved executable is located.",
+                        "give_up": "The commit and review wait until a matching executable is found and verified.",
+                        "undo": "Drop the temporary search path and leave the existing copy untouched."
+                      }
+                    ],
+                    "recommendation": {
+                      "option": 1,
+                      "because": "A temporary copy matches the pinned version and keeps every check in force without changing the project or requiring a paid service, account or production access."
+                    },
+                    "holds": {
+                      "use_case": "Operator can abandon the move with nothing lost when the finish line is not met",
+                      "gate_steps": [],
+                      "no_gate_step_why": "This is a required check before committing the migration repair. Independent product verification follows landing."
+                    },
+                    "keeps_moving": "The work on pausing archive writes and showing a retry page can continue independently. The migration changes stay staged.",
+                    "details": "q-01-02 | oc-archive-way-back | AWM-001 | UC-MIGR-04/AC-2 | base 0712af10a2176526304c6e174a5934d9600b7a01 | /Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.kb-run-sprint/oc-archive-way-back/receipts/AWM-001-impl-1-launch.json:23-26 and /Users/admin/Projects/holocron/.git/kb-run-prd/oc-archive-way-back/oc-archive-way-back/questions/manager/q-01-02.d459f94c-2cca-4d70-9f0b-2e0435b65f82.dispatch.json:7,43-44 identify codex/openai/gpt-6.3-astra with no alternate route supplied. TASK-AWM-001.md:121-127, lefthook.yml:40-43, package.json:25, .github/workflows/ci-fast.yml:48. AWB-001 and AWB-002 depend on AWM-001. AWJ-002 and AWR-001 are independent."
+                  },
+                  "record": [],
+                  "reversible": true,
+                  "inferred": true,
+                  "summary": "A fresh judge must decide the temporary Fallow installation because the manager and implementer used the same model and the dispatch offered no alternative."
+                },
+                "at": "2026-12-27T07:16:53+00:00",
+                "next_seat": "decision-judge"
+              },
+              {
+                "seat": "decision-judge",
+                "dispatch": "/Users/admin/Projects/holocron/.git/kb-run-prd/oc-archive-way-back/oc-archive-way-back/questions/manager/q-01-02.11b420ed-38d0-49a6-bb04-3bd82575af18.dispatch.json",
+                "session_id": "11b420ed-38d0-49a6-bb04-3bd82575af18",
+                "decision": "answered",
+                "ruling": {
+                  "schema": "kb-manager-ruling/v1",
+                  "qid": "q-01-02",
+                  "seat": "decision-judge",
+                  "manager": {
+                    "agent": "decision-judge",
+                    "model": "codex/openai/gpt-6.3-astra",
+                    "session_id": "11b420ed-38d0-49a6-bb04-3bd82575af18"
+                  },
+                  "decision": "answered",
+                  "row": "J2",
+                  "basis": [
+                    "judge-brief.md:34 (J2): “How the work gets built, tested, ordered or run” and “the way that meets every requirement and is easiest to undo”.",
+                    "TASK-AWM-001.md:121-127 and .spec/state.json:49558-49564: “Pass the commit hooks and commit the work.” The task puts “Installing anything other than postgresql@18, pgvector and what Homebrew brings with them” under “Ask First”. This ruling answers that request for Fallow alone.",
+                    "dispatch.question.context: “The commit hook passed lint and both typechecks but failed with fallow: command not found. The offline npm check returned ENOTCACHED.” The local tool and cache searches found no existing executable to supply for option 2.",
+                    "lefthook.yml:40-43 and package.json:25: “pnpm fallow:boundaries” runs “fallow dead-code --boundary-violations”. AGENTS.md:335 says “Never skip hooks.”",
+                    ".github/workflows/ci-fast.yml:45-48: “npx --yes fallow@3.20.0 dead-code --boundary-violations”. The temporary copy runs the same check without changing project dependencies.",
+                    "dispatch.run.terms and dispatch.run.owner_answers: “left_usd” is 0.0, “terms” is null and there are no owner answers. The free public package needs no billed call, account, other machine, live application access or real data.",
+                    "TASK-AWM-001.md:30,43,97-110,187: “Never deploy, never call a paid service, and never change the machine's network settings.” “No server, test database or temporary directory is left behind.” Only five project files are allowed. “Obtain independent review of the exact commit.”",
+                    "KB-MANAGER-ROUTING.md:54-59: “With only the same model, use it: the session is fresh.” The fresh judge can resolve the tooling question while independent commit review remains pending."
+                  ],
+                  "read": [
+                    "/Users/admin/Projects/holocron/.git/kb-run-prd/oc-archive-way-back/oc-archive-way-back/questions/manager/q-01-02.11b420ed-38d0-49a6-bb04-3bd82575af18.dispatch.json",
+                    "/Users/admin/Projects/home-one/lib/brain/skills/kb-run-prd/references/judge-brief.md",
+                    "/Users/admin/Projects/brain/docs/KB-MANAGER-ROUTING.md",
+                    "/Users/admin/Projects/home-one/lib/brain/docs/KB-MANAGER-ROUTING.md",
+                    "/Users/admin/Projects/home-one/lib/brain/docs/VERIFICATION-HOSTS.md",
+                    "cmp of both KB-MANAGER-ROUTING.md paths and wc -lc of VERIFICATION-HOSTS.md, SPRINT.md, TASK-AWM-001.md and .spec/state.json",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.spec/tasks/oc-archive-way-back/SPRINT.md",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.spec/tasks/oc-archive-way-back/TASK-AWM-001.md",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.spec/state.json",
+                    "rg and numbered excerpts of the oc-archive-way-back outcome and AWM-001 task in .spec/state.json, including install, hook and run terms searches",
+                    "/Users/admin/.agents/skills/kb-run-sprint/references/run-terms.md",
+                    "/Users/admin/Projects/home-one/lib/brain/agents/engineering-manager/agent.md",
+                    "/Users/admin/Projects/home-one/lib/brain/tools/manager-ruling/ruling.py",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.kb-run-sprint/oc-archive-way-back/receipts/AWM-001-impl-1-launch.json",
+                    "AGENTS.md",
+                    "lefthook.yml",
+                    "packages/platform/lefthook.yml",
+                    "package.json",
+                    "packages/platform/package.json",
+                    "pnpm-lock.yaml",
+                    ".github/workflows/ci-fast.yml",
+                    ".fallowrc.jsonc",
+                    "rg -i fallow in .github/workflows, .ship-commander and scripts, including .ship-commander/config.ts",
+                    ".ship-commander/setup-plans/d-61051b-e7506702-c071-4aad-a21c-a3247104c7ea/sha256/292d3c51064c8c29ca9bde0db83742a3c0190f65d32c15560f18c06429e3b6c8",
+                    ".ship-commander/setup-plans/d-61051b-e7506702-c071-4aad-a21c-a3247104c7ea/sha256/32160dc5ab02a7ff74dd3e760e88d7613fc2129e19e84062a2d023a531515951",
+                    "git rev-parse HEAD, git diff --name-status --no-ext-diff, git diff --cached --no-ext-diff with --name-status, --stat and --unified=0 filtered to file headers and added imports",
+                    "packages/platform/src/db/migrations/0054_job_table_grants.sql",
+                    "packages/platform/src/db/verify.ts",
+                    "packages/platform/tests/integration/merges-collapsed.test.ts",
+                    "packages/platform/tests/integration/sprint31-migration-truth.test.ts",
+                    "packages/platform/tests/integration/sprint31-no-runtime-ddl.test.ts",
+                    "Local find, ls and path existence checks for Fallow in npm, npx, Bun, pnpm, Yarn, Node, Homebrew, Cargo and user tool directories and caches, /usr/local/bin, /opt/homebrew/bin, and Holocron checkout, sprint and task node_modules locations. The initial ls glob for ~/.cache/*npm* had no match. Explicit checks followed.",
+                    "ls -ld of the assigned inbox, git ls-files -- .kb-inbox/11b420ed-38d0-49a6-bb04-3bd82575af18/ruling.json and test -e for that path",
+                    "Read-only ruling.py check of the in-memory JSON against this dispatch before writing"
+                  ],
+                  "answer": {
+                    "option": 1,
+                    "text": "1. Approved for AWM-001 only. From the task worktree root, use a subshell with `set -e`. Create a fresh directory outside the checkout with `d=$(mktemp -d)` and immediately set `trap 'rm -rf -- \"$d\"' EXIT` and `trap 'exit 1' HUP INT TERM`.\n2. In that subshell run `(cd \"$d\" && npm install --prefix \"$d\" --cache \"$d/npm-cache\" --userconfig=/dev/null --registry=https://registry.npmjs.org/ --no-save --no-package-lock --no-audit --no-fund fallow@3.20.0)`. Use only the free public package and its required dependencies. Keep the project manifests, lockfiles, hooks, global installs and shell profiles unchanged.\n3. Back at the worktree root in the same subshell, run `export PATH=\"$d/node_modules/.bin:$PATH\"`. Check `command -v fallow` and `fallow --version`. Proceed only if they identify the temporary executable and version 3.20.0. Run `pnpm fallow:boundaries` and record its exit and output.\n4. After a pass, confirm `git diff --cached --name-only` lists exactly the five files in TASK-AWM-001.md lines 98–102. Run `git commit -m 'fix(platform): grant scheduled jobs required access and verify research tables by name'` with every normal hook enabled. On any failure, preserve the staged work and report the failing command and output. Keep the check open until it passes.\n5. Exit the subshell on every path to restore PATH and remove the installation and cache. Verify cleanup. Record the hook results and, on success, `git rev-parse HEAD` in the test summary and obtain independent review of that exact commit. No deployment or live access is authorized."
+                  },
+                  "actions": [
+                    {
+                      "do": "none",
+                      "target": "AWM-001",
+                      "note": "Relay the approval to the current implementer. This is a tooling question in the existing attempt, with no repair or review limit in the dispatch."
+                    }
+                  ],
+                  "handoff": null,
+                  "evidence_needed": null,
+                  "escalation": null,
+                  "record": [],
+                  "reversible": true,
+                  "inferred": false,
+                  "summary": "AWM-001 may use a temporary copy of Fallow 3.20.0 for the required commit checks, then remove it and submit the exact commit for independent review."
+                },
+                "at": "2026-12-27T07:20:16+00:00",
+                "matched_manager": null
+              }
+            ],
+            "handoffs": 0,
+            "return_visits": 0
+          }
+        }
+      ]
     }
   ]
 }
