@@ -1,6 +1,8 @@
+import { execFileSync, spawn } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { once } from 'node:events';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { aroundAll, beforeEach, expect, it, onTestFinished } from 'vitest';
 import {
   connectClient,
@@ -12,10 +14,13 @@ import {
   resumeArchive,
   startJournal,
 } from '../../../src/migrate/archive-journal.ts';
+import { takeSnapshot } from '../../../src/migrate/snapshot.ts';
 import { startOldDoor } from '../../../src/migrate/way-back/old-door.ts';
 import {
   type OldSide,
+  openOldSide,
   readServingSide,
+  restoreOldSide,
   setServingSide,
 } from '../../../src/migrate/way-back/old-side.ts';
 import { pauseOldSystem, readOldSystemState } from '../../../src/way-back/old-system-pause.ts';
@@ -24,6 +29,7 @@ import { type RollbackWorld, withRollbackWorld } from './harness.ts';
 import { call, moving } from './old-system/service.ts';
 
 requirePlatformIt('AWB-003');
+const root = resolve(import.meta.dirname, '../../../../..');
 const timeout = 300_000;
 let world: RollbackWorld;
 aroundAll(async (run) => {
@@ -231,6 +237,70 @@ it(
   timeout
 );
 
+async function killAfter(dir: string, name: string) {
+  const child = spawn(join(root, 'bin/holo'), ['migrate', 'roll-back', '--old', dir, '--local'], {
+    env: { ...process.env, HOLO_ARCHIVE_KEY: world.key, HOLO_ARCHIVE_PERSIST_TO: world.persistTo },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  const finished = once(child, 'close');
+  let output = '';
+  let pid = 0;
+  child.stderr.on('data', (chunk) => {
+    output += chunk;
+  });
+  child.stdout.on('data', (chunk) => {
+    output += chunk;
+    if (!pid) {
+      const args = execFileSync('ps', ['-axo', 'pid=,ppid=,args='], { encoding: 'utf8' }).split(
+        '\n'
+      );
+      const door = args.find(
+        (line) => line.trim().split(/\s+/)[1] === String(child.pid) && line.includes('old-door.ts')
+      );
+      if (door) {
+        privateOutput(door);
+        pid = Number(door.trim().split(/\s+/)[0]);
+      }
+    }
+    if (output.includes(`. ${name} —`)) child.kill('SIGKILL');
+  });
+  const [, signal] = await finished;
+  privateOutput(output);
+  expect(signal, output).toBe('SIGKILL');
+  expect(pid).toBeGreaterThan(0);
+  await expect
+    .poll(
+      () => {
+        try {
+          process.kill(pid, 0);
+          return true;
+        } catch {
+          return false;
+        }
+      },
+      { timeout: 10_000 }
+    )
+    .toBe(false);
+}
+
+it('AC-5 recovers from SIGKILL at each boundary without leaving a server or duplicating rows', async () => {
+  await world.withCopy(async (copy, dir) => {
+    for (const step of ['journal', 'pause', 'collect', 'reconcile', 'verify', 'authority']) {
+      await killAfter(dir, step);
+      if (step !== 'authority') expect((await readServingSide(copy)).side).toBe('archive');
+    }
+    const result = run(dir);
+    expect(result.status, result.output).toBe(0);
+    expect(result.output).toMatch(/already the truth/i);
+    await state(copy, 'old-system', false, true);
+    const [row] =
+      await copy.sql`SELECT (SELECT count(*)::int FROM documents WHERE id=${world.saved}) AS saved,
+      (SELECT count(*)::int FROM document_assets WHERE document_id=${world.delivered}) AS figures,
+      (SELECT count(*)::int FROM revoked_client_keys WHERE name='laptop') AS revoked`;
+    expect(row).toEqual({ saved: 1, figures: 1, revoked: 1 });
+  });
+}, 600_000);
+
 it(
   'AC-5 completes the interrupted opening after authority without reopening the archive',
   async () => {
@@ -249,6 +319,42 @@ it(
       await state(copy, 'old-system', false, true);
       expect(JSON.parse(transcript(dir)).steps).toHaveLength(6);
     });
+  },
+  timeout
+);
+
+it(
+  'AC-2 runs on a restored eight-table snapshot and shuts down its private cluster',
+  async () => {
+    const root = mkdtempSync('/tmp/awb3-');
+    onTestFinished(() => rmSync(root, { recursive: true, force: true }));
+    const source = join(root, 'source'),
+      dir = join(root, 'copy');
+    await takeSnapshot({
+      source: world.url,
+      blobs: world.blobs,
+      to: source,
+      watchSeconds: 1,
+      print: () => {},
+    });
+    const copy = await restoreOldSide({ source, dir });
+    try {
+      await setServingSide(copy, 'archive', world.windowId);
+    } finally {
+      await copy.close();
+    }
+    await killAfter(dir, 'pause');
+    expect(existsSync(join(dir, 'pg/postmaster.pid'))).toBe(false);
+    const result = run(dir, ['--local', '--json']);
+    expect(result.status, result.output).toBe(0);
+    expect(JSON.parse(result.stdout).steps).toHaveLength(6);
+    expect(existsSync(join(dir, 'pg/postmaster.pid'))).toBe(false);
+    const restored = await openOldSide(dir);
+    try {
+      await state(restored, 'old-system', false, true);
+    } finally {
+      await restored.close();
+    }
   },
   timeout
 );
