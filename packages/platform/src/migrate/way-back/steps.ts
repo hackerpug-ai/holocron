@@ -4,7 +4,7 @@ export const WAY_BACK_STEPS = [
   {
     name: 'journal',
     sentence:
-      'Confirm the archive has recorded every change since the switch and is still the truth.',
+      'Confirm the archive is the truth and has an open journal window matching the restored copy.',
   },
   {
     name: 'pause',
@@ -37,6 +37,8 @@ export function stepLine(step: WayBackStep) {
 }
 
 export const rollBackUsage = 'holo migrate roll-back --old <dir> (--env <name> | --local) [--json]';
+export const collectionNotice =
+  'Each completed collection stays under <old>/way-back/<window> even if a later step fails. Keep these copies private because they contain documents, share tokens and key hashes. Remove the collection directories once the return is verified and you no longer need them for recovery or review. Keep transcript.json for retries.';
 const guide = {
   steps: WAY_BACK_STEPS,
   kept: 'Saved and updated documents, figure files and their bytes, shares, withdrawals, key revocations and delivered research documents with their sources and figures come back.',
@@ -45,6 +47,7 @@ const guide = {
   failure:
     'If a step fails before authority changes, the archive stays the truth. Both doors return to their previous state. If a door cannot reopen, follow the command shown. Fix the cause and rerun the same command. After authority changes, rerun to finish opening the old door. Keep archive writes paused.',
   command: rollBackUsage,
+  collections: collectionNotice,
   requirements:
     'Use a restored copy and a non-production archive. Set HOLO_ARCHIVE_KEY with archive:read and archive:write. For --local set HOLO_ARCHIVE_PERSIST_TO and run the local archive door.',
   separate_commands: [
@@ -71,6 +74,7 @@ export function printWayBack(argv: readonly string[], json: boolean) {
         guide.kept,
         guide.not_kept,
         guide.failure,
+        guide.collections,
         '',
         guide.command,
         guide.requirements,
