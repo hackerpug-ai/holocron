@@ -64,6 +64,7 @@ import { withSearchRowsReport } from '../../migrate/search-rows.ts';
 import { runSnapshotCommand } from '../../migrate/snapshot.ts';
 import { isMigrateFailure, MIGRATE_EXIT, MigrateError, openSource } from '../../migrate/source.ts';
 import { runAbandonCommand } from '../../migrate/way-back/abandon.ts';
+import { printWayBack } from '../../migrate/way-back/steps.ts';
 import {
   DEFAULT_WATCH_SECONDS,
   describeReport,
@@ -377,6 +378,11 @@ export const MIGRATE_SUBCOMMANDS: MigrateSubcommand[] = [
     summary:
       'check the old system and pause the partial copy, or reopen an empty archive with --clear',
     run: ({ argv, json }) => runAbandonCommand(argv, json),
+  },
+  {
+    name: 'way-back',
+    summary: 'print the steps for returning to the old system without contacting either side',
+    run: async ({ argv, json }) => printWayBack(argv, json),
   },
   {
     name: 'parity',
