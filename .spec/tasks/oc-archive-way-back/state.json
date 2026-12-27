@@ -31,16 +31,40 @@
       "pr": null,
       "tasks": {
         "AWJ-002": {
-          "status": "pending",
-          "merge_sha": null
+          "status": "completed",
+          "merge_sha": "77d0377cc3bde3382aef39adef8a0af0fb76dc84",
+          "attempts": [
+            {
+              "at": "2026-12-27T07:59:50.066001Z",
+              "kind": "implementer",
+              "ref": "01a2b683-4884-7b83-a156-be9fce4013ca",
+              "by": "sprint_handoff register-implementer"
+            }
+          ]
         },
         "AWB-001": {
           "status": "pending",
-          "merge_sha": null
+          "merge_sha": null,
+          "attempts": [
+            {
+              "at": "2026-12-27T07:37:48.188988Z",
+              "kind": "implementer",
+              "ref": "01a2b66f-1c26-7a03-bf7c-10b1df1f7445",
+              "by": "sprint_handoff register-implementer"
+            }
+          ]
         },
         "AWB-002": {
-          "status": "pending",
-          "merge_sha": null
+          "status": "landed",
+          "merge_sha": "e448c41b6bee81d935f1797a3c6b6ffba92cc7aa",
+          "attempts": [
+            {
+              "at": "2026-12-27T08:32:22.199041Z",
+              "kind": "implementer",
+              "ref": "01a2b6a1-1349-7741-b134-7336173ec5d5",
+              "by": "sprint_handoff register-implementer"
+            }
+          ]
         },
         "AWB-003": {
           "status": "pending",
@@ -67,7 +91,7 @@
           "merge_sha": null
         },
         "AWM-001": {
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "aaffb6907343d700675664080e21be1627a894e1",
           "attempts": [
             {
@@ -719,6 +743,313 @@
                 },
                 "at": "2026-12-27T07:20:16+00:00",
                 "matched_manager": null
+              }
+            ],
+            "handoffs": 0,
+            "return_visits": 0
+          }
+        },
+        {
+          "qid": "q-01-03",
+          "sprint": "oc-archive-way-back",
+          "task": "AWB-001",
+          "role": "run",
+          "status": "forwarded",
+          "asked_at": "2026-12-27T07:59:50+00:00",
+          "cold_read": true,
+          "triage_failures": 0,
+          "seat": "engineering-manager",
+          "question": "AWB-001 checkpoint 45303bebbd1aa72b5db9b667340906cef8d83edf passed all local checks, but running the Cloudflare preview read case in packages/platform/tests/integration/migrate/copy-contract.test.ts was refused by run-terms (exit 3: limit_usd=0, held_usd=0, left_usd=0 because oc-archive-way-back has no x-run-terms). May we authorize read-only preview checks in copy-contract.test.ts (or record x-run-terms for oc-archive-way-back)?",
+          "options": [
+            {
+              "id": "1",
+              "label": "Authorize read-only Cloudflare preview D1/R2/Vectorize checks for copy-contract.test.ts on AWB-001 (and record x-run-terms if required by run-terms)",
+              "why": "Allows copy-contract.test.ts to complete on this VM alongside the q-01-01 resolution for foundation.test.ts and inventory.test.ts.",
+              "recommended": true
+            },
+            {
+              "id": "2",
+              "label": "Keep x-run-terms empty and defer the Cloudflare preview case of copy-contract.test.ts to product verification",
+              "why": "Avoids any preview API calls during sprint execution.",
+              "recommended": false
+            }
+          ],
+          "context": "From AWB-001 blocked report (2026-12-27, checkpoint commit 45303bebbd1aa72b5db9b667340906cef8d83edf): 'The local copy-contract.test.ts case passed. The Cloudflare preview D1, R2 and Vectorize case did not run because unbilled usage could not be established. The reservation was refused with exit 3, limit_usd 0, held_usd 0 and left_usd 0. No preview requests or spending occurred.' Doppler holocron/dev holds CLOUDFLARE_API_TOKEN on this VM, and the owner's 2026-12-25 q-01-02 answer allowed read-only preview checks for copy-contract.test.ts after separate repairs, but oc-archive-way-back currently has no x-run-terms in .spec/state.json. Meanwhile AWJ-002 and AWB-002 are continuing.",
+          "recommendation": "1",
+          "forwarded_at": "2026-12-27T08:10:44+00:00",
+          "parked_at": null,
+          "resolved_at": null,
+          "category": null,
+          "resolution": null,
+          "holds": {
+            "use_case": "Operator can abandon the move with nothing lost when the finish line is not met",
+            "gate_steps": [],
+            "no_gate_step_why": "This check must pass before rollback review. The rollback command, rehearsal and shared-link checks depend on that work. Product verification steps are planned after landing."
+          },
+          "delivered": null,
+          "manager": {
+            "seat": "decision-judge",
+            "dispatch": "/Users/admin/Projects/holocron/.git/kb-run-prd/oc-archive-way-back/oc-archive-way-back/questions/manager/q-01-03.5f5a8d63-d67e-4b80-8902-131e401ca74d.dispatch.json",
+            "session_id": "5f5a8d63-d67e-4b80-8902-131e401ca74d",
+            "history": [
+              {
+                "seat": "engineering-manager",
+                "dispatch": "/Users/admin/Projects/holocron/.git/kb-run-prd/oc-archive-way-back/oc-archive-way-back/questions/manager/q-01-03.190ff7f4-19e1-46bb-9fe7-6c173c42377d.dispatch.json",
+                "session_id": "190ff7f4-19e1-46bb-9fe7-6c173c42377d",
+                "decision": "escalate",
+                "ruling": {
+                  "schema": "kb-manager-ruling/v1",
+                  "qid": "q-01-03",
+                  "seat": "engineering-manager",
+                  "manager": {
+                    "agent": "engineering-manager",
+                    "model": "codex/openai/gpt-6.3-astra",
+                    "session_id": "190ff7f4-19e1-46bb-9fe7-6c173c42377d"
+                  },
+                  "decision": "escalate",
+                  "row": "E0",
+                  "basis": [
+                    "q-01-03 dispatch:12-15,139-148: “spending past run.terms.left_usd” and “A requirement stays as written.” The dispatch records \"limit_usd\": 0.0, \"held_usd\": 0.0, \"left_usd\": 0.0, \"terms\": null, \"steps\": [] and \"owner_answers\": [].",
+                    "AWB-001/cycle-1.blocked.json:1: “The local copy-contract.test.ts case passed. The Cloudflare preview D1, R2 and Vectorize case did not run because unbilled usage could not be established. The reservation was refused with exit 3, limit_usd 0, held_usd 0 and left_usd 0. No preview requests or spending occurred.”",
+                    "kb-run-sprint/references/run-terms.md:34-36,52-54: “Not sure? Treat it as paid.” “Exit 3 refuses the step: do not run it.” “Only the owner raises a limit.”",
+                    "KB-MANAGER-ROUTING.md:304-310,323-331: “Spending money or touching something live past the plan's run terms” and “weakening a criterion or what a gate proves” are reserved. “The seats escalate these (rows E0, P0).” An earlier answer applies only to “what an earlier answer of the owner covers”.",
+                    ".spec/state.json:47738,47746 (AWB-001): “Keep every check before review and allow the limited access.” This includes “read-only checks of Cloudflare preview” and carries the restriction “for those three test files only. No spending, live change or release.”",
+                    "origin/agent/sprint-oc-archive-way-back-2:.spec/tasks/oc-archive-way-back-2/state.json:264-271,486-489,514: The owner selected option 1. “After separate repairs” the external cases use “existing access at zero spend.” The offered option said “No spending, live changes or release would be authorized.”",
+                    ".spec/tasks/oc-archive-way-back/state.json:45-55,85-87 and rungs/AWB-001.json:2-7,23: AWM-001 is “completed” at aaffb6907343d700675664080e21be1627a894e1, in the candidate's ancestry. AWB-001 is “pending” after one implementer attempt with \"round\": 0, \"counted_reviews\": [] and \"history\": [].",
+                    "TASK-AWB-001.md:42,129: “The landed way-back and migration tests pass unchanged, the ones that need the fleet, Cloudflare preview and the old system's host included, before review.” “Leaving out or moving any landed migration check: the owner kept them all before review.”",
+                    "copy-contract.test.ts:4-17,242-252,276-302,449-450: “It asks `readDestination` and it asks wrangler and Cloudflare's own APIs, then compares the two answers.” The separate “MOVE-COPY-STAGE-RESUME” test exercises the local runner.",
+                    "destination.ts:315-322,349-367,386-412,476-487 and bundle.ts:35-41: “Every object in the bucket, key and size, following the API's cursor.” “Every vector id in the index, paged to the end.” The reader counts each moving table with “SELECT count(*)”.",
+                    "q-01-01-host-assessment.json:69-74: “name-only check; no live Cloudflare API read performed”. q-01-01.json:66: “Both options concern only the missing login” for foundation and inventory.",
+                    "kb-run-sprint/references/run-terms.md:23-26,63-64,91-99: “A counted approval covers only the named task and question.” “For an outcome the change is a plan change (`/kb-outcome-update`).” “Write only what the owner said.”",
+                    "tools/run-terms/run_terms.py:16-19,183-197,283-291: “The plan allows no spending for this work.” tools/outcome-state/outcome_state.py:1434,1445-1448: “DEFAULT_SPEND_USD = 25” and “A plan without terms allows nothing.”",
+                    "VERIFICATION-HOSTS.md:64-69: “An omitted check is never a pass.” Moving a named check “changes what the task proves”. kb-run-sprint/references/engineering.md:58-63: “A failed required check stays open until fixed and rerun.” “Continue independent work.”",
+                    "SPRINT.md:26,67-78 and 08-uc-migr.md:66: “Operator can abandon the move with nothing lost when the finish line is not met”. “Independent verification plans journeys after landing.”",
+                    "q-01-03 dispatch:7,43-45 and receipts/AWB-001-impl-1-launch.json:3,12,23-26: The dispatch says \"model\": \"codex/openai/gpt-6.3-astra\", \"implementer\": null and \"route_list\": []. The implementer receipt confirms \"model_seen\": \"gpt-6.3-astra\" and \"provider_seen\": \"openai\". kb-run-sprint/SKILL.md:1583-1587: “Use the first model distinct from the implementer's actual model in its launch receipt” and “The judge takes the same model then, in its fresh session.”"
+                  ],
+                  "read": [
+                    "/Users/admin/Projects/holocron/.git/kb-run-prd/oc-archive-way-back/oc-archive-way-back/questions/manager/q-01-03.190ff7f4-19e1-46bb-9fe7-6c173c42377d.dispatch.json",
+                    "/Users/admin/Projects/brain/docs/KB-MANAGER-ROUTING.md",
+                    "/Users/admin/Projects/home-one/lib/brain/docs/KB-MANAGER-ROUTING.md (cmp confirmed identical)",
+                    "/Users/admin/Projects/home-one/lib/brain/docs/VERIFICATION-HOSTS.md",
+                    "/Users/admin/.agents/skills/kb-run-sprint/SKILL.md",
+                    "/Users/admin/.agents/skills/kb-run-sprint/references/run-terms.md",
+                    "/Users/admin/.agents/skills/kb-run-sprint/references/engineering.md",
+                    "/Users/admin/Projects/home-one/lib/brain/skills/kb-run-prd/references/judge-brief.md",
+                    "/Users/admin/Projects/home-one/lib/brain/tools/run-terms/run_terms.py",
+                    "/Users/admin/Projects/home-one/lib/brain/tools/outcome-state/outcome_state.py",
+                    "/Users/admin/Projects/home-one/lib/brain/tools/manager-ruling/ruling.py",
+                    "/Users/admin/Projects/home-one/lib/brain/skills/kb-run-prd/scripts/questions.py",
+                    "/Users/admin/Projects/home-one/lib/brain/tools/prd-state/prd_state.py",
+                    "/Users/admin/Projects/home-one/lib/brain/tools/outcome-state/live_state.py",
+                    "/Users/admin/Projects/home-one/lib/brain/tools/run-terms/spending.py",
+                    "AGENTS.md",
+                    ".kb-inbox/190ff7f4-19e1-46bb-9fe7-6c173c42377d/dispatch.json (seat and inbox only)",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.spec/tasks/oc-archive-way-back/SPRINT.md",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.spec/tasks/oc-archive-way-back/TASK-AWB-001.md",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.spec/tasks/oc-archive-way-back/TASK-AWM-001.md",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.spec/tasks/oc-archive-way-back/state.json",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.spec/state.json (outcome, task, earlier owner answer and terms)",
+                    "git show origin/main:.spec/state.json | jq selecting oc-archive-way-back terms from the local tracking ref",
+                    "git show origin/agent/sprint-oc-archive-way-back-2:.spec/tasks/oc-archive-way-back-2/state.json (d025fa290, December 25 owner resolution and the option shown)",
+                    "/Users/admin/Projects/holocron/.git/kb-run-prd/oc-archive-way-back/oc-archive-way-back/questions/q-01-01.json",
+                    "/Users/admin/Projects/holocron/.git/kb-run-prd/oc-archive-way-back/oc-archive-way-back/questions/q-01-02.json",
+                    "/Users/admin/Projects/holocron/.git/kb-run-prd/oc-archive-way-back/oc-archive-way-back/questions/q-01-03.json",
+                    "/Users/admin/Projects/holocron/.git/kb-run-sprint/oc-archive-way-back/leaves.jsonl (AWB-001)",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.kb-run-sprint/oc-archive-way-back/state.json",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.kb-run-sprint/oc-archive-way-back/rungs/AWB-001.json",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.kb-run-sprint/oc-archive-way-back/receipts/AWB-001-impl-1-launch.json",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.kb-run-sprint/oc-archive-way-back/receipts/AWB-001-impl-1-dispatch.json",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.kb-run-sprint/oc-archive-way-back/prompts/AWB-001-impl-1-8fe99a95-6ab0-41ec-b20b-3bd52c374efc.md",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.kb-run-sprint/oc-archive-way-back/AWB-001/cycle-1.blocked.json",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.kb-run-sprint/oc-archive-way-back/AWB-001/cycle-1.blocked.response.json",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.kb-run-sprint/oc-archive-way-back/staged/AWB-001/attempt-1.blocked-report.json",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.kb-run-sprint/oc-archive-way-back/staged/AWB-001/attempt-1.blocked-receipt.json",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.kb-run-sprint/oc-archive-way-back/q-01-01-host-assessment.json",
+                    "pwd, wc and ls of the Brain and skill links, .kb-inbox, the dispatched inbox, /Users/admin/Projects/holocron/.git/kb-run-sprint/oc-archive-way-back, /Users/admin/Projects/holocron/.git/kb-run-prd/oc-archive-way-back/oc-archive-way-back/questions (including manager and answered), /Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.spec/tasks/oc-archive-way-back, /Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.kb-run-sprint and /Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.kb-run-sprint/oc-archive-way-back (including receipts, AWB-001 and staged/AWB-001). rg --files --hidden --no-ignore /Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.kb-run-sprint/oc-archive-way-back filtered to AWB-001. The report and receipt match their staged copies by cmp. No reviewer verdict exists.",
+                    "git rev-parse HEAD, git branch -a --list '*way-back*', git log -4 HEAD, git log -5 694796e7b037246ee06fb5a41f923739df244f5e, git merge-base 45303bebbd1aa72b5db9b667340906cef8d83edf agent/sprint-oc-archive-way-back, git show --no-patch for the candidate and the prior sprint, git ls-files -- .kb-inbox/190ff7f4-19e1-46bb-9fe7-6c173c42377d/ruling.json",
+                    "git diff --stat, --name-only and --no-ext-diff --no-textconv 694796e7b037246ee06fb5a41f923739df244f5e 45303bebbd1aa72b5db9b667340906cef8d83edf for packages/platform/src/ and packages/platform/tests/ (all seven changed files)",
+                    "packages/platform/src/db/migrations/0055_way_back_fallback.sql (candidate diff)",
+                    "packages/platform/src/migrate/inventory.ts (candidate diff)",
+                    "packages/platform/src/migrate/way-back/old-side.ts (candidate diff)",
+                    "packages/platform/src/migrate/way-back/reconcile.ts (candidate diff)",
+                    "packages/platform/src/migrate/way-back/verify.ts (candidate diff)",
+                    "packages/platform/tests/integration/way-back/harness.ts (candidate diff)",
+                    "packages/platform/tests/integration/way-back/reconcile.test.ts (candidate diff)",
+                    ".spec/prds/archive-fulcrum-split/08-uc-migr.md:59-68",
+                    ".spec/prds/archive-fulcrum-split/11-technical-requirements/00-planning-defaults.md:141-146,201-209",
+                    "git diff --name-only 03b532a47426c37fd114798dcfda5da4a57a6707 45303bebbd1aa72b5db9b667340906cef8d83edf for those two PRD files",
+                    "rg -l UC-MIGR-04 in .spec/prds and rg FR-26 or FR-27 in .spec/prds/archive-fulcrum-split/*.md. Other matching paths under .spec/prds/archive-fulcrum-split/ were README.md, ROADMAP.md, remediation-ledger.md, coverage-matrix.md, 10-team-contributions.md, 12-e2e-testing-criteria.md and tasks/sprint-04-watch-the-move-and-know-it-worked/{SPRINT.md,.gate-judge/{20261111T041912Z,20261110T122244Z,20261110T105835Z,20261110T103145Z}/source.md}.",
+                    "rg for billing and usage evidence in /Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.spec/state.json, /Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.spec/tasks/oc-archive-way-back/state.json, /Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.spec/tasks/oc-archive-way-back/TASK-AWB-001.md, AGENTS.md, .spec/prds/archive-fulcrum-split/{README.md,08-uc-migr.md,11-technical-requirements/00-planning-defaults.md}, packages/archive/wrangler.jsonc and the AWB-001 run records above",
+                    "packages/platform/tests/integration/migrate/copy-contract.test.ts",
+                    "packages/platform/src/migrate/destination.ts",
+                    "packages/platform/src/migrate/bundle.ts:35-41",
+                    "packages/archive/wrangler.jsonc (preview bindings)",
+                    "git show 45303bebbd1aa72b5db9b667340906cef8d83edf:<path> | cmp - <path> for copy-contract.test.ts, destination.ts and wrangler.jsonc. All three match the checkpoint.",
+                    "packages/platform/tests/integration/migrate/foundation.test.ts (fleet and SSH prerequisites)",
+                    "packages/platform/tests/integration/migrate/inventory.test.ts (fleet and SSH prerequisites)",
+                    "packages/platform/tests/integration/migrate/harness/fixture-world.ts (fleet and SSH prerequisites)",
+                    "Read-only in-memory ruling.check and questions.forward_lint against this dispatch and sprint"
+                  ],
+                  "answer": null,
+                  "actions": [],
+                  "handoff": null,
+                  "evidence_needed": null,
+                  "escalation": {
+                    "question": "Should the spending limit stay at $0, or may one read-only Cloudflare preview check cost up to $1 if its full cost can be bounded in advance?",
+                    "what_happened": "The separate database repairs landed and the local recovery test passed. Your December 25 decision allowed the preview reads at no cost and required every migration check before review. The remaining comparison counts database rows and lists every stored file and search entry in preview. The run found the credential name but could not establish that the account covers all those reads without charge. The spending limit is $0. The reservation was refused before any request went out. Nothing was spent.",
+                    "options": [
+                      {
+                        "label": "Keep the $0 limit and require evidence of no charge",
+                        "get": "Keep the existing limits. A current account record covering the entire read or a complete passing result from an authorized run on the same revision could resolve this blocker.",
+                        "give_up": "Review waits if neither is available. The local test cannot show what Cloudflare preview holds.",
+                        "undo": "You can set a spending limit later. Completed reads cannot be undone."
+                      },
+                      {
+                        "label": "Allow up to $1 for one read-only preview comparison",
+                        "get": "A single run may proceed once the approved plan records this limit and the run successfully reserves a documented upper bound within it.",
+                        "give_up": "The check may incur up to $1 in charges. It stays blocked if the full cost cannot be bounded within that ceiling. Other required checks still apply.",
+                        "undo": "You can withdraw unused permission. Completed reads and charges cannot be undone."
+                      }
+                    ],
+                    "recommendation": {
+                      "option": 1,
+                      "because": "Keeping the $0 limit respects the December decision while the other two migration checks still need access. A budget increase alone would leave review blocked."
+                    },
+                    "holds": {
+                      "use_case": "Operator can abandon the move with nothing lost when the finish line is not met",
+                      "gate_steps": [],
+                      "no_gate_step_why": "This check must pass before the rollback code goes to review. The rollback command, rehearsal and shared-link checks depend on it. Independent product verification is planned after landing."
+                    },
+                    "keeps_moving": "Work on pausing archive writes and abandoning a partial move can continue. The separate request for access to the embedding service and the old system remains open.",
+                    "details": "q-01-03 • oc-archive-way-back • AWB-001 • UC-MIGR-04 AC-2. Checkpoint 45303bebbd1aa72b5db9b667340906cef8d83edf follows AWM-001 on base 694796e7b037246ee06fb5a41f923739df244f5e. AWB-003, AWB-004 and AWR-002 depend on this task. AWJ-002 and AWB-002 are independent of this decision.\n\nThe December 25 q-01-02 in oc-archive-way-back-2 is preserved in .spec/state.json:47746. It granted limited reads after repairs and excluded spending. This sprint's q-01-02 concerns Fallow on AWM-001. Neither is a counted approval for paid Cloudflare requests. The host assessment found the Doppler entry by name only. The spending refusal is distinct from the fleet and SSH access question q-01-01 for foundation.test.ts and inventory.test.ts.\n\nRequired evidence is a complete, unfiltered pass on the exact candidate, with commit, command, exit status, redacted output and no skipped cases. The command from the worktree root, only under applicable authorization, is doppler run -p holocron -c dev -- env PLATFORM_IT=1 pnpm exec vitest run --project integration packages/platform/tests/integration/migrate/copy-contract.test.ts. MOVE-COPY-DESTINATION-READER compares D1 counts in holocron-archive-preview, R2 object names and sizes in holocron-files-preview and Vectorize IDs in holocron-archive-passages-preview. The independent reference and reader both page through the listings. The request count varies with pagination and retries. The recorded MOVE-COPY-STAGE-RESUME pass covers only local recovery. No full pass for this checkpoint was found.\n\nThe refusal remains in force. This ruling authorizes no live calls, spending, new credentials, writes, production access, release, change of terms or deferral. A zero-cost determination would need current evidence covering all reads, pages and retries within the previously allowed scope. The proposed $1 is a ceiling only. No price estimate is available. Any new x-run-terms require owner approval through /kb-outcome-update, scoped to this task, existing account and preview reads, with spend_usd explicit. Omitting it from a terms object defaults to $25. A paid run requires a successful prior reservation for the full bound and settlement of the actual charge. A refusal leaves the check open.\n\nThe implementer launch receipt confirms the same model as the dispatched manager. No independent route was supplied. No model change or attempt is ordered. The spending limit and the proposed proof deferral independently trigger E0 before any route choice. In this unattended run the next seat is a fresh decision-judge."
+                  },
+                  "record": [],
+                  "reversible": false,
+                  "inferred": true,
+                  "summary": "The Cloudflare preview check remains open before review because the run could not confirm that all reads would be free and the spending limit is $0."
+                },
+                "at": "2026-12-27T08:05:58+00:00",
+                "next_seat": "decision-judge"
+              },
+              {
+                "seat": "decision-judge",
+                "dispatch": "/Users/admin/Projects/holocron/.git/kb-run-prd/oc-archive-way-back/oc-archive-way-back/questions/manager/q-01-03.5f5a8d63-d67e-4b80-8902-131e401ca74d.dispatch.json",
+                "session_id": "5f5a8d63-d67e-4b80-8902-131e401ca74d",
+                "decision": "escalate",
+                "ruling": {
+                  "schema": "kb-manager-ruling/v1",
+                  "qid": "q-01-03",
+                  "seat": "decision-judge",
+                  "manager": {
+                    "agent": "decision-judge",
+                    "model": "codex/openai/gpt-6.3-astra",
+                    "session_id": "5f5a8d63-d67e-4b80-8902-131e401ca74d"
+                  },
+                  "decision": "escalate",
+                  "row": "J5",
+                  "basis": [
+                    "Dispatch run.terms and run.owner_answers, lines 355–365: \"limit_usd\": 0.0, \"held_usd\": 0.0, \"left_usd\": 0.0, \"terms\": null, \"steps\": [], \"owner_answers\": [].",
+                    ".spec/state.json:47738,47746: The plan names \"foundation, inventory and copy-contract\" and carries forward the December 25 approval for \"read-only checks of Cloudflare preview\" with \"for those three test files only. No spending, live change or release.\"",
+                    "origin/agent/sprint-oc-archive-way-back-2:.spec/tasks/oc-archive-way-back-2/state.json:264–271,486–489,514: The owner selected \"Keep every check before review and allow the limited access\" after separate repairs, \"using existing access at zero spend.\"",
+                    ".spec/tasks/oc-archive-way-back/state.json:85–87 and git merge-base aaffb6907343d700675664080e21be1627a894e1 HEAD: AWM-001 is \"completed\" and its repair commit is an ancestor of 45303bebbd1aa72b5db9b667340906cef8d83edf.",
+                    "TASK-AWB-001.md:42,129: \"The landed way-back and migration tests pass unchanged, the ones that need the fleet, Cloudflare preview and the old system's host included, before review.\" The owner \"kept them all before review.\"",
+                    "AWB-001/cycle-1.blocked.json:1: \"The local copy-contract.test.ts case passed. The Cloudflare preview D1, R2 and Vectorize case did not run because unbilled usage could not be established.\" The reservation returned exit 3. \"No preview requests or spending occurred.\"",
+                    "copy-contract.test.ts:4–17,138–168,202–252,276–302,449–450: \"It asks `readDestination` and it asks wrangler and Cloudflare's own APIs, then compares the two answers.\" The test requires more than 1,000 vector IDs, complete ID and object comparisons and production refusal. The local case tests stage recovery.",
+                    "destination.ts:315–322,349–367,386–412,476–487 and bundle.ts:35–41: \"Every object in the bucket, key and size, following the API's cursor.\" \"Every vector id in the index, paged to the end.\" Five table counts supplement the independent document count. A sample would miss required comparisons.",
+                    "q-01-01-host-assessment.json:69–74 and q-01-01.json:30–33,66: \"name-only check; no live Cloudflare API read performed\". The open login question concerns only foundation and inventory. No current full pass or proof of zero charge was found in the run records or local artifacts.",
+                    "kb-run-sprint/references/run-terms.md:21–30,34–36,52–54,63–64,91–99: \"Not sure? Treat it as paid.\" \"Exit 3 refuses the step: do not run it.\" \"Only the owner raises a limit.\" A counted approval is specific to a task and question and counts every request, including retries.",
+                    "tools/run-terms/run_terms.py:121–126,183–197,283–291 and tools/outcome-state/outcome_state.py:1433–1448: \"The plan allows no spending for this work.\" Adding terms without a limit would activate \"DEFAULT_SPEND_USD = 25\".",
+                    "judge-brief.md:63: \"Look for a way inside `run.terms.left_usd`; else `J5` with `spending_limit`\". KB-MANAGER-ROUTING.md:301–310 and VERIFICATION-HOSTS.md:64–69 preserve prior approvals and the required proof. \"An omitted check is never a pass.\"",
+                    "SPRINT.md:26,67–78 and UC-MIGR-04 AC-2: \"Operator can abandon the move with nothing lost when the finish line is not met\". \"Independent verification plans journeys after landing.\""
+                  ],
+                  "read": [
+                    "/Users/admin/Projects/holocron/.git/kb-run-prd/oc-archive-way-back/oc-archive-way-back/questions/manager/q-01-03.5f5a8d63-d67e-4b80-8902-131e401ca74d.dispatch.json",
+                    "/Users/admin/Projects/home-one/lib/brain/skills/kb-run-prd/references/judge-brief.md",
+                    "/Users/admin/Projects/brain/docs/KB-MANAGER-ROUTING.md",
+                    "/Users/admin/Projects/home-one/lib/brain/docs/KB-MANAGER-ROUTING.md",
+                    "/Users/admin/Projects/home-one/lib/brain/docs/VERIFICATION-HOSTS.md",
+                    "/Users/admin/.agents/skills/kb-run-sprint/SKILL.md (run terms and blocked tasks)",
+                    "/Users/admin/.agents/skills/kb-run-sprint/references/run-terms.md",
+                    "/Users/admin/.agents/skills/kb-run-sprint/references/engineering.md:58–63",
+                    "/Users/admin/Projects/home-one/lib/brain/tools/run-terms/run_terms.py",
+                    "/Users/admin/Projects/home-one/lib/brain/tools/outcome-state/outcome_state.py",
+                    "/Users/admin/Projects/home-one/lib/brain/schemas/kb-outcome-state-v1.schema.json ($defs.run_terms)",
+                    "/Users/admin/Projects/home-one/lib/brain/tools/manager-ruling/ruling.py",
+                    "/Users/admin/Projects/home-one/lib/brain/skills/kb-run-prd/scripts/questions.py",
+                    "/Users/admin/Projects/home-one/lib/brain/tools/prd-state/prd_state.py",
+                    "/Users/admin/Projects/home-one/lib/brain/tools/outcome-state/live_state.py",
+                    "/Users/admin/Projects/home-one/lib/brain/tools/run-terms/spending.py",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.spec/tasks/oc-archive-way-back/SPRINT.md",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.spec/tasks/oc-archive-way-back/TASK-AWB-001.md",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.spec/state.json",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.spec/tasks/oc-archive-way-back/state.json (task states, earlier access decision and filed question)",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.spec/tasks/oc-archive-way-back/TASK-AWM-001.md (repair scope)",
+                    "git show origin/agent/sprint-oc-archive-way-back-2:.spec/tasks/oc-archive-way-back-2/state.json (December 25 resolution, scope and conditions)",
+                    "git show origin/main:.spec/state.json | jq selecting oc-archive-way-back terms and AWB-001 owner answer from the local tracking ref",
+                    "/Users/admin/Projects/holocron/.git/kb-run-prd/oc-archive-way-back/oc-archive-way-back/questions/q-01-01.json",
+                    "/Users/admin/Projects/holocron/.git/kb-run-prd/oc-archive-way-back/oc-archive-way-back/questions/q-01-02.json (current sprint, separate tool installation)",
+                    "/Users/admin/Projects/holocron/.git/kb-run-prd/oc-archive-way-back/oc-archive-way-back/questions/q-01-03.json",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.kb-run-sprint/oc-archive-way-back/AWB-001/cycle-1.blocked.json",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.kb-run-sprint/oc-archive-way-back/staged/AWB-001/attempt-1.blocked-report.json (cmp with cycle-1.blocked.json)",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.kb-run-sprint/oc-archive-way-back/state.json (matching checkpoint and blockers)",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.kb-run-sprint/oc-archive-way-back/rungs/AWB-001.json",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.kb-run-sprint/oc-archive-way-back/q-01-01-host-assessment.json (per-file access)",
+                    "AGENTS.md (credential sources)",
+                    ".spec/prds/archive-fulcrum-split/08-uc-migr.md:59–68",
+                    ".spec/prds/archive-fulcrum-split/11-technical-requirements/00-planning-defaults.md:141–146,201–209",
+                    "packages/platform/tests/integration/migrate/copy-contract.test.ts",
+                    "packages/platform/tests/integration/migrate/foundation.test.ts (fleet and SSH references)",
+                    "packages/platform/tests/integration/migrate/inventory.test.ts (fleet and SSH references)",
+                    "packages/platform/src/migrate/destination.ts",
+                    "packages/platform/src/migrate/bundle.ts:1–58",
+                    "packages/archive/wrangler.jsonc (preview bindings)",
+                    "wc, cat and JSON parsing of the complete dispatch, equality check of its two prior entries, cmp of both routing paths, and numbered extracts of the files above",
+                    "git rev-parse HEAD, git log -1 HEAD, git merge-base aaffb6907343d700675664080e21be1627a894e1 HEAD, git diff --name-only for the test, reader, bundle and archive bindings against HEAD and from the repair to HEAD. git ls-files for the plan, ruling path, cost reports and copy test.",
+                    "ls of the assigned inbox, AWB-001 report directory and local .tmp directories. File existence check for /Users/admin/Projects/holocron/.git/kb-run-sprint/oc-archive-way-back/spending.jsonl (absent).",
+                    "git grep in HEAD for billing or quota evidence in AGENTS.md, docs, packages/archive, packages/platform/src/migrate, .spec/prds/archive-fulcrum-split and .spec/state.json. rg and jq selections of the sprint outcome, owner decision, task, terms, gate and questions.",
+                    "rg and find for saved results and usage records in /Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.kb-run-sprint/oc-archive-way-back, the candidate .tmp and file names in /Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.tmp and /Users/admin/Projects/holocron/.tmp. Schema location lookup in Brain tools/outcome-state.",
+                    "Read-only in-memory ruling.check and questions.forward_lint against the dispatch, sprint task names and SPRINT.md."
+                  ],
+                  "answer": null,
+                  "actions": [],
+                  "handoff": null,
+                  "evidence_needed": null,
+                  "escalation": {
+                    "reason": "spending_limit",
+                    "question": "Should the $0 limit stay in place, or may one read-only Cloudflare preview check cost up to $1 if its maximum cost can be verified first?",
+                    "what_happened": "On December 25 you approved read-only access at no cost and required every migration check to pass before review. The database repairs are in place. The local recovery test passed, but the remaining test must compare database counts, every file’s name and size, and all search entry IDs against Cloudflare preview. The run could not verify that the account covers all those reads at no extra cost. The $0 limit stopped the run before it sent a request. Nothing was spent.",
+                    "options": [
+                      {
+                        "label": "Keep the $0 limit",
+                        "get": "Keep your no-spending rule. A current record showing all reads are covered would allow the check. A complete, authorized pass on the same code would also meet the requirement.",
+                        "give_up": "Rollback review waits if neither form of evidence is available.",
+                        "undo": "You can approve a spending limit later."
+                      },
+                      {
+                        "label": "Allow up to $1 for one read-only preview check",
+                        "get": "The run can make one complete comparison after it verifies the most Cloudflare could charge and reserves that amount within the $1 cap. The actual cost is unknown.",
+                        "give_up": "Cloudflare could charge up to $1. The check still waits if the cost cannot be bounded or the reservation fails.",
+                        "undo": "You can withdraw unused permission. Completed reads and charges cannot be reversed."
+                      }
+                    ],
+                    "recommendation": {
+                      "option": 1,
+                      "because": "Two other checks still need access, so there is time to confirm coverage while keeping your existing $0 limit."
+                    },
+                    "holds": {
+                      "use_case": "Operator can abandon the move with nothing lost when the finish line is not met",
+                      "gate_steps": [],
+                      "no_gate_step_why": "This check must pass before rollback review. The rollback command, rehearsal and shared-link checks depend on that work. Product verification steps are planned after landing."
+                    },
+                    "keeps_moving": "Work on pausing archive writes and abandoning a partial move can continue. The separate request for access to the embedding service and the old system remains open.",
+                    "details": "q-01-03 concerns only the possible charge for AWB-001 at 45303bebbd1aa72b5db9b667340906cef8d83edf. The December 25 q-01-02 decision is recorded in the task plan. This sprint’s q-01-02 concerns an unrelated tool. At zero spend the existing approval covers preview D1 holocron-archive-preview, R2 holocron-files-preview and Vectorize holocron-archive-passages-preview, using existing access. Neither choice permits production access, live changes, new credentials, a release, or moving a check past review.\n\nAt $0, acceptable evidence is a current account record covering all six D1 counts and both complete listings of each of R2 and Vectorize without additional charges, or an authorized passing result for the unchanged file on the exact commit with the command, exit status and redacted output showing both cases passed without skips. The existing report covers only the local case. No live billing lookup is authorized here.\n\nOnly an explicit choice of option 2 would change the budget. The owner-approved /kb-outcome-update for oc-archive-way-back would set x-run-terms.spend_usd to 1 and limit spend_on to one execution of this comparison on this commit, including all pages and retries. No general allowance or counted-call grant follows from one test invocation. Before any paid use, the runner must document a total upper bound, confirm it fits the remaining limit and successfully reserve it for AWB-001 with tools/run-terms/run_terms.py reserve --sprint-dir /Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.spec/tasks/oc-archive-way-back --task AWB-001 --for 'Cloudflare preview copy comparison' --usd <bound> --bound '<calculation>'. A refusal leaves the check blocked. After a reserved run, settle by reservation ID for the actual cost with its source.\n\nThe unchanged command from the candidate root, once covered, is PLATFORM_IT=1 doppler run -p holocron -c dev -- pnpm exec vitest run --project integration packages/platform/tests/integration/migrate/copy-contract.test.ts. Review still needs the separate foundation.test.ts and inventory.test.ts results under q-01-01. AWB-003, AWB-004 and AWR-002 depend on AWB-001. AWJ-002 and AWB-002 can proceed independently."
+                  },
+                  "record": [],
+                  "reversible": true,
+                  "inferred": false,
+                  "summary": "Rollback review awaits proof that the Cloudflare preview check is free or an owner-approved spending limit for that check."
+                },
+                "at": "2026-12-27T08:10:44+00:00"
               }
             ],
             "handoffs": 0,

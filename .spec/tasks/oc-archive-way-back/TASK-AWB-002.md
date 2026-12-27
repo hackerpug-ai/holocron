@@ -242,3 +242,68 @@ DEPENDENCIES
   "x-implementation-protocol": "kb-implementation/v1"
 }
 -->
+
+## Handoff
+
+```json
+{
+  "commit_sha": "fe6358233fbf9bdc16ffc9bae4f77c7edbf48010",
+  "task": "AWB-002",
+  "test_summary": {
+    "changed_files": [
+      "packages/platform/src/cli/commands/migrate.ts",
+      "packages/platform/src/migrate/rehearse.ts",
+      "packages/platform/src/migrate/way-back/abandon.ts",
+      "packages/platform/tests/integration/way-back/abandon.test.ts"
+    ],
+    "risks": [
+      "The additional pnpm test:lanes check exited 1 on both clean exports. It counted 417 integration files on c29ac24aa and 418 on the candidate against a ceiling of 400. The guard is outside the approved scope.",
+      "The sprint specialist hook blocked direct reviewer dispatch. Independent review of this SHA remains with the sprint driver. No mounted Ship Commander check was available.",
+      "Run terms allowed local fixtures only. Remote archives and the operator snapshot remain unverified. No merge, push or deployment."
+    ],
+    "summary": "Implemented AWB-002 AC-1 through AC-6. The CLI checks the old system read-only, verifies file bytes, pauses the archive, checks the journal window and compares every archived document with the bundle before atomically marking the copy. Rehearsal stops before any stage. Clearing requires all five content tables to be empty. All seven original tests failed before registration. Later tests exposed a missing rehearsal guard, incorrect handling of a missing blob directory and duplicate JSON on a failed resume. These cases now pass. Five commits passed normal hooks. The worktree is clean.",
+    "tests": [
+      {
+        "command": "PLATFORM_IT=1 pnpm test:integration --no-file-parallelism packages/platform/tests/integration/way-back/abandon.test.ts packages/platform/tests/integration/archive-journal/",
+        "output": "14 passed in 3 files, including 9 abandonment tests on disposable PostgreSQL 18 and local Wrangler D1 with the real archive door.",
+        "result": "pass"
+      },
+      {
+        "command": "PLATFORM_IT=1 pnpm test:integration --no-file-parallelism packages/platform/tests/integration/way-back/old-system/",
+        "output": "30 passed in 7 files on a disposable PostgreSQL cluster. The suite logged a selectPublicArticle database diagnostic.",
+        "result": "pass"
+      },
+      {
+        "command": "PLATFORM_IT=1 TMPDIR=/tmp pnpm test:integration --no-file-parallelism packages/platform/tests/integration/migrate/copy-contract.test.ts packages/platform/tests/integration/migrate/snapshot-public-schema.test.ts -t 'MOVE-COPY-STAGE-RESUME|MOVE-SNAPSHOT-PUBLIC-SCHEMA'",
+        "output": "2 passed. The filter excluded the live preview test.",
+        "result": "pass"
+      },
+      {
+        "command": "TMPDIR=\"$(realpath \"$TMPDIR\")\" pnpm test:unit",
+        "output": "820 passed, 31 skipped, 0 failed.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm typecheck && pnpm -C packages/platform typecheck && pnpm fallow:boundaries",
+        "output": "Exit 0. Fallow 3.20.0 found no issues and skipped three parent-relative web entry points.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm exec tsgo --ignoreConfig --noEmit --strict --skipLibCheck --module Preserve --target ESNext --moduleResolution bundler --allowImportingTsExtensions --allowJs --noUncheckedIndexedAccess --types bun,node packages/platform/tests/integration/way-back/abandon.test.ts",
+        "output": "Exit 0.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm run lint on clean git archive exports of c29ac24aa and HEAD",
+        "output": "Both exited 0 with 737 warnings and 224 infos. Candidate checked 1,877 files.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm biome check --error-on-warnings $(git diff --name-only c29ac24aa HEAD) && git diff --check c29ac24aa HEAD",
+        "output": "Four files clean. Exit 0.",
+        "result": "pass"
+      }
+    ]
+  }
+}
+```

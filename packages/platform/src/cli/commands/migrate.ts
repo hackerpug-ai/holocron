@@ -63,6 +63,7 @@ import { runRehearseCommand } from '../../migrate/rehearse.ts';
 import { withSearchRowsReport } from '../../migrate/search-rows.ts';
 import { runSnapshotCommand } from '../../migrate/snapshot.ts';
 import { isMigrateFailure, MIGRATE_EXIT, MigrateError, openSource } from '../../migrate/source.ts';
+import { runAbandonCommand } from '../../migrate/way-back/abandon.ts';
 import {
   DEFAULT_WATCH_SECONDS,
   describeReport,
@@ -370,6 +371,12 @@ export const MIGRATE_SUBCOMMANDS: MigrateSubcommand[] = [
     summary:
       'run every registered copy stage against one named archive environment, and say what is still running',
     run: ({ argv, json }) => runRehearseCommand(argv, json),
+  },
+  {
+    name: 'abandon',
+    summary:
+      'check the old system and pause the partial copy, or reopen an empty archive with --clear',
+    run: ({ argv, json }) => runAbandonCommand(argv, json),
   },
   {
     name: 'parity',
@@ -1336,17 +1343,17 @@ async function runWriters(context: MigrateContext): Promise<number> {
 
 /** The usage block, printed on `holo migrate`, `holo migrate --help` and a refusal. */
 export function migrateUsageLines(): string[] {
-  const lines = ['holo migrate — read the old system before anything moves.', ''];
+  const lines = ['holo migrate — inspect the old system and rehearse the move to an archive.', ''];
   for (const command of MIGRATE_SUBCOMMANDS) lines.push(`  ${command.name} — ${command.summary}`);
   lines.push('');
   lines.push(
-    "Every read runs inside a read-only transaction on the old system, so Postgres itself refuses a write: 'cannot execute INSERT in a read-only transaction'."
+    "Old-system database reads run inside read-only transactions. Postgres refuses a write with 'cannot execute INSERT in a read-only transaction'."
   );
   lines.push(
     'reads only: the old system’s Postgres over ssh://holocron (or the snapshot or URL a subcommand names)'
   );
   lines.push(
-    'writes: nothing on the old system; a subcommand writes only inside the run directory it names'
+    'writes: nothing on the old system. Commands can write run files, load or reset a rehearsal archive, and pause or resume archive writes.'
   );
   return lines;
 }
