@@ -57,7 +57,11 @@ describe('the archive promotion key', () => {
     expect(run.stderr).not.toMatch(/unused-explicit|unused-fallback/);
   });
 
-  it('ignores a real leftover .env and refuses before starting Wrangler', () => {
+  it.each([
+    undefined,
+    '',
+    '  \t',
+  ])('ignores .env if both keys are %j and refuses before Wrangler', (value) => {
     const root = mkdtempSync(path.join(realpathSync(tmpdir()), 'dpl-001-'));
     const archive = path.join(root, 'packages/archive');
     try {
@@ -66,7 +70,7 @@ describe('the archive promotion key', () => {
       const run = spawnSync(process.execPath, ['--permission', `--allow-fs-read=${root}`, SCRIPT], {
         cwd: archive,
         encoding: 'utf8',
-        env: { NODE_ENV: 'test' },
+        env: { NODE_ENV: 'test', PROMOTE_KEY: value, HOLO_KEY_PROMOTION: value },
         timeout: 5000,
       });
       expect(run.error).toBeUndefined();
@@ -87,9 +91,10 @@ it('deploy and promote run the same gate and refuse missing keys on either stack
   // Check the entry points before invoking either, even on a regression.
   expect(scripts.promote).toBe(`node ${SCRIPT}`);
   expect(scripts.deploy).toBe(scripts.promote);
+  expect(Object.values(scripts).join('\n')).not.toMatch(/\bwrangler\s+deploy\b/);
   for (const command of ['promote', 'deploy']) {
     for (const args of [[], ['--', '--env', 'preview']]) {
-      const run = spawnSync('pnpm', ['--silent', 'run', command, ...args], {
+      const run = spawnSync('pnpm', ['run', command, ...args], {
         cwd: PACKAGE_DIR,
         encoding: 'utf8',
         env: OFFLINE_ENV,

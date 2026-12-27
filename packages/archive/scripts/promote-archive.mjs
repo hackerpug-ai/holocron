@@ -61,10 +61,9 @@
  *   --var <K:V>         A var to override on the uploaded version. Repeatable.
  *   -- <args...>        Passed verbatim to `wrangler versions upload`.
  *
- * The check key comes from `PROMOTE_KEY`, else `HOLO_KEY_PROMOTION` in the
- * repository's ignored `.env`. It is read from the environment or that file
- * only — never from argv, which would put it in `ps` and in shell history — and
- * it is never printed, never written and never put in a message.
+ * The check reads the first nonblank environment value in `PROMOTE_KEY`,
+ * then `HOLO_KEY_PROMOTION`. Supply it from Doppler project holocron, config dev.
+ * Only the candidate check receives the key, through `DOOR_TARGET_KEY`.
  *
  * Exit codes: 0 `PROMOTED`, 1 `PROMOTION REFUSED` or `ROLLED BACK` or a step
  * that could not run, 2 usage.
@@ -83,7 +82,7 @@
  */
 
 import { spawnSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkForwardOnly, DEFAULT_MIGRATIONS_DIR } from './check-forward-only-migrations.mjs';
@@ -98,10 +97,9 @@ const REPO_ROOT = path.resolve(PACKAGE_DIR, '../..');
 const DEFAULT_NAME = 'holocron-archive';
 /** The package's own config, used when no `--config` is given. */
 const DEFAULT_CONFIG = path.join(PACKAGE_DIR, 'wrangler.jsonc');
-/** The environment variable an operator's promotion key arrives in. */
+/** The per-stack override and the production key supplied by Doppler. */
 const KEY_VARIABLE = 'PROMOTE_KEY';
-/** Where the key lives when the operator has not exported it. */
-const KEY_FILE_VARIABLE = 'HOLO_KEY_PROMOTION';
+const FALLBACK_KEY_VARIABLE = 'HOLO_KEY_PROMOTION';
 
 /** The traffic steps, in the order they must be taken. */
 const STEPS = [10, 50, 100];
@@ -144,8 +142,8 @@ function flagValue(argv, index, flag) {
  * `node scripts/promote-archive.mjs -- <args>` is untouched and still means
  * passthrough.
  *
- * There is deliberately no `--key`: the key comes from the environment or the
- * ignored `.env` only, so it never reaches `ps` or shell history.
+ * The key comes only from the environment. A `--key` flag would expose it
+ * in process listings and shell history.
  */
 function parseFlags(argv) {
   const parsed = {
@@ -188,38 +186,20 @@ function parseFlags(argv) {
   return { parsed };
 }
 
-/**
- * The check key: `PROMOTE_KEY` from the environment, else `HOLO_KEY_PROMOTION`
- * from the repository's ignored `.env`.
- *
- * The file is read as data, one name at a time, and a commented-out line is not
- * a value. Nothing here prints the key or its length.
- */
 function checkKey() {
-  const exported = process.env[KEY_VARIABLE];
-  if (typeof exported === 'string' && exported.trim() !== '') return exported.trim();
-
-  const file = path.join(REPO_ROOT, '.env');
-  if (!existsSync(file)) return null;
-
-  for (const line of readFileSync(file, 'utf8').split('\n')) {
-    const match = new RegExp(`^\\s*(?:export\\s+)?${KEY_FILE_VARIABLE}\\s*=\\s*(.*)$`).exec(line);
-    if (match === null) continue;
-    let value = (match[1] ?? '').trim();
-    if (value.length > 1 && (value[0] === '"' || value[0] === "'") && value.at(-1) === value[0]) {
-      value = value.slice(1, -1);
-    }
-    if (value !== '') return value;
-  }
-  return null;
+  return process.env[KEY_VARIABLE]?.trim() || process.env[FALLBACK_KEY_VARIABLE]?.trim() || null;
 }
 
 /** Runs one real command from an argv array and returns its streams, never throwing. */
 function run(file, args, options = {}) {
+  // Keep both source variables out of Wrangler and the migration check.
+  const env = { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false', ...options.env };
+  delete env[KEY_VARIABLE];
+  delete env[FALLBACK_KEY_VARIABLE];
   const result = spawnSync(file, args, {
     cwd: options.cwd ?? PACKAGE_DIR,
     encoding: 'utf8',
-    env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false', ...options.env },
+    env,
     timeout: options.timeoutMs ?? WRANGLER_TIMEOUT_MS,
     // Piped, so a prompt is a failure instead of a hang: every command here must
     // be answerable without a terminal.
@@ -258,7 +238,7 @@ async function main() {
   const key = checkKey();
   if (key === null) {
     console.error(
-      `✗ no promotion key: set ${KEY_VARIABLE}, or ${KEY_FILE_VARIABLE} in ${REPO_ROOT}/.env`
+      `✗ no promotion key: set ${KEY_VARIABLE} or supply ${FALLBACK_KEY_VARIABLE} from Doppler project holocron, config dev.`
     );
     console.error(`  ${USAGE}`);
     return 2;
