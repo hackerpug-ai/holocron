@@ -68,8 +68,11 @@ const tables = [
 /** Every row with the transaction that wrote it, so a rewrite with equal values shows too. */
 async function everyRow(sql: Sql, only = tables) {
   const rows: Record<string, unknown[]> = {};
+  // Keep share tokens and key hashes out of assertion diagnostics.
   for (const table of only)
-    rows[table] = await sql.unsafe(`SELECT xmin::text, t.* FROM ${table} t ORDER BY t::text`);
+    rows[table] = await sql.unsafe(`SELECT xmin::text, to_jsonb(t)->>'id' AS id,
+      sha256(convert_to(to_jsonb(t)::text, 'UTF8')) AS fingerprint
+      FROM ${table} t ORDER BY t::text`);
   return rows;
 }
 /** Every file with its digest and change time. */
@@ -109,9 +112,9 @@ it('AC-1 brings back every kind of change, as the old system itself reads it', a
       expect(held).toMatchObject({
         title: doc.title,
         content: doc.content,
-        share_token: doc.share_token,
         is_public: doc.is_public === 1,
       });
+      expect(held?.share_token === doc.share_token).toBe(true);
       expect(held?.created_at.toISOString()).toBe(doc.created_at);
     }
     expect(await selectPublicArticle(sql, world.savedToken)).toMatchObject({ title: 'Saved' });
@@ -192,7 +195,8 @@ it('AC-2 stops on every conflicting old-side edit and changes nothing', async ()
     await sql`UPDATE documents SET share_token=${token} WHERE id=${world.withdrawn}`;
     await sql`UPDATE documents SET content='Not named by the collection' WHERE id=${world.kept}`;
     await pauseOldSystem(databaseUrl);
-    const rows = await everyRow(sql);
+    const allTables = [...tables, 'way_back_control'];
+    const rows = await everyRow(sql, allTables);
     const files = everyFile(blobs.root);
     const refused = await reconcile(copy, await openCollection(world.first));
     if (refused.ok) throw new Error('Not refused');
@@ -202,7 +206,7 @@ it('AC-2 stops on every conflicting old-side edit and changes nothing', async ()
     for (const id of [world.updated, world.withdrawn]) expect(refused.message).toContain(id);
     expect(refused.message).toMatch(/save .*agree.*run again/i);
     expect(JSON.stringify(refused)).not.toContain(token);
-    expect(await everyRow(sql)).toEqual(rows);
+    expect(await everyRow(sql, allTables)).toEqual(rows);
     expect(everyFile(blobs.root)).toEqual(files);
 
     // The operator makes the two agree. The row they left is the one kept whole.
@@ -295,6 +299,26 @@ it('AC-3 leaves nothing of a killed run, repeats safely and takes a later collec
       ok: false,
       conflicts: [{ id: world.saved }],
     });
+  });
+});
+
+it('AC-3 treats an edit back to an older version as a conflict after manual agreement', async () => {
+  await world.withCopy(async (copy) => {
+    const { databaseUrl, sql } = copy;
+    await pauseOldSystem(databaseUrl);
+    await reconciled(copy, world.first);
+    await resumeOldSystem(databaseUrl);
+    await sql`UPDATE documents SET content='A pelican instead' WHERE id=${world.saved}`;
+    await pauseOldSystem(databaseUrl);
+    await reconciled(copy, world.second);
+    await resumeOldSystem(databaseUrl);
+    await sql`UPDATE documents SET content='A new kingfisher note' WHERE id=${world.saved}`;
+    await pauseOldSystem(databaseUrl);
+    const result = await reconcile(copy, await openCollection(world.second));
+    expect(result).toMatchObject({ ok: false, conflicts: [{ id: world.saved }] });
+    expect(await sql`SELECT content FROM documents WHERE id=${world.saved}`).toEqual([
+      { content: 'A new kingfisher note' },
+    ]);
   });
 });
 
@@ -467,6 +491,14 @@ it('AC-5 refuses a linked blob directory before a copy can write through it', as
     (error) => error.exitCode
   );
   expect(outcome).toBe(2);
+});
+
+it('AC-5 rejects an address supplied as a copy directory without printing its password', async () => {
+  const address = new URL(world.url);
+  address.password = randomUUID();
+  const refusal = await openOldSide(address.href).catch((error) => error);
+  expect(refusal.exitCode).toBe(2);
+  expect(refusal.message.includes(address.password)).toBe(false);
 });
 
 it('AC-5 refuses anything but a copy the restore step made', async () => {
@@ -659,7 +691,7 @@ it('AC-1 works on a copy that holds only the eight tables of a snapshot', async 
       } of await sql`SELECT tablename FROM pg_tables WHERE schemaname='public'`)
         if (!keep.has(tablename)) await sql`DROP TABLE IF EXISTS ${sql(tablename)} CASCADE`;
     });
-    const stderr = vi.spyOn(process.stderr, 'write').mockReturnValue(true);
+    const stderr = vi.spyOn(process.stderr, 'write');
     onTestFinished(() => stderr.mockRestore());
     const copy = await restoreOldSide({ source: url, blobs: world.blobs, dir: join(root, 'copy') });
     try {

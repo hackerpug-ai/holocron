@@ -79,9 +79,10 @@ async function readDocument(
     FROM public.documents d WHERE id = ${doc.id}::uuid`;
   const returned = await tx<{ window_id: string; through_seq: number; written_sha256: string }[]>`
     SELECT window_id::text, through_seq::float8, written_sha256
-    FROM public.way_back_documents WHERE document_id = ${doc.id}::uuid`;
+    FROM public.way_back_documents WHERE document_id = ${doc.id}::uuid
+    ORDER BY through_seq DESC LIMIT 1`;
   const changed: string[] = held ? documentDifferences(held, doc) : COMPARED;
-  const ours = held && returned.some((row) => row.written_sha256 === digest(held));
+  const ours = held && returned[0]?.written_sha256 === digest(held);
   // Any row we recorded in this window and no longer recognize was edited since,
   // whatever the two clocks say.
   const edited =
@@ -179,13 +180,14 @@ async function returnDocument(
     VALUES (${doc.id}, ${manifest.windowId}, ${manifest.throughSeq},
       ${JSON.stringify(archiveRow)}::text::jsonb, ${held?.whole ?? null}::text::jsonb,
       ${digest(now)})
-    -- The first displaced row is the old side's own. Only what we wrote replaces
-    -- it later, so it stays. A digest moves only when we wrote the row.
+    -- Preserve the first displaced row. Record the latest agreed digest even
+    -- when the operator resolved a conflict by hand before this run.
     ON CONFLICT (document_id, window_id) DO UPDATE
     SET through_seq = EXCLUDED.through_seq, archive_row = EXCLUDED.archive_row,
-      written_sha256 = CASE WHEN ${wrote} THEN EXCLUDED.written_sha256 ELSE w.written_sha256 END,
+      written_sha256 = EXCLUDED.written_sha256,
       returned_at = CASE WHEN ${wrote} THEN EXCLUDED.returned_at ELSE w.returned_at END
-    WHERE w.through_seq < EXCLUDED.through_seq OR ${wrote}`;
+    WHERE w.through_seq < EXCLUDED.through_seq OR ${wrote}
+      OR w.written_sha256 <> EXCLUDED.written_sha256`;
 
   // A text the operator made agree by hand can still have its earlier passages.
   const [indexed] = await tx`
@@ -285,9 +287,12 @@ export async function reconcile(handle: OldSide, collection: Collection): Promis
     );
   const kept: Kept[] = [];
   const changed = await changedDocuments(collection);
+  const refused = new Error('Conflicting edits on the old system');
+  let conflicts: Conflict[] = [];
   const outcome = await reconcileTransaction(handle.databaseUrl, async (tx) => {
-    const conflicts = await findConflicts(tx, handle, collection);
-    if (conflicts.length) return { conflicts };
+    conflicts = await findConflicts(tx, handle, collection);
+    // Roll back the temporary change to the pause record as well.
+    if (conflicts.length) throw refused;
     // Bytes before the rows that name them. A run that stops here leaves only
     // content-addressed extras.
     const asset = await returnFiles(tx, handle, collection, kept);
@@ -306,6 +311,7 @@ export async function reconcile(handle: OldSide, collection: Collection): Promis
     counts['client-key'] = await returnKeys(tx, collection);
     return { counts };
   }).catch((error) => {
+    if (error === refused) return { conflicts };
     // Postgres puts row values, share tokens among them, in an error's detail.
     if (error?.name !== 'PostgresError') throw error;
     throw new MigrateError(
@@ -314,8 +320,7 @@ export async function reconcile(handle: OldSide, collection: Collection): Promis
       error.code
     );
   });
-  if (outcome.conflicts) {
-    const { conflicts } = outcome;
+  if ('conflicts' in outcome) {
     const names = conflicts.map((doc) => `${doc.id} (${doc.title})`).join(', ');
     return {
       ok: false,

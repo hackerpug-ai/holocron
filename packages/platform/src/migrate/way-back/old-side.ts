@@ -269,7 +269,7 @@ export async function openOldSide(path: string): Promise<OldSide> {
   try {
     record = recordSchema.parse(JSON.parse(readFileSync(join(dir, RECORD_FILE), 'utf8')));
   } catch {
-    return refuse(`${dir} holds no copy restoreOldSide made.`);
+    return refuse('The directory holds no copy restoreOldSide made.');
   }
   if (record.databaseUrl !== null) {
     assertCopyAddress(record.databaseUrl);
