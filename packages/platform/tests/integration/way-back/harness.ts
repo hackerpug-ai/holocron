@@ -24,7 +24,11 @@ import {
   toArchivePassage,
   toArchiveSource,
 } from '../../../src/migrate/transform.ts';
-import { type OldSide, restoreOldSide } from '../../../src/migrate/way-back/old-side.ts';
+import {
+  type OldSide,
+  restoreOldSide,
+  setServingSide,
+} from '../../../src/migrate/way-back/old-side.ts';
 import { withDatabase } from './old-system/database.ts';
 
 const archiveConfig = resolve(import.meta.dirname, '../../../../archive/wrangler.jsonc');
@@ -166,7 +170,8 @@ const Answer = z.object({ documentId: z.string(), shareToken: z.string().nullish
 async function changeArchive(
   persistTo: string,
   old: Awaited<ReturnType<typeof seedOldSystem>>,
-  root: string
+  root: string,
+  visit?: (window: ArchiveWindow) => Promise<void>
 ) {
   const target = { persistTo };
   const clients = (...args: string[]) => {
@@ -183,7 +188,8 @@ async function changeArchive(
   const key = issue('editor');
   const revokedKey = issue('laptop');
   const laterKey = issue('tablet');
-  await startJournal(target);
+  const { windowId } = await startJournal(target);
+  if (!windowId) throw new Error('No journal window');
   const door = await startDoor(target);
   const call = async (name: string, args: Record<string, unknown>) => {
     const res = await fetch(door.url, {
@@ -241,6 +247,21 @@ async function changeArchive(
     );
     const reused = await deliver('Delivered again', [], old.heldFile.bytes);
     clients('revoke', 'laptop');
+    if (visit) {
+      await visit({
+        persistTo,
+        windowId,
+        door: door.url,
+        key,
+        revokedKey,
+        saved: saved.documentId,
+        savedToken: shareToken,
+        delivered: delivered.documentId,
+        figure,
+        call,
+      });
+      return;
+    }
     await pauseArchive(target);
     const first = join(root, 'first');
     await collectJournal(target, first);
@@ -284,18 +305,57 @@ export async function dropDatabase(url: string) {
   await using(admin.href, (sql) => sql`DROP DATABASE IF EXISTS ${sql(name)} WITH (FORCE)`);
 }
 
-type World = Awaited<ReturnType<typeof seedOldSystem>> &
-  Awaited<ReturnType<typeof changeArchive>> & {
-    /** The old system before the switch. Nothing may write to it. */
-    url: string;
-    blobs: string;
-    root: string;
-    /** A fresh copy of it, dropped after the work. */
-    withCopy: <T>(work: (copy: OldSide, dir: string) => Promise<T>) => Promise<T>;
-  };
+type ArchiveWindow = {
+  persistTo: string;
+  windowId: string;
+  door: string;
+  key: string;
+  revokedKey: string;
+  saved: string;
+  savedToken: string;
+  delivered: string;
+  figure: Buffer;
+  call(name: string, args: Record<string, unknown>): Promise<z.infer<typeof Answer>>;
+};
 
-/** A throwaway old system, a local archive that held the same documents, and two collections. */
+type Base = Awaited<ReturnType<typeof seedOldSystem>> & {
+  /** The old system before the switch. Nothing may write to it. */
+  url: string;
+  blobs: string;
+  root: string;
+  /** A fresh copy of it, dropped after the work. */
+  withCopy: <T>(work: (copy: OldSide, dir: string) => Promise<T>) => Promise<T>;
+};
+
+type World = Base & NonNullable<Awaited<ReturnType<typeof changeArchive>>>;
+export type RollbackWorld = Base & ArchiveWindow;
+
 export async function withWorld(work: (world: World) => Promise<void>) {
+  await withBase(async (base, persistTo) => {
+    const changes = await changeArchive(persistTo, base, base.root);
+    if (!changes) throw new Error('No collections');
+    await work({ ...base, ...changes });
+  });
+}
+
+/** Keep the local door running. Every fresh copy names this open archive window. */
+export async function withRollbackWorld(work: (world: RollbackWorld) => Promise<void>) {
+  await withBase(async (base, persistTo) => {
+    await changeArchive(persistTo, base, base.root, async (window) => {
+      await work({
+        ...base,
+        ...window,
+        withCopy: (use) =>
+          base.withCopy(async (copy, dir) => {
+            await setServingSide(copy, 'archive', window.windowId);
+            return use(copy, dir);
+          }),
+      });
+    });
+  });
+}
+
+async function withBase(work: (base: Base, persistTo: string) => Promise<void>) {
   if (process.env.DOOR_TARGET_URL) throw new Error('Only local archives are allowed');
   await withDatabase(async ({ url }) => {
     const root = mkdtempSync(join(tmpdir(), 'awb001-'));
@@ -304,8 +364,7 @@ export async function withWorld(work: (world: World) => Promise<void>) {
       const blobs = new BlobStore(join(root, 'blobs'));
       const old = await seedOldSystem(url, blobs);
       await loadArchive(archive.persistTo, url, blobs);
-      const changes = await changeArchive(archive.persistTo, old, root);
-      const withCopy: World['withCopy'] = async (use) => {
+      const withCopy: Base['withCopy'] = async (use) => {
         const dir = join(root, `copy-${randomUUID()}`);
         const copy = await restoreOldSide({ source: url, blobs: blobs.root, dir });
         try {
@@ -315,7 +374,7 @@ export async function withWorld(work: (world: World) => Promise<void>) {
           await dropDatabase(copy.databaseUrl);
         }
       };
-      await work({ ...old, ...changes, url, blobs: blobs.root, root, withCopy });
+      await work({ ...old, url, blobs: blobs.root, root, withCopy }, archive.persistTo);
     } finally {
       archive.dispose();
       rmSync(root, { recursive: true, force: true });
