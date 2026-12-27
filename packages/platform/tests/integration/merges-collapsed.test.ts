@@ -1,7 +1,7 @@
 /**
  * AC-4 — merges collapsed to 3+3 trios (real Postgres).
  *
- * GREEN: exactly analysis_* trio + research_* trio, no per-domain shells.
+ * GREEN: exactly analysis_* trio + research_* trio + research_web_calls (0039), no per-domain shells.
  * NEGATIVE: creating a forbidden shell table makes verifyMerges fail closed.
  *
  * Run:
@@ -16,12 +16,12 @@ import { verifyMerges } from '../../src/db/verify';
 const DATABASE_URL = process.env.DATABASE_URL ?? 'postgres://justinrich@127.0.0.1:5432/holocron';
 
 describe('AC-4 merges collapsed integration (real Postgres)', () => {
-  it('GREEN: exactly 3 analysis_* + 3 research_* trios; discriminators present; no shells', async () => {
+  it('GREEN: exactly 3 analysis_* + 3 research_* trios + research_web_calls; discriminators present; no shells', async () => {
     const result = await verifyMerges({ databaseUrl: DATABASE_URL });
     expect(result.errors, result.errors.join('; ')).toEqual([]);
     expect(result.ok).toBe(true);
     expect(result.analysisTables.sort()).toEqual([...ANALYSIS_TRIO].sort());
-    expect(result.researchTables.sort()).toEqual([...RESEARCH_TRIO].sort());
+    expect(result.researchTables.sort()).toEqual([...RESEARCH_TRIO, 'research_web_calls'].sort());
     expect(result.shellTablesFound).toEqual([]);
     expect(result.analysisHasTypeDiscriminator).toBe(true);
     expect(result.researchHasSystemDiscriminator).toBe(true);
