@@ -4,6 +4,7 @@ import {
   readFileSync,
   renameSync,
   rmSync,
+  statSync,
   unlinkSync,
   writeFileSync,
 } from 'node:fs';
@@ -135,6 +136,13 @@ async function checkOld(input: Options, bundle: BundleReader | undefined) {
     const documents = await source.query<{ id: string }>('SELECT id::text AS id FROM documents');
     const blobs =
       input.blobs ?? (source.form === 'snapshot' ? snapshotPaths(spec).blobs : undefined);
+    if (files > 0 && blobs && !statSync(blobs, { throwIfNoEntry: false })) {
+      const missing = bundle?.rows('file_objects').map((file) => `missing file ${file.id}`);
+      return {
+        gaps: missing ?? [`missing file directory for ${quantity(files, 'file')}`],
+        counts: { documents: documents.length, files: 0 },
+      };
+    }
     const report = await checkBlobs(source, { blobs });
     const gaps: string[] = [];
     if (documents.length !== expected)
@@ -230,6 +238,10 @@ async function archiveOnly(query: Query, total: number, bundle: BundleReader | u
   return changed;
 }
 
+function quantity(n: number, noun: string) {
+  return `${n} ${noun}${n === 1 ? '' : 's'}`;
+}
+
 function changesMessage(
   state: ArchiveStatus,
   changed: number,
@@ -242,55 +254,58 @@ function changesMessage(
       ? ` If only the copy wrote in this window, use holo archive journal-start --replace ${state.windowId} ${flag} after resuming.`
       : '';
   return (
-    `Refused abandonment. Found ${state.rowCount} journal rows in the current window and ${changed} archive-only documents.` +
+    `Refused abandonment. Found ${quantity(state.rowCount, 'journal row')} in the current window and ${quantity(changed, 'archive-only document')}.` +
     (missingBundle ? ' No bundle proves where the documents came from.' : '') +
     ` Keep the archive and see holo migrate way-back.${advice}`
   );
 }
 
-function answer(json: boolean, code: number, message: string, details: object = {}) {
-  const text = json ? JSON.stringify({ ok: code === 0, message, ...details }) : message;
-  (code === 0 ? process.stdout : process.stderr).write(`${text}\n`);
-  return code;
+function answer(code: number, message: string, details: object = {}) {
+  return { code, message, details };
 }
 
-async function clearMark(input: Options, json: boolean) {
-  const { target, env, mark, checkpoint } = input;
-  if (!existsSync(mark))
-    return answer(json, MIGRATE_EXIT.refused, 'No abandonment mark for this copy.');
-  const record = z
+function readMark({ mark, env }: Options) {
+  return z
     .object({ env: z.literal(env), abandoned_at: z.iso.datetime() })
     .parse(JSON.parse(readFileSync(mark, 'utf8')));
+}
+
+const resumeFailed = new Error(
+  'Could not confirm that archive writes resumed. Check holo archive status before retrying.'
+);
+
+async function reopen(target: ShareTarget) {
+  const state = await resumeArchive(target).catch(() => undefined);
+  if (!state || state.pausedAt) throw resumeFailed;
+}
+
+async function clearMark(input: Options) {
+  const { target, env, mark, checkpoint } = input;
+  if (!existsSync(mark)) return answer(MIGRATE_EXIT.refused, 'No abandonment mark for this copy.');
+  const record = readMark(input);
   const counts = await archiveCounts(archiveReader(target));
   if (Object.values(counts).some((n) => n > 0)) {
-    return answer(
-      json,
-      MIGRATE_EXIT.refused,
-      `The archive still holds data. ${restartAdvice(env)}`,
-      { archive: counts }
-    );
+    return answer(MIGRATE_EXIT.refused, `The archive still holds data. ${restartAdvice(env)}`, {
+      archive: counts,
+    });
   }
   // Keep the guard until the old checkpoint is gone and writes are open.
   // Repeating either step after an interruption is safe.
   rmSync(checkpoint, { force: true });
-  const resumed = await resumeArchive(target);
-  if (resumed.pausedAt) throw new Error('Archive still paused');
+  await reopen(target);
   unlinkSync(mark);
   return answer(
-    json,
     MIGRATE_EXIT.ok,
     'Abandonment mark and stage record cleared. Archive writes are open.',
     { cleared: true, env: record.env }
   );
 }
 
-async function abandon(input: Options, json: boolean) {
+async function abandon(input: Options) {
   const { target, paths, env, mark } = input;
   if (existsSync(mark)) {
-    const { abandoned_at } = z
-      .object({ abandoned_at: z.iso.datetime() })
-      .parse(JSON.parse(readFileSync(mark, 'utf8')));
-    return answer(json, MIGRATE_EXIT.ok, `Copy already abandoned since ${abandoned_at}.`, {
+    const { abandoned_at } = readMark(input);
+    return answer(MIGRATE_EXIT.ok, `Copy already abandoned since ${abandoned_at}.`, {
       already_abandoned: true,
       abandoned_at,
     });
@@ -302,7 +317,7 @@ async function abandon(input: Options, json: boolean) {
     : undefined;
   const { counts: old_system, gaps } = await checkOld(input, bundle);
   if (gaps.length)
-    return answer(json, MIGRATE_EXIT.notDone, `Old system incomplete. ${gaps.join('. ')}`, {
+    return answer(MIGRATE_EXIT.notDone, `Old system incomplete. ${gaps.join('. ')}`, {
       gaps,
     });
 
@@ -319,7 +334,7 @@ async function abandon(input: Options, json: boolean) {
       changed
     ) {
       const message = changesMessage(paused, changed, env, !bundle && changed > 0);
-      return answer(json, MIGRATE_EXIT.refused, message, {
+      return answer(MIGRATE_EXIT.refused, message, {
         journal_rows: paused.rowCount,
         archive_only_documents: changed,
       });
@@ -335,32 +350,43 @@ async function abandon(input: Options, json: boolean) {
     writeMark(mark, record);
     marked = true;
     return answer(
-      json,
       MIGRATE_EXIT.ok,
-      `The old system is the truth. Checked ${old_system.documents} documents and ${old_system.files} files, all present.\n` +
-        `Partial copy abandoned with ${archive.documents} documents and ${archive.file_objects} files. Archive writes are paused.`,
+      `The old system is the truth. Checked ${quantity(old_system.documents, 'document')} and ${quantity(old_system.files, 'file')}, all present.\n` +
+        `Partial copy abandoned with ${quantity(archive.documents, 'document')} and ${quantity(archive.file_objects, 'file')}. Archive writes are paused.`,
       record
     );
   } finally {
-    if (!marked && !before.pausedAt) await resumeArchive(target);
+    if (!marked && !before.pausedAt) await reopen(target);
   }
 }
 
-export async function runAbandonCommand(argv: readonly string[], json: boolean) {
+async function execute(argv: readonly string[]) {
   let input: Options | undefined;
   try {
     input = options(argv);
   } catch {
     // parseArgs diagnostics can include a source URL with credentials.
   }
-  if (!input) return answer(json, MIGRATE_EXIT.refused, usage);
+  if (!input) return answer(MIGRATE_EXIT.refused, usage);
   try {
-    return input.clear ? await clearMark(input, json) : await abandon(input, json);
-  } catch {
+    return input.clear ? await clearMark(input) : await abandon(input);
+  } catch (error) {
+    if (error === resumeFailed) return answer(MIGRATE_EXIT.couldNotCheck, resumeFailed.message);
     return answer(
-      json,
       MIGRATE_EXIT.couldNotCheck,
       'Could not verify the snapshot, old system or archive. Check the archive pause and retry.'
     );
   }
+}
+
+// Report only after cleanup: failing to restore a pause must replace the
+// provisional refusal, not append a second result to a JSON response.
+export async function runAbandonCommand(argv: readonly string[], json: boolean) {
+  const { code, message, details } = await execute(argv);
+  const ok = code === MIGRATE_EXIT.ok;
+  const text = json ? JSON.stringify({ ok, message, ...details }) : message;
+  const stream = ok ? process.stdout : process.stderr;
+  return new Promise<number>((resolve) => {
+    stream.write(`${text}\n`, (error) => resolve(error ? MIGRATE_EXIT.couldNotCheck : code));
+  });
 }
