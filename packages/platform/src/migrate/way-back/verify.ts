@@ -3,7 +3,7 @@ import { sha256Hex } from '../../blob/utils.ts';
 import { safeLabel } from '../../way-back/revoked-keys.ts';
 import type { BundleRow } from '../bundle.ts';
 import type { SourceRow } from '../source.ts';
-import { toArchiveSource } from '../transform.ts';
+import { toArchiveFileObject, toArchiveSource } from '../transform.ts';
 import type { OldSide } from './old-side.ts';
 import {
   type ClassCounts,
@@ -23,20 +23,32 @@ type Difference = {
 };
 type Named = { title: string; plainTitle: string | null; contentHash: string };
 
+function sameMetadata(left: string | null, right: string | null) {
+  return isDeepStrictEqual(JSON.parse(left ?? 'null'), JSON.parse(right ?? 'null'));
+}
+
 function sourceDifferences(held: SourceRow, source: BundleRow<'sources'>, docTitle: string | null) {
   const row = toArchiveSource(held);
   return (Object.keys(source) as (keyof typeof source)[]).filter((column) => {
     // jsonb reorders keys.
-    if (column === 'metadata_json')
-      return !isDeepStrictEqual(
-        JSON.parse(row.metadata_json ?? 'null'),
-        JSON.parse(source.metadata_json ?? 'null')
-      );
+    if (column === 'metadata_json') return !sameMetadata(row.metadata_json, source.metadata_json);
     // update_document on the archive gives every source its document's title. The
     // old side keeps the source's own, which is not a difference in the source.
     if (column === 'title' && source.title === docTitle) return false;
     return row[column] !== source[column];
   });
+}
+
+function fileDifference(held: SourceRow, file: BundleRow<'file_objects'>) {
+  const row = toArchiveFileObject(held, file);
+  if (row.byte_size !== file.byte_size && (row.byte_size !== null || row.id === file.id))
+    return 'differs in byte_size';
+  // A file reused by hash keeps its own name and metadata. For the archive's
+  // own id compare all portable fields. Storage paths belong to each store.
+  if (row.id !== file.id) return null;
+  for (const field of ['legacy_convex_id', 'mime_type', 'original_name', 'created_at'] as const)
+    if (row[field] !== file[field]) return `differs in ${field}`;
+  return sameMetadata(row.metadata_json, file.metadata_json) ? null : 'differs in metadata_json';
 }
 
 /**
@@ -81,9 +93,13 @@ export async function compareWithCollection(
       // The old system makes its own row for the text, and its hash names that text.
       // A document whose text did not change may still have an older one.
       const [own] = await sql`
-        SELECT 1 FROM public.sources WHERE document_id = ${documentId}
-          AND (content_hash = ${doc?.contentHash ?? null}
-            OR (id = ${source.id}::uuid AND NOT ${changed.content.has(documentId)}))`;
+        SELECT 1 FROM public.sources WHERE document_id = ${documentId} AND source_kind = 'document'
+          AND ((content_hash = ${doc?.contentHash ?? null}
+            AND url = ${`holocron://document/${documentId}`}
+            AND title IS NOT DISTINCT FROM ${doc?.plainTitle ?? null})
+            OR (id = ${source.id}::uuid AND NOT ${changed.content.has(documentId)}
+              AND url IS NOT DISTINCT FROM ${source.url}
+              AND content_hash IS NOT DISTINCT FROM ${source.content_hash}))`;
       if (!own) report('source', source.id, documentId, 'missing: the source of its own text');
       continue;
     }
@@ -105,19 +121,20 @@ export async function compareWithCollection(
     const file = files.get(asset.file_object_id);
     if (!file) throw new Error(`File ${asset.file_object_id} is not in the collection`);
     // By hash: the old side may hold the same bytes under its own id.
-    const [held] = await sql<{ byte_size: number | null }[]>`
-      SELECT f.byte_size FROM public.document_assets a
+    const [held] = await sql<SourceRow[]>`
+      SELECT f.*, a.created_at AS attached_at FROM public.document_assets a
       JOIN public.file_objects f ON f.id::text = a.file_object_id
       WHERE a.document_id = ${asset.document_id} AND f.content_hash = ${file.sha256}`;
-    const found = !held
-      ? 'not attached to its document'
-      : held.byte_size !== null && held.byte_size !== file.byte_size
-        ? 'differs in byte_size'
-        : !blobs.exists(file.sha256)
-          ? 'its bytes are missing'
-          : sha256Hex(blobs.get(file.sha256)) !== file.sha256
-            ? 'its bytes do not match its hash'
-            : null;
+    let found = held ? fileDifference(held, file) : 'not attached to its document';
+    if (
+      !found &&
+      held?.attached_at instanceof Date &&
+      held.attached_at.toISOString() !== asset.created_at
+    )
+      found = 'differs in attachment time';
+    if (!found && !blobs.exists(file.sha256)) found = 'its bytes are missing';
+    if (!found && sha256Hex(blobs.get(file.sha256)) !== file.sha256)
+      found = 'its bytes do not match its hash';
     if (found) report('file', file.id, asset.document_id, found);
     else counts.asset++;
   }

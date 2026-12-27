@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import {
   chmodSync,
   existsSync,
+  lstatSync,
   mkdirSync,
   readFileSync,
   realpathSync,
@@ -9,7 +10,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { cp, readFile } from 'node:fs/promises';
-import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { z } from 'zod';
 import { BlobStore } from '../../blob/store.ts';
 import { createSql, type Sql } from '../../db/client.ts';
@@ -30,9 +31,10 @@ export type ServingSide = 'old-system' | 'archive';
 
 const RECORD_FILE = 'old-side.json';
 const COPY_NAME = /^holocron_way_back_[0-9a-f]{32}$/;
+const openCopies = new WeakMap<OldSide, string>();
 const recordSchema = z.strictObject({
   format: z.literal('holocron-old-side/v1'),
-  database: z.string(),
+  database: z.string().regex(COPY_NAME),
   systemId: z.uuid(),
   // A restored snapshot has its own cluster, on a new port each time it starts.
   databaseUrl: z.string().nullable(),
@@ -52,6 +54,7 @@ function loopback(address: string) {
   )
     refuse('The old side must be a snapshot directory or a postgres:// database on this machine.');
   url.search = '';
+  url.hash = '';
   return url;
 }
 
@@ -63,7 +66,8 @@ function onDatabase(address: string, database: string) {
 
 /** Refuse, before connecting, any database whose name restoreOldSide did not give. */
 export function assertCopyAddress(databaseUrl: string) {
-  if (!COPY_NAME.test(loopback(databaseUrl).pathname.slice(1)))
+  const url = loopback(databaseUrl);
+  if (url.href !== databaseUrl || !COPY_NAME.test(url.pathname.slice(1)))
     refuse('This is not a copy restoreOldSide made. Nothing was opened for writing.');
 }
 
@@ -78,20 +82,35 @@ async function withSql<T>(databaseUrl: string, work: (sql: Sql) => Promise<T>) {
 
 /** Read the copy's state over a read-only connection, or name the tables it lacks. */
 export async function readPreparedState(databaseUrl: string) {
+  assertCopyAddress(databaseUrl);
   const url = new URL(databaseUrl);
   url.searchParams.set('default_transaction_read_only', 'on');
-  const missing = await withSql(
-    url.href,
-    (sql) => sql<{ name: string }[]>`
+  const missing = await withSql(url.href, async (sql) => {
+    // A TEMPLATE clone can inherit the control id and every table. The database
+    // comment belongs to the newly created database alone.
+    const [copy] = await sql`
+      SELECT 1 FROM pg_database WHERE datname = current_database()
+        AND shobj_description(oid, 'pg_database') = 'holocron-old-side/v1'`;
+    if (!copy) refuse('This database is not a copy restoreOldSide made.');
+    return sql<{ name: string }[]>`
       SELECT name FROM unnest(ARRAY['way_back_control','revoked_client_keys','way_back_state',
-        'way_back_documents']) AS name WHERE to_regclass('public.' || name) IS NULL`
-  );
+        'way_back_documents']) AS name WHERE to_regclass('public.' || name) IS NULL`;
+  });
   if (missing.length)
     refuse(`Old system is not prepared. Missing: ${missing.map((row) => row.name).join(', ')}.`);
   return readOldSystemState(url.href);
 }
 
-async function prepareCopy(databaseUrl: string) {
+/** Keep the URL, connection and file store together across both write entry points. */
+export async function requireOpenCopy(handle: OldSide) {
+  const expected = openCopies.get(handle);
+  if (!expected) refuse('Open a restored copy before writing.');
+  const state = await readPreparedState(handle.databaseUrl);
+  if (state.systemId !== expected) refuse('The restored database has changed identity.');
+  return state;
+}
+
+async function prepareCopy(databaseUrl: string, database: string) {
   await withSql(databaseUrl, async (sql) => {
     // A copy of a prepared database holds its source's id and pause. verifyInForce
     // tells doors apart by that id, so the copy needs a new one.
@@ -110,20 +129,32 @@ async function prepareCopy(databaseUrl: string) {
         'Dropped trigger sources_evidence_frozen_guard on the copy: the claims it reads are not in a snapshot.\n'
       );
     }
+    await sql`COMMENT ON DATABASE ${sql(database)} IS 'holocron-old-side/v1'`;
   });
 }
 
-function openHandle(databaseUrl: string, dir: string, cluster?: LocalCluster): OldSide {
+function openHandle(
+  databaseUrl: string,
+  dir: string,
+  systemId: string,
+  cluster?: LocalCluster
+): OldSide {
   const sql = createSql(databaseUrl);
-  return {
+  const handle: OldSide = Object.freeze({
     databaseUrl,
     sql,
-    blobs: new BlobStore(join(dir, 'blobs')),
+    blobs: Object.freeze(new BlobStore(join(dir, 'blobs'))),
     close: async () => {
-      await sql.end({ timeout: 5 });
-      await cluster?.stop();
+      openCopies.delete(handle);
+      try {
+        await sql.end({ timeout: 5 });
+      } finally {
+        await cluster?.stop();
+      }
     },
-  };
+  });
+  openCopies.set(handle, systemId);
+  return handle;
 }
 
 /** The path with every link in its existing part resolved. */
@@ -133,7 +164,13 @@ function realPath(path: string): string {
 
 function contains(parent: string, path: string) {
   const inside = relative(realPath(parent), realPath(path));
-  return !inside.startsWith('..') && !isAbsolute(inside);
+  return inside !== '..' && !inside.startsWith(`..${sep}`) && !isAbsolute(inside);
+}
+
+// A copied symlink would still direct writes into the source tree.
+function copyEntry(path: string) {
+  if (lstatSync(path).isSymbolicLink()) refuse('A restore cannot copy symbolic links.');
+  return true;
 }
 
 function checkSnapshot(source: string) {
@@ -161,7 +198,8 @@ export async function restoreOldSide(options: {
   const address = /^[a-z][a-z\d+.-]*:/i.test(options.source) ? loopback(options.source) : null;
   const snapshot = address ? null : checkSnapshot(options.source);
   const blobs = options.blobs ?? snapshot?.blobs;
-  if (!blobs || !existsSync(blobs)) refuse('Name the directory that holds the old side’s files.');
+  if (!blobs || !lstatSync(blobs, { throwIfNoEntry: false })?.isDirectory())
+    refuse('Name the directory that holds the old side’s files.');
   const dir = resolve(options.dir);
   if (existsSync(dir)) refuse(`${dir} already exists. Name a new directory.`);
   for (const read of [blobs, ...(snapshot ? [snapshot.root] : [])])
@@ -169,15 +207,19 @@ export async function restoreOldSide(options: {
 
   const database = `holocron_way_back_${randomUUID().replaceAll('-', '')}`;
   const server = address ? onDatabase(address.href, 'postgres') : null;
+  let created = false;
   let cluster: LocalCluster | undefined;
   mkdirSync(dirname(dir), { recursive: true });
   mkdirSync(dir, { mode: 0o700 });
   try {
-    await cp(blobs, join(dir, 'blobs'), { recursive: true });
+    await cp(blobs, join(dir, 'blobs'), { recursive: true, filter: copyEntry });
     if (snapshot) {
       const pg = join(dir, 'pg');
       const sockets = join(snapshot.pg, 'sockets');
-      await cp(snapshot.pg, pg, { recursive: true, filter: (path) => path !== sockets });
+      await cp(snapshot.pg, pg, {
+        recursive: true,
+        filter: (path) => path !== sockets && copyEntry(path),
+      });
       chmodSync(pg, 0o700);
       cluster = await startCluster(pg);
       await withSql(
@@ -194,9 +236,10 @@ export async function restoreOldSide(options: {
           refuse('Something is still connected to the source database. Close it and run again.');
         throw error;
       });
+      created = true;
     }
     const databaseUrl = onDatabase(cluster?.url ?? address?.href ?? '', database);
-    await prepareCopy(databaseUrl);
+    await prepareCopy(databaseUrl, database);
     const { systemId } = await readPreparedState(databaseUrl);
     const record = recordSchema.parse({
       format: 'holocron-old-side/v1',
@@ -206,10 +249,10 @@ export async function restoreOldSide(options: {
     });
     // Written last: a restore that was stopped leaves a directory nobody can open.
     writeFileSync(join(dir, RECORD_FILE), `${JSON.stringify(record, null, 2)}\n`, { mode: 0o600 });
-    return openHandle(databaseUrl, dir, cluster);
+    return openHandle(databaseUrl, dir, record.systemId, cluster);
   } catch (error) {
     await cluster?.stop();
-    if (server)
+    if (server && created)
       await withSql(
         server,
         (sql) => sql`DROP DATABASE IF EXISTS ${sql(database)} WITH (FORCE)`
@@ -228,7 +271,15 @@ export async function openOldSide(path: string): Promise<OldSide> {
   } catch {
     return refuse(`${dir} holds no copy restoreOldSide made.`);
   }
-  if (record.databaseUrl !== null) assertCopyAddress(record.databaseUrl);
+  if (record.databaseUrl !== null) {
+    assertCopyAddress(record.databaseUrl);
+    if (new URL(record.databaseUrl).pathname !== `/${record.database}`)
+      refuse('The copy record names two different databases.');
+  }
+  for (const name of record.databaseUrl === null ? ['pg', 'blobs'] : ['blobs']) {
+    if (!lstatSync(join(dir, name), { throwIfNoEntry: false })?.isDirectory())
+      refuse('The restore directory is incomplete or linked.');
+  }
   const cluster = record.databaseUrl === null ? await startCluster(join(dir, 'pg')) : undefined;
   try {
     const databaseUrl = record.databaseUrl ?? onDatabase(cluster?.url ?? '', record.database);
@@ -236,7 +287,7 @@ export async function openOldSide(path: string): Promise<OldSide> {
     const { systemId } = await readPreparedState(databaseUrl);
     if (systemId !== record.systemId)
       refuse('This database is not the copy restoreOldSide made here.');
-    return openHandle(databaseUrl, dir, cluster);
+    return openHandle(databaseUrl, dir, record.systemId, cluster);
   } catch (error) {
     await cluster?.stop();
     throw error;
@@ -253,6 +304,7 @@ export async function readServingSide({ sql }: OldSide) {
 }
 
 export async function setServingSide(handle: OldSide, side: ServingSide, windowId: string) {
+  await requireOpenCopy(handle);
   await handle.sql`
     INSERT INTO public.way_back_state (id, side, window_id) VALUES (1, ${side}, ${windowId})
     ON CONFLICT (id) DO UPDATE

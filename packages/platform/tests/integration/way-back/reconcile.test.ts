@@ -10,6 +10,7 @@ import {
   readFileSync,
   rmSync,
   statSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -151,9 +152,10 @@ it('AC-1 brings back every kind of change, as the old system itself reads it', a
       content_hash: hash(world.figure),
     });
 
-    expect(await sql`SELECT key_hash FROM revoked_client_keys`).toEqual([
-      { key_hash: hash(world.keys.revokedKey) },
-    ]);
+    expect(
+      await sql`SELECT name FROM revoked_client_keys
+      WHERE key_hash = ${hash(world.keys.revokedKey)}`
+    ).toEqual([{ name: 'laptop' }]);
     expect(
       await sql`SELECT tablename FROM pg_tables WHERE schemaname='public' AND tablename ~ 'revok'`
     ).toEqual([{ tablename: 'revoked_client_keys' }]);
@@ -379,6 +381,92 @@ it('AC-1 keeps and names what the old side already holds under another id', asyn
     ).toEqual([{ file_object_id: own?.id }]);
     expect((await compare(copy, world.first)).differences).toEqual([]);
   });
+});
+
+it('AC-4 refuses altered file metadata even when the bytes still match', async () => {
+  await world.withCopy(async (copy) => {
+    await pauseOldSystem(copy.databaseUrl);
+    await reconciled(copy, world.first);
+    await resumeOldSystem(copy.databaseUrl);
+    const [file] = await copy.sql`
+      UPDATE file_objects SET mime_type='text/plain' WHERE content_hash=${hash(world.figure)}
+      RETURNING id::text`;
+    const result = await compare(copy, world.first);
+    expect(result.differences).toMatchObject([{ kind: 'file', id: file?.id }]);
+    expect(result.counts.asset).toBe(1);
+  });
+});
+
+it('AC-4 refuses a document source that no longer points at its text', async () => {
+  await world.withCopy(async (copy) => {
+    await pauseOldSystem(copy.databaseUrl);
+    await reconciled(copy, world.first);
+    await copy.sql`UPDATE sources SET url=NULL WHERE document_id=${world.saved}`;
+    expect((await compare(copy, world.first)).differences).toMatchObject([
+      { kind: 'source', documentId: world.saved },
+    ]);
+  });
+});
+
+it('AC-5 refuses an independently created database even with a matching name and control id', async () => {
+  await world.withCopy(async (copy, dir) => {
+    const database = `holocron_way_back_${randomUUID().replaceAll('-', '')}`;
+    const other = new URL(world.url);
+    other.pathname = `/${database}`;
+    await using(
+      world.url.replace(/[^/]+$/, 'postgres'),
+      (sql) =>
+        sql`CREATE DATABASE ${sql(database)} TEMPLATE ${sql(new URL(world.url).pathname.slice(1))}`
+    );
+    try {
+      const { systemId } = await pauseOldSystem(other.href);
+      const record = join(dir, 'old-side.json');
+      writeFileSync(
+        record,
+        JSON.stringify({
+          ...JSON.parse(readFileSync(record, 'utf8')),
+          database,
+          databaseUrl: other.href,
+          systemId,
+        })
+      );
+      const opened = await openOldSide(dir).then(
+        async (handle) => {
+          await handle.close();
+          return 'opened';
+        },
+        (error) => error.exitCode
+      );
+      expect(opened).toBe(2);
+      const collection = await openCollection(world.first);
+      const mixed = { ...copy, databaseUrl: other.href };
+      await expect(reconcile(mixed, collection)).rejects.toMatchObject({ exitCode: 2 });
+      await expect(
+        setServingSide(mixed, 'archive', collection.manifest.windowId)
+      ).rejects.toMatchObject({ exitCode: 2 });
+      expect((await readServingSide(copy)).side).toBe('old-system');
+    } finally {
+      await dropDatabase(other.href);
+    }
+  });
+});
+
+it('AC-5 refuses a linked blob directory before a copy can write through it', async () => {
+  const linked = join(world.root, 'linked-blobs');
+  symlinkSync(world.blobs, linked);
+  const outcome = await restoreOldSide({
+    source: world.url,
+    blobs: linked,
+    dir: join(world.root, 'linked-copy'),
+  }).then(
+    async (copy) => {
+      await copy.close();
+      await dropDatabase(copy.databaseUrl);
+      return 'opened';
+    },
+    (error) => error.exitCode
+  );
+  expect(outcome).toBe(2);
 });
 
 it('AC-5 refuses anything but a copy the restore step made', async () => {

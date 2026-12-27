@@ -8,7 +8,7 @@ import type { openCollection } from '../archive-journal.ts';
 import { type BundleRow, DocumentRowSchema } from '../bundle.ts';
 import { MIGRATE_EXIT, MigrateError, type SourceRow } from '../source.ts';
 import { toArchiveDocument } from '../transform.ts';
-import { assertCopyAddress, type OldSide, readPreparedState } from './old-side.ts';
+import { type OldSide, requireOpenCopy } from './old-side.ts';
 
 export type Collection = Awaited<ReturnType<typeof openCollection>>;
 export type ClassCounts = Collection['manifest']['counts']['byClass'];
@@ -277,8 +277,7 @@ async function queueMeaningSearch({ sql, databaseUrl }: OldSide, ids: Set<string
 
 /** Put a checked collection into a paused copy: every row in one transaction, or none. */
 export async function reconcile(handle: OldSide, collection: Collection): Promise<ReconcileResult> {
-  assertCopyAddress(handle.databaseUrl);
-  const state = await readPreparedState(handle.databaseUrl);
+  const state = await requireOpenCopy(handle);
   if (!state.paused)
     throw new MigrateError(
       'Old system is not paused. Pause it first. Nothing was changed.',
