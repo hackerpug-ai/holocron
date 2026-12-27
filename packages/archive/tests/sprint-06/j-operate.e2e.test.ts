@@ -97,7 +97,8 @@ const POLL_READ_EVERY_MS = 5_000;
  * claim covers the window the criterion names and not merely the legs' own
  * duration. The slack is one cron minute plus the poller's own start-up.
  */
-const OBSERVATION_FLOOR_DEADLINE_MS = MIN_POLL_LINES * POLL_INTERVAL_SECONDS * 1000 + 120_000;
+const OBSERVATION_FLOOR_MS = MIN_POLL_LINES * POLL_INTERVAL_SECONDS * 1000;
+const OBSERVATION_FLOOR_DEADLINE_MS = OBSERVATION_FLOOR_MS + 120_000;
 /** The poller's own orphan guard: a killed test still stops sampling. */
 const POLLER_ORPHAN_GUARD_SECONDS = 45 * 60;
 /** A CLI call that measures in tens of seconds; a hang is a bug, not a slow account. */
@@ -151,8 +152,8 @@ const MCP_PATH = '/mcp';
 
 /** The run-scoped stack, alive from `beforeAll` to `afterAll`. */
 let stack: MonitorStack | undefined;
-/** The drill's own read-only door key: minted here, revoked here, never written down. */
-let doorKey: string | undefined;
+/** Cleanup needs only the name, even if the CLI fails to return the key. */
+let drillClient: string | undefined;
 /** The generated door config the version legs deploy from; removed in `afterAll`. */
 let doorConfigDir: string | undefined;
 
@@ -359,15 +360,24 @@ async function until<T>(
   }
 }
 
-/** Waits until the poll has recorded at least `count` samples. */
+/** The journey needs both a minimum count and a sample through the end of the drill. */
 async function waitForSamples(
   poll: Poll,
   count: number,
-  deadlineMs: number
+  deadlineMs: number,
+  lastSampleAtLeast = 0
 ): Promise<readonly string[]> {
   return until(
-    `the poll to record ${count} sample(s)`,
-    () => (poll.lines().length >= count ? poll.lines() : undefined),
+    `the poll to record ${count} sample(s)` +
+      (lastSampleAtLeast ? ` through ${utc(lastSampleAtLeast)}` : ''),
+    () => {
+      const lines = poll.lines();
+      const last = lines.at(-1);
+      if (lines.length < count || !last || parseSample(last).at < lastSampleAtLeast) {
+        return undefined;
+      }
+      return lines;
+    },
     deadlineMs
   );
 }
@@ -606,16 +616,15 @@ function requireWranglerLogin(): void {
 /** Issues the drill's own read-only door key and returns the secret the CLI printed once. */
 function issueDoorKey(runId: string): string {
   const name = `j-operate-${runId}`;
+  drillClient = name;
   const issued = spawnSync(
     HOLO_BIN,
     ['clients', 'issue', name, '--scopes', 'archive:read', '--env', 'preview'],
     { cwd: REPO_ROOT, encoding: 'utf8', timeout: CLI_TIMEOUT_MS }
   );
   if (issued.status !== 0) {
-    // `stdout` is deliberately not quoted: on the success path it is the secret.
-    throw new Error(
-      `holo clients issue ${name} exited ${String(issued.status)}: ${issued.stderr.trim()}`
-    );
+    // Either stream could carry a key if issuance failed partway through.
+    throw new Error(`holo clients issue ${name} exited ${String(issued.status)}`);
   }
   const found = /^secret:\s*(\S+)\s*$/m.exec(issued.stdout);
   if (found === null || found[1] === undefined) {
@@ -625,20 +634,34 @@ function issueDoorKey(runId: string): string {
 }
 
 /** Revokes the drill's key; a revoke that fails is reported, never swallowed. */
-function revokeDoorKey(runId: string): void {
-  const revoke = spawnSync(
-    HOLO_BIN,
-    ['clients', 'revoke', `j-operate-${runId}`, '--env', 'preview'],
-    {
-      cwd: REPO_ROOT,
-      encoding: 'utf8',
-      timeout: CLI_TIMEOUT_MS,
-    }
-  );
+function revokeDoorKey(): void {
+  if (drillClient === undefined) return;
+  const revoke = spawnSync(HOLO_BIN, ['clients', 'revoke', drillClient, '--env', 'preview'], {
+    cwd: REPO_ROOT,
+    encoding: 'utf8',
+    timeout: CLI_TIMEOUT_MS,
+  });
   if (revoke.status !== 0) {
-    throw new Error(
-      `holo clients revoke j-operate-${runId} exited ${String(revoke.status)}: ${revoke.stderr.trim()}`
-    );
+    throw new Error(`holo clients revoke ${drillClient} exited ${String(revoke.status)}`);
+  }
+  drillClient = undefined;
+}
+
+/** Release both resources that the monitor stack does not own. */
+function cleanUpDoor(): void {
+  try {
+    revokeDoorKey();
+  } finally {
+    if (doorConfigDir !== undefined) rmSync(doorConfigDir, { recursive: true, force: true });
+  }
+}
+
+/** The stack's signal handler exits after removing the resources it owns. */
+function cleanUpBeforeStackExit(): void {
+  try {
+    cleanUpDoor();
+  } catch (error) {
+    console.error('[MON-005] interrupted drill cleanup failed', error);
   }
 }
 
@@ -705,7 +728,8 @@ beforeAll(async () => {
   if (opened.door === undefined) {
     throw new Error('openMonitorStack({ door: true }) returned no door');
   }
-  doorKey = issueDoorKey(opened.runId);
+  process.prependOnceListener('SIGINT', cleanUpBeforeStackExit);
+  process.prependOnceListener('SIGTERM', cleanUpBeforeStackExit);
 
   observe(
     `[MON-005] fixture — run ${opened.runId}; target ${opened.target.name}; sink ${opened.sink.name}; ` +
@@ -722,12 +746,12 @@ beforeAll(async () => {
 
 afterAll(async () => {
   const failures: string[] = [];
-  if (stack !== undefined && doorKey !== undefined) {
-    try {
-      revokeDoorKey(stack.runId);
-    } catch (error) {
-      failures.push(error instanceof Error ? error.message : String(error));
-    }
+  process.removeListener('SIGINT', cleanUpBeforeStackExit);
+  process.removeListener('SIGTERM', cleanUpBeforeStackExit);
+  try {
+    cleanUpDoor();
+  } catch (error) {
+    failures.push(error instanceof Error ? error.message : String(error));
   }
   if (stack !== undefined) {
     try {
@@ -735,9 +759,6 @@ afterAll(async () => {
     } catch (error) {
       failures.push(error instanceof Error ? error.message : String(error));
     }
-  }
-  if (doorConfigDir !== undefined) {
-    rmSync(doorConfigDir, { recursive: true, force: true });
   }
   if (failures.length > 0) {
     throw new Error(`the drill left something behind:\n${failures.join('\n')}`);
@@ -844,12 +865,10 @@ describe('MON-005 — the operate drill', () => {
     'J-OPERATE — a refused promotion, a wrong-content page and a door-only break hold the poll at zero failures and raise one correctly named message per break',
     async () => {
       const live = stack;
-      const key = doorKey;
-      if (live === undefined || key === undefined) {
-        throw new Error('the drill stack or read key was never built');
-      }
+      if (live === undefined) throw new Error('the drill stack was never opened');
       const door = live.door;
       if (door === undefined) throw new Error('openMonitorStack({ door: true }) returned no door');
+      const key = issueDoorKey(live.runId);
 
       const drillStartMs = Date.now();
       const legs: LegObservation[] = [];
@@ -887,7 +906,8 @@ describe('MON-005 — the operate drill', () => {
       let lines: readonly string[] = [];
       try {
         const opening = await waitForSamples(poll, 1, 60_000);
-        expect(parseSample(opening[0] ?? '').status, 'the first sample before leg 1').toBe(200);
+        const firstSample = parseSample(opening[0] ?? '');
+        expect(firstSample.status, 'the first sample before leg 1').toBe(200);
         await waitForOkProbes(live, drillStartMs - CRON_WAIT_MS, 'the drill’s start');
 
         // ── leg 1: a refused promotion ──────────────────────────────────────
@@ -1034,7 +1054,7 @@ describe('MON-005 — the operate drill', () => {
         doorReceiptMs = Date.parse(doorMessage.arrivedAt) - leg3At;
 
         const rolledBack = askWrangler(
-          ['rollback', '--name', door.name, '--config', configPath, '-y'],
+          ['rollback', before, '--name', door.name, '--config', configPath, '-y'],
           {
             cwd: ARCHIVE_DIR,
             timeoutMs: CLI_TIMEOUT_MS,
@@ -1083,13 +1103,17 @@ describe('MON-005 — the operate drill', () => {
         );
 
         // ── the poll: not one failure through every leg ──────────────────────
-        // The criterion's floor is 60 samples at the 10-second cadence, so the
-        // page is watched for ten minutes. The three legs can finish sooner than
-        // that; the poll is held open until the floor is met rather than the
-        // floor being lowered to the legs' duration.
-        const held = await waitForSamples(poll, MIN_POLL_LINES, OBSERVATION_FLOOR_DEADLINE_MS);
+        // Sixty samples span only 59 intervals. Require ten full minutes and
+        // a sample after recovery, even if the legs took longer than that.
+        const legsEndedAt = Date.now();
+        const held = await waitForSamples(
+          poll,
+          MIN_POLL_LINES,
+          OBSERVATION_FLOOR_DEADLINE_MS,
+          Math.max(legsEndedAt, firstSample.at + OBSERVATION_FLOOR_MS)
+        );
         observe(
-          `[MON-005] poll — the legs finished at ${Math.round((Date.now() - drillStartMs) / 1000)} s; ` +
+          `[MON-005] poll — the legs finished at ${Math.round((legsEndedAt - drillStartMs) / 1000)} s; ` +
             `held to the contract's ${MIN_POLL_LINES}-sample floor (${held.length} samples)`
         );
         lines = await poll.stop();
