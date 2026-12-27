@@ -51,7 +51,7 @@
           "merge_sha": null
         },
         "AWR-001": {
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "c5961be6b3afd52dbd6439e9bda63f2d665060ec",
           "attempts": [
             {
@@ -67,8 +67,8 @@
           "merge_sha": null
         },
         "AWM-001": {
-          "status": "in_review",
-          "merge_sha": null,
+          "status": "landed",
+          "merge_sha": "aaffb6907343d700675664080e21be1627a894e1",
           "attempts": [
             {
               "at": "2026-12-27T07:00:21.162341Z",
