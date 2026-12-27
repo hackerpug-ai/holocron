@@ -4,7 +4,6 @@ import { once } from 'node:events';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
-import { createHonoApp } from '../../http/hono-app.ts';
 import { pgTool } from '../local-cluster.ts';
 import { type OldSide, readPreparedState, requireOpenCopy } from './old-side.ts';
 
@@ -69,6 +68,8 @@ if (import.meta.main) {
   const pg = env.SNAPSHOT_PG;
   const pidFile = pg ? join(pg, 'postmaster.pid') : undefined;
   const owner = pidFile && readFileSync(pidFile, 'utf8').split('\n').slice(0, 4);
+  // Load the app only in the child, with the restored copy's environment.
+  const { createHonoApp } = await import('../../http/hono-app.ts');
   const app = createHonoApp();
   const server = Bun.serve({ hostname: '127.0.0.1', port: 0, fetch: app.fetch });
   process.stdin.once('end', () => {

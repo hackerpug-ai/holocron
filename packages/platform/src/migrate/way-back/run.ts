@@ -100,20 +100,23 @@ async function probe(door: Door, preflight = false) {
   try {
     const { client } = await openDoor(door.url, door.key);
     try {
-      const ask = (name: string, args: Record<string, unknown>) =>
-        client.request(
+      const ask = async (name: string, args: Record<string, unknown>) => {
+        const result = await client.request(
           { method: 'tools/call', params: { name, arguments: args } },
           CallToolResultSchema
         );
+        if (!result.isError) return { data: result.structuredContent };
+        const first = result.content[0];
+        if (first?.type !== 'text') throw unreadable;
+        const error = refusal.parse(JSON.parse(first.text));
+        if (error.code === 'KEY_SCOPE_MISSING') throw denied;
+        return { error };
+      };
       const read = await ask('list_documents', { limit: 1 });
-      if (read.isError) throw denied;
-      if (!Array.isArray(read.structuredContent?.documents)) throw unreadable;
+      if (!Array.isArray(read.data?.documents)) throw unreadable;
       // No title or body, and a fresh id: an open door answers NOT_FOUND.
-      const write = await ask('update_document', { documentId: randomUUID() });
-      const first = write.content[0];
-      if (!write.isError || first?.type !== 'text') throw unreadable;
-      const answer = refusal.parse(JSON.parse(first.text));
-      if (answer.code === 'KEY_SCOPE_MISSING') throw denied;
+      const { error: answer } = await ask('update_document', { documentId: randomUUID() });
+      if (!answer) throw unreadable;
       if (answer.code === 'NOT_FOUND') return null;
       if (moving && answer.code === moving.code && answer.message === moving.message)
         return answer.message;
@@ -136,6 +139,7 @@ async function closed(door: Door) {
 
 const logSchema = z.object({
   window_id: z.uuid(),
+  // True means the door was already paused when the first attempt began.
   before: z.object({ archive: z.boolean(), old_system: z.boolean() }),
   status: z.enum(['running', 'failed', 'complete']),
   steps: z.array(
@@ -168,7 +172,11 @@ function readLog(dir: string, windowId: string) {
 
 function failure(error: unknown, fallback: string) {
   if (error instanceof Stop) return error;
+  if (error instanceof MigrateError && error.sqlState && /^[0-9A-Z]{5}$/.test(error.sqlState))
+    return new Stop(`The restored database refused the change (SQLSTATE ${error.sqlState}).`);
   if (error instanceof ArchiveError) {
+    if (error.message.startsWith('ARCHIVE_CHANGED') || error.message === 'ARCHIVE_NOT_PAUSED')
+      return new Stop('The archive window or pause changed. Check both doors and retry.');
     const kinds = Array.from(
       error.message.matchAll(/missing (asset|client-key|share|content|journal)\b/g),
       (match) => match[1]
@@ -204,6 +212,31 @@ async function restore(input: Input, copy: OldSide, log: Log) {
 
 type OldDoor = Awaited<ReturnType<typeof startOldDoor>>;
 type Print = (line: string) => void;
+
+async function verify(
+  copy: OldSide,
+  door: OldDoor,
+  collection: Collection,
+  clean: (value: string) => string
+) {
+  const { differences } = await compareWithCollection(copy, collection);
+  const report = await verifyInForce({
+    collectionDir: collection.dir,
+    databaseUrl: copy.databaseUrl,
+    door: door.origin,
+    doorKey: door.keys.rn,
+  });
+  const checks = report.checked.map((item) =>
+    clean(`${item.kind} ${item.label} (${item.subjectId}) ${item.state} — ${item.found}`)
+  );
+  if (report.reason) checks.push(clean(report.reason));
+  for (const item of differences) checks.push(clean(`${item.kind} ${item.id} — ${item.found}`));
+  if (differences.length || report.verdict !== 'in_force')
+    throw new Stop(
+      `Comparison found ${differences.length} differences. Door verdict ${report.verdict}.\n${checks.join('\n')}`
+    );
+  return checks;
+}
 
 async function runSteps(input: Input, copy: OldSide, door: OldDoor, print: Print): Promise<Report> {
   const { target, archive } = input;
@@ -284,7 +317,6 @@ async function runSteps(input: Input, copy: OldSide, door: OldDoor, print: Print
     process.env.CLOUDFLARE_API_TOKEN ?? '',
   ];
   const clean = (text: string) => safeIdentifier(text, copy.databaseUrl, secrets);
-  const checks: string[] = [];
   for (const step of WAY_BACK_STEPS) {
     if (finishing && step.name !== 'authority') continue;
     try {
@@ -333,24 +365,7 @@ async function runSteps(input: Input, copy: OldSide, door: OldDoor, print: Print
         }
         case 'verify': {
           if (!reconciled) throw new Stop('Reconciliation has not passed.');
-          const { differences } = await compareWithCollection(copy, reconciled);
-          const report = await verifyInForce({
-            collectionDir: reconciled.dir,
-            databaseUrl: copy.databaseUrl,
-            door: door.origin,
-            doorKey: door.keys.rn,
-          });
-          for (const item of report.checked)
-            checks.push(
-              clean(`${item.kind} ${item.label} (${item.subjectId}) ${item.state} — ${item.found}`)
-            );
-          if (report.reason) checks.push(clean(report.reason));
-          for (const item of differences)
-            checks.push(clean(`${item.kind} ${item.id} — ${item.found}`));
-          if (differences.length || report.verdict !== 'in_force')
-            throw new Stop(
-              `Comparison found ${differences.length} differences. Door verdict ${report.verdict}.\n${checks.join('\n')}`
-            );
+          const checks = await verify(copy, door, reconciled, clean);
           verified = reconciled;
           finish(step, checks);
           break;
@@ -398,6 +413,9 @@ async function runSteps(input: Input, copy: OldSide, door: OldDoor, print: Print
       } else if (side?.windowId === windowId) {
         message += ' The archive is still the truth.';
         if (started) {
+          // The copy may have been unpaused before we started our temporary
+          // server. Remove that listener before restoring the two write flags.
+          await door.stop();
           const advice = await restore(input, copy, log);
           if (advice.length) message += ` ${advice.join(' ')}`;
           try {
@@ -414,6 +432,9 @@ async function runSteps(input: Input, copy: OldSide, door: OldDoor, print: Print
 }
 
 async function execute(input: Input, print: Print) {
+  const pg = join(input.dir, 'pg');
+  const pid = join(pg, 'postmaster.pid');
+  const running = existsSync(pid);
   const copy = await openOldSide(input.dir);
   try {
     return await copy.sql.begin(async (tx) => {
@@ -421,9 +442,8 @@ async function execute(input: Input, print: Print) {
         await tx`SELECT pg_try_advisory_xact_lock(hashtext('holo migrate roll-back')) AS held`;
       if (!row?.held)
         throw new Stop('A return is already running on this copy.', MIGRATE_EXIT.refused);
-      const pg = join(input.dir, 'pg');
       const door = await startOldDoor(copy, {
-        snapshotPg: existsSync(join(pg, 'postmaster.pid')) ? pg : undefined,
+        snapshotPg: !running && existsSync(pid) ? pg : undefined,
       });
       try {
         return await runSteps(input, copy, door, print);
