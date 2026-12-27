@@ -31,7 +31,7 @@
       "pr": null,
       "tasks": {
         "RDR-004": {
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "5234cded8f02ad90273ed5123e14f9c5c84bf833",
           "attempts": [
             {
@@ -55,8 +55,16 @@
           ]
         },
         "DPL-001": {
-          "status": "pending",
-          "merge_sha": null
+          "status": "landed",
+          "merge_sha": "d539450b821f4efd98bbff3dad7d01efc6665099",
+          "attempts": [
+            {
+              "at": "2026-12-27T07:39:04.430528Z",
+              "kind": "implementer",
+              "ref": "01a2b670-4609-7621-a3d2-d7bd72708034",
+              "by": "sprint_handoff register-implementer"
+            }
+          ]
         },
         "DRL-001": {
           "status": "pending",

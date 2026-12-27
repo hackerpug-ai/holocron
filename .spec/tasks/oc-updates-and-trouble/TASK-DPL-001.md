@@ -263,3 +263,86 @@ DEPENDENCIES
   "x-implementation-protocol": "kb-implementation/v1"
 }
 -->
+
+## Handoff
+
+```json
+{
+  "commit_sha": "025bf2d3ea46ab796e55d6a0ce39034cd49ceb86",
+  "task": "DPL-001",
+  "test_summary": {
+    "changed_files": [
+      "AGENTS.md",
+      "docs/code-quality/known-problems.md",
+      "packages/archive/README.md",
+      "packages/archive/package.json",
+      "packages/archive/scripts/promote-archive.mjs",
+      "packages/archive/tests/sprint-06/promote-target.test.ts"
+    ],
+    "risks": [
+      "Supplemental pnpm tsc --noEmit exited 2 on both 4c9bfe13e and the candidate with TS2345 at promotion-gate.e2e.test.ts lines 785 and 786, outside the allowed files. Configured tsgo passed.",
+      "OPS-16 and OPS-19 live rollout and recovery remain unverified. No Worker was deployed or rolled back. The sprint driver owns independent review of this SHA. No mounted Ship Commander check was available, so project checks ran directly.",
+      "The machine's post-commit hook automatically fast-forwarded the separate Home One checkout. Holocron was neither merged nor pushed.",
+      "Automatic approval blocked temporary directory removal because the unit suite left five protected secrets.yaml fixtures under $TMPDIR/dpl001.sl0O0owe/unit. The temporary .env fixtures and lint export were removed."
+    ],
+    "summary": "DPL-001 makes archive deploy and promote run the same gate. The first nonblank environment value wins, PROMOTE_KEY before HOLO_KEY_PROMOTION. Missing keys exit 2 before Wrangler and name Doppler holocron/dev. Only the candidate check receives the selected key through DOOR_TARGET_KEY. Updated both procedures and removed the archive bypass issue. Preserved MST-001 and RDR-004. Before the fix, 4 tests failed and 7 passed. Failures covered fallback alone, blank override, leftover .env and ungated deploy. An intermediate test used pnpm --silent, which returned 1 instead of 2. Using the workflow's normal pnpm run syntax resolved it. All commit hooks passed.",
+    "tests": [
+      {
+        "command": "pnpm -C packages/archive exec vitest run tests/sprint-06/promote-target.test.ts tests/sprint-06/rdr-004-missing-secrets.test.ts tests/sprint-06/forward-only-migrations.test.ts",
+        "output": "25 passed across 3 files, including AC-3 and AC-4 in isolated checkouts.",
+        "result": "pass"
+      },
+      {
+        "command": "/opt/homebrew/opt/node@24/bin/node node_modules/vitest/vitest.mjs run --root packages/archive tests/sprint-06/promote-target.test.ts",
+        "output": "13 passed on Node 24.22.2.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/archive exec vitest run tests/sprint-01/door021-preview.e2e.test.ts -t DOOR-021-CONFIG && pnpm exec vitest run --project unit tests/monorepo-packages-layout.test.ts",
+        "output": "README check passed, 2 live cases filtered out. All 6 layout tests passed.",
+        "result": "pass"
+      },
+      {
+        "command": "node node_modules/vitest/vitest.mjs run --root packages/archive tests/harness/harness-boot.test.ts -t HARNESS-BOOT",
+        "output": "Local Wrangler returned 404 for /nope and 401 KEY_UNKNOWN for /mcp. Zero listeners after stop.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/archive exec wrangler deploy --dry-run --env preview && pnpm -C packages/archive exec wrangler deploy --dry-run --env=\"\"",
+        "output": "Both dry runs exited 0 at 232.22 KiB gzip with distinct bindings.",
+        "result": "pass"
+      },
+      {
+        "command": "corepack pnpm@9.15.4 run typecheck && corepack pnpm@9.15.4 run fallow:boundaries",
+        "output": "Both exited 0. Fallow 3.20.0 reported no violations and warned about 3 skipped entry points.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm exec biome check packages/archive/package.json packages/archive/scripts/promote-archive.mjs packages/archive/tests/sprint-06/promote-target.test.ts && node --check packages/archive/scripts/promote-archive.mjs",
+        "output": "3 files checked, no fixes. Syntax check exited 0.",
+        "result": "pass"
+      },
+      {
+        "command": "corepack pnpm@9.15.4 run lint",
+        "output": "Passed on a git archive of HEAD outside the ignored .cache path. 1,875 files checked, 739 warnings, 224 infos.",
+        "result": "pass"
+      },
+      {
+        "command": "TMPDIR=\"$DPL/unit\" corepack pnpm@9.15.4 run test:unit",
+        "output": "820 passed, 31 skipped. Exit 0.",
+        "result": "pass"
+      },
+      {
+        "command": "cmp \"$DPL/base-tsc.log\" \"$DPL/tsc-final.log\" && cmp \"$DPL/baseline-rollout.mjs\" \"$DPL/candidate-rollout.mjs\"",
+        "output": "Exit 0. Identical supplemental tsc diagnostics and identical 316 lines from target resolution through rollback and completion.",
+        "result": "pass"
+      },
+      {
+        "command": "git diff --check 4c9bfe13e HEAD && git status --short --branch",
+        "output": "Exit 0. Clean assigned worktree with six changed paths against baseline.",
+        "result": "pass"
+      }
+    ]
+  }
+}
+```
