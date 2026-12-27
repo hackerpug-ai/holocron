@@ -2,7 +2,7 @@
   "schema": "kb-outcome-state/v1",
   "project": "holocron",
   "home_branch": "main",
-  "revision": 3161,
+  "revision": 3165,
   "outcomes": [
     {
       "id": "oc-key-opens-door",
@@ -49838,7 +49838,7 @@
           "sprint": "sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble"
         }
       ],
-      "status": "tasked",
+      "status": "landed",
       "tasks": {
         "RDR-004": {
           "id": "RDR-004",
@@ -50068,8 +50068,13 @@
               }
             ]
           },
-          "status": "pending",
-          "merge_sha": null
+          "status": "completed",
+          "merge_sha": "5234cded8f02ad90273ed5123e14f9c5c84bf833",
+          "x-sprint": {
+            "sprint": "oc-updates-and-trouble",
+            "dir": ".spec/tasks/oc-updates-and-trouble",
+            "file": ".spec/tasks/oc-updates-and-trouble/TASK-RDR-004.md"
+          }
         },
         "MST-001": {
           "x-implementation-protocol": "kb-implementation/v1",
@@ -50295,8 +50300,13 @@
             "taxonomy_version": 1
           },
           "x-recommended-tests": "The verdict as a pure function, plus the existing local-database lane.",
-          "status": "pending",
-          "merge_sha": null
+          "status": "completed",
+          "merge_sha": "8bb480b9ec52eed7cfc9dc5124ced17b38905ae1",
+          "x-sprint": {
+            "sprint": "oc-updates-and-trouble",
+            "dir": ".spec/tasks/oc-updates-and-trouble",
+            "file": ".spec/tasks/oc-updates-and-trouble/TASK-MST-001.md"
+          }
         },
         "DPL-001": {
           "x-implementation-protocol": "kb-implementation/v1",
@@ -50610,8 +50620,13 @@
             "RDR-004": "Builds on the Doppler-only website promotion script and sprint-06 web proofs landed by RDR-004 without write conflicts",
             "MST-001": "Builds on the AGENTS.md and known-problems.md monitor status updates landed by MST-001 without write conflicts"
           },
-          "status": "pending",
-          "merge_sha": null
+          "status": "completed",
+          "merge_sha": "d539450b821f4efd98bbff3dad7d01efc6665099",
+          "x-sprint": {
+            "sprint": "oc-updates-and-trouble",
+            "dir": ".spec/tasks/oc-updates-and-trouble",
+            "file": ".spec/tasks/oc-updates-and-trouble/TASK-DPL-001.md"
+          }
         },
         "DRL-001": {
           "x-implementation-protocol": "kb-implementation/v1",
@@ -50881,8 +50896,13 @@
             "DPL-001": "Rehearses the Doppler-only archive and website promotion commands after DPL-001 lands",
             "MST-001": "Rehearses the monitor status and alert loop after MST-001 fixes the silent-heartbeat verdict"
           },
-          "status": "pending",
-          "merge_sha": null
+          "status": "completed",
+          "merge_sha": "c208b7b60e017b43939ce1e3372e09c58845c7df",
+          "x-sprint": {
+            "sprint": "oc-updates-and-trouble",
+            "dir": ".spec/tasks/oc-updates-and-trouble",
+            "file": ".spec/tasks/oc-updates-and-trouble/TASK-DRL-001.md"
+          }
         }
       },
       "touches": [
@@ -50921,8 +50941,808 @@
           "promise": "holocron.oc-tool-names-still-answer#UC-RETR-02/AC-1",
           "effect": "must_hold",
           "why": "The drill moves the production door to a new version and later breaks it on purpose with a version that answers 500, so a wrong promotion or a failed rollback would stop every surviving tool from answering by its name."
+        },
+        {
+          "promise": "holocron.oc-tool-names-still-answer#UC-RETR-02/AC-2",
+          "effect": "must_hold",
+          "why": "Same route as the existing link to AC-1, on the same production door. The change points `pnpm run deploy` at promote-archive.mjs (packages/archive/package.json:8) and lets that script take the production key HOLO_KEY_PROMOTION from the environment, so this gate now decides which version answers for the moved names. Its candidate check only compares the names in tools/list and calls delete_document (candidate-door.ts, catalogLine and admission); it never calls search_research or get_research_session, so a version whose moved answer is wrong would be promoted. The outcome's drill also puts a version with a blank PUBLIC_DOCS_ORIGIN at 100% of production. handleDoor (packages/archive/src/door/endpoint.ts) throws on that before it builds any tool, so a moved name gets a bare HTTP 500 instead of the answer naming hybrid_search, until the rollback works. No file under packages/archive/src changed, so the answers themselves are the same as before."
+        },
+        {
+          "promise": "holocron.oc-tool-names-still-answer#UC-RETR-02/AC-3",
+          "effect": "must_hold",
+          "why": "Same route as AC-2: the version the promotion or the drill leaves on the production door is the one that answers retired names. The candidate check sees the listed retired names in tools/list but never calls one, and it cannot see the six unlisted aliases at all (subscribe, unsubscribe, create_plan, shop_search, whats_new, assimilate; dispositions.ts marks them listed=false). A promoted version that lost those aliases, or answered them with a bare unknown-tool error, would still print `candidate door: PASS`. During the drill's deliberate break, and after it if the rollback failed, every retired name gets HTTP 500 instead of TOOL_RETIRED. The retirement table itself is not in the change."
+        },
+        {
+          "promise": "holocron.oc-key-opens-door#UC-CLIENT-01/AC-4",
+          "effect": "must_hold",
+          "why": "The refusal of a revoked key is given by the same production door that this change's promotion path replaces and the outcome's drill breaks. handleDoor (packages/archive/src/door/endpoint.ts) reads PUBLIC_DOCS_ORIGIN before resolveClient, so on the drill's version, or after a failed rollback, a replayed revoked key gets a bare HTTP 500, not KEY_REVOKED with the client's name, date and next action, for longer than the 60 second bound (the drill waits 330 seconds before it rolls back). The candidate check tests a missing key (KEY_UNKNOWN) and a missing scope (KEY_SCOPE_MISSING) but never a revoked key, so a version that lost the KEY_REVOKED answer would be promoted. auth.ts is not in the change."
         }
-      ]
+      ],
+      "execution": {
+        "landing": {
+          "holocron": {
+            "branch": "agent/sprint-oc-updates-and-trouble",
+            "worktree": "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-updates-and-trouble",
+            "forked_from": "1cd2330a82186a2393db943d82a2d01e087b166f",
+            "synced_trunk": "1cd2330a82186a2393db943d82a2d01e087b166f",
+            "accepted_candidate": "72c2017ebb7ead877d0228176ee0abf3c24f3a48"
+          }
+        }
+      },
+      "x-run-owner": {
+        "run": "oc-updates-and-trouble",
+        "driver": "t2y"
+      },
+      "x-sprint-result": {
+        "sprint_id": "oc-updates-and-trouble",
+        "sprint_dir": ".spec/tasks/oc-updates-and-trouble",
+        "sprint_status": "completed",
+        "basis": "implementation",
+        "synced_at": "2026-12-27T20:04:33Z",
+        "implementation": {
+          "id": "oc-updates-and-trouble",
+          "known_gaps": [],
+          "sprint_dir": ".spec/tasks/oc-updates-and-trouble",
+          "tasks": {
+            "DPL-001": {
+              "approved_sha": "025bf2d3ea46ab796e55d6a0ce39034cd49ceb86",
+              "exclusive_resources": [
+                "file:AGENTS.md",
+                "file:docs/code-quality/known-problems.md"
+              ],
+              "guardrails": {
+                "write_allowed": [
+                  "packages/archive/scripts/promote-archive.mjs (MODIFY)",
+                  "packages/web/scripts/promote-web-version.mjs (MODIFY)",
+                  "packages/archive/tests/sprint-06/promote-target.test.ts (MODIFY)",
+                  "packages/archive/tests/sprint-06/rdr-001-canary-page.e2e.test.ts (MODIFY)",
+                  "packages/archive/tests/sprint-06/rdr-003-web-promotion.e2e.test.ts (MODIFY)",
+                  "packages/archive/package.json (MODIFY)",
+                  "packages/archive/README.md (MODIFY)",
+                  "AGENTS.md (MODIFY)",
+                  "docs/code-quality/known-problems.md (MODIFY)"
+                ],
+                "write_prohibited": [
+                  "packages/archive/tests/sprint-06/j-operate.e2e.test.ts (DRL-001 owns the drill.)",
+                  ".github/workflows/ (The releases already pass PROMOTE_KEY and CANARY_TOKEN from their GitHub environments and call the gated commands.)",
+                  "packages/archive/tests/sprint-01/ (Its one .env reader falls back to the ambient login, so it does not depend on the file. Another outcome's check also pins one README line.)",
+                  "packages/web/scripts/canary-page.mjs (It already reads only the environment.)"
+                ]
+              },
+              "merge_sha": "d539450b821f4efd98bbff3dad7d01efc6665099",
+              "requirements": [
+                {
+                  "description": "The candidate check's key comes from PROMOTE_KEY, else HOLO_KEY_PROMOTION, both read from the process environment only.",
+                  "id": "AC-1",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "The archive promotion never reads a .env, and its refusal says where the key lives now.",
+                  "id": "AC-2",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "The website promotion still fails closed without a canary, and its message no longer names a .env.",
+                  "id": "AC-3",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "No sprint-06 proof loads a .env from this checkout or the primary one.",
+                  "id": "AC-4",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "No package command of packages/archive puts an unjudged version at 100% of traffic.",
+                  "id": "AC-5",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "The deploy documentation names one gated path and one source for its key, and existing checks on those two documents still pass.",
+                  "id": "AC-6",
+                  "type": "acceptance_criterion"
+                }
+              ],
+              "supersedes": [
+                "packages/archive/scripts/promote-archive.mjs",
+                "packages/web/scripts/promote-web-version.mjs",
+                "packages/archive/tests/sprint-06/promote-target.test.ts",
+                "packages/archive/tests/sprint-06/rdr-001-canary-page.e2e.test.ts",
+                "packages/archive/tests/sprint-06/rdr-003-web-promotion.e2e.test.ts",
+                "packages/archive/package.json",
+                "packages/archive/README.md",
+                "AGENTS.md",
+                "docs/code-quality/known-problems.md"
+              ],
+              "task_id": "DPL-001",
+              "task_type": "FIX",
+              "test_summary": {
+                "changed_files": [
+                  "AGENTS.md",
+                  "docs/code-quality/known-problems.md",
+                  "packages/archive/README.md",
+                  "packages/archive/package.json",
+                  "packages/archive/scripts/promote-archive.mjs",
+                  "packages/archive/tests/sprint-06/promote-target.test.ts"
+                ],
+                "risks": [
+                  "Supplemental pnpm tsc --noEmit exited 2 on both 4c9bfe13e and the candidate with TS2345 at promotion-gate.e2e.test.ts lines 785 and 786, outside the allowed files. Configured tsgo passed.",
+                  "OPS-16 and OPS-19 live rollout and recovery remain unverified. No Worker was deployed or rolled back. The sprint driver owns independent review of this SHA. No mounted Ship Commander check was available, so project checks ran directly.",
+                  "The machine's post-commit hook automatically fast-forwarded the separate Home One checkout. Holocron was neither merged nor pushed.",
+                  "Automatic approval blocked temporary directory removal because the unit suite left five protected secrets.yaml fixtures under $TMPDIR/dpl001.sl0O0owe/unit. The temporary .env fixtures and lint export were removed."
+                ],
+                "summary": "DPL-001 makes archive deploy and promote run the same gate. The first nonblank environment value wins, PROMOTE_KEY before HOLO_KEY_PROMOTION. Missing keys exit 2 before Wrangler and name Doppler holocron/dev. Only the candidate check receives the selected key through DOOR_TARGET_KEY. Updated both procedures and removed the archive bypass issue. Preserved MST-001 and RDR-004. Before the fix, 4 tests failed and 7 passed. Failures covered fallback alone, blank override, leftover .env and ungated deploy. An intermediate test used pnpm --silent, which returned 1 instead of 2. Using the workflow's normal pnpm run syntax resolved it. All commit hooks passed.",
+                "tests": [
+                  {
+                    "command": "pnpm -C packages/archive exec vitest run tests/sprint-06/promote-target.test.ts tests/sprint-06/rdr-004-missing-secrets.test.ts tests/sprint-06/forward-only-migrations.test.ts",
+                    "output": "25 passed across 3 files, including AC-3 and AC-4 in isolated checkouts.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "/opt/homebrew/opt/node@24/bin/node node_modules/vitest/vitest.mjs run --root packages/archive tests/sprint-06/promote-target.test.ts",
+                    "output": "13 passed on Node 24.22.2.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/archive exec vitest run tests/sprint-01/door021-preview.e2e.test.ts -t DOOR-021-CONFIG && pnpm exec vitest run --project unit tests/monorepo-packages-layout.test.ts",
+                    "output": "README check passed, 2 live cases filtered out. All 6 layout tests passed.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "node node_modules/vitest/vitest.mjs run --root packages/archive tests/harness/harness-boot.test.ts -t HARNESS-BOOT",
+                    "output": "Local Wrangler returned 404 for /nope and 401 KEY_UNKNOWN for /mcp. Zero listeners after stop.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/archive exec wrangler deploy --dry-run --env preview && pnpm -C packages/archive exec wrangler deploy --dry-run --env=\"\"",
+                    "output": "Both dry runs exited 0 at 232.22 KiB gzip with distinct bindings.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "corepack pnpm@9.15.4 run typecheck && corepack pnpm@9.15.4 run fallow:boundaries",
+                    "output": "Both exited 0. Fallow 3.20.0 reported no violations and warned about 3 skipped entry points.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm exec biome check packages/archive/package.json packages/archive/scripts/promote-archive.mjs packages/archive/tests/sprint-06/promote-target.test.ts && node --check packages/archive/scripts/promote-archive.mjs",
+                    "output": "3 files checked, no fixes. Syntax check exited 0.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "corepack pnpm@9.15.4 run lint",
+                    "output": "Passed on a git archive of HEAD outside the ignored .cache path. 1,875 files checked, 739 warnings, 224 infos.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "TMPDIR=\"$DPL/unit\" corepack pnpm@9.15.4 run test:unit",
+                    "output": "820 passed, 31 skipped. Exit 0.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "cmp \"$DPL/base-tsc.log\" \"$DPL/tsc-final.log\" && cmp \"$DPL/baseline-rollout.mjs\" \"$DPL/candidate-rollout.mjs\"",
+                    "output": "Exit 0. Identical supplemental tsc diagnostics and identical 316 lines from target resolution through rollback and completion.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "git diff --check 4c9bfe13e HEAD && git status --short --branch",
+                    "output": "Exit 0. Clean assigned worktree with six changed paths against baseline.",
+                    "result": "pass"
+                  }
+                ]
+              },
+              "version": "1",
+              "x-implementation-protocol": "kb-implementation/v1"
+            },
+            "DRL-001": {
+              "approved_sha": "cabc142f383dac9c4d56776873db5ec069878bfd",
+              "exclusive_resources": [
+                "cloudflare:holocron-archive-preview"
+              ],
+              "guardrails": {
+                "write_allowed": [
+                  "packages/archive/tests/sprint-06/j-operate.e2e.test.ts (MODIFY)",
+                  ".spec/scenarios/journeys/J-OPERATE.scenario.md (MODIFY)",
+                  ".spec/e2e-policy/operate-journey-surface.json (MODIFY)"
+                ],
+                "write_prohibited": [
+                  "packages/platform/ (HUPD-001 and the hive harness stay as history; the drill only stops using them.)",
+                  "scripts/hive-release.sh (Fulcrum's own release, out of scope since 2026-12-09.)",
+                  "packages/monitor/ (The monitor and its run-scoped stack are landed and are used here as they are.)",
+                  "packages/archive/scripts/promote-archive.mjs (DPL-001 changes it. The drill already hands it a run-scoped key.)",
+                  ".spec/prds/archive-fulcrum-split/ (The old sprint's task files and flow list are history.)"
+                ]
+              },
+              "merge_sha": "c208b7b60e017b43939ce1e3372e09c58845c7df",
+              "requirements": [
+                {
+                  "description": "J-OPERATE runs start to finish on run-scoped Workers without opening, calling, configuring or mentioning a Fulcrum hive, and removes everything it created on every path.",
+                  "id": "AC-1",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "After the refused promotion the drill proves the serving version is unchanged and waits for a fresh ok probe of both targets before it claims that no message was raised.",
+                  "id": "AC-2",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "One correctly named message per break inside five minutes, one recovery per break, and no other message, all sent by the deployed monitor on its own cron.",
+                  "id": "AC-3",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "The zero-failure claim covers at least ten minutes of sighted samples across all remaining legs, and the negative control still proves the poll can fail.",
+                  "id": "AC-4",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "Every precondition the rehearsal checks is one it really needs, and its refusal names that one.",
+                  "id": "AC-5",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "The scenario text and the governed surface policy match the drill as cut, keeping every ban on mocks, skips, hand-fired crons and dry runs.",
+                  "id": "AC-6",
+                  "type": "acceptance_criterion"
+                }
+              ],
+              "supersedes": [
+                "packages/archive/tests/sprint-06/j-operate.e2e.test.ts",
+                ".spec/scenarios/journeys/J-OPERATE.scenario.md",
+                ".spec/e2e-policy/operate-journey-surface.json"
+              ],
+              "task_id": "DRL-001",
+              "task_type": "FIX",
+              "test_summary": {
+                "changed_files": [
+                  "packages/archive/tests/sprint-06/j-operate.e2e.test.ts",
+                  ".spec/scenarios/journeys/J-OPERATE.scenario.md",
+                  ".spec/e2e-policy/operate-journey-surface.json"
+                ],
+                "risks": [
+                  "The first control on 00d744646 exited 1 after Wrangler deleted the Workers and was denied a legacy Sites KV lookup. The fix accepts only that specific lookup error and requires explicit Worker-not-found responses. The stack uses no Sites KV.",
+                  "One concurrent local harness run failed because the 404 arrived before Wrangler logged GET /nope. All focused checks passed in a separate run on the same commit.",
+                  "OPS-02, OPS-05 and OPS-20: Cloudflare reported 116 monitor D1 rows read and 29 written for the first control, and 265 read and 87 written for the full journey. These runs differ in duration and scope. All three reservations settled at a conservative estimated $0.03 total against $2. Exact billing was unavailable.",
+                  "The Cloudflare operations rule graph was available, but the full guides and mounted Ship Commander check were unavailable. Project checks ran directly with cached Fallow 3.20.0 and lint on an export of HEAD. Independent review remains with the sprint driver.",
+                  "The drill used no Fulcrum host. Host reachability was not tested because the run terms allowed only Cloudflare access."
+                ],
+                "summary": "J-OPERATE now rehearses a refused archive update, wrong content and a door-only failure on temporary Cloudflare Workers. It checks the sole serving version and the first scheduled probes after refusal, keeps the ten-minute reader poll and verifies Worker removal. The scenario and evidence policy match the drill. Both live selectors passed on the candidate. No production access, release or network change occurred.",
+                "tests": [
+                  {
+                    "command": "PLATFORM_IT=1 pnpm -C packages/archive exec vitest run tests/sprint-06/j-operate.e2e.test.ts -t J-OPERATE --retry=0",
+                    "output": "Exit 0, 1 passed and 1 skipped by selection. Run 20261227t185808z-abe4 refused the candidate at 19:04:32.562 UTC. Version 2674b679-6323-46bd-b01a-1a2fc437a0d9 stayed at 100% and answered MCP. The first page and door probes passed at 19:05:02.143 and 19:05:03.795 with zero messages. Rollback restored the same version.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "Cross-check J-OPERATE.json against j-operate-poll.log and /tmp/j-operate.log",
+                    "output": "60 HTTP 200 samples over 614 seconds, 10\u201311 seconds apart. All 12 mismatches were inside the wrong-content window. Exactly four accepted messages in order: WRONG CONTENT (117.283s), RECOVERED, DOOR (118.058s), RECOVERED. No PAGES alert or obsolete gate matches.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "PLATFORM_IT=1 pnpm -C packages/archive exec vitest run tests/sprint-06/j-operate.e2e.test.ts -t OPERATE-POLLER-NEGATIVE-CONTROL --retry=0",
+                    "output": "Exit 0, 1 passed and 1 skipped by selection. Run 20261227t184704z-7503 recorded 200, 200, 503, 503, 503, 200.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "Check each run via Cloudflare Worker settings, D1 database lookup and a parameterized preview client_keys query",
+                    "output": "Both candidate runs and the earlier failed control returned 404/10007 for all four Workers per run. No temporary databases or live clients remained. All four issued clients had revocation records.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "Run each selector with PLATFORM_IT=1, an empty HOME and no Cloudflare credentials",
+                    "output": "Both exited 1 as expected with Wrangler is not logged in to Cloudflare. Neither reached fixture setup.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "python3 ~/Projects/brain/tools/e2e-surface/e2e_surface_check.py --test packages/archive/tests/sprint-06/j-operate.e2e.test.ts --policy .spec/e2e-policy/operate-journey-surface.json --governed",
+                    "output": "surface_ok=true. All original bans retained. Scope and obsolete-reference checks passed.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/archive exec vitest run tests/harness/harness-boot.test.ts tests/sprint-06/forward-only-migrations.test.ts tests/sprint-06/promote-target.test.ts tests/sprint-06/rdr-004-missing-secrets.test.ts",
+                    "output": "29 passed across 4 files, including real wrangler dev.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/archive exec vitest run -c vitest.workers.config.ts",
+                    "output": "14 passed across 5 files in workerd.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/monitor exec vitest run tests/integration/status-verdict.test.ts tests/integration/text.helpers.test.ts tests/integration/scaffold.test.ts --reporter=default",
+                    "output": "41 passed across 3 files.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "corepack pnpm@9.15.4 run typecheck && corepack pnpm@9.15.4 run fallow:boundaries && corepack pnpm@9.15.4 run lint",
+                    "output": "All exited 0. Lint checked 1,875 files with 739 warnings and 217 informational diagnostics. Commit hooks passed.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "corepack pnpm@9.15.4 exec vitest run --project unit --reporter=json --outputFile=node_modules/.cache/ship-commander/unit.json",
+                    "output": "820 passed, 31 skipped, 0 failed with TMPDIR resolved to its physical path.",
+                    "result": "pass"
+                  }
+                ]
+              },
+              "version": "1",
+              "x-implementation-protocol": "kb-implementation/v1"
+            },
+            "MST-001": {
+              "approved_sha": "5918d60e47b9a43a38b40efbd00dc9997a660b09",
+              "exclusive_resources": [
+                "file:AGENTS.md",
+                "file:docs/code-quality/known-problems.md"
+              ],
+              "guardrails": {
+                "write_allowed": [
+                  "packages/monitor/scripts/status.mjs (MODIFY)",
+                  "packages/monitor/tests/integration/status-verdict.test.ts (MODIFY)",
+                  "AGENTS.md (MODIFY)",
+                  "docs/code-quality/known-problems.md (MODIFY)"
+                ],
+                "write_prohibited": [
+                  "packages/monitor/src/ (The probes, incidents and heartbeat work; only the reading of them is wrong.)",
+                  "packages/monitor/migrations/ (The facts needed are already stored.)",
+                  "packages/monitor/verify/ (Its review rules allow edits only for a stated reason, and how the command is driven does not change.)"
+                ]
+              },
+              "merge_sha": "8bb480b9ec52eed7cfc9dc5124ced17b38905ae1",
+              "requirements": [
+                {
+                  "description": "With no heartbeat row at all, silence is judged from how long the monitor has been probing, against the same two-interval allowance an overdue heartbeat gets (production interval: one day).",
+                  "id": "AC-1",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "The first day after a deploy keeps today's lines, verdict and exit code.",
+                  "id": "AC-2",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "UNCONFIGURED still beats SILENT, and the printed lines that the gate and AGENTS.md quote are unchanged.",
+                  "id": "AC-3",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "The relative-folder check compares real paths, so it passes on macOS and Linux without being weakened.",
+                  "id": "AC-4",
+                  "type": "acceptance_criterion"
+                }
+              ],
+              "supersedes": [
+                "packages/monitor/scripts/status.mjs",
+                "packages/monitor/tests/integration/status-verdict.test.ts",
+                "AGENTS.md",
+                "docs/code-quality/known-problems.md"
+              ],
+              "task_id": "MST-001",
+              "task_type": "FIX",
+              "test_summary": {
+                "changed_files": [
+                  "AGENTS.md",
+                  "docs/code-quality/known-problems.md",
+                  "packages/monitor/scripts/status.mjs",
+                  "packages/monitor/tests/integration/status-verdict.test.ts"
+                ],
+                "risks": [
+                  "Root tsc remains red on two unchanged archive URL type errors outside MST-001. The configured project typecheck and monitor tsc pass.",
+                  "The existing latest-per-target grouping still scans history. The added lookup costs one row for populated histories and relies on retaining the first probe.",
+                  "No Ship Commander check tool was mounted. The project checks ran directly. Independent review of this SHA remains with the sprint driver. No deployment or production access.",
+                  "Automatic review blocked deletion of the temporary test exports because .npmrc is protected. They remain in $TMPDIR/mst-001.JIrdCnKp outside the worktree."
+                ],
+                "summary": "MST-001 reports monitor SILENT with exit 1 once 48 hours of probing pass without a heartbeat. A fresh monitor stays alive before that cutoff. An unknown start cannot produce a false alive. Existing setup, stale probe and recorded heartbeat verdicts retain their lines and precedence. The CLI reads the first probe through the time index in the existing query. Updated the macOS path checks and operator guidance and removed the resolved issue.",
+                "tests": [
+                  {
+                    "command": "pnpm -C packages/monitor exec vitest run tests/integration/status-verdict.test.ts tests/integration/text.helpers.test.ts",
+                    "output": "macOS candidate: 40 passed in 2 files. Baseline: 33 passed, 1 failed on /var versus /private/var. Before the fix, the new verdict and local D1 tests failed 6 cases, including CLI exit 0 instead of 1.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "wrangler dev --local --persist-to <temporary state> and node scripts/status.mjs --local with and without --since 30m",
+                    "output": "OPS-17 local scheduled Worker: unreadable DB 1, new monitor 0, stale probes 1, no heartbeat after two days 1, unconfigured 1, recovered heartbeat 0, overdue heartbeat 1. Read back 4 probes and 1 heartbeat.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "Node with Wrangler getPlatformProxy, local D1 EXPLAIN QUERY PLAN and statement metadata",
+                    "output": "OPS-11/12: SEARCH probe_results USING COVERING INDEX idx_probe_results_at. At 0, 4 and 86,404 probes the baseline read 3, 12 and 172,812 rows and the candidate read 3, 13 and 172,813. Zero writes. A first ESM harness stalled and was stopped. The CommonJS run exited 0.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/monitor exec tsc --noEmit && node --check packages/monitor/scripts/status.mjs",
+                    "output": "Both exited 0.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "corepack pnpm@9.15.4 run typecheck",
+                    "output": "tsgo --noEmit exited 0.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "cmp base-tsc.log root-tsc.log",
+                    "output": "Identical diagnostics, comparison exit 0. Supplemental root pnpm tsc --noEmit failed with exit 2 on both 1cd2330a8 and the candidate, TS2345 in packages/archive/tests/sprint-06/promotion-gate.e2e.test.ts at 785 and 786.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "corepack pnpm@9.15.4 run lint",
+                    "output": "The .cache location was ignored, exit 1 with 0 files. The exact candidate exported outside .cache passed, 1,874 files, 739 warnings and 224 infos. Focused Biome passed both changed code files in the worktree.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "corepack pnpm@9.15.4 run fallow:boundaries",
+                    "output": "No issues. The first commit failed because fallow was missing. CI-pinned fallow 3.20.0 installed temporarily and all commit hooks passed.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "TMPDIR=\"$(cd \"$TMPDIR\" && pwd -P)\" pnpm test:unit",
+                    "output": "820 passed, 31 skipped. The first run had 6 platform assimilation failures on the macOS temporary path alias.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "git diff --check 1cd2330a8..HEAD && git status --short --branch",
+                    "output": "Exit 0, clean assigned worktree.",
+                    "result": "pass"
+                  }
+                ]
+              },
+              "version": "1",
+              "x-implementation-protocol": "kb-implementation/v1"
+            },
+            "RDR-004": {
+              "approved_sha": "3bb84955de3feaa2d40b1905f02966419ee24067",
+              "guardrails": {
+                "write_allowed": [
+                  "packages/web/scripts/promote-web-version.mjs (MODIFY)",
+                  "packages/web/scripts/canary-page.mjs (MODIFY)",
+                  "packages/archive/tests/sprint-06/rdr-001-canary-page.e2e.test.ts (MODIFY)",
+                  "packages/archive/tests/sprint-06/rdr-003-web-promotion.e2e.test.ts (MODIFY)",
+                  "packages/archive/tests/sprint-06/rdr-004-missing-secrets.test.ts (NEW)"
+                ],
+                "write_prohibited": [
+                  "packages/web/scripts/poll-circulating-token.sh (It already samples at the chosen interval and checks content; its live proof passed on 2026-12-27.)",
+                  "packages/web/scripts/lib/canary.mjs (The marker and the page reader are the shared contract with the promotion check and the monitor.)",
+                  "packages/web/proxy.ts (Version stamping and per-version caching already work in production and serve every reader.)",
+                  "packages/archive/tests/sprint-06/j-operate.e2e.test.ts (Removing its hive leg is another specialist's task in this outcome.)",
+                  "packages/archive/scripts/promote-archive.mjs (The archive promotion's own .env fallback belongs to the archive specialists.)"
+                ]
+              },
+              "merge_sha": "5234cded8f02ad90273ed5123e14f9c5c84bf833",
+              "requirements": [
+                {
+                  "description": "Given CANARY_TOKEN is unset or blank, when the operator runs the website promotion command, then it exits 1 before any build, Wrangler call or upload, prints nothing on stdout, and its error names CANARY_TOKEN and Doppler project holocron, config dev; it mentions neither a .env file nor RDR-001's Handoff.",
+                  "id": "AC-1",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "Given HOLO_KEY_MCP, CANARY_TOKEN or CANARY_DOCUMENT_ID is unset or blank and the command needs it, when the operator runs status, break or restore, then it exits 1 before any HTTP request, prints nothing on stdout, and its error names the missing variable and Doppler project holocron, config dev; it does not tell the operator to run create, because the production canary already exists.",
+                  "id": "AC-2",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "Given a .env file that defines CANARY_TOKEN, CANARY_DOCUMENT_ID and HOLO_KEY_MCP exists in the checkout or the primary checkout, and none of the three is set in the process environment, when the RDR-001 and RDR-003 proofs run, then the file changes nothing: each case fails by naming a variable that is missing and Doppler project holocron, config dev, and no case reads the canary, starts Wrangler or edits production.",
+                  "id": "AC-3",
+                  "type": "acceptance_criterion"
+                }
+              ],
+              "supersedes": [
+                "packages/web/scripts/promote-web-version.mjs",
+                "packages/web/scripts/canary-page.mjs",
+                "packages/archive/tests/sprint-06/rdr-001-canary-page.e2e.test.ts",
+                "packages/archive/tests/sprint-06/rdr-003-web-promotion.e2e.test.ts"
+              ],
+              "task_id": "RDR-004",
+              "task_type": "FIX",
+              "test_summary": {
+                "changed_files": [
+                  "packages/archive/tests/sprint-06/rdr-001-canary-page.e2e.test.ts",
+                  "packages/archive/tests/sprint-06/rdr-003-web-promotion.e2e.test.ts",
+                  "packages/archive/tests/sprint-06/rdr-004-missing-secrets.test.ts",
+                  "packages/web/scripts/canary-page.mjs",
+                  "packages/web/scripts/promote-web-version.mjs"
+                ],
+                "risks": [
+                  "The sprint driver assigns independent review of this exact commit after handoff. Production verification follows landing. No deployment or live drill was attempted.",
+                  "Automatic approval safeguards rejected temporary cleanup because of protected filenames and force-delete restrictions. The export, test fixtures and temporary tooling remain under $TMPDIR/rdr004.Ggp9GW73. The isolated .env fixtures were removed."
+                ],
+                "summary": "Before the fixes, AC1 failed on retired handoff and .env advice, all eight AC2 cases failed on missing or unsafe guidance, and AC3 exposed stale remedies in both live proofs. The commands now name the missing variable and Doppler project holocron, config dev. RDR-003 no longer loads .env. All 11 cases passed on the unchanged candidate, including both isolated .env locations. The initial hook errors were resolved with NODE_ENV and temporary Fallow 3.20.0. Root lint initially skipped the .cache worktree and passed on a matching export. Six unit tests initially failed on /var versus /private/var paths. The suite passed with a resolved TMPDIR.",
+                "tests": [
+                  {
+                    "command": "pnpm -C packages/archive exec vitest run tests/sprint-06/rdr-004-missing-secrets.test.ts -t RDR-004-AC1",
+                    "output": "1 passed, 10 filtered out.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/archive exec vitest run tests/sprint-06/rdr-004-missing-secrets.test.ts -t RDR-004-AC2",
+                    "output": "8 passed, 3 filtered out.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/archive exec vitest run tests/sprint-06/rdr-004-missing-secrets.test.ts -t RDR-004-AC3",
+                    "output": "2 passed, 9 filtered out. Each run checked all five proof cases.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/archive exec vitest run tests/sprint-06/rdr-004-missing-secrets.test.ts",
+                    "output": "11 passed, exit 0.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/archive exec vitest run tests/sprint-06/rdr-004-missing-secrets.test.ts tests/sprint-06/forward-only-migrations.test.ts",
+                    "output": "12 passed across 2 files.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "node --check packages/web/scripts/canary-page.mjs && node --check packages/web/scripts/promote-web-version.mjs",
+                    "output": "Both exited 0.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm exec biome check packages/archive/tests/sprint-06/rdr-00{1,3,4}*.ts && pnpm -C packages/web exec biome check scripts/canary-page.mjs scripts/promote-web-version.mjs",
+                    "output": "All 5 changed files passed. No fixes applied.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "cd \"$TMPDIR/rdr004.Ggp9GW73/candidate\" && corepack pnpm@9.15.4 run lint",
+                    "output": "15,655 exported files matched HEAD. Biome checked 1,875 files, 739 warnings, 224 infos, exit 0.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "corepack pnpm@9.15.4 --filter @holocron/web run lint",
+                    "output": "388 files checked, 21 warnings, 2 infos, exit 0.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "corepack pnpm@9.15.4 run typecheck && corepack pnpm@9.15.4 --filter @holocron/web run typecheck",
+                    "output": "Both exited 0.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "corepack pnpm@9.15.4 run fallow:boundaries && corepack pnpm@9.15.4 --filter @holocron/web run fallow:boundaries",
+                    "output": "Both exited 0 with no violations. Fallow warned about skipped entry points and two unmatched web zones.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "TMPDIR=\"$(cd \"$TMPDIR/rdr004.Ggp9GW73/unit-tmp\" && pwd -P)\" corepack pnpm@9.15.4 run test:unit",
+                    "output": "820 passed, 31 skipped, exit 0.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "git diff --check 767d632b3 HEAD && git status --short",
+                    "output": "Exit 0. Clean worktree.",
+                    "result": "pass"
+                  }
+                ]
+              },
+              "version": "1",
+              "x-implementation-protocol": "kb-implementation/v1"
+            }
+          },
+          "x-implementation-protocol": "kb-implementation/v1",
+          "question": "Can the operator ship an update to the agent door or the public pages without a reader's link failing once, and be told within five minutes when the public pages or the agent door break?",
+          "use_cases": [
+            {
+              "id": "UC-ARCH-05",
+              "text": "Each product updates on its own with the previous version kept serving, and a health watch probes from outside so trouble is minutes old, not days. Covers FR-30 and FR-31.",
+              "acs": [
+                {
+                  "id": "AC-2",
+                  "text": "Operator can see the previous version keep serving when an archive update fails"
+                },
+                {
+                  "id": "AC-3",
+                  "text": "Operator can be told within minutes, by a health watch probing from outside, when the public pages or the agent door stop serving correctly"
+                },
+                {
+                  "id": "AC-4",
+                  "text": "Operator can be told within minutes when the public pages serve wrong content while still answering successfully"
+                }
+              ]
+            }
+          ],
+          "in_scope": [
+            "The promotion gates for the archive Worker and the website Worker: a candidate judged on its own address by a real MCP client before it takes traffic, gradual promotion with the door contract checked after each step, one-command rollback, and forward-only migrations",
+            "The content-aware share-link poller at a chosen interval and the production canary page with its content marker, removable and restorable",
+            "holocron-monitor as its own Worker with its own database and crons: per-minute page and door probes, wrong-content and door-only alerts inside the five-minute receipt bound, a daily sign of life, and a run-scoped real-Worker stack for drills"
+          ],
+          "out_of_scope": [
+            {
+              "functionality": "Proving the pages-down alert by stopping the production origin",
+              "why": "Proven on a throwaway copy of the pages with a real monitor, cron and receiver; production is only broken in ways that harm no reader (the owner's choice recorded in the sprint).",
+              "moved_to": null
+            },
+            {
+              "functionality": "UC-ARCH-05 AC-1, \"Operator can update Fulcrum while a share link keeps opening during and after the update\": the drill's Fulcrum legs \u2014 `holo hive stop`, `scripts/hive-release.sh` and `holo hive start` on `inference1` while the share link is polled, the check that they create no deployment of the archive or public pages' Worker, and the same leg in the J-OPERATE rehearsal.",
+              "why": "The owner removed Fulcrum work from the open outcomes on 2026-12-09 and answered for this outcome \"Cut hive steps, keep it\"; its hive dependency, oc-hive-on-inference1, is parked. HUPD-001's landed code stays as history; no open gate exercises it until Fulcrum returns.",
+              "moved_to": null
+            }
+          ],
+          "touches": [
+            "holocron:packages/archive/tests/sprint-06/j-operate.e2e.test.ts",
+            "holocron:.spec/scenarios/journeys/J-OPERATE.scenario.md",
+            "holocron:AGENTS.md"
+          ],
+          "gate": {
+            "entrypoint": "Public reader `/d/<token>` poll (PRD surface 1), agent door called by a real MCP client (surface 3), operator CLI `holo clients list|issue` beside the archive and website Workers' documented promote and rollback commands (surface 4), and the `holocron-monitor` alert the operator receives (surface 5).",
+            "before": "Observed 2026-11-04 at holocron fcf04b190 (the pack named 8d5ae5f56; main moved). `test -d packages/monitor` fails: there is no monitor. packages/archive/package.json has `\"deploy\": \"wrangler deploy\"` and no promote, versions-upload or rollback script; AGENTS.md \u00a7 Archive Worker tells the operator to run `npx wrangler deploy --env preview` then `npx wrangler deploy`, with no check in between. `wrangler deployments status` shows production holocron-archive at (100%) 39f674f2-b523-4ade-8be3-00f7043ac442 and holocron-archive-preview at (100%) 3b458124-d1bc-4638-8a85-1ade6ccc5563 (the preview one moves as Sprint 02 deploys). packages/web deploys with `vinext build && wrangler deploy`. .github/workflows holds archive-door.yml (on push and pull_request) and no workflow that deploys to production or watches production. `https://docs.holocrnlib.com/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328` answers 200 with the title `The Factory as One Harness Runtime \u2014 Wrapping the DeepSeek Harness into a Governed Software Factory`; `https://holocron-archive.justin-d51.workers.dev/mcp` answers 401 to an unkeyed call. `packages/web/scripts/poll-circulating-token.sh` sleeps a fixed 1 second and discards the body (`curl -s -o /dev/null`), so it records only the status and cannot honour a 10-second interval or catch a 200 with the wrong content. Nothing probes either address, so a break of either raises no message anywhere. Re-observed 2026-11-11 at holocron a6c93a134, after the 14 tasks landed: the production monitor from MON-001 is already deployed with `ALERT_WEBHOOK_URL`, `CANARY_URL` and `DOOR_PROBE_KEY` set, so steps 6\u20138 check what exists and no longer create it; no `promotion` client exists yet, so step 13 still starts red. Re-observed 2026-12-09 at holocron a48a474cf, after the owner cut the drill's hive steps (\"Cut hive steps, keep it\"): (a) the checkout has no `.env` \u2014 the 2026-11-23 Doppler migration moved its secrets to Doppler project `holocron`, config `dev`, whose secret names include `HOLO_KEY_MCP`, `CANARY_TOKEN`, `CANARY_DOCUMENT_ID` and `CLOUDFLARE_API_TOKEN` and no `HOLO_KEY_PROMOTION`, so the earlier steps that sourced `.env` could not start, and this gate now reads Doppler; (b) `pnpm -C packages/monitor run status` prints `pages ok`, `door ok`, `last probe 52s ago`, `heartbeat 2026-12-09T15:00:11.534Z (2 h ago)` and `monitor alive`; (c) `bin/holo clients list` shows `monitor` MAY `read` last used 2026-12-09 17:23 UTC, a `monitor-s06` row revoked 2026-11-11, and no `promotion` row, so step 13 still starts red; (d) `wrangler deployments status` shows production holocron-archive still at (100%) 39f674f2-b523-4ade-8be3-00f7043ac442, created 2026-11-03 and the version first observed on 2026-11-04, so no archive version has yet passed the promotion gate, and holocron-web is at (100%) 8e24d2fe-edd9-4678-aa00-308485914093; (e) `packages/archive/tests/sprint-06/j-operate.e2e.test.ts` still runs a hive leg (`holo hive stop`, `scripts/hive-release.sh`, `holo hive start` on a private hive world on `kamino` through Sprint 03's HIVE-004 harness) fails closed when `kamino` does not answer, and its `beforeAll` refuses to start unless `PLATFORM_IT=1`, naming the private hive on `kamino` as the reason (the landed step 14 never set it), so step 14 fails until that leg is removed.",
+            "steps": [
+              {
+                "action": "In one terminal on the operator Mac run `cd ~/Projects/holocron && for k in HOLO_KEY_MCP CANARY_TOKEN CANARY_DOCUMENT_ID; do export \"$k=$(doppler secrets get $k -p holocron -c dev --plain)\"; done; export READER_TOKEN=mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328; key() { doppler secrets get \"$1\" -p holocron -c dev --plain; }; dep() { for p in archive web; do (cd ~/Projects/holocron/packages/$p && npx wrangler deployments list --json 2>/dev/null | python3 -c \"import json,sys; d=json.load(sys.stdin)[-1]; print('$p', d['id'], ' '.join(sorted(v['version_id'] for v in d['versions'])))\"); done; }; test -n \"$HOLO_KEY_MCP\" && test -n \"$CANARY_TOKEN\" && test -n \"$CANARY_DOCUMENT_ID\" && dep`",
+                "expect": "two lines, `archive <deployment id> <version id>` and `web <deployment id> <version id>`, and no secret value on screen; if any of the three secrets is missing, nothing prints. Every later step runs in this terminal. The archive key `HOLO_KEY_MCP` and the canary page's `CANARY_TOKEN` and `CANARY_DOCUMENT_ID` are read from Doppler (project `holocron`, config `dev`), where the 2026-11-23 migration moved them when the checkout's `.env` was retired, for the canary commands in steps 3, 29, 32 and 34; `key` reads one more secret from the same place without printing it. Only these three are exported: the config's `CLOUDFLARE_API_TOKEN` is left out on purpose, so every `wrangler` call in the drill acts with your own Cloudflare login. The reader link is a real circulating share token."
+              },
+              {
+                "action": "Run `export ALERT_POLL_URL='<the read address of the alert channel the owner named, ending in ?poll=1; for ntfy: https://ntfy.sh/<topic>/json?poll=1>'; alerts() { curl -s \"${ALERT_POLL_URL}&since=$1\" | python3 -c 'import json,sys; [print(m[\"time\"], m.get(\"title\",\"\")) for m in map(json.loads, filter(str.strip, sys.stdin)) if m.get(\"event\")==\"message\"]'; }; alerts 15m | grep -c 'holocron: '`",
+                "expect": "`0`. The alert channel holds no `holocron: ` message from the last 15 minutes, so every count below starts from a quiet channel."
+              },
+              {
+                "action": "With `CANARY_TOKEN` exported from Doppler in step 1, run `node packages/web/scripts/canary-page.mjs status`",
+                "expect": "`canary https://docs.holocrnlib.com/d/<CANARY_TOKEN>: 200, marker holocron-canary-serving present`, exit 0. The dedicated canary page exists on the production reader, is not one of the circulating links, and carries its marker."
+              },
+              {
+                "action": "Open `https://docs.holocrnlib.com/d/$CANARY_TOKEN` in a private browser window and take a screenshot",
+                "expect": "the heading reads `Holocron health canary` and a paragraph reads exactly `holocron-canary-serving`."
+              },
+              {
+                "action": "Run `pnpm -C packages/monitor run deploy`",
+                "expect": "the deploy succeeds. The monitor ships from its own folder with its own database, and nothing in the output names `holocron-archive`."
+              },
+              {
+                "action": "Run `pnpm -C packages/monitor run status; echo \"exit=$?\"`",
+                "expect": "the lines `pages ok` and `door ok`, a line `last probe <N>s ago` with N at most 120, a line `heartbeat none yet` or a line `heartbeat <UTC time> (<H> h ago)`, a line `monitor alive`, and `exit=0`. The monitor deployed in the previous step is already configured and probing: it was set up when MON-001 and MON-004 landed, so this step checks it and does not create it. A monitor with no secrets reports `monitor UNCONFIGURED (missing: ...)` and exit 1; that case is proven on a throwaway monitor by MON-004's own test, never by emptying the production monitor's secrets."
+              },
+              {
+                "action": "Run `bin/holo clients list | grep '^monitor '`",
+                "expect": "exactly one row, reading `monitor`, MAY `read`, a LAST USED UTC time within the last 2 minutes of `date -u` and no REVOKED date. The monitor's own door key already exists and is in use; this step issues no key. (A revoked `monitor-s06` row, if listed, is not matched by this grep.)"
+              },
+              {
+                "action": "Run `pnpm -C packages/monitor exec wrangler secret list | python3 -c 'import json,sys; print(sorted(s[\"name\"] for s in json.load(sys.stdin)))'`",
+                "expect": "`['ALERT_WEBHOOK_URL', 'CANARY_URL', 'DOOR_PROBE_KEY']`. The three secrets are set by name and no value is shown."
+              },
+              {
+                "action": "Run `sleep 150; pnpm -C packages/monitor run status; echo \"exit=$?\"`",
+                "expect": "the lines `pages ok` and `door ok`, a line `last probe <N>s ago` with N at most 120, a line `heartbeat none yet` or a heartbeat line, and `exit=0`. The monitor probes the canary page and the production door on its own cron."
+              },
+              {
+                "action": "Run `bin/holo clients list | grep '^monitor '; sleep 120; bin/holo clients list | grep '^monitor '`",
+                "expect": "two lines, each reading `monitor`, MAY `read`, a LAST USED UTC time and no REVOKED date; the second LAST USED is at least 1 minute later than the first. The deployed monitor opens the production door with its own key every minute."
+              },
+              {
+                "action": "Run `timeout 100 pnpm -C packages/monitor exec wrangler tail --format json | grep -m1 -o '\"cron\":\"[^\"]*\"'`",
+                "expect": "`\"cron\":\"* * * * *\"`. A real scheduled invocation of the monitor was seen in production at its declared cadence, which closes the open question of what fires the cron."
+              },
+              {
+                "action": "Run `rm -rf /tmp/s6-mon && pnpm -C packages/monitor exec wrangler deploy --dry-run --outdir /tmp/s6-mon >/dev/null 2>&1; grep -c -E 'inference1|inference2|tail011a51|HOLO_HIVE_HOST' /tmp/s6-mon/index.js`",
+                "expect": "`0`. The monitor bundle names no Fulcrum host, so it cannot probe the research product."
+              },
+              {
+                "action": "Put the pre-promotion check's key into Doppler without showing it: run `K=$(bin/holo clients issue promotion --scopes archive:read | sed -n 's/^secret: //p') && test -n \"$K\" && printf '%s' \"$K\" | doppler secrets set HOLO_KEY_PROMOTION -p holocron -c dev >/dev/null; unset K; doppler secrets --only-names -p holocron -c dev | grep -c HOLO_KEY_PROMOTION`",
+                "expect": "`1`, no secret on screen. `bin/holo clients list | grep -E '^(monitor|promotion) '` prints two rows, both MAY `read`. The key lives in Doppler beside the others, never in a plaintext file."
+              },
+              {
+                "action": "Rehearse the whole drill on throwaway Workers first: run `PLATFORM_IT=1 pnpm -C packages/archive exec vitest run tests/sprint-06/j-operate.e2e.test.ts -t J-OPERATE 2>&1 | tee /tmp/j-operate.log | grep -E '^ +Test(s| Files) '; grep -c -E 'hive:|holo hive|HOLO_HIVE_HOST' /tmp/j-operate.log`",
+                "expect": "after up to about 25 minutes two summary lines, `Test Files  1 passed (1)` and `Tests  1 passed | 1 skipped (2)` (the skipped case is OPERATE-POLLER-NEGATIVE-CONTROL, which `-t J-OPERATE` leaves out), and `/tmp/j-operate.log` holds `poll: 0 failed of <N>`, `promotion: refused`, and one `holocron: WRONG CONTENT` and one `holocron: DOOR` message each inside 300 seconds; then `0`. The rehearsal opens no private hive world and runs no `holo hive` command, so it needs no Fulcrum host, and nothing in production was touched."
+              },
+              {
+                "action": "Run `mkdir -p .tmp/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble && (POLL_INTERVAL_SECONDS=10 POLL_EXPECT='The Factory as One Harness Runtime' POLL_MAX_SECONDS=7200 bash packages/web/scripts/poll-circulating-token.sh \"$READER_TOKEN\" docs.holocrnlib.com > .tmp/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/drill-poll.log 2>&1 &); sleep 25; tail -2 .tmp/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/drill-poll.log`",
+                "expect": "two lines, each `<UTC time> 200`. A live share link is now opened every 10 seconds, and a sample that answers 200 without its expected text would end `content-mismatch` instead. It runs to the last-but-one step. RDR-002 supplies `POLL_INTERVAL_SECONDS` and `POLL_EXPECT`; without it today's script sleeps 1 second and records only the status."
+              },
+              {
+                "action": "Run `dep | tee /tmp/s06-deploys-before.txt; PREV=$(awk '$1==\"archive\"{print $3}' /tmp/s06-deploys-before.txt); echo \"PREV=$PREV\"`",
+                "expect": "two lines `archive <deployment id> <version id>` and `web <deployment id> <version id>`, then `PREV=<the archive version id>`. These are the versions serving before the bad upload."
+              },
+              {
+                "action": "Run `node packages/archive/scripts/check-forward-only-migrations.mjs; echo \"exit=$?\"; rm -rf /tmp/s6-mig && cp -R packages/archive/migrations /tmp/s6-mig && echo 'ALTER TABLE documents DROP COLUMN title;' > /tmp/s6-mig/0099_drop_title.sql && node packages/archive/scripts/check-forward-only-migrations.mjs --dir /tmp/s6-mig; echo \"exit=$?\"`",
+                "expect": "first `forward-only ok: <N> migrations` and `exit=0`, then `FORWARD-ONLY REFUSED 0099_drop_title.sql: DROP COLUMN` and `exit=1`. The real migrations only add, and a migration that drops a column is refused."
+              },
+              {
+                "action": "Run `PROMOTE_KEY=$(key HOLO_KEY_PROMOTION) pnpm -C packages/archive run promote -- --var 'PUBLIC_DOCS_ORIGIN: '; echo \"exit=$?\"`",
+                "expect": "the output names the uploaded candidate version id and its Version Preview URL, then `default deny: FAIL expected HTTP 401 KEY_UNKNOWN, got HTTP 500`, `handshake: FAIL DOOR_HTTP HTTP 500`, `candidate door: FAIL`, `PROMOTION REFUSED: <candidate id> was not deployed`, and `exit=1`. A deliberately broken archive version (its public address variable is blank, so the door answers 500) was uploaded, judged on its own address and refused."
+              },
+              {
+                "action": "Run `dep | diff - /tmp/s06-deploys-before.txt && echo same`",
+                "expect": "`same`. The refused version took no traffic and created no deployment of the archive Worker or of the website Worker."
+              },
+              {
+                "action": "Run `DOOR_TARGET_KEY=$(key HOLO_KEY_PROMOTION) pnpm -C packages/archive run check:candidate-door https://holocron-archive.justin-d51.workers.dev/mcp | grep -E '^(default deny|handshake|stateless|admission):'`",
+                "expect": "four lines: `default deny: ok 401 KEY_UNKNOWN`, `handshake: ok holocron-archive`, `stateless: ok no mcp-session-id`, `admission: ok KEY_SCOPE_MISSING archive:write`. A real MCP client finds the previous version still serving at the production door. The `catalog` line is left out on purpose: it compares the door with this checkout's tool list, which the previous version may predate, and the promotion step is where that list is promoted."
+              },
+              {
+                "action": "Run `grep -cv ' 200$' .tmp/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/drill-poll.log`",
+                "expect": "`0`. The share link has not failed once since the poll began. (Today the share pages are served from the device, so this line is context for the refused upload, not its proof; the proof is the two steps above. The website Worker is protected in the next three steps.)"
+              },
+              {
+                "action": "Run `node packages/web/scripts/promote-web-version.mjs --var ORIGIN_BASE_URL:https://origin-docs.invalid; echo \"exit=$?\"`",
+                "expect": "the upload succeeds, then the last line reads `refused <candidate id>: canary answered 502, expected 200 with holocron-canary-serving; readers stay on <previous id>` and `exit=1`. A broken website version was tried on the canary page and refused before any reader reached it."
+              },
+              {
+                "action": "Run `pnpm -C packages/web exec wrangler deployments status`",
+                "expect": "the `Version(s):` block has exactly one line, `(100%) <previous id>` (the id the refusal named), and the refused `<candidate id>` is not listed."
+              },
+              {
+                "action": "Run `node packages/web/scripts/promote-web-version.mjs; echo \"exit=$?\"`",
+                "expect": "it prints `promoted <new id>: canary answered 200 with holocron-canary-serving`, then `rollback: pnpm -C packages/web exec wrangler rollback <previous id>`, and `exit=0`; `pnpm -C packages/web exec wrangler deployments status` then lists only `(100%) <new id>`. A good website version moved to readers only after it served the canary."
+              },
+              {
+                "action": "Run `PROMOTE_KEY=$(key HOLO_KEY_PROMOTION) pnpm -C packages/archive run promote; echo \"exit=$?\"`",
+                "expect": "`candidate door: PASS`, then `10%: candidate door: PASS`, `50%: candidate door: PASS`, `100%: candidate door: PASS`, a line `PROMOTED <new version id>`, and `exit=0`. A good candidate passes its own-address check and then moves to full traffic in steps, checked after each."
+              },
+              {
+                "action": "Run `pnpm -C packages/archive exec wrangler rollback \"$PREV\" --message 'sprint-06 drill: back to the previous version'; pnpm -C packages/archive exec wrangler deployments status 2>/dev/null | grep -c \"(100%) $PREV\"`",
+                "expect": "`1`. One command put the previous production archive version back at 100%."
+              },
+              {
+                "action": "Run `pnpm -C packages/monitor run status -- --since 30m; echo \"exit=$?\"`",
+                "expect": "a line `probes since 30m: <N> (failed 0)` with N at least 25, `pages ok`, `door ok`, and `exit=0`. The monitor, deployed apart from the archive and the website, kept probing every minute through the refused upload, the promotions and the rollback."
+              },
+              {
+                "action": "Run `grep -cv ' 200$' .tmp/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/drill-poll.log`",
+                "expect": "`0`. Across the refused archive upload, both website and archive promotions and the rollback, the share link failed zero times and never showed different content."
+              },
+              {
+                "action": "Run `T_WC=$(date +%s); node packages/web/scripts/canary-page.mjs break`",
+                "expect": "`canary edited: marker removed`, then within 120 seconds `canary https://docs.holocrnlib.com/d/<CANARY_TOKEN>: 200, marker holocron-canary-serving absent`, exit 0. The production canary page now answers HTTP 200 without its marker. `HOLO_KEY_MCP` and `CANARY_DOCUMENT_ID` were exported from Doppler in step 1."
+              },
+              {
+                "action": "Reload the private window from the canary screenshot step and take a screenshot",
+                "expect": "the heading still reads `Holocron health canary`, the paragraph reads `Canary drill in progress: the health marker is removed on purpose.`, and `holocron-canary-serving` appears nowhere on the page."
+              },
+              {
+                "action": "Run `sleep 330; alerts $T_WC | awk -v t=$T_WC '/holocron: WRONG CONTENT/ {n++; if ($1-t<=300) ok++} END {print n+0, ok+0}'; alerts $T_WC | grep -c 'holocron: PAGES'`",
+                "expect": "`1 1` (exactly one `holocron: WRONG CONTENT` message, delivered within 300 seconds of the edit) and then `0` (no message that says the pages are down)."
+              },
+              {
+                "action": "Run `node packages/web/scripts/canary-page.mjs restore; sleep 210; alerts $T_WC | grep -c 'holocron: RECOVERED'`",
+                "expect": "`canary edited: marker restored`, then within 120 seconds `canary https://docs.holocrnlib.com/d/<CANARY_TOKEN>: 200, marker holocron-canary-serving present`, then `1`. Restoring the marker ends the incident with one recovery message."
+              },
+              {
+                "action": "Run `pnpm -C packages/monitor exec vitest run tests/integration/page-alerts.test.ts -t FLOW-ARCH05-health-alert-pages`",
+                "expect": "about 6 minutes, ending `1 passed`; its log shows `target page stopped (503)`, one `holocron: PAGES` message received `<N>`s after the first failed probe with N at most 300, and `single failed probe: 0 messages`. Here the pages that stop are a throwaway target page on its own Worker, watched by a throwaway copy of the monitor on its real cron with a real receiver; the production reader is NOT stopped, because the only way to fail it for real is to take every reader's link down (see the owner's choice in the plan)."
+              },
+              {
+                "action": "Run `T_DR=$(date +%s); BROKEN=$(pnpm -C packages/archive exec wrangler versions upload --var 'PUBLIC_DOCS_ORIGIN: ' 2>&1 | sed -n 's/^Worker Version ID: *//p'); pnpm -C packages/archive exec wrangler versions deploy \"$BROKEN@100\" -y >/dev/null 2>&1; DOOR_TARGET_KEY=$(key HOLO_KEY_PROMOTION) pnpm -C packages/archive run check:candidate-door https://holocron-archive.justin-d51.workers.dev/mcp | grep -E '^(handshake|candidate door)'; node packages/web/scripts/canary-page.mjs status`",
+                "expect": "`handshake: FAIL DOOR_HTTP HTTP 500` and `candidate door: FAIL`, then `canary https://docs.holocrnlib.com/d/<CANARY_TOKEN>: 200, marker holocron-canary-serving present`. The production door alone is now broken, by hand and past the promotion gate on purpose, while the pages still answer 200."
+              },
+              {
+                "action": "Run `sleep 330; alerts $T_DR | awk -v t=$T_DR '/holocron: DOOR/ {n++; if ($1-t<=300) ok++} END {print n+0, ok+0}'; alerts $T_DR | grep -c -E 'holocron: (PAGES|WRONG CONTENT)'`",
+                "expect": "`1 1` (exactly one `holocron: DOOR` message within 300 seconds) and then `0` (the pages were not reported)."
+              },
+              {
+                "action": "Run `pnpm -C packages/archive exec wrangler rollback \"$PREV\" --message 'sprint-06 drill: door restored'; sleep 150; alerts $T_DR | grep -c 'holocron: RECOVERED'; pnpm -C packages/monitor run status | grep '^door'`",
+                "expect": "`1` and then `door ok`. One command restored the door and the incident ended with one recovery message."
+              },
+              {
+                "action": "Run `pkill -f poll-circulating-token.sh; grep -cv ' 200$' .tmp/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/drill-poll.log; grep -c . .tmp/sprint-06-ship-updates-without-readers-noticing-and-hear-about-trouble/drill-poll.log`",
+                "expect": "`0`, then a count of at least 150. The share link opened on every 10-second poll through the whole drill, with its expected content: a sample that answered anything but 200, or 200 without its heading, would have been counted."
+              },
+              {
+                "action": "Run `alerts 3h | awk '{ $1=\"\"; print }' | grep '^ holocron: ' | sort | uniq -c`",
+                "expect": "`1  holocron: DOOR`, `2  holocron: RECOVERED`, `1  holocron: WRONG CONTENT`. The drill raised exactly one message per production break and one recovery per break, and nothing else."
+              }
+            ],
+            "first_contact": {
+              "action": "First contact \u2014 on your own Mac as it is (your real home folder and your real Cloudflare login, nothing seeded), the day after the previous step and after 15:00 UTC, run `cd ~/Projects/holocron && pnpm -C packages/monitor run status` and then open the alert app you chose on your phone",
+              "expect": "Promise (UC-ARCH-05): \"Each product updates on its own with the previous version kept serving, and a health watch probes from outside so trouble is minutes old, not days. Covers FR-30 and FR-31.\" You should see `monitor alive`, `pages ok`, `door ok`, a line `last probe <N>s ago` with N at most 120, and a line `heartbeat <UTC time> (<H> h ago)` with H below 26; the phone shows a message titled `holocron-monitor alive` from today. Stop here: run no `canary-page`, `promote` or `deploy` command, because the point is to see that the watch has been running on its own, unattended, since the drill."
+            }
+          }
+        },
+        "verification_run": "oc-updates-and-trouble"
+      },
+      "x-run-terms": {
+        "schema": "kb-run-terms/v1",
+        "spend_usd": 2,
+        "spend_on": [
+          "Metered Cloudflare usage on account d5110b1895ee190e145c0c8756f49879 for DRL-001's J-OPERATE and OPERATE-POLLER-NEGATIVE-CONTROL in packages/archive/tests/sprint-06/j-operate.e2e.test.ts, including setup and verified teardown (up to $2 total)."
+        ],
+        "machines": [],
+        "accounts": [
+          "Cloudflare account d5110b1895ee190e145c0c8756f49879 via existing CLOUDFLARE_API_TOKEN from Doppler holocron/dev for DRL-001 only: J-OPERATE and OPERATE-POLLER-NEGATIVE-CONTROL in packages/archive/tests/sprint-06/j-operate.e2e.test.ts using four run-scoped hm-e2e-<run> Workers, their versions, temporary storage, monitor D1, schedules, Worker secrets, preview bindings, issuing and revoking archive:read preview clients monitor-e2e-<run> and j-operate-<run>, and verified teardown on every exit. No production access or release, no secret values in logs or files, no network changes, and up to $2 total spending cap."
+        ],
+        "real_data": [
+          "Check holocron-archive-preview migrations and apply 0004_way_back_journal.sql to holocron-archive-preview only if it is the sole pending migration; issue and revoke preview archive:read clients monitor-e2e-<run> and j-operate-<run> (revocation records remain in preview). No production data access or changes."
+        ],
+        "interruptions": [],
+        "deploy": []
+      },
+      "x-run-spending": {
+        "75d08680c9d84f9b977704c19217b46f": 0.05
+      }
     },
     {
       "id": "oc-library-names-writer",
@@ -153376,6 +154196,48 @@
       "changed": [
         "oc-updates-and-trouble"
       ]
+    },
+    {
+      "at": "2026-12-27T07:05:32Z",
+      "by": "kb-run-sprint",
+      "kind": "status",
+      "reason": "synced sprint oc-updates-and-trouble (in_progress) into oc-updates-and-trouble: tasked -> in_progress",
+      "revision": 3162,
+      "changed": [
+        "oc-updates-and-trouble"
+      ],
+      "x-sprint": "oc-updates-and-trouble"
+    },
+    {
+      "at": "2026-12-27T17:59:47Z",
+      "by": "kb-outcome-update",
+      "kind": "note",
+      "reason": "q-01-01 (owner): Allow the preview checks and required database update at a $0 cap",
+      "revision": 3163,
+      "changed": [
+        "oc-updates-and-trouble"
+      ]
+    },
+    {
+      "at": "2026-12-27T18:32:22Z",
+      "by": "kb-outcome-update",
+      "kind": "note",
+      "reason": "q-01-02 (owner): Allow up to $2 total for both preview checks and cleanup",
+      "revision": 3164,
+      "changed": [
+        "oc-updates-and-trouble"
+      ]
+    },
+    {
+      "at": "2026-12-27T20:04:33Z",
+      "by": "kb-run-sprint",
+      "kind": "status",
+      "reason": "synced sprint oc-updates-and-trouble (implementation) into oc-updates-and-trouble: in_progress -> landed",
+      "revision": 3165,
+      "changed": [
+        "oc-updates-and-trouble"
+      ],
+      "x-sprint": "oc-updates-and-trouble"
     }
   ],
   "x-migrated-standing": {

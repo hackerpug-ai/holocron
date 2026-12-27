@@ -212,3 +212,93 @@ DEPENDENCIES
   "x-implementation-protocol": "kb-implementation/v1"
 }
 -->
+
+## Handoff
+
+```json
+{
+  "commit_sha": "3bb84955de3feaa2d40b1905f02966419ee24067",
+  "task": "RDR-004",
+  "test_summary": {
+    "changed_files": [
+      "packages/archive/tests/sprint-06/rdr-001-canary-page.e2e.test.ts",
+      "packages/archive/tests/sprint-06/rdr-003-web-promotion.e2e.test.ts",
+      "packages/archive/tests/sprint-06/rdr-004-missing-secrets.test.ts",
+      "packages/web/scripts/canary-page.mjs",
+      "packages/web/scripts/promote-web-version.mjs"
+    ],
+    "risks": [
+      "The sprint driver assigns independent review of this exact commit after handoff. Production verification follows landing. No deployment or live drill was attempted.",
+      "Automatic approval safeguards rejected temporary cleanup because of protected filenames and force-delete restrictions. The export, test fixtures and temporary tooling remain under $TMPDIR/rdr004.Ggp9GW73. The isolated .env fixtures were removed."
+    ],
+    "summary": "Before the fixes, AC1 failed on retired handoff and .env advice, all eight AC2 cases failed on missing or unsafe guidance, and AC3 exposed stale remedies in both live proofs. The commands now name the missing variable and Doppler project holocron, config dev. RDR-003 no longer loads .env. All 11 cases passed on the unchanged candidate, including both isolated .env locations. The initial hook errors were resolved with NODE_ENV and temporary Fallow 3.20.0. Root lint initially skipped the .cache worktree and passed on a matching export. Six unit tests initially failed on /var versus /private/var paths. The suite passed with a resolved TMPDIR.",
+    "tests": [
+      {
+        "command": "pnpm -C packages/archive exec vitest run tests/sprint-06/rdr-004-missing-secrets.test.ts -t RDR-004-AC1",
+        "output": "1 passed, 10 filtered out.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/archive exec vitest run tests/sprint-06/rdr-004-missing-secrets.test.ts -t RDR-004-AC2",
+        "output": "8 passed, 3 filtered out.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/archive exec vitest run tests/sprint-06/rdr-004-missing-secrets.test.ts -t RDR-004-AC3",
+        "output": "2 passed, 9 filtered out. Each run checked all five proof cases.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/archive exec vitest run tests/sprint-06/rdr-004-missing-secrets.test.ts",
+        "output": "11 passed, exit 0.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/archive exec vitest run tests/sprint-06/rdr-004-missing-secrets.test.ts tests/sprint-06/forward-only-migrations.test.ts",
+        "output": "12 passed across 2 files.",
+        "result": "pass"
+      },
+      {
+        "command": "node --check packages/web/scripts/canary-page.mjs && node --check packages/web/scripts/promote-web-version.mjs",
+        "output": "Both exited 0.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm exec biome check packages/archive/tests/sprint-06/rdr-00{1,3,4}*.ts && pnpm -C packages/web exec biome check scripts/canary-page.mjs scripts/promote-web-version.mjs",
+        "output": "All 5 changed files passed. No fixes applied.",
+        "result": "pass"
+      },
+      {
+        "command": "cd \"$TMPDIR/rdr004.Ggp9GW73/candidate\" && corepack pnpm@9.15.4 run lint",
+        "output": "15,655 exported files matched HEAD. Biome checked 1,875 files, 739 warnings, 224 infos, exit 0.",
+        "result": "pass"
+      },
+      {
+        "command": "corepack pnpm@9.15.4 --filter @holocron/web run lint",
+        "output": "388 files checked, 21 warnings, 2 infos, exit 0.",
+        "result": "pass"
+      },
+      {
+        "command": "corepack pnpm@9.15.4 run typecheck && corepack pnpm@9.15.4 --filter @holocron/web run typecheck",
+        "output": "Both exited 0.",
+        "result": "pass"
+      },
+      {
+        "command": "corepack pnpm@9.15.4 run fallow:boundaries && corepack pnpm@9.15.4 --filter @holocron/web run fallow:boundaries",
+        "output": "Both exited 0 with no violations. Fallow warned about skipped entry points and two unmatched web zones.",
+        "result": "pass"
+      },
+      {
+        "command": "TMPDIR=\"$(cd \"$TMPDIR/rdr004.Ggp9GW73/unit-tmp\" && pwd -P)\" corepack pnpm@9.15.4 run test:unit",
+        "output": "820 passed, 31 skipped, exit 0.",
+        "result": "pass"
+      },
+      {
+        "command": "git diff --check 767d632b3 HEAD && git status --short",
+        "output": "Exit 0. Clean worktree.",
+        "result": "pass"
+      }
+    ]
+  }
+}
+```

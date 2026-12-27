@@ -1,13 +1,11 @@
 {
-  "$comment": "Governed surface policy for the J-OPERATE journey (sprint-06). It joins the three surfaces the drill crosses: the monitor stack helper openMonitorStack(...), the real promote command and the real holo hive commands. require_product_target_any names text only the product prints: the alert titles, PROMOTION REFUSED and the hive start and stop lines. banned_patterns list the fakes: framework mocks, skipped tests, probe rows written by SQL, a manually fired scheduled handler and a dry run standing in for an upload.",
+  "$comment": "J-OPERATE uses openMonitorStack and the archive promotion command to verify a refused update. The deployed monitor must report wrong content and a door-only failure within five minutes of each break, with one recovery each. Evidence comes from the refusal line and the alert titles recorded by the receiver.",
   "require_any": ["openMonitorStack[(]"],
   "require_product_target_any": [
     "holocron: WRONG CONTENT",
     "holocron: DOOR",
     "holocron: RECOVERED",
-    "PROMOTION REFUSED",
-    "stopped hive on",
-    "started hive on"
+    "PROMOTION REFUSED"
   ],
   "banned_success_oracles": ["body", "html", "main", "document", "*"],
   "banned_patterns": [
