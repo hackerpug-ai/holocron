@@ -1,0 +1,48 @@
+
+> @holocron/monitor@0.1.0 test:workerd /private/var/folders/p7/f_99nxmj7s16qrxbl0cbpz4r0000gn/T/kb-verify.T5DvR3/product/packages/monitor
+> vitest run -c vitest.workers.config.ts
+
+
+=======================================================================================
+WARNING: @cloudflare/vitest-pool-workers has been renamed to @cloudflare/vitest-plugin.
+This package will not receive future updates.
+Run `npx @cloudflare/codemods vitest:pool-workers-to-vitest-plugin` to migrate.
+=======================================================================================
+
+
+ RUN  v4.1.0 /private/var/folders/p7/f_99nxmj7s16qrxbl0cbpz4r0000gn/T/kb-verify.T5DvR3/product/packages/monitor
+
+No test files found, exiting with code 1
+
+include: tests/integration/workerd/**/*.test.ts
+exclude:  node_modules, .wrangler
+
+
+⎯⎯⎯⎯⎯⎯ Unhandled Error ⎯⎯⎯⎯⎯⎯⎯
+Error: bin/holo clients issue dprb-wd-my7wae2jec00 --scopes archive:read --env preview exited 1
+
+holo clients: Cloudflare authorization refused — this change needs an account credential with D1 access. Set CLOUDFLARE_API_TOKEN for the account that owns the archive, or run `wrangler login`.
+
+ ❯ holo tests/integration/workerd/door-key.setup.ts:97:11
+     95|   const answer = await execFile(HOLO, args);
+     96|   if (answer.code !== 0) {
+     97|     throw new Error(
+       |           ^
+     98|       `bin/holo ${args.join(' ')} exited ${answer.code}\n${answer.stdo…
+     99|     );
+ ❯ processTicksAndRejections node:internal/process/task_queues:103:5
+ ❯ Object.setup tests/integration/workerd/door-key.setup.ts:138:18
+ ❯ TestProject._initializeGlobalSetup ../../node_modules/vitest/dist/chunks/cli-api.DuT9iuvY.js:10730:21
+ ❯ Vitest.initializeGlobalSetup ../../node_modules/vitest/dist/chunks/cli-api.DuT9iuvY.js:13576:35
+ ❯ ../../node_modules/vitest/dist/chunks/cli-api.DuT9iuvY.js:13439:6
+ ❯ ../../node_modules/vitest/dist/chunks/cli-api.DuT9iuvY.js:13468:11
+ ❯ ../../node_modules/vitest/dist/chunks/cli-api.DuT9iuvY.js:13338:19
+ ❯ startVitest ../../node_modules/vitest/dist/chunks/cli-api.DuT9iuvY.js:14380:8
+ ❯ start ../../node_modules/vitest/dist/chunks/cac.CWGDZnXT.js:2316:15
+
+
+
+
+ ELIFECYCLE  Command failed with exit code 1.
+ WARN   Local package.json exists, but node_modules missing, did you mean to install?
+exit 1

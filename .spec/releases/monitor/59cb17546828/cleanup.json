@@ -1,0 +1,19 @@
+{
+  "at": "2026-12-28T23:34:17.891+00:00",
+  "resources": {
+    "hm-ba4a017126c720126446375de4dbeef4-archive": {
+      "worker": false,
+      "databases": []
+    },
+    "hm-ba4a017126c720126446375de4dbeef4-fixture": {
+      "worker": false,
+      "databases": []
+    },
+    "hm-ba4a017126c720126446375de4dbeef4-monitor": {
+      "worker": false,
+      "databases": []
+    }
+  },
+  "attempt": 1,
+  "remaining": 0
+}

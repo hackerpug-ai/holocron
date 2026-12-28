@@ -1,0 +1,14 @@
+{
+  "agent": "judge",
+  "dispatch_id": "judge-6ad2ce89",
+  "kind": "gate",
+  "outcome_id": "monitor",
+  "pane": "t5r",
+  "payload_file": "result.json",
+  "payload_sha256": "e8e8dcb43bbf16174b07fd6da9eef3fd0c2a3205ef9838079b63c97ad5708b13",
+  "role": "judge",
+  "run_id": "monitor",
+  "schema": "kb-outcome-message/v1",
+  "sequence": 1,
+  "task_id": null
+}

@@ -1,0 +1,1 @@
+{"feature":"page-alerts","at":1798499839998,"sent":["bin/holo","clients","issue","monitor","--scopes","archive:read","--local"],"reply":["client: monitor","scopes: archive:read"],"read_back":[{"name":"monitor","scopes":"[\"archive:read\"]","revoked_at":null}]}

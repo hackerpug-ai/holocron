@@ -1,0 +1,1 @@
+{"feature":"status-command","at":1798500046553,"sent":{"restart":"monitor","names":["ALERT_WEBHOOK_URL","DOOR_PROBE_KEY"]},"reply":{"name":"monitor","pid":1373,"start":"23968413","listener":{"pid":1405,"start":"23968548"}},"read_back":["ALERT_WEBHOOK_URL","DOOR_PROBE_KEY"]}

@@ -1,0 +1,6 @@
+{
+  "verdict": "PASS",
+  "run_dir": "/Users/admin/.cache/agent-work/worktrees/holocron-verify-monitor-12282312/.kb-run-outcome/monitor/dispatch/judge-6ad2ce89/inbox/probe",
+  "plan_sha256": "e26b8b3615eab2a14287aa4c6a8af72ff2e31a88196f5cd0163f3b07955423bd",
+  "ledger_sha256": "1fc41fab8be27ffe244c8f060064a94fa27b711231ef2060efd712db072e88f6"
+}

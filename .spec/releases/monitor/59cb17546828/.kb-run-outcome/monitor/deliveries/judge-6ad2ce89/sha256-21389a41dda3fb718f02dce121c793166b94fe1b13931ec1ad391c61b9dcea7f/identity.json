@@ -1,0 +1,29 @@
+{
+  "agent": "judge",
+  "attempt": 1,
+  "dispatch_dir": "/Users/admin/.cache/agent-work/worktrees/holocron-verify-monitor-12282312/.kb-run-outcome/monitor/dispatch/judge-6ad2ce89",
+  "dispatch_id": "judge-6ad2ce89",
+  "hc_context": {
+    "core": {
+      "id": "7eaf00b1c50eb91c7f05c9f7f302c631",
+      "name": "manageds-virtual-machine"
+    },
+    "session": null,
+    "socket": null
+  },
+  "kind": "gate",
+  "manifest": "/Users/admin/.cache/agent-work/worktrees/holocron-verify-monitor-12282312/.kb-run-outcome/monitor/dispatch/judge-6ad2ce89/manifest.json",
+  "manifest_sha256": "4db8805814f3eab9919aa35f35e0c05ee226718d6f5a61df72ae4e40d79d50eb",
+  "outcome_id": "monitor",
+  "pane": "t5r",
+  "parent": "t5q",
+  "role": "judge",
+  "route": {
+    "effort": "max",
+    "harness": "codex",
+    "model": "gpt-6.3-astra",
+    "provider": "openai"
+  },
+  "run_id": "monitor",
+  "task_id": null
+}

@@ -1,0 +1,10 @@
+{
+  "dispatch_id": "judge-6ad2ce89",
+  "effective_model": "gpt-6.3-astra",
+  "event_sha256": "1d1d5949b831874ee1fe5ba64137e9de7b974dd0992468a465d6222b6d3d6ad7",
+  "native_session_id": "01a2bf01-74bb-79e0-aba7-17b481d3cc0f",
+  "pane": "t5r",
+  "schema": "kb-outcome-native-identity/v1",
+  "source": "startup",
+  "transcript_path": "/Users/admin/.codex/sessions/2026/12/28/rollout-2026-12-28T23-34-33-01a2bf01-74bb-79e0-aba7-17b481d3cc0f.jsonl"
+}

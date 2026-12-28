@@ -1,0 +1,25 @@
+{"at": "2026-12-28T23:16:24.942+00:00", "action": "preflight all names absent"}
+{"at": "2026-12-28T23:16:26.381+00:00", "action": "creating D1", "name": "hm-ba4a017126c720126446375de4dbeef4-archive"}
+{"at": "2026-12-28T23:16:26.743+00:00", "action": "created D1", "name": "hm-ba4a017126c720126446375de4dbeef4-archive", "id": "3697f309-1f26-4a30-9a5e-5b4c8b0d8c70"}
+{"at": "2026-12-28T23:16:28.171+00:00", "action": "creating D1", "name": "hm-ba4a017126c720126446375de4dbeef4-fixture"}
+{"at": "2026-12-28T23:16:28.467+00:00", "action": "created D1", "name": "hm-ba4a017126c720126446375de4dbeef4-fixture", "id": "b1c8fa4e-dda6-4407-92e7-339a751887f9"}
+{"at": "2026-12-28T23:16:28.623+00:00", "action": "creating D1", "name": "hm-ba4a017126c720126446375de4dbeef4-monitor"}
+{"at": "2026-12-28T23:16:28.921+00:00", "action": "created D1", "name": "hm-ba4a017126c720126446375de4dbeef4-monitor", "id": "b4c76b1a-1a82-4b39-a598-816733c29bf8"}
+{"at": "2026-12-28T23:16:30.831+00:00", "action": "private client", "name": "s10-ba4a017126c7"}
+{"at": "2026-12-28T23:16:30.954+00:00", "action": "private client", "name": "watch-ba4a017126c7"}
+{"at": "2026-12-28T23:16:31.438+00:00", "action": "creating Worker", "name": "hm-ba4a017126c720126446375de4dbeef4-archive"}
+{"at": "2026-12-28T23:16:36.459+00:00", "action": "uploaded Worker", "name": "hm-ba4a017126c720126446375de4dbeef4-archive"}
+{"at": "2026-12-28T23:16:36.974+00:00", "action": "creating Worker", "name": "hm-ba4a017126c720126446375de4dbeef4-fixture"}
+{"at": "2026-12-28T23:16:40.562+00:00", "action": "uploaded Worker", "name": "hm-ba4a017126c720126446375de4dbeef4-fixture"}
+{"at": "2026-12-28T23:16:42.127+00:00", "action": "creating Worker", "name": "hm-ba4a017126c720126446375de4dbeef4-monitor"}
+{"at": "2026-12-28T23:16:44.838+00:00", "action": "uploaded Worker", "name": "hm-ba4a017126c720126446375de4dbeef4-monitor"}
+{"at": "2026-12-28T23:16:46.394+00:00", "action": "propagation", "reader": 404, "door": 200}
+{"at": "2026-12-28T23:16:52.234+00:00", "action": "propagation", "reader": 200, "door": 404}
+{"at": "2026-12-28T23:16:58.574+00:00", "action": "trigger installed", "name": "hm-ba4a017126c720126446375de4dbeef4-monitor"}
+{"at": "2026-12-28T23:34:10.468+00:00", "action": "delete Worker", "name": "hm-ba4a017126c720126446375de4dbeef4-monitor"}
+{"at": "2026-12-28T23:34:11.106+00:00", "action": "delete Worker", "name": "hm-ba4a017126c720126446375de4dbeef4-fixture"}
+{"at": "2026-12-28T23:34:11.660+00:00", "action": "delete Worker", "name": "hm-ba4a017126c720126446375de4dbeef4-archive"}
+{"at": "2026-12-28T23:34:12.557+00:00", "action": "delete D1", "name": "hm-ba4a017126c720126446375de4dbeef4-monitor", "id": "b4c76b1a-1a82-4b39-a598-816733c29bf8"}
+{"at": "2026-12-28T23:34:13.197+00:00", "action": "delete D1", "name": "hm-ba4a017126c720126446375de4dbeef4-fixture", "id": "b1c8fa4e-dda6-4407-92e7-339a751887f9"}
+{"at": "2026-12-28T23:34:13.807+00:00", "action": "delete D1", "name": "hm-ba4a017126c720126446375de4dbeef4-archive", "id": "3697f309-1f26-4a30-9a5e-5b4c8b0d8c70"}
+{"at": "2026-12-28T23:34:17.892+00:00", "action": "absence confirmed by fresh lists"}

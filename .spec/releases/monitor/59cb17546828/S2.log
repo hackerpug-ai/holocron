@@ -1,0 +1,20 @@
+HEAD=59cb17546828c61a4201c2477d55bf5847f3123b tree=0cbd3f09f0d8fe058a88da248ed0531d0279a53f clean installed_lock=matched Linux=aarch64 node=v22.24.0 bash=5.2.37(1)-release
+case startup
+driver launch --candidate 59cb17546828c61a4201c2477d55bf5847f3123b
+{"processes":[{"name":"page","pid":108,"start":"23943959","listener":{"pid":108,"start":"23943959"}},{"name":"monitor","pid":125,"start":"23943972","listener":{"pid":157,"start":"23944117"}}],"port":38457}
+driver doctor --candidate 59cb17546828c61a4201c2477d55bf5847f3123b
+{"build":"candidate","commit":"59cb17546828c61a4201c2477d55bf5847f3123b"}
+driver observe rows
+{"handle":"rows","sent":"rows","reply":{"probe_results":[],"incidents":[],"heartbeats":[]},"read_back":{"probe_results":[],"incidents":[],"heartbeats":[]},"kind":"json","path":"/tmp/tmp.zioHUtITbp/startup/run-BjXFnh/evidence/1.json","sha256":"99be7f3accf3632a948ec403a6daa54b205f28a8b65a37a42f2ad3101068775a"}
+driver evidence
+{"folder":"/tmp/tmp.zioHUtITbp/startup/run-BjXFnh/evidence","index":"/tmp/tmp.zioHUtITbp/startup/run-BjXFnh/evidence/index.json"}
+driver cleanup
+{"stopped":[{"name":"monitor","pid":125,"start":"23943972","listener":{"pid":157,"start":"23944117"}},{"name":"page","pid":108,"start":"23943959","listener":{"pid":108,"start":"23943959"}}],"evidence_preserved":true,"evidence_folder":"/tmp/tmp.zioHUtITbp/startup/run-BjXFnh/evidence"}
+driver evidence
+{"folder":"/tmp/tmp.zioHUtITbp/startup/run-BjXFnh/evidence","index":"/tmp/tmp.zioHUtITbp/startup/run-BjXFnh/evidence/index.json"}
+index sha256 975fc7f997a73fb826bf58412887ec8b23ce62f8359cbe4d971d797d64203444 fault None actions 1
+1 rows {'probe_results': [], 'incidents': [], 'heartbeats': []} recent [] count 0 beats []
+incidents []
+all capture hashes matched
+work_exists false processes []
+59cb17546828c61a4201c2477d55bf5847f3123b

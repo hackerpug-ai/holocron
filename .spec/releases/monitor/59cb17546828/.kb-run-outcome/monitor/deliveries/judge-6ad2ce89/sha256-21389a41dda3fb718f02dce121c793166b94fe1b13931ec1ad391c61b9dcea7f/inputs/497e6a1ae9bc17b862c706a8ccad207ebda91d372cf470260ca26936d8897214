@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "kb-outcome-message/v1",
+  "title": "Outcome dispatch identity envelope; payload uses its unchanged role schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "agent", "pane", "dispatch_id", "run_id", "outcome_id", "task_id", "role", "kind", "sequence", "payload_file", "payload_sha256"],
+  "properties": {
+    "schema": {"const": "kb-outcome-message/v1"},
+    "agent": {"type": "string", "minLength": 1},
+    "pane": {"type": "string", "minLength": 1},
+    "dispatch_id": {"type": "string", "minLength": 1},
+    "run_id": {"type": "string", "minLength": 1},
+    "outcome_id": {"type": "string", "minLength": 1},
+    "task_id": {"type": ["string", "null"], "minLength": 1},
+    "role": {"enum": ["implementer", "planner", "reviewer", "reader", "triage", "judge", "holdout", "engineering-manager", "product-manager"]},
+    "kind": {"type": "string", "minLength": 1},
+    "sequence": {"type": "integer", "minimum": 1},
+    "payload_file": {"type": "string", "minLength": 1, "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*\\.json$"},
+    "payload_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+  }
+}

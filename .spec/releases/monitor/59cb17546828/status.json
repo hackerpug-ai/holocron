@@ -1,0 +1,25 @@
+{
+  "branch": "main",
+  "head": "59cb17546828c61a4201c2477d55bf5847f3123b",
+  "services": [
+    {
+      "name": "monitor",
+      "deployed": "17fa36f43de14497d691f8c61f6a2c87c07370bb",
+      "verified": "17fa36f43de14497d691f8c61f6a2c87c07370bb",
+      "failed": "e2979a1e7d4aa6ede5260051f908e823ca4e5b64",
+      "cap": 3,
+      "outcomes_ahead": [
+        "holocron.oc-updates-and-trouble"
+      ],
+      "ahead_of_deployed": 14,
+      "ahead_of_verified": 14,
+      "unverified_since": "2026-11-11T09:40:02-07:00",
+      "workflow": ".github/workflows/release-monitor.yml",
+      "check": {
+        "cwd": "packages/monitor",
+        "run": "pnpm run test:workerd"
+      }
+    }
+  ],
+  "landed_without_commit": []
+}

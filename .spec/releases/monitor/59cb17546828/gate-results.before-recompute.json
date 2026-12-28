@@ -1,0 +1,166 @@
+{
+  "sprint": "verification-monitor-59cb17546828c61a4201c2477d55bf5847f3123b",
+  "sprint_identity": {
+    "resolved_sprint_path": "/Users/admin/.cache/agent-work/worktrees/holocron-verify-monitor-12282312/.kb-run-outcome/verification-monitor-59cb17546828c61a4201c2477d55bf5847f3123b",
+    "sprint_slug": "verification-monitor-59cb17546828c61a4201c2477d55bf5847f3123b"
+  },
+  "selection": {
+    "mode": "all",
+    "planned_steps": 11
+  },
+  "acceptance_identity": {
+    "candidate": {
+      "dirty_paths": [],
+      "head": "59cb17546828c61a4201c2477d55bf5847f3123b",
+      "tree": "0cbd3f09f0d8fe058a88da248ed0531d0279a53f"
+    },
+    "obligations": [],
+    "schedule_version": null,
+    "sha256": "c3b6e5b827bab78104ffe335b32bcf3c4c566fe657def91a0ae8954b7140d2c8"
+  },
+  "acceptance_attempt": {
+    "id": "monitor-t5q",
+    "interrupted": false
+  },
+  "run_id": "monitor",
+  "started_at": "2026-12-28T23:11:06Z",
+  "verdict": "pass",
+  "steps_total": 11,
+  "steps": [
+    {
+      "n": 1,
+      "text": "Run verify/driver describe and preview launch for the candidate with --dry-run. Expect The four features are heartbeat, page-alerts, door-alerts and status-command. The preview names the pinned revision and starts no processes.",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "observed": "describe returned exactly heartbeat, page-alerts, door-alerts, status-command. launch --dry-run returned commit=59cb17546828c61a4201c2477d55bf5847f3123b (same as HEAD), dry_run=true, processes=[], port=null, attach=false.",
+      "evidence": "describe returned exactly heartbeat, page-alerts, door-alerts, status-command. launch --dry-run returned commit=59cb17546828c61a4201c2477d55bf5847f3123b (same as HEAD), dry_run=true, processes=[], port=null, attach=false.",
+      "log": "observations/S1.log",
+      "pane_capture": ".gate-judge/monitor/m1/stdout.log",
+      "pane_capture_sha256": "b032c3f65dd1ed6021c7f0bb74fa4a953112db1e2602201f84c713f998d6329d"
+    },
+    {
+      "n": 2,
+      "text": "Launch a private monitor for the candidate and run doctor. Check evidence and cleanup even on refusal. Treat missing Linux prerequisites as unavailable. Expect Doctor identifies the candidate commit and its private running instance. Cleanup leaves no active processes.",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "observed": "Private startup run-BjXFnh launched page PID 108 and monitor PID 125 (listener 157), port 38457. On that launch doctor returned build=candidate, commit=59cb17546828c61a4201c2477d55bf5847f3123b. Initial probe_results, incidents and heartbeats were []. Cleanup stopped both, evidence_preserved=true, the same index was readable and all capture hashes matched; work_exists false processes [].",
+      "evidence": "Private startup run-BjXFnh launched page PID 108 and monitor PID 125 (listener 157), port 38457. On that launch doctor returned build=candidate, commit=59cb17546828c61a4201c2477d55bf5847f3123b. Initial probe_results, incidents and heartbeats were []. Cleanup stopped both, evidence_preserved=true, the same index was readable and all capture hashes matched; work_exists false processes [].",
+      "log": "observations/S2.log",
+      "pane_capture": ".gate-judge/monitor/m2/stdout.log",
+      "pane_capture_sha256": "2e3f3386ae141d4ceeb89bd1d61e20187ea92fbbacc17d0c1de13be55f4f3072"
+    },
+    {
+      "n": 3,
+      "text": "On separate fresh launches with doctor, drive page-alerts and inspect receiver, incidents, probe times and evidence after cleanup. Compare the refused-alert fault in a fresh export. Expect One bad probe sends nothing. Two consecutive failures trigger exactly one PAGES or WRONG CONTENT alert within 300 seconds of the first, then one recovery per incident. A refused notification retries until accepted. The fault loses that retry.",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "observed": "Doctor: candidate run-m1Sz8b and refused-alert-is-forgotten fault run-zxRNDy, both 59cb17546828c61a4201c2477d55bf5847f3123b. Candidate down at 1798499824122/1798499824194: 0 then 1 PAGES at 1798499824207 (+85 ms). wrong_content at 1798499824603/1798499824700: one WRONG CONTENT at 1798499824712 (+109 ms). No repeats through five failed probes each; incidents 1 and 2 closed with one RECOVERED each at 1798499824477 and 1798499825001. Single down then ok left messages at 4. Incident 3 PAGES refused at 1798499825309, accepted on retry at 1798499825374, still open. Fault refused at 1798499843276, next down left messages at 5 despite notified_at=1798499843269. Both 32-action exports matched capture hashes after cleanup, processes [].",
+      "evidence": "Doctor: candidate run-m1Sz8b and refused-alert-is-forgotten fault run-zxRNDy, both 59cb17546828c61a4201c2477d55bf5847f3123b. Candidate down at 1798499824122/1798499824194: 0 then 1 PAGES at 1798499824207 (+85 ms). wrong_content at 1798499824603/1798499824700: one WRONG CONTENT at 1798499824712 (+109 ms). No repeats through five failed probes each; incidents 1 and 2 closed with one RECOVERED each at 1798499824477 and 1798499825001. Single down then ok left messages at 4. Incident 3 PAGES refused at 1798499825309, accepted on retry at 1798499825374, still open. Fault refused at 1798499843276, next down left messages at 5 despite notified_at=1798499843269. Both 32-action exports matched capture hashes after cleanup, processes [].",
+      "log": "observations/S3.log",
+      "pane_capture": ".gate-judge/monitor/m3/stdout.log",
+      "pane_capture_sha256": "7935231c206333fc4501289e4dbc87058db21f9e3b0d9debf24297acc5d4af57"
+    },
+    {
+      "n": 4,
+      "text": "Drive door-alerts on a fresh healthy local stack. Compare the page and door rows with receiver messages during key revocation, restoration, outages and restart. Expect Door-only failure raises one DOOR alert within 300 seconds while the page remains healthy. Recovery is reported once. Simultaneous failures remain distinguishable and restart preserves incident state.",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "observed": "run-X4Qt2u began pages ok, door ok, 0 messages. Revocation: pages ok, door failed at 1798499866456 and 1798499866493, one DOOR (DOOR_KEY_REFUSED KEY_REVOKED) at 1798499866511 (+55 ms). Reissue and restart PID 422 to 609 gave one door RECOVERED at 1798499871472 for the original failure. Archive stop alone: pages ok, DOOR after 41 ms, one RECOVERED. Joint outage: separate PAGES at 1798499873771 and DOOR at 1798499873787, then one RECOVERED per target. After restart PID 855, pages ok, door unconfigured, 8 messages, incidents 1-4 retained and closed.",
+      "evidence": "run-X4Qt2u began pages ok, door ok, 0 messages. Revocation: pages ok, door failed at 1798499866456 and 1798499866493, one DOOR (DOOR_KEY_REFUSED KEY_REVOKED) at 1798499866511 (+55 ms). Reissue and restart PID 422 to 609 gave one door RECOVERED at 1798499871472 for the original failure. Archive stop alone: pages ok, DOOR after 41 ms, one RECOVERED. Joint outage: separate PAGES at 1798499873771 and DOOR at 1798499873787, then one RECOVERED per target. After restart PID 855, pages ok, door unconfigured, 8 messages, incidents 1-4 retained and closed.",
+      "log": "observations/S4.log",
+      "pane_capture": ".gate-judge/monitor/m4/stdout.log",
+      "pane_capture_sha256": "22336c5e33dbcfd07c5e1fb5670621fbec175ea63d9529178031792fd77efb16"
+    },
+    {
+      "n": 5,
+      "text": "Drive heartbeat on a new instance. Read the receiver and D1 separately, including after refusal. Expect The daily message counts match the probe rows and recorded interval. A refused message does not count as successful delivery.",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "observed": "run-70iDrX: D1 had 6 probes (pages 200/503/200, door unconfigured three times), 1 failure. Both holocron-monitor alive messages said probes 24h: 6, failed: 1, expected every: 86400 s, matching D1. D1 recorded heartbeat IDs 1 and 2 at 1798499888815 and 1798499888835, including the refused attempt, with no delivery field. The separate receiver showed accepted=true at 1798499888825 and accepted=false at 1798499888845. Only 1 successful delivery, not 2.",
+      "evidence": "run-70iDrX: D1 had 6 probes (pages 200/503/200, door unconfigured three times), 1 failure. Both holocron-monitor alive messages said probes 24h: 6, failed: 1, expected every: 86400 s, matching D1. D1 recorded heartbeat IDs 1 and 2 at 1798499888815 and 1798499888835, including the refused attempt, with no delivery field. The separate receiver showed accepted=true at 1798499888825 and accepted=false at 1798499888845. Only 1 successful delivery, not 2.",
+      "log": "observations/S5.log",
+      "pane_capture": ".gate-judge/monitor/m5/stdout.log",
+      "pane_capture_sha256": "f3bc1071a552234f923132c7d0c28c947666f95e29f29dd0b36e3df5966705e5"
+    },
+    {
+      "n": 6,
+      "text": "Drive status-command with a private local database, including a relative state path from the caller, invalid arguments, a missing page setting and a stale probe. Compare outputs to the rows with and without a 30 minute window. Expect The reader prints matching counts and returns alive only for a fresh configured watch. It reports SILENT after 120 seconds without a probe and UNCONFIGURED with missing names only. Invalid arguments exit 1 and no secret values appear.",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "observed": "Private run-SNzlXr: no probes gave SILENT/1. Without --since, pages ok, door ok, last probe 0s, heartbeat 2026-12-28T23:18:32.616Z, no window line, alive/0. With --since 30m, pages down and door ok matched 4 rows (failed 1), alive/0. At 113s alive/0; 125s SILENT/1 (no probe inside 120s). From /tmp/tmp.n6TTp5a9rI, relative state status/run-SNzlXr/work/monitor gave 6 (failed 1), pages unconfigured, door ok, UNCONFIGURED (missing: CANARY_URL)/1 as in the absolute-path read. --since bad and --unknown each exited 1 with empty stdout. No secret values appeared.",
+      "evidence": "Private run-SNzlXr: no probes gave SILENT/1. Without --since, pages ok, door ok, last probe 0s, heartbeat 2026-12-28T23:18:32.616Z, no window line, alive/0. With --since 30m, pages down and door ok matched 4 rows (failed 1), alive/0. At 113s alive/0; 125s SILENT/1 (no probe inside 120s). From /tmp/tmp.n6TTp5a9rI, relative state status/run-SNzlXr/work/monitor gave 6 (failed 1), pages unconfigured, door ok, UNCONFIGURED (missing: CANARY_URL)/1 as in the absolute-path read. --since bad and --unknown each exited 1 with empty stdout. No secret values appeared.",
+      "log": "observations/S6.log",
+      "pane_capture": ".gate-judge/monitor/m6/stdout.log",
+      "pane_capture_sha256": "e0e424ec1cf065f7bfee74ba0ccedc1f84020b969714a8cfbd2bcc1b6ff9019f"
+    },
+    {
+      "n": 7,
+      "text": "Compare configured watches with fresh probes and no heartbeat before and at the two-day boundary, then with an overdue heartbeat and an unreadable database. Use independent local state only. Expect With heartbeat none yet the younger watch exits 0 and the watch at 48 hours exits 1 with monitor SILENT. An overdue heartbeat or an unreadable store cannot produce an alive verdict.",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "observed": "Local db: pages ok, door ok, last probe 3s ago and 2 probes (failed 0) in 30m. With heartbeat none yet, first probe age at insert 172740000 ms gave alive/0; 172800000 ms gave SILENT (no heartbeat has ever been recorded)/1. Boundary pair: 172799999 ALIVE/0, 172800000 SILENT/no-heartbeat/1. Heartbeat 2026-12-25T23:21:21.316Z (72 h ago; expected_every_s=86400) gave SILENT/1. no-schema: no such table: probe_results: SQLITE_ERROR, monitor SILENT/1.",
+      "evidence": "Local db: pages ok, door ok, last probe 3s ago and 2 probes (failed 0) in 30m. With heartbeat none yet, first probe age at insert 172740000 ms gave alive/0; 172800000 ms gave SILENT (no heartbeat has ever been recorded)/1. Boundary pair: 172799999 ALIVE/0, 172800000 SILENT/no-heartbeat/1. Heartbeat 2026-12-25T23:21:21.316Z (72 h ago; expected_every_s=86400) gave SILENT/1. no-schema: no such table: probe_results: SQLITE_ERROR, monitor SILENT/1.",
+      "log": "observations/S7.log",
+      "pane_capture": ".gate-judge/monitor/m7/stdout.log",
+      "pane_capture_sha256": "ba0ffd0597a98346338c3529fe72328daa39a77ec6f815befc18344de826f4d8"
+    },
+    {
+      "n": 8,
+      "text": "Observe the verified release readiness check without dispatch. Compare the named release with the verified and deployed revisions and check the production hold. Expect An unverified revision cannot be sent. Only the verified descendant on main with unchanged workflows and no applicable hold is eligible. No deployment starts.",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "observed": "main=59cb17546828c61a4201c2477d55bf5847f3123b; verified-monitor=deployed-monitor=17fa36f43de14497d691f8c61f6a2c87c07370bb, also the monitor hold's only revision. The latter was an ancestor of main but had no service file; cloudflare-deploy.yml and release-monitor.yml were both added. Main was not verified and the held revision was already deployed. Both no-dispatch readiness checks returned ok=false, RELEASE_CHANGED, exit 3. Neither eligible; no deployment started.",
+      "evidence": "main=59cb17546828c61a4201c2477d55bf5847f3123b; verified-monitor=deployed-monitor=17fa36f43de14497d691f8c61f6a2c87c07370bb, also the monitor hold's only revision. The latter was an ancestor of main but had no service file; cloudflare-deploy.yml and release-monitor.yml were both added. Main was not verified and the held revision was already deployed. Both no-dispatch readiness checks returned ok=false, RELEASE_CHANGED, exit 3. Neither eligible; no deployment started.",
+      "log": "observations/S8.log",
+      "pane_capture": ".gate-judge/monitor/m8/stdout.log",
+      "pane_capture_sha256": "4af50b18f18c583bd019b2688eff9a2794d65d3719d3f3997d41c34ea4620591"
+    },
+    {
+      "n": 9,
+      "text": "On an approved throwaway Cloudflare stack observe a refused archive update, a wrong-content page and a door-only interruption. Compare 10-second reader samples, the serving version, cron probes and independent alert receipts. Do not change production. Expect The old version keeps serving, every reader sample retains its marker, each incident alerts exactly once within 300 seconds with its own name and recovers once. A single failed probe sends no alert. The two targets are probed every minute.",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "observed": "Isolated archive: PROMOTION REFUSED for 8c11da08-57ed-4c36-a037-64d9ff19d7f0 (HTTP 500, exit 1). Version 5489b254-237d-4824-a23a-4804e6d3fe5e served 100% before, after refusal and at end. All 103 reader samples (9.862-10.141 s spacing) were HTTP 200 holocron-canary-serving. The initial canary setup 404 was not a reader sample. Cron * * * * * configured 23:16:58Z; from first baseline 23:23:58Z through recovery, 11 consecutive pairs (pages 59.596-60.122 s, door 58.169-61.812 s). Single wrong then reset: receipts []. Of 4 final receipts, one WRONG CONTENT at 1798500479523 (+60.966 s), one DOOR at 1798500719159 (+60.599 s) with pages ok, and one RECOVERED each at 1798500598606 and 1798500839536. D1 showed both incidents closed.",
+      "evidence": "Isolated archive: PROMOTION REFUSED for 8c11da08-57ed-4c36-a037-64d9ff19d7f0 (HTTP 500, exit 1). Version 5489b254-237d-4824-a23a-4804e6d3fe5e served 100% before, after refusal and at end. All 103 reader samples (9.862-10.141 s spacing) were HTTP 200 holocron-canary-serving. The initial canary setup 404 was not a reader sample. Cron * * * * * configured 23:16:58Z; from first baseline 23:23:58Z through recovery, 11 consecutive pairs (pages 59.596-60.122 s, door 58.169-61.812 s). Single wrong then reset: receipts []. Of 4 final receipts, one WRONG CONTENT at 1798500479523 (+60.966 s), one DOOR at 1798500719159 (+60.599 s) with pages ok, and one RECOVERED each at 1798500598606 and 1798500839536. D1 showed both incidents closed.",
+      "log": "observations/S9.log",
+      "pane_capture": ".gate-judge/monitor/m9/stdout.log",
+      "pane_capture_sha256": "8f684466fdb1deea3b829fb0967a0f59fe93811ee5e95f80e158f50a13321213"
+    },
+    {
+      "n": 10,
+      "text": "On the isolated Cloudflare archive check surviving, moved and retired tool names and replay the revoked test client before and after recovery. For surviving names also use a fresh isolated Cloudflare archive at the identical revision with Workers AI and Vectorize. For share_document use a well-formed missing ID to avoid public sharing. Separate hosted replies from local observations. Expect Surviving names answer, moved names identify the destination, retired names explicitly state retirement, and the revoked client gets an actionable named refusal within the documented bound.",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "observed": "Hosted archive: 50 catalog names plus 8 aliases. 40 explicit TOOL_RETIRED replies; search_research and get_research_session both TOOL_MOVED to hybrid_search. Initial ROLE_UNAVAILABLE (no AI) and validation errors were not counted as successes. Fresh hosted hm-s10-04f4ec70505944747826 at 59cb17546828c61a4201c2477d55bf5847f3123b with AI and VECTORIZE: 16 survivors answered, 15 error=false and share_document on missing 33abbddb-a044-4e36-a779-12551b698f78 returned NOT_FOUND. Both D1 documents is_public=0. Hybrid and both aliases returned 2 results; search_vector returned 1 (1024-dimensional unit vector shape test only). No local replies substituted. s10-ba4a017126c7 got HTTP 401 KEY_REVOKED at 0.716 s (<60 s), and again at 242.18 s after only the watch was restored; both named the client and gave holo clients issue s10-ba4a017126c7 --scopes archive:read.",
+      "evidence": "Hosted archive: 50 catalog names plus 8 aliases. 40 explicit TOOL_RETIRED replies; search_research and get_research_session both TOOL_MOVED to hybrid_search. Initial ROLE_UNAVAILABLE (no AI) and validation errors were not counted as successes. Fresh hosted hm-s10-04f4ec70505944747826 at 59cb17546828c61a4201c2477d55bf5847f3123b with AI and VECTORIZE: 16 survivors answered, 15 error=false and share_document on missing 33abbddb-a044-4e36-a779-12551b698f78 returned NOT_FOUND. Both D1 documents is_public=0. Hybrid and both aliases returned 2 results; search_vector returned 1 (1024-dimensional unit vector shape test only). No local replies substituted. s10-ba4a017126c7 got HTTP 401 KEY_REVOKED at 0.716 s (<60 s), and again at 242.18 s after only the watch was restored; both named the client and gave holo clients issue s10-ba4a017126c7 --scopes archive:read.",
+      "log": "observations/S10.log",
+      "pane_capture": ".gate-judge/monitor/m10/stdout.log",
+      "pane_capture_sha256": "14f248ec623b7c7034071c75b43296106b898f2fe10ebe4ff37b543ebf005340"
+    },
+    {
+      "n": 11,
+      "text": "First contact on the operator Mac. Read the current watch with pnpm -C packages/monitor run status --since 30m using the existing operator configuration. Make no changes. Expect The output shows pages ok, door ok, a probe no older than 120 seconds, a heartbeat younger than 26 hours, at least 25 probes in the window with zero failures, monitor alive and exit 0.",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "observed": "Manageds-Virtual-Machine.local, Darwin arm64, revision 59cb17546828c61a4201c2477d55bf5847f3123b. At 2026-12-28T23:34:22Z pnpm -C packages/monitor run status --since 30m printed pages ok, door ok, last probe 19s ago, heartbeat 2026-12-28T15:00:10.814Z (8 h ago), probes since 30m: 60 (failed 0), monitor alive; status exit 0.",
+      "evidence": "Manageds-Virtual-Machine.local, Darwin arm64, revision 59cb17546828c61a4201c2477d55bf5847f3123b. At 2026-12-28T23:34:22Z pnpm -C packages/monitor run status --since 30m printed pages ok, door ok, last probe 19s ago, heartbeat 2026-12-28T15:00:10.814Z (8 h ago), probes since 30m: 60 (failed 0), monitor alive; status exit 0.",
+      "log": "observations/S11.log",
+      "pane_capture": ".gate-judge/monitor/m11/stdout.log",
+      "pane_capture_sha256": "88930d103c926442ee07995b87c4f25e7d278a9c495c2acabecfb21da9d86597"
+    }
+  ],
+  "steps_executed": 11,
+  "steps_passed": 11,
+  "ui_driver": "none"
+}

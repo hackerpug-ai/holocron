@@ -1,0 +1,22 @@
+{
+  "run": "hm-ba4a017126c720126446375de4dbeef4",
+  "created": "2026-12-28T23:16:24.941+00:00",
+  "names": {
+    "archive": "hm-ba4a017126c720126446375de4dbeef4-archive",
+    "fixture": "hm-ba4a017126c720126446375de4dbeef4-fixture",
+    "monitor": "hm-ba4a017126c720126446375de4dbeef4-monitor"
+  },
+  "databases": {
+    "archive": "3697f309-1f26-4a30-9a5e-5b4c8b0d8c70",
+    "fixture": "b1c8fa4e-dda6-4407-92e7-339a751887f9",
+    "monitor": "b4c76b1a-1a82-4b39-a598-816733c29bf8"
+  },
+  "planned": [
+    "one cron",
+    "two read-only test clients",
+    "one test article",
+    "receiver and page controls",
+    "archive candidate version"
+  ],
+  "deadline": 1798501284.941856
+}

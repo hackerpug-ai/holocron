@@ -1,0 +1,18 @@
+host Manageds-Virtual-Machine.local
+Darwin arm64
+revision 59cb17546828c61a4201c2477d55bf5847f3123b
+tree 0cbd3f09f0d8fe058a88da248ed0531d0279a53f
+status started 2026-12-28T23:34:22Z
+command pnpm -C packages/monitor run status --since 30m
+
+> @holocron/monitor@0.1.0 status /private/var/folders/p7/f_99nxmj7s16qrxbl0cbpz4r0000gn/T/kb-verify.T5DvR3/product/packages/monitor
+> node scripts/status.mjs "--since" "30m"
+
+pages ok
+door ok
+last probe 19s ago
+heartbeat 2026-12-28T15:00:10.814Z (8 h ago)
+probes since 30m: 60 (failed 0)
+monitor alive
+status exit 0
+status finished 2026-12-28T23:34:25Z

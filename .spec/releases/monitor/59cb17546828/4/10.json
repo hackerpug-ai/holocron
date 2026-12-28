@@ -1,0 +1,1 @@
+{"feature":"door-alerts","at":1798499871060,"sent":{"restart":"monitor","names":["ALERT_WEBHOOK_URL","CANARY_URL","DOOR_PROBE_KEY"]},"reply":{"name":"monitor","pid":609,"start":"23950864","listener":{"pid":641,"start":"23950993"}},"read_back":["ALERT_WEBHOOK_URL","CANARY_URL","DOOR_PROBE_KEY"]}

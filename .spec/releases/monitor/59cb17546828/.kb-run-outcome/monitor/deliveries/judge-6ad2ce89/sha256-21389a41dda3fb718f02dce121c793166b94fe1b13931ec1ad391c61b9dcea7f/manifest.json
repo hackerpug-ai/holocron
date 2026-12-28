@@ -1,0 +1,125 @@
+{
+  "context": {
+    "candidate": {
+      "head": "59cb17546828c61a4201c2477d55bf5847f3123b",
+      "path": "/var/folders/p7/f_99nxmj7s16qrxbl0cbpz4r0000gn/T/kb-verify.T5DvR3/run/candidate.json",
+      "sha256": "1c90b28ed75eba90e555ea895913a420434c4efbcd239dddfd1111007823e14b"
+    },
+    "plan": {
+      "path": "/var/folders/p7/f_99nxmj7s16qrxbl0cbpz4r0000gn/T/kb-verify.T5DvR3/run/plan.json",
+      "sha256": "e26b8b3615eab2a14287aa4c6a8af72ff2e31a88196f5cd0163f3b07955423bd"
+    },
+    "project": "/Users/admin/.cache/agent-work/worktrees/holocron-verify-monitor-12282312",
+    "purpose": "drive-human-gate",
+    "run_dir": "/Users/admin/.cache/agent-work/worktrees/holocron-verify-monitor-12282312/.kb-run-outcome/monitor/dispatch/judge-6ad2ce89/inbox/probe",
+    "sprint_dir": "/Users/admin/.cache/agent-work/worktrees/holocron-verify-monitor-12282312/.kb-run-outcome/verification-monitor-59cb17546828c61a4201c2477d55bf5847f3123b",
+    "standing": {
+      "owner_standing": []
+    }
+  },
+  "files": {
+    "bundle": {
+      "path": "/Users/admin/.cache/agent-work/worktrees/holocron-verify-monitor-12282312/.kb-run-outcome/monitor/dispatch/judge-6ad2ce89/bundle.json",
+      "sha256": "8d83355e0348e6ef436ed22a109f76b64297ed248692f53daaf7840f0b0d34c1"
+    },
+    "envelope_schema": {
+      "path": "/Users/admin/.cache/agent-work/worktrees/holocron-verify-monitor-12282312/.kb-run-outcome/monitor/dispatch/judge-6ad2ce89/message-schema.json",
+      "sha256": "7c399691fd885c6f4d34a0e8d8a41da99bbc5a2267e1c9093aaee949e1f2e12f"
+    },
+    "system": {
+      "path": "/Users/admin/.cache/agent-work/worktrees/holocron-verify-monitor-12282312/.kb-run-outcome/monitor/dispatch/judge-6ad2ce89/system.txt",
+      "sha256": "d70e9cafb28f84632e01cee54925812fe9ac56d64da6ee94a5dccaf599194e4e"
+    },
+    "task": {
+      "path": "/Users/admin/.cache/agent-work/worktrees/holocron-verify-monitor-12282312/.kb-run-outcome/monitor/dispatch/judge-6ad2ce89/task.txt",
+      "sha256": "d45f76b7c9f06b68353214f1056c952f3ae2eae8e22d48a5a88f7c9ae25401b9"
+    }
+  },
+  "identity": {
+    "agent": "judge",
+    "attempt": 1,
+    "dispatch_id": "judge-6ad2ce89",
+    "kind": "gate",
+    "outcome_id": "monitor",
+    "parent": "t5q",
+    "role": "judge",
+    "run_id": "monitor",
+    "task_id": null
+  },
+  "identity_file": "/Users/admin/.cache/agent-work/worktrees/holocron-verify-monitor-12282312/.kb-run-outcome/monitor/dispatch/judge-6ad2ce89/identity.json",
+  "inbox": "/Users/admin/.cache/agent-work/worktrees/holocron-verify-monitor-12282312/.kb-run-outcome/monitor/dispatch/judge-6ad2ce89/inbox",
+  "initial_prompt": "Carry out the frozen outcome dispatch judge-6ad2ce89.",
+  "policy": {
+    "private_roots": [],
+    "read_roots": [
+      "/Users/admin/.cache/agent-work/worktrees/holocron-verify-monitor-12282312/.kb-run-outcome/monitor/dispatch/judge-6ad2ce89/inbox/probe",
+      "/var/folders/p7/f_99nxmj7s16qrxbl0cbpz4r0000gn/T/kb-verify.T5DvR3/run"
+    ],
+    "verification": {
+      "additional_requests": [
+        {
+          "request_file": "/Users/admin/.cache/agent-work/worktrees/holocron-verify-monitor-12282312/.kb-run-outcome/monitor/bundles/judge-6ad2ce89-requests/m2.json",
+          "request_sha256": "3b131fd13a54ea81ab29b82334d5ce87f7034bee5b43796f9ef3b30583417caf"
+        },
+        {
+          "request_file": "/Users/admin/.cache/agent-work/worktrees/holocron-verify-monitor-12282312/.kb-run-outcome/monitor/bundles/judge-6ad2ce89-requests/m3.json",
+          "request_sha256": "364d58093b09676df418df763797a225e8f182cbc51e08f0fe87c1f6fa083ed3"
+        },
+        {
+          "request_file": "/Users/admin/.cache/agent-work/worktrees/holocron-verify-monitor-12282312/.kb-run-outcome/monitor/bundles/judge-6ad2ce89-requests/m4.json",
+          "request_sha256": "89fb357a8112407641e9f60cb4491e481d45b48f71247e08f549296f74f01720"
+        },
+        {
+          "request_file": "/Users/admin/.cache/agent-work/worktrees/holocron-verify-monitor-12282312/.kb-run-outcome/monitor/bundles/judge-6ad2ce89-requests/m5.json",
+          "request_sha256": "8662fa37085a9d80e49f947f320a5267289523e2438e486e68f90c03807f2090"
+        },
+        {
+          "request_file": "/Users/admin/.cache/agent-work/worktrees/holocron-verify-monitor-12282312/.kb-run-outcome/monitor/bundles/judge-6ad2ce89-requests/m6.json",
+          "request_sha256": "d13697c2b715287b0324dab8f33868e0fd9f15143b6dc881e1caab115a18746a"
+        },
+        {
+          "request_file": "/Users/admin/.cache/agent-work/worktrees/holocron-verify-monitor-12282312/.kb-run-outcome/monitor/bundles/judge-6ad2ce89-requests/m7.json",
+          "request_sha256": "58d67f25cda2232d564ae379664da0a552ec27da5262e41ee83ef7894626d3d1"
+        },
+        {
+          "request_file": "/Users/admin/.cache/agent-work/worktrees/holocron-verify-monitor-12282312/.kb-run-outcome/monitor/bundles/judge-6ad2ce89-requests/m8.json",
+          "request_sha256": "8537e612c2146f9fe66b357743a11c6d70d70e17965d44ea17b7a8f54d11c612"
+        },
+        {
+          "request_file": "/Users/admin/.cache/agent-work/worktrees/holocron-verify-monitor-12282312/.kb-run-outcome/monitor/bundles/judge-6ad2ce89-requests/m9.json",
+          "request_sha256": "fac4ddf662ab64d0cd2c5ca2d791be185b5e5775afbc5c2cdbd72daddc488564"
+        },
+        {
+          "request_file": "/Users/admin/.cache/agent-work/worktrees/holocron-verify-monitor-12282312/.kb-run-outcome/monitor/bundles/judge-6ad2ce89-requests/m10.json",
+          "request_sha256": "fd2a4ceabda29756dd02c4a205382430f39732626dbc49e786774d1ad45a07dd"
+        },
+        {
+          "request_file": "/Users/admin/.cache/agent-work/worktrees/holocron-verify-monitor-12282312/.kb-run-outcome/monitor/bundles/judge-6ad2ce89-requests/m11.json",
+          "request_sha256": "ab7a23df611083d7483ff0a528548d3845425bf2b7bb4dda4062b12e4d75817c"
+        }
+      ],
+      "entrypoint": "/Users/admin/Projects/home-one/lib/brain/tools/outcome-run/outcome_run.py",
+      "entrypoint_sha256": "3257d526c5208a5042c1aa633d41029e0886ea87e14600f6bec2b24062059e27",
+      "probe": "/Users/admin/.cache/agent-work/worktrees/holocron-verify-monitor-12282312/.kb-run-outcome/monitor/dispatch/judge-6ad2ce89/inbox/probe",
+      "python": "/opt/homebrew/opt/python@3.15/bin/python3.15",
+      "request_file": "/Users/admin/.cache/agent-work/worktrees/holocron-verify-monitor-12282312/.kb-run-outcome/monitor/bundles/judge-6ad2ce89-requests/m1.json",
+      "request_sha256": "371b02dca39322ff2053ac93b835c85e7b596619a0534a9e7c380fac05fb3253"
+    }
+  },
+  "result_schema": {
+    "type": "object"
+  },
+  "route": {
+    "effort": "max",
+    "harness": "codex",
+    "model": "gpt-6.3-astra",
+    "provider": "openai"
+  },
+  "schema": "kb-outcome-dispatch/v1",
+  "source_sha256": "11c7d656f993e8b3962e9223abe387c99d2443be157bf0c0d38fcc0ec33987ff",
+  "worktree": "/private/var/folders/p7/f_99nxmj7s16qrxbl0cbpz4r0000gn/T/kb-verify.T5DvR3/seat",
+  "worktree_identity": {
+    "device": 16777226,
+    "inode": 27886992
+  }
+}

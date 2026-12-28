@@ -1,0 +1,141 @@
+{
+  "agent": "judge",
+  "attempt": 1,
+  "dispatch_dir": "/Users/admin/.cache/agent-work/worktrees/holocron-verify-monitor-12282312/.kb-run-outcome/monitor/dispatch/judge-6ad2ce89",
+  "dispatch_id": "judge-6ad2ce89",
+  "effective_route": {
+    "effort": "max",
+    "model": "gpt-6.3-astra",
+    "native_session_id": "01a2bf01-74bb-79e0-aba7-17b481d3cc0f",
+    "provider": "openai"
+  },
+  "hc_context": {
+    "core": {
+      "id": "7eaf00b1c50eb91c7f05c9f7f302c631",
+      "name": "manageds-virtual-machine"
+    },
+    "session": null,
+    "socket": null
+  },
+  "hc_worker": {
+    "address": "t5r",
+    "argv": [
+      "/Users/admin/.local/bin/codex",
+      "--no-daemon",
+      "--no-alt-screen",
+      "--cd",
+      "/private/var/folders/p7/f_99nxmj7s16qrxbl0cbpz4r0000gn/T/kb-verify.T5DvR3/seat",
+      "--model",
+      "gpt-6.3-astra",
+      "-c",
+      "model_provider=\"openai\"",
+      "-c",
+      "model_instructions_file=\"/Users/admin/.cache/agent-work/worktrees/holocron-verify-monitor-12282312/.kb-run-outcome/monitor/dispatch/judge-6ad2ce89/system.txt\"",
+      "-c",
+      "model_reasoning_effort=\"max\"",
+      "-c",
+      "features.hooks=true",
+      "-c",
+      "hooks.SessionStart=[{\"hooks\" = [{\"type\" = \"command\", \"command\" = \"/opt/homebrew/opt/python@3.15/bin/python3.15 /Users/admin/Projects/home-one/lib/brain/tools/outcome-run/adapters/codex_hook.py --manifest /Users/admin/.cache/agent-work/worktrees/holocron-verify-monitor-12282312/.kb-run-outcome/monitor/dispatch/judge-6ad2ce89/manifest.json --manifest-sha256 4db8805814f3eab9919aa35f35e0c05ee226718d6f5a61df72ae4e40d79d50eb --event SessionStart\", \"timeout\" = 20, \"additionalContextLimit\" = 0}]}]",
+      "-c",
+      "hooks.UserPromptSubmit=[{\"hooks\" = [{\"type\" = \"command\", \"command\" = \"/opt/homebrew/opt/python@3.15/bin/python3.15 /Users/admin/Projects/home-one/lib/brain/tools/outcome-run/adapters/codex_hook.py --manifest /Users/admin/.cache/agent-work/worktrees/holocron-verify-monitor-12282312/.kb-run-outcome/monitor/dispatch/judge-6ad2ce89/manifest.json --manifest-sha256 4db8805814f3eab9919aa35f35e0c05ee226718d6f5a61df72ae4e40d79d50eb --event UserPromptSubmit\", \"timeout\" = 20}]}]",
+      "-c",
+      "hooks.PreToolUse=[{\"hooks\" = [{\"type\" = \"command\", \"command\" = \"/opt/homebrew/opt/python@3.15/bin/python3.15 /Users/admin/Projects/home-one/lib/brain/tools/outcome-run/adapters/codex_hook.py --manifest /Users/admin/.cache/agent-work/worktrees/holocron-verify-monitor-12282312/.kb-run-outcome/monitor/dispatch/judge-6ad2ce89/manifest.json --manifest-sha256 4db8805814f3eab9919aa35f35e0c05ee226718d6f5a61df72ae4e40d79d50eb --event PreToolUse\", \"timeout\" = 20}]}]",
+      "-c",
+      "hooks.PostToolUse=[{\"hooks\" = [{\"type\" = \"command\", \"command\" = \"/opt/homebrew/opt/python@3.15/bin/python3.15 /Users/admin/Projects/home-one/lib/brain/tools/outcome-run/adapters/codex_hook.py --manifest /Users/admin/.cache/agent-work/worktrees/holocron-verify-monitor-12282312/.kb-run-outcome/monitor/dispatch/judge-6ad2ce89/manifest.json --manifest-sha256 4db8805814f3eab9919aa35f35e0c05ee226718d6f5a61df72ae4e40d79d50eb --event PostToolUse\", \"timeout\" = 20}]}]",
+      "-c",
+      "hooks.PermissionRequest=[{\"hooks\" = [{\"type\" = \"command\", \"command\" = \"/opt/homebrew/opt/python@3.15/bin/python3.15 /Users/admin/Projects/home-one/lib/brain/tools/outcome-run/adapters/codex_hook.py --manifest /Users/admin/.cache/agent-work/worktrees/holocron-verify-monitor-12282312/.kb-run-outcome/monitor/dispatch/judge-6ad2ce89/manifest.json --manifest-sha256 4db8805814f3eab9919aa35f35e0c05ee226718d6f5a61df72ae4e40d79d50eb --event PermissionRequest\", \"timeout\" = 20}]}]",
+      "-c",
+      "hooks.PostModelRequest=[{\"hooks\" = [{\"type\" = \"command\", \"command\" = \"/opt/homebrew/opt/python@3.15/bin/python3.15 /Users/admin/Projects/home-one/lib/brain/tools/outcome-run/adapters/codex_hook.py --manifest /Users/admin/.cache/agent-work/worktrees/holocron-verify-monitor-12282312/.kb-run-outcome/monitor/dispatch/judge-6ad2ce89/manifest.json --manifest-sha256 4db8805814f3eab9919aa35f35e0c05ee226718d6f5a61df72ae4e40d79d50eb --event PostModelRequest\", \"timeout\" = 20}]}]",
+      "-c",
+      "hooks.state={\"/<session-flags>/config.toml:post_model_request:0:0\" = {\"enabled\" = true, \"trusted_hash\" = \"sha256:41667caeb5fd5bdba08dc5d5f486796901bd7ea04ce64bbd23628a2aef66e6f9\"}, \"/<session-flags>/config.toml:pre_tool_use:0:0\" = {\"enabled\" = true, \"trusted_hash\" = \"sha256:b6aa97a2dd63141f067c29be74f4d65d1617dfd48de2df124b9737e8ec7bffd6\"}, \"/<session-flags>/config.toml:permission_request:0:0\" = {\"enabled\" = true, \"trusted_hash\" = \"sha256:6bfa53bd5e1add60fbf21843f88689528a6c93cf703d8e5a47fa197e3f5aa576\"}, \"/<session-flags>/config.toml:post_tool_use:0:0\" = {\"enabled\" = true, \"trusted_hash\" = \"sha256:12aed738495e9d06723c49721176a8ec444e79746067925eaaa42dbda5b98392\"}, \"/<session-flags>/config.toml:session_start:0:0\" = {\"enabled\" = true, \"trusted_hash\" = \"sha256:88c5dac170a2d5fdbcf059db51fa5d9426464710d8721db3c16b19e0c5542074\"}, \"/<session-flags>/config.toml:user_prompt_submit:0:0\" = {\"enabled\" = true, \"trusted_hash\" = \"sha256:2401e39ac6fabb63bbd7de8bb3dcd07f1b4d651dad740887656ca76bd010b24d\"}}",
+      "Carry out the frozen outcome dispatch judge-6ad2ce89."
+    ],
+    "cols": 200,
+    "created_ms": 1798500872332,
+    "cwd": "/private/var/folders/p7/f_99nxmj7s16qrxbl0cbpz4r0000gn/T/kb-verify.T5DvR3/seat",
+    "die_with_parent": false,
+    "exit_code": null,
+    "finished_ms": null,
+    "identity": "ghostty",
+    "keep": false,
+    "labels": {
+      "kb_outcome_dispatch_id": "judge-6ad2ce89",
+      "kb_outcome_run_id": "monitor"
+    },
+    "name": "judge-judge-gate-6",
+    "notify": false,
+    "parent": "t5q",
+    "pid": 81481,
+    "reason": null,
+    "reported": false,
+    "rm": false,
+    "rows": 120,
+    "screen": "exact",
+    "signal": null,
+    "state": "live",
+    "status": null,
+    "status_ms": null,
+    "template": null,
+    "title": "",
+    "turn": 0
+  },
+  "initial_delivery": {
+    "prompt_sha256": "5eba6c07a18280ae4792bbc119ad54cf2dd6637297278c85623663751c93ac20",
+    "session_id": "01a2bf01-74bb-79e0-aba7-17b481d3cc0f",
+    "task_sha256": "d45f76b7c9f06b68353214f1056c952f3ae2eae8e22d48a5a88f7c9ae25401b9"
+  },
+  "kind": "gate",
+  "manifest": "/Users/admin/.cache/agent-work/worktrees/holocron-verify-monitor-12282312/.kb-run-outcome/monitor/dispatch/judge-6ad2ce89/manifest.json",
+  "manifest_sha256": "4db8805814f3eab9919aa35f35e0c05ee226718d6f5a61df72ae4e40d79d50eb",
+  "native": {
+    "effective_model": "gpt-6.3-astra",
+    "identity": {
+      "agent": "judge",
+      "attempt": 1,
+      "dispatch_dir": "/Users/admin/.cache/agent-work/worktrees/holocron-verify-monitor-12282312/.kb-run-outcome/monitor/dispatch/judge-6ad2ce89",
+      "dispatch_id": "judge-6ad2ce89",
+      "hc_context": {
+        "core": {
+          "id": "7eaf00b1c50eb91c7f05c9f7f302c631",
+          "name": "manageds-virtual-machine"
+        },
+        "session": null,
+        "socket": null
+      },
+      "kind": "gate",
+      "manifest": "/Users/admin/.cache/agent-work/worktrees/holocron-verify-monitor-12282312/.kb-run-outcome/monitor/dispatch/judge-6ad2ce89/manifest.json",
+      "manifest_sha256": "4db8805814f3eab9919aa35f35e0c05ee226718d6f5a61df72ae4e40d79d50eb",
+      "outcome_id": "monitor",
+      "pane": "t5r",
+      "parent": "t5q",
+      "role": "judge",
+      "route": {
+        "effort": "max",
+        "harness": "codex",
+        "model": "gpt-6.3-astra",
+        "provider": "openai"
+      },
+      "run_id": "monitor",
+      "task_id": null
+    },
+    "native_session_id": "01a2bf01-74bb-79e0-aba7-17b481d3cc0f",
+    "native_transcript_path": "/Users/admin/.codex/sessions/2026/12/28/rollout-2026-12-28T23-34-33-01a2bf01-74bb-79e0-aba7-17b481d3cc0f.jsonl",
+    "receipt_file": "/Users/admin/.cache/agent-work/worktrees/holocron-verify-monitor-12282312/.kb-run-outcome/monitor/dispatch/judge-6ad2ce89/inbox/archive/native-identity-5acd2e40e009b7800a94664ddb4c1e5d635c273aea1b0af72779927c4cfd8b38.json",
+    "receipt_sha256": "5acd2e40e009b7800a94664ddb4c1e5d635c273aea1b0af72779927c4cfd8b38",
+    "source_file": "/Users/admin/.cache/agent-work/worktrees/holocron-verify-monitor-12282312/.kb-run-outcome/monitor/dispatch/judge-6ad2ce89/inbox/native-identity.json",
+    "transcript_path": "/Users/admin/.codex/sessions/2026/12/28/rollout-2026-12-28T23-34-33-01a2bf01-74bb-79e0-aba7-17b481d3cc0f.jsonl"
+  },
+  "outcome_id": "monitor",
+  "pane": "t5r",
+  "parent": "t5q",
+  "role": "judge",
+  "route": {
+    "effort": "max",
+    "harness": "codex",
+    "model": "gpt-6.3-astra",
+    "provider": "openai"
+  },
+  "run_id": "monitor",
+  "task_id": null
+}

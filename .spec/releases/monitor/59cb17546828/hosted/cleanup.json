@@ -1,0 +1,17 @@
+{
+  "name": "hm-s10-04f4ec70505944747826",
+  "at": "2026-12-28T23:19:34.844+00:00",
+  "remaining": 0,
+  "inventory": {
+    "worker": false,
+    "index": false,
+    "bucket": false,
+    "database": []
+  },
+  "usage": {
+    "api_sql": 8,
+    "rows_read": 14,
+    "rows_written": 7,
+    "http": 18
+  }
+}
