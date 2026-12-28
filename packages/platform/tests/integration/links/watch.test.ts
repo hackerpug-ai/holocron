@@ -49,7 +49,8 @@ const server = createServer((req, res) => {
   if (route !== 'figure') res.setHeader('x-holocron-origin', 'archive');
   if (route === 'live' || route === 'other') res.setHeader('x-holocron-cache', 'MISS');
   change?.(route, calls.filter((r) => r === route).length, res);
-  if (res.headersSent || res.destroyed) return;
+  if (res.headersSent || res.destroyed || res.socket?.writableEnded || res.socket?.destroyed)
+    return;
   if (route === 'gone') res.writeHead(404).end(calm);
   else if (route === 'figure') res.end(bytes);
   else if (route === 'other')
@@ -211,6 +212,37 @@ it.each([
     calls.filter((id) => id === 'gone').length
   );
 });
+
+for (const drop of ['FIN', 'RST']) {
+  it.each([
+    'live',
+    'gone',
+    'figure',
+  ] as const)(`AC-2 F1 never retries a dropped %s connection (${drop})`, async (route) => {
+    // The first two rounds prime Bun's connection pool. Drop the next GET
+    // before sending headers, then answer any further requests normally.
+    change = (id, n, res) => {
+      if (id !== route || n !== 3) return;
+      if (drop === 'FIN') res.socket?.end();
+      else res.socket?.resetAndDestroy();
+    };
+    const result = await run();
+    const report = result.report();
+    const [live, gone] = report.links;
+    const link = route === 'gone' ? gone : live;
+    const requests = calls.filter((id) => id === route).length;
+    expect({ exit: result.code, failed: report.failed, requests }).toEqual({
+      exit: 1,
+      failed: 1,
+      requests: link.opens,
+    });
+    expect(link.failures).toEqual([
+      expect.objectContaining({ phase: 'during', reason: expect.stringMatching(/connection/i) }),
+    ]);
+    expect(link.opens).toBeGreaterThanOrEqual(4);
+    expect(report.command.exitCode).toBe(0);
+  });
+}
 
 it('AC-3 stored copies alone cannot pass, even if another link has direct answers', async () => {
   change = (id, n, res) => {
