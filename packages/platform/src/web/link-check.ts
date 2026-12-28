@@ -267,6 +267,9 @@ async function read(
     try {
       const response = await fetch(site.origin + path, {
         method: 'GET',
+        // Bun silently replays a GET if a pooled socket closes before headers.
+        // Each watch sample must surface that failure on its only request.
+        ...(mode === 'watch' ? { keepalive: false } : {}),
         redirect: 'manual',
         credentials: 'omit',
         signal,
