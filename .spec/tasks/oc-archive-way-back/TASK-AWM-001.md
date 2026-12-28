@@ -255,3 +255,84 @@ DEPENDENCIES
   "x-implementation-protocol": "kb-implementation/v1"
 }
 -->
+
+## Handoff
+
+```json
+{
+  "commit_sha": "5285941c128762a9db553724ae026a176057be05",
+  "task": "AWM-001",
+  "test_summary": {
+    "changed_files": [
+      "packages/platform/src/db/migrations/0054_job_table_grants.sql",
+      "packages/platform/src/db/verify.ts",
+      "packages/platform/tests/integration/merges-collapsed.test.ts",
+      "packages/platform/tests/integration/sprint31-migration-truth.test.ts",
+      "packages/platform/tests/integration/sprint31-no-runtime-ddl.test.ts"
+    ],
+    "risks": [
+      "Independent review of 5285941c128762a9db553724ae026a176057be05 is pending with the sprint driver. The sprint specialist hook blocked direct reviewer dispatch.",
+      "research-embedding-backfill and improvements-embedding-backfill can hide permission refusals and report success. Their grants and live embedding work are outside AWM-001.",
+      "No live grants, deployment or release. Product verification follows landing."
+    ],
+    "summary": "On unchanged 0712af10a, migration truth and db:verify expected three research tables but found four, two merge tests failed, and 12 of 16 jobs reported permission denials. The recovered tests also caught the missing 0054 migration and failed due-row processing before the fixes. Recovered 95e40c116 and 3123a21a3. Migration 0054 grants holocron_app exactly 33 privileges on 17 tables when the role exists. The verifier checks the four research tables by name and preserves the core trio, discriminator and shell checks. Integration tests verify 16 distinct persisted jobs on both fixtures, due-row effects, exact grants and replay safety including earlier ledger rows. Only the five approved files changed. The candidate passed on disposable PostgreSQL 18.6 with pgvector 0.8.7. A separate omission test confirmed that removing chat_messages INSERT breaks both the message and grant checks.",
+    "tests": [
+      {
+        "command": "PLATFORM_IT=1 pnpm vitest run --no-file-parallelism packages/platform/tests/integration/way-back/old-system/",
+        "output": "30/30 passed. Background 1, control 7, doors 5, operator 3, race 3, revocations 3, verify 8. Two missing category column errors were logged without test failures.",
+        "result": "pass"
+      },
+      {
+        "command": "PLATFORM_IT=1 pnpm vitest run packages/platform/tests/integration/sprint31-migration-truth.test.ts",
+        "output": "3/3 passed including missing and extra research names, forbidden shell, missing system column and ordinal rejection.",
+        "result": "pass"
+      },
+      {
+        "command": "PLATFORM_IT=1 pnpm vitest run packages/platform/tests/integration/sprint31-no-runtime-ddl.test.ts",
+        "output": "3/3 passed. Empty and due fixtures each produced 16/16 successes and 16 distinct job_runs as holocron_app. No busy conversations. Both messages, feed and digest verified. Exact privilege delta matched x-grants. Replay preserved all rows and CREATE remained denied.",
+        "result": "pass"
+      },
+      {
+        "command": "bun packages/platform/src/cli/holo.ts db:migrate --json; bun packages/platform/src/cli/holo.ts db:verify --merges --json; DB_IT=1 bun test packages/platform/tests/integration/merges-collapsed.test.ts",
+        "output": "Both CLIs exited 0. research_findings, research_iterations, research_sessions and research_web_calls listed. Bun 3 passed, 0 failed.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm vitest run for sprint31-queue-schema-reconciled, research-migration-0039, sprint31-cron-side-effects and sprint31-cron-schedule",
+        "output": "Queue schema 1/1, research 6/6 and cron 5/5 passed on disposable databases.",
+        "result": "pass"
+      },
+      {
+        "command": "checkMigrationOrdinals(); git diff --exit-code main HEAD -- packages/platform/src/db/migrations ':(exclude)packages/platform/src/db/migrations/0054_job_table_grants.sql'",
+        "output": "55 consecutive migrations from 0000 through 0054, no gate errors and no changes to earlier migrations.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm run lint on an export with byte-identical candidate files; pnpm biome check --error-on-warnings on the four TypeScript files; pnpm test:unit with canonical TMPDIR",
+        "output": "Root lint exited 0 on 1873 files with 739 warnings and 224 infos, matching baseline. Fixed one formatting failure and all four changed files passed without warnings. Unit suite 820 passed, 31 skipped.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm run typecheck; pnpm -C packages/platform run typecheck; pnpm -C packages/platform run typecheck:contract",
+        "output": "All exited 0. Contract check reported out-of-scope ImportMeta.main and graphile-worker diagnostics.",
+        "result": "pass"
+      },
+      {
+        "command": "Temporary npm install fallow@3.20.0 under q-01-02; command -v fallow; fallow --version; pnpm fallow:boundaries",
+        "output": "Verified the temporary executable and signed Fallow 3.20.0. Exit 0, 924 entry points detected, No issues found (1.53s). Fallow warned that it skipped three parent-relative web entry points.",
+        "result": "pass"
+      },
+      {
+        "command": "git diff --cached --name-only; git commit -m 'fix(platform): grant scheduled jobs required access and verify research tables by name'; git rev-parse HEAD",
+        "output": "Exactly five approved paths. Normal repo-lint, repo-boundaries, repo-typecheck and platform-typecheck hooks passed. Commit 5285941c128762a9db553724ae026a176057be05 has tested tree 1952b28da041dec1bd479f6d7aa91b7f71b3e272. Clean worktree.",
+        "result": "pass"
+      },
+      {
+        "command": "pg_ctl status on both clusters; check test directories and both temporary Fallow prefixes after subshell exit",
+        "output": "Both clusters stopped, all test databases and temporary directories removed. The retry used guarded non-forced removal. No project dependency or hook changes.",
+        "result": "pass"
+      }
+    ]
+  }
+}
+```

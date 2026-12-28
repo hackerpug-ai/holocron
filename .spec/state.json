@@ -2,7 +2,7 @@
   "schema": "kb-outcome-state/v1",
   "project": "holocron",
   "home_branch": "main",
-  "revision": 3165,
+  "revision": 3167,
   "outcomes": [
     {
       "id": "oc-key-opens-door",
@@ -47029,7 +47029,7 @@
         "mcp-planner",
         "nextjs-planner"
       ],
-      "status": "tasked",
+      "status": "landed",
       "prd_commit": "03b532a47426c37fd114798dcfda5da4a57a6707",
       "x-implementation-protocol": "kb-implementation/v1",
       "tasks": {
@@ -47405,8 +47405,13 @@
           "exclusive_resources": [
             "packages/archive local wrangler dev port 8791"
           ],
-          "status": "pending",
-          "merge_sha": null
+          "status": "completed",
+          "merge_sha": "77d0377cc3bde3382aef39adef8a0af0fb76dc84",
+          "x-sprint": {
+            "sprint": "oc-archive-way-back",
+            "dir": ".spec/tasks/oc-archive-way-back",
+            "file": ".spec/tasks/oc-archive-way-back/TASK-AWJ-002.md"
+          }
         },
         "AWB-001": {
           "x-implementation-protocol": "kb-implementation/v1",
@@ -47765,8 +47770,13 @@
           "exclusive_resources": [
             "packages/archive local wrangler dev port 8791"
           ],
-          "status": "pending",
-          "merge_sha": null
+          "status": "completed",
+          "merge_sha": "9f63a0da0a7392f6148850b65c0b29da13271b34",
+          "x-sprint": {
+            "sprint": "oc-archive-way-back",
+            "dir": ".spec/tasks/oc-archive-way-back",
+            "file": ".spec/tasks/oc-archive-way-back/TASK-AWB-001.md"
+          }
         },
         "AWB-002": {
           "x-implementation-protocol": "kb-implementation/v1",
@@ -48054,8 +48064,13 @@
           "exclusive_resources": [
             "packages/archive local wrangler dev port 8791"
           ],
-          "status": "pending",
-          "merge_sha": null
+          "status": "completed",
+          "merge_sha": "e448c41b6bee81d935f1797a3c6b6ffba92cc7aa",
+          "x-sprint": {
+            "sprint": "oc-archive-way-back",
+            "dir": ".spec/tasks/oc-archive-way-back",
+            "file": ".spec/tasks/oc-archive-way-back/TASK-AWB-002.md"
+          }
         },
         "AWB-003": {
           "x-implementation-protocol": "kb-implementation/v1",
@@ -48404,8 +48419,13 @@
           "exclusive_resources": [
             "packages/archive local wrangler dev port 8791"
           ],
-          "status": "pending",
-          "merge_sha": null
+          "status": "completed",
+          "merge_sha": "050c1f5877f756dbdc091779d24767f88d54f933",
+          "x-sprint": {
+            "sprint": "oc-archive-way-back",
+            "dir": ".spec/tasks/oc-archive-way-back",
+            "file": ".spec/tasks/oc-archive-way-back/TASK-AWB-003.md"
+          }
         },
         "AWB-004": {
           "x-implementation-protocol": "kb-implementation/v1",
@@ -48695,8 +48715,13 @@
           "exclusive_resources": [
             "packages/archive local wrangler dev port 8791"
           ],
-          "status": "pending",
-          "merge_sha": null
+          "status": "completed",
+          "merge_sha": "21ac710eaaaf21f4f13ff0c4e03487a03fda9884",
+          "x-sprint": {
+            "sprint": "oc-archive-way-back",
+            "dir": ".spec/tasks/oc-archive-way-back",
+            "file": ".spec/tasks/oc-archive-way-back/TASK-AWB-004.md"
+          }
         },
         "AWR-001": {
           "x-implementation-protocol": "kb-implementation/v1",
@@ -48991,8 +49016,13 @@
             "taxonomy_version": 1
           },
           "x-depends-why": {},
-          "status": "pending",
-          "merge_sha": null
+          "status": "completed",
+          "merge_sha": "c5961be6b3afd52dbd6439e9bda63f2d665060ec",
+          "x-sprint": {
+            "sprint": "oc-archive-way-back",
+            "dir": ".spec/tasks/oc-archive-way-back",
+            "file": ".spec/tasks/oc-archive-way-back/TASK-AWR-001.md"
+          }
         },
         "AWR-002": {
           "x-implementation-protocol": "kb-implementation/v1",
@@ -49318,8 +49348,13 @@
             "AWB-002": "The proof runs holo migrate abandon under the watch, on an archive stopped partway through its copy.",
             "AWB-004": "The proof runs holo migrate rehearse-way-back under the watch, and reuses that task's harness, which supplies HOLO_ARCHIVE_KEY."
           },
-          "status": "pending",
-          "merge_sha": null
+          "status": "completed",
+          "merge_sha": "2912cabc166d18696270a9cb4106f695f5bf0eaf",
+          "x-sprint": {
+            "sprint": "oc-archive-way-back",
+            "dir": ".spec/tasks/oc-archive-way-back",
+            "file": ".spec/tasks/oc-archive-way-back/TASK-AWR-002.md"
+          }
         },
         "AWM-001": {
           "x-implementation-protocol": "kb-implementation/v1",
@@ -49607,9 +49642,1368 @@
             "Take the two commits named in context.x-candidate, check them against every criterion, and finish what is missing.",
             "Run the checks again, stop the server and remove its directory."
           ],
-          "status": "pending",
-          "merge_sha": null
+          "status": "completed",
+          "merge_sha": "aaffb6907343d700675664080e21be1627a894e1",
+          "x-sprint": {
+            "sprint": "oc-archive-way-back",
+            "dir": ".spec/tasks/oc-archive-way-back",
+            "file": ".spec/tasks/oc-archive-way-back/TASK-AWM-001.md"
+          }
         }
+      },
+      "execution": {
+        "landing": {
+          "holocron": {
+            "branch": "agent/sprint-oc-archive-way-back",
+            "worktree": "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back",
+            "forked_from": "0712af10a2176526304c6e174a5934d9600b7a01",
+            "synced_trunk": "7968d81192d7f41e21ca4eef23742a524456cb88",
+            "accepted_candidate": "31333f095475a0c51233815c21448869dc0f2924"
+          }
+        }
+      },
+      "x-run-owner": {
+        "run": "oc-archive-way-back",
+        "driver": "t2g"
+      },
+      "x-sprint-result": {
+        "sprint_id": "oc-archive-way-back",
+        "sprint_dir": ".spec/tasks/oc-archive-way-back",
+        "sprint_status": "completed",
+        "basis": "implementation",
+        "synced_at": "2026-12-28T05:21:21Z",
+        "implementation": {
+          "id": "oc-archive-way-back",
+          "known_gaps": [],
+          "sprint_dir": ".spec/tasks/oc-archive-way-back",
+          "tasks": {
+            "AWB-001": {
+              "approved_sha": "2625066cde0bc1527bf971c60ad79fd3dc3659dd",
+              "exclusive_resources": [
+                "packages/archive local wrangler dev port 8791"
+              ],
+              "guardrails": {
+                "write_allowed": [
+                  "packages/platform/src/db/migrations/0055_way_back_fallback.sql (NEW)",
+                  "packages/platform/src/migrate/way-back/old-side.ts (NEW)",
+                  "packages/platform/src/migrate/way-back/reconcile.ts (NEW)",
+                  "packages/platform/src/migrate/way-back/verify.ts (NEW)",
+                  "packages/platform/src/migrate/inventory.ts (MODIFY)",
+                  "packages/platform/tests/integration/way-back/harness.ts (NEW)",
+                  "packages/platform/tests/integration/way-back/reconcile.test.ts (NEW)"
+                ],
+                "write_prohibited": [
+                  "packages/platform/src/cli/commands/migrate.ts (AWB-002 edits it and may be running at the same time; this task adds no command.)",
+                  "packages/platform/src/etl/corpus-write.ts (Live saves use it; call it as it is.)",
+                  "packages/platform/src/cutover/ (That is the finished Convex cutover, not this move.)",
+                  "packages/platform/src/migrate/archive-journal.ts (The landed collection. Open it with openCollection.)",
+                  "packages/platform/src/mcp/ (The old system's door is landed and stays as it is.)",
+                  "packages/platform/src/http/ (The old system's door is landed and stays as it is.)",
+                  "packages/platform/src/db/migrations/0053_way_back_control.sql (Landed and already applied. prepareOldSystem replays it.)",
+                  "packages/platform/tests/integration/db/share-token-uniqueness.test.ts (It no longer names a last migration, so 0055 needs no change there.)",
+                  "packages/platform/src/way-back/ (The landed pause, revoked keys and in-force check. Import them; build no second copy.)",
+                  "packages/platform/tests/integration/way-back/old-system/ (Landed tests and helpers. Import them, do not change them.)",
+                  "packages/platform/src/db/migrations/0054_job_table_grants.sql (AWM-001's grants. Keep the two files apart.)"
+                ]
+              },
+              "merge_sha": "9f63a0da0a7392f6148850b65c0b29da13271b34",
+              "requirements": [
+                {
+                  "description": "Reconciling returns every content, asset, share and client-key change of the collection to the old system, readable through the old system's own reads.",
+                  "id": "AC-1",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "An old-side edit made in the window stops the whole reconcile by name, unnamed rows never change, and every replaced row is kept.",
+                  "id": "AC-2",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "The rows change in one transaction, and repeating or extending a reconcile is safe.",
+                  "id": "AC-3",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "The comparison reads every document with its share state, source and figure of the collection back from the old system and gives no pass while one differs. The verdict on withdrawals and revocations being in force stays with verifyInForce.",
+                  "id": "AC-4",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "The write path opens only a copy made by the restore step, reconciles only while that copy is paused, and making one never changes its source database or snapshot directory.",
+                  "id": "AC-5",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "Migration 0055 only adds the fallback tables, applies safely twice, is named in the inventory, and a missing table is refused by name.",
+                  "id": "AC-6",
+                  "type": "acceptance_criterion"
+                }
+              ],
+              "supersedes": [
+                "packages/platform/src/migrate/inventory.ts"
+              ],
+              "task_id": "AWB-001",
+              "task_type": "MIGRATION",
+              "test_summary": {
+                "changed_files": [
+                  "packages/platform/src/db/migrations/0055_way_back_fallback.sql",
+                  "packages/platform/src/migrate/inventory.ts",
+                  "packages/platform/src/migrate/way-back/old-side.ts",
+                  "packages/platform/src/migrate/way-back/reconcile.ts",
+                  "packages/platform/src/migrate/way-back/verify.ts",
+                  "packages/platform/tests/integration/way-back/harness.ts",
+                  "packages/platform/tests/integration/way-back/reconcile.test.ts"
+                ],
+                "risks": [
+                  "RED on 669bb380 with the new tests before production edits. PLATFORM_IT=1 pnpm exec vitest run --project integration --no-file-parallelism --reporter=verbose packages/platform/tests/integration/way-back/reconcile.test.ts -t 'AC-1 reuses|AC-2 repairs|AC-4 names stale|AC-4 refuses stale' exited 1 with 4 failed and 17 filtered. Full-text search still found heron, a fourth source appeared for three documents and the subsequent MCP update raised 23505 on sources_content_hash_uidx. Comparison missed both an extra live source and stale text on the current source. Manual title correction left the source titled Kept.",
+                  "The initial unfiltered RED run exited 1 with 5 failed and 16 passed. It also exposed a UUID versus text join in the new test. That join was corrected before the focused RED run. The unchanged AC-1 assertion saw both old and new drafts.",
+                  "The first migration replay setup exited 1 because seed:e2e picked up 0055 before the first measured migration. Repeated on a fresh private database with the same override through 0054 for both setup commands.",
+                  "The first snapshot run exited 1 with 21 passes and the public-schema case skipped after pg_ctl failed at startup. The long macOS temporary path put the socket beyond the path limit. Repeated both unchanged files under a shorter private TMPDIR.",
+                  "The first combined way-back and archive-journal run exited 1 with 57 passed and 8 skipped after store_document failed during old-system/verify.test.ts setup. The separate focused command overlapped and both harnesses use port 8791. The Worker error was suppressed so the precise cause is unconfirmed. The repeat had exclusive use of the archive port.",
+                  "The task's $0.60 example understated the cost of 51.2 million dimensions at $0.01 per million. The reservation kept the specified 25,000 vectors per listing and covered $0.512 for Vectorize, $0.09 for R2 and $0.01 for D1.",
+                  "The cost is a conservative usage estimate before free allowances, based on the sprint's q-01-04 list rates. Both Vectorize ID listings were priced as full queries. No invoice was available. The reader compares with each service independently. It does not establish a one-to-one relationship between 16,733 preview vector IDs and 78 D1 passages.",
+                  "The optional read-only fixture observer hit startup and shutdown between samples. It captured the final 220/220 embeddings directly for Foundation and the isolated diagnostic. Inventory's last sample was during the embedding pass. Its successful seed requires zero null or wrong-dimension vectors.",
+                  "Redacted evidence under /private/tmp/awb1fix.lBH3kEE5 includes red.log, red2.log, green.log, focushead.log, snap.log, snapshort.log, wayback.log, waybacksolo.log, diag.log, pair.log and counts.log. No live writes, service interruption, release, merge or push. The sprint driver owns closing t3v and preparing independent review.",
+                  "The installed post-commit hook also reported updating home-one and running skillshare sync outside the task worktree.",
+                  "AWB-001-A1 remains advisory. Comparison tolerates archive title propagation to non-self sources when the collected title matches the document. It cannot distinguish previously held sources from ones inserted during reconciliation without provenance.",
+                  "An interruption can leave unreferenced content-addressed bytes on the copy. Database changes roll back together.",
+                  "AWB-001-A2 concerns the retired Supabase-to-Convex check. Its previous identical failures are preserved below. It was outside the passing cycle-1 command list and was not rerun in remediation.",
+                  "AC-4 regression before the fix failed when running PLATFORM_IT=1 pnpm exec vitest run --project integration --no-file-parallelism --reporter=verbose packages/platform/tests/integration/way-back/ packages/platform/tests/integration/archive-journal/ (before the AC-4 fix). 60 passed and the new regression failed. Comparison returned [] after a source reused by hash lost its URL and text and moved to a different document.",
+                  "Unseeded share-token check failed when running PLATFORM_IT=1 pnpm exec vitest run --project integration packages/platform/tests/integration/db/share-token-uniqueness.test.ts (initial unseeded cluster). 2 failed and 2 passed. Missing the required subject documents and all 19 fixture rows.",
+                  "Retired migration validation on candidate and baseline failed when running PLATFORM_IT=1 pnpm exec vitest run --project integration packages/platform/tests/integration/validate-migration.test.ts. Extra retired Supabase-to-Convex suite failed identically on 669bb380 and the d7b5ad4fe baseline. Both had 8 passes and 1 failure because packages/platform/scripts/validate-migration is absent. The script is outside the seven authorized paths.",
+                  "Worktree lint before export failed when running pnpm run lint (worktree). Exit 1. Biome ignored the .cache path and processed zero files.",
+                  "Attempt 1 failed when running foundation.test.ts and inventory.test.ts (attempt 1 on 45303bebbd1aa72b5db9b667340906cef8d83edf, preserved in cycle-1.blocked.json). Exit 1 with 25 passed, 1 failed and 9 skipped. The fleet refused both fixture seeds on port 4545 and SSH inventory exited 4. The local copy stage passed separately. The original zero-budget reservation was refused with exit 3. No preview request ran.",
+                  "Attempt 2 failed when running PLATFORM_IT=1 FLEET_URL=\"http://127.0.0.1:54685/v1\" pnpm exec vitest run --project integration packages/platform/tests/integration/migrate/foundation.test.ts packages/platform/tests/integration/migrate/inventory.test.ts. Attempt 2 on 669bb380 exited 1. Inventory passed 27/27. Foundation seed:e2e exited 1 before all eight cases, which were skipped. The harness suppressed the child error. Preview remained unused."
+                ],
+                "summary": "AWB-001-F1 and AWB-001-F2 repaired in 2625066cde0bc1527bf971c60ad79fd3dc3659dd. All four new regressions failed against 669bb380 on real local archive data before the production edits. F1 now derives rounded and floored milliseconds from the full PostgreSQL timestamp, reuses the existing document source ID and defaults to MCP rounding. Tests exercise 499 and 500 microseconds and a floored ETL source at 750 microseconds. Only the replacement text is searchable and a later old-system update_document succeeds. Comparison names stale live passages on duplicate or current sources. F2 shares the document kind, document ID, hash, URL and null-safe title check across reconciliation and verification. After manual agreement on a title-only conflict, the source is repaired, comparison is clean and a repeat leaves rows unchanged. The unchanged corpus writer runs in the paused copy transaction. Conflict refusal, displaced rows, unrelated sources and rollback remain covered. The full AWB-001 change also includes migration 0055, inventory registration and restored-copy controls. All required checks passed on this commit, including 65/65 way-back and journal cases, 22/22 snapshot cases, 35/35 serial migration cases and 2/2 in one paid read-only preview run. RED results, setup failures and prior-attempt history are preserved in risks.",
+                "tests": [
+                  {
+                    "command": "PLATFORM_IT=1 pnpm exec vitest run --project integration --no-file-parallelism --reporter=verbose packages/platform/tests/integration/way-back/reconcile.test.ts",
+                    "output": "Exit 0. GREEN before commit in 100.59 seconds and again on 2625066c in 116.29 seconds. All 21 reconciliation cases passed unskipped. AC-1 checked search and subsequent update_document, AC-4 detected stale passages on duplicate and current sources, AC-2 verified conflict refusal, title repair and repeat with unchanged rows. AC-5 exercised PostgreSQL 18 with pgvector and all seven snapshot assertions.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "git commit -m 'fix(migrate): reuse document corpus identities and verify live passages for AWB-001 AC-1/2/4' && git rev-parse HEAD && git diff --check d7b5ad4fe HEAD",
+                    "output": "Exit 0. 2625066cde0bc1527bf971c60ad79fd3dc3659dd. Normal repository lint, types, platform typecheck and boundary hooks passed. Committed tree 1b145f9a3e7b542bf3df3e607dfb4c9930f701fa matches the tested tree. Only the four authorized files changed from 669bb380.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "bun -e 'import {checkMigrationOrdinals} from \"./packages/platform/src/db/migrate.ts\";const r=await checkMigrationOrdinals();console.log(r.ok,r.files.length,r.files.at(0),r.files.at(-1),r.errors.length);if(!r.ok||r.files.length!==56||r.errors.length)process.exit(1)' && git diff --exit-code d7b5ad4fe HEAD -- packages/platform/src/db/migrations ':(exclude)packages/platform/src/db/migrations/0055_way_back_fallback.sql'",
+                    "output": "Exit 0. 56 consecutive migrations from 0000 to 0055. No changes to earlier migrations.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "HOLO_MIGRATIONS_DIR set to 0000 through 0054 for both bun packages/platform/src/cli/holo.ts db:migrate --json and seed:e2e --reset --json, then db:migrate --json twice with the full migrations and db:verify --merges --json",
+                    "output": "Exit 0. PostgreSQL 18.6 with pgvector 0.8.7. First run applied only 0055, second applied nothing. Row fingerprints and xmin matched for all 131 prior rows, including 55 migration records. holocron_app has only SELECT on both new tables.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "bun packages/platform/src/cli/holo.ts db:migrate --json && bun packages/platform/src/cli/holo.ts db:verify --merges --json && DB_IT=1 bun test packages/platform/tests/integration/{db-migrate,merges-collapsed}.test.ts",
+                    "output": "CLI migration and merge verification both exited 0. All 7 Bun tests passed with 48 assertions.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "bun packages/platform/src/cli/holo.ts seed:e2e --reset --json, then PLATFORM_IT=1 pnpm exec vitest run --project integration packages/platform/tests/integration/db/share-token-uniqueness.test.ts",
+                    "output": "Exit 0. 4/4 passed on isolated holocron_nonprod at 127.0.0.1:55412 after seeding 19 documents and 19 share tokens.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "PLATFORM_IT=1 pnpm exec vitest run --project integration --no-file-parallelism --reporter=verbose packages/platform/tests/integration/{sprint31-migration-truth,sprint31-no-runtime-ddl,sprint31-queue-schema-reconciled,research-migration-0039}.test.ts",
+                    "output": "Exit 0. 13/13 passed across four files.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "PLATFORM_IT=1 pnpm exec vitest run --project integration --no-file-parallelism --reporter=verbose packages/platform/tests/integration/migrate/{snapshot-ownership,snapshot-public-schema}.test.ts",
+                    "output": "Exit 0 in 208.94 seconds with a short private TMPDIR. 22/22 passed including the real public-schema restore, 21 ownership and local D1 cases. No skips.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "PLATFORM_IT=1 pnpm exec vitest run --project integration --no-file-parallelism --reporter=verbose packages/platform/tests/integration/{sprint31-cron-side-effects,sprint31-cron-schedule,sprint27-backup-heartbeat-migrate,service/role-bind-migrate-owner}.test.ts",
+                    "output": "Exit 0. 9/9 passed across four additional regression suites.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm test:unit",
+                    "output": "Exit 0. 115 test files passed, 5 skipped. 820 tests passed, 31 skipped, 0 failed.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm run typecheck, pnpm -C packages/platform run typecheck, pnpm -C packages/platform run typecheck:contract",
+                    "output": "All three exited 0. The contract surface was clean. It printed the known non-contract diagnostics for ImportMeta.main and graphile-worker.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm run lint on git archive HEAD and d7b5ad4fe, plus pnpm exec biome check --error-on-warnings on the six changed TypeScript files",
+                    "output": "Exit 0. All 15,662 exported tracked paths matched the candidate. Lint processed 1,882 files with 737 warnings and 224 infos, matching the baseline totals. All six changed TypeScript files passed with no warnings.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "fallow --version && pnpm fallow:boundaries",
+                    "output": "Exit 0. Signed Fallow 3.20.0 from the offline cache found no violations across 927 entry points. It warned that three parent-relative web entry points were skipped.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "PLATFORM_IT=1 pnpm exec vitest run --project integration --no-file-parallelism --reporter=verbose packages/platform/tests/integration/way-back/ packages/platform/tests/integration/archive-journal/",
+                    "output": "Exit 0 in 419.54 seconds. All 11 files and 65/65 cases passed with no skips. Reconciliation 21, abandonment 9, old system 30, archive journal 5. AC-5 restored a real PostgreSQL 18 snapshot with seven assertions. The two missing-category messages correspond to the deliberate column rename in old-system/verify.test.ts:223\u2013228.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "FLEET_URL=http://127.0.0.1:54120/v1 via buildFixtureWorld (bin/holo db:migrate --json and bin/holo seed:e2e --reset --search-corpus --json), GET /v1/models, POST /v1/embeddings, ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=5 holocron true",
+                    "output": "CLI commands and preflight exited 0. The isolated diagnostic took 49.261 seconds. It produced 200 documents, 220 passages, 220 real 1,024-dimensional embeddings, zero nulls and three files. The loopback route advertised qwen3-embedding and returned a finite nonzero 1,024-dimensional vector. SSH succeeded.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "git rev-parse HEAD && git status --porcelain && git diff --exit-code d7b5ad4fe HEAD -- packages/platform/tests/integration/migrate packages/platform/src/migrate/destination.ts packages/archive/wrangler.jsonc",
+                    "output": "Exit 0. Clean 2625066cde0bc1527bf971c60ad79fd3dc3659dd. Migration tests, fixture harness, destination reader and archive preview configuration unchanged from d7b5ad4fe.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "PLATFORM_IT=1 pnpm exec vitest run --project integration packages/platform/tests/integration/migrate/copy-contract.test.ts -t MOVE-COPY-STAGE-RESUME",
+                    "output": "Exit 0. MOVE-COPY-STAGE-RESUME passed in the local run. Only the preview case was filtered out. No preview reads.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "PLATFORM_IT=1 FLEET_URL=\"http://127.0.0.1:54120/v1\" pnpm exec vitest run --project integration --no-file-parallelism packages/platform/tests/integration/migrate/foundation.test.ts packages/platform/tests/integration/migrate/inventory.test.ts",
+                    "output": "Exit 0 in 126.63 seconds. Both files passed serially, Foundation 8/8 and Inventory 27/27, 35/35 unskipped. Both fixtures seeded 200 documents via the real fleet. The seed rejects any null or wrong dimension. A separate read confirmed 220/220 at 1,024 dimensions in Foundation. The inventory CLI exited 0 over SSH, with 1,902 documents and 1,155/1,155 file objects found (503,549,928 bytes). Foundation confirmed PostgreSQL refused UPDATE under read-only SSH.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "python3 ~/Projects/brain/tools/run-terms/run_terms.py show --sprint-dir /Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.spec/tasks/oc-archive-way-back",
+                    "output": "Exit 0 after the zero-cost checks and 35/35 serial cases. Owner approval q-01-07 covers this read-only preview under $20. Prior settlement 3b3d573d used $0.342701337, leaving $19.657298663.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "python3 ~/Projects/brain/tools/run-terms/run_terms.py reserve --sprint-dir /Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.spec/tasks/oc-archive-way-back --task AWB-001 --for 'Cloudflare preview copy comparison (AWB-001 remediation)' --usd 0.612 --bound '6 D1 counts up to 10M rows at $0.001/1M = $0.01. Two R2 listings up to 20,000 Class A pages at $4.50/1M = $0.09. Two full Vectorize listings conservatively priced as 25,000 vectors each x 1,024 dimensions x 2 = 51.2M dimensions at $0.01/1M = $0.512. Last run had 497 D1 rows, 2 R2 calls and 16,733 IDs per listing. Full allowance $0.612 within $19.657298663 left.'",
+                    "output": "Exit 0. Reserved $0.612 as beadd85d before the read. Available balance during the reservation was $19.045298663.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "PLATFORM_IT=1 doppler run -p holocron -c dev -- pnpm exec vitest run --project integration --retry=0 packages/platform/tests/integration/migrate/copy-contract.test.ts",
+                    "output": "Exit 0 in 38.89 seconds. One invocation, 2/2 passed, no skips or retries. MOVE-COPY-DESTINATION-READER matched 78 documents, 16,733 vector IDs and one R2 object by key and size. D1 also held 78 passages, 260 sources, 2 document assets and 1 file object. MOVE-COPY-STAGE-RESUME checked ordering, resuming after SIGKILL, replacing a deleted output and rejecting a tampered bundle.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "python3 ~/Projects/brain/tools/run-terms/run_terms.py settle --sprint-dir /Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.spec/tasks/oc-archive-way-back --id beadd85d --usd 0.342701337 --source 'AWB-001 2625066c copy-contract witnesses. Cloudflare list overage rates per q-01-04-preview-cost-bound.json, before included usage. D1 78+78+78+260+2+1 = 497 rows at $0.001/1M. R2 1+1 objects, 2 Class A lists at $4.50/1M. Vectorize 16733+16733 IDs x 1024 = 34269184 dimensions at $0.01/1M conservatively treating both list-vectors scans as queries. Usage estimate, no invoice.'",
+                    "output": "Exit 0. Settled beadd85d immediately at $0.342701337 using measured counts and the recorded list rates. Cumulative estimated spend $0.685402674.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "python3 ~/Projects/brain/tools/run-terms/run_terms.py show --sprint-dir /Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.spec/tasks/oc-archive-way-back",
+                    "output": "Exit 0. Both reservations have settled costs. $19.314597326 remains under the $20 cap.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "git rev-parse HEAD && git status --porcelain && git diff --check d7b5ad4fe HEAD && git diff --name-only d7b5ad4fe HEAD",
+                    "output": "Exit 0. Clean 2625066cde0bc1527bf971c60ad79fd3dc3659dd after preview. Seven authorized paths versus d7b5ad4fe, four versus 669bb380. The disposable PostgreSQL cluster stopped and temporary data directories were removed.",
+                    "result": "pass"
+                  }
+                ]
+              },
+              "version": "1",
+              "x-implementation-protocol": "kb-implementation/v1"
+            },
+            "AWB-002": {
+              "approved_sha": "fe6358233fbf9bdc16ffc9bae4f77c7edbf48010",
+              "exclusive_resources": [
+                "packages/archive local wrangler dev port 8791"
+              ],
+              "guardrails": {
+                "write_allowed": [
+                  "packages/platform/src/migrate/way-back/abandon.ts (NEW)",
+                  "packages/platform/src/migrate/rehearse.ts (MODIFY)",
+                  "packages/platform/src/cli/commands/migrate.ts (MODIFY)",
+                  "packages/platform/tests/integration/way-back/abandon.test.ts (NEW)"
+                ],
+                "write_prohibited": [
+                  "packages/platform/src/migrate/load/ (The existing reset empties the rehearsal archive; it stays as it is.)",
+                  "packages/platform/tests/integration/way-back/harness.ts (AWB-001 owns it and may be running at the same time.)",
+                  "packages/archive/ (The archive is another part. Tests may import its harness.)",
+                  "packages/platform/src/migrate/archive-journal.ts (Landed. Call readArchiveStatus, pauseArchive and resumeArchive.)",
+                  "packages/platform/src/way-back/ (The old system's pause and in-force check. Abandoning needs neither.)",
+                  "packages/platform/tests/integration/way-back/old-system/ (Landed tests and helpers. Import them, do not change them.)"
+                ]
+              },
+              "merge_sha": "e448c41b6bee81d935f1797a3c6b6ffba92cc7aa",
+              "requirements": [
+                {
+                  "description": "abandon confirms every document and file of the snapshot on the old side, marks the partial copy and pauses it.",
+                  "id": "AC-1",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "An abandoned move cannot be continued or marked twice, and says why.",
+                  "id": "AC-2",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "abandon refuses while the archive holds journaled changes in its window, or documents that differ from the bundle the copy stages loaded, and leaves the archive as it found it.",
+                  "id": "AC-3",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "abandon gives no all-clear unless every document and file the snapshot counted is there.",
+                  "id": "AC-4",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "The mark clears only when the abandoned copy is empty.",
+                  "id": "AC-5",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "abandon opens the old side read-only and refuses production and unknown archives.",
+                  "id": "AC-6",
+                  "type": "acceptance_criterion"
+                }
+              ],
+              "supersedes": [
+                "packages/platform/src/migrate/rehearse.ts",
+                "packages/platform/src/cli/commands/migrate.ts"
+              ],
+              "task_id": "AWB-002",
+              "task_type": "FEATURE",
+              "test_summary": {
+                "changed_files": [
+                  "packages/platform/src/cli/commands/migrate.ts",
+                  "packages/platform/src/migrate/rehearse.ts",
+                  "packages/platform/src/migrate/way-back/abandon.ts",
+                  "packages/platform/tests/integration/way-back/abandon.test.ts"
+                ],
+                "risks": [
+                  "The additional pnpm test:lanes check exited 1 on both clean exports. It counted 417 integration files on c29ac24aa and 418 on the candidate against a ceiling of 400. The guard is outside the approved scope.",
+                  "The sprint specialist hook blocked direct reviewer dispatch. Independent review of this SHA remains with the sprint driver. No mounted Ship Commander check was available.",
+                  "Run terms allowed local fixtures only. Remote archives and the operator snapshot remain unverified. No merge, push or deployment."
+                ],
+                "summary": "Implemented AWB-002 AC-1 through AC-6. The CLI checks the old system read-only, verifies file bytes, pauses the archive, checks the journal window and compares every archived document with the bundle before atomically marking the copy. Rehearsal stops before any stage. Clearing requires all five content tables to be empty. All seven original tests failed before registration. Later tests exposed a missing rehearsal guard, incorrect handling of a missing blob directory and duplicate JSON on a failed resume. These cases now pass. Five commits passed normal hooks. The worktree is clean.",
+                "tests": [
+                  {
+                    "command": "PLATFORM_IT=1 pnpm test:integration --no-file-parallelism packages/platform/tests/integration/way-back/abandon.test.ts packages/platform/tests/integration/archive-journal/",
+                    "output": "14 passed in 3 files, including 9 abandonment tests on disposable PostgreSQL 18 and local Wrangler D1 with the real archive door.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "PLATFORM_IT=1 pnpm test:integration --no-file-parallelism packages/platform/tests/integration/way-back/old-system/",
+                    "output": "30 passed in 7 files on a disposable PostgreSQL cluster. The suite logged a selectPublicArticle database diagnostic.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "PLATFORM_IT=1 TMPDIR=/tmp pnpm test:integration --no-file-parallelism packages/platform/tests/integration/migrate/copy-contract.test.ts packages/platform/tests/integration/migrate/snapshot-public-schema.test.ts -t 'MOVE-COPY-STAGE-RESUME|MOVE-SNAPSHOT-PUBLIC-SCHEMA'",
+                    "output": "2 passed. The filter excluded the live preview test.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "TMPDIR=\"$(realpath \"$TMPDIR\")\" pnpm test:unit",
+                    "output": "820 passed, 31 skipped, 0 failed.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm typecheck && pnpm -C packages/platform typecheck && pnpm fallow:boundaries",
+                    "output": "Exit 0. Fallow 3.20.0 found no issues and skipped three parent-relative web entry points.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm exec tsgo --ignoreConfig --noEmit --strict --skipLibCheck --module Preserve --target ESNext --moduleResolution bundler --allowImportingTsExtensions --allowJs --noUncheckedIndexedAccess --types bun,node packages/platform/tests/integration/way-back/abandon.test.ts",
+                    "output": "Exit 0.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm run lint on clean git archive exports of c29ac24aa and HEAD",
+                    "output": "Both exited 0 with 737 warnings and 224 infos. Candidate checked 1,877 files.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm biome check --error-on-warnings $(git diff --name-only c29ac24aa HEAD) && git diff --check c29ac24aa HEAD",
+                    "output": "Four files clean. Exit 0.",
+                    "result": "pass"
+                  }
+                ]
+              },
+              "version": "1",
+              "x-implementation-protocol": "kb-implementation/v1"
+            },
+            "AWB-003": {
+              "approved_sha": "049a2380163ea187b92b6a3e29ba96266386add0",
+              "exclusive_resources": [
+                "packages/archive local wrangler dev port 8791"
+              ],
+              "guardrails": {
+                "write_allowed": [
+                  "packages/platform/src/migrate/way-back/steps.ts (NEW)",
+                  "packages/platform/src/migrate/way-back/run.ts (NEW)",
+                  "packages/platform/src/migrate/way-back/old-door.ts (NEW)",
+                  "packages/platform/src/cli/commands/migrate.ts (MODIFY)",
+                  "packages/platform/tests/integration/way-back/harness.ts (MODIFY)",
+                  "packages/platform/tests/integration/way-back/way-back.test.ts (NEW)",
+                  "packages/platform/tests/unit/way-back-steps.test.ts (NEW)"
+                ],
+                "write_prohibited": [
+                  "packages/platform/src/cutover/ (That is the finished Convex cutover, not this move.)",
+                  "packages/archive/ (The archive door is another part. Tests may import its harness.)",
+                  "packages/platform/src/migrate/archive-journal.ts (Landed. Used as it is.)",
+                  "packages/platform/src/db/migrations/ (0053 is landed, 0054 is AWM-001's and 0055 is AWB-001's.)",
+                  "packages/platform/src/mcp/ (The old door's refusal is landed; run the door as it is.)",
+                  "packages/platform/src/http/ (The old door's app and key gate are landed; run them as they are.)",
+                  "packages/platform/src/way-back/ (The landed pause, revoked keys and in-force check. Import them; build no second copy.)",
+                  "packages/platform/tests/integration/way-back/old-system/ (Landed tests and helpers. Import them, do not change them.)"
+                ]
+              },
+              "merge_sha": "050c1f5877f756dbdc091779d24767f88d54f933",
+              "requirements": [
+                {
+                  "description": "The printed way back names every step, what is kept, what is not and what a failure leaves, and touches neither side.",
+                  "id": "AC-1",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "Printing and running use one list of steps, and a finished run leaves only the old system open for writes.",
+                  "id": "AC-2",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "The serving side changes only after reconcile, the comparison and an in_force verdict, and any earlier failure returns both doors to where they were.",
+                  "id": "AC-3",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "The pause is confirmed at both doors by their own answer before the journal is collected.",
+                  "id": "AC-4",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "Rerunning after an interruption completes the way back; rerunning a finished one changes nothing.",
+                  "id": "AC-5",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "Only a named non-production or local archive with a usable key, and a restored copy, are accepted, and no secret is printed.",
+                  "id": "AC-6",
+                  "type": "acceptance_criterion"
+                }
+              ],
+              "supersedes": [
+                "packages/platform/src/cli/commands/migrate.ts",
+                "packages/platform/tests/integration/way-back/harness.ts"
+              ],
+              "task_id": "AWB-003",
+              "task_type": "FEATURE",
+              "test_summary": {
+                "changed_files": [
+                  "packages/platform/src/cli/commands/migrate.ts",
+                  "packages/platform/src/migrate/way-back/old-door.ts",
+                  "packages/platform/src/migrate/way-back/run.ts",
+                  "packages/platform/src/migrate/way-back/steps.ts",
+                  "packages/platform/tests/integration/way-back/harness.ts",
+                  "packages/platform/tests/integration/way-back/way-back.test.ts",
+                  "packages/platform/tests/unit/way-back-steps.test.ts"
+                ],
+                "risks": [
+                  "The first standalone run on 049a23801 had 25 passes and one failure. The conflicting-edit case stopped during collection before reconciliation. The archive remained authoritative. The local D1 log gave no cause. The unchanged standalone repeat and combined suite both passed.",
+                  "Group SIGHUP and SIGKILL were tested directly. No physical terminal was closed. F7 used a shortened driver lifetime and a genuine backend termination. No 30\u201360 minute single return was run.",
+                  "Verification used local PostgreSQL 18 and a local Worker. No preview, paid reads, live data, deployment, push or merge. No mounted Ship Commander check was available. Independent re-review remains with the sprint driver."
+                ],
+                "summary": "AWB-003 F6 and F7 repaired in run.ts and way-back.test.ts. RED on e4efad4d7 with PLATFORM_IT=1 TMPDIR=/tmp pnpm exec vitest run --project integration --no-file-parallelism --reporter=verbose packages/platform/tests/integration/way-back/way-back.test.ts -t 'F6 |F2 names an already' failed all three selected cases. SIGHUP and SIGKILL to isolated CLI groups each left PostgreSQL running after ten seconds, and exit 4 lacked a stop command. The snapshot owner now runs in a separate session with its EOF pipe and CLI wait intact. Exit 4 preserves active clusters and gives a stop command only for confirmed abandoned copies. The runner reserves the advisory session, checks its backend PID from the copy and releases the reservation in finally. All five focused recovery checks passed before commit. The full task paths follow.",
+                "tests": [
+                  {
+                    "command": "PLATFORM_IT=1 TMPDIR=/tmp pnpm exec vitest run --project integration --no-file-parallelism packages/platform/tests/integration/way-back/way-back.test.ts",
+                    "output": "Exit 0 on repeat. All 26 tests passed in 673.99s. Both group signals stopped the HTTP server and PostgreSQL before cleanup. Both retries verified changes before authority switched and found one copy of each checked item.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "PLATFORM_IT=1 TMPDIR=/tmp pnpm exec vitest run --project integration --no-file-parallelism --reporter=verbose packages/platform/tests/integration/way-back/ packages/platform/tests/integration/archive-journal/",
+                    "output": "91 passed across 12 files, none skipped, in 1190.12s. The 26 rollback cases and 65 existing regressions passed, including real lock loss, preservation of an active cluster and both group interruptions.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "unset PLATFORM_IT DATABASE_URL; pnpm exec vitest run --project unit packages/platform/tests/unit/way-back-steps.test.ts",
+                    "output": "1 passed. The offline guide left its working directory empty.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "PLATFORM_IT=1 TMPDIR=/tmp pnpm exec vitest run --project integration --no-file-parallelism packages/platform/tests/integration/migrate/{snapshot-public-schema,copy-contract}.test.ts -t 'MOVE-COPY-STAGE-RESUME|MOVE-SNAPSHOT-PUBLIC-SCHEMA'",
+                    "output": "2 passed. The filter excluded remote preview.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "unset PLATFORM_IT DATABASE_URL; TMPDIR=\"$(realpath /tmp)\" pnpm test:unit",
+                    "output": "821 passed, 31 skipped, no failures.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm typecheck && pnpm -C packages/platform typecheck && fallow --version && pnpm fallow:boundaries && pnpm exec biome check --error-on-warnings $(git diff --name-only 18fed4432)",
+                    "output": "Exit 0. Root and platform typechecks passed. Fallow reported no boundary issues. Biome checked all seven task files without warnings.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm exec tsgo --ignoreConfig --noEmit --strict --skipLibCheck --module Preserve --target ESNext --moduleResolution bundler --allowImportingTsExtensions --allowJs --noUncheckedIndexedAccess --types bun,node packages/platform/tests/{integration/way-back/way-back.test,unit/way-back-steps.test}.ts packages/platform/src/queue/types-ambient.d.ts",
+                    "output": "Exit 0. Both test files passed strict typechecking.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm run lint on git archive exports of e4efad4d7 and 049a23801",
+                    "output": "Both exited 0 with identical counts across 1,887 files, 737 warnings and 224 informational diagnostics.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "bun -e (local postgres.js advisory-lock comparison with max_lifetime=2)",
+                    "output": "Exit 0. After 4.2 seconds only the reserved session retained its lock. Terminating that backend released it.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "git diff --check 18fed4432 HEAD && git diff --check e4efad4d7 HEAD && git status --porcelain && git rev-parse HEAD",
+                    "output": "Exit 0. Normal commit hooks passed and the tree was clean. The disposable database was removed. No snapshot owner, old HTTP server or local Worker listener remained.",
+                    "result": "pass"
+                  }
+                ]
+              },
+              "version": "1",
+              "x-implementation-protocol": "kb-implementation/v1"
+            },
+            "AWB-004": {
+              "approved_sha": "2387551621bfeb5aa062dd575a2f5dad15852f4e",
+              "exclusive_resources": [
+                "packages/archive local wrangler dev port 8791"
+              ],
+              "guardrails": {
+                "write_allowed": [
+                  "packages/platform/src/migrate/way-back/rehearse-way-back.ts (NEW)",
+                  "packages/platform/src/cli/commands/migrate.ts (MODIFY)",
+                  "packages/platform/tests/integration/way-back/harness.ts (MODIFY)",
+                  "packages/platform/tests/integration/way-back/rehearsal.test.ts (NEW)"
+                ],
+                "write_prohibited": [
+                  "packages/platform/src/migrate/way-back/steps.ts (The rehearsal runs the printed steps; it does not change them.)",
+                  "packages/platform/src/migrate/way-back/old-door.ts (AWB-003's; start the old door with it.)",
+                  "packages/platform/src/cli/commands/clients.ts (Issue and revoke are used as they are.)",
+                  "packages/platform/src/migrate/load/ (Loading the archive is a separate, finished command.)",
+                  "packages/archive/ (store_document gains no figure upload. Tests may import its harness.)",
+                  "packages/platform/src/way-back/ (The landed pause, revoked keys and in-force check. Import them; build no second copy.)",
+                  "packages/platform/tests/integration/way-back/old-system/ (Landed tests and helpers. Import them, do not change them.)"
+                ]
+              },
+              "merge_sha": "21ac710eaaaf21f4f13ff0c4e03487a03fda9884",
+              "requirements": [
+                {
+                  "description": "The rehearsal makes all six kinds of change through the door and holo clients revoke, and reads each back from the old system.",
+                  "id": "AC-1",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "The rehearsal runs the steps of AWB-003's list, in its order, with none of its own.",
+                  "id": "AC-2",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "Figures travel only through research_deliver, come back with the same bytes, and the delivery rows are reported, not reconciled.",
+                  "id": "AC-3",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "Only the two named documents and the rehearsal's own documents change; other links and the snapshot stay as they were.",
+                  "id": "AC-4",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "A start state that would make the result unclear is refused before anything changes.",
+                  "id": "AC-5",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "The rehearsal never reports a change it did not read back, and it closes or names its key on every path.",
+                  "id": "AC-6",
+                  "type": "acceptance_criterion"
+                }
+              ],
+              "supersedes": [
+                "packages/platform/src/cli/commands/migrate.ts",
+                "packages/platform/tests/integration/way-back/harness.ts"
+              ],
+              "task_id": "AWB-004",
+              "task_type": "FEATURE",
+              "test_summary": {
+                "changed_files": [
+                  "packages/platform/src/migrate/way-back/rehearse-way-back.ts",
+                  "packages/platform/tests/integration/way-back/rehearsal.test.ts"
+                ],
+                "risks": [
+                  "In JSON mode the recovery command goes to stderr before key issuance. After issuance a failure verdict is the last line of stderr. If the owner is killed or revocation is blocked, the named key may still need manual revocation.",
+                  "Snapshot cleanup covers CLI and process-group termination. A direct SIGKILL to the detached owner itself while PostgreSQL is running cannot execute its exit hook.",
+                  "The delivery count and identity checks are integration assertions. Negative read-back tests vary expectations against a real restored copy without editing database rows.",
+                  "Verification used only disposable local services. Remote product verification and independent re-review remain with the sprint driver. No merge, push or deployment was performed."
+                ],
+                "summary": "Fixed AWB-004 F1 and F2. The CLI confirms it printed the revoke command before issuing a key. A detached owner watches for EOF, tries to revoke an active key and shuts down its private PostgreSQL server. If the owner dies, the CLI exits 1 with the interrupted step and recovery command. For F3 and F4, tests check the collection\u2019s two delivery IDs and count and challenge the real restored door with mismatched expectations. RED on 8dfbb776f with PLATFORM_IT=1 TMPDIR=/tmp pnpm exec vitest run --project integration --no-file-parallelism packages/platform/tests/integration/way-back/rehearsal.test.ts --reporter=verbose -t 'F1 AC-6|F2 snapshot' failed all seven new cases. Three interruptions left an active unnamed key, inner SIGKILL returned 4, and four snapshot interruptions left PostgreSQL running after ten seconds. The full repaired suite passed. Only the runner and its rehearsal test changed in this round.",
+                "tests": [
+                  {
+                    "command": "PLATFORM_IT=1 TMPDIR=/tmp pnpm exec vitest run --project integration --no-file-parallelism packages/platform/tests/integration/way-back/rehearsal.test.ts --reporter=verbose",
+                    "output": "15 passed in 388.01s on disposable PostgreSQL 18.6 and Wrangler port 8791. All four interrupted snapshots stopped and could be reopened by roll-back.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "PLATFORM_IT=1 TMPDIR=/tmp pnpm exec vitest run --project integration --no-file-parallelism packages/platform/tests/integration/way-back/{way-back,reconcile}.test.ts",
+                    "output": "47 passed in 764.03s across both rollback and reconciliation suites.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "TMPDIR=\"$(realpath /tmp)\" pnpm test:unit",
+                    "output": "821 passed, 31 skipped. 116 files passed, 5 skipped.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm typecheck && pnpm -C packages/platform typecheck",
+                    "output": "Both exited 0.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm exec tsgo --ignoreConfig --noEmit --strict --skipLibCheck --module Preserve --target ESNext --moduleResolution bundler --allowImportingTsExtensions --allowJs --noUncheckedIndexedAccess --types bun,node packages/platform/tests/integration/way-back/rehearsal.test.ts packages/platform/src/queue/types-ambient.d.ts",
+                    "output": "Exit 0.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm exec biome check --error-on-warnings packages/platform/src/cli/commands/migrate.ts packages/platform/src/migrate/way-back/rehearse-way-back.ts packages/platform/tests/integration/way-back/harness.ts packages/platform/tests/integration/way-back/rehearsal.test.ts",
+                    "output": "4 files checked, no fixes or warnings.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm fallow:boundaries",
+                    "output": "Exit 0. No boundary violations. Fallow skipped three pre-existing package entry points outside its root.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm run lint (clean git archive export of 238755162 with local node_modules linked)",
+                    "output": "Exit 0. Checked 1889 files, 737 warnings and 224 informational diagnostics, matching the reviewed commit.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "git diff --check 8dfbb776f4c78b4433097ab89d7d0036fe3d57e6 HEAD && git diff --check b74e979a3ee76a2248fc0257bb21d227cfc889ce HEAD && git status --porcelain && git rev-parse HEAD",
+                    "output": "Clean tree at 2387551621bfeb5aa062dd575a2f5dad15852f4e. Normal commit hooks passed.",
+                    "result": "pass"
+                  }
+                ]
+              },
+              "version": "1",
+              "x-implementation-protocol": "kb-implementation/v1"
+            },
+            "AWJ-002": {
+              "approved_sha": "420ee6deb38216f1283100accbbc38eebbdfff8c",
+              "exclusive_resources": [
+                "packages/archive local wrangler dev port 8791"
+              ],
+              "guardrails": {
+                "write_allowed": [
+                  "packages/archive/src/door/archive-state.ts (NEW)",
+                  "packages/archive/src/door/admission.ts (MODIFY)",
+                  "packages/archive/src/door/endpoint.ts (MODIFY)",
+                  "packages/archive/src/door/errors.ts (MODIFY)",
+                  "packages/archive/src/door/tools/documents.ts (MODIFY)",
+                  "packages/archive/src/door/tools/share.ts (MODIFY)",
+                  "packages/archive/src/door/tools/deliver.ts (MODIFY)",
+                  "packages/platform/src/cli/commands/clients.ts (MODIFY)",
+                  "packages/archive/tests/workerd/moving-pause.test.ts (NEW)",
+                  "packages/archive/tests/sprint-01/cli-revoke-journal.test.ts (MODIFY)",
+                  "packages/archive/README.md (MODIFY)"
+                ],
+                "write_prohibited": [
+                  "packages/archive/migrations/ (0004_way_back_journal.sql is landed and holds the control table and the fence. Migrations are forward-only.)",
+                  "packages/archive/wrangler.jsonc (The pause is a row, not a variable; DOOR_MODE stays as it is.)",
+                  "packages/archive/src/door/public-reader.ts (Reading shared links must not learn about the pause.)",
+                  "packages/archive/tests/sprint-01/cfw007-write-lock.e2e.test.ts (It holds the DOOR_MODE lock's behaviour and must pass as it is.)",
+                  "packages/platform/src/way-back/ (The old system's pause and its wording are landed.)",
+                  "packages/platform/src/migrate/archive-journal.ts (The pause, resume and collect commands are landed and only used here.)",
+                  "packages/archive/tests/sprint-02/emb001-embedding-stack.e2e.test.ts (It proves the handlers still work on a database without migration 0004 and must pass as it is.)"
+                ]
+              },
+              "merge_sha": "77d0377cc3bde3382aef39adef8a0af0fb76dc84",
+              "requirements": [
+                {
+                  "description": "Every catalog row with readOnlyHint false, and its aliases, answers ARCHIVE_READ_ONLY with the one moving message while paused and changes nothing.",
+                  "id": "AC-1",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "The pause never refuses or changes a read tool, tools/list, a key check or the PublicReader entrypoint.",
+                  "id": "AC-2",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "A save, update, share, withdrawal or delivery stopped by the database fence after admission answers the same moving message, stores nothing, and has its staged bytes collected.",
+                  "id": "AC-3",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "The door reads the pause from archive_control on each write call, treating no row as live, so pausing and resuming need no deploy or restart.",
+                  "id": "AC-4",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "Scope refusals come first, the reserved name and the DOOR_MODE lock keep their own answers, and a door that cannot read the pause refuses writes and still serves reads.",
+                  "id": "AC-5",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "holo clients revoke during the pause changes nothing, exits non-zero and says the key is still active.",
+                  "id": "AC-6",
+                  "type": "acceptance_criterion"
+                }
+              ],
+              "supersedes": [
+                "packages/archive/src/door/admission.ts",
+                "packages/archive/src/door/endpoint.ts",
+                "packages/archive/src/door/errors.ts",
+                "packages/archive/src/door/tools/documents.ts",
+                "packages/archive/src/door/tools/share.ts",
+                "packages/archive/src/door/tools/deliver.ts",
+                "packages/platform/src/cli/commands/clients.ts",
+                "packages/archive/tests/sprint-01/cli-revoke-journal.test.ts",
+                "packages/archive/README.md"
+              ],
+              "task_id": "AWJ-002",
+              "task_type": "FEATURE",
+              "test_summary": {
+                "changed_files": [
+                  "packages/archive/README.md",
+                  "packages/archive/src/door/admission.ts",
+                  "packages/archive/src/door/archive-state.ts",
+                  "packages/archive/src/door/endpoint.ts",
+                  "packages/archive/src/door/tools/deliver.ts",
+                  "packages/archive/src/door/tools/documents.ts",
+                  "packages/archive/src/door/tools/share.ts",
+                  "packages/archive/tests/sprint-01/cli-revoke-journal.test.ts",
+                  "packages/archive/tests/workerd/moving-pause.test.ts",
+                  "packages/platform/src/cli/commands/clients.ts"
+                ],
+                "risks": [
+                  "Run terms exclude live access. The preview Vectorize index and remote Wrangler error wording remain unverified. Migration 0004 must precede rollout.",
+                  "The Cloudflare operations guides were absent locally and the sprint hook blocked MCP resource listing. Evidence uses the supplied OPS rules. No mounted Ship Commander check was available. Independent review of this SHA remains with the sprint driver."
+                ],
+                "summary": "AWJ-002 extends the single admission decision with a fresh D1 lookup for catalog writes only. Scope and reserved denials stay first. A pause or unreadable state takes precedence over DOOR_MODE. Late journal aborts return the same moving refusal after delivery cleanup. A fenced revoke exits 1 and says the key still works. RED reproduced eight Worker failures and two CLI failures, including raw share errors, SAVE_FAILED, UPDATE_FAILED and truncated Wrangler output. Fixed the test type errors and supplied cached Fallow 3.20.0 to the normal hooks. An earlier CLI run had one ECONNRESET after revoke. All 13 passed in isolation on the final commit. No deployment or live account access.",
+                "tests": [
+                  {
+                    "command": "pnpm -C packages/archive exec vitest run --config vitest.workers.config.ts tests/workerd/moving-pause.test.ts",
+                    "output": "10 passed on local D1 and R2, including all five commit races and confirmed figure collection.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/archive exec vitest run --config vitest.workers.config.ts",
+                    "output": "24 passed across 6 files, including unchanged CFW-007, journal and bound reader tests.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm test:cli",
+                    "output": "13 passed across 8 files. Pause, resume and revocation verified on one running Wrangler server.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "PLATFORM_IT=1 pnpm test:integration packages/platform/tests/integration/archive-journal/",
+                    "output": "5 passed across 2 files.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-admission.test.ts tests/sprint-01/door-documents.test.ts tests/sprint-01/door-share.test.ts tests/sprint-01/door-deliver-retry.test.ts",
+                    "output": "8 passed across 4 files.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/archive exec vitest run tests/sprint-02/emb001-embedding-stack.e2e.test.ts -t EMB-001-MIGRATION",
+                    "output": "3 local migration cases passed, including saves and updates before and after 0004. One remote index case excluded.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "TMPDIR=\"$(realpath \"$TMPDIR\")\" pnpm test:unit",
+                    "output": "820 passed, 31 skipped.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm typecheck && pnpm -C packages/platform typecheck && pnpm fallow:boundaries",
+                    "output": "Exit 0. Both typechecks passed and Fallow found no boundary violations.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm run lint on clean git archive exports of 694796e7b and HEAD",
+                    "output": "Exit 0. Biome ignored the nested worktree directly. The verified candidate export checked 1,875 files with 737 warnings versus 739 on baseline, no errors.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm biome check --error-on-warnings $(git diff --name-only 694796e7b..HEAD -- '*.ts')",
+                    "output": "9 files passed without warnings.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/archive exec tsx --eval (local D1 EXPLAIN QUERY PLAN and metadata for readArchiveState SQL)",
+                    "output": "OPS-02/10/12. Admission adds one INTEGER PRIMARY KEY lookup per write, previously zero. Reads add none. D1 reported one row read and zero written for each of live, paused and resumed.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "bun -e (compare both archiveRefusal results against the platform with deepStrictEqual)",
+                    "output": "OPS-17. Both codes, messages and actions matched.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/archive exec wrangler deploy --dry-run",
+                    "output": "Wrangler 4.127.1 exited 0, 232.65 KiB gzip. Dry run only.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "git diff --check 694796e7b..HEAD && git status --porcelain=v1",
+                    "output": "Exit 0. Clean worktree and only 10 approved paths changed.",
+                    "result": "pass"
+                  }
+                ]
+              },
+              "version": "1",
+              "x-implementation-protocol": "kb-implementation/v1"
+            },
+            "AWM-001": {
+              "approved_sha": "5285941c128762a9db553724ae026a176057be05",
+              "exclusive_resources": [
+                "Local Postgres databases holocron_s31_01_fresh, holocron_s31_01_collide and holocron_s31_01_ddl",
+                "Homebrew on the build machine",
+                "packages/archive local wrangler dev port 8791"
+              ],
+              "guardrails": {
+                "write_allowed": [
+                  "packages/platform/src/db/verify.ts (MODIFY)",
+                  "packages/platform/src/db/migrations/0054_job_table_grants.sql (NEW)",
+                  "packages/platform/tests/integration/sprint31-migration-truth.test.ts (MODIFY)",
+                  "packages/platform/tests/integration/sprint31-no-runtime-ddl.test.ts (MODIFY)",
+                  "packages/platform/tests/integration/merges-collapsed.test.ts (MODIFY)"
+                ],
+                "write_prohibited": [
+                  "packages/platform/src/db/schema/ (RESEARCH_TRIO stays the three core tables; other code relies on that.)",
+                  "packages/platform/src/queue/ (The jobs are right. They lack privileges, not code.)",
+                  "packages/platform/src/catalog/merges.ts (It counts the targets of the finished Convex merge, which are still three.)",
+                  "packages/platform/src/migrate/ (AWB-001 and AWB-002 work there.)",
+                  "packages/platform/tests/integration/way-back/ (AWB-001 and AWB-002 work there.)"
+                ]
+              },
+              "merge_sha": "aaffb6907343d700675664080e21be1627a894e1",
+              "requirements": [
+                {
+                  "description": "On a fresh database with CREATE revoked, all sixteen jobs of jobs:run-all succeed as holocron_app with no refused privilege, and every existing no-runtime-DDL assertion still holds.",
+                  "id": "AC-1",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "Run as holocron_app over rows that are due, each job finishes its whole change, including the conversation, message, plan step, audio job and feed rows that go with it.",
+                  "id": "AC-2",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "Migration 0054 gives holocron_app exactly the seventeen listed table grants, changes no other privilege, table or row apart from its own ledger row, and applies safely twice.",
+                  "id": "AC-3",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "db:verify --merges accepts exactly the four named research tables and fails by name on a missing or unexpected one; the core discriminator and forbidden-shell checks are unchanged.",
+                  "id": "AC-4",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "The migration directory runs from 0000 to 0054 with no gap or repeat, and no landed migration file has changed.",
+                  "id": "AC-5",
+                  "type": "acceptance_criterion"
+                }
+              ],
+              "supersedes": [
+                "packages/platform/src/db/verify.ts",
+                "packages/platform/tests/integration/sprint31-migration-truth.test.ts",
+                "packages/platform/tests/integration/sprint31-no-runtime-ddl.test.ts",
+                "packages/platform/tests/integration/merges-collapsed.test.ts"
+              ],
+              "task_id": "AWM-001",
+              "task_type": "MIGRATION",
+              "test_summary": {
+                "changed_files": [
+                  "packages/platform/src/db/migrations/0054_job_table_grants.sql",
+                  "packages/platform/src/db/verify.ts",
+                  "packages/platform/tests/integration/merges-collapsed.test.ts",
+                  "packages/platform/tests/integration/sprint31-migration-truth.test.ts",
+                  "packages/platform/tests/integration/sprint31-no-runtime-ddl.test.ts"
+                ],
+                "risks": [
+                  "Independent review of 5285941c128762a9db553724ae026a176057be05 is pending with the sprint driver. The sprint specialist hook blocked direct reviewer dispatch.",
+                  "research-embedding-backfill and improvements-embedding-backfill can hide permission refusals and report success. Their grants and live embedding work are outside AWM-001.",
+                  "No live grants, deployment or release. Product verification follows landing."
+                ],
+                "summary": "On unchanged 0712af10a, migration truth and db:verify expected three research tables but found four, two merge tests failed, and 12 of 16 jobs reported permission denials. The recovered tests also caught the missing 0054 migration and failed due-row processing before the fixes. Recovered 95e40c116 and 3123a21a3. Migration 0054 grants holocron_app exactly 33 privileges on 17 tables when the role exists. The verifier checks the four research tables by name and preserves the core trio, discriminator and shell checks. Integration tests verify 16 distinct persisted jobs on both fixtures, due-row effects, exact grants and replay safety including earlier ledger rows. Only the five approved files changed. The candidate passed on disposable PostgreSQL 18.6 with pgvector 0.8.7. A separate omission test confirmed that removing chat_messages INSERT breaks both the message and grant checks.",
+                "tests": [
+                  {
+                    "command": "PLATFORM_IT=1 pnpm vitest run --no-file-parallelism packages/platform/tests/integration/way-back/old-system/",
+                    "output": "30/30 passed. Background 1, control 7, doors 5, operator 3, race 3, revocations 3, verify 8. Two missing category column errors were logged without test failures.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "PLATFORM_IT=1 pnpm vitest run packages/platform/tests/integration/sprint31-migration-truth.test.ts",
+                    "output": "3/3 passed including missing and extra research names, forbidden shell, missing system column and ordinal rejection.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "PLATFORM_IT=1 pnpm vitest run packages/platform/tests/integration/sprint31-no-runtime-ddl.test.ts",
+                    "output": "3/3 passed. Empty and due fixtures each produced 16/16 successes and 16 distinct job_runs as holocron_app. No busy conversations. Both messages, feed and digest verified. Exact privilege delta matched x-grants. Replay preserved all rows and CREATE remained denied.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "bun packages/platform/src/cli/holo.ts db:migrate --json; bun packages/platform/src/cli/holo.ts db:verify --merges --json; DB_IT=1 bun test packages/platform/tests/integration/merges-collapsed.test.ts",
+                    "output": "Both CLIs exited 0. research_findings, research_iterations, research_sessions and research_web_calls listed. Bun 3 passed, 0 failed.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm vitest run for sprint31-queue-schema-reconciled, research-migration-0039, sprint31-cron-side-effects and sprint31-cron-schedule",
+                    "output": "Queue schema 1/1, research 6/6 and cron 5/5 passed on disposable databases.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "checkMigrationOrdinals(); git diff --exit-code main HEAD -- packages/platform/src/db/migrations ':(exclude)packages/platform/src/db/migrations/0054_job_table_grants.sql'",
+                    "output": "55 consecutive migrations from 0000 through 0054, no gate errors and no changes to earlier migrations.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm run lint on an export with byte-identical candidate files; pnpm biome check --error-on-warnings on the four TypeScript files; pnpm test:unit with canonical TMPDIR",
+                    "output": "Root lint exited 0 on 1873 files with 739 warnings and 224 infos, matching baseline. Fixed one formatting failure and all four changed files passed without warnings. Unit suite 820 passed, 31 skipped.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm run typecheck; pnpm -C packages/platform run typecheck; pnpm -C packages/platform run typecheck:contract",
+                    "output": "All exited 0. Contract check reported out-of-scope ImportMeta.main and graphile-worker diagnostics.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "Temporary npm install fallow@3.20.0 under q-01-02; command -v fallow; fallow --version; pnpm fallow:boundaries",
+                    "output": "Verified the temporary executable and signed Fallow 3.20.0. Exit 0, 924 entry points detected, No issues found (1.53s). Fallow warned that it skipped three parent-relative web entry points.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "git diff --cached --name-only; git commit -m 'fix(platform): grant scheduled jobs required access and verify research tables by name'; git rev-parse HEAD",
+                    "output": "Exactly five approved paths. Normal repo-lint, repo-boundaries, repo-typecheck and platform-typecheck hooks passed. Commit 5285941c128762a9db553724ae026a176057be05 has tested tree 1952b28da041dec1bd479f6d7aa91b7f71b3e272. Clean worktree.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pg_ctl status on both clusters; check test directories and both temporary Fallow prefixes after subshell exit",
+                    "output": "Both clusters stopped, all test databases and temporary directories removed. The retry used guarded non-forced removal. No project dependency or hook changes.",
+                    "result": "pass"
+                  }
+                ]
+              },
+              "version": "1",
+              "x-implementation-protocol": "kb-implementation/v1"
+            },
+            "AWR-001": {
+              "approved_sha": "93c88a06d6b8268ddf00b5ee98f54752ace6948e",
+              "exclusive_resources": [
+                "packages/web Worker build (one at a time on this machine)",
+                "local e2e-web origin port 4111"
+              ],
+              "guardrails": {
+                "write_allowed": [
+                  "packages/web/lib/public-reader/try-again-page.ts (NEW)",
+                  "packages/web/lib/public-reader/__tests__/try-again-page.test.ts (NEW)",
+                  "packages/web/proxy.ts (MODIFY)",
+                  "packages/web/app/(public)/d/[token]/error.tsx (MODIFY)",
+                  "packages/web/lib/device-status-copy.ts (MODIFY)",
+                  "packages/web/e2e/oc-links-open-on-cloud-archive/archive-reader.test.mjs (MODIFY)",
+                  "scripts/lib/e2e-web/selftest.mjs (MODIFY)"
+                ],
+                "write_prohibited": [
+                  "packages/web/worker/ (The Worker entry already turns a failed render into a 502 with no-store. Its one line of text is only a signal to proxy.ts, which now gives the visitor the page.)",
+                  "packages/web/lib/public-reader/origin.ts (It already turns every archive failure into one unavailable answer; scripts/verify-origin-boundary.mjs pins its own outage body.)",
+                  "packages/web/components/molecules/EmptyState.tsx (Shared with the signed-in pages; removing their asleep state belongs to oc-cockpit-home-off.)",
+                  "packages/web/app/(public)/d/[token]/not-found.tsx (The withdrawn page does not change.)",
+                  "packages/archive/ (PublicReader already answers failures as it should.)"
+                ]
+              },
+              "merge_sha": "c5961be6b3afd52dbd6439e9bda63f2d665060ec",
+              "requirements": [
+                {
+                  "description": "On an archive-backed reader every archive failure on /d/<token> answers 502, no-store, with the one try-again page as text/html.",
+                  "id": "AC-1",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "The try-again page's source is constant and free of device, owner and product names, tokens, error codes and addresses.",
+                  "id": "AC-2",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "The page's one action reopens the same address without client JavaScript, and the first open after recovery serves the document.",
+                  "id": "AC-3",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "Every failure branch on both kinds of reader serves the one page with an error status, and nothing else about the answer changes: a server error keeps its status, and an unusable 200 or 404 becomes 502.",
+                  "id": "AC-4",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "The try-again page stands alone, follows the visitor's light or dark setting, and cannot be mistaken for the withdrawn page, which does not change.",
+                  "id": "AC-5",
+                  "type": "acceptance_criterion"
+                }
+              ],
+              "supersedes": [
+                "packages/web/proxy.ts",
+                "packages/web/app/(public)/d/[token]/error.tsx",
+                "packages/web/lib/device-status-copy.ts",
+                "packages/web/e2e/oc-links-open-on-cloud-archive/archive-reader.test.mjs",
+                "scripts/lib/e2e-web/selftest.mjs"
+              ],
+              "task_id": "AWR-001",
+              "task_type": "FEATURE",
+              "test_summary": {
+                "changed_files": [
+                  "packages/web/app/(public)/d/[token]/error.tsx",
+                  "packages/web/e2e/oc-links-open-on-cloud-archive/archive-reader.test.mjs",
+                  "packages/web/lib/device-status-copy.ts",
+                  "packages/web/lib/public-reader/__tests__/try-again-page.test.ts",
+                  "packages/web/lib/public-reader/try-again-page.ts",
+                  "packages/web/proxy.ts",
+                  "scripts/lib/e2e-web/selftest.mjs"
+                ],
+                "risks": [
+                  "Existing cached documents may still be served for up to 60 seconds.",
+                  "Local verification only. The sprint specialist hook blocked agent selection. Independent review of this commit is the driver's next step. No mounted check or handoff tools were available. Nothing was deployed."
+                ],
+                "summary": "Shared links now return one anonymous, no-store HTML page during temporary failures. Try again reopens the same URL without scripts. Failed requests and unusable 200 or 404 responses become 502. Existing server errors keep their status. Live and withdrawn pages retain their existing behavior. Before the fix, tests exposed raw text, missing retry links and title, and a missing page module. A named Worker entrypoint distinguished a rejected fetch from an HTTP 500. Earlier lint, fixture path, tooling and test import failures were resolved before submission.",
+                "tests": [
+                  {
+                    "command": "pnpm lint",
+                    "output": "Clean git archive of the candidate outside .cache. 1873 files, 739 warnings, zero errors.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "TMPDIR=\"$(realpath \"$TMPDIR\")\" pnpm test:unit",
+                    "output": "820 passed, 31 skipped.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/web lint",
+                    "output": "390 files, 21 warnings, zero errors.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "git commit",
+                    "output": "All six hooks passed, including both typechecks, both boundary checks, web lint and verify:public-tree.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/web exec vitest run",
+                    "output": "40 passed, including document-response and full HTML source checks.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "node --test packages/web/e2e/oc-links-open-on-cloud-archive/archive-reader.test.mjs",
+                    "output": "15 passed on local Workers, D1, R2, Hono and PostgreSQL. Identical HTML across links, GET and HEAD on both readers, timeouts, thrown fetch, invalid 200/404, encoded 503, redirects and first retry with JS on and off. Screenshot pairs in .tmp/AWR-001/ include 375-light-temporary.png and 375-light-withdrawn.png, 375-dark-temporary.png and 375-dark-withdrawn.png, 1280-light-temporary.png and 1280-light-withdrawn.png, 1280-dark-temporary.png and 1280-dark-withdrawn.png.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "node --test packages/web/e2e/oc-links-open-on-cloud-archive/withdrawn-not-stored.test.mjs",
+                    "output": "4 passed, including immediate recovery and unchanged withdrawal caching.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/web build:worker",
+                    "output": "Worker build exited 0.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "node scripts/lib/e2e-web/selftest.mjs fail-closed --port 18789",
+                    "output": "No bindings yielded a no-store 502 page and a bodyless 502 asset.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/web verify:public-cache --case cache-state-observable",
+                    "output": "Cache fill and hit returned identical bytes.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/web verify:public-cache --case document-200",
+                    "output": "The live document kept its public 60-second policy.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/web verify:public-cache --case document-404",
+                    "output": "The withdrawn page kept its public 60-second policy.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/web verify:public-cache --case public-privacy",
+                    "output": "Set-Cookie and Vary were absent.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/web verify:public-cache --case origin-502-and-public-matcher",
+                    "output": "Repeated requests returned uncached 502 responses. Separate wire checks confirmed GET 852 bytes and HEAD 0 with origin and version headers.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm -C packages/web verify:origin-boundary --case client-bundle-purity",
+                    "output": "764 client files, zero binding references.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm --filter @holocron/web exec playwright test e2e/public-reader-server-only.spec.ts --project=chromium",
+                    "output": "2 passed, five figures loaded without JavaScript.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "E2E_OUTAGE_GATED=1 pnpm --filter @holocron/web exec playwright test e2e/sprint-04/origin-outage.spec.ts --project=chromium --grep 'origin outage'",
+                    "output": "1 passed with the test origin stopped.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "STORYBOOK_DISABLE_TELEMETRY=1 pnpm -C packages/web sandbox:capture",
+                    "output": "Storybook build exited 0.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "bun test packages/web/e2e/sprint-08/design08-001-render-contract.test.mjs",
+                    "output": "14 passed, including unchanged operator wording.",
+                    "result": "pass"
+                  }
+                ]
+              },
+              "version": "1",
+              "x-implementation-protocol": "kb-implementation/v1"
+            },
+            "AWR-002": {
+              "approved_sha": "9cc2ce11190debbbab1cee8aaeafc3a150a12a84",
+              "exclusive_resources": [
+                "packages/web Worker build (one at a time on this machine)",
+                "packages/archive local wrangler dev port 8791"
+              ],
+              "guardrails": {
+                "write_allowed": [
+                  "packages/platform/src/web/link-watch.ts (NEW)",
+                  "packages/platform/src/web/link-check.ts (MODIFY)",
+                  "packages/platform/src/cli/commands/links.ts (MODIFY)",
+                  "packages/platform/src/cli/holo.ts (MODIFY)",
+                  "packages/platform/tests/integration/links/watch.test.ts (NEW)",
+                  "packages/platform/tests/integration/links/reading-never-pauses.test.ts (NEW)"
+                ],
+                "write_prohibited": [
+                  "packages/platform/src/migrate/ (The rehearsals run as they are; the watch starts them as commands and shares no code with them.)",
+                  "packages/platform/src/way-back/ (The old system's pause and its check of withdrawals and keys are on main and finished.)",
+                  "packages/platform/src/web/share-state.ts (holo archive on main reads its helpers too; readShareState already gives the links, states and figure hashes.)",
+                  "packages/web/ (The reader is AWR-001 and the finished links outcome. Tests may build it and start it.)",
+                  "packages/archive/ (The archive is another part. Tests may import its harness.)",
+                  "packages/platform/tests/integration/way-back/ (Its tests belong to the old-system code on main and to the AWB tasks; their harness may be imported.)"
+                ]
+              },
+              "merge_sha": "2912cabc166d18696270a9cb4106f695f5bf0eaf",
+              "requirements": [
+                {
+                  "description": "holo links watch opens the named links from before a command starts until after it ends, and passes when every live link gave its document and every withdrawn link the withdrawn page.",
+                  "id": "AC-1",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "Each open is one request, never retried, and any answer other than the expected one fails the watch and is named with its time.",
+                  "id": "AC-2",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "A pass needs, for each live link, at least one direct answer from the archive during the command and one direct page read after it.",
+                  "id": "AC-3",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "On the bound reader a link withdrawn during the rehearsal never opens its document again once the 60-second stored copy has run out, shown by at least one open after that and after the rehearsal's end.",
+                  "id": "AC-4",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "Every named link is read and checked once before the command starts, and the live site is refused by name before any request.",
+                  "id": "AC-5",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "The watch never changes, hides or restarts the command, reports after it ends however it ends, and passes its failure on.",
+                  "id": "AC-6",
+                  "type": "acceptance_criterion"
+                },
+                {
+                  "description": "The watch changes nothing on either side, opens links as a stranger would, and names links by document id and title.",
+                  "id": "AC-7",
+                  "type": "acceptance_criterion"
+                }
+              ],
+              "supersedes": [
+                "packages/platform/src/web/link-check.ts",
+                "packages/platform/src/cli/commands/links.ts",
+                "packages/platform/src/cli/holo.ts"
+              ],
+              "task_id": "AWR-002",
+              "task_type": "FEATURE",
+              "test_summary": {
+                "changed_files": [
+                  "packages/platform/src/cli/commands/links.ts",
+                  "packages/platform/src/cli/holo.ts",
+                  "packages/platform/src/web/link-check.ts",
+                  "packages/platform/src/web/link-watch.ts",
+                  "packages/platform/tests/integration/links/reading-never-pauses.test.ts",
+                  "packages/platform/tests/integration/links/watch.test.ts"
+                ],
+                "risks": [
+                  "Each watched GET uses a fresh connection. This trades connection reuse for reliable observation of failed requests.",
+                  "F3 and F5 remain advisory. A descendant holding inherited output pipes can delay the report indefinitely. Closing the watch's output pipe early can lose the report and produce a misleading D1 error.",
+                  "F6 remains the accepted reference limitation. The opening read supplies the comparison for text and figures without stored hashes.",
+                  "The unit and integration runs used a process-local proxy to refuse outbound HTTPS, including the existing preview access failure test. No deployment or publication. Independent review of the repair remains with the sprint driver."
+                ],
+                "summary": "AWR-002 F1 fixed by disabling connection reuse only for watch reads. The retry policy for links check is unchanged. RED on ce3aac921 with Bun 1.4.5 and `PLATFORM_IT=1 TMPDIR=/tmp pnpm exec vitest run --project integration --no-file-parallelism packages/platform/tests/integration/links/watch.test.ts --reporter=verbose -t 'AC-2 F1'` failed all six cases. A FIN or TCP reset before headers on the third live page, withdrawn page or figure GET produced five requests for four reported opens, exit 0 and zero failures. All six then passed with exit 1, one failure and matching request counts. F2 and F4 also reproduced before their fixes. Ctrl-C during the cache wait now preserves the report, and watch help explains exit precedence.",
+                "tests": [
+                  {
+                    "command": "PLATFORM_IT=1 TMPDIR=/tmp pnpm exec vitest run --project integration --no-file-parallelism packages/platform/tests/integration/links/{check,list,watch,reading-never-pauses}.test.ts --reporter=verbose",
+                    "output": "69/69 passed in 643.04s on the repair commit. Watch 35 including all six F1 cases, F2 and F4. Unchanged check 21 and list 11. Both real rehearsals passed on the built reader, local archive and disposable Postgres 18.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "TMPDIR=\"$(realpath /tmp)\" pnpm test:unit",
+                    "output": "821 passed, 31 skipped across 116 passing and 5 skipped files in 27.67s.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm typecheck && pnpm -C packages/platform typecheck",
+                    "output": "Both typechecks exited 0.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm exec tsgo --ignoreConfig --noEmit --strict --skipLibCheck --module Preserve --target ESNext --moduleResolution bundler --allowImportingTsExtensions --allowJs --noUncheckedIndexedAccess --types bun,node packages/platform/tests/integration/links/{watch,reading-never-pauses}.test.ts packages/platform/src/queue/types-ambient.d.ts",
+                    "output": "Strict test typecheck exited 0.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm exec biome check --error-on-warnings packages/platform/src/{web/link-{check,watch},cli/commands/links,cli/holo}.ts packages/platform/tests/integration/links/{watch,reading-never-pauses}.test.ts",
+                    "output": "All six task files passed with no warnings.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm fallow:boundaries",
+                    "output": "No violations. Three existing parent-directory entry points were skipped.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "pnpm run lint",
+                    "output": "Clean export of the repair commit. 1,892 files checked, 737 warnings and 224 informational diagnostics, exit 0.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "git diff --check ce3aac921 HEAD && git diff --check 328a604e2 HEAD && git diff --exit-code 328a604e2 HEAD -- packages/platform/tests/integration/links/{check,list}.test.ts",
+                    "output": "Both diffs clean. Existing check and list tests unchanged.",
+                    "result": "pass"
+                  },
+                  {
+                    "command": "git status --porcelain; lsof -nP -iTCP:8791 -sTCP:LISTEN; ps -Ao comm; find /tmp/ .tmp -maxdepth 1",
+                    "output": "Clean tree at the tested SHA. No listener, Worker, Postgres process, door pidfile, temporary archive, test database directory, lint export or reader build remained.",
+                    "result": "pass"
+                  }
+                ]
+              },
+              "version": "1",
+              "x-implementation-protocol": "kb-implementation/v1"
+            }
+          },
+          "x-implementation-protocol": "kb-implementation/v1",
+          "question": "Can I read the way back before I switch, and abandon the move with nothing lost \u2014 the archive's documents, figures, shares and key revocations \u2014 when the finish line is not met?",
+          "use_cases": [
+            {
+              "id": "UC-MIGR-04",
+              "text": "The way back is readable before the switch. Lossless return stays supported through the 30-day rollback window in [Planning defaults](./11-technical-requirements/00-planning-defaults.md): journal, pause, reconcile, then change serving authority. The move ends at a checkable finish line after which the old system is switched off on purpose. Covers FR-26 and FR-27.",
+              "acs": [
+                {
+                  "id": "AC-1",
+                  "text": "Operator can read the way back before switching"
+                },
+                {
+                  "id": "AC-2",
+                  "text": "Operator can abandon the move with nothing lost when the finish line is not met"
+                }
+              ]
+            }
+          ],
+          "in_scope": [
+            "The readable way back: the migration runner prints, before any switch, the steps the rehearsal itself runs \u2014 journal, pause at every door, reconcile the journal and the file bytes, verify current withdrawals and revocations, then change serving authority only after reconciliation succeeds \u2014 and names what it keeps; reading it writes nothing on either side (UC-MIGR-04 AC-1).",
+            "A rollback journal at the archive's door recording every acknowledged post-cutover mutation of the archive's own data \u2014 document saves and updates (content), figure files with their committed identity and bytes (asset), share and withdraw changes (share) and client-key revocations (client-key) \u2014 with completed research documents delivered through `research_deliver` journaled and returned as documents, with their sources and figures. Collection takes the journal and the file bytes whole or names the missing class and exits 1; it never drops a class and never writes to either live side.",
+            "The pause at every door while the way back runs: the archive door and the agent door refuse writes with one plain moving message while reads keep answering; then the journal and the file bytes are reconciled into the old system through fallback schema and adapters prepared before cutover, without overwriting what it already holds, and serving authority changes only after reconciliation succeeds; the current serving side stays until then.",
+            "A check that every withdrawal and key revocation is still in force after the way back, naming each one it verified, and refusing its verdict, naming the state, when one is not.",
+            "A restored-snapshot rehearsal of the way back that makes a post-cutover document save, update, figure file, withdrawal, key revocation (through `holo clients revoke`) and delivered research document through real product actions on the rehearsal copy, finds every one of them on the old system afterwards, names the old system the truth again, and follows exactly the steps the printed way back names, in the same order (UC-MIGR-04 AC-2).",
+            "The figure file is written through the door's existing figure-bearing write, `research_deliver`, as a document delivery with no research run behind it: its committed file identity is recorded, the document and delivery rows the call creates are accounted for, and after the way back the same file and its bytes are found; `store_document` gains no figure upload and the ordinary document save stays its own check (the figure half of the 2026-11-22 answer to q-oc-way-back-figure-write, under the owner's standing instruction sid-002: \"Use the existing figure delivery\").",
+            "An abandonment rehearsal partway through the move on the rehearsal copy: the old system still the truth, every document still there, and the partial new copy discarded or marked, with nothing lost and nothing ambiguous (UC-MIGR-04 AC-2).",
+            "Reading never pauses: a link shared before the split answers its document on every sample across the rehearsal and the abandonment, a withdrawn link stays withdrawn, and a temporary failure shows a plain try-again page, never the document \u2014 checked on the reader oc-links-open-on-cloud-archive builds (2026-11-22 answer to q-oc-way-back-reader-prerequisite, under the owner's standing instruction sid-002).",
+            "Journal rows come only from real product actions on the rehearsal copy \u2014 the door's own tools under named client keys and `holo clients revoke` \u2014 never inserted directly, and no check is reduced to pass (2026-11-22 answer to q-oc-way-back-journal-prerequisites, under the owner's standing instruction sid-002: \"A plan is not proof: do not insert journal rows directly or reduce what the test checks.\"), applied to the classes this outcome keeps.",
+            "Planned fresh against today's code (owner, 2026-12-09: \"Start fresh on new route\"): the gate steps and a few tasks at a time are written when this outcome is picked; the fifteen tasks of oc-way-back stay in that record and never run."
+          ],
+          "out_of_scope": [
+            {
+              "functionality": "The switch itself",
+              "why": "The cutover is its own question; this outcome only makes it safe. The owner holds the switch for Fulcrum (2026-12-09: \"Hold the switch for Fulcrum\").",
+              "moved_to": "oc-switch-never-breaks-links"
+            },
+            {
+              "functionality": "The dated finish line and the old system's switch-off (UC-MIGR-04 AC-3, AC-4)",
+              "why": "They happen after the rollback window closes.",
+              "moved_to": "oc-old-system-off"
+            },
+            {
+              "functionality": "A research run completed locally by the mission engine keeping its terminal state through the way back (the mission-engine leg of oc-way-back's WAYB-004), and the PRD planning default that local research completed during the rollback window is preserved",
+              "why": "Research runs are Fulcrum work, which the owner removed from the open outcomes on 2026-12-09 (\"I think I want to remove the fulcrum work from the open outcome list and just handle porting over holocron to the new cloudflare based web system\"). A completed research document already in the archive is still kept here, as a document. It returns with Fulcrum.",
+              "moved_to": null
+            },
+            {
+              "functionality": "Verifying research runs' terminal states at the door after the way back (the terminal-state half of oc-way-back's DORP-003)",
+              "why": "A research request's terminal state is Fulcrum's (owner, 2026-12-09). Withdrawals and key revocations are still verified here. It returns with Fulcrum.",
+              "moved_to": null
+            },
+            {
+              "functionality": "Journaling, collecting and reconciling research-request and delivery-bookkeeping mutations (the PRD's request and delivery classes), including the seven-kind rehearsal with a research request that finishes with its own delivery (the 2026-11-22 answer to q-oc-way-back-journal-prerequisites)",
+              "why": "Research requests and their deliveries are Fulcrum's (owner, 2026-12-09); the outcome that delivered them (oc-research-request-collected) was deleted to .spec/archive.json. The delivery row the figure write creates is accounted for in the proof but not reconciled here. It returns with Fulcrum.",
+              "moved_to": null
+            },
+            {
+              "functionality": "A separate delivery from a real completed local research run, and that run's completed state verified after the way back (the research half of the 2026-11-22 answer to q-oc-way-back-figure-write)",
+              "why": "It needs a real research run, which waits for Fulcrum (owner, 2026-12-09). The figure half of that answer stays in scope.",
+              "moved_to": null
+            },
+            {
+              "functionality": "Journaling cockpit chat-state changes (the PRD's chat-state class) and preserving them through the way back",
+              "why": "Chat history stays on the old system by the owner's 2026-11-05 choice (oc-move-known-worked's out of scope), no live outcome writes chats to the cloud archive, and the cockpit's move is parked with the switch group until Fulcrum returns.",
+              "moved_to": null
+            },
+            {
+              "functionality": "Building the reader bound to the rehearsal archive that the read-through check uses",
+              "why": "The reader setup stays with the circulating-links outcome (2026-11-22 answer to q-oc-way-back-reader-prerequisite, under the owner's standing instruction sid-002).",
+              "moved_to": "oc-links-open-on-cloud-archive"
+            }
+          ],
+          "touches": [
+            "holocron:packages/platform/src/migrate/**",
+            "holocron:packages/platform/src/cli/**",
+            "holocron:packages/archive/src/door/**",
+            "holocron:packages/archive/migrations/**"
+          ],
+          "gate": {
+            "entrypoint": "Operator CLI `holo` (PRD surface 4): the migration runner's printed way back and its rollback and abandonment rehearsals on the rehearsal archive, with the public reader `/d/<token>` on the cloud-served reader as the still-serving observable (PRD surface 1).",
+            "x-promise": "Before any switch, the operator reads in his own terminal exactly how he would return to the old system, rehearses that way back on a restored snapshot and sees a post-cutover document save and update, figure file, withdrawal, key revocation and delivered research document come back on the old system with the old system named the truth again, and abandons the move partway with every document intact, while a link shared before the split keeps opening throughout."
+          }
+        },
+        "verification_run": "oc-archive-way-back"
+      },
+      "x-run-spending": {
+        "5cdd0df78efc45dd91760e32f9be9aeb": 0.685402674
+      },
+      "x-run-terms": {
+        "schema": "kb-run-terms/v1",
+        "spend_usd": 20,
+        "spend_on": [
+          "Read-only Cloudflare preview checks (packages/platform/tests/integration/migrate/copy-contract.test.ts), up to $20 total (owner q-01-07: approved ... you have a $20 cap)"
+        ],
+        "machines": [
+          "holocron"
+        ],
+        "accounts": [
+          "Cloudflare preview (read-only via Doppler holocron/dev)"
+        ],
+        "real_data": [
+          "old system on holocron, read only (foundation.test.ts and inventory.test.ts)"
+        ],
+        "interruptions": [],
+        "deploy": []
       }
     },
     {
@@ -154238,6 +155632,17 @@
         "oc-updates-and-trouble"
       ],
       "x-sprint": "oc-updates-and-trouble"
+    },
+    {
+      "at": "2026-12-28T05:21:21Z",
+      "by": "kb-run-sprint",
+      "kind": "status",
+      "reason": "synced sprint oc-archive-way-back (implementation) into oc-archive-way-back: tasked -> landed",
+      "revision": 3166,
+      "changed": [
+        "oc-archive-way-back"
+      ],
+      "x-sprint": "oc-archive-way-back"
     }
   ],
   "x-migrated-standing": {

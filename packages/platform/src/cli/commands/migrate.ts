@@ -63,6 +63,10 @@ import { runRehearseCommand } from '../../migrate/rehearse.ts';
 import { withSearchRowsReport } from '../../migrate/search-rows.ts';
 import { runSnapshotCommand } from '../../migrate/snapshot.ts';
 import { isMigrateFailure, MIGRATE_EXIT, MigrateError, openSource } from '../../migrate/source.ts';
+import { runAbandonCommand } from '../../migrate/way-back/abandon.ts';
+import { runRehearseWayBack } from '../../migrate/way-back/rehearse-way-back.ts';
+import { runRollBackCommand } from '../../migrate/way-back/run.ts';
+import { printWayBack } from '../../migrate/way-back/steps.ts';
 import {
   DEFAULT_WATCH_SECONDS,
   describeReport,
@@ -370,6 +374,29 @@ export const MIGRATE_SUBCOMMANDS: MigrateSubcommand[] = [
     summary:
       'run every registered copy stage against one named archive environment, and say what is still running',
     run: ({ argv, json }) => runRehearseCommand(argv, json),
+  },
+  {
+    name: 'abandon',
+    summary:
+      'check the old system and pause the partial copy, or reopen an empty archive with --clear',
+    run: ({ argv, json }) => runAbandonCommand(argv, json),
+  },
+  {
+    name: 'way-back',
+    summary: 'print the steps for returning to the old system without contacting either side',
+    run: async ({ argv, json }) => printWayBack(argv, json),
+  },
+  {
+    name: 'rehearse-way-back',
+    summary:
+      'restore a private copy, make and verify six archive changes (--source, --old, --update, --withdraw, --local or --env rehearsal)',
+    run: ({ argv, json }) => runRehearseWayBack(argv, json),
+  },
+  {
+    name: 'roll-back',
+    summary:
+      'return a non-production archive window to a restored copy and open its door after verification',
+    run: ({ argv, json }) => runRollBackCommand(argv, json),
   },
   {
     name: 'parity',
@@ -1336,17 +1363,17 @@ async function runWriters(context: MigrateContext): Promise<number> {
 
 /** The usage block, printed on `holo migrate`, `holo migrate --help` and a refusal. */
 export function migrateUsageLines(): string[] {
-  const lines = ['holo migrate — read the old system before anything moves.', ''];
+  const lines = ['holo migrate — inspect the old system and rehearse the move to an archive.', ''];
   for (const command of MIGRATE_SUBCOMMANDS) lines.push(`  ${command.name} — ${command.summary}`);
   lines.push('');
   lines.push(
-    "Every read runs inside a read-only transaction on the old system, so Postgres itself refuses a write: 'cannot execute INSERT in a read-only transaction'."
+    "Source database reads run inside read-only transactions. Postgres refuses a write with 'cannot execute INSERT in a read-only transaction'."
   );
   lines.push(
     'reads only: the old system’s Postgres over ssh://holocron (or the snapshot or URL a subcommand names)'
   );
   lines.push(
-    'writes: nothing on the old system; a subcommand writes only inside the run directory it names'
+    'writes: run files, a restored old-system copy and rehearsal archives. Commands can pause or resume archive and copy writes. The live old system stays read-only.'
   );
   return lines;
 }

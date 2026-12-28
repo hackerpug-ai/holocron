@@ -46,6 +46,7 @@ import { toJsonSchemaCompat } from '@modelcontextprotocol/sdk/server/zod-json-sc
 import { ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import type { Env } from '../index';
 import { admit } from './admission';
+import { readArchiveState } from './archive-state';
 import { type DoorDatabase, refusalResponse, resolveClient } from './auth';
 import { type CatalogRow, catalog } from './catalog';
 import { DEAD_NAME_INPUT_SCHEMA, type Disposition, dispositions } from './dispositions';
@@ -229,7 +230,8 @@ export function createDoorServer(ctx: DoorToolContext, doorMode?: string): McpSe
       ...(row.outputSchema === undefined ? {} : { outputSchema: row.outputSchema }),
     };
     const handler = async (input: unknown) => {
-      const decision = admit(ctx.client, row, doorMode);
+      const state = row.annotations.readOnlyHint ? undefined : await readArchiveState(ctx.db);
+      const decision = admit(ctx.client, row, doorMode, state);
       if (!decision.admitted) return toolFailure(decision.refusal);
       return placeToolResult(await row.handler(input, ctx));
     };

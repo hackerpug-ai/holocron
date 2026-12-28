@@ -7,17 +7,13 @@
  * kind and on its `readOnlyHint`, never on a literal tool name. CFW-007 extends
  * this same decision with the production write lock after the scope check.
  */
+import { ARCHIVE_READ_ONLY, type ArchiveState, archiveRefusal } from './archive-state';
 import type { DoorClient } from './auth';
 import type { AdmissionPolicy } from './catalog';
 import { type DoorRefusal, refusal } from './errors';
 import type { ReservedDenial } from './reserved-denials';
 
-/**
- * CFW-007 — the refusal code the production write pause answers with. CAP-CUT-01
- * reuses the same code for its write-block and its rollback pause, so one name
- * covers "the archive is not taking writes right now" wherever it is asked.
- */
-export const ARCHIVE_READ_ONLY = 'ARCHIVE_READ_ONLY';
+export { ARCHIVE_READ_ONLY };
 
 /**
  * CFW-007 — the one `DOOR_MODE` value that pauses writes. Any other value, and
@@ -36,20 +32,15 @@ export function isReservedPolicy(policy: AdmissionPolicy): policy is ReservedDen
 }
 
 /**
- * The one decision rule. Missing-scope refusal comes first for every policy
- * kind; an admitted reserved policy still ends in its truthful unavailable
- * refusal, so no reserved call can ever succeed. An executable row that the
- * key's scopes cover is then refused when the door is paused in
- * `DOOR_MODE=read-only` and the row declares `readOnlyHint: false` — the
- * production write lock. Every other covered row is admitted, so reads and key
- * checks are never refused by the pause.
- *
- * The write lock keys on the row's own `readOnlyHint`, never on a list of tool
- * names, so a write tool added to the catalog later is locked with no further
- * edit. `doorMode` is the Worker's `DOOR_MODE` var; absent means the door is
- * live.
+ * Scope and reserved denials always come first. Reads need no control state.
+ * A write needs a known live archive before the deployment lock can decide.
  */
-export function admit(client: DoorClient, policy: AdmissionPolicy, doorMode?: string): Admission {
+export function admit(
+  client: DoorClient,
+  policy: AdmissionPolicy,
+  doorMode?: string,
+  state: ArchiveState = 'unknown'
+): Admission {
   if (!client.scopes.includes(policy.scope)) {
     return {
       admitted: false,
@@ -63,7 +54,11 @@ export function admit(client: DoorClient, policy: AdmissionPolicy, doorMode?: st
   if (isReservedPolicy(policy)) {
     return { admitted: false, refusal: policy.unavailable };
   }
-  if (doorMode === READ_ONLY_MODE && policy.annotations.readOnlyHint === false) {
+  if (policy.annotations.readOnlyHint) return { admitted: true };
+  if (state !== 'live') {
+    return { admitted: false, refusal: archiveRefusal(state) };
+  }
+  if (doorMode === READ_ONLY_MODE) {
     return {
       admitted: false,
       refusal: refusal(

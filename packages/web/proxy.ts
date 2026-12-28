@@ -13,6 +13,7 @@ import {
   NextResponse,
 } from "next/server";
 import { getArchiveBinding } from "./lib/env.server";
+import { TRY_AGAIN_PAGE } from "./lib/public-reader/try-again-page";
 
 /**
  * Public cache & privacy boundary — Next 16's `proxy.ts` (the renamed
@@ -381,6 +382,14 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
   return response;
 }
 
+function tryAgain(request: NextRequest, status = 502): Response {
+  const headers = new Headers({
+    "content-type": "text/html; charset=utf-8",
+    "cache-control": NO_STORE,
+  });
+  return cacheObservation(request, status, "", headers, TRY_AGAIN_PAGE);
+}
+
 async function serveDocument(
   request: NextRequest,
   event: NextFetchEvent,
@@ -472,21 +481,21 @@ async function serveDocument(
       : await fetch(renderRequest);
   } catch {
     console.error("[public-cache] render subrequest failed");
-    const failedHeaders = new Headers({
-      "content-type": "text/plain",
-      "cache-control": NO_STORE,
-    });
-    return new Response("Public document render failed.", {
-      status: 502,
-      headers: failedHeaders,
-    });
+    return tryAgain(request);
   }
 
   // 3. Rebuild at the boundary: fresh Headers, no inherited identity state,
   // status-dependent cache policy.
   const status = rendered.status;
-  const headers = new Headers();
   const contentType = rendered.headers.get("content-type");
+  const pageStatus = status === 200 || status === 404;
+  // Discard failed renders before copying their content type or encoding.
+  if (status >= 500 || (pageStatus && !isAppRenderContentType(contentType))) {
+    void rendered.body?.cancel().catch(() => {});
+    return tryAgain(request, status >= 500 ? status : 502);
+  }
+
+  const headers = new Headers();
   if (contentType) headers.set("content-type", contentType);
   const contentEncoding = rendered.headers.get("content-encoding");
   if (contentEncoding) headers.set("content-encoding", contentEncoding);
@@ -494,10 +503,7 @@ async function serveDocument(
   // render — no Set-Cookie, no Vary, no cookies-echo. (The framework's own
   // navigation Vary is stamped later, outside this boundary — see above.)
 
-  if (
-    (status === 200 || status === 404) &&
-    isAppRenderContentType(contentType)
-  ) {
+  if (pageStatus) {
     headers.set("cache-control", PUBLIC_CACHE_CONTROL);
     if (archiveBacked && status === 404) {
       // Override next.config's CDN default while keeping the withdrawn
@@ -559,10 +565,7 @@ async function serveDocument(
     });
   }
 
-  // Transient failure (origin outage, 5xx — and FIX-EDGE-006-1's admission
-  // gate: a 200/404 whose content type is NOT an app render, i.e. an edge
-  // error interstitial that slipped past the self binding): no-store, never
-  // cached, no cache-state stamp.
+  // Other responses, including non-404 client errors, pass through uncached.
   headers.set("cache-control", NO_STORE);
   return new Response(rendered.body, { status, headers });
 }

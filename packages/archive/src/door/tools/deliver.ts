@@ -56,7 +56,7 @@
  * bucket `wrangler.jsonc` names `FILES`.
  */
 import { z } from 'zod';
-import type { DoorClient } from '../auth';
+import { archiveFenceFailure } from '../archive-state';
 import { refusal, toolFailure } from '../errors';
 import { MAX_ROW_BYTES } from '../limits';
 import {
@@ -72,7 +72,7 @@ import {
   renewStagingLease,
   runDeliveryCleanupSweep,
 } from './delivery-cleanup';
-import type { DoorPreparedStatement, DoorToolContext } from './documents';
+import type { DoorToolContext } from './documents';
 
 /**
  * The R2 slice the delivery stages figures through. Structurally the same
@@ -462,6 +462,8 @@ export async function researchDeliver(input: unknown, ctx: DoorToolContext): Pro
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
     await reconcileFailedAttempt(ctx, files, attemptId, `content batch did not commit: ${reason}`);
+    const fenced = archiveFenceFailure(error);
+    if (fenced) return fenced;
     return namedRefusal(
       'SAVE_FAILED',
       `the delivery batch did not commit, so nothing was stored, and its staged bytes are being collected: ${reason.slice(0, 300)}`,

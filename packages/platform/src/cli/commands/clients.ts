@@ -61,6 +61,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { archiveRefusal } from '../../way-back/old-system-pause.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 // repo root: packages/platform/src/cli/commands/clients.ts → ../../../../
@@ -478,7 +479,8 @@ function insertClientSql(row: NewClientRow): string {
 /**
  * Sets `revoked_at` on exactly one named client and prints the stored date.
  *
- * Three answers, and no fourth:
+ * The journal fence can abort the UPDATE while the archive is moving.
+ * Otherwise the command has three answers:
  *
  * - the UPDATE matched: one row came back, so its `revoked_at` — D1's own UTC
  *   clock — is the date printed;
@@ -497,7 +499,7 @@ function revoke(parsed: ParsedGroup, target: Target, config: ArchiveWranglerConf
     'RETURNING name, revoked_at',
   ].join('\n');
 
-  const updated = executeSql(target, config, statement);
+  const updated = executeSql(target, config, statement, name);
   const matched = updated[0];
   if (matched !== undefined) {
     printRevoked(name, revokedDate(name, matched.revoked_at));
@@ -784,6 +786,15 @@ export function doorUrl(target: Target, config: ArchiveWranglerConfig): string {
   return url;
 }
 
+/** Only a failed revoke UPDATE can establish that an active key was fenced. */
+function checkRevokeFence(name: string | undefined, output: string): void {
+  if (!name || !/\bARCHIVE_PAUSED\b/.test(output)) return;
+  const paused = archiveRefusal(new Error('ARCHIVE_PAUSED'));
+  if (paused) {
+    throw new ClientsError(`${paused.body.message}\n${name} still works: nothing was revoked.`);
+  }
+}
+
 /**
  * Runs one statement through `wrangler d1 execute … --json` and returns the rows
  * it printed.
@@ -796,7 +807,8 @@ export function doorUrl(target: Target, config: ArchiveWranglerConfig): string {
 function executeSql(
   target: Target,
   config: ArchiveWranglerConfig,
-  sql: string
+  sql: string,
+  revokeName?: string
 ): readonly Record<string, unknown>[] {
   const binding = d1BindingFor(target, config);
   const args = ['d1', 'execute', binding, '--json', '--command', sql];
@@ -829,6 +841,8 @@ function executeSql(
     if (target.kind !== 'local' && AUTHORIZATION_FAILURE.test(`${stdout}\n${stderr}`)) {
       throw new ClientsError(AUTHORIZATION_REFUSAL);
     }
+    // Wrangler's multiline JSON often has just an opening brace on line one.
+    checkRevokeFence(revokeName, `${stdout}\n${stderr}`);
     throw new ClientsError(
       `wrangler d1 execute ${binding} exited ${String(result.status)}: ${firstFailureText(stdout, stderr)}`
     );
@@ -838,6 +852,9 @@ function executeSql(
   const first = answers[0];
   if (first === undefined) {
     throw new ClientsError(`wrangler printed no answer for ${binding}: ${stdout}${stderr}`);
+  }
+  if (first.success === false || first.error !== undefined) {
+    checkRevokeFence(revokeName, `${stdout}\n${stderr}`);
   }
   if (first.success === false) {
     throw new ClientsError(`wrangler reported a failure: ${String(first.error ?? '')}`);

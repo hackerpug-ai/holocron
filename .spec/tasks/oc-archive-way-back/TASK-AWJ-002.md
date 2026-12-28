@@ -279,3 +279,103 @@ DEPENDENCIES
   "x-implementation-protocol": "kb-implementation/v1"
 }
 -->
+
+## Handoff
+
+```json
+{
+  "commit_sha": "420ee6deb38216f1283100accbbc38eebbdfff8c",
+  "task": "AWJ-002",
+  "test_summary": {
+    "changed_files": [
+      "packages/archive/README.md",
+      "packages/archive/src/door/admission.ts",
+      "packages/archive/src/door/archive-state.ts",
+      "packages/archive/src/door/endpoint.ts",
+      "packages/archive/src/door/tools/deliver.ts",
+      "packages/archive/src/door/tools/documents.ts",
+      "packages/archive/src/door/tools/share.ts",
+      "packages/archive/tests/sprint-01/cli-revoke-journal.test.ts",
+      "packages/archive/tests/workerd/moving-pause.test.ts",
+      "packages/platform/src/cli/commands/clients.ts"
+    ],
+    "risks": [
+      "Run terms exclude live access. The preview Vectorize index and remote Wrangler error wording remain unverified. Migration 0004 must precede rollout.",
+      "The Cloudflare operations guides were absent locally and the sprint hook blocked MCP resource listing. Evidence uses the supplied OPS rules. No mounted Ship Commander check was available. Independent review of this SHA remains with the sprint driver."
+    ],
+    "summary": "AWJ-002 extends the single admission decision with a fresh D1 lookup for catalog writes only. Scope and reserved denials stay first. A pause or unreadable state takes precedence over DOOR_MODE. Late journal aborts return the same moving refusal after delivery cleanup. A fenced revoke exits 1 and says the key still works. RED reproduced eight Worker failures and two CLI failures, including raw share errors, SAVE_FAILED, UPDATE_FAILED and truncated Wrangler output. Fixed the test type errors and supplied cached Fallow 3.20.0 to the normal hooks. An earlier CLI run had one ECONNRESET after revoke. All 13 passed in isolation on the final commit. No deployment or live account access.",
+    "tests": [
+      {
+        "command": "pnpm -C packages/archive exec vitest run --config vitest.workers.config.ts tests/workerd/moving-pause.test.ts",
+        "output": "10 passed on local D1 and R2, including all five commit races and confirmed figure collection.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/archive exec vitest run --config vitest.workers.config.ts",
+        "output": "24 passed across 6 files, including unchanged CFW-007, journal and bound reader tests.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm test:cli",
+        "output": "13 passed across 8 files. Pause, resume and revocation verified on one running Wrangler server.",
+        "result": "pass"
+      },
+      {
+        "command": "PLATFORM_IT=1 pnpm test:integration packages/platform/tests/integration/archive-journal/",
+        "output": "5 passed across 2 files.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-admission.test.ts tests/sprint-01/door-documents.test.ts tests/sprint-01/door-share.test.ts tests/sprint-01/door-deliver-retry.test.ts",
+        "output": "8 passed across 4 files.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/archive exec vitest run tests/sprint-02/emb001-embedding-stack.e2e.test.ts -t EMB-001-MIGRATION",
+        "output": "3 local migration cases passed, including saves and updates before and after 0004. One remote index case excluded.",
+        "result": "pass"
+      },
+      {
+        "command": "TMPDIR=\"$(realpath \"$TMPDIR\")\" pnpm test:unit",
+        "output": "820 passed, 31 skipped.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm typecheck && pnpm -C packages/platform typecheck && pnpm fallow:boundaries",
+        "output": "Exit 0. Both typechecks passed and Fallow found no boundary violations.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm run lint on clean git archive exports of 694796e7b and HEAD",
+        "output": "Exit 0. Biome ignored the nested worktree directly. The verified candidate export checked 1,875 files with 737 warnings versus 739 on baseline, no errors.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm biome check --error-on-warnings $(git diff --name-only 694796e7b..HEAD -- '*.ts')",
+        "output": "9 files passed without warnings.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/archive exec tsx --eval (local D1 EXPLAIN QUERY PLAN and metadata for readArchiveState SQL)",
+        "output": "OPS-02/10/12. Admission adds one INTEGER PRIMARY KEY lookup per write, previously zero. Reads add none. D1 reported one row read and zero written for each of live, paused and resumed.",
+        "result": "pass"
+      },
+      {
+        "command": "bun -e (compare both archiveRefusal results against the platform with deepStrictEqual)",
+        "output": "OPS-17. Both codes, messages and actions matched.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm -C packages/archive exec wrangler deploy --dry-run",
+        "output": "Wrangler 4.127.1 exited 0, 232.65 KiB gzip. Dry run only.",
+        "result": "pass"
+      },
+      {
+        "command": "git diff --check 694796e7b..HEAD && git status --porcelain=v1",
+        "output": "Exit 0. Clean worktree and only 10 approved paths changed.",
+        "result": "pass"
+      }
+    ]
+  }
+}
+```

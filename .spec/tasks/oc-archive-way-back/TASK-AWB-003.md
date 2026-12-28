@@ -259,3 +259,81 @@ DEPENDENCIES
   "x-implementation-protocol": "kb-implementation/v1"
 }
 -->
+
+## Handoff
+
+```json
+{
+  "commit_sha": "049a2380163ea187b92b6a3e29ba96266386add0",
+  "task": "AWB-003",
+  "test_summary": {
+    "changed_files": [
+      "packages/platform/src/cli/commands/migrate.ts",
+      "packages/platform/src/migrate/way-back/old-door.ts",
+      "packages/platform/src/migrate/way-back/run.ts",
+      "packages/platform/src/migrate/way-back/steps.ts",
+      "packages/platform/tests/integration/way-back/harness.ts",
+      "packages/platform/tests/integration/way-back/way-back.test.ts",
+      "packages/platform/tests/unit/way-back-steps.test.ts"
+    ],
+    "risks": [
+      "The first standalone run on 049a23801 had 25 passes and one failure. The conflicting-edit case stopped during collection before reconciliation. The archive remained authoritative. The local D1 log gave no cause. The unchanged standalone repeat and combined suite both passed.",
+      "Group SIGHUP and SIGKILL were tested directly. No physical terminal was closed. F7 used a shortened driver lifetime and a genuine backend termination. No 30–60 minute single return was run.",
+      "Verification used local PostgreSQL 18 and a local Worker. No preview, paid reads, live data, deployment, push or merge. No mounted Ship Commander check was available. Independent re-review remains with the sprint driver."
+    ],
+    "summary": "AWB-003 F6 and F7 repaired in run.ts and way-back.test.ts. RED on e4efad4d7 with PLATFORM_IT=1 TMPDIR=/tmp pnpm exec vitest run --project integration --no-file-parallelism --reporter=verbose packages/platform/tests/integration/way-back/way-back.test.ts -t 'F6 |F2 names an already' failed all three selected cases. SIGHUP and SIGKILL to isolated CLI groups each left PostgreSQL running after ten seconds, and exit 4 lacked a stop command. The snapshot owner now runs in a separate session with its EOF pipe and CLI wait intact. Exit 4 preserves active clusters and gives a stop command only for confirmed abandoned copies. The runner reserves the advisory session, checks its backend PID from the copy and releases the reservation in finally. All five focused recovery checks passed before commit. The full task paths follow.",
+    "tests": [
+      {
+        "command": "PLATFORM_IT=1 TMPDIR=/tmp pnpm exec vitest run --project integration --no-file-parallelism packages/platform/tests/integration/way-back/way-back.test.ts",
+        "output": "Exit 0 on repeat. All 26 tests passed in 673.99s. Both group signals stopped the HTTP server and PostgreSQL before cleanup. Both retries verified changes before authority switched and found one copy of each checked item.",
+        "result": "pass"
+      },
+      {
+        "command": "PLATFORM_IT=1 TMPDIR=/tmp pnpm exec vitest run --project integration --no-file-parallelism --reporter=verbose packages/platform/tests/integration/way-back/ packages/platform/tests/integration/archive-journal/",
+        "output": "91 passed across 12 files, none skipped, in 1190.12s. The 26 rollback cases and 65 existing regressions passed, including real lock loss, preservation of an active cluster and both group interruptions.",
+        "result": "pass"
+      },
+      {
+        "command": "unset PLATFORM_IT DATABASE_URL; pnpm exec vitest run --project unit packages/platform/tests/unit/way-back-steps.test.ts",
+        "output": "1 passed. The offline guide left its working directory empty.",
+        "result": "pass"
+      },
+      {
+        "command": "PLATFORM_IT=1 TMPDIR=/tmp pnpm exec vitest run --project integration --no-file-parallelism packages/platform/tests/integration/migrate/{snapshot-public-schema,copy-contract}.test.ts -t 'MOVE-COPY-STAGE-RESUME|MOVE-SNAPSHOT-PUBLIC-SCHEMA'",
+        "output": "2 passed. The filter excluded remote preview.",
+        "result": "pass"
+      },
+      {
+        "command": "unset PLATFORM_IT DATABASE_URL; TMPDIR=\"$(realpath /tmp)\" pnpm test:unit",
+        "output": "821 passed, 31 skipped, no failures.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm typecheck && pnpm -C packages/platform typecheck && fallow --version && pnpm fallow:boundaries && pnpm exec biome check --error-on-warnings $(git diff --name-only 18fed4432)",
+        "output": "Exit 0. Root and platform typechecks passed. Fallow reported no boundary issues. Biome checked all seven task files without warnings.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm exec tsgo --ignoreConfig --noEmit --strict --skipLibCheck --module Preserve --target ESNext --moduleResolution bundler --allowImportingTsExtensions --allowJs --noUncheckedIndexedAccess --types bun,node packages/platform/tests/{integration/way-back/way-back.test,unit/way-back-steps.test}.ts packages/platform/src/queue/types-ambient.d.ts",
+        "output": "Exit 0. Both test files passed strict typechecking.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm run lint on git archive exports of e4efad4d7 and 049a23801",
+        "output": "Both exited 0 with identical counts across 1,887 files, 737 warnings and 224 informational diagnostics.",
+        "result": "pass"
+      },
+      {
+        "command": "bun -e (local postgres.js advisory-lock comparison with max_lifetime=2)",
+        "output": "Exit 0. After 4.2 seconds only the reserved session retained its lock. Terminating that backend released it.",
+        "result": "pass"
+      },
+      {
+        "command": "git diff --check 18fed4432 HEAD && git diff --check e4efad4d7 HEAD && git status --porcelain && git rev-parse HEAD",
+        "output": "Exit 0. Normal commit hooks passed and the tree was clean. The disposable database was removed. No snapshot owner, old HTTP server or local Worker listener remained.",
+        "result": "pass"
+      }
+    ]
+  }
+}
+```

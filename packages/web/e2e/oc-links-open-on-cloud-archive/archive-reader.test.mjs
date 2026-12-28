@@ -18,6 +18,7 @@ import { join, resolve } from "node:path";
 import { after, before, test } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
 import { chromium } from "@playwright/test";
+import { TRY_AGAIN_PAGE } from "../../lib/public-reader/try-again-page.ts";
 
 const web = resolve(import.meta.dirname, "../..");
 const root = resolve(web, "../..");
@@ -127,7 +128,8 @@ async function reader(
   services = target.services,
   workers = [archiveConfig],
 ) {
-  const config = join(server, "local.json");
+  // A focused run can leave the first reader watching its configuration.
+  const config = join(server, `local-${randomUUID()}.json`);
   writeFileSync(
     config,
     JSON.stringify({ ...target, services, vars: { ...target.vars, ...vars } }),
@@ -233,6 +235,127 @@ async function card(reader, token, hero) {
 }
 
 const smallId = randomUUID();
+
+// A real shared row with an unusable date makes the archive answer with an
+// invalid article. Restore that same row to recover without clearing caches.
+async function unreadableShare() {
+  const doc = await share();
+  const setDate = (date) =>
+    db
+      .prepare("UPDATE documents SET created_at=? WHERE id=?")
+      .bind(date, doc.id)
+      .run();
+  await setDate("invalid");
+  return {
+    ...doc,
+    url: `http://127.0.0.1:${bound.port}/d/${doc.token}?view=original`,
+    recover: () => setDate(new Date(doc.date).toISOString()),
+  };
+}
+
+test("AWR-001 AC-2 two unreadable links give identical anonymous bytes", async () => {
+  const first = await unreadableShare();
+  const second = await unreadableShare();
+  const answers = [];
+  for (const doc of [first, second]) {
+    const res = await fetch(doc.url);
+    assert.equal(res.status, 502);
+    const bytes = Buffer.from(await res.arrayBuffer());
+    for (const value of [doc.token, doc.title, doc.content, doc.id])
+      assert.ok(!bytes.includes(value));
+    assert.doesNotMatch(
+      bytes.toString(),
+      /render failed|error code|holocron|origin|device|owner|archive|https?:|\/d\//i,
+    );
+    answers.push(bytes);
+  }
+  assert.deepEqual(answers[0], answers[1]);
+});
+
+for (const javaScriptEnabled of [false, true]) {
+  test(`AWR-001 AC-3 Try again reopens the same address with JS ${javaScriptEnabled ? "on" : "off"}`, async (t) => {
+    const doc = await unreadableShare();
+    const page = await browser.newPage({ javaScriptEnabled });
+    t.after(() => page.close());
+    const failure = await page.goto(doc.url);
+    assert.equal(failure.status(), 502);
+    assert.equal(failure.headers()["cache-control"], "no-store");
+    const retry = page.getByRole("link", { name: "Try again", exact: true });
+    assert.equal(await retry.count(), 1);
+    await doc.recover();
+    const [reopened] = await Promise.all([
+      page.waitForResponse(doc.url),
+      retry.click(),
+    ]);
+    assert.equal(reopened.status(), 200);
+    assert.equal(reopened.headers()["x-holocron-cache"], "MISS");
+    assert.equal(page.url(), doc.url);
+    assert.equal(await page.locator("h1").textContent(), doc.title);
+    assert.ok(
+      (await page.locator("article").innerText()).includes(doc.content),
+    );
+  });
+}
+
+test("AWR-001 AC-5 temporary and withdrawn pages at phone and desktop widths", async () => {
+  const doc = await unreadableShare();
+  const withdrawn = `http://127.0.0.1:${bound.port}/d/${randomUUID()}`;
+  for (const width of [375, 1280]) {
+    const colours = [];
+    for (const colorScheme of ["light", "dark"]) {
+      const page = await browser.newPage({
+        javaScriptEnabled: false,
+        viewport: { width, height: 800 },
+        isMobile: width === 375,
+        colorScheme,
+      });
+      const capture = (name) =>
+        page.screenshot({
+          path: join(
+            root,
+            ".tmp/AWR-001",
+            `${width}-${colorScheme}-${name}.png`,
+          ),
+        });
+      try {
+        const resources = [];
+        page.on("request", (req) => resources.push(req.resourceType()));
+        assert.equal((await page.goto(doc.url)).status(), 502);
+        assert.deepEqual(resources, ["document"]);
+        assert.equal(await page.title(), "Try again shortly");
+        assert.equal(
+          await page.locator("h1").innerText(),
+          "This page can't be opened right now.",
+        );
+        assert.equal(
+          await page.locator("p").innerText(),
+          "This is a temporary problem. Please try again shortly.",
+        );
+        assert.equal(
+          await page.evaluate(() => document.documentElement.scrollWidth),
+          width,
+        );
+        colours.push(
+          await page.evaluate(() => getComputedStyle(document.body).color),
+        );
+        await capture("temporary");
+        assert.equal((await page.goto(withdrawn)).status(), 404);
+        assert.equal(
+          await page.locator("h1").innerText(),
+          "This document is no longer shared.",
+        );
+        assert.equal(
+          await page.locator("p").innerText(),
+          "The author has withdrawn it from public sharing.",
+        );
+        await capture("withdrawn");
+      } finally {
+        await page.close();
+      }
+    }
+    assert.notEqual(colours[0], colours[1]);
+  }
+});
 
 test("AC-1 anonymous documents and previews use their own archive text and first figure", async (t) => {
   const illustrated = await share({
@@ -396,6 +519,15 @@ async function device(t) {
   return { calls, vars, stop, id, title: article.title };
 }
 
+function assertTryAgain(res, body) {
+  assert.equal(res.headers.get("content-type"), "text/html; charset=utf-8");
+  assert.equal(body, TRY_AGAIN_PAGE);
+  assert.doesNotMatch(
+    body,
+    /Island records|Rising tides|no longer shared|withdrawn/,
+  );
+}
+
 async function outage(worker, suffix = "", method = "GET") {
   const res = await worker.fetch(`/d/${deviceToken}${suffix}`, {
     method,
@@ -406,6 +538,7 @@ async function outage(worker, suffix = "", method = "GET") {
   assert.equal(res.headers.get("x-holocron-cache"), null);
   const body = await res.text();
   if (suffix || method === "HEAD") assert.equal(body.length, 0);
+  else assertTryAgain(res, body);
   assert.ok(
     !body.includes(deviceToken) &&
       !/archive_unavailable|figure_bytes_missing|127\.0\.0\.1|\.invalid|no longer shared/.test(
@@ -551,7 +684,8 @@ test("AC-4 late archive bodies time out on documents and degrade only the previe
       for (const res of answers) {
         assert.equal(res.headers.get("cache-control"), "no-store");
         assert.equal(res.headers.get("x-holocron-cache"), null);
-        await res.arrayBuffer();
+        if (res === answers[0]) assertTryAgain(res, await res.text());
+        else assert.equal((await res.arrayBuffer()).byteLength, 0);
       }
       hold = "";
       const [page, preview] = await Promise.all(
@@ -600,6 +734,87 @@ test("AC-4 slow and disconnected archive bindings never reach a healthy device",
   t.after(() => disconnected.stop());
   await allOutages(disconnected, id);
   assert.equal(calls.length, 0);
+});
+
+// Exercise the render binding itself. A failing origin alone always goes
+// through the reader's normal render and its error-boundary marker.
+test("AWR-001 AC-4 a failed SELF request and unusable renders give the same page on both readers", async () => {
+  const service = "failed-render";
+  const config = join(cwd, "failed-render.json");
+  const entry = join(cwd, "failed-render.js");
+  writeFileSync(
+    config,
+    JSON.stringify({
+      name: service,
+      main: entry,
+      compatibility_date: target.compatibility_date,
+    }),
+  );
+  writeFileSync(
+    entry,
+    `
+    import { WorkerEntrypoint } from "cloudflare:workers";
+    export class Render extends WorkerEntrypoint {
+      fetch(request) {
+        const mode = new URL(request.url).searchParams.get("mode");
+        if (mode === "throw") throw new Error("render unavailable");
+        if (mode === "302") return new Response(null, { status: 302, headers: { location: "/other" } });
+        return new Response("error code: 1042", {
+          status: Number(mode),
+          headers: mode === "503"
+            ? { "content-type": "text/html", "content-encoding": "gzip" }
+            : { "content-type": "text/plain" },
+        });
+      }
+    }
+    export default Render;
+  `,
+  );
+  for (const source of ["archive", "device"]) {
+    const services = target.services
+      .filter((s) => source === "archive" || s.binding !== "ARCHIVE")
+      .map((s) =>
+        s.binding === "SELF" ? { ...s, service, entrypoint: "Render" } : s,
+      );
+    const worker = await reader(
+      {},
+      services,
+      source === "archive" ? [config, archiveConfig] : [config],
+    );
+    try {
+      const path = `/d/${randomUUID()}`;
+      for (const mode of ["throw", 200, 404, 503]) {
+        for (const method of ["GET", "HEAD"]) {
+          const res = await worker.fetch(`${path}?mode=${mode}`, { method });
+          assert.equal(
+            res.status,
+            mode === 503 ? 503 : 502,
+            `${source} ${method} ${mode}`,
+          );
+          assert.equal(res.headers.get("x-holocron-origin"), source);
+          assert.equal(res.headers.get("cache-control"), "no-store");
+          assert.equal(res.headers.get("x-holocron-cache"), null);
+          assert.equal(
+            res.headers.get("content-type"),
+            "text/html; charset=utf-8",
+          );
+          const body = await res.text();
+          if (method === "HEAD") assert.equal(body, "");
+          else assertTryAgain(res, body);
+        }
+      }
+      const redirect = await worker.fetch(`${path}?mode=302`, {
+        redirect: "manual",
+      });
+      assert.equal(redirect.status, 302);
+      assert.equal(redirect.headers.get("location"), "/other");
+      const denied = await worker.fetch(`${path}?mode=403`);
+      assert.equal(denied.status, 403);
+      assert.equal(await denied.text(), "error code: 1042");
+    } finally {
+      await worker.stop();
+    }
+  }
 });
 
 async function documentAnswer(worker, source, token, status, method, cache) {
@@ -710,7 +925,10 @@ for (const source of ["archive", "device"]) {
         assert.equal(res.status, 502);
         assert.equal(res.headers.get("cache-control"), "no-store");
         assert.equal(res.headers.get("x-holocron-origin"), source);
-        await res.arrayBuffer();
+        assert.equal(res.headers.get("x-holocron-cache"), null);
+        const body = await res.text();
+        if (method === "HEAD") assert.equal(body, "");
+        else assertTryAgain(res, body);
       }
     } finally {
       if (isArchive)

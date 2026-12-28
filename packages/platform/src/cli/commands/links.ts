@@ -6,6 +6,7 @@ import { readMaxRowBytes } from '../../migrate/load/d1-import.ts';
 import { MIGRATE_EXIT } from '../../migrate/source.ts';
 import { PUBLIC_DOCS_ORIGIN } from '../../public-docs.ts';
 import { checkLinks, ReaderRefusal, readerOrigin } from '../../web/link-check.ts';
+import { watchLinks } from '../../web/link-watch.ts';
 import {
   readShareState,
   type ShareLink,
@@ -15,6 +16,15 @@ import {
 import { padRow } from './clients.ts';
 
 type ListOptions = { command: 'list'; target: ShareTarget; showLinks: boolean; json: boolean };
+
+type WatchOptions = {
+  command: 'watch';
+  target: ShareTarget;
+  json: boolean;
+  reader: string;
+  documents: string[];
+  argv: string[];
+};
 
 type CheckOptions = {
   command: 'check';
@@ -46,14 +56,19 @@ function configuredReader(target: ShareTarget): string | undefined {
 function parseOptions(
   argv: readonly string[],
   environments: string[]
-): ListOptions | CheckOptions | null {
+): ListOptions | CheckOptions | WatchOptions | null {
   const command = argv[0];
-  if (command !== 'list' && command !== 'check') return null;
+  if (command !== 'list' && command !== 'check' && command !== 'watch') return null;
+  const documents: string[] = [];
+  const boundary = command === 'watch' ? argv.indexOf('--') : argv.length;
+  if (command === 'watch' && (boundary < 1 || !argv[boundary + 1]?.trim())) {
+    throw new ReaderRefusal('Give a command after --.');
+  }
   const values = new Map<string, string>();
   let target: ShareTarget | undefined;
   let showLinks = false;
   let json = false;
-  for (let i = 1; i < argv.length; i++) {
+  for (let i = 1; i < boundary; i++) {
     const flag = argv[i];
     if (flag === '--local' && !target) {
       const persistTo = process.env.HOLO_ARCHIVE_PERSIST_TO;
@@ -61,14 +76,21 @@ function parseOptions(
       target = { persistTo };
     } else if ((flag === '--env' || flag?.startsWith('--env=')) && !target) {
       const env = flag === '--env' ? argv[++i] : flag.slice('--env='.length);
+      if (command === 'watch' && env !== 'rehearsal')
+        throw new ReaderRefusal('Use --local or --env rehearsal. Production is refused.');
       if (!env || !environments.includes(env)) return null;
       target = { env };
-    } else if (command === 'check' && flag && /^--(reader|baseline|share-note)(=|$)/.test(flag)) {
+    } else if (
+      flag &&
+      ((command === 'check' && /^--(reader|baseline|share-note)(=|$)/.test(flag)) ||
+        (command === 'watch' && /^--(reader|document)(=|$)/.test(flag)))
+    ) {
       const key = flag.split('=')[0];
       if (!key || values.has(key)) return null;
       const value = flag === key ? argv[++i] : flag.slice(key.length + 1);
       if (!value || value.startsWith('-')) return null;
-      values.set(key, value);
+      if (key === '--document') documents.push(value);
+      else values.set(key, value);
     } else if (command === 'list' && flag === '--show-links' && !showLinks) {
       showLinks = true;
     } else if (flag === '--json' && !json) {
@@ -80,6 +102,24 @@ function parseOptions(
   if (!target) return null;
   if (command === 'list') return { command, target, showLinks, json };
   const reader = readerOrigin(values.get('--reader') ?? configuredReader(target) ?? '');
+  if (command === 'watch') {
+    if (!documents.length || new Set(documents).size !== documents.length)
+      throw new ReaderRefusal('Name each document once with --document <id>.');
+    if (!reader) throw new ReaderRefusal('Give a bare --reader origin without credentials.');
+    const host = new URL(reader).hostname;
+    const local = host === 'localhost' || host === '[::1]' || /^127(?:\.\d+){3}$/.test(host);
+    if (
+      host.replace(/\.+$/, '') === new URL(PUBLIC_DOCS_ORIGIN).hostname ||
+      ('persistTo' in target
+        ? !local
+        : target.env !== 'rehearsal' || reader !== configuredReader(target))
+    ) {
+      throw new ReaderRefusal(
+        'Use a loopback reader with --local or the configured rehearsal reader. Production is refused.'
+      );
+    }
+    return { command, target, json, reader, documents, argv: argv.slice(boundary + 1) };
+  }
   const baseline = readerOrigin(values.get('--baseline') ?? PUBLIC_DOCS_ORIGIN);
   if (!reader || !baseline) return null;
   if (reader === baseline)
@@ -186,14 +226,24 @@ export async function runLinksGroup(argv: readonly string[]): Promise<number> {
     const usage = [
       'holo links list (--env <name> | --local) [--show-links] [--json]',
       'holo links check (--env <name> | --local) [--reader <origin>] [--baseline <origin>] [--share-note <path>] [--json]',
+      'holo links watch (--env rehearsal | --local --reader <loopback origin>) --document <id> [--document <id> ...] [--json] -- <command> [args...]',
+      'Watch samples every second. Each live page needs a MISS during and after the command. Allow up to one cache minute afterward. The report follows command output.',
       'Use bare HTTPS origins (HTTP allowed on loopback). Pass --reader for local D1 or when the named web environment has no PUBLIC_DOCS_ORIGIN.',
       `The baseline defaults to ${PUBLIC_DOCS_ORIGIN}. A share note must contain title, documentId and shareToken.`,
       `Choose one archive with --env (${environments.join(', ')}) or --local (set HOLO_ARCHIVE_PERSIST_TO).`,
       'For list, use --show-links to include the full /d/ paths.',
     ].join('\n');
-    if (argv.length === 1 || (argv.length === 2 && (argv[0] === 'list' || argv[0] === 'check'))) {
+    if (
+      argv.length === 1 ||
+      (argv.length === 2 && (argv[0] === 'list' || argv[0] === 'check' || argv[0] === 'watch'))
+    ) {
       const last = argv.at(-1);
       if (last === '--help' || last === '-h') {
+        if (argv[0] === 'watch') {
+          return writeOutput(
+            `${usage}\nAfter launch, watch returns 1 for any failed open, 4 for missing direct reads, otherwise the command's exit code. Ctrl-C after command exit ends the cache wait and prints the report.`
+          );
+        }
         return writeOutput(usage);
       }
     }
@@ -204,15 +254,71 @@ export async function runLinksGroup(argv: readonly string[]): Promise<number> {
     }
     if (options.command === 'check') return await runCheck(options);
     const rows = await readShareState(options.target);
+    if (options.command === 'watch') return await runWatch(options, rows);
     return writeOutput(formatList(rows, options));
   } catch (error) {
     if (error instanceof ReaderRefusal) {
-      process.stderr.write(`holo links check: ${error.message}\n`);
+      process.stderr.write(
+        `holo links ${argv[0] === 'watch' ? 'watch' : 'check'}: ${error.message}\n`
+      );
       return MIGRATE_EXIT.refused;
     }
     process.stderr.write(`holo links: ${failureReason(error)}\n`);
     return MIGRATE_EXIT.couldNotCheck;
   }
+}
+
+async function runWatch(options: WatchOptions, rows: ShareLink[]) {
+  const { reader, argv, documents } = options;
+  const archiveKey = process.env.HOLO_ARCHIVE_KEY;
+  const metadata = redactMetadata(rows);
+  const safe = (text: string) =>
+    metadata(archiveKey ? text.replaceAll(archiveKey, '[redacted]') : text);
+  const selected = documents.map((id, index) => {
+    const row = rows.find((row) => row.documentId === id);
+    if (!row) throw new ReaderRefusal(`Document #${index + 1} is unknown or was never shared.`);
+    return row;
+  });
+  if (!selected.some((row) => row.state === 'live'))
+    throw new ReaderRefusal('Name at least one live link.');
+  const secrets = [
+    ...rows.map((row) => row.token),
+    archiveKey,
+    process.env.CLOUDFLARE_API_TOKEN,
+  ].filter((s): s is string => !!s);
+  const { command, failed, status, links } = await watchLinks(selected, reader, argv, secrets);
+  const report = {
+    reader: safe(reader),
+    command,
+    failed,
+    status,
+    links: links.map(({ row, counts }) => ({
+      documentId: safe(row.documentId),
+      title: safe(row.title),
+      token: preview(row.token),
+      state: row.state,
+      ...counts,
+      failures: counts.failures.map((f) => ({ ...f, reason: safe(f.reason) })),
+    })),
+  };
+  const lines = [
+    `Watched ${report.reader}`,
+    command
+      ? `Command ${command.startedAt} to ${command.endedAt} exit ${command.exitCode}`
+      : 'Command not started. Preflight failed.',
+  ];
+  for (const link of report.links) {
+    lines.push(
+      `${link.state}  ${link.documentId}  ${link.token}  ${link.title}`,
+      `  ${link.firstOpen} to ${link.lastOpen}  opens ${link.opens}  direct ${link.direct} (during ${link.directDuring}, after ${link.directAfter})  stored ${link.stored}  figures compared ${link.figuresCompared}  failed ${link.failures.length}`
+    );
+    for (const failure of link.failures)
+      lines.push(`  ${failure.at} ${failure.phase}  ${failure.reason}`);
+    for (const reason of link.missing) lines.push(`  ${reason}`);
+  }
+  lines.push(`Failed opens ${failed}. Watch exit ${status}.`);
+  const output = options.json ? JSON.stringify(report) : lines.join('\n');
+  return (await writeOutput((command ? '\n' : '') + output)) || status;
 }
 
 function readNote(path: string) {
