@@ -124,6 +124,13 @@ function complete(element: Element) {
   return true;
 }
 
+function isDocumentBody(node: Element) {
+  return (
+    node.tagName === 'div' &&
+    /(?:^|\s)(?:typeset|content)(?:\s|$)/.test(attribute(node, 'class') ?? '')
+  );
+}
+
 /** Compare ordered text and targets. Keep just a digest between page reads, even
  * for a large archive. Source locations distinguish real closing tags from
  * implicit ones the HTML parser would supply for a cut-off document. */
@@ -138,10 +145,7 @@ export function documentContent(
   let body: Element | undefined;
   for (const node of elements(tree)) {
     if (!body && node.tagName === 'h1') heading ??= node;
-    if (
-      node.tagName === 'div' &&
-      /(?:^|\s)(?:typeset|content)(?:\s|$)/.test(attribute(node, 'class') ?? '')
-    ) {
+    if (isDocumentBody(node)) {
       if (body) return null;
       body = node;
     }
@@ -212,8 +216,17 @@ function checkOrigin(site: Site, response: Response) {
   }
 }
 
-function calmPage(html: string) {
+function calmPage(html: string, watch: boolean) {
   const nodes = [...elements(parse(html, { sourceCodeLocationInfo: true }))];
+  // An error page carrying the right notice alongside a document still
+  // exposes the document. Keep the two-reader check's control comparison.
+  if (
+    watch &&
+    nodes.some(
+      (node) => node.tagName === 'article' || node.tagName === 'img' || isDocumentBody(node)
+    )
+  )
+    return false;
   return (
     nodes.some(
       (node) =>
@@ -236,7 +249,8 @@ async function read(
   site: Site,
   token: string,
   kind: 'live' | 'withdrawn' | 'figure',
-  assetPath?: string
+  assetPath?: string,
+  mode: 'check' | 'watch' = 'check'
 ): Promise<Read> {
   const page = kind !== 'figure';
   if (
@@ -245,7 +259,8 @@ async function read(
     return { failure: 'invalid path segment' };
   const path = `/d/${encodeURIComponent(token)}${assetPath === undefined ? '' : `/assets/${assetPath}`}`;
   let failure = 'connection failed';
-  for (let attempt = 0; attempt < 3; attempt++) {
+  const attempts = mode === 'watch' ? 1 : 3;
+  for (let attempt = 0; attempt < attempts; attempt++) {
     if (attempt) await delay(200 * attempt);
     // The origin hop itself can take ten seconds. Bound the body read too.
     const signal = AbortSignal.timeout(15000);
@@ -263,7 +278,9 @@ async function read(
       const readable = status === 200 || status === 404 || status === 410;
       // A gateway error without provenance is retryable. An explicit marker
       // still identifies the answering server even on a failed response.
-      if (page && (readable || headers.has('x-holocron-origin'))) {
+      // The asset route normally carries no marker. A watch must still reject
+      // an explicit claim from a different origin on an asset response.
+      if ((page && readable) || ((page || mode === 'watch') && headers.has('x-holocron-origin'))) {
         try {
           checkOrigin(site, response);
         } catch (error) {
@@ -312,7 +329,7 @@ async function read(
         cache: headers.get('x-holocron-cache'),
         cacheControl: headers.get('cache-control'),
         content,
-        calm: kind === 'withdrawn' && status === 404 && calmPage(html),
+        calm: kind === 'withdrawn' && status === 404 && calmPage(html, mode === 'watch'),
       };
     } catch (error) {
       if (error instanceof ReaderRefusal) throw error;
@@ -320,6 +337,17 @@ async function read(
     }
   }
   return { failure };
+}
+
+/** One anonymous observation. Never let a later success replace a failed sample. */
+export function readLinkOnce(origin: string, row: ShareLink, assetPath?: string) {
+  return read(
+    { side: 'reader', origin, otherOrigin: origin, versions: new Set() },
+    row.token,
+    assetPath === undefined ? row.state : 'figure',
+    assetPath,
+    'watch'
+  );
 }
 
 function failures({ reader, baseline }: Pair) {
