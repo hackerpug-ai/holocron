@@ -45,6 +45,9 @@ jobs:
 
   deploy:
     needs: admit
+    permissions:
+      contents: read
+      id-token: write
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     environment: ${{ inputs.environment }}
@@ -66,13 +69,34 @@ jobs:
           bun-version: "1.2.19"
       - name: Install locked dependencies
         run: pnpm install --frozen-lockfile
+      - name: Check the verified checkout and Doppler settings
+        env:
+          RELEASE_SHA: ${{ inputs.ref }}
+          IDENTITY: ${{ vars.DOPPLER_IDENTITY_ID }}
+          CONFIG: ${{ vars.DOPPLER_CONFIG }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$RELEASE_SHA"
+          if [[ -z "$IDENTITY" || -z "$CONFIG" ]]; then
+            echo "::error::Set DOPPLER_IDENTITY_ID and DOPPLER_CONFIG on the deployment environment"
+            exit 1
+          fi
+      - name: Fetch deployment credentials from Doppler
+        id: doppler
+        uses: DopplerHQ/secrets-fetch-action@b2b4eeeab4991d60546bcba16f46a189eda9e764 # v2.0.1
+        with:
+          auth-method: oidc
+          doppler-identity-id: ${{ vars.DOPPLER_IDENTITY_ID }}
+          doppler-project: holocron
+          doppler-config: ${{ vars.DOPPLER_CONFIG }}
+          inject-env-vars: "false"
       - name: Deploy the verified commit
         # Only literal commands from the gated, byte-matched caller workflow reach this step.
         working-directory: ${{ inputs.working_directory }}
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          PROMOTE_KEY: ${{ secrets.PROMOTE_KEY }}
-          CANARY_TOKEN: ${{ secrets.CANARY_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ steps.doppler.outputs.CLOUDFLARE_API_TOKEN }}
+          PROMOTE_KEY: ${{ startsWith(inputs.environment, 'archive-') && steps.doppler.outputs.PROMOTE_KEY || '' }}
+          CANARY_TOKEN: ${{ inputs.environment == 'web-production' && steps.doppler.outputs.CANARY_TOKEN || '' }}
           RELEASE_SHA: ${{ inputs.ref }}
           DEPLOY_COMMAND: ${{ inputs.command }}
         run: |

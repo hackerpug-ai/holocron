@@ -393,6 +393,38 @@ bun packages/platform/src/cli/holo.ts deploy:apply --authorize \
 #      git fetch holocron && git push origin holocron/main:main
 ```
 
+### Worker deployment credentials
+
+The shared Cloudflare deployment workflow gets short-lived Doppler access through GitHub OIDC.
+Keep each GitHub environment restricted to the main branch. Set two nonsecret environment
+variables under Settings → Environments → Environment variables. `DOPPLER_IDENTITY_ID` is
+the service account identity UUID. `DOPPLER_CONFIG` is its config slug in project `holocron`.
+Give each identity its own read-only access to a dedicated config containing only the entries
+listed below. The fetch action reads the entire config. A secret reference in Doppler can
+reuse the original value without giving the job access to the whole production config.
+
+| GitHub environment | Doppler config entries | Caller workflow |
+|---|---|---|
+| archive-preview | CLOUDFLARE_API_TOKEN, PROMOTE_KEY | release-archive.yml |
+| archive-production | CLOUDFLARE_API_TOKEN, PROMOTE_KEY | release-archive.yml |
+| web-production | CLOUDFLARE_API_TOKEN, CANARY_TOKEN | release-web.yml |
+| monitor-production | CLOUDFLARE_API_TOKEN | release-monitor.yml |
+
+Use the GitHub provider in Doppler. Bind each identity to the exact claims below, substituting
+the environment and caller from the same row. Check the repository's OIDC subject template
+before saving. The example uses the original default subject format for this repository.
+
+- `aud` = `https://github.com/hackerpug-ai`
+- `sub` = `repo:hackerpug-ai/holocron:environment:<environment>`
+- `repository_id` = `1168577831`
+- `ref` = `refs/heads/main`
+- `workflow_ref` = `hackerpug-ai/holocron/.github/workflows/<caller>@refs/heads/main`
+- `job_workflow_ref` = `hackerpug-ai/holocron/.github/workflows/cloudflare-deploy.yml@refs/heads/main`
+
+Configure all four environments before activating the workflow. Missing settings, rejected
+identities and missing credentials stop the deployment. Confirm OIDC at the next approved
+release for each environment before retiring its old GitHub secrets.
+
 ### Archive Worker changes — Cloudflare Workers
 
 The archive Worker releases through `release-archive`. Sprint implementation ends at landing.
@@ -400,7 +432,7 @@ Run `/kb-run-product-verification --service archive` to judge one commit of `mai
 verification and operator approval, the session dispatches that exact commit. The workflow accepts
 `repository_dispatch` or `workflow_dispatch` from main. Use a fresh dispatch for a retry.
 
-Set up the main-only GitHub environments `archive-preview` and `archive-production`. Each needs a
+Each Doppler config for `archive-preview` and `archive-production` needs a
 `CLOUDFLARE_API_TOKEN` scoped to the target and its own `PROMOTE_KEY` with `archive:read`.
 The release workflow runs these commands in separate jobs in `packages/archive`.
 The production job starts only after preview passes.
@@ -493,7 +525,7 @@ Run `/kb-run-product-verification --service web` to judge one commit of `main`. 
 verification and operator approval, the session dispatches that exact commit. Use a fresh dispatch
 for a retry.
 
-Set up the main-only GitHub environment `web-production` with `CLOUDFLARE_API_TOKEN` scoped to
+Set up the Doppler config for `web-production` with `CLOUDFLARE_API_TOKEN` scoped to
 `holocron-web` and the `CANARY_TOKEN` for `docs.holocrnlib.com`. The release calls
 `pnpm -C packages/web run deploy` from the verified checkout.
 
@@ -515,7 +547,7 @@ implementation ends at landing. Run `/kb-run-product-verification --service moni
 commit of `main`. After verification and operator approval, the session dispatches
 `release-monitor` with that exact commit. Use a fresh dispatch for a retry.
 
-Set up the main-only GitHub environment `monitor-production` with `CLOUDFLARE_API_TOKEN` scoped
+Set up the Doppler config for `monitor-production` with `CLOUDFLARE_API_TOKEN` scoped
 to the monitor Worker and its D1 database. The release calls `pnpm -C packages/monitor run deploy`
 from the verified checkout. That command applies the D1 migration and deploys the Worker. The
 monitor has no public route; the cron triggers keep it running. `pnpm -C packages/monitor run
