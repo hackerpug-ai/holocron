@@ -69,10 +69,14 @@ async function seedDocument(
 }
 
 /** What the old system held before the switch, written with its own code. */
-export async function seedOldSystem(url: string, blobs: BlobStore) {
+export async function seedOldSystem(url: string, blobs: BlobStore, keptToken?: string) {
   return using(url, async (sql) => {
     const withdrawnToken = `mcp-${randomUUID()}`;
-    const kept = await seedDocument(sql, { title: 'Kept', content: 'Nobody touched the walrus' });
+    const kept = await seedDocument(sql, {
+      title: 'Kept',
+      content: 'Nobody touched the walrus',
+      shareToken: keptToken,
+    });
     const updated = await seedDocument(sql, {
       title: 'Updated',
       content: 'A heron, first draft',
@@ -355,14 +359,44 @@ export async function withRollbackWorld(work: (world: RollbackWorld) => Promise<
   });
 }
 
-async function withBase(work: (base: Base, persistTo: string) => Promise<void>) {
+export type RehearsalWorld = Base & {
+  persistTo: string;
+  door: string;
+  key: string;
+  keptToken: string;
+  stopDoor: () => Promise<void>;
+};
+
+/** A loaded archive with no window yet. The untouched link is safe to watch throughout. */
+export async function withRehearsalWorld(work: (world: RehearsalWorld) => Promise<void>) {
+  const keptToken = `mcp-${randomUUID()}`;
+  await withBase(async (base, persistTo) => {
+    const operator = holo(
+      ['clients', 'issue', 'operator', '--scopes', 'archive:read,archive:write', '--local'],
+      { persistTo }
+    );
+    const key = /^secret: (.+)$/m.exec(operator.stdout)?.[1];
+    if (operator.status || !key) throw new Error('Cannot issue pause probe key');
+    const door = await startDoor({ persistTo });
+    try {
+      await work({ ...base, persistTo, door: door.url, key, keptToken, stopDoor: door.stop });
+    } finally {
+      await door.stop();
+    }
+  }, keptToken);
+}
+
+async function withBase(
+  work: (base: Base, persistTo: string) => Promise<void>,
+  keptToken?: string
+) {
   if (process.env.DOOR_TARGET_URL) throw new Error('Only local archives are allowed');
   await withDatabase(async ({ url }) => {
     const root = mkdtempSync(join(tmpdir(), 'awb001-'));
     const archive = await createLocalArchive();
     try {
       const blobs = new BlobStore(join(root, 'blobs'));
-      const old = await seedOldSystem(url, blobs);
+      const old = await seedOldSystem(url, blobs, keptToken);
       await loadArchive(archive.persistTo, url, blobs);
       const withCopy: Base['withCopy'] = async (use) => {
         const dir = join(root, `copy-${randomUUID()}`);

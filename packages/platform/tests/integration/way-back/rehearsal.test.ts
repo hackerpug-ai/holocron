@@ -1,0 +1,361 @@
+import { spawn } from 'node:child_process';
+import { createHash, randomUUID } from 'node:crypto';
+import { once } from 'node:events';
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  statSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { expect, it } from 'vitest';
+import { connectClient, r2Object } from '../../../../archive/tests/harness/door-harness.ts';
+import { d1Rows, holo } from '../../../../archive/tests/harness/holo-cli.ts';
+import { selectPublicArticle } from '../../../src/http/article.ts';
+import {
+  pauseArchive,
+  readArchiveStatus,
+  resumeArchive,
+  startJournal,
+} from '../../../src/migrate/archive-journal.ts';
+import { takeSnapshot } from '../../../src/migrate/snapshot.ts';
+import { snapshotPaths } from '../../../src/migrate/snapshot-layout.ts';
+import { abandonmentPath } from '../../../src/migrate/way-back/abandon.ts';
+import { openOldSide, readServingSide } from '../../../src/migrate/way-back/old-side.ts';
+import { requirePlatformIt } from '../helpers/require-platform-it.ts';
+import { dropDatabase, type RehearsalWorld, using, withRehearsalWorld } from './harness.ts';
+import { call } from './old-system/service.ts';
+
+requirePlatformIt('AWB-004');
+const timeout = 300_000;
+const cli = resolve(import.meta.dirname, '../../../../../bin/holo');
+
+function command(
+  w: RehearsalWorld,
+  options: { source?: string; update?: string; withdraw?: string; flags?: string[] } = {}
+) {
+  return [
+    'migrate',
+    'rehearse-way-back',
+    '--source',
+    options.source ?? w.url,
+    ...(options.source ? [] : ['--blobs', w.blobs]),
+    '--old',
+    join(w.root, 'old'),
+    '--update',
+    options.update ?? w.updated,
+    '--withdraw',
+    options.withdraw ?? w.withdrawn,
+    ...(options.flags ?? ['--local']),
+  ];
+}
+
+function files(root: string) {
+  return readdirSync(root, { recursive: true, encoding: 'utf8' })
+    .map((name) => join(root, name))
+    .filter((path) => statSync(path).isFile())
+    .sort();
+}
+function fingerprint(root: string) {
+  const hash = createHash('sha256');
+  for (const path of files(root)) hash.update(path).update(readFileSync(path));
+  return hash.digest('hex');
+}
+function privateRun(w: RehearsalWorld, text: string) {
+  expect(
+    [w.key, w.withdrawnToken, w.keptToken].some((secret) => text.includes(secret)),
+    'private value in output'
+  ).toBe(false);
+  expect(/holo_[\w-]{43}/.test(text), 'client secret exposed').toBe(false);
+}
+function run(w: RehearsalWorld, args = command(w), key = w.key) {
+  const result = holo(args, {
+    persistTo: w.persistTo,
+    env: { HOLO_ARCHIVE_KEY: key, DATABASE_URL: undefined },
+  });
+  privateRun(w, result.stdout + result.stderr);
+  return result;
+}
+async function snapshot(w: RehearsalWorld) {
+  const to = join(w.root, 'snapshot');
+  await takeSnapshot({ source: w.url, blobs: w.blobs, to, watchSeconds: 1, print: () => {} });
+  return to;
+}
+
+function keys(w: RehearsalWorld) {
+  return d1Rows(w.persistTo, 'SELECT clientId,name,revoked_at FROM client_keys ORDER BY name');
+}
+
+it(
+  'AC-1/2/3/4 returns all six real changes on a snapshot, in the printed order, preserving other links',
+  async () => {
+    await withRehearsalWorld(async (w) => {
+      const source = await snapshot(w);
+      const before = fingerprint(source);
+      const printed = holo(['migrate', 'way-back']).stdout.match(/^\d+\. .+$/gm);
+      const result = run(w, command(w, { source }));
+      expect(result.status, result.stderr).toBe(0);
+      const output = result.stdout;
+      expect(output.match(/^\d+\. .+$/gm)).toEqual(printed);
+      expect(output).toMatch(/1\. journal[\s\S]*revoked way-back-[\s\S]*2\. pause/);
+      const lines = output.match(/^came back: .+$/gm);
+      expect(lines).toHaveLength(6);
+      for (const kind of [
+        'save',
+        'update',
+        'figure file',
+        'withdrawal',
+        'delivered research document',
+        'key revocation',
+      ])
+        expect(
+          lines?.some((line) => line.startsWith(`came back: ${kind} `)),
+          kind
+        ).toBe(true);
+      expect(output).toContain('KEY_REVOKED');
+      expect(output.trim().split('\n').at(-1)).toMatch(/old system is the truth again/i);
+      expect(fingerprint(source)).toBe(before);
+      const status = await readArchiveStatus(w);
+      expect(status.pausedAt).toBeTruthy();
+      expect(status.counts).toEqual({ content: 4, share: 2, asset: 2, 'client-key': 1 });
+      const clientKeys = keys(w);
+      expect(clientKeys).toHaveLength(2);
+      const key = clientKeys.find((row) => row.name !== 'operator');
+      expect(key?.revoked_at).toBeTruthy();
+      const events = d1Rows(
+        w.persistTo,
+        `SELECT op FROM mutation_journal WHERE seq > ${status.startSeq} ORDER BY seq`
+      );
+      expect(events.at(-1)?.op).toBe('revoke');
+      const dir = join(w.root, 'old');
+      expect(existsSync(join(dir, 'pg/postmaster.pid'))).toBe(false);
+      const transcript = readFileSync(
+        join(dir, 'way-back', String(status.windowId), 'transcript.json'),
+        'utf8'
+      );
+      privateRun(w, transcript);
+      expect(JSON.parse(transcript).steps.map((step: { line: string }) => step.line)).toEqual(
+        printed
+      );
+      const copy = await openOldSide(dir);
+      try {
+        expect(await readServingSide(copy)).toMatchObject({
+          side: 'old-system',
+          windowId: status.windowId,
+        });
+        const { sql } = copy;
+        const saved =
+          await sql`SELECT title,content,share_token FROM documents WHERE is_public AND id<> ${w.kept}`;
+        expect(saved).toHaveLength(1);
+        expect((await selectPublicArticle(sql, saved[0]?.share_token))?.content).toEqual(
+          saved[0]?.content
+        );
+        expect(await selectPublicArticle(sql, w.withdrawnToken)).toBeNull();
+        expect(
+          (await sql`SELECT content FROM documents WHERE id=${w.updated}`)[0]?.content
+        ).toMatch(/^A heron, first draft\n.+/);
+        expect(await sql`SELECT name FROM revoked_client_keys`).toMatchObject([
+          { name: key?.name },
+        ]);
+        const archive = await connectClient(w.door, w.key);
+        try {
+          for (const id of [w.kept, w.imported]) {
+            const original = await using(w.url, (s) => s`SELECT * FROM documents WHERE id=${id}`);
+            expect(
+              JSON.stringify(await sql`SELECT * FROM documents WHERE id=${id}`) ===
+                JSON.stringify(original)
+            ).toBe(true);
+            const answer = (await call(archive, 'get_document', { documentId: id }))
+              .structuredContent;
+            expect(answer?.content).toBe(original[0]?.content);
+            expect(answer?.title).toBe(original[0]?.title);
+            if (id === w.kept) {
+              expect(answer?.shareToken === w.keptToken && answer.isPublic === true).toBe(true);
+              expect((await selectPublicArticle(sql, w.keptToken))?.content).toBe(
+                original[0]?.content
+              );
+            }
+          }
+        } finally {
+          await archive.close();
+        }
+        const deliveries = d1Rows(
+          w.persistTo,
+          `SELECT d.deliveryId, d.documentId, d.localRunId, a.file_object_id, f.r2_key, x.writer_client_id, x.content
+        FROM fulcrum_deliveries d JOIN document_assets a ON a.document_id=d.documentId
+        JOIN documents x ON x.id=d.documentId JOIN file_objects f ON f.id=a.file_object_id ORDER BY d.deliveredAt`
+        );
+        expect(deliveries).toHaveLength(2);
+        expect(deliveries[0]?.localRunId).toMatch(/no run/i);
+        for (const row of deliveries) {
+          expect(row.writer_client_id).toBe(key?.clientId);
+          expect(output).toContain(String(row.file_object_id));
+          expect(output).toContain(`delivery ${row.deliveryId} counted, not returned`);
+          const [file] =
+            await sql`SELECT f.content_hash,d.content FROM document_assets a JOIN file_objects f ON f.id::text=a.file_object_id
+          JOIN documents d ON d.id::text=a.document_id WHERE a.document_id=${String(row.documentId)} AND a.file_object_id=${String(row.file_object_id)}`;
+          expect(file?.content).toBe(row.content);
+          const object = await r2Object(w.persistTo, String(row.r2_key));
+          expect(copy.blobs.get(file?.content_hash)).toEqual(object.bytes);
+          const sources = d1Rows(
+            w.persistTo,
+            `SELECT title,url FROM sources WHERE source_kind='web' AND document_id='${row.documentId}' ORDER BY url`
+          );
+          expect(sources).toHaveLength(row === deliveries[0] ? 0 : 2);
+          expect(
+            Array.from(
+              await sql`SELECT title,url FROM sources WHERE source_kind='web' AND document_id=${String(row.documentId)} ORDER BY url`
+            )
+          ).toEqual(sources);
+        }
+      } finally {
+        await copy.close();
+      }
+    });
+  },
+  timeout
+);
+
+async function refused(w: RehearsalWorld, reason: RegExp, args = command(w), key = w.key) {
+  const status = await readArchiveStatus(w);
+  const before = keys(w);
+  const result = run(w, [...args, '--json'], key);
+  expect(result.status).toBe(2);
+  expect(result.stderr).not.toMatch(/unknown subcommand/);
+  expect(JSON.parse(result.stderr).message).toMatch(reason);
+  expect(existsSync(join(w.root, 'old'))).toBe(false);
+  expect(await readArchiveStatus(w)).toEqual(status);
+  expect(keys(w)).toEqual(before);
+}
+
+it(
+  'AC-5 refuses unknown, overlapping or unshared ids, unsafe targets, and missing or insufficient pause keys',
+  async () => {
+    await withRehearsalWorld(async (w) => {
+      await refused(w, /HOLO_ARCHIVE_KEY/, command(w), '');
+      await refused(w, /production|rehearsal/i, command(w, { flags: ['--env', 'production'] }));
+      await refused(w, /update/i, command(w, { update: randomUUID() }));
+      await refused(w, /withdraw/i, command(w, { withdraw: randomUUID() }));
+      await refused(w, /different|distinct/i, command(w, { update: w.withdrawn }));
+      await refused(w, /shared|live link/i, command(w, { withdraw: w.imported }));
+      const reader = holo(['clients', 'issue', 'reader', '--local', '--scopes', 'archive:read'], w);
+      const key = /^secret: (.+)$/m.exec(reader.stdout)?.[1];
+      if (!key) throw new Error('Missing reader');
+      await refused(w, /archive:write/, command(w), key);
+    });
+  },
+  timeout
+);
+
+it(
+  'AC-5 refuses an abandoned snapshot, a pause, a stale replacement and changes inside a window',
+  async () => {
+    await withRehearsalWorld(async (w) => {
+      const source = await snapshot(w);
+      const mark = abandonmentPath(snapshotPaths(source), 'local');
+      mkdirSync(dirname(mark), { recursive: true });
+      writeFileSync(mark, JSON.stringify({ env: 'local', abandoned_at: new Date().toISOString() }));
+      await refused(w, /abandon/i, command(w, { source }));
+      await pauseArchive(w);
+      await refused(w, /paused/i);
+      await resumeArchive(w);
+      await startJournal(w);
+      await refused(
+        w,
+        /replace|window/i,
+        command(w, { flags: ['--local', '--replace', randomUUID()] })
+      );
+      await edit(w, 'update_document', {
+        documentId: w.updated,
+        content: 'A change in the window',
+      });
+      await refused(w, /window/i);
+    });
+  },
+  timeout
+);
+
+async function edit(w: RehearsalWorld, name: string, args: Record<string, string>) {
+  const client = await connectClient(w.door, w.key);
+  try {
+    expect((await call(client, name, args)).isError).toBeFalsy();
+  } finally {
+    await client.close();
+  }
+}
+it(
+  'AC-5 refuses a different named document and an archive-only document before opening a window',
+  async () => {
+    await withRehearsalWorld(async (w) => {
+      await edit(w, 'update_document', {
+        documentId: w.updated,
+        content: 'Changed before the switch',
+      });
+      await refused(w, /differ|mismatch/i);
+      await edit(w, 'update_document', { documentId: w.updated, content: 'A heron, first draft' });
+      await edit(w, 'store_document', { title: 'Only here', content: 'No old copy' });
+      await refused(w, /archive.only|missing|extra/i);
+    });
+  },
+  timeout
+);
+
+// Break real dependencies at visible step boundaries, without altering journal rows.
+async function interrupt(w: RehearsalWorld, step: string, effect: () => Promise<void>) {
+  const child = spawn(cli, command(w), {
+    env: { ...process.env, HOLO_ARCHIVE_KEY: w.key, HOLO_ARCHIVE_PERSIST_TO: w.persistTo },
+  });
+  const closed = once(child, 'close');
+  let output = '',
+    action: Promise<void> | undefined;
+  child.stderr.on('data', (chunk) => {
+    output += chunk;
+  });
+  child.stdout.on('data', (chunk) => {
+    output += chunk;
+    if (!action && output.includes(step)) action = effect();
+  });
+  const [code] = await closed;
+  await action;
+  const dir = join(w.root, 'old');
+  if (existsSync(join(dir, 'old-side.json'))) {
+    const copy = await openOldSide(dir);
+    await copy.close();
+    await dropDatabase(copy.databaseUrl);
+  }
+  privateRun(w, output);
+  expect(action, output).toBeDefined();
+  expect(code, output).toBe(1);
+  expect(output).not.toMatch(/came back:|truth again/i);
+  return output;
+}
+it(
+  'AC-6 names missing figure bytes even after successful reconciliation and authority',
+  async () => {
+    await withRehearsalWorld(async (w) => {
+      const output = await interrupt(w, '6. authority', async () => {
+        for (const path of files(join(w.root, 'old', 'blobs')))
+          if (!path.endsWith(w.heldFile.sha256)) unlinkSync(path);
+      });
+      expect(output).toMatch(/figure file.*missing|missing.*figure file/i);
+      expect(keys(w).every((row) => row.name === 'operator' || row.revoked_at)).toBe(true);
+    });
+  },
+  timeout
+);
+it(
+  'AC-6 closes its key on a mid-run door failure',
+  async () => {
+    await withRehearsalWorld(async (w) => {
+      const output = await interrupt(w, '1. journal', w.stopDoor);
+      expect(output).toMatch(/save|door/i);
+      const issued = keys(w).filter((row) => row.name !== 'operator');
+      expect(issued).toHaveLength(1);
+      expect(issued[0]?.revoked_at).toBeTruthy();
+    });
+  },
+  timeout
+);
