@@ -8,7 +8,7 @@ import type { D1Database } from '@cloudflare/workers-types';
 import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest';
 import { getPlatformProxy } from 'wrangler';
 import { createLocalArchive } from '../../../../archive/tests/harness/door-harness.ts';
-import { d1Rows } from '../../../../archive/tests/harness/holo-cli.ts';
+import { d1Rows, holo } from '../../../../archive/tests/harness/holo-cli.ts';
 import { requirePlatformIt } from '../helpers/require-platform-it.ts';
 
 requirePlatformIt('AWR-002');
@@ -136,7 +136,7 @@ const wait = [
 async function run(
   options = flags(),
   command = wait,
-  interrupt = false,
+  interrupt: boolean | ((send: () => void) => void) = false,
   persistTo = archive.persistTo
 ) {
   const child = spawn(join(root, 'bin/holo'), ['links', 'watch', ...options, '--', ...command], {
@@ -152,12 +152,16 @@ async function run(
   let out = '',
     err = '',
     sent = false;
-  child.stdout.setEncoding('utf8').on('data', (data) => {
-    out += data;
-    if (interrupt && !sent && out.includes('ready\n') && child.pid) {
+  const send = () => {
+    if (!sent && child.pid && child.exitCode === null && child.signalCode === null) {
       sent = true;
       process.kill(-child.pid, 'SIGINT');
     }
+  };
+  if (typeof interrupt === 'function') interrupt(send);
+  child.stdout.setEncoding('utf8').on('data', (data) => {
+    out += data;
+    if (interrupt === true && out.includes('ready\n')) send();
   });
   child.stderr.setEncoding('utf8').on('data', (data) => {
     err += data;
@@ -391,6 +395,44 @@ it('AC-3 a direct page during cannot replace an entire cache window of stored pa
   expect(result.code).toBe(4);
   expect(result.report().links[0]).toMatchObject({ directDuring: 1, directAfter: 0 });
   expect(result.out).toMatch(/no direct.*after/i);
+});
+
+it('AC-6 F2 Ctrl-C during the cache wait reports missing proof and the command exit', async () => {
+  const result = await run(
+    flags(),
+    [process.execPath, '-e', 'setTimeout(()=>process.exit(23),200)'],
+    (send) => {
+      change = (id, n, res) => {
+        if (id !== 'live' || n !== 3) return;
+        res.setHeader('x-holocron-cache', 'HIT');
+        res.once('finish', () => setTimeout(send, 100));
+      };
+    }
+  );
+  expect(result.code).toBe(4);
+  const report = result.report();
+  expect(report.command.exitCode).toBe(23);
+  expect(report.failed).toBe(0);
+  expect(report.links[0]).toMatchObject({ directDuring: 1, directAfter: 0, stored: 1, opens: 3 });
+  expect(result.out).toMatch(/no direct.*after/i);
+});
+
+it('AC-3/6 F4 explains when missing proof takes precedence over a command failure', async () => {
+  change = (id, n, res) => {
+    if (id === 'live' && n > 1) res.setHeader('x-holocron-cache', 'HIT');
+  };
+  const result = await run(flags(), [
+    process.execPath,
+    '-e',
+    'setTimeout(()=>process.exit(23),200)',
+  ]);
+  expect(result.code).toBe(4);
+  expect(result.report().command.exitCode).toBe(23);
+  const help = holo(['links', 'watch', '--help']);
+  expect(help.status).toBe(0);
+  expect(help.stdout).toMatch(
+    /1 for any failed open.*4 for missing direct reads.*command's exit code/i
+  );
 });
 
 it('AC-6 an unhandled interrupt maps to exit 130 and still gets a human report', async () => {
