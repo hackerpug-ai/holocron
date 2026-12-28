@@ -332,3 +332,31 @@ it('AC-6 Ctrl-C reaches the command once, its handler chooses the exit code and 
   expect(result.report().command.exitCode).toBe(42);
   expect(result.report().links[0].directAfter).toBeGreaterThan(0);
 });
+
+it('AC-3 a direct page during cannot replace an entire cache window of stored pages after', async () => {
+  change = (id, n, res) => {
+    if (id === 'live' && n >= 3) res.setHeader('x-holocron-cache', 'HIT');
+  };
+  const result = await run(flags(), [process.execPath, '-e', 'setTimeout(()=>{},200)']);
+  expect(result.code).toBe(4);
+  expect(result.report().links[0]).toMatchObject({ directDuring: 1, directAfter: 0 });
+  expect(result.out).toMatch(/no direct.*after/i);
+});
+
+it('AC-6 an unhandled interrupt maps to exit 130 and still gets a human report', async () => {
+  const result = await run(
+    flags().slice(0, -1),
+    [
+      process.execPath,
+      '-e',
+      `
+    setTimeout(()=>console.log('ready'),250);
+    setTimeout(()=>process.exit(99),5000);
+  `,
+    ],
+    true
+  );
+  expect(result.code).toBe(130);
+  expect(result.out).toMatch(/Command .*exit 130/);
+  expect(result.out).toMatch(/Lake[\s\S]*direct [1-9][\s\S]*Failed opens 0/);
+});
