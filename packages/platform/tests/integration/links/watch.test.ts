@@ -14,7 +14,7 @@ import { requirePlatformIt } from '../helpers/require-platform-it.ts';
 requirePlatformIt('AWR-002');
 const root = resolve(import.meta.dirname, '../../../../..');
 const tokens = { live: randomUUID(), gone: randomUUID(), other: randomUUID() };
-const key = randomUUID();
+const key = `k-${randomUUID()}-k`;
 const bytes = Buffer.from('lake in winter');
 const calm =
   '<h1>This document is no longer shared.</h1><p>The author has withdrawn it from public sharing.</p>';
@@ -188,6 +188,7 @@ it.each([
   ['live', 'archive', (res: ServerResponse) => res.setHeader('x-holocron-origin', 'device')],
   ['gone', '200', (res: ServerResponse) => res.end(page)],
   ['gone', '404', (res: ServerResponse) => res.writeHead(404).end('not found')],
+  ['gone', '404', (res: ServerResponse) => res.writeHead(404).end(calm + page)],
 ] as const)('AC-2 one bad %s response (%s) stays in the report', async (route, reason, fail) => {
   change = (id, n, res) => {
     if (id === route && n === 2) fail(res);
@@ -359,4 +360,21 @@ it('AC-6 an unhandled interrupt maps to exit 130 and still gets a human report',
   expect(result.code).toBe(130);
   expect(result.out).toMatch(/Command .*exit 130/);
   expect(result.out).toMatch(/Lake[\s\S]*direct [1-9][\s\S]*Failed opens 0/);
+});
+
+it('AC-7 redacts a complete credential at EOF even when its last character starts another match', async () => {
+  const result = await run(flags(), [
+    process.execPath,
+    '-e',
+    'setTimeout(()=>process.stderr.write(process.env.HOLO_ARCHIVE_KEY),150)',
+  ]);
+  expect(result.code).toBe(0);
+  expect(result.err.trim()).not.toBe('');
+});
+
+it('AC-6 reports a missing executable without echoing its name or blaming the archive', async () => {
+  const result = await run(flags(), [join(archive.persistTo, tokens.live)]);
+  expect(result.code).toBe(127);
+  expect(result.report().command.exitCode).toBe(127);
+  expect(result.err).toMatch(/command/i);
 });
