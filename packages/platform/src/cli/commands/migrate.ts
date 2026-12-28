@@ -64,6 +64,8 @@ import { withSearchRowsReport } from '../../migrate/search-rows.ts';
 import { runSnapshotCommand } from '../../migrate/snapshot.ts';
 import { isMigrateFailure, MIGRATE_EXIT, MigrateError, openSource } from '../../migrate/source.ts';
 import { runAbandonCommand } from '../../migrate/way-back/abandon.ts';
+import { runRollBackCommand } from '../../migrate/way-back/run.ts';
+import { printWayBack } from '../../migrate/way-back/steps.ts';
 import {
   DEFAULT_WATCH_SECONDS,
   describeReport,
@@ -377,6 +379,17 @@ export const MIGRATE_SUBCOMMANDS: MigrateSubcommand[] = [
     summary:
       'check the old system and pause the partial copy, or reopen an empty archive with --clear',
     run: ({ argv, json }) => runAbandonCommand(argv, json),
+  },
+  {
+    name: 'way-back',
+    summary: 'print the steps for returning to the old system without contacting either side',
+    run: async ({ argv, json }) => printWayBack(argv, json),
+  },
+  {
+    name: 'roll-back',
+    summary:
+      'return a non-production archive window to a restored copy and open its door after verification',
+    run: ({ argv, json }) => runRollBackCommand(argv, json),
   },
   {
     name: 'parity',
@@ -1347,13 +1360,13 @@ export function migrateUsageLines(): string[] {
   for (const command of MIGRATE_SUBCOMMANDS) lines.push(`  ${command.name} — ${command.summary}`);
   lines.push('');
   lines.push(
-    "Old-system database reads run inside read-only transactions. Postgres refuses a write with 'cannot execute INSERT in a read-only transaction'."
+    "Source database reads run inside read-only transactions. Postgres refuses a write with 'cannot execute INSERT in a read-only transaction'."
   );
   lines.push(
     'reads only: the old system’s Postgres over ssh://holocron (or the snapshot or URL a subcommand names)'
   );
   lines.push(
-    'writes: nothing on the old system. Commands can write run files, load or reset a rehearsal archive, and pause or resume archive writes.'
+    'writes: run files, a restored old-system copy and rehearsal archives. Commands can pause or resume archive and copy writes. The live old system stays read-only.'
   );
   return lines;
 }
