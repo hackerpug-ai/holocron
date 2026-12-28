@@ -1,0 +1,14 @@
+{"at": "2026-12-28T22:18:51.189+00:00", "kind": "absent before creation", "name": "hm-s10-918f2b76f37c44fc861c"}
+{"at": "2026-12-28T22:18:51.966+00:00", "kind": "D1", "name": "hm-s10-918f2b76f37c44fc861c", "id": "5e31d16b-75ef-4553-a2f1-c6e0f667a4da"}
+{"at": "2026-12-28T22:18:52.950+00:00", "kind": "Vectorize", "name": "hm-s10-918f2b76f37c44fc861c", "config": {"dimensions": 1024, "metric": "cosine"}}
+{"at": "2026-12-28T22:18:53.464+00:00", "kind": "R2", "name": "hm-s10-918f2b76f37c44fc861c"}
+{"at": "2026-12-28T22:18:59.608+00:00", "kind": "Worker", "name": "hm-s10-918f2b76f37c44fc861c", "versions": [{"version_id": "455e5fef-5e02-42a0-a12a-488f1fca37c7", "percentage": 100}]}
+{"at": "2026-12-28T22:20:19.957+00:00", "kind": "cleanup worker", "status": 200}
+{"at": "2026-12-28T22:20:20.712+00:00", "kind": "cleanup index", "status": 200}
+{"at": "2026-12-28T22:20:21.184+00:00", "kind": "cleanup bucket", "status": 200}
+{"at": "2026-12-28T22:20:21.614+00:00", "kind": "cleanup database", "status": 200}
+{"at": "2026-12-28T22:20:25.521+00:00", "kind": "cleanup retry", "reason": "read vectorize/v2/indexes/hm-s10-918f2b76f37c44fc861c 410"}
+{"at": "2026-12-28T22:20:31.228+00:00", "kind": "cleanup retry", "reason": "read vectorize/v2/indexes/hm-s10-918f2b76f37c44fc861c 410"}
+{"at": "2026-12-28T22:20:37.072+00:00", "kind": "cleanup retry", "reason": "read vectorize/v2/indexes/hm-s10-918f2b76f37c44fc861c 410"}
+{"at": "2026-12-28T22:20:42.902+00:00", "kind": "cleanup retry", "reason": "read vectorize/v2/indexes/hm-s10-918f2b76f37c44fc861c 410"}
+{"at": "2026-12-28T22:20:49.046+00:00", "kind": "cleanup retry", "reason": "read vectorize/v2/indexes/hm-s10-918f2b76f37c44fc861c 410"}

@@ -1,0 +1,25 @@
+{
+  "revision": "e2979a1e7d4aa6ede5260051f908e823ca4e5b64",
+  "from_terminal": "t5c",
+  "retained_files_verified": 304,
+  "retained_manifest_sha256": "faa31b013e5f73082d16fbc6faaa1a45e55b09d724e9c0aafd363a78c96f0b43",
+  "retained_claims_sha256": "326b4fd291c4daf5912e95d7f92b3b60414d7d519ff603121151d9212541fdee",
+  "retained_scope_sha256": "d012edab58fb7339f59939977134433f2fcbf143e9c2f179b67bb024ece8b430",
+  "preserved_steps": [1, 2, 3, 4, 5, 6, 7, 8, 9, 11],
+  "original_s10_sha256": "ff8dd5f2afaee50ed046c7160f27ff80dc8316d6328a15034c695aee6ace53ab",
+  "supplement": "hosted/calls.jsonl and hosted/cleanup.json appended to S10.log. Earlier S10 brackets in hosted/. All other observations and brackets unchanged.",
+  "check_sha256": "4e75dfb23687bcf7c7f7779f45b2cf0a60ccc978f7c31e750a70191ce2bb941d",
+  "sha256": {
+    "S1.log": "e6344ba3da96afd4b70ea985e135b46926691654702c2dd00766857d79e679ca",
+    "S2.log": "0c6be58b5d3d918ad46cfff109c362540c948e0eae951e5a84ad4ec93e999d8f",
+    "S3.log": "79a0ac140926bc64b8dbc741108825fe97f0a587e3fdff67e8618b8494e792ef",
+    "S4.log": "4f3a7f6a1561fd075fdabb37450c95fd6e51ad27e8798643318c01697b10f528",
+    "S5.log": "3818d5f0a7dd598eb38c18fa167ec5884eb51a1efabfcafd4d8b0d67ca2db9a0",
+    "S6.log": "b6b79324cfc74199ebc3d2d7cb0083d9fb6f3e7f05d042acc78e28d7316cfb9f",
+    "S7.log": "00f867e0ce140bb6652bf52270d1e7bba839ea43e6fb27d0beb873ebb434adcd",
+    "S8.log": "68822c15a930fcb00b3c74906c8085b5b42c31562e367e675cf74407d17c67f5",
+    "S9.log": "69223a9d6fc07e67ee771f34ce1df00e2db8bb47c1dbcbaabe80827c6c780200",
+    "S10.log": "b295e5898068c129caf51e956604200d8c83f18ef389af9b8aede5ef2d9eaa19",
+    "S11.log": "487e66df9008201ecdb808c42c2706a7ce42c3a385fc14d2e0e053ff2157833a"
+  }
+}

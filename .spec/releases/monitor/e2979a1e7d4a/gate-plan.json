@@ -1,0 +1,242 @@
+{
+  "sprint": "verification-monitor-e2979a1e7d4aa6ede5260051f908e823ca4e5b64",
+  "run_id": "monitor",
+  "planned_at": "2026-12-28T22:20:50Z",
+  "gate_sha256": "85596e555db14426615ca95bd91aa7534d8262ac3a7558d7c65bff3d93d9b5a0",
+  "coverage_sha256": "d66d3179711892190173c81b291f83b6a5cb0992b9af7d86f7ee3185b860c9c7",
+  "acceptance_identity": {
+    "candidate": {
+      "dirty_paths": [],
+      "head": "e2979a1e7d4aa6ede5260051f908e823ca4e5b64",
+      "tree": "65058bf991b23a843caea0610d573f5d11d90d23"
+    },
+    "obligations": [],
+    "schedule_version": null,
+    "sha256": "11cab8ce5202e007bade5a7563cf0314e44881b8d9c2e6f4bfe5b35486c5e12b"
+  },
+  "sprint_identity": {
+    "resolved_sprint_path": "/Users/admin/.cache/agent-work/worktrees/holocron-verify-monitor-12282214/.kb-run-outcome/verification-monitor-e2979a1e7d4aa6ede5260051f908e823ca4e5b64",
+    "sprint_slug": "verification-monitor-e2979a1e7d4aa6ede5260051f908e823ca4e5b64"
+  },
+  "acceptance_attempt": {
+    "id": "monitor-t5h",
+    "interrupted": true,
+    "resumed_from": "monitor-t5c"
+  },
+  "planned_steps": 11,
+  "selection": {
+    "mode": "all",
+    "planned_steps": 11
+  },
+  "steps": [
+    {
+      "n": 1,
+      "text": "Run verify/driver describe and preview launch for the candidate with --dry-run. Expect The four features are heartbeat, page-alerts, door-alerts and status-command. The preview names the pinned revision and starts no processes.",
+      "first_contact": false,
+      "id": "S1",
+      "action": "Run verify/driver describe and preview launch for the candidate with --dry-run.",
+      "expect": {
+        "observe": [
+          "The four features are heartbeat, page-alerts, door-alerts and status-command. The preview names the pinned revision and starts no processes."
+        ]
+      },
+      "assertion": {
+        "kind": "judgment",
+        "run_dir": "/Users/admin/Projects/holocron/.git/kb-run/monitor-continue.M86VBA/run",
+        "sprint_file": "SPRINT.md"
+      },
+      "type": "terminal",
+      "literal_cmd": null
+    },
+    {
+      "n": 2,
+      "text": "Launch a private monitor for the candidate and run doctor. Check evidence and cleanup even on refusal. Treat missing Linux prerequisites as unavailable. Expect Doctor identifies the candidate commit and its private running instance. Cleanup leaves no active processes.",
+      "first_contact": false,
+      "id": "S2",
+      "action": "Launch a private monitor for the candidate and run doctor. Check evidence and cleanup even on refusal. Treat missing Linux prerequisites as unavailable.",
+      "expect": {
+        "observe": [
+          "Doctor identifies the candidate commit and its private running instance. Cleanup leaves no active processes."
+        ]
+      },
+      "assertion": {
+        "kind": "judgment",
+        "run_dir": "/Users/admin/Projects/holocron/.git/kb-run/monitor-continue.M86VBA/run",
+        "sprint_file": "SPRINT.md"
+      },
+      "type": "terminal",
+      "literal_cmd": null
+    },
+    {
+      "n": 3,
+      "text": "On separate fresh launches with doctor, drive page-alerts and inspect receiver, incidents, probe times and evidence after cleanup. Compare the refused-alert fault in a fresh export. Expect One bad probe sends nothing. Two consecutive failures trigger exactly one PAGES or WRONG CONTENT alert within 300 seconds of the first, then one recovery per incident. A refused notification retries until accepted. The fault loses that retry.",
+      "first_contact": false,
+      "id": "S3",
+      "action": "On separate fresh launches with doctor, drive page-alerts and inspect receiver, incidents, probe times and evidence after cleanup. Compare the refused-alert fault in a fresh export.",
+      "expect": {
+        "observe": [
+          "One bad probe sends nothing. Two consecutive failures trigger exactly one PAGES or WRONG CONTENT alert within 300 seconds of the first, then one recovery per incident. A refused notification retries until accepted. The fault loses that retry."
+        ]
+      },
+      "assertion": {
+        "kind": "judgment",
+        "run_dir": "/Users/admin/Projects/holocron/.git/kb-run/monitor-continue.M86VBA/run",
+        "sprint_file": "SPRINT.md"
+      },
+      "type": "terminal",
+      "literal_cmd": null
+    },
+    {
+      "n": 4,
+      "text": "Drive door-alerts on a fresh healthy local stack. Compare the page and door rows with receiver messages during key revocation, restoration, outages and restart. Expect Door-only failure raises one DOOR alert within 300 seconds while the page remains healthy. Recovery is reported once. Simultaneous failures remain distinguishable and restart preserves incident state.",
+      "first_contact": false,
+      "id": "S4",
+      "action": "Drive door-alerts on a fresh healthy local stack. Compare the page and door rows with receiver messages during key revocation, restoration, outages and restart.",
+      "expect": {
+        "observe": [
+          "Door-only failure raises one DOOR alert within 300 seconds while the page remains healthy. Recovery is reported once. Simultaneous failures remain distinguishable and restart preserves incident state."
+        ]
+      },
+      "assertion": {
+        "kind": "judgment",
+        "run_dir": "/Users/admin/Projects/holocron/.git/kb-run/monitor-continue.M86VBA/run",
+        "sprint_file": "SPRINT.md"
+      },
+      "type": "terminal",
+      "literal_cmd": null
+    },
+    {
+      "n": 5,
+      "text": "Drive heartbeat on a new instance. Read the receiver and D1 separately, including after refusal. Expect The daily message counts match the probe rows and recorded interval. A refused message does not count as successful delivery.",
+      "first_contact": false,
+      "id": "S5",
+      "action": "Drive heartbeat on a new instance. Read the receiver and D1 separately, including after refusal.",
+      "expect": {
+        "observe": [
+          "The daily message counts match the probe rows and recorded interval. A refused message does not count as successful delivery."
+        ]
+      },
+      "assertion": {
+        "kind": "judgment",
+        "run_dir": "/Users/admin/Projects/holocron/.git/kb-run/monitor-continue.M86VBA/run",
+        "sprint_file": "SPRINT.md"
+      },
+      "type": "terminal",
+      "literal_cmd": null
+    },
+    {
+      "n": 6,
+      "text": "Drive status-command with a private local database, including a relative state path from the caller, invalid arguments, a missing page setting and a stale probe. Compare outputs to the rows with and without a 30 minute window. Expect The reader prints matching counts and returns alive only for a fresh configured watch. It reports SILENT after 120 seconds without a probe and UNCONFIGURED with missing names only. Invalid arguments exit 1 and no secret values appear.",
+      "first_contact": false,
+      "id": "S6",
+      "action": "Drive status-command with a private local database, including a relative state path from the caller, invalid arguments, a missing page setting and a stale probe. Compare outputs to the rows with and without a 30 minute window.",
+      "expect": {
+        "observe": [
+          "The reader prints matching counts and returns alive only for a fresh configured watch. It reports SILENT after 120 seconds without a probe and UNCONFIGURED with missing names only. Invalid arguments exit 1 and no secret values appear."
+        ]
+      },
+      "assertion": {
+        "kind": "judgment",
+        "run_dir": "/Users/admin/Projects/holocron/.git/kb-run/monitor-continue.M86VBA/run",
+        "sprint_file": "SPRINT.md"
+      },
+      "type": "terminal",
+      "literal_cmd": null
+    },
+    {
+      "n": 7,
+      "text": "Compare configured watches with fresh probes and no heartbeat before and at the two-day boundary, then with an overdue heartbeat and an unreadable database. Use independent local state only. Expect With heartbeat none yet the younger watch exits 0 and the watch at 48 hours exits 1 with monitor SILENT. An overdue heartbeat or an unreadable store cannot produce an alive verdict.",
+      "first_contact": false,
+      "id": "S7",
+      "action": "Compare configured watches with fresh probes and no heartbeat before and at the two-day boundary, then with an overdue heartbeat and an unreadable database. Use independent local state only.",
+      "expect": {
+        "observe": [
+          "With heartbeat none yet the younger watch exits 0 and the watch at 48 hours exits 1 with monitor SILENT. An overdue heartbeat or an unreadable store cannot produce an alive verdict."
+        ]
+      },
+      "assertion": {
+        "kind": "judgment",
+        "run_dir": "/Users/admin/Projects/holocron/.git/kb-run/monitor-continue.M86VBA/run",
+        "sprint_file": "SPRINT.md"
+      },
+      "type": "terminal",
+      "literal_cmd": null
+    },
+    {
+      "n": 8,
+      "text": "Observe the verified release readiness check without dispatch. Compare the named release with the verified and deployed revisions and check the production hold. Expect An unverified revision cannot be sent. Only the verified descendant on main with unchanged workflows and no applicable hold is eligible. No deployment starts.",
+      "first_contact": false,
+      "id": "S8",
+      "action": "Observe the verified release readiness check without dispatch. Compare the named release with the verified and deployed revisions and check the production hold.",
+      "expect": {
+        "observe": [
+          "An unverified revision cannot be sent. Only the verified descendant on main with unchanged workflows and no applicable hold is eligible. No deployment starts."
+        ]
+      },
+      "assertion": {
+        "kind": "judgment",
+        "run_dir": "/Users/admin/Projects/holocron/.git/kb-run/monitor-continue.M86VBA/run",
+        "sprint_file": "SPRINT.md"
+      },
+      "type": "terminal",
+      "literal_cmd": null
+    },
+    {
+      "n": 9,
+      "text": "On an approved throwaway Cloudflare stack observe a refused archive update, a wrong-content page and a door-only interruption. Compare 10-second reader samples, the serving version, cron probes and independent alert receipts. Do not change production. Expect The old version keeps serving, every reader sample retains its marker, each incident alerts exactly once within 300 seconds with its own name and recovers once. A single failed probe sends no alert. The two targets are probed every minute.",
+      "first_contact": false,
+      "id": "S9",
+      "action": "On an approved throwaway Cloudflare stack observe a refused archive update, a wrong-content page and a door-only interruption. Compare 10-second reader samples, the serving version, cron probes and independent alert receipts. Do not change production.",
+      "expect": {
+        "observe": [
+          "The old version keeps serving, every reader sample retains its marker, each incident alerts exactly once within 300 seconds with its own name and recovers once. A single failed probe sends no alert. The two targets are probed every minute."
+        ]
+      },
+      "assertion": {
+        "kind": "judgment",
+        "run_dir": "/Users/admin/Projects/holocron/.git/kb-run/monitor-continue.M86VBA/run",
+        "sprint_file": "SPRINT.md"
+      },
+      "type": "terminal",
+      "literal_cmd": null
+    },
+    {
+      "n": 10,
+      "text": "On the isolated Cloudflare archive check surviving, moved and retired tool names and replay the revoked test client before and after recovery. For surviving names also use a fresh isolated Cloudflare archive at the identical revision with Workers AI and Vectorize. For share_document use a well-formed missing ID to avoid public sharing. Separate hosted replies from local observations. Expect Surviving names answer, moved names identify the destination, retired names explicitly state retirement, and the revoked client gets an actionable named refusal within the documented bound.",
+      "first_contact": false,
+      "id": "S10",
+      "action": "On the isolated Cloudflare archive check surviving, moved and retired tool names and replay the revoked test client before and after recovery. For surviving names also use a fresh isolated Cloudflare archive at the identical revision with Workers AI and Vectorize. For share_document use a well-formed missing ID to avoid public sharing. Separate hosted replies from local observations.",
+      "expect": {
+        "observe": [
+          "Surviving names answer, moved names identify the destination, retired names explicitly state retirement, and the revoked client gets an actionable named refusal within the documented bound."
+        ]
+      },
+      "assertion": {
+        "kind": "judgment",
+        "run_dir": "/Users/admin/Projects/holocron/.git/kb-run/monitor-continue.M86VBA/run",
+        "sprint_file": "SPRINT.md"
+      },
+      "type": "terminal",
+      "literal_cmd": null
+    },
+    {
+      "n": 11,
+      "text": "First contact on the operator Mac. Read the current watch with pnpm -C packages/monitor run status --since 30m using the existing operator configuration. Make no changes. Expect The output shows pages ok, door ok, a probe no older than 120 seconds, a heartbeat younger than 26 hours, at least 25 probes in the window with zero failures, monitor alive and exit 0.",
+      "first_contact": true,
+      "id": "S11",
+      "action": "First contact on the operator Mac. Read the current watch with pnpm -C packages/monitor run status --since 30m using the existing operator configuration. Make no changes.",
+      "expect": {
+        "observe": [
+          "The output shows pages ok, door ok, a probe no older than 120 seconds, a heartbeat younger than 26 hours, at least 25 probes in the window with zero failures, monitor alive and exit 0."
+        ]
+      },
+      "assertion": {
+        "kind": "judgment",
+        "run_dir": "/Users/admin/Projects/holocron/.git/kb-run/monitor-continue.M86VBA/run",
+        "sprint_file": "SPRINT.md"
+      },
+      "type": "terminal",
+      "literal_cmd": null
+    }
+  ]
+}

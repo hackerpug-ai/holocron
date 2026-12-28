@@ -1,0 +1,57 @@
+{
+  "service": "monitor",
+  "revision": "e2979a1e7d4aa6ede5260051f908e823ca4e5b64",
+  "verdict": "fail",
+  "check": {
+    "command": "pnpm run test:workerd",
+    "cwd": "packages/monitor",
+    "exit": 0,
+    "log": "check.log",
+    "retained": true
+  },
+  "outcomes": [
+    {
+      "id": "oc-updates-and-trouble",
+      "gate": "fail",
+      "holdouts": "none selected",
+      "not_run": [],
+      "after_deploy": [
+        {
+          "product": "monitor",
+          "release": "e2979a1e7d4aa6ede5260051f908e823ca4e5b64",
+          "host": "holocron-monitor production, operator Mac and phone",
+          "observer": "Independent operator with the alert app",
+          "action": "Observe the owner-supervised drill, external probe cadence, alert and recovery receipts and the following day after 15:00 UTC check the heartbeat on the Mac and phone. Keep production pages serving. No hive steps."
+        }
+      ]
+    }
+  ],
+  "next_time": [
+    {
+      "step": 11,
+      "change": "After freezing the plan, run the status command on the operator Mac from the exact candidate using the existing operator configuration. Record the revision, time, output and exit between identity captures. Never reuse an older first-contact capture on resume."
+    },
+    {
+      "step": 10,
+      "change": "Allow the isolated hostname to propagate, wait for Vectorize to report the expected count and retain the isolated stack until every name has an application response."
+    }
+  ],
+  "status_before": {
+    "name": "monitor",
+    "deployed": "17fa36f43de14497d691f8c61f6a2c87c07370bb",
+    "verified": "17fa36f43de14497d691f8c61f6a2c87c07370bb",
+    "failed": null,
+    "cap": 3,
+    "outcomes_ahead": ["holocron.oc-updates-and-trouble"],
+    "ahead_of_deployed": 14,
+    "ahead_of_verified": 14,
+    "unverified_since": "2026-11-11T09:40:02-07:00",
+    "workflow": ".github/workflows/release-monitor.yml",
+    "check": {
+      "cwd": "packages/monitor",
+      "run": "pnpm run test:workerd"
+    }
+  },
+  "started_at": "2026-12-28T22:14:04Z",
+  "finished_at": "2026-12-28T22:27:13Z"
+}

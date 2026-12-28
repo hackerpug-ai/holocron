@@ -1,0 +1,57 @@
+{
+  "route": "driver",
+  "product": "packages/monitor",
+  "system": "monitor",
+  "commit": "e2979a1e7d4aa6ede5260051f908e823ca4e5b64",
+  "verify_dir": "packages/monitor/verify",
+  "driver": "packages/monitor/verify/driver",
+  "runbook": "packages/monitor/verify/system.md",
+  "feature_index": "packages/monitor/verify/features/README.md",
+  "feature_files": [
+    "packages/monitor/verify/features/page-alerts.md",
+    "packages/monitor/verify/features/door-alerts.md",
+    "packages/monitor/verify/features/heartbeat.md",
+    "packages/monitor/verify/features/status-command.md"
+  ],
+  "files": [
+    "packages/monitor/verify/system.md",
+    "packages/monitor/verify/features/README.md",
+    "packages/monitor/verify/features/page-alerts.md",
+    "packages/monitor/verify/features/door-alerts.md",
+    "packages/monitor/verify/features/heartbeat.md",
+    "packages/monitor/verify/features/status-command.md"
+  ],
+  "file_hashes": {
+    "packages/monitor/verify/system.md": "7b1c025c980bf0e1105b4276513bd7f0250804bb3c10d8dd6c2594b64282d824",
+    "packages/monitor/verify/features/README.md": "2fdc5a6fd2efda0727393a76afff796a5faa3f0c8e8cb653d78e1d358ef99819",
+    "packages/monitor/verify/features/page-alerts.md": "4fcc0859fecb68d3112a1ad88d4b1150319e20c9206a7735dbe0434803f31d77",
+    "packages/monitor/verify/features/door-alerts.md": "77c1b91840440d977674152595f5d7bfe43c053ae3c1c5f9aaa99ef0cfb57690",
+    "packages/monitor/verify/features/heartbeat.md": "b62454a3d1b45b685db79481a7a86483e545333563fa5f5ce6d0248ecf253cf2",
+    "packages/monitor/verify/features/status-command.md": "5f38a5afb3791b712d1d4ef94ee7c82fbc01778cb5855a6fa5f344b6f620b282"
+  },
+  "verbs": [
+    "describe",
+    "launch",
+    "doctor",
+    "drive",
+    "evidence",
+    "cleanup",
+    "act",
+    "observe",
+    "console",
+    "settle"
+  ],
+  "allowed_commands": [
+    "packages/monitor/verify/driver describe",
+    "packages/monitor/verify/driver launch",
+    "packages/monitor/verify/driver doctor",
+    "packages/monitor/verify/driver drive",
+    "packages/monitor/verify/driver evidence",
+    "packages/monitor/verify/driver cleanup",
+    "packages/monitor/verify/driver act",
+    "packages/monitor/verify/driver observe",
+    "packages/monitor/verify/driver console",
+    "packages/monitor/verify/driver settle"
+  ],
+  "copied_to": "/Users/admin/Projects/holocron/.git/kb-run/monitor-resume.1kPZvk/run/packet"
+}

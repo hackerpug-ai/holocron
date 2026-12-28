@@ -1,0 +1,166 @@
+HEAD=e2979a1e7d4aa6ede5260051f908e823ca4e5b64 tree=65058bf991b23a843caea0610d573f5d11d90d23 clean installed_lock=matched Linux=aarch64 node=v22.24.0 bash=5.2.37(1)-release
+probe age ms at insert 172740000
+[
+  {
+    "results": [
+      {
+        "id": 1,
+        "at": 1798311524418,
+        "target": "pages",
+        "class": "ok",
+        "http_status": null,
+        "detail": null
+      },
+      {
+        "id": 2,
+        "at": 1798484264418,
+        "target": "pages",
+        "class": "ok",
+        "http_status": null,
+        "detail": null
+      },
+      {
+        "id": 3,
+        "at": 1798484264418,
+        "target": "door",
+        "class": "ok",
+        "http_status": null,
+        "detail": null
+      }
+    ],
+    "success": true,
+    "meta": {
+      "duration": 0
+    }
+  },
+  {
+    "results": [],
+    "success": true,
+    "meta": {
+      "duration": 0
+    }
+  }
+]
+relative status --local --persist-to db --secret-names ALERT_WEBHOOK_URL,CANARY_URL,DOOR_PROBE_KEY --since 30m
+pages ok
+door ok
+last probe 3s ago
+heartbeat none yet (first at 15:00 UTC)
+probes since 30m: 2 (failed 0)
+monitor alive
+caller=/tmp/tmp.FUatQDpXKn state=db exit=0
+probe age ms at insert 172800000
+[
+  {
+    "results": [
+      {
+        "id": 4,
+        "at": 1798311472829,
+        "target": "pages",
+        "class": "ok",
+        "http_status": null,
+        "detail": null
+      },
+      {
+        "id": 5,
+        "at": 1798484272829,
+        "target": "pages",
+        "class": "ok",
+        "http_status": null,
+        "detail": null
+      },
+      {
+        "id": 6,
+        "at": 1798484272829,
+        "target": "door",
+        "class": "ok",
+        "http_status": null,
+        "detail": null
+      }
+    ],
+    "success": true,
+    "meta": {
+      "duration": 1
+    }
+  },
+  {
+    "results": [],
+    "success": true,
+    "meta": {
+      "duration": 0
+    }
+  }
+]
+relative status --local --persist-to db --secret-names ALERT_WEBHOOK_URL,CANARY_URL,DOOR_PROBE_KEY --since 30m
+pages ok
+door ok
+last probe 3s ago
+heartbeat none yet (first at 15:00 UTC)
+probes since 30m: 2 (failed 0)
+monitor SILENT (no heartbeat has ever been recorded)
+caller=/tmp/tmp.FUatQDpXKn state=db exit=1
+probe age ms at insert 259200000
+[
+  {
+    "results": [
+      {
+        "id": 7,
+        "at": 1798225081468,
+        "target": "pages",
+        "class": "ok",
+        "http_status": null,
+        "detail": null
+      },
+      {
+        "id": 8,
+        "at": 1798484281468,
+        "target": "pages",
+        "class": "ok",
+        "http_status": null,
+        "detail": null
+      },
+      {
+        "id": 9,
+        "at": 1798484281468,
+        "target": "door",
+        "class": "ok",
+        "http_status": null,
+        "detail": null
+      }
+    ],
+    "success": true,
+    "meta": {
+      "duration": 0
+    }
+  },
+  {
+    "results": [
+      {
+        "id": 1,
+        "at": 1798225081468,
+        "expected_every_s": 86400,
+        "probes_24h": 2,
+        "failed_24h": 0
+      }
+    ],
+    "success": true,
+    "meta": {
+      "duration": 0
+    }
+  }
+]
+relative status --local --persist-to db --secret-names ALERT_WEBHOOK_URL,CANARY_URL,DOOR_PROBE_KEY --since 30m
+pages ok
+door ok
+last probe 3s ago
+heartbeat 2026-12-25T18:58:01.468Z (72 h ago)
+probes since 30m: 2 (failed 0)
+monitor SILENT (last heartbeat 2026-12-25T18:58:01.468Z, 72 h ago)
+caller=/tmp/tmp.FUatQDpXKn state=db exit=1
+{ age: 172799999, verdict: 'ALIVE', exit: 0 }
+{ age: 172800000, verdict: 'SILENT', reason: 'no-heartbeat', exit: 1 }
+relative status --local --persist-to no-schema --secret-names ALERT_WEBHOOK_URL,CANARY_URL,DOOR_PROBE_KEY 
+status: reading holocron-monitor exited 1: no such table: probe_results: SQLITE_ERROR
+monitor SILENT (last heartbeat unknown: the monitor’s database could not be read)
+caller=/tmp/tmp.FUatQDpXKn state=no-schema exit=1
+e2979a1e7d4aa6ede5260051f908e823ca4e5b64

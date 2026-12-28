@@ -1,0 +1,43 @@
+2026-12-28T19:07:55Z
+e2979a1e7d4aa6ede5260051f908e823ca4e5b64
+e2979a1e7d4aa6ede5260051f908e823ca4e5b64	refs/heads/main
+17fa36f43de14497d691f8c61f6a2c87c07370bb	refs/tags/kb/deployed-monitor
+17fa36f43de14497d691f8c61f6a2c87c07370bb	refs/tags/kb/verified-monitor
+{
+  "service": "monitor",
+  "only": "17fa36f43de14497d691f8c61f6a2c87c07370bb",
+  "at": "2026-12-28T06:12:53Z"
+}
+17fa36f43de14497d691f8c61f6a2c87c07370bb e2979a1e7d4aa6ede5260051f908e823ca4e5b64 ancestor=yes
+17fa36f43de14497d691f8c61f6a2c87c07370bb e2979a1e7d4aa6ede5260051f908e823ca4e5b64 ancestor=yes
+e2979a1e7d4aa6ede5260051f908e823ca4e5b64 e2979a1e7d4aa6ede5260051f908e823ca4e5b64 ancestor=yes
+17fa36f43de14497d691f8c61f6a2c87c07370bb 17fa36f43de14497d691f8c61f6a2c87c07370bb ancestor=yes
+workflow and service definition at 17fa36f43de14497d691f8c61f6a2c87c07370bb
+no service file
+workflow and service definition at e2979a1e7d4aa6ede5260051f908e823ca4e5b64
+100644 blob 9829f75daf0412c18b1da205387853981e6916d9	.github/workflows/cloudflare-deploy.yml
+100644 blob 5db5be34df3d1f1efde54d005368827a92a12b5c	.github/workflows/release-monitor.yml
+{"name":"monitor","workflow":".github/workflows/release-monitor.yml"}
+workflow and service definition at e2979a1e7d4aa6ede5260051f908e823ca4e5b64
+100644 blob 9829f75daf0412c18b1da205387853981e6916d9	.github/workflows/cloudflare-deploy.yml
+100644 blob 5db5be34df3d1f1efde54d005368827a92a12b5c	.github/workflows/release-monitor.yml
+{"name":"monitor","workflow":".github/workflows/release-monitor.yml"}
+A	.github/workflows/cloudflare-deploy.yml
+A	.github/workflows/release-monitor.yml
+readiness e2979a1e7d4aa6ede5260051f908e823ca4e5b64
+{
+  "ok": false,
+  "reason": "RELEASE_CHANGED",
+  "message": "monitor at e2979a1e7d4aa6ede5260051f908e823ca4e5b64 is not the current deployable revision",
+  "repair": "Check the verified, deployed and failed tags, service and workflow on the default branch."
+}
+readiness exit 3
+readiness 17fa36f43de14497d691f8c61f6a2c87c07370bb
+{
+  "ok": false,
+  "reason": "RELEASE_CHANGED",
+  "message": "monitor at 17fa36f43de14497d691f8c61f6a2c87c07370bb is not the current deployable revision",
+  "repair": "Check the verified, deployed and failed tags, service and workflow on the default branch."
+}
+readiness exit 3
+2026-12-28T19:07:57Z

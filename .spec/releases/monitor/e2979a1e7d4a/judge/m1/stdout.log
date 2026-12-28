@@ -1,0 +1,6 @@
+HEAD=e2979a1e7d4aa6ede5260051f908e823ca4e5b64 tree=65058bf991b23a843caea0610d573f5d11d90d23 clean installed_lock=matched Linux=aarch64 node=v22.24.0 bash=5.2.37(1)-release
+driver describe
+{"commands":["describe","launch","doctor","drive","evidence","cleanup","act","observe","console","settle"],"features":["heartbeat","page-alerts","door-alerts","status-command"],"faults":[{"name":"refused-alert-is-forgotten","feature":"page-alerts"}]}
+driver launch --candidate e2979a1e7d4aa6ede5260051f908e823ca4e5b64 --dry-run
+{"processes":[],"port":null,"command":"launch","args":[],"dry_run":true,"commit":"e2979a1e7d4aa6ede5260051f908e823ca4e5b64","fault":null,"attach":false}
+e2979a1e7d4aa6ede5260051f908e823ca4e5b64

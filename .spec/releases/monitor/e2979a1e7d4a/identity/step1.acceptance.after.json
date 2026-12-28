@@ -1,0 +1,19 @@
+{
+  "capture": {
+    "capture_id": "60365f1c-d05a-4d1f-b8c9-e65a732b1321",
+    "captured_at": "2026-12-28T18:52:10Z",
+    "method": "integration-status-legacy",
+    "phase": "after",
+    "step": 1
+  },
+  "identity": {
+    "candidate": {
+      "dirty_paths": [],
+      "head": "e2979a1e7d4aa6ede5260051f908e823ca4e5b64",
+      "tree": "65058bf991b23a843caea0610d573f5d11d90d23"
+    },
+    "obligations": [],
+    "schedule_version": null,
+    "sha256": "11cab8ce5202e007bade5a7563cf0314e44881b8d9c2e6f4bfe5b35486c5e12b"
+  }
+}

@@ -1,0 +1,13 @@
+Darwin arm64
+Manageds-Virtual-Machine.local
+20a699a56b56cc7427e1ae5f47b262950a58747a
+Local monitor and dependency declarations match the candidate.
+2026-12-28T19:08:18Z
+pages ok
+door ok
+last probe 17s ago
+heartbeat 2026-12-28T15:00:10.814Z (4 h ago)
+probes since 30m: 60 (failed 0)
+monitor alive
+status exit 0
+2026-12-28T19:08:23Z

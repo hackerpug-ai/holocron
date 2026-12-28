@@ -1,0 +1,46 @@
+
+> @holocron/monitor@0.1.0 test:workerd /private/var/folders/p7/f_99nxmj7s16qrxbl0cbpz4r0000gn/T/kb-verify.p6rWVM/product/packages/monitor
+> vitest run -c vitest.workers.config.ts
+
+
+=======================================================================================
+WARNING: @cloudflare/vitest-pool-workers has been renamed to @cloudflare/vitest-plugin.
+This package will not receive future updates.
+Run `npx @cloudflare/codemods vitest:pool-workers-to-vitest-plugin` to migrate.
+=======================================================================================
+
+
+ RUN  v4.1.0 /private/var/folders/p7/f_99nxmj7s16qrxbl0cbpz4r0000gn/T/kb-verify.p6rWVM/product/packages/monitor
+
+[DPRB-001] issued dprb-wd-my6wuqfvtloa on preview; raw tools/list count 50
+Sourcemap for "/private/var/folders/p7/f_99nxmj7s16qrxbl0cbpz4r0000gn/T/kb-verify.p6rWVM/product/node_modules/@modelcontextprotocol/sdk/dist/esm/client/index.js" points to missing source files
+Sourcemap for "/private/var/folders/p7/f_99nxmj7s16qrxbl0cbpz4r0000gn/T/kb-verify.p6rWVM/product/node_modules/@modelcontextprotocol/sdk/dist/esm/shared/protocol.js" points to missing source files
+Sourcemap for "/private/var/folders/p7/f_99nxmj7s16qrxbl0cbpz4r0000gn/T/kb-verify.p6rWVM/product/node_modules/@modelcontextprotocol/sdk/dist/esm/server/zod-compat.js" points to missing source files
+Sourcemap for "/private/var/folders/p7/f_99nxmj7s16qrxbl0cbpz4r0000gn/T/kb-verify.p6rWVM/product/node_modules/@modelcontextprotocol/sdk/dist/esm/types.js" points to missing source files
+Sourcemap for "/private/var/folders/p7/f_99nxmj7s16qrxbl0cbpz4r0000gn/T/kb-verify.p6rWVM/product/node_modules/@modelcontextprotocol/sdk/dist/esm/experimental/tasks/interfaces.js" points to missing source files
+Sourcemap for "/private/var/folders/p7/f_99nxmj7s16qrxbl0cbpz4r0000gn/T/kb-verify.p6rWVM/product/node_modules/@modelcontextprotocol/sdk/dist/esm/server/zod-json-schema-compat.js" points to missing source files
+Sourcemap for "/private/var/folders/p7/f_99nxmj7s16qrxbl0cbpz4r0000gn/T/kb-verify.p6rWVM/product/node_modules/@modelcontextprotocol/sdk/dist/esm/validation/ajv-provider.js" points to missing source files
+Sourcemap for "/private/var/folders/p7/f_99nxmj7s16qrxbl0cbpz4r0000gn/T/kb-verify.p6rWVM/product/node_modules/@modelcontextprotocol/sdk/dist/esm/experimental/tasks/client.js" points to missing source files
+Sourcemap for "/private/var/folders/p7/f_99nxmj7s16qrxbl0cbpz4r0000gn/T/kb-verify.p6rWVM/product/node_modules/@modelcontextprotocol/sdk/dist/esm/experimental/tasks/helpers.js" points to missing source files
+Sourcemap for "/private/var/folders/p7/f_99nxmj7s16qrxbl0cbpz4r0000gn/T/kb-verify.p6rWVM/product/node_modules/@modelcontextprotocol/sdk/dist/esm/client/streamableHttp.js" points to missing source files
+Sourcemap for "/private/var/folders/p7/f_99nxmj7s16qrxbl0cbpz4r0000gn/T/kb-verify.p6rWVM/product/node_modules/@modelcontextprotocol/sdk/dist/esm/shared/mediaType.js" points to missing source files
+Sourcemap for "/private/var/folders/p7/f_99nxmj7s16qrxbl0cbpz4r0000gn/T/kb-verify.p6rWVM/product/node_modules/@modelcontextprotocol/sdk/dist/esm/shared/transport.js" points to missing source files
+Sourcemap for "/private/var/folders/p7/f_99nxmj7s16qrxbl0cbpz4r0000gn/T/kb-verify.p6rWVM/product/node_modules/@modelcontextprotocol/sdk/dist/esm/client/auth.js" points to missing source files
+Sourcemap for "/private/var/folders/p7/f_99nxmj7s16qrxbl0cbpz4r0000gn/T/kb-verify.p6rWVM/product/node_modules/@modelcontextprotocol/sdk/dist/esm/shared/auth.js" points to missing source files
+Sourcemap for "/private/var/folders/p7/f_99nxmj7s16qrxbl0cbpz4r0000gn/T/kb-verify.p6rWVM/product/node_modules/@modelcontextprotocol/sdk/dist/esm/shared/auth-utils.js" points to missing source files
+Sourcemap for "/private/var/folders/p7/f_99nxmj7s16qrxbl0cbpz4r0000gn/T/kb-verify.p6rWVM/product/node_modules/@modelcontextprotocol/sdk/dist/esm/server/auth/errors.js" points to missing source files
+stdout | tests/integration/workerd/door-probe.test.ts > DPRB-001 in workerd > DPRB-WORKERD the same probe reads the real preview door as healthy inside workerd
+[DPRB-001] provided raw tools/list count: 50
+
+stdout | tests/integration/workerd/door-probe.test.ts > DPRB-001 in workerd > DPRB-WORKERD the same probe reads the real preview door as healthy inside workerd
+[DPRB-001] workerd verdict: {"ok":true,"server":"holocron-archive","toolCount":50,"ms":1170}
+
+ ✓ tests/integration/workerd/door-probe.test.ts > DPRB-001 in workerd > DPRB-WORKERD the same probe reads the real preview door as healthy inside workerd 1179ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  06:43:08
+   Duration  4.96s (transform 396ms, setup 0ms, import 991ms, tests 1.18s, environment 0ms)
+
+[DPRB-001] revoked dprb-wd-my6wuqfvtloa 2026-12-28 UTC
+exit=0

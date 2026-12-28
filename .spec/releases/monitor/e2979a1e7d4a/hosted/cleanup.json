@@ -1,0 +1,31 @@
+{
+  "name": "hm-s10-918f2b76f37c44fc861c",
+  "at": "2026-12-28T22:20:50.024+00:00",
+  "remaining": 0,
+  "inventory": {
+    "worker": false,
+    "database": [],
+    "index": false,
+    "bucket": false
+  },
+  "direct": {
+    "vectorize/v2/indexes": {
+      "http": 410,
+      "errors": [
+        {
+          "code": 3005,
+          "message": "vectorize.index.deleted - Index name \"hm-s10-918f2b76f37c44fc861c\""
+        }
+      ]
+    },
+    "r2/buckets": {
+      "http": 404,
+      "errors": [
+        {
+          "code": 10006,
+          "message": "The specified bucket does not exist."
+        }
+      ]
+    }
+  }
+}

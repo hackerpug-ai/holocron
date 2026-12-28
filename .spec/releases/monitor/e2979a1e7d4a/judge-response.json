@@ -1,0 +1,10 @@
+{
+  "verdict": "FAIL",
+  "run_dir": "/Users/admin/.cache/agent-work/worktrees/holocron-verify-monitor-12282214/.kb-run-outcome/monitor/dispatch/judge-a7485b84/inbox/probe",
+  "plan_sha256": "deb1c9a31adef8ad00afab90a55d8a8fb5a5528977511f5bf88772b100f9aac7",
+  "ledger_sha256": "6337ec8b605cc0fd8ad58773e38c28e33ad8958d567c971232dcaf3bf681ee21",
+  "missing_prerequisites": [
+    "S11: A current operator Mac status read on the pinned candidate. The 19:08 UTC capture met every health threshold but predates the plan and reports a different checkout revision."
+  ],
+  "product_failures": []
+}

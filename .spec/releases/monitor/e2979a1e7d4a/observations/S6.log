@@ -1,0 +1,54 @@
+HEAD=e2979a1e7d4aa6ede5260051f908e823ca4e5b64 tree=65058bf991b23a843caea0610d573f5d11d90d23 clean installed_lock=matched Linux=aarch64 node=v22.24.0 bash=5.2.37(1)-release
+case status
+driver launch --candidate e2979a1e7d4aa6ede5260051f908e823ca4e5b64
+{"processes":[{"name":"page","pid":111,"start":"22373369","listener":{"pid":111,"start":"22373369"}},{"name":"monitor","pid":119,"start":"22373380","listener":{"pid":161,"start":"22373539"}}],"port":36175}
+driver doctor --candidate e2979a1e7d4aa6ede5260051f908e823ca4e5b64
+{"build":"candidate","commit":"e2979a1e7d4aa6ede5260051f908e823ca4e5b64"}
+driver drive status-command
+{"feature":"status-command","ok":true,"actions":22,"evidence":"/tmp/tmp.yWuk3hpKBU/status/run-UwQNqx/evidence/index.json"}
+driver status --local --persist-to /tmp/tmp.yWuk3hpKBU/status/run-UwQNqx/work/monitor --secret-names ALERT_WEBHOOK_URL,DOOR_PROBE_KEY
+relative status --local --persist-to status/run-UwQNqx/work/monitor --secret-names ALERT_WEBHOOK_URL,DOOR_PROBE_KEY --since 30m
+pages unconfigured
+door ok
+last probe 3s ago
+heartbeat 2026-12-28T18:55:10.214Z (0 h ago)
+probes since 30m: 6 (failed 1)
+monitor UNCONFIGURED (missing: CANARY_URL)
+caller=/tmp/tmp.yWuk3hpKBU state=status/run-UwQNqx/work/monitor exit=1
+driver evidence
+{"folder":"/tmp/tmp.yWuk3hpKBU/status/run-UwQNqx/evidence","index":"/tmp/tmp.yWuk3hpKBU/status/run-UwQNqx/evidence/index.json"}
+driver cleanup
+{"stopped":[{"name":"monitor","pid":1368,"start":"22388123","listener":{"pid":1400,"start":"22388255"}},{"name":"archive","pid":318,"start":"22373973","listener":{"pid":353,"start":"22374097"}},{"name":"page","pid":111,"start":"22373369","listener":{"pid":111,"start":"22373369"}}],"evidence_preserved":true,"evidence_folder":"/tmp/tmp.yWuk3hpKBU/status/run-UwQNqx/evidence"}
+driver evidence
+{"folder":"/tmp/tmp.yWuk3hpKBU/status/run-UwQNqx/evidence","index":"/tmp/tmp.yWuk3hpKBU/status/run-UwQNqx/evidence/index.json"}
+index sha256 91d70b5e99e17f625c686f559fdbac7996f4a90ef0d0d23abeaf742065fb3647 fault None actions 22
+1 start local archive {'name': 'archive', 'pid': 318, 'start': '22373973', 'listener': {'pid': 353, 'start': '22374097'}}
+2 ['bin/holo', 'clients', 'issue', 'monitor', '--scopes', 'archive:read', '--local'] ['client: monitor', 'scopes: archive:read']
+3 {'restart': 'monitor', 'names': ['ALERT_WEBHOOK_URL', 'CANARY_URL', 'DOOR_PROBE_KEY']} {'name': 'monitor', 'pid': 436, 'start': '22374435', 'listener': {'pid': 478, 'start': '22374567'}}
+4 ['node', 'scripts/status.mjs', '--local', '--persist-to', '/tmp/tmp.yWuk3hpKBU/status/run-UwQNqx/work/monitor', '--secret-names', 'ALERT_WEBHOOK_URL,CANARY_URL,DOOR_PROBE_KEY'] {'stdout': 'pages none yet\ndoor none yet\nlast probe none yet\nheartbeat none yet (first at 15:00 UTC)\nmonitor SILENT (last probe unknowns ago, no probe inside 120s)\n', 'stderr': '', 'exit': 1} recent [] count 0 beats []
+5 /cdn-cgi/local/scheduled?cron=*+*+*+*+* {'status': 200, 'body': 'ok'} recent [(1798484110098, 'pages', 'ok'), (1798484110196, 'door', 'ok')] count 2 beats []
+messages 0 []
+6 /cdn-cgi/local/scheduled?cron=0+15+*+*+* {'status': 200, 'body': 'ok'} recent [(1798484110098, 'pages', 'ok'), (1798484110196, 'door', 'ok')] count 2 beats [{'id': 1, 'at': 1798484110214, 'expected_every_s': 86400, 'probes_24h': 2, 'failed_24h': 0}]
+messages 1 [{'at': 1798484110225, 'title': 'holocron-monitor alive', 'body': 'probes 24h: 2\nfailed: 0\nexpected every: 86400 s\n\nThe monitor probes from outside on its own schedule and sends this sign of life on its own schedule. Silence here is the alert.', 'accepted': True}]
+7 ['node', 'scripts/status.mjs', '--local', '--persist-to', '/tmp/tmp.yWuk3hpKBU/status/run-UwQNqx/work/monitor', '--secret-names', 'ALERT_WEBHOOK_URL,CANARY_URL,DOOR_PROBE_KEY'] {'stdout': 'pages ok\ndoor ok\nlast probe 0s ago\nheartbeat 2026-12-28T18:55:10.214Z (0 h ago)\nmonitor alive\n', 'stderr': '', 'exit': 0} recent [(1798484110098, 'pages', 'ok'), (1798484110196, 'door', 'ok')] count 2 beats [{'id': 1, 'at': 1798484110214, 'expected_every_s': 86400, 'probes_24h': 2, 'failed_24h': 0}]
+8 PUT page/down {'status': 200, 'body': 'down'}
+9 /cdn-cgi/local/scheduled?cron=*+*+*+*+* {'status': 200, 'body': 'ok'} recent [(1798484113650, 'pages', 'down'), (1798484113693, 'door', 'ok')] count 4 beats [{'id': 1, 'at': 1798484110214, 'expected_every_s': 86400, 'probes_24h': 2, 'failed_24h': 0}]
+messages 1 []
+10 ['node', 'scripts/status.mjs', '--local', '--persist-to', '/tmp/tmp.yWuk3hpKBU/status/run-UwQNqx/work/monitor', '--secret-names', 'ALERT_WEBHOOK_URL,CANARY_URL,DOOR_PROBE_KEY', '--since', '30m'] {'stdout': 'pages down\ndoor ok\nlast probe 0s ago\nheartbeat 2026-12-28T18:55:10.214Z (0 h ago)\nprobes since 30m: 4 (failed 1)\nmonitor alive\n', 'stderr': '', 'exit': 0} recent [(1798484113650, 'pages', 'down'), (1798484113693, 'door', 'ok')] count 4 beats [{'id': 1, 'at': 1798484110214, 'expected_every_s': 86400, 'probes_24h': 2, 'failed_24h': 0}]
+11 ['node', 'scripts/status.mjs', '--local', '--persist-to', '/tmp/tmp.yWuk3hpKBU/status/run-UwQNqx/work/monitor', '--secret-names', 'ALERT_WEBHOOK_URL,CANARY_URL,DOOR_PROBE_KEY'] {'stdout': 'pages down\ndoor ok\nlast probe 20s ago\nheartbeat 2026-12-28T18:55:10.214Z (0 h ago)\nmonitor alive\n', 'stderr': '', 'exit': 0} recent [(1798484113650, 'pages', 'down'), (1798484113693, 'door', 'ok')] count 4 beats [{'id': 1, 'at': 1798484110214, 'expected_every_s': 86400, 'probes_24h': 2, 'failed_24h': 0}]
+12 ['node', 'scripts/status.mjs', '--local', '--persist-to', '/tmp/tmp.yWuk3hpKBU/status/run-UwQNqx/work/monitor', '--secret-names', 'ALERT_WEBHOOK_URL,CANARY_URL,DOOR_PROBE_KEY'] {'stdout': 'pages down\ndoor ok\nlast probe 38s ago\nheartbeat 2026-12-28T18:55:10.214Z (0 h ago)\nmonitor alive\n', 'stderr': '', 'exit': 0} recent [(1798484113650, 'pages', 'down'), (1798484113693, 'door', 'ok')] count 4 beats [{'id': 1, 'at': 1798484110214, 'expected_every_s': 86400, 'probes_24h': 2, 'failed_24h': 0}]
+13 ['node', 'scripts/status.mjs', '--local', '--persist-to', '/tmp/tmp.yWuk3hpKBU/status/run-UwQNqx/work/monitor', '--secret-names', 'ALERT_WEBHOOK_URL,CANARY_URL,DOOR_PROBE_KEY'] {'stdout': 'pages down\ndoor ok\nlast probe 57s ago\nheartbeat 2026-12-28T18:55:10.214Z (0 h ago)\nmonitor alive\n', 'stderr': '', 'exit': 0} recent [(1798484113650, 'pages', 'down'), (1798484113693, 'door', 'ok')] count 4 beats [{'id': 1, 'at': 1798484110214, 'expected_every_s': 86400, 'probes_24h': 2, 'failed_24h': 0}]
+14 ['node', 'scripts/status.mjs', '--local', '--persist-to', '/tmp/tmp.yWuk3hpKBU/status/run-UwQNqx/work/monitor', '--secret-names', 'ALERT_WEBHOOK_URL,CANARY_URL,DOOR_PROBE_KEY'] {'stdout': 'pages down\ndoor ok\nlast probe 75s ago\nheartbeat 2026-12-28T18:55:10.214Z (0 h ago)\nmonitor alive\n', 'stderr': '', 'exit': 0} recent [(1798484113650, 'pages', 'down'), (1798484113693, 'door', 'ok')] count 4 beats [{'id': 1, 'at': 1798484110214, 'expected_every_s': 86400, 'probes_24h': 2, 'failed_24h': 0}]
+15 ['node', 'scripts/status.mjs', '--local', '--persist-to', '/tmp/tmp.yWuk3hpKBU/status/run-UwQNqx/work/monitor', '--secret-names', 'ALERT_WEBHOOK_URL,CANARY_URL,DOOR_PROBE_KEY'] {'stdout': 'pages down\ndoor ok\nlast probe 94s ago\nheartbeat 2026-12-28T18:55:10.214Z (0 h ago)\nmonitor alive\n', 'stderr': '', 'exit': 0} recent [(1798484113650, 'pages', 'down'), (1798484113693, 'door', 'ok')] count 4 beats [{'id': 1, 'at': 1798484110214, 'expected_every_s': 86400, 'probes_24h': 2, 'failed_24h': 0}]
+16 ['node', 'scripts/status.mjs', '--local', '--persist-to', '/tmp/tmp.yWuk3hpKBU/status/run-UwQNqx/work/monitor', '--secret-names', 'ALERT_WEBHOOK_URL,CANARY_URL,DOOR_PROBE_KEY'] {'stdout': 'pages down\ndoor ok\nlast probe 112s ago\nheartbeat 2026-12-28T18:55:10.214Z (0 h ago)\nmonitor alive\n', 'stderr': '', 'exit': 0} recent [(1798484113650, 'pages', 'down'), (1798484113693, 'door', 'ok')] count 4 beats [{'id': 1, 'at': 1798484110214, 'expected_every_s': 86400, 'probes_24h': 2, 'failed_24h': 0}]
+17 ['node', 'scripts/status.mjs', '--local', '--persist-to', '/tmp/tmp.yWuk3hpKBU/status/run-UwQNqx/work/monitor', '--secret-names', 'ALERT_WEBHOOK_URL,CANARY_URL,DOOR_PROBE_KEY'] {'stdout': 'pages down\ndoor ok\nlast probe 124s ago\nheartbeat 2026-12-28T18:55:10.214Z (0 h ago)\nmonitor SILENT (last probe 124s ago, no probe inside 120s)\n', 'stderr': '', 'exit': 1} recent [(1798484113650, 'pages', 'down'), (1798484113693, 'door', 'ok')] count 4 beats [{'id': 1, 'at': 1798484110214, 'expected_every_s': 86400, 'probes_24h': 2, 'failed_24h': 0}]
+18 {'restart': 'monitor', 'names': ['ALERT_WEBHOOK_URL', 'DOOR_PROBE_KEY']} {'name': 'monitor', 'pid': 1368, 'start': '22388123', 'listener': {'pid': 1400, 'start': '22388255'}}
+19 /cdn-cgi/local/scheduled?cron=*+*+*+*+* {'status': 200, 'body': 'ok'} recent [(1798484243886, 'pages', 'unconfigured'), (1798484243965, 'door', 'ok')] count 6 beats [{'id': 1, 'at': 1798484110214, 'expected_every_s': 86400, 'probes_24h': 2, 'failed_24h': 0}]
+messages 1 []
+20 ['node', 'scripts/status.mjs', '--local', '--persist-to', '/tmp/tmp.yWuk3hpKBU/status/run-UwQNqx/work/monitor', '--secret-names', 'ALERT_WEBHOOK_URL,DOOR_PROBE_KEY'] {'stdout': 'pages unconfigured\ndoor ok\nlast probe 0s ago\nheartbeat 2026-12-28T18:55:10.214Z (0 h ago)\nmonitor UNCONFIGURED (missing: CANARY_URL)\n', 'stderr': '', 'exit': 1} recent [(1798484243886, 'pages', 'unconfigured'), (1798484243965, 'door', 'ok')] count 6 beats [{'id': 1, 'at': 1798484110214, 'expected_every_s': 86400, 'probes_24h': 2, 'failed_24h': 0}]
+21 ['node', 'scripts/status.mjs', '--local', '--persist-to', '/tmp/tmp.yWuk3hpKBU/status/run-UwQNqx/work/monitor', '--secret-names', 'ALERT_WEBHOOK_URL,DOOR_PROBE_KEY', '--since', 'bad'] {'stdout': '', 'stderr': 'status: --since needs a duration like 30m, 24h or 7d\n', 'exit': 1} recent [(1798484243886, 'pages', 'unconfigured'), (1798484243965, 'door', 'ok')] count 6 beats [{'id': 1, 'at': 1798484110214, 'expected_every_s': 86400, 'probes_24h': 2, 'failed_24h': 0}]
+22 ['node', 'scripts/status.mjs', '--local', '--persist-to', '/tmp/tmp.yWuk3hpKBU/status/run-UwQNqx/work/monitor', '--secret-names', 'ALERT_WEBHOOK_URL,DOOR_PROBE_KEY', '--unknown'] {'stdout': '', 'stderr': 'status: unknown argument --unknown\n', 'exit': 1} recent [(1798484243886, 'pages', 'unconfigured'), (1798484243965, 'door', 'ok')] count 6 beats [{'id': 1, 'at': 1798484110214, 'expected_every_s': 86400, 'probes_24h': 2, 'failed_24h': 0}]
+incidents []
+all capture hashes matched
+work_exists false processes []
+e2979a1e7d4aa6ede5260051f908e823ca4e5b64

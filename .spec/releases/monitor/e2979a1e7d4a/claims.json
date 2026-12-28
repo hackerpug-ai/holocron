@@ -1,0 +1,23 @@
+{
+  "monitor": [
+    {
+      "id": "6802cd964b48340352f4a4ae76c6c990494cfc5be7b53385cd4b09a938cf3bb5",
+      "subject": "oc-updates-and-trouble",
+      "schema": "kb-verification-offer/v3",
+      "obligations": [],
+      "ready": true,
+      "answer": null,
+      "landed": ["c952d1a2383441c3047257977aba636b07230dd7"]
+    }
+  ],
+  "sessions": [
+    {
+      "subject": "oc-move-known-worked",
+      "service": null,
+      "services": [],
+      "ready": true,
+      "id": "9bcf482a38b77d5a154d32b76392e72fc98e8f4fc94436813879b22c7155bec8",
+      "session": null
+    }
+  ]
+}

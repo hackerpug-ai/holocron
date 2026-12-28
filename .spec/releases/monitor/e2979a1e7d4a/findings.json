@@ -1,0 +1,14 @@
+[
+  {
+    "id": "V-3",
+    "source": "gate S11",
+    "outcome": "oc-updates-and-trouble",
+    "cause": "check",
+    "status": "open",
+    "severity": "GATE",
+    "summary": "S11 used a healthy but older Mac status capture from 20a699a56b56. It cannot establish the current watch at e2979a1e7d4a.",
+    "expected": "First contact on the operator Mac. Read the current watch with pnpm -C packages/monitor run status --since 30m using the existing operator configuration. Make no changes. Expect The output shows pages ok, door ok, a probe no older than 120 seconds, a heartbeat younger than 26 hours, at least 25 probes in the window with zero failures, monitor alive and exit 0.",
+    "observed": "Darwin arm64 Manageds-Virtual-Machine.local, 2026-12-28T19:08:18Z\u201319:08:23Z: pages ok, door ok, last probe 17s ago, heartbeat 2026-12-28T15:00:10.814Z (4 h ago), probes since 30m: 60 (failed 0), monitor alive, status exit 0. The values met the thresholds at that read. The only Mac capture predates the 22:20:50Z plan and shows 20a699a56b56cc7427e1ae5f47b262950a58747a, not e2979a1e7d4aa6ede5260051f908e823ca4e5b64. It says local monitor and dependency declarations match, but does not establish a current first-contact read on the pinned candidate. No unhealthy watch observed.",
+    "evidence": ["S11.log", "judge/run.jsonl", "judge-response.json", "gate-verification.json"]
+  }
+]

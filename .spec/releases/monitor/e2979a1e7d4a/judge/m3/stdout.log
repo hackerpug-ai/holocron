@@ -1,0 +1,138 @@
+HEAD=e2979a1e7d4aa6ede5260051f908e823ca4e5b64 tree=65058bf991b23a843caea0610d573f5d11d90d23 clean installed_lock=matched Linux=aarch64 node=v22.24.0 bash=5.2.37(1)-release
+case standard
+driver launch --candidate e2979a1e7d4aa6ede5260051f908e823ca4e5b64
+{"processes":[{"name":"page","pid":111,"start":"22361874","listener":{"pid":111,"start":"22361874"}},{"name":"monitor","pid":119,"start":"22361886","listener":{"pid":161,"start":"22362015"}}],"port":42269}
+driver doctor --candidate e2979a1e7d4aa6ede5260051f908e823ca4e5b64
+{"build":"candidate","commit":"e2979a1e7d4aa6ede5260051f908e823ca4e5b64"}
+driver drive page-alerts
+{"feature":"page-alerts","ok":true,"actions":32,"evidence":"/tmp/tmp.9szLsnrNhQ/standard/run-zVrpHr/evidence/index.json"}
+driver evidence
+{"folder":"/tmp/tmp.9szLsnrNhQ/standard/run-zVrpHr/evidence","index":"/tmp/tmp.9szLsnrNhQ/standard/run-zVrpHr/evidence/index.json"}
+driver cleanup
+{"stopped":[{"name":"monitor","pid":435,"start":"22362940","listener":{"pid":477,"start":"22363061"}},{"name":"archive","pid":307,"start":"22362439","listener":{"pid":342,"start":"22362561"}},{"name":"page","pid":111,"start":"22361874","listener":{"pid":111,"start":"22361874"}}],"evidence_preserved":true,"evidence_folder":"/tmp/tmp.9szLsnrNhQ/standard/run-zVrpHr/evidence"}
+driver evidence
+{"folder":"/tmp/tmp.9szLsnrNhQ/standard/run-zVrpHr/evidence","index":"/tmp/tmp.9szLsnrNhQ/standard/run-zVrpHr/evidence/index.json"}
+index sha256 16e875f7828c838bfe07237f10be137ee4b08887a62a0acd2b7386a6ce82eedf fault None actions 32
+1 start local archive {'name': 'archive', 'pid': 307, 'start': '22362439', 'listener': {'pid': 342, 'start': '22362561'}}
+2 ['bin/holo', 'clients', 'issue', 'monitor', '--scopes', 'archive:read', '--local'] ['client: monitor', 'scopes: archive:read']
+3 {'restart': 'monitor', 'names': ['ALERT_WEBHOOK_URL', 'CANARY_URL', 'DOOR_PROBE_KEY']} {'name': 'monitor', 'pid': 435, 'start': '22362940', 'listener': {'pid': 477, 'start': '22363061'}}
+4 PUT page/ok {'status': 200, 'body': 'ok'}
+5 /cdn-cgi/local/scheduled?cron=*+*+*+*+* {'status': 200, 'body': 'ok'} recent [(1798483991893, 'pages', 'ok'), (1798483991970, 'door', 'ok')] count 2 beats []
+messages 0 []
+6 PUT page/down {'status': 200, 'body': 'down'}
+7 /cdn-cgi/local/scheduled?cron=*+*+*+*+* {'status': 200, 'body': 'ok'} recent [(1798483992003, 'pages', 'down'), (1798483992062, 'door', 'ok')] count 4 beats []
+messages 0 []
+8 /cdn-cgi/local/scheduled?cron=*+*+*+*+* {'status': 200, 'body': 'ok'} recent [(1798483992079, 'pages', 'down'), (1798483992150, 'door', 'ok')] count 6 beats []
+messages 1 [{'at': 1798483992091, 'title': 'holocron: PAGES', 'body': 'host: 127.0.0.1:45411\ntarget: pages\nclass: down\nstatus: 503\nfirst failure: 2026-12-28T18:53:12.003Z\ndetail: HTTP 503\n\nThe monitor probes this target every minute from outside and alerts after two consecutive failures. One message is sent per incident.', 'accepted': True}]
+9 /cdn-cgi/local/scheduled?cron=*+*+*+*+* {'status': 200, 'body': 'ok'} recent [(1798483992176, 'pages', 'down'), (1798483992221, 'door', 'ok')] count 8 beats []
+messages 1 []
+10 /cdn-cgi/local/scheduled?cron=*+*+*+*+* {'status': 200, 'body': 'ok'} recent [(1798483992237, 'pages', 'down'), (1798483992284, 'door', 'ok')] count 10 beats []
+messages 1 []
+11 /cdn-cgi/local/scheduled?cron=*+*+*+*+* {'status': 200, 'body': 'ok'} recent [(1798483992303, 'pages', 'down'), (1798483992350, 'door', 'ok')] count 12 beats []
+messages 1 []
+12 PUT page/ok {'status': 200, 'body': 'ok'}
+13 /cdn-cgi/local/scheduled?cron=*+*+*+*+* {'status': 200, 'body': 'ok'} recent [(1798483992378, 'pages', 'ok'), (1798483992422, 'door', 'ok')] count 14 beats []
+messages 2 [{'at': 1798483992384, 'title': 'holocron: RECOVERED', 'body': 'host: 127.0.0.1:45411\ntarget: pages\nclass: recovered\nstatus: 200\nfirst failure: 2026-12-28T18:53:12.003Z\nrecovered: 2026-12-28T18:53:12.379Z\n\nThe target answers again and the incident is closed.', 'accepted': True}]
+14 PUT page/ok {'status': 200, 'body': 'ok'}
+15 /cdn-cgi/local/scheduled?cron=*+*+*+*+* {'status': 200, 'body': 'ok'} recent [(1798483992441, 'pages', 'ok'), (1798483992480, 'door', 'ok')] count 16 beats []
+messages 2 []
+16 PUT page/wrong {'status': 200, 'body': 'wrong'}
+17 /cdn-cgi/local/scheduled?cron=*+*+*+*+* {'status': 200, 'body': 'ok'} recent [(1798483992497, 'pages', 'wrong_content'), (1798483992549, 'door', 'ok')] count 18 beats []
+messages 2 []
+18 /cdn-cgi/local/scheduled?cron=*+*+*+*+* {'status': 200, 'body': 'ok'} recent [(1798483992565, 'pages', 'wrong_content'), (1798483992610, 'door', 'ok')] count 20 beats []
+messages 3 [{'at': 1798483992575, 'title': 'holocron: WRONG CONTENT', 'body': 'host: 127.0.0.1:45411\ntarget: pages\nclass: wrong_content\nstatus: 200\nfirst failure: 2026-12-28T18:53:12.497Z\ndetail: HTTP 200 without the marker\n\nThe monitor probes this target every minute from outside and alerts after two consecutive failures. One message is sent per incident.', 'accepted': True}]
+19 /cdn-cgi/local/scheduled?cron=*+*+*+*+* {'status': 200, 'body': 'ok'} recent [(1798483992625, 'pages', 'wrong_content'), (1798483992660, 'door', 'ok')] count 22 beats []
+messages 3 []
+20 /cdn-cgi/local/scheduled?cron=*+*+*+*+* {'status': 200, 'body': 'ok'} recent [(1798483992677, 'pages', 'wrong_content'), (1798483992714, 'door', 'ok')] count 24 beats []
+messages 3 []
+21 /cdn-cgi/local/scheduled?cron=*+*+*+*+* {'status': 200, 'body': 'ok'} recent [(1798483992731, 'pages', 'wrong_content'), (1798483992768, 'door', 'ok')] count 26 beats []
+messages 3 []
+22 PUT page/ok {'status': 200, 'body': 'ok'}
+23 /cdn-cgi/local/scheduled?cron=*+*+*+*+* {'status': 200, 'body': 'ok'} recent [(1798483992789, 'pages', 'ok'), (1798483992831, 'door', 'ok')] count 28 beats []
+messages 4 [{'at': 1798483992796, 'title': 'holocron: RECOVERED', 'body': 'host: 127.0.0.1:45411\ntarget: pages\nclass: recovered\nstatus: 200\nfirst failure: 2026-12-28T18:53:12.497Z\nrecovered: 2026-12-28T18:53:12.791Z\n\nThe target answers again and the incident is closed.', 'accepted': True}]
+24 PUT page/down {'status': 200, 'body': 'down'}
+25 /cdn-cgi/local/scheduled?cron=*+*+*+*+* {'status': 200, 'body': 'ok'} recent [(1798483992860, 'pages', 'down'), (1798483992919, 'door', 'ok')] count 30 beats []
+messages 4 []
+26 PUT page/ok {'status': 200, 'body': 'ok'}
+27 /cdn-cgi/local/scheduled?cron=*+*+*+*+* {'status': 200, 'body': 'ok'} recent [(1798483992941, 'pages', 'ok'), (1798483993014, 'door', 'ok')] count 32 beats []
+messages 4 []
+28 PUT receiver/refuse {'status': 200, 'body': 'refusing next message'}
+29 PUT page/down {'status': 200, 'body': 'down'}
+30 /cdn-cgi/local/scheduled?cron=*+*+*+*+* {'status': 200, 'body': 'ok'} recent [(1798483993051, 'pages', 'down'), (1798483993092, 'door', 'ok')] count 34 beats []
+messages 4 []
+31 /cdn-cgi/local/scheduled?cron=*+*+*+*+* {'status': 200, 'body': 'ok'} recent [(1798483993110, 'pages', 'down'), (1798483993154, 'door', 'ok')] count 36 beats []
+messages 5 [{'at': 1798483993121, 'title': 'holocron: PAGES', 'body': 'host: 127.0.0.1:45411\ntarget: pages\nclass: down\nstatus: 503\nfirst failure: 2026-12-28T18:53:13.051Z\ndetail: HTTP 503\n\nThe monitor probes this target every minute from outside and alerts after two consecutive failures. One message is sent per incident.', 'accepted': False}]
+32 /cdn-cgi/local/scheduled?cron=*+*+*+*+* {'status': 200, 'body': 'ok'} recent [(1798483993170, 'pages', 'down'), (1798483993212, 'door', 'ok')] count 38 beats []
+messages 6 [{'at': 1798483993177, 'title': 'holocron: PAGES', 'body': 'host: 127.0.0.1:45411\ntarget: pages\nclass: down\nstatus: 503\nfirst failure: 2026-12-28T18:53:13.051Z\ndetail: HTTP 503\n\nThe monitor probes this target every minute from outside and alerts after two consecutive failures. One message is sent per incident.', 'accepted': True}]
+incidents [{'id': 1, 'target': 'pages', 'class': 'down', 'opened_at': 1798483992003, 'notified_at': 1798483992080, 'closed_at': 1798483992379}, {'id': 2, 'target': 'pages', 'class': 'wrong_content', 'opened_at': 1798483992497, 'notified_at': 1798483992567, 'closed_at': 1798483992791}, {'id': 3, 'target': 'pages', 'class': 'down', 'opened_at': 1798483993051, 'notified_at': 1798483993172, 'closed_at': None}]
+all capture hashes matched
+work_exists false processes []
+case fault
+driver launch --candidate e2979a1e7d4aa6ede5260051f908e823ca4e5b64 --fault refused-alert-is-forgotten
+{"processes":[{"name":"page","pid":637,"start":"22363568","listener":{"pid":637,"start":"22363568"}},{"name":"monitor","pid":645,"start":"22363580","listener":{"pid":677,"start":"22363703"}}],"port":39499}
+driver doctor --candidate e2979a1e7d4aa6ede5260051f908e823ca4e5b64
+{"build":"fault","commit":"e2979a1e7d4aa6ede5260051f908e823ca4e5b64","fault":"refused-alert-is-forgotten"}
+driver drive page-alerts
+{"feature":"page-alerts","ok":true,"actions":32,"evidence":"/tmp/tmp.9szLsnrNhQ/fault/run-MbYqTR/evidence/index.json"}
+driver evidence
+{"folder":"/tmp/tmp.9szLsnrNhQ/fault/run-MbYqTR/evidence","index":"/tmp/tmp.9szLsnrNhQ/fault/run-MbYqTR/evidence/index.json"}
+driver cleanup
+{"stopped":[{"name":"monitor","pid":963,"start":"22364684","listener":{"pid":995,"start":"22364812"}},{"name":"archive","pid":830,"start":"22364205","listener":{"pid":855,"start":"22364332"}},{"name":"page","pid":637,"start":"22363568","listener":{"pid":637,"start":"22363568"}}],"evidence_preserved":true,"evidence_folder":"/tmp/tmp.9szLsnrNhQ/fault/run-MbYqTR/evidence"}
+driver evidence
+{"folder":"/tmp/tmp.9szLsnrNhQ/fault/run-MbYqTR/evidence","index":"/tmp/tmp.9szLsnrNhQ/fault/run-MbYqTR/evidence/index.json"}
+index sha256 8586e26346a83093276b9a5093b0194e5611fcb26c726bf7e37ee588c15a9435 fault refused-alert-is-forgotten actions 32
+1 start local archive {'name': 'archive', 'pid': 830, 'start': '22364205', 'listener': {'pid': 855, 'start': '22364332'}}
+2 ['bin/holo', 'clients', 'issue', 'monitor', '--scopes', 'archive:read', '--local'] ['client: monitor', 'scopes: archive:read']
+3 {'restart': 'monitor', 'names': ['ALERT_WEBHOOK_URL', 'CANARY_URL', 'DOOR_PROBE_KEY']} {'name': 'monitor', 'pid': 963, 'start': '22364684', 'listener': {'pid': 995, 'start': '22364812'}}
+4 PUT page/ok {'status': 200, 'body': 'ok'}
+5 /cdn-cgi/local/scheduled?cron=*+*+*+*+* {'status': 200, 'body': 'ok'} recent [(1798484009445, 'pages', 'ok'), (1798484009513, 'door', 'ok')] count 2 beats []
+messages 0 []
+6 PUT page/down {'status': 200, 'body': 'down'}
+7 /cdn-cgi/local/scheduled?cron=*+*+*+*+* {'status': 200, 'body': 'ok'} recent [(1798484009538, 'pages', 'down'), (1798484009581, 'door', 'ok')] count 4 beats []
+messages 0 []
+8 /cdn-cgi/local/scheduled?cron=*+*+*+*+* {'status': 200, 'body': 'ok'} recent [(1798484009597, 'pages', 'down'), (1798484009643, 'door', 'ok')] count 6 beats []
+messages 1 [{'at': 1798484009607, 'title': 'holocron: PAGES', 'body': 'host: 127.0.0.1:46761\ntarget: pages\nclass: down\nstatus: 503\nfirst failure: 2026-12-28T18:53:29.538Z\ndetail: HTTP 503\n\nThe monitor probes this target every minute from outside and alerts after two consecutive failures. One message is sent per incident.', 'accepted': True}]
+9 /cdn-cgi/local/scheduled?cron=*+*+*+*+* {'status': 200, 'body': 'ok'} recent [(1798484009661, 'pages', 'down'), (1798484009720, 'door', 'ok')] count 8 beats []
+messages 1 []
+10 /cdn-cgi/local/scheduled?cron=*+*+*+*+* {'status': 200, 'body': 'ok'} recent [(1798484009740, 'pages', 'down'), (1798484009784, 'door', 'ok')] count 10 beats []
+messages 1 []
+11 /cdn-cgi/local/scheduled?cron=*+*+*+*+* {'status': 200, 'body': 'ok'} recent [(1798484009809, 'pages', 'down'), (1798484009851, 'door', 'ok')] count 12 beats []
+messages 1 []
+12 PUT page/ok {'status': 200, 'body': 'ok'}
+13 /cdn-cgi/local/scheduled?cron=*+*+*+*+* {'status': 200, 'body': 'ok'} recent [(1798484009873, 'pages', 'ok'), (1798484009926, 'door', 'ok')] count 14 beats []
+messages 2 [{'at': 1798484009881, 'title': 'holocron: RECOVERED', 'body': 'host: 127.0.0.1:46761\ntarget: pages\nclass: recovered\nstatus: 200\nfirst failure: 2026-12-28T18:53:29.538Z\nrecovered: 2026-12-28T18:53:29.876Z\n\nThe target answers again and the incident is closed.', 'accepted': True}]
+14 PUT page/ok {'status': 200, 'body': 'ok'}
+15 /cdn-cgi/local/scheduled?cron=*+*+*+*+* {'status': 200, 'body': 'ok'} recent [(1798484009946, 'pages', 'ok'), (1798484009992, 'door', 'ok')] count 16 beats []
+messages 2 []
+16 PUT page/wrong {'status': 200, 'body': 'wrong'}
+17 /cdn-cgi/local/scheduled?cron=*+*+*+*+* {'status': 200, 'body': 'ok'} recent [(1798484010013, 'pages', 'wrong_content'), (1798484010070, 'door', 'ok')] count 18 beats []
+messages 2 []
+18 /cdn-cgi/local/scheduled?cron=*+*+*+*+* {'status': 200, 'body': 'ok'} recent [(1798484010096, 'pages', 'wrong_content'), (1798484010165, 'door', 'ok')] count 20 beats []
+messages 3 [{'at': 1798484010107, 'title': 'holocron: WRONG CONTENT', 'body': 'host: 127.0.0.1:46761\ntarget: pages\nclass: wrong_content\nstatus: 200\nfirst failure: 2026-12-28T18:53:30.013Z\ndetail: HTTP 200 without the marker\n\nThe monitor probes this target every minute from outside and alerts after two consecutive failures. One message is sent per incident.', 'accepted': True}]
+19 /cdn-cgi/local/scheduled?cron=*+*+*+*+* {'status': 200, 'body': 'ok'} recent [(1798484010182, 'pages', 'wrong_content'), (1798484010231, 'door', 'ok')] count 22 beats []
+messages 3 []
+20 /cdn-cgi/local/scheduled?cron=*+*+*+*+* {'status': 200, 'body': 'ok'} recent [(1798484010248, 'pages', 'wrong_content'), (1798484010284, 'door', 'ok')] count 24 beats []
+messages 3 []
+21 /cdn-cgi/local/scheduled?cron=*+*+*+*+* {'status': 200, 'body': 'ok'} recent [(1798484010300, 'pages', 'wrong_content'), (1798484010344, 'door', 'ok')] count 26 beats []
+messages 3 []
+22 PUT page/ok {'status': 200, 'body': 'ok'}
+23 /cdn-cgi/local/scheduled?cron=*+*+*+*+* {'status': 200, 'body': 'ok'} recent [(1798484010364, 'pages', 'ok'), (1798484010407, 'door', 'ok')] count 28 beats []
+messages 4 [{'at': 1798484010373, 'title': 'holocron: RECOVERED', 'body': 'host: 127.0.0.1:46761\ntarget: pages\nclass: recovered\nstatus: 200\nfirst failure: 2026-12-28T18:53:30.013Z\nrecovered: 2026-12-28T18:53:30.366Z\n\nThe target answers again and the incident is closed.', 'accepted': True}]
+24 PUT page/down {'status': 200, 'body': 'down'}
+25 /cdn-cgi/local/scheduled?cron=*+*+*+*+* {'status': 200, 'body': 'ok'} recent [(1798484010426, 'pages', 'down'), (1798484010475, 'door', 'ok')] count 30 beats []
+messages 4 []
+26 PUT page/ok {'status': 200, 'body': 'ok'}
+27 /cdn-cgi/local/scheduled?cron=*+*+*+*+* {'status': 200, 'body': 'ok'} recent [(1798484010497, 'pages', 'ok'), (1798484010565, 'door', 'ok')] count 32 beats []
+messages 4 []
+28 PUT receiver/refuse {'status': 200, 'body': 'refusing next message'}
+29 PUT page/down {'status': 200, 'body': 'down'}
+30 /cdn-cgi/local/scheduled?cron=*+*+*+*+* {'status': 200, 'body': 'ok'} recent [(1798484010595, 'pages', 'down'), (1798484010636, 'door', 'ok')] count 34 beats []
+messages 4 []
+31 /cdn-cgi/local/scheduled?cron=*+*+*+*+* {'status': 200, 'body': 'ok'} recent [(1798484010654, 'pages', 'down'), (1798484010696, 'door', 'ok')] count 36 beats []
+messages 5 [{'at': 1798484010664, 'title': 'holocron: PAGES', 'body': 'host: 127.0.0.1:46761\ntarget: pages\nclass: down\nstatus: 503\nfirst failure: 2026-12-28T18:53:30.595Z\ndetail: HTTP 503\n\nThe monitor probes this target every minute from outside and alerts after two consecutive failures. One message is sent per incident.', 'accepted': False}]
+32 /cdn-cgi/local/scheduled?cron=*+*+*+*+* {'status': 200, 'body': 'ok'} recent [(1798484010712, 'pages', 'down'), (1798484010760, 'door', 'ok')] count 38 beats []
+messages 5 []
+incidents [{'id': 1, 'target': 'pages', 'class': 'down', 'opened_at': 1798484009538, 'notified_at': 1798484009599, 'closed_at': 1798484009876}, {'id': 2, 'target': 'pages', 'class': 'wrong_content', 'opened_at': 1798484010013, 'notified_at': 1798484010098, 'closed_at': 1798484010366}, {'id': 3, 'target': 'pages', 'class': 'down', 'opened_at': 1798484010595, 'notified_at': 1798484010656, 'closed_at': None}]
+all capture hashes matched
+work_exists false processes []
+e2979a1e7d4aa6ede5260051f908e823ca4e5b64

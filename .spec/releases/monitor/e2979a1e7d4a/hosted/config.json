@@ -1,0 +1,45 @@
+{
+  "name": "hm-s10-918f2b76f37c44fc861c",
+  "account_id": "d5110b1895ee190e145c0c8756f49879",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-07-22",
+  "workers_dev": true,
+  "preview_urls": false,
+  "limits": {
+    "cpu_ms": 100
+  },
+  "observability": {
+    "enabled": false
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "hm-s10-918f2b76f37c44fc861c",
+      "database_id": "5e31d16b-75ef-4553-a2f1-c6e0f667a4da",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "triggers": {
+    "crons": []
+  },
+  "vars": {
+    "DOOR_URL": "https://hm-s10-918f2b76f37c44fc861c.justin-d51.workers.dev/mcp",
+    "PUBLIC_DOCS_ORIGIN": "https://reader.invalid"
+  },
+  "ai": {
+    "binding": "AI"
+  },
+  "vectorize": [
+    {
+      "binding": "VECTORIZE",
+      "index_name": "hm-s10-918f2b76f37c44fc861c",
+      "remote": true
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "FILES",
+      "bucket_name": "hm-s10-918f2b76f37c44fc861c"
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+HEAD=e2979a1e7d4aa6ede5260051f908e823ca4e5b64 tree=65058bf991b23a843caea0610d573f5d11d90d23 clean installed_lock=matched Linux=aarch64 node=v22.24.0 bash=5.2.37(1)-release
+case door
+driver launch --candidate e2979a1e7d4aa6ede5260051f908e823ca4e5b64
+{"processes":[{"name":"page","pid":111,"start":"22366846","listener":{"pid":111,"start":"22366846"}},{"name":"monitor","pid":119,"start":"22366857","listener":{"pid":161,"start":"22366985"}}],"port":38439}
+driver doctor --candidate e2979a1e7d4aa6ede5260051f908e823ca4e5b64
+{"build":"candidate","commit":"e2979a1e7d4aa6ede5260051f908e823ca4e5b64"}
+driver drive door-alerts
+{"feature":"door-alerts","ok":true,"actions":27,"evidence":"/tmp/tmp.wf3k1hhl8v/door/run-uCpgiG/evidence/index.json"}
+driver evidence
+{"folder":"/tmp/tmp.wf3k1hhl8v/door/run-uCpgiG/evidence","index":"/tmp/tmp.wf3k1hhl8v/door/run-uCpgiG/evidence/index.json"}
+driver cleanup
+{"stopped":[{"name":"monitor","pid":843,"start":"22369325","listener":{"pid":875,"start":"22369450"}},{"name":"archive","pid":769,"start":"22369125","listener":{"pid":794,"start":"22369242"}},{"name":"page","pid":111,"start":"22366846","listener":{"pid":111,"start":"22366846"}}],"evidence_preserved":true,"evidence_folder":"/tmp/tmp.wf3k1hhl8v/door/run-uCpgiG/evidence"}
+driver evidence
+{"folder":"/tmp/tmp.wf3k1hhl8v/door/run-uCpgiG/evidence","index":"/tmp/tmp.wf3k1hhl8v/door/run-uCpgiG/evidence/index.json"}
+index sha256 793729355fb972aecb5e69f059e89d44eb16c0bf3c1eeeadea2f2e23727ada1a fault None actions 27
+1 start local archive {'name': 'archive', 'pid': 309, 'start': '22367404', 'listener': {'pid': 344, 'start': '22367562'}}
+2 ['bin/holo', 'clients', 'issue', 'monitor', '--scopes', 'archive:read', '--local'] ['client: monitor', 'scopes: archive:read']
+3 {'restart': 'monitor', 'names': ['ALERT_WEBHOOK_URL', 'CANARY_URL', 'DOOR_PROBE_KEY']} {'name': 'monitor', 'pid': 432, 'start': '22367927', 'listener': {'pid': 474, 'start': '22368070'}}
+4 PUT page/ok {'status': 200, 'body': 'ok'}
+5 /cdn-cgi/local/scheduled?cron=*+*+*+*+* {'status': 200, 'body': 'ok'} recent [(1798484042029, 'pages', 'ok'), (1798484042115, 'door', 'ok')] count 2 beats []
+messages 0 []
+6 ['bin/holo', 'clients', 'revoke', 'monitor', '--local'] ['revoked monitor 2026-12-28 UTC']
+7 /cdn-cgi/local/scheduled?cron=*+*+*+*+* {'status': 200, 'body': 'ok'} recent [(1798484044925, 'pages', 'ok'), (1798484044943, 'door', 'door')] count 4 beats []
+messages 0 []
+8 /cdn-cgi/local/scheduled?cron=*+*+*+*+* {'status': 200, 'body': 'ok'} recent [(1798484044963, 'pages', 'ok'), (1798484044976, 'door', 'door')] count 6 beats []
+messages 1 [{'at': 1798484044991, 'title': 'holocron: DOOR', 'body': 'host: 127.0.0.1:37565\ntarget: door\nclass: door\nstatus: no answer\nfirst failure: 2026-12-28T18:54:04.943Z\ndetail: DOOR_KEY_REFUSED KEY_REVOKED Client monitor was revoked on 2026-12-28 UTC.\n\nThe monitor probes this target every minute from outside and alerts after two consecutive failures. One message is sent per incident.', 'accepted': True}]
+9 ['bin/holo', 'clients', 'issue', 'monitor', '--scopes', 'archive:read', '--local'] ['client: monitor', 'scopes: archive:read']
+10 {'restart': 'monitor', 'names': ['ALERT_WEBHOOK_URL', 'CANARY_URL', 'DOOR_PROBE_KEY']} {'name': 'monitor', 'pid': 616, 'start': '22368702', 'listener': {'pid': 648, 'start': '22368824'}}
+11 /cdn-cgi/local/scheduled?cron=*+*+*+*+* {'status': 200, 'body': 'ok'} recent [(1798484049535, 'pages', 'ok'), (1798484049590, 'door', 'ok')] count 8 beats []
+messages 2 [{'at': 1798484049599, 'title': 'holocron: RECOVERED', 'body': 'host: 127.0.0.1:37565\ntarget: door\nclass: recovered\nstatus: 200\nfirst failure: 2026-12-28T18:54:04.943Z\nrecovered: 2026-12-28T18:54:09.593Z\n\nThe target answers again and the incident is closed.', 'accepted': True}]
+12 PUT page/ok {'status': 200, 'body': 'ok'}
+13 stop local archive {'name': 'archive', 'pid': 309, 'start': '22367404', 'listener': {'pid': 344, 'start': '22367562'}}
+14 /cdn-cgi/local/scheduled?cron=*+*+*+*+* {'status': 200, 'body': 'ok'} recent [(1798484049697, 'pages', 'ok'), (1798484049707, 'door', 'door')] count 10 beats []
+messages 2 []
+15 /cdn-cgi/local/scheduled?cron=*+*+*+*+* {'status': 200, 'body': 'ok'} recent [(1798484049721, 'pages', 'ok'), (1798484049730, 'door', 'door')] count 12 beats []
+messages 3 [{'at': 1798484049738, 'title': 'holocron: DOOR', 'body': 'host: 127.0.0.1:37565\ntarget: door\nclass: door\nstatus: no answer\nfirst failure: 2026-12-28T18:54:09.707Z\ndetail: DOOR_NOT_MCP initialize: Network connection lost.\n\nThe monitor probes this target every minute from outside and alerts after two consecutive failures. One message is sent per incident.', 'accepted': True}]
+16 start local archive {'name': 'archive', 'pid': 687, 'start': '22368898', 'listener': {'pid': 712, 'start': '22369018'}}
+17 PUT page/ok {'status': 200, 'body': 'ok'}
+18 /cdn-cgi/local/scheduled?cron=*+*+*+*+* {'status': 200, 'body': 'ok'} recent [(1798484051789, 'pages', 'ok'), (1798484051851, 'door', 'ok')] count 14 beats []
+messages 4 [{'at': 1798484051860, 'title': 'holocron: RECOVERED', 'body': 'host: 127.0.0.1:37565\ntarget: door\nclass: recovered\nstatus: 200\nfirst failure: 2026-12-28T18:54:09.707Z\nrecovered: 2026-12-28T18:54:11.855Z\n\nThe target answers again and the incident is closed.', 'accepted': True}]
+19 PUT page/down {'status': 200, 'body': 'down'}
+20 stop local archive {'name': 'archive', 'pid': 687, 'start': '22368898', 'listener': {'pid': 712, 'start': '22369018'}}
+21 /cdn-cgi/local/scheduled?cron=*+*+*+*+* {'status': 200, 'body': 'ok'} recent [(1798484051958, 'pages', 'down'), (1798484051970, 'door', 'door')] count 16 beats []
+messages 4 []
+22 /cdn-cgi/local/scheduled?cron=*+*+*+*+* {'status': 200, 'body': 'ok'} recent [(1798484051986, 'pages', 'down'), (1798484052002, 'door', 'door')] count 18 beats []
+messages 6 [{'at': 1798484051996, 'title': 'holocron: PAGES', 'body': 'host: 127.0.0.1:34297\ntarget: pages\nclass: down\nstatus: 503\nfirst failure: 2026-12-28T18:54:11.958Z\ndetail: HTTP 503\n\nThe monitor probes this target every minute from outside and alerts after two consecutive failures. One message is sent per incident.', 'accepted': True}, {'at': 1798484052010, 'title': 'holocron: DOOR', 'body': 'host: 127.0.0.1:37565\ntarget: door\nclass: door\nstatus: no answer\nfirst failure: 2026-12-28T18:54:11.970Z\ndetail: DOOR_NOT_MCP initialize: Network connection lost.\n\nThe monitor probes this target every minute from outside and alerts after two consecutive failures. One message is sent per incident.', 'accepted': True}]
+23 start local archive {'name': 'archive', 'pid': 769, 'start': '22369125', 'listener': {'pid': 794, 'start': '22369242'}}
+24 PUT page/ok {'status': 200, 'body': 'ok'}
+25 /cdn-cgi/local/scheduled?cron=*+*+*+*+* {'status': 200, 'body': 'ok'} recent [(1798484053828, 'pages', 'ok'), (1798484053908, 'door', 'ok')] count 20 beats []
+messages 8 [{'at': 1798484053838, 'title': 'holocron: RECOVERED', 'body': 'host: 127.0.0.1:34297\ntarget: pages\nclass: recovered\nstatus: 200\nfirst failure: 2026-12-28T18:54:11.958Z\nrecovered: 2026-12-28T18:54:13.832Z\n\nThe target answers again and the incident is closed.', 'accepted': True}, {'at': 1798484053921, 'title': 'holocron: RECOVERED', 'body': 'host: 127.0.0.1:37565\ntarget: door\nclass: recovered\nstatus: 200\nfirst failure: 2026-12-28T18:54:11.970Z\nrecovered: 2026-12-28T18:54:13.915Z\n\nThe target answers again and the incident is closed.', 'accepted': True}]
+26 {'restart': 'monitor', 'names': ['ALERT_WEBHOOK_URL', 'CANARY_URL']} {'name': 'monitor', 'pid': 843, 'start': '22369325', 'listener': {'pid': 875, 'start': '22369450'}}
+27 /cdn-cgi/local/scheduled?cron=*+*+*+*+* {'status': 200, 'body': 'ok'} recent [(1798484055803, 'pages', 'ok'), (1798484055816, 'door', 'unconfigured')] count 22 beats []
+messages 8 []
+incidents [{'id': 1, 'target': 'door', 'class': 'door', 'opened_at': 1798484044943, 'notified_at': 1798484044980, 'closed_at': 1798484049593}, {'id': 2, 'target': 'door', 'class': 'door', 'opened_at': 1798484049707, 'notified_at': 1798484049732, 'closed_at': 1798484051855}, {'id': 3, 'target': 'pages', 'class': 'down', 'opened_at': 1798484051958, 'notified_at': 1798484051989, 'closed_at': 1798484053832}, {'id': 4, 'target': 'door', 'class': 'door', 'opened_at': 1798484051970, 'notified_at': 1798484052004, 'closed_at': 1798484053915}]
+all capture hashes matched
+work_exists false processes []
+e2979a1e7d4aa6ede5260051f908e823ca4e5b64

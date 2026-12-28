@@ -1,0 +1,44 @@
+HEAD=e2979a1e7d4aa6ede5260051f908e823ca4e5b64 tree=65058bf991b23a843caea0610d573f5d11d90d23 clean installed_lock=matched Linux=aarch64 node=v22.24.0 bash=5.2.37(1)-release
+case startup
+driver launch --candidate e2979a1e7d4aa6ede5260051f908e823ca4e5b64
+{"processes":[{"name":"page","pid":111,"start":"22359807","listener":{"pid":111,"start":"22359807"}},{"name":"monitor","pid":119,"start":"22359819","listener":{"pid":161,"start":"22359947"}}],"port":39795}
+driver doctor --candidate e2979a1e7d4aa6ede5260051f908e823ca4e5b64
+{"build":"candidate","commit":"e2979a1e7d4aa6ede5260051f908e823ca4e5b64"}
+driver observe rows
+{"handle":"rows","sent":"rows","reply":{"probe_results":[],"incidents":[],"heartbeats":[]},"read_back":{"probe_results":[],"incidents":[],"heartbeats":[]},"kind":"json","path":"/tmp/tmp.fmmAEMxLdZ/startup/run-IQFNy1/evidence/1.json","sha256":"6bf70930d961b478b6cd8ffc5e7229e01781dbccd41b7fcffacbdbf621cb4400"}
+driver evidence
+{"folder":"/tmp/tmp.fmmAEMxLdZ/startup/run-IQFNy1/evidence","index":"/tmp/tmp.fmmAEMxLdZ/startup/run-IQFNy1/evidence/index.json"}
+driver cleanup
+{"stopped":[{"name":"monitor","pid":119,"start":"22359819","listener":{"pid":161,"start":"22359947"}},{"name":"page","pid":111,"start":"22359807","listener":{"pid":111,"start":"22359807"}}],"evidence_preserved":true,"evidence_folder":"/tmp/tmp.fmmAEMxLdZ/startup/run-IQFNy1/evidence"}
+driver evidence
+{"folder":"/tmp/tmp.fmmAEMxLdZ/startup/run-IQFNy1/evidence","index":"/tmp/tmp.fmmAEMxLdZ/startup/run-IQFNy1/evidence/index.json"}
+index sha256 a92af04509f8421504d5f23e7162cfc7c735fbc90d454e8fdb7f9e0cd24174e0 fault None actions 1
+1 rows {'probe_results': [], 'incidents': [], 'heartbeats': []} recent [] count 0 beats []
+incidents []
+all capture hashes matched
+work_exists false processes []
+e2979a1e7d4aa6ede5260051f908e823ca4e5b64
+
+Invocation context
+{"instrumentation": "One Linux lifecycle subprocess, step 2, startup. The following context is reconstructed from the frozen invocation and raw capture path, separate from stdout.", "invocation_sha256": "5e752a94443bbd91a60e39ed3318f491080c6786a84a483440043e129473a79b", "lifecycle_sha256": "d57acaa90e7f06732a0b77681c14e5e7e48464dd7d46d0685031dce9364857d2", "MONITOR_VERIFY_ROOT": "/tmp/tmp.fmmAEMxLdZ/startup", "MONITOR_VERIFY_OWNER": "monitor-/tmp/tmp.fmmAEMxLdZ-startup", "commands_in_that_scope": ["driver launch --candidate e2979a1e7d4aa6ede5260051f908e823ca4e5b64", "driver doctor --candidate e2979a1e7d4aa6ede5260051f908e823ca4e5b64", "driver observe rows", "driver evidence", "driver cleanup", "driver evidence"], "doctor_exit": 0, "exit_basis": "The lifecycle uses errexit. observe rows follows the unguarded doctor command in the same process.", "index_sha256": "a92af04509f8421504d5f23e7162cfc7c735fbc90d454e8fdb7f9e0cd24174e0", "rows_sha256": "6bf70930d961b478b6cd8ffc5e7229e01781dbccd41b7fcffacbdbf621cb4400"}
+Driver evidence index
+{"commit":"e2979a1e7d4aa6ede5260051f908e823ca4e5b64","fault":null,"actions":[{"feature":"observe","at":1798483960953,"sent":"rows","reply":{"probe_results":[],"incidents":[],"heartbeats":[]},"read_back":{"probe_results":[],"incidents":[],"heartbeats":[]},"captures":[{"kind":"json","path":"/tmp/tmp.fmmAEMxLdZ/startup/run-IQFNy1/evidence/1.json","sha256":"6bf70930d961b478b6cd8ffc5e7229e01781dbccd41b7fcffacbdbf621cb4400"}]}],"unreachable":[{"path":"automatic schedules","reason":"Only the local runtime dispatches scheduled events."},{"path":"operator alert channel","reason":"Delivery ends at the local receiver."},{"path":"heartbeat pruning","reason":"No two-week-old rows can be created through this surface."},{"path":"deployed secrets","reason":"The local status command uses installed names."}]}
+Frozen operator runbook, system.md
+Runs live in `~/.local/state/holocron-verify/monitor/<checkout>/run-*/`. Set `MONITOR_VERIFY_ROOT`
+to use a different lasting directory outside the repository. Keep it the same across commands.
+The owner defaults to the checkout path. When sessions share a checkout or a root, each session
+must set its own distinct `MONITOR_VERIFY_OWNER` and keep it for the whole run.
+To take over a launch before its first doctor or attachment, use
+`verify/driver launch --attach --candidate "$commit"`. A second owner cannot take over a held run.
+
+## Doctor
+
+```sh
+verify/driver doctor --candidate "$commit"
+```
+
+Run doctor before each drive and again after a failure if the instance is still running. It checks
+the commit, the exported source and settings, loopback addresses, recorded processes and their
+listening sockets, the page and receiver, the archive if started, and all three monitor tables.
+A failure withdraws the previous pass. A later change to HEAD does not change a standing pass.
+
