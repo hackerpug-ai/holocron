@@ -1,0 +1,38 @@
+Scope: all 8 workspace projects
+Lockfile is up to date, resolution step is skipped
+Packages: +2536
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+Progress: resolved 0, reused 1, downloaded 0, added 0
+Progress: resolved 0, reused 66, downloaded 0, added 0
+Progress: resolved 0, reused 307, downloaded 0, added 0
+Progress: resolved 0, reused 596, downloaded 0, added 0
+Progress: resolved 0, reused 650, downloaded 0, added 0
+Progress: resolved 0, reused 1004, downloaded 0, added 0
+Progress: resolved 0, reused 1156, downloaded 0, added 0
+Progress: resolved 0, reused 2193, downloaded 0, added 2
+Progress: resolved 0, reused 2193, downloaded 0, added 28
+Progress: resolved 0, reused 2193, downloaded 0, added 71
+Progress: resolved 0, reused 2193, downloaded 0, added 90
+Progress: resolved 0, reused 2193, downloaded 0, added 125
+Progress: resolved 0, reused 2193, downloaded 0, added 218
+Progress: resolved 0, reused 2193, downloaded 0, added 368
+Progress: resolved 0, reused 2193, downloaded 0, added 439
+Progress: resolved 0, reused 2193, downloaded 0, added 476
+Progress: resolved 0, reused 2193, downloaded 0, added 493
+Progress: resolved 0, reused 2193, downloaded 0, added 644
+Progress: resolved 0, reused 2193, downloaded 0, added 794
+Progress: resolved 0, reused 2193, downloaded 0, added 825
+Progress: resolved 0, reused 2193, downloaded 0, added 858
+Progress: resolved 0, reused 2193, downloaded 0, added 971
+Progress: resolved 0, reused 2193, downloaded 0, added 1025
+Progress: resolved 0, reused 2193, downloaded 0, added 1204
+Progress: resolved 0, reused 2193, downloaded 0, added 1360
+Progress: resolved 0, reused 2193, downloaded 0, added 1821
+Progress: resolved 0, reused 2193, downloaded 0, added 1936
+Progress: resolved 0, reused 2193, downloaded 0, added 1996
+Progress: resolved 0, reused 2193, downloaded 0, added 2228
+Progress: resolved 0, reused 2193, downloaded 0, added 2536
+Progress: resolved 0, reused 2193, downloaded 0, added 2536, done
+
+Done in 30.1s
+prepare exit 0

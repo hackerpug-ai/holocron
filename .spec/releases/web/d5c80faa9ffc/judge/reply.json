@@ -1,0 +1,16 @@
+{
+  "verdict": "FAIL",
+  "run_dir": "/Users/admin/.cache/agent-work/worktrees/holocron-verify-web-12280626/.kb-run-outcome/web/dispatch/judge-d8ce794d/inbox/probe",
+  "plan_sha256": "19695e6488cc14c678f035eec6834fabaa759a8a64e43fd67e2df8b1b2e24bd6",
+  "ledger_sha256": "53ffa6916bc31cc2750921d8c1b48393420cb24404653f98719d12f7a718cd8a",
+  "product_failures": [
+    "S3: With no credentials, canary-page.mjs status named HOLO_KEY_MCP instead of CANARY_TOKEN. Promotion named CANARY_TOKEN correctly. Both commands exited 1 with zero stdout bytes."
+  ],
+  "missing_prerequisites": [
+    "S6–S7, S10–S11: The rehearsal web Worker was missing (10007), and the original share record was absent or empty. No desktop browser, isolated comparison copies, restored two-door setup or link watcher was available. Figure coverage was not measured.",
+    "S8–S9: No signed-in Library browser, run-scoped client pair or isolated writerless backend was available.",
+    "S12–S14: No supervised window, throwaway Worker rehearsal, working alert receiver, approved comparison records or run-scoped revocation client was available.",
+    "S15: The prerequisite drill did not run. The next-day window after 15:00 UTC, real signed-in Mac and phone alert app were unavailable."
+  ],
+  "evidence_scope": "4 pass, 1 fail, 10 skip. S1–S5 were judged from the frozen plan’s terminal captures, not fresh executions by the judge. The shell hook blocked direct S1, S2 and S4 commands. S6–S15 record prerequisite checks only, not UI observations."
+}

@@ -1,0 +1,85 @@
+
+> @holocron/web@0.1.0 build:worker /private/var/folders/p7/f_99nxmj7s16qrxbl0cbpz4r0000gn/T/kb-verify.enTyhH/product/packages/web
+> vinext build
+
+
+  vinext build  (Vite 8.2.2)
+
+[1/5] analyze client references...
+transforming...
+✓ 1654 modules transformed.
+rendering chunks...
+✓ built in 2.73s
+[2/5] analyze server references...
+transforming...
+✓ 4642 modules transformed.
+rendering chunks...
+✓ built in 5.63s
+[33m[PLUGIN_TIMINGS] [0mYour build spent 99% of 5.6s inside plugin hooks (5.6s).
+Not measurable — 5 hooks whose calls overlap, so elapsed time covers work other calls were doing. Profile with `node --cpu-prof`:
+  - vinext:og-inline-fetch-assets resolveId (13661 calls)
+  - alias resolveId (14546 calls)
+  - vinext:optimize-imports transform (3076 calls)
+  … and 2 more
+See https://rolldown.rs/reference/InputOptions.checks#plugintimings for more details.
+
+[3/5] build rsc environment...
+transforming...
+✓ 1731 modules transformed.
+rendering chunks...
+computing gzip size...
+✓ built in 2.02s
+[4/5] build client environment...
+transforming...
+✓ 6678 modules transformed.
+rendering chunks...
+computing gzip size...
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 4.60s
+[33m[PLUGIN_TIMINGS] [0mYour build spent 88% of 4.6s inside plugin hooks (4.0s).
+Not measurable — 2 hooks whose calls overlap, so elapsed time covers work other calls were doing. Profile with `node --cpu-prof`:
+  - vinext:og-inline-fetch-assets resolveId (19888 calls)
+  - alias resolveId (20798 calls)
+See https://rolldown.rs/reference/InputOptions.checks#plugintimings for more details.
+
+[5/5] build ssr environment...
+transforming...
+✓ 4651 modules transformed.
+rendering chunks...
+computing gzip size...
+✓ built in 3.43s
+[33m[PLUGIN_TIMINGS] [0mYour build spent 85% of 3.4s inside plugin hooks (2.9s).
+Not measurable — 5 hooks whose calls overlap, so elapsed time covers work other calls were doing. Profile with `node --cpu-prof`:
+  - vinext:og-inline-fetch-assets resolveId (13626 calls)
+  - alias resolveId (14515 calls)
+  - vinext:optimize-imports transform (3073 calls)
+  … and 2 more
+See https://rolldown.rs/reference/InputOptions.checks#plugintimings for more details.
+
+[0m
+  Route (app)
+  ┌ ? /                              
+  ├ λ /api/auth/:all+                
+  ├ λ /api/trpc/:trpc                
+  ├ ƒ /chats/:conversationId*        
+  ├ ƒ /d/:token                      
+  ├ λ /d/:token/assets/:id           
+  ├ λ /d/:token/opengraph-image      
+  ├ ? /library                       
+  ├ ƒ /library/:documentId           
+  ├ λ /library/:documentId/assets/:id
+  └ ? /sign-in                       
+
+  λ API  ƒ Dynamic  ? Unknown
+
+  ? Some routes could not be classified. vinext currently uses static analysis
+    and cannot detect dynamic API usage (headers(), cookies(), etc.) at build time.
+    Automatic classification will be improved in a future release.
+
+  Build complete. Run `vinext start` to start the production server.
+
+exit 0

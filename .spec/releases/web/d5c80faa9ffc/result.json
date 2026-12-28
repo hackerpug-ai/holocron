@@ -1,0 +1,74 @@
+{
+  "service": "web",
+  "revision": "d5c80faa9ffcd5769263792698590d34703843d2",
+  "verdict": "fail",
+  "check": {
+    "command": "pnpm run build:worker",
+    "cwd": "packages/web",
+    "exit": 0,
+    "log": "check.log"
+  },
+  "outcomes": [
+    {
+      "id": "oc-links-open-on-cloud-archive",
+      "gate": "blocked",
+      "steps": [2, 4, 6, 7],
+      "holdouts": "none selected",
+      "not_run": [6, 7],
+      "after_deploy": []
+    },
+    {
+      "id": "oc-library-names-writer",
+      "gate": "blocked",
+      "steps": [8, 9],
+      "holdouts": "none selected",
+      "not_run": [8, 9],
+      "after_deploy": []
+    },
+    {
+      "id": "oc-archive-way-back",
+      "gate": "blocked",
+      "steps": [1, 10, 11],
+      "holdouts": "none selected",
+      "not_run": [10, 11],
+      "after_deploy": []
+    },
+    {
+      "id": "oc-updates-and-trouble",
+      "gate": "fail",
+      "steps": [3, 5, 12, 13, 14, 15],
+      "holdouts": "none selected",
+      "not_run": [12, 13, 14, 15],
+      "after_deploy": []
+    }
+  ],
+  "next_time": [
+    {
+      "step": 3,
+      "change": "Check each command with only one required value missing, or accept the first missing variable when several are absent. Do not require status to name CANARY_TOKEN ahead of HOLO_KEY_MCP."
+    }
+  ],
+  "status_before": {
+    "name": "web",
+    "deployed": "005539951e36280a6c7211e9ce817620718624a2",
+    "verified": "005539951e36280a6c7211e9ce817620718624a2",
+    "failed": null,
+    "cap": 3,
+    "outcomes_ahead": [
+      "holocron.oc-archive-way-back",
+      "holocron.oc-library-names-writer",
+      "holocron.oc-links-open-on-cloud-archive",
+      "holocron.oc-updates-and-trouble"
+    ],
+    "ahead_of_deployed": 26,
+    "ahead_of_verified": 26,
+    "unverified_since": "2026-11-10T17:47:22-07:00",
+    "workflow": ".github/workflows/release-web.yml",
+    "check": {
+      "cwd": "packages/web",
+      "run": "pnpm run build:worker"
+    }
+  },
+  "started_at": "2026-12-28T06:25:40Z",
+  "finished_at": "2026-12-28T06:36:59Z"
+}

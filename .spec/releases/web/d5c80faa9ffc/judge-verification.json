@@ -1,0 +1,194 @@
+{
+  "problems": [
+    "step 3 failed: \"Terminal capture: promote-web-version.mjs and canary-page.mjs status each showed exit=1 stdout_bytes=       0. Promotion: “promote: FAIL CANARY_TOKEN is not set. Supply it from Doppler project holocron, config dev. Nothing was uploaded and no reader was affected.” Status: “FAIL: HOLO_KEY_MCP is not set. Supply it from Doppler project holocron, config dev.” Status did not name CANARY_TOKEN. Neither gave new canary, upload or .env instructions. The enclosing capture ended with exit 0.\" (product_bug)",
+    "step 6 was skipped (S6), so it was never judged",
+    "step 7 was skipped (S7), so it was never judged",
+    "step 8 was skipped (S8), so it was never judged",
+    "step 9 was skipped (S9), so it was never judged",
+    "step 10 was skipped (S10), so it was never judged",
+    "step 11 was skipped (S11), so it was never judged",
+    "step 12 was skipped (S12), so it was never judged",
+    "step 13 was skipped (S13), so it was never judged",
+    "step 14 was skipped (S14), so it was never judged",
+    "step 15 was skipped (S15), so it was never judged"
+  ],
+  "findings": [
+    {
+      "code": null,
+      "step": 3,
+      "message": "step 3 failed: \"Terminal capture: promote-web-version.mjs and canary-page.mjs status each showed exit=1 stdout_bytes=       0. Promotion: “promote: FAIL CANARY_TOKEN is not set. Supply it from Doppler project holocron, config dev. Nothing was uploaded and no reader was affected.” Status: “FAIL: HOLO_KEY_MCP is not set. Supply it from Doppler project holocron, config dev.” Status did not name CANARY_TOKEN. Neither gave new canary, upload or .env instructions. The enclosing capture ended with exit 0.\" (product_bug)"
+    },
+    {
+      "code": "step_skipped",
+      "step": 6,
+      "message": "step 6 was skipped (S6), so it was never judged"
+    },
+    {
+      "code": "step_skipped",
+      "step": 7,
+      "message": "step 7 was skipped (S7), so it was never judged"
+    },
+    {
+      "code": "step_skipped",
+      "step": 8,
+      "message": "step 8 was skipped (S8), so it was never judged"
+    },
+    {
+      "code": "step_skipped",
+      "step": 9,
+      "message": "step 9 was skipped (S9), so it was never judged"
+    },
+    {
+      "code": "step_skipped",
+      "step": 10,
+      "message": "step 10 was skipped (S10), so it was never judged"
+    },
+    {
+      "code": "step_skipped",
+      "step": 11,
+      "message": "step 11 was skipped (S11), so it was never judged"
+    },
+    {
+      "code": "step_skipped",
+      "step": 12,
+      "message": "step 12 was skipped (S12), so it was never judged"
+    },
+    {
+      "code": "step_skipped",
+      "step": 13,
+      "message": "step 13 was skipped (S13), so it was never judged"
+    },
+    {
+      "code": "step_skipped",
+      "step": 14,
+      "message": "step 14 was skipped (S14), so it was never judged"
+    },
+    {
+      "code": "step_skipped",
+      "step": 15,
+      "message": "step 15 was skipped (S15), so it was never judged"
+    }
+  ],
+  "steps": [
+    {
+      "n": 1,
+      "verdict": "pass",
+      "codes": [],
+      "classification": null,
+      "attempt": 1,
+      "artifact_sha256": "43c01029550cd716448f9bd493848a4c9544adcf03edf7784f1efd659246969b"
+    },
+    {
+      "n": 2,
+      "verdict": "pass",
+      "codes": [],
+      "classification": null,
+      "attempt": 1,
+      "artifact_sha256": "842e39c474a99f324d83ae01c791d7bc8d0d7f8c477a082e6d7e8efe29f27624"
+    },
+    {
+      "n": 3,
+      "verdict": "fail",
+      "codes": [],
+      "classification": "product_bug",
+      "attempt": 1,
+      "artifact_sha256": null
+    },
+    {
+      "n": 4,
+      "verdict": "pass",
+      "codes": [],
+      "classification": null,
+      "attempt": 1,
+      "artifact_sha256": "d0c8f56cd7b1766f009ca056066f902110f58a4c512c43a58d040cbea299f121"
+    },
+    {
+      "n": 5,
+      "verdict": "pass",
+      "codes": [],
+      "classification": null,
+      "attempt": 1,
+      "artifact_sha256": "d488fb6d3a61ee48bd9cfd40d50b81f5156b6cedc09d8736a002413e6371dc01"
+    },
+    {
+      "n": 6,
+      "verdict": "blocked",
+      "codes": ["step_skipped"],
+      "classification": null,
+      "attempt": 1,
+      "artifact_sha256": null
+    },
+    {
+      "n": 7,
+      "verdict": "blocked",
+      "codes": ["step_skipped"],
+      "classification": null,
+      "attempt": 1,
+      "artifact_sha256": null
+    },
+    {
+      "n": 8,
+      "verdict": "blocked",
+      "codes": ["step_skipped"],
+      "classification": null,
+      "attempt": 1,
+      "artifact_sha256": null
+    },
+    {
+      "n": 9,
+      "verdict": "blocked",
+      "codes": ["step_skipped"],
+      "classification": null,
+      "attempt": 1,
+      "artifact_sha256": null
+    },
+    {
+      "n": 10,
+      "verdict": "blocked",
+      "codes": ["step_skipped"],
+      "classification": null,
+      "attempt": 1,
+      "artifact_sha256": null
+    },
+    {
+      "n": 11,
+      "verdict": "blocked",
+      "codes": ["step_skipped"],
+      "classification": null,
+      "attempt": 1,
+      "artifact_sha256": null
+    },
+    {
+      "n": 12,
+      "verdict": "blocked",
+      "codes": ["step_skipped"],
+      "classification": null,
+      "attempt": 1,
+      "artifact_sha256": null
+    },
+    {
+      "n": 13,
+      "verdict": "blocked",
+      "codes": ["step_skipped"],
+      "classification": null,
+      "attempt": 1,
+      "artifact_sha256": null
+    },
+    {
+      "n": 14,
+      "verdict": "blocked",
+      "codes": ["step_skipped"],
+      "classification": null,
+      "attempt": 1,
+      "artifact_sha256": null
+    },
+    {
+      "n": 15,
+      "verdict": "blocked",
+      "codes": ["step_skipped"],
+      "classification": null,
+      "attempt": 1,
+      "artifact_sha256": null
+    }
+  ]
+}

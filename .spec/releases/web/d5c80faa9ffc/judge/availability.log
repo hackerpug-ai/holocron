@@ -1,0 +1,24 @@
+CANARY_TOKEN present
+HOLO_KEY_MCP present
+CANARY_DOCUMENT_ID present
+CLOUDFLARE_API_TOKEN present
+ALERT_POLL_URL absent
+web:production
+Created:     2026-11-09T17:58:38.337Z
+Version(s):  (100%) 8e24d2fe-edd9-4678-aa00-308485914093
+                 Created:  2026-11-09T17:58:28.771Z
+web:rehearsal
+[31m✘ [41;31m[[41;97mERROR[41;31m][0m [1mA request to the Cloudflare API (/accounts/[redacted]/workers/scripts/holocron-web-rehearsal/deployments) failed.[0m
+  This Worker does not exist on your account. [code: 10007]
+archive:preview
+Created:     2026-11-08T04:09:07.642Z
+Version(s):  (100%) 09834e70-5002-471a-b0e8-788ad4d67179
+                 Created:  2026-11-08T04:09:07.070Z
+archive:rehearsal
+Created:     2026-11-08T07:09:35.597Z
+Version(s):  (100%) fe829d6e-2c5b-4744-a233-52a9b02ee258
+                 Created:  2026-11-08T07:09:35.191Z
+holocron-move-share.json absent or empty
+known-answers.json absent or empty
+known-answers-approval.txt absent or empty
+Mon Dec 28 06:31:50 UTC 2026

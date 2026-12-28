@@ -1,0 +1,15 @@
+[
+  {
+    "id": "V-1",
+    "outcome": "oc-updates-and-trouble",
+    "source": "gate S3",
+    "severity": "GATE",
+    "status": "open",
+    "cause": "check",
+    "summary": "The check removed all credentials and required both commands to name CANARY_TOKEN. Promotion named CANARY_TOKEN and status named HOLO_KEY_MCP. Both exited 1 with empty stdout and directed the operator to Doppler holocron/dev.",
+    "expected": "Both commands name CANARY_TOKEN.",
+    "observed": "Terminal capture: promote-web-version.mjs and canary-page.mjs status each showed exit=1 stdout_bytes=       0. Promotion: “promote: FAIL CANARY_TOKEN is not set. Supply it from Doppler project holocron, config dev. Nothing was uploaded and no reader was affected.” Status: “FAIL: HOLO_KEY_MCP is not set. Supply it from Doppler project holocron, config dev.” Status did not name CANARY_TOKEN. Neither gave new canary, upload or .env instructions. The enclosing capture ended with exit 0.",
+    "evidence": ["judge/observation-3.log", "commands/3.sh", "judge/run.jsonl"],
+    "basis": "RDR-004 AC-2 requires the missing variable to be named. It specifies no priority when multiple variables are missing. The judge classified the literal mismatch as product_bug. This is a check correction."
+  }
+]

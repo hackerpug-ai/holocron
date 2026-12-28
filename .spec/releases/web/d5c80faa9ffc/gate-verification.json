@@ -1,0 +1,163 @@
+{
+  "verified": false,
+  "claimed_verdict": "fail",
+  "recomputed_verdict": "fail",
+  "steps_planned": 15,
+  "steps_recomputed": 15,
+  "discrepancies": [
+    {
+      "kind": "sprint-identity-mismatch",
+      "detail": "gate plan does not name the runner state canonical sprint directory",
+      "expected": "",
+      "planned": "/Users/admin/.cache/agent-work/worktrees/holocron-verify-web-12280626/.kb-run-sprint/verification-web-d5c80faa9ffcd5769263792698590d34703843d2"
+    },
+    {
+      "kind": "authoritative-coverage",
+      "detail": "cannot read the authoritative sprint gate",
+      "evidence_pointer": "/SPRINT.md"
+    },
+    {
+      "step": 6,
+      "kind": "judgment-missing",
+      "detail": "S6 was skipped, so the step was never judged",
+      "evidence_pointer": "/var/folders/p7/f_99nxmj7s16qrxbl0cbpz4r0000gn/T/kb-verify.enTyhH/bundle/judge"
+    },
+    {
+      "step": 6,
+      "kind": "result-mismatch",
+      "claimed": "blocked",
+      "recomputed": "fail",
+      "evidence_pointer": "S6 was skipped, so the step was never judged"
+    },
+    {
+      "step": 7,
+      "kind": "judgment-missing",
+      "detail": "S7 was skipped, so the step was never judged",
+      "evidence_pointer": "/var/folders/p7/f_99nxmj7s16qrxbl0cbpz4r0000gn/T/kb-verify.enTyhH/bundle/judge"
+    },
+    {
+      "step": 7,
+      "kind": "result-mismatch",
+      "claimed": "blocked",
+      "recomputed": "fail",
+      "evidence_pointer": "S7 was skipped, so the step was never judged"
+    },
+    {
+      "step": 8,
+      "kind": "judgment-missing",
+      "detail": "S8 was skipped, so the step was never judged",
+      "evidence_pointer": "/var/folders/p7/f_99nxmj7s16qrxbl0cbpz4r0000gn/T/kb-verify.enTyhH/bundle/judge"
+    },
+    {
+      "step": 8,
+      "kind": "result-mismatch",
+      "claimed": "blocked",
+      "recomputed": "fail",
+      "evidence_pointer": "S8 was skipped, so the step was never judged"
+    },
+    {
+      "step": 9,
+      "kind": "judgment-missing",
+      "detail": "S9 was skipped, so the step was never judged",
+      "evidence_pointer": "/var/folders/p7/f_99nxmj7s16qrxbl0cbpz4r0000gn/T/kb-verify.enTyhH/bundle/judge"
+    },
+    {
+      "step": 9,
+      "kind": "result-mismatch",
+      "claimed": "blocked",
+      "recomputed": "fail",
+      "evidence_pointer": "S9 was skipped, so the step was never judged"
+    },
+    {
+      "step": 10,
+      "kind": "judgment-missing",
+      "detail": "S10 was skipped, so the step was never judged",
+      "evidence_pointer": "/var/folders/p7/f_99nxmj7s16qrxbl0cbpz4r0000gn/T/kb-verify.enTyhH/bundle/judge"
+    },
+    {
+      "step": 10,
+      "kind": "result-mismatch",
+      "claimed": "blocked",
+      "recomputed": "fail",
+      "evidence_pointer": "S10 was skipped, so the step was never judged"
+    },
+    {
+      "step": 11,
+      "kind": "judgment-missing",
+      "detail": "S11 was skipped, so the step was never judged",
+      "evidence_pointer": "/var/folders/p7/f_99nxmj7s16qrxbl0cbpz4r0000gn/T/kb-verify.enTyhH/bundle/judge"
+    },
+    {
+      "step": 11,
+      "kind": "result-mismatch",
+      "claimed": "blocked",
+      "recomputed": "fail",
+      "evidence_pointer": "S11 was skipped, so the step was never judged"
+    },
+    {
+      "step": 12,
+      "kind": "judgment-missing",
+      "detail": "S12 was skipped, so the step was never judged",
+      "evidence_pointer": "/var/folders/p7/f_99nxmj7s16qrxbl0cbpz4r0000gn/T/kb-verify.enTyhH/bundle/judge"
+    },
+    {
+      "step": 12,
+      "kind": "result-mismatch",
+      "claimed": "blocked",
+      "recomputed": "fail",
+      "evidence_pointer": "S12 was skipped, so the step was never judged"
+    },
+    {
+      "step": 13,
+      "kind": "judgment-missing",
+      "detail": "S13 was skipped, so the step was never judged",
+      "evidence_pointer": "/var/folders/p7/f_99nxmj7s16qrxbl0cbpz4r0000gn/T/kb-verify.enTyhH/bundle/judge"
+    },
+    {
+      "step": 13,
+      "kind": "result-mismatch",
+      "claimed": "blocked",
+      "recomputed": "fail",
+      "evidence_pointer": "S13 was skipped, so the step was never judged"
+    },
+    {
+      "step": 14,
+      "kind": "judgment-missing",
+      "detail": "S14 was skipped, so the step was never judged",
+      "evidence_pointer": "/var/folders/p7/f_99nxmj7s16qrxbl0cbpz4r0000gn/T/kb-verify.enTyhH/bundle/judge"
+    },
+    {
+      "step": 14,
+      "kind": "result-mismatch",
+      "claimed": "blocked",
+      "recomputed": "fail",
+      "evidence_pointer": "S14 was skipped, so the step was never judged"
+    },
+    {
+      "step": 15,
+      "kind": "judgment-missing",
+      "detail": "S15 was skipped, so the step was never judged",
+      "evidence_pointer": "/var/folders/p7/f_99nxmj7s16qrxbl0cbpz4r0000gn/T/kb-verify.enTyhH/bundle/judge"
+    },
+    {
+      "step": 15,
+      "kind": "result-mismatch",
+      "claimed": "blocked",
+      "recomputed": "fail",
+      "evidence_pointer": "S15 was skipped, so the step was never judged"
+    }
+  ],
+  "acceptance_mode": "final",
+  "acceptance_identity": {
+    "candidate": {
+      "dirty_paths": [],
+      "head": "d5c80faa9ffcd5769263792698590d34703843d2",
+      "tree": "1c6ecb9bf92157c5a7c164f3e96dee923b34a81a"
+    },
+    "obligations": [],
+    "schedule_version": null,
+    "sha256": "cd0b1918253aee3943e9632af452c3cd65dfdce14d9c54531f12e633f2c8c44d"
+  },
+  "method": "verify-gate-evidence.sh:recompute@2b3ee0207c41",
+  "written_at": "2026-12-28T06:35:34Z"
+}

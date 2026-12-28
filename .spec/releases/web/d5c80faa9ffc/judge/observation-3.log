@@ -1,0 +1,7 @@
+promote-web-version.mjs
+exit=1 stdout_bytes=       0
+promote: FAIL CANARY_TOKEN is not set. Supply it from Doppler project holocron, config dev. Nothing was uploaded and no reader was affected.
+canary-page.mjs status
+exit=1 stdout_bytes=       0
+FAIL: HOLO_KEY_MCP is not set. Supply it from Doppler project holocron, config dev.
+exit 0

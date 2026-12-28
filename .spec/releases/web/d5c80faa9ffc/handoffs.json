@@ -1,0 +1,78 @@
+{
+  "services": {
+    "web": [
+      {
+        "id": "21f71ed50c8ea498f20a63b7e7eb7d133361be65928b18c5e22ac672f76c8973",
+        "subject": "oc-links-open-on-cloud-archive",
+        "kind": "outcome",
+        "landed": [
+          "0f9f900d022627c3252b3e212f7dd493e1580f59",
+          "1fc8b80fcb4859f4a312600282caefba27df5eeb",
+          "2bb306a2a773aad9c5d9e2be41e751254ce1ea5a",
+          "31a36036d93af6a2a4c338dedfc82cb8831e6694",
+          "3866a80b166ad71b875eb9b00f7da5f70a96436d",
+          "af4bb5ec48d1b2489e0d51b2a92a1cba892e6526",
+          "b408a2c801d4937f38ed7e9b2b245000deb222cc",
+          "b916352225f39bee7b6887cdc4e0c7177b153111",
+          "f208f5a9397555013b7aeeafa2004fd0d4e0d5ad"
+        ],
+        "services": ["archive", "web"],
+        "ready": true,
+        "obligations": [],
+        "schema": "kb-verification-offer/v3"
+      },
+      {
+        "id": "6802cd964b48340352f4a4ae76c6c990494cfc5be7b53385cd4b09a938cf3bb5",
+        "subject": "oc-updates-and-trouble",
+        "kind": "outcome",
+        "landed": ["c952d1a2383441c3047257977aba636b07230dd7"],
+        "services": ["archive", "monitor", "web"],
+        "ready": true,
+        "obligations": [],
+        "schema": "kb-verification-offer/v3"
+      },
+      {
+        "id": "acee047111ba7fc1b3d5b30539f4a4a43718ba417acba5d85430f48397103598",
+        "subject": "oc-library-names-writer",
+        "kind": "outcome",
+        "landed": [
+          "01af109ee92dadcbf5430ddfe429fd5302786b41",
+          "9014037012e7573f9939467d30f0e5a69635fe89",
+          "98cd2f7a1602fed1d5f5f256ac32b52e89280862",
+          "d3ebf07586013b732f800d4a24d72cb51a15b2e4"
+        ],
+        "services": ["archive", "web"],
+        "ready": true,
+        "obligations": [],
+        "schema": "kb-verification-offer/v3"
+      },
+      {
+        "id": "af84a5cbcd15a7b54591bc7f7f68e98f57b3d092866fd69d5a93f9aedd176414",
+        "subject": "oc-archive-way-back",
+        "kind": "outcome",
+        "landed": ["d5c80faa9ffcd5769263792698590d34703843d2"],
+        "services": ["archive", "web"],
+        "ready": true,
+        "obligations": [],
+        "schema": "kb-verification-offer/v3"
+      },
+      {
+        "id": "d510b51aa76bd7cfffdd4b93a333c625b2a4f7f23807b3a65822899dc0923fc1",
+        "subject": "oc-archive-way-back",
+        "kind": "sprint",
+        "landed": ["d5c80faa9ffcd5769263792698590d34703843d2"],
+        "services": ["archive", "web"],
+        "ready": true,
+        "obligations": [],
+        "schema": "kb-verification-offer/v3"
+      }
+    ]
+  },
+  "sessions": [
+    {
+      "subject": "oc-move-known-worked",
+      "services": [],
+      "obligations": []
+    }
+  ]
+}
