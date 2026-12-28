@@ -406,6 +406,7 @@ Usage:
   old-system            Prepare, pause, resume, inspect or verify the old system. See old-system --help
   links check           Compare archive links and figure bytes with a baseline reader. See links --help
   links list            List live and withdrawn links on a named archive. See links --help
+  links watch           Open shared links throughout a rehearsal command. See links --help
   hive start | stop     HIVE-007: start or stop Fulcrum's hive on its host
   hive status [--json]  HIVE-007: the hive's unit, release, router roles and counts on its host
   hive deliveries [--json]
