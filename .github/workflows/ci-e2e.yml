@@ -1,6 +1,8 @@
 # Sprint 20 — real Maestro cold-boot reference-flow gate.
 name: ci-e2e
 
+# Checks run on our own machines and only deployments use GitHub Actions (owner, 2026-12-27). `.spec/checks.json` runs
+# these steps locally and `wt land` runs the due ones before a push. This file starts by hand only.
 on:
   workflow_dispatch:
     inputs:
@@ -12,17 +14,6 @@ on:
         description: "Source SHA tested by evidence_run_id"
         required: false
         type: string
-  pull_request:
-    paths:
-      - "app/**"
-      - "components/**"
-      - "hooks/**"
-      - "lib/**"
-      - "scripts/e2e/**"
-      - ".e2e/**"
-      - ".github/workflows/ci-e2e.yml"
-      - "package.json"
-      - "pnpm-lock.yaml"
 
 permissions:
   contents: read

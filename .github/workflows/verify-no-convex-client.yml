@@ -2,24 +2,10 @@
 # Scans app/, components/, hooks/, screens/ via holo verify:no-convex-client.
 name: verify-no-convex-client
 
+# Checks run on our own machines and only deployments use GitHub Actions (owner, 2026-12-27). `.spec/checks.json` runs
+# the steps of the others locally. The folders that this one scans are gone, so no local check runs it. By hand only.
 on:
-  pull_request:
-    paths:
-      - 'app/**'
-      - 'components/**'
-      - 'hooks/**'
-      - 'screens/**'
-      - 'packages/platform/src/cli/**'
-      - 'package.json'
-      - '.github/workflows/verify-no-convex-client.yml'
-  push:
-    branches:
-      - main
-    paths:
-      - 'app/**'
-      - 'components/**'
-      - 'hooks/**'
-      - 'screens/**'
+  workflow_dispatch:
 
 permissions:
   contents: read

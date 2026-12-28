@@ -1,59 +1,19 @@
 /**
  * MON-005 — J-OPERATE: one scripted rehearsal of UC-ARCH-05 on throwaway Workers.
  *
- * The journey's promise (`.spec/scenarios/journeys/J-OPERATE.scenario.md`) is a
- * claim about two things at once: a public page that never fails while the
- * products around it change, and an operator who is told, once, by name, about
- * each thing that broke. Every other Sprint 06 task proves one of those halves.
- * This file is the only place they are held together while a reader polls.
+ * A reader polls the run-scoped canary every ten seconds while the monitor's
+ * own cron probes the page and the archive door. Only the deployed monitor
+ * writes probe rows or sends messages to the receiver.
  *
- * What runs, and against what:
+ * 1. Promote a candidate with a blank public address. The old version must
+ *    keep serving and the next scheduled probes must leave the receiver quiet.
+ * 2. Serve HTTP 200 without the canary marker, then restore it. Expect one
+ *    WRONG CONTENT alert followed by one RECOVERED message.
+ * 3. Break only the door and roll it back. Expect one DOOR alert followed by
+ *    one RECOVERED message.
  *
- * - a run-scoped monitor stack from MON-002's `openMonitorStack({ door: true })`:
- *   a throwaway canary target (`hm-e2e-<run>-target`, `ok`/`wrong`/`down`), a
- *   throwaway alert sink (`hm-e2e-<run>-sink`, a real ledger read back over HTTP),
- *   the monitor Worker on the package's own every-minute cron
- *   (`hm-e2e-<run>-monitor`), the monitor's own D1, and a run-scoped copy of the
- *   archive door on the preview bindings (`hm-e2e-<run>-door`);
- * - a private hive world from Sprint 03's HIVE-004 harness on `kamino`, reached
- *   through the real Herdr client `hc`, so `holo hive stop|start` acts on a unit
- *   nothing else owns;
- * - the product's own poller, `packages/web/scripts/poll-circulating-token.sh`,
- *   spawned by `bash` exactly as a gate step spawns it, at the T-ARCH-019 cadence
- *   of one sample every ten seconds. It runs with `POLL_EXPECT` set to the page's
- *   own marker, so a sample that answers 200 without it prints
- *   `<utc-iso> 200 content-mismatch` and is counted as a failed open: leg 3's
- *   wrong-content window is the one place that is the drill's own doing, and the
- *   drill bounds it (F-021).
- *
- * The four legs, in the order the criterion states them:
- *
- *   1. `node scripts/promote-archive.mjs --name hm-e2e-<run>-door --env preview
- *      --var 'PUBLIC_DOCS_ORIGIN: '` — SHIP-001's promotion. The candidate's
- *      door answers 500, so the promotion refuses and the previous version keeps
- *      serving. No message: nothing the monitor watches changed.
- *   2. `holo hive stop`, `scripts/hive-release.sh`, `holo hive start` on the
- *      private world — a Fulcrum update. No message, and no page sample fails.
- *   3. the target is set to mode `wrong` (200 without the marker) and then back,
- *      which must raise exactly one `holocron: WRONG CONTENT` and one
- *      `holocron: RECOVERED`.
- *   4. a version of the run-scoped door with a blank public address is deployed
- *      and then rolled back, which must raise exactly one `holocron: DOOR` and
- *      one `holocron: RECOVERED`.
- *
- * The negative control, `OPERATE-POLLER-NEGATIVE-CONTROL`, runs the same poll
- * against the same target with the page switched to `down` for thirty seconds.
- * It exists because a drill whose observer cannot fail proves nothing: if the
- * poll cannot record a 503, a journey that reports zero failures has measured
- * nothing at all.
- *
- * What this file never does: it never reads or breaks production (every address
- * it touches is a `hm-e2e-<run>` Worker), it never writes the monitor's tables
- * (every `probe_results` and `incidents` row is written by the deployed monitor's
- * own cron), and it never fires a scheduled handler by hand. It fails closed when
- * `PLATFORM_IT` is not `1`, when `kamino` does not answer through `hc exec`, when
- * wrangler is not logged in, or when a leg is unavailable — a missing command is
- * a named failure, never a stand-in.
+ * The separate OPERATE-POLLER-NEGATIVE-CONTROL holds the page down for 30
+ * seconds to prove the same reader can record 503s.
  */
 import { type ChildProcess, spawn, spawnSync } from 'node:child_process';
 import {
@@ -66,7 +26,8 @@ import {
 } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
+import { stripVTControlCharacters } from 'node:util';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { type DoorVerdict, probeDoor } from '../../../monitor/src/door-probe';
@@ -96,8 +57,6 @@ const POLL_LOG_PATH = path.join(REPO_ROOT, '.tmp', SPRINT_ID, 'j-operate-poll.lo
 const POLLER = path.join(REPO_ROOT, 'packages', 'web', 'scripts', 'poll-circulating-token.sh');
 /** SHIP-001's promotion command. */
 const PROMOTE = path.join(ARCHIVE_DIR, 'scripts', 'promote-archive.mjs');
-/** The release the hive's host installs from. */
-const HIVE_RELEASE = path.join(REPO_ROOT, 'scripts', 'hive-release.sh');
 /** The archive's deploy unit: the door copy's bindings are read from its `env.preview`. */
 const ARCHIVE_CONFIG = path.join(ARCHIVE_DIR, 'wrangler.jsonc');
 /** The operator CLI: the drill mints and revokes its own read key with it. */
@@ -134,25 +93,21 @@ const POLL_READ_EVERY_MS = 5_000;
  * How long the poll may take to reach the contract's sample floor.
  *
  * The floor is `MIN_POLL_LINES` samples at the 10-second cadence — ten minutes
- * of watching — and the four legs can finish sooner than that. The poll is
+ * of watching — and the three legs can finish sooner than that. The poll is
  * therefore held open until the floor is met, so the journey's zero-failure
  * claim covers the window the criterion names and not merely the legs' own
  * duration. The slack is one cron minute plus the poller's own start-up.
  */
-const OBSERVATION_FLOOR_DEADLINE_MS = MIN_POLL_LINES * POLL_INTERVAL_SECONDS * 1000 + 120_000;
+const OBSERVATION_FLOOR_MS = MIN_POLL_LINES * POLL_INTERVAL_SECONDS * 1000;
+const OBSERVATION_FLOOR_DEADLINE_MS = OBSERVATION_FLOOR_MS + 120_000;
 /** The poller's own orphan guard: a killed test still stops sampling. */
 const POLLER_ORPHAN_GUARD_SECONDS = 45 * 60;
 /** A CLI call that measures in tens of seconds; a hang is a bug, not a slow account. */
 const CLI_TIMEOUT_MS = 300_000;
-/** Leg 3's release ships a tree to the host, then starts it again. */
-const HIVE_CALL_TIMEOUT_MS = 30 * 60_000;
 /** The whole drill, as the task file budgets it. */
 const DRILL_TIMEOUT_MS = 40 * 60_000;
-/** The fixture: a world's first release fills the host's offline store. */
+/** Allow time for provisioning, initial cron activation and teardown. */
 const FIXTURE_TIMEOUT_MS = 60 * 60_000;
-
-/** The one machine this drill's private hive lives on. */
-const HIVE_HOST = 'kamino';
 
 /** The account the deployed Workers are looked up in (the same one every wrangler config names). */
 const ACCOUNT_ID = 'd5110b1895ee190e145c0c8756f49879';
@@ -179,8 +134,8 @@ const CANARY_MARKER = 'holocron-canary-serving';
  * The poller's own request ceiling (`curl --max-time 5`).
  *
  * The poller stamps a sample AFTER its request returns, so a request in flight
- * when leg 3 puts the page back `ok` can still carry the wrong body and be
- * stamped up to this long after the restore. That is the only slack leg 3's
+ * when leg 2 puts the page back `ok` can still carry the wrong body and be
+ * stamped up to this long after the restore. That is the only slack leg 2's
  * window needs, and it is measured from the poller rather than guessed.
  */
 const POLL_REQUEST_CEILING_MS = 5_000;
@@ -198,116 +153,10 @@ const MCP_PATH = '/mcp';
 
 /** The run-scoped stack, alive from `beforeAll` to `afterAll`. */
 let stack: MonitorStack | undefined;
-/** The private hive world on `kamino`, alive from `beforeAll` to `afterAll`. */
-let world: HiveWorld | undefined;
-/** The drill's own read-only door key: minted here, revoked here, never written down. */
-let doorKey: string | undefined;
+/** Cleanup needs only the name, even if the CLI fails to return the key. */
+let drillClient: string | undefined;
 /** The generated door config the version legs deploy from; removed in `afterAll`. */
 let doorConfigDir: string | undefined;
-
-// ── the hive harness (Sprint 03, HIVE-004) ─────────────────────────────────
-
-/**
- * The private hive world HIVE-004 hands a test, as this drill uses it.
- *
- * The harness is loaded by path at run time rather than imported at the top of
- * this file. `packages/platform` is outside the root tsconfig's program, and
- * pulling one of its files in through an import makes the repository's own
- * typecheck compile platform sources under the Expo base — a real failure this
- * drill would otherwise hand the next reader (MON-005's first typecheck run
- * stopped on `private-hive.ts`'s `randomBytes`). The implementation that runs is
- * HIVE-004's own, unchanged; only the shape is restated here, for the five
- * members the drill touches.
- */
-interface HiveWorld {
-  /** `r` plus twelve lowercase hex characters. */
-  readonly runId: string;
-  /** The machine this world lives on, as `HOLO_HIVE_HOST` named it. */
-  readonly host: string;
-  /** `~/fulcrum-it/<run>` on the host. */
-  readonly home: string;
-  /** `fulcrum-hive.<run>.service`. */
-  readonly unit: string;
-  /** Stops and removes the unit, the database and the home; a no-op after the first call. */
-  close(): void;
-}
-
-/** One `bin/holo hive …` invocation's outcome. */
-interface HiveResult {
-  readonly status: number;
-  readonly stdout: string;
-  readonly stderr: string;
-}
-
-/** The two harness functions this drill calls, both HIVE-004's. */
-interface HiveHarness {
-  /** Builds this run's private world and registers its removal for every terminal path. */
-  openPrivateHive(options?: { readonly seed?: boolean }): HiveWorld;
-  /** Runs `bin/holo hive …args` for one world's home. */
-  holoHive(
-    args: readonly string[],
-    options: {
-      readonly home: string;
-      readonly env?: Record<string, string | undefined>;
-      readonly timeoutMs?: number;
-    }
-  ): HiveResult;
-}
-
-/** HIVE-004's harness directory, resolved from this checkout — never from cwd. */
-const HIVE_HARNESS_DIR = path.join(
-  REPO_ROOT,
-  'packages',
-  'platform',
-  'tests',
-  'integration',
-  'hive',
-  'harness'
-);
-
-/**
- * Loads one harness module by its own path.
- *
- * The specifier is computed, so nothing here enters this file's static import
- * graph and the repository's typecheck never compiles platform sources. Two
- * spellings are tried because a runner may accept only one of them: the plain
- * absolute path first (what Vite's module runner resolves natively), then the
- * `file:` URL (what Node's own ESM loader wants). Whichever answers is the real
- * module; the error names the file when neither does.
- */
-async function importHarnessModule(file: string): Promise<Record<string, unknown>> {
-  try {
-    return (await import(/* @vite-ignore */ file)) as Record<string, unknown>;
-  } catch (pathError) {
-    try {
-      return (await import(/* @vite-ignore */ pathToFileURL(file).href)) as Record<string, unknown>;
-    } catch {
-      throw pathError;
-    }
-  }
-}
-
-/** Loads HIVE-004's two harness modules from disk. */
-async function loadHiveHarness(): Promise<HiveHarness> {
-  const [worldModule, hiveModule] = await Promise.all([
-    importHarnessModule(path.join(HIVE_HARNESS_DIR, 'private-hive.ts')),
-    importHarnessModule(path.join(HIVE_HARNESS_DIR, 'holo-hive.ts')),
-  ]);
-  const opened = worldModule['openPrivateHive'];
-  const holo = hiveModule['holoHive'];
-  if (typeof opened !== 'function' || typeof holo !== 'function') {
-    throw new Error(
-      `Sprint 03's hive harness is not loadable from ${HIVE_HARNESS_DIR}: openPrivateHive=${typeof opened}, holoHive=${typeof holo}`
-    );
-  }
-  return {
-    openPrivateHive: opened as HiveHarness['openPrivateHive'],
-    holoHive: holo as HiveHarness['holoHive'],
-  };
-}
-
-/** The harness, once `beforeAll` has loaded it. */
-let harness: HiveHarness | undefined;
 
 /** One poll sample, parsed from one line of the poll file. */
 interface Sample {
@@ -391,7 +240,7 @@ function startPoll(pageUrl: string): Poll {
   const env: NodeJS.ProcessEnv = { ...process.env };
   // The expectation is the page's own text, and setting it is what makes the
   // poll sighted: a sample that answers 200 without it prints
-  // `content-mismatch` and counts as a failed open. Leg 3 puts the page into
+  // `content-mismatch` and counts as a failed open. Leg 2 puts the page into
   // exactly that state on purpose, so the drill bounds the window it may appear
   // in rather than deleting the expectation (`delete env.POLL_EXPECT` was the
   // blind poll F-021 records).
@@ -512,15 +361,24 @@ async function until<T>(
   }
 }
 
-/** Waits until the poll has recorded at least `count` samples. */
+/** The journey needs both a minimum count and a sample through the end of the drill. */
 async function waitForSamples(
   poll: Poll,
   count: number,
-  deadlineMs: number
+  deadlineMs: number,
+  lastSampleAtLeast = 0
 ): Promise<readonly string[]> {
   return until(
-    `the poll to record ${count} sample(s)`,
-    () => (poll.lines().length >= count ? poll.lines() : undefined),
+    `the poll to record ${count} sample(s)` +
+      (lastSampleAtLeast ? ` through ${utc(lastSampleAtLeast)}` : ''),
+    () => {
+      const lines = poll.lines();
+      const last = lines.at(-1);
+      if (lines.length < count || !last || parseSample(last).at < lastSampleAtLeast) {
+        return undefined;
+      }
+      return lines;
+    },
     deadlineMs
   );
 }
@@ -568,104 +426,26 @@ async function waitForTitle(
   );
 }
 
-// ── the private hive, driven as the operator drives it ─────────────────────
-
-/** Runs one `holo hive` verb for this run's world. */
-function hive(args: readonly string[], timeoutMs = HIVE_CALL_TIMEOUT_MS): HiveResult {
-  const live = world;
-  const loaded = harness;
-  if (live === undefined || loaded === undefined) {
-    throw new Error('the private hive world was never opened');
-  }
-  return loaded.holoHive(args, {
-    home: live.home,
-    env: { HOLO_HIVE_HOST: HIVE_HOST },
-    timeoutMs,
-  });
-}
-
-/** Reads `holo hive status --json` and returns the facts it printed, or `undefined` while it cannot. */
-function hiveFacts(): Record<string, unknown> | undefined {
-  const read = hive(['status', '--json'], CLI_TIMEOUT_MS);
-  if (read.status !== 0) return undefined;
-  try {
-    const parsed = JSON.parse(read.stdout) as unknown;
-    return parsed !== null && typeof parsed === 'object'
-      ? (parsed as Record<string, unknown>)
-      : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-/** Ships one release to the hive's host, exactly as `scripts/hive-release.sh` is run. */
-function hiveRelease(releaseId: string): {
-  readonly status: number;
-  readonly stdout: string;
-  readonly stderr: string;
-} {
-  const live = world;
-  if (live === undefined) throw new Error('the private hive world was never opened');
-  // The script stages a tree; a directory no disk sweep owns keeps it intact.
-  const scratch = path.join(os.tmpdir(), 'mon005-hive-release');
-  mkdirSync(scratch, { recursive: true });
-  const result = spawnSync('bash', [HIVE_RELEASE, '--id', releaseId, '--worktree', REPO_ROOT], {
-    cwd: REPO_ROOT,
-    encoding: 'utf8',
-    env: {
-      ...process.env,
-      HOLO_HIVE_HOST: HIVE_HOST,
-      HOLO_HIVE_HOME: live.home,
-      COPYFILE_DISABLE: '1',
-      TMPDIR: scratch,
-    },
-    maxBuffer: 32 * 1024 * 1024,
-    timeout: HIVE_CALL_TIMEOUT_MS,
-  });
-  const stderr = result.stderr ?? '';
-  const error = result.error === undefined ? '' : result.error.message;
-  return {
-    status: result.status ?? -1,
-    stdout: result.stdout ?? '',
-    stderr: error === '' ? stderr : `${stderr}${stderr === '' ? '' : '\n'}${error}`,
-  };
-}
-
 // ── the promote command, and the door it promotes ──────────────────────────
 
-/** Runs SHIP-001's promotion against one Worker name, with one var override. */
-function promote(
-  name: string,
-  varArgs: readonly string[]
-): {
-  readonly status: number;
-  readonly stdout: string;
-  readonly stderr: string;
-} {
-  const env: NodeJS.ProcessEnv = { ...process.env };
-  if (doorKey !== undefined) {
-    // The promotion's pre-check reads the candidate with a real archive:read key.
-    // Handing it this run's own key keeps the drill independent of the operator's
-    // `.env` while still presenting a key the preview stack issued.
-    env.PROMOTE_KEY = doorKey;
-  }
+/** Promote only the run-scoped preview door, using this run's read key. */
+function promote(name: string, key: string) {
   const result = spawnSync(
     process.execPath,
-    [PROMOTE, '--name', name, '--env', 'preview', ...varArgs],
+    [PROMOTE, '--name', name, '--env', 'preview', '--var', 'PUBLIC_DOCS_ORIGIN: '],
     {
       cwd: ARCHIVE_DIR,
       encoding: 'utf8',
-      env,
+      env: { ...process.env, PROMOTE_KEY: key },
       maxBuffer: 32 * 1024 * 1024,
       timeout: CLI_TIMEOUT_MS,
     }
   );
-  const stderr = result.stderr ?? '';
-  const error = result.error === undefined ? '' : result.error.message;
+  // Assertion diffs and the gate log must never carry a key, even on failure.
   return {
-    status: result.status ?? -1,
-    stdout: result.stdout ?? '',
-    stderr: error === '' ? stderr : `${stderr}${stderr === '' ? '' : '\n'}${error}`,
+    status: result.status,
+    stdout: (result.stdout ?? '').replaceAll(key, '[redacted]'),
+    stderr: (result.error?.message ?? result.stderr ?? '').replaceAll(key, '[redacted]'),
   };
 }
 
@@ -726,51 +506,8 @@ async function writeDoorVersionConfig(name: string, workDir: string): Promise<st
   return configPath;
 }
 
-/** The version id the door's deployment is serving at 100%, read from wrangler's own status. */
-function deployedVersionId(raw: string, name: string): string {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(raw.slice(Math.max(0, raw.indexOf('{'))));
-  } catch {
-    throw new Error(
-      `${name}: wrangler deployments status --json printed no JSON document:\n${raw}`
-    );
-  }
-  const atOneHundred: string[] = [];
-  const unqualified: string[] = [];
-  const walk = (value: unknown): void => {
-    if (Array.isArray(value)) {
-      for (const child of value) walk(child);
-      return;
-    }
-    if (value === null || typeof value !== 'object') return;
-    const record = value as Record<string, unknown>;
-    const id = record['version_id'];
-    const percentage = record['percentage'];
-    if (typeof id === 'string') {
-      if (percentage === 100) atOneHundred.push(id);
-      else if (percentage === undefined) unqualified.push(id);
-    }
-    for (const child of Object.values(record)) walk(child);
-  };
-  walk(parsed);
-  // The deployment document also carries a deployment id; only a version id can
-  // be rolled back to, so only `version_id` is ever collected.
-  const served = atOneHundred.at(-1) ?? unqualified.at(-1);
-  if (served === undefined) {
-    throw new Error(`${name}: no version id at 100% in wrangler deployments status:\n${raw}`);
-  }
-  return served;
-}
-
-/** Reads the door's deployment status for one Worker. */
-function doorDeployment(
-  name: string,
-  configPath: string
-): {
-  readonly id: string;
-  readonly raw: string;
-} {
+/** A split deployment cannot prove that only the old door is serving. */
+function servingVersion(name: string, configPath: string): string {
   const read = askWrangler(
     ['deployments', 'status', '--name', name, '--config', configPath, '--json'],
     {
@@ -781,7 +518,20 @@ function doorDeployment(
   if (read.exit !== 0) {
     throw new Error(`${name}: wrangler deployments status exited ${read.exit}: ${read.stderr}`);
   }
-  return { id: deployedVersionId(read.stdout, name), raw: read.stdout };
+  const { versions }: { versions?: { version_id?: string; percentage?: number }[] } = JSON.parse(
+    read.stdout
+  );
+  const version = versions?.[0];
+  if (
+    !Array.isArray(versions) ||
+    versions.length !== 1 ||
+    version?.percentage !== 100 ||
+    typeof version.version_id !== 'string' ||
+    !version.version_id.trim()
+  ) {
+    throw new Error(`${name}: expected exactly one deployed version at 100%`);
+  }
+  return version.version_id;
 }
 
 /** Waits for the door to answer with one verdict shape, without hiding what it said. */
@@ -841,57 +591,41 @@ function observe(line: string): void {
 
 // ── the fixture ────────────────────────────────────────────────────────────
 
-/** The account id wrangler is logged in as, or the failure that says it is not logged in. */
+/** Check the login before creating any Worker, database or client. */
 function requireWranglerLogin(): void {
-  const whoami = askWrangler(['whoami'], { cwd: ARCHIVE_DIR, timeoutMs: CLI_TIMEOUT_MS });
-  if (whoami.exit !== 0) {
+  const whoami = askWrangler(['whoami', '--json'], { cwd: ARCHIVE_DIR, timeoutMs: CLI_TIMEOUT_MS });
+  // Plain-text whoami exits zero even when there is no login.
+  let identity: { loggedIn?: boolean; accounts?: { id: string }[] };
+  try {
+    identity = JSON.parse(whoami.stdout);
+  } catch {
+    throw new Error(`Could not verify Cloudflare login (wrangler whoami exited ${whoami.exit})`);
+  }
+  if (identity.loggedIn === false) {
     throw new Error(
-      `wrangler is not logged in (whoami exited ${whoami.exit}): ${whoami.stderr.trim()}`
+      'Wrangler is not logged in to Cloudflare. Run wrangler login or supply CLOUDFLARE_API_TOKEN.'
     );
   }
-  if (!whoami.stdout.includes(ACCOUNT_ID)) {
-    throw new Error(
-      `wrangler is logged in, but not to account ${ACCOUNT_ID} — the drill deploys there`
-    );
+  if (whoami.exit !== 0 || identity.loggedIn !== true || !Array.isArray(identity.accounts)) {
+    throw new Error(`Could not verify Cloudflare login (wrangler whoami exited ${whoami.exit})`);
   }
-}
-
-/** Requires `kamino` to answer through the real Herdr client before anything is built. */
-function requireHiveHost(): void {
-  const named = (process.env.HOLO_HIVE_HOST ?? '').trim();
-  if (named !== '' && named !== HIVE_HOST) {
-    throw new Error(
-      `HOLO_HIVE_HOST names ${named}; this drill builds its private hive on ${HIVE_HOST} only`
-    );
-  }
-  const probe = spawnSync(
-    'hc',
-    ['exec', '--on', HIVE_HOST, '--timeout', '60', '--', 'bash', '-c', 'hostname'],
-    { encoding: 'utf8', timeout: 120_000 }
-  );
-  const answered = probe.status === 0;
-  if (!answered) {
-    throw new Error(
-      `${HIVE_HOST} did not answer hc exec (exit ${String(probe.status)}): ${
-        probe.stderr.trim() || probe.error?.message || 'no output'
-      }`
-    );
+  if (!identity.accounts.some((account) => account.id === ACCOUNT_ID)) {
+    throw new Error(`Wrangler is logged in, but not to Cloudflare account ${ACCOUNT_ID}`);
   }
 }
 
 /** Issues the drill's own read-only door key and returns the secret the CLI printed once. */
 function issueDoorKey(runId: string): string {
   const name = `j-operate-${runId}`;
+  drillClient = name;
   const issued = spawnSync(
     HOLO_BIN,
     ['clients', 'issue', name, '--scopes', 'archive:read', '--env', 'preview'],
     { cwd: REPO_ROOT, encoding: 'utf8', timeout: CLI_TIMEOUT_MS }
   );
   if (issued.status !== 0) {
-    // `stdout` is deliberately not quoted: on the success path it is the secret.
-    throw new Error(
-      `holo clients issue ${name} exited ${String(issued.status)}: ${issued.stderr.trim()}`
-    );
+    // Either stream could carry a key if issuance failed partway through.
+    throw new Error(`holo clients issue ${name} exited ${String(issued.status)}`);
   }
   const found = /^secret:\s*(\S+)\s*$/m.exec(issued.stdout);
   if (found === null || found[1] === undefined) {
@@ -901,46 +635,64 @@ function issueDoorKey(runId: string): string {
 }
 
 /** Revokes the drill's key; a revoke that fails is reported, never swallowed. */
-function revokeDoorKey(runId: string): void {
-  const revoke = spawnSync(
-    HOLO_BIN,
-    ['clients', 'revoke', `j-operate-${runId}`, '--env', 'preview'],
-    {
-      cwd: REPO_ROOT,
-      encoding: 'utf8',
-      timeout: CLI_TIMEOUT_MS,
-    }
-  );
+function revokeDoorKey(): void {
+  if (drillClient === undefined) return;
+  const revoke = spawnSync(HOLO_BIN, ['clients', 'revoke', drillClient, '--env', 'preview'], {
+    cwd: REPO_ROOT,
+    encoding: 'utf8',
+    timeout: CLI_TIMEOUT_MS,
+  });
   if (revoke.status !== 0) {
-    throw new Error(
-      `holo clients revoke j-operate-${runId} exited ${String(revoke.status)}: ${revoke.stderr.trim()}`
-    );
+    throw new Error(`holo clients revoke ${drillClient} exited ${String(revoke.status)}`);
+  }
+  drillClient = undefined;
+}
+
+/** Release both resources that the monitor stack does not own. */
+function cleanUpDoor(): void {
+  try {
+    revokeDoorKey();
+  } finally {
+    if (doorConfigDir !== undefined) rmSync(doorConfigDir, { recursive: true, force: true });
+  }
+}
+
+/** The stack's signal handler exits after removing the resources it owns. */
+function cleanUpBeforeStackExit(): void {
+  try {
+    cleanUpDoor();
+  } catch (error) {
+    console.error('[MON-005] interrupted drill cleanup failed', error);
   }
 }
 
 /**
- * Waits until the deployed monitor's own cron has written one `ok` result for
- * each target, no earlier than `sinceMs`.
- *
- * Nothing in this file writes a `probe_results` row: the only writer is the
- * monitor's scheduled handler on Cloudflare's real schedule.
+ * The stack reads the cron's rows in time order. During setup the monitor can
+ * run before its secrets are installed. After a refusal the first probe of
+ * each target must succeed, even if a later probe would have recovered.
  */
 async function waitForOkProbes(
   live: MonitorStack,
   sinceMs: number,
   what: string,
-  deadlineMs = CRON_WAIT_MS
-): Promise<void> {
+  { deadlineMs = CRON_WAIT_MS, requireNext = false } = {}
+): Promise<{ pages: string; door: string }> {
   const seen: string[] = [];
   try {
-    await until(
+    return await until(
       `${what}: one ok probe of the page and one of the door`,
       async () => {
         const rows = await live.probeRows();
-        const fresh = rows.filter((row) => Number(row['at']) >= sinceMs);
-        const pageOk = fresh.some((row) => row['target'] === 'pages' && row['class'] === 'ok');
-        const doorOk = fresh.some((row) => row['target'] === 'door' && row['class'] === 'ok');
-        if (pageOk && doorOk) return true;
+        const fresh = rows.filter((row) => Number(row['at']) > sinceMs);
+        const firstProbe = (target: 'pages' | 'door') =>
+          fresh.find((row) => row['target'] === target && (requireNext || row['class'] === 'ok'));
+        const pages = firstProbe('pages');
+        const door = firstProbe('door');
+        if (pages && door) {
+          expect(pages['class'], `${what}: first page probe`).toBe('ok');
+          expect(door['class'], `${what}: first door probe`).toBe('ok');
+          return { pages: utc(Number(pages['at'])), door: utc(Number(door['at'])) };
+        }
         // The rows the monitor's own cron wrote, so a failure says whether the
         // cron never ran or ran and judged a target not-ok.
         seen.push(
@@ -964,14 +716,10 @@ async function waitForOkProbes(
 beforeAll(async () => {
   if (process.env.PLATFORM_IT !== '1') {
     throw new Error(
-      'the J-OPERATE drill needs PLATFORM_IT=1: its private hive is PROVISIONED on kamino, not simulated'
+      'Set PLATFORM_IT=1 to authorize the J-OPERATE drill to create temporary Cloudflare Workers and a D1 database.'
     );
   }
   requireWranglerLogin();
-  requireHiveHost();
-
-  const loaded = await loadHiveHarness();
-  harness = loaded;
 
   // The stack deploys four real Workers, the monitor's own database and a
   // read-only client; MON-002 tears all of it down again on every path,
@@ -981,69 +729,79 @@ beforeAll(async () => {
   if (opened.door === undefined) {
     throw new Error('openMonitorStack({ door: true }) returned no door');
   }
-  doorKey = issueDoorKey(opened.runId);
-
-  // The private world is HIVE-004's: its own home, database and unit on kamino.
-  // `HOLO_HIVE_HOST` is what the harness reads, so the drill names kamino once.
-  process.env.HOLO_HIVE_HOST = HIVE_HOST;
-  world = loaded.openPrivateHive();
-
-  const started = hive(['start']);
-  if (started.status !== 0) {
-    throw new Error(
-      `holo hive start exited ${started.status}: ${started.stdout.trim()} ${started.stderr.trim()}`
-    );
-  }
-  await until(
-    'the private hive to report state idle',
-    () => {
-      const facts = hiveFacts();
-      return facts !== undefined && facts['state'] === 'idle' ? facts : undefined;
-    },
-    CRON_WAIT_MS
-  );
+  process.prependOnceListener('SIGINT', cleanUpBeforeStackExit);
+  process.prependOnceListener('SIGTERM', cleanUpBeforeStackExit);
 
   observe(
     `[MON-005] fixture — run ${opened.runId}; target ${opened.target.name}; sink ${opened.sink.name}; ` +
-      `door ${opened.door.name}; hive ${world.runId} on ${HIVE_HOST}`
+      `door ${opened.door.name}`
   );
 
   // The fixture's own record: one `ok` probe per target, written by the
   // monitor's cron, before either case acts.
-  await waitForOkProbes(
-    opened,
-    Date.now() - FIRST_PROBE_WAIT_MS,
-    'the fixture',
-    FIRST_PROBE_WAIT_MS
-  );
+  await waitForOkProbes(opened, Date.now() - FIRST_PROBE_WAIT_MS, 'the fixture', {
+    deadlineMs: FIRST_PROBE_WAIT_MS,
+  });
   observe('[MON-005] fixture — both targets probed ok by the monitor’s own cron');
 }, FIXTURE_TIMEOUT_MS);
 
-afterAll(async () => {
-  const failures: string[] = [];
-  if (stack !== undefined && doorKey !== undefined) {
-    try {
-      revokeDoorKey(stack.runId);
-    } catch (error) {
-      failures.push(error instanceof Error ? error.message : String(error));
+/**
+ * Wrangler 4.127.1 deletes the Worker, then lists legacy Workers Sites KV
+ * namespaces. None of these Workers uses Sites. If that lookup alone was
+ * denied, require Cloudflare to confirm every Worker is gone. A failed
+ * revoke, database deletion or ambiguous lookup still fails the suite.
+ */
+async function tearDownStack(live: MonitorStack): Promise<void> {
+  const workers = [live.monitor.name, live.target.name, live.sink.name];
+  if (live.door) workers.push(live.door.name);
+  try {
+    await live.teardown();
+  } catch (error) {
+    if (!(error instanceof Error)) throw error;
+    const [heading, ...failures] = stripVTControlCharacters(error.message)
+      .trim()
+      .split(/\n(?=wrangler |holo )/);
+    const onlySitesLookups = failures.every((failure) => {
+      const match = /^wrangler delete --name (\S+) exited 1: /.exec(failure);
+      return (
+        match?.[1] !== undefined &&
+        workers.includes(match[1]) &&
+        failure.includes(`(/accounts/${ACCOUNT_ID}/storage/kv/namespaces) failed.`) &&
+        failure.includes('Authentication error [code: 10000]')
+      );
+    });
+    if (heading !== 'teardown left resources behind:' || !failures.length || !onlySitesLookups) {
+      throw error;
+    }
+    observe('[MON-005] Wrangler could not list legacy Sites KV namespaces after deletion.');
+  }
+
+  for (const name of workers) {
+    const result = askWrangler(['deployments', 'list', '--name', name]);
+    if (result.exit !== 1 || !stripVTControlCharacters(result.stderr).includes('[code: 10007]')) {
+      throw new Error(
+        `Could not confirm deletion of ${name} (deployments list exit ${result.exit})`
+      );
     }
   }
-  if (world !== undefined) {
-    try {
-      world.close();
-    } catch (error) {
-      failures.push(error instanceof Error ? error.message : String(error));
-    }
+  observe(`[MON-005] Cloudflare confirmed all ${workers.length} temporary Workers are gone.`);
+}
+
+afterAll(async () => {
+  const failures: string[] = [];
+  process.removeListener('SIGINT', cleanUpBeforeStackExit);
+  process.removeListener('SIGTERM', cleanUpBeforeStackExit);
+  try {
+    cleanUpDoor();
+  } catch (error) {
+    failures.push(error instanceof Error ? error.message : String(error));
   }
   if (stack !== undefined) {
     try {
-      await stack.teardown();
+      await tearDownStack(stack);
     } catch (error) {
       failures.push(error instanceof Error ? error.message : String(error));
     }
-  }
-  if (doorConfigDir !== undefined) {
-    rmSync(doorConfigDir, { recursive: true, force: true });
   }
   if (failures.length > 0) {
     throw new Error(`the drill left something behind:\n${failures.join('\n')}`);
@@ -1147,16 +905,13 @@ describe('MON-005 — the operate drill', () => {
   );
 
   it(
-    'J-OPERATE — a refused promotion, a hive stop/release/start, a wrong-content page and a door-only break hold the poll at zero failures and raise one correctly named message per break',
+    'J-OPERATE — a refused promotion, a wrong-content page and a door-only break hold the poll at zero failures and raise one correctly named message per break',
     async () => {
       const live = stack;
-      const hiveWorld = world;
-      const key = doorKey;
-      if (live === undefined || hiveWorld === undefined || key === undefined) {
-        throw new Error('the drill stack, hive world or read key was never built');
-      }
+      if (live === undefined) throw new Error('the drill stack was never opened');
       const door = live.door;
       if (door === undefined) throw new Error('openMonitorStack({ door: true }) returned no door');
+      const key = issueDoorKey(live.runId);
 
       const drillStartMs = Date.now();
       const legs: LegObservation[] = [];
@@ -1166,15 +921,14 @@ describe('MON-005 — the operate drill', () => {
       // read them: how long each break took to reach the operator.
       let wrongContentReceiptMs = -1;
       let doorReceiptMs = -1;
-      // Leg 3's own window, where a sample that answers 200 with the wrong body
+      // Leg 2's own window, where a sample that answers 200 with the wrong body
       // is the drill's doing and nowhere else: when the page was put into mode
-      // `wrong` (leg3At, taken before the flip so no sample can precede it) and
+      // `wrong` (leg2At, taken before the flip so no sample can precede it) and
       // when it was put back `ok`.
       let wrongWindowStartAt = -1;
       let wrongWindowEndAt = -1;
-      // What legs 1 and 2 observed, kept for the summary gate step 14 reads.
+      // The refusal the operator reads in gate step 14.
       let refusalLine = '';
-      let hiveCycleLine = '';
 
       // The drill starts from a quiet channel: if a message is already waiting,
       // its count can no longer answer "one message per break".
@@ -1195,32 +949,40 @@ describe('MON-005 — the operate drill', () => {
       let lines: readonly string[] = [];
       try {
         const opening = await waitForSamples(poll, 1, 60_000);
-        expect(parseSample(opening[0] ?? '').status, 'the first sample before leg 1').toBe(200);
+        const firstSample = parseSample(opening[0] ?? '');
+        expect(firstSample.status, 'the first sample before leg 1').toBe(200);
         await waitForOkProbes(live, drillStartMs - CRON_WAIT_MS, 'the drill’s start');
 
         // ── leg 1: a refused promotion ──────────────────────────────────────
         const leg1At = Date.now();
-        const ledgerBeforeLeg1 = await live.messages();
-        const refused = promote(door.name, ['--var', 'PUBLIC_DOCS_ORIGIN: ']);
-        expect(
-          refused.status,
-          `the promotion of a door with a blank public address must refuse; it exited ${refused.status}: ` +
-            `${refused.stdout}${refused.stderr}`
-        ).toBe(1);
-        expect(
-          refused.stdout,
-          `a refused promotion prints where it stopped: ${refused.stdout}${refused.stderr}`
-        ).toContain('PROMOTION REFUSED');
-        // The old version is still the one serving: a refused upload changed nothing.
+        doorConfigDir = mkdtempSync(path.join(os.tmpdir(), 'mon005-door-'));
+        const configPath = await writeDoorVersionConfig(door.name, doorConfigDir);
+        const previousVersion = servingVersion(door.name, configPath);
+        const refused = promote(door.name, key);
+        const refusedAt = Date.now();
+        expect(refused.status, `${refused.stdout}${refused.stderr}`).toBe(1);
+        expect(refused.stdout).toContain('handshake: FAIL DOOR_HTTP HTTP 500');
+        expect(refused.stdout).toContain('candidate door: FAIL');
+        refusalLine =
+          refused.stdout.match(/^PROMOTION REFUSED: [\da-f-]+ was not deployed$/im)?.[0] ?? '';
+        expect(refusalLine, 'the promotion names the refused version').toContain(
+          'PROMOTION REFUSED'
+        );
+
+        const versionAfterRefusal = servingVersion(door.name, configPath);
+        expect(versionAfterRefusal, 'the refusal left the original door at 100%').toBe(
+          previousVersion
+        );
         const stillServing = await probeDoor({ url: doorUrl, key });
         expect(
           stillServing.ok,
           `the door after a refused promotion: ${JSON.stringify(stillServing)}`
         ).toBe(true);
-        expect(
-          await live.messages(),
-          'a refused promotion raises no message: nothing the monitor watches changed'
-        ).toEqual(ledgerBeforeLeg1);
+        // A ledger read before the cron has observed both targets proves nothing.
+        const okProbesAt = await waitForOkProbes(live, refusedAt, 'after the refused promotion', {
+          requireNext: true,
+        });
+        expect(await live.messages(), 'a refused promotion raises no message').toEqual([]);
         legs.push({
           leg: '1 refused promotion',
           startedAt: utc(leg1At),
@@ -1228,97 +990,29 @@ describe('MON-005 — the operate drill', () => {
           observation: {
             exit: refused.status,
             refused: 'PROMOTION REFUSED',
+            refusedAt: utc(refusedAt),
+            previousVersion,
+            versionAfterRefusal,
+            okProbesAt,
             doorStillServing: stillServing.ok,
             messagesRaised: 0,
           },
         });
         observe(
-          `[MON-005] leg 1 — the promotion refused: ${
-            refused.stdout.split('\n').find((line) => line.includes('PROMOTION REFUSED')) ?? ''
-          }`
+          `[MON-005] leg 1 — ${refusalLine}. Version ${previousVersion} still serves 100%. ` +
+            `Next probes ok for pages at ${okProbesAt.pages} and door at ${okProbesAt.door}.`
         );
-        refusalLine =
-          refused.stdout
-            .split('\n')
-            .find((line) => line.includes('PROMOTION REFUSED'))
-            ?.trim() ?? '';
 
-        // ── leg 2: a Fulcrum update on the private hive ─────────────────────
+        // ── leg 2: a page that serves the wrong thing ───────────────────────
         const leg2At = Date.now();
-        const nextRelease = `${hiveWorld.runId}-op`;
-        const stopped = hive(['stop']);
-        expect(
-          stopped.status,
-          `holo hive stop exited ${stopped.status}: ${stopped.stdout}${stopped.stderr}`
-        ).toBe(0);
-        expect(stopped.stdout, 'stop names the hive it stopped').toContain('stopped hive on');
-        expect(stopped.stdout, `stop named ${HIVE_HOST}`).toContain(HIVE_HOST);
-
-        const released = hiveRelease(nextRelease);
-        expect(
-          released.status,
-          `scripts/hive-release.sh --id ${nextRelease} exited ${released.status}: ${released.stdout}${released.stderr}`
-        ).toBe(0);
-        expect(released.stdout, 'the release names what it shipped').toContain(
-          `released ${nextRelease} to ${HIVE_HOST}`
-        );
-
-        const restarted = hive(['start']);
-        expect(
-          restarted.status,
-          `holo hive start exited ${restarted.status}: ${restarted.stdout}${restarted.stderr}`
-        ).toBe(0);
-        expect(restarted.stdout, 'start names the hive it started').toContain('started hive on');
-        expect(
-          restarted.stdout,
-          `the started hive runs the release just shipped: ${restarted.stdout.trim()}`
-        ).toContain(`version ${nextRelease}`);
-
-        const hiveAfter = await until(
-          'the restarted hive to read idle at its new release',
-          () => {
-            const facts = hiveFacts();
-            return facts !== undefined &&
-              facts['state'] === 'idle' &&
-              facts['version'] === nextRelease
-              ? facts
-              : undefined;
-          },
-          CRON_WAIT_MS
-        );
-        // A Fulcrum update touches no public page: the monitor's own probes say so.
-        await waitForOkProbes(live, leg2At, 'leg 2');
-        const ledgerAfterLeg2 = await live.messages();
-        expect(
-          ledgerAfterLeg2,
-          'a hive stop/release/start raises no message: neither target the monitor watches moved'
-        ).toEqual([]);
-        legs.push({
-          leg: '2 hive stop/release/start',
-          startedAt: utc(leg2At),
-          endedAt: utc(Date.now()),
-          observation: {
-            stopped: 'stopped hive on',
-            release: nextRelease,
-            started: 'started hive on',
-            state: hiveAfter['state'],
-            version: hiveAfter['version'],
-            messagesRaised: 0,
-          },
-        });
-        hiveCycleLine = `${stopped.stdout.trim()}; released ${nextRelease}; ${restarted.stdout.trim()}`;
-        observe(`[MON-005] leg 2 — ${hiveCycleLine}`);
-
-        // ── leg 3: a page that serves the wrong thing ───────────────────────
-        const leg3At = Date.now();
-        wrongWindowStartAt = leg3At;
-        const beforeLeg3 = lastMessageId(await live.messages());
+        wrongWindowStartAt = leg2At;
+        const beforeLeg2 = lastMessageId(await live.messages());
         await live.setTargetMode('wrong');
         const wrongContent = await waitForTitle(live, WRONG_CONTENT, {
-          afterId: beforeLeg3,
+          afterId: beforeLeg2,
           deadlineMs: RECEIPT_BOUND_MS,
         });
-        wrongContentReceiptMs = Date.parse(wrongContent.arrivedAt) - leg3At;
+        wrongContentReceiptMs = Date.parse(wrongContent.arrivedAt) - leg2At;
         await live.setTargetMode('ok');
         wrongWindowEndAt = Date.now();
         const wrongRecovered = await waitForTitle(live, RECOVERED, {
@@ -1326,8 +1020,8 @@ describe('MON-005 — the operate drill', () => {
           deadlineMs: RECEIPT_BOUND_MS,
         });
         legs.push({
-          leg: '3 wrong content',
-          startedAt: utc(leg3At),
+          leg: '2 wrong content',
+          startedAt: utc(leg2At),
           endedAt: utc(Date.now()),
           observation: {
             title: wrongContent.title,
@@ -1337,18 +1031,14 @@ describe('MON-005 — the operate drill', () => {
           },
         });
         observe(
-          `[MON-005] leg 3 — ${wrongContent.title} arrived ${wrongContentReceiptMs} ms after the break; ` +
+          `[MON-005] leg 2 — ${wrongContent.title} arrived ${wrongContentReceiptMs} ms after the break; ` +
             `${wrongRecovered.title} at ${wrongRecovered.arrivedAt}`
         );
 
-        // ── leg 4: a door-only break, deployed and rolled back ──────────────
-        const leg4At = Date.now();
-        const beforeLeg4 = lastMessageId(await live.messages());
-        if (doorConfigDir === undefined) {
-          doorConfigDir = mkdtempSync(path.join(os.tmpdir(), 'mon005-door-'));
-        }
-        const configPath = await writeDoorVersionConfig(door.name, doorConfigDir);
-        const before = doorDeployment(door.name, configPath);
+        // ── leg 3: a door-only break, deployed and rolled back ──────────────
+        const leg3At = Date.now();
+        const beforeLeg3 = lastMessageId(await live.messages());
+        const before = servingVersion(door.name, configPath);
 
         const uploaded = askWrangler(
           [
@@ -1401,13 +1091,13 @@ describe('MON-005 — the operate drill', () => {
           RECEIPT_BOUND_MS
         );
         const doorMessage = await waitForTitle(live, DOOR, {
-          afterId: beforeLeg4,
+          afterId: beforeLeg3,
           deadlineMs: RECEIPT_BOUND_MS,
         });
-        doorReceiptMs = Date.parse(doorMessage.arrivedAt) - leg4At;
+        doorReceiptMs = Date.parse(doorMessage.arrivedAt) - leg3At;
 
         const rolledBack = askWrangler(
-          ['rollback', '--name', door.name, '--config', configPath, '-y'],
+          ['rollback', before, '--name', door.name, '--config', configPath, '-y'],
           {
             cwd: ARCHIVE_DIR,
             timeoutMs: CLI_TIMEOUT_MS,
@@ -1424,45 +1114,49 @@ describe('MON-005 — the operate drill', () => {
           'the rolled-back door to answer again',
           RECEIPT_BOUND_MS
         );
-        const after = doorDeployment(door.name, configPath);
+        const after = servingVersion(door.name, configPath);
         expect(
-          after.id,
-          `the rollback must restore the version that was serving before the break (${before.id})`
-        ).toBe(before.id);
+          after,
+          `the rollback must restore the version that was serving before the break (${before})`
+        ).toBe(before);
         const doorRecovered = await waitForTitle(live, RECOVERED, {
           afterId: doorMessage.id,
           deadlineMs: RECEIPT_BOUND_MS,
         });
         legs.push({
-          leg: '4 door-only break',
-          startedAt: utc(leg4At),
+          leg: '3 door-only break',
+          startedAt: utc(leg3At),
           endedAt: utc(Date.now()),
           observation: {
-            previousVersion: before.id,
+            previousVersion: before,
             candidateVersion,
             broke: broken.ok ? 'answered' : broken.reason,
             title: doorMessage.title,
             arrivedAt: doorMessage.arrivedAt,
             receiptMs: doorReceiptMs,
-            restoredVersion: after.id,
+            restoredVersion: after,
             restoredOk: restored.ok,
             recoveredAt: doorRecovered.arrivedAt,
           },
         });
         observe(
-          `[MON-005] leg 4 — ${doorMessage.title} arrived ${doorReceiptMs} ms after the break ` +
-            `(${broken.ok ? 'answered' : broken.reason}); rolled back to ${after.id} — ` +
+          `[MON-005] leg 3 — ${doorMessage.title} arrived ${doorReceiptMs} ms after the break ` +
+            `(${broken.ok ? 'answered' : broken.reason}); rolled back to ${after} — ` +
             `${doorRecovered.title} at ${doorRecovered.arrivedAt}`
         );
 
         // ── the poll: not one failure through every leg ──────────────────────
-        // The criterion's floor is 60 samples at the 10-second cadence, so the
-        // page is watched for ten minutes. The four legs can finish sooner than
-        // that; the poll is held open until the floor is met rather than the
-        // floor being lowered to the legs' duration.
-        const held = await waitForSamples(poll, MIN_POLL_LINES, OBSERVATION_FLOOR_DEADLINE_MS);
+        // Sixty samples span only 59 intervals. Require ten full minutes and
+        // a sample after recovery, even if the legs took longer than that.
+        const legsEndedAt = Date.now();
+        const held = await waitForSamples(
+          poll,
+          MIN_POLL_LINES,
+          OBSERVATION_FLOOR_DEADLINE_MS,
+          Math.max(legsEndedAt, firstSample.at + OBSERVATION_FLOOR_MS)
+        );
         observe(
-          `[MON-005] poll — the legs finished at ${Math.round((Date.now() - drillStartMs) / 1000)} s; ` +
+          `[MON-005] poll — the legs finished at ${Math.round((legsEndedAt - drillStartMs) / 1000)} s; ` +
             `held to the contract's ${MIN_POLL_LINES}-sample floor (${held.length} samples)`
         );
         lines = await poll.stop();
@@ -1499,15 +1193,15 @@ describe('MON-005 — the operate drill', () => {
 
       // ── F-021: the poll saw the bytes, not only the status ───────────────
       // The poll now carries the page's own text, so a 200 whose body is not the
-      // page is a failed open the drill can see. Leg 3 is the one window where
+      // page is a failed open the drill can see. Leg 2 is the one window where
       // that state is the drill's own doing: every mismatch must sit inside it,
       // and at least one must be there — otherwise the expectation never fired
       // and the poll is blind again, which is the defect this fix removes.
       expect(
         wrongWindowStartAt,
-        'leg 3 recorded when it switched the page to `wrong`'
+        'leg 2 recorded when it switched the page to `wrong`'
       ).toBeGreaterThan(0);
-      expect(wrongWindowEndAt, 'leg 3 recorded when it put the page back `ok`').toBeGreaterThan(
+      expect(wrongWindowEndAt, 'leg 2 recorded when it put the page back `ok`').toBeGreaterThan(
         wrongWindowStartAt
       );
       const mismatches = samples.filter((sample) => sample.mismatch);
@@ -1520,14 +1214,14 @@ describe('MON-005 — the operate drill', () => {
       );
       expect(
         outsideWindow,
-        `a sample that answers 200 with the wrong body is a failed open, and outside leg 3's own ` +
+        `a sample that answers 200 with the wrong body is a failed open, and outside leg 2's own ` +
           `wrong-content window ${wrongWindow} it is the drill failing, not the drill working: ${outsideWindow
             .map((sample) => sample.raw)
             .join(' | ')}`
       ).toEqual([]);
       expect(
         mismatches.length,
-        `the poll carries \`${CANARY_MARKER}\`, so leg 3's wrong-content window ${wrongWindow} must ` +
+        `the poll carries \`${CANARY_MARKER}\`, so leg 2's wrong-content window ${wrongWindow} must ` +
           `hold at least one \`content-mismatch\` sample: ${lines.join(' | ')}`
       ).toBeGreaterThanOrEqual(1);
 
@@ -1556,7 +1250,7 @@ describe('MON-005 — the operate drill', () => {
       expect(countTitle(messages, DOOR), 'one door message per break').toBe(1);
       expect(countTitle(messages, RECOVERED), 'one recovery message per break').toBe(2);
       expect(countTitle(messages, PAGES), 'the page never went down, so no PAGES message').toBe(0);
-      expect(titles, 'the drill’s four messages, in the order its four legs raised them').toEqual([
+      expect(titles, 'the exact alerts and recoveries in arrival order').toEqual([
         WRONG_CONTENT,
         RECOVERED,
         DOOR,
@@ -1592,7 +1286,6 @@ describe('MON-005 — the operate drill', () => {
           monitor: live.monitor.name,
           door: door.url,
           door_client: door.client.name,
-          hive: { host: world?.host, world: world?.runId },
         },
         poll: {
           file: path.relative(REPO_ROOT, POLL_LOG_PATH),
@@ -1627,16 +1320,12 @@ describe('MON-005 — the operate drill', () => {
       );
 
       // ── the lines gate step 14 reads ─────────────────────────────────────
-      // Printed once, after the journey and behind every assertion above, each
-      // from what this run observed: the refusal leg 1 waited for, the hive
-      // cycle leg 2 drove, and the samples the poll itself counted. Reaching
-      // this block at all means the four legs held; the numbers are the run's.
+      // Print the gate summary only after every assertion has passed.
       observe(`promotion: refused — ${refusalLine}`);
-      observe(`hive: stopped then started — ${hiveCycleLine}`);
       observe(`poll: ${failures.length} failed of ${samples.length}`);
       observe(
         `poll content: ${mismatches.length} content-mismatch of ${samples.length} — ` +
-          `all inside leg 3's window ${wrongWindow}`
+          `all inside leg 2's window ${wrongWindow}`
       );
     },
     DRILL_TIMEOUT_MS

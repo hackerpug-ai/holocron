@@ -2,11 +2,10 @@
 # Scans app/, holocron-mcp/, packages/platform/ via holo verify-no-convex-env.
 name: verify-no-convex-env
 
+# Checks run on our own machines and only deployments use GitHub Actions (owner, 2026-12-27). `.spec/checks.json` runs
+# these steps locally and `wt land` runs the due ones before a push. This file starts by hand only.
 on:
-  pull_request:
-  push:
-    branches:
-      - main
+  workflow_dispatch:
 
 permissions:
   contents: read

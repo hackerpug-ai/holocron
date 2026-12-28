@@ -3,20 +3,10 @@
 # gates have a fail-closed lane that can run without waiting on a PR.
 name: ci-integration
 
+# Checks run on our own machines and only deployments use GitHub Actions (owner, 2026-12-27). `.spec/checks.json` runs
+# these steps locally and `wt land` runs the due ones before a push. This file starts by hand only.
 on:
   workflow_dispatch:
-  schedule:
-    # Nightly UTC — operator can re-run via workflow_dispatch anytime.
-    - cron: "17 6 * * *"
-  pull_request:
-    paths:
-      - "packages/platform/**"
-      - "tests/**"
-      - ".github/workflows/**"
-      - "package.json"
-      - "pnpm-lock.yaml"
-      - "vitest.config.ts"
-      - "docs/ci/**"
 
 permissions:
   contents: read

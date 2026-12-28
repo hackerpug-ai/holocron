@@ -113,14 +113,15 @@ describe('S31-OPS-05 ci-fast green + ci-integration schedulable', () => {
     expect(runs, 'lint step').toMatch(/pnpm\s+lint/);
     expect(runs, 'unit test step').toMatch(/pnpm\s+test:unit/);
 
-    // ci-fast must still trigger on push/PR (fast lane contract).
-    const on = doc.on as Record<string, unknown> | string[] | null;
-    if (Array.isArray(on)) {
-      expect(on).toEqual(expect.arrayContaining(['push', 'pull_request']));
-    } else {
-      expect(on, 'on: missing').toBeTruthy();
-      expect(Object.keys(on as object)).toEqual(expect.arrayContaining(['push', 'pull_request']));
-    }
+    // The steps run on our own machines (.spec/checks.json); the workflow starts by hand only.
+    expect(Object.keys(doc.on as object)).toEqual(['workflow_dispatch']);
+    const list = JSON.parse(readFileSync(resolve(REPO_ROOT, '.spec/checks.json'), 'utf8')) as {
+      checks: { steps?: { file: string; job: string }[] }[];
+    };
+    const local = list.checks.flatMap((check) => check.steps ?? []);
+    expect(local, 'the quality job runs locally').toContainEqual(
+      expect.objectContaining({ file: '.github/workflows/ci-fast.yml', job: 'quality' })
+    );
   });
 
   it('ciIntegrationSchedulable (AC-3)', () => {
@@ -128,9 +129,7 @@ describe('S31-OPS-05 ci-fast green + ci-integration schedulable', () => {
     const on = doc.on as Record<string, unknown> | null;
     expect(on, 'on: missing').toBeTruthy();
     const triggers = Object.keys(on as object);
-    expect(triggers, 'pull_request retained').toContain('pull_request');
-    const schedulable = triggers.includes('workflow_dispatch') || triggers.includes('schedule');
-    expect(schedulable, 'ci-integration must have workflow_dispatch and/or schedule').toBe(true);
+    expect(triggers, 'ci-integration starts by hand only').toEqual(['workflow_dispatch']);
   });
 
   it('forkSafetyFailClosed (AC-4)', () => {

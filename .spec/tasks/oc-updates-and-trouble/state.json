@@ -1,0 +1,744 @@
+{
+  "schema": "kb-prd-state/v1",
+  "prd": "oc-updates-and-trouble",
+  "home_branch": "main",
+  "pr_sequencing": false,
+  "concurrency": {
+    "max_running": 2,
+    "plan_ahead": 1
+  },
+  "sprints": [
+    {
+      "id": "oc-updates-and-trouble",
+      "number": 1,
+      "title": "Ship updates without readers noticing, and hear about trouble",
+      "dir": ".",
+      "depends_on": [],
+      "status": "completed",
+      "history": [
+        {
+          "status": "planned",
+          "at": "2026-12-27T06:59:04Z",
+          "by": "kb-outcome-tasks-plan"
+        },
+        {
+          "status": "in_progress",
+          "at": "2026-12-27T07:05:30Z",
+          "by": "sprint_handoff register-implementer"
+        },
+        {
+          "status": "completed",
+          "at": "2026-12-27T20:04:07Z",
+          "by": "agent",
+          "basis": "implementation",
+          "candidate": "bfe42a9d403c71e51fab3d168cddd948b58ed7f5",
+          "run_state": "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-updates-and-trouble/.kb-run-sprint/oc-updates-and-trouble/state.json",
+          "counts": {
+            "scope": "sprint",
+            "sprint": "oc-updates-and-trouble",
+            "questions": {
+              "total": 2,
+              "open": 0,
+              "forwarded": 0,
+              "triaged": 0,
+              "defaulted": 0,
+              "answered": 2,
+              "moot": 0,
+              "withdrawn": 0
+            },
+            "resolved_by": {
+              "owner": 2,
+              "reader": 0,
+              "standing": 0,
+              "default": 0,
+              "moot": 0,
+              "withdrawn": 0,
+              "manager": 0
+            },
+            "overturned": 0,
+            "held_gate_steps": [],
+            "distinct_gate_steps": [],
+            "standing": {
+              "active": 0,
+              "revoked": 0
+            },
+            "attempts": {
+              "tasks": 0,
+              "total": 0,
+              "due": []
+            },
+            "repeat_answers": []
+          }
+        }
+      ],
+      "branch": "agent/sprint-oc-updates-and-trouble",
+      "pr": null,
+      "tasks": {
+        "RDR-004": {
+          "status": "completed",
+          "merge_sha": "5234cded8f02ad90273ed5123e14f9c5c84bf833",
+          "attempts": [
+            {
+              "at": "2026-12-27T07:07:20.296237Z",
+              "kind": "implementer",
+              "ref": "01a2b653-229e-7ea1-bafe-84af3eba8c9e",
+              "by": "sprint_handoff register-implementer"
+            }
+          ]
+        },
+        "MST-001": {
+          "status": "completed",
+          "merge_sha": "8bb480b9ec52eed7cfc9dc5124ced17b38905ae1",
+          "attempts": [
+            {
+              "at": "2026-12-27T07:05:51.527598Z",
+              "kind": "implementer",
+              "ref": "01a2b651-261a-78d1-9f11-c970fe2216ae",
+              "by": "sprint_handoff register-implementer"
+            }
+          ]
+        },
+        "DPL-001": {
+          "status": "completed",
+          "merge_sha": "d539450b821f4efd98bbff3dad7d01efc6665099",
+          "attempts": [
+            {
+              "at": "2026-12-27T07:39:04.430528Z",
+              "kind": "implementer",
+              "ref": "01a2b670-4609-7621-a3d2-d7bd72708034",
+              "by": "sprint_handoff register-implementer"
+            }
+          ]
+        },
+        "DRL-001": {
+          "status": "completed",
+          "merge_sha": "c208b7b60e017b43939ce1e3372e09c58845c7df",
+          "attempts": [
+            {
+              "at": "2026-12-27T07:56:43.487313Z",
+              "kind": "implementer",
+              "ref": "01a2b680-6dfc-7a02-9423-94296fe29ed9",
+              "by": "sprint_handoff register-implementer"
+            },
+            {
+              "at": "2026-12-27T18:01:34.505627Z",
+              "kind": "implementer",
+              "ref": "01a2b8aa-304a-7d22-8f46-e89ab29cd790",
+              "by": "sprint_handoff register-implementer"
+            },
+            {
+              "at": "2026-12-27T18:33:37.865095Z",
+              "kind": "implementer",
+              "ref": "01a2b8c7-8c13-72d1-956e-1b8d9e948b17",
+              "by": "sprint_handoff register-implementer"
+            }
+          ]
+        }
+      },
+      "x-owner": {
+        "worktree": "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-updates-and-trouble",
+        "forked_from": "1cd2330a82186a2393db943d82a2d01e087b166f",
+        "driver": "t17",
+        "run": "oc-updates-and-trouble"
+      },
+      "questions": [
+        {
+          "qid": "q-01-01",
+          "sprint": "oc-updates-and-trouble",
+          "task": "DRL-001",
+          "role": "run",
+          "status": "answered",
+          "asked_at": "2026-12-27T08:14:59+00:00",
+          "cold_read": true,
+          "triage_failures": 0,
+          "seat": "engineering-manager",
+          "question": "May DRL-001 run its live throwaway-Worker J-OPERATE rehearsal against Cloudflare account d5110b1895ee190e145c0c8756f49879 (via Doppler holocron/dev CLOUDFLARE_API_TOKEN) when x-run-terms is currently null?",
+          "options": [
+            {
+              "id": "1",
+              "label": "Authorize run-terms for Cloudflare account d5110b1895ee190e145c0c8756f49879 (throwaway Workers/D1/crons/secrets/preview clients + teardown) and run the live J-OPERATE rehearsal",
+              "why": "Lets DRL-001 complete its live proof on this host via Doppler holocron/dev CLOUDFLARE_API_TOKEN without weakening AC-1..AC-6.",
+              "recommended": true
+            },
+            {
+              "id": "2",
+              "label": "Accept the local Wrangler + unit/static proofs for DRL-001 and defer the live Cloudflare throwaway rehearsal to independent product verification",
+              "why": "Avoids touching the Cloudflare account during the sprint build, leaving live Worker promotion/cron/alert continuity unproven until product verification.",
+              "recommended": false
+            }
+          ],
+          "context": "DRL-001 committed all code, scenario, and policy edits cleanly at 45cd2735fb4ee90074852d18aab9f8694d5eb944 and passed all 47 focused local checks, local Wrangler 10-minute poll + outage + MCP proofs, 820 unit tests, typecheck, lint, boundaries, and governed-surface checks. The remaining proof runs PLATFORM_IT=1 vitest on j-operate.e2e.test.ts (-t J-OPERATE and -t OPERATE-POLLER-NEGATIVE-CONTROL), which creates and tears down run-scoped throwaway Workers, a temporary D1 database, secrets, crons, and preview door clients on Cloudflare account d5110b1895ee190e145c0c8756f49879 (plus checks preview archive migrations). run_terms.py show returns terms=null and limit_usd=0.0 because oc-updates-and-trouble has no x-run-terms yet. Note: 0004_way_back_journal.sql is currently pending on preview and production D1.",
+          "recommendation": "1",
+          "forwarded_at": "2026-12-27T08:22:25+00:00",
+          "parked_at": null,
+          "resolved_at": "2026-12-27T17:45:43+00:00",
+          "category": null,
+          "resolution": {
+            "option": "1",
+            "text_sha256": "ed4e6125df6fbda3031527c9b809ede698310bcceee8f830d640b273c4f6e219",
+            "ref": "oc-updates-and-trouble/questions/answered/q-01-01.json",
+            "reason": null,
+            "overturned": false,
+            "kind": "owner",
+            "by": "owner"
+          },
+          "holds": {
+            "use_case": "Ship updates without readers noticing, and hear about trouble: Each product updates on its own with the previous version kept serving, and a health watch probes from outside so trouble is minutes old, not days. Covers FR-30 and FR-31.",
+            "gate_steps": [
+              "`poll: 0 failed of <N>`, `promotion: refused`, and one `holocron: WRONG CONTENT` and one `holocron: DOOR` message each inside 300 seconds"
+            ],
+            "no_gate_step_why": null
+          },
+          "delivered": "t2m",
+          "manager": {
+            "seat": "decision-judge",
+            "dispatch": "/Users/admin/Projects/holocron/.git/kb-run-prd/oc-updates-and-trouble/oc-updates-and-trouble/questions/manager/q-01-01.b3b8d47f-1ee4-4761-ae1b-c47e2b8573ff.dispatch.json",
+            "session_id": "b3b8d47f-1ee4-4761-ae1b-c47e2b8573ff",
+            "history": [
+              {
+                "seat": "engineering-manager",
+                "dispatch": "/Users/admin/Projects/holocron/.git/kb-run-prd/oc-updates-and-trouble/oc-updates-and-trouble/questions/manager/q-01-01.1c0df114-a83e-4207-8010-97683d2ea8ce.dispatch.json",
+                "session_id": "1c0df114-a83e-4207-8010-97683d2ea8ce",
+                "decision": "escalate",
+                "ruling": {
+                  "schema": "kb-manager-ruling/v1",
+                  "qid": "q-01-01",
+                  "seat": "engineering-manager",
+                  "manager": {
+                    "agent": "engineering-manager",
+                    "model": "gpt-6.3-astra",
+                    "session_id": "1c0df114-a83e-4207-8010-97683d2ea8ce"
+                  },
+                  "decision": "escalate",
+                  "row": "E0",
+                  "basis": [
+                    "q-01-01 dispatch:12: \"A step the terms do not list is not allowed, and no terms means no spending and nothing live\"",
+                    "q-01-01 dispatch:15: \"a new secret or account the terms do not name\"",
+                    "q-01-01 dispatch:273-282: \"limit_usd\": 0.0, \"left_usd\": 0.0, \"terms\": null, \"steps\": [], \"owner_answers\": []",
+                    "KB-MANAGER-ROUTING.md:323-325: \"Going past the terms, deleting data that cannot be rebuilt, and a new secret or account the terms do not name stay the owner's.\"",
+                    "kb-run-sprint/references/run-terms.md:22: \"With `terms: null`, the plan grants no spending or live access.\"",
+                    "kb-run-sprint/references/run-terms.md:29-30: \"When the terms are too narrow to prove one, that is the blocker. Never prove less to stay inside them.\"",
+                    "TASK-DRL-001.md:26-27: \"every Worker the drill touches carries its own run id.\" \"the deployed monitor's own cron is the only author.\"",
+                    "TASK-DRL-001.md:39: \"the negative control passes too.\"",
+                    "TASK-DRL-001.md:160: \"The evidence is a real run on real Workers, with a teardown that left nothing.\"",
+                    "VERIFICATION-HOSTS.md:67-69: \"Once a contract names a check, moving it changes what the task proves: that is a proof split, the owner's decision\"",
+                    "report.json:4: \"No live Cloudflare resources were touched.\"",
+                    "packages/archive/tests/sprint-06/j-operate.e2e.test.ts:715-726: \"beforeAll(async () => {\" … \"const opened = await openMonitorStack({ door: true });\"",
+                    "packages/monitor/tests/integration/harness/monitor-stack.ts:502-507: \"The per-run shared secret is minted here\" … \"const secret = randomHex(24);\"",
+                    "packages/monitor/tests/integration/harness/monitor-stack.ts:587-597: \"A read-only client on the PREVIEW stack\"",
+                    "packages/archive/tests/sprint-06/j-operate.e2e.test.ts:616-622: \"Issues the drill's own read-only door key and returns the secret the CLI printed once.\"",
+                    ".spec/state.json:50865: \"The preview archive database at migration 0004, or the promotion stops before it uploads. Its state could not be read from the planning machine. If it is behind, apply the missing files to preview only, as AGENTS.md describes.\"",
+                    "q-01-01 dispatch:24: \"0004_way_back_journal.sql is currently pending on preview and production D1.\"",
+                    "packages/archive/scripts/promote-archive.mjs:311-326: \"a remote database is behind migrations/, so nothing is uploaded\"",
+                    "kb-run-sprint/references/run-terms.md:96-97: \"For an outcome the change is a plan change (`/kb-outcome-update`).\"",
+                    "packages/archive/migrations/0004_way_back_journal.sql:3,14,64: \"CREATE TABLE mutation_journal\" … \"CREATE TABLE archive_control\" … \"CREATE TRIGGER journal_client_revoke\""
+                  ],
+                  "read": [
+                    "/Users/admin/Projects/holocron/.git/kb-run-prd/oc-updates-and-trouble/oc-updates-and-trouble/questions/manager/q-01-01.1c0df114-a83e-4207-8010-97683d2ea8ce.dispatch.json",
+                    "/Users/admin/Projects/home-one/lib/brain/docs/KB-MANAGER-ROUTING.md",
+                    "/Users/admin/Projects/home-one/lib/brain/docs/VERIFICATION-HOSTS.md",
+                    "/Users/admin/.agents/skills/kb-run-sprint/references/run-terms.md",
+                    "/Users/admin/.agents/skills/kb-run-outcome/SKILL.md",
+                    "/Users/admin/.agents/skills/kb-run-sprint/SKILL.md",
+                    "/Users/admin/.agents/skills/kb-run-sprint/references/implementation.md",
+                    "/Users/admin/.agents/skills/kb-run-sprint/references/engineering.md",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-updates-and-trouble/.spec/tasks/oc-updates-and-trouble/SPRINT.md",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-updates-and-trouble/.spec/tasks/oc-updates-and-trouble/TASK-DRL-001.md",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-updates-and-trouble/.spec/state.json",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-updates-and-trouble/.spec/tasks/oc-updates-and-trouble/state.json",
+                    "/Users/admin/Projects/holocron/.git/kb-run-sprint/oc-updates-and-trouble/leaves.jsonl",
+                    "/Users/admin/Projects/holocron/.git/kb-run-prd/oc-updates-and-trouble/oc-updates-and-trouble/questions/q-01-01.json",
+                    ".kb-inbox/950059e4-4b43-4f8f-ab5f-e95dee3e24f1/report.json",
+                    ".kb-inbox/950059e4-4b43-4f8f-ab5f-e95dee3e24f1/task.md",
+                    "AGENTS.md",
+                    ".spec/prds/archive-fulcrum-split/README.md",
+                    ".spec/prds/archive-fulcrum-split/04-uc-arch.md",
+                    "git show 03b532a47426c37fd114798dcfda5da4a57a6707:.spec/prds/archive-fulcrum-split/04-uc-arch.md",
+                    ".spec/prds/archive-fulcrum-split/12-e2e-testing-criteria.md",
+                    ".spec/prds/archive-fulcrum-split/ROADMAP.md",
+                    "rg for UC-ARCH-05, FR-30, FR-31, J-OPERATE and OPS references under .spec/prds/archive-fulcrum-split/ (including 00-overview.md, 01-scope.md, 03-functional-groups.md, 10-team-contributions.md and 11-technical-requirements/)",
+                    "pwd, wc -l on the dispatch references and plan, ls of the run, sprint, PRD, migration and inbox directories, and find of the question directory",
+                    "git rev-parse HEAD in the task and sprint worktrees, git log -3 and git log --oneline --decorate -10",
+                    "git diff --stat 45cd2735fb4ee90074852d18aab9f8694d5eb944^..45cd2735fb4ee90074852d18aab9f8694d5eb944",
+                    "git diff --no-ext-diff --no-textconv be6af8035edbc32d1375f4811173d4182c430f73..45cd2735fb4ee90074852d18aab9f8694d5eb944 (full diff, --stat and --name-only)",
+                    "packages/archive/tests/sprint-06/j-operate.e2e.test.ts",
+                    ".spec/scenarios/journeys/J-OPERATE.scenario.md",
+                    ".spec/e2e-policy/operate-journey-surface.json",
+                    "packages/monitor/tests/integration/harness/monitor-stack.ts",
+                    "packages/archive/scripts/promote-archive.mjs",
+                    "packages/archive/scripts/check-deploy-migrations.mjs",
+                    "packages/archive/package.json",
+                    "packages/archive/migrations/0004_way_back_journal.sql",
+                    "find .tmp, the sprint task directory and .kb-inbox for J-OPERATE evidence, reports and reviews (one blocked report for this task, zero review rounds, no current live result)",
+                    "git ls-files -- .kb-inbox/1c0df114-a83e-4207-8010-97683d2ea8ce/ruling.json",
+                    "rg --files under /Users/admin/Projects/home-one/lib/brain for the owner channel contract, questions.py and prd_state.py",
+                    "/Users/admin/Projects/home-one/lib/brain/tools/manager-ruling/ruling.py",
+                    "/Users/admin/Projects/home-one/lib/brain/skills/kb-run-prd/references/OWNER-CHANNEL-CONTRACT.md",
+                    "/Users/admin/Projects/home-one/lib/brain/skills/kb-run-prd/scripts/questions.py",
+                    "/Users/admin/Projects/home-one/lib/brain/tools/prd-state/prd_state.py"
+                  ],
+                  "answer": null,
+                  "actions": [],
+                  "handoff": null,
+                  "evidence_needed": null,
+                  "escalation": {
+                    "question": "May the run use Cloudflare preview for the rehearsal and outage check, create temporary credentials and apply the pending preview database update if needed, with a $0 spending limit?",
+                    "what_happened": "The implementer saved the changes and passed the local checks. Both live tests create temporary credentials even with an existing Cloudflare login. The run has no permission for live access, no earlier approval and a $0 budget. The reported pending preview update would stop the upload before the test could show that a bad version was refused. Local checks leave version continuity, scheduled alerts, rollback and cleanup unverified.",
+                    "options": [
+                      {
+                        "label": "Allow both checks in preview at zero cost",
+                        "get": "Test that readers stay connected and alerts arrive within five minutes using temporary Workers, a database, schedules and credentials. Limit changes to preview and include cleanup.",
+                        "give_up": "The preview update persists. If charges are possible or unclear, the run must wait for a separate spending limit and reserve funds first.",
+                        "undo": "Remove the test resources and revoke the temporary credentials. Cleanup leaves the shared preview database update in place."
+                      },
+                      {
+                        "label": "Keep Cloudflare access closed and the task open",
+                        "get": "The saved changes and local results stay available. The run makes no remote changes and incurs no Cloudflare charges.",
+                        "give_up": "Review and landing wait for live evidence. Moving these checks to later product verification would change the agreed proof.",
+                        "undo": "Grant limited preview access later and resume from the saved changes."
+                      }
+                    ],
+                    "recommendation": {
+                      "option": 1,
+                      "because": "If both checks can run at no charge, limited preview access preserves the real alert and rollback tests. The shared preview update remains after cleanup."
+                    },
+                    "holds": {
+                      "use_case": "Ship updates without readers noticing, and hear about trouble: Each product updates on its own with the previous version kept serving, and a health watch probes from outside so trouble is minutes old, not days.",
+                      "gate_steps": [
+                        "`poll: 0 failed of <N>`, `promotion: refused`, and one `holocron: WRONG CONTENT` and one `holocron: DOOR` message each inside 300 seconds"
+                      ],
+                      "no_gate_step_why": null
+                    },
+                    "keeps_moving": "The other three sprint tasks are complete. The saved changes and local results remain available for independent work. This task still awaits the live tests and review before it can land.",
+                    "details": "q-01-01 · oc-updates-and-trouble · DRL-001 · UC-ARCH-05 AC-2 to AC-4 · gate step 14. Base be6af8035edbc32d1375f4811173d4182c430f73, candidate 45cd2735fb4ee90074852d18aab9f8694d5eb944. Attempt 1, no reviews or replans. The dispatch lists gpt-6.3-astra for both roles and an empty route_list. No next route or attempt is granted. The unattended escalation goes to the decision judge. Cloudflare account d5110b1895ee190e145c0c8756f49879 via the existing Doppler holocron/dev CLOUDFLARE_API_TOKEN. The prerequisite in .spec/state.json:50863-50865 does not grant x-run-terms. The approval boundary is the outcome's run terms via /kb-outcome-update. A $0 limit covers only confirmed unbilled use. Uncertain or metered use requires a separately approved budget and prior reservation under kb-run-sprint/references/run-terms.md, followed by settlement. Preview only, exclusive resource cloudflare:holocron-archive-preview. The dispatch reports packages/archive/migrations/0004_way_back_journal.sql pending. Its remote state was not independently checked. The proposed scope covers a preview migration check and only that migration if still needed. It adds tables and triggers outside the temporary monitor database. No production migration, deployment, interruption or gate is included. The two selectors in packages/archive/tests/sprint-06/j-operate.e2e.test.ts are J-OPERATE and OPERATE-POLLER-NEGATIVE-CONTROL. Both use the shared setup. Each stack includes four hm-e2e Workers, temporary D1, scheduled probes, Worker secrets and an archive:read preview client. The rehearsal adds a second read client. The required evidence includes both test results, cleanup and confirmation that no temporary Worker, database or live client remains. The submitted local-only alternative would move mandatory evidence past task review. No proof split or completion is authorized."
+                  },
+                  "record": [],
+                  "reversible": false,
+                  "inferred": true,
+                  "summary": "The Cloudflare rehearsal remains blocked because the run lacks permission for live access and temporary credentials, and local checks cannot prove timed alerts or rollback."
+                },
+                "at": "2026-12-27T08:18:44+00:00",
+                "next_seat": "decision-judge"
+              },
+              {
+                "seat": "decision-judge",
+                "dispatch": "/Users/admin/Projects/holocron/.git/kb-run-prd/oc-updates-and-trouble/oc-updates-and-trouble/questions/manager/q-01-01.b3b8d47f-1ee4-4761-ae1b-c47e2b8573ff.dispatch.json",
+                "session_id": "b3b8d47f-1ee4-4761-ae1b-c47e2b8573ff",
+                "decision": "escalate",
+                "ruling": {
+                  "schema": "kb-manager-ruling/v1",
+                  "qid": "q-01-01",
+                  "seat": "decision-judge",
+                  "manager": {
+                    "agent": "decision-judge",
+                    "model": "gpt-6.3-astra",
+                    "session_id": "b3b8d47f-1ee4-4761-ae1b-c47e2b8573ff"
+                  },
+                  "decision": "escalate",
+                  "row": "J5",
+                  "basis": [
+                    "Dispatch rules[1] and run.terms, lines 13 and 461–471: “no terms means no spending and nothing live”. The limit and balance are $0, terms are null, steps and owner_answers are empty.",
+                    "Dispatch question.context, line 23: “passed all 47 focused local checks” and “0004_way_back_journal.sql is currently pending on preview and production D1.” No current J-OPERATE artifact or gate log was found locally.",
+                    "kb-run-sprint/references/run-terms.md:22,29–36,96–97: “With `terms: null`, the plan grants no spending or live access.” Uncertain charges count as paid. “For an outcome the change is a plan change (`/kb-outcome-update`).”",
+                    "SPRINT.md:25–33: “the previous version keep serving when an archive update fails” and “a run-scoped real-Worker stack for drills”.",
+                    "TASK-DRL-001.md:26–29,36–40,55–73,160: “the deployed monitor's own cron is the only author”, “the negative control passes too” and “The evidence is a real run on real Workers, with a teardown that left nothing.”",
+                    "TASK-DRL-001.md:171 and VERIFICATION-HOSTS.md:67–69: “Product verification follows landing.” Moving an agreed check “changes what the task proves”.",
+                    ".spec/state.json:49707–49708,50863–50869,50895: “A wrangler login, or token, for account d5110b1895ee190e145c0c8756f49879” and “The preview archive database at migration 0004, or the promotion stops before it uploads.” These are prerequisites in x-needs.",
+                    "packages/archive/tests/sprint-06/j-operate.e2e.test.ts:616–623,715–772,864–871,917–942: both cases use “openMonitorStack({ door: true })”. The rehearsal issues a preview key and checks “the refusal left the original door at 100%” after an actual failed candidate handshake.",
+                    "packages/monitor/tests/integration/harness/monitor-stack.ts:285–324,502–511,587–608,666–703: “The per-run shared secret is minted here” and “A read-only client on the PREVIEW stack”. Cleanup revokes that client and deletes the test Workers and database.",
+                    "packages/archive/scripts/promote-archive.mjs:311–328 and packages/archive/migrations/0004_way_back_journal.sql:3–25,64–70: “a remote database is behind migrations/, so nothing is uploaded”. The preview change adds tables and triggers, including “CREATE TRIGGER journal_client_revoke”.",
+                    "KB-MANAGER-ROUTING.md:323–331 and judge-brief.md:39–43,93–102: “a new secret or account the terms do not name” stays with the owner. For a required live service, “When a requirement cannot be proven without it, the reason is `requirement_or_scope`”."
+                  ],
+                  "read": [
+                    "/Users/admin/Projects/holocron/.git/kb-run-prd/oc-updates-and-trouble/oc-updates-and-trouble/questions/manager/q-01-01.b3b8d47f-1ee4-4761-ae1b-c47e2b8573ff.dispatch.json",
+                    "/Users/admin/Projects/home-one/lib/brain/skills/kb-run-prd/references/judge-brief.md",
+                    "/Users/admin/Projects/home-one/lib/brain/docs/KB-MANAGER-ROUTING.md",
+                    "/Users/admin/Projects/home-one/lib/brain/docs/VERIFICATION-HOSTS.md",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-updates-and-trouble/.spec/tasks/oc-updates-and-trouble/SPRINT.md",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-updates-and-trouble/.spec/tasks/oc-updates-and-trouble/TASK-DRL-001.md",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-updates-and-trouble/.spec/state.json",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-updates-and-trouble/.spec/tasks/oc-updates-and-trouble/state.json",
+                    "/Users/admin/Projects/home-one/lib/brain/skills/kb-run-sprint/references/run-terms.md",
+                    "/Users/admin/Projects/home-one/lib/brain/tools/run-terms/run_terms.py",
+                    "AGENTS.md",
+                    "packages/archive/tests/sprint-06/j-operate.e2e.test.ts",
+                    ".spec/scenarios/journeys/J-OPERATE.scenario.md",
+                    ".spec/e2e-policy/operate-journey-surface.json",
+                    "packages/monitor/tests/integration/harness/monitor-stack.ts",
+                    "packages/archive/wrangler.jsonc",
+                    "packages/archive/scripts/promote-archive.mjs",
+                    "packages/archive/scripts/check-deploy-migrations.mjs",
+                    "packages/archive/migrations/0004_way_back_journal.sql",
+                    "/Users/admin/Projects/home-one/lib/brain/skills/kb-run-prd/references/OWNER-CHANNEL-CONTRACT.md",
+                    "/Users/admin/Projects/home-one/lib/brain/tools/manager-ruling/ruling.py",
+                    "/Users/admin/Projects/home-one/lib/brain/skills/kb-run-prd/scripts/questions.py",
+                    "/Users/admin/Projects/home-one/lib/brain/tools/prd-state/prd_state.py",
+                    "pwd, wc -l on the dispatch, routing and judge references, sprint files, verification guide, journey test and migration, and ls -1 packages/archive/migrations",
+                    "git rev-parse HEAD in the task and sprint worktrees and git diff --no-ext-diff --no-textconv --stat be6af8035edbc32d1375f4811173d4182c430f73..45cd2735fb4ee90074852d18aab9f8694d5eb944",
+                    "find for J-OPERATE, OPERATE-POLLER, DRL-001 and MON-005 under .tmp in the task, sprint and /Users/admin/Projects/holocron checkouts, existence check for /tmp/j-operate.log, and git ls-files '*J-OPERATE*' '*j-operate*' '*DRL-001*'",
+                    "ls -ld .kb-inbox/b3b8d47f-1ee4-4761-ae1b-c47e2b8573ff and git ls-files -- .kb-inbox/b3b8d47f-1ee4-4761-ae1b-c47e2b8573ff/ruling.json",
+                    "Read-only ruling.py check against this dispatch and in-memory checks of owner text limits and required fields"
+                  ],
+                  "answer": null,
+                  "actions": [],
+                  "handoff": null,
+                  "evidence_needed": null,
+                  "escalation": {
+                    "reason": "requirement_or_scope",
+                    "question": "May this run use Cloudflare preview for both tests, create temporary keys and update the shared preview database if needed, with a $0 spending cap?",
+                    "what_happened": "The local checks passed, but only a live rehearsal can show that a rejected update leaves the old version serving and the deployed monitor sends each alert within five minutes. A separate outage check confirms the reader can detect a failure. Both tests create temporary keys, and the run has no approval for live access or new keys. The shared preview database is reportedly one update behind. That would stop the rehearsal before it can try the faulty version.",
+                    "options": [
+                      {
+                        "label": "Allow the preview checks and required database update at a $0 cap",
+                        "get": "Use the existing Cloudflare token in Doppler to test on temporary Workers with their own database, schedules and keys. Check rollback, alert timing and outage detection without touching production.",
+                        "give_up": "The rehearsal takes about 25 minutes, plus the outage check. The run must pause if it cannot confirm that the work and cleanup incur no charges.",
+                        "undo": "Remove the temporary Workers, schedules, secrets and database and revoke test keys on every exit. Cleanup leaves the shared preview update and key revocation records in place."
+                      },
+                      {
+                        "label": "Keep live access closed and leave the checks pending",
+                        "get": "Keep the saved code and local results with no Cloudflare changes or charges.",
+                        "give_up": "The task waits for live evidence before it can pass review. Deferring that proof until after landing would change the agreed criteria.",
+                        "undo": "Approve the limited preview access later and resume from the saved commit."
+                      }
+                    ],
+                    "recommendation": {
+                      "option": 1,
+                      "because": "If the checks and cleanup incur no charges, the lasting change to preview is worth making to verify rollback and five-minute alerts without risking readers’ links."
+                    },
+                    "holds": {
+                      "use_case": "Ship updates without readers noticing, and hear about trouble: Each product updates on its own with the previous version kept serving, and a health watch probes from outside so trouble is minutes old, not days. Covers FR-30 and FR-31.",
+                      "gate_steps": [
+                        "`poll: 0 failed of <N>`, `promotion: refused`, and one `holocron: WRONG CONTENT` and one `holocron: DOOR` message each inside 300 seconds"
+                      ],
+                      "no_gate_step_why": null
+                    },
+                    "keeps_moving": "The other three sprint tasks are complete. The saved code and local results remain available for independent work. The live checks must pass before this task can clear review and land.",
+                    "details": "q-01-01 · oc-updates-and-trouble · DRL-001 · UC-ARCH-05 AC-2 through AC-4 · gate step 14 · commit 45cd2735fb4ee90074852d18aab9f8694d5eb944. Option 1 would limit the outcome’s x-run-terms change via /kb-outcome-update to Cloudflare account d5110b1895ee190e145c0c8756f49879 using the existing CLOUDFLARE_API_TOKEN from Doppler holocron/dev for this task only. It covers checking holocron-archive-preview and applying 0004_way_back_journal.sql there only if it is the sole pending migration. It covers J-OPERATE and OPERATE-POLLER-NEGATIVE-CONTROL in packages/archive/tests/sprint-06/j-operate.e2e.test.ts on a machine already unable to reach Fulcrum. Each setup uses four hm-e2e-<run> Workers, their versions, temporary storage, monitor D1, schedules, Worker secrets and preview bindings. The grant would include issuing and revoking the archive:read clients monitor-e2e-<run> and j-operate-<run> as needed and verifying cleanup on success or failure. No secret values in logs or files, no production access or release, no network changes and no spending. Paid or unpriced steps would require separate budget approval and a reservation first. The later operator gate retains its own login requirement."
+                  },
+                  "record": [],
+                  "reversible": false,
+                  "inferred": false,
+                  "summary": "The required Cloudflare rehearsal awaits owner approval for preview access, temporary keys and a database update that would remain after cleanup."
+                },
+                "at": "2026-12-27T08:22:25+00:00"
+              }
+            ],
+            "handoffs": 0,
+            "return_visits": 0
+          }
+        },
+        {
+          "qid": "q-01-02",
+          "sprint": "oc-updates-and-trouble",
+          "task": "DRL-001",
+          "role": "run",
+          "status": "answered",
+          "asked_at": "2026-12-27T18:11:57+00:00",
+          "cold_read": true,
+          "triage_failures": 0,
+          "seat": "engineering-manager",
+          "question": "How should DRL-001 proceed now that holocron-archive-preview has migration 0004 applied, but Cloudflare reported 142.27B SQLite row reads and 1.126M GB-seconds (Dec 1–27, above standard monthly inclusions) with billing-cycle API HTTP 403, so run_terms.py reserve exited 3 under the zsh spending cap?",
+          "options": [
+            {
+              "id": "1",
+              "label": "Authorize a small metered Cloudflare spending limit (e.g., $2–$5) for DRL-001's J-OPERATE and OPERATE-POLLER-NEGATIVE-CONTROL live rehearsals",
+              "why": "Allows DRL-001 to reserve and settle any metered Durable Object / D1 overage on account d5110b1895ee190e145c0c8756f49879 and complete full live AC-1..AC-4 proof.",
+              "recommended": true
+            },
+            {
+              "id": "2",
+              "label": "Confirm current billing-cycle included allowance covers both tests (no metered overage) so DRL-001 can run at $0",
+              "why": "Unblocks both live tests without raising spend_usd if the owner confirms from the Cloudflare dashboard that current billing-cycle usage is within included allowance.",
+              "recommended": false
+            },
+            {
+              "id": "3",
+              "label": "Keep spend_usd at $0 and hold DRL-001 without running the live Cloudflare rehearsals",
+              "why": "Avoids any possible Cloudflare overage charges, leaving DRL-001 blocked on live proof.",
+              "recommended": false
+            }
+          ],
+          "context": "{\n  \"status\": \"blocked\",\n  \"commit_sha\": \"0e2eef3fc1606260f1f2d61d3196946a563885b2\",\n  \"summary\": \"Recovered the committed DRL-001 changes and confirmed q-01-01. Wrangler listed only 0004_way_back_journal.sql as pending. After the forward-only check and local migration passed, I applied it to holocron-archive-preview. Both the remote list and check:deploy-migrations --preview confirmed no migrations remain. No production changes or releases occurred. The sprint spending gate refused both live tests before provisioning. Checks for this attempt found zero matching Workers, temporary D1 databases or live preview clients. Both empty-profile tests correctly refused missing login before setup with exit 1 and zero obsolete gate matches. All 72 focused checks, typecheck, lint, boundaries and the governed surface check passed. Six root tests failed with the macOS temporary directory alias. With TMPDIR resolved to its physical path, 820 passed, 31 skipped and zero failed. The worktree remains clean.\",\n  \"assumptions\": [\n    \"Both selectors require the existing canary and receiver Durable Objects. Cloudflare reported 142.27 billion SQLite row reads and 1.126 million GB-seconds from December 1 through December 27, above the standard monthly inclusions of 25 billion reads and 400,000 GB-seconds. This calendar range does not establish the account billing period. The token received HTTP 403 for billing coverage and subscription dates, so I treated the cost as uncertain under the run terms.\",\n    \"The mounted Ship Commander check was unavailable. I ran the project checks directly, using an export of HEAD for lint and cached Fallow 3.20.0 for boundaries. The Cloudflare operations rules were available through Agent Content, but the full guides were missing locally and the sprint hook blocked resource listing.\",\n    \"The original three-file implementation remains committed. No further source edits were needed. The sprint driver owns independent review. The local results and empty resource check do not prove live alert timing, rollback or teardown after provisioning.\"\n  ],\n  \"blockers\": [\n    \"Both run_terms.py reserve calls exited 3 with limit_usd=0, held_usd=0 and left_usd=0. No reservation or paid run occurred. To proceed under the existing cap, provide current-cycle confirmation that the two tests fit the remaining included allowance. Otherwise the owner must authorize a spending limit for the metered usage.\",\n    \"Gate step 14 remains open. Run PLATFORM_IT=1 pnpm -C packages/archive exec vitest run tests/sprint-06/j-operate.e2e.test.ts -t J-OPERATE and separately use -t OPERATE-POLLER-NEGATIVE-CONTROL. Verify version continuity, scheduled probes, four ordered messages, poll evidence and rollback, then verify cleanup after each run.\"\n  ],\n  \"scope_impact\": []\n}",
+          "recommendation": "1",
+          "forwarded_at": "2026-12-27T18:20:58+00:00",
+          "parked_at": null,
+          "resolved_at": "2026-12-27T18:27:01+00:00",
+          "category": null,
+          "resolution": {
+            "option": "1",
+            "text_sha256": "e64d181307e6e4733f66305b2d35096061e028e5abcedb600f85de65002dd309",
+            "ref": "oc-updates-and-trouble/questions/answered/q-01-02.json",
+            "reason": null,
+            "overturned": false,
+            "kind": "owner",
+            "by": "owner"
+          },
+          "holds": {
+            "use_case": "Ship updates without readers noticing, and hear about trouble: Each product updates on its own with the previous version kept serving, and a health watch probes from outside so trouble is minutes old, not days. Covers FR-30 and FR-31.",
+            "gate_steps": [
+              "`poll: 0 failed of <N>`, `promotion: refused`, and one `holocron: WRONG CONTENT` and one `holocron: DOOR` message each inside 300 seconds"
+            ],
+            "no_gate_step_why": null
+          },
+          "delivered": "t2y",
+          "manager": {
+            "seat": "decision-judge",
+            "dispatch": "/Users/admin/Projects/holocron/.git/kb-run-prd/oc-updates-and-trouble/oc-updates-and-trouble/questions/manager/q-01-02.81d1a2af-272b-4e44-824f-ce93b827f34f.dispatch.json",
+            "session_id": "81d1a2af-272b-4e44-824f-ce93b827f34f",
+            "history": [
+              {
+                "seat": "engineering-manager",
+                "dispatch": "/Users/admin/Projects/holocron/.git/kb-run-prd/oc-updates-and-trouble/oc-updates-and-trouble/questions/manager/q-01-02.b2996037-393f-4b59-a4a5-e2d4ed61a584.dispatch.json",
+                "session_id": "b2996037-393f-4b59-a4a5-e2d4ed61a584",
+                "decision": "escalate",
+                "ruling": {
+                  "schema": "kb-manager-ruling/v1",
+                  "qid": "q-01-02",
+                  "seat": "engineering-manager",
+                  "manager": {
+                    "agent": "engineering-manager",
+                    "model": "gpt-6.3-astra",
+                    "session_id": "b2996037-393f-4b59-a4a5-e2d4ed61a584"
+                  },
+                  "decision": "escalate",
+                  "row": "E0",
+                  "basis": [
+                    "q-01-02 dispatch:15: \"spending past run.terms.left_usd\"",
+                    "q-01-02 dispatch:281-290: \"limit_usd\": 0.0, \"held_usd\": 0.0, \"left_usd\": 0.0",
+                    "q-01-01.json:46,87: \"Allow the preview checks and required database update at a $0 cap\" and \"The run must pause if it cannot confirm that the work and cleanup incur no charges.\"",
+                    ".spec/state.json:50967-50976 (oc-updates-and-trouble x-run-terms): \"spend_usd\": 0, \"spend_on\": [] and \"verified teardown on every exit. No production access or release, no secret values in logs or files, no network changes, and $0 spending cap.\"",
+                    ".kb-inbox/bdc2d2aa-044a-4c54-97ee-12c74449cdd4/report.json:4,6: \"Both the remote list and check:deploy-migrations --preview confirmed no migrations remain.\" \"This calendar range does not establish the account billing period.\" \"The token received HTTP 403 for billing coverage and subscription dates\"",
+                    ".kb-inbox/bdc2d2aa-044a-4c54-97ee-12c74449cdd4/report.json:11: \"Both run_terms.py reserve calls exited 3 with limit_usd=0, held_usd=0 and left_usd=0. No reservation or paid run occurred.\"",
+                    "kb-run-sprint/references/run-terms.md:36,52-54: \"Not sure? Treat it as paid.\" \"Exit 3 refuses the step: do not run it.\" \"Only the owner raises a limit.\"",
+                    "run_terms.py:283-286: \"if now[\\\"limit_usd\\\"] == 0:\" and \"The plan allows no spending for this work.\"",
+                    "TASK-DRL-001.md:39,108,160: \"the negative control passes too.\" \"Reuse openMonitorStack, the real poller and the real promotion command\" and \"The evidence is a real run on real Workers, with a teardown that left nothing.\"",
+                    "packages/archive/tests/sprint-06/j-operate.e2e.test.ts:715-726,770-772,865: \"beforeAll(async () => {\" and \"const opened = await openMonitorStack({ door: true });\"",
+                    "monitor-stack.ts:289-296,487-488,526-527: \"new_sqlite_classes: ['CanaryMode']\" and \"new_sqlite_classes: ['SinkRecords']\"",
+                    "04-uc-arch.md:81-83 (UC-ARCH-05): \"Operator can see the previous version keep serving when an archive update fails\" and \"Operator can be told within minutes, by a health watch probing from outside, when the public pages or the agent door stop serving correctly\"",
+                    "kb-run-sprint/references/repeated-failures.md:100,191: \"Do not launch a third full attempt yet.\" \"Passing needs an action only a person, or the owner of another system, can take.\"",
+                    "KB-MANAGER-ROUTING.md:267-269,277,304-310: \"never rule for another reminder or an unchanged retry.\" \"Spending money or touching something live past the plan's run terms\""
+                  ],
+                  "read": [
+                    "/Users/admin/Projects/holocron/.git/kb-run-prd/oc-updates-and-trouble/oc-updates-and-trouble/questions/manager/q-01-02.b2996037-393f-4b59-a4a5-e2d4ed61a584.dispatch.json",
+                    "/Users/admin/Projects/brain/docs/KB-MANAGER-ROUTING.md",
+                    "/Users/admin/Projects/home-one/lib/brain/docs/KB-MANAGER-ROUTING.md",
+                    "/Users/admin/Projects/home-one/lib/brain/docs/VERIFICATION-HOSTS.md",
+                    "/Users/admin/.agents/skills/kb-run-sprint/SKILL.md",
+                    "/Users/admin/.agents/skills/kb-run-sprint/references/engineering.md",
+                    "/Users/admin/.agents/skills/kb-run-sprint/references/run-terms.md",
+                    "/Users/admin/.agents/skills/kb-run-sprint/references/repeated-failures.md",
+                    "/Users/admin/Projects/brain/tools/run-terms/run_terms.py",
+                    "/Users/admin/Projects/brain/tools/manager-ruling/ruling.py",
+                    "/Users/admin/Projects/brain/skills/kb-run-prd/references/OWNER-CHANNEL-CONTRACT.md",
+                    "/Users/admin/Projects/brain/skills/kb-run-prd/scripts/questions.py",
+                    "/Users/admin/Projects/holocron/.git/kb-run-prd/oc-updates-and-trouble/oc-updates-and-trouble/questions/q-01-02.json",
+                    "/Users/admin/Projects/holocron/.git/kb-run-prd/oc-updates-and-trouble/oc-updates-and-trouble/questions/answered/q-01-01.json",
+                    ".kb-inbox/1c0df114-a83e-4207-8010-97683d2ea8ce/ruling.json",
+                    ".kb-inbox/b3b8d47f-1ee4-4761-ae1b-c47e2b8573ff/ruling.json",
+                    ".kb-inbox/950059e4-4b43-4f8f-ab5f-e95dee3e24f1/report.json",
+                    ".kb-inbox/bdc2d2aa-044a-4c54-97ee-12c74449cdd4/report.json",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-updates-and-trouble/.spec/tasks/oc-updates-and-trouble/TASK-DRL-001.md",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-updates-and-trouble/.spec/tasks/oc-updates-and-trouble/SPRINT.md",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-updates-and-trouble/.spec/tasks/oc-updates-and-trouble/state.json",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-updates-and-trouble/.spec/state.json",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-updates-and-trouble/.kb-run-sprint/oc-updates-and-trouble/state.json",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-updates-and-trouble/.kb-run-sprint/oc-updates-and-trouble/rungs/DRL-001.json",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-updates-and-trouble/.kb-run-sprint/oc-updates-and-trouble/event-drl-001-spend.json",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-updates-and-trouble/.kb-run-sprint/oc-updates-and-trouble/prompts/impl-DRL-001-bdc2d2aa-044a-4c54-97ee-12c74449cdd4.md",
+                    "AGENTS.md",
+                    ".spec/prds/archive-fulcrum-split/README.md",
+                    ".spec/prds/archive-fulcrum-split/04-uc-arch.md",
+                    ".spec/prds/archive-fulcrum-split/12-e2e-testing-criteria.md",
+                    ".spec/prds/archive-fulcrum-split/coverage-matrix.md",
+                    ".spec/prds/archive-fulcrum-split/ROADMAP.md",
+                    ".spec/prds/archive-fulcrum-split/tasks/sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble/TASK-RDR-001.md (UC-ARCH-05 search matches)",
+                    ".spec/prds/archive-fulcrum-split/tasks/sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble/TASK-MON-005.md (UC-ARCH-05 search matches)",
+                    ".spec/prds/archive-fulcrum-split/tasks/sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble/TASK-RDR-003.md (UC-ARCH-05 search matches)",
+                    ".spec/prds/archive-fulcrum-split/tasks/sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble/TASK-MON-001.md (UC-ARCH-05 search matches)",
+                    ".spec/prds/archive-fulcrum-split/tasks/sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble/TASK-MON-002.md (UC-ARCH-05 search matches)",
+                    ".spec/prds/archive-fulcrum-split/tasks/sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble/TASK-FIX-GATE-06-1.md (UC-ARCH-05 search matches)",
+                    ".spec/prds/archive-fulcrum-split/tasks/sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble/TASK-HUPD-001.md (UC-ARCH-05 search matches)",
+                    ".spec/prds/archive-fulcrum-split/tasks/sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble/TASK-SHIP-001.md (UC-ARCH-05 search matches)",
+                    ".spec/prds/archive-fulcrum-split/tasks/sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble/TASK-DPRB-001.md (UC-ARCH-05 search matches)",
+                    ".spec/prds/archive-fulcrum-split/tasks/sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble/TASK-MON-003.md (UC-ARCH-05 search matches)",
+                    ".spec/prds/archive-fulcrum-split/tasks/sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble/TASK-SHIP-002.md (UC-ARCH-05 search matches)",
+                    ".spec/prds/archive-fulcrum-split/tasks/sprint-07-ship-updates-without-readers-noticing-and-hear-about-trouble/TASK-RDR-002.md (UC-ARCH-05 search matches)",
+                    ".spec/e2e-policy/operate-journey-surface.json",
+                    ".spec/scenarios/journeys/J-OPERATE.scenario.md",
+                    "packages/archive/tests/sprint-06/j-operate.e2e.test.ts",
+                    "packages/monitor/tests/integration/harness/monitor-stack.ts",
+                    "packages/monitor/tests/integration/harness/workers/target.ts",
+                    "packages/monitor/tests/integration/harness/workers/sink.ts",
+                    "git log -3 and git log 9019971c780d766b42cb5f8ba6f77138ed9609bc..0e2eef3fc1606260f1f2d61d3196946a563885b2",
+                    "git diff --no-ext-diff --no-textconv 9019971c780d766b42cb5f8ba6f77138ed9609bc..0e2eef3fc1606260f1f2d61d3196946a563885b2 (full candidate diff and --stat)",
+                    "git diff --stat be6af8035edbc32d1375f4811173d4182c430f73..45cd2735fb4ee90074852d18aab9f8694d5eb944 and 45cd2735fb4ee90074852d18aab9f8694d5eb944..0e2eef3fc1606260f1f2d61d3196946a563885b2",
+                    "pwd, wc -l and cmp for the two routing references, host guidance, skill, sprint plan, task and outcome state. The routing references match.",
+                    "ls, find and rg --files for .kb-inbox, /Users/admin/Projects/holocron/.git/kb-run-prd/oc-updates-and-trouble/oc-updates-and-trouble/questions, /Users/admin/Projects/holocron/.git/kb-run-sprint/oc-updates-and-trouble, /Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-updates-and-trouble/.kb-run-sprint/oc-updates-and-trouble, /Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-updates-and-trouble/.spec/tasks/oc-updates-and-trouble, /Users/admin/Projects/holocron/.kb-run-sprint/oc-updates-and-trouble and /Users/admin/Projects/brain. No DRL-001 review or saved billing evidence found. The owner channel reference is under skills/kb-run-prd/references.",
+                    "ls and find for J-OPERATE, poller-negative, DRL-001, MON-005 and Cloudflare usage or billing under .tmp in the candidate, /Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-updates-and-trouble and /Users/admin/Projects/holocron. No matching evidence or /tmp/j-operate.log found."
+                  ],
+                  "answer": null,
+                  "actions": [],
+                  "handoff": null,
+                  "evidence_needed": null,
+                  "escalation": {
+                    "question": "Should the two Cloudflare preview checks and their cleanup have a combined $2 spending limit, or should the $0 cap stay in place?",
+                    "what_happened": "The approved preview database update is complete. Both checks need live Cloudflare resources to show that the old version keeps serving, alerts arrive within five minutes and cleanup works. Cloudflare reported usage for December 1–27 but denied access to billing dates, so the run could not confirm that the remaining allowance covers both checks. The $0 limit blocked both reservations before setup. Neither check ran or incurred a charge.",
+                    "options": [
+                      {
+                        "label": "Allow up to $2 total for both preview checks and cleanup",
+                        "get": "The run can reserve funds for the rehearsal and the separate outage check, including setup and cleanup. All existing preview restrictions stay in place.",
+                        "give_up": "Cloudflare may charge for usage. The actual cost is unknown. If a reservation fails, the affected check stays on hold.",
+                        "undo": "Withdraw unused permission at any time. Removing the temporary resources cannot reverse charges already incurred."
+                      },
+                      {
+                        "label": "Keep $0 and confirm the remaining allowance covers both checks",
+                        "get": "The run can proceed at no extra cost if the account’s current billing period and remaining included usage show that both checks and cleanup are covered.",
+                        "give_up": "Someone with billing access must supply that confirmation. If coverage is uncertain, the checks remain blocked.",
+                        "undo": "The $0 limit remains in force. If coverage changes before a check starts, pause that check."
+                      },
+                      {
+                        "label": "Keep $0 and leave the live checks pending",
+                        "get": "The run avoids further Cloudflare usage for these tests and keeps the saved changes, local results and completed preview update.",
+                        "give_up": "The task cannot proceed to review and landing while live alert timing, rollback, outage detection and cleanup remain unverified.",
+                        "undo": "Resume from the saved changes when coverage is confirmed or a specific spending limit is approved."
+                      }
+                    ],
+                    "recommendation": {
+                      "option": 1,
+                      "because": "The smallest proposed limit covers only the two checks and cleanup, and lets the run request reservations without requiring broader access to billing information."
+                    },
+                    "holds": {
+                      "use_case": "Ship updates without readers noticing, and hear about trouble: Each product updates on its own with the previous version kept serving, and a health watch probes from outside so trouble is minutes old, not days. Covers FR-30 and FR-31.",
+                      "gate_steps": [
+                        "`poll: 0 failed of <N>`, `promotion: refused`, and one `holocron: WRONG CONTENT` and one `holocron: DOOR` message each inside 300 seconds"
+                      ],
+                      "no_gate_step_why": null
+                    },
+                    "keeps_moving": "The other three sprint tasks are complete. The saved changes and local results remain available. Independent work can continue while the live checks, review and landing wait.",
+                    "details": "q-01-02 · oc-updates-and-trouble · DRL-001 AC-1 through AC-4 · UC-ARCH-05 AC-2 through AC-4 · gate step 14. Base 9019971c780d766b42cb5f8ba6f77138ed9609bc, candidate 0e2eef3fc1606260f1f2d61d3196946a563885b2. Two blocked attempts, zero reviews or replans. The dispatched manager, implementer and both routes share gpt-6.3-astra. No distinct next route or new attempt is granted. E0 goes to decision-judge for spending only. The “zsh” wording in the prompt does not alter q-01-01 or the recorded $0 limit. The implementer applied 0004_way_back_journal.sql to holocron-archive-preview and confirmed no pending migrations. Do not repeat it. Reported Dec 1–27 usage of 142.27 billion SQLite row reads and 1.126 million GB-seconds plus HTTP 403 on billing dates establishes neither an overage nor zero incremental cost. No current live result, counted paid-call approval or active reservation was found. Changing hosts leaves the same account usage. Local tests and an empty inventory before setup cannot prove live cleanup or scheduled alerts.\n\nOption 1 requires owner approval and /kb-outcome-update to set spend_usd to 2, restrict spend_on to Cloudflare usage for both DRL-001 preview tests including setup and cleanup, and align the $0 clause in accounts. All other terms stand. Before each paid step the driver must confirm the updated terms and obtain a run_terms.py reservation using a supported bound or, for unpriced usage, --stop matching a limit enforced by the command. A refusal blocks that step. Settle with the actual cost and source, then check the remaining budget. Option 2 requires current billing evidence covering all usage through cleanup at zero incremental cost. Without either change both tests remain blocked.\n\nThe existing grant covers only Cloudflare account d5110b1895ee190e145c0c8756f49879 through Doppler holocron/dev for this task. The required selectors in packages/archive/tests/sprint-06/j-operate.e2e.test.ts are J-OPERATE and separately OPERATE-POLLER-NEGATIVE-CONTROL. Both provision the canary and receiver. Retain the version, scheduled probe, alert order and timing, rollback, full poll and 503 checks. Verify removal of temporary Workers and D1 and revocation of temporary clients on every exit. No production access, release, network changes, secret disclosure or waiver of live proof."
+                  },
+                  "record": [],
+                  "reversible": false,
+                  "inferred": true,
+                  "summary": "Both live preview checks remain blocked because the run could not confirm zero cost, so the spending decision goes to the judge."
+                },
+                "at": "2026-12-27T18:16:54+00:00",
+                "next_seat": "decision-judge"
+              },
+              {
+                "seat": "decision-judge",
+                "dispatch": "/Users/admin/Projects/holocron/.git/kb-run-prd/oc-updates-and-trouble/oc-updates-and-trouble/questions/manager/q-01-02.81d1a2af-272b-4e44-824f-ce93b827f34f.dispatch.json",
+                "session_id": "81d1a2af-272b-4e44-824f-ce93b827f34f",
+                "decision": "escalate",
+                "ruling": {
+                  "schema": "kb-manager-ruling/v1",
+                  "qid": "q-01-02",
+                  "seat": "decision-judge",
+                  "manager": {
+                    "agent": "decision-judge",
+                    "model": "gpt-6.3-astra",
+                    "session_id": "81d1a2af-272b-4e44-824f-ce93b827f34f"
+                  },
+                  "decision": "escalate",
+                  "row": "J5",
+                  "basis": [
+                    "run.owner_answers[0] (q-01-01): “Allow the preview checks and required database update at a $0 cap”",
+                    "answered/q-01-01.json:46,74,87: “The run must pause if it cannot confirm that the work and cleanup incur no charges.” “Paid or unpriced steps would require separate budget approval and a reservation first.”",
+                    "run.terms and sprint .spec/state.json:50967–50979: limit_usd, held_usd and left_usd are all $0. `\"spend_on\": []` and “verified teardown on every exit. No production access or release, no secret values in logs or files, no network changes, and $0 spending cap.”",
+                    "question.context: “Both the remote list and check:deploy-migrations --preview confirmed no migrations remain.” “This calendar range does not establish the account billing period.” “The token received HTTP 403 for billing coverage and subscription dates” and “Both run_terms.py reserve calls exited 3 with limit_usd=0, held_usd=0 and left_usd=0.”",
+                    "TASK-DRL-001.md:36–39,55–73,108,160 and .spec/state.json:49707–49708: “the negative control passes too.” “Reuse openMonitorStack, the real poller and the real promotion command” and “The evidence is a real run on real Workers, with a teardown that left nothing.” No current live result was found.",
+                    "packages/archive/tests/sprint-06/j-operate.e2e.test.ts:715–766,770–775,864–870 and packages/monitor/tests/integration/harness/monitor-stack.ts:289–296,487–488,526–527: Both cases share “const opened = await openMonitorStack({ door: true });” including “new_sqlite_classes: ['CanaryMode']”, “new_sqlite_classes: ['SinkRecords']” and a monitor database.",
+                    "kb-run-sprint/references/run-terms.md:32–36,52–54 and tools/run-terms/run_terms.py:283–291: “Not sure? Treat it as paid.” “Exit 3 refuses the step: do not run it.” “Only the owner raises a limit.”",
+                    "judge-brief.md:63,91 and KB-MANAGER-ROUTING.md:267–269,277,301–310: “Look for a way inside `run.terms.left_usd`; else `J5` with `spending_limit`” and “never rule for another reminder or an unchanged retry.”"
+                  ],
+                  "read": [
+                    "/Users/admin/Projects/holocron/.git/kb-run-prd/oc-updates-and-trouble/oc-updates-and-trouble/questions/manager/q-01-02.81d1a2af-272b-4e44-824f-ce93b827f34f.dispatch.json",
+                    "/Users/admin/Projects/brain/skills/kb-run-prd/references/judge-brief.md",
+                    "/Users/admin/Projects/home-one/lib/brain/skills/kb-run-prd/references/judge-brief.md",
+                    "/Users/admin/Projects/brain/docs/KB-MANAGER-ROUTING.md",
+                    "/Users/admin/Projects/home-one/lib/brain/docs/KB-MANAGER-ROUTING.md",
+                    "/Users/admin/Projects/home-one/lib/brain/docs/VERIFICATION-HOSTS.md",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-updates-and-trouble/.spec/tasks/oc-updates-and-trouble/SPRINT.md",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-updates-and-trouble/.spec/tasks/oc-updates-and-trouble/TASK-DRL-001.md",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-updates-and-trouble/.spec/state.json",
+                    "/Users/admin/Projects/holocron/.git/kb-run-prd/oc-updates-and-trouble/oc-updates-and-trouble/questions/answered/q-01-01.json",
+                    "/Users/admin/Projects/brain/skills/kb-run-sprint/references/run-terms.md",
+                    "/Users/admin/Projects/brain/tools/run-terms/run_terms.py",
+                    "/Users/admin/Projects/brain/skills/kb-run-prd/references/OWNER-CHANNEL-CONTRACT.md",
+                    "/Users/admin/Projects/brain/tools/manager-ruling/ruling.py",
+                    "/Users/admin/Projects/brain/skills/kb-run-prd/scripts/questions.py",
+                    "AGENTS.md",
+                    "packages/archive/tests/sprint-06/j-operate.e2e.test.ts",
+                    "packages/monitor/tests/integration/harness/monitor-stack.ts",
+                    "packages/archive/migrations/0004_way_back_journal.sql",
+                    ".spec/e2e-policy/operate-journey-surface.json",
+                    ".spec/scenarios/journeys/J-OPERATE.scenario.md",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-updates-and-trouble/.kb-run-sprint/oc-updates-and-trouble/state.json",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-updates-and-trouble/.kb-run-sprint/oc-updates-and-trouble/event-drl-001-spend.json",
+                    "git rev-parse HEAD (0e2eef3fc1606260f1f2d61d3196946a563885b2)",
+                    "wc -l for the references, plan and test files, and cmp of the two judge briefs and of the two routing references (both pairs match).",
+                    "File checks for /Users/admin/Projects/holocron/.git/kb-run-sprint/oc-updates-and-trouble/spending.jsonl and /tmp/j-operate.log (both absent).",
+                    "find and rg for saved rehearsal, control, usage, allowance and billing evidence in .tmp and .kb-run-sprint/oc-updates-and-trouble in the candidate, /Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-updates-and-trouble and /Users/admin/Projects/holocron. Also rg --files in the candidate for billing, allowance, usage and J-OPERATE. No matching current proof.",
+                    "ls -ld .kb-inbox/81d1a2af-272b-4e44-824f-ce93b827f34f"
+                  ],
+                  "answer": null,
+                  "actions": [],
+                  "handoff": null,
+                  "evidence_needed": null,
+                  "escalation": {
+                    "reason": "spending_limit",
+                    "question": "Should the two Cloudflare preview checks and their cleanup have a combined $2 spending limit, or should the $0 cap stay in place?",
+                    "what_happened": "The approved preview database update is complete. Two live checks still need to show that a rejected update leaves the old version serving, alerts arrive within five minutes and the reader detects an outage. Cloudflare reported heavy usage for December 1–27 but denied access to billing dates, so those figures cannot establish how much included usage remains. The $0 cap blocked both reservations before setup. Neither check ran, and production was untouched.",
+                    "options": [
+                      {
+                        "label": "Allow up to $2 total for both preview checks and cleanup",
+                        "get": "The run can reserve funds for the two checks, including setup and verified cleanup, on the approved preview account only.",
+                        "give_up": "Cloudflare may charge for usage. The cost is unknown, and a check stays on hold if the remaining budget cannot cover it.",
+                        "undo": "You can withdraw unused permission. Removing temporary resources cannot reverse charges already incurred."
+                      },
+                      {
+                        "label": "Keep $0 and confirm that the current allowance covers both checks",
+                        "get": "Both checks can proceed at no extra cost if the Cloudflare dashboard confirms enough included usage for setup, testing and cleanup.",
+                        "give_up": "Someone with billing access must confirm the billing dates and remaining allowance. The checks wait if coverage is uncertain.",
+                        "undo": "The cap stays at $0. Pause before either check if coverage changes or can no longer be confirmed."
+                      },
+                      {
+                        "label": "Keep $0 and leave both checks pending",
+                        "get": "The run uses no additional Cloudflare resources for these checks. The saved code, local results and preview update remain in place.",
+                        "give_up": "The task cannot pass review or land until the live checks prove rollback, alert timing, outage detection and cleanup.",
+                        "undo": "Resume from the saved commit when the allowance is confirmed or you approve a specific budget."
+                      }
+                    ],
+                    "recommendation": {
+                      "option": 2,
+                      "because": "A dashboard check could clear both tests under your existing $0 cap without committing you to charges while the cost is unknown."
+                    },
+                    "holds": {
+                      "use_case": "Ship updates without readers noticing, and hear about trouble: Each product updates on its own with the previous version kept serving, and a health watch probes from outside so trouble is minutes old, not days. Covers FR-30 and FR-31.",
+                      "gate_steps": [
+                        "`poll: 0 failed of <N>`, `promotion: refused`, and one `holocron: WRONG CONTENT` and one `holocron: DOOR` message each inside 300 seconds"
+                      ],
+                      "no_gate_step_why": null
+                    },
+                    "keeps_moving": "The other three sprint tasks have landed. Independent work can continue using the saved changes and local results. Only the live checks and the review and landing that depend on them wait.",
+                    "details": "q-01-02 · oc-updates-and-trouble · DRL-001 · UC-ARCH-05 AC-2 through AC-4 · gate step 14 and the separate outage control · commit 0e2eef3fc1606260f1f2d61d3196946a563885b2. The existing approval in q-01-01 covers Cloudflare account d5110b1895ee190e145c0c8756f49879 at $0. Migration 0004_way_back_journal.sql is already applied on holocron-archive-preview. The reported 142.27 billion SQLite row reads and 1.126 million GB-seconds cover December 1–27. Billing access returned HTTP 403. No current-cycle coverage or actual overage was established. Only option 1 would change the outcome's x-run-terms via /kb-outcome-update, setting spend_usd and the account cap to $2 total and limiting spend_on to metered Cloudflare usage for J-OPERATE and OPERATE-POLLER-NEGATIVE-CONTROL in packages/archive/tests/sprint-06/j-operate.e2e.test.ts, including setup and verified teardown. The proposed $2 ceiling is the low end of the requested range. Actual charges are unknown. Paid or unpriced work requires a successful run_terms.py reservation before setup, with cleanup included, and settlement afterward. Option 2 requires confirmation of full coverage before provisioning. All other preview restrictions remain in force, including verified teardown on every exit and no production access or release."
+                  },
+                  "record": [],
+                  "reversible": false,
+                  "inferred": false,
+                  "summary": "Both Cloudflare preview checks are on hold until the owner confirms that the included allowance covers them and cleanup or approves a spending limit."
+                },
+                "at": "2026-12-27T18:20:58+00:00"
+              }
+            ],
+            "handoffs": 0,
+            "return_visits": 0
+          }
+        }
+      ],
+      "spending": {
+        "75d08680c9d84f9b977704c19217b46f": 0.05
+      }
+    }
+  ]
+}

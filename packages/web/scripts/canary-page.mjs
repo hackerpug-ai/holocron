@@ -37,8 +37,9 @@
  *            canary <origin>/d/<token>: <HTTP status>, marker <marker> present
  *
  * Honesty contract:
- *   - Fails closed BEFORE any HTTP when `HOLO_KEY_MCP` is unset, and names both
- *     variables it needs from `create` when they are missing.
+ *   - Checks required values before any HTTP. Supply `HOLO_KEY_MCP`, `CANARY_TOKEN`
+ *     and `CANARY_DOCUMENT_ID` from Doppler project holocron, config dev for the
+ *     existing production canary.
  *   - `break` and `restore` edit nothing until `CANARY_DOCUMENT_ID` and
  *     `CANARY_TOKEN` are proved to name the same canary document: the id must be
  *     a uuid, the document it names must carry this file's own title, and its
@@ -118,7 +119,7 @@ function requireKey() {
   const key = process.env.HOLO_KEY_MCP?.trim();
   if (!key) {
     console.error(
-      "FAIL: HOLO_KEY_MCP is not set — export the production archive key before running the canary command",
+      "FAIL: HOLO_KEY_MCP is not set. Supply it from Doppler project holocron, config dev.",
     );
     process.exit(1);
   }
@@ -130,18 +131,18 @@ function requireToken(override) {
   const token = (override ?? process.env.CANARY_TOKEN ?? "").trim();
   if (!token) {
     die(
-      "CANARY_TOKEN is not set — run `node packages/web/scripts/canary-page.mjs create` once and export the CANARY_TOKEN it printed",
+      "CANARY_TOKEN is not set. Supply it from Doppler project holocron, config dev.",
     );
   }
   return token;
 }
 
-/** The document id `create` printed once. */
+/** The existing canary's document id from the environment. */
 function requireDocumentId() {
   const documentId = (process.env.CANARY_DOCUMENT_ID ?? "").trim();
   if (!documentId) {
     die(
-      "CANARY_DOCUMENT_ID is not set — run `node packages/web/scripts/canary-page.mjs create` once and export the CANARY_DOCUMENT_ID it printed",
+      "CANARY_DOCUMENT_ID is not set. Supply it from Doppler project holocron, config dev.",
     );
   }
   return documentId;
