@@ -239,6 +239,11 @@ export async function runLinksGroup(argv: readonly string[]): Promise<number> {
     ) {
       const last = argv.at(-1);
       if (last === '--help' || last === '-h') {
+        if (argv[0] === 'watch') {
+          return writeOutput(
+            `${usage}\nAfter launch, watch returns 1 for any failed open, 4 for missing direct reads, otherwise the command's exit code. Ctrl-C after command exit ends the cache wait and prints the report.`
+          );
+        }
         return writeOutput(usage);
       }
     }

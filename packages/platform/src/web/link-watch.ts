@@ -214,18 +214,29 @@ export async function watchLinks(
       void work.then(() => pending.delete(work));
     });
     const deadline = performance.now() + cacheWindow + beat;
-    await Promise.all([...pending, round('after')]);
     const live = links.filter((link) => link.row.state === 'live');
-    // HITs are good opens, but not evidence of a working archive. Observe
-    // the next normal expiry, without retrying any failed open.
-    while (
-      !failed() &&
-      live.every((link) => link.counts.directDuring) &&
-      live.some((link) => !link.counts.directAfter) &&
-      performance.now() < deadline
-    ) {
-      await delay(beat);
-      await round('after');
+    // Ctrl-C after exit ends the cache wait. Still account for every open
+    // already in flight and report any missing direct reads.
+    let interrupted = false;
+    const stopWaiting = () => {
+      interrupted = true;
+    };
+    process.on('SIGINT', stopWaiting);
+    try {
+      await Promise.all([...pending, round('after')]);
+      // A HIT is a good open. Wait for normal expiry to prove the archive answered.
+      while (
+        !interrupted &&
+        !failed() &&
+        live.every((link) => link.counts.directDuring) &&
+        live.some((link) => !link.counts.directAfter) &&
+        performance.now() < deadline
+      ) {
+        await delay(beat);
+        if (!interrupted) await round('after');
+      }
+    } finally {
+      process.off('SIGINT', stopWaiting);
     }
     for (const { counts } of live) {
       if (!counts.directDuring) counts.missing.push('No direct page during the command.');
