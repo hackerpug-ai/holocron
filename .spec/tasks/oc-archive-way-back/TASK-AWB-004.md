@@ -246,3 +246,72 @@ DEPENDENCIES
   "x-implementation-protocol": "kb-implementation/v1"
 }
 -->
+
+## Handoff
+
+```json
+{
+  "commit_sha": "2387551621bfeb5aa062dd575a2f5dad15852f4e",
+  "task": "AWB-004",
+  "test_summary": {
+    "changed_files": [
+      "packages/platform/src/migrate/way-back/rehearse-way-back.ts",
+      "packages/platform/tests/integration/way-back/rehearsal.test.ts"
+    ],
+    "risks": [
+      "In JSON mode the recovery command goes to stderr before key issuance. After issuance a failure verdict is the last line of stderr. If the owner is killed or revocation is blocked, the named key may still need manual revocation.",
+      "Snapshot cleanup covers CLI and process-group termination. A direct SIGKILL to the detached owner itself while PostgreSQL is running cannot execute its exit hook.",
+      "The delivery count and identity checks are integration assertions. Negative read-back tests vary expectations against a real restored copy without editing database rows.",
+      "Verification used only disposable local services. Remote product verification and independent re-review remain with the sprint driver. No merge, push or deployment was performed."
+    ],
+    "summary": "Fixed AWB-004 F1 and F2. The CLI confirms it printed the revoke command before issuing a key. A detached owner watches for EOF, tries to revoke an active key and shuts down its private PostgreSQL server. If the owner dies, the CLI exits 1 with the interrupted step and recovery command. For F3 and F4, tests check the collection’s two delivery IDs and count and challenge the real restored door with mismatched expectations. RED on 8dfbb776f with PLATFORM_IT=1 TMPDIR=/tmp pnpm exec vitest run --project integration --no-file-parallelism packages/platform/tests/integration/way-back/rehearsal.test.ts --reporter=verbose -t 'F1 AC-6|F2 snapshot' failed all seven new cases. Three interruptions left an active unnamed key, inner SIGKILL returned 4, and four snapshot interruptions left PostgreSQL running after ten seconds. The full repaired suite passed. Only the runner and its rehearsal test changed in this round.",
+    "tests": [
+      {
+        "command": "PLATFORM_IT=1 TMPDIR=/tmp pnpm exec vitest run --project integration --no-file-parallelism packages/platform/tests/integration/way-back/rehearsal.test.ts --reporter=verbose",
+        "output": "15 passed in 388.01s on disposable PostgreSQL 18.6 and Wrangler port 8791. All four interrupted snapshots stopped and could be reopened by roll-back.",
+        "result": "pass"
+      },
+      {
+        "command": "PLATFORM_IT=1 TMPDIR=/tmp pnpm exec vitest run --project integration --no-file-parallelism packages/platform/tests/integration/way-back/{way-back,reconcile}.test.ts",
+        "output": "47 passed in 764.03s across both rollback and reconciliation suites.",
+        "result": "pass"
+      },
+      {
+        "command": "TMPDIR=\"$(realpath /tmp)\" pnpm test:unit",
+        "output": "821 passed, 31 skipped. 116 files passed, 5 skipped.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm typecheck && pnpm -C packages/platform typecheck",
+        "output": "Both exited 0.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm exec tsgo --ignoreConfig --noEmit --strict --skipLibCheck --module Preserve --target ESNext --moduleResolution bundler --allowImportingTsExtensions --allowJs --noUncheckedIndexedAccess --types bun,node packages/platform/tests/integration/way-back/rehearsal.test.ts packages/platform/src/queue/types-ambient.d.ts",
+        "output": "Exit 0.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm exec biome check --error-on-warnings packages/platform/src/cli/commands/migrate.ts packages/platform/src/migrate/way-back/rehearse-way-back.ts packages/platform/tests/integration/way-back/harness.ts packages/platform/tests/integration/way-back/rehearsal.test.ts",
+        "output": "4 files checked, no fixes or warnings.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm fallow:boundaries",
+        "output": "Exit 0. No boundary violations. Fallow skipped three pre-existing package entry points outside its root.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm run lint (clean git archive export of 238755162 with local node_modules linked)",
+        "output": "Exit 0. Checked 1889 files, 737 warnings and 224 informational diagnostics, matching the reviewed commit.",
+        "result": "pass"
+      },
+      {
+        "command": "git diff --check 8dfbb776f4c78b4433097ab89d7d0036fe3d57e6 HEAD && git diff --check b74e979a3ee76a2248fc0257bb21d227cfc889ce HEAD && git status --porcelain && git rev-parse HEAD",
+        "output": "Clean tree at 2387551621bfeb5aa062dd575a2f5dad15852f4e. Normal commit hooks passed.",
+        "result": "pass"
+      }
+    ]
+  }
+}
+```

@@ -88,7 +88,7 @@
           ]
         },
         "AWB-003": {
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "050c1f5877f756dbdc091779d24767f88d54f933",
           "attempts": [
             {
@@ -121,8 +121,22 @@
           ]
         },
         "AWB-004": {
-          "status": "pending",
-          "merge_sha": null
+          "status": "landed",
+          "merge_sha": "21ac710eaaaf21f4f13ff0c4e03487a03fda9884",
+          "attempts": [
+            {
+              "at": "2026-12-28T01:11:27.330822Z",
+              "kind": "implementer",
+              "ref": "01a2ba33-c3a4-7801-a870-92ff22df3298",
+              "by": "sprint_handoff register-implementer"
+            },
+            {
+              "at": "2026-12-28T02:11:23.389110Z",
+              "kind": "review_cycle",
+              "ref": "01a2ba33-c3a4-7801-a870-92ff22df3298:cycle-1",
+              "by": "sprint_handoff record-review"
+            }
+          ]
         },
         "AWR-001": {
           "status": "completed",
