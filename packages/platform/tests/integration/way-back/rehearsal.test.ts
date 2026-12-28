@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import {
@@ -16,11 +16,13 @@ import { connectClient, r2Object } from '../../../../archive/tests/harness/door-
 import { d1Rows, holo } from '../../../../archive/tests/harness/holo-cli.ts';
 import { selectPublicArticle } from '../../../src/http/article.ts';
 import {
+  openCollection,
   pauseArchive,
   readArchiveStatus,
   resumeArchive,
   startJournal,
 } from '../../../src/migrate/archive-journal.ts';
+import { pgTool } from '../../../src/migrate/local-cluster.ts';
 import { takeSnapshot } from '../../../src/migrate/snapshot.ts';
 import { snapshotPaths } from '../../../src/migrate/snapshot-layout.ts';
 import { abandonmentPath } from '../../../src/migrate/way-back/abandon.ts';
@@ -192,8 +194,17 @@ it(
         JOIN documents x ON x.id=d.documentId JOIN file_objects f ON f.id=a.file_object_id ORDER BY d.deliveredAt`
         );
         expect(deliveries).toHaveLength(2);
+        const directory = join(dir, 'way-back', String(status.windowId));
+        const collections = readdirSync(directory).filter((name) => name.startsWith('collection-'));
+        expect(collections).toHaveLength(1);
+        const collection = await openCollection(join(directory, String(collections[0])));
+        expect(collection.manifest.notReconciled.fulcrum_deliveries).toBe(2);
+        const counted = new Map<string, string>();
+        for await (const row of collection.rows('deliveries'))
+          counted.set(row.deliveryId, row.documentId);
         expect(deliveries[0]?.localRunId).toMatch(/no run/i);
         for (const row of deliveries) {
+          expect(counted.get(String(row.deliveryId))).toBe(row.documentId);
           expect(row.writer_client_id).toBe(key?.clientId);
           expect(output).toContain(String(row.file_object_id));
           expect(output).toContain(`delivery ${row.deliveryId} counted, not returned`);
@@ -424,6 +435,137 @@ it(
       await resumeArchive(w);
       expect(holo(['clients', 'revoke', name, '--local'], w).status).toBe(0);
       expect(keys(w).find((row) => row.name === name)?.revoked_at).toBeTruthy();
+    });
+  },
+  timeout
+);
+
+function isolatedRehearsal(w: RehearsalWorld, args: string[]) {
+  const child = spawn(cli, args, {
+    detached: true,
+    env: { ...process.env, HOLO_ARCHIVE_KEY: w.key, HOLO_ARCHIVE_PERSIST_TO: w.persistTo },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  const closed = once(child, 'close');
+  let stdout = '',
+    stderr = '';
+  child.stdout.on('data', (chunk) => {
+    stdout += chunk;
+  });
+  child.stderr.on('data', (chunk) => {
+    stderr += chunk;
+  });
+  const pid = child.pid;
+  const group = (id: number) =>
+    Number(execFileSync('ps', ['-p', String(id), '-o', 'pgid='], { encoding: 'utf8' }));
+  if (!pid || pid <= 1 || group(pid) !== pid || group(process.pid) === pid) {
+    child.kill('SIGKILL');
+    throw new Error('Test CLI must lead an isolated process group');
+  }
+  return {
+    output: () => stdout + stderr,
+    async stop(signal: 'SIGHUP' | 'SIGINT' | 'SIGKILL' | 'inner') {
+      if (signal === 'inner') {
+        const worker = Number(
+          execFileSync('pgrep', ['-P', String(pid), '-f', 'way-back/rehearse-way-back.ts'], {
+            encoding: 'utf8',
+          })
+        );
+        if (!(worker > 1)) throw new Error('Missing rehearsal worker');
+        process.kill(worker, 'SIGKILL');
+      } else {
+        process.kill(-pid, signal);
+      }
+      const [code, received] = await closed;
+      privateRun(w, stdout + stderr);
+      if (signal !== 'inner') expect(received).toBe(signal);
+      return { code, stdout, stderr };
+    },
+    async cleanup() {
+      if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL');
+      await closed;
+    },
+  };
+}
+
+it.each(['SIGINT', 'SIGHUP', 'inner'] as const)(
+  'F1 AC-6 protects the issued JSON key on %s interruption',
+  async (signal) => {
+    await withRehearsalWorld(async (w) => {
+      const test = isolatedRehearsal(w, [...command(w), '--json']);
+      const runKey = () => keys(w).find((row) => row.name !== 'operator');
+      try {
+        await expect.poll(() => runKey()?.name, { timeout: 30_000 }).toMatch(/^way-back-/);
+        const { code, stdout, stderr } = await test.stop(signal);
+        const key = runKey();
+        expect(key).toBeDefined();
+        expect(stdout).toBe('');
+        if (signal === 'inner') {
+          expect.soft(code).toBe(1);
+          expect
+            .soft(stderr)
+            .toMatch(/archive changes|save|update|figure|withdrawal|deliver|revocation/i);
+        }
+        if (!key?.revoked_at) expect(stderr).toContain(`holo clients revoke ${key?.name} --local`);
+      } finally {
+        await test.cleanup();
+        const key = runKey();
+        if (key && !key.revoked_at) holo(['clients', 'revoke', String(key.name), '--local'], w);
+        await dropLoopbackCopy(w);
+      }
+    });
+  },
+  timeout
+);
+
+it.each([
+  ['start', 'SIGHUP'],
+  ['start', 'SIGKILL'],
+  ['read-back', 'SIGHUP'],
+  ['read-back', 'SIGKILL'],
+] as const)(
+  'F2 snapshot %s releases Postgres after %s to the isolated CLI group',
+  async (phase, signal) => {
+    await withRehearsalWorld(async (w) => {
+      const source = await snapshot(w);
+      const dir = join(w.root, 'old');
+      const pg = join(dir, 'pg');
+      const pid = join(pg, 'postmaster.pid');
+      const control = (...args: string[]) =>
+        spawnSync(pgTool('pg_ctl'), ['-D', pg, ...args]).status;
+      const test = isolatedRehearsal(w, command(w, { source }));
+      try {
+        await expect
+          .poll(
+            () => {
+              const reached =
+                phase === 'start'
+                  ? existsSync(join(dir, 'old-side.json'))
+                  : test.output().includes('6. authority');
+              return reached && existsSync(pid) && readFileSync(pid, 'utf8').includes('ready');
+            },
+            { interval: 5, timeout: 120_000 }
+          )
+          .toBe(true);
+        await test.stop(signal);
+        if (phase === 'start') expect(test.output()).not.toContain('1. journal');
+        expect(test.output()).not.toContain('came back:');
+        await expect.poll(() => existsSync(pid), { timeout: 10_000 }).toBe(false);
+        expect(control('status')).toBe(3);
+        const retry = run(w, ['migrate', 'roll-back', '--old', dir, '--local']);
+        if (phase === 'start') {
+          expect(retry.status).toBe(2);
+          expect(retry.stderr).toMatch(/no matching open archive window/i);
+        } else {
+          expect(retry.status).toBe(0);
+          expect(retry.stdout).toMatch(/already the truth/i);
+        }
+        expect(control('status')).toBe(3);
+      } finally {
+        await test.cleanup();
+        // Even a failing assertion must release the test's private cluster.
+        if (existsSync(pid) && control('status') === 0) control('-m', 'fast', '-w', 'stop');
+      }
     });
   },
   timeout
