@@ -263,3 +263,76 @@ DEPENDENCIES
   "x-implementation-protocol": "kb-implementation/v1"
 }
 -->
+
+## Handoff
+
+```json
+{
+  "commit_sha": "9cc2ce11190debbbab1cee8aaeafc3a150a12a84",
+  "task": "AWR-002",
+  "test_summary": {
+    "changed_files": [
+      "packages/platform/src/cli/commands/links.ts",
+      "packages/platform/src/cli/holo.ts",
+      "packages/platform/src/web/link-check.ts",
+      "packages/platform/src/web/link-watch.ts",
+      "packages/platform/tests/integration/links/reading-never-pauses.test.ts",
+      "packages/platform/tests/integration/links/watch.test.ts"
+    ],
+    "risks": [
+      "Each watched GET uses a fresh connection. This trades connection reuse for reliable observation of failed requests.",
+      "F3 and F5 remain advisory. A descendant holding inherited output pipes can delay the report indefinitely. Closing the watch's output pipe early can lose the report and produce a misleading D1 error.",
+      "F6 remains the accepted reference limitation. The opening read supplies the comparison for text and figures without stored hashes.",
+      "The unit and integration runs used a process-local proxy to refuse outbound HTTPS, including the existing preview access failure test. No deployment or publication. Independent review of the repair remains with the sprint driver."
+    ],
+    "summary": "AWR-002 F1 fixed by disabling connection reuse only for watch reads. The retry policy for links check is unchanged. RED on ce3aac921 with Bun 1.4.5 and `PLATFORM_IT=1 TMPDIR=/tmp pnpm exec vitest run --project integration --no-file-parallelism packages/platform/tests/integration/links/watch.test.ts --reporter=verbose -t 'AC-2 F1'` failed all six cases. A FIN or TCP reset before headers on the third live page, withdrawn page or figure GET produced five requests for four reported opens, exit 0 and zero failures. All six then passed with exit 1, one failure and matching request counts. F2 and F4 also reproduced before their fixes. Ctrl-C during the cache wait now preserves the report, and watch help explains exit precedence.",
+    "tests": [
+      {
+        "command": "PLATFORM_IT=1 TMPDIR=/tmp pnpm exec vitest run --project integration --no-file-parallelism packages/platform/tests/integration/links/{check,list,watch,reading-never-pauses}.test.ts --reporter=verbose",
+        "output": "69/69 passed in 643.04s on the repair commit. Watch 35 including all six F1 cases, F2 and F4. Unchanged check 21 and list 11. Both real rehearsals passed on the built reader, local archive and disposable Postgres 18.",
+        "result": "pass"
+      },
+      {
+        "command": "TMPDIR=\"$(realpath /tmp)\" pnpm test:unit",
+        "output": "821 passed, 31 skipped across 116 passing and 5 skipped files in 27.67s.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm typecheck && pnpm -C packages/platform typecheck",
+        "output": "Both typechecks exited 0.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm exec tsgo --ignoreConfig --noEmit --strict --skipLibCheck --module Preserve --target ESNext --moduleResolution bundler --allowImportingTsExtensions --allowJs --noUncheckedIndexedAccess --types bun,node packages/platform/tests/integration/links/{watch,reading-never-pauses}.test.ts packages/platform/src/queue/types-ambient.d.ts",
+        "output": "Strict test typecheck exited 0.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm exec biome check --error-on-warnings packages/platform/src/{web/link-{check,watch},cli/commands/links,cli/holo}.ts packages/platform/tests/integration/links/{watch,reading-never-pauses}.test.ts",
+        "output": "All six task files passed with no warnings.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm fallow:boundaries",
+        "output": "No violations. Three existing parent-directory entry points were skipped.",
+        "result": "pass"
+      },
+      {
+        "command": "pnpm run lint",
+        "output": "Clean export of the repair commit. 1,892 files checked, 737 warnings and 224 informational diagnostics, exit 0.",
+        "result": "pass"
+      },
+      {
+        "command": "git diff --check ce3aac921 HEAD && git diff --check 328a604e2 HEAD && git diff --exit-code 328a604e2 HEAD -- packages/platform/tests/integration/links/{check,list}.test.ts",
+        "output": "Both diffs clean. Existing check and list tests unchanged.",
+        "result": "pass"
+      },
+      {
+        "command": "git status --porcelain; lsof -nP -iTCP:8791 -sTCP:LISTEN; ps -Ao comm; find /tmp/ .tmp -maxdepth 1",
+        "output": "Clean tree at the tested SHA. No listener, Worker, Postgres process, door pidfile, temporary archive, test database directory, lint export or reader build remained.",
+        "result": "pass"
+      }
+    ]
+  }
+}
+```
