@@ -259,7 +259,7 @@ async function watch(w: RehearsalWorld, reader: string, db: D1Database, abandon:
   // Let a real, circulating copy approach expiry so the short commands
   // include a cache fill. Never change the cache key, TTL or reader headers.
   await open(reader, w, w.keptToken, false);
-  await delay(54500);
+  await delay(56000);
   if (!abandon) await open(reader, w, w.withdrawnToken, false);
   const child = spawn(
     cli,
@@ -281,7 +281,14 @@ async function watch(w: RehearsalWorld, reader: string, db: D1Database, abandon:
       '--local',
     ],
     {
-      env: { ...env, HOLO_ARCHIVE_KEY: w.key, HOLO_ARCHIVE_PERSIST_TO: w.persistTo },
+      env: {
+        ...env,
+        // PostgreSQL 18 on macOS needs an explicit locale at postmaster startup.
+        LC_ALL: 'C',
+        PG_BIN: process.env.PG_BIN,
+        HOLO_ARCHIVE_KEY: w.key,
+        HOLO_ARCHIVE_PERSIST_TO: w.persistTo,
+      },
       timeout: 300000,
     }
   );

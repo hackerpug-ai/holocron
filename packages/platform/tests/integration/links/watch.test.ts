@@ -233,6 +233,21 @@ it('AC-3 a direct answer after the command cannot replace a missing one during i
   expect(result.code).toBe(4);
   expect(result.report().links[0]).toMatchObject({ directDuring: 0, directAfter: 1, stored: 1 });
 });
+it('AC-3 a response after exit does not count while inherited output pipes drain', async () => {
+  change = (id, n, res) => {
+    if (id === 'live' && n === 2) {
+      res.writeHead(200);
+      setTimeout(() => res.end(page), 500);
+    }
+  };
+  const result = await run(flags(), [
+    process.execPath,
+    '-e',
+    `require('node:child_process').spawn(process.execPath, ['-e', 'setTimeout(()=>{},1000)'], {stdio:'inherit'}).unref()`,
+  ]);
+  expect(result.report().links[0].directDuring).toBe(0);
+  expect(result.code).toBe(4);
+});
 it('AC-3 after the command, wait through HITs for a fresh page and count all opens', async () => {
   change = (id, n, res) => {
     if (id === 'live' && n === 3) res.setHeader('x-holocron-cache', 'HIT');
@@ -266,6 +281,7 @@ it('AC-5 rejects bad arguments and unknown, unshared or withdrawn-only selection
     const result = await run(opts, command);
     expect(result.code).toBe(2);
     expect(result.err).toMatch(/watch/i);
+    if (opts.includes('production')) expect(result.err).toMatch(/production is refused/i);
     expect(existsSync(marker)).toBe(false);
   }
   expect((await run(flags(), [])).code).toBe(2);
@@ -311,6 +327,7 @@ it('AC-6/7 streams stdout and stderr, redacts even split tokens, preserves argv 
   ]);
   expect(result.code).toBe(23);
   expect(result.out).toContain('$(echo expanded)');
+  expect(result.report().links[1].title.endsWith('[redacted]')).toBe(true);
   expect(result.err.trim()).not.toBe('');
   expect(result.report().command.exitCode).toBe(23);
 });
