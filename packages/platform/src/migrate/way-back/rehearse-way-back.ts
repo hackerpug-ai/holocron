@@ -1,7 +1,9 @@
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { existsSync, realpathSync, rmSync } from 'node:fs';
+import { once } from 'node:events';
+import { existsSync, realpathSync, rmSync, writeSync } from 'node:fs';
 import { dirname, join, resolve, sep } from 'node:path';
+import { createInterface } from 'node:readline';
 import { parseArgs } from 'node:util';
 import { CallToolResultSchema } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
@@ -310,22 +312,24 @@ async function committed(input: Input, delivery: Delivery) {
   return { ...delivery, fileId: row.file_object_id };
 }
 
-function holo(input: Input, ...args: string[]) {
+function holoCommand(input: Input, ...args: string[]) {
   const env = { ...process.env };
   if ('persistTo' in input.target) env.HOLO_ARCHIVE_PERSIST_TO = input.target.persistTo;
-  return spawnSync(
-    process.execPath,
-    [join(import.meta.dirname, '../../cli/holo.ts'), ...args, ...input.flags],
-    {
-      env,
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'pipe'],
-    }
-  );
+  return { env, argv: [join(import.meta.dirname, '../../cli/holo.ts'), ...args, ...input.flags] };
+}
+
+function holo(input: Input, ...args: string[]) {
+  const { env, argv } = holoCommand(input, ...args);
+  return spawnSync(process.execPath, argv, {
+    env,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
 }
 
 type Print = (line: string) => void;
-async function makeChanges(input: Input, start: Start, print: Print) {
+type Announce = (recovery: string) => Promise<void>;
+async function makeChanges(input: Input, start: Start, print: Print, announce: Announce) {
   const name = `way-back-${randomUUID()}`;
   const revoke = () => {
     try {
@@ -337,8 +341,13 @@ async function makeChanges(input: Input, start: Start, print: Print) {
   const recovery = `holo clients revoke ${name} ${input.flags.join(' ')}`;
   let change = 'key issue';
   let closed = false;
+  // The CLI must have flushed the recovery command before issue can run.
+  await announce(recovery);
+  const interrupted = () => {
+    if (!closed) revoke();
+  };
+  process.stdin.prependOnceListener('end', interrupted);
   try {
-    print(`If interrupted before revocation, run ${recovery}`);
     const issued = holo(
       input,
       'clients',
@@ -399,6 +408,8 @@ async function makeChanges(input: Input, start: Start, print: Print) {
         ? ''
         : ` Could not confirm revocation. Once the archive accepts writes, run ${recovery}.`;
     throw new RehearsalError(`Failed during ${change}.${advice}`, MIGRATE_EXIT.notDone);
+  } finally {
+    process.stdin.removeListener('end', interrupted);
   }
 }
 type Changes = Awaited<ReturnType<typeof makeChanges>>;
@@ -411,14 +422,32 @@ const rollback = z.object({
 
 // roll-back confirms the journal we opened. Show it once, at the point the
 // rehearsal actually opened it, and use the runner's other five steps verbatim.
-function runReturn(input: Input, print: Print) {
-  const child = holo(input, 'migrate', 'roll-back', '--old', input.dir, '--json');
-  const result = rollback.parse(JSON.parse(child.status === 0 ? child.stdout : child.stderr));
+async function runReturn(input: Input, print: Print) {
+  // Keep observing the CLI pipe during roll-back. If the CLI disappears,
+  // stop this child so its own detached snapshot owner also observes EOF.
+  const { env, argv } = holoCommand(input, 'migrate', 'roll-back', '--old', input.dir, '--json');
+  const child = spawn(process.execPath, argv, { env, stdio: ['ignore', 'pipe', 'pipe'] });
+  const stop = () => child.kill('SIGTERM');
+  process.stdin.prependOnceListener('end', stop);
+  let stdout = '',
+    stderr = '';
+  try {
+    child.stdout.setEncoding('utf8').on('data', (chunk) => {
+      stdout += chunk;
+    });
+    child.stderr.setEncoding('utf8').on('data', (chunk) => {
+      stderr += chunk;
+    });
+    await once(child, 'close');
+  } finally {
+    process.stdin.removeListener('end', stop);
+  }
+  const result = rollback.parse(JSON.parse(child.exitCode === 0 ? stdout : stderr));
   for (const step of result.steps.slice(1)) {
     print(step.line);
     for (const line of step.details) print(line);
   }
-  if (child.status !== 0 || !result.ok)
+  if (child.exitCode !== 0 || !result.ok)
     throw new RehearsalError(result.message, MIGRATE_EXIT.notDone);
   if (
     result.steps.length !== WAY_BACK_STEPS.length ||
@@ -429,6 +458,11 @@ function runReturn(input: Input, print: Print) {
 
 type OldDoor = Awaited<ReturnType<typeof startOldDoor>>;
 type Expected = { id: string; title: unknown; content: unknown };
+type ExpectedDelivery = Omit<Changes['figure'], 'deliveryId'>;
+type ExpectedChanges = Omit<Changes, 'figure' | 'research'> & {
+  figure: ExpectedDelivery;
+  research: ExpectedDelivery;
+};
 async function readDocument(client: Client, expected: Expected) {
   const row = await tool(client, 'get_document', { documentId: expected.id });
   if (
@@ -439,7 +473,7 @@ async function readDocument(client: Client, expected: Expected) {
     throw new Error();
   return row;
 }
-async function readDelivery(copy: OldSide, door: OldDoor, client: Client, doc: Changes['figure']) {
+async function readDelivery(copy: OldSide, door: OldDoor, client: Client, doc: ExpectedDelivery) {
   await readDocument(client, doc);
   const sources =
     await copy.sql`SELECT title,url FROM sources WHERE document_id=${doc.id} AND source_kind='web'`;
@@ -457,7 +491,12 @@ async function readDelivery(copy: OldSide, door: OldDoor, client: Client, doc: C
     throw new Error();
 }
 
-async function readBack(copy: OldSide, input: Input, start: Start, changes: Changes) {
+export async function readBack(
+  copy: OldSide,
+  input: Pick<Input, 'update' | 'withdraw' | 'key'>,
+  start: Start,
+  changes: ExpectedChanges
+) {
   const { name, secret, saved, updated, figure, research } = changes;
   const label = (title: unknown) =>
     safeLabel(String(title ?? '(untitled)'), copy.databaseUrl, [
@@ -548,7 +587,7 @@ async function openWindow(input: Input, copy: OldSide) {
   }
 }
 
-async function execute(argv: readonly string[], print: Print) {
+async function execute(argv: readonly string[], print: Print, announce: Announce) {
   let input: Input;
   try {
     input = options(argv);
@@ -575,14 +614,19 @@ async function execute(argv: readonly string[], print: Print) {
   }
   const { copy, start } = prepared;
   let phase = 'journal';
+  function enter(name: string) {
+    phase = name;
+    send({ phase });
+  }
   try {
+    enter('journal');
     const windowId = await openWindow(input, copy);
     print(stepLine(WAY_BACK_STEPS[0]));
-    phase = 'archive changes';
-    const changes = await makeChanges(input, start, print);
-    phase = 'roll-back';
-    runReturn(input, print);
-    phase = 'old system read-back';
+    enter('archive changes');
+    const changes = await makeChanges(input, start, print, announce);
+    enter('roll-back');
+    await runReturn(input, print);
+    enter('old system read-back');
     const returned = await openOldSide(input.dir);
     try {
       const side = await readServingSide(returned);
@@ -608,51 +652,99 @@ async function execute(argv: readonly string[], print: Print) {
   }
 }
 
+// The owner sends only operator-safe progress and its verdict. Its diagnostics
+// (including snapshot setup notices) never mix with the CLI's JSON output.
+const verdict = z.object({
+  code: z.number(),
+  message: z.string(),
+  checks: z.array(z.string()).optional(),
+  deliveries: z.array(z.string()).optional(),
+});
+const event = z.union([
+  z.object({ phase: z.string() }),
+  z.object({ line: z.string() }),
+  z.object({ recovery: z.string() }),
+  z.object({ result: verdict }),
+]);
+
+function send(value: z.infer<typeof event>) {
+  writeSync(1, `${JSON.stringify(value)}\n`);
+}
+
 export async function runRehearseWayBack(argv: readonly string[], json: boolean) {
-  // restoreOldSide prints a notice about dropped triggers on a snapshot.
-  // Keep its diagnostics separate from the single JSON verdict on either
-  // stream. Even a source URL with credentials stays out of child argv.
-  if (json && !import.meta.main) {
-    const child = spawnSync(process.execPath, [import.meta.filename], {
-      input: JSON.stringify(argv),
-      encoding: 'utf8',
-      stdio: ['pipe', 'pipe', 'pipe'],
-    });
-    const code = child.stdout
-      ? (child.status ?? MIGRATE_EXIT.couldNotCheck)
-      : MIGRATE_EXIT.couldNotCheck;
-    const stream = code === 0 ? process.stdout : process.stderr;
-    const result =
-      child.stdout ||
-      `${JSON.stringify({ ok: false, message: 'Could not read the rehearsal result.' })}\n`;
-    return new Promise<number>((resolve) =>
-      stream.write(result, (error) => resolve(error ? MIGRATE_EXIT.couldNotCheck : code))
-    );
-  }
   const steps: (typeof WAY_BACK_STEPS)[number][] = [];
-  const report = await execute(argv, (line) => {
-    if (!json) process.stdout.write(`${line}\n`);
-    const step = WAY_BACK_STEPS.find((s) => stepLine(s) === line);
-    if (step) steps.push(step);
+  let phase = 'start checks';
+  let recovery = '';
+  let report: z.infer<typeof verdict> | undefined;
+  // One writer, owned by the CLI. No source URL or credential is passed in
+  // the owner's argv. Keep this pipe open from before restore until read-back.
+  const owner = spawn(process.execPath, [import.meta.filename], {
+    detached: true,
+    stdio: ['pipe', 'pipe', 'ignore'],
   });
-  const { code, message, checks = [], deliveries = [] } = report;
+  const closed = once(owner, 'close');
+  owner.stdin.on('error', () => owner.stdin.destroy());
+  const lines = createInterface({ input: owner.stdout });
+  owner.stdin.write(`${JSON.stringify(argv)}\n`);
+  try {
+    for await (const line of lines) {
+      const item = event.parse(JSON.parse(line));
+      if ('result' in item) report = item.result;
+      else if ('phase' in item) {
+        phase = item.phase;
+        recovery = '';
+      } else if ('recovery' in item) {
+        recovery = item.recovery;
+        writeSync(json ? 2 : 1, `If interrupted before revocation, run ${recovery}\n`);
+        owner.stdin.write('ready\n');
+      } else {
+        if (!json) process.stdout.write(`${item.line}\n`);
+        const step = WAY_BACK_STEPS.find((s) => stepLine(s) === item.line);
+        if (step) steps.push(step);
+      }
+    }
+    const [status] = await closed;
+    if (status !== report?.code) report = undefined;
+  } catch {
+    owner.stdin.destroy();
+    await closed.catch(() => {});
+    report = undefined;
+  }
+  const {
+    code,
+    message,
+    checks = [],
+    deliveries = [],
+  } = report ?? {
+    code: MIGRATE_EXIT.notDone,
+    message: `Interrupted during ${phase}.${recovery ? ` Run ${recovery}.` : ''}`,
+  };
   const ok = code === MIGRATE_EXIT.ok;
   const text = json
-    ? JSON.stringify({
-        ok,
-        message,
-        steps,
-        checks,
-        deliveries,
-      })
+    ? JSON.stringify({ ok, message, steps, checks, deliveries })
     : [...deliveries, ...checks.map((line) => `came back: ${line}`), message].join('\n');
-  const stream = json || ok ? process.stdout : process.stderr;
+  const stream = ok ? process.stdout : process.stderr;
   return new Promise<number>((resolve) =>
     stream.write(`${text}\n`, (error) => resolve(error ? MIGRATE_EXIT.couldNotCheck : code))
   );
 }
 
 if (import.meta.main) {
-  const args = z.array(z.string()).parse(JSON.parse(await Bun.stdin.text()));
-  process.exit(await runRehearseWayBack(args, true));
+  // Even a terminal hangup or SIGKILL to the CLI group leaves this owner
+  // alive to observe EOF and run startCluster's synchronous exit hook.
+  process.stdin.once('end', () => process.exit(MIGRATE_EXIT.notDone));
+  const requests = createInterface({ input: process.stdin });
+  const [line] = await once(requests, 'line');
+  const args = z.array(z.string()).parse(JSON.parse(line));
+  const result = await execute(
+    args,
+    (line) => send({ line }),
+    async (recovery) => {
+      send({ recovery });
+      const [ack] = await once(requests, 'line');
+      if (ack !== 'ready') throw new Error('Recovery command not acknowledged');
+    }
+  );
+  send({ result });
+  process.exit(result.code);
 }

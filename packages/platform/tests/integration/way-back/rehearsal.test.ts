@@ -27,6 +27,7 @@ import { takeSnapshot } from '../../../src/migrate/snapshot.ts';
 import { snapshotPaths } from '../../../src/migrate/snapshot-layout.ts';
 import { abandonmentPath } from '../../../src/migrate/way-back/abandon.ts';
 import { openOldSide, readServingSide } from '../../../src/migrate/way-back/old-side.ts';
+import { readBack } from '../../../src/migrate/way-back/rehearse-way-back.ts';
 import { requirePlatformIt } from '../helpers/require-platform-it.ts';
 import { dropDatabase, type RehearsalWorld, using, withRehearsalWorld } from './harness.ts';
 import { call } from './old-system/service.ts';
@@ -153,15 +154,14 @@ it(
         });
         const { sql } = copy;
         const saved =
-          await sql`SELECT title,content,share_token FROM documents WHERE is_public AND id<> ${w.kept}`;
+          await sql`SELECT id,title,content,share_token FROM documents WHERE is_public AND id<> ${w.kept}`;
         expect(saved).toHaveLength(1);
         expect((await selectPublicArticle(sql, saved[0]?.share_token))?.content).toEqual(
           saved[0]?.content
         );
         expect(await selectPublicArticle(sql, w.withdrawnToken)).toBeNull();
-        expect(
-          (await sql`SELECT content FROM documents WHERE id=${w.updated}`)[0]?.content
-        ).toMatch(/^A heron, first draft\n.+/);
+        const [edit] = await sql`SELECT title,content FROM documents WHERE id=${w.updated}`;
+        expect(edit?.content).toMatch(/^A heron, first draft\n.+/);
         expect(await sql`SELECT name FROM revoked_client_keys`).toMatchObject([
           { name: key?.name },
         ]);
@@ -189,7 +189,7 @@ it(
         }
         const deliveries = d1Rows(
           w.persistTo,
-          `SELECT d.deliveryId, d.documentId, d.localRunId, a.file_object_id, f.r2_key, x.writer_client_id, x.content
+          `SELECT d.deliveryId, d.documentId, d.localRunId, a.file_object_id, f.r2_key, x.writer_client_id, x.title, x.content
         FROM fulcrum_deliveries d JOIN document_assets a ON a.document_id=d.documentId
         JOIN documents x ON x.id=d.documentId JOIN file_objects f ON f.id=a.file_object_id ORDER BY d.deliveredAt`
         );
@@ -203,6 +203,7 @@ it(
         for await (const row of collection.rows('deliveries'))
           counted.set(row.deliveryId, row.documentId);
         expect(deliveries[0]?.localRunId).toMatch(/no run/i);
+        const expected: Parameters<typeof readBack>[3]['figure'][] = [];
         for (const row of deliveries) {
           expect(counted.get(String(row.deliveryId))).toBe(row.documentId);
           expect(row.writer_client_id).toBe(key?.clientId);
@@ -225,6 +226,53 @@ it(
               await sql`SELECT title,url FROM sources WHERE source_kind='web' AND document_id=${String(row.documentId)} ORDER BY url`
             )
           ).toEqual(sources);
+          expected.push({
+            id: String(row.documentId),
+            title: String(row.title),
+            content: String(row.content),
+            fileId: String(row.file_object_id),
+            bytes: Buffer.from(object.bytes),
+            sources: sources.map(({ title, url }) => ({ title: String(title), url: String(url) })),
+          });
+        }
+        const [figure, research] = expected;
+        const [withdraw] = await sql`SELECT title,content FROM documents WHERE id=${w.withdrawn}`;
+        const doc = saved[0];
+        if (!doc || !edit || !withdraw || !figure || !research)
+          throw new Error('Incomplete return');
+        // F4: present one wrong expectation at a time to the real old door.
+        // No SQL mutation and no need to retain the run secret. A fresh web
+        // bearer would work, so the final probe must reject it as unrevoked.
+        const input = { update: w.updated, withdraw: w.withdrawn, key: w.key };
+        const start = { update: edit, withdraw, token: w.withdrawnToken };
+        const changes = {
+          name: String(key?.name),
+          secret: randomUUID(),
+          figure,
+          research,
+          updated: String(edit.content),
+          saved: {
+            id: String(doc.id),
+            title: String(doc.title),
+            content: String(doc.content),
+            shareToken: String(doc.share_token),
+          },
+        };
+        for (const [kind, change, before] of [
+          ['save', { saved: { ...changes.saved, content: 'Missing save' } }, start],
+          ['save', { saved: { ...changes.saved, shareToken: w.keptToken } }, start],
+          ['update', { updated: 'Missing edit' }, start],
+          ['withdrawal', {}, { ...start, token: w.keptToken }],
+          [
+            'delivered research document',
+            { research: { ...research, sources: research.sources.slice(1) } },
+            start,
+          ],
+          ['key revocation', {}, start],
+        ] as const) {
+          await expect(readBack(copy, input, before, { ...changes, ...change })).rejects.toThrow(
+            `Missing or incorrect ${kind} on the old system.`
+          );
         }
       } finally {
         await copy.close();
@@ -495,16 +543,22 @@ it.each(['SIGINT', 'SIGHUP', 'inner'] as const)(
       const test = isolatedRehearsal(w, [...command(w), '--json']);
       const runKey = () => keys(w).find((row) => row.name !== 'operator');
       try {
-        await expect.poll(() => runKey()?.name, { timeout: 30_000 }).toMatch(/^way-back-/);
+        await expect.poll(runKey, { timeout: 30_000 }).toMatchObject({
+          name: expect.stringMatching(/^way-back-/),
+          revoked_at: null,
+        });
         const { code, stdout, stderr } = await test.stop(signal);
         const key = runKey();
         expect(key).toBeDefined();
         expect(stdout).toBe('');
         if (signal === 'inner') {
-          expect.soft(code).toBe(1);
-          expect
-            .soft(stderr)
-            .toMatch(/archive changes|save|update|figure|withdrawal|deliver|revocation/i);
+          expect(code).toBe(1);
+          const result = JSON.parse(stderr.trim().split('\n').at(-1) ?? '');
+          expect(result).toMatchObject({
+            ok: false,
+            message: expect.stringMatching(/archive changes/i),
+          });
+          expect(result.message).toContain(`holo clients revoke ${key?.name} --local`);
         }
         if (!key?.revoked_at) expect(stderr).toContain(`holo clients revoke ${key?.name} --local`);
       } finally {
