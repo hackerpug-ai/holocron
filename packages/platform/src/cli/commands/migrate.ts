@@ -64,6 +64,7 @@ import { withSearchRowsReport } from '../../migrate/search-rows.ts';
 import { runSnapshotCommand } from '../../migrate/snapshot.ts';
 import { isMigrateFailure, MIGRATE_EXIT, MigrateError, openSource } from '../../migrate/source.ts';
 import { runAbandonCommand } from '../../migrate/way-back/abandon.ts';
+import { runRehearseWayBack } from '../../migrate/way-back/rehearse-way-back.ts';
 import { runRollBackCommand } from '../../migrate/way-back/run.ts';
 import { printWayBack } from '../../migrate/way-back/steps.ts';
 import {
@@ -384,6 +385,12 @@ export const MIGRATE_SUBCOMMANDS: MigrateSubcommand[] = [
     name: 'way-back',
     summary: 'print the steps for returning to the old system without contacting either side',
     run: async ({ argv, json }) => printWayBack(argv, json),
+  },
+  {
+    name: 'rehearse-way-back',
+    summary:
+      'restore a private copy, make and verify six archive changes (--source, --old, --update, --withdraw, --local or --env rehearsal)',
+    run: ({ argv, json }) => runRehearseWayBack(argv, json),
   },
   {
     name: 'roll-back',

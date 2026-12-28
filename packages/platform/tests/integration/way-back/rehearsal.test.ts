@@ -86,7 +86,10 @@ async function snapshot(w: RehearsalWorld) {
 }
 
 function keys(w: RehearsalWorld) {
-  return d1Rows(w.persistTo, 'SELECT clientId,name,revoked_at FROM client_keys ORDER BY name');
+  return d1Rows(
+    w.persistTo,
+    'SELECT clientId,name,revoked_at,last_used_at FROM client_keys ORDER BY name'
+  );
 }
 
 it(
@@ -199,7 +202,8 @@ it(
           JOIN documents d ON d.id::text=a.document_id WHERE a.document_id=${String(row.documentId)} AND a.file_object_id=${String(row.file_object_id)}`;
           expect(file?.content).toBe(row.content);
           const object = await r2Object(w.persistTo, String(row.r2_key));
-          expect(copy.blobs.get(file?.content_hash)).toEqual(object.bytes);
+          expect(object.found).toBe(true);
+          expect(copy.blobs.get(file?.content_hash)).toEqual(Buffer.from(object.bytes));
           const sources = d1Rows(
             w.persistTo,
             `SELECT title,url FROM sources WHERE source_kind='web' AND document_id='${row.documentId}' ORDER BY url`
@@ -255,6 +259,9 @@ it(
   async () => {
     await withRehearsalWorld(async (w) => {
       const source = await snapshot(w);
+      const before = fingerprint(source);
+      await refused(w, /live link/i, command(w, { source, withdraw: w.imported }));
+      expect(fingerprint(source)).toBe(before);
       const mark = abandonmentPath(snapshotPaths(source), 'local');
       mkdirSync(dirname(mark), { recursive: true });
       writeFileSync(mark, JSON.stringify({ env: 'local', abandoned_at: new Date().toISOString() }));
@@ -262,16 +269,20 @@ it(
       await pauseArchive(w);
       await refused(w, /paused/i);
       await resumeArchive(w);
-      await startJournal(w);
+      const { windowId } = await startJournal(w);
+      if (!windowId) throw new Error('No window');
       await refused(
         w,
         /replace|window/i,
         command(w, { flags: ['--local', '--replace', randomUUID()] })
       );
-      await edit(w, 'update_document', {
-        documentId: w.updated,
-        content: 'A change in the window',
-      });
+      const issue = holo(
+        ['clients', 'issue', 'departed', '--scopes', 'archive:read', '--local'],
+        w
+      );
+      expect(issue.status).toBe(0);
+      expect(holo(['clients', 'revoke', 'departed', '--local'], w).status).toBe(0);
+      await refused(w, /window/i, command(w, { flags: ['--local', '--replace', windowId] }));
       await refused(w, /window/i);
     });
   },
@@ -303,6 +314,15 @@ it(
   timeout
 );
 
+async function dropLoopbackCopy(w: RehearsalWorld) {
+  const dir = join(w.root, 'old');
+  if (existsSync(join(dir, 'old-side.json'))) {
+    const copy = await openOldSide(dir);
+    await copy.close();
+    await dropDatabase(copy.databaseUrl);
+  }
+}
+
 // Break real dependencies at visible step boundaries, without altering journal rows.
 async function interrupt(w: RehearsalWorld, step: string, effect: () => Promise<void>) {
   const child = spawn(cli, command(w), {
@@ -320,12 +340,7 @@ async function interrupt(w: RehearsalWorld, step: string, effect: () => Promise<
   });
   const [code] = await closed;
   await action;
-  const dir = join(w.root, 'old');
-  if (existsSync(join(dir, 'old-side.json'))) {
-    const copy = await openOldSide(dir);
-    await copy.close();
-    await dropDatabase(copy.databaseUrl);
-  }
+  await dropLoopbackCopy(w);
   privateRun(w, output);
   expect(action, output).toBeDefined();
   expect(code, output).toBe(1);
@@ -355,6 +370,60 @@ it(
       const issued = keys(w).filter((row) => row.name !== 'operator');
       expect(issued).toHaveLength(1);
       expect(issued[0]?.revoked_at).toBeTruthy();
+    });
+  },
+  timeout
+);
+
+it(
+  'AC-1/2/5 replaces a named window after a fresh load and returns a single JSON verdict on loopback',
+  async () => {
+    await withRehearsalWorld(
+      async (w) => {
+        const { windowId } = await readArchiveStatus(w);
+        if (!windowId) throw new Error('No window before load');
+        await refused(w, /window/i);
+        const result = run(w, command(w, { flags: ['--local', '--replace', windowId, '--json'] }));
+        try {
+          expect(result.status, result.stderr).toBe(0);
+          const report = JSON.parse(result.stdout);
+          expect(report.ok).toBe(true);
+          expect(report.steps).toEqual(
+            JSON.parse(holo(['migrate', 'way-back', '--json']).stdout).steps
+          );
+          expect(report.checks).toHaveLength(6);
+          expect(report.deliveries).toHaveLength(2);
+          expect((await readArchiveStatus(w)).windowId).not.toBe(windowId);
+          expect(
+            (await using(w.url, (s) => s`SELECT count(*)::int AS n FROM documents`))[0]?.n
+          ).toBe(4);
+        } finally {
+          await dropLoopbackCopy(w);
+        }
+      },
+      { windowBeforeLoad: true }
+    );
+  },
+  timeout
+);
+
+it(
+  'AC-6 gives the exact revoke command when the archive pauses before cleanup',
+  async () => {
+    await withRehearsalWorld(async (w) => {
+      const output = await interrupt(w, '1. journal', async () => {
+        await pauseArchive(w);
+      });
+      const issued = keys(w).filter((row) => row.name !== 'operator');
+      expect(issued).toHaveLength(1);
+      expect(issued[0]?.revoked_at).toBeNull();
+      const name = String(issued[0]?.name);
+      expect(output).toContain(
+        `Could not confirm revocation. Once the archive accepts writes, run holo clients revoke ${name} --local`
+      );
+      await resumeArchive(w);
+      expect(holo(['clients', 'revoke', name, '--local'], w).status).toBe(0);
+      expect(keys(w).find((row) => row.name === name)?.revoked_at).toBeTruthy();
     });
   },
   timeout

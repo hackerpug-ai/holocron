@@ -368,27 +368,33 @@ export type RehearsalWorld = Base & {
 };
 
 /** A loaded archive with no window yet. The untouched link is safe to watch throughout. */
-export async function withRehearsalWorld(work: (world: RehearsalWorld) => Promise<void>) {
+export async function withRehearsalWorld(
+  work: (world: RehearsalWorld) => Promise<void>,
+  { windowBeforeLoad = false } = {}
+) {
   const keptToken = `mcp-${randomUUID()}`;
-  await withBase(async (base, persistTo) => {
-    const operator = holo(
-      ['clients', 'issue', 'operator', '--scopes', 'archive:read,archive:write', '--local'],
-      { persistTo }
-    );
-    const key = /^secret: (.+)$/m.exec(operator.stdout)?.[1];
-    if (operator.status || !key) throw new Error('Cannot issue pause probe key');
-    const door = await startDoor({ persistTo });
-    try {
-      await work({ ...base, persistTo, door: door.url, key, keptToken, stopDoor: door.stop });
-    } finally {
-      await door.stop();
-    }
-  }, keptToken);
+  await withBase(
+    async (base, persistTo) => {
+      const operator = holo(
+        ['clients', 'issue', 'operator', '--scopes', 'archive:read,archive:write', '--local'],
+        { persistTo }
+      );
+      const key = /^secret: (.+)$/m.exec(operator.stdout)?.[1];
+      if (operator.status || !key) throw new Error('Cannot issue pause probe key');
+      const door = await startDoor({ persistTo });
+      try {
+        await work({ ...base, persistTo, door: door.url, key, keptToken, stopDoor: door.stop });
+      } finally {
+        await door.stop();
+      }
+    },
+    { keptToken, windowBeforeLoad }
+  );
 }
 
 async function withBase(
   work: (base: Base, persistTo: string) => Promise<void>,
-  keptToken?: string
+  { keptToken, windowBeforeLoad }: { keptToken?: string; windowBeforeLoad?: boolean } = {}
 ) {
   if (process.env.DOOR_TARGET_URL) throw new Error('Only local archives are allowed');
   await withDatabase(async ({ url }) => {
@@ -397,6 +403,7 @@ async function withBase(
     try {
       const blobs = new BlobStore(join(root, 'blobs'));
       const old = await seedOldSystem(url, blobs, keptToken);
+      if (windowBeforeLoad) await startJournal({ persistTo: archive.persistTo });
       await loadArchive(archive.persistTo, url, blobs);
       const withCopy: Base['withCopy'] = async (use) => {
         const dir = join(root, `copy-${randomUUID()}`);
