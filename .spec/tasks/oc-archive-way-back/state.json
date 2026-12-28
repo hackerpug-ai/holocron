@@ -43,7 +43,7 @@
           ]
         },
         "AWB-001": {
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "9f63a0da0a7392f6148850b65c0b29da13271b34",
           "attempts": [
             {
@@ -88,8 +88,37 @@
           ]
         },
         "AWB-003": {
-          "status": "pending",
-          "merge_sha": null
+          "status": "landed",
+          "merge_sha": "050c1f5877f756dbdc091779d24767f88d54f933",
+          "attempts": [
+            {
+              "at": "2026-12-27T21:19:43.028916Z",
+              "kind": "implementer",
+              "ref": "01a2b95f-99ba-7590-af80-88a5d277aa7a",
+              "by": "sprint_handoff register-implementer"
+            },
+            {
+              "at": "2026-12-27T22:15:24.231883Z",
+              "kind": "review_cycle",
+              "ref": "01a2b95f-99ba-7590-af80-88a5d277aa7a:cycle-1",
+              "by": "sprint_handoff record-review"
+            },
+            {
+              "at": "2026-12-27T23:11:18.391878Z",
+              "kind": "review_cycle",
+              "ref": "01a2b95f-99ba-7590-af80-88a5d277aa7a:cycle-2",
+              "by": "sprint_handoff record-review"
+            }
+          ],
+          "grants": [
+            {
+              "at": "2026-12-27T23:21:14.711247Z",
+              "ruling_sha256": "cf4f941807c0882cbe1c97899837ea6ad1f95d31672d2b5bc0f6f2f91d9d60de",
+              "qid": "q-01-09",
+              "session_id": "598e3aca-f564-448c-beaa-062a5bbc8615",
+              "by": "decision-judge"
+            }
+          ]
         },
         "AWB-004": {
           "status": "pending",
@@ -2519,6 +2548,308 @@
                   "summary": "AWB-001 gets one more attempt to fix stale search results and title corrections, with every check required on the repaired commit before independent review."
                 },
                 "at": "2026-12-27T20:26:21+00:00",
+                "matched_manager": null
+              }
+            ],
+            "handoffs": 0,
+            "return_visits": 0
+          }
+        },
+        {
+          "qid": "q-01-09",
+          "sprint": "oc-archive-way-back",
+          "task": "AWB-003",
+          "role": "run",
+          "status": "answered",
+          "asked_at": "2026-12-27T23:13:18+00:00",
+          "cold_read": true,
+          "triage_failures": 0,
+          "seat": "engineering-manager",
+          "question": "Authorize one remediation and rereview round (grant_round, remediate, rereview) for AWB-003 (attempts_due=true at 3/3, review_rounds_total=2 of 6, rung stepped 0->1) to fix the single remaining blocking finding F6 (detached owner spawn + group-signal/PTY-close test + pg_ctl stop guidance) and optional advisory F7 (lock.reserve()).",
+          "options": [
+            {
+              "id": "1",
+              "label": "Grant one remediation + rereview round (grant_round, remediate, rereview) on AWB-003 for F6 and advisory F7",
+              "why": "Root cause is a one-line spawn option (detached: true) already proven by the reviewer plus a group-signal/PTY-close test, pg_ctl stop hint, and lock.reserve(); contract and scope are sound and need no replan.",
+              "recommended": true
+            },
+            {
+              "id": "2",
+              "label": "Replan or split AWB-003 instead of granting a remediation round",
+              "why": "Adds planning overhead for a narrow, reviewer-proven process-group defect inside already-allowed files.",
+              "recommended": false
+            }
+          ],
+          "context": "AWB-003 at commit e4efad4d7a7c01d2b7d3660194547fa9b6d7b64a (base 18fed4432a4b89563be87b36d955a4d634293b85) received Cycle 2 NEEDS_FIXES verdict (d0bbc80e8624d05ec3a5d736d15f91cd14441ef610f595a09d07c4e3d22cd8e3). All Cycle 1 findings (F1, F2, and advisories F3-F5) are FIXED and verified passing on real disposable Postgres 18 + local Worker (way-back.test.ts 24/24, other way-back/archive-journal 65/65, unit 821 passed, typecheck/lint clean). Only one blocking finding remains (F6): packages/platform/src/migrate/way-back/run.ts:518-524 spawns the snapshot Postgres owner without detached: true, so closing a PTY or sending SIGHUP/SIGKILL to the process group kills CLI and owner together and orphans Postgres (rerun exits 4; run.ts:470 names no pg_ctl stop command). The Cycle 2 reviewer proved that adding detached: true made all three failing probes (PTY close, group SIGHUP, group SIGKILL) clean up Postgres and rerun to exit 0. Advisory F7 notes lock.reserve() avoids idle lock drop on >30m runs and fits in the same edit. Attempt door reached 3/3 (1 implementer + 2 review cycles, 0 grants, 2/6 review rounds); rungs.py failure stepped AWB-003 from rung 0 (codex/openai/gpt-6.3-astra@xhigh) to rung 1 (codex/openai/gpt-6.3-astra@max, replan_required=false). Live implementer t3x (dispatch bb78f1d7-d1d3-4cfe-8d06-ce9dee994ccc, session 01a2b95f-99ba-7590-af80-88a5d277aa7a) is still alive in the AWB-003 worktree at rung 0. No paid calls or live data are needed; all AWB-003 checks are zsh local checks. Run mode: headless. No person is available during this run.",
+          "recommendation": "1",
+          "forwarded_at": null,
+          "parked_at": null,
+          "resolved_at": "2026-12-27T23:20:51+00:00",
+          "category": null,
+          "resolution": {
+            "option": "1",
+            "text_sha256": "43c5791d3a99b02c59d7370ee52e053bf8e1e5ab9175aa28de13a29c6ffcfaf7",
+            "ref": "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.kb-run-sprint/worktrees/oc-archive-way-back/AWB-003/.kb-inbox/598e3aca-f564-448c-beaa-062a5bbc8615/ruling.json",
+            "reason": null,
+            "overturned": false,
+            "kind": "manager",
+            "by": "decision-judge",
+            "ruling": {
+              "path": "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.kb-run-sprint/worktrees/oc-archive-way-back/AWB-003/.kb-inbox/598e3aca-f564-448c-beaa-062a5bbc8615/ruling.json",
+              "sha256": "cf4f941807c0882cbe1c97899837ea6ad1f95d31672d2b5bc0f6f2f91d9d60de"
+            }
+          },
+          "holds": null,
+          "delivered": "sent",
+          "manager": {
+            "seat": "decision-judge",
+            "dispatch": "/Users/admin/Projects/holocron/.git/kb-run-prd/oc-archive-way-back/oc-archive-way-back/questions/manager/q-01-09.598e3aca-f564-448c-beaa-062a5bbc8615.dispatch.json",
+            "session_id": "598e3aca-f564-448c-beaa-062a5bbc8615",
+            "history": [
+              {
+                "seat": "engineering-manager",
+                "dispatch": "/Users/admin/Projects/holocron/.git/kb-run-prd/oc-archive-way-back/oc-archive-way-back/questions/manager/q-01-09.b8e87577-93d4-44a0-b80f-d1cc1e8304b6.dispatch.json",
+                "session_id": "b8e87577-93d4-44a0-b80f-d1cc1e8304b6",
+                "decision": "escalate",
+                "ruling": {
+                  "schema": "kb-manager-ruling/v1",
+                  "qid": "q-01-09",
+                  "seat": "engineering-manager",
+                  "manager": {
+                    "agent": "engineering-manager",
+                    "model": "codex/openai/gpt-6.3-astra",
+                    "session_id": "b8e87577-93d4-44a0-b80f-d1cc1e8304b6"
+                  },
+                  "decision": "escalate",
+                  "row": "E17",
+                  "basis": [
+                    "KB-MANAGER-ROUTING.md:140-143: \"A seat's model is never the implementer's model: when the first route is the implementer's, take the next.\"",
+                    "q-01-09 dispatch:7,14,43-45: \"codex/openai/gpt-6.3-astra\", \"A requirement stays as written.\", \"implementer\": null, \"route_list\": [], \"counts\": {}.",
+                    "cycle-2.context.json:19-23 and receipts/AWB-003-impl-1-launch.json:6,23-26: \"01a2b95f-99ba-7590-af80-88a5d277aa7a\", \"model_seen\": \"gpt-6.3-astra\", \"provider_seen\": \"openai\", \"model_check\": \"confirmed\".",
+                    "kb_config.py default --role engineering-manager: \"models\": [{\"harness\":\"codex\",\"provider\":\"openai\",\"model\":\"gpt-6.3-astra\",\"effort\":\"max\"}]. The only configured model matches the implementer's. A different effort setting does not meet the independence requirement.",
+                    "kb-run-sprint/SKILL.md:1583-1587: \"If a manager has no independent route, retain the question and keep dispatching unrelated tasks. The judge takes the same model then, in its fresh session.\"",
+                    "KB-MANAGER-ROUTING.md:56-59,211: \"With only the same model, use it: the session is fresh.\" In an unattended run \"rule\" prints \"next_seat: decision-judge\".",
+                    "prd_state.py attempts --task AWB-003 and rungs/AWB-003.json:4-12: \"count\": 3, \"threshold\": 3, \"grants\": 0, \"due\": true, \"review_rounds_total\": 2, \"index\": 1, \"replan_required\": false.",
+                    "TASK-AWB-003.md:40-41,75-78: \"A run killed after each step finishes on the next try.\" \"No old-system server started by the command is left running after success, failure or a kill.\"",
+                    "TASK-AWB-003.md:92,96,185: \"packages/platform/src/migrate/way-back/run.ts (NEW)\", \"packages/platform/tests/integration/way-back/way-back.test.ts (NEW)\", \"Obtain independent review of the exact commit.\"",
+                    "cycle-1.verdict.json:10-21 and cycle-2.verdict.json:10-28: \"The cycle 1 reproductions of F1 and F2 are fixed, with real tests that pass.\" F6 is \"Unresolved. Blocking.\" F2 and F6 both cite AC-5. The latter concerns the entire process group.",
+                    "run.ts:518-525,553-558 and way-back.test.ts:318: \"stdio: ['pipe', 'inherit', 'inherit']\" and \"child.kill('SIGKILL')\" cover a pipe and a single process. The owner shares the terminal process group. The message at run.ts:470 says \"Check its owner and wait for it to stop before retrying.\"",
+                    "cycle-2.review-evidence/probe.txt:2-3,5 and fix-detached.txt:1-3: \"postgres running after 8s=true archivePaused=true rerun exit=4\" became \"postgres running after 8s=false archivePaused=true rerun exit=0\" for group SIGHUP, group SIGKILL and terminal closure. The reviewer reverted the trial.",
+                    "cycle-2.verdict.json:49-52: F7 is \"ADVISORY\". \"No run of that length was made. It fails safely, with the archive still the truth.\"",
+                    "SPRINT.md:71-78: \"AWB-004\" depends on \"AWB-003, AWJ-002\" and \"AWR-002\" depends on \"AWB-002, AWB-004\". \"Independent verification plans journeys after landing.\""
+                  ],
+                  "read": [
+                    "/Users/admin/Projects/holocron/.git/kb-run-prd/oc-archive-way-back/oc-archive-way-back/questions/manager/q-01-09.b8e87577-93d4-44a0-b80f-d1cc1e8304b6.dispatch.json",
+                    ".kb-inbox/b8e87577-93d4-44a0-b80f-d1cc1e8304b6/dispatch.json",
+                    ".kb-inbox/b8e87577-93d4-44a0-b80f-d1cc1e8304b6/task.md",
+                    "/Users/admin/Projects/holocron/.git/kb-run-prd/oc-archive-way-back/oc-archive-way-back/questions/q-01-09.json",
+                    "pwd, ls and find for the dispatch, task, evidence, inbox and sprint state directories, including the check for a separate brief",
+                    "/Users/admin/Projects/home-one/lib/brain/docs/KB-MANAGER-ROUTING.md",
+                    "/Users/admin/Projects/home-one/lib/brain/docs/VERIFICATION-HOSTS.md",
+                    "/Users/admin/.agents/skills/kb-run-sprint/SKILL.md",
+                    "/Users/admin/.agents/skills/kb-run-sprint/references/engineering.md",
+                    "/Users/admin/.agents/skills/kb-run-sprint/references/repeated-failures.md",
+                    "/Users/admin/.agents/skills/kb-run-sprint/adapters/hc.md",
+                    "/Users/admin/.agents/skills/kb-run-sprint/references/hc-brief.md (routing search)",
+                    "/Users/admin/.agents/skills/kb-run-sprint/references/outcome-update.md (routing search)",
+                    "/Users/admin/Projects/home-one/lib/brain/skills/kb-run-prd/references/judge-brief.md (judge authority and limits)",
+                    "/Users/admin/Projects/home-one/lib/brain/tools/manager-ruling/ruling.py",
+                    "/Users/admin/Projects/home-one/lib/brain/skills/kb-run-prd/scripts/questions.py",
+                    "/Users/admin/Projects/home-one/lib/brain/tools/kb-config/kb_config.py",
+                    "/Users/admin/Projects/home-one/lib/brain/tools/prd-state/prd_state.py",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.spec/tasks/oc-archive-way-back/SPRINT.md",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.spec/tasks/oc-archive-way-back/TASK-AWB-003.md",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.spec/tasks/oc-archive-way-back/state.json",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.spec/state.json (oc-archive-way-back)",
+                    ".spec/prds/archive-fulcrum-split/08-uc-migr.md:59-68",
+                    ".spec/prds/archive-fulcrum-split/11-technical-requirements/00-planning-defaults.md",
+                    "rg UC-MIGR-04, FR-26 and FR-27 in .spec/prds/archive-fulcrum-split (first 50 hits, including remediation-ledger.md, coverage-matrix.md, ROADMAP.md, 10-team-contributions.md, README.md, 12-e2e-testing-criteria.md and tasks/sprint-04-watch-the-move-and-know-it-worked/{human-flows.json,SPRINT.md})",
+                    "python3 -B '/Users/admin/Projects/home-one/lib/brain/tools/prd-state/prd_state.py' attempts --sprint-dir '/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.spec/tasks/oc-archive-way-back' --sprint oc-archive-way-back --task AWB-003",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.kb-run-sprint/oc-archive-way-back/rungs/AWB-003.json",
+                    "/Users/admin/Projects/holocron/.git/kb-run-sprint/oc-archive-way-back/leaves.jsonl (AWB-003 only)",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.kb-run-sprint/oc-archive-way-back/receipts/AWB-003-impl-1-launch.json",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.kb-run-sprint/oc-archive-way-back/dispatch-receipts/AWB-003-impl-1.json",
+                    "python3 -B /Users/admin/Projects/home-one/lib/brain/tools/kb-config/kb_config.py default --role engineering-manager (route list from /Users/admin/.config/kb/kb-config.json)",
+                    "python3 -B /Users/admin/Projects/home-one/lib/brain/tools/kb-config/kb_config.py default --role decision-judge (route list from /Users/admin/.config/kb/kb-config.json)",
+                    ".kb-inbox/bb78f1d7-d1d3-4cfe-8d06-ce9dee994ccc/consumed/report.json",
+                    ".kb-inbox/bb78f1d7-d1d3-4cfe-8d06-ce9dee994ccc/consumed/report-rem.json",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.kb-run-sprint/oc-archive-way-back/staged/AWB-003/impl-1.report.json",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.kb-run-sprint/oc-archive-way-back/staged/AWB-003/impl-2-rem.report.json",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.kb-run-sprint/oc-archive-way-back/AWB-003/cycle-1.context.json",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.kb-run-sprint/oc-archive-way-back/AWB-003/cycle-1.verdict.json",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.kb-run-sprint/oc-archive-way-back/AWB-003/cycle-1.incoming.verdict.json (digest)",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.kb-run-sprint/oc-archive-way-back/AWB-003/cycle-2.context.json",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.kb-run-sprint/oc-archive-way-back/AWB-003/cycle-2.verdict.json",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.kb-run-sprint/oc-archive-way-back/AWB-003/cycle-2.incoming.verdict.json (digest)",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.kb-run-sprint/oc-archive-way-back/AWB-003/cycle-2.review.bundle.json",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.kb-run-sprint/oc-archive-way-back/AWB-003/cycle-2.review.receipt.json",
+                    "shasum -a 256 on consumed and staged reports, incoming and canonical verdicts, and cycle-2.review.bundle.json",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.kb-run-sprint/oc-archive-way-back/AWB-003/cycle-2.review-evidence/cycle1-code.txt",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.kb-run-sprint/oc-archive-way-back/AWB-003/cycle-2.review-evidence/probe.test.ts.txt",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.kb-run-sprint/oc-archive-way-back/AWB-003/cycle-2.review-evidence/probe.txt",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.kb-run-sprint/oc-archive-way-back/AWB-003/cycle-2.review-evidence/fix-detached.txt",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.kb-run-sprint/oc-archive-way-back/AWB-003/cycle-2.review-evidence/way-back-suite.txt",
+                    "git rev-parse HEAD",
+                    "git diff --no-ext-diff --no-textconv 18fed4432a4b89563be87b36d955a4d634293b85 e4efad4d7a7c01d2b7d3660194547fa9b6d7b64a (stat, name list and full diff in packages/platform/src and packages/platform/tests)",
+                    "git show e5709983642c28cd5f20463f0c14b32b73d2dd79:packages/platform/src/migrate/way-back/run.ts:400-485",
+                    "packages/platform/src/cli/commands/migrate.ts",
+                    "packages/platform/src/migrate/way-back/old-door.ts",
+                    "packages/platform/src/migrate/way-back/run.ts",
+                    "packages/platform/src/migrate/way-back/steps.ts",
+                    "packages/platform/tests/integration/way-back/harness.ts",
+                    "packages/platform/tests/integration/way-back/way-back.test.ts",
+                    "packages/platform/tests/unit/way-back-steps.test.ts",
+                    "packages/platform/src/migrate/local-cluster.ts:145-247",
+                    "packages/platform/src/db/client.ts:54-61",
+                    "rg postgres sources in packages/platform/node_modules (absent) and node_modules (workspace installation)",
+                    "node_modules/postgres/src/index.js",
+                    "node_modules/postgres/src/connection.js"
+                  ],
+                  "answer": null,
+                  "actions": [],
+                  "handoff": null,
+                  "evidence_needed": null,
+                  "escalation": {
+                    "question": "Should the rollback command get one more repair and independent review for the terminal closure failure, or should the team replan the task?",
+                    "what_happened": "Closing the terminal after writes paused left the snapshot database running and blocked the next attempt. The reviewer reproduced this three ways. A temporary change let all three retries finish. The run has used three attempts and two of six reviews. The only configured engineering manager model also wrote the implementation. Deciding here would waive the requirement for a different model. The run allows a fresh judge to decide in this situation.",
+                    "options": [
+                      {
+                        "label": "Allow one repair and a fresh review",
+                        "get": "Isolate the cleanup process, test a terminal or process group shutdown, and explain how to stop an abandoned snapshot safely. Reserving the database connection remains optional.",
+                        "give_up": "This uses one more attempt and a review. The reviewer still has to verify cleanup and a successful retry on the repaired version.",
+                        "undo": "Discard the unmerged repair and retain the current version and evidence. The review remains counted."
+                      },
+                      {
+                        "label": "Replan or split the task",
+                        "get": "A planner can separate database cleanup and retry checks while retaining all requirements and the same overall scope.",
+                        "give_up": "The planner and reviewer must revisit task boundaries before the repair can proceed. Both dependent rehearsals wait.",
+                        "undo": "Retain the existing plan until a replacement is accepted. Restore the original grouping through planning if needed."
+                      }
+                    ],
+                    "recommendation": {
+                      "option": 1,
+                      "because": "Blockers fell from two to one. Isolating the cleanup process fixed all three probes within the permitted files. One local repair and fresh review can preserve every requirement."
+                    },
+                    "holds": {
+                      "use_case": "Operator can abandon the move with nothing lost when the finish line is not met",
+                      "gate_steps": [],
+                      "no_gate_step_why": "This decision holds the rollback repair and the two rehearsals that depend on it. Independent verification plans its steps after landing."
+                    },
+                    "keeps_moving": "The five completed tasks retain their results. Both pending tasks depend on the rollback command, so no other sprint task is ready.",
+                    "details": "q-01-09 · oc-archive-way-back · AWB-003 · UC-MIGR-04 AC-2 · task AC-5. Base 18fed4432a4b89563be87b36d955a4d634293b85, candidate e4efad4d7a7c01d2b7d3660194547fa9b6d7b64a. The dispatch digest d0bbc80e8624d05ec3a5d736d15f91cd14441ef610f595a09d07c4e3d22cd8e3 identifies cycle-2.review.bundle.json. Its cycle-2.verdict.json digest is f26aca13c5a8f1a9832a6d320f0c137271f50660a96d2af96aefccb5604ba69b. F6 concerns run.ts:470,518-524,557 and way-back.test.ts:318,717. F7 concerns run.ts:477-498. Evidence is in .kb-run-sprint/oc-archive-way-back/AWB-003/cycle-2.review-evidence/. The implementer and engineering-manager both use codex/openai/gpt-6.3-astra. Only decision-judge has the fresh-session exception in KB-MANAGER-ROUTING.md:54-59. No attempt opens under this ruling."
+                  },
+                  "record": [],
+                  "reversible": true,
+                  "inferred": true,
+                  "summary": "The repair decision goes to a fresh judge because the only model available to the engineering manager also wrote the rollback command."
+                },
+                "at": "2026-12-27T23:18:13+00:00",
+                "next_seat": "decision-judge"
+              },
+              {
+                "seat": "decision-judge",
+                "dispatch": "/Users/admin/Projects/holocron/.git/kb-run-prd/oc-archive-way-back/oc-archive-way-back/questions/manager/q-01-09.598e3aca-f564-448c-beaa-062a5bbc8615.dispatch.json",
+                "session_id": "598e3aca-f564-448c-beaa-062a5bbc8615",
+                "decision": "answered",
+                "ruling": {
+                  "schema": "kb-manager-ruling/v1",
+                  "qid": "q-01-09",
+                  "seat": "decision-judge",
+                  "manager": {
+                    "agent": "decision-judge",
+                    "model": "codex/openai/gpt-6.3-astra",
+                    "session_id": "598e3aca-f564-448c-beaa-062a5bbc8615"
+                  },
+                  "decision": "answered",
+                  "row": "J4",
+                  "basis": [
+                    "question.context and .spec/tasks/oc-archive-way-back/state.json:90-113: “3/3 (1 implementer + 2 review cycles, 0 grants, 2/6 review rounds)”. The sprint record confirms all three attempts despite the empty dispatch counts.",
+                    "rungs/AWB-003.json:4-12,28-40: “index”: 1, two NEEDS_FIXES reviews and “replan_required”: false.",
+                    "judge-brief.md:36,65-66: “Allow another try only when you can say what will be different”. The cause is known and the reviewer tested the change.",
+                    "KB-MANAGER-ROUTING.md:56-59,227-230,238-243: “With only the same model, use it: the session is fresh.” A grant “opens one attempt” and requires “No planner amendment when the contract does not change.”",
+                    "TASK-AWB-003.md:40-41,75-78,92,96,185: “No old-system server started by the command is left running after success, failure or a kill.” AC-5 requires retry “with nothing doubled or missing”. Both run.ts and way-back.test.ts are allowed. “Obtain independent review of the exact commit.”",
+                    "cycle-2.verdict.json:5,10,22-28,49-52: “The cycle 1 reproductions of F1 and F2 are fixed”. F6 is “Unresolved. Blocking.” The detached trial “was reverted”. F7 is “ADVISORY”.",
+                    "packages/platform/src/migrate/way-back/run.ts:462-471,518-526,553-558 and packages/platform/tests/integration/way-back/way-back.test.ts:289-318: the owner relies on pipe EOF but shares the CLI process group. The test sends only child.kill('SIGKILL'). The refusal says “Check its owner and wait for it to stop before retrying.”",
+                    "cycle-2.review-evidence/probe.txt:2-3,5 and fix-detached.txt:1-3: group SIGHUP, group SIGKILL and PTY closure all changed from “postgres running after 8s=true archivePaused=true rerun exit=4” to “postgres running after 8s=false archivePaused=true rerun exit=0” with the detached owner.",
+                    "kb-run-sprint/SKILL.md:410-427,2498,2604-2608: “A remediation cycle continues the live implementer leaf” and “same implementer, the named findings verbatim”."
+                  ],
+                  "read": [
+                    "/Users/admin/Projects/holocron/.git/kb-run-prd/oc-archive-way-back/oc-archive-way-back/questions/manager/q-01-09.598e3aca-f564-448c-beaa-062a5bbc8615.dispatch.json",
+                    "/Users/admin/Projects/home-one/lib/brain/skills/kb-run-prd/references/judge-brief.md",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.spec/tasks/oc-archive-way-back/SPRINT.md",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.spec/tasks/oc-archive-way-back/TASK-AWB-003.md",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.spec/state.json",
+                    "/Users/admin/Projects/home-one/lib/brain/docs/KB-MANAGER-ROUTING.md",
+                    "/Users/admin/Projects/home-one/lib/brain/docs/VERIFICATION-HOSTS.md",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.spec/tasks/oc-archive-way-back/state.json",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.kb-run-sprint/oc-archive-way-back/rungs/AWB-003.json",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.kb-run-sprint/oc-archive-way-back/AWB-003/cycle-1.verdict.json",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.kb-run-sprint/oc-archive-way-back/AWB-003/cycle-2.verdict.json",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.kb-run-sprint/oc-archive-way-back/AWB-003/cycle-2.review-evidence/probe.txt",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.kb-run-sprint/oc-archive-way-back/AWB-003/cycle-2.review-evidence/fix-detached.txt",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.kb-run-sprint/oc-archive-way-back/AWB-003/cycle-2.context.json",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.kb-run-sprint/oc-archive-way-back/receipts/AWB-003-impl-1-launch.json",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.kb-run-sprint/oc-archive-way-back/AWB-003/cycle-2.review.receipt.json",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.kb-run-sprint/oc-archive-way-back/AWB-003/cycle-2.review-evidence/probe.test.ts.txt",
+                    "git rev-parse HEAD",
+                    "git diff --no-ext-diff --no-textconv --stat 18fed4432a4b89563be87b36d955a4d634293b85 e4efad4d7a7c01d2b7d3660194547fa9b6d7b64a",
+                    "packages/platform/src/migrate/way-back/run.ts",
+                    "packages/platform/tests/integration/way-back/way-back.test.ts",
+                    "packages/platform/src/migrate/local-cluster.ts",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.kb-run-sprint/oc-archive-way-back/staged/AWB-003/impl-2-rem.report.json",
+                    "/Users/admin/Projects/home-one/lib/brain/tools/manager-ruling/ruling.py",
+                    "/Users/admin/Projects/home-one/lib/brain/skills/kb-run-sprint/SKILL.md",
+                    "/Users/admin/Projects/home-one/lib/brain/skills/kb-run-sprint/references/engineering.md",
+                    "/Users/admin/Projects/home-one/lib/brain/skills/kb-run-sprint/references/repeated-failures.md",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.kb-run-sprint/oc-archive-way-back/AWB-003/cycle-2.review-evidence/way-back-suite.txt",
+                    "/Users/admin/Projects/home-one/lib/brain/tools/sprint-handoff/sprint_handoff.py",
+                    "packages/platform/src/migrate/way-back/old-door.ts",
+                    "git diff --no-ext-diff --no-textconv 18fed4432a4b89563be87b36d955a4d634293b85 e4efad4d7a7c01d2b7d3660194547fa9b6d7b64a -- packages/platform/src packages/platform/tests",
+                    "packages/platform/tests/integration/way-back/old-system/database.ts",
+                    "packages/platform/src/db/client.ts",
+                    "node_modules/postgres/src/index.js",
+                    "node_modules/postgres/src/connection.js",
+                    "/Users/admin/Projects/home-one/lib/brain/skills/kb-run-sprint/scripts/rungs.py",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.kb-run-sprint/oc-archive-way-back/AWB-003/cycle-2.review.bundle.json",
+                    "shasum -a 256 '/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.kb-run-sprint/oc-archive-way-back/AWB-003/cycle-2.verdict.json' '/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.kb-run-sprint/oc-archive-way-back/AWB-003/cycle-2.incoming.verdict.json' '/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.kb-run-sprint/oc-archive-way-back/AWB-003/cycle-2.review.bundle.json'",
+                    ".spec/prds/archive-fulcrum-split/11-technical-requirements/00-planning-defaults.md",
+                    "/Users/admin/Projects/home-one/lib/brain/tools/prd-state/prd_state.py",
+                    "packages/platform/tests/integration/way-back/harness.ts",
+                    "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.kb-run-sprint/oc-archive-way-back/AWB-003/cycle-2.incoming.verdict.json (SHA-256 only)",
+                    "packages/platform/src/cli/commands/migrate.ts (git diff)",
+                    "packages/platform/src/migrate/way-back/steps.ts (git diff)",
+                    "packages/platform/tests/unit/way-back-steps.test.ts (git diff)"
+                  ],
+                  "answer": {
+                    "option": 1,
+                    "text": "1. Record q-01-09 and run sprint_handoff.py grant-attempt --repo \"$HOME_REPO_ROOT\" --sprint oc-archive-way-back --task AWB-003 --ruling \"$RULING\" --dispatch \"$DISPATCH\" once with the recorded files. Keep rung 1 and the full attempt history. The repair fits the existing contract and is easier to undo than a split.\n2. Retask the existing mastra-implementer in the AWB-003 worktree using launch-pane.py --leaf-retask bb78f1d7-d1d3-4cfe-8d06-ce9dee994ccc. Pass F6 and F7 verbatim from cycle-2.verdict.json. F6 blocks approval. F7 is optional. Keep the current task and file limits.\n3. First reproduce F6 on e4efad4d7 in packages/platform/tests/integration/way-back/way-back.test.ts. Use a disposable local Postgres 18 DATABASE_URL and local Worker on port 8791. After “2. pause”, close a test PTY or signal only the isolated test CLI group. Assert that the snapshot Postgres and old HTTP server exit before test cleanup, then retry the same window without manual intervention. Require exit 0, nothing missing or duplicated, and authority changing only after verification. Preserve the existing single-process tests.\n4. In packages/platform/src/migrate/way-back/run.ts detach the snapshot owner with detached: true, retaining its stdin pipe, EOF cleanup and the CLI wait. Preserve exit 4 for a running cluster and leave it untouched. Test that the message tells the operator to check ownership and, only for a confirmed abandoned copy, use pg_ctl -D \"<copy>/pg\" -m fast -w stop. If addressing F7, use lock.reserve() for acquisition and checks, release it in finally and verify genuine lock loss still restores the doors.\n5. Run PLATFORM_IT=1 TMPDIR=/tmp pnpm exec vitest run --project integration --no-file-parallelism packages/platform/tests/integration/way-back/way-back.test.ts and repeat the local checks in staged/AWB-003/impl-2-rem.report.json. Keep the migration filters. No preview, paid reads, live data or deployment. Return the new commit and test_summary. Run prepare-review and send that exact commit and the cycle 2 evidence to a fresh independent mastra-reviewer for cycle 3. Verify PTY closure and both group signals, cleanup and retry, with all six criteria intact. Keep F6 open until verified.\n6. To undo, leave the repair unmerged and retain e4efad4d7, the evidence and the counted attempt. This grants no further round."
+                  },
+                  "actions": [
+                    {
+                      "do": "grant_round",
+                      "target": "AWB-003",
+                      "note": "Grant one additional attempt for the demonstrated F6 fix. Preserve both counted reviews and the current rung."
+                    },
+                    {
+                      "do": "remediate",
+                      "target": "AWB-003",
+                      "note": "Give the same implementer F6 and advisory F7 verbatim. Require isolated snapshot cleanup, interruption coverage and safe recovery guidance."
+                    },
+                    {
+                      "do": "rereview",
+                      "target": "AWB-003",
+                      "note": "Have a fresh independent reviewer check the exact repaired commit against the full task and all three interruption cases."
+                    }
+                  ],
+                  "handoff": null,
+                  "evidence_needed": null,
+                  "escalation": null,
+                  "record": [],
+                  "reversible": true,
+                  "inferred": false,
+                  "summary": "Granted one repair and an independent review so closing the terminal or stopping the whole rollback command leaves no snapshot server behind and the next run can finish."
+                },
+                "at": "2026-12-27T23:20:51+00:00",
                 "matched_manager": null
               }
             ],
