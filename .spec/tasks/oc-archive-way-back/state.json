@@ -14,7 +14,7 @@
       "title": "The way back for the archive's data, readable and rehearsed before the switch",
       "dir": ".",
       "depends_on": [],
-      "status": "in_progress",
+      "status": "completed",
       "history": [
         {
           "status": "planned",
@@ -25,6 +25,50 @@
           "status": "in_progress",
           "at": "2026-12-27T06:58:44Z",
           "by": "sprint_handoff register-implementer"
+        },
+        {
+          "status": "completed",
+          "at": "2026-12-28T05:20:56Z",
+          "by": "agent",
+          "basis": "implementation",
+          "candidate": "4fbea92b8b7dda22b93f2d90ce0a2f9a8c65a1d6",
+          "run_state": "/Users/admin/.cache/agent-work/worktrees/holocron-sprint-oc-archive-way-back/.kb-run-sprint/oc-archive-way-back/state.json",
+          "counts": {
+            "scope": "sprint",
+            "sprint": "oc-archive-way-back",
+            "questions": {
+              "total": 9,
+              "open": 0,
+              "forwarded": 0,
+              "triaged": 0,
+              "defaulted": 0,
+              "answered": 8,
+              "moot": 0,
+              "withdrawn": 1
+            },
+            "resolved_by": {
+              "owner": 3,
+              "reader": 0,
+              "standing": 0,
+              "default": 0,
+              "moot": 0,
+              "withdrawn": 1,
+              "manager": 5
+            },
+            "overturned": 0,
+            "held_gate_steps": [],
+            "distinct_gate_steps": [],
+            "standing": {
+              "active": 0,
+              "revoked": 0
+            },
+            "attempts": {
+              "tasks": 0,
+              "total": 0,
+              "due": []
+            },
+            "repeat_answers": []
+          }
         }
       ],
       "branch": "agent/sprint-oc-archive-way-back",
@@ -151,7 +195,7 @@
           ]
         },
         "AWR-002": {
-          "status": "landed",
+          "status": "completed",
           "merge_sha": "2912cabc166d18696270a9cb4106f695f5bf0eaf",
           "attempts": [
             {
