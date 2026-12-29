@@ -286,12 +286,66 @@ it(
   timeout
 );
 
-function startReturn(dir: string, isolatedGroup = false) {
+function startReturn(dir: string, isolatedGroup = false, path = process.env.PATH) {
   return spawn(join(root, 'bin/holo'), ['migrate', 'roll-back', '--old', dir, '--local'], {
     detached: isolatedGroup,
-    env: { ...process.env, HOLO_ARCHIVE_KEY: world.key, HOLO_ARCHIVE_PERSIST_TO: world.persistTo },
+    env: {
+      ...process.env,
+      PATH: path,
+      HOLO_ARCHIVE_KEY: world.key,
+      HOLO_ARCHIVE_PERSIST_TO: world.persistTo,
+    },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
+}
+
+// Hold only the disposable old door's startup until the test has changed its state.
+async function controlledOldDoorLaunch(dir: string, duringStartup?: () => Promise<void>) {
+  const path = process.env.PATH;
+  if (!path) throw new Error('Missing test PATH');
+  const bin = mkdtempSync(join(dir, 'old-door-launch-'));
+  const launcher = join(bin, 'bun');
+  const attempted = `${launcher}.attempted`;
+  const release = `${launcher}.release`;
+  const action = duringStartup ? 'while [[ ! -f "$0.release" ]]; do sleep 0.1; done' : 'exit 71';
+  writeFileSync(
+    launcher,
+    '#!/bin/bash\n' +
+      'if [[ "$1" == */way-back/old-door.ts ]]; then\n' +
+      '  : > "$0.attempted"\n' +
+      `  ${action}\n` +
+      'fi\n' +
+      'real_bun="$(PATH="${PATH#*:}" command -v bun)"\n' +
+      'exec "$real_bun" "$@"\n',
+    { mode: 0o700 }
+  );
+  const child = startReturn(dir, false, `${bin}:${path}`);
+  const finished = once(child, 'close');
+  let output = '';
+  child.stdout.on('data', (chunk) => {
+    output += chunk;
+  });
+  child.stderr.on('data', (chunk) => {
+    output += chunk;
+  });
+  try {
+    if (duringStartup) {
+      try {
+        await expect.poll(() => existsSync(attempted), { timeout: 60_000 }).toBe(true);
+        await duringStartup();
+      } finally {
+        // Let the child finish even when an assertion or fixture operation failed.
+        writeFileSync(release, '');
+      }
+    }
+    const [status] = await finished;
+    privateOutput(output);
+    expect(existsSync(attempted)).toBe(true);
+    return { status, output };
+  } finally {
+    await finished;
+    rmSync(bin, { recursive: true, force: true });
+  }
 }
 
 async function killAfter(dir: string, name: string, groupSignal?: 'SIGHUP' | 'SIGKILL') {
@@ -381,23 +435,78 @@ async function expectOneCopy(copy: OldSide) {
   expect(row).toEqual({ saved: 1, figures: 1, revoked: 1 });
 }
 
+async function interruptOpening(copy: OldSide, dir: string) {
+  await copy.sql`CREATE FUNCTION hold_door() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN IF NEW.paused_at IS NULL AND EXISTS(SELECT FROM way_back_state WHERE side='old-system')
+      THEN RAISE EXCEPTION 'Held closed'; END IF; RETURN NEW; END $$`;
+  await copy.sql`CREATE TRIGGER hold BEFORE UPDATE ON way_back_control FOR EACH ROW EXECUTE FUNCTION hold_door()`;
+  try {
+    const result = run(dir);
+    expect(result.status, result.output).toBe(1);
+    expect(result.output).toMatch(/authority.*old-system resume/i);
+    await state(copy, 'old-system', true, true);
+    expect(JSON.parse(transcript(dir))).toMatchObject({ status: 'running' });
+    expect(JSON.parse(transcript(dir)).steps).toHaveLength(5);
+  } finally {
+    await copy.sql`DROP TRIGGER hold ON way_back_control`;
+  }
+}
+
 it(
   'AC-5 completes the interrupted opening after authority without reopening the archive',
   async () => {
     await world.withCopy(async (copy, dir) => {
-      await copy.sql`CREATE FUNCTION hold_door() RETURNS trigger LANGUAGE plpgsql AS $$
-      BEGIN IF NEW.paused_at IS NULL AND EXISTS(SELECT FROM way_back_state WHERE side='old-system')
-      THEN RAISE EXCEPTION 'Held closed'; END IF; RETURN NEW; END $$`;
-      await copy.sql`CREATE TRIGGER hold BEFORE UPDATE ON way_back_control FOR EACH ROW EXECUTE FUNCTION hold_door()`;
-      const result = run(dir);
-      expect(result.status, result.output).toBe(1);
-      expect(result.output).toMatch(/authority.*old-system resume/i);
+      await interruptOpening(copy, dir);
+      const before = transcript(dir);
+      const unavailable = await controlledOldDoorLaunch(dir);
+      expect(unavailable.status, unavailable.output).toBe(4);
       await state(copy, 'old-system', true, true);
-      await copy.sql`DROP TRIGGER hold ON way_back_control`;
+      expect(transcript(dir)).toBe(before);
       const retry = run(dir);
       expect(retry.status, retry.output).toBe(0);
       await state(copy, 'old-system', false, true);
       expect(JSON.parse(transcript(dir)).steps).toHaveLength(6);
+    });
+  },
+  timeout
+);
+
+it(
+  'AC-5 refuses interrupted opening when the archive pause changed during old door startup',
+  async () => {
+    await world.withCopy(async (copy, dir) => {
+      await interruptOpening(copy, dir);
+      const before = transcript(dir);
+      const result = await controlledOldDoorLaunch(dir, async () => {
+        await resumeArchive({ persistTo: world.persistTo });
+      });
+      expect(result.status, result.output).toBe(1);
+      expect(result.output).toContain(
+        'authority — The old system is the truth. Pause the archive before continuing.'
+      );
+      await state(copy, 'old-system', true, false);
+      expect(transcript(dir)).toBe(before);
+    });
+  },
+  timeout
+);
+
+it(
+  'AC-3 preserves both operator pauses set during old door startup when reconciliation fails',
+  async () => {
+    await world.withCopy(async (copy, dir) => {
+      await copy.sql`UPDATE documents SET title='Competing edit' WHERE id=${world.updated}`;
+      const result = await controlledOldDoorLaunch(dir, async () => {
+        await pauseArchive({ persistTo: world.persistTo });
+        await pauseOldSystem(copy.databaseUrl);
+      });
+      expect(result.status, result.output).toBe(1);
+      expect(result.output).toMatch(/reconcile.*conflict/i);
+      await state(copy, 'archive', true, true);
+      expect(JSON.parse(transcript(dir))).toMatchObject({
+        status: 'failed',
+        before: { archive: true, old_system: true },
+      });
     });
   },
   timeout

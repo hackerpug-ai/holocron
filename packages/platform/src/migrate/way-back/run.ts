@@ -149,7 +149,7 @@ async function closed(door: Door) {
 
 const logSchema = z.object({
   window_id: z.uuid(),
-  // True means the door was already paused when the first attempt began.
+  // True means the return must preserve an operator's pause on that door.
   before: z.object({ archive: z.boolean(), old_system: z.boolean() }),
   status: z.enum(['running', 'failed', 'complete']),
   steps: z.array(
@@ -248,6 +248,36 @@ async function verify(
   return checks;
 }
 
+async function readReturnState(input: Input, copy: OldSide) {
+  const { target, archive } = input;
+  const archiveStatus = await readArchiveStatus(target);
+  const { windowId } = archiveStatus;
+  const serving = await readServingSide(copy);
+  if (
+    !windowId ||
+    archiveStatus.startSeq === null ||
+    !archiveStatus.windowStartedAt ||
+    serving.windowId !== windowId
+  )
+    throw new Stop('journal — No matching open archive window on this copy.', MIGRATE_EXIT.refused);
+  const paused = await probe(archive, true);
+  const state = await requireOpenCopy(copy);
+  const finishing = serving.side === 'old-system';
+  if (finishing) {
+    if (!archiveStatus.pausedAt || !paused)
+      throw new Stop(
+        'authority — The old system is the truth. Pause the archive before continuing.'
+      );
+  } else if (Boolean(paused) !== Boolean(archiveStatus.pausedAt)) {
+    // A door serving another, already paused archive would also give the
+    // moving answer after we paused the selected window.
+    throw new Stop(
+      'pause — The archive door and the selected window disagree about the pause. Check the target.'
+    );
+  }
+  return { archiveStatus, windowId, serving, state, finishing };
+}
+
 async function runSteps(
   input: Input,
   copy: OldSide,
@@ -256,17 +286,8 @@ async function runSteps(
   print: Print
 ): Promise<Report> {
   const { target, archive } = input;
-  const initial = await readArchiveStatus(target);
-  const { windowId } = initial;
-  const serving = await readServingSide(copy);
-  if (
-    !windowId ||
-    initial.startSeq === null ||
-    !initial.windowStartedAt ||
-    serving.windowId !== windowId
-  )
-    throw new Stop('journal — No matching open archive window on this copy.', MIGRATE_EXIT.refused);
-  const paused = await probe(archive, true);
+  const beforeStartup = await readReturnState(input, copy);
+  const { windowId } = beforeStartup;
   const directory = join(input.dir, 'way-back', windowId);
   for (const path of [join(input.dir, 'way-back'), directory]) {
     const entry = lstatSync(path, { throwIfNoEntry: false });
@@ -274,13 +295,7 @@ async function runSteps(
       throw new Stop('journal — Unsafe transcript directory.', MIGRATE_EXIT.refused);
   }
   const prior = readLog(directory, windowId);
-  const state = await requireOpenCopy(copy);
-  const finishing = serving.side === 'old-system';
-  if (finishing) {
-    if (!initial.pausedAt || !paused)
-      throw new Stop(
-        'authority — The old system is the truth. Pause the archive before continuing.'
-      );
+  if (beforeStartup.finishing) {
     if (!prior || prior.status === 'complete')
       return {
         code: 0,
@@ -291,16 +306,21 @@ async function runSteps(
       throw new Stop(
         'authority — Cannot confirm the interrupted return. Keep archive writes paused.'
       );
-  } else if (Boolean(paused) !== Boolean(initial.pausedAt)) {
-    // A door serving another, already paused archive would also give the
-    // moving answer after we paused the selected window.
-    throw new Stop(
-      'pause — The archive door and the selected window disagree about the pause. Check the target.'
-    );
   }
 
   // A completed return only needs the copy and archive authority checks above.
   const door = await openOldDoor();
+  // Starting the temporary door may take time while an operator changes the pauses.
+  const current = await readReturnState(input, copy);
+  const { archiveStatus, serving, state, finishing } = current;
+  if (
+    current.windowId !== windowId ||
+    serving.side !== beforeStartup.serving.side ||
+    serving.changedAt !== beforeStartup.serving.changedAt
+  )
+    throw new Stop(
+      'Window or serving side changed during old system door startup. Retry the return.'
+    );
   const old: Door = { name: 'old system', url: `${door.origin}/mcp`, key: door.keys.mcp };
   const log: Log =
     finishing && prior
@@ -311,8 +331,16 @@ async function runSteps(
           steps: [],
           before:
             prior?.status === 'running'
-              ? prior.before
-              : { archive: Boolean(initial.pausedAt), old_system: state.paused },
+              ? {
+                  archive:
+                    prior.before.archive ||
+                    (archiveStatus.pausedAt !== null &&
+                      archiveStatus.pausedAt !== beforeStartup.archiveStatus.pausedAt),
+                  old_system:
+                    prior.before.old_system ||
+                    (state.paused && state.pausedAt !== beforeStartup.state.pausedAt),
+                }
+              : { archive: Boolean(archiveStatus.pausedAt), old_system: state.paused },
         };
   const finish = (step: WayBackStep, details: string[]) => {
     const line = stepLine(step);
