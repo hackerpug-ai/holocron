@@ -98,7 +98,9 @@ export function LibraryRow({
           ) : (
             <span className="line-clamp-1">{title}</span>
           )}
-          <Badge variant="secondary">{kind}</Badge>
+          <Badge variant="secondary">
+            {variant === "research-finished" ? kind : `Kind: ${kind}`}
+          </Badge>
         </ItemTitle>
         {writer && (
           <span className="wrap-anywhere text-muted-foreground text-ui-sm">
