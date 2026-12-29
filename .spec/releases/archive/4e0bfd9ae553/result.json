@@ -1,0 +1,99 @@
+{
+  "service": "archive",
+  "revision": "4e0bfd9ae5533eed6f3c30c23f61c7ce85da022c",
+  "verdict": "fail",
+  "check": {
+    "cwd": "packages/archive",
+    "run": "pnpm run check:forward-only && pnpm exec vitest run -c vitest.workers.config.ts",
+    "exit": 0,
+    "log": "check.log"
+  },
+  "outcomes": [
+    {
+      "id": "oc-links-open-on-cloud-archive",
+      "gate": "fail",
+      "steps": [9, 10, 11],
+      "not_run": [11],
+      "after_deploy": [],
+      "holdouts": "none selected"
+    },
+    {
+      "id": "oc-archive-way-back",
+      "gate": "fail",
+      "steps": [1, 12, 13, 17],
+      "not_run": [],
+      "after_deploy": [],
+      "holdouts": "none selected"
+    },
+    {
+      "id": "oc-updates-and-trouble",
+      "gate": "blocked",
+      "steps": [14, 15, 16],
+      "not_run": [14, 15, 16],
+      "after_deploy": [],
+      "holdouts": "none selected"
+    },
+    {
+      "id": "oc-library-names-writer",
+      "gate": "blocked",
+      "steps": [2, 3, 7, 8],
+      "not_run": [7],
+      "after_deploy": [],
+      "holdouts": "none selected"
+    }
+  ],
+  "next_time": [
+    {
+      "step": 6,
+      "change": "Check only advertised search parameters. Exercise page boundaries inside retrieval with the larger corpus. Use the list operation for client pagination and retain its independently observed order. Allow the corpus its own readiness window."
+    },
+    {
+      "step": 8,
+      "change": "Compare the API, expanded menu and both ordered pages against the same settled writer inventory after all deliveries."
+    },
+    {
+      "step": 9,
+      "change": "Run a hosted D1 comparison on at least 101 synthetic documents, retain the original SQL shape and verify resumed imports and changed-row detection separately."
+    },
+    {
+      "step": 10,
+      "change": "Separate exact note membership from signed-out reader responses and per-path byte checks. Capture per-path comparisons inside the private environment and record aggregate equality only. Retain signed-out browser, identical baseline, oversize and mismatched response observations separately. Allow time for the interruption controls to exit."
+    },
+    {
+      "step": 12,
+      "change": "Reserve each local port and its storage exclusively. Check readiness before taking a window, then independently read authority, document and link states after return."
+    },
+    {
+      "step": 15,
+      "change": "Reserve the operator window and receiver in advance. Keep scheduled observations and the accelerated daily test separate."
+    },
+    {
+      "step": 16,
+      "change": "Reserve a separate isolated Archive for the surviving tool catalog and record its identity separately from S4 and the recovery checks."
+    }
+  ],
+  "status_before": {
+    "name": "archive",
+    "deployed": "0d9b1a82a787350467ec0ce4b0b53ceb3f6e05e2",
+    "verified": "0d9b1a82a787350467ec0ce4b0b53ceb3f6e05e2",
+    "failed": null,
+    "cap": 3,
+    "outcomes_ahead": [
+      "holocron.oc-archive-way-back",
+      "holocron.oc-library-names-writer",
+      "holocron.oc-links-open-on-cloud-archive",
+      "holocron.oc-move-known-worked",
+      "holocron.oc-updates-and-trouble"
+    ],
+    "ahead_of_deployed": 77,
+    "ahead_of_verified": 77,
+    "unverified_since": "2026-11-03T10:54:36-07:00",
+    "workflow": ".github/workflows/release-archive.yml",
+    "check": {
+      "cwd": "packages/archive",
+      "run": "pnpm run check:forward-only && pnpm exec vitest run -c vitest.workers.config.ts"
+    }
+  },
+  "started_at": "2026-12-29T03:44:29Z",
+  "finished_at": "2026-12-29T04:55:52Z"
+}

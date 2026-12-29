@@ -1,0 +1,29 @@
+{
+  "revision": "4e0bfd9ae5533eed6f3c30c23f61c7ce85da022c",
+  "description": "Original records retained privately by the verification runner. These are SHA-256 digests of the unmodified files.",
+  "hashes": {
+    "check.log": "8f7e8bad60ac1f80961e82e67d579d477e59d18a442f1a01f97d8b2a0ed7e91d",
+    "gate-results.json": "6984888c17c3503fb8dbc142b6db638b00ab116ac048b63b4ff644097cd2d2a4",
+    "gate-results.before-recompute.json": "6984888c17c3503fb8dbc142b6db638b00ab116ac048b63b4ff644097cd2d2a4",
+    "gate-verification.json": "58952620bd45924bb173f79888c5ff1d8906c3212a6015eda18220295f4cf5a3",
+    "judge/run.jsonl": "a9b7862167009e45b2ffaa86162f18900d4d7ddc7d6c132817a4766fe81664fe",
+    "judge/reply.json": "b6630de7b8d8f7d63bdf6e0fcc5394e7fbc863fb9c4362623a85ce9ac08a03ea",
+    "verification-plan.json": "33e055df9c8f053924f02ce112a7e8b8d6c0cfa9d6a7a6f28e795167fd8461a9",
+    "judge-verification.json": "c6ae611bf7e3de6b1c8254e8580b0b247b93ec5036e31614ddb24b75cd0fab49",
+    "hosted/values.jsonl": "bdf057d6c51527be2d96405c72d4dc428dc02cad13eb44b819e27c83410ab36e",
+    "workerd-comparison.log": "1c0735cb2803063ed96d17f06563e6be5a0e498388b3b7fde0adde37f085b2a3",
+    "options.log": "b42c336a460093750952bd6527e41d31025086b04fdb1d3336db889b8850fdd4",
+    "corpus.log": "b93833e031288b9994236c4214353f8f7ff86557133654793db1ef305dacb424",
+    "door-hybrid-search.e2e.log": "2a305347c33faa15c2f96717b934ac2b6e04ed4a6d969e40a2d91502e7ca5f93",
+    "emb002-embedding-worker.log": "88db690c07cfc68199b1f9001c66ec3563d61e1659865d0e5a5838f154834847",
+    "snapshot/S12-baseline.log": "f9df9113a06769e7533197aa1500b78dcad77b0150a12c29958de2c3dc4f0cca",
+    "snapshot/S12-end.log": "fbcd64665379e11168c14e1cf7995dfebac5e39139c82653a35de3b3f6951999",
+    "snapshot/second.log": "93580d0a2adb86c672728602f62f5ed4512d42646c65761a22038ab7ea798f6f",
+    "snapshot/independent.log": "200a82709df17b4aed414e8ddec73f7d8bc2483e545d472324104c2ecae29790",
+    "snapshot/S13.log": "b4be3ae2491fb73cc3cdd0b5739668398dc1f0823f88b8bf3397b17a44f2924e",
+    "snapshot/full-d1-verification.json": "d12303d4528b246f587aec0a6b199c19adb06e952150a1d2e0bd8ffe606c3e57",
+    "snapshot/browser.log": "6569ca40c720982604d73d395d63cca1cc84564f3ff2995777ef490961ff4bce",
+    "snapshot/cleanup.jsonl": "4e57dab50deb07c44f57d3c56f804cdce38bccf88d761cb40bf7796c9c57d314",
+    "hosted/split.jsonl": "507364be76c8508e43a2e2564cbc6d64a858133c901f854338cab95b094274f7"
+  }
+}

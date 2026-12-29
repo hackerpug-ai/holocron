@@ -1,0 +1,13 @@
+{
+  "names": 50,
+  "calls": 58,
+  "routing": {
+    "TOOL_RETIRED": 40,
+    "TOOL_MOVED": 2
+  },
+  "revocationSeconds": [0.4407601249986328, 34.00413716697949],
+  "figureBytes": 70,
+  "maxCosineError": 2.7755575615628914e-17,
+  "stablePrivateReads": 15,
+  "negativeReads": 15
+}

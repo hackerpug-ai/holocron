@@ -1,0 +1,170 @@
+{
+  "revision": "4e0bfd9ae5533eed6f3c30c23f61c7ce85da022c",
+  "scope": "all",
+  "judge": "FAIL",
+  "acceptance": "fail",
+  "verified": false,
+  "steps": [
+    {
+      "n": 1,
+      "result": "pass",
+      "executed": true,
+      "classification": null,
+      "summary": "Read-only guide printed the ordered return procedure."
+    },
+    {
+      "n": 2,
+      "result": "pass",
+      "executed": true,
+      "classification": null,
+      "summary": "Local preview clients exercised creation, duplicate names and scoped operations."
+    },
+    {
+      "n": 3,
+      "result": "pass",
+      "executed": true,
+      "classification": null,
+      "summary": "A disposable client was revoked and its name reissued while a second client remained usable."
+    },
+    {
+      "n": 4,
+      "result": "pass",
+      "executed": true,
+      "classification": null,
+      "summary": "Loopback sharing controls and hosted MCP responses were recorded separately. No positive public share was created."
+    },
+    {
+      "n": 5,
+      "result": "pass",
+      "executed": true,
+      "classification": null,
+      "summary": "Moved and retired names were compared against the original catalog."
+    },
+    {
+      "n": 6,
+      "result": "fail",
+      "executed": true,
+      "classification": "plan_error",
+      "summary": "The search schemas omit offset. Requests using it repeated the first rows. All six cosine scores agreed, the same document changed best passage with the query, and both separate 110-passage queries returned 29 documents. Stale workers left the newer claim intact."
+    },
+    {
+      "n": 7,
+      "result": "blocked",
+      "executed": false,
+      "classification": null,
+      "summary": "Readbacks retained the original creator after edits and revocation. The pre-split row was synthetic. The anonymous card pixels were not verified for attribution."
+    },
+    {
+      "n": 8,
+      "result": "pass",
+      "executed": true,
+      "classification": null,
+      "summary": "The separate settled fixture showed both writer choices and 52 matching documents out of 54. The first 50 matched after reload, both pages agreed in order with the API, and combining filters returned four matches."
+    },
+    {
+      "n": 9,
+      "result": "fail",
+      "executed": true,
+      "classification": "product_bug",
+      "summary": "The ordinary 100-key Workerd comparison failed after import. Direct SQLite comparison of the same store passed for values and full-text integrity. The deliberately incomplete export refused its missing object. The two synthetic D1 reproductions establish V-1. Approved searches and private re-embedding remain outstanding."
+    },
+    {
+      "n": 10,
+      "result": "fail",
+      "executed": true,
+      "classification": "driver_fault",
+      "summary": "The signed-out Web check returned the expected title and body from Archive. The private route census, source identity check and browser sample were distinct. A transient-error control did not complete."
+    },
+    {
+      "n": 11,
+      "result": "blocked",
+      "executed": false,
+      "classification": null,
+      "summary": "The retained private fixture and an unissued route returned matching 404 responses. Missing bytes and outage controls were separate. The snapshot had no genuinely withdrawn link with populated cache."
+    },
+    {
+      "n": 12,
+      "result": "fail",
+      "executed": true,
+      "classification": "product_bug",
+      "summary": "The first private startup failed with an invalid PostgreSQL locale. A distinct ready copy using a valid locale also exited 4 during startup. Neither attempt reached a return step. The manifest remained unchanged, the selected link stayed live and no return was recorded. The separate port 8791 suite passed 24 of 41 cases. Interruptions affected the authority check. Two independent row comparisons matched. The second startup failure remains unexplained. A separate synthetic journal failure was followed by a reader HTTP 502."
+    },
+    {
+      "n": 13,
+      "result": "pass",
+      "executed": true,
+      "classification": null,
+      "summary": "The isolated incomplete rehearsal was marked abandoned and writes paused. The product reported old authority. Independent checks found no changed documents or links and no active clients."
+    },
+    {
+      "n": 14,
+      "result": "blocked",
+      "executed": false,
+      "classification": null,
+      "summary": "Rollout and rollback preserved 15 authenticated private body reads and 15 unissued reader responses. An approved positive reader URL was unavailable."
+    },
+    {
+      "n": 15,
+      "result": "blocked",
+      "executed": false,
+      "classification": null,
+      "summary": "The scheduled watch classified three incidents and reported recovery to a disposable receiver. Operator attendance, an approved channel and a real missed daily signal remain open."
+    },
+    {
+      "n": 16,
+      "result": "blocked",
+      "executed": false,
+      "classification": null,
+      "summary": "All 14 surviving names answered on the same hosted Archive used for S4. Two names moved and 40 retired. The revoked client was refused with guidance after 0.44 and 34 seconds. A second independent hosted catalog exercise was absent."
+    },
+    {
+      "n": 17,
+      "result": "pass",
+      "executed": true,
+      "classification": null,
+      "summary": "The ordinary-shell guide ran read-only. Machine and user details are retained privately."
+    }
+  ],
+  "discrepancies": [
+    {
+      "kind": "judgment-missing",
+      "step": 7
+    },
+    {
+      "kind": "result-mismatch",
+      "step": 7
+    },
+    {
+      "kind": "judgment-missing",
+      "step": 11
+    },
+    {
+      "kind": "result-mismatch",
+      "step": 11
+    },
+    {
+      "kind": "judgment-missing",
+      "step": 14
+    },
+    {
+      "kind": "result-mismatch",
+      "step": 14
+    },
+    {
+      "kind": "judgment-missing",
+      "step": 15
+    },
+    {
+      "kind": "result-mismatch",
+      "step": 15
+    },
+    {
+      "kind": "judgment-missing",
+      "step": 16
+    },
+    {
+      "kind": "result-mismatch",
+      "step": 16
+    }
+  ]
+}

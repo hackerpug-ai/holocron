@@ -1,0 +1,57 @@
+[
+  {
+    "id": "V-1",
+    "outcome": "oc-move-known-worked",
+    "source": "gate S9",
+    "severity": "GATE",
+    "summary": "D1 rejects the generated 100-ID document comparison after all 101 synthetic rows load, so the candidate cannot verify a full page or reliably resume the import.",
+    "expected": "All 101 unchanged documents compare successfully through the normal D1 API.",
+    "observed": "HTTP 400 Expression tree is too large (maximum depth 100). A diagnostic 99 plus 2 split compares all rows.",
+    "evidence": [
+      "reproduction.md",
+      "hosted/values.jsonl",
+      "workerd-comparison.log",
+      "hosted/values-absence.json",
+      "hosted/split.jsonl",
+      "hosted/split-absence.json"
+    ],
+    "status": "open",
+    "cause": "product"
+  },
+  {
+    "id": "V-2",
+    "source": "gate S6",
+    "severity": "GATE",
+    "status": "open",
+    "evidence": ["gate-summary.json", "evidence-digests.json", "result.md"],
+    "outcome": "oc-tool-names-still-answer",
+    "summary": "S6 used an unsupported search offset and did not establish a second page.",
+    "expected": "The check needs a comparison across a supported page boundary.",
+    "observed": "In the disposable fixture, asking for two rows at offsets 0 and 2 returned the same passages. Hybrid offset 1 also repeated the first result. The three advertised search schemas omit offset.",
+    "cause": "check"
+  },
+  {
+    "id": "V-3",
+    "source": "gate S10",
+    "severity": "GATE",
+    "status": "open",
+    "evidence": ["gate-summary.json", "evidence-digests.json", "result.md"],
+    "outcome": "oc-links-open-on-cloud-archive",
+    "cause": "check",
+    "summary": "The S10 reader harness stopped before establishing all comparisons.",
+    "expected": "The reader check must compare each original path, refuse an identical baseline, distinguish oversize responses and exit nonzero on a named mismatch.",
+    "observed": "Seeding exited 1, a migration connection reset, the comparison returned no process status where 4 was expected, and the watch received SIGTERM. The signed-out sample and aggregate body checks succeeded separately."
+  },
+  {
+    "id": "V-4",
+    "source": "gate S12",
+    "severity": "GATE",
+    "status": "open",
+    "evidence": ["gate-summary.json", "evidence-digests.json", "result.md"],
+    "outcome": "oc-archive-way-back",
+    "cause": "product",
+    "summary": "The return command exited 4 during start_checks on a fresh, matching private rehearsal with a valid locale.",
+    "expected": "With an isolated loaded door and fresh old-side destination, run rehearse-way-back and verify the pause, changes, withdrawals and revocations before switching authority.",
+    "observed": "No steps were emitted. The independent restore, comparison and MCP read succeeded separately. The manifest remained unchanged, the selected route still returned 200 versus 404 for the never-issued route, and the return record was absent. The underlying retry cause remains unknown. The first locale failure and port 8791 interruptions are separate."
+  }
+]

@@ -1,0 +1,5 @@
+forward-only ok: 4 migrations
+ Test Files  6 passed (6)
+      Tests  24 passed (24)
+   Duration  5.33s (transform 3.61s, setup 9.52s, import 87ms, tests 2.50s, environment 0ms)
+exit 0

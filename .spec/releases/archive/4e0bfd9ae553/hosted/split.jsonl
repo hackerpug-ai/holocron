@@ -1,0 +1,9 @@
+{"at": "2026-12-29T04:47:29.621+00:00", "name": "ha-split-49c81663f61496848dc424f4", "present": false}
+{"at": "2026-12-29T04:47:30.101+00:00", "name": "ha-split-49c81663f61496848dc424f4", "created": true}
+{"at": "2026-12-29T04:47:31.806+00:00", "migrations": 0}
+{"at": "2026-12-29T04:47:34.195+00:00", "verifyexit": 0}
+{"at": "2026-12-29T04:47:34.195+00:00", "observation": {"case": "import", "loadedChunks": 1, "rows": 101}}
+{"at": "2026-12-29T04:47:34.195+00:00", "observation": {"case": "direct_split_diagnostic", "table": "documents", "columns": 21, "params": 99, "received": 99}}
+{"at": "2026-12-29T04:47:34.195+00:00", "observation": {"case": "direct_split_diagnostic", "table": "documents", "columns": 21, "params": 2, "received": 2}}
+{"at": "2026-12-29T04:47:34.196+00:00", "observation": {"case": "comparator_on_regrouped_rows", "pages": [99, 2], "distinctRows": 101, "ok": true, "matches": true, "integrity": true}}
+{"at": "2026-12-29T04:47:37.070+00:00", "name": "ha-split-49c81663f61496848dc424f4", "remaining": 0}
