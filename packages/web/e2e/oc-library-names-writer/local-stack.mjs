@@ -39,7 +39,7 @@ export function beforeSplit(persistTo) {
   return executeLocalSql(persistTo, sql);
 }
 
-function executeLocalSql(persistTo, sql) {
+export function executeLocalSql(persistTo, sql) {
   // While Wrangler runs, let the MCP client process idle socket closures
   // before the next request reads the updated documents.
   return runFile(
