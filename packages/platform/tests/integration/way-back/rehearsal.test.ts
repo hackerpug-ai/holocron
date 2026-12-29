@@ -88,12 +88,102 @@ async function snapshot(w: RehearsalWorld) {
   return to;
 }
 
+it(
+  'S12 returns a snapshot with a full page of large unchanged documents',
+  async () => {
+    const record = '# Survey export\n"Station","Observation"\n"Coast","Heavy rain"\n\n';
+    const body = record.repeat(Math.floor((1_950_000 - 1) / record.length));
+    await withRehearsalWorld(
+      async (w) => {
+        const source = await snapshot(w);
+        const before = fingerprint(source);
+        const client = await connectClient(w.door, w.key);
+        try {
+          const list = await call(client, 'list_documents', { limit: 1 });
+          expect(Array.isArray(list.structuredContent?.documents)).toBe(true);
+          const missing = await call(client, 'update_document', { documentId: randomUUID() });
+          expect(missing.isError).toBe(true);
+          const first = missing.content[0];
+          expect(first?.type === 'text' && JSON.parse(first.text).code).toBe('NOT_FOUND');
+        } finally {
+          await client.close();
+        }
+        const result = run(w, command(w, { source, flags: ['--local', '--json'] }));
+        expect(result.status, result.stderr).toBe(0);
+        const verdict = JSON.parse(result.stdout);
+        expect(verdict.steps).toEqual(
+          JSON.parse(holo(['migrate', 'way-back', '--json']).stdout).steps
+        );
+        expect(verdict.checks).toHaveLength(6);
+        expect(fingerprint(source)).toBe(before);
+        const status = await readArchiveStatus(w);
+        expect(status.pausedAt).toBeTruthy();
+        const copy = await openOldSide(join(w.root, 'old'));
+        try {
+          expect(await readServingSide(copy)).toMatchObject({
+            side: 'old-system',
+            windowId: status.windowId,
+          });
+          expect(await selectPublicArticle(copy.sql, w.withdrawnToken)).toBeNull();
+          expect(await copy.sql`SELECT name FROM revoked_client_keys`).toHaveLength(1);
+          const [unchanged] = await copy.sql`
+          SELECT count(*)::int AS n FROM documents
+          WHERE id::text LIKE '00000000-0000-4000-8000-%' AND content = ${body}
+        `;
+          expect(unchanged?.n).toBe(8);
+        } finally {
+          await copy.close();
+        }
+      },
+      {
+        beforeLoad: async (sql) => {
+          for (let index = 0; index < 16; index += 1) {
+            const id = `00000000-0000-4000-8000-${String(index).padStart(12, '0')}`;
+            await sql`
+            INSERT INTO documents (id, title, content, status, is_public, created_at)
+            VALUES (${id}, 'Synthetic survey', ${index < 8 ? 'Short survey' : body}, 'published',
+              false, date_trunc('milliseconds', now()))
+          `;
+          }
+        },
+      }
+    );
+  },
+  timeout
+);
+
 function keys(w: RehearsalWorld) {
   return d1Rows(
     w.persistTo,
     'SELECT clientId,name,revoked_at,last_used_at FROM client_keys ORDER BY name'
   );
 }
+
+it(
+  'S12 identifies a failed start door check without exposing connection details',
+  async () => {
+    await withRehearsalWorld(async (w) => {
+      const source = await snapshot(w);
+      const before = fingerprint(source);
+      const status = await readArchiveStatus(w);
+      await w.stopDoor();
+      const result = run(w, command(w, { source, flags: ['--local', '--json'] }));
+      expect(result.status).toBe(4);
+      expect(result.stderr.includes(source) || result.stderr.includes(w.url)).toBe(false);
+      expect(JSON.parse(result.stderr)).toEqual({
+        ok: false,
+        message: 'Could not check the rehearsal archive door admission.',
+        steps: [],
+        checks: [],
+        deliveries: [],
+      });
+      expect(await readArchiveStatus(w)).toEqual(status);
+      expect(fingerprint(source)).toBe(before);
+      expect(existsSync(join(w.root, 'old'))).toBe(false);
+    });
+  },
+  timeout
+);
 
 it(
   'AC-1/2/3/4 returns all six real changes on a snapshot, in the printed order, preserving other links',
