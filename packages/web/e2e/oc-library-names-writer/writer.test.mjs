@@ -263,6 +263,59 @@ test("writers through the local archive and signed-in cockpit", async (t) => {
   }, beforeSplit);
 });
 
+test("original writers survive public withdrawal", async (t) => {
+  await withLocalArchive(async (archive) => {
+    const { read, laptop, fulcrum } = archive;
+    await withCockpit(archive, async ({ page }) => {
+      for (const [title, writer, save, edit] of [
+        ["Winter report", "laptop", laptop, fulcrum],
+        ["Orchard", "fulcrum", fulcrum, laptop],
+      ]) {
+        await t.test(title, async () => {
+          const saved = await save("store_document", {
+            title,
+            content: "Synthetic notes",
+          });
+          assert.equal(saved.writer, writer);
+          const args = { documentId: saved.documentId };
+          const initial = await read("get_document", args);
+          assert.equal(initial.isPublic, false);
+          assert.equal(initial.writer, writer);
+
+          await edit("update_document", { ...args, content: "Revised notes" });
+          const edited = await read("get_document", args);
+          assert.equal(edited.isPublic, false);
+          assert.equal(edited.content, "Revised notes");
+          assert.equal(edited.writer, writer);
+
+          await edit("share_document", args);
+          const shared = await read("get_document", args);
+          assert.equal(
+            shared.isPublic,
+            true,
+            "Document must be public before withdrawal",
+          );
+          assert.ok(shared.shareToken);
+          assert.equal(shared.writer, writer);
+
+          await edit("unshare_document", args);
+          const withdrawn = await read("get_document", args);
+          assert.equal(withdrawn.isPublic, false);
+          assert.equal(withdrawn.shareToken, null);
+          assert.equal(withdrawn.writer, writer);
+
+          await page.goto("/library");
+          const item = row(page, saved.documentId);
+          await checkWriter(item, writer);
+          await item.getByRole("link", { name: title }).click();
+          await expect(page.locator("h1.reading-title")).toHaveText(title);
+          await checkWriter(page.locator(band), writer);
+        });
+      }
+    });
+  });
+});
+
 test("home platform with its private 19-document seed", async (t) => {
   await withHomeCockpit(async ({ browser, baseURL, page }) => {
     await t.test(
