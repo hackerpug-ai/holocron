@@ -27,6 +27,7 @@ export async function withAnswerCases({ originUrl, key }, documentId, run) {
     lists: [],
     damage: undefined,
     badWriters: undefined,
+    searchContent: undefined,
   };
   const tap = createServer(async (req, res) => {
     try {
@@ -67,7 +68,13 @@ export async function withAnswerCases({ originUrl, key }, documentId, run) {
         else if (cases.damage === undefined) return res.end(wire);
       }
       if (params.name === "hybrid_search") {
-        answer.result = recorded;
+        const content = cases.searchContent;
+        answer.result = content
+          ? {
+              structuredContent: content,
+              content: [{ type: "text", text: JSON.stringify(content) }],
+            }
+          : recorded;
       } else if (cases.damage !== undefined) {
         const content = answer.result.structuredContent;
         if (params.name === "get_document") content.writer = cases.damage;
