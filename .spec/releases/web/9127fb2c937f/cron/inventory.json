@@ -1,0 +1,22 @@
+{
+  "run": "hm-f4aef5b1f86963e028d2b669a7256fa5",
+  "created": "2026-12-28T23:52:09.275+00:00",
+  "names": {
+    "archive": "hm-f4aef5b1f86963e028d2b669a7256fa5-archive",
+    "fixture": "hm-f4aef5b1f86963e028d2b669a7256fa5-fixture",
+    "monitor": "hm-f4aef5b1f86963e028d2b669a7256fa5-monitor"
+  },
+  "databases": {
+    "archive": "539dd394-c7ce-47dd-b1af-b8d17c6f469d",
+    "fixture": "492f89f7-473b-4514-81e5-b36a75485a2a",
+    "monitor": "e654c203-d9ec-4a83-9f8b-013ac2fa79d2"
+  },
+  "planned": [
+    "one cron",
+    "two read-only test clients",
+    "synthetic page only",
+    "receiver and page controls",
+    "isolated read door"
+  ],
+  "deadline": 1798503429.276355
+}

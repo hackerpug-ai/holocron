@@ -1,0 +1,16 @@
+No pre-split link available. Local partial-copy fixture only. PostgreSQL initial startup and readiness diagnostics followed by a fresh synthetic fixture with a UTF-8 locale and full PG18 tools.
+abandon.log:FULCRUM_ASSERTION_COUNT {"title":"AC-1/2/5/6 marks and fences a real partial copy, preserves the old rows and bytes, and clears only after emptying","assertionCalls":0}
+abandon.log:ClusterRefusedError: local cluster: pg_ctl start failed in /tmp/awb-3wQA6e/pg (pg_ctl: could not start server); see /tmp/awb-3wQA6e/pg/postgres.log
+abandon.log:    197|     throw new ClusterRefusedError(
+abandon2.log:FULCRUM_ASSERTION_COUNT {"title":"AC-1/2/5/6 marks and fences a real partial copy, preserves the old rows and bytes, and clears only after emptying","assertionCalls":0}
+abandon2.log:ClusterRefusedError: local cluster: postmaster on 127.0.0.1:52513 did not answer within 60000ms (no pg_isready output)
+abandon2.log:    138|   throw new ClusterRefusedError(
+abandon3.log:export: 2 documents, 0 sources, 0 passages, 0 attachments, 1 file objects written to /tmp/awb-j5v2DX/bundle — creation writer recorded on 0 of 2 documents
+abandon3.log:export: already complete — nothing changed
+abandon3.log:FULCRUM_ASSERTION_COUNT {"title":"AC-1/2/5/6 marks and fences a real partial copy, preserves the old rows and bytes, and clears only after emptying","assertionCalls":36}
+abandon3.log:      Tests  1 passed | 8 skipped (9)
+
+{"fixture":"local reader, upstream 503","status":502,"cache":"no-store","text":"This page can't be opened right now.\n\nThis is a temporary problem. Please try again shortly.\n\nTry again","retry":1}
+{"fixture":"local reader, upstream figure_bytes_missing 502","status":502,"cache":"no-store","bytes":0}
+
+Command file exit 0

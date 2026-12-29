@@ -1,0 +1,13 @@
+{
+  "paging": {
+    "first": true,
+    "next": true,
+    "reload": true,
+    "combined": true,
+    "cleared": true,
+    "home": true,
+    "distinct": 52
+  },
+  "sameStatus": true,
+  "controlPolls": [404, 404, 404, 404, 404, 404, 404, 404, 404, 404, 404]
+}

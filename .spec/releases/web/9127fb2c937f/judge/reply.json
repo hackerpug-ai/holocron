@@ -1,0 +1,15 @@
+{
+  "verdict": "FAIL",
+  "run_dir": "/Users/admin/.cache/agent-work/worktrees/holocron-verify-web-12282347/.kb-run-outcome/web/dispatch/judge-e097d06f/inbox/probe",
+  "plan_sha256": "5102778c26fcde6ea1533d354fc8dbe0ab6b023982136ab29876b16314c6563b",
+  "ledger_sha256": "65bd27d1d227d6be8b82b23275f9424a25b2f78d95e4652616eacfe2b4ae6d20",
+  "product_failures": [
+    "S9: Searching for orchard in the signed-in Library showed “your holocron is asleep” and no results while the archive returned HTTP 200 with Orchard and Winter report. This occurred with and without the proxy. Setting only the missing categories to fixture made both results appear."
+  ],
+  "missing_prerequisites": [
+    "S6–S8: No loaded rehearsal snapshot, original share record, approved circulating link and home baseline, restored public document or visible figure. The legacy row was synthetic and both unshare calls started private.",
+    "S10–S11: No supervised migration restore, pre-split and withdrawn link watch, or complete old inventory comparison during abandonment.",
+    "S12–S14: No supervised release and restoration drill, circulating document samples or operator alert receiver. Disposable Worker observations covered only isolated controls.",
+    "S15: No S14 completion date, authorized next-day Mac status check or phone observation."
+  ]
+}

@@ -1,0 +1,24 @@
+{"at": "2026-12-28T23:52:09.280+00:00", "action": "preflight all names absent"}
+{"at": "2026-12-28T23:52:10.842+00:00", "action": "creating D1", "name": "hm-f4aef5b1f86963e028d2b669a7256fa5-archive"}
+{"at": "2026-12-28T23:52:11.224+00:00", "action": "created D1", "name": "hm-f4aef5b1f86963e028d2b669a7256fa5-archive", "id": "539dd394-c7ce-47dd-b1af-b8d17c6f469d"}
+{"at": "2026-12-28T23:52:12.724+00:00", "action": "creating D1", "name": "hm-f4aef5b1f86963e028d2b669a7256fa5-fixture"}
+{"at": "2026-12-28T23:52:13.347+00:00", "action": "created D1", "name": "hm-f4aef5b1f86963e028d2b669a7256fa5-fixture", "id": "492f89f7-473b-4514-81e5-b36a75485a2a"}
+{"at": "2026-12-28T23:52:13.501+00:00", "action": "creating D1", "name": "hm-f4aef5b1f86963e028d2b669a7256fa5-monitor"}
+{"at": "2026-12-28T23:52:13.896+00:00", "action": "created D1", "name": "hm-f4aef5b1f86963e028d2b669a7256fa5-monitor", "id": "e654c203-d9ec-4a83-9f8b-013ac2fa79d2"}
+{"at": "2026-12-28T23:52:15.842+00:00", "action": "private client", "name": "s10-f4aef5b1f869"}
+{"at": "2026-12-28T23:52:15.984+00:00", "action": "private client", "name": "watch-f4aef5b1f869"}
+{"at": "2026-12-28T23:52:16.202+00:00", "action": "creating Worker", "name": "hm-f4aef5b1f86963e028d2b669a7256fa5-archive"}
+{"at": "2026-12-28T23:52:19.373+00:00", "action": "uploaded Worker", "name": "hm-f4aef5b1f86963e028d2b669a7256fa5-archive"}
+{"at": "2026-12-28T23:52:19.710+00:00", "action": "creating Worker", "name": "hm-f4aef5b1f86963e028d2b669a7256fa5-fixture"}
+{"at": "2026-12-28T23:52:23.481+00:00", "action": "uploaded Worker", "name": "hm-f4aef5b1f86963e028d2b669a7256fa5-fixture"}
+{"at": "2026-12-28T23:52:25.102+00:00", "action": "creating Worker", "name": "hm-f4aef5b1f86963e028d2b669a7256fa5-monitor"}
+{"at": "2026-12-28T23:52:28.220+00:00", "action": "uploaded Worker", "name": "hm-f4aef5b1f86963e028d2b669a7256fa5-monitor"}
+{"at": "2026-12-28T23:52:30.143+00:00", "action": "propagation", "reader": 200, "door": 404}
+{"at": "2026-12-28T23:52:36.672+00:00", "action": "trigger installed", "name": "hm-f4aef5b1f86963e028d2b669a7256fa5-monitor"}
+{"at": "2026-12-29T00:07:45.550+00:00", "action": "delete Worker", "name": "hm-f4aef5b1f86963e028d2b669a7256fa5-monitor"}
+{"at": "2026-12-29T00:07:46.126+00:00", "action": "delete Worker", "name": "hm-f4aef5b1f86963e028d2b669a7256fa5-fixture"}
+{"at": "2026-12-29T00:07:46.451+00:00", "action": "delete Worker", "name": "hm-f4aef5b1f86963e028d2b669a7256fa5-archive"}
+{"at": "2026-12-29T00:07:47.376+00:00", "action": "delete D1", "name": "hm-f4aef5b1f86963e028d2b669a7256fa5-monitor", "id": "e654c203-d9ec-4a83-9f8b-013ac2fa79d2"}
+{"at": "2026-12-29T00:07:48.019+00:00", "action": "delete D1", "name": "hm-f4aef5b1f86963e028d2b669a7256fa5-fixture", "id": "492f89f7-473b-4514-81e5-b36a75485a2a"}
+{"at": "2026-12-29T00:07:48.657+00:00", "action": "delete D1", "name": "hm-f4aef5b1f86963e028d2b669a7256fa5-archive", "id": "539dd394-c7ce-47dd-b1af-b8d17c6f469d"}
+{"at": "2026-12-29T00:07:52.478+00:00", "action": "absence confirmed by fresh lists"}

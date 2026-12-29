@@ -1,0 +1,23 @@
+[
+  {
+    "id": "V-2",
+    "outcome": "oc-library-names-writer",
+    "source": "gate S9",
+    "severity": "GATE",
+    "summary": "Library search reports a sleeping device when the archive returns matching documents without a category.",
+    "cause": "product",
+    "status": "open",
+    "reproduction": "Save Orchard and Winter report through the isolated archive without assigning categories. Sign in, select fulcrum, search for orchard and compare the returned document IDs with the Library. Repeat directly with the observer removed, then add a category to both rows as a control.",
+    "expected": "Searching should clear the writer constraint and display the returned documents across writers.",
+    "observed": "The writer filter cleared and hybrid_search returned both rows with HTTP 200. The Library showed “your holocron is asleep” and no rows. With categories added, both appeared. The failure also occurred without the loopback observer.",
+    "hypothesis": "HYPOTHESIS — mapSearchRow in packages/web/server/device/mcp.ts requires a string category. Check how it handles a missing category and how the Library reports that response.",
+    "evidence": [
+      "judge/m9/stdout.log",
+      "judge/run.jsonl",
+      "images/unnamed-category.png",
+      "images/with-category.png",
+      "hosted/calls.jsonl",
+      "S9.log"
+    ]
+  }
+]

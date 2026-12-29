@@ -1,0 +1,20 @@
+{
+  "name": "hw-t5s-08ee4fd03a0ca720553d-r",
+  "services": [
+    {
+      "binding": "SELF",
+      "service": "hw-t5s-08ee4fd03a0ca720553d-r"
+    },
+    {
+      "binding": "ARCHIVE",
+      "service": "hw-t5s-08ee4fd03a0ca720553d",
+      "entrypoint": "PublicReader"
+    }
+  ],
+  "vars": {
+    "PUBLIC_DOCS_ORIGIN": "https://hw-t5s-08ee4fd03a0ca720553d-r.justin-d51.workers.dev"
+  },
+  "routes": [],
+  "workers_dev": true,
+  "preview_urls": false
+}

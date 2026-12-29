@@ -1,0 +1,15 @@
+{
+  "status": "refused",
+  "problems": [
+    "step 6 was skipped (S6), so it was never judged",
+    "step 7 was skipped (S7), so it was never judged",
+    "step 8 was skipped (S8), so it was never judged",
+    "step 9 failed: \"?writer=fulcrum showed 50 of 52, then 52 distinct IDs in door order; reload 50 of 52. Combined research/report/draft/unshared matched IDs ending 003, 002, 001. Cleared filters and writerless list each showed 50 of 54; writerless labels, controls and errors all 0. ?q=orchard removed Writer and hybrid_search sent no writer. But both proxy and direct Library searches showed no rows, \u201cyour holocron is asleep\u201d and Retry alongside \u201cholocron-01 \u00b7 online\u201d. Direct archive HTTP 200, error=false, totalResults=2 (Orchard, Winter report) without categories. After only setting category=fixture, the same query showed both documents. Run laptop and fulcrum revoked, next calls 401 KEY_REVOKED; closure active=0.\" (product_bug)",
+    "step 10 was skipped (S10), so it was never judged",
+    "step 11 was skipped (S11), so it was never judged",
+    "step 12 was skipped (S12), so it was never judged",
+    "step 13 was skipped (S13), so it was never judged",
+    "step 14 was skipped (S14), so it was never judged",
+    "step 15 was skipped (S15), so it was never judged"
+  ]
+}

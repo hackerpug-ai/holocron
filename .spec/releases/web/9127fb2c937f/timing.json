@@ -1,0 +1,53 @@
+[
+  {
+    "mode": "wrong",
+    "first": {
+      "id": 3,
+      "at": 1798502376057,
+      "target": "pages",
+      "class": "wrong_content",
+      "http_status": 200,
+      "detail": "HTTP 200 without the marker"
+    },
+    "title": "holocron: WRONG CONTENT",
+    "alert": 1798502436840,
+    "fromFirstProbeSeconds": 60.783,
+    "fromModeReadSeconds": 112.427,
+    "next": "holocron: RECOVERED",
+    "at": 1798502497046
+  },
+  {
+    "mode": "down",
+    "first": {
+      "id": 9,
+      "at": 1798502555964,
+      "target": "pages",
+      "class": "down",
+      "http_status": 503,
+      "detail": "HTTP 503"
+    },
+    "title": "holocron: PAGES",
+    "alert": 1798502616318,
+    "fromFirstProbeSeconds": 60.354,
+    "fromModeReadSeconds": 107.312,
+    "next": "holocron: RECOVERED",
+    "at": 1798502676828
+  },
+  {
+    "mode": "door interrupted",
+    "first": {
+      "id": 16,
+      "at": 1798502737853,
+      "target": "door",
+      "class": "door",
+      "http_status": null,
+      "detail": "DOOR_KEY_REFUSED KEY_REVOKED Client watch-f4aef5b1f869 was revoked on 2026-12-29 UTC."
+    },
+    "title": "holocron: DOOR",
+    "alert": 1798502797864,
+    "fromFirstProbeSeconds": 60.011,
+    "fromModeReadSeconds": 112.029,
+    "next": "holocron: RECOVERED",
+    "at": 1798502856778
+  }
+]

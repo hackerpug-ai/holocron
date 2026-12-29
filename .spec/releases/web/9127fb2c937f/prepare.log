@@ -1,0 +1,36 @@
+Scope: all 8 workspace projects
+Lockfile is up to date, resolution step is skipped
+Packages: +2536
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+Progress: resolved 0, reused 1, downloaded 0, added 0
+Progress: resolved 0, reused 153, downloaded 0, added 0
+Progress: resolved 0, reused 478, downloaded 0, added 0
+Progress: resolved 0, reused 649, downloaded 0, added 0
+Progress: resolved 0, reused 1138, downloaded 0, added 0
+Progress: resolved 0, reused 1307, downloaded 0, added 0
+Progress: resolved 0, reused 2193, downloaded 0, added 18
+Progress: resolved 0, reused 2193, downloaded 0, added 19
+Progress: resolved 0, reused 2193, downloaded 0, added 71
+Progress: resolved 0, reused 2193, downloaded 0, added 220
+Progress: resolved 0, reused 2193, downloaded 0, added 278
+Progress: resolved 0, reused 2193, downloaded 0, added 370
+Progress: resolved 0, reused 2193, downloaded 0, added 383
+Progress: resolved 0, reused 2193, downloaded 0, added 456
+Progress: resolved 0, reused 2193, downloaded 0, added 458
+Progress: resolved 0, reused 2193, downloaded 0, added 507
+Progress: resolved 0, reused 2193, downloaded 0, added 722
+Progress: resolved 0, reused 2193, downloaded 0, added 825
+Progress: resolved 0, reused 2193, downloaded 0, added 859
+Progress: resolved 0, reused 2193, downloaded 0, added 966
+Progress: resolved 0, reused 2193, downloaded 0, added 1058
+Progress: resolved 0, reused 2193, downloaded 0, added 1266
+Progress: resolved 0, reused 2193, downloaded 0, added 1537
+Progress: resolved 0, reused 2193, downloaded 0, added 1884
+Progress: resolved 0, reused 2193, downloaded 0, added 1954
+Progress: resolved 0, reused 2193, downloaded 0, added 2008
+Progress: resolved 0, reused 2193, downloaded 0, added 2190
+Progress: resolved 0, reused 2193, downloaded 0, added 2431
+Progress: resolved 0, reused 2193, downloaded 0, added 2536, done
+
+Done in 28.6s
+exit 0

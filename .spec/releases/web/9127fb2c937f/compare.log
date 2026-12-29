@@ -1,0 +1,6 @@
+match {"result":"matched","verdict":"matched","reasons":[],"figuresCompared":0,"missingOnBoth":[]}
+mismatch {"result":"mismatched","verdict":"mismatched","reasons":["body"],"figuresCompared":0,"missingOnBoth":[]}
+error {"result":"not checked","verdict":"not checked","reasons":["reader HTTP 503"],"figuresCompared":0,"missingOnBoth":[]}
+incomplete {"result":"not checked","verdict":"not checked","reasons":["reader incomplete or unrecognized document"],"figuresCompared":0,"missingOnBoth":[]}
+holo links check: BASELINE_SAME_SERVER: choose different reader origins.
+same baseline exit 2

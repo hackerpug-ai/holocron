@@ -1,0 +1,74 @@
+{
+  "service": "web",
+  "revision": "9127fb2c937fe7c13be9e62cf8f795b0948f14b2",
+  "verdict": "fail",
+  "check": {
+    "command": "pnpm run build:worker",
+    "cwd": "packages/web",
+    "exit": 0,
+    "log": "check.log"
+  },
+  "outcomes": [
+    {
+      "id": "oc-links-open-on-cloud-archive",
+      "gate": "blocked",
+      "steps": [2, 4, 6, 7],
+      "not_run": [6, 7],
+      "after_deploy": [],
+      "holdouts": "none selected"
+    },
+    {
+      "id": "oc-archive-way-back",
+      "gate": "blocked",
+      "steps": [1, 10, 11],
+      "not_run": [10, 11],
+      "after_deploy": [],
+      "holdouts": "none selected"
+    },
+    {
+      "id": "oc-updates-and-trouble",
+      "gate": "blocked",
+      "steps": [3, 5, 12, 13, 14, 15],
+      "not_run": [12, 13, 14, 15],
+      "after_deploy": [],
+      "holdouts": "none selected"
+    },
+    {
+      "id": "oc-library-names-writer",
+      "gate": "fail",
+      "steps": [8, 9],
+      "not_run": [8],
+      "after_deploy": [],
+      "holdouts": "none selected"
+    }
+  ],
+  "next_time": [
+    {
+      "step": 9,
+      "change": "Explicitly compare result IDs after dropping writer, first on ordinary uncategorized saves and then with a category. Retain both direct screenshots and require the judge to cite the failure screenshot in the UI ledger entry."
+    }
+  ],
+  "status_before": {
+    "name": "web",
+    "deployed": "005539951e36280a6c7211e9ce817620718624a2",
+    "verified": "005539951e36280a6c7211e9ce817620718624a2",
+    "failed": "d5c80faa9ffcd5769263792698590d34703843d2",
+    "cap": 3,
+    "outcomes_ahead": [
+      "holocron.oc-archive-way-back",
+      "holocron.oc-library-names-writer",
+      "holocron.oc-links-open-on-cloud-archive",
+      "holocron.oc-updates-and-trouble"
+    ],
+    "ahead_of_deployed": 26,
+    "ahead_of_verified": 26,
+    "unverified_since": "2026-11-10T17:47:22-07:00",
+    "workflow": ".github/workflows/release-web.yml",
+    "check": {
+      "cwd": "packages/web",
+      "run": "pnpm run build:worker"
+    }
+  },
+  "started_at": "2026-12-28T23:48:00Z",
+  "finished_at": "2026-12-29T00:12:31Z"
+}

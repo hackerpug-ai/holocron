@@ -1,0 +1,35 @@
+{
+  "name": "hw-t5s-08ee4fd03a0ca720553d-r",
+  "services": [
+    {
+      "binding": "SELF",
+      "service": "hw-t5s-08ee4fd03a0ca720553d-r"
+    },
+    {
+      "binding": "ARCHIVE",
+      "service": "hw-t5s-08ee4fd03a0ca720553d",
+      "entrypoint": "PublicReader"
+    }
+  ],
+  "vars": {
+    "PUBLIC_DOCS_ORIGIN": "https://hw-t5s-08ee4fd03a0ca720553d-r.justin-d51.workers.dev"
+  },
+  "routes": [],
+  "workers_dev": true,
+  "preview_urls": false
+}
+
+{"at": "2026-12-28T23:56:32.990+00:00", "event": "synthetic nonpublic fixture, no migration loaded", "exit": 0, "output": "STATE      DOCUMENT                              FIGURES  TOKEN      TITLE\nwithdrawn  0d217901-d99b-42d7-bcf6-5d249892b0c5  1        [prefix]\u2026  Seedling measurements\n1 links: 0 live, 1 withdrawn\n", "reader": "hw-t5s-08ee4fd03a0ca720553d-r", "version": [{"version_id": "30719454-7e76-442d-a456-89690e8d595a", "percentage": 100}]}
+
+{
+  "at": "2026-12-29T00:00:37.653+00:00",
+  "inventory": {
+    "worker": false,
+    "index": false,
+    "bucket": false,
+    "database": [],
+    "reader": false
+  },
+  "remaining": 0
+}
+
