@@ -6,6 +6,7 @@ import {
   mkdirSync,
   readFileSync,
   realpathSync,
+  renameSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
@@ -247,8 +248,14 @@ export async function restoreOldSide(options: {
       systemId,
       databaseUrl: snapshot ? null : databaseUrl,
     });
-    // Written last: a restore that was stopped leaves a directory nobody can open.
-    writeFileSync(join(dir, RECORD_FILE), `${JSON.stringify(record, null, 2)}\n`, { mode: 0o600 });
+    // Publish only after the record is complete, so an interrupted restore stays closed.
+    const recordPath = join(dir, RECORD_FILE);
+    const temporaryRecord = `${recordPath}.tmp`;
+    writeFileSync(temporaryRecord, `${JSON.stringify(record, null, 2)}\n`, {
+      mode: 0o600,
+      flag: 'wx',
+    });
+    renameSync(temporaryRecord, recordPath);
     return openHandle(databaseUrl, dir, record.systemId, cluster);
   } catch (error) {
     await cluster?.stop();

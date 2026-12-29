@@ -675,16 +675,20 @@ it.each([
       const dir = join(w.root, 'old');
       const pg = join(dir, 'pg');
       const pid = join(pg, 'postmaster.pid');
+      const record = join(dir, 'old-side.json');
       const control = (...args: string[]) =>
         spawnSync(pgTool('pg_ctl'), ['-D', pg, ...args]).status;
       const test = isolatedRehearsal(w, command(w, { source }));
+      let firstRecord: string | undefined;
       try {
         await expect
           .poll(
             () => {
+              if (phase === 'start' && firstRecord === undefined && existsSync(record))
+                firstRecord = readFileSync(record, 'utf8');
               const reached =
                 phase === 'start'
-                  ? existsSync(join(dir, 'old-side.json'))
+                  ? firstRecord !== undefined
                   : test.output().includes('6. authority');
               return reached && existsSync(pid) && readFileSync(pid, 'utf8').includes('ready');
             },
@@ -692,7 +696,13 @@ it.each([
           )
           .toBe(true);
         await test.stop(signal);
-        if (phase === 'start') expect(test.output()).not.toContain('1. journal');
+        if (phase === 'start') {
+          expect(JSON.parse(firstRecord ?? '')).toMatchObject({
+            format: 'holocron-old-side/v1',
+            databaseUrl: null,
+          });
+          expect(test.output()).not.toContain('1. journal');
+        }
         expect(test.output()).not.toContain('came back:');
         await expect.poll(() => existsSync(pid), { timeout: 10_000 }).toBe(false);
         expect(control('status')).toBe(3);
